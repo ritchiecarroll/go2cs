@@ -475,6 +475,31 @@ pairs, `map[v1.Name]Q` read as `map[core.Name]Q`. Some shapes of the same layout
 
 Workaround: build the other slice or map in a loop, converting each element.
 
+**Kubernetes' generated conversions.** Where `Part` has the same fields in two API versions, `conversion-gen` writes
+`out.Parts = *(*[]*core.Part)(unsafe.Pointer(&in.Parts))`, and the same for a map of pointers. For your own API types, write the
+conversion of the pointer by hand, beside your other conversion functions, and generate the files again:
+
+```go
+func Convert_Pointer_v1_Part_To_Pointer_core_Part(in **Part, out **core.Part, s conversion.Scope) error {
+	if *in == nil {
+		*out = nil
+		return nil
+	}
+	*out = new(core.Part)
+	return Convert_v1_Part_To_core_Part(*in, *out, s)
+}
+```
+
+The generator finds the function by its name, and then writes a loop that calls it. Write the other direction,
+`Convert_Pointer_core_Part_To_Pointer_v1_Part`, the same way. The generator's flag `--skip-unsafe` does not do this alone:
+without such a function it writes a call that does not compile. In a module that is not yours, change the generated function in a
+copy of the module.
+<!-- 2026-12-27 (G). conversion-gen v0.36.0 run on a module with []*Part, map[string]*Part, []Part and *Part, go1.26.12: the
+     default file prints as Go's own program but panics converted, at the first of the four; with --skip-unsafe alone it does
+     not build (compileErrorOnMissingConversion); with the two functions, with the flag or without, Go prints the same, and the
+     converted program (the default flags) prints it too. Of the 255 such conversions in apiserver, client-go, apimachinery and
+     apiextensions v0.36.0, 25 hold a pointer to another type, 11 of them in slices. -->
+
 Tracked in [#103](https://github.com/ritchiecarroll/go2cs/issues/103).
 <!-- 2026-12-21, measured on Windows only (A's note on claude/i9-slice-elem-view-followups2, COORD ruling (a)): a probe
      against the golib at 169f678095, Release. For struct{ K [2][3]int8 } read through (*struct{ K [2][3]uint8 }), Go
