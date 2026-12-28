@@ -78,6 +78,7 @@ partial class metrics_package {
 // Sample values with names not appearing in [All] will have their Value populated
 // as KindBad to indicate that the name is unknown.
 public static void Read(slice<Sample> m) {
+    var heap = global::go.runtime_package.readManagedHeap();
     var names = new slice<@string>(len(m));
     var kinds = new slice<nint>(len(m));
     var scalars = new slice<uint64>(len(m));
@@ -88,7 +89,7 @@ public static void Read(slice<Sample> m) {
         names[i] = m[i].Name;
     }
 
-    global::go.runtime_package.readMetricsManaged(names, kinds, scalars, histCounts, histBuckets);
+    global::go.runtime_package.readMetricsManaged(heap, names, kinds, scalars, histCounts, histBuckets);
 
     writeValues(m, kinds, scalars, histCounts, histBuckets);
 }

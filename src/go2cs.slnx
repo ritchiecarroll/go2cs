@@ -2197,6 +2197,7 @@
     <Project Path="tests/Behavioral/RuntimeCallerFrames/RuntimeCallerFrames.csproj" />
     <Project Path="tests/Behavioral/RuntimeCgoHandle/RuntimeCgoHandle.csproj" />
     <Project Path="tests/Behavioral/RuntimeLinknamePull/RuntimeLinknamePull.csproj" />
+    <Project Path="tests/Behavioral/RuntimeMetricsMemory/RuntimeMetricsMemory.csproj" />
     <Project Path="tests/Behavioral/SealedInterfaceHiddenField/SealedInterfaceHiddenField.csproj" />
     <Project Path="tests/Behavioral/SealedInterfaceHiddenField/generic/SealedInterfaceHiddenField.generic.csproj" />
     <Project Path="tests/Behavioral/SealedInterfaceHiddenField/generic/lib/SealedInterfaceHiddenField.generic.lib.csproj" />

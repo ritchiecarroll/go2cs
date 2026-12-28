@@ -1103,26 +1103,7 @@ public static (nint n, bool ok) ThreadCreateProfile(slice<StackRecord> p) {
     });
 }
 
-// threadCreateProfileInternal returns the number of records n in the profile.
-// If there are less than size records, copyFn is invoked for each record, and
-// ok returns true.
-internal static (nint n, bool ok) threadCreateProfileInternal(nint size, Action<profilerecord.StackRecord> copyFn) {
-    nint n = default;
-    bool ok = default;
-
-    var first = @unsafe.Pointer.To<m>(atomic.Loadp(@unsafe.Pointer.FromBox(Ꮡallm)));
-    for (var mp = first; mp != nil; mp = mp.Value.alllink) {
-        n++;
-    }
-    if (n <= size) {
-        ok = true;
-        for (var mp = first; mp != nil; mp = mp.Value.alllink) {
-            var r = new profilerecord.StackRecord(Stack: (~mp).createstack[..]);
-            copyFn(r);
-        }
-    }
-    return (n, ok);
-}
+// go2cs generated this placeholder — func threadCreateProfileInternal is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 //go:linkname pprof_threadCreateInternal
 public static (nint n, bool ok) pprof_threadCreateInternal(slice<profilerecord.StackRecord> p) {

@@ -1289,7 +1289,7 @@ borrow expressions; each word-size function is a single expression with no `Uint
 behavioral test, whose output matches Go over the edge cases and a 100,000-value sweep.
 <!-- src/core/math/bits/bits_impl.cs:159 `public static (uint64 hi, uint64 lo) Mul64(uint64 x, uint64 y)`,
      :129 `public static (uint64 sum, uint64 carryOut) Add64(uint64 x, uint64 y, uint64 carry)`,
-     :70-71 (`MEASURED (linux/amd64, min over seven`); src/go2cs/manualTypeOperations.go:2933 (`"math/bits": {`);
+     :70-71 (`MEASURED (linux/amd64, min over seven`); src/go2cs/manualTypeOperations.go:2937 (`"math/bits": {`);
      src/tests/Behavioral/MathBitsLeaves/main.go:37 (`for i := 0; i < 100000; i++ {`); commit d89ec81a23. -->
 
 ## A cross-package `//go:linkname` PULL emits a forwarder, not a throwing stub
@@ -1663,7 +1663,7 @@ alias: the fabricated slice read garbage `@string` names. The deployed corpus ro
 of through it — `runtime/metrics/sample.cs` is hand-owned and its `Read` marshals names in and computed
 `(kind, scalar, pointer)` out through the public `runtime.readMetricsManaged` shim (`managed_impl.cs`, the
 `registerPoolCleanup` pattern), preserving the batch semantics while the metrics table and every compute
-closure stay auto-converted — so the `runtime_readMetrics` row exists for a conversion into a root WITHOUT
+closure stay auto-converted (the heap's numbers are the reading `ReadMemStats` takes, see *The GC measurement surface* below) — so the `runtime_readMetrics` row exists for a conversion into a root WITHOUT
 the hand-own, where the bodyless declaration reappears and must announce the wall rather than fabricate past
 it. `runtime/metrics` validates in full on this arrangement.
 
@@ -4207,7 +4207,7 @@ everything below them stays auto-converted and simply becomes unreachable.
 | `SetDefaultGOMAXPROCS()` | Go's body over the remembered value: it sets `defaultGOMAXPROCS(0)`, the CPUs the process may run on, which on linux is lowered to the cgroup's CPU limit (rounded up, at least 2; the cgroup is opened at start-up, after `parsedebugvars`, as `schedinit`'s `defaultGOMAXPROCSInit` does). `GOMAXPROCS(n)` marks the setting custom, as Go's does, and this clears the mark | none in the value. Go's automatic update runs as Go's does: the managed sysmon tick re-reads `defaultGOMAXPROCS(0)` at most once a second while the setting is not custom, and a changed value is set with the world stopped, so the process follows a change of its CPU affinity or its cgroup's CPU limit (`GODEBUG=updatemaxprocs=0` turns it off; `GOMAXPROCS(n)` waits for a read in flight, and always wins). One difference in cost: Go's sysmon parks while every P is idle, so an idle Go program runs no check, while the managed tick keeps checking, about 0.1 ms of CPU a second once warm on a linux box (2026-11-18). The converted body set `newprocs` for a `startTheWorldWithSema` that never runs, so before 2026-11-17 the call changed nothing, and before 2026-11-18 the value followed a change only when the program called this |
 | `GC()` | blocking compacting collect → `WaitForPendingFinalizers` → collect → **`GcPauseRecorder.Drain()`** | none observable; the second pass reclaims what finalizers released, which is the state a completed Go cycle leaves. The drain is what makes `NumGC` current on return |
 | `Stack(buf, all)` | a Go-shaped traceback rendered from the managed stack into `buf`; `all` enumerates every live goroutine | see *`runtime.Stack` renders a GO-shaped traceback* and *`runtime.Stack(all: true)`* below |
-| `ReadMemStats(m)` | `GC.GetTotalMemory`/`GetTotalAllocatedBytes` + one `GcPauseRecorder` snapshot | allocator-internal fields (`Mallocs`/`Frees`/`HeapObjects`/`BySize`) and `GCCPUFraction` stay **zero** rather than invented; the pause history, `LastGC`, `PauseTotalNs`, `NumGC`, `NumForcedGC` and `HeapReleased` are **real** (see below) |
+| `ReadMemStats(m)` | `GC.GetTotalMemory`/`GetTotalAllocatedBytes` + one `GcPauseRecorder` snapshot | allocator-internal fields (`Mallocs`/`Frees`/`HeapObjects`/`BySize`) and `GCCPUFraction` stay **zero** rather than invented; the pause history, `LastGC`, `PauseTotalNs`, `NumGC`, `NumForcedGC` and `HeapReleased` are **real** (see below). `runtime/metrics.Read` reports the same reading |
 | `LockOSThread`/`UnlockOSThread` | Go's bodies: a lock count, the nesting overflow panic, and a goroutine that exits locked retires its thread | with the default threads a goroutine already *is* a managed thread, so the pin itself holds unconditionally; under async twins a locked goroutine also takes its thread out of the shared pool until it unlocks |
 
 `Stack` had one divergence that looked like a bug: Go keeps the panicking frames alive until the
@@ -4482,6 +4482,16 @@ and one recorder supplies the missing half:
 * **`HeapReleased = max(0, committedHighWater − currentCommitted)`** over `TotalCommittedBytes`. A
   *cumulative* decrease would be monotone; Go documents the field as a current quantity that falls
   when the heap reacquires, and the monotone form drifts upward with every release cycle;<!-- measured about 33.6 MB per cycle; platform not recorded -->
+* **`Sys` and `HeapSys` are the committed bytes and the released ones**, and `HeapIdle` is what of them
+  holds no object, as in Go, where released memory is still the heap's. So `HeapIdle >= HeapReleased` holds;<!-- since 2026-12-28; before, HeapSys was the committed bytes alone and the relation could fail after a large release -->
+* **`StackSys`, `MSpanSys`, `MCacheSys`, `BuckHashSys`, `GCSys` and `OtherSys` are Go's own counters** of what the converted
+  runtime took from the system beside the heap, such as the tracer's buffers, and `Sys` is their sum with `HeapSys`, as Go
+  documents it. In most programs they are 0;<!-- 2026-12-28 (J534): metrics.Read always read these counters and ReadMemStats did not, so the two disagreed once another test in the same process had used the permanent allocator (hosted golib run, 34,076,160 B) -->
+* **`runtime/metrics.Read` takes the same reading** (`runtime`'s `ManagedHeap`), so a metrics client and
+  `ReadMemStats` cannot disagree. Go's compute functions stay as converted: the reader puts the reading into the
+  `statAggregate` they work from. `/gc/pauses:seconds` holds the pauses whose sum is `PauseTotalNs`, two for each
+  collection as in Go; the CLR gives the second as 0 where a blocking collection needed only one. What .NET does not
+  measure stays 0 there too: the numbers of objects, and the stack, span and cache memory in use;<!-- 2026-12-28, ⟨OQ-4⟩ of the design: its consumer is Prometheus' client. Go's own structures (consistentHeapStats, gcController) are not filled, since readmemstats_m reads them and TestReadMemStats compares it with a count over Go's spans, of which there are none -->
 * **`ReadMemStats` is allocation-free**, and that is a precondition rather than a nicety:
   `net/textproto`'s validated `TestReadMIMEHeaderAllocations` brackets each header read between two
   `ReadMemStats` calls. `GC.GetGCMemoryInfo()` allocates a `GCMemoryInfoData` box per call<!-- 288 B
@@ -4494,7 +4504,14 @@ and one recorder supplies the missing half:
   of the collection itself.<!-- against a 1.25-1.64 ms collection; platform not recorded -->
 
 Guarded by `GolibTests.GcPauseHistorySurfaceTests` (the two surfaces held against each other,
-`HeapReleased` across a `FreeOSMemory`, `NumForcedGC`, and the refused-fields-stay-zero rule).
+`HeapReleased` across a `FreeOSMemory`, `NumForcedGC`, and the refused-fields-stay-zero rule),
+`GolibTests.RuntimeMetricsHeapTests`, and the behavioral test `RuntimeMetricsMemory`, which holds `metrics.Read`
+against `ReadMemStats` beside Go.
+
+`/sched/threads/total:threads` and `runtime.ThreadCreateProfile` count the threads of the process: the CLR's, with
+its collector's and its compiler's, where Go counts the threads its runtime made. Each asks the system on every call,
+which takes microseconds on Linux and some milliseconds on Windows. The records of `ThreadCreateProfile` have empty
+stacks.
 
 ## `iter.Pull`'s coro — a symmetric handoff between two threads, and the goroutine count that had never been wired
 

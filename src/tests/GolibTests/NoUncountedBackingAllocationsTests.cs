@@ -155,6 +155,7 @@ public class NoUncountedBackingAllocationsTests
         ("runtime/CrashReport.cs|string?[] values = new string?[chain.Count];", "crash-report output: preprintpanics' per-link value texts, computed once as the process dies"),
         ("runtime/GcPauseRecorder.cs|private static readonly ulong[] s_pauseEndUnixNs = new ulong[RingLength];", "runtime bookkeeping: the static GC pause ring buffers behind ReadMemStats"),
         ("runtime/GcPauseRecorder.cs|private static readonly ulong[] s_pauseNs = new ulong[RingLength];", "runtime bookkeeping: the static GC pause ring buffers behind ReadMemStats"),
+        ("runtime/GcPauseRecorder.cs|private static readonly ulong[] s_secondPauseNs = new ulong[RingLength];", "runtime bookkeeping: the static GC pause ring buffers behind ReadMemStats"),
         ("runtime/TypeExtensions.ExtensionMethodRegistry.cs|return Delegate.CreateDelegate(getMethodType(types.ToArray()), methodInfo);", "runtime metadata: the extension-method registry and delegate signature types"),
         ("runtime/TypeExtensions.ExtensionMethodRegistry.cs|return methods.ToArray();", "runtime metadata: the extension-method registry and delegate signature types"),
         ("runtime/TypeExtensions.ExtensionMethodRegistry.cs|WalkedExtensionHosts(assembly)?.Select(static host => host.Type).ToArray();", "runtime metadata: the extension-method registry and delegate signature types"),
