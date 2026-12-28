@@ -25,7 +25,9 @@ $ErrorActionPreference = 'Stop'
 
 $goos = $env:GOOS_TARGET
 $cc = if ($goos -eq 'windows') { 'llvm-mingw' } else { 'zig' }
-$toolchain = & ./.github/cgo-toolchain.ps1 -Cc $cc -Rid $env:RID -Label $Label
+# The windows-11-arm image's own gcc compiles for x64 alone, which Go for windows/arm64 cannot link, so there the job's later
+# steps get the pinned compiler as CC. Every other runner keeps its own.
+$toolchain = & ./.github/cgo-toolchain.ps1 -Cc $cc -Rid $env:RID -Label $Label -ExportEnv:($env:RID -eq 'win-arm64')
 
 # darwin's directory is fixed, since the golden binds the probe by its absolute install name there.
 $dir = if ($goos -eq 'darwin') { '/tmp/go2cs-cgo-probe' } else { Join-Path $env:RUNNER_TEMP 'cgo-probe' }

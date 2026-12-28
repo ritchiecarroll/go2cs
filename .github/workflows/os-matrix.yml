@@ -200,7 +200,7 @@ on:
         required: false
         default: ''
       arch:
-        description: 'goos linux only: which linux legs run. x64 (the default) is the ubuntu-latest leg every linux dispatch ran before this input existed; arm64 runs the ubuntu-24.04-arm leg (rid linux-arm64) instead; both runs the two. Until the linux/arm64 flavour exists (no linux-arm64/ folder under src/core), the arm leg runs census and golib-tests only, against the linux/amd64 flavour, as a CALIBRATION reading that banks nothing (runner walls, and that flavour on the arm64 ABI); every other stage refuses it. reconvert-footprint takes it as the TARGET arch: arm64 measures the linux/arm64 emission, both measures linux/amd64 and linux/arm64, one leg each.'
+        description: 'goos linux and windows: which legs run. On windows, x64 (the default) is the windows-latest leg, arm64 the windows-11-arm leg (rid win-arm64), which runs the windows/amd64 build of the packages in an arm64 process, and both runs the two: golib-tests, behavioral-smoke, behavioral-full, behavioral-stderr, sweep-shard and release-smoke only. On linux, x64 (the default) is the ubuntu-latest leg every linux dispatch ran before this input existed; arm64 runs the ubuntu-24.04-arm leg (rid linux-arm64) instead; both runs the two. Until the linux/arm64 flavour exists (no linux-arm64/ folder under src/core), the arm leg runs census and golib-tests only, against the linux/amd64 flavour, as a CALIBRATION reading that banks nothing (runner walls, and that flavour on the arm64 ABI); every other stage refuses it. reconvert-footprint takes it as the TARGET arch: arm64 measures the linux/arm64 emission, both measures linux/amd64 and linux/arm64, one leg each.'
         type: choice
         options:
           - x64
@@ -587,8 +587,20 @@ jobs:
           # leg would build the linux/amd64 flavour under the arm64 label; the run job's flavour probe refuses that.
           $arch = if ($env:EVENT_NAME -eq 'schedule' -or -not $env:INPUT_ARCH) { 'x64' } else { $env:INPUT_ARCH }
           if ($arch -notin 'x64', 'arm64', 'both') { throw "Unknown arch '$arch' (x64, arm64 or both)." }
-          if ($arch -ne 'x64') {
-              if ($env:INPUT_GOOS -ne 'linux') { throw "arch '$arch' applies to goos linux only; got goos '$($env:INPUT_GOOS)'." }
+          # windows' ARM leg (J541). The packages ship no windows/arm64 build: a program on Windows on Arm64 runs the Windows
+          # one, converted for windows/amd64, in an arm64 .NET process. So the leg carries NO arch, GoTargetArch stays empty,
+          # and the flavour probe expects amd64: what it reads is that build on that platform, which is what a user has there.
+          # Its Go is windows/arm64's, so every comparison is with Go on the same machine. The stages are the ones that read
+          # it; another is refused by name rather than run for the first time under a green label.
+          $winArm = @{ goos = 'windows'; runner = 'windows-11-arm'; rid = 'win-arm64' }
+          $winArmStages = 'golib-tests', 'behavioral-smoke', 'behavioral-full', 'behavioral-stderr', 'sweep-shard', 'release-smoke'
+          if ($arch -ne 'x64' -and $env:INPUT_GOOS -eq 'windows') {
+              if ($env:INPUT_STAGE -notin $winArmStages) { throw "arch '$arch' on goos windows runs $($winArmStages -join ', ') only; got '$($env:INPUT_STAGE)'." }
+              $targets = if ($arch -eq 'arm64') { @($winArm) } else { @($targets) + @($winArm) }
+              Write-Host "arch ${arch}: windows legs $(@($targets | ForEach-Object { $_.rid }) -join ', ') (win-arm64 runs the windows/amd64 build)"
+          }
+          elseif ($arch -ne 'x64') {
+              if ($env:INPUT_GOOS -ne 'linux') { throw "arch '$arch' applies to goos linux and windows only; got goos '$($env:INPUT_GOOS)'." }
               if ($env:INPUT_STAGE -eq 'nugetgo-repack') { throw "arch '$arch' does not apply to nugetgo-repack, which packs on linux x64." }
               if ($env:INPUT_STAGE -in 'release-smoke', 'aot-smoke', 'nugetgo-behavior', 'cgo-nuget-e2e') {
                   throw "arch '$arch' does not apply to $($env:INPUT_STAGE), which runs every SHIPPED RID from one pack, linux-arm64 included (seat S5c): its leg is already in that stage's list."
@@ -628,6 +640,12 @@ jobs:
                   @{ goos = 'darwin';  runner = 'macos-15-intel';  rid = 'osx-x64'   },
                   @{ goos = 'linux';   runner = 'ubuntu-24.04-arm'; rid = 'linux-arm64'; arch = 'arm64' })
               Write-Host "$($env:INPUT_STAGE): all five shipped RIDs (goos '$($env:INPUT_GOOS)' does not narrow it)"
+              # win-arm64 is no shipped RID, so it is not in the list above. goos windows with arch arm64 reads release-smoke
+              # there alone, from a pack of its own, and arch both adds it to the five.
+              if ($arch -ne 'x64') {
+                  $targets = if ($arch -eq 'arm64') { @($winArm) } else { @($targets) + @($winArm) }
+                  Write-Host "$($env:INPUT_STAGE): arch $arch, so the legs are $(@($targets | ForEach-Object { $_.rid }) -join ', ')"
+              }
           }
 
           # reconvert-footprint measures the converter's EMISSION for one target, which is the same bytes on either mac, so
@@ -854,7 +872,8 @@ jobs:
               }
               # The arm leg takes the same 1.5x until its own calibration replaces it: ubuntu-24.04-arm has never run
               # these stages, and a timeout is a safety net, not an estimate.
-              if ($t.runner -eq 'ubuntu-24.04-arm' -and $env:INPUT_STAGE -ne 'behavioral-trim') { $minutes = [int][math]::Ceiling($minutes * 1.5) }
+              # windows-11-arm takes it too: on its first run a behavioral-full shard took up to 65 minutes (run 52297109681).
+              if ($t.runner -in 'ubuntu-24.04-arm', 'windows-11-arm' -and $env:INPUT_STAGE -ne 'behavioral-trim') { $minutes = [int][math]::Ceiling($minutes * 1.5) }
 
               $entry = [ordered]@{
                   goos    = $t.goos
@@ -1716,8 +1735,9 @@ jobs:
       # linker reads an import library, never the DLL itself, so the build writes one beside it. The build is
       # .github/cgo-probe.ps1, shared with release-smoke's cgo job (release-smoke-cgo).
       # linux-arm64 joined the RID list 2026-11-28 (run 46147369363: all 20 probe arms green); until then its arms read Inconclusive.
+      # win-arm64 joined it with its leg: the test process there is arm64, and loads no x64 library.
       - name: GolibTests — build the cgo probe library
-        if: (needs.plan.outputs.stage == 'golib-tests' || needs.plan.outputs.stage == 'converter-cgo' || needs.plan.outputs.stage == 'cgo-e2e') && contains(fromJSON('["linux-x64","linux-arm64","osx-x64","osx-arm64","win-x64"]'), matrix.rid)
+        if: (needs.plan.outputs.stage == 'golib-tests' || needs.plan.outputs.stage == 'converter-cgo' || needs.plan.outputs.stage == 'cgo-e2e') && contains(fromJSON('["linux-x64","linux-arm64","osx-x64","osx-arm64","win-x64","win-arm64"]'), matrix.rid)
         shell: pwsh
         run: |
           & ./.github/cgo-probe.ps1 -Label 'golib-tests cgo probe'
@@ -3271,6 +3291,33 @@ jobs:
           exit 0
 
       # -------------------------------------------------------------------------------------
+      # sweep-shard — a C compiler for win-arm64. The windows-11-arm image's gcc and gdb are x64 programs that know x64
+      # alone. Go's tests look for "gcc" on PATH: runtime's TestStdcallAndCDeclCallbacks then builds an x64 DLL, panics when
+      # the arm64 process cannot load it, and Go's own run ends there, 131 verdicts short (run 52328262106). So the sweep
+      # gets the pinned arm64 llvm-mingw first on PATH, and the directories that hold the image's gcc or gdb leave it. What
+      # needs gdb is then skipped, by Go and by the converted tests alike. Every other runner's own gcc builds for it.
+      # -------------------------------------------------------------------------------------
+      - name: Sweep shard — an arm64 C compiler (win-arm64)
+        if: needs.plan.outputs.stage == 'sweep-shard' && matrix.rid == 'win-arm64'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $toolchain = & ./.github/cgo-toolchain.ps1 -Cc llvm-mingw -Rid $env:RID -Label 'sweep-shard'
+          $kept = @($env:PATH -split ';' | Where-Object { $_ })
+          $dropped = @($kept | Where-Object { (Test-Path -LiteralPath (Join-Path $_ 'gcc.exe')) -or (Test-Path -LiteralPath (Join-Path $_ 'gdb.exe')) })
+          $env:PATH = (@(Split-Path -Parent $toolchain.Exe) + @($kept | Where-Object { $dropped -notcontains $_ })) -join ';'
+
+          # The program the tests will find, asked for its target: anything but arm64 would bring the ended run back.
+          $gcc = Get-Command gcc -ErrorAction SilentlyContinue
+          if (-not $gcc) { throw "sweep-shard: $($toolchain.Version) has no gcc on PATH" }
+          $machine = "$(& $gcc.Source -dumpmachine)".Trim()
+          if ($machine -notmatch '^aarch64') { throw "sweep-shard: $($gcc.Source) builds for '$machine', want aarch64" }
+
+          Write-Host "==> gcc = $($gcc.Source), for $machine; left PATH: $($dropped -join ', ')"
+          Add-Content -Path $env:GITHUB_ENV -Value "PATH=$($env:PATH)" -Encoding utf8
+
+      # -------------------------------------------------------------------------------------
       # sweep-shard — a filtered validated sweep against `go test -json` on this platform.
       # -------------------------------------------------------------------------------------
       - name: Sweep shard — filtered validated sweep
@@ -3334,7 +3381,9 @@ jobs:
           # amd64 under Rosetta (COORD's osx-arm64 oracle seat, ruling (A); the converter's -test-oracle-goarch). Until D7 of
           # docs/phase4/DESIGN-darwin-arm64-flavour.md that leg converted the darwin/amd64 corpus and this value differed from
           # the target's arch; since D7 it converts darwin/arm64 and the value restates it. Every other leg passes nothing.
-          $oracleGoarch = if ($env:RID -eq 'osx-arm64') { 'arm64' } else { '' }
+          # win-arm64 is what osx-arm64 was before D7: it converts the windows/amd64 corpus and runs it in an arm64 process, so
+          # its oracle is Go's own arm64 test binary, never an amd64 one under Windows' emulation.
+          $oracleGoarch = if ($env:RID -in 'osx-arm64', 'win-arm64') { 'arm64' } else { '' }
           # The row TARGET is the sweep's own (Resolve-SweepPlatforms, src/_roster.ps1): no -Platforms is passed, so each leg
           # converts at its own flavour, darwin/arm64 on osx-arm64 since D7 removed the interim pin to darwin/amd64. The
           # sweep's header names it ("target OS darwin (flavor arch ...)") and its timing file records the goarch.
