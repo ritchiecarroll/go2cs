@@ -172,7 +172,7 @@ public class PointerFieldWordTests
 
         // Half of a number, and the bytes before a pointer.
         ж<message> m = New();
-        Refused("no address", () => @unsafe.Pointer.LoadWord(Field<@unsafe.Pointer>(m, 4)));
+        Refused("nothing holds still", () => @unsafe.Pointer.LoadWord(Field<@unsafe.Pointer>(m, 4)));
         Refused("no address", () => @unsafe.Pointer.LoadWord(Field<@unsafe.Pointer>(m, 60)));
     }
 
