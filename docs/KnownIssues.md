@@ -5296,7 +5296,9 @@ then names the line that called your function, and not the line in it.
 **Cause.** go2cs keeps .NET's JIT compiler from inlining the small functions a depth counts, but it found them
 through direct calls only.
 
-**Fix.** Fixed in the release after 1.26.12.2; convert again with it.
+**Fix.** Fixed in the release after 1.26.12.2; convert again with it. Two forms are still not followed, so the workaround is for
+them too: a function that calls the value through a type parameter (`func run[T any](fs []func(T), v T)`), and an interface that a type
+meets with a method promoted from an embedded type.
 
 **Workaround on 1.26.12.2.** Run with `DOTNET_JITMinOpts=1`, which keeps every frame, or build without optimization. Both
 cost speed.
@@ -5304,7 +5306,9 @@ cost speed.
      Behavioral row CallerViaCallDepth, lines report and dispatch, windows/amd64, TieredCompilation off: 144 and 145 before,
      Go's 110 and 116 after. Default tiering gave Go's lines in this row both before and after.
      Second commit, the same day, from P4's 20-line program (20261227T073058Z-P4): the function that counts can be a func
-     literal, and its skip a variable. Rows literal and locate: 159 and 136 before, Go's 123 and 129 after. -->
+     literal, and its skip a variable. Rows literal and locate: 159 and 136 before, Go's 123 and 129 after.
+     2026-12-28 (P4's read, 20261228T124619Z-P4): the two forms not followed print 101 and 102 where Go prints 41 and 58,
+     TieredCompilation=0; with default tiering all lines are Go's. -->
 
 ## <a id="in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule"></a>With go2cs 1.26.12.2 or earlier, `x /= -1` in generic code can end the program
 
