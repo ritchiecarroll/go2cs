@@ -118,6 +118,16 @@ func setInLiterals(h *sliceHeader, o sliceHeader) {
 	func() { h.Len = 1 }()
 }
 
+// The literals see the pointer h is given, and h the one a literal gives it.
+func setRepointed(h, other *sliceHeader, o sliceHeader) int {
+	func() { h.Len = 1 }()
+	h = other
+	func() { *h = o }()
+	func() { h = other }()
+	h.Len--
+	return h.Len
+}
+
 func setDeferred(h *sliceHeader, o sliceHeader) { defer func() { *h = o }() }
 
 func readLen(h *sliceHeader) int { return h.Len }
@@ -198,6 +208,11 @@ func wholeStores(data []byte) {
 	try("whole, struct field", func() any { var b []byte; v := holder{header(&b)}; *v.h = from; return string(b) })
 	try("whole, captured", func() any { var b []byte; h := header(&b); func() { *h = from }(); return string(b) })
 	try("whole, captured parameter", func() any { var b []byte; setInLiterals(header(&b), from); return string(b) })
+	try("whole, in literals, repointed", func() any {
+		a, b := data[:3], data[:2]
+		n := setRepointed(header(&a), header(&b), from)
+		return fmt.Sprint(string(a), string(b), n)
+	})
 	try("whole, deferred", func() any { var b []byte; setDeferred(header(&b), from); return string(b) })
 	try("whole, swap", func() any {
 		a, b := []byte("abc"), []byte("de")
@@ -664,9 +679,68 @@ func wordStores(data []byte) {
 	})
 }
 
+// received stores into a header's field by the receive of a select's clause.
+func received(data []byte) {
+	lens, words := make(chan int, 4), make(chan unsafe.Pointer, 2)
+
+	try("select: a slice's length", func() any {
+		b := data[:5]
+		h := header(&b)
+		lens <- 2
+		select {
+		case h.Len = <-lens:
+		}
+		return string(b)
+	})
+	try("select: length, then capacity with ok", func() any {
+		b := data[:5]
+		h := header(&b)
+		ok := false
+		lens <- 3
+		lens <- 4
+		select {
+		case h.Len = <-lens:
+		default:
+		}
+		select {
+		case h.Cap, ok = <-lens:
+		default:
+		}
+		return fmt.Sprint(string(b), cap(b), ok)
+	})
+	try("select: a string's length", func() any {
+		s := "abcdef"
+		h := (*stringHeader)(unsafe.Pointer(&s))
+		lens <- 3
+		select {
+		case h.Len = <-lens:
+		case <-words:
+		}
+		return s
+	})
+	try("select: a slice's data", func() any {
+		b := data[:2:2]
+		words <- unsafe.Pointer(&data[3])
+		select {
+		case header(&b).Data = <-words:
+		}
+		return string(b)
+	})
+	try("select: an interface's data", func() any {
+		var v any = 1.5
+		e := (*eface)(unsafe.Pointer(&v))
+		words <- dataWord(2.5)
+		select {
+		case e.data = <-words:
+		}
+		return v
+	})
+}
+
 func main() {
 	data := []byte("hi there")
 	wholeStores(data)
 	fieldStores(data)
 	wordStores(data)
+	received(data)
 }

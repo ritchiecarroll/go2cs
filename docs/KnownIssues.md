@@ -97,6 +97,10 @@ A struct that holds such a header as a field, laid over a struct that holds an i
 `(*outer)(unsafe.Pointer(&v)).e`, panics by name when the header is read or written. Point at the interface itself,
 `(*eface)(unsafe.Pointer(&v.i))`.
 
+An interface read as an array of its two words, `w := (*[2]unsafe.Pointer)(unsafe.Pointer(&i))`, takes a store of both, as in Go:
+`*w = [2]unsafe.Pointer{t, d}`, `*w = *u`, also in a function that is given `w`, and a generic one. In 1.26.12.2 and earlier that
+panics by name. A store of one, `w[1] = d`, is lost: the next use of `w` panics by name, and without one there is no word.
+
 An interface packed as a `*[]T` or a `*string` whose Data is the address of a header the program built, as reflect2's
 `MakeSlice` packs one, points at the slice or string the header named then. A later store to the header does not change it.
 
@@ -164,6 +168,11 @@ A `Data` that is a number (`reflect.SliceHeader`, `reflect.StringHeader`) can be
 The bytes stay in place for the last four such headers a goroutine read, and a read of any field counts, `h.Len` too. When
 a fifth header is read before the number is stored, or the goroutine ends, the oldest is let go, and a store of its number
 panics by name if a garbage collection ran in between.
+
+In 1.26.12.2 and earlier a `select` that receives into a header's field, `case h.Len = <-ch:`, does not build (CS0206).
+Receive into a variable and store that. A store through a string's header panics by name where the header's own type has a
+`*byte` for `Data` or the string is of a defined type (`type S string`), and so does any store where the header's pointer was made
+from a number, `(*header)(unsafe.Pointer(uintptr(p)))`.
 
 A slice of arrays read as a slice of another type, `rows := [][4]byte{...}` with `h.Data = uintptr(unsafe.Pointer(&rows[0]))` in
 the header of a `[]uint32`, panics by name: each `[4]byte` is an object of its own here. Keep the bytes in one flat `[]byte`.

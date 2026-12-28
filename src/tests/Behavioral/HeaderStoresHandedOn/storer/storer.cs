@@ -59,11 +59,9 @@ internal static void set⁔(/*this*/ box b, ж<header.Eface> Ꮡfrom) {
 
 public static void Method(ж<header.Eface> to, ж<header.Eface> from) { new box(to).set(from); }
 
-public static void InClosure(ж<header.Eface> toʗp, ж<header.Eface> from) {
-    ref var to = ref heap(toʗp, out var Ꮡto);
-
+public static void InClosure(ж<header.Eface> to, ж<header.Eface> from) {
     func([GoFunc("InClosure.func1")] () => {
-        global::go.golib.HeaderStore.Store(Ꮡto.ValueSlot, from.Value);
+        global::go.golib.HeaderStore.Store(to, from.Value);
     })();
 }
 

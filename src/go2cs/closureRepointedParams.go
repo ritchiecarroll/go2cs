@@ -189,9 +189,9 @@ func isPlainPointerType(t types.Type) bool {
 //
 // It also returns the parameters a slice's, string's or interface's header is stored through (headerStoredThroughParam) and those
 // that point to a struct a system call allocates (foreignStructReadThroughParam), which are pointer-typed locals for other
-// reasons. The value tells them apart: true is boxed at entry. Such a parameter needs the box only where a func literal names it,
-// so any other is the C# parameter itself, `ж<@string> h`: a box on every call cost the allocator's hot path one for a pointer
-// that Go passes in a register (runtime's heapSetTypeSmallHeader).
+// reasons. The value tells them apart: true is boxed at entry. Such a parameter needs the box only where a func literal names it
+// and it is assigned another pointer, so any other is the C# parameter itself, `ж<@string> h`, which a literal captures: a box on
+// every call cost the allocator's hot path one for a pointer that Go passes in a register (runtime's heapSetTypeSmallHeader).
 //
 // isPointer classifies a parameter's type: the declaration's own classification (paramPointerType) counts an ERASED
 // type parameter (`p P` under `[P *cell]`, declared `ж<cell> Ꮡp`), whose `&p` is the same address of the variable.
@@ -234,7 +234,8 @@ func addressTakenPointerParams(funcDecl *ast.FuncDecl, info *types.Info, isPoint
 				result = map[types.Object]bool{}
 			}
 
-			result[obj] = result[obj] || namedInFuncLit(funcDecl.Body, obj, info)
+			param, isVar := obj.(*types.Var)
+			result[obj] = result[obj] || isVar && paramReassigned(info, funcDecl.Body, param) && namedInFuncLit(funcDecl.Body, obj, info)
 		}
 	}
 
