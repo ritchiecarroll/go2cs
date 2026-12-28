@@ -226,10 +226,11 @@ internal static partial void arguments() {
         Ꮡs.ValueSlot = newServer("other");
         return 1;
     }
-    kept.stats.hits.Add(set());
-    var evalᴛ11 = kept.stats.hits.Load();
-    var evalᴛ12 = s.stats.hits.Load();
-    fmt.Println(evalᴛ11, s.name, evalᴛ12);
+    var evalᴛ11 = set();
+    kept.stats.hits.Add(evalᴛ11);
+    var evalᴛ12 = kept.stats.hits.Load();
+    var evalᴛ13 = s.stats.hits.Load();
+    fmt.Println(evalᴛ12, s.name, evalᴛ13);
 }
 
 internal static void closures(ж<server> s) {
