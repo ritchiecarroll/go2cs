@@ -3745,6 +3745,14 @@ jobs:
           $release = [System.IO.File]::ReadAllText((Join-Path $T 'src/go2cs/corpus-release.txt')).Trim()
           $work = Join-Path $env:RUNNER_TEMP 'nugetgo-work'
           $argv = @('-Module', $spec, '-Revision', '0', '-T', $T, '-Release', $release, '-Work', $work)
+          # The converter is the published tool, so that a lane's box can pack over this validation: the input digests name the converter's binary.
+          & dotnet tool install go2cs --version $release --tool-path (Join-Path $env:RUNNER_TEMP 'go2cs-tool') --source https://api.nuget.org/v3/index.json
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::the go2cs tool $release did not install"; exit 1 }
+          $G = @(Get-ChildItem (Join-Path $env:RUNNER_TEMP 'go2cs-tool') -Recurse -File -Filter go2cs | Where-Object { $_.Length -gt 5MB })
+          if ($G.Count -ne 1) { Write-Host "::error::$($G.Count) converters in the go2cs tool, not 1"; exit 1 }
+          $argv += @('-Converter', $G[0].FullName)
+          # A module that needs another nugetgo package is packed where the wave's own package lies, on a lane's box: here only its proof.
+          if ((Import-PowerShellDataFile -LiteralPath (Join-Path $T 'src/tools/nugetgo/nugetgo-modules.psd1'))[$spec].ThirdPartyPackage) { $argv += @('-Packs', 'none') }
           & pwsh -NoProfile -File (Join-Path $T 'src/tools/nugetgo/Invoke-NugetgoRepack.ps1') @argv *>&1 | Tee-Object -FilePath (Join-Path $art 'repack.log')
           $exit = $LASTEXITCODE
 
