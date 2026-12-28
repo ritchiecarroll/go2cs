@@ -1965,12 +1965,12 @@ member for member:
 
 | Go member | Managed mechanism | Semantic note |
 |:--|:--|:--|
-| `NewHashTrieMap[K, V]()` | `Ꮡ(new HashTrieMap<K, V>(store: new mapStore<K, V>()))` | the store is a CLASS, so a by-value copy of the struct shares one map — exactly what Go's `root *indirect[K,V]` pointer gives |
+| the fields of `HashTrieMap[K, V]` | Go's six; the store is in the node that `root` points to | a by-value copy of the struct shares one map, as Go's `root *indirect[K,V]` pointer gives. The first use sets `inited`, `keyHash`, `valEqual` and `seed`, as in Go. Go's two functions take addresses, so the ones here fail by name if anything calls them |
 | `(*HashTrieMap).Load(key)` | `TryGetValue`; miss returns `(*new(V), false)` as `@new<V>().ValueSlot` | `this ref`, so the RecvGenerator still mints the `ж<…>` overload `unique` binds |
 | `(*HashTrieMap).LoadOrStore(key, value)` | `TryGetValue` → `TryAdd` retry loop | exactly one caller of a racing set observes `loaded == false`; `GetOrAdd` is a single call but cannot report WHICH outcome occurred, and `unique.Make` depends on that answer |
 | `(*HashTrieMap).CompareAndDelete(key, old)` | `ContainsKey` gate → `TryRemove(KeyValuePair)` | the pair overload is an atomic compare-and-remove on the cell just compared; the gate reproduces Go's order (a missing key returns false *without* comparing values) |
 | `(*HashTrieMap).All()` | closure over the store's enumerator | ConcurrentDictionary's enumeration is **weakly consistent** — never throws on concurrent mutation, visits each live key once, promises no order — which is Go's documented contract verbatim, and is what lets `unique`'s cleanup pass `CompareAndDelete` while it walks |
-| zero `HashTrieMap` | `storeOf` lazily installs the store (`Interlocked.CompareExchange`) | Go 1.23's zero value is unusable (nil `root`/`keyHash`); nothing depends on that panic, and the same `gateOf` idiom `sync.Mutex` uses removes a whole class of null dereference |
+| zero `HashTrieMap` | `storeOf` lazily installs the store in `root` (`Interlocked.CompareExchange`) | Go 1.23's zero value is unusable (nil `root`/`keyHash`); nothing depends on that panic, and the same `gateOf` idiom `sync.Mutex` uses removes a whole class of null dereference |
 | `keyHash` + `keyEqual` | `GoEqualityComparer.ForKeys<K>()`, the comparer behind golib's `map`; `EqualityComparer<K>.Default` for a K it leaves alone | an interface K (`sync.Map`'s `any`) compares the dynamic value under its adapter, panics for an unhashable one and never finds a NaN; the default is verified to BE Go's `==` for every concrete key shape the corpus interns, see below |
 | `valEqual` | `valuesEqual`: `builtin.AreEqual` for an INTERFACE `V`, else `V`'s key comparer | Go's value comparison answers false for two dynamic types and panics for two values of one uncomparable type (`V comparable` admits `any` since Go 1.20, moving the check to run time); `AreEqual` is golib's one definition of that relation |
 
@@ -4521,16 +4521,21 @@ callocs `mutex{sync.Mutex; cnt, id int32; recursive bool}` and reaches it only t
 same way. The hand-owned `Mutex` held a `SemaphoreSlim` reference, so the native read was refused
 ("field Mutex is a managed reference"), and no mutex of either library could be taken.
 
-`src/core/sync/mutex.cs` now declares Go's two words and nothing else:
+`src/core/sync/mutex.cs` declares Go's fields and nothing else. The two words are in `mu`, as in Go since 1.24:
 
 <!-- attribute-shown: a hand-written file keeps the attribute -->
 <!-- illustration: not converter output -->
 ```csharp
-[GoType] partial struct Mutex {
-    internal int32 state;
-    internal uint32 sema;
+[GoType] [StructLayout(LayoutKind.Explicit, Size = 8)] partial struct Mutex {
+    [FieldOffset(0)] internal readonly noCopy _;
+    [FieldOffset(0)] internal isync.Mutex mu;
 }
 ```
+
+`mu` is the converted `Mutex` of `internal/sync`. Its own methods are never called: the lock reads and writes its two
+words, `state` and `sema`, through .NET's `UnsafeAccessor`, which reaches another assembly's internal field at no
+cost.<!-- 2026-12-28 (R, issue 65): the struct held the two words itself, so a print and reflect showed one level less than
+Go. -->
 
 * **`state` is the lock.** 0 unlocked, 1 locked, 2 locked and a waiter may be blocked. `Lock` takes
   0 -> 1 with one compare-and-swap, which is Go's fast path. A contended `Lock` swaps in 2 and blocks
@@ -4713,9 +4718,14 @@ three pieces are replaced:
 
 | Go mechanism | Managed realization | Divergence |
 |---|---|---|
-| `[P]poolLocal` block + `indexLocal` pointer arithmetic | a `poolLocal[]` held directly, one heap object per shard | the cache-line pad against false sharing is gone — separate objects, nothing to pad |
+| `[P]poolLocal` block + `indexLocal` pointer arithmetic | a `poolLocal[]` in the object that `Pool.local` points to, one heap object per shard | the cache-line pad against false sharing is gone — separate objects, nothing to pad |
 | `procPin()` → P id, preemption off | **thread-affine** index: a thread draws a sticky id once, in arrival order, folded into the current `GOMAXPROCS`; `procUnpin` has nothing to undo | threads outnumber shards, so two threads CAN share one shard — the one thing a real pin rules out. Closed on Pool's side: the private slot is claimed/taken with a single `Interlocked` step, and the shard's shared-chain HEAD (single-producer by contract) is serialized by a per-shard producer gate. Stealing (`popTail`) stays lock-free, as designed |
 | `poolCleanup` at the start of every GC cycle, world stopped | registered with the runtime exactly as Go registers it (`runtime_registerPoolCleanup` → `runtime.GC()` invokes the hook, mirroring `gcStart` → `clearpools`) | narrower trigger: **requested** collections age the pool, automatic CLR collections do not, so a program that never calls `runtime.GC()` retains its cached items longer than Go's would. And the swap runs on the caller's thread, not under STW, so a `Put` racing it can land in a shard that just became a victim and age one cycle early. Both sit inside Pool's contract — *any item may be removed at any time* — so they cost a cache hit, never correctness |
+
+A `Pool` has Go's six fields. `local` points to one object for the life of the pool, which holds the shards of this cycle and
+of the last one. `localSize`, `victim` and `victimSize` are set where Go sets them, except that a collection does not
+clear them: a pool that a collection emptied shows its old values until its next use.<!-- 2026-12-28 (R, issue 65): until then
+the struct was {state, New}. -->
 
 The registration path is worth noting because it is a **general** cross-assembly constraint, not a Pool
 detail: sync reaches the runtime through `//go:linkname runtime_registerPoolCleanup`, whose target

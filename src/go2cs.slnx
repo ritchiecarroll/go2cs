@@ -2388,6 +2388,7 @@
     <Project Path="tests/Behavioral/SynthesizedDelegateChildPkg/inner/SynthesizedDelegateChildPkg.inner.csproj" />
     <Project Path="tests/Behavioral/SynthesizedDelegateCrossPkg/SynthesizedDelegateCrossPkg.csproj" />
     <Project Path="tests/Behavioral/SyncTimerChannel/SyncTimerChannel.csproj" />
+    <Project Path="tests/Behavioral/SyncTypeFields/SyncTypeFields.csproj" />
     <Project Path="tests/Behavioral/SwitchDefaultOrder/SwitchDefaultOrder.csproj" />
     <Project Path="tests/Behavioral/SwitchFallthroughDefault/SwitchFallthroughDefault.csproj" />
     <Project Path="tests/Behavioral/SwitchFallthroughDefaultReturn/SwitchFallthroughDefaultReturn.csproj" />
