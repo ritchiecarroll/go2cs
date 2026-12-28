@@ -25,6 +25,7 @@ parser.add_argument("--jobs", type=int, default=2)
 parser.add_argument("--batch", type=int, default=40, help="programs that one MSBuild call builds")
 parser.add_argument("--seconds", type=int, default=60, help="time limit of one run")
 parser.add_argument("--known", help="known.txt: print only the programs whose result is not the one listed there")
+parser.add_argument("--save", help="folder for the outputs: go/<name>.out and cs/<name>.out, the scheduler off")
 parser.add_argument("folders", nargs="+")
 options = parser.parse_args()
 
@@ -101,6 +102,12 @@ class Program:
 
         assembly = settings[0][:-len(".runtimeconfig.json")] + ".dll"
         code, text, errors = execute(["dotnet", assembly], self.folder, options.seconds, {"GO2CS_MN": "1"} if on else None)
+        if options.save and not on:
+            for side, printed in (("go", self.go[1]), ("cs", text)):
+                os.makedirs(os.path.join(options.save, side), exist_ok=True)
+                with open(os.path.join(options.save, side, self.name + ".out"), "w", encoding="utf-8") as file:
+                    file.write(printed)
+
         expected = [self.plain(value) for value in self.go[1:]]
         actual = [self.plain(value) for value in (text, errors)]
 

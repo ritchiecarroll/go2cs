@@ -35,6 +35,9 @@ commit. With `--known` it prints only what differs from `known.txt`. The program
 | `gvfuzz.py <from> <to>` | Generic bodies that store values of `T` through pointers, elements, fields and locals (issue 74); the caller holds slices from before the call and writes through them | 1 to 180 |
 | `fsone.py <from> <to>` | An ordinary field named as its STRUCT type, with fields named as the methods that an embed beside it promotes (J311): calls, method values and expressions, by value and pointer, through another package. `REF` set: Go's output too | 1 to 320 |
 | `fnbuild.py <generator> <from> <to>` | An ordinary field named as its type beside embedded types, most of them pointers and some nil; each method says who answers. `fnone.py`: one struct for each program; `fngen.py`: most of them generic; `fnfuzz.py`: eight structs with every kind of call | `fnone.py` 1 to 300, `fngen.py` 1001 to 1160, `fnfuzz.py` 1 to 120 |
+| `ovl.py <first> <programs> <layouts>` | Random structs laid over a byte slice (issues 222 and 226): arrays, arrays of arrays, defined types, nested and embedded; reads, stores, copies, methods, maps. A few programs of a hundred do not build with Go | 5000 to 5530 on 2026-12-28 |
+| `ovm.py <first> <programs> <layouts>` | The same structs as variables and elements, seen as bytes, with pointers moved to a field | 100 to 280 |
+| `places.py <first> <count> [layouts]` | The places in a random struct: their numbers, `==` and map entries of pointers made in seven ways, stores through one and loads through the other; see below | 1 to 12 |
 | `embi.py` | Every interface of Go's library embedded in a struct, by value, through a pointer, one struct further up and under a defined type | 182 interfaces |
 | `embs.py` | Every other type of the library with methods, by value and by pointer, with the number of its methods | 652 types |
 
@@ -47,6 +50,20 @@ export OUT=probes
 for seed in $(seq 1 160); do python3 generators/gafuzz.py $seed ga$seed; done
 python3 run.py --converter ... --tree ... $OUT/*
 ```
+
+**Two versions line by line.** Each check of `places.py` is a line of its own, `key = answer`, and `placescmp.py` counts them: right, wrong with nothing
+said, panic, and what moved from the one version to the other.
+
+```
+export OUT=probes
+python3 generators/places.py 1 12
+python3 run.py --converter old/go2cs --tree old --save saved/old $OUT/pl*
+python3 run.py --converter new/go2cs --tree new --save saved/new $OUT/pl*
+python3 generators/placescmp.py saved/new/go saved/old/cs saved/new/cs -v
+```
+
+Seeds 1 to 12 are 71,000 checks and take about five minutes for a version. Some checks convert a pointer to a number and collect before they
+use it, so an object may move between: one or two lines differ between two runs of one version.
 
 A generated function that stops prints `stopped`, so one stop does not hide the cases after it. Compare those by line.
 
@@ -66,7 +83,7 @@ and ends at the first function that has a `defer` where another one further up h
 
 ## Hand-written programs
 
-`programs` holds 312 modules, most of a single file, written for one question each, in December 2026. The names say little.
+`programs` holds 313 modules, most of a single file, written for one question each, in December 2026. The names say little.
 What they ask about:
 
 - arrays: copies, addresses of elements and fields, slices of arrays, arrays in structs, maps, channels and interfaces;
