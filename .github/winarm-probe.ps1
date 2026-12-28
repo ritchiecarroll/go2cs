@@ -134,7 +134,11 @@ function Native($label, $proj, $out, $more) {
     $log | Select-String 'reloc|truncated|LNK2013|undefined|ld: |collect2' | ForEach-Object { "$_".Trim() } | Select-Object -First 4 | ForEach-Object { "PROBE   $($_.Substring(0, [Math]::Min(300, $_.Length)))" }
     $n = [IO.Path]::GetFileNameWithoutExtension($proj)
     $exe = Get-ChildItem $out -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '', '.exe' } | Sort-Object Length -Descending | Select-Object -First 1
-    if ($exe) { $o = & $exe.FullName 2>&1 | Select-Object -First 3; "PROBE   $label ran exit $LASTEXITCODE size $($exe.Length): $($o -join ' | ')"; if ($IsLinux) { readelf -SW $exe.FullName | Select-String ' __managedcode|\.text' | ForEach-Object { "PROBE   $("$_".Trim())" } } } else { "PROBE   $label NO EXECUTABLE" }
+    if ($exe) { $o = & $exe.FullName 2>&1 | Select-Object -First 3; "PROBE   $label ran exit $LASTEXITCODE size $($exe.Length): $($o -join ' | ')"; if ($IsWindows) {
+            $b = [IO.File]::ReadAllBytes($exe.FullName); $pe = [BitConverter]::ToInt32($b, 0x3c); $ns = [BitConverter]::ToUInt16($b, $pe + 6); $so = $pe + 24 + [BitConverter]::ToUInt16($b, $pe + 20)
+            for ($k = 0; $k -lt $ns; $k++) { $o1 = $so + 40 * $k; "PROBE   section $([Text.Encoding]::ASCII.GetString($b, $o1, 8).Trim([char]0)) at $([BitConverter]::ToUInt32($b, $o1 + 12)) size $([BitConverter]::ToUInt32($b, $o1 + 8)) = $([Math]::Round([BitConverter]::ToUInt32($b, $o1 + 8) / 1MB, 1)) MiB" }
+        }
+        if ($IsLinux) { readelf -SW $exe.FullName | Select-String ' __managedcode|\.text' | ForEach-Object { "PROBE   $("$_".Trim())" } } } else { "PROBE   $label NO EXECUTABLE" }
 }
 New-Item -ItemType Directory -Force "$W/small" | Out-Null; Set-Location "$W/small"
 "package main`n`nimport (`n`t`"fmt`"`n`t`"strings`"`n)`n`nfunc main() { fmt.Println(strings.ToUpper(`"small`"), 42) }`n" | Set-Content -Encoding utf8NoBOM main.go
