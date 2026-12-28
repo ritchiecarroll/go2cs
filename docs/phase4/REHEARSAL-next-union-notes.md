@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 3e6353301a. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip cef4bfc78d. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -252,3 +252,4 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - claude/c1-load-walks-unsafe b4b099d6bb, ae6fada247: P2 has read them (15:17), complete by his reading, to go in with my name once caddy's and bsoncodec's output is proved the same. isCommittedPointee and isInterfaceHeaderView: P2, with J536.
 - The rows for Windows (22 that a check on Linux skips) are to be converted for windows/amd64 with each group: winrows of 28 Dec, one commit after b76344f080: J517's lines in WindowsForeignStructFields and WindowsPointerOutArgument, 18 project files.
 - 168 on the union: crypto/internal/fips140/bigmod validates with its own tests, 79, 4 skipped alike.
+- **Group 19**: the load walks (claude/c1-load-walks-unsafe with its test), before i9's branch: converter only.
