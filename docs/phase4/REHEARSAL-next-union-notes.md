@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 4fe0644eae. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 66a2d2a146. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -307,3 +307,4 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - A single package, and the standard library's own conversion, gain nothing from it.
 
 - Group 21 begins: P2 ef13496ed1 (J507) at 4fe0644eae. asmStubSummary.go loses finishRun (C5's in unlistedImports.go stays, with takePortableOffers); conversionDriver.go: packageToConvert first, then loadPackages/loadPackagesOf, no portableSelectionAt; moduleConverter.go: P2's loadClosure, sharedClosureLoad(closure) then reportPortablePackages; closureLoad.go without its second load; closureLoad_test.go on followFixture and listPortable.
+- Group 20 rows at e3e99a89c1: 2,557 ok, four goldens behind by J547, renewed: PointerVariableNumberRefused, ReflectArrayOverSlice, ReflectNewAtSlicePointer, UnsafeWordHeaders. They go with J547 in the real union.
