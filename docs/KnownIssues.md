@@ -532,11 +532,12 @@ type switches and `==` tell the two apart as Go does. Ten cases remain in which 
   assignable to each other, and `reflect`'s `Set`, `Append`, `Copy`, `CallSlice` and `Convert` take the one for the other. Two types that
   both say a name are told apart, `[]<-chan int` and `[]chan<- int`, so this `==` is not transitive: `[]chan int` equals both. The type of a
   declared func, `func(chan int)`, equals only itself, and so does the type of a struct's field that is `Any`, and one that `reflect` builds over it.
-- **A map with `reflect.Type` keys** has an entry for each of the types, as in Go. A lookup that does not find its own type takes the plain
-  one, or for the plain one the first of the others that the program made. So after `m[reflect.TypeOf(v)] = 1` in generic code, with a
-  `[]Any` as `v`, `m[reflect.TypeOf([]Any{})]` is 1, but `m[reflect.TypeOf([]Any{})]++` makes a second entry. A `sync.Map` does the same,
-  and its `LoadOrStore` makes a second entry too. It does not take an entry whose value holds a `reflect.Type`, since that is what was worked
-  out for the other type. go2cs 1.26.12.2 took the types for one, so in generic code it had one entry there, as Go has.
+- **A map with `reflect.Type` keys** asks the same question in each operation, a store, `+=` and `delete` as well as a lookup: the entry of the type
+  itself, and without one that of a type it is equal to. So `[]chan int` and `[]<-chan int` share one entry, where Go has two, and so do
+  `[]any` and `[]Any`; the entry keeps the key that made it. `[]<-chan int` and `[]chan<- int` have an entry each, and `[]chan int`, which equals
+  both, takes the first in the order of a `range`. Type keys inside a struct or an array key are taken the same way. A `sync.Map` does as
+  a map does, unless the value that is stored under the other type holds a `reflect.Type`, or is the type's name: the library keeps there what it
+  worked out for that type alone.
 - **An assertion in generic code.** `x.(T)` with `T` a `<-chan int` succeeds for a `chan int` and a `chan<- int` as well, and
   `x.(T)` and `x.([]T)` succeed for a type that differs in a direction or a name inside. So does `reflect.TypeAssert`. `x.(<-chan T)` is right,
   since the direction is written there.

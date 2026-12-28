@@ -72,7 +72,7 @@ public static void Run() {
     fmt.Println("maps", m[g], mk[new key(g, 1)], ma[g]);
     var m2 = new map<reflect.Type, nint>{[g] = 1};
     m2[t] += 5;
-    fmt.Println("add", m2[t]);
+    fmt.Println("add", m2[g], m2[t], len(m2));
     delete(m2, t);
     delete(m2, g);
     fmt.Println("del", len(m2));
@@ -80,7 +80,7 @@ public static void Run() {
     Ꮡsm.Store(t, "x");
     var (v, ok) = Ꮡsm.Load(g);
     fmt.Println("sync", v, ok);
-    var (_, loaded) = Ꮡsm.LoadOrStore(t, "y");
+    var (_, loaded) = Ꮡsm.LoadOrStore(g, "y");
     fmt.Println("los", loaded);
     switch (g) {
     case var ᴛ when AreEqual(ᴛ, t): {

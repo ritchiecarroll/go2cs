@@ -174,6 +174,8 @@ public class DeclaredTypeTests
 
         public SharedGoType? Shared { get; init; } = new(type, "DeclaredTypeTests", chain.Length == 0 ? null : chain, null, null, SharedTypeSource.Program);
 
+        public @string TypeName => GoReflect.GoTypeName(type);
+
         internal TypeValue Entered()
         {
             Shared!.Enter(this);
@@ -220,31 +222,39 @@ public class DeclaredTypeTests
     }
 
     [TestMethod]
-    public void AMapKeepsEachTypeAndFindsTheExactOneFirst()
+    public void AMapAsksInEachOperationWhatEqualityAsks()
     {
         _ = Declared;
 
         TypeValue receives = new TypeValue(Recvs).Entered(), sends = new TypeValue(Sends).Entered(), plain = new TypeValue(typeof(slice<channel<nint>>)).Entered();
 
-        foreach (TypeValue[] order in (TypeValue[][])[[plain, receives, sends], [sends, plain, receives], [receives, sends, plain]])
+        // Two named ones have an entry each, and the plain one shares the first of them.
+        foreach (TypeValue[] order in (TypeValue[][])[[receives, sends], [sends, receives]])
         {
-            map<object, nint> m = new() { [order[0]] = 0, [order[1]] = 1, [order[2]] = 2 };
+            map<object, nint> m = new() { [order[0]] = 0, [order[1]] = 1 };
 
-            Assert.AreEqual(3, m.Count);
-
-            for (int i = 0; i < 3; i++)
-                Assert.AreEqual(i, m[order[i]]);
+            Assert.AreEqual(0, m[plain]);
+            m[plain] = 5;
+            Assert.AreEqual(2, m.Count);
+            Assert.AreEqual(5, m[order[0]]);
+            Assert.AreEqual(1, m[order[1]]);
+            Assert.IsTrue(m.Remove(plain) && !m.ContainsKey(order[0]) && m.ContainsKey(order[1]) && m.ContainsKey(plain));
         }
 
-        // Without the exact one: the plain one for a named one, and for the plain one the one that the program made first.
-        map<object, nint> named = new() { [sends] = 2, [receives] = 1 };
+        // The plain one shares its entry with whichever comes first, and the entry keeps its key.
+        map<object, nint> shared = new() { [plain] = 1 };
 
-        Assert.AreEqual(1, named[plain]);
-        Assert.IsTrue(named.Remove(plain) && !named.ContainsKey(receives) && named.ContainsKey(plain));
+        shared[sends] += 5;
+        Assert.AreEqual(1, shared.Count);
+        Assert.AreEqual(6, shared[plain]);
+        Assert.AreEqual(6, shared[receives]);
+        Assert.IsTrue(shared.Remove(receives) && shared.Count == 0);
 
-        map<object, nint> unnamed = new() { [plain] = 5 };
+        // The exact entry comes first where another one is equal too.
+        map<object, nint> exact = new() { [receives] = 1, [sends] = 2 };
 
-        Assert.AreEqual(5, unnamed[sends]);
-        Assert.IsFalse(new map<object, nint> { [sends] = 2 }.ContainsKey(receives));
+        Assert.AreEqual(2, exact[sends]);
+        Assert.IsTrue(exact.Remove(sends) && exact[receives] == 1);
+        Assert.IsFalse(exact.ContainsKey(sends));
     }
 }

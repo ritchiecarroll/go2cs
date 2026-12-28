@@ -51,7 +51,7 @@ func Run() {
 	fmt.Println("maps", m[g], mk[key{g, 1}], ma[g])
 	m2 := map[reflect.Type]int{g: 1}
 	m2[t] += 5
-	fmt.Println("add", m2[t])
+	fmt.Println("add", m2[g], m2[t], len(m2))
 	delete(m2, t)
 	delete(m2, g)
 	fmt.Println("del", len(m2))
@@ -59,7 +59,7 @@ func Run() {
 	sm.Store(t, "x")
 	v, ok := sm.Load(g)
 	fmt.Println("sync", v, ok)
-	_, loaded := sm.LoadOrStore(t, "y")
+	_, loaded := sm.LoadOrStore(g, "y")
 	fmt.Println("los", loaded)
 	switch g {
 	case t:

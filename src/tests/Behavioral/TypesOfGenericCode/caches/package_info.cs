@@ -60,7 +60,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("caches.go", "caches.cs", "ABQiABAioKKCgpSCgoKUooKClIKC1IKCgoKUgoLmgoKCgoLUgoKCgoKCgoKCgoKClIKCgoKCgoKCgoKCgoKCAAoIgoKCgoKChIKCgoKCgoKCgoKCgoKCgoKCgoKC")]
+[assembly: GoPositionMap("caches.go", "caches.cs", "ABQiABAioKKCgpSCgoKUooKClIKC1IKCgoKUgoLmgoKCgoLUgoKCgoKCgoKCgoKClIKCgoKCgoKCgoKCgoKCAAoIgoKCgoKChIKCgoKCgoKCgoKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go.TypesOfGenericCode;

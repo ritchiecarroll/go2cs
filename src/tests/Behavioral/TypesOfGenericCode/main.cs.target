@@ -6,6 +6,7 @@ using equal = TypesOfGenericCode.equal_package;
 using exact = TypesOfGenericCode.exact_package;
 using registered = TypesOfGenericCode.registered_package;
 using relatives = TypesOfGenericCode.relatives_package;
+using tables = TypesOfGenericCode.tables_package;
 using values = TypesOfGenericCode.values_package;
 using TypesOfGenericCode;
 
@@ -20,6 +21,8 @@ internal static void main() {
     values.Run();
     fmt.Println("exact");
     exact.Run();
+    fmt.Println("tables");
+    tables.Run();
     fmt.Println("registered");
     registered.Run();
     fmt.Println("caches");

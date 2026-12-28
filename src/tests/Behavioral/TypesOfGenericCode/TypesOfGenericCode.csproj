@@ -208,6 +208,7 @@
     <ProjectReference Include="exact/TypesOfGenericCode.exact.csproj" />
     <ProjectReference Include="registered/TypesOfGenericCode.registered.csproj" />
     <ProjectReference Include="relatives/TypesOfGenericCode.relatives.csproj" />
+    <ProjectReference Include="tables/TypesOfGenericCode.tables.csproj" />
     <ProjectReference Include="values/TypesOfGenericCode.values.csproj" />
   </ItemGroup>
 

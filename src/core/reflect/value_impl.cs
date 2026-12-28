@@ -3649,6 +3649,8 @@ partial class rtypeжType : ISharedGoType {
 
     SharedGoType? ISharedGoType.Shared => shared();
 
+    @string ISharedGoType.TypeName => m_box.String();
+
     private SharedGoType? shared() {
         if (!m_asked) {
             m_shared = m_box == nil ? null : sharedTypeOf(ref m_box.Value.t, m_source);

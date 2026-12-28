@@ -299,29 +299,70 @@ public static (V value, bool ok) Load<K, V>(this ж<HashTrieMap<K, V>> Ꮡht, K 
         valueCell<V>? cell = Volatile.Read(ref store.nilKey);
         return cell is null ? (zeroValue<V>(), false) : (cell.value.ΔCopy(), true);
     }
-    if (store.TryGetValue(key, out valueCell<V>? found) || relativeOf(store, key, out _, out found)) {
+    if (store.TryGetValue(key, out valueCell<V>? found)) {
+        return (found!.value.ΔCopy(), true);
+    }
+    if (default(K) is null && GoReflect.CarriersInUse && GoReflect.IsSharedTypeKey(key) && store.TryGetValue(entryKey(store, key, default!, false), out found)) {
         return (found!.value.ΔCopy(), true);
     }
     return (zeroValue<V>(), false);
 }
 
-// relativeOf finds the entry of another key that can be this one: a reflect.Type can be equal to one that is there though the two differ
-// (golib's GoReflect.SharedTypes.cs). An entry that holds a type itself is what was worked out for that type alone.
-private static bool relativeOf<K, V>(mapStore<K, V> store, K key, out K relative, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out valueCell<V>? cell)
+// A reflect.Type can be equal to one that is there though the two differ (golib's GoReflect.SharedTypes.cs). As in a map, an operation is about the
+// entry of the key itself, and without one about that of an equal key, whose key it keeps. The keys that can be equal are looked for under a
+// lock, so that two goroutines that store under two of them make one entry.
+//
+// An entry that holds a type itself, or the type's name, is what the program or the library worked out for that type alone: encoding/gob keeps
+// both, and given its record of []any for []Any it panics over the two names. Such an entry is not the other key's.
+private static K entryKey<K, V>(mapStore<K, V> store, K key, V given, bool gives)
 {
-    relative = key;
-    cell = null;
-    if (default(K) is not null || !GoReflect.CarriersInUse) {
-        return false;
+    if (store.ContainsKey(key)) {
+        return key;
     }
-    K other = key;
-    valueCell<V>? found = null;
-    if (!GoReflect.TryRelatives(key, candidate => store.TryGetValue(other = candidate, out found) && !GoReflect.HoldsReflectType(found.value))) {
+    K own = key;
+    K found = key;
+    int count = 0;
+    GoReflect.TryRelatives(key, other => {
+        if (store.TryGetValue(other, out valueCell<V>? cell) && !isOfItsKeyAlone(cell.value, other, gives ? given : default, own) && count++ == 0) {
+            found = other;
+        }
         return false;
+    });
+    if (count < 2) {
+        return found;
     }
-    relative = other;
-    cell = found!;
-    return true;
+    foreach ((K stored, valueCell<V> cell) in store) {
+        if (AreEqual((object?)stored, (object?)own) && !isOfItsKeyAlone(cell.value, stored, gives ? given : default, own)) {
+            return stored;
+        }
+    }
+    return found;
+}
+
+private static bool isOfItsKeyAlone<K, V>(V? value, K itsKey, V? given, K key) =>
+    GoReflect.HoldsReflectType(value) || given is not null && GoReflect.IsNameOfType(value, itsKey) && GoReflect.IsNameOfType(given, key);
+
+private readonly ref struct typeKeyLock(object? store) {
+    public void Dispose() {
+        if (store is not null) {
+            Monitor.Exit(store);
+        }
+    }
+}
+
+private static typeKeyLock lockTypeKey<K, V>(mapStore<K, V> store, ref K key, V given = default!, bool gives = false)
+{
+    if (default(K) is not null || !GoReflect.CarriersInUse || !GoReflect.IsSharedTypeKey(key)) {
+        return default;
+    }
+    Monitor.Enter(store);
+    try {
+        key = entryKey(store, key, given, gives);
+    } catch {
+        Monitor.Exit(store);
+        throw;
+    }
+    return new typeKeyLock(store);
 }
 
 // LoadOrStore returns the existing value for the key if present.
@@ -342,6 +383,7 @@ public static (V result, bool loaded) LoadOrStore<K, V>(this ж<HashTrieMap<K, V
         valueCell<V>? existingCell = Interlocked.CompareExchange(ref store.nilKey, candidate, null);
         return existingCell is null ? (value.ΔCopy(), false) : (existingCell.value.ΔCopy(), true);
     }
+    using typeKeyLock held = lockTypeKey(store, ref key, value, true);
     valueCell<V> fresh = new(value);
     while (ᐧ) {
         if (store.TryGetValue(key, out valueCell<V>? existing)) {
@@ -379,6 +421,7 @@ public static (V previous, bool loaded) Swap<K, V>(this ж<HashTrieMap<K, V>> �
         valueCell<V>? prior = Interlocked.Exchange(ref store.nilKey, replacement);
         return prior is null ? (zeroValue<V>(), false) : (prior.value.ΔCopy(), true);
     }
+    using typeKeyLock held = lockTypeKey(store, ref key, @new, true);
     while (ᐧ) {
         if (store.TryGetValue(key, out valueCell<V>? prior)) {
             // TryUpdate's comparison is against the CELL, i.e. reference identity, which is Go's
@@ -416,6 +459,7 @@ public static bool /*swapped*/ CompareAndSwap<K, V>(this ж<HashTrieMap<K, V>> �
         return valuesEqual(prior.value, old) &&
                ReferenceEquals(Interlocked.CompareExchange(ref store.nilKey, replacement, prior), prior);
     }
+    using typeKeyLock held = lockTypeKey(store, ref key);
     while (ᐧ) {
         // Go reaches its value comparison only once the key is found, and only then can that
         // comparison panic — mirror both the order and the panic (see valuesEqual).
@@ -446,10 +490,11 @@ public static (V value, bool loaded) LoadAndDelete<K, V>(this ж<HashTrieMap<K, 
         valueCell<V>? prior = Interlocked.Exchange(ref store.nilKey, null);
         return prior is null ? (zeroValue<V>(), false) : (prior.value.ΔCopy(), true);
     }
+    using typeKeyLock held = lockTypeKey(store, ref key);
     // TryRemove's atomic remove-and-report IS Go's "delete the entry and return what was there":
     // exactly one racing caller observes loaded == true, which is the guarantee unique's cleanup
     // pass and sync.Map's LoadAndDelete both rest on.
-    if (store.TryRemove(key, out valueCell<V>? removed) || relativeOf(store, key, out K relative, out _) && store.TryRemove(relative, out removed)) {
+    if (store.TryRemove(key, out valueCell<V>? removed)) {
         return (removed!.value.ΔCopy(), true);
     }
     return (zeroValue<V>(), false);
@@ -483,6 +528,7 @@ public static bool /*deleted*/ CompareAndDelete<K, V>(this ж<HashTrieMap<K, V>>
         return valuesEqual(cell.value, old) &&
                ReferenceEquals(Interlocked.CompareExchange(ref store.nilKey, null, cell), cell);
     }
+    using typeKeyLock held = lockTypeKey(store, ref key);
     // Go reaches its value comparison only once the key is found, and only then can that comparison
     // panic — mirror both the order and the panic (see valuesEqual).
     if (!store.TryGetValue(key, out valueCell<V>? current)) {

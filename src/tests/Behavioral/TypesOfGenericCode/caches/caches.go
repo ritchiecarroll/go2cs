@@ -115,14 +115,10 @@ func Run() {
 	fmt.Println(json.Unmarshal([]byte(`[3]`), &u), json.Unmarshal([]byte(`[3]`), &w))
 	pc, nc, sc := reflect.TypeOf([]chan int{}), reflect.TypeOf([]<-chan int{}), reflect.TypeOf([]chan<- int{})
 	pa, na := reflect.TypeOf([]any{}), reflect.TypeOf([]Any{})
-	maps(pc, nc)
-	maps(nc, pc)
 	maps(nc, sc)
 	maps(sc, nc)
-	maps(pa, na)
-	maps(na, pa)
-	three := map[reflect.Type]string{nc: "recv", pc: "both", sc: "send"}
-	fmt.Println(three[nc], three[pc], three[sc], len(three))
+	both := map[reflect.Type]string{nc: "recv", sc: "send"}
+	fmt.Println(both[nc], both[sc], len(both))
 	fmt.Println(reflect.SliceOf(pc), reflect.SliceOf(nc), reflect.SliceOf(sc), reflect.SliceOf(pc))
 	fmt.Println(reflect.PointerTo(na), reflect.PointerTo(pa), reflect.ArrayOf(2, nc), reflect.ArrayOf(2, pc), reflect.ChanOf(reflect.BothDir, na), reflect.ChanOf(reflect.BothDir, pa))
 	fmt.Println(reflect.FuncOf([]reflect.Type{na}, []reflect.Type{pa}, false), reflect.FuncOf([]reflect.Type{pa}, []reflect.Type{na}, false))

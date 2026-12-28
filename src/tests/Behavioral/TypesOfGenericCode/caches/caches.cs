@@ -144,14 +144,10 @@ public static partial void Run() {
     fmt.Println(json.Unmarshal(slice<byte>(@"[3]"u8), Ꮡu), json.Unmarshal(slice<byte>(@"[3]"u8), global::go.golib.DeclaredType.Of(Ꮡw, typeof(ж<slice<slice<Anyᴅ>>>))));
     var (pc, nc, sc) = (reflect.TypeOf(slice<channel<nint>>([])), reflect.TypeOf(global::go.golib.DeclaredType.Of(slice</*<-*/channel<nint>>([]), typeof(slice<global::go.golib.RecvChanᴅ<nint>>))), reflect.TypeOf(global::go.golib.DeclaredType.Of(slice<channel/*<-*/<nint>>([]), typeof(slice<global::go.golib.SendChanᴅ<nint>>))));
     var (pa, na) = (reflect.TypeOf(slice<any>([])), reflect.TypeOf(global::go.golib.DeclaredType.Of(slice<Any>([]), typeof(slice<Anyᴅ>))));
-    maps(pc, nc);
-    maps(nc, pc);
     maps(nc, sc);
     maps(sc, nc);
-    maps(pa, na);
-    maps(na, pa);
-    var three = new map<reflect.Type, @string>{[nc] = "recv", [pc] = "both", [sc] = "send"};
-    fmt.Println(three[nc], three[pc], three[sc], len(three));
+    var both = new map<reflect.Type, @string>{[nc] = "recv", [sc] = "send"};
+    fmt.Println(both[nc], both[sc], len(both));
     fmt.Println(reflect.SliceOf(pc), reflect.SliceOf(nc), reflect.SliceOf(sc), reflect.SliceOf(pc));
     fmt.Println(reflect.PointerTo(na), reflect.PointerTo(pa), reflect.ArrayOf(2, nc), reflect.ArrayOf(2, pc), reflect.ChanOf(reflect.BothDir, na), reflect.ChanOf(reflect.BothDir, pa));
     fmt.Println(reflect.FuncOf([na], [pa], false), reflect.FuncOf([pa], [na], false));

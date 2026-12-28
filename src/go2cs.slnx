@@ -2504,6 +2504,7 @@
     <Project Path="tests/Behavioral/TypesOfGenericCode/exact/TypesOfGenericCode.exact.csproj" />
     <Project Path="tests/Behavioral/TypesOfGenericCode/registered/TypesOfGenericCode.registered.csproj" />
     <Project Path="tests/Behavioral/TypesOfGenericCode/relatives/TypesOfGenericCode.relatives.csproj" />
+    <Project Path="tests/Behavioral/TypesOfGenericCode/tables/TypesOfGenericCode.tables.csproj" />
     <Project Path="tests/Behavioral/TypesOfGenericCode/values/TypesOfGenericCode.values.csproj" />
     <Project Path="tests/Behavioral/UdpLoopbackRoundTrip/UdpLoopbackRoundTrip.csproj" />
     <Project Path="tests/Behavioral/UdpWriteMsgAddrPort/UdpWriteMsgAddrPort.csproj" />

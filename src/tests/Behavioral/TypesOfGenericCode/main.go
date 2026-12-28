@@ -10,6 +10,7 @@ import (
 	"TypesOfGenericCode/exact"
 	"TypesOfGenericCode/registered"
 	"TypesOfGenericCode/relatives"
+	"TypesOfGenericCode/tables"
 	"TypesOfGenericCode/values"
 )
 
@@ -22,6 +23,8 @@ func main() {
 	values.Run()
 	fmt.Println("exact")
 	exact.Run()
+	fmt.Println("tables")
+	tables.Run()
 	fmt.Println("registered")
 	registered.Run()
 	fmt.Println("caches")

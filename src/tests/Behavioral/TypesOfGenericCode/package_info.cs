@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0ggoKCgoKCgoKCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4igoKCgoKCgoKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -79,6 +79,7 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸTypesOfGenericCodeꓸexact() => builtin.initPackage(typeof(TypesOfGenericCode.exact_package));
     [GoInit] internal static void initᴛᴛimportꓸTypesOfGenericCodeꓸregistered() => builtin.initPackage(typeof(TypesOfGenericCode.registered_package));
     [GoInit] internal static void initᴛᴛimportꓸTypesOfGenericCodeꓸrelatives() => builtin.initPackage(typeof(TypesOfGenericCode.relatives_package));
+    [GoInit] internal static void initᴛᴛimportꓸTypesOfGenericCodeꓸtables() => builtin.initPackage(typeof(TypesOfGenericCode.tables_package));
     [GoInit] internal static void initᴛᴛimportꓸTypesOfGenericCodeꓸvalues() => builtin.initPackage(typeof(TypesOfGenericCode.values_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>

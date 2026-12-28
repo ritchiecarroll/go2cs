@@ -67,6 +67,8 @@ namespace go.golib;
     /// <summary>Records <paramref name="key"/>, the one interface value that a type is a map's key as.</summary>
     public void Enter(object key)
     {
+        GoReflect.EnterTypePointer(key);
+
         lock (m_family)
         {
             // Read without the lock, so the array never changes.
@@ -111,4 +113,7 @@ namespace go.golib;
 {
     /// <summary>What the type says, or null where its C# type is that of one Go type.</summary>
     SharedGoType? Shared { get; }
+
+    /// <summary>The type as Go writes it, its <c>String()</c>.</summary>
+    @string TypeName { get; }
 }

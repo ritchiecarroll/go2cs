@@ -4927,7 +4927,7 @@ public static partial class builtin
         // poller's retry loops; this path allocates nothing and needs no run-time code, so Native AOT has it.
         // Object.Equals is NOT used: a named float's generated Equals is NaN-equal where its `==` is not.
         if (left is IGoEquatable equatable)
-            return equatable.GoEquals(right);
+            return GoReflect.CarriersInUse && GoReflect.IsTypePointer(left) ? GoReflect.AreEqualTypePointers(left, right) : equatable.GoEquals(right);
 
         switch (left)
         {

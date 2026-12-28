@@ -25,10 +25,10 @@ namespace go;
 // one name.
 //
 // THE RELATION IS NOT TRANSITIVE: []chan int is equal to []<-chan int and to []chan<- int, and those two differ. So no container may rest on
-// it alone. The three have one hash. A map keyed by the interface keeps an entry for each, and a lookup takes the exact one, and only
-// without it the first of those that may be the key (NextRelative). In Go []chan int equals neither; go2cs 1.26.12.2 took all three for one.
-// A sync.Map does the same, unless the entry of the other type holds a reflect.Type itself: that is what the program or the library worked
-// out for that type alone, and encoding/gob given its record of []any for []Any panics over the two names.
+// it alone. The three have one hash. A map keyed by the interface asks what == asks, in each of its operations, a store and a delete as well as a
+// lookup: it is about the entry of the key itself, and without one about that of an equal key. So a plain type and a named one share an entry, and
+// two named ones have two. In Go []chan int equals neither; go2cs 1.26.12.2 took all three for one. A sync.Map does the same, unless the entry of
+// the other type holds a type itself or its name: that is what was worked out for that type alone.
 //
 // A channel type by itself has its direction from its value or its site, also in generic code, and differs from the plain one. Only one that
 // was read out of a container's type (Elem, Key) can lack it: two such meet as their containers do.
@@ -76,7 +76,33 @@ public static partial class GoReflect
         ReferenceEquals(left, right) || ((IжAdapter)left).Box is { } box && box.Equals(((IжAdapter)right).Box) || left.Shared is { } one && right.Shared is { } two && one.MayBe(two);
 
     /// <summary>What <paramref name="value"/> says if it is a <c>reflect.Type</c> whose C# type is that of several Go types, or null.</summary>
-    internal static SharedGoType? SharedTypeOf(object? value) => (GoEqualityComparer.OriginOf(value) as ISharedGoType)?.Shared;
+    internal static SharedGoType? SharedTypeOf(object? value) => TypeValueOf(GoEqualityComparer.OriginOf(value))?.Shared;
+
+    // reflect.ValueOf(t) holds the pointer that is in the interface, and not the interface value: *rtype, as in Go.
+    private static ISharedGoType? TypeValueOf(object? origin) =>
+        origin as ISharedGoType ?? (origin is not null && IsTypePointer(origin) && s_typePointers.TryGetValue(origin, out ISharedGoType? type) ? type : null);
+
+    private static readonly ConditionalWeakTable<object, ISharedGoType> s_typePointers = [];
+    private static Type? s_typePointerClass;
+
+    /// <summary>Whether <paramref name="value"/> is of the class of the pointers to types.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool IsTypePointer(object value) => value.GetType() == s_typePointerClass;
+
+    /// <summary>Go's <c>==</c> of two pointers to types, by the rule for the interface values that hold them.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal static bool AreEqualTypePointers(object left, object right) =>
+        left.Equals(right) || TypeValueOf(left)?.Shared is { } one && TypeValueOf(right)?.Shared is { } two && one.MayBe(two);
+
+    /// <summary>Records the pointer that the interface value <paramref name="type"/> holds.</summary>
+    internal static void EnterTypePointer(object type)
+    {
+        if (type is not ISharedGoType value || type is not IжAdapter { Box: { } pointer })
+            return;
+
+        s_typePointers.TryAdd(pointer, value);
+        s_typePointerClass = pointer.GetType();
+    }
 
     /// <summary>
     /// What a <c>sync.Map</c> asks for when it does not have <paramref name="key"/> itself: the other types that the key may be, each until
@@ -95,6 +121,12 @@ public static partial class GoReflect
 
         return false;
     }
+
+    /// <summary>Whether <paramref name="key"/> is a <c>reflect.Type</c> that another one can be equal to.</summary>
+    public static bool IsSharedTypeKey(object? key) => SharedTypeOf(key) is not null;
+
+    /// <summary>Whether <paramref name="value"/> is the text that names the <c>reflect.Type</c> <paramref name="key"/>.</summary>
+    public static bool IsNameOfType(object? value, object? key) => value is @string name && TypeValueOf(GoEqualityComparer.OriginOf(key)) is { Shared: not null } type && name == type.TypeName;
 
     private static readonly ConcurrentDictionary<Type, bool> s_typeHolders = new();
 

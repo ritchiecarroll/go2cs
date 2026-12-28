@@ -26,7 +26,7 @@ interface finds one. `%T`, `reflect.TypeOf`, `==`, assertions and type switches 
 reads, the record of a struct field and that of a defined type, `type Args []I`, name it too. What a generic function converts to `any` has no
 type stated ([Known issues](../KnownIssues.md#generic-code-loses-the-direction-of-a-channel-inside-a-type)). So a `reflect.Type` without the
 name can be the one with it, and golib's `==` calls the two equal, but not two that have different names (`GoReflect.SharedTypes.cs`). A map
-keeps an entry for each of them and looks for the exact one first. A type that lacks nothing says so (`abi.Exactly`): that of a declared func, and
+asks the same: it takes the entry of the type itself, and without one that of a type it is equal to. A type that lacks nothing says so (`abi.Exactly`): that of a declared func, and
 that of a struct's field, with what `reflect` builds over it. (Guarded by the `TypesOfGenericCode` behavioral test.)
 
 A type that reflection builds over the carrier, `reflect.SliceOf(field.Type)`, keeps the name as well: it is `[]main.I`, and
