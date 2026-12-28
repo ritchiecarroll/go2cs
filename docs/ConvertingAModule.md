@@ -232,9 +232,10 @@ where a native launcher is built beside the
 assembly — `colordemo.exe` on Windows, `./colordemo` on Linux — and runs the same program.
 
 To ship the app, `dotnet publish -c Release -r <runtime>` produces a self-contained, ReadyToRun-compiled
-program ([Tuning converted code](Tuning.md#choosing-a-deployment) compares it with the JIT and Native AOT). A converted project trims in partial mode: the .NET framework is trimmed, while golib, the
-converted packages and the app itself are kept whole, so the members they reach by reflection survive the
-publish. A project may set its own `TrimMode`. The publish prints IL2104 trim warnings, and the program still runs
+program ([Tuning converted code](Tuning.md#choosing-a-deployment) compares it with the JIT and Native AOT). A converted project trims in partial mode: unused code is removed from the .NET framework
+and, from the release after 1.26.12.2, from golib and the `go.*` packages. The converted module and the app itself are
+kept whole ([what a trimmed publish removes](Tuning.md#what-a-trimmed-publish-removes)). A project may set its own
+`TrimMode`. The publish prints IL2104 trim warnings, and the program still runs
 ([Limitations](Limitations.md#what-works-but-costs-you-something) says what they mean). If you add C# code of your own that
 uses `System.Text.Json`, it needs [one property](ConsumingGoFromCSharp.md#good-to-know) in the project.
 

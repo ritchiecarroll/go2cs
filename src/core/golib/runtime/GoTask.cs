@@ -14,6 +14,7 @@
 
 using System;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 
@@ -159,6 +160,14 @@ public readonly struct GoTaskAwaiter<T> : ICriticalNotifyCompletion, IGoTaskAwai
 [EditorBrowsable(EditorBrowsableState.Never)]
 public struct GoTaskBuilder
 {
+    // What the runtime package reads of a twin's state machine to name its frame in a traceback: MoveNext, which a stack
+    // frame of the running twin is, and the state of a parked one. The go.* assemblies are trimmable, and the Native AOT
+    // compiler keeps reflection data only for what something names: without this a standard-library twin's frame has no
+    // method, and the traceback leaves it out. On Start, so that only a twin the program reaches keeps it.
+    internal const DynamicallyAccessedMemberTypes FrameMembers =
+        DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.NonPublicMethods |
+        DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.NonPublicFields;
+
     // Null until the twin suspends or fails: a twin that runs to its end without parking has no core.
     private GoTaskCore? m_core;
 
@@ -171,7 +180,7 @@ public struct GoTaskBuilder
     /// goroutine's, and its caller sees it.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Start<TStateMachine>(ref TStateMachine stateMachine) where TStateMachine : IAsyncStateMachine =>
+    public void Start<[DynamicallyAccessedMembers(GoTaskBuilder.FrameMembers)] TStateMachine>(ref TStateMachine stateMachine) where TStateMachine : IAsyncStateMachine =>
         stateMachine.MoveNext();
 
     /// <summary>Not used: the state machine is held by the builder's own box.</summary>
@@ -228,7 +237,7 @@ public struct GoTaskBuilder<T>
     /// <summary>Runs the twin to its first suspension or its end, on the caller's stack.</summary>
     /// <remarks>Nothing is saved or restored around it; see <see cref="GoTaskBuilder.Start"/>.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Start<TStateMachine>(ref TStateMachine stateMachine) where TStateMachine : IAsyncStateMachine =>
+    public void Start<[DynamicallyAccessedMembers(GoTaskBuilder.FrameMembers)] TStateMachine>(ref TStateMachine stateMachine) where TStateMachine : IAsyncStateMachine =>
         stateMachine.MoveNext();
 
     /// <summary>Not used: the state machine is held by the builder's own box.</summary>

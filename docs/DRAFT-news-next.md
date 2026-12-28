@@ -89,3 +89,11 @@
   testify, OpenTelemetry, go-cmp and `encoding/json/v2` do this. Other types built at run time are still open.
   <!-- go2cs-gen EscapeRegistryGenerator NeighbourTypes; GenTests TheContainersALibraryBuildsFromATypeAreRegistered; row
        ReflectNeighbourTypes. Part of issue 163. -->
+- SEAT claude/i9-trimmable-packages-merge — **A published program is smaller, because the `go.*` packages are trimmed too.**
+  Until now a publish kept golib and every `go.*` package whole. On `win-x64` the README walkthrough's program is 11%
+  smaller as a ReadyToRun publish and 21% smaller as Native AOT. Your own code, your modules and other .NET libraries are
+  still kept whole. `GoTrimPackages=false` in the project file keeps the packages whole as before
+  ([what a trimmed publish removes](Tuning.md#what-a-trimmed-publish-removes)).
+  <!-- src/core/Directory.Build.props, src/core/golib/buildTransitive/go.lib.trim.targets, go2cs-gen TypeGenerator (every
+       struct of a package class is registered), golib GoTypeRegistry (List<T>). Upgrade note: .NET code that looks up a go.*
+       type or member by name at run time may need the switch. -->
