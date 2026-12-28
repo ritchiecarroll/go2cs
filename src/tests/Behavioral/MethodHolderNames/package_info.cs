@@ -209,8 +209,8 @@ partial class mainᴛmeter {
 }
 partial class mainᴛsync {
     [global::go.GoPromoted(Depth = 2)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Get(this main_package.sync recvᴛ, @string k) => main_package.Get⁔(recvᴛ, k);
-    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Limit(this main_package.sync recvᴛ) => main_package.Limit⁔(recvᴛ);
-    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Put(this main_package.sync recvᴛ, @string k, @string v) => main_package.Put⁔(recvᴛ, k, v);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string Limit(this main_package.sync recvᴛ) => main_package.Limit⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static nint Put(this main_package.sync recvᴛ, @string k, @string v) => main_package.Put⁔(recvᴛ, k, v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Scale(this main_package.sync s) => main_package.Scale⁔(s);
 }
 partial class mainᴛtext {

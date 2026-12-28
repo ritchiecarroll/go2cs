@@ -116,6 +116,6 @@ partial class libᴛBox {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name<E>(this Box<E> b) => lib_package.Name⁔<E>(b);
 }
 partial class libᴛHolder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Say<T, U, TΔMarker>(this Holder<T, U, TΔMarker> h) where TΔMarker : struct, MarkerΔshape<T, U> => lib_package.Say⁔<T, U, TΔMarker>(h);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Say<T, U, TΔMarker>(this Holder<T, U, TΔMarker> h) where TΔMarker : struct, MarkerΔshape<T, U> => lib_package.Say⁔<T, U, TΔMarker>(h);
 }
 // </MethodForwarders>

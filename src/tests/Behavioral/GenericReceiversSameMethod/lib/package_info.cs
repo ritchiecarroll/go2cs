@@ -108,13 +108,13 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛunsafe {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<V> Iter<V>(this ж<@unsafe<V>> Ꮡu) => lib_package.Iter⁔<V>(Ꮡu);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static /*<-*/channel<V> Iter<V>(this ж<@unsafe<V>> Ꮡu) => lib_package.Iter⁔<V>(Ꮡu);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<V> Send<V>(this ref @unsafe<V> u) => lib_package.Send⁔<V>(ref u);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Fill<V>(this ref @unsafe<V> u, channel<V> c, /*[3]*/ array<V> a) => lib_package.Fill⁔<V>(ref u, c, a);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*[2]*/ array<V> Pair<V>(this ref @unsafe<V> u, /*[2]*/ array<V> a) => lib_package.Pair⁔<V>(ref u, a);
 }
 partial class libᴛΔsafe {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<V> Iter<V>(this ж<Δsafe<V>> Ꮡs) => lib_package.Iter⁔<V>(Ꮡs);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static /*<-*/channel<V> Iter<V>(this ж<Δsafe<V>> Ꮡs) => lib_package.Iter⁔<V>(Ꮡs);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<V> Send<V>(this ref Δsafe<V> s) => lib_package.Send⁔<V>(ref s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Fill<V>(this ref Δsafe<V> s, channel/*<-*/<V> c, /*[2]*/ array<V> a) => lib_package.Fill⁔<V>(ref s, c, a);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*[2]*/ array<V> Pair<V>(this ref Δsafe<V> s, /*[2]*/ array<V> a) => lib_package.Pair⁔<V>(ref s, a);
