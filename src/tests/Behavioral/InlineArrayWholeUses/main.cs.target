@@ -234,6 +234,7 @@ internal static void main() {
     pointers();
     distances();
     places();
+    offsets();
     views.Run();
     kept.Run();
 

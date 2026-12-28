@@ -78,7 +78,7 @@ public static partial class GoReflect
 
         // Out of what the pointer names: another field of the variable it is in, or another element of the slice.
         if (ManagedPointerTokens.CarriedAt(pointer, number, out nuint offset) is IArrayPointer { HoldsArrays: true } whole && !ReferenceEquals(whole, pointer))
-            return tryArrayPlace(whole, offset, out place) ? place : number;
+            return tryArrayPlace(whole, offset, out place) ? place : whole is IArrayElementStep ? ArrayPlaceToken((INilPointer)whole, offset) : number;
 
         if (!face.HoldsArrays)
             return number;

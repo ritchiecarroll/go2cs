@@ -213,6 +213,7 @@ func main() {
 	pointers()
 	distances()
 	places()
+	offsets()
 	views.Run()
 	kept.Run()
 
