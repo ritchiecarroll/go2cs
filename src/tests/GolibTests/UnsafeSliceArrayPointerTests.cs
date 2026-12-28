@@ -247,6 +247,25 @@ public class UnsafeSliceArrayPointerTests
         Assert.AreEqual((byte)'R', b[3]);
     }
 
+    // The box of an array that is a view's memory is a pointer to that memory, and so it is where the platform passes the
+    // array by the address of the caller's copy (BoxAndClear, which Ꮡ and heap take on Windows): that copy is cleared too.
+    [TestMethod]
+    public void BoxingAnArrayOverAViewPointsAtTheMemory()
+    {
+        ref ulong k = ref heap(0x4847464544434241UL, out ж<ulong> Ꮡk);
+        slice<byte> b = @unsafe.Slice(Ꮡk.Reinterpret<ulong, byte>(), 8);
+
+        Ꮡ(go.array<byte>.Alias(b, 4)).Value[0] = (byte)'Q';
+        Assert.AreEqual((byte)'Q', (byte)k, "by value");
+
+        array<byte> window = go.array<byte>.Alias(b, 4);
+        ж<array<byte>> p = BoxAndClear(ref window);
+        p.Value[1] = (byte)'R';
+
+        Assert.AreEqual((byte)'R', (byte)(k >> 8), "by the address of the caller's copy");
+        Assert.AreEqual((nint)0, window.Length, "the caller's copy is cleared");
+    }
+
     // `(*[4]byte)(b)[i]`, read where it stands: the slice's own array where it has one, and a copy of a view's elements.
     [TestMethod]
     public void AnArrayOnlyReadSharesASliceAndCopiesAView()
