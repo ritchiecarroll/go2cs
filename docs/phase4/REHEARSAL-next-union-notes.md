@@ -12,7 +12,7 @@ Branch claude/c1-next-union-rehearsal, tip 2db762ca35. In merge order: which sea
 | P6 abf3d9eda8 (100, 120) | &o == &o.Rows[0].A is false, silent | P6 ac48feabad, in; b9bd82fcaa, one more line of the family, after COORD's word |
 | 155 in P2 2c7e93ebc2/35a7529ae6 | needs J524 (weak pointers) | P2 2d23aeff93, in |
 | unique/canonmap_impl.cs (C3, 27 Dec) | the package unique is red: a nil interface as a key, arrays | C3 7e6e99d20e AND d45f13597c of the rehearsal (it meets J524), in |
-| issue 98, a0bec01c57 (by reading) | an assembly that 1.26.12.2 compiled, beside the new library: reflect.Set refuses a []any for a defined interface type, json and gob, loud (J545) | OPEN: G |
+| issue 98, a0bec01c57 (by reading) | an assembly that 1.26.12.2 compiled, beside the new library: reflect.Set refuses a []any for a defined interface type, json and gob, loud (J545) | cured by C4's branch for 73, OPEN: C4's branch goes in only as a WHOLE with its last commit; 76bc661c83 alone makes a silent error (a type switch with case *Any over v.Field(0).Addr().Interface() goes to default) |
 | a generic func that hands T and PT on | refused, 1.26.12.1 ran it (J544) | OPEN: P5 |
 | 100/120 | uintptr(&o.Rows) - uintptr(&o) is a huge number | OPEN: P6 |
 | a write through a struct's address in a defer or go statement | can be lost (J537) | OPEN: P5 |
@@ -257,3 +257,4 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - WAITING: P6 4b38a474ed (67, three forms, on 73a99b3765; the needless box of a pointer parameter goes with it). P2's J536 and it both change ж.InterfaceHeaderBox.cs: P2 takes P6's InterfaceCommit as it is, its own part is the static constructor and the two helpers beside Commit's callers.
 - Group 18 at b76344f080: GenTests 1,355; go test the four citation tests and TestCommentParityCensus (two functions hand-written now, renewed at 93f4cabcdf).
 - Group 19 so far: master 3a689eb862, C5 b09fa2a4a8, i9 b21328f9d9 (only DRAFT-news-next.md met: both). Rows to run there: all headers, all that i9 names.
+- Group 17 at 55dda2fd45 complete: GolibTests Failed: 0, Passed: 4585, Skipped: 102. GenTests with i9's branch, 2db762ca35: 1,355 of 1,355.
