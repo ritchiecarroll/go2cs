@@ -143,6 +143,7 @@ internal static void main() {
     helpers();
     ifaces();
     forwards();
+    onward();
     typeNames();
 }
 
