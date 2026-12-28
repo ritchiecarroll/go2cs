@@ -388,9 +388,13 @@ func main() {
 	// -platforms given by the operator always wins; only the DEFAULT is replaced for a -tests run of a
 	// GOROOT package (testsTargetPlatform).
 	platformsExplicit := false
+	trimPathExplicit := false
 	commandLine.Visit(func(f *flag.Flag) {
 		if f.Name == "platforms" {
 			platformsExplicit = true
+		}
+		if f.Name == "trimpath" {
+			trimPathExplicit = true
 		}
 	})
 
@@ -854,6 +858,14 @@ func main() {
 		if err != nil {
 			log.Fatalf("Failed to get absolute file path \"%s\": %s\n", inputFilePath, err)
 			return
+		}
+
+		// go test trims no source path, and a module's tests find their files beside the source that runtime.Caller
+		// names. So a module's test run records its sources as -trimpath=false does, unless the command line says
+		// -trimpath itself, as a conversion whose output leaves this machine must. The standard library's test runs
+		// stay as they are: their emission is committed.
+		if options.convertTests && !trimPathExplicit && !isPathUnder(inputFilePath, filepath.Join(options.goRoot, "src")) {
+			options.noTrimPath = true
 		}
 
 		// A -tests run of a standard-library package re-emits it into the committed corpus, so it targets

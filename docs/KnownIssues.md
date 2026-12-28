@@ -5673,6 +5673,30 @@ Tracked in [#92](https://github.com/ritchiecarroll/go2cs/issues/92).
      2026-12-28 lane P4: testing.tRunner and testing.(*M).Run on test goroutines (Goroutine.EnterFunction), read on
      google.golang.org/grpc v1.86.0. Guard: TestTestsRecurseTestRunDumpsNameTheFramesGoNames (GO2CS_TESTS_E2E=1). -->
 
+## <a id="a-modules-tests-do-not-find-files-through-runtime-caller"></a>With go2cs 1.26.12.2 or earlier, a module's tests do not find files through runtime.Caller
+
+**Symptom.** In a module's converted test run (`go2cs -recurse -tests`), a test that finds a file beside its source fails to
+open it. `google.golang.org/grpc`'s `testdata.Path` finds its certificates so.
+
+**Cause.** The test run recorded the module's sources as `go build -trimpath` does, so `runtime.Caller` named a file as
+`<module path>/<path in module>`. `go test` names it by its full path.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.2: a module's test run records full paths, as `go test` does. Name
+`-trimpath` on the command line for a test conversion whose output leaves your machine.
+
+**Workaround.** Pass [`-trimpath=false`](CommandLine.md#option-trimpath).
+<!-- 2026-12-28 lane P4: read on google.golang.org/grpc v1.86.0 (36 packages). Guards:
+     TestTestsRecurseRecordsSourcePathsAsGoTestDoes and TestTestsRecurseTestRunReadsBesideItsSources (GO2CS_TESTS_E2E=1). -->
+
+## <a id="a-test-run-makes-package-variables-before-it-enters-the-packages-folder"></a>A converted test run makes a package's variables before it enters the package's folder
+
+**Symptom.** This is about a module's converted test run, not about a converted program. `go test` starts in the package's
+folder, so a package variable of the tests that reads a file by a relative path, or takes the working directory, gets that
+folder. The converted test run enters its copy of the folder after the package variables are made, so the variable gets
+another one, and a test that uses it can fail. `TestEndToEnd` of `github.com/modelcontextprotocol/go-sdk/mcp` does.
+
+**Workaround.** In your own module, do that work in `TestMain` or in the test.
+
 ## <a id="two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type"></a>With go2cs 1.26.12.2 or earlier, two unnamed structs that embed local aliases of one name are one type
 
 One function declares `type C = int32` in one block and `type C = uint32` in another, and writes `struct{ C }{}` in both. Go

@@ -109,7 +109,7 @@ func runTestsRecurse(t *testing.T, moduleDir string, outRoot string) (string, er
 }
 
 // runTestsRecurseAction runs -tests -recurse with -test-action action over moduleDir, against this tree's src.
-func runTestsRecurseAction(t *testing.T, action string, moduleDir string, outRoot string) (string, error) {
+func runTestsRecurseAction(t *testing.T, action string, moduleDir string, outRoot string, flags ...string) (string, error) {
 	t.Helper()
 
 	treeSrc, err := filepath.Abs("..")
@@ -118,7 +118,8 @@ func runTestsRecurseAction(t *testing.T, action string, moduleDir string, outRoo
 		t.Fatal(err)
 	}
 
-	cmd := exec.Command(driverBinary(t), "-tests", "-test-action", action, "-recurse", "-go2cspath", treeSrc, moduleDir, outRoot)
+	arguments := append([]string{"-tests", "-test-action", action, "-recurse", "-go2cspath", treeSrc}, flags...)
+	cmd := exec.Command(driverBinary(t), append(arguments, moduleDir, outRoot)...)
 	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=")
 	output, err := cmd.CombinedOutput()
 
@@ -1203,6 +1204,107 @@ func TestTestsRecurseTestRunDumpsNameTheFramesGoNames(t *testing.T) {
 
 	root := t.TempDir()
 	output, err := runTestsRecurseAction(t, "all", writeDumpsModule(t, root), filepath.Join(root, "out"))
+
+	if err != nil {
+		t.Errorf("go2cs -tests -recurse -test-action all failed: %v\n%s", err, output)
+	}
+}
+
+// writeSourcePathModule is a module whose test reads files beside its sources, found by the name runtime.Caller gives
+// them: its own, and a helper package's, as google.golang.org/grpc's testdata.Path finds its certificates.
+func writeSourcePathModule(t *testing.T, root string) string {
+	t.Helper()
+
+	moduleDir := filepath.Join(root, "sourcepaths")
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/sourcepaths\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "certs", "greeting.txt"), "hello")
+	writeModuleFile(t, filepath.Join(moduleDir, "certs", "certs.go"), `package certs
+
+import (
+	"path/filepath"
+	"runtime"
+)
+
+// Path names a file beside this source.
+func Path(name string) string {
+	_, file, _, _ := runtime.Caller(0)
+	return filepath.Join(filepath.Dir(file), name)
+}
+`)
+	writeModuleFile(t, filepath.Join(moduleDir, "read_test.go"), `package sourcepaths
+
+import (
+	"os"
+	"path/filepath"
+	"runtime"
+	"testing"
+
+	"example.test/sourcepaths/certs"
+)
+
+func TestReadsBesideItsSources(t *testing.T) {
+	_, file, _, _ := runtime.Caller(0)
+
+	if !filepath.IsAbs(file) {
+		t.Errorf("runtime.Caller names this file %q, not by its full path", file)
+	}
+
+	for _, path := range []string{certs.Path("greeting.txt"), filepath.Join(filepath.Dir(file), "certs", "greeting.txt")} {
+		if data, err := os.ReadFile(path); err != nil || string(data) != "hello" {
+			t.Errorf("read %q, %v", data, err)
+		}
+	}
+}
+`)
+	writeModuleFile(t, filepath.Join(moduleDir, "doc.go"), "package sourcepaths\n")
+
+	return moduleDir
+}
+
+// TestTestsRecurseRecordsSourcePathsAsGoTestDoes holds the position maps of a module's test conversion: the sources'
+// full paths, as go test's binary holds them, and go build -trimpath's form where the command line says -trimpath.
+func TestTestsRecurseRecordsSourcePathsAsGoTestDoes(t *testing.T) {
+	root := t.TempDir()
+	moduleDir := writeSourcePathModule(t, root)
+
+	for name, arm := range map[string]struct {
+		flags []string
+		want  string
+	}{
+		"default":  {nil, filepath.ToSlash(filepath.Join(moduleDir, "certs", "certs.go"))},
+		"trimpath": {[]string{"-trimpath"}, "example.test/sourcepaths@/certs/certs.go"},
+	} {
+		outRoot := filepath.Join(root, "out-"+name)
+
+		if output, err := runTestsRecurseAction(t, "convert", moduleDir, outRoot, arm.flags...); err != nil {
+			t.Fatalf("%s: %v\n%s", name, err, output)
+		}
+
+		record := filepath.Join(outRoot, "src", "example.test", "sourcepaths", "certs", "package_info.cs")
+		content, err := os.ReadFile(record)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if !strings.Contains(string(content), `"`+arm.want+`"`) {
+			t.Errorf("%s: %s holds no %q", name, record, arm.want)
+		}
+	}
+}
+
+// TestTestsRecurseTestRunReadsBesideItsSources runs writeSourcePathModule's test against go test.
+func TestTestsRecurseTestRunReadsBesideItsSources(t *testing.T) {
+	if os.Getenv(testsE2EEnv) != "1" {
+		t.Skipf("opt-in (%s=1): builds and runs the converted tests against the converted standard library", testsE2EEnv)
+	}
+
+	if _, err := exec.LookPath("dotnet"); err != nil {
+		t.Fatalf("%s=1 needs the .NET SDK on PATH: %v", testsE2EEnv, err)
+	}
+
+	root := t.TempDir()
+	output, err := runTestsRecurseAction(t, "all", writeSourcePathModule(t, root), filepath.Join(root, "out"))
 
 	if err != nil {
 		t.Errorf("go2cs -tests -recurse -test-action all failed: %v\n%s", err, output)
