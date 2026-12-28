@@ -33,7 +33,9 @@ namespace go
         /// <param name="target">Source value to type assert.</param>
         /// <param name="named">The managed type that names the Go type, with descriptor carriers in it.</param>
         [EditorBrowsable(EditorBrowsableState.Never)]
-        public static object AsGoType(this object target, Type named) => NamedTypeValue.Operand(target, named)!;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static object AsGoType(this object target, Type named) =>
+            GoReflect.CarriersInUse ? NamedTypeValue.Operand(target, named)! : target;
 
         /// <summary>
         /// The operand of a type assertion in generic code that is given the name of its type argument: <c>x.(*T)</c> is

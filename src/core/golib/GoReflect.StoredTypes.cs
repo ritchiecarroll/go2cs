@@ -58,16 +58,20 @@ public static partial class GoReflect
         });
 
         if (found != t)
-            s_carriersInUse = true;
+            CarrierUse.Any = true;
 
         return found;
     }
 
     // Whether any value was stored under a carrier's type so far. Most programs never do, and they ask no more than this.
-    private static bool s_carriersInUse;
+    // It has a class of its own, without a static constructor, so that an assertion reads it with no check for one.
+    private static class CarrierUse
+    {
+        internal static bool Any;
+    }
 
     /// <summary>Whether a type that names a descriptor carrier was built: until then no value is a <see cref="NamedTypeValue"/>.</summary>
-    internal static bool CarriersInUse => s_carriersInUse;
+    internal static bool CarriersInUse => CarrierUse.Any;
 
     /// <summary>
     /// Whether <paramref name="t"/> is a type that reflect built over a descriptor carrier, <c>slice&lt;Any&#x1D05;&gt;</c>: it names
@@ -75,5 +79,5 @@ public static partial class GoReflect
     /// of an interface type goes into an interface as what it holds.
     /// </summary>
     public static bool IsBuiltOverCarrier([NotNullWhen(true)] Type? t) =>
-        s_carriersInUse && t is { IsConstructedGenericType: true } && StoredTypeOf(t) != t;
+        CarrierUse.Any && t is { IsConstructedGenericType: true } && StoredTypeOf(t) != t;
 }

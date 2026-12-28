@@ -3808,6 +3808,14 @@ public static partial class builtin
             return false;
         }
 
+        // A slice, a map, a channel, an array or a pointer has one C# type, so a value that is neither of that type nor a
+        // wrapper is no such value: the common miss of a type switch, answered before the questions below, none of which it meets.
+        if (!isAdapter && AssertFacts<T>.IsContainer && target is not T and not NamedTypeValue)
+        {
+            value = default!;
+            return false;
+        }
+
         // The per-T facts are fields (AssertFacts<T>), so no Type is materialised here: typeof(T) in a shared generic
         // body is a run-time handle lookup and conversion, paid by every assert that reaches this body (AssertHit misses).
         if (AssertFacts<T>.IsGoString && target is string str)
@@ -4049,6 +4057,9 @@ public static partial class builtin
         internal static readonly bool IsInterface = typeof(T).IsInterface;
         internal static readonly bool IsValueType = typeof(T).IsValueType;
         internal static readonly bool IsDynamic = typeof(T).IsDynamicType();
+
+        internal static readonly bool IsContainer = typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() is var shape &&
+            (shape == typeof(slice<>) || shape == typeof(map<,>) || shape == typeof(array<>) || shape == typeof(channel<>) || shape == typeof(ж<>));
     }
 
     // Wraps the box a constraint proxy T is over (`plainжnamerᴾ`, go2cs-gen's ConstraintProxyImplTemplate) in a T; null where
