@@ -87,7 +87,7 @@ partial struct cell<T> {
 }
 
 internal static T Get⁔<T>(/*this*/ cell<T> c) { return c.v.ΔCopy(); }
-internal static void Put⁔<T>(/*this*/ ref cell<T> c, T v) { c.v = v.ΔCopy(); }
+internal static void Put⁔<T>(/*this*/ ref cell<T> c, T v) { assign(ref c.v, v); }
 
 partial struct Box<T> {
     /*embed*/ internal ж<cell<T>> cell;

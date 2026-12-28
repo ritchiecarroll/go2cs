@@ -17,7 +17,7 @@ partial struct Box<E> {
 internal static X g⁔<X>(/*this*/ Box<X> b) { return b.V.ΔCopy(); }
 internal static (X, error) set⁔<X>(/*this*/ ref Box<X> b, slice<X> p, map<@string, X> m) {
     var old = b.V.ΔCopy();
-    b.V = p[0].ΔCopy();
+    assign(ref b.V, p[0]);
     m["k"] = old.ΔCopy();
     return (old, default);
 }

@@ -114,7 +114,7 @@ partial interface Putter<E> {
     void put(E _);
 }
 
-internal static void put⁔<E>(/*this*/ ref Of<E> o, E e) { o.V = e.ΔCopy(); }
+internal static void put⁔<E>(/*this*/ ref Of<E> o, E e) { assign(ref o.V, e); }
 
 public static partial void Put<E, X>(X x, E e)
     where X : Putter<E>

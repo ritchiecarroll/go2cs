@@ -28,7 +28,7 @@ partial struct hg<T> {
 internal static readonly ж<lib.Two> Ꮡpkg = new StaticBox<lib.Two>(lib.NewTwo(70));
 internal static ref lib.Two pkg => ref ((StaticBox<lib.Two>)Ꮡpkg).ValueSlot;
 internal static lib.Two recvᴛ1ʗ = builtin.boundEmbed(pkg, "mid", "counter");
-internal static Func<@string> pkgRead = () => recvᴛ1ʗ.Read();
+internal static Func<@string> pkgRead = [GoWrapper("counter.Read-fm", "BoundPastHiddenEmbed/deeper/lib")] () => recvᴛ1ʗ.Read();
 internal static ж<lib.Two> recvᴛ2ʗ = Ꮡ(builtin.boundEmbed(pkg, "mid"));
 internal static Func<nint, nint> pkgInc = recvᴛ2ʗ.Inc;
 
@@ -36,7 +36,7 @@ internal static void two() { GoFrame ᒐ = default; try {
     var t = new h(lib.NewTwo(1));
     var recvʗ1 = builtin.boundEmbed(t.Two, "mid", "counter");
     var recvʗ2 = Ꮡ(builtin.boundEmbed(t.Two, "mid"));
-    var read = () => recvʗ1.Read();
+    var read = [GoWrapper("counter.Read-fm", "BoundPastHiddenEmbed/deeper/lib")] () => recvʗ1.Read();
     var inc = recvʗ2.Inc;
     t.Inc(4);
     fmt.Println(read(), t.Two.Read());
@@ -47,14 +47,14 @@ internal static void two() { GoFrame ᒐ = default; try {
     ref var d = ref heap<lib.Two>(lib.NewTwo(5), out var Ꮡd);
     var p = Ꮡd;
     var recvʗ3 = builtin.boundEmbed(p.Value, "mid", "counter");
-    var r2 = () => recvʗ3.Read();
+    var r2 = [GoWrapper("counter.Read-fm", "BoundPastHiddenEmbed/deeper/lib")] () => recvʗ3.Read();
     var pʗ1 = p;
     defer(Ꮡ(builtin.boundEmbed(pʗ1.Value, "mid")).Inc, (nint)1, ref ᒐ);
     var pʗ2 = p;
     var recvʗ4 = builtin.boundEmbed(p.Value, "mid", "counter");
     defer([GoFunc("two.func1")] (Func<@string> s) => {
         fmt.Println("deferred", s(), pʗ2.Read());
-    }, () => recvʗ4.Read(), ref ᒐ);
+    }, [GoWrapper("counter.Read-fm", "BoundPastHiddenEmbed/deeper/lib")] () => recvʗ4.Read(), ref ᒐ);
     p.Inc(3);
     p.SwapHigh(9);
     fmt.Println(r2(), p.Read());
@@ -66,8 +66,8 @@ internal static partial void mixed() { GoFrame ᒐ = default; try {
         return ᏑmΔ1;
     })()), out var Ꮡm);
     var recvʗ1 = builtin.boundEmbed(m.Mixed.Value, "wrap", "low", "counter");
-    var recvʗ2 = Ꮡ(builtin.nonnilEmbed(m.Mixed.Value, "wrap", "low", "counter"));
-    var r = () => recvʗ1.Read();
+    var recvʗ2 = Ꮡ(builtin.nonnilEmbed(m.Mixed.Value, "wrap", "low", "counter")).nilcheck();
+    var r = [GoWrapper("counter.Read-fm", "BoundPastHiddenEmbed/deeper/lib")] () => recvʗ1.Read();
     var i = recvʗ2.Inc;
     i(5);
     fmt.Println(r(), m.Mixed.Value.Read());
@@ -75,17 +75,17 @@ internal static partial void mixed() { GoFrame ᒐ = default; try {
     fmt.Println(i(1), r(), m.Mixed.Value.Read());
     foreach (var k in range(2)) {
         var mʗ1 = m;
-        defer(Ꮡ(builtin.nonnilEmbed(mʗ1.Mixed.Value, "wrap", "low", "counter")).Inc, k, ref ᒐ);
+        defer(Ꮡ(builtin.nonnilEmbed(mʗ1.Mixed.Value, "wrap", "low", "counter")).nilcheck().Inc, k, ref ᒐ);
         var mʗ2 = m;
         defer([GoFunc("mixed.func2")] () => {
             fmt.Println(mʗ2.Mixed.Value.Read());
         }, ref ᒐ);
     }
-    bool ok = m.N > 0 && m.Mixed.Value.Read() != ""u8 && (builtin.boundEmbed(m.Mixed.Value, "wrap", "low", "counter") is var recvʗ3 && call(() => recvʗ3.Read()) != ""u8);
+    bool ok = m.N > 0 && m.Mixed.Value.Read() != ""u8 && (builtin.boundEmbed(m.Mixed.Value, "wrap", "low", "counter") is var recvʗ3 && call([GoWrapper("counter.Read-fm", "BoundPastHiddenEmbed/deeper/lib")] () => recvʗ3.Read()) != ""u8);
     fmt.Println(ok);
     var c = new channel<nint>(0);
     var cʗ1 = c;
-    var recvʗ4 = Ꮡ(builtin.nonnilEmbed(m.Mixed.Value, "wrap", "low", "counter"));
+    var recvʗ4 = Ꮡ(builtin.nonnilEmbed(m.Mixed.Value, "wrap", "low", "counter")).nilcheck();
     goǃ([GoFunc("mixed.func3")] (Func<nint, nint> f) => {
         cʗ1.ᐸꟷ(f(1));
     }, recvʗ4.Inc);
@@ -129,7 +129,7 @@ internal static partial void box() {
     var x = new hb(lib.NewBox((nint)1));
     var recvʗ1 = builtin.boundEmbed(x.Box.Value, "cell");
     var recvʗ2 = Ꮡ(x.Box.Value);
-    var get = () => recvʗ1.Get();
+    var get = [GoWrapper("cell[...].Get-fm", "BoundPastHiddenEmbed/deeper/lib", TypeArguments = "int")] () => recvʗ1.Get();
     var put = recvʗ2.Put;
     x.Put(2);
     fmt.Println(get(), x.Box.Value.Get());
@@ -150,7 +150,7 @@ internal static void nils() {
     @try("zero two", [GoFunc("nils.func1")] () => {
         lib.Two t = new(nil);
         var recvʗ1 = builtin.boundEmbed(t, "mid", "counter");
-        var f = () => recvʗ1.Read();
+        var f = [GoWrapper("counter.Read-fm", "BoundPastHiddenEmbed/deeper/lib")] () => recvʗ1.Read();
         _ = f;
     });
     @try("zero two inc", [GoFunc("nils.func2")] () => {
@@ -162,12 +162,12 @@ internal static void nils() {
     @try("nil mixed", [GoFunc("nils.func3")] () => {
         hp m = new(nil);
         var recvʗ3 = builtin.boundEmbed(m.Mixed.Value, "wrap", "low", "counter");
-        var f = () => recvʗ3.Read();
+        var f = [GoWrapper("counter.Read-fm", "BoundPastHiddenEmbed/deeper/lib")] () => recvʗ3.Read();
         _ = f;
     });
     @try("zero mixed inc", [GoFunc("nils.func4")] () => {
         lib.Mixed m = new(nil);
-        var recvʗ4 = Ꮡ(builtin.nonnilEmbed(m, "wrap", "low", "counter"));
+        var recvʗ4 = Ꮡ(builtin.nonnilEmbed(m, "wrap", "low", "counter")).nilcheck();
         var f = recvʗ4.Inc;
         fmt.Println("ok");
         f(1);
