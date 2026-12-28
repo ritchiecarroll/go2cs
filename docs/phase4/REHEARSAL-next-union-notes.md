@@ -324,3 +324,4 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - P5 c3656d2d3d (J544, fixes 235) clean; P2 9ea8f9b898 (J543, fixes 231): the entry stands on master too, P2's stays; master 70b836d391. Tip b6329a8cd2 = group 21.
 - C4's 73 at ac206a60b3: golib's tests on types, maps, channels, interfaces 1,144 passed, 21 skipped.
 - MUST FIX left: R's J556, P6's one rule. Coming: G f605e41295 and 905331e5a0 (J531; its page paragraph conflicts, take ours).
+- C4's 73: its 22 rows and SyncMapNewestKey, SyncTypeFields equal Go at ac206a60b3.
