@@ -310,7 +310,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     reset();
     show("max typed", ifn(max(g, 0), mut()));
     reset();
-    show("real", (nint)two(real(c), mut()));
+    show("real", trunc<nint>(two(real(c), mut())));
     reset();
     show("complex", two(complex(f, f), mut()));
     reset();

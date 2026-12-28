@@ -177,7 +177,8 @@ internal static (nint, @string) assignForm(nint n) {
     var seqᴛ1 = pairs(n);
     var rangeᴛ1 = new golib.RangeFuncState();
     seqᴛ1([GoFunc("assignForm-range1")] (nint pᴛ1, @string pᴛ2) => {
-        (i, s) = (pᴛ1, pᴛ2);
+        i = pᴛ1;
+        s = pᴛ2;
         rangeᴛ1.Enter();
         return rangeᴛ1.Continue();
     });
@@ -314,7 +315,7 @@ internal static nint redeclareVar(nint n) {
         rangeᴛ1.Enter();
         total += v;
         float64 vΔ1 = 0.5D;
-        total += (nint)(vΔ1 * 4D);
+        total += trunc<nint>(vΔ1 * 4D);
         return rangeᴛ1.Continue();
     });
     rangeᴛ1.Exit();
@@ -370,7 +371,7 @@ internal static slice<@string> table(slice<flag> fs) {
         var field = fs[i];
         var evalᴛ1 = flagName(fs, i);
         var fieldʗ1 = field;
-                names[evalᴛ1] = (bool p1) => fieldʗ1.show(p1);
+                names[evalᴛ1] = [GoWrapper("flag.show-fm")] (bool p1) => fieldʗ1.show(p1);
     }
     ref var @out = ref heap<slice<@string>>(out var Ꮡout);
     // for i := range count(len(fs))

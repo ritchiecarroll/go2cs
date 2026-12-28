@@ -17,7 +17,9 @@ internal static void main() {
     var msvcrt = syscall.NewLazyDLL("msvcrt.dll");
 
     var s = slice<byte>("2.5\x00"u8);
-    var (_, r2, _) = msvcrt.NewProc("strtod").Call((uintptr)Ꮡ(s, 0), 0);
+    var ᴋ0 = false ? Ꮡ(s, 0) : default;
+    var (_, r2, _) = msvcrt.NewProc("strtod").Call((uintptr)(ᴋ0 = Ꮡ(s, 0)), 0);
+    System.GC.KeepAlive(ᴋ0);
     fmt.Println("1 strtod(\"2.5\") =", Δmath.Float64frombits((uint64)r2));
 
     (_, r2, _) = msvcrt.NewProc("sqrt").Call((uintptr)Δmath.Float64bits(2.25D));
@@ -35,9 +37,18 @@ internal static void main() {
 
     var buf = new slice<byte>(64);
     var format = slice<byte>("%.2f %.2f %.2f\x00"u8);
-    (r1, _, _) = msvcrt.NewProc("_snprintf").Call((uintptr)Ꮡ(buf, 0), (uintptr)len(buf),
-        (uintptr)Ꮡ(format, 0), (uintptr)Δmath.Float64bits(1.25D), (uintptr)Δmath.Float64bits(2.5D),
-        (uintptr)Δmath.Float64bits(3.75D));
+    var evalᴛ1 = msvcrt.NewProc("_snprintf");
+    var evalᴛ2 = len(buf);
+    var evalᴛ3 = Δmath.Float64bits(1.25D);
+    var evalᴛ4 = Δmath.Float64bits(2.5D);
+    var evalᴛ5 = Δmath.Float64bits(3.75D);
+    var ᴋ1 = false ? Ꮡ(buf, 0) : default;
+    var ᴋ2 = false ? Ꮡ(format, 0) : default;
+    (r1, _, _) = evalᴛ1.Call((uintptr)(ᴋ1 = Ꮡ(buf, 0)), (uintptr)evalᴛ2,
+        (uintptr)(ᴋ2 = Ꮡ(format, 0)), (uintptr)evalᴛ3, (uintptr)evalᴛ4,
+        (uintptr)evalᴛ5);
+    System.GC.KeepAlive(ᴋ1);
+    System.GC.KeepAlive(ᴋ2);
     fmt.Println("6 _snprintf, three doubles (1.25, 2.5, 3.75) =", (@string)(buf.slice(0, (int32)r1)));
 
     fmt.Println("7 _snprintf, 19 arguments =", snprintfInts(msvcrt, 16));
@@ -45,7 +56,9 @@ internal static void main() {
     fmt.Println("9 43 arguments:", tooMany(msvcrt));
 
     var name = slice<uint16>(['n', 'o', '-', 's', 'u', 'c', 'h', '.', 'f', 'i', 'l', 'e', 0]);
-    var (_, _, err) = syscall.NewLazyDLL("kernel32.dll").NewProc("GetFileAttributesW").Call((uintptr)Ꮡ(name, 0));
+    var ᴋ3 = false ? Ꮡ(name, 0) : default;
+    var (_, _, err) = syscall.NewLazyDLL("kernel32.dll").NewProc("GetFileAttributesW").Call((uintptr)(ᴋ3 = Ꮡ(name, 0)));
+    System.GC.KeepAlive(ᴋ3);
     fmt.Println("10 GetFileAttributesW(\"no-such.file\") err =", (uintptr)(err._<syscall.Errno>()));
 }
 

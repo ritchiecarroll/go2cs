@@ -769,21 +769,21 @@ public static slice<byte> ToTitle(slice<byte> s) { return Map(Δunicode.ToTitle,
 // upper case, giving priority to the special casing rules.
 public static slice<byte> ToUpperSpecial(Δunicode.SpecialCase c, slice<byte> s) {
     var cʗ1 = c;
-    return Map((rune p1) => cʗ1.ToUpper(p1), s);
+    return Map([GoWrapper("SpecialCase.ToUpper-fm", "unicode")] (rune p1) => cʗ1.ToUpper(p1), s);
 }
 
 // ToLowerSpecial treats s as UTF-8-encoded bytes and returns a copy with all the Unicode letters mapped to their
 // lower case, giving priority to the special casing rules.
 public static slice<byte> ToLowerSpecial(Δunicode.SpecialCase c, slice<byte> s) {
     var cʗ1 = c;
-    return Map((rune p1) => cʗ1.ToLower(p1), s);
+    return Map([GoWrapper("SpecialCase.ToLower-fm", "unicode")] (rune p1) => cʗ1.ToLower(p1), s);
 }
 
 // ToTitleSpecial treats s as UTF-8-encoded bytes and returns a copy with all the Unicode letters mapped to their
 // title case, giving priority to the special casing rules.
 public static slice<byte> ToTitleSpecial(Δunicode.SpecialCase c, slice<byte> s) {
     var cʗ1 = c;
-    return Map((rune p1) => cʗ1.ToTitle(p1), s);
+    return Map([GoWrapper("SpecialCase.ToTitle-fm", "unicode")] (rune p1) => cʗ1.ToTitle(p1), s);
 }
 
 // ToValidUTF8 treats s as UTF-8-encoded bytes and returns a copy with each run of bytes

@@ -57,7 +57,8 @@ internal static error setWriteBuffer(ж<netFD> fd, nint bytes) {
 }
 
 internal static error setKeepAlive(ж<netFD> fd, bool keepalive) {
-    var err = fd.Ꮡpfd.SetsockoptInt(syscall.SOL_SOCKET, syscall.SO_KEEPALIVE, boolint(keepalive));
+    var evalᴛ1 = boolint(keepalive);
+    var err = fd.Ꮡpfd.SetsockoptInt(syscall.SOL_SOCKET, syscall.SO_KEEPALIVE, evalᴛ1);
     runtime.KeepAlive(fd.OrTypedNil());
     return wrapSyscallError(setsockoptˢ, err);
 }

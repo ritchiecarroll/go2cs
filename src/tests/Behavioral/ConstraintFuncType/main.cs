@@ -241,7 +241,7 @@ internal delegate void done();
 
 internal static @string name(this done d) { return "done"; }
 
-[GoLocalName("Bar")] internal delegate more_Bar more_Bar();
+[GoLocalName("Bar", Number = 1)] internal delegate more_Bar more_Bar();
 
 internal static void more() {
     fmt.Println(Foo<more_Bar>()() != nil);

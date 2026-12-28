@@ -156,7 +156,7 @@ internal static partial void main() {
     th.Third.Spin();
     var lh = new localHolder(Ꮡ(new local()));
     lh.local.Bump();
-    var recvʗ1 = p.Plain;
+    var recvʗ1 = p.Plain.nilcheck();
     var bump = recvʗ1.Bump;
     bump();
     fmt.Println(oh.Outer.Bump(), rh.Rev.Plus(5), th.Third.Spin(), lh.local.Bump(), bump());
@@ -164,7 +164,7 @@ internal static partial void main() {
     var vh = new valueHolder();
     vh.Bump();
     var recvʗ2 = p.Plain.Value;
-    var read = () => recvʗ2.Read();
+    var read = [GoWrapper("counter.Read-fm", "PromotedPointerEmbedUnexportedTail/lib")] () => recvʗ2.Read();
     p.Plain.Bump();
     fmt.Println(p.Plain.Value.Read(), vh.Plain.Read(), oh.Outer.Value.Inner.Read(), th.Third.Value.Shell.Peek(), lh.local.Value.Plain.Read(), read(), ((Func<plainHolder, nint>)((p0) => p0.Plain.Value.Read()))(p));
 
@@ -174,7 +174,7 @@ internal static partial void main() {
     var ch = new chainHolder(lib.NewChain());
     ch.Plus(3);
     var recvʗ3 = ch.Chain.Value.Tally.Value;
-    var cht = () => recvʗ3.Total();
+    var cht = [GoWrapper("Tally.Total-fm", "PromotedPointerEmbedUnexportedTail/lib")] () => recvʗ3.Total();
     ch.Plus(4);
     var g = new gridHolder(lib.NewGridIn());
     g.Set(0, 5);
@@ -200,17 +200,17 @@ internal static partial void main() {
     Ꮡsb.WriteString("built");
     fmt.Println(sb.String());
     var recvʗ4 = ch.Chain.Value.Tally.Value;
-    fmt.Println(apply(() => recvʗ4.Total()), pi.PtrIn.Value.Read());
+    fmt.Println(apply([GoWrapper("Tally.Total-fm", "PromotedPointerEmbedUnexportedTail/lib")] () => recvʗ4.Total()), pi.PtrIn.Value.Read());
     var c2 = new chain2Holder(lib.NewChain2());
     c2.Plus(2);
     var recvʗ5 = c2.Chain2.Value.Tally;
-    var c2t = () => recvʗ5.Total();
+    var c2t = [GoWrapper("Tally.Total-fm", "PromotedPointerEmbedUnexportedTail/lib")] () => recvʗ5.Total();
     c2.Plus(5);
     var b = new boardHolder(lib.NewBoard());
     b.Put(0, 1);
     b.Put(1, 2);
     var recvʗ6 = b.Board.Value.Cells.Value.ΔClone();
-    var both = () => recvʗ6.Both();
+    var both = [GoWrapper("Cells.Both-fm", "PromotedPointerEmbedUnexportedTail/lib")] () => recvʗ6.Both();
     b.Put(1, 40);
     fmt.Println(c2t(), c2.Chain2.Value.Total(), both(), b.Board.Value.Both());
 

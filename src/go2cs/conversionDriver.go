@@ -122,8 +122,8 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		Mode:       packages.LoadAllSyntax,
 		Dir:        inputFilePath,
 		BuildFlags: options.loaderBuildFlags(),
-		ParseFile:  parseFileUnparenAddressOperands,
 	}
+	cfg.ParseFile = parseFor(cfg)
 
 	targetParts := strings.Split(options.targetPlatform, "/")
 
@@ -217,7 +217,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 	// ⚠ "each is already its own convert-set entry" is the clause that has to be READ rather than
 	// assumed. It holds for a GOPATH tree and for every package -stdlib queues, and it is FALSE for
 	// exactly the sub-packages `go list std` leaves out. At CGO_ENABLED=0 that is runtime/cgo —
-	// buildable when named, absent from `std`, never queued, and so never skipped either — so a
+	// buildable when named, absent from `std`, not queued then (stdLibPartialPackages), and so never skipped — so a
 	// subtree load CONVERTED it, and a package the convert set never had entered the corpus through
 	// a door meant only to RE-open one: nine .cs written under runtime's own conversion, out of
 	// dependency order, with nothing in the run log naming the package.
@@ -238,10 +238,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		}
 	}
 
+	// A package that converts from its portable files is read from them, here and as a dependency (portableFiles.go).
+	portable := options.portableSelectionAt(inputFilePath)
+
 	if loadsPackageSubtree(inputFilePath, options) {
 		pkgs, err = packages.Load(cfg, "./...")
 	} else {
-		pkgs, err = packages.Load(cfg, loadPattern)
+		pkgs, err = loadWithPortableFiles(cfg, options, loadPattern)
 	}
 
 	// An import path resolves through the main module's version selection, so it MUST land on the
@@ -253,7 +256,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 		cfg.Dir = inputFilePath
 		cfg.Env = append(cfg.Env, "GOWORK=off")
-		pkgs, err = packages.Load(cfg, inputFilePath)
+		pkgs, err = loadWithPortableFiles(cfg, options, inputFilePath)
 	}
 
 	resetStructTwinFields()
@@ -399,6 +402,12 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			}
 		}
 
+		// A package that converts and cannot run, refused by its path with the way out (unsupportedModule.go).
+		if refusal := refuseUnsupportedPackage(pkg); refusal != nil {
+			refusal.report()
+			return refusePackage(options, diagnosticUnsupportedPackageRefused, refusal)
+		}
+
 		// The narrow shape witness (shapeWitness.go): select its declarations into package state FIRST, so every proxy
 		// route and refusal below declines a witnessed position, and refuse what the current stage cannot place.
 		routeProbeOptions = options
@@ -455,15 +464,10 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticStructLoadCycleRefused, refusal)
 		}
 
-		// ...and a generic named pointer type, or a type over one, whose pointer struct takes no type parameters
-		// (genericNamedPointerRefusal.go).
-		if refusal := refuseGenericNamedPointers(pkg); refusal != nil {
-			refusal.report()
-			return refusePackage(options, diagnosticGenericNamedPointerRefused, refusal)
-		}
+		// ...and a defined type over another package's alias of a func or struct type whose literal cannot be
+		// written here, in the alias's place (aliasTargetLiteral.go, definedOverAliasTargetRefusal.go).
+		writeAliasTargetLiterals(pkg)
 
-		// ...and a defined type over another package's alias of a func, pointer or struct type, which no emitter
-		// declares from its go/types type (definedOverAliasTargetRefusal.go).
 		if refusal := refuseDefinedOverAliasTargets(pkg); refusal != nil {
 			refusal.report()
 			return refusePackage(options, diagnosticDefinedOverAliasTargetRefused, refusal)
@@ -490,19 +494,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticMarkerGlyphIdentifierRefused, refusal)
 		}
 
-		// ...and a type parameter whose constraint names a func type, which no C# constraint makes callable
-		// (funcTypeParamRefusal.go).
-		if refusal := refuseFuncTypeParams(pkg); refusal != nil {
-			refusal.report()
-			return refusePackage(options, diagnosticFuncTypeParamRefused, refusal)
-		}
-
-		// ...and a method value of a value method promoted through a pointer past another package's unexported embed, whose
-		// binding walk would name that embed (methodValuePastPointerRefusal.go).
-		if refusal := refuseMethodValuesPastPointer(pkg); refusal != nil {
-			refusal.report()
-			return refusePackage(options, diagnosticMethodValuePastPointerRefused, refusal)
-		}
+		// Not a refusal: the conversions Go makes between a type parameter and its func type are written into the syntax here, ahead
+		// of what reads it (funcTypeParams.go).
+		makeFuncTypeParamConversionsExplicit(pkg)
 
 		// ...and a write through `(*unsafe.Pointer)(unsafe.Pointer(p))` whose converted conversion is a box over a copy, which
 		// would lose the write (unsafeSlotWrite.go).
@@ -516,6 +510,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// automatic rule (GO2CS2009) and refuses the package when forced (GO2CS2010).
 		packageInlineAdmission = computeInlineArrayAdmission(pkg.Syntax, pkg.Fset, pkg.Types, pkg.TypesInfo, pkg.Dir, options)
 		packageInlineArrayRecords = inlineArrayStampRecords(packageInlineAdmission, inlineArrayMode(pkg.Types.Path(), pkg.Dir, options))
+		packageForeignStructs = collectForeignStructs(pkg.Syntax, pkg.TypesInfo, pkg.Types)
 		packageValueDecodeSites = collectValueDecodeSites(pkg.Syntax, pkg.TypesInfo, packageInlineAdmission)
 		packageCgoStructIndexSites = collectCgoStructIndexSites(pkg.Syntax, pkg.TypesInfo)
 
@@ -528,7 +523,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 		var projectName, projectFileName, projectFileContents string
 		projectName, packageNamespace = getProjectName(packageInputPath, options)
-		packageNamespace = namespaceWithDirectorySegment(packageNamespace, pkg.PkgPath, pkg.Name)
+		packageNamespace = namespaceWithDirectorySegment(packageNamespace, pkg.PkgPath, pkg.Name, pkg.Dir)
 		currentPackageGorootVendored = isGorootVendoredDir(packageInputPath, options.goRoot)
 		packageHoistsLiterals = literalsHoistedFor(packageInputPath, options)
 
@@ -553,8 +548,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				// constraint re-check must agree with. A tree cmd/cgo wrote (the cgo route's) is not
 				// re-checked: go list selected its import "C" source under these constraints already,
 				// and on a real host its file is a build-cache name with no .go suffix, which the
-				// file-name check refuses, so the re-check would drop every one of them silently.
-				if pair.output == "" && !pair.bindings {
+				// file-name check refuses, so the re-check would drop every one of them silently. Nor is a
+				// portable file (portableFiles.go): the target's constraints are what it does not meet.
+				if pair.output == "" && !pair.bindings && portable == nil {
 					// A plain file a cgo-on load selected was selected under the cgo tag, so the re-check carries it:
 					// without it a file under //go:build cgo is dropped here with exit 0, and what it declares dangles.
 					// The key is the LOAD (cgoOnLoad), not the route: a package with no import "C" has such files too.
@@ -639,6 +635,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				collectPackageLevelLiteralStructFieldTypes(files, packageTypes, info)
 				collectPendingPackageAnonStructLifts(files, info)
 				collectConversionOnlyInterfaceLiterals(files, info)
+				collectUnitedInterfaces(files, info, packageTypes)
 				collectPublicizedTypes(packageTypes, fset)
 				collectSharedAnonTypes(files, info, packageTypes)
 				collectPublicMemberAnonTypes(packageTypes, fset)
@@ -796,6 +793,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		collectPackageLevelLiteralStructFieldTypes(files, packageTypes, info)
 		collectPendingPackageAnonStructLifts(files, info)
 		collectConversionOnlyInterfaceLiterals(files, info)
+		collectUnitedInterfaces(files, info, packageTypes)
 		collectPublicizedTypes(packageTypes, fset)
 		collectSharedAnonTypes(files, info, packageTypes)
 		collectPublicMemberAnonTypes(packageTypes, fset)
@@ -806,6 +804,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// (The ref-lowering pass above reads its OWN production-file linkname scan — never this
 		// global — so this ordering is a display concern only; see performRefLoweringAnalysis.)
 		collectLinknameHandles(pkg.Syntax)
+
+		// Go's numbers of the function-local types this package uses as type arguments (localTypeNumbers.go).
+		collectLocalTypeNumbers(pkg)
 
 		// Bind this package's //go:cgo_import_dynamic pragmas to the trampoline declarations they
 		// stand for, so package_info.cs can publish the records golib's GoCgoDynamicImports resolves
@@ -821,6 +822,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		preloadImportedTypeAliases(files, options)
 
 		var outputFileNames []string
+		var visitedFiles []*visitedFile
 		var warningFacts []fileWarningFacts
 
 		// Convert files SEQUENTIALLY, in the deterministic pkg.Syntax (sorted filename) order. Files
@@ -958,6 +960,8 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				// A hand-owned file's warnings are its own (a pragma in the file); the facts are
 				// for the files this conversion writes.
 				if !fileEntry.manualConversion {
+					visitedFiles = append(visitedFiles, &visitedFile{visitor, fileEntry.file, outputFileName})
+
 					if relPath, ok := warningEntryRelPath(warningEntriesDir(packageOutputPath, outputFileName, isDir), outputFileName); ok {
 						warningFacts = append(warningFacts, visitor.collectFileWarningFacts(relPath, fileEntry.file))
 					}
@@ -992,8 +996,12 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// See samePackageImplements.go.
 		recordSamePackageImplements(fset, packageTypes, info, options, globalIdentNames, globalScope, files)
 
+		// Say where a type argument is an array whose zero value the converted code cannot build (unsizedZeroUse.go)
+		reportUnsizedZeroUses(fset, packageTypes, info)
+
 		// Resolve any deferred cross-file dynamic (anonymous struct) type references
 		// now that every file's lifted names are registered in the shared registry.
+		liftUnplacedAnonTypes(visitedFiles)
 		resolveDynamicTypeMarkers(outputFileNames)
 		resolveDynamicInterfaceBases(outputFileNames)
 
@@ -1039,6 +1047,11 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			modInfo := programModInfo(pkg.PkgPath, modulePath, dependencies, goSumHashes(moduleDir))
 
 			if err := stampModInfoProject(projectFileName, modInfo); err != nil {
+				return err
+			}
+
+			// Under -trimpath=false, the GOROOT an untrimmed `go build` records too (defaultGorootStamp.go).
+			if err := stampDefaultGorootProject(projectFileName, recordedDefaultGoroot(options)); err != nil {
 				return err
 			}
 		}

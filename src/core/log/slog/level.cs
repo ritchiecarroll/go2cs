@@ -196,12 +196,16 @@ partial struct LevelVar {
 
 // Level returns v's level.
 internal static Level Level⁔(/*this*/ ж<LevelVar> Ꮡv) {
-    return (Level)(nint)Ꮡv.Ꮡval.Load();
+    ref var v = ref Ꮡv.DerefOrNull();
+
+    return (Level)(nint)v.val.Load();
 }
 
 // Set sets v's level to l.
 internal static void Set⁔(/*this*/ ж<LevelVar> Ꮡv, Level l) {
-    Ꮡv.Ꮡval.Store((int64)l);
+    ref var v = ref Ꮡv.DerefOrNull();
+
+    v.val.Store((int64)l);
 }
 
 internal static @string String⁔(/*this*/ ж<LevelVar> Ꮡv) {

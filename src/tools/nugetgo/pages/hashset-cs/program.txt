@@ -1,0 +1,8 @@
+using go;
+using go.github.com.ritchiecarroll;
+using hashset = go.github.com.ritchiecarroll.hashset_package;
+
+var set = new hashset.HashSet<@string>(0);
+Console.WriteLine(set.Add("go"));
+Console.WriteLine(set.Add("go"));
+Console.WriteLine(set.Contains("go"));

@@ -112,11 +112,11 @@ func main() {
 		name, text, want string
 	}{
 		{"lib publishes the type's lift", libInfo, `[assembly: GoInlineConstraintLift("Ord", 0, "Ord_T")]`},
-		{"lib publishes the function's lift", libInfo, `[assembly: GoInlineConstraintLift("Min", 0, "Min_T")]`},
+		{"lib publishes the function's lift, the type's of an equal constraint", libInfo, `[assembly: GoInlineConstraintLift("Min", 0, "Ord_T")]`},
 		{"a value records its implementation of the lift", mainInfo, "[assembly: GoImplement<age, go.example.com.fic.lib_package.Ord_T<age>>]"},
-		{"an exported function's value argument takes lib's dynamic witness", mainCS, "lib.Min<age, lib.Min_TΔshapeDyn<age, age>>("},
+		{"an exported function's value argument takes lib's dynamic witness", mainCS, "lib.Min<age, lib.Ord_TΔshapeDyn<age, age>>("},
 		{"a pointer takes the lift's generic proxy", mainCS, "new lib.Ord<lib.жOrd_T<node>>("},
-		{"a type that holds its parameter keeps the box", mainCS, "new lib.Held<ж<node>, lib.Held_TΔshapeDyn<ж<node>, ж<node>>>("},
+		{"a type that holds its parameter keeps the box", mainCS, "new lib.Held<ж<node>, lib.Ord_TΔshapeDyn<ж<node>, ж<node>>>("},
 		{"and binds it", mainInfo, "[assembly: GoImplement<node, go.example.com.fic.lib_package.Ord_T<node>>(ConstraintProxy = true)]"},
 	} {
 		if !strings.Contains(arm.text, arm.want) {

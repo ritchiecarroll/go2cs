@@ -53,6 +53,24 @@ public class GenericMethodSourceTests
         }
     }
 
+    // A generic func type is a delegate, which can carry no source: a package's escape registry registers one.
+    [TestMethod]
+    public void AFuncTypesRegisteredSourceClosesItsMethodsWithoutDynamicCode() => WithoutDynamicCode(static () =>
+    {
+        go.golib.GoFuncMethodSources.Register<genmeth_package.Fn<nint>>(new genmeth_package.ᴛFnMethodSource<nint>());
+
+        Type value = typeof(genmeth_package.Fn<nint>);
+
+        // By name: the test host loads an assembly with an extension method on Delegate, which counts as a method of Fn here.
+        int twice = System.Array.IndexOf(Names(value), "Twice");
+
+        Assert.AreEqual((nint)14, GoReflect.GoMethodFunc(value, twice)!.DynamicInvoke((genmeth_package.Fn<nint>)(static n => n + 1), (nint)12));
+
+        // Another instantiation, which nothing registered, is refused by name, as before.
+        PanicException panic = Assert.ThrowsException<PanicException>(() => GoReflect.GoMethodFunc(typeof(genmeth_package.Fn<short>), twice));
+        StringAssert.StartsWith(panic.Message, "go2cs: cannot close method Twice of ");
+    });
+
     // Route 1 serves the interface probe too: a two-parameter generic satisfies fmt.Stringer's shape by full signature.
     [TestMethod]
     public void TheClosedMethodSatisfiesAnInterfaceBySignature()
@@ -289,6 +307,19 @@ public static class genmeth_package
             ("Swap", true) => ((ᴛGoMethod2)Swap<K, V>).Method,
             _ => null
         };
+    }
+
+    // The emitted shape of `type Fn[V any] func(V) V` with its generated method source beside it.
+    public delegate V Fn<V>(V _);
+
+    public static V Twice<V>(this Fn<V> f, V v) => f(f(v));
+
+    public sealed class ᴛFnMethodSource<V> : IGoMethodSource
+    {
+        private delegate V ᴛGoMethod0(Fn<V> arg0, V arg1);
+
+        MethodInfo? IGoMethodSource.GoMethod(string name, bool pointerReceiver) =>
+            (name, pointerReceiver) is ("Twice", false) ? ((ᴛGoMethod0)Twice<V>).Method : null;
     }
 
     // A generic type with NO method source: route 2, or the refusal.

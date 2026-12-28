@@ -117,4 +117,19 @@ public static partial @string Run(testing.TB t, @string name) {
     return t.Name() + "/"u8 + name;
 }
 
+partial interface Reporter :
+    testing.TB
+{
+}
+
+public static (bool, @string) Asks(any v) {
+    var (_, ok) = v._<Reporter>(ᐧ);
+    switch (v.type()) {
+    case {} ᴛ0 when ᴛ0._<Reporter>(out var _): {
+        return (ok, "Reporter");
+    }}
+
+    return (ok, "neither");
+}
+
 } // end lib_package

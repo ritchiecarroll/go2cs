@@ -199,12 +199,23 @@ function Get-NugetgoTestOnlyPackages {
     $tested = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
     $saved = @{ GOOS = $env:GOOS; GOARCH = $env:GOARCH; GOFLAGS = $env:GOFLAGS }
 
+    # go list writes what a module's go.mod or go.sum leaves out. It gets copies to write (-modfile keeps go.sum beside its
+    # go.mod), since the module may be a read-only module-cache directory: yaml.v3 v3.0.1, which ships no go.sum, was refused.
+    $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ('nugetgo-golist-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $scratch | Out-Null
+    foreach ($file in 'go.mod', 'go.sum') {
+        $own = Join-Path $ModuleDir $file
+        if (Test-Path -LiteralPath $own) { [System.IO.File]::WriteAllBytes((Join-Path $scratch $file), [System.IO.File]::ReadAllBytes($own)) }
+    }
+    # A module with no go.mod of its own (pkg/errors) has nothing to write to, and go list reads it as it stands.
+    $modFile = @(if (Test-Path -LiteralPath (Join-Path $scratch 'go.mod')) { "-modfile=$(Join-Path $scratch 'go.mod')" })
+
     Push-Location -LiteralPath $ModuleDir
     try {
         foreach ($platform in $Platforms) {
             $goos, $goarch = $platform -split '/', 2
             $env:GOOS = $goos; $env:GOARCH = $goarch; $env:GOFLAGS = '-mod=mod'
-            $lines = @(& go list -e -f '{{.ImportPath}}|{{.Name}}|{{join .Imports ","}}|{{len .GoFiles}}|{{len .TestGoFiles}}|{{len .XTestGoFiles}}' ./... 2>$null)
+            $lines = @(& go list @modFile -e -f '{{.ImportPath}}|{{.Name}}|{{join .Imports ","}}|{{len .GoFiles}}|{{len .TestGoFiles}}|{{len .XTestGoFiles}}' ./... 2>$null)
             if ($LASTEXITCODE -ne 0) { throw "REFUSED: go list could not read $ModuleDir for $platform ($LASTEXITCODE)" }
 
             $imports = @{}
@@ -231,6 +242,7 @@ function Get-NugetgoTestOnlyPackages {
     }
     finally {
         Pop-Location
+        Remove-Item -LiteralPath $scratch -Recurse -Force
         foreach ($k in $saved.Keys) { if ($null -eq $saved[$k]) { Remove-Item "Env:$k" -ErrorAction SilentlyContinue } else { Set-Item "Env:$k" $saved[$k] } }
     }
 
@@ -241,4 +253,55 @@ function Get-NugetgoTestOnlyPackages {
     }
 }
 
-Export-ModuleMember -Function Split-NugetgoListArgument, Get-NugetgoPackedPackages, Get-NugetgoThirdPartyRequires, Select-NugetgoPackedLibraries, Get-NugetgoTestOnlyPackages
+# A module whose own go.mod asks for a lower version of a dependency than the one that is published as a package is
+# converted, and its tests run, with the requirement raised (COORD ruling 2026-12-26, zap and multierr v1.11.0). This
+# raises ONE requirement in a copy of the module, never in the module cache: go.mod's one require line, and the two
+# go.sum lines of the version. It refuses a dependency the module does not require, a version that is not higher, and a
+# go.mod that differs in anything else.
+function Set-NugetgoRaisedRequirement {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$ModuleDir, [Parameter(Mandatory)][string]$Dependency, [Parameter(Mandatory)][string]$Version,
+        [Parameter(Mandatory)][string]$Sum, [Parameter(Mandatory)][string]$GoModSum)
+    $goMod = Join-Path $ModuleDir 'go.mod'
+    $before = [System.IO.File]::ReadAllText($goMod)
+    $line = [regex]::Match($before, '(?m)^((?:require)?\s*' + [regex]::Escape($Dependency) + '\s+)(v\S+)')
+    if (-not $line.Success) { throw "REFUSED: $goMod does not require ${Dependency}: there is nothing to raise" }
+    $old = $line.Groups[2].Value
+    if ($old -notmatch '^v\d+\.\d+\.\d+$' -or $Version -notmatch '^v\d+\.\d+\.\d+$' -or [version]$Version.Substring(1) -le [version]$old.Substring(1)) {
+        throw "REFUSED: $Dependency $Version does not raise the module's requirement, which is $old"
+    }
+    & go mod edit "-require=$Dependency@$Version" $goMod
+    if ($LASTEXITCODE -ne 0) { throw "REFUSED: go mod edit exited $LASTEXITCODE on $goMod" }
+    $after = [System.IO.File]::ReadAllText($goMod)
+    $want = $before.Substring(0, $line.Groups[2].Index) + $Version + $before.Substring($line.Groups[2].Index + $old.Length)
+    if (($after -replace "`r`n", "`n") -cne ($want -replace "`r`n", "`n")) { throw "REFUSED: raising $Dependency changed more of $goMod than its one line" }
+    $goSum = Join-Path $ModuleDir 'go.sum'
+    $sums = if (Test-Path -LiteralPath $goSum) { [System.IO.File]::ReadAllText($goSum) } else { '' }
+    foreach ($entry in "$Dependency $Version $Sum", "$Dependency $Version/go.mod $GoModSum") {
+        if ($sums -notmatch ('(?m)^' + [regex]::Escape($entry) + '\s*$')) { $sums = $sums.TrimEnd("`r", "`n") + "`n$entry`n" }
+    }
+    [System.IO.File]::WriteAllText($goSum, $sums.TrimStart("`n"))
+    return $old
+}
+
+# The files of a module copy that are not the module's own: missing, added, or with other bytes. go.mod and go.sum are left
+# out, which a raised requirement changes (Set-NugetgoRaisedRequirement checks those).
+function Compare-NugetgoModuleCopy {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Copy, [Parameter(Mandatory)][string]$ModuleDir)
+    $read = {
+        param($root)
+        $root = (Resolve-Path -LiteralPath $root).Path
+        $files = @{}
+        foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File -Force) {
+            $name = [System.IO.Path]::GetRelativePath($root, $file.FullName) -replace '\\', '/'
+            if ($name -cnotin 'go.mod', 'go.sum') { $files[$name] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash }
+        }
+        $files
+    }
+    $mine = & $read $Copy
+    $own = & $read $ModuleDir
+    @(@($mine.Keys) + @($own.Keys) | Sort-Object -Unique -CaseSensitive | Where-Object { $mine[$_] -cne $own[$_] })
+}
+
+Export-ModuleMember -Function Split-NugetgoListArgument, Get-NugetgoPackedPackages, Get-NugetgoThirdPartyRequires, Select-NugetgoPackedLibraries, Get-NugetgoTestOnlyPackages, Set-NugetgoRaisedRequirement, Compare-NugetgoModuleCopy

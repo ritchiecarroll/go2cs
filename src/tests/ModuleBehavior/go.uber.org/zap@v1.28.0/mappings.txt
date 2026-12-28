@@ -1,0 +1,3 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+go.uber.org/multierr	nugetgo.go.uber.org.multierr	community	https://github.com/ritchiecarroll/multierr-cs	2026-12-26	ritchiecarroll
+go.uber.org/zap	nugetgo.go.uber.org.zap	community	https://github.com/ritchiecarroll/zap-cs	2026-12-26	ritchiecarroll

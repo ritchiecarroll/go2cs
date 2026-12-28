@@ -132,7 +132,7 @@ internal static void vdsoInitFromSysinfoEhdr(ref vdsoInfo info, ж<elfEhdr> Ꮡh
     info.symtab = ж<array<elfSym>>.NilBoxOfDims(46912496118442L);
     info.versym = ж<array<uint16>>.NilBoxOfDims(562949953421311L);
     info.verdef = default;
-    for (nint i = 0; dyn.Value[i].d_tag != _DT_NULL; i++) {
+    for (nint i = 0; dyn.ElementRef(i).d_tag != _DT_NULL; i++) {
         var dt = dyn.at<elfDyn>(i);
         var p = info.loadOffset + (uintptr)dt.d_val;
         switch (dt.d_tag) {
@@ -172,16 +172,16 @@ internal static void vdsoInitFromSysinfoEhdr(ref vdsoInfo info, ж<elfEhdr> Ꮡh
 
     if (gnuhash != nil) {
         // Parse the GNU hash table header.
-        var nbucket = gnuhash.Value[0];
-        info.symOff = gnuhash.Value[1];
-        var bloomSize = gnuhash.Value[2];
+        var nbucket = gnuhash.ElementRef(0);
+        info.symOff = gnuhash.ElementRef(1);
+        var bloomSize = gnuhash.ElementRef(2);
         info.bucket = gnuhash.slice((nint)(4 + bloomSize * (uint32)vdsoBloomSizeScale)).slice(0, (nint)(nbucket));
         info.chain = gnuhash.slice((nint)(4 + bloomSize * (uint32)vdsoBloomSizeScale + nbucket));
         info.isGNUHash = true;
     } else {
         // Parse the hash table header.
-        var nbucket = hash.Value[0];
-        var nchain = hash.Value[1];
+        var nbucket = hash.ElementRef(0);
+        var nchain = hash.ElementRef(1);
         info.bucket = hash.slice(2, (nint)(2 + nbucket));
         info.chain = hash.slice((nint)(2 + nbucket), (nint)(2 + nbucket + nchain));
     }
@@ -201,7 +201,7 @@ internal static int32 vdsoFindVersion(ж<vdsoInfo> Ꮡinfo, ref vdsoVersionKey v
     for (;;) {
         if ((uint16)(def.vd_flags & (uint16)_VER_FLG_BASE) == 0) {
             var aux = @unsafe.Pointer.To<elfVerdaux>(add(@unsafe.Pointer.FromPinnedBox(def), (uintptr)def.vd_aux));
-            if (def.vd_hash == ver.verHash && ver.version == gostringnocopy(info.symstrings.at<byte>((ulong)(aux.vda_name)))) {
+            if (def.vd_hash == ver.verHash && ((gostringnocopy(info.symstrings.at<byte>((ulong)(aux.vda_name)))) is var evalᴛ1 && ver.version == evalᴛ1)) {
                 return (int32)((uint16)(def.vd_ndx & 0x7fff));
             }
         }
@@ -234,7 +234,7 @@ internal static void vdsoParseSymbols(ж<vdsoInfo> Ꮡinfo, int32 version) {
             return false;
         }
         // Check symbol version.
-        if (Ꮡinfo.Value.versym != nil && version != 0 && (int32)((uint16)(Ꮡinfo.Value.versym.Value[symIndex] & 0x7fff)) != version) {
+        if (Ꮡinfo.Value.versym != nil && version != 0 && (int32)((uint16)(Ꮡinfo.Value.versym.ElementRef(symIndex) & 0x7fff)) != version) {
             return false;
         }
 

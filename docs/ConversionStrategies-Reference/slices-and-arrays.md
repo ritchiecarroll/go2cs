@@ -64,6 +64,10 @@ target), a local `var x T = …`, a func literal's return, a multi-result return
 builtin's argument, and a generic call's argument, where C# would infer the element type and an untyped `1` would
 infer `System.Int32` where Go's `[]int` is `nint`. The builtin's `T` is always written for the same reason.
 
+Of literals that stand in each other, every 32nd takes the builtin too, `slice<…>([[…slice<…>([[…]])…]])`: the C# compiler
+does not come back from more than about 63 bare collection expressions in one another. (Guarded by the `NestedSliceLiterals`
+behavioral test.)
+
 Either form keeps Go's literal semantics. It is never nil (`[]int{}` → `[]` or `slice<nint>([])` is empty and not
 nil, over the shared zero-length array, with no allocation), `len == cap`, and two evaluations of one literal share
 no elements. Neither backing is charged to `testing.AllocsPerRun`'s counter, like the `new T[]{…}` array the earlier
@@ -1247,25 +1251,88 @@ Its element, slice, address, `range`, `len` and `cap`, and a comparison the memb
 ```
 
 A func literal that slices such a field cuts the slice from the field's address, so it shares the variable with the
-function around it instead of taking a snapshot. The declaring package never reads its own inline array whole: that use
-keeps the type out of the admission (GO2CS2009). Guarded by `InlineArrayFields` (`foreign_read.go`), output-compared vs
+function around it instead of taking a snapshot. Guarded by `InlineArrayFields` (`foreign_read.go`), output-compared vs
 `go run`, and by `TestInlineArrayForeignValueReads`.
 
-A store of any OTHER array value into an inline array (a variable, a call result) has no spelling and is a C# compile
-error ([Known issues](../KnownIssues.md#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile),
-pinned by `TestInlineArrayForeignNonLiteralStorePinned`), and in the declaring package the admission's face rule still counts a literal store as unspelled, so it keeps
-an automatically admitted type out. Guarded by `InlineArrayFields` (the `mreqn` sub-library and its two stores),
-output-compared vs `go run`. <!-- P6 x/net roots, 2026-12-11 (atlas rank 9, x/net v0.58.0): ipv4's sys_asmreqn.go
-stores `mreqn.Multiaddr = [4]byte{…}` into x/sys/unix's admitted IPMreqn; the in-place copy read CS1929. COORD 204118Z:
-non-literal stores stay unspelled; the x/net closure has none (26 .Assign stores, one into an admitted field). -->
+### An inline array used as a whole, in its own package and in others
+The package that declares the struct spells the same uses the same way, and stores as well. A **store** of any array
+value, by `=`, in a swap, from a call's result or as a struct literal's field, is C#'s own assignment: the member
+converts from `array<T>` and copies the elements in. There is no conversion back, so a **read** of the whole array is
+always the written copy, `.ΔCopy()`; between two inline arrays of one type the value type's own copy is enough. A
+**slice** is `ᏑF.ΔInlineSlice<T>()[…]` and an **element's address** `ᏑF.ΔInlineArray<T>().at<T>(i)`, both on the
+struct's own bytes:
 
-A slice may outlive the call, so it holds the struct still. A struct with no reference in it is pinned; one that also
-holds a string, a slice, a map, an interface or a pointer cannot be, and is held by the same `FieldHold` that
-`unsafe.Slice` over such a field uses.
+<!-- source: src/tests/Behavioral/InlineArrayWholeUses/sockaddr/sockaddr.go:172-178 -->
+```go
+func (r *Record) SetKey(k [4]uint32)        { r.Key = k }
+func (r *Record) GetKey() [4]uint32         { return r.Key }
+func (r Record) Renamed(n [8]byte) Record   { r.Name = n; return r }
+func (r *Record) KeyPointer() *uint32       { return &r.Key[1] }
+func (r *Record) KeySlice() []uint32        { return r.Key[1:3] }
+func (r *Record) NameWord() *uint64         { return (*uint64)(unsafe.Pointer(&r.Name)) }
+func (r *Record) SameKey(other Record) bool { return r.Key == other.Key }
+```
+<!-- source: src/tests/Behavioral/InlineArrayWholeUses/sockaddr/sockaddr.cs:178-184 -->
+```csharp
+internal static void SetKey⁔(/*this*/ ref Record r, /*[4]*/ array<uint32> k) {
+    k = k.Clone();
 
-`fmt`, `reflect` and `encoding/binary` see an inline array as a Go `[N]T`: golib reads it as an `array<T>` copy, and
-writes and addresses it in the struct. The address of an element of an array of arrays is refused by name there. Guarded by
-GolibTests' `InlineArrayReflectionTests` and `InlineSliceStorageTests`.
+    r.Key = k;
+}
+
+internal static /*[4]*/ array<uint32> GetKey⁔(/*this*/ ref Record r) { return r.Key.ΔCopy(); }
+```
+<!-- source: src/tests/Behavioral/InlineArrayWholeUses/sockaddr/sockaddr.cs:193-196 -->
+```csharp
+internal static ж<uint32> KeyPointer⁔(/*this*/ ж<Record> Ꮡr) { return Ꮡr.ᏑKey.ΔInlineArray<uint32>().at<uint32>(1); }
+internal static slice<uint32> KeySlice⁔(/*this*/ ж<Record> Ꮡr) { return Ꮡr.ᏑKey.ΔInlineSlice<uint32>()[1..3]; }
+internal static ж<uint64> NameWord⁔(/*this*/ ж<Record> Ꮡr) { return Ꮡr.ᏑName.ΔInlineArray<byte>().Reinterpret<array<byte>, uint64>(); }
+internal static bool SameKey⁔(/*this*/ ref Record r, Record other) { return r.Key == other.Key; }
+```
+
+A slice or an element's address may outlive the call, so it holds the struct still. A struct with no reference in it is
+pinned; one that also holds a string, a slice, a map, an interface or a pointer cannot be, and is held by the same
+`FieldHold` that `unsafe.Slice` over such a field uses.
+
+`fmt`, `reflect` and `encoding/binary` see the field as a Go `[N]T`: golib reads it as an `array<T>` copy, and writes and
+addresses it in the struct. The address of an element of an array of arrays is refused by name there.
+
+**The array's address** is a `*[N]T` like any other, kept, passed, returned or stored: `p := &x.f` is
+`ᏑF.ΔInlineArray<T>()`, and a pointer to an array made from the field's address, from an element's or from a slice of it,
+`(*[N]E)(unsafe.Pointer(&x.f))` and `(*[N]T)(x.f[:])`, is one too, in any package. What such a pointer reads and writes is
+golib's `array<T>` over the struct's own bytes (`ArrayMemory.cs`). The same array lies over C memory and over the bytes of
+any Go value that has an address, so `(*[4]byte)(b)`, with `b` a view of a `uint64`, works as in Go. A copy of it
+is an ordinary array.
+
+An element of such an array is an address to golib, and a field of the element, `&o.Rows[1].A`, is a field of that address. As an
+`unsafe.Pointer` it is still the place in `o` that Go names: it equals `&o.Rows[1]` where `A` is the first field, `&o.Rows[1].A[0]`
+and `unsafe.Add(unsafe.Pointer(o), n)`, and is the same key of a map (`GoReflect.OrderPlace`).
+
+**What the automatic rule still keeps out** (GO2CS2009 names the field, the use and the line), because the family has no
+spelling for it:
+
+- an array of arrays, or an array of a defined type, whose address or an element's is taken, or that is sliced or used as a
+  whole value, other than one passed to an interface or stored from an array literal;
+- for such an array, an address below an element, `&x.f[i].g`; for any array, a pointer method called on an element;
+- `for x.f = range y`.
+
+Guarded by `InlineArrayWholeUses`, output-compared vs `go run`: a socket address decoded by its family as
+`golang.org/x/sys/unix` does it, records over a byte slice, the uses above in the declaring package and from another
+one, reflection, array pointers made from such a field in nine places, slices cut from its address, and the address itself
+kept, passed to another package, returned and stored. In the converter,
+`TestInlineArrayAdmissionKeepsOutAnUnspelledFace` and
+`TestInlineArrayForeignNonLiteralStore`; in golib, `InlineArrayReflectionTests` and `InlineSliceStorageTests`.
+<!-- 2026-12-26 (P6), issues 100 and 120. Before, any whole-value use kept the type out, in the declaring package, and a
+     non-literal store from another package was CS1929. RawSockaddrAny is reinterpreted as each family's struct, and one
+     such use in one of them (RawSockaddrInet4's Addr, copied) kept the whole chain out of step: the 1.26.12.1 panic.
+     x/sys/windows keeps RawSockaddrAny and four more out, because the standard library's syscall.RawSockaddrAny, which
+     never holds its arrays inline, is read as them; its sockaddr decode works as before.
+     2026-12-27 (P6), the review of issue 100: `p := (*[4]uint32)(unsafe.Pointer(&rs[1].A)); *p` was right in 1.26.12.1, whose
+     rule kept any type out whose array's address was taken, and a panic by name with the array inline. The census over
+     x/sys, x/net, x/crypto, libc and sqlite, three systems: no admission changes.
+     2026-12-28 (P6), the review of the union: `unsafe.Pointer(&o.Rows[1]) == unsafe.Pointer(&o.Rows[1].A)` was false with Rows
+     inline, and right in 1.26.12.2. The field's order token counted from the element's raw address. All pairs of twenty places over
+     seven kinds of variable: places.go in the row. -->
 
 ## Nil-vs-empty slice identity (`s == nil` is representation nilness, not emptiness)
 Go distinguishes a **nil** slice (nil backing pointer) from a **non-nil empty** slice (a real backing
@@ -1583,7 +1650,7 @@ binds `appendꓸꓸꓸ<T>(slice<T>, in sslice<T>)` and is read as the span it al
 reach the call. The `ISlice<T>` overload remains for other operands. Its interface parameter boxes a
 struct operand, which is why a `slice<T>` has its own exact overload. The constrained form,
 `appendꓸꓸꓸ<S, E>`, takes `ISlice<E>`, with an `sslice<E>` twin.
-<!-- src/core/golib/builtin.cs:591 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in slice<T> elems)`; :604 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in sslice<T> elems)`; :578 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, ISlice<T> elems)`; :1515 `public static S appendꓸꓸꓸ<S, T>(S s, ISlice<T> items)`; :1523 `public static S appendꓸꓸꓸ<S, T>(S s, in sslice<T> items)`. -->
+<!-- src/core/golib/builtin.cs:591 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in slice<T> elems)`; :604 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in sslice<T> elems)`; :578 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, ISlice<T> elems)`; :1551 `public static S appendꓸꓸꓸ<S, T>(S s, ISlice<T> items)`; :1559 `public static S appendꓸꓸꓸ<S, T>(S s, in sslice<T> items)`. -->
 <!-- The exact slice<T> overload landed in golib 17785ec85 (2026-10-22). Before it a slice<T> operand bound the ISlice<T> overload and was boxed: 56 B per call that AllocationCounter never sees; Go 1.26's bytes TestReplace read it as 56 objects per run for `append([]byte(nil), s...)`, which allocates nothing in Go (builtin.cs's doc comment on that overload). -->
 
 Inside golib the window's own span serves every copy a span can express (managed backings are
@@ -2307,7 +2374,7 @@ golib carries the run-time form of `arrayElemFactory`, `GoReflect.ElementZeroFac
   unless the zero it builds is `default` (`Box[int]`, which carries the hook because `Box[T]` does);
 - every other element returns null, so `default(T)` stands.
 
-<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:858-877 -->
+<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:860-879 -->
 ```csharp
 internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 {
@@ -2336,7 +2403,7 @@ element dims from the slice descriptor, and records those dims on the new backin
 hand still reads them. It records the key dims of the first map the element chain reaches the same way, the record
 the converter's own slice creations make. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:2500-2515 -->
+<!-- source: src/core/reflect/value_impl.cs:2505-2520 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
@@ -2510,7 +2577,7 @@ emitted both public; the CS0111 held fmt's (63 verdicts) and archive/tar's (97) 
 
 The non-generic overload is explicit —
 
-<!-- source: src/gen/go2cs-gen/Templates/InheritedType/ISliceTypeTemplate.cs:169 -->
+<!-- source: src/gen/go2cs-gen/Templates/InheritedType/ISliceTypeTemplate.cs:171 -->
 ```csharp
 ISlice? ISlice.Append(object[] elems) => ((ISlice)m_value).Append(elems);
 ```

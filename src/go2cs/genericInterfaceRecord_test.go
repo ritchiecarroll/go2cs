@@ -107,12 +107,12 @@ func TestGenericInterfaceRecordNamePositions(t *testing.T) {
 	}
 }
 
-// One record serves every instantiation of a pair, so a pair the package converts with two different choices of the
-// type's parameters records neither: `pair[A, B]` as `Named[A]` in one file and as `Named[B]` in another, and
-// `swap[K, E]` as `Pair[K, E]` and as `Pair[K, K]`. The pair used to keep one list (a choice other than in order
-// over the in-order one, and the last such choice over earlier ones), which made the other site's adapter implement
-// the wrong interface. A pair converted one way only keeps its record.
-func TestGenericInterfaceRecordWithTwoChoicesRecordsNeither(t *testing.T) {
+// One record serves every instantiation of a pair, so one choice of the type's parameters has it, the first that the type
+// implements the interface at, in order if it can be: `pair[A, B]` as `Named[A]` in one file, and `swap[K, E]` as `Pair[K, E]`.
+// `Named[B]` in another file, `Pair[K, K]`, and `Named[B]` where no place takes `Named[A]`, are converted at run time. The pair
+// used to keep one list of positions, the last one's, which made the other site's adapter implement the wrong interface; then
+// it recorded neither, and did not build (issue 147).
+func TestGenericInterfaceRecordKeepsTheFirstChoice(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	root := t.TempDir()
@@ -183,13 +183,25 @@ func KK[K, E any](k K, e E) Pair[K, K] { return swap[K, E]{k, e} }
 
 	info := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "twochoices", PackageInfoFileName))
 
-	for _, unwanted := range []string{"typeof(pair<,>)", "typeof(swap<,>)"} {
-		if strings.Contains(info, unwanted) {
-			t.Errorf("package_info.cs records %s, whose two conversions need two different interface arguments", unwanted)
+	for _, want := range []string{
+		"[assembly: GoImplement(typeof(pair<,>), typeof(Named<>), Pointer = true, InterfaceArguments = new[] { 0 })]",
+		"[assembly: GoImplement(typeof(swap<,>), typeof(Pair<,>))]",
+	} {
+		if !strings.Contains(info, want) {
+			t.Errorf("package_info.cs is missing %s", want)
 		}
 	}
 
-	if want := "[assembly: GoImplement(typeof(only<,>), typeof(Named<>), Pointer = true, InterfaceArguments = new[] { 1 })]"; !strings.Contains(info, want) {
-		t.Errorf("package_info.cs is missing %s", want)
+	if strings.Contains(info, "typeof(only<,>)") {
+		t.Error("package_info.cs records only[A, B], which no place converts at its first choice")
+	}
+
+	source := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "twochoices", "main.cs")) +
+		readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "twochoices", "other.cs"))
+
+	for _, want := range []string{"new pairжNamed<A, B>(", "._<Named<B>>()", "._<Pair<K, K>>()"} {
+		if !strings.Contains(source, want) {
+			t.Errorf("the converted code is missing %s\n%s", want, source)
+		}
 	}
 }

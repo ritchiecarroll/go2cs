@@ -366,4 +366,5 @@ func main() {
 	one := 1
 	throughCore(&one, func(b []byte) ([]byte, []byte) { return b, b }, func(p *[3]byte) *[3]byte { return p })
 	arrayCores([3]byte{'a', 'b', 'c'}, [3]byte{'g', 'h', 'i'}, [3]byte{'d', 'e', 'f'})
+	blanks()
 }

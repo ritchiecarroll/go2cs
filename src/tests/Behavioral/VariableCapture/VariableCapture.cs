@@ -16,7 +16,7 @@ internal static partial void main() {
     var d = new data(name: "James");
     
     var dʗ1 = d;
-    var f1 = () => dʗ1.printName();
+    var f1 = [GoWrapper("data.printName-fm")] () => dʗ1.printName();
     f1();
     d.name = "Gretchen";
     f1();

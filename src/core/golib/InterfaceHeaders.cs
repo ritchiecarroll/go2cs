@@ -5,6 +5,7 @@
 // that can be found in the LICENSE file.
 
 using System;
+using System.Reflection;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
@@ -47,6 +48,11 @@ public static class InterfaceHeaders
         Provider().DescriptorOf(value) ?? throw new PanicException($"interface header: internal/abi has no descriptor for {value.GetType().Name}");
 
     internal static Type? SystemTypeOf(object descriptor) => Provider().SystemTypeOf(descriptor);
+
+    // The descriptor whose Type word has this number, or null. A program that keeps the word as a uintptr, xsync's iface,
+    // hands it back so.
+    internal static object? DescriptorNamed(nuint number) => ManagedPointerTokens.ResolveWhere(number, static box =>
+        ReinterpretAliasing.UltimateRoot(box) is { } root && SystemTypeOf(root) is not null ? root : null);
 
     // The zero value of a type Go stores directly in an interface, whose Data word is nil; null for any other type. Only the
     // descriptor knows an array's length.
@@ -172,8 +178,17 @@ public static class InterfaceHeaders
         if (GoReflect.KindOf(dynamic) is not (GoReflect.Array or GoReflect.Struct) || OneWordZeroOf(descriptor) is not { } zero)
             return null;
 
-        object? held = carried is not null && IsGoPointer(carried.GetType()) ? carried : OneWordValueOf(carried, word);
-        Type? target = held?.GetType();
+        return (carried is not null && IsGoPointer(carried.GetType()) ? carried : OneWordValueOf(carried, word)) is { } held &&
+               OnePointerBox(dynamic, held, zero) is { } box
+            ? ((IGoReflectBox)box).ReadBoxSlot()
+            : null;
+    }
+
+    // A box over a new value of dynamic, an array or struct of one word, that holds the given pointer, map, chan or func; null
+    // where its word is of another type.
+    internal static object? OnePointerBox(Type dynamic, object held, object? zero = null)
+    {
+        Type? target = held.GetType();
 
         while (target is { IsAbstract: false } && IsGoPointer(target))
             target = target.BaseType;
@@ -181,11 +196,9 @@ public static class InterfaceHeaders
         if (target is null)
             return null;
 
-        object box = GoReflect.NewPointerBox(dynamic, zero);
+        object box = GoReflect.NewPointerBox(dynamic, zero ?? GoReflect.ZeroValueOf(dynamic));
 
-        return GoReflect.ResolveInteriorAlias(box, 0, target, out _) is IUntypedSlotAccess slot && slot.TryStoreThrough(held)
-            ? ((IGoReflectBox)box).ReadBoxSlot()
-            : null;
+        return GoReflect.ResolveInteriorAlias(box, 0, target, out _) is IUntypedSlotAccess slot && slot.TryStoreThrough(held) ? box : null;
     }
 
     // The map, chan or func a word IS: the value it carries, the value in the Data box it carries, or for a func the one its
@@ -198,6 +211,16 @@ public static class InterfaceHeaders
         object? value = carried is IGoReflectPointer box ? box.ReadReflectSlot() : carried ?? GoFuncCookie.Resolve(word);
 
         return ManagedPointerTokens.OneWordNumber(value) == word ? value : null;
+    }
+
+    // A pointer of this type to a new value of no bytes, or null where the type is no pointer to such a value.
+    internal static object? ZeroSizePointer(Type type)
+    {
+        if (GoReflect.TryNamedPointerWrapper(type, out Type? held, out ConstructorInfo? wrap))
+            return ZeroSizePointer(held) is { } box ? wrap.Invoke([box]) : null;
+
+        return type.IsConstructedGenericType && type.GetGenericTypeDefinition() == typeof(ж<>) && type.GetGenericArguments()[0] is { } pointee &&
+               GoZeroSizeFacts.Classify(pointee) ? GoTypeOps.Of(pointee).NewBox(null) : null;
     }
 
     // A map, chan or func as another type over the same underlying type, or null where Go's types differ.
@@ -345,4 +368,25 @@ public static class HeaderStore
     /// string's header needs no such call: go2cs-gen's field setter commits it.
     /// </summary>
     public static void Commit<T>(ж<T> box) => box.OnHeaderFieldStore();
+
+    /// <summary>
+    /// The target of <c>*(*any)(unsafe.Pointer(&amp;h)) = v</c>, h an interface header the program built: a value stored in its
+    /// <see cref="InterfaceSlot{T}.Value"/> goes through <paramref name="box"/> and is written to the header as its two words.
+    /// </summary>
+    public static InterfaceSlot<T> Into<T>(ж<T> box) => new(box);
+}
+
+/// <summary>An assignment's target through a header reinterpretation (<see cref="HeaderStore.Into{T}"/>).</summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public sealed class InterfaceSlot<T>
+{
+    private readonly ж<T> m_box;
+
+    internal InterfaceSlot(ж<T> box) => m_box = box;
+
+    /// <summary>The assigned value.</summary>
+    public T Value
+    {
+        set => HeaderStore.StoreSlot(m_box, value);
+    }
 }

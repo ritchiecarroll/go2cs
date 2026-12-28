@@ -16,16 +16,14 @@ import (
 	"testing"
 )
 
-// TestInlineArrayForeignNonLiteralStorePinned pins what the converter writes today when a package stores an array
-// VALUE that is not a literal (a variable, a call result, another inline field, a swap) into another package's
-// inline array field. The declaring package converts the struct whole through unsafe.Pointer, so its [4]byte fields
-// are held inline as go.arrays `array4<byte>`, which has no in-place copy: the stores below emit `.Assign` (and the
-// swap `.Clone()` beside it), neither of which `array4<T>` declares, so the consumer does not compile. A comparison
-// with such a value, `==` or a switch case, reads the field as an array<T> (inlineArrayValueRead.go) and is a control.
-// docs/KnownIssues.md discloses it with the workaround. A literal store is the spelled face and is the control here:
-// it emits the member's constructor. The pin exists so a change to this emission, the fix included, fails here and
-// points at the entry, which must then be updated or retired.
-func TestInlineArrayForeignNonLiteralStorePinned(t *testing.T) {
+// TestInlineArrayForeignNonLiteralStore reads what the converter writes when a package stores an array VALUE that is not
+// a literal (a variable, a call result, another inline field, a swap) into another package's inline array field. The
+// declaring package converts the struct whole through unsafe.Pointer, so its [4]byte fields are held inline as go.arrays
+// `array4<byte>`: an array<byte> converts to one, copied, and another inline array is copied as any C# struct is, so
+// each store is a plain assignment. A literal is stored through the member's constructor, and a comparison with such a
+// value, `==` or a switch case, reads the field as an array<T> (inlineArrayValueRead.go). The behavioral test
+// InlineArrayWholeUses runs these stores beside Go.
+func TestInlineArrayForeignNonLiteralStore(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	root := t.TempDir()
@@ -101,23 +99,20 @@ func main() {
 	lib := readGenerated(t, filepath.Join(dir, "mreqn", "mreqn.cs"))
 	main := readGenerated(t, filepath.Join(dir, "main.cs"))
 
-	const entry = "docs/KnownIssues.md#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile"
-
 	if !strings.Contains(lib, "array4<byte> Multiaddr") || !strings.Contains(lib, "array4<byte> Address") {
-		t.Fatalf("precondition: mreqn.Mreqn's arrays are no longer held inline, so this pin measures nothing\nmreqn.cs:\n%s", lib)
+		t.Fatalf("precondition: mreqn.Mreqn's arrays are no longer held inline, so this test measures nothing\nmreqn.cs:\n%s", lib)
 	}
 
 	for _, arm := range []struct {
 		name, want string
 	}{
-		{"a variable stores through Assign", "m.Multiaddr.Assign(arr);"},
-		{"a call result stores through Assign", "m.Address.Assign(four());"},
-		{"another inline field stores through Assign", "o.Multiaddr.Assign(m.Multiaddr);"},
-		{"the swap clones both sides", "(var mᴛ2, var mᴛ4) = (m.Address.Clone(), m.Multiaddr.Clone());"},
-		{"the swap stores through Assign", "mᴛ1.Assign(mᴛ2);"},
-		{"the literal store is the member's constructor (control)", "o.Address = new array4<byte>(default, default, default, 9);"},
-		{"an inline field compared with a variable is read as array<T> (control)", "fmt.Println(m.Multiaddr.ΔCopy() == arr);"},
-		{"an inline field switched on with a variable case is read as array<T> (control)", "switch (m.Address.ΔCopy()) {"},
+		{"a variable", "m.Multiaddr = arr;"},
+		{"a call result", "m.Address = four();"},
+		{"another inline field", "o.Multiaddr = m.Multiaddr;"},
+		{"a swap", "(m.Multiaddr, m.Address) = (m.Address, m.Multiaddr);"},
+		{"a literal is the member's constructor", "o.Address = new array4<byte>(default, default, default, 9);"},
+		{"an inline field compared with a variable is read as array<T>", "fmt.Println(m.Multiaddr.ΔCopy() == arr);"},
+		{"an inline field switched on with a variable case is read as array<T>", "switch (m.Address.ΔCopy()) {"},
 	} {
 		if !strings.Contains(main, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)
@@ -125,7 +120,6 @@ func main() {
 	}
 
 	if t.Failed() {
-		t.Logf("this emission is disclosed at %s; if it changed, update or retire that entry with this test\nmain.cs:\n%s",
-			entry, main)
+		t.Logf("main.cs:\n%s", main)
 	}
 }

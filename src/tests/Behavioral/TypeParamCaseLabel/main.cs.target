@@ -25,7 +25,7 @@ partial struct point {
 
 public static bool Is<T>(any x) {
     switch (x.type()) {
-    case {} ᴛ0 when ᴛ0._<T>(out var _): {
+    case {} ᴛ0 when ᴛ0._<T>(out var _, []): {
         return true;
     }}
 
@@ -37,7 +37,7 @@ public static @string Bind<T>(any x) {
     case nint v: {
         return fmt.Sprint("int ", v);
     }
-    case {} Δv when Δv._<T>(out var v): {
+    case {} Δv when Δv._<T>(out var v, []): {
         v = v.ΔCopy();
         return fmt.Sprintf("T %T"u8, (v).OrTypedNilOf());
     }
@@ -52,7 +52,7 @@ public static @string Bind<T>(any x) {
 
 public static @string List<T>(any x) {
     switch (x.type()) {
-    case {} ᴛ0 when ᴛ0._<T>(out var _):
+    case {} ᴛ0 when ᴛ0._<T>(out var _, []):
     case @string _: {
         var v = x;
         return fmt.Sprintf("T or string %v"u8, v);
@@ -61,7 +61,7 @@ public static @string List<T>(any x) {
 }
 
 public static bool Ok<T>(any x) {
-    var (_, ok) = x._<T>(ᐧ);
+    var (_, ok) = x._<T>(ᐧ, []);
     return ok;
 }
 

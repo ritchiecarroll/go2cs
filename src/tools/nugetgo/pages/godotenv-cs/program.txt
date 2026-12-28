@@ -1,0 +1,11 @@
+using go;
+using godotenv = go.github.com.joho.godotenv_package;
+
+var (settings, err) = godotenv.Unmarshal("""
+    # the settings of the server
+    HOST=localhost
+    PORT="8080"
+    URL=http://${HOST}:${PORT}
+    """);
+if (err != null) throw new Exception(err.Error());
+Console.WriteLine(settings["URL"]);

@@ -88,14 +88,14 @@ func main() {
 	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "fnval", "main.cs"))
 
 	for _, want := range []string{
-		"((any)((nint p1) => tʗ1.M(p1)))._ᶠ<Action<nint>>()(1);",
-		"((any)(() => tʗ2.N()))._ᶠ<Action>()();",
+		`((any)([GoWrapper("T.M-fm")] (nint p1) => tʗ1.M(p1)))._ᶠ<Action<nint>>()(1);`,
+		`((any)([GoWrapper("T.N-fm")] () => tʗ2.N()))._ᶠ<Action>()();`,
 		// A variadic one is one operand already, through the cast to its Go func type.
-		"((any)((Funcꓸꓸꓸ<nint, @string>)((params ꓸꓸꓸnint p1) => tʗ3.V(p1))))._ᶠ<Funcꓸꓸꓸ<nint, @string>>()(4);",
+		`((any)((Funcꓸꓸꓸ<nint, @string>)([GoWrapper("T.V-fm")] (params ꓸꓸꓸnint p1) => tʗ3.V(p1))))._ᶠ<Funcꓸꓸꓸ<nint, @string>>()(4);`,
 		// An interface's method value is a method group, which needs no parentheses.
 		"((any)i.M)._ᶠ<Action<nint>>()(2);",
 		`take(((Funcꓸꓸꓸ<nint, nint>)(sum))), take(plain), take((f).OrTypedNilFunc()), take(((Funcꓸꓸꓸ<nint, nint>)([GoFunc("`,
-		"return (params ꓸꓸꓸnint p1) => tʗ1.V(p1);",
+		`return [GoWrapper("T.V-fm")] (params ꓸꓸꓸnint p1) => tʗ1.V(p1);`,
 		// The element's own cast is not written twice.
 		"slice<any>([(Funcꓸꓸꓸ<nint, nint>)(sum)])",
 	} {

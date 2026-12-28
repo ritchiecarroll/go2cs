@@ -125,6 +125,69 @@ func syscallFunnelCall(info *types.Info, callExpr *ast.CallExpr) bool {
 	return ok && fn.Pkg() != nil && syscallFunnelPackagePaths[fn.Pkg().Path()] && syscallFunnelFuncNames[fn.Name()]
 }
 
+// windowsProcPackagePaths names the packages whose Proc and LazyProc call a DLL's function by their Call method.
+var windowsProcPackagePaths = map[string]bool{"syscall": true, "golang.org/x/sys/windows": true}
+
+// windowsProcCall reports whether callExpr is `proc.Call(…)` on a *Proc or *LazyProc of those packages.
+func windowsProcCall(info *types.Info, callExpr *ast.CallExpr) bool {
+	selector, ok := ast.Unparen(callExpr.Fun).(*ast.SelectorExpr)
+
+	if !ok {
+		return false
+	}
+
+	fn, ok := info.Uses[selector.Sel].(*types.Func)
+
+	if !ok || fn.Name() != "Call" || fn.Pkg() == nil || !windowsProcPackagePaths[fn.Pkg().Path()] {
+		return false
+	}
+
+	receiver := fn.Type().(*types.Signature).Recv()
+
+	if receiver == nil {
+		return false
+	}
+
+	pointer, ok := types.Unalias(receiver.Type()).(*types.Pointer)
+
+	if !ok {
+		return false
+	}
+
+	named, ok := types.Unalias(pointer.Elem()).(*types.Named)
+
+	return ok && (named.Obj().Name() == "Proc" || named.Obj().Name() == "LazyProc")
+}
+
+// markSystemCallPointers records each `unsafe.Pointer(x)` that stands in a system call's argument as
+// `uintptr(unsafe.Pointer(x))`, so that it renders as x's box and the cast reads the box's own number.
+//
+// For x a pointer to a pointer (`var p *T; SyscallN(proc, uintptr(unsafe.Pointer(&p)))`) that number is a token, which
+// the call resolves: it passes a copy, and turns the word the system wrote into a pointer. The general form
+// `@unsafe.Pointer.FromBox(Ꮡp)` reads the address of the .NET reference itself, and the system then stored a number over
+// a live reference (issue 107).
+func (v *Visitor) markSystemCallPointers(callExpr *ast.CallExpr) {
+	if !syscallFunnelCall(v.info, callExpr) && !windowsProcCall(v.info, callExpr) {
+		return
+	}
+
+	for _, arg := range callExpr.Args {
+		operand := pointerDerivedArgSource(v.info, ast.Unparen(arg))
+
+		if operand == nil {
+			continue
+		}
+
+		if inner, ok := ast.Unparen(operand).(*ast.CallExpr); ok && v.callExprIsTypeConversion(inner) {
+			if v.systemCallPointers == nil {
+				v.systemCallPointers = map[*ast.CallExpr]bool{}
+			}
+
+			v.systemCallPointers[inner] = true
+		}
+	}
+}
+
 // pointerDerivedArgSource returns the unsafe.Pointer-typed OPERAND of a `uintptr(...)` conversion
 // standing in a funnel call's argument list — the shape Go's own rule (4) covers, and the shape
 // whose lifetime this file extends.
@@ -555,25 +618,6 @@ func (v *Visitor) drainSyscallKeepAlive() {
 func (v *Visitor) assertNoPendingKeepAlive(where string) {
 	if len(v.pendingSyscallKeepAlive) > 0 {
 		panic(fmt.Sprintf("@assertNoPendingKeepAlive - %s ends with undrained KeepAlive boxes %v: a frame-minted box was named by a call no statement drained", where, v.pendingSyscallKeepAlive))
-	}
-}
-
-// rejectForClauseKeepAlive panics when a `for` INIT or POST clause names a box for a KeepAlive.
-// Both clauses are emitted INSIDE the C# `for (…; …; …)` header, where no statement can follow
-// them, so the drain visitStmt runs after every other statement has nowhere to land there. The
-// shape has no member in the corpus (measured 2026-09-05, three targets); a loud refusal beats a
-// KeepAlive spliced into the header.
-func (v *Visitor) rejectForClauseKeepAlive(stmt ast.Stmt) {
-	if len(v.pendingSyscallKeepAlive) > 0 {
-		// An entry is a box name or a door statement behind its marker prefix: print each as the statement
-		// it would have run.
-		statements := make([]string, len(v.pendingSyscallKeepAlive))
-
-		for i, name := range v.pendingSyscallKeepAlive {
-			statements[i] = keepAliveStatement(name)
-		}
-
-		panic(fmt.Sprintf("@rejectForClauseKeepAlive - for-clause statement %s queues %s, which has no statement to follow it", v.getPrintedNode(stmt), strings.Join(statements, " ")))
 	}
 }
 

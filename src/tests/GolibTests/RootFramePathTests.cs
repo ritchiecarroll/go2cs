@@ -53,6 +53,18 @@ public class RootFramePathTests
     [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.NoOptimization)]
     private static T TestRoot<T>(Func<T> body) => body();
 
+    // A program converted with -trimpath=false records its own root, as Go's linker does. The variable is the -tests
+    // pipeline's way to a host that records none, and a program the host starts inherits it, so it comes second.
+    [TestMethod]
+    public void TheRootAProgramRecordsComesBeforeTheOneItWasHanded()
+    {
+        Assert.AreEqual("/recorded", runtime_package.GoLinkTimeRoot("/recorded", "/handed"));
+        Assert.AreEqual("/recorded", runtime_package.GoLinkTimeRoot("/recorded", null));
+        Assert.AreEqual("/handed", runtime_package.GoLinkTimeRoot("", "/handed"));
+        Assert.AreEqual("", runtime_package.GoLinkTimeRoot("", null));
+        Assert.AreEqual("", GoDefaultGorootAttribute.EntryValue, "the test host records none");
+    }
+
     [TestMethod]
     public void CallersRootsTheModelledFramesAtTheLinkTimeRoot()
     {
@@ -69,7 +81,7 @@ public class RootFramePathTests
     {
         string traceback = WithDefaultGoroot(Root, () => RunUnderRoot(tracebackprobe_package.StackText));
 
-        StringAssert.Contains(traceback, "testing.tRunner()\n\t" + Root + "/src/testing/testing.go:2036\n");
+        StringAssert.Contains(traceback, "testing.tRunner()\n\t" + Root + "/src/testing/testing.go:2036 +0x");
     }
 
     // R's spliced panicking frames (runtime.gopanic and the fault frames) are interned root frames too:
@@ -94,6 +106,6 @@ public class RootFramePathTests
 
         Assert.AreEqual("testing/testing.go", frames[^2].file);
         Assert.AreEqual("runtime/asm_amd64.s", frames[^1].file);
-        StringAssert.Contains(traceback, "testing.tRunner()\n\ttesting/testing.go:2036\n");
+        StringAssert.Contains(traceback, "testing.tRunner()\n\ttesting/testing.go:2036 +0x");
     }
 }

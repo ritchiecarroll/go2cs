@@ -12,7 +12,6 @@
 // <ImportedTypeAliases>
 using ast = go.go.ast_package;
 using constant = go.go.constant_package;
-using errors = go.@internal.types.errors_package;
 using io = go.io_package;
 using iter = go.iter_package;
 using token = go.go.token_package;
@@ -312,7 +311,6 @@ namespace go.go;
 using static global::go.go.types_package;
 using ast = global::go.go.ast_package;
 using constant = global::go.go.constant_package;
-using errors = global::go.@internal.types.errors_package;
 using io = global::go.io_package;
 using iter = global::go.iter_package;
 using token = global::go.go.token_package;
@@ -661,8 +659,8 @@ partial class typesᴛChecker {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void recordCommaOkTypesInSyntax(this ref Checker check, ast.Expr x, Type t0, Type t1) => types_package.recordCommaOkTypesInSyntax⁔(ref check, x, t0, t1);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void overflow(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, token.Pos opPos) => types_package.overflow⁔(Ꮡcheck, Ꮡx, opPos);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void representable(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<Basic> Ꮡtyp) => types_package.representable⁔(Ꮡcheck, Ꮡx, Ꮡtyp);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (constant.Value, errors.Code) representation(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<Basic> Ꮡtyp) => types_package.representation⁔(Ꮡcheck, Ꮡx, Ꮡtyp);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void invalidConversion(this ж<Checker> Ꮡcheck, errors.Code code, ж<operand> Ꮡx, Type target) => types_package.invalidConversion⁔(Ꮡcheck, code, Ꮡx, target);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (constant.Value, global::go.@internal.types.errors_package.Code) representation(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<Basic> Ꮡtyp) => types_package.representation⁔(Ꮡcheck, Ꮡx, Ꮡtyp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void invalidConversion(this ж<Checker> Ꮡcheck, global::go.@internal.types.errors_package.Code code, ж<operand> Ꮡx, Type target) => types_package.invalidConversion⁔(Ꮡcheck, code, Ꮡx, target);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void convertUntyped(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, Type target) => types_package.convertUntyped⁔(Ꮡcheck, Ꮡx, target);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void conversion(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, Type T) => types_package.conversion⁔(Ꮡcheck, Ꮡx, T);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void directCycles(this ж<Checker> Ꮡcheck) => types_package.directCycles⁔(Ꮡcheck);
@@ -685,11 +683,11 @@ partial class typesᴛChecker {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void checkFieldUniqueness(this ж<Checker> Ꮡcheck, ж<Named> Ꮡbase) => types_package.checkFieldUniqueness⁔(Ꮡcheck, Ꮡbase);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void funcDecl(this ж<Checker> Ꮡcheck, ж<Func> Ꮡobj, ж<declInfo> Ꮡdecl) => types_package.funcDecl⁔(Ꮡcheck, Ꮡobj, Ꮡdecl);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void declStmt(this ж<Checker> Ꮡcheck, ast.Decl d) => types_package.declStmt⁔(Ꮡcheck, d);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<error_> newError(this ж<Checker> Ꮡcheck, errors.Code code) => types_package.newError⁔(Ꮡcheck, code);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void handleError(this ref Checker check, nint index, positioner posn, errors.Code code, @string msg, bool soft) => types_package.handleError⁔(ref check, index, posn, code, msg, soft);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void error(this ж<Checker> Ꮡcheck, positioner at, errors.Code code, @string msg) => types_package.error⁔(Ꮡcheck, at, code, msg);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void errorf(this ж<Checker> Ꮡcheck, positioner at, errors.Code code, @string format, params ꓸꓸꓸany argsʗp) => types_package.errorf⁔(Ꮡcheck, at, code, format, argsʗp);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void softErrorf(this ж<Checker> Ꮡcheck, positioner at, errors.Code code, @string format, params ꓸꓸꓸany argsʗp) => types_package.softErrorf⁔(Ꮡcheck, at, code, format, argsʗp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<error_> newError(this ж<Checker> Ꮡcheck, global::go.@internal.types.errors_package.Code code) => types_package.newError⁔(Ꮡcheck, code);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void handleError(this ref Checker check, nint index, positioner posn, global::go.@internal.types.errors_package.Code code, @string msg, bool soft) => types_package.handleError⁔(ref check, index, posn, code, msg, soft);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void error(this ж<Checker> Ꮡcheck, positioner at, global::go.@internal.types.errors_package.Code code, @string msg) => types_package.error⁔(Ꮡcheck, at, code, msg);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void errorf(this ж<Checker> Ꮡcheck, positioner at, global::go.@internal.types.errors_package.Code code, @string format, params ꓸꓸꓸany argsʗp) => types_package.errorf⁔(Ꮡcheck, at, code, format, argsʗp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void softErrorf(this ж<Checker> Ꮡcheck, positioner at, global::go.@internal.types.errors_package.Code code, @string format, params ꓸꓸꓸany argsʗp) => types_package.softErrorf⁔(Ꮡcheck, at, code, format, argsʗp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void versionErrorf(this ж<Checker> Ꮡcheck, positioner at, goVersion v, @string format, params ꓸꓸꓸany argsʗp) => types_package.versionErrorf⁔(Ꮡcheck, at, v, format, argsʗp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string lookupError(this ж<Checker> Ꮡcheck, Type typ, @string sel, Object obj, bool structLit) => types_package.lookupError⁔(Ꮡcheck, typ, sel, obj, structLit);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool op(this ж<Checker> Ꮡcheck, opPredicates m, ж<operand> Ꮡx, token.Token op) => types_package.op⁔(Ꮡcheck, m, Ꮡx, op);
@@ -697,7 +695,7 @@ partial class typesᴛChecker {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Type chanElem(this ж<Checker> Ꮡcheck, positioner pos, ж<operand> Ꮡx, bool recv) => types_package.chanElem⁔(Ꮡcheck, pos, Ꮡx, recv);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void updateExprType(this ж<Checker> Ꮡcheck, ast.Expr x, Type typ, bool final) => types_package.updateExprType⁔(Ꮡcheck, x, typ, final);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void updateExprVal(this ref Checker check, ast.Expr x, constant.Value val) => types_package.updateExprVal⁔(ref check, x, val);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (Type, constant.Value, errors.Code) implicitTypeAndValue(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, Type target) => types_package.implicitTypeAndValue⁔(Ꮡcheck, Ꮡx, target);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (Type, constant.Value, global::go.@internal.types.errors_package.Code) implicitTypeAndValue(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, Type target) => types_package.implicitTypeAndValue⁔(Ꮡcheck, Ꮡx, target);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void comparison(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<operand> Ꮡy, token.Token op, bool switchCase) => types_package.comparison⁔(Ꮡcheck, Ꮡx, Ꮡy, op, switchCase);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string incomparableCause(this ж<Checker> Ꮡcheck, Type typ) => types_package.incomparableCause⁔(Ꮡcheck, typ);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void shift(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<operand> Ꮡy, ast.Expr e, token.Token op) => types_package.shift⁔(Ꮡcheck, Ꮡx, Ꮡy, e, op);
@@ -724,7 +722,7 @@ partial class typesᴛChecker {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void sliceExpr(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<ast.SliceExpr> Ꮡe) => types_package.sliceExpr⁔(Ꮡcheck, Ꮡx, Ꮡe);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ast.Expr singleIndex(this ж<Checker> Ꮡcheck, ж<indexedExpr> Ꮡexpr) => types_package.singleIndex⁔(Ꮡcheck, Ꮡexpr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (Type typ, int64 val) index(this ж<Checker> Ꮡcheck, ast.Expr index, int64 max) => types_package.index⁔(Ꮡcheck, index, max);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool isValidIndex(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, errors.Code code, @string what, bool allowNegative) => types_package.isValidIndex⁔(Ꮡcheck, Ꮡx, code, what, allowNegative);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool isValidIndex(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, global::go.@internal.types.errors_package.Code code, @string what, bool allowNegative) => types_package.isValidIndex⁔(Ꮡcheck, Ꮡx, code, what, allowNegative);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<Type> /*inferred*/ infer(this ж<Checker> Ꮡcheck, positioner posn, slice<ж<TypeParam>> tparams, slice<Type> targs, ж<Tuple> Ꮡparams, slice<ж<operand>> args, bool reverse, ж<error_> Ꮡerr) => types_package.infer⁔(Ꮡcheck, posn, tparams, targs, Ꮡparams, args, reverse, Ꮡerr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (slice<ж<TypeParam>>, Type) renameTParams(this ж<Checker> Ꮡcheck, token.Pos pos, slice<ж<TypeParam>> tparams, Type typ) => types_package.renameTParams⁔(Ꮡcheck, pos, tparams, typ);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void initOrder(this ж<Checker> Ꮡcheck) => types_package.initOrder⁔(Ꮡcheck);
@@ -1217,7 +1215,7 @@ partial class typesᴛoperand {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this ж<operand> Ꮡx) => types_package.String⁔(Ꮡx);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void setConst(this ref operand x, token.Token k, @string lit) => types_package.setConst⁔(ref x, k, lit);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool isNil(this ref operand x) => types_package.isNil⁔(ref x);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (bool, errors.Code) assignableTo(this ж<operand> Ꮡx, ж<Checker> Ꮡcheck, Type T, ж<@string> Ꮡcause) => types_package.assignableTo⁔(Ꮡx, Ꮡcheck, T, Ꮡcause);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (bool, global::go.@internal.types.errors_package.Code) assignableTo(this ж<operand> Ꮡx, ж<Checker> Ꮡcheck, Type T, ж<@string> Ꮡcause) => types_package.assignableTo⁔(Ꮡx, Ꮡcheck, T, Ꮡcause);
 }
 partial class typesᴛposSpan {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static token.Pos Pos(this posSpan e) => types_package.Pos⁔(e);

@@ -21,6 +21,18 @@ type W struct {
 	lib.V
 }
 
+// P embeds a pointer to left.LL, which embeds lib.T: Self is promoted through two packages. Q has a second embed.
+type P struct {
+	*left.LL
+}
+
+type Q struct {
+	*left.LL
+	W
+}
+
+var _ lib.Selfer = &P{}
+
 func main() {
 	u := &U{label: "u"}
 
@@ -49,6 +61,14 @@ func main() {
 	w.SetTag("w")
 	var tagger lib.Tagger = w
 	fmt.Println(tagger.Tag())
+
+	// The method that returns its receiver hands out the T behind the embedded pointer, from a pointer and from a value.
+	p := &P{&left.LL{}}
+	q := Q{LL: p.LL}
+	for _, s := range []lib.Selfer{p, *p, &q, q} {
+		fmt.Print(s.Self().Inc(), " ")
+	}
+	fmt.Println(p.Inc(), p.Self() == lib.Counter(&p.LL.T))
 
 	// From a package one namespace down: a sibling's embed and an ancestor namespace's embed.
 	fmt.Println(left.Right(), left.Lib())

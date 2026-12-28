@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+filippo.io/edwards25519	nugetgo.filippo.io.edwards25519	community	https://github.com/ritchiecarroll/edwards25519-cs	2026-12-26	ritchiecarroll

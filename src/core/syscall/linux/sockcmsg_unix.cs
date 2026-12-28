@@ -54,7 +54,7 @@ internal static (ж<Cmsghdr>, slice<byte>, error) socketControlMessageHeaderAndD
     if (h.Len < SizeofCmsghdr || (uint64)h.Len > (uint64)len(b)) {
         return (default, default, EINVAL);
     }
-    return (h, b.slice(cmsgAlignOf(SizeofCmsghdr), (nint)(h.Len)), default);
+    return (h, b.slice(cmsgAlignOf(SizeofCmsghdr), h.Len), default);
 }
 
 // UnixRights encodes a set of open file descriptors into a socket

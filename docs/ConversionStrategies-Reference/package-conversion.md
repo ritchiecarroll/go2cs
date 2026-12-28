@@ -23,7 +23,7 @@ behavioral test.)
 
 Go projects that contain a `main` function are converted into a standard C# executable project, i.e., `<OutputType>Exe</OutputType>`. The conversion process can reference and convert needed external projects as library projects, i.e., `<OutputType>Library</OutputType>`, per any encountered `import` statements. In this manner an executable with packages compiled as project-referenced assemblies can be created. To create a single executable, like the original Go counterpart, a [self-contained executable](https://docs.microsoft.com/en-us/dotnet/core/deploying/#publish-self-contained) can be produced.
 
-An executable's **`<AssemblyName>` is the last element of its import path**, mirroring `go build`, which names a binary after the module/directory's final segment — so `module example.com/colordemo` produces `colordemo.exe`, not `example.com.colordemo.exe` (the full dotted project name). Only the `Exe` assembly name is shortened; the `.csproj` filename keeps the full dotted path (its identity in the solution and in `ProjectReference`s), and **library** assemblies keep the full dotted path, which must stay unique across the package graph: a converted module's library is named by it (`github.com.fatih.color`), and a standard-library library by its NuGet package ID, `go.` plus it (package `go.fmt` ships `go.fmt.dll`), so no converted assembly takes a simple name like `net.dll` into a consumer's bin folder (`assemblyIdentity.go`).
+An executable's **`<AssemblyName>` is the name `go build` gives the program**: the last element of its import path, or the one before it when the last is a major version. So `module example.com/colordemo` produces `colordemo.exe`, not `example.com.colordemo.exe` (the full dotted project name), `module github.com/direnv/direnv/v2` produces `direnv`, and `gopkg.in/tool.v3` produces `tool.v3`. Only the `Exe` assembly name is shortened; the `.csproj` filename keeps the full dotted path (its identity in the solution and in `ProjectReference`s), and **library** assemblies keep the full dotted path, which must stay unique across the package graph: a converted module's library is named by it (`github.com.fatih.color`), and a standard-library library by its NuGet package ID, `go.` plus it (package `go.fmt` ships `go.fmt.dll`), so no converted assembly takes a simple name like `net.dll` into a consumer's bin folder (`assemblyIdentity.go`).
 
 ## `main` keeps its name, and the entry point is generated
 
@@ -525,7 +525,31 @@ partial class foo_package { … }
 using foo1 = go.github.com.google.go_cmp.cmp.@internal.teststructs.foo1.foo_package;
 ```
 
-Producer and consumer each derive the spelling from the import path and the package name alone (`packageKeepsDirectorySegment`), so there is no registry and no directory scan. A scheme that disambiguated only on an actual collision would need one: the consumer cannot tell from an import path that a same-named sibling exists. Spelling the directory into the CLASS name instead (`fooꓸfoo1_package`) was declined because every path that parses `*_package` would have to learn the compound form.
+Producer and consumer each derive the spelling from the import path and the package name (`packageKeepsDirectorySegment`), so there is no registry. A scheme that disambiguated siblings only on an actual collision would need one: the consumer cannot tell from an import path that a same-named sibling exists. Spelling the directory into the CLASS name instead (`fooꓸfoo1_package`) was declined because every path that parses `*_package` would have to learn the compound form.
+
+The package in the directory below can still have that class. client-go's `discovery/cached` is `package memory`, and
+`discovery/cached/memory` is `package memory` too: the first keeps its directory, which makes it `memory_package` in
+`discovery.cached`, and the second is that already. The outer package takes the mark `Δ` at the end of its directory
+(`keptDirectorySegment`), since a program may import the inner one alone and nothing there tells of the clash:
+
+<!-- source: src/tests/Behavioral/ParentNamedAsChild/main.go:13-15 -->
+```go
+	above "ParentNamedAsChild/discovery/cached"
+	"ParentNamedAsChild/discovery/cached/disk"
+	below "ParentNamedAsChild/discovery/cached/memory"
+```
+<!-- source: src/tests/Behavioral/ParentNamedAsChild/main.cs.target:6-8 -->
+```csharp
+using above = ParentNamedAsChild.discovery.cachedΔ.memory_package;
+using disk = ParentNamedAsChild.discovery.cached.disk_package;
+using below = ParentNamedAsChild.discovery.cached.memory_package;
+```
+
+Both sides ask the outer package's own directory, which the declaring side converts and the importing side has from the import
+graph. A directory below counts when it has the package's name, but for case, and a Go file that is no test and says
+`package <name>`; build constraints are not read, so the class does not move with the target. A directory that is a module of its
+own does not count: it is absent from the archive an importer of the outer module has
+([Known issues](../KnownIssues.md#a-package-named-like-the-directory-below-it-is-taken-for-the-package-there)).
 
 One difference keeps today's spelling, because it cannot collide:
 
@@ -558,8 +582,8 @@ and the template's `using static <namespace>.<class>;` line are converged on the
 that one file. <!-- Ruled 2026-10-04: option 1 of docs/phase4/DESIGN-sibling-package-name-collision.md. The case-only
 row's standard-library instance, crypto/x509/internal/macos (package macOS), held through Go 1.24; Go 1.26 renamed the
 package macos. --> <!-- The design is [the sibling-package design note](../phase4/DESIGN-sibling-package-name-collision.md) (internal record, unlinked 2026-10-26, OQ-1). -->
-Guarded by `siblingPackageNamespace_test.go` (two siblings sharing a name, two majors of one path in both spellings, the exempt shapes, the convergence) and
-the behavioral `SiblingPackageNames` and `VersionedImportSiblings` tests.
+Guarded by `siblingPackageNamespace_test.go` (two siblings sharing a name, two majors of one path in both spellings, the exempt shapes, the convergence, which directories
+below count) and the behavioral `SiblingPackageNames`, `VersionedImportSiblings` and `ParentNamedAsChild` tests.
 
 ## A directory named like a keyword or a golib name is spelled one way on both sides
 
@@ -678,10 +702,14 @@ Such a package's `.csproj` gains exactly two blocks — the selector, and the in
 [An import forces the imported package's `init` to run](#an-import-forces-the-imported-packages-init-to-run).)
 The include must follow `<Compile Remove="**/*.cs" />`, which would otherwise remove it — MSBuild evaluates
 items in document order. The property may sit anywhere (properties are evaluated in an earlier pass) but is
-declared above the item that reads it. `windows` is the default because Windows is the corpus's reference
-target (the first target of the `-platforms` run below), so a plain `dotnet build` builds the Windows flavor
-and `-p:GoTargetOS=windows` produces the same assembly as the property absent; `-p:GoTargetOS=linux` or
-`-p:GoTargetOS=darwin` selects another flavor. <!-- history: when L3 landed, the plain build was verified
+declared above the item that reads it. With nothing named, a build takes the machine's own target: `src/core/GoHostTarget.props`, which
+`src/core/Directory.Build.props` imports ahead of every project, sets `GoTargetOS` and `GoTargetArch` to it on Linux
+and macOS. On Windows it sets nothing, and the `windows` above, the corpus's reference target (the first target of the
+`-platforms` run below), holds: there a plain `dotnet build` and `-p:GoTargetOS=windows` produce the same assembly.
+`-p:GoTargetOS=windows`, `linux` or `darwin` selects a flavor on any machine. A tree that `go2cs -recurse` wrote hands
+its platform to the library only where it is not the machine's own, so that MSBuild does not take one library project for
+two. <!-- 2026-12-27 (C2, issue 140): until then a plain build was the Windows flavor on every machine, and a C# project
+that referenced a converted module on Linux or macOS had to name the platform. --> <!-- history: when L3 landed, the plain build was verified
 byte-identical to the single-platform Windows package the layout replaced. -->
 
 **Only a package that varies gets the blocks.** The design measures the varying set as a small minority of
@@ -1182,6 +1210,12 @@ public static error overflowError = ((error)((errorString)(@string)"integer over
 internal static error overflowError { [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields, "go.runtime_package", "go.runtime")] get => global::go.LinknameVar<error>.Get("go.runtime_package, go.runtime", "overflowError"); set => global::go.LinknameVar<error>.Set("go.runtime_package, go.runtime", "overflowError", value); }
 ```
 
+A pull that names a **constant** of its target forwards nothing. A constant is no symbol of the linker, so in Go the
+variable has storage of its own and starts at zero, and it stays a plain field (`linknameTargetIsConstant` reads the
+target's declarations; the row's `limit` and `brute`). `github.com/charlievieth/strcase` has
+`//go:linkname MaxBruteForce internal/bytealg.MaxBruteForce` over `var MaxBruteForce int`; as a property over the constant
+it did not build (CS0200).
+
 Three safety gates keep the emission compilable, each narrowing direct forwarding to what C# can express: (1) a handle var is publicized only when its **type is itself publicly accessible** — runtime's `sched` (`schedt`), `writeBarrier` (anon struct), `lastmoduledatap` (`*moduledata`) have unexported types and stay `internal`, since a public member cannot expose a less-accessible type (CS0052/CS0053) and such a var could not be pulled cross-assembly anyway; (2) a pull whose forwarding reference would form a **project-reference cycle** — math/bits pulling `runtime.overflowError` at Go 1.26, where runtime imports math/bits — is reached late-bound through `LinknameVar<T>` as above (Go's link-time linkname has no package cycle; a C# project reference cannot be circular), and a pull of the package's own symbol keeps its plain field; (3) an **address-taken** pull — reflect's `//go:linkname zeroVal runtime.zeroVal` with `&zeroVal[0]` — keeps its addressed-global heap box, because a property has no address (`ᏑzeroVal` would be CS0103). The definition-side handle collection (`collectLinknameHandles`, a package-wide pre-pass like `collectPublicizedTypes`) and the pull recognition live in `linknameOperations.go`. (Guarded by the `LinknameVarPull`/`LinknameVarPullLib` behavioral test pair — a consumer package pulling an unexported handle var from a separate provider assembly, its value printed and output-compared vs `go run`; the late-bound arm by `TestUpwardLinknamePullIsReachedLateBound` (`linknameLateBound_test.go`), which converts a real cyclic pull and reads the emitted source and project file, and golib's `LinknameVarTests`. This is what keeps math/bits' `Div` panic tests from panicking with `null`.)
 
 **Gate (2) asks its question three ways, because the cheapest oracle is not always available.** Reading the `-stdlib`
@@ -1498,7 +1532,7 @@ A build tag decides which Go files a build compiles, so the tags a conversion ap
 * **`purego` for the standard library** (with `math_big_pure_go`, the same switch under math/big's older spelling). Go binds its hottest crypto, hash and big-number routines to `.s` assembly, and C# has no way to run assembly. These tags select Go's own portable implementations instead. They apply to `-stdlib` and to every `-tests` run. [The standard-library conversion applies `-tags purego`](purego.md#the-standard-library-conversion-applies--tags-purego) covers them in full.
 * **`safe`, `purego` and `noasm` for modules.** A `-recurse` conversion applies all three, in every reference mode (local references, `-recurse=module`, `-recurse=nuget`), and prints them at the start of the run. `-module-safe-tag=false` turns all three off.
   * `safe`: some libraries do pointer arithmetic into the runtime's private layout: testify's internal copy of spew adds a computed byte offset to a `reflect.Value` to reach its private flag word. Converted code keeps those values in .NET's own layout, so golib refuses that arithmetic with a panic rather than reading the wrong memory. Such libraries ship a fallback for builds tagged `safe`, so with the tag the fallback is what converts. The cost is the fallback's own: spew cannot print unexported fields, so testify's assertion messages show less of a struct than a default Go build would. The standard library uses the tag nowhere, so it changes nothing there.
-  * `purego` and `noasm`: the module-side twin of the standard library's `purego`. Libraries name their pure-Go fallback for hand-written assembly with one or the other, and an assembly path converts only to declarations that throw when called. klauspost/cpuid/v2 v2.2.10 gates its x86 and arm64 CPU detection on `!noasm` (`purego` alone does not deselect it) and calls it from its package `init`, so without `noasm` every converted program importing it (zeebo/xxh3 does) failed before `main`. With `noasm` it selects `detect_ref.go`, which reports no CPU features, and xxh3 takes its portable path. A file gated on architecture alone, as xxh3's own `accum_stubs_amd64.go` is, is not reached by any tag: its declarations still convert to stubs, and only code that calls them throws (xxh3's tests force its vector paths on, so they do).
+  * `purego` and `noasm`: the module-side twin of the standard library's `purego`. Libraries name their pure-Go fallback for hand-written assembly with one or the other, and an assembly path converts only to declarations that throw when called. klauspost/cpuid/v2 v2.2.10 gates its x86 and arm64 CPU detection on `!noasm` (`purego` alone does not deselect it) and calls it from its package `init`, so without `noasm` every converted program importing it (zeebo/xxh3 does) failed before `main`. With `noasm` it selects `detect_ref.go`, which reports no CPU features, and xxh3 takes its portable path. A file gated on architecture alone is not reached by any tag; [the next section](#a-module-whose-assembly-no-tag-reaches-converts-from-its-portable-go-files) covers it.
   * With `-tests` the two sets are joined, standard library first and each tag once: `purego,math_big_pure_go,safe,noasm`.
 
 **The Go baseline uses the same tags.** When `-tests` validates a package, the `go test` run that produces Go's verdicts is given exactly the tags the conversion used (`oracleTestArgs` reads the one resolved set). Both sides therefore compile the same files, and a verdict compares like with like. A module's proof pages and its `MODULE.md` state the tags their verdicts were read under.
@@ -1508,6 +1542,40 @@ A build tag decides which Go files a build compiles, so the tags a conversion ap
 **An explicit `-tags` replaces every default**, `-tags=` included, so a caller can always choose the exact set.
 
 Guarded by `TestResolveBuildTags` (the default for each mode, the switch, and the explicit override), `TestDefaultModuleBuildTagsContent` (exactly `safe`, `purego`, `noasm`, never `appengine`), `TestRecurseDefaultTagsSelectThePureFallback` and `TestRecurseExplicitTagsReplaceTheDefault` (a real `-recurse` conversion of a module with an asm path behind `!noasm` and a pure fallback: the default converts the fallback, `-tags safe` the asm path, and both runs announce their tags), `TestOracleTestArgsCarryResolvedBuildTags`, and the proof-page tests for the build-tags sentence.
+
+## A module whose assembly no tag reaches converts from its portable Go files
+
+A library that ships assembly for some processors ships the same functions in Go for the others. Behind `!purego` or `!noasm` the default tags pick the Go version. Gated on the architecture alone, they cannot:
+
+```go
+//go:build amd64
+
+package algo
+
+func indexByteTwo(s []byte, b1, b2 byte) int // in assembly
+```
+
+```go
+//go:build !arm64 && !amd64
+
+package algo
+
+func indexByteTwo(s []byte, b1, b2 byte) int { /* the same in Go */ }
+```
+
+A `-recurse` conversion therefore looks for modules that would keep an assembly stub, and selects such a module's files with a `GOARCH` that no file name and no constraint carries: `_amd64` files and `amd64` constraints are out, their `!amd64` twins are in. The operating system, the tags and the Go version stay the target's, and `runtime.GOARCH` still reports the target's processor.
+
+* **It is checked, not assumed.** Every package whose files change is type-checked from the portable ones and must keep no stub, and its exported API (names, types, fields and methods of exported types, values of constants) must be the one the target's own files give. So an importer converts the same either way.
+* **The unit is the module.** wazero chooses its interpreter over its machine-code compiler in a package that holds no assembly itself, so all of the module's packages change together. If one of them does not pass, only the packages that keep stubs and pass by themselves change, and the run prints the reason for each that keeps the target's files.
+* **What the portable files import joins the conversion**, and a package only the replaced files imported leaves it.
+* **With `-tests`**, `go test` runs over the same files through an `-overlay`, so both sides test the same code.
+* **`-module-safe-tag=false`** turns it off with the three tags. The standard library is not part of it: `purego` covers it.
+
+The cost is speed: the program runs the module's portable code instead of code as fast as its assembly.
+
+Code that generates machine code itself has no portable form, and a module that offers it beside an interpreter gives the interpreter: `wazero.NewRuntime` returns the interpreter's runtime, as it does in Go on a processor wazero has no compiler for.
+
+Guarded by `src/go2cs/portableFiles_test.go`.
 
 ## An import forces the imported package's `init` to run
 

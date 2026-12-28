@@ -481,18 +481,26 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 						v.outputBuilder.WriteString(v.newline)
 					}
 
+					// The lift of a blank package variable is named from Go's `_`, as for the other declarations below: the name
+					// given to its field is in no Go scope, so the type took it as well (CS0102).
+					liftName := goIDName
+
+					if v.inFunction {
+						liftName = csIDName
+					}
+
 					// Check if value spec type is a struct or a pointer to a struct
 					valueSpecType := valueSpec.Type
 
 					if subStructType, exprType := v.extractStructType(valueSpecType); subStructType != nil && !v.liftedTypeExists(subStructType) {
-						v.visitStructType(subStructType, exprType, csIDName, valueSpec.Comment, true, nil)
+						v.visitStructType(subStructType, exprType, liftName, valueSpec.Comment, true, nil)
 					}
 
 					// A type ARGUMENT of the declared type, `var seen Set[struct{…}]` (see liftDeclaredAnonStructTypeArgs).
-					v.liftDeclaredAnonStructTypeArgs(valueSpecType, csIDName)
+					v.liftDeclaredAnonStructTypeArgs(valueSpecType, liftName)
 
 					// A struct inside a FUNC type of the declared type, `var f func(struct{…})` (see liftFuncTypeAnonStructs).
-					v.liftFuncTypeAnonStructs(valueSpecType, csIDName, nil)
+					v.liftFuncTypeAnonStructs(valueSpecType, liftName, nil)
 
 					// This name's own type object takes the spec's lifts (see aliasPerNameLifts).
 					if v.inFunction && valueSpecType != nil {
@@ -583,7 +591,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 								// initializers (and AppendZeroValueInitializers) execute —
 								// `default` skips them, leaving a null backing (len 0 / NRE on
 								// index). Mirrors go2cs-gen's NeedsConstruction.
-								v.writeOutput("%s %s = new();", csTypeName, csIDName)
+								v.writeOutput("%s %s = %s;", csTypeName, csIDName, v.constructedStructZero(def.Type()))
 							} else if nilChan := v.chanDirNilValue(def.Type()); nilChan != "" {
 								// A DIRECTIONAL channel local (`var left chan<- chan T`): the
 								// direction is part of the Go type and `default` erases it, so
@@ -760,7 +768,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 							// name; without it the raw Go `struct{…}` syntax lands in the C# type and does not
 							// parse. Keyed element literals stay the target-typed `new(…)` ctor form.
 							if subStructType, exprType := v.extractStructType(compositeLit.Type); subStructType != nil && !v.liftedTypeExists(subStructType) {
-								v.visitStructType(subStructType, exprType, csIDName, valueSpec.Comment, true, nil)
+								v.visitStructType(subStructType, exprType, goIDName, valueSpec.Comment, true, nil)
 							}
 						} else if callExpr, ok := valueSpec.Values[i].(*ast.CallExpr); ok && len(callExpr.Args) == 1 {
 							// A builtin `new` over an anonymous struct — `var reserved =
@@ -784,7 +792,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 							if funIdent, isIdent := callExpr.Fun.(*ast.Ident); isIdent && funIdent.Name == "new" && typeArg != nil && v.info.Types[typeArg].IsType() {
 								if _, isBuiltin := v.info.ObjectOf(funIdent).(*types.Builtin); isBuiltin {
 									if subStructType, exprType := v.extractStructType(typeArg); subStructType != nil && !v.liftedTypeExists(subStructType) {
-										v.visitStructType(subStructType, exprType, csIDName, valueSpec.Comment, true, nil)
+										v.visitStructType(subStructType, exprType, goIDName, valueSpec.Comment, true, nil)
 									}
 								}
 							}
@@ -812,18 +820,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 					// the field's own name back, giving one class a type and a field both called
 					// `_ᴛ1ʗ` (CS0102). Passing `_` finds the blank var among the package's defs and
 					// bumps the type to `_ᴛ1`, distinct from the field by construction.
-					if valueSpec.Type != nil {
-						if subStructType, exprType := v.extractStructType(valueSpec.Type); subStructType != nil && !v.liftedTypeExists(subStructType) {
-							v.visitStructType(subStructType, exprType, goIDName, valueSpec.Comment, true, nil)
-						}
-
-						v.liftDeclaredAnonStructTypeArgs(valueSpec.Type, goIDName)
-						v.liftFuncTypeAnonStructs(valueSpec.Type, goIDName, nil)
-
-						if subInterfaceType, exprType := v.extractInterfaceType(valueSpec.Type); subInterfaceType != nil && !v.liftedTypeExists(subInterfaceType) {
-							v.visitInterfaceType(subInterfaceType, exprType, goIDName, valueSpec.Comment, true, nil)
-						}
-					}
+					v.liftDeclaredValueType(valueSpec, goIDName)
 
 					var csTypeName string
 					var typeLenDeviation token.Pos
@@ -1053,6 +1050,9 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 			if isAnyType {
 				csTypeName = "any"
 			} else if valueSpec.Type != nil {
+				// `var g interface{ Get() int } = getter(7)`: a constant converts to the unnamed interface as any other value.
+				v.liftDeclaredValueType(valueSpec, goIDName)
+
 				// An EXPLICITLY typed spec keeps its DECLARED type — this constant-initializer
 				// arm otherwise retypes the var from the VALUE (os's `var Kill Signal =
 				// syscall.SIGKILL` emitted syscall's ΔSignal where the os.Signal INTERFACE was
@@ -1230,8 +1230,8 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 			// trailing comment after its last operand.
 			specCommentTaken := false
 
-			// Whether a COMPLEX-kind constant's value fits the declaration's complex width (and so
-			// rendered as a real complex value rather than falling to the GoBigConst arm below).
+			// Whether a COMPLEX-kind constant's value fits the declaration's complex width; one that does not has no
+			// declaration in the C# (constPastFloat64.go).
 			complexRepresentable := false
 
 			if c.Val().Kind() == constant.String && len(valueSpec.Values) >= i+1 {
@@ -1336,7 +1336,24 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 
 			constHandled := false
 
-			writeUntypedConst := func(hoistToStatic bool) {
+			if isConstPastFloat64(c.Val()) {
+				source := ""
+
+				if len(valueSpec.Values) >= i+1 {
+					source = v.getPrintedNode(valueSpec.Values[i])
+				}
+
+				if i > 0 {
+					v.outputBuilder.WriteString(v.newline)
+				}
+
+				v.writeOutput("%s", constPastFloat64Note(goIDName, c.Val(), source))
+				v.writeComment(valueSpec.Comment, tokEnd)
+
+				constHandled = true
+			}
+
+			writeUntypedConst := func() {
 				if i > 0 {
 					v.outputBuilder.WriteString(v.newline)
 				}
@@ -1350,12 +1367,9 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 				// validHeaderFieldByte paid the parse 14 times per canonicalMIMEHeaderKey call
 				// (560 B against Go's 0) on a want-zero AllocsPerRun path, and the local was not
 				// even referenced — every use had been folded into the emitted literal (L11).
-				// Float/complex OVERFLOW constants keep the per-call parse: their exact string may
-				// be a rational ("1/3") whose Parse throws, and a field initializer would turn that
-				// per-call throw into a package-class TypeInitializationException.
 				hoistedFieldName := ""
 
-				if v.inFunction && hoistToStatic {
+				if v.inFunction {
 					hoistedFieldName = claimHoistedConstFieldName(csIDName)
 
 					prefix := v.hoistPrefix()
@@ -1400,26 +1414,8 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 				_, errUint := strconv.ParseUint(constVal, 0, 64)
 				_, errInt := strconv.ParseInt(constVal, 0, 64)
 				if errUint != nil && errInt != nil {
-					writeUntypedConst(true)
+					writeUntypedConst()
 				}
-			}
-
-			if c.Val().Kind() == constant.Float {
-				// Check if const float value will exceed float64 limits
-				if _, err := strconv.ParseFloat(constVal, 64); err != nil {
-					constVal = c.Val().ExactString()
-					writeUntypedConst(false)
-				}
-			}
-
-			if c.Val().Kind() == constant.Complex && !complexRepresentable {
-				// A complex constant beyond the declaration's width has NO C# form: GoBigConst is a
-				// BigInteger and cannot hold a complex at all, so this emission is knowingly lossy.
-				// Warn rather than silently emit something that is not the constant. (Before the
-				// representability test was fixed, EVERY complex const took this arm — see
-				// exactComplexConstString.)
-				v.showWarning("Go complex const exceeds %s range and has no C# representation - verify usage: const %s = %s", csTypeName, goIDName, constVal)
-				writeUntypedConst(false)
 			}
 
 			if c.Val().Kind() == constant.String {
@@ -2013,7 +2009,7 @@ func (v *Visitor) typedTupleElementConversion(declared, actual types.Type, name 
 		return v.applyTypedNilPointerBoxToType(actual, name)
 	}
 
-	if targetName, ok := v.funcConversion(nil, declared, nil, actual); ok {
+	if targetName, ok := v.funcConversion(declared, nil, actual); ok {
 		return v.nilSafeDelegateCopy(targetName, name)
 	}
 
@@ -2330,4 +2326,23 @@ func (v *Visitor) localIotaInScope(ident *ast.Ident) bool {
 	}
 
 	return false
+}
+
+// liftDeclaredValueType lifts the anonymous structs and interfaces the declared type of a var with a value reaches, under
+// the var's name, so the declaration and the value's conversion both name the lifted type.
+func (v *Visitor) liftDeclaredValueType(valueSpec *ast.ValueSpec, goIDName string) {
+	if valueSpec.Type == nil {
+		return
+	}
+
+	if subStructType, exprType := v.extractStructType(valueSpec.Type); subStructType != nil && !v.liftedTypeExists(subStructType) {
+		v.visitStructType(subStructType, exprType, goIDName, valueSpec.Comment, true, nil)
+	}
+
+	v.liftDeclaredAnonStructTypeArgs(valueSpec.Type, goIDName)
+	v.liftFuncTypeAnonStructs(valueSpec.Type, goIDName, nil)
+
+	if subInterfaceType, exprType := v.extractInterfaceType(valueSpec.Type); subInterfaceType != nil && !v.liftedTypeExists(subInterfaceType) {
+		v.visitInterfaceType(subInterfaceType, exprType, goIDName, valueSpec.Comment, true, nil)
+	}
 }

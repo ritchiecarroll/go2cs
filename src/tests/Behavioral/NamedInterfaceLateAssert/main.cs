@@ -16,13 +16,13 @@ internal static @string Detail(this dirLike d, @string prefix) { return prefix +
 
 internal static @string Whisper(this dirLike d) { return "shh "u8 + ((@string)d); }
 
-partial struct partial {
+partial struct Δpartial {
     internal @string n;
 }
 
-internal static @string Name(this partial p) { return p.n; }
+internal static @string Name(this Δpartial p) { return p.n; }
 
-internal static @string Kind(this partial p) { return "partial"; }
+internal static @string Kind(this Δpartial p) { return "partial"; }
 
 internal static void report(@string label, @string s, bool ok) {
     fmt.Println(label, ok, s);
@@ -53,13 +53,13 @@ internal static void main() {
     (s, ok) = latelib.TryQuiet(Ꮡd);
     report("quiet-ptrDir   ", s, ok);
 
-    (s, ok) = latelib.TryTop(new partial(n: "p"));
+    (s, ok) = latelib.TryTop(new Δpartial(n: "p"));
     report("Top-partial    ", s, ok);
 
-    (s, ok) = latelib.TryMid(new partial(n: "p"));
+    (s, ok) = latelib.TryMid(new Δpartial(n: "p"));
     report("Mid-partial    ", s, ok);
 
-    (s, ok) = latelib.TryQuiet(new partial(n: "p"));
+    (s, ok) = latelib.TryQuiet(new Δpartial(n: "p"));
     report("quiet-partial  ", s, ok);
 }
 

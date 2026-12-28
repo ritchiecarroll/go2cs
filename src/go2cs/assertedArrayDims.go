@@ -22,7 +22,8 @@ import (
 // assertedDims returns the lengths of every unnamed array on t's element chain, outermost first, through slices,
 // pointers, channels and map values, and those of the KEY of the first map the chain reaches. The chain ends at a named
 // type, whose C# type is its own identity, and at anything else: a struct's fields, a func's signature (assertedSigArg)
-// and a type parameter's own lengths are not on it. A map key behind a second map is not stated either.
+// and a type parameter's own lengths are not on it. A type parameter whose constraint states an array type has that one's
+// lengths, `x.(T)` with T ~[4]byte. A map key behind a second map is not stated either.
 func assertedDims(t types.Type) (dims []int64, keyDims []int64) {
 	if t == nil {
 		return nil, nil
@@ -45,6 +46,14 @@ func assertedDims(t types.Type) (dims []int64, keyDims []int64) {
 			t = e.Elem()
 		case *types.Map:
 			t = e.Elem()
+		case *types.TypeParam:
+			core := typeParamArrayCore(e)
+
+			if core == nil {
+				return dims, keyDims
+			}
+
+			t = core
 		default:
 			return dims, keyDims
 		}

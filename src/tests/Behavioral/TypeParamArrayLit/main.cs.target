@@ -106,12 +106,12 @@ internal static inStruct_R0<A> inStruct<A>()
 partial struct holder<A, T>
     where A : /* ~[2]T */ IArray<T>, new()
 {
-    internal A v;
+    internal A v = builtin.ArrayZero<A, T>(2);
 }
 
 internal static void set⁔<A, T>(/*this*/ ref holder<A, T> h, T x, T y)
     where A : /* ~[2]T */ IArray<T>, new()
-{ assign(ref h.v, builtin.ArrayToType<A, T>(array<T>([x.ΔCopy(), y.ΔCopy()]))); }
+{ builtin.assign(ref h.v, builtin.ArrayToType<A, T>(array<T>([x.ΔCopy(), y.ΔCopy()]))); }
 internal static A make⁔<A, T>(/*this*/ holder<A, T> h, T x)
     where A : /* ~[2]T */ IArray<T>, new()
 { return builtin.ArrayToType<A, T>(array<T>([x.ΔCopy(), x.ΔCopy()])); }
@@ -202,20 +202,19 @@ internal static A lit<A, T>(this nest<A, T> _, T x)
 
 internal static void clear⁔<A, T>(/*this*/ ref holder<A, T> h)
     where A : /* ~[2]T */ IArray<T>, new()
-{ assign(ref h.v, builtin.ArrayToType<A, T>(new T[]{}.array(2))); }
+{ builtin.assign(ref h.v, builtin.ArrayToType<A, T>(new T[]{}.array(2))); }
 
-internal static A reset⁔<A, T>(/*this*/ ref holder<A, T> h, ж<A> Ꮡp, slice<A> s, A a)
+internal static A reset⁔<A, T>(/*this*/ ref holder<A, T> h, ж<A> p, slice<A> s, A a)
     where A : /* ~[2]T */ IArray<T>, new()
 {
     a = a.ΔCopy();
-    ref var p = ref Ꮡp.DerefOrNull();
 
-    ref var pᴛ1 = ref p;
+    var pᴛ1 = p;
     ref var sᴛ1 = ref s[0];
     (var pᴛ2, var sᴛ2) = (builtin.ArrayToType<A, T>(new T[]{}.array(2)), builtin.ArrayToType<A, T>(new T[]{}.array(2)));
-    assign(ref pᴛ1, pᴛ2);
-    assign(ref sᴛ1, sᴛ2);
-    assign(ref a, builtin.ArrayToType<A, T>(new T[]{}.array(2)));
+    builtin.assign(pᴛ1, pᴛ2);
+    builtin.assign(ref sᴛ1, sᴛ2);
+    builtin.assign(ref a, builtin.ArrayToType<A, T>(new T[]{}.array(2)));
     return a;
 }
 
@@ -299,6 +298,7 @@ internal static void main() {
     var (_, ok) = boxedE<array<nint>>()._<array<nint>>(ᐧ, 2);
     fmt.Println(ok, AreEqual(boxedE<array<nint>>(), ((any)new nint[]{}.array(2))), AreEqual(boxed<array<nint>>(), ((any)array<nint>([5, 6]))));
     omitted();
+    arrayConversions();
 }
 
 } // end main_package

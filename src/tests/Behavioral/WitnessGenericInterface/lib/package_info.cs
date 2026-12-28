@@ -33,7 +33,7 @@ using System.Runtime.CompilerServices;
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b4e616d65282920737472696e677d", "Sink_T")]
 [assembly: GoInlineConstraintLift("Sink", 0, "Sink_T")]
-[assembly: GoInlineConstraintLift("Sinks", 0, "Sinks_T")]
+[assembly: GoInlineConstraintLift("Sinks", 0, "Sink_T")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -65,7 +65,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("adapters.go", "adapters.cs", "7MrCgpQACRTSggAICqD2woaClIKUgpSClAAJEJA=")]
-[assembly: GoPositionMap("lib.go", "lib.cs", "ABUekJTCggALFKKCgpSowoIAFiDSgpQACBTSgoKUAAgMkJSQgpCCwqKCpgAJDNKCABUQ0oKU")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ABUekJTCggALFKKCgpSowoIAFiDSgpQACBTSgoKUAAgMkJSQgpCCwqKCpgAJDNKCABEQ0oKU")]
 [assembly: GoPositionMap("setter.go", "setter.cs", "ABcesoKCgqagAAgKoA==")]
 // </GoSourcePositionMaps>
 
@@ -97,7 +97,6 @@ public static partial class lib_package
     public partial interface Setter<T> {}
     public partial interface Sink<T> {}
     public partial interface Sink_T {}
-    public partial interface Sinks_T {}
     public partial interface Store<T> {}
     [GoTypeArgs("T")] public partial struct Handlers<T, TΔObject> {}
     public partial struct Holder<T> {}
@@ -105,7 +104,7 @@ public static partial class lib_package
     [GoTypeArgs("T", "*T")] public partial struct Made<T, PΔSetter> {}
     [GoTypeArgs("T")] public partial struct Mem<T, TΔObject> {}
     [GoTypeArgs("T")] public partial struct Printers<T, TΔStringer> {}
-    [GoTypeArgs("T")] public partial struct Sinks<T, TΔSinks_T> {}
+    [GoTypeArgs("T")] public partial struct Sinks<T, TΔSink_T> {}
     [GoTypeArgs("T")] [GoValueClone("V")] public partial struct Tin<T, TΔObject> {}
     [GoTypeArgs("T", "N")] [GoValueClone("Start")] public partial struct Walker<T, N, TΔObject, NΔNode> {}
     // </TypeAccessibility>
@@ -129,7 +128,7 @@ public static partial class lib_package
     public interface NodeΔshape<TΔself, T> { static abstract bool Next(TΔself self); static abstract T Value(TΔself self); }
     public interface ObjectΔshape<T> { static abstract @string Name(T self); }
     public interface SetterΔshape<TΔself, T> { static abstract @string Get(TΔself self); static abstract void Set(TΔself self, @string s); }
-    public interface Sinks_TΔshape<T> { static abstract @string Name(T self); }
+    public interface Sink_TΔshape<T> { static abstract @string Name(T self); }
     public interface fmtꓸStringerΔshape<T> { static abstract @string String(T self); }
     public readonly partial struct NodeΔshapeDyn<TΔself, T> : NodeΔshape<TΔself, T> { static global::System.Func<TΔself, bool> ᴛNext; public static bool Next(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛNext, typeof(TΔself), "Next")(self); static global::System.Func<TΔself, T> ᴛValue; public static T Value(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛValue, typeof(TΔself), "Value")(self); }
     public readonly partial struct NodeΔshapeOf<TΔself, T> : NodeΔshape<TΔself, T> where TΔself : Node<T> { public static bool Next(TΔself self) => self.Next(); public static T Value(TΔself self) => self.Value(); }
@@ -137,8 +136,8 @@ public static partial class lib_package
     public readonly partial struct ObjectΔshapeOf<T> : ObjectΔshape<T> where T : Object { public static @string Name(T self) => self.Name(); }
     public readonly partial struct SetterΔshapeDyn<TΔself, T> : SetterΔshape<TΔself, T> { static global::System.Func<TΔself, @string> ᴛGet; public static @string Get(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛGet, typeof(TΔself), "Get")(self); static global::System.Action<TΔself, @string> ᴛSet; public static void Set(TΔself self, @string s) => global::go.golib.GoShapeWitness.Bind(ref ᴛSet, typeof(TΔself), "Set")(self, s); }
     public readonly partial struct SetterΔshapeOf<TΔself, T> : SetterΔshape<TΔself, T> where TΔself : Setter<T> { public static @string Get(TΔself self) => self.Get(); public static void Set(TΔself self, @string s) => self.Set(s); }
-    public readonly partial struct Sinks_TΔshapeDyn<T> : Sinks_TΔshape<T> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
-    public readonly partial struct Sinks_TΔshapeOf<T> : Sinks_TΔshape<T> where T : Sinks_T { public static @string Name(T self) => self.Name(); }
+    public readonly partial struct Sink_TΔshapeDyn<T> : Sink_TΔshape<T> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
+    public readonly partial struct Sink_TΔshapeOf<T> : Sink_TΔshape<T> where T : Sink_T { public static @string Name(T self) => self.Name(); }
     public readonly partial struct fmtꓸStringerΔshapeDyn<T> : fmtꓸStringerΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
     public readonly partial struct fmtꓸStringerΔshapeOf<T> : fmtꓸStringerΔshape<T> where T : fmt_package.Stringer { public static @string String(T self) => self.String(); }
     // </ShapeWitnesses>
@@ -191,7 +190,7 @@ partial class libᴛPrinters {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> /*out*/ Print<T, TΔStringer>(this Printers<T, TΔStringer> p, T v) where TΔStringer : struct, fmtꓸStringerΔshape<T> => lib_package.Print⁔<T, TΔStringer>(p, v);
 }
 partial class libᴛSinks {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint /*sum*/ Put<T, TΔSinks_T>(this ref Sinks<T, TΔSinks_T> s, T o) where TΔSinks_T : struct, Sinks_TΔshape<T> => lib_package.Put⁔<T, TΔSinks_T>(ref s, o);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint /*sum*/ Put<T, TΔSink_T>(this ref Sinks<T, TΔSink_T> s, T o) where TΔSink_T : struct, Sink_TΔshape<T> => lib_package.Put⁔<T, TΔSink_T>(ref s, o);
 }
 partial class libᴛTin {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name<T, TΔObject>(this ref Tin<T, TΔObject> b) where TΔObject : struct, ObjectΔshape<T> => lib_package.Name⁔<T, TΔObject>(ref b);

@@ -2963,6 +2963,15 @@ var manualConversionFuncs = map[string]map[string]goosScope{
 		// Skipf naming golang.org/issue/13841. internal/testenv/testenv_impl.cs holds the body.
 		"CPUProfilingBroken": goosAny,
 	},
+	"unique": {
+		// newCanonMap takes its hash from the descriptor of map[T]struct{}, whose Hasher answers the seed for every key here
+		// (MapType in internal/abi/type_impl.cs): the map was one chain, and a value that Go cannot hash got a handle. The body in
+		// unique/canonmap_impl.cs hashes the key by golib's map comparer. Row UniqueMakeHashes.
+		"newCanonMap": goosAny,
+		// newEntryNode says that the canonical value's arrays are its own (golib's ArrayOwners.Exempt), so that a stack slot
+		// left from Handle.Value does not keep the value. unique's own TestHandle asks for that.
+		"newEntryNode": goosAny,
+	},
 }
 
 // isManualType reports whether the named type (raw Go name) is hand-converted in this package.

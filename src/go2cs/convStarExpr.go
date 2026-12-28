@@ -31,6 +31,13 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 		return emission
 	}
 
+	// An interface stored into a header the program built, `*(*any)(unsafe.Pointer(&h)) = v` (headerValueStore.go).
+	if context.inLhsAssign {
+		if target, ok := v.interfaceIntoHeader(starExpr); ok {
+			return target
+		}
+	}
+
 	// A *unsafe.Pointer dereference read for its value is the word door's load (W1); a **C.T one, the cgoPointerDoor.go's.
 	if load, ok := v.pointerWordDoorLoad(starExpr, context); ok {
 		return load

@@ -48503,4 +48503,21 @@ hang in TestDeduping or a timeout in TestAddTwoFireEarly as this flake, not as a
 
 — G (2026-12-22)
 
+## 2026-12-27 — P1 (COORD, claude/p1-i14-macos-signals): 26 entries of syscall, os/exec and crypto/x509 retired, a child takes every SysProcAttr field
+
+- **Reading, Linux.** At `307d07b685` linux-x64 (run 52061803601) and linux-arm64 (run 52065955404) read the same: syscall 55 + 4,
+  os/exec 89 + 0, crypto/x509 532 + 0, os/signal 30 + 1 as banked; 0 undisclosed, 0 other errors. Before: syscall 42 + 17 on
+  x64 and 50 + 9 on arm64, os/exec 88 + 1, crypto/x509 523 + 9 on both.
+- **Reading, macOS.** The same commit, run 52061805952, osx-x64 and osx-arm64: syscall 33, os/exec 87 + 1, as banked at
+  `4c536b77a9` (run 52046962039). The row UnixChildAttributes equals Go on both (run 52061798777).
+- **What made them pass.** The child of os/exec and syscall.ForkExec makes Go's own system calls between the clone and the exec, so
+  Credential, Chroot, Ptrace, Setctty, Noctty, Pdeathsig, the namespaces, the ID mappings, AmbientCaps and UseCgroupFD work
+  (`exec_child_linux_impl.cs`; macOS: `exec_libc2_impl.cs`). crypto/x509's nine were tests that start themselves in a user namespace.
+- **Predicted.** x64 all four rows right. arm64: syscall was predicted better than 50 + 9 with no number.
+- **Left on Linux.** syscall's three TestAllThreadsSyscall tests (cgo-configuration) and TestPrlimitFileLimit (host-limit);
+  TestRlimitRestored's entry fired on neither hosted machine and stays for the hosts it names.
+- **Evidence.** `linux-arm64/evidence/h10-go1.26.12/P1-CHILD-L1.tsv`, `darwin/reread/SIG-2R2b.tsv`.
+
+— P1 (2026-12-27)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

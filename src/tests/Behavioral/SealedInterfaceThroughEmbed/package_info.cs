@@ -240,8 +240,8 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("behind.go", "behind.cs", "AF9KAAkKAEZEAAkKoAAfHKAAGwSCgpSCgoKCgoKCgoKCgoKCgoKCgoKEhJqCgpSCgoKClIKClIKClJQ=")]
-[assembly: GoPositionMap("beside.go", "beside.cs", "ACQsgoKCgoIAHiSCgoKCgoKUgqiCpoKCgoKCgoKClIKCgoKCgoKCgoKClIKUgoKmppQ=")]
-[assembly: GoPositionMap("main.go", "main.cs", "ACs2gtoAGzIAESYAFSoAMVKCgoLmgpSCgoKCgpSCgpSCgoKUgoKCgoKUgoKClIKSgoKCgoKUgoKCgoKCgoKCgoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKUgoKChISUgpSCgpSCAA0WgoKCgoI=")]
+[assembly: GoPositionMap("beside.go", "beside.cs", "ACcsgoKCgoIAHiSCgoKCgoKUgqiCpoKCgoKCgoKClIKCgoKCgoKCgoKClIKUgoKmppQ=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACs2gtoAGzIAESYAFSoANFKCgoLmgpSCgoKCgpSCgpSCgoKUgoKCgoKUgoKClIKSgoKCgoKUgoKCgoKCgoKCgoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKUgoKChISUgpSCgpSCAA0WgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;

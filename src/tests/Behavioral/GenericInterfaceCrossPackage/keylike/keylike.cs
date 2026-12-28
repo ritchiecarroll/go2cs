@@ -14,22 +14,22 @@ partial interface DecapKey<E>
     E EncapsulationKey();
 }
 
-public static partial void RoundTrip<E, D>(@string name, Func<(D, error)> generate, Func<slice<byte>, (E, error)> newEncap)
-    where E : EncapKey
-    where D : DecapKey<E>
+public static partial void RoundTrip<E, D, EΔEncapKey, DΔDecapKey>(@string name, Func<(D, error)> generate, Func<slice<byte>, (E, error)> newEncap)
+    where EΔEncapKey : struct, EncapKeyΔshape<E>
+    where DΔDecapKey : struct, DecapKeyΔshape<D, E>
 {
     var (dk, err) = generate();
     if (err != nil) {
         fmt.Println(name, "generate:", err);
         return;
     }
-    var ek = dk.EncapsulationKey();
-    (var ek1, err) = newEncap(ek.Bytes());
+    var ek = DΔDecapKey.EncapsulationKey(dk);
+    (var ek1, err) = newEncap(EΔEncapKey.Bytes(ek));
     if (err != nil) {
         fmt.Println(name, "newEncap:", err);
         return;
     }
-    fmt.Printf("%s: dk=%v ek=%v ek1=%v\n"u8, name, dk.Bytes(), ek.Bytes(), ek1.Bytes());
+    fmt.Printf("%s: dk=%v ek=%v ek1=%v\n"u8, name, DΔDecapKey.Bytes(dk), EΔEncapKey.Bytes(ek), EΔEncapKey.Bytes(ek1));
 }
 
 } // end keylike_package

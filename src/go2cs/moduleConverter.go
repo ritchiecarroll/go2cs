@@ -153,6 +153,11 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 		return err
 	}
 
+	// 1b. A module whose assembly no tag deselects converts from its own portable Go files (portableFiles.go).
+	if err := m.selectPortableFiles(closure); err != nil {
+		return err
+	}
+
 	// 2. Partition the closure and populate the convert-set (app + third-party). Stdlib packages
 	//    are deliberately left OUT of the graph, so edges to them never constrain the conversion
 	//    order — they are pre-converted and only referenced.
@@ -288,8 +293,8 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 	//    GoStdLibVersion default for the go.* NuGet PackageReferences under -recurse=nuget.
 	m.generateRecurseBuildFiles()
 
-	// Everything else is written; a refused or failed package still makes the run fail (recurseRefusal.go).
-	return m.runError()
+	// Everything else is written; a refused or failed package still makes the run fail (finishRun, recurseRefusal.go).
+	return m.finishRun()
 }
 
 // closureLoaderEnv is the environment of every load that discovers the module's closure, the production one
@@ -334,8 +339,8 @@ func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Pa
 		Dir:        moduleDir,
 		BuildFlags: m.options.loaderBuildFlags(),
 		Env:        m.closureLoaderEnv(),
-		ParseFile:  parseFileUnparenAddressOperands,
 	}
+	cfg.ParseFile = parseFor(cfg)
 
 	pkgs, err := packages.Load(cfg, "./...")
 
@@ -1021,7 +1026,9 @@ func recurseGo2CSPathPin(options Options) string {
 // measured at a 13-character output root, the deepest package still landed a 309-character artifact.
 // A 12-hex-character hash of the project's output-root-relative directory is short, stable across
 // machines (the key is relative, so it does not move with the root), and collision-free in practice
-// (48 bits against a few thousand projects).
+// (48 bits against a few thousand projects). The -tests project of a package lies in the package's own directory, so
+// its key says that it is the test project (a "|" is in no import path): the two shared one obj and one bin until then,
+// where each writes an obj/<config>/<tfm>/apphost, and the next build of the program copied the tests' one as its own.
 //
 // Under local project references (the default), the props also defaults go2csPath — the MSBuild
 // property every emitted $(go2csPath)core\... / golib / analyzer reference composes from — to the
@@ -1055,13 +1062,16 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 		"       tree mirrors Go import paths, which are unbounded, and Windows caps a path at 260",
 		"       characters; keeping MSBuild's artifacts out of the deep tree is what makes a deeply",
 		"       nested package buildable. The per-project token is a hash of the project's location",
-		"       relative to this file, so it is short, stable, and independent of where the tree sits. -->",
+		"       relative to this file, so it is short, stable, and independent of where the tree sits. A",
+		"       package's test project lies in the package's folder, so its name counts too: with one",
+		"       folder for both, the build of the tests made the program's executable start the tests. -->",
 		"  <PropertyGroup Condition=\"'$(Go2csArtifactsRoot)' == ''\">",
 		"    <Go2csArtifactsRoot>$(MSBuildThisFileDirectory).artifacts\\</Go2csArtifactsRoot>",
 		"  </PropertyGroup>",
 		"",
 		"  <PropertyGroup Condition=\"'$(Go2csArtifactToken)' == ''\">",
 		"    <Go2csProjectKey>$([MSBuild]::MakeRelative($(MSBuildThisFileDirectory), $(MSBuildProjectDirectory)))</Go2csProjectKey>",
+		"    <Go2csProjectKey Condition=\"$(MSBuildProjectName.EndsWith('.tests'))\">$(Go2csProjectKey)|$(MSBuildProjectName)</Go2csProjectKey>",
 		"    <Go2csProjectHash>$([MSBuild]::StableStringHash($(Go2csProjectKey), 'Sha256'))</Go2csProjectHash>",
 		"    <Go2csArtifactToken>$(Go2csProjectHash.Substring(0, 12))</Go2csArtifactToken>",
 		"  </PropertyGroup>",
@@ -1134,6 +1144,16 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 
 	propsLines = append(propsLines, "", "</Project>", "")
 
+	// Under package references the file is go.lib's. go.lib.targets, which NuGet imports before this root's targets, names
+	// it, and does not import it itself: that would reach a consumer's own C# library too.
+	outputTargetsImport := "  <Import Project=\"$(go2csPath)core/golib/buildTransitive/go.lib.output.targets\"\r\n" +
+		"          Condition=\"'$(GoLibOutputTargetsImported)' != 'true' and '$(go2csPath)' != '' and Exists('$(go2csPath)core/golib/buildTransitive/go.lib.output.targets')\" />"
+
+	if m.options.nugetRefs {
+		outputTargetsImport = "  <Import Project=\"$(_GoLibOutputTargets)\"\r\n" +
+			"          Condition=\"'$(GoLibOutputTargetsImported)' != 'true' and '$(_GoLibOutputTargets)' != ''\" />"
+	}
+
 	targetsLines := []string{
 		// TreatAsLocalProperty lets the library group below turn PublishAot off although the command line sets it. go.lib's
 		// GO2CS3005 also reads it, to tell a tree converted by 1.26.12.1 from an older one (convertedWith.go).
@@ -1179,11 +1199,10 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 		"  <Import Project=\"$(go2csPath)core/golib/buildTransitive/go.lib.aot.targets\"",
 		"          Condition=\"'$(GoLibAotTargetsImported)' != 'true' and '$(go2csPath)' != '' and Exists('$(go2csPath)core/golib/buildTransitive/go.lib.aot.targets')\" />",
 		"",
-		"  <!-- GoCopyReferencesToLibraryOutput=false leaves a library's output with the library alone, without a copy of",
-		"       everything it references (golib's go.lib.output.targets): in a module of many packages the copies outweigh",
-		"       the packages many times over. Unset, .NET copies them. -->",
-		"  <Import Project=\"$(go2csPath)core/golib/buildTransitive/go.lib.output.targets\"",
-		"          Condition=\"'$(GoLibOutputTargetsImported)' != 'true' and '$(go2csPath)' != '' and Exists('$(go2csPath)core/golib/buildTransitive/go.lib.output.targets')\" />",
+		"  <!-- A library's output holds the library alone, without a copy of everything it references (golib's",
+		"       go.lib.output.targets): in a module of many packages the copies outweigh the packages many times over.",
+		"       GoCopyReferencesToLibraryOutput=true brings them back. -->",
+		outputTargetsImport,
 		"",
 		"  <!-- A converted library is not an application. Publishing one is publishing the program that references",
 		"       it; a 'dotnet publish -r <rid> -p:PublishAot=true' that reaches a library through a solution would",
@@ -1229,9 +1248,9 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 // recurseTargetPlatformLines renders the output root's default for GoTargetOS and GoTargetArch under local project
 // references: the corpus flavour of the platform this tree was converted FOR (corpusFlavourOf, so darwin/arm64 builds
 // the darwin/amd64 layout it was converted against). Every L3 package of the standard library compiles exactly one
-// per-GOOS (and per-GOARCH) folder and, left unset, takes windows/amd64, the corpus reference target: before this
-// default a linux conversion built on linux compiled the WINDOWS runtime and died at start on kernel32.dll, and a
-// linux/arm64 runner asked the layout for windows/arm64, which it refuses.
+// per-GOOS (and per-GOARCH) folder and, left unset, takes the target of the machine that builds it (GoHostTarget.props,
+// issue 140). It took windows/amd64 everywhere before: a linux conversion built on linux compiled the WINDOWS runtime and
+// died at start on kernel32.dll, and a linux/arm64 runner asked the layout for windows/arm64, which it refuses.
 //
 // The properties are set in the converted projects and handed to every project they reference through
 // AdditionalProperties: the standard library's projects live under the runtime root, outside this output root, so
@@ -1241,11 +1260,13 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 // AdditionalProperties then pass that value on. The arch is pinned with the OS, never left to the build host: an
 // unpinned arch was half of the windows/arm64 refusal.
 //
-// windows/amd64 is not handed on, since it is what the standard library builds with nothing named. A C# project of the
-// user's that references a converted one gets the library as transitive references of its own, without the properties;
-// MSBuild takes a project with and without them for two, and built each library twice at once into one folder. On
-// Windows most first builds of such a project stopped there (CS2012, src/tests/CSharpConsumer, 5 of 6; 0 of 5 without
-// the hand-down, 2026-12-23).
+// A target that is the building machine's own is not handed on, since it is what the standard library builds with nothing
+// named. A C# project of the user's that references a converted one gets the library as transitive references of its own,
+// without the properties; MSBuild takes a project with and without them for two, and built each library twice at once into
+// one folder. On Windows most first builds of such a project stopped there (CS2012, src/tests/CSharpConsumer, 5 of 6; 0 of 5
+// without the hand-down, 2026-12-23), and on Linux and macOS, where the library's default was Windows, every one did
+// (NETSDK1004, issue 140). The machine's own is read from the runtime root when the tree is built, not written here: the
+// tree may be built on another machine, and a root of an older go2cs, which has no such file, still defaults to windows/amd64.
 func recurseTargetPlatformLines(targetPlatform string) []string {
 	flavour := corpusFlavourOf(corpusLattice(), targetPlatform)
 	goos, goarch := goosOfTarget(flavour), archOfTarget(flavour)
@@ -1257,11 +1278,12 @@ func recurseTargetPlatformLines(targetPlatform string) []string {
 	return []string{
 		"",
 		"  <!-- The platform this tree was converted for. The standard library compiles one per-GOOS and per-GOARCH",
-		"       folder of each platform-varying package, and an unset build takes windows/amd64; these defaults pick",
-		"       the flavour the conversion read, and the ProjectReference metadata hands it to the referenced runtime",
-		"       projects, which do not read this file. Their own default is not handed to them: naming it would make it",
-		"       another build of the same project. A -p:GoTargetOS / -p:GoTargetArch global still wins; change it",
-		"       only together with a re-conversion for that platform. -->",
+		"       folder of each platform-varying package, and an unset build takes the building machine's own; these",
+		"       defaults pick the flavour the conversion read, and the ProjectReference metadata hands it to the",
+		"       referenced runtime projects, which do not read this file. Their own default, GoHostTarget, is not handed",
+		"       to them: naming it would make it another build of the same project. A runtime root older than that file",
+		"       defaults to windows/amd64. A -p:GoTargetOS / -p:GoTargetArch global still wins; change it only together",
+		"       with a re-conversion for that platform. -->",
 		"  <PropertyGroup Condition=\"'$(GoTargetOS)' == ''\">",
 		fmt.Sprintf("    <GoTargetOS>%s</GoTargetOS>", goos),
 		"  </PropertyGroup>",
@@ -1270,7 +1292,13 @@ func recurseTargetPlatformLines(targetPlatform string) []string {
 		fmt.Sprintf("    <GoTargetArch>%s</GoTargetArch>", goarch),
 		"  </PropertyGroup>",
 		"",
-		"  <ItemDefinitionGroup Condition=\"'$(GoTargetOS)/$(GoTargetArch)' != 'windows/amd64'\">",
+		"  <Import Project=\"$(go2csPath)core/GoHostTarget.props\" Condition=\"'$(GoHostTarget)' == '' and Exists('$(go2csPath)core/GoHostTarget.props')\" />",
+		"",
+		"  <PropertyGroup Condition=\"'$(GoHostTarget)' == ''\">",
+		"    <GoHostTarget>windows/amd64</GoHostTarget>",
+		"  </PropertyGroup>",
+		"",
+		"  <ItemDefinitionGroup Condition=\"'$(GoTargetOS)/$(GoTargetArch)' != '$(GoHostTarget)'\">",
 		"    <ProjectReference>",
 		"      <AdditionalProperties>GoTargetOS=$(GoTargetOS);GoTargetArch=$(GoTargetArch)</AdditionalProperties>",
 		"    </ProjectReference>",

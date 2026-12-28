@@ -100,7 +100,7 @@ internal static void storeValues() {
     nested["x"].Set(0, new Width(utf8.RuneCountInStringᶠ));
     nested["x"].Set(1, (plain is {} fnᴛ5 ? new Width(fnᴛ5) : null));
     nested["x"].Set(2, (unnamed is {} fnᴛ6 ? new Width(fnᴛ6) : null));
-    nested["x"].Set(3, (@string p1) => ((counted)10).plus(p1));
+    nested["x"].Set(3, [GoWrapper("counted.plus-fm")] (@string p1) => ((counted)10).plus(p1));
     nested["x"].Set(4, bytesOf);
     nested["x"].Set(5, (none is {} fnᴛ7 ? new Width(fnᴛ7) : null));
     nested["x"].Set(6, [GoFunc("storeValues.func1")] (@string s) => -len(s));

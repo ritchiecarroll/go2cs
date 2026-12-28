@@ -530,7 +530,7 @@ internal static void update⁔(/*this*/ ref pageAlloc p, uintptr @base, uintptr 
 
         // Update the summaries for chunks in between, which are
         // either totally allocated or freed.
-        var whole = p.summary[len(p.summary) - 1].slice((nint)(sc + 1), (nint)(ec));
+        var whole = p.summary[len(p.summary) - 1].slice((uint64)(sc + 1), (uint64)(ec));
         if (alloc) {
             clear(whole);
         } else {
@@ -637,7 +637,7 @@ internal static offAddr findMappedAddr⁔(/*this*/ ref pageAlloc p, offAddr addr
     // If we're not in a test, validate first by checking mheap_.arenas.
     // This is a fast path which is only safe to use outside of testing.
     arenaIdx ai = arenaIndex(addr.addr());
-    if (p.test || mheap_.arenas[ai.l1()] == nil || mheap_.arenas[ai.l1()].Value[ai.l2()] == nil) {
+    if (p.test || ((ai.l1()) is var evalᴛ1 && mheap_.arenas[evalᴛ1] == nil) || ((ai.l1()) is var evalᴛ2 && (ai.l2()) is var evalᴛ3 && mheap_.arenas[evalᴛ2].Value[evalᴛ3] == nil)) {
         var (vAddr, ok) = p.inUse.findAddrGreaterEqual(addr.addr());
         if (ok) {
             return new offAddr(vAddr);
@@ -921,7 +921,10 @@ internal static (uintptr addr, uintptr scav) alloc⁔(/*this*/ ref pageAlloc p, 
         // npages is guaranteed to be no greater than pallocChunkPages here.
         chunkIdx i = chunkIndex(p.searchAddr.addr());
         nuint max = p.summary[/* len(p.summary) */ 5 - 1][i].max(); if (max >= (nuint)npages) {
-            var (j, searchIdx) = p.chunkOf(i).of(pallocData.ᏑpallocBits).find(npages, chunkPageIndex(p.searchAddr.addr()));
+            var evalᴛ1 = p.chunkOf(i);
+            var evalᴛ2 = p.searchAddr.addr();
+            var evalᴛ3 = chunkPageIndex(evalᴛ2);
+            var (j, searchIdx) = evalᴛ1.of(pallocData.ᏑpallocBits).find(npages, evalᴛ3);
             if (j == ~(nuint)0) {
                 print((@string)"runtime: max = ", max, (@string)", npages = ", npages, (@string)"\n");
                 print((@string)"runtime: searchIdx = ", chunkPageIndex(p.searchAddr.addr()), (@string)", p.searchAddr = ", (hex)(uint64)p.searchAddr.addr(), (@string)"\n");

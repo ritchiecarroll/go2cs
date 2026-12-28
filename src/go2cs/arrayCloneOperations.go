@@ -239,6 +239,11 @@ func (v *Visitor) valueAssignInPlace(assignStmt *ast.AssignStmt, lhs ast.Expr) b
 		return false
 	}
 
+	// So is any other array value stored there (inlineArrayStoreSpelled): the member copies it in as it converts.
+	if v.inlineArrayStoreSpelled(assignStmt, lhs) {
+		return false
+	}
+
 	ident, isIdent := ast.Unparen(lhs).(*ast.Ident)
 
 	if isIdent && ident.Name == "_" {
@@ -423,6 +428,14 @@ func (v *Visitor) typeParamSwap(assignStmt *ast.AssignStmt, format FormattingCon
 		targets[i] = v.valueAssignTarget(lhs, v.info.TypeOf(lhs), v.convExpr(lhs, []ExprContext{indexContext, starContext}))
 	}
 
+	first, isFirst := v.headerStoreBox(assignStmt.Lhs[0])
+	second, isSecond := v.headerStoreBox(assignStmt.Lhs[1])
+
+	// Two pointers, `*p, *q = *q, *p`, that may be views of variables of another type (mayBeViewedTypeParam).
+	if isFirst && isSecond {
+		return fmt.Sprintf("%s(%s, %s);", v.golibCall(typeParamValueSwap), first, second), true
+	}
+
 	return fmt.Sprintf("%s(ref %s, ref %s);", v.golibCall(typeParamValueSwap), targets[0], targets[1]), true
 }
 
@@ -569,6 +582,11 @@ func (v *Visitor) exprReadsValueNeedingClone(expr ast.Expr) bool {
 		// (DESIGN-array-reassign-in-place.md §8 N1). appendValueClone parenthesizes the cast it then clones.
 		// So does one between generic structs, `other[E](x)`, whose type argument can own an array.
 		if len(e.Args) != 1 || !v.callExprIsTypeConversion(e) || !typeMayNeedValueClone(v.getExprType(expr)) {
+			return false
+		}
+
+		// A conversion with a type parameter over a struct copies by itself (structTypeParamConversion).
+		if structTypeParamConverts(v.getExprType(expr), v.getExprType(e.Args[0])) {
 			return false
 		}
 

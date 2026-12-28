@@ -810,10 +810,14 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 		Env: packageTestLoaderEnv(options,
 			fmt.Sprintf("GOOS=%s", targetParts[0]),
 			fmt.Sprintf("GOARCH=%s", targetParts[1])),
-		ParseFile: parseFileUnparenAddressOperands,
+	}
+	cfg.ParseFile = parseFor(cfg)
+
+	if cfg.Overlay, err = portableLoaderOverlay(options); err != nil {
+		return fmt.Errorf("the module's portable files: %w", err)
 	}
 
-	loaded, err := packages.Load(cfg, ".")
+	loaded, err := loadWithPortableFiles(cfg, options, ".")
 	if err != nil {
 		return fmt.Errorf("load test package variants: %w", err)
 	}
@@ -849,7 +853,7 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	options.testProductionAbsent = !productionClassEmitted(production)
 
 	// The test assembly is named after the production one (testAssemblyName), and a program's is its last segment.
-	options.testProductionExe = getAssemblyOutputType(production.Types) == "Exe"
+	options.testProgramPath = programImportPath(production.Types)
 
 	internal, external := findTestVariants(loaded, production)
 	if internal == nil && external == nil {
@@ -882,7 +886,7 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	compileExcluded := selectCompileExcludedTestFiles(internal, external)
 
 	projectName, projectNamespace := getProjectName(inputPath, options)
-	projectNamespace = namespaceWithDirectorySegment(projectNamespace, production.PkgPath, production.Name)
+	projectNamespace = namespaceWithDirectorySegment(projectNamespace, production.PkgPath, production.Name, production.Dir)
 	supported := hashset.NewHashSet(supportedTestCapabilities())
 	testInfoPath := filepath.Join(outputPath, testPackageInfoFileName)
 
@@ -2163,7 +2167,14 @@ func collectSiblingTestClosure(inputPath string, options Options) {
 		return
 	}
 
-	loaded, err := packages.Load(&packages.Config{
+	overlay, err := portableLoaderOverlay(options)
+
+	if err != nil {
+		return
+	}
+
+	loaded, err := loadWithPortableFiles(&packages.Config{
+		Overlay:    overlay,
 		Mode:       packages.NeedName | packages.NeedImports | packages.NeedDeps | packages.NeedCompiledGoFiles,
 		Dir:        absolute,
 		Tests:      true,
@@ -2171,7 +2182,7 @@ func collectSiblingTestClosure(inputPath string, options Options) {
 		Env: packageTestLoaderEnv(options,
 			fmt.Sprintf("GOOS=%s", targetParts[0]),
 			fmt.Sprintf("GOARCH=%s", targetParts[1])),
-	}, ".")
+	}, options, ".")
 
 	if err != nil {
 		return
@@ -2966,7 +2977,11 @@ func seedProductionAliasLifts(pkg *packages.Package, productionInfoPath string) 
 // Unlike seedProductionAliasLifts this needs no go/types scope walk: productionDynamicTypeNames is
 // keyed by structural SIGNATURE, exactly what GoDynamicTypeLift already publishes, so the parsed
 // records populate it directly.
-func seedProductionDynamicTypeLifts(productionInfoPath string) {
+//
+// Under the recompile model an EXTERNAL variant shares the assembly with the production class but not the class itself, and
+// no project-wide `using static` reaches it as one does under the reference models. qualifier names that class then, so a
+// `chk.Lit{V: struct{ X int }{3}}` in chk_test names chk_package's Lit_V in full; it is "" everywhere else.
+func seedProductionDynamicTypeLifts(productionInfoPath, qualifier string) {
 	published, err := parseDynamicTypeLifts(productionInfoPath)
 
 	if err != nil || len(published) == 0 {
@@ -2980,7 +2995,7 @@ func seedProductionDynamicTypeLifts(productionInfoPath string) {
 	}
 
 	for _, entry := range published {
-		productionDynamicTypeNames[entry[0]] = entry[1]
+		productionDynamicTypeNames[entry[0]] = qualifier + entry[1]
 	}
 
 	packageLock.Unlock()
@@ -3281,20 +3296,14 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		return nil, nil, refusal
 	}
 
-	if refusal := refuseFuncTypeParams(pkg); refusal != nil {
-		refusal.report()
-		return nil, nil, refusal
-	}
+	makeFuncTypeParamConversionsExplicit(pkg)
 
 	if refusal := refuseStructLoadCycles(pkg); refusal != nil {
 		refusal.report()
 		return nil, nil, refusal
 	}
 
-	if refusal := refuseGenericNamedPointers(pkg); refusal != nil {
-		refusal.report()
-		return nil, nil, refusal
-	}
+	writeAliasTargetLiterals(pkg)
 
 	if refusal := refuseDefinedOverAliasTargets(pkg); refusal != nil {
 		refusal.report()
@@ -3379,7 +3388,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		loadPackageImplements(productionInfoPath, productionName, testedPackagePath(pkg.Types))
 		seedProductionAliasLifts(pkg, productionInfoPath)
 		seedProductionInterfaceAliases(pkg, productionInfoPath, options)
-		seedProductionDynamicTypeLifts(productionInfoPath)
+		seedProductionDynamicTypeLifts(productionInfoPath, options.recompiledClassQualifier())
 		seedProductionArrayDimsCompanions(productionInfoPath)
 	}
 
@@ -3390,7 +3399,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// name: production's class is the one both variants can already reach, and the bridge's is a
 	// narrower scope.
 	if options.testExternalVariant {
-		seedInternalTestDynamicTypeLifts()
+		seedInternalTestDynamicTypeLifts(options.recompiledClassQualifier())
 	}
 
 	allEntries := make([]FileEntry, 0, len(pkg.Syntax))
@@ -3471,7 +3480,6 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// Go's direct-call rule for recover, over the test files as well (recoverForms.go).
 	collectRecoverForms(allEntries, pkg.Types, pkg.TypesInfo)
 
-	collectCaptureModeMethods(pkg)
 	collectTypeSpecRHS(pkg)
 
 	// The production-file entry list (manual-conversion flags resolved against the production
@@ -3527,6 +3535,10 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		packageInlineArrayRecords = inlineArrayStampRecords(admission, inlineArrayMode(pkg.Types.Path(), pkg.Dir, stampedOptions(options, pkg.Types.Path(), stamp.mode, stamp.seeds)))
 	}
 
+	// After the inline arrays, as in processConversion: a method that slices an array its receiver holds inline takes the box,
+	// and asked before, the suite named x/sys/unix's FdSet.Zero as a method over a ref (CS1929).
+	collectCaptureModeMethods(pkg)
+
 	// B2's D2 sites (valueDecodeSites.go), over every file the variant emits, test files included: a test that reads a
 	// kept-out struct through a pointer reads it as the production code does.
 	allFiles := make([]*ast.File, 0, len(allEntries))
@@ -3535,6 +3547,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		allFiles = append(allFiles, entry.file)
 	}
 
+	packageForeignStructs = collectForeignStructs(allFiles, pkg.TypesInfo, pkg.Types)
 	packageValueDecodeSites = collectValueDecodeSites(allFiles, pkg.TypesInfo, packageInlineAdmission)
 	packageCgoStructIndexSites = collectCgoStructIndexSites(allFiles, pkg.TypesInfo)
 
@@ -3558,6 +3571,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// seeded production registry, so only those files' declarations are pending.
 	collectPendingPackageAnonStructLifts(selected, pkg.TypesInfo)
 	collectConversionOnlyInterfaceLiterals(selected, pkg.TypesInfo)
+	collectUnitedInterfaces(selected, pkg.TypesInfo, pkg.Types)
 	collectPublicizedTypes(pkg.Types, pkg.Fset)
 	collectSharedAnonTypes(selected, pkg.TypesInfo, pkg.Types)
 
@@ -3607,9 +3621,11 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// internal/fmtsort's sort_test.go (compareTests reads chans/ints declared later in the file
 	// — every test died in the class cctor on the default slice).
 	collectMovedInitVars(pkg.Fset, pkg.Types, pkg.TypesInfo, pkg.Syntax)
+	collectLocalTypeNumbers(pkg)
 
 	var compileNames []string // emitted test .cs basenames — the csproj's compile items
 	var resolveNames []string // every emission (incl. .cs.auto review siblings) for marker resolution
+	var visitedFiles []*visitedFile
 	var warningFacts []fileWarningFacts
 
 	convert := func(entry FileEntry) (err error) {
@@ -3653,6 +3669,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		projectImports.UnionWithSet(visitor.importQueue)
 		compileNames = append(compileNames, filepath.Base(outputName))
 		resolveNames = append(resolveNames, outputName)
+		visitedFiles = append(visitedFiles, &visitedFile{visitor, entry.file, outputName})
 		warningFacts = append(warningFacts, visitor.collectFileWarningFacts(filepath.Base(outputName), entry.file))
 		return nil
 	}
@@ -3702,6 +3719,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		compileNames = append(compileNames, initFileName)
 	}
 
+	liftUnplacedAnonTypes(visitedFiles)
 	resolveDynamicTypeMarkers(resolveNames)
 	resolveDynamicInterfaceBases(resolveNames)
 	replayDeferredConstraintRecords()
@@ -11977,6 +11995,20 @@ func compareGoAndConvertedTests(inputPath, outputPath, testProject, packagePath 
 	}
 
 	goArgs := oracleTestArgs(options, packagePath, hostFatalSkip)
+
+	// A module converted from its portable files is compared with Go built from the same ones (portableFiles.go).
+	portableOverlayFile, removePortableOverlay, err := portableOracleOverlay(options)
+
+	if err != nil {
+		return err
+	}
+
+	defer removePortableOverlay()
+
+	if portableOverlayFile != "" {
+		goArgs = slices.Insert(goArgs, 1, "-overlay", portableOverlayFile)
+	}
+
 	goOutput, goErr := runCommandWithTimeoutEnv(testChildTimeout(options), inputPath, oracleOptions(options), cgoOracleEnv(options), "go", goArgs...)
 
 	// Captured immediately after the real oracle run, same directory, same options — see
@@ -12833,20 +12865,33 @@ func disclosedClassList(disclosed []string, disclosures map[string]testDisclosur
 // testDependencyClosureImports returns every import path in the union of the packages' transitive import graphs:
 // the dependency closure Go links into the test binary. The package under test, its external test package and
 // `testing` (a fixed reference) are left out, and so is cgo's pseudo-package "C", which has no project.
+//
+// One import path can name two packages of the closure: net/http imports the standard library's own copy of
+// golang.org/x/net/http2/hpack by the path that a module's golang.org/x/net has. Go links both. The module's package has the
+// path here, as in importPackageDirs (outranksVendoredRemap), and the standard library's is named beside it by the path of
+// its folder, vendor/golang.org/x/net/http2/hpack.
 func testDependencyClosureImports(pkgs []*packages.Package, productionPkgPath string) []string {
 	seen := map[string]bool{}
+	walked := map[*packages.Package]bool{}
+	vendored := map[string]string{}
 
 	var walk func(p *packages.Package)
 
 	walk = func(p *packages.Package) {
 		for importPath, imported := range p.Imports {
-			if seen[importPath] {
+			if imported == nil {
+				seen[importPath] = true
 				continue
 			}
 
-			seen[importPath] = true
+			if imported.PkgPath == "vendor/"+importPath {
+				vendored[importPath] = imported.PkgPath
+			} else {
+				seen[importPath] = true
+			}
 
-			if imported != nil {
+			if !walked[imported] {
+				walked[imported] = true
 				walk(imported)
 			}
 		}
@@ -12855,6 +12900,15 @@ func testDependencyClosureImports(pkgs []*packages.Package, productionPkgPath st
 	for _, p := range pkgs {
 		if p != nil {
 			walk(p)
+		}
+	}
+
+	// What this loop adds to seen it does not read: vendored's import paths are all different, and no folder path is one.
+	for importPath, folderPath := range vendored {
+		if seen[importPath] || importPath == productionPkgPath {
+			seen[folderPath] = true
+		} else {
+			seen[importPath] = true
 		}
 	}
 

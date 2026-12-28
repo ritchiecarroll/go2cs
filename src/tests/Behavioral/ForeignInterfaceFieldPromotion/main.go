@@ -40,4 +40,6 @@ func main() {
 	var sentinel lib.Sentinel = R{lib.Mark}
 	fmt.Println(sentinel != nil, lib.IsMarked(sentinel))
 	fmt.Println(lib.IsMarked(lib.Mark))
+
+	missed()
 }

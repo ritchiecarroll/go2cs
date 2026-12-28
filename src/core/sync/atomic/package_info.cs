@@ -39,6 +39,56 @@ using System.ComponentModel;
 // <InterfaceImplementations>
 // </InterfaceImplementations>
 
+// An exported pointer-receiver method that carries a `ref`-receiver primary beside its
+// pointer-box twin is recorded here as a `GoRefPrimary` attribute, so a package in another
+// assembly can bind the primary at a ref-addressable call site instead of allocating a box.
+// Both names are the Go spellings. The section exists only while there is a record to hold.
+// <RefVerdicts>
+[assembly: GoRefPrimary("Bool", "CompareAndSwap")]
+[assembly: GoRefPrimary("Bool", "Load")]
+[assembly: GoRefPrimary("Bool", "Store")]
+[assembly: GoRefPrimary("Bool", "Swap")]
+[assembly: GoRefPrimary("Int32", "Add")]
+[assembly: GoRefPrimary("Int32", "And")]
+[assembly: GoRefPrimary("Int32", "CompareAndSwap")]
+[assembly: GoRefPrimary("Int32", "Load")]
+[assembly: GoRefPrimary("Int32", "Or")]
+[assembly: GoRefPrimary("Int32", "Store")]
+[assembly: GoRefPrimary("Int32", "Swap")]
+[assembly: GoRefPrimary("Int64", "Add")]
+[assembly: GoRefPrimary("Int64", "And")]
+[assembly: GoRefPrimary("Int64", "CompareAndSwap")]
+[assembly: GoRefPrimary("Int64", "Load")]
+[assembly: GoRefPrimary("Int64", "Or")]
+[assembly: GoRefPrimary("Int64", "Store")]
+[assembly: GoRefPrimary("Int64", "Swap")]
+[assembly: GoRefPrimary("Uint32", "Add")]
+[assembly: GoRefPrimary("Uint32", "And")]
+[assembly: GoRefPrimary("Uint32", "CompareAndSwap")]
+[assembly: GoRefPrimary("Uint32", "Load")]
+[assembly: GoRefPrimary("Uint32", "Or")]
+[assembly: GoRefPrimary("Uint32", "Store")]
+[assembly: GoRefPrimary("Uint32", "Swap")]
+[assembly: GoRefPrimary("Uint64", "Add")]
+[assembly: GoRefPrimary("Uint64", "And")]
+[assembly: GoRefPrimary("Uint64", "CompareAndSwap")]
+[assembly: GoRefPrimary("Uint64", "Load")]
+[assembly: GoRefPrimary("Uint64", "Or")]
+[assembly: GoRefPrimary("Uint64", "Store")]
+[assembly: GoRefPrimary("Uint64", "Swap")]
+[assembly: GoRefPrimary("Uintptr", "Add")]
+[assembly: GoRefPrimary("Uintptr", "And")]
+[assembly: GoRefPrimary("Uintptr", "CompareAndSwap")]
+[assembly: GoRefPrimary("Uintptr", "Load")]
+[assembly: GoRefPrimary("Uintptr", "Or")]
+[assembly: GoRefPrimary("Uintptr", "Store")]
+[assembly: GoRefPrimary("Uintptr", "Swap")]
+[assembly: GoRefPrimary("Value", "CompareAndSwap")]
+[assembly: GoRefPrimary("Value", "Load")]
+[assembly: GoRefPrimary("Value", "Store")]
+[assembly: GoRefPrimary("Value", "Swap")]
+// </RefVerdicts>
+
 // <ImplicitConversions>
 // </ImplicitConversions>
 

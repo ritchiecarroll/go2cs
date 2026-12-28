@@ -36,7 +36,7 @@ public static partial (T, T) Swap<T, PTΔSetter>(T vʗp, @string s)
     var before = p.ValueSlot.ΔCopy();
     ref var w = ref heap(builtin.GoZero<T>(), out var Ꮡw);
     PTΔSetter.Set(Ꮡw, s);
-    assign(ref p.ValueSlot, w);
+    assign(p, w);
     var q = p;
     return (before, q.ValueSlot.ΔCopy());
 }
@@ -62,7 +62,7 @@ public static partial T Boxed<T, PTΔSetter>(@string s)
     ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
     PTΔSetter.Set(Ꮡv, s);
     any a = Ꮡv;
-    return a._<ж<T>>().ValueSlot.ΔCopy();
+    return a._<ж<T>>([]).ValueSlot.ΔCopy();
 }
 
 internal static partial void setOne<T, PTΔSetter>(ж<T> p, @string s)
@@ -166,24 +166,18 @@ public static void Set(this ref Num n, @string s) {
     n = (Num)x;
 }
 
-public partial interface Tagged_PT<T> /*dyn*/ {
-    //  Type constraints: *T
-    // Derived operators: none
-    void Set(@string _);
-}
-
 partial struct Tagged<T>
-    /* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */
+    /* where PT : inlineSet_PT<T> (erased: PT renders as ж<T>) */
 {
     internal T v;
 }
 
 internal static nint Size⁔<T>(/*this*/ Tagged<T> t)
-    /* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */
+    /* where PT : inlineSet_PT<T> (erased: PT renders as ж<T>) */
 { return 1; }
 
 internal static ж<T> Ptr⁔<T>(/*this*/ ж<Tagged<T>> Ꮡt)
-    /* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */
+    /* where PT : inlineSet_PT<T> (erased: PT renders as ж<T>) */
 { return Ꮡt.Ꮡv; }
 
 internal static void shapes() {

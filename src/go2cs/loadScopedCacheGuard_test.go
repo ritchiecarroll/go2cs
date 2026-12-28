@@ -205,7 +205,7 @@ func isLoadObjectCacheType(typeExpr ast.Expr) bool {
 // emptied per load rather than per root (resetStructTwinFields), so neither guard above holds it:
 // TestEveryLoadObjectCacheIsEmptied counts the Clear inside resetStructTwinFields even when nothing calls it, and
 // TestLoadScopedCachesEmptyAtEachRoot reads resetLoadScopedCaches. Each function that loads the packages a conversion
-// reads must call resetStructTwinFields after its last packages.Load.
+// reads must call resetStructTwinFields after its last load, by packages.Load or by loadWithPortableFiles.
 func TestStructTwinFieldsResetFollowsEachLoad(t *testing.T) {
 	loaders := map[string]string{"processConversion": "conversionDriver.go", "processTestConversion": "testConversion.go"}
 
@@ -241,7 +241,10 @@ func TestStructTwinFieldsResetFollowsEachLoad(t *testing.T) {
 					lastLoad = max(lastLoad, call.Pos())
 				}
 			case *ast.Ident:
-				if callee.Name == "resetStructTwinFields" {
+				switch callee.Name {
+				case "loadWithPortableFiles": // packages.Load, once or twice
+					lastLoad = max(lastLoad, call.Pos())
+				case "resetStructTwinFields":
 					lastReset = max(lastReset, call.Pos())
 				}
 			}

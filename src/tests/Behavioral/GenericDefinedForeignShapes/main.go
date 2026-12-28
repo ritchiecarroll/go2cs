@@ -100,4 +100,49 @@ func main() {
 	fmt.Println(MD[int](MU[int](3)), MD[string](MD[int](5)), MP(MD[int](6)))
 	type PF (float64)
 	fmt.Println(PID(3)+1, int(PID(3)), PG[user](4), int(PG[user](4))*2, PL(5)+PL(1), PF(1.5)*2)
+	parenthesizedTypeArguments()
+}
+
+type box[T any] struct{ v T }
+
+func (b box[T]) get() T { return b.v }
+
+type entry[K comparable, V any] struct {
+	k K
+	v V
+}
+
+type holdsBox struct{ box[(int)] }
+
+func typeNames[K comparable, V any]() string {
+	var k *K
+	var v *V
+	return fmt.Sprintf("%T %T", k, v)
+}
+
+func same[T any](x T) T { return x }
+
+// parenthesizedTypeArguments writes type arguments in parentheses, which group and do nothing else.
+func parenthesizedTypeArguments() {
+	a := box[(int)]{1}
+	fmt.Println(a.get(), box[(func([3]int))]{}.v == nil, box[(<-chan int)]{}.v == nil, box[(*int)]{}.v == nil)
+	fmt.Println(entry[(string), (*int)]{k: "k"}.k, entry[(int), (box[(string)])]{1, box[string]{"w"}})
+	fmt.Println(typeNames[(string), ([]int)](), typeNames[(chan int), (func(int) string)]())
+	double := same[(int)]
+	fmt.Println(double(5), same[(string)]("s"), same[(gdlib.ID[(int)])](6).Next())
+	var h holdsBox
+	h.v = 6
+	fmt.Println(h, new(box[(bool)]).v)
+	var x any = a
+	_, isInt := x.(box[(int)])
+	_, isString := x.(box[(string)])
+	fmt.Println(isInt, isString)
+	switch y := x.(type) {
+	case box[(string)]:
+		fmt.Println("string", y)
+	case *box[(int)], box[(int)]:
+		fmt.Println("int", y)
+	}
+	xs, i := []int{7, 8}, 1
+	fmt.Println(xs[(i)], map[string]int{"a": 9}[("a")])
 }

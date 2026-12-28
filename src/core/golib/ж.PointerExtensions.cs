@@ -335,6 +335,11 @@ namespace go;
         if (SharedArrayPair<T, TDst>.Applies && SharedArrayBox<TDst>.TryOver(box) is { } shared)
             return shared;
 
+        // A variable of type unsafe.Pointer that holds the word of a map, a channel, a func or a one-pointer struct, read as
+        // that type: `*(*map[K]V)(unsafe.Pointer(&word))`. unsafe.Pointer.To answers the same where the pointer is carried.
+        if (UnsafePointerElement<T>.Is && GoReflect.BoxOfWordSlot(box, typeof(TDst)) is ж<TDst> held)
+            return held;
+
         // The prefix downcast's MISS: a first-field view whose offset-0 chain reaches no box of the destination type. A
         // container on the chain that can be READ as the destination is Go's answer -- `(*Vec)(unsafe.Pointer(&p.A))` with p a
         // Point{A, B} is p read as a Vec -- so the nearest one, outward, answers, as reflect.NewAt and an interface header's
@@ -366,6 +371,15 @@ namespace go;
         if (!typeof(T).IsValueType && InterfaceHeaderBox<TDst>.AppliesTo(typeof(T)))
             return InterfaceHeaderBox<TDst>.Mint(box, typeof(T));
 
+        // The other way, an interface read out of a header the program built: `*(*any)(unsafe.Pointer(&eface{t, p}))`.
+        if (!typeof(TDst).IsValueType && InterfaceHeaderBox<T>.AppliesTo(typeof(TDst)))
+            return InterfaceHeaderBox<T>.MintValue<TDst>(box);
+
+        // The same two words read over a reflect.Value, whose first two words are Go's (Type, Data) too,
+        // `(*iface)(unsafe.Pointer(&v)).ptr` (segmentio/encoding's json): ValueHeaderBox.
+        if (typeof(T).IsValueType && InterfaceHeaderBox<TDst>.Applies && ValueHeaderBox<T, TDst>.Applies)
+            return new ValueHeaderBox<T, TDst>(box);
+
         // A SLICE read through the string header's two words, `*(*str)(unsafe.Pointer(&b))` (zeebo/xxh3), and a []byte read AS
         // a string, `*(*string)(unsafe.Pointer(&b))`: Go's slice header begins with the string header, so both read the
         // slice's (data, len). Read-only views; see SliceStringHeaderBox and SliceAsStringBox (C45).
@@ -390,6 +404,11 @@ namespace go;
         if (typeof(TDst).IsValueType && HeaderValueBox<TDst>.IsTarget && HeaderValueBox<TDst>.TryMint(box, typeof(T)) is { } headerValue)
             return headerValue;
 
+        // A slice variable read as a slice of elements of another size, `*(*[]byte)(unsafe.Pointer(&runes))`. Not an alias: the
+        // same words count other elements, so what the variable may hold is not what the pointer may store (SliceElementViewBox).
+        if (typeof(TDst).IsValueType && SliceElementViewBox<TDst>.IsTarget && SliceElementViewBox<TDst>.TryMint(box) is { } elements)
+            return elements;
+
         // Not representable as an alias, so the derived pointer has to name the source's storage by
         // ADDRESS — which is only a pointer at all while that storage is held still. Pin it for the
         // derived box's lifetime where it can be pinned (see TryPinnedReinterpret, which also says why
@@ -398,7 +417,8 @@ namespace go;
         if (box.TryPinnedReinterpret<TDst>() is { } pinned)
             return pinned;
 
-        ж<TDst> derived = (ж<TDst>)(uintptr)box;
+        // An element of a view that was cut over a Go value is an address, and only the view says whose: the pointer keeps it.
+        ж<TDst> derived = ж<TDst>.FromNumber((uintptr)box, box.NativeIdentity != 0 ? NativeDerivation.Kept(box) : null);
 
         // THE UNPINNABLE CLASS — remember the source, because nothing else can recover it.
         //
@@ -431,6 +451,11 @@ namespace go;
             ManagedPointerTokens.RememberReinterpretSource(derived, box);
 
         return derived;
+    }
+
+    private static class UnsafePointerElement<T>
+    {
+        internal static readonly bool Is = typeof(IUnsafePointer).IsAssignableFrom(typeof(T));
     }
 
     /// <summary>
@@ -662,17 +687,11 @@ namespace go;
     }
 
     /// <summary>
-    /// Whether <typeparamref name="TDst"/> is a Go struct whose offset-0 FIRST-field chain reaches
-    /// <typeparamref name="T"/>: the prefix-embed shape, <c>type entry struct { node; ... }</c>, and its nesting
-    /// (<c>type pair struct { first entry; ... }</c> reaches <c>node</c> too). Only such a pair can be Go's prefix
-    /// downcast, so only it pays the view check; a static readonly bool lets the tier-1 JIT drop the arm for every
-    /// other pair.
+    /// The walk of <see cref="PrefixChain{T, TDst}"/>, here so that it is compiled once (GenericSharedCodeTests).
     /// </summary>
-    internal static class PrefixChain<T, TDst>
+    private static class PrefixChain
     {
-        internal static readonly bool Value = Reaches(typeof(T), typeof(TDst));
-
-        private static bool Reaches(Type source, Type destination)
+        internal static bool Reaches(Type source, Type destination)
         {
             // A struct's first Go field is inline at offset 0; a pointer embed (a ж<X> box) is not, so the chain stops there.
             // A primitive reads back as its own single field (Int32's m_value), so a field of the type it sits in ends it too.
@@ -693,6 +712,18 @@ namespace go;
 
             return false;
         }
+    }
+
+    /// <summary>
+    /// Whether <typeparamref name="TDst"/> is a Go struct whose offset-0 FIRST-field chain reaches
+    /// <typeparamref name="T"/>: the prefix-embed shape, <c>type entry struct { node; ... }</c>, and its nesting
+    /// (<c>type pair struct { first entry; ... }</c> reaches <c>node</c> too). Only such a pair can be Go's prefix
+    /// downcast, so only it pays the view check; a static readonly bool lets the tier-1 JIT drop the arm for every
+    /// other pair.
+    /// </summary>
+    internal static class PrefixChain<T, TDst>
+    {
+        internal static readonly bool Value = PrefixChain.Reaches(typeof(T), typeof(TDst));
     }
 
     /// <summary>
@@ -1196,6 +1227,9 @@ internal static class ReinterpretAliasing
         if (src.IsSZArray && dst.IsSZArray)
             return ElementsCompatible(src.GetElementType()!, dst.GetElementType()!, comparedElements ?? []);
 
+        if (MapOf(src) is { } srcMap && MapOf(dst) is { } dstMap)
+            return MapsCompatible(srcMap, dstMap, comparedElements ?? []);
+
         // Go's struct-embedding idiom and the generated named-type wrappers: one side is a
         // (possibly nested) single-field wrapper over the other, so the wrapped field starts at
         // offset 0 and carries the whole layout.
@@ -1206,7 +1240,8 @@ internal static class ReinterpretAliasing
 
         // A type defined over a struct (go/types' `type Term term`), or a struct of one struct, has the layout of the struct it
         // holds, which may be the other side's shape by its fields: golang.org/x/tools reads its own term as a types.Term.
-        if ((srcShape != src || dstShape != dst) && GoReflect.KindOf(srcShape) == GoReflect.Struct && GoReflect.KindOf(dstShape) == GoReflect.Struct)
+        // So has a type defined over a slice: `type Names []Name` and a []string.
+        if ((srcShape != src || dstShape != dst) && GoReflect.KindOf(srcShape) is var kind && kind == GoReflect.KindOf(dstShape) && (kind == GoReflect.Struct || kind == GoReflect.Slice))
             return LayoutCompatible(srcShape, dstShape, comparedElements);
 
         // Otherwise require the same fields in the same order, all the way down — two spellings
@@ -1240,12 +1275,17 @@ internal static class ReinterpretAliasing
             if (lengths == false)
                 return false;
 
-            if (srcFields[i] != dstFields[i] && !LayoutCompatible(srcFields[i], dstFields[i], comparedElements, sameLength || lengths == true))
+            if (srcFields[i] != dstFields[i] && !SameBits(srcFields[i], dstFields[i]) && !LayoutCompatible(srcFields[i], dstFields[i], comparedElements, sameLength || lengths == true))
                 return false;
         }
 
         return true;
     }
+
+    // Two values of one size with no reference in them, an int32 and a uint32: whatever is read is some value of the type.
+    private static bool SameBits(Type src, Type dst) =>
+        src.IsValueType && dst.IsValueType && RuntimeHelpers.SizeOf(src.TypeHandle) == RuntimeHelpers.SizeOf(dst.TypeHandle) &&
+        !NativeStructMarshal.ContainsReferences(src) && !NativeStructMarshal.ContainsReferences(dst);
 
     private static bool IsFixedArray(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(array<>);
 
@@ -1283,9 +1323,40 @@ internal static class ReinterpretAliasing
         if (!src.IsValueType || !dst.IsValueType || RuntimeHelpers.SizeOf(src.TypeHandle) != RuntimeHelpers.SizeOf(dst.TypeHandle))
             return false;
 
-        return !NativeStructMarshal.ContainsReferences(src) && !NativeStructMarshal.ContainsReferences(dst) ||
-               LayoutCompatible(src, dst, compared);
+        return SameBits(src, dst) || LayoutCompatible(src, dst, compared);
     }
+
+    // Two maps whose keys are one shape and whose elements are: Go has one table for both, and here each type has a store of
+    // its own, linked to the other's (LinkedMapStores), so the slot that holds the map is all they share.
+    private static bool MapsCompatible(Type src, Type dst, HashSet<(Type, Type)> compared)
+    {
+        if (src == dst)
+            return true;
+
+        Type[] from = src.GetGenericArguments(), to = dst.GetGenericArguments();
+
+        if (!ElementsCompatible(from[0], to[0], compared) || !ElementsCompatible(from[1], to[1], compared))
+            return false;
+
+        LinkedMapStores.InUse = true;
+        return true;
+    }
+
+    // The map a type is, or is a struct of one field over: `type ResourceList map[Name]Quantity`.
+    private static Type? MapOf(Type type)
+    {
+        while (!IsMap(type))
+        {
+            if (FieldTypes(type) is not [var field])
+                return null;
+
+            type = field;
+        }
+
+        return type;
+    }
+
+    private static bool IsMap(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(map<,>);
 
     private static readonly ConcurrentDictionary<Type, nint[]> s_clrOffsets = new();
 

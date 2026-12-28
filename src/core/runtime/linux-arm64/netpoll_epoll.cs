@@ -22,7 +22,8 @@ internal static ref atomic.Uint32 netpollWakeSig => ref ((StaticBox<atomic.Uint3
 // registers a non-nil *pollDesc, so netpollUnpackData can tell the two apart
 // by the pointer alone, on any word size or endianness.
 internal static void netpollPackData(ж<linux.EpollEvent> ev, ж<pollDesc> pd, uintptr fdseq) {
-    (ev.ᏑData.Reinterpret<uint64, taggedPointer>()).Value = taggedPointerPack(@unsafe.Pointer.FromPinnedBox(pd), fdseq);
+    var evalᴛ1 = taggedPointerPack(@unsafe.Pointer.FromPinnedBox(pd), fdseq);
+    (ev.ᏑData.Reinterpret<uint64, taggedPointer>()).Value = evalᴛ1;
 }
 
 // netpollUnpackData returns the pollDesc and fdseq stored by netpollPackData.

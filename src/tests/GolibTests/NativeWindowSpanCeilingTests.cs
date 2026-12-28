@@ -6,22 +6,22 @@ using go;
 namespace GolibTests;
 
 /// <summary>
-/// Guards the Int32 ceiling of a slice's WINDOW (CENSUS-golib-int32-narrowings-2026-09-29, S4, S4b
-/// and E1). A span cannot be longer than Int32, and a managed <c>T[]</c> cannot be longer than
-/// <see cref="Array.MaxLength"/>, so two Go-legal shapes have no faithful answer here:
+/// Guards a slice over native memory that has more elements than one .NET span holds (issue 99; before it,
+/// CENSUS-golib-int32-narrowings-2026-09-29, S4, S4b and E1). Go's slice has a 64-bit length, and a program that maps a
+/// file has one of 5 GB, so every operation that goes element by element, or over a part that fits a span, has Go's answer.
+/// Two things stay bounds of .NET:
 /// <list type="bullet">
-/// <item>a native window of 2^32 + k elements. <c>ToSpan</c> narrowed its length with <c>(int)</c>,
-/// so every bulk read saw k elements, silently. It must be refused BY NAME at the window's door, as
-/// <c>MakeChanSizeBeyondManagedBuffer</c> refuses a channel buffer: a platform bound of go2cs.</item>
-/// <item>an <c>append</c> whose grown length passes <see cref="Array.MaxLength"/>. The CLR's
+/// <item>a span cannot be longer than Int32, so an operation that needs the whole window as one span refuses it BY NAME.
+/// It narrowed the length with <c>(int)</c> once, so a bulk read of 2^32 + k elements saw k, silently.</item>
+/// <item>an <c>append</c> whose grown length passes <see cref="Array.MaxLength"/> cannot allocate. The CLR's
 /// OverflowException or OutOfMemoryException escaped <c>recover()</c>; Go's growslice raises its own
 /// recoverable <c>growslice: len out of range</c> for a request it cannot allocate.</item>
 /// </list>
 /// </summary>
 /// <remarks>
-/// Every window here is minted over a 16-byte block and NEVER read past it. The refusals run before
-/// any element is touched, and the append shapes need growth, which fails at the length check (or,
-/// before the fix, at the array allocation) before the source window is copied.
+/// The windows that are read and written stand over 5 GB of reserved addresses, with memory only where a test goes
+/// (<see cref="LongReservation"/>). The others stand over a 16-byte block and are never read past it: the refusals run
+/// before any element is touched, and the growth fails at the length check.
 /// </remarks>
 [TestClass]
 public class NativeWindowSpanCeilingTests
@@ -66,50 +66,175 @@ public class NativeWindowSpanCeilingTests
         StringAssert.Contains(thrown.Message, "a platform bound of go2cs", $"{arm}: the refusal must name the platform bound");
     }
 
-    [TestMethod]
-    public void ANativeWindowPastTheSpanCeilingIsRefusedAtTheDoorAndDoesNotReadKElements()
+    /// <summary>
+    /// 5 GB of addresses, and memory at the places a test names. Windows gives memory to the committed pages alone; Linux
+    /// and macOS give it to a page when it is first written.
+    /// </summary>
+    private sealed unsafe class LongReservation : IDisposable
     {
-        nuint addr = AllocBlock();
+        internal const long Size = 5L << 30;
 
-        try
+        private const int PieceBytes = 1 << 16;
+
+        internal readonly nuint Address;
+
+        internal LongReservation(params long[] places)
         {
-            int read = -1;
-
-            Exception? thrown = Capture(() =>
+            if (OperatingSystem.IsWindows())
             {
-                global::go.slice<byte> window = global::go.slice<byte>.OverNativeMemory(addr, (nint)WrappingLength);
-                read = window.ToSpan().Length;
-            });
+                Address = (nuint)VirtualAlloc(0, (nuint)Size, 0x2000 /* MEM_RESERVE */, 0x04 /* PAGE_READWRITE */);
+                Assert.AreNotEqual((nuint)0, Address, "VirtualAlloc could not reserve the addresses");
+            }
+            else
+            {
+                // MAP_PRIVATE | MAP_ANON | MAP_NORESERVE
+                int flags = OperatingSystem.IsMacOS() ? 0x2 | 0x1000 | 0x40 : 0x2 | 0x20 | 0x4000;
+                nint address = mmap(0, (nuint)Size, 0x1 | 0x2 /* PROT_READ | PROT_WRITE */, flags, -1, 0);
+                Assert.AreNotEqual((nint)(-1), address, "mmap could not reserve the addresses");
+                Address = (nuint)address;
+            }
 
-            AssertNamedRefusal(thrown, "OverNativeMemory", $"a bulk read saw {read} elements");
+            foreach (long place in places)
+            {
+                if (OperatingSystem.IsWindows())
+                {
+                    long first = Math.Max(0, place - PieceBytes), last = Math.Min(Size, place + PieceBytes);
+                    Assert.AreNotEqual((nint)0, VirtualAlloc((nint)Address + (nint)first, (nuint)(last - first), 0x1000 /* MEM_COMMIT */, 0x04));
+                }
+            }
         }
-        finally
+
+        internal global::go.slice<byte> Window => global::go.slice<byte>.OverNativeMemory(Address, (nint)Size);
+
+        public void Dispose()
         {
-            Marshal.FreeHGlobal((nint)addr);
+            if (OperatingSystem.IsWindows())
+                VirtualFree((nint)Address, 0, 0x8000 /* MEM_RELEASE */);
+            else
+                munmap((nint)Address, (nuint)Size);
         }
+
+        [DllImport("kernel32", SetLastError = true)]
+        private static extern nint VirtualAlloc(nint address, nuint size, uint type, uint protect);
+
+        [DllImport("kernel32", SetLastError = true)]
+        private static extern bool VirtualFree(nint address, nuint size, uint type);
+
+        [DllImport("libc", SetLastError = true)]
+        private static extern nint mmap(nint address, nuint length, int protection, int flags, int file, nint offset);
+
+        [DllImport("libc", SetLastError = true)]
+        private static extern int munmap(nint address, nuint length);
     }
 
     [TestMethod]
-    public void ReslicingANativeWindowPastTheSpanCeilingIsRefusedAndDoesNotReadKElements()
+    public void AnElementPastInt32IsReadAndWrittenInItsPlace()
+    {
+        using LongReservation memory = new(0, 1L << 31, 1L << 32, LongReservation.Size - 1);
+        global::go.slice<byte> window = memory.Window;
+        nint[] places = [0, int.MaxValue, (nint)1 << 31, ((nint)1 << 32) - 1, (nint)1 << 32, (nint)WrappingLength, (nint)LongReservation.Size - 1];
+
+        Assert.AreEqual((nint)LongReservation.Size, window.Length);
+        Assert.AreEqual((nint)LongReservation.Size, window.Capacity);
+
+        for (int i = 0; i < places.Length; i++)
+            window[places[i]] = (byte)(i + 1);
+
+        for (int i = 0; i < places.Length; i++)
+        {
+            Assert.AreEqual((byte)(i + 1), window[places[i]], $"element {places[i]}");
+            Assert.AreEqual((byte)(i + 1), builtin.Ꮡ(window, places[i]).Value, $"the pointer to element {places[i]}");
+
+            unsafe
+            {
+                Assert.AreEqual((byte)(i + 1), ((byte*)memory.Address)[places[i]], $"the memory of element {places[i]}");
+            }
+        }
+
+        // Where a length or an index lost its upper half, k answered for 2^32 + k.
+        Assert.AreEqual((byte)0, window[(nint)K]);
+
+        Exception? thrown = Capture(() => _ = window[(nint)LongReservation.Size]);
+        Assert.AreEqual($"runtime error: index out of range [{LongReservation.Size}] with length {LongReservation.Size}", thrown?.Message);
+    }
+
+    [TestMethod]
+    public void ASliceAndACopyAcrossInt32ReachTheirMemory()
+    {
+        const long line = 1L << 31, far = 1L << 32;
+
+        using LongReservation memory = new(line, far);
+        global::go.slice<byte> window = memory.Window;
+        global::go.slice<byte> across = window.Reslice((nint)line - 4, (nint)line + 4);
+
+        "acrossit"u8.CopyTo(across.ToSpan());
+
+        // A short source ends the copy, whatever the destination's length, and the other way round.
+        Assert.AreEqual((nint)8, builtin.copy(window.Reslice((nint)far - 4, window.Length), across));
+
+        global::go.slice<byte> small = new(8);
+        Assert.AreEqual((nint)8, builtin.copy(small, window.Reslice((nint)far - 4, window.Length)));
+        Assert.AreEqual("acrossit", new @string(small).ToString());
+        Assert.AreEqual((nint)3, builtin.copy(window.Reslice((nint)far, window.Length), (@string)"abc"));
+        Assert.AreEqual("acroabct", new @string(window.Reslice((nint)far - 4, (nint)far + 4)).ToString());
+
+        // The full slice expression keeps a capacity past Int32.
+        global::go.slice<byte> bounded = window.Reslice(1, 2, (nint)far + 1);
+        Assert.AreEqual((nint)far, bounded.Capacity);
+    }
+
+    [TestMethod]
+    public void AnAppendInPlacePastTheSpanCeilingWritesTheMemoryThere()
+    {
+        const long at = 1L << 32;
+
+        using LongReservation memory = new(at);
+        global::go.slice<byte> whole = memory.Window;
+        global::go.slice<byte> window = whole.Reslice(0, (nint)at);
+
+        global::go.slice<byte> longer = global::go.slice<byte>.Append(window, 1, 2, 3);
+        Assert.AreEqual((nint)at + 3, longer.Length);
+        Assert.AreEqual((byte)3, whole[(nint)at + 2]);
+
+        // append(window, make([]byte, 2)...) clears the two it takes.
+        longer = builtin.appendꓸꓸꓸ(window, builtin.makeꓸꓸꓸ<byte>(2));
+        Assert.AreEqual((nint)at + 2, longer.Length);
+        Assert.AreEqual((byte)0, whole[(nint)at]);
+        Assert.AreEqual((byte)0, whole[(nint)at + 1]);
+        Assert.AreEqual((byte)3, whole[(nint)at + 2]);
+
+        // No room: the CLR has no array of that length, which is Go's own text for a request it cannot allocate.
+        Exception? thrown = Capture(() => _ = global::go.slice<byte>.Append(whole, (byte)1));
+        Assert.IsInstanceOfType(thrown, typeof(PanicException));
+        Assert.AreEqual(GrowSliceText, thrown!.Message);
+    }
+
+    [TestMethod]
+    public void AWholeWindowPastTheSpanCeilingIsRefusedByNameAndDoesNotReadKElements()
     {
         nuint addr = AllocBlock();
 
         try
         {
-            // A short window over a long reservation (the header-slice rebase's (len, cap) shape) is
-            // legal and stays accepted; cutting a window of 2^32+k elements out of it is the refusal.
-            global::go.slice<byte> reserved = global::go.slice<byte>.OverNativeMemory(addr, (nint)K, (nint)WrappingLength);
-            Assert.AreEqual((nint)K, reserved.Length);
+            global::go.slice<byte> window = global::go.slice<byte>.OverNativeMemory(addr, (nint)WrappingLength);
+            Assert.AreEqual((nint)WrappingLength, window.Length);
 
-            int read = -1;
+            // The same from a short window over a long reservation (the header-slice rebase's (len, cap) shape).
+            global::go.slice<byte> cut = global::go.slice<byte>.OverNativeMemory(addr, (nint)K, (nint)WrappingLength).Reslice(0, (nint)WrappingLength, (nint)WrappingLength);
+            Assert.AreEqual((nint)WrappingLength, cut.Length);
 
-            Exception? thrown = Capture(() =>
+            foreach (global::go.slice<byte> longWindow in new[] { window, cut })
             {
-                global::go.slice<byte> window = reserved.Reslice(0, (nint)WrappingLength, (nint)WrappingLength);
-                read = window.ToSpan().Length;
-            });
+                int read = -1;
 
-            AssertNamedRefusal(thrown, "Reslice", $"a bulk read saw {read} elements");
+                AssertNamedRefusal(Capture(() => read = longWindow.ToSpan().Length), "ToSpan", $"a bulk read saw {read} elements");
+                AssertNamedRefusal(Capture(() => read = ((System.Collections.Generic.ICollection<byte>)longWindow).Count), "Count", $"it was {read}");
+                AssertNamedRefusal(Capture(() => read = new @string(longWindow).Length), "string(b)", $"it had {read} bytes");
+                AssertNamedRefusal(Capture(() => _ = new global::go.array<byte>(longWindow, (nint)WrappingLength)), "[N]byte(b)", "it was made");
+            }
+
+            // What fits a span is read.
+            Assert.AreEqual(BlockBytes, window.Reslice(0, BlockBytes).ToSpan().Length);
         }
         finally
         {
@@ -155,28 +280,6 @@ public class NativeWindowSpanCeilingTests
             Assert.IsNotNull(thrown, "append of zeroes past Array.MaxLength must panic");
             Assert.IsInstanceOfType(thrown, typeof(PanicException), $"append of zeroes past Array.MaxLength must be recover()-able, was {thrown.GetType().Name}: {thrown.Message}");
             Assert.AreEqual(GrowSliceText, thrown.Message, "Go's own growslice text");
-        }
-        finally
-        {
-            Marshal.FreeHGlobal((nint)addr);
-        }
-    }
-
-    // Not run RED: before the refusal, both appends WROTE Array.MaxLength elements past a 16-byte
-    // block, into memory this test does not own. The refusal must come before the write.
-    [TestMethod]
-    public void AnAppendInPlacePastTheSpanCeilingIsRefusedBeforeItWrites()
-    {
-        nuint addr = AllocBlock();
-
-        try
-        {
-            // len == Array.MaxLength (the longest window accepted) over a reservation of 2^32+k.
-            global::go.slice<byte> window = global::go.slice<byte>.OverNativeMemory(addr, Array.MaxLength, (nint)WrappingLength);
-            Assert.AreEqual((nint)Array.MaxLength, window.Length, "the longest window a span can express is accepted");
-
-            AssertNamedRefusal(Capture(() => _ = global::go.slice<byte>.Append(window, (byte)1)), "Append in place", "it was accepted");
-            AssertNamedRefusal(Capture(() => _ = builtin.appendꓸꓸꓸ(window, builtin.makeꓸꓸꓸ<byte>(1))), "AppendZeroed in place", "it was accepted");
         }
         finally
         {

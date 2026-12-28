@@ -142,7 +142,7 @@ func performEscapeAnalysis(files []FileEntry, fset *token.FileSet, pkg *types.Pa
 						return true
 					}
 
-					visitor.markCaptureModeBoxedParams(node.Type.Params, node.Body)
+					visitor.markCaptureModeBoxedParams(node.Type.Params, node.Body, false)
 					visitor.markVariadicSSliceEligible(node.Type.Params, node.Body)
 
 					// A method's VALUE RECEIVER whose own address is taken (`&r`, `&r.field…`,
@@ -169,7 +169,7 @@ func performEscapeAnalysis(files []FileEntry, fset *token.FileSet, pkg *types.Pa
 					// A literal OUTSIDE any function declaration (a package-level var
 					// initializer). Literals inside a FuncDecl were already marked above —
 					// the already-analyzed guard makes this re-visit a no-op for them.
-					visitor.markCaptureModeBoxedParams(node.Type.Params, node.Body)
+					visitor.markCaptureModeBoxedParams(node.Type.Params, node.Body, true)
 					visitor.markVariadicSSliceEligible(node.Type.Params, node.Body)
 
 					// The literal's own LOCALS need the same define-walk the FuncDecl arm runs.
@@ -225,7 +225,7 @@ func (v *Visitor) analyzeBodyDeclaredVars(body *ast.BlockStmt) {
 
 	ast.Inspect(body, func(n ast.Node) bool {
 		if funcLit, ok := n.(*ast.FuncLit); ok {
-			v.markCaptureModeBoxedParams(funcLit.Type.Params, funcLit.Body)
+			v.markCaptureModeBoxedParams(funcLit.Type.Params, funcLit.Body, true)
 		}
 		return true
 	})
@@ -640,7 +640,7 @@ func ssliceCallIsDeferredOrGo(call *ast.CallExpr, stack []ast.Node) bool {
 // The trigger set here and paramBoxReasonHolds's (the emission-side re-verification) must stay
 // IDENTICAL: a reason recorded by analysis but missing there leaves body uses referencing a box
 // that was never declared (CS0103), and the reverse declares a box nothing references.
-func (v *Visitor) markCaptureModeBoxedParams(params *ast.FieldList, body *ast.BlockStmt) {
+func (v *Visitor) markCaptureModeBoxedParams(params *ast.FieldList, body *ast.BlockStmt, isLiteral bool) {
 	if params == nil {
 		return
 	}
@@ -663,8 +663,13 @@ func (v *Visitor) markCaptureModeBoxedParams(params *ast.FieldList, body *ast.Bl
 				continue
 			}
 
-			// A pointer parameter already carries its box (`Ꮡp` IS the emitted parameter).
+			// A declaration's pointer parameter already carries its box (`Ꮡp` IS the emitted parameter), and one whose own
+			// address is taken is pointerParamIsBoxedLocal's. A literal's is a plain local, boxed for its own address alone.
 			if _, isPointer := types.Unalias(obj.Type()).(*types.Pointer); isPointer {
+				if isLiteral && v.literalPointerParamIsBoxedLocal(obj, body) {
+					v.identEscapesHeap[obj] = true
+				}
+
 				continue
 			}
 

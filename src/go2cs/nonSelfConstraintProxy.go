@@ -136,7 +136,7 @@ func (v *Visitor) namedMethodConstraint(typeParam *types.TypeParam) (constraint 
 	foreignName := ""
 
 	if typeParam.Obj().Pkg() != v.pkg {
-		if foreignName = v.importedInlineConstraintLift(typeParam); foreignName == "" {
+		if _, foreignName = v.importedInlineConstraintLift(typeParam); foreignName == "" {
 			return nil, false, false
 		}
 	}
@@ -430,26 +430,34 @@ func (v *Visitor) nonSelfConstraintProxyFor(funIdent *ast.Ident, typeParams *typ
 		return "", false
 	}
 
+	// Proxy name element-simple + ж + interface-simple + ᴾ — MUST match ImplementGenerator.EmitConstraintProxy, or be told to
+	// it by the record, where two pairs would share it (proxyNameCollisions.go). The suffix keeps it distinct from the
+	// same-package pointer adapter, element + ж + interface. A generic element's proxy is generic over its parameters
+	// (genericElementProxy.go).
+	proxyName, recordedName := v.proxyElementName(elemNamed)+PointerPrefix+constraint.constraint.Obj().Name()+NonSelfConstraintProxySuffix, ""
+
+	if name, collides := collidingProxyName(elemNamed.Origin().Obj(), constraint.constraint.Origin().Obj(), v.proxyElementName(elemNamed), v.pkg); collides {
+		proxyName = name + NonSelfConstraintProxySuffix
+		recordedName = proxyName
+	}
+
 	if constraint.resolved {
-		v.recordNonSelfConstraintProxy(elemNamed, constraint.open)
+		v.recordNonSelfConstraintProxy(elemNamed, constraint.open, recordedName)
 	} else if !v.routeProbe {
 		v.deferConstraintRecord(typeParams.At(i), func() {
 			if elemNamed, constraint, ok := v.nonSelfConstraintShape(typeParams, typeArgs, i); ok && constraint.resolved && constraint.open != nil {
-				v.recordNonSelfConstraintProxy(elemNamed, constraint.open)
+				v.recordNonSelfConstraintProxy(elemNamed, constraint.open, recordedName)
 			}
 		})
 	}
 
-	// Proxy name element-simple + ж + interface-simple + ᴾ — MUST match ImplementGenerator.EmitConstraintProxy. The
-	// suffix keeps it distinct from the same-package pointer adapter, element + ж + interface. A generic element's proxy
-	// is generic over its parameters (genericElementProxy.go).
 	_, elementArgs := v.proxyElementRecord(elemNamed)
 
-	return v.proxyElementName(elemNamed) + PointerPrefix + constraint.constraint.Obj().Name() + NonSelfConstraintProxySuffix + elementArgs, true
+	return proxyName + elementArgs, true
 }
 
-// recordNonSelfConstraintProxy records the pair for package_info.
-func (v *Visitor) recordNonSelfConstraintProxy(elemNamed *types.Named, open *types.Named) {
+// recordNonSelfConstraintProxy records the pair for package_info, with its proxy's name where that is not the plain one.
+func (v *Visitor) recordNonSelfConstraintProxy(elemNamed *types.Named, open *types.Named, proxyName string) {
 	elementRecord, _ := v.proxyElementRecord(elemNamed)
 	key, interfaceFullName := nonSelfConstraintProxyKey, ""
 
@@ -462,9 +470,9 @@ func (v *Visitor) recordNonSelfConstraintProxy(elemNamed *types.Named, open *typ
 	}
 
 	packageLock.Lock()
-	constraintProxies[key+elementRecord+"|"+interfaceFullName] = [3]string{elementRecord, interfaceFullName, ""}
-	v.recordProxyPromotions(elementRecord, elemNamed, open)
+	constraintProxies[key+elementRecord+"|"+interfaceFullName] = [3]string{elementRecord, interfaceFullName, proxyName}
 	packageLock.Unlock()
+	v.recordProxyPromotions(elementRecord, elemNamed, open)
 }
 
 // genericInterfaceReceiver is the instantiated generic interface whose method fun selects from an interface value, or nil.

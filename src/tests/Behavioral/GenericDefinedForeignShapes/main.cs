@@ -85,6 +85,64 @@ internal static partial void main() {
     fmt.Println((gdlib.ID<user>)(nint)mp, (MP)(nint)((gdlib.ID<user>)9), toID<nint>((MU<nint>)7), toID<user>((MU<user>)8).Next());
     fmt.Println((MD<nint>)(nint)((MU<nint>)3), (MD<@string>)(nint)((MD<nint>)5), (MP)(nint)((MD<nint>)6));
     fmt.Println(((PID)3) + 1, (nint)((PID)3), (PG<user>)4, (nint)((nint)((PG<user>)4) * 2), ((PL)5) + ((PL)1), ((main_PF)1.5D) * 2D);
+    parenthesizedTypeArguments();
+}
+
+partial struct box<T> {
+    internal T v;
+}
+
+internal static T get<T>(this box<T> b) { return b.v.ΔCopy(); }
+
+partial struct entry<K, V> {
+    internal K k;
+    internal V v;
+}
+
+partial struct holdsBox {
+    /*embed*/ internal box<nint> box;
+}
+
+internal static @string typeNames<K, V>() {
+    ж<K> k = default;
+    ж<V> v = default;
+    return fmt.Sprintf("%T %T"u8, k.OrTypedNil(), v.OrTypedNil());
+}
+
+internal static T same<T>(T x) {
+    x = x.ΔCopy();
+
+    return x;
+}
+
+internal static void parenthesizedTypeArguments() {
+    var a = new box<nint>(1);
+    fmt.Println(a.get(), new box<Action<array<nint>>>().v == nil, new box</*<-*/channel<nint>>().v == nil, new box<ж<nint>>().v == nil);
+    fmt.Println(new entry<@string, ж<nint>>(k: "k").k, new entry<nint, box<@string>>(1, new box<@string>("w")));
+    fmt.Println(typeNames<@string, slice<nint>>(), typeNames<channel<nint>, Func<nint, @string>>());
+    var @double = same<nint>;
+    fmt.Println(@double(5), same<@string>((@string)"s"), same<gdlib.ID<nint>>(6).Next());
+    holdsBox h = new(nil);
+    h.v = 6;
+    fmt.Println(h, @new<box<bool>>().v);
+    any x = a;
+    var (_, isInt) = x._<box<nint>>(ᐧ);
+    var (_, isString) = x._<box<@string>>(ᐧ);
+    fmt.Println(isInt, isString);
+    switch (x.type()) {
+    case box<@string> y: {
+        fmt.Println("string", y);
+        break;
+    }
+    case ж<box<nint>> _:
+    case box<nint> _: {
+        var y = x;
+        fmt.Println("int", y);
+        break;
+    }}
+    var xs = slice<nint>([7, 8]);
+    nint i = 1;
+    fmt.Println(xs[(i)], new map<@string, nint>{["a"] = 9}[("a"u8)]);
 }
 
 } // end main_package

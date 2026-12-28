@@ -46,6 +46,7 @@ func main() {
 	for j, bs[j] = range "xy" {
 	}
 	fmt.Println(j, bs)
+	targetsWithCalls()
 }
 
 type node struct {

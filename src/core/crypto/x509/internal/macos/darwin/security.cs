@@ -37,7 +37,7 @@ internal static @string Error⁔(/*this*/ OSStatus s) {
 //go:cgo_import_dynamic x509_SecTrustCreateWithCertificates SecTrustCreateWithCertificates "/System/Library/Frameworks/Security.framework/Versions/A/Security"
 public static (CFRef, error) SecTrustCreateWithCertificates(CFRef certs, CFRef policies) {
     ref var trustObj = ref heap(new CFRef(), out var ᏑtrustObj);
-    var ᴋ0 = @unsafe.Pointer.FromBox(ᏑtrustObj);
+    var ᴋ0 = ᏑtrustObj;
         var ret = syscall(abi.FuncPCABI0(x509_SecTrustCreateWithCertificates_trampoline), (uintptr)certs, (uintptr)policies, (uintptr)ᴋ0, 0, 0, 0D);
     System.GC.KeepAlive(ᴋ0);
     if ((int32)ret != 0) {
@@ -90,7 +90,7 @@ internal static partial void x509_SecTrustSetVerifyDate_trampoline();
 //go:cgo_import_dynamic x509_SecTrustEvaluate SecTrustEvaluate "/System/Library/Frameworks/Security.framework/Versions/A/Security"
 public static (CFRef, error) SecTrustEvaluate(CFRef trustObj) {
     ref var result = ref heap(new CFRef(), out var Ꮡresult);
-    var ᴋ1 = @unsafe.Pointer.FromBox(Ꮡresult);
+    var ᴋ1 = Ꮡresult;
         var ret = syscall(abi.FuncPCABI0(x509_SecTrustEvaluate_trampoline), (uintptr)trustObj, (uintptr)ᴋ1, 0, 0, 0, 0D);
     System.GC.KeepAlive(ᴋ1);
     if ((int32)ret != 0) {
@@ -103,7 +103,7 @@ internal static partial void x509_SecTrustEvaluate_trampoline();
 //go:cgo_import_dynamic x509_SecTrustEvaluateWithError SecTrustEvaluateWithError "/System/Library/Frameworks/Security.framework/Versions/A/Security"
 public static (nint, error) SecTrustEvaluateWithError(CFRef trustObj) {
     ref var errRef = ref heap(new CFRef(), out var ᏑerrRef);
-    var ᴋ2 = @unsafe.Pointer.FromBox(ᏑerrRef);
+    var ᴋ2 = ᏑerrRef;
         var ret = syscall(abi.FuncPCABI0(x509_SecTrustEvaluateWithError_trampoline), (uintptr)trustObj, (uintptr)ᴋ2, 0, 0, 0, 0D);
     System.GC.KeepAlive(ᴋ2);
     if ((int32)ret != 1) {

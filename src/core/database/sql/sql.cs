@@ -762,7 +762,7 @@ internal static error finalClose⁔(/*this*/ ж<driverConn> Ꮡdc) {
     dc.db.maybeOpenNewConnections();
     dc.db.Ꮡmu.Unlock();
 
-    dc.db.ᏑnumClosed.Add(1);
+    dc.db.numClosed.Add(1);
     return err;
 }
 
@@ -1189,7 +1189,7 @@ internal static partial void startCleanerLocked⁔(/*this*/ ж<DB> Ꮡdb) {
 
     if ((db.maxLifetime > 0 || db.maxIdleTime > 0) && db.numOpen > 0 && db.cleanerCh == nil) {
         db.cleanerCh = new channel<EmptyStruct>(1);
-        goǃ(Ꮡdb.connectionCleaner, Ꮡdb.Value.shortestIdleTimeLocked());
+        goǃ(Ꮡdb.connectionCleaner, Ꮡdb.shortestIdleTimeLocked());
     }
 }
 
@@ -1325,7 +1325,7 @@ partial struct DBStats {
 internal static DBStats Stats⁔(/*this*/ ж<DB> Ꮡdb) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
     ref var db = ref Ꮡdb.DerefOrNull();
 
-    var wait = Ꮡdb.ᏑwaitDuration.Load();
+    var wait = Ꮡdb.waitDuration.Load();
 
     db.mu.Lock();
     /* defer db.mu.Unlock() */ ᒐd1 = true;
@@ -1501,7 +1501,7 @@ internal static (ж<driverConn>, error) conn⁔(/*this*/ ж<DB> Ꮡdb, context.C
             var deleted = db.connRequests.Delete(delHandle);
             db.mu.Unlock();
 
-            Ꮡdb.ᏑwaitDuration.Add((int64)time.Since(waitStart));
+            Ꮡdb.waitDuration.Add((int64)time.Since(waitStart));
 
             // If we failed to delete it, that means either the DB was closed or
             // something else grabbed it and is about to send on it.
@@ -1527,7 +1527,7 @@ internal static (ж<driverConn>, error) conn⁔(/*this*/ ж<DB> Ꮡdb, context.C
             return (default, ctx.Err());
         }
         case 1 when reqᴛ1.ꟷᐳ(out var ret, out var ok): {
-            Ꮡdb.ᏑwaitDuration.Add((int64)time.Since(waitStart));
+            Ꮡdb.waitDuration.Add((int64)time.Since(waitStart));
 
             if (!ok) {
                 return (default, errDBClosed);
@@ -1801,7 +1801,7 @@ internal static (ж<Stmt>, error) prepareDC⁔(/*this*/ ж<DB> Ꮡdb, context.Co
     // the DB.
     if (cg == nil) {
         stmt.css = [new(dc, ds)];
-        stmt.lastNumClosed = Ꮡdb.ᏑnumClosed.Load();
+        stmt.lastNumClosed = Ꮡdb.numClosed.Load();
         Ꮡdb.addDep(new StmtжfinalCloser(stmt), stmt.OrTypedNil());
     }
     return (stmt, default);
@@ -2182,7 +2182,7 @@ partial struct Conn {
 internal static (ж<driverConn>, releaseConn, error) grabConn⁔(/*this*/ ж<Conn> Ꮡc, context.Context _) {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    if (Ꮡc.Ꮡdone.Load()) {
+    if (Ꮡc.done.Load()) {
         return (default, default, ErrConnDone);
     }
     Ꮡc.ᏑreleaseConnOnce.Do([GoFunc("(*Conn).grabConn.func1")] () => {
@@ -2329,7 +2329,7 @@ internal static context.Context txCtx⁔(/*this*/ ref Conn c) {
 internal static error close⁔(/*this*/ ж<Conn> Ꮡc, error err) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    if (!Ꮡc.Ꮡdone.CompareAndSwap(false, true)) {
+    if (!Ꮡc.done.CompareAndSwap(false, true)) {
         return ErrConnDone;
     }
 
@@ -2418,7 +2418,7 @@ internal static void awaitDone⁔(/*this*/ ж<Tx> Ꮡtx) {
 }
 
 internal static bool isDone⁔(/*this*/ ж<Tx> Ꮡtx) {
-    return Ꮡtx.Ꮡdone.Load();
+    return Ꮡtx.done.Load();
 }
 
 // ErrTxDone is returned by any operation that is performed on a transaction
@@ -2496,7 +2496,7 @@ internal static error Commit⁔(/*this*/ ж<Tx> Ꮡtx) {
     var selᴛ19 = tx.ctx.Done();
     switch (builtin.trySelect(ᐸꟷ(selᴛ19, ꓸꓸꓸ))) {
     case 0 when selᴛ19.ꟷᐳ(out _): {
-        if (Ꮡtx.Ꮡdone.Load()) {
+        if (Ꮡtx.done.Load()) {
             return ErrTxDone;
         }
         return tx.ctx.Err();
@@ -2504,7 +2504,7 @@ internal static error Commit⁔(/*this*/ ж<Tx> Ꮡtx) {
     default: {
         break;
     }}
-    if (!Ꮡtx.Ꮡdone.CompareAndSwap(false, true)) {
+    if (!Ꮡtx.done.CompareAndSwap(false, true)) {
         return ErrTxDone;
     }
 
@@ -2534,7 +2534,7 @@ internal static Action rollbackHook;
 internal static error rollback⁔(/*this*/ ж<Tx> Ꮡtx, bool discardConn) {
     ref var tx = ref Ꮡtx.DerefOrNull();
 
-    if (!Ꮡtx.Ꮡdone.CompareAndSwap(false, true)) {
+    if (!Ꮡtx.done.CompareAndSwap(false, true)) {
         return ErrTxDone;
     }
 
@@ -2930,7 +2930,7 @@ internal static void removeClosedStmtLocked⁔(/*this*/ ref Stmt s) {
     if (t > 10) {
         t = 10;
     }
-    var dbClosed = s.db.ᏑnumClosed.Load();
+    var dbClosed = s.db.numClosed.Load();
     if (dbClosed - s.lastNumClosed < (uint64)t) {
         return;
     }

@@ -83,7 +83,7 @@ internal static T use<T>(T v, params variadic<T> moreʗp)
     fmt.Println(AreEqual(w, v), !AreEqual(v, zero), len(more));
     var p = Ꮡw;
     var q = @new<T>();
-    assign(ref q.ValueSlot, w);
+    assign(q, w);
     fmt.Println(AreEqual(p.ValueSlot, q.ValueSlot), p == q);
     var s = slice<T>([v.ΔCopy(), zero.ΔCopy()]);
     s = appendꓸꓸꓸ(s, more);
@@ -96,10 +96,10 @@ internal static T use<T>(T v, params variadic<T> moreʗp)
     m[zero]++;
     fmt.Println(len(s), m[v], m[zero]);
     any a = v.ΔCopy();
-    var (back, ok) = a._<T>(ᐧ);
+    var (back, ok) = a._<T>(ᐧ, []);
     fmt.Println(back.ΔCopy(), ok);
     switch (a.type()) {
-    case {} Δt when Δt._<T>(out var t): {
+    case {} Δt when Δt._<T>(out var t, []): {
         t = t.ΔCopy();
         fmt.Println("case T", t);
         break;

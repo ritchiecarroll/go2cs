@@ -495,7 +495,7 @@ public static partial class GoReflect
             if (i > 0)
                 builder.Append("; ");
 
-            string fieldType = GoTypeName(fields[i].Type, fields[i].ArrayDims);
+            string fieldType = GoTypeName(fields[i].DescriptorSelf ?? fields[i].Type, fields[i].ArrayDims);
 
             // An ordinary field may have the name of its type (`struct{ Inner Inner }`), and an embed's name may differ from
             // the type's text (`struct{ byte }` prints uint8), so only the field's own mark tells the two apart.
@@ -557,16 +557,24 @@ public static partial class GoReflect
         methods.Sort(static (a, b) => string.CompareOrdinal(a.Name, b.Name));
 
         StringBuilder builder = new("interface { ");
+        HashSet<string> written = [];
 
-        for (int i = 0; i < methods.Count; i++)
+        foreach (System.Reflection.MethodInfo method in methods)
         {
-            if (i > 0)
+            // A Go method set holds a method once, whichever of the embedded interfaces declare it. The C# interface
+            // has it once for each base that declares it, and once more where the converter declares it again with
+            // `new` so that a call is not ambiguous.
+            string methodName = goInterfaceMethodName(method, t);
+
+            if (!written.Add(methodName))
+                continue;
+
+            if (written.Count > 1)
                 builder.Append("; ");
 
-            System.Reflection.MethodInfo method = methods[i];
             System.Reflection.ParameterInfo[] parameters = method.GetParameters();
 
-            builder.Append(goInterfaceMethodName(method, t)).Append('(');
+            builder.Append(methodName).Append('(');
 
             for (int j = 0; j < parameters.Length; j++)
             {
@@ -734,7 +742,7 @@ public static partial class GoReflect
         string name = goBareTypeName(t);
 
         if (goPackageNameOf(t.DeclaringType) is { Length: > 0 } packageName)
-            return (t_typeArgumentDepth > 0 ? GoPackagePath(t) : packageName) + "." + name;
+            return t_typeArgumentDepth > 0 ? GoPackagePath(t) + "." + name + localTypeNumber(t) : packageName + "." + name;
 
         return name;
     }
@@ -790,10 +798,12 @@ public static partial class GoReflect
                 }
                 else
                 {
+                    int enclosing = goLocalNameOf(t)?.Enclosing ?? 0;
+
                     for (int i = 0; i < args.Length; i++)
                     {
                         if (i > 0)
-                            builder.Append(',');
+                            builder.Append(i == enclosing ? ';' : ',');
 
                         builder.Append(goTypeArgumentName(args[i]));
                     }
@@ -879,8 +889,11 @@ public static partial class GoReflect
             }
         }
 
-        return path + "." + goBareTypeName(t);
+        return path + "." + goBareTypeName(t) + localTypeNumber(t);
     }
+
+    // Go tells a function-local type inside a type argument from another of its name by a number, `main.G[main.loc·1]`.
+    private static string localTypeNumber(Type t) => goLocalNameOf(t) is { Number: > 0 } local ? $"·{local.Number}" : "";
 
     /// <summary>
     /// The Go IMPORT PATH of the package that DEFINES a converted named type

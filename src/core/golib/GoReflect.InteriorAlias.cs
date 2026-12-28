@@ -7,6 +7,7 @@
 // ReSharper disable InconsistentNaming
 
 using System;
+using System.Runtime.InteropServices;
 
 namespace go;
 
@@ -125,7 +126,12 @@ public static partial class GoReflect
     /// </remarks>
     public static object? ResolveNewAtSource(object? source, nuint number, Type target)
     {
-        return sourceNamesOffsetZero(source, number) ? ResolveInteriorAlias(source!, 0, target, out _) : null;
+        if (!sourceNamesOffsetZero(source, number))
+            return null;
+
+        // A header view of a slice or a string variable, `s := (*sliceHeader)(p)`, is that variable's address: read as the
+        // variable's own type it is the variable (segmentio/encoding's json grows a slice that way).
+        return ResolveInteriorAlias(source!, 0, target, out _) ?? (source is IHeaderView view ? ResolveInteriorAlias(view.Variable, 0, target, out _) : null);
     }
 
     /// <summary>
@@ -192,13 +198,72 @@ public static partial class GoReflect
     /// reflect2's UnsafeMakeMap answers <c>&amp;m</c> for the word makemap made, and MakeMap packs it under
     /// <c>*map[K]V</c>. In Go the variable's word IS the map; here it is the word that carries it.
     /// </remarks>
-    public static object? MapBoxOfWordSlot(object? source, Type target)
+    public static object? MapBoxOfWordSlot(object? source, Type target) => KindOf(target) == Map ? BoxOfWordSlot(source, target) : null;
+
+    /// <summary>
+    /// A box over the value of type <paramref name="target"/>, a map, a channel, a func, or a struct or array of one
+    /// pointer, whose word the live <c>unsafe.Pointer</c> variable <paramref name="source"/> points to holds; or <c>null</c>.
+    /// </summary>
+    /// <remarks>
+    /// In Go such a value is one word, and an interface holds that word itself. So <c>p</c>, the data word of an interface
+    /// that holds a map, is the map, and <c>*(*map[K]V)(unsafe.Pointer(&amp;p))</c> reads it (segmentio/encoding's json).
+    /// Here p carries the map, or the copy of the value the interface's data word names.
+    /// </remarks>
+    public static object? BoxOfWordSlot(object? source, Type target)
     {
-        return KindOf(target) == Map && source is IGoReflectBox { IsNilPointer: false, NativeAddress: 0 } slot &&
-               boxPointeeType(source.GetType()) is { IsClass: true } word && typeof(IUnsafePointer).IsAssignableFrom(word) &&
-               slot.ReadBoxSlot() is IUnsafePointer { RetainedSource: { } held } && target.IsInstanceOfType(held)
-            ? NewPointerBox(target, held)
-            : null;
+        if (source is not IGoReflectBox { IsNilPointer: false, NativeAddress: 0 } slot ||
+            boxPointeeType(source.GetType()) is not { IsClass: true } word || !typeof(IUnsafePointer).IsAssignableFrom(word))
+            return null;
+
+        int kind = KindOf(target);
+        bool isWord = kind == Map || kind == Chan || kind == Func;
+
+        if (!isWord && kind != Struct && kind != Array)
+            return null;
+
+        // A nil unsafe.Pointer is a null one, or one of number 0.
+        IUnsafePointer? held = slot.ReadBoxSlot() as IUnsafePointer;
+
+        // A struct of one pointer. An array's type says no length, so of an array only an interface's copy is read.
+        bool isOnePointer = kind == Struct && GoIsDirectIface(target, null);
+
+        if (held?.RetainedSource is not { } carried)
+            return (isWord || isOnePointer) && held is null or INilPointer { IsNilPointer: true } ? NewPointerBox(target, ZeroValueOf(target)) : null;
+
+        // The library reads a defined map type as the map: `(*map[string]string)` over a `type Labels map[string]string`.
+        if (carried is IMap or IChannel or Delegate)
+        {
+            return isWord ? golib.InterfaceHeaders.OneWordValueAs(carried, target) is { } same ? NewPointerBox(target, same) : null :
+                   isOnePointer ? golib.InterfaceHeaders.OnePointerBox(target, carried) : null;
+        }
+
+        // The copy of the value that an interface's data word names, or the pointer itself.
+        if (carried is not IGoReflectBox { IsNilPointer: false, NativeAddress: 0 } copy)
+            return null;
+
+        if (!isWord && golib.InterfaceHeaders.OnePointerIn(carried) is null)
+            return isOnePointer ? golib.InterfaceHeaders.OnePointerBox(target, carried) : null;
+
+        if (copy.ReadBoxSlot() is not { } value)
+            return null;
+
+        if (target.IsInstanceOfType(value))
+            return NewPointerBox(target, value);
+
+        if (!isWord)
+            return null;
+
+        // A struct or an array of one map, channel or func: the interface's word is that one. segmentio/encoding's json gives
+        // the word of a struct of one map to the map's encoder. The word is nil where the one it holds is.
+        if (KindOf(value.GetType()) is Struct or Array)
+        {
+            if (golib.InterfaceHeaders.OnePointerIn(carried) is not { } one)
+                return held is INilPointer { IsNilPointer: true } ? NewPointerBox(target, ZeroValueOf(target)) : null;
+
+            value = one;
+        }
+
+        return golib.InterfaceHeaders.OneWordValueAs(value, target) is { } typed ? NewPointerBox(target, typed) : null;
     }
 
     /// <summary>
@@ -283,6 +348,53 @@ public static partial class GoReflect
 
         return NativeArrayOpeners.OpenPointerArray(pointer.GetGenericArguments()[0], number, length);
     }
+
+    /// <summary>
+    /// The machine word at <paramref name="offset"/> of the variable <paramref name="box"/> points to, where Go's layout puts
+    /// numbers there and nothing else: <c>*(*unsafe.Pointer)(unsafe.Pointer(&amp;v))</c>, v a struct that begins with an int.
+    /// False where the word holds a pointer or reaches past the variable.
+    /// </summary>
+    internal static bool TryReadNumberWord(object box, nuint offset, out nuint word)
+    {
+        word = 0;
+        Span<byte> bytes = stackalloc byte[IntPtr.Size];
+
+        if (offset == 0 && (box as IUntypedSlotAccess)?.CopyPlainBytes(bytes) == bytes.Length)
+        {
+            word = MemoryMarshal.Read<nuint>(bytes);
+            return true;
+        }
+
+        if (boxPointeeType(box) is not { } type || !TryGoSizeOf(type, KindOf(type) == Array ? ArrayDimsOfValue(readBoxValue(box)) : null, out nuint size) ||
+            size < offset || size - offset < (nuint)bytes.Length)
+            return false;
+
+        // Number by number: `struct{ A, B int32; S string }` holds two in its first word.
+        for (int i = 0; i < bytes.Length;)
+        {
+            if ((ResolveInteriorAlias(box, offset + (nuint)i, typeof(uintptr), out string shape, out object? scalar) ?? scalar) is IUntypedSlotAccess number)
+            {
+                if (number.CopyPlainBytes(bytes[i..]) is not (> 0 and var count))
+                    return false;
+
+                i += count;
+            }
+            else if (shape.EndsWith(PaddingRefusal, StringComparison.Ordinal))
+            {
+                bytes[i++] = 0;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        word = MemoryMarshal.Read<nuint>(bytes);
+        return true;
+    }
+
+    // How the walk names an offset that no field covers.
+    private const string PaddingRefusal = " refused: offset in padding";
 
     /// <summary>
     /// Resolves the Go interior pointer <c>(*V)(base + offset)</c> to an alias box over the real
@@ -428,7 +540,7 @@ public static partial class GoReflect
 
                     if (chosen < 0)
                     {
-                        shape += " refused: offset in padding";
+                        shape += PaddingRefusal;
                         return null;
                     }
 
@@ -481,6 +593,22 @@ public static partial class GoReflect
                     nodeType = elemType;
                     dims = innerDims;
                     shape += $"[{index}]";
+                    continue;
+                }
+
+                case Slice when offset is 8 or 16 && (target == typeof(nint) || target == typeof(uintptr)):
+                {
+                    // `(*int)(unsafe.Add(unsafe.Pointer(&b), 8))` is b's length, and 16 its capacity.
+                    if (SliceWordBox.Of(node, (int)(offset / 8)) is not { } word)
+                    {
+                        shape += " refused: a slice with no words of its own";
+                        return null;
+                    }
+
+                    node = target == typeof(nint) ? word : ((GoTypeOps.IStorageViews)GoTypeOps.Of(target!)).View(word)!;
+                    nodeType = target!;
+                    dims = null;
+                    offset = 0;
                     continue;
                 }
 

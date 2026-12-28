@@ -389,7 +389,7 @@ internal static (uint64, error) searchMagic(exe x, uint64 start, uint64 size) {
         } else {
             // N.B. chunkSize can only decrease, and only on the
             // last chunk.
-            buf = buf.slice(0, (nint)(chunkSize));
+            buf = buf.slice(0, chunkSize);
             clear(buf);
         }
 

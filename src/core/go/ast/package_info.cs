@@ -225,7 +225,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("go/ast/filter.go", "filter.cs", "AAsgwgACFPIAAhgACQIABBCigoKCgqasspSkgsaUprKClIKCgoKUgpSCgoKUlIKClIKmgpSCpoKCgoK4goKClLSClIK2gpSmooKUgoKCpqaClKSkpIKUpIKCpIKUpIKCpJSmgpSCgoKClMaCgpSU3LamgoKCgoKmAAIS4qaClIKklAACGAAJAqaCgoKCgqaCAAIgAA0CpoKCgoKmABU2spSUgIK2gILIyp4ACgiCgoKCkoKCgoKClIKCgpSCppzCgoKCgoKCgpSClIKClLi4qJKCgoKCgoKCogAJFIKClKamlJS4ggAIEoKCgoKCprqSgoKCgoIABxCC3IKCupKCgoKCgso=")]
 [assembly: GoPositionMap("go/ast/import.go", "import.cs", "AA0gwoKCpqaUuIKCgpSCpoKmgoKCgoKC3IKCgoLcgqaCgoKUpoKCgpSmgoKClKiSgpQADBq4griCgriCgoKCgoKClJSCgoKCppSClILKgoK4goKCgpSUgoKUgpSCAAcQgoKCgoKUgoKCgpTKgoKClKaCuKaCgoKUgoKCgoLc3Jis0oKCgg==", "186-200:1;242-244:2")]
 [assembly: GoPositionMap("go/ast/print.go", "print.cs", "ABMsopSUAAIYAAkCppQACBKCgsqCgpSChJqiAAwalLKClIKCgoKUgoKCgpSCgoK4lIKClAAIFLKCAAMaAAoCgoKmlLaCgoKCgoKCgpSUtriCgpSCyIKCgoKCgoKUlLaCgpSCgoKCgoKClJS2goKCgqaCgoKCgpSCgriCtoKmgraCgsg=", "54-58:1", "", "", "", "54:42,55:9")]
-[assembly: GoPositionMap("go/ast/resolve.go", "resolve.cs", "ABQqgqaipsKClJSCgoKUuKKCgoKmAA80AAwCgqaCgpSktILIgsqmpoK4goKCgoKUgoKCgoLugoK4lIKUyoKCgsrKlIKCgoKCqIKmgg==")]
+[assembly: GoPositionMap("go/ast/resolve.go", "resolve.cs", "ABQqgraipsKClJSCgoKUuKKCgoKmAA80AAwCgqaCgpSktILIgsqmpoK4goKCgoKUgoKCgoLugoK4lIKUyoKCgsrKlIKCgoKCqIKmgg==")]
 [assembly: GoPositionMap("go/ast/scope.go", "scope.cs", "ABg0koKssq7ygpSosoKCgoKCpoIAIkiSrLKClIKC2IKUpIKC2ILGgsaCxoKCAAgMAA4iAAkU")]
 [assembly: GoPositionMap("go/ast/walk.go", "walk.cs", "ABEmoqIAAxgACAKC3Oy2gpSCgpSClILIAAsOgsiCtoKUtraCtoK2graCgpSClILIgoLIgra2toK2gsiClLa2gpSClILItoK2AAgO/IK2toK2toK2tra2gsi2gpSCgoLIgraClIKUtoKUgraClLa2gpSClIKUtoKUgpSCyIKUgpSCgsiClIKClIKCyIKUgoKUgoIACA6ClLaClIKUgoKC2oKUguyC2LbKgoKUAAIYAAkCAAIS4oKCgpSUAAQiAAwCgoKClJSUlJSC", "387-396:1;389-395:1.1;413-424:1")]
 // </GoSourcePositionMaps>
@@ -348,6 +348,19 @@ public static partial class ast_package
     [GoInit] internal static void initᴛᴛimportꓸunicode() => builtin.initPackage(typeof(unicode_package));
     [GoInit] internal static void initᴛᴛimportꓸunicodeꓸutf8() => builtin.initPackage(typeof(global::go.unicode.utf8_package));
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    public interface NodeΔshape<T> { static abstract global::go.go.token_package.Pos End(T self); static abstract global::go.go.token_package.Pos Pos(T self); }
+    public readonly partial struct CommentжNodeΔshape : NodeΔshape<ж<Comment>> { public static global::go.go.token_package.Pos End(ж<Comment> self) => self.End(); public static global::go.go.token_package.Pos Pos(ж<Comment> self) => self.Pos(); }
+    public readonly partial struct FieldжNodeΔshape : NodeΔshape<ж<Field>> { public static global::go.go.token_package.Pos End(ж<Field> self) => self.End(); public static global::go.go.token_package.Pos Pos(ж<Field> self) => self.Pos(); }
+    public readonly partial struct IdentжNodeΔshape : NodeΔshape<ж<Ident>> { public static global::go.go.token_package.Pos End(ж<Ident> self) => self.End(); public static global::go.go.token_package.Pos Pos(ж<Ident> self) => self.Pos(); }
+    public readonly partial struct NodeΔshapeOf<T> : NodeΔshape<T> where T : Node { public static global::go.go.token_package.Pos End(T self) => self.End(); public static global::go.go.token_package.Pos Pos(T self) => self.Pos(); }
+    // </ShapeWitnesses>
 }
 
 // A Go method is an extension method on its receiver type. The methods of one type are

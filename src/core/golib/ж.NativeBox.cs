@@ -38,7 +38,7 @@ namespace go;
 /// what the caller's own frame already rooted.
 /// </para>
 /// </remarks>
-[EditorBrowsable(EditorBrowsableState.Never)] public sealed class NativeBox<T> : ж<T>, INativeRooted
+[EditorBrowsable(EditorBrowsableState.Never)] public sealed class NativeBox<T> : ж<T>, INativeRooted, IConvertedPointer
 {
     // The native address this box aliases — never managed storage it owns.
     private readonly nuint m_nativeAddr;
@@ -302,10 +302,30 @@ namespace go;
     private static readonly NativeBoxDereferenceCensus.Pointee? s_census = NativeBoxDereferenceCensus.Pointee.Of<T>();
 
     /// <inheritdoc/>
-    public override unsafe ref T Value => ref Unsafe.AsRef<T>(ValueAddress());
+    public override unsafe ref T Value => ref s_isNamedArrayShaped ? ref NamedArray() : ref Unsafe.AsRef<T>(ValueAddress());
 
     /// <inheritdoc/>
-    public override unsafe ref T ValueSlot => ref Unsafe.AsRef<T>(ValueAddress());
+    public override unsafe ref T ValueSlot => ref s_isNamedArrayShaped ? ref NamedArray() : ref Unsafe.AsRef<T>(ValueAddress());
+
+    // The value handed out by a pointer to a type defined over an array. Beside the box, which nearly never is one.
+    private sealed class NamedArrayValue(T made)
+    {
+        internal readonly T Made = made;
+        internal T Value = made;
+    }
+
+    // A type defined over an array is a C# struct that refers to its elements, and no such struct lies at the address. The one
+    // answered is over the memory there (ArrayMemory.cs), so its elements are the memory's.
+    private unsafe ref T NamedArray()
+    {
+        if (GoArrayShape<T>.Of is not { FitsMemory: true, DeclaredLength: >= 0 } shape || m_aliasesAnOrderToken || DereferenceableAddress() == null)
+            return ref Unsafe.AsRef<T>(ValueAddress());
+
+        NamedArrayValue named = (NamedArrayValue)GoBoxTables.NamedArrayValues.GetValue(this, static box => new NamedArrayValue(GoArrayShape<T>.Of!.OverMemory(((NativeBox<T>)box).m_nativeAddr, box)));
+        shape.Settle(ref named.Value, named.Made);
+
+        return ref named.Value;
+    }
 
     // B2's value decode (COORD ruling 2026-11-15; ж<T>.GoValue): a Go struct that holds a managed reference, read as a
     // VALUE, is decoded out of the bytes at Go's own field offsets into a fresh T (NativeStructMarshal.DecodeValue), which
@@ -374,14 +394,14 @@ namespace go;
         if (!HasProvenFields || (nuint)offset >= (nuint)ProvenFields.At.Length || !ReferenceEquals(ProvenFields.At[offset], fieldRefFunc))
         {
             nint slot = offset;
-            offset = FieldRefBox<TF>.GoFieldOffsetOf(this, fieldRefFunc);
+            offset = FieldRefBox.GoFieldOffsetOf(this, fieldRefFunc);
 
             if (offset < 0)
                 return ref fieldRefFunc(ref Value);
 
             if (NativeFieldLayout<TF>.Mismatch is { } reason)
                 throw reason.Length == 0
-                    ? RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), $"field {FieldRefBox<TF>.FieldNameOf(fieldRefFunc)} is a managed reference where Go stores the value inline")
+                    ? RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), $"field {FieldRefBox.FieldNameOf(fieldRefFunc)} is a managed reference where Go stores the value inline")
                     : RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(TF), reason);
 
             if (HasProvenFields && slot == offset && (nuint)slot < (nuint)ProvenFields.At.Length)
@@ -433,6 +453,16 @@ namespace go;
     /// kernel-returned native boxes.
     /// </summary>
     public object? RetainedSource => m_retainedSource;
+
+    /// <inheritdoc/>
+    // `(*byte)(unsafe.Pointer(p))` names p's object, whose life and identity a finalizer, a cleanup or a weak pointer asks
+    // for; this box is one conversion's. Without a source, an order token still says which object it is. C memory has none.
+    public override object ReferentObject => ((IConvertedPointer)this).ConvertedFrom is { } source ? source.ReferentObject : this;
+
+    INilPointer? IConvertedPointer.ConvertedFrom => !m_aliasesAnOrderToken ? NativeDerivation.SourceOf(this) :
+        (m_retainedSource ?? ManagedPointerTokens.Resolve(m_nativeAddr)) is INilPointer { IsNilPointer: false } source && !ReferenceEquals(source, this) ? source : null;
+
+    private protected override object CopyOver(object? source, nuint address) => new NativeBox<T>(address, retainedSource: source);
 
     /// <summary>
     /// Whether this box's address is INTO managed storage, held still by a pin (see the constructor), rather than a

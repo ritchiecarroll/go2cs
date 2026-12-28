@@ -107,6 +107,9 @@
     <None Include="buildTransitive/go.lib.rollforward.targets" Pack="true" PackagePath="buildTransitive/" />
     <!-- Imported by go.lib.targets: a Native AOT publish skips identical-method folding unless the project chose. -->
     <None Include="buildTransitive/go.lib.aot.targets" Pack="true" PackagePath="buildTransitive/" />
+    <!-- Named by go.lib.targets, imported by the output root of a `go2cs -recurse=nuget` conversion: a library's output
+         holds the library alone. -->
+    <None Include="buildTransitive/go.lib.output.targets" Pack="true" PackagePath="buildTransitive/" />
     <!-- Imported by go.lib.targets: a packed converted package's own usings, build/<PackageId>.props. -->
     <None Include="buildTransitive/go.lib.pack.targets" Pack="true" PackagePath="buildTransitive/" />
   </ItemGroup>

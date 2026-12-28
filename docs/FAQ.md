@@ -104,7 +104,7 @@ Read about the journey: [How AI is used in this project](AIAssistance.md).
 - **An identifier spelled like a name go2cs generates** (a `Ꮡ`, `ᴛ` or `ж` in it, or a `Δ` name go2cs also
   generates), refused with `GO2CS2015`.
 - **Another package's unexported interface method met only through an interface in a field that package does not
-  export**, or through a generic type whose parameters the method names, refused with `GO2CS2016`.
+  export**, where that package's struct implements the interface by pointer alone, refused with `GO2CS2016`.
 
 [What won't make the trip](Limitations.md#what-wont-make-the-trip) has the detail and the workarounds.
 
@@ -170,7 +170,7 @@ order, and writes a solution that restores and builds. A dependency already publ
 package is referenced instead of converted
 ([Converting a real-world Go module](ConvertingAModule.md)). Not every module converts cleanly yet. A
 dependency that uses assembly or `unsafe` shortcuts may need its pure-Go build tag, and real code still
-turns up converter bugs. When one dependency blocks you, `-recurse=module,nuget` converts your own packages
+turns up converter bugs. When one dependency blocks you, `"-recurse=module,nuget"` converts your own packages
 first. [Third-party modules: where they trip today](Limitations.md#third-party-modules-where-they-trip-today)
 is the honest list, and [Validated Modules](ValidatedModules.md) names the modules that pass their own
 tests.
@@ -179,8 +179,10 @@ tests.
 
 It runs, and it costs you. A converted program can be published with Native AOT and starts much faster
 than the same program under the JIT. The publish itself is slow and the executable is large, because
-every converted package the program references is compiled in full. Once running, the program is slower
-than under the JIT on most rows of the [performance comparison](Performance.md), measured on `win-x64`.
+every converted package the program references is compiled in full. In a container with a memory limit it can
+[run out of memory](KnownIssues.md#in-a-container-a-native-aot-publish-can-end-with-insufficient-memory) even for a
+small tool. Once running, the program is slower than under the JIT on most rows of the
+[performance comparison](Performance.md), measured on `win-x64`.
 [Known issues](KnownIssues.md#a-native-aot-publish-of-a-program-that-references-the-packages-is-slow-and-large)
 has the measured cost and the platform it was measured on, and the
 [Roadmap](Roadmap.md#native-aot-and-trimming) has the work under way to reduce it.

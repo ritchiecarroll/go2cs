@@ -27,9 +27,16 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoDynamicTypeLift("696e746572666163657b4d28616e79297d", "kind_typeᴛ1")]
-[assembly: GoDynamicTypeLift("696e746572666163657b4d28696e746572666163657b7d297d", "kind_typeᴛ1")]
-[assembly: GoDynamicTypeLift("696e746572666163657b676f3263732f4c69746572616c547970655370656c6c696e67732e6d6f7665727d", "main_typeᴛ5")]
+[assembly: GoDynamicTypeLift("696e746572666163657b4d28616e79293b2068696428297d", "nestedEmbedSpellings_hidden")]
+[assembly: GoDynamicTypeLift("696e746572666163657b4d28616e79297d", "take_ms")]
+[assembly: GoDynamicTypeLift("696e746572666163657b4d28696e746572666163657b7d297d", "take_ms")]
+[assembly: GoDynamicTypeLift("696e746572666163657b526561642870205b5d627974652920286e20696e742c20657272206572726f72293b20696f2e5772697465727d", "embedSpellings_rw")]
+[assembly: GoDynamicTypeLift("696e746572666163657b526561642870205b5d627974652920286e20696e742c20657272206572726f72297d", "embedSpellings_type")]
+[assembly: GoDynamicTypeLift("696e746572666163657b676f3263732f4c69746572616c547970655370656c6c696e67732e626f74687d", "take_ms")]
+[assembly: GoDynamicTypeLift("696e746572666163657b676f3263732f4c69746572616c547970655370656c6c696e67732e6d6f7665727d", "take_ms")]
+[assembly: GoDynamicTypeLift("696e746572666163657b68696428293b20676f3263732f4c69746572616c547970655370656c6c696e67732e6d6f7665727d", "nestedEmbedSpellings_hidden")]
+[assembly: GoDynamicTypeLift("696e746572666163657b696f2e5265616465723b20696f2e5772697465727d", "embedSpellings_rw")]
+[assembly: GoDynamicTypeLift("696e746572666163657b696f2e5265616465727d", "embedSpellings_type")]
 [assembly: GoDynamicTypeLift("7374727563747b4120616e797d", "kind_type")]
 [assembly: GoDynamicTypeLift("7374727563747b4120696e746572666163657b7d7d", "kind_type")]
 [assembly: GoDynamicTypeLift("7374727563747b4220616e797d", "main_v")]
@@ -45,9 +52,10 @@ using static go.main_package;
 [assembly: GoDynamicTypeLift("7374727563747b522072756e657d", "main_typeᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b5620616e797d", "mk_type")]
 [assembly: GoDynamicTypeLift("7374727563747b5620696e746572666163657b7d7d", "mk_type")]
-[assembly: GoDynamicTypeLift("7374727563747b627974657d", "main_typeᴛ6")]
+[assembly: GoDynamicTypeLift("7374727563747b627974657d", "main_typeᴛ5")]
 [assembly: GoDynamicTypeLift("7374727563747b75696e74387d", "main_vᴛ1")]
 [assembly: GoTypeAlias("Alias", "nint")]
+[assembly: GoTypeAlias("C", "go.@string")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -57,7 +65,9 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<impl, kind_typeᴛ1>]
+[assembly: GoImplement<impl, take_ms>]
+[assembly: GoImplement<leg, take_ms>]
+[assembly: GoImplement<strings_package.Reader, embedSpellings_type>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -71,7 +81,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEcgpSCggAKBoKUpKSklAAJDgAmBIKCgpSClIKCgoKWlIKCgoKCgoI=")]
+[assembly: GoPositionMap("aliases.go", "aliases.cs", "ACMQgoKCgoSCgoKCgoKUgoSCgoKCgoKUgoKChIb4guiC6II=")]
+[assembly: GoPositionMap("embeds.go", "embeds.cs", "AAwWAAgElAAMBoKCgoKClIKClJS0toKCgpSCgoKUgoKUgJKClIKGgoiCgoKIiIKUAAYQ2IKCgoKCABUQgoKCgoKCgoKCgoKCgoKIiA==", "50-50:1;105-105:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEcgpSCguaClKSkpJQACQ4AIQSCgoKUgpSCgoKClpSCgoKCgoKClIKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -87,20 +99,35 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial interface kind_typeᴛ1 {}
-    internal partial interface main_typeᴛ5 {}
-    internal partial interface mover {}
+    internal partial interface embedSpellings_rw {}
+    internal partial interface embedSpellings_type {}
+    internal partial interface nestedEmbedSpellings_hidden {}
+    internal partial struct firstC_type {}
     internal partial struct impl {}
     internal partial struct kind_type {}
+    internal partial struct leg {}
+    internal partial struct localAliases_first {}
+    internal partial struct localAliases_firstField {}
+    internal partial struct localAliases_type {}
+    internal partial struct localAliases_typeᴛ1 {}
+    internal partial struct localAliases_typeᴛ2 {}
     internal partial struct main_type {}
     internal partial struct main_typeᴛ1 {}
     internal partial struct main_typeᴛ2 {}
     internal partial struct main_typeᴛ3 {}
     internal partial struct main_typeᴛ4 {}
-    internal partial struct main_typeᴛ6 {}
+    internal partial struct main_typeᴛ5 {}
     internal partial struct main_v {}
     internal partial struct main_vᴛ1 {}
     internal partial struct mk_type {}
+    internal partial struct nest {}
+    internal partial struct nestedEmbedSpellings_type {}
+    internal partial struct secondC_type {}
+    internal partial struct thirdC_type {}
+    public partial interface both {}
+    public partial interface mover {}
+    public partial interface take_ms {}
+    public partial struct Rows {}
     public partial struct Set<T> {}
     // </TypeAccessibility>
 
@@ -112,6 +139,8 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }

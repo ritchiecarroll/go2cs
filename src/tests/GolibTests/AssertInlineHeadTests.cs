@@ -165,6 +165,36 @@ public class AssertInlineHeadTests
         Assert.AreEqual((nint)(-1), probe!.Probe());
     }
 
+    // `x.(*T)`, `x.([]T)` and `x.(T)` in generic code pass no lengths, `x._<slice<T>>(ᐧ, [])`: the head answers those too, and
+    // a container that does not match is a miss before the body's tiers. An adapter, a typed nil and a raw string are not.
+    [TestMethod]
+    public void TheFormsOfGenericCodeAnswerAsThePlainOnes()
+    {
+        ж<inlineHeadTarget> box = new StandardBox<inlineHeadTarget>(new inlineHeadTarget { Field = 3 });
+        object adapter = new inlineHeadTargetжIInlineHeadProbe(box);
+        object wrapped = new inlineHeadInterfaceAdapter(new slice<nint>([1, 2]));
+        object typedNil = global::go.ж<inlineHeadTarget>.NilBox;
+        object raw = "go";
+
+        Assert.AreSame(box, adapter._<ж<inlineHeadTarget>>(ᐧ, []).Item1);
+        Assert.IsTrue(adapter._<ж<inlineHeadTarget>>(out ж<inlineHeadTarget> unwrapped, []));
+        Assert.AreSame(box, unwrapped);
+        Assert.AreSame(box, adapter._<ж<inlineHeadTarget>>([]));
+        Assert.AreEqual((nint)2, len(wrapped._<slice<nint>>(ᐧ, []).Item1));
+        Assert.AreSame(typedNil, typedNil._<ж<inlineHeadTarget>>(ᐧ, []).Item1);
+        Assert.AreEqual("go", raw._<@string>(ᐧ, []).Item1.ToString());
+        Assert.IsTrue(box is object pointer && pointer._<IInlineHeadProbe>(ᐧ, []).Item2);
+
+        foreach (object other in new object[] { new slice<@string>(["a"]), new map<nint, nint>(), new channel<nint>(1), new array<nint>(2), box, (nint)9, raw, typedNil })
+        {
+            Assert.IsFalse(other._<slice<nint>>(ᐧ, []).Item2);
+            Assert.IsFalse(other._<map<@string, nint>>(ᐧ, []).Item2);
+            Assert.IsFalse(other._<channel<@string>>(ᐧ, []).Item2);
+            Assert.IsFalse(other._<ж<nint>>(out _, []));
+            Assert.ThrowsException<PanicException>(() => other._<slice<nint>>([]));
+        }
+    }
+
     [TestMethod]
     public void TheHeadsOwnHitsAreTheBodysAnswers()
     {

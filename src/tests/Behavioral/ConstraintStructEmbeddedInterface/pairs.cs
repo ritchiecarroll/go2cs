@@ -112,8 +112,8 @@ internal static void pairs() {
         fmt.Println(held<isжlockᴾ>(Ꮡ(new @is(new @in(new lib.Logged(Logger: new lib.LogжLogger(itʗ2("v"))))))), held<outжlockᴾ>(Ꮡ(new @out(new lib.LogжLogger(itʗ2("w"))))), held<Logжlockᴾ>(itʗ2("x")));
         (Ꮡ(new shelf<ж<@is>, @isжlibꓸLoggerΔshape>(slice<ж<@is>>([Ꮡ(new @is(new @in(new lib.Logged(Logger: new lib.LogжLogger(itʗ2("x"))))))])))).print();
         (Ꮡ(new shelf<ж<@params>, @paramsжlibꓸLoggerΔshape>(slice<ж<@params>>([Ꮡ(new @params(@out: Ꮡ(new @out(new lib.LogжLogger(itʗ2("y"))))))])))).print();
-        logs(builtin.widen<ж<@is>, lib.Logger>(slice<ж<@is>>([Ꮡ(new @is(new @in(new lib.Logged(Logger: new lib.LogжLogger(itʗ2("z"))))))]), elemᴛ0 => new isжLogger(elemᴛ0)));
-        logs(builtin.widen<ж<@params>, lib.Logger>(slice<ж<@params>>([Ꮡ(new @params(@out: Ꮡ(new @out(new lib.LogжLogger(itʗ2("0"))))))]), elemᴛ0 => new paramsжLogger(elemᴛ0)));
+        logs<ж<@is>, @isжlibꓸLoggerΔshape>(slice<ж<@is>>([Ꮡ(new @is(new @in(new lib.Logged(Logger: new lib.LogжLogger(itʗ2("z"))))))]));
+        logs<ж<@params>, @paramsжlibꓸLoggerΔshape>(slice<ж<@params>>([Ꮡ(new @params(@out: Ꮡ(new @out(new lib.LogжLogger(itʗ2("0"))))))]));
     });
     var itʗ3 = it;
     attempt("lib gather", [GoFunc("pairs.func4")] () => {

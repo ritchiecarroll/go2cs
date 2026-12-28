@@ -69,7 +69,7 @@ internal static void structPost() {
 internal static void structInitLit() {
     for ((var t, nint g) = ((new T(0)), 1); ; t.inc(g)) {
         var tʗ1 = t;
-        if (!(ok(() => tʗ1.val(), 3))) break;
+        if (!(ok([GoWrapper("T.val-fm")] () => tʗ1.val(), 3))) break;
         fmt.Println("mv", t.n);
     }
 }

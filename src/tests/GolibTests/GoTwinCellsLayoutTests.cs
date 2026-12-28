@@ -127,4 +127,53 @@ public class GoTwinCellsLayoutTests
         Assert.AreEqual((nint)3, ((slice<int>)back).Length);
         Assert.AreEqual(2, ((slice<int>)back)[1]);
     }
+
+    // A generic struct as the converter emits one: its type parameter behind references only.
+    private struct Holder<T>
+    {
+        public nint N;
+        public slice<T> Items;
+        public Func<T, T>? F;
+        public byte B;
+        public map<string, T> M;
+    }
+
+    private struct Item
+    {
+        public long A, B, C;
+        public object? O;
+    }
+
+    // A field kept as its generic struct over a stand-in: one layout, writes through the door reach the storage, and a boxed
+    // storage reads as the Go type.
+    [TestMethod]
+    public void ShapeIsTheGenericStructOverAStandIn()
+    {
+        Assert.AreEqual(Unsafe.SizeOf<Holder<EmptyStruct>>(), Unsafe.SizeOf<Holder<Item>>());
+
+        Holder<EmptyStruct> cell = default;
+        ref Holder<Item> value = ref GoTwin.Shape<Holder<EmptyStruct>, Holder<Item>>(ref cell);
+        value.N = 7;
+        value.B = 9;
+        value.Items = new slice<Item>(new[] { new Item { A = 1, C = 3, O = "o" } });
+        value.F = item => item with { A = item.A + 1 };
+
+        for (int i = 0; i < 3; i++)
+            GC.Collect();
+
+        Holder<EmptyStruct> copy = cell;
+        value.N = 8;
+
+        Assert.AreEqual((nint)8, cell.N);
+        Assert.AreEqual((nint)7, copy.N);
+        Assert.AreEqual((byte)9, cell.B);
+
+        Holder<Item> back = (Holder<Item>)GoTwin.Rebox(cell, typeof(Holder<Item>));
+        Assert.AreEqual(3L, back.Items[0].C);
+        Assert.AreEqual("o", back.Items[0].O);
+        Assert.AreEqual(2L, back.F!(back.Items[0]).A);
+        Assert.AreEqual((nint)8, ((Holder<EmptyStruct>)GoTwin.Unbox(back, typeof(Holder<EmptyStruct>))).N);
+        Assert.AreEqual((nint)8, GoTwin.ShapeCell<Holder<EmptyStruct>, Holder<Item>>(back).N);
+        Assert.ThrowsException<ArgumentException>(() => GoTwin.Rebox(cell, typeof(slice<Item>)));
+    }
 }

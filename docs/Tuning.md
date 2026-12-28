@@ -187,6 +187,31 @@ against the default:
      package's loop 5.421 -> 0.848 (0.156); PerfStringMatch hot phase 1,142 -> 725 ms (0.643); PerfStartup and
      PerfTlsHandshake wall inside the band (-0.0%, +0.3%); sizes -18 KB, -23 KB, -29 KB. -->
 
+<a id="start-time-of-a-small-tool"></a>
+
+**A small command-line tool takes half a second to a second to start, where Go takes a few milliseconds.** That is what
+you notice first in a tool that runs for a moment, or that a script or a shell prompt calls often. Publish such a tool before you
+use it. On `linux-x64`, medians of eleven runs:
+
+| Program | Go | `dotnet build` | `dotnet publish -r linux-x64` | the same with `-p:PublishAot=true` |
+|:--|--:|--:|--:|--:|
+| 30 lines, with `fmt` and `strings` | 1 ms | 0.56 s | 0.42 s, 99 MB | 0.22 s, 201 MB |
+| `gron -h` | 3 ms | 1.1 s | 0.78 s, 190 MB | 0.47 s, 453 MB |
+| `direnv version` | 3 ms | 1.3 s | 0.88 s, 199 MB | 0.58 s, 523 MB |
+
+A plain .NET program that prints one line starts in 0.02 s on the same machine, so the time is go2cs's, not .NET's. A
+[Native AOT](#choosing-a-deployment) publish starts fastest, and its compiler needs time and memory: 5.5 minutes and 7.5 GB for
+the program of 30 lines on 4 cores, and 14 minutes and at least 13.2 GB for gron. In a container with a memory limit it can stop with
+[`Insufficient memory`](KnownIssues.md#in-a-container-a-native-aot-publish-can-end-with-insufficient-memory) before that; the entry has the way round.
+
+<!-- Source: C5, 2026-12-28 (COORD's order), linux-x64, 4 cores, 16 GB, .NET 10.0.16, go1.26.12, packages and tool 1.26.12.2 from
+     nuget.org. Ms, median of 11 with min and max: the first page's example, Go 1 (1-4), Debug build 558 (550-594), publish 415
+     (397-485), Native AOT 218 (212-302), its compiler 331 s and a peak of 7,322,108 KB (VmHWM, a second run); gron 0.7.1 -h, Go 3, 1116 (1082-1141), 784
+     (765-798), Native AOT 473 (463-503), its compiler 852 s and a peak of 12,849,920 KB with DOTNET_GCHeapHardLimit raised; direnv 2.38.2 version, Go 3, 1272
+     (1228-1448), 879 (840-922), Native AOT 584 (560-767), its compiler 1,042 s and 14,484,612 KB, the same way. `dotnet hello` 23 (23-25). Sizes
+     without .pdb and .dbg files. GoReadyToRunUserCode did not shorten direnv's start (1,065 against 895 ms, nine runs, on a busy
+     machine). -->
+
 <a id="start-time-with-hundreds-of-packages"></a>
 
 **A tool with hundreds of dependencies takes seconds to start.** Every package a program imports sets itself up before
@@ -203,6 +228,41 @@ takes about a quarter off the start. The restic backup program, about 600 packag
 
 What the switch costs restic in a long run, Native AOT, and other systems were not measured. A shorter start is being worked
 on for a later release.
+
+**For a command that starts, does one thing and ends, set the call-counting delay too.** `GoCallCountingDelayMs=runtime`
+([below](#start-up-or-steady-state-the-call-counting-delay)) keeps the optimizing compiler from working while the program
+still starts, and the two add up:
+
+```shell
+dotnet publish -c Release -r linux-x64 --self-contained true -p:GoReadyToRunUserCode=true -p:GoCallCountingDelayMs=runtime
+```
+
+A gRPC program of about 310 packages that starts a server, calls it once and ends, on `linux-x64` with 4 cores, medians of ten
+runs:
+
+| The gRPC program | Whole run | Processor time |
+|:--|--:|--:|
+| Go | 0.01 s | 0.01 s |
+| converted, the default publish | 4.0 s | 5.2 s |
+| with `GoReadyToRunUserCode=true` | 3.5 s | 4.6 s |
+| with `GoCallCountingDelayMs=runtime` | 3.0 s | 2.8 s |
+| with both | 2.5 s | 2.4 s |
+
+Leave both alone for a service that runs for days, and for a program whose time goes into a hot loop that it enters once.
+`GoReadyToRunUserCode` can leave that loop in its slower precompiled form, as the ratios of the benchmarks further up show, and
+the delay makes the program reach its full speed later.
+
+<!-- Source: P1, 2026-12-28 (COORD 20261228T090052Z), linux-x64, 4 cores, 16 GB, .NET 10.0.16, go1.26.12, runtime 1.26.12.2, two
+     self-contained publishes with 313 converted assemblies each (268 and 284 MB), five arms in turn, ten rounds, at a raised
+     priority on a machine with other work. Wall s, median (min-max), processor s: default 4.00 (2.88-5.70), 5.19;
+     GoReadyToRunUserCode 3.52 (3.22-4.90), 4.56; delay 3.02 (2.74-3.17), 2.84; both 2.53 (2.42-2.96), 2.38. The delay's arms
+     are the same publishes with DOTNET_TC_CallCountingDelayMs. On the quiet machine before: 3.64, 2.83, 2.90 and 2.33 s; a Release build
+     under the JIT 4.43, with the delay 3.65.
+     What does NOT shorten it, measured on the same program: crossgen2 --opt-cross-module:* (5,000 instead of 13,000 methods
+     compiled at the start, no time won, images 356 instead of 218 MB); --inputbubble over all assemblies (2.03 against 2.18 s);
+     --non-local-generics-module; the garbage collector's gen0 size, and its concurrent mode off; W^X off. In golib: field
+     pointers found without type parameters, 2 % (2.47 to 2.41 s), about 5 % estimated for all of golib's generic boxes. A
+     class loads in 18 us with 42 virtual methods or with none, in 46 us with 14 more interfaces. -->
 
 <!-- Source: R, 2026-12-25 (COORD 20261225T105904Z; the cures are J257 and J297, January). restic 0.20.0 without its Azure client
      and with the workaround of J299 in two files, 603 packages converted, packages 1.26.12.1-ci.51720193366, runtime 10.0.16,

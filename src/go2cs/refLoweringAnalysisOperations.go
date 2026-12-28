@@ -710,6 +710,15 @@ func (a *refLoweringAnalysis) classifyFile(file *ast.File, parents map[ast.Node]
 
 			target := refPosKey{PkgPath: callee.Pkg().Path(), Func: callee.Name(), Index: paramIndex}
 			shape, detail := a.classifyArgShape(arg, deferGo)
+
+			if !namesPointerSlot(shape, detail) {
+				if param := params.At(paramIndex).Type(); isUnsafePointerPointerType(param) {
+					shape, detail = refShapeOtherVeto, "word-slot"
+				} else if isViewHanded(param, a.info.TypeOf(arg)) {
+					shape, detail = refShapeOtherVeto, "header-view"
+				}
+			}
+
 			position := a.positionOf(arg)
 
 			a.result.CallArgs = append(a.result.CallArgs, refCallArg{
@@ -789,6 +798,35 @@ func callIsDeferOrGo(call *ast.CallExpr, parents map[ast.Node]ast.Node) bool {
 	default:
 		return false
 	}
+}
+
+// namesPointerSlot reports whether an argument for a *unsafe.Pointer parameter, of the given shape, is certainly the address
+// of an unsafe.Pointer. A pointer that is kept can stand for a slot of another type: `(*unsafe.Pointer)(unsafe.Pointer(&p))` is
+// the slot of a *int, a map or a func, and only its box knows how to read and write that. A `ref` has no address to give for
+// it, so a parameter that is handed one keeps the box (#68).
+func namesPointerSlot(shape, detail string) bool {
+	switch shape {
+	case refShapeNilLit, refShapeLocalAddr, refShapeFieldAddr, refShapeElemAddr, refShapeDeferGo, refShapeOtherVeto:
+		return true
+	case refShapeTempNeeded:
+		return detail == "new"
+	default:
+		return false
+	}
+}
+
+// isViewHanded reports whether an argument of the given type, for a parameter p of type *T with T a type parameter, may be
+// golib's view of a variable of another type, which is told of a store through its box (headerStore.go). A `ref` has
+// none to tell, so a parameter that is handed one anywhere keeps the box.
+func isViewHanded(param, arg types.Type) bool {
+	pointer, isPointer := types.Unalias(param).(*types.Pointer)
+
+	if !isPointer || !mayBeViewedTypeParam(pointer.Elem()) {
+		return false
+	}
+
+	handed, isPointer := arg.Underlying().(*types.Pointer)
+	return isPointer && isCommittedPointee(handed.Elem())
 }
 
 // classifyArgShape classifies one argument expression at a lowered-candidate position into the
@@ -1067,8 +1105,11 @@ func (a *refLoweringAnalysis) classifyParamUses(funcDecl *ast.FuncDecl, parents 
 		}
 
 		// A header stored through the parameter commits through its box (headerStoredThroughParam), which a managed ref
-		// has not.
-		if headerStoredThroughParam(funcDecl.Body, obj, a.info) {
+		// has not. A type parameter's value may be a header: the calls say whether one is handed over (isViewHanded).
+		pointer, isPointer := types.Unalias(obj.Type()).(*types.Pointer)
+		mayStoreHeader := !isPointer || !mayBeViewedTypeParam(pointer.Elem())
+
+		if mayStoreHeader && headerStoredThroughParam(funcDecl.Body, obj, a.info) || foreignStructReadThroughParam(funcDecl.Body, obj, a.info) {
 			param.Vetoes = appendUnique(param.Vetoes, refVetoX3Repr)
 			return true
 		}

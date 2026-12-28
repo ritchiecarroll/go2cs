@@ -4,6 +4,7 @@
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
 
+using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
 using static go.builtin;
@@ -18,7 +19,7 @@ namespace GolibTests;
 /// Go's slice aliases the element: a write through <c>s[0]</c> reaches it, a write to it is read through <c>s[0]</c>, and
 /// <c>&amp;s[0]</c> and <c>unsafe.SliceData(s)</c> are its pointer. A field's slice was a snapshot, and a variable's slice
 /// element was a pointer of its own, unequal to <c>&amp;k</c>. A field of a struct that holds references is held still by a pin
-/// that takes such an object (FieldHoldTests). A Go array element is refused by name: a go2cs array cannot share it (NIT 2).
+/// that takes such an object (FieldHoldTests). An array element is a window on the array's own storage.
 /// </para>
 /// </summary>
 [TestClass]
@@ -88,18 +89,28 @@ public class UnsafeSliceOneElementTests
     }
 
     [TestMethod]
-    public void AnArrayVariableIsRefusedNamingArrays()
+    public void AnArrayVariableIsShared()
     {
         ж<array<nint>> pa = Ꮡ(new array<nint>(2));
+        slice<array<nint>> s = @unsafe.Slice(pa, 1);
 
-        try
-        {
-            _ = @unsafe.Slice(pa, 1);
-            Assert.Fail("no panic");
-        }
-        catch (PanicException panic)
-        {
-            StringAssert.Contains(panic.Message, "unsafe.Slice of [?]int: elements that are arrays are viewed only in a Go slice or array");
-        }
+        s[0].Assign(new nint[] { 3, 4 }.array());
+        Assert.AreEqual((nint)4, pa.Value[1], "a store of a whole element reaches the variable");
+        pa.Value[0] = 5;
+        Assert.AreEqual((nint)5, s[0][0], "a store in the variable reaches the element");
+        Assert.IsTrue(Ꮡ(s, 0) == pa, "&s[0] == &a");
     }
+
+    // The refusals that stay: more arrays than the storage holds, and an array of no elements.
+    [TestMethod]
+    public void ArraysPastTheEndOfTheStorageAreRefused()
+    {
+        slice<nint> words = new nint[] { 1, 2, 3, 4, 5 }.slice();
+
+        Assert.AreEqual((nint)2, len(@unsafe.Slice(go.array<nint>.AliasPointer(Ꮡ(words, 1), 2), 2)), "elements 1 to 4");
+        StringAssert.Contains(RefusalOf(() => @unsafe.Slice(go.array<nint>.AliasPointer(Ꮡ(words, 0), 2), 3)), "unsafe.Slice of [?]int: length 3 passes the end");
+        StringAssert.Contains(RefusalOf(() => @unsafe.Slice(Ꮡ(new array<nint>(0)), 1)), "unsafe.Slice of [?]int: elements that are arrays are viewed only");
+    }
+
+    private static string RefusalOf(Func<slice<array<nint>>> view) => Assert.ThrowsException<PanicException>(() => view()).Message;
 }

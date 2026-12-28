@@ -79,6 +79,9 @@ namespace go;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static ElementAddress<T> OfArray(array<T> target, nint index)
     {
+        if (target.IsMemoryWindow)
+            return OfSlice(target[..], index);
+
         // a zero-valued array header has no backing; its element box keeps the foreign arm, so ask the box
         // (an allocation on a path no compare in the corpus takes)
         if (target.Source is null)

@@ -414,8 +414,7 @@ func main() {
 }
 `
 
-// forClauseFixture is the one placement the drain cannot serve: a `for` INIT (or POST) clause is
-// emitted inside the C# for-header, so a box it names has no statement to be kept alive after.
+// forClauseFixture names a box in a `for` INIT, whose clause is emitted inside the C# for-header.
 const forClauseFixture = `package main
 
 import "unsafe"
@@ -662,25 +661,29 @@ func leadingSpace(line string) string {
 	return line[:len(line)-len(strings.TrimLeft(line, " \t"))]
 }
 
-// TestBridgedWrapperInForClauseIsRefused pins the one placement the statement drain cannot
-// serve: a box named by a `for` INIT (or POST) clause has no statement to be kept alive after —
-// the clause is emitted inside the for-header — so the converter refuses by name rather than
-// splicing a KeepAlive into the header. debugMode lets the refusal through the per-file recovery;
-// the module driver reports it as the conversion error.
-func TestBridgedWrapperInForClauseIsRefused(t *testing.T) {
+// TestBridgedWrapperInForInitIsKept pins the placement no statement of its own can serve: a box named by a `for` INIT
+// is kept alive by the loop's body, which follows the clause.
+func TestBridgedWrapperInForInitIsKept(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")
 	}
 
-	_, err := convertFunnelModule(t, "example.com/forclause", forClauseFixture, func(o *Options) { o.debugMode = true })
+	mainCs := convertFunnelFixture(t, "example.com/forclause", "forclause", forClauseFixture)
+	body := functionBody(t, mainCs, "inForInit")
+	header, keep := -1, -1
 
-	if err == nil {
-		t.Fatal("a bridged-wrapper argument in a for INIT clause converted without refusal: its KeepAlive has no statement to follow")
+	for i, line := range body {
+		switch {
+		case strings.Contains(line, "for ("):
+			header = i
+		case strings.Contains(line, "System.GC.KeepAlive(Ꮡi);"):
+			keep = i
+		}
 	}
 
-	if !strings.Contains(err.Error(), "@rejectForClauseKeepAlive") {
-		t.Fatalf("the for-clause shape was refused for another reason: %v", err)
+	if header == -1 || keep <= header {
+		t.Errorf("inForInit: expected System.GC.KeepAlive(Ꮡi) after the for header (header %d, keep %d):\n%s", header, keep, strings.Join(body, "\n"))
 	}
 }
 

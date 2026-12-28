@@ -38,7 +38,7 @@ namespace GolibTests;
 /// `/bin/sh -c 'trap "" SIG; exec dotnet test ...'`: the child inherits the ignore through the muxer,
 /// vstest and the test host (.NET's Process.Start restores a signal it never installed to its inherited
 /// disposition). The child records its own PRECONDITION -- the disposition the bridge read at start
-/// (GoBornIgnoredProbe) -- before it does anything that can kill it, so an arm whose harness did not
+/// (GoInheritedIgnoredProbe) -- before it does anything that can kill it, so an arm whose harness did not
 /// pass the ignore down fails as a broken instrument, never as a pass.
 /// </para>
 /// </remarks>
@@ -83,7 +83,7 @@ public class InheritedIgnoredSignalTests
         string mode = Environment.GetEnvironmentVariable(ModeVariable)!;
 
         EnsureRuntimeInitialized();
-        Record(record, $"inherited_ignored={runtime.GoBornIgnoredProbe(sig)}");
+        Record(record, $"inherited_ignored={runtime.GoInheritedIgnoredProbe(sig)}");
         Record(record, $"go_ignored={runtime.signal_ignored(sig)}");
 
         uint received = 0;

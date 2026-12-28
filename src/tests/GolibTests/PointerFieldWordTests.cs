@@ -129,6 +129,53 @@ public class PointerFieldWordTests
         Assert.ThrowsException<PanicException>(() => Field<ж<wide>>(m, 8).ValueSlot);
     }
 
+    // Go's layout: b at 0, h at 2, i at 4, f at 8, two at 16, small at 32, tail at 36, s at 40.
+    private struct numbers
+    {
+        internal bool b;
+        internal short h;
+        internal int i;
+        internal double f;
+        internal pair two;
+        internal int small, tail;
+        internal @string s;
+    }
+
+    private struct pair { internal long x, y; }
+
+    // A word of numbers is read from the variable, which has no address where the struct holds a reference.
+    [TestMethod]
+    public void AWordOfNumbersIsTheNumbers()
+    {
+        ж<numbers> n = new StandardBox<numbers>(new numbers { b = true, h = 2, i = 3, f = 1.5, two = new pair { x = 4, y = 5 }, small = 6, tail = 7, s = "s" });
+        nuint Word(nint offset) => ((uintptr)@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(n), offset)))).Value;
+
+        Assert.AreEqual((nuint)0x3_0002_0001, Word(0));
+        Assert.AreEqual((nuint)BitConverter.DoubleToUInt64Bits(1.5), Word(8));
+        Assert.AreEqual((nuint)4, Word(16));
+        Assert.AreEqual((nuint)5, Word(24));
+        Assert.AreEqual((nuint)0x7_0000_0006, Word(32));
+
+        n.Value.two.y = 8;
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
+        Assert.AreEqual((nuint)8, Word(24));
+
+        // A number keeps no referent.
+        Assert.IsNull(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(n))).RetainedSource);
+    }
+
+    [TestMethod]
+    public void AWordPastTheVariableIsRefused()
+    {
+        ж<int> four = new StandardBox<int>(1);
+        Refused("nothing holds still", () => @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(four))));
+
+        // Half of a number, and the bytes before a pointer.
+        ж<message> m = New();
+        Refused("nothing holds still", () => @unsafe.Pointer.LoadWord(Field<@unsafe.Pointer>(m, 4)));
+        Refused("no address", () => @unsafe.Pointer.LoadWord(Field<@unsafe.Pointer>(m, 60)));
+    }
+
     [TestMethod]
     public void TheWordOfASliceOrAStringIsReadAndNotStored()
     {

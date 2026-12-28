@@ -41,8 +41,7 @@ convert: a generic type alias whose target is an anonymous struct or interface t
 constraint shares the element's storage and names a type constrained the same way (`Walk[*Node]` under
 `Walk[N Tree[N]]` with `Children() []N` and `Forest() *Forest[N]`, refused with `GO2CS2002`), and the shapes refused as `GO2CS2005` and `GO2CS2006`; a few sites in generic code
 that go2cs's shape witness cannot reach yet (`GO2CS2013`); an identifier spelled like a name go2cs generates
-(`GO2CS2015`); and another package's unexported interface method met only through an interface in a field that package
-does not export (`GO2CS2016`). [Limitations](Limitations.md#what-wont-make-the-trip) and the
+(`GO2CS2015`); and a few conversions to another package's interface with an unexported method (`GO2CS2016`). [Limitations](Limitations.md#what-wont-make-the-trip) and the
 [diagnostic codes](DiagnosticCodes.md) have the detail.
 
 **Types & values**
@@ -82,6 +81,97 @@ does not export (`GO2CS2016`). [Limitations](Limitations.md#what-wont-make-the-t
 
 See [`ConversionStrategies.md`](ConversionStrategies.md) for an example-driven tour of how each construct
 maps to C# (with [`ConversionStrategies-Reference/`](ConversionStrategies-Reference/README.md) for the full detail).
+
+## What the C# shows that Go does for you
+
+Go does some things that your source does not mention. The C# writes them out, so a converted file can also teach you something
+about your Go. Each example here was converted and run, and prints the same in both languages. A
+[table of glyphs](ConversionStrategies.md#reading-converted-code-names-and-glyphs) explains signs such as `Ꮡ` and `ᴛ`, which you will
+meet in every converted file.
+
+**Go takes an address for you.** `wg.Wait()` looks like a call on a value. But `sync` declares the method on a pointer,
+`func (wg *WaitGroup) Wait()`, so Go calls `(&wg).Wait()`:
+
+```go
+var wg sync.WaitGroup
+wg.Go(func() { fmt.Println("in a goroutine") })
+wg.Wait()
+```
+
+<!-- source (not checked): the program of 2026-12-28 below, converted by go2cs 1.26.12.2 (C5) -->
+```csharp
+ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+Ꮡwg.Go([GoFunc("wait.func1")] () => {
+    fmt.Println("in a goroutine");
+});
+Ꮡwg.Wait();
+```
+
+The sign `Ꮡ` marks an address, so `Ꮡwg` is Go's `&wg`, and `wg` is the variable itself.
+
+**Go moves a local variable to the heap.** A function's variables normally end with the function. `wg.Go` starts a goroutine that
+uses `wg` later, so `wg` must be somewhere that does not end. The C# says so with `heap(…)`. Go does the same and tells you
+only when you ask: `go build -gcflags=-m` prints `moved to heap: wg`.
+
+**It does not, when nothing keeps the address.** Here `add` also has a pointer to `c`, but only while it runs:
+
+```go
+func (c *counter) add() { c.n++ }
+
+var c counter
+c.add()
+```
+
+<!-- source (not checked): the same program -->
+```csharp
+internal static void add(this ref counter c) { c.n++; }
+
+counter c = default;
+c.add();
+```
+
+There is no `heap` here, only a plain C# `ref`, and Go's report has no `moved to heap` for this `c`. go2cs decides this for itself, by
+rules of its own. In these two examples it agrees with Go; [Pointers](ConversionStrategies.md#pointers) says where it can differ.
+
+**`defer` takes its arguments at once.** The call waits until the function ends, but not the value of `name`:
+
+```go
+name := "first"
+defer fmt.Println("deferred:", name) // prints first
+name = "second"
+```
+
+<!-- source (not checked): the same program -->
+```csharp
+@string name = "first";
+defer(ᴛ1 => fmt.Println("deferred:", ᴛ1), name, ref ᒐ);
+name = "second";
+```
+
+In the C#, `name` is handed over in the line with `defer`, before it changes.
+
+**A copied array is a new array, and a copied slice is not.** In Go both are written `b := a`:
+
+```go
+a := [3]int{1, 2, 3}
+b := a
+b[0] = 9 // a is still [1 2 3]
+```
+
+<!-- source (not checked): the same program -->
+```csharp
+var a = array<nint>([1, 2, 3]);
+var b = a.Clone();
+b[0] = 9;
+```
+
+For an array, the C# has `Clone()`, a copy of every element. For a slice it has a plain assignment, as in `var starsʗ1 = stars;`
+on the [first page](README.md#how-the-c-looks): both names share the elements, so what a goroutine writes to one is seen in the other.
+
+<!-- 2026-12-28 (C5; COORD's order, after the owner's question about wg). One program with these functions, Go 1.26.12 and the public
+     1.26.12.2, linux-x64: the outputs are equal (1; in a goroutine; now: second, deferred: first; [1 2 3] [9 2 3]). go build -gcflags=-m:
+     "moved to heap: wg", "c does not escape" for add's receiver, and no "moved to heap" for the variable c. WaitGroup.Go starts the
+     goroutine that calls wg.Done (src/sync/waitgroup.go). -->
 
 ## Real standard-library conversions, side by side
 

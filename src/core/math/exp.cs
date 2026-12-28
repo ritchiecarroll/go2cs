@@ -124,11 +124,11 @@ internal static float64 exp(float64 x) {
     nint k = default;
     switch (ᐧ) {
     case {} when x is < 0D: {
-        k = (nint)(Log2e * x - 0.5D);
+        k = builtin.trunc<nint>(Log2e * x - 0.5D);
         break;
     }
     case {} when x is > 0D: {
-        k = (nint)(Log2e * x + 0.5D);
+        k = builtin.trunc<nint>(Log2e * x + 0.5D);
         break;
     }}
     var hi = x - (float64)k * Ln2Hi;
@@ -172,11 +172,11 @@ internal static float64 exp2(float64 x) {
     nint k = default;
     switch (ᐧ) {
     case {} when x is > 0D: {
-        k = (nint)(x + 0.5D);
+        k = builtin.trunc<nint>(x + 0.5D);
         break;
     }
     case {} when x is < 0D: {
-        k = (nint)(x - 0.5D);
+        k = builtin.trunc<nint>(x - 0.5D);
         break;
     }}
     var t = x - (float64)k;
