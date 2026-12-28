@@ -331,6 +331,8 @@ func (v *Visitor) reportAsmStub(funcDecl *ast.FuncDecl) {
 		name = types.ExprString(funcDecl.Recv.List[0].Type) + "." + name
 	}
 
+	recordAsmStub(currentPackagePath, name)
+
 	reportWarningDiagnostic(v.fset.Position(funcDecl.Pos()).String(), diagnosticAsmStubUnforwarded, fmt.Sprintf(
 		"%s.%s has no Go body (assembly, or a linkname go2cs does not forward): it converts to a stub that throws NotImplementedException when called",
 		currentPackagePath, name))

@@ -853,7 +853,7 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	options.testProductionAbsent = !productionClassEmitted(production)
 
 	// The test assembly is named after the production one (testAssemblyName), and a program's is its last segment.
-	options.testProductionExe = getAssemblyOutputType(production.Types) == "Exe"
+	options.testProgramPath = programImportPath(production.Types)
 
 	internal, external := findTestVariants(loaded, production)
 	if internal == nil && external == nil {

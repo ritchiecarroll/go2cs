@@ -110,10 +110,10 @@ type Options struct {
 	// testHostCompiledFirst reports that the test host carries testHostImportInits, so the test project compiles it
 	// ahead of every other file.
 	testHostCompiledFirst bool
-	// testProductionExe reports that the package under test builds an executable (getAssemblyOutputType), whose
-	// assembly is named after its last import-path segment, so its test assembly follows that name (testAssemblyName).
+	// testProgramPath is the import path of the package under test when that is a program (programImportPath): its
+	// assembly has the name `go build` gives it, and its test assembly follows that name (testAssemblyName).
 	// DERIVED in processTestConversion; the zero value is a library, every package that is not a program.
-	testProductionExe bool
+	testProgramPath string
 	// testProductionInternalsVisible reports whether the COMPILATION this variant emits into may
 	// name production's INTERNAL declarations. It is a property of the test ASSEMBLY, not of the Go
 	// variant, and testVariantOptions — the one place that knows the model AND the variant — is what
