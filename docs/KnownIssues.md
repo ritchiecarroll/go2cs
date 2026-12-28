@@ -6963,13 +6963,17 @@ field itself, `reflect.ValueOf(&t).Elem().Field(i).Set(v)`.
 `s[:h]`, `s[h:]`, `s[0:1:h]` and `"abc"[h:]` with `var h uint64 = 1<<63 + 5` panic as in Go, with another text:
 `slice bounds out of range [:-9223372036854775803]` where Go says
 `slice bounds out of range [:9223372036854775813] with capacity 3`. The same for a `uint` and a `uintptr`. The panic is a
-`runtime.Error` in both, and no bound that Go accepts is refused. In a generic function over `S ~[]E` the text of `s[a:]`
+`runtime.Error` in both, and no bound that Go accepts is refused. An index `s[i]` has the same fault where the type of `i` is
+a type parameter, `func at[I ~int | ~uint64](s []int, i I) int { return s[i] }`; an index of any other type is named as in Go.
+In a generic function over `S ~[]E` the text of `s[a:]`
 and `s[:b]` has a place too many as well, for a bound of any type: `[-3::]` where Go says `[-3:]`.
 
 **Fix.** Convert the module again with a later release. **Workaround.** Do not compare the text; `recover` and a test for
 `runtime.Error` work.
 <!-- 2026-12-26 (R): from Go's test/fixedbugs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md); measured at 41428c7ddc,
-     windows/amd64, JIT. 2026-12-27 (P1): cured with golib's SliceBound; row UnsignedSliceBounds. -->
+     windows/amd64, JIT. 2026-12-27 (P1): cured with golib's SliceBound; row UnsignedSliceBounds.
+     2026-12-28 (P1): the index of a type parameter's type, found in the review of that cure (SliceBound.Index); row
+     TypeParamWideIndex. -->
 
 ## <a id="a-slice-type-parameter-indexed-by-a-wide-integer-or-put-in-a-literal"></a>With go2cs 1.26.12.2 or earlier, in a generic function over `S ~[]E`, an index of a wide or unsigned type, or the slice in a literal, does not build {#a-slice-type-parameter-indexed-by-a-wide-integer-or-put-in-a-literal}
 

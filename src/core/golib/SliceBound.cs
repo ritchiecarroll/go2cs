@@ -53,6 +53,35 @@ namespace go
                 return new SliceBound(unchecked((nint)bits), (long)bits < 0 && builtin.ConvertToFloat64(value) > 0);
             }
 
+            // The nint of an index above the largest int, from Index to the panic of the indexer it is given to.
+            [ThreadStatic]
+            private static nint t_indexPastInt;
+
+            /// <summary>
+            /// The index a value of an integer type parameter is, <c>s[i]</c> over <c>I ~int | ~uint64</c>. An unsigned value
+            /// above the largest <c>int</c> is a negative <c>nint</c>, which every indexer refuses.
+            /// <see cref="TakeIndexPastInt"/> tells the panic that it was unsigned.
+            /// </summary>
+            public static nint Index<T>(T value) where T : new()
+            {
+                SliceBound bound = Of(value);
+
+                if (bound.Value < 0)
+                    t_indexPastInt = bound.PastInt ? bound.Value : 0;
+
+                return bound.Value;
+            }
+
+            /// <summary>Whether a negative index that is refused is the unsigned one <see cref="Index"/> handed out last.</summary>
+            internal static bool TakeIndexPastInt(long index)
+            {
+                bool past = t_indexPastInt == index;
+
+                t_indexPastInt = 0;
+
+                return past;
+            }
+
             public static implicit operator SliceBound(ulong value) => new(unchecked((nint)value), (long)value < 0);
 
             public static implicit operator SliceBound(uintptr value) => value.Value;
