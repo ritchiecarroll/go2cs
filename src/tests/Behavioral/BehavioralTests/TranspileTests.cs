@@ -3202,6 +3202,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNilIntoAnyTuples() => CheckTarget("NilIntoAnyTuples");
 
     [TestMethod]
+    public void CheckNilMapAndChannelOverBytes() => CheckTarget("NilMapAndChannelOverBytes");
+
+    [TestMethod]
     public void CheckNilMapKey() => CheckTarget("NilMapKey");
 
     [TestMethod]

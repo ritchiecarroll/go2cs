@@ -645,6 +645,7 @@
     <Project Path="tests/Behavioral/NilDereferenceOfUnusedValue/NilDereferenceOfUnusedValue.csproj" />
     <Project Path="tests/Behavioral/NilEmbeddedPointerAddress/NilEmbeddedPointerAddress.csproj" />
     <Project Path="tests/Behavioral/NilIntoAnyTuples/NilIntoAnyTuples.csproj" />
+    <Project Path="tests/Behavioral/NilMapAndChannelOverBytes/NilMapAndChannelOverBytes.csproj" />
     <Project Path="tests/Behavioral/NilSliceArrayLength/NilSliceArrayLength.csproj" />
     <Project Path="tests/Behavioral/NilUnsafePointerInClosures/NilUnsafePointerInClosures.csproj" />
     <Project Path="tests/Behavioral/OpenSliceUnnamedArray/OpenSliceUnnamedArray.csproj" />
