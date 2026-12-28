@@ -737,7 +737,7 @@ func localIfaceSecond[K comparable, V any](k K, v V) V {
 <!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localiface.cs.target:30-31 -->
 ```csharp
 internal static partial V localIfaceSecond<K, V>(K k, V v) {
-    localIfaceSecond_setter<K, V> s = new gvalжlocalIfaceSecond_setter<K, V>(Ꮡ(new gval<V>()));
+    localIfaceSecond_setter<K, V> s = new gvalжlocalIfaceSecond_setter<V, K>(Ꮡ(new gval<V>()));
 ```
 <!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:47 -->
 ```csharp

@@ -165,6 +165,8 @@ internal static void main() {
     locals();
     partials();
     nilArguments();
+    constrained();
+    methodValues();
 }
 
 } // end main_package

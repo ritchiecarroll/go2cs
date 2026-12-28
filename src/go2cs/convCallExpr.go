@@ -10169,6 +10169,12 @@ func (v *Visitor) proxiedMethodParameterBox(callExpr *ast.CallExpr, typeParam *t
 		return "", false
 	}
 
+	return v.proxiedMethodTypeArgument(fn, typeParam)
+}
+
+// proxiedMethodTypeArgument is the box type of the type argument that typeParam, a parameter of the generic type that fn is a
+// method of, has there, when that argument renders as a constraint proxy.
+func (v *Visitor) proxiedMethodTypeArgument(fn *types.Func, typeParam *types.TypeParam) (string, bool) {
 	recv := fn.Type().(*types.Signature).Recv().Type()
 
 	if ptr, ok := types.Unalias(recv).(*types.Pointer); ok {
@@ -10186,6 +10192,115 @@ func (v *Visitor) proxiedMethodParameterBox(callExpr *ast.CallExpr, typeParam *t
 	}
 
 	return v.getCSharpTypeName(named.TypeArgs().At(typeParam.Index())), true
+}
+
+// calleeTakesProxy reports whether a deferred or spawned call is of an interface method with a parameter that renders as a
+// constraint proxy: `defer w.Same(s)` with w an `I[*S]`. No delegate type holds the method and the pointer both, so the call
+// takes the thunk, where the pointer converts as an argument does: `defer((ᴛ0, ᴛ1) => ᴛ0.Same(ᴛ1), builtin.nonnil(w), s, ref ᒐ)`.
+func (v *Visitor) calleeTakesProxy(callExpr *ast.CallExpr) bool {
+	if !v.interfaceMethodValue(callExpr.Fun) {
+		return false
+	}
+
+	for i := range callExpr.Args {
+		if _, ok := v.proxiedParameterBox(callExpr, i); ok {
+			return true
+		}
+	}
+
+	return false
+}
+
+// interfaceMethodTakesProxy reports whether a selector names an interface method with a parameter or a result that renders as a
+// constraint proxy, and the box type that the result converts to when the result does. A proxy inside another type
+// (`...T`, `[]T`) does not count: nothing converts it.
+func (v *Visitor) interfaceMethodTakesProxy(selectorExpr *ast.SelectorExpr) (resultCast string, proxied bool) {
+	if !v.interfaceMethodValue(selectorExpr) {
+		return "", false
+	}
+
+	fn := v.info.Selections[selectorExpr].Obj().(*types.Func)
+	declared := fn.Origin().Type().(*types.Signature)
+
+	for param := range declared.Params().Variables() {
+		if typeParam, ok := param.Type().(*types.TypeParam); ok {
+			if _, ok := v.proxiedMethodTypeArgument(fn, typeParam); ok {
+				proxied = true
+			}
+		}
+	}
+
+	if declared.Results().Len() == 1 {
+		if typeParam, ok := declared.Results().At(0).Type().(*types.TypeParam); ok {
+			if box, ok := v.proxiedMethodTypeArgument(fn, typeParam); ok {
+				proxied, resultCast = true, box
+			}
+		}
+	}
+
+	return resultCast, proxied
+}
+
+// proxiedInterfaceMethodValue renders a method value of an interface whose method takes or returns a constraint proxy: `f := w.Same`
+// with w an `I[*S]` is `(ж<S> p1) => recvʗ1.Same(p1)`, since the delegate of the method group takes the proxy where Go's func
+// takes a *S. The receiver is read, and a nil one panics, at the method value. It returns false for any other method value, and
+// where no statement can declare the receiver.
+func (v *Visitor) proxiedInterfaceMethodValue(selectorExpr *ast.SelectorExpr) (string, bool) {
+	resultCast, proxied := v.interfaceMethodTakesProxy(selectorExpr)
+
+	if !proxied {
+		return "", false
+	}
+
+	selection := v.info.Selections[selectorExpr]
+	path, _ := promotedPath(selection)
+
+	if len(path) != len(selection.Index())-1 || len(v.pathBeforeHiddenEmbed(path)) != len(path) {
+		return "", false
+	}
+
+	// A defer or go argument has no statement prelude of its own: the statement's takes the temporary (convSelectorExpr).
+	if v.hoistedDecls == nil && v.deferGoArgSink != nil {
+		v.hoistedDecls = v.deferGoArgSink
+		defer func() { v.hoistedDecls = nil }()
+	}
+
+	ofPackage := v.packageReceiverCopySink()
+
+	if !ofPackage && (!v.receiverCopySinkExists() || v.lambdaCapture == nil) {
+		return "", false
+	}
+
+	held := ""
+
+	if ofPackage {
+		held = v.convExpr(selectorExpr.X, nil)
+	} else {
+		v.lambdaCapture.detectingCaptures = false
+		held = v.convExprAtHoistSite(selectorExpr.X)
+	}
+
+	if len(path) > 0 {
+		held = v.pointerPromotedWalk(selectorExpr, held, path)
+	}
+
+	receiver := ""
+
+	if ofPackage {
+		receiver = v.declarePackageReceiverCopy(selection.Obj().(*types.Func).Type().(*types.Signature).Recv().Type(), nonNilInterface(held))
+	} else {
+		receiver = v.getCapturedVarName(receiverTempPrefix)
+		v.declareReceiverCopy(receiver, nonNilInterface(held), nil)
+	}
+
+	paramDecls, paramUses := v.methodValueLambdaParams(selection.Type().(*types.Signature))
+	call := fmt.Sprintf("%s.%s(%s)", receiver, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)), paramUses)
+
+	if resultCast != "" {
+		call = fmt.Sprintf("((%s)(%s))", resultCast, call)
+	}
+
+	return fmt.Sprintf("(%s) => %s", paramDecls, call), true
 }
 
 // isDefinedToUnnamedAssignment reports whether a value of type from is assignable to a variable of type to because

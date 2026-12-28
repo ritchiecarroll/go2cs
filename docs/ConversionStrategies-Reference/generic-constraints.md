@@ -2808,6 +2808,24 @@ as a call does:
     var evalᴛ1 = ((ж<third_ranked>)(smaller<third_rankedжLesser>(a, b)));
 ```
 
+A method value has the same two types to join. Where `type chain[T chain[T]] interface{ Is(T) bool; Next() T }` is instantiated
+with `*node`, its C# method takes the proxy, and Go's `w.Is` is a `func(*node) bool`. The value is a lambda with Go's parameters
+over the interface that `w` holds at that point, and a nil `w` panics there, as in Go:
+
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/methodvalue.go:45 -->
+```go
+	f := w.Is
+```
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/methodvalue.cs.target:71-72 -->
+```csharp
+    var recvʗ1 = builtin.nonnil(w);
+    var f = (ж<node> p1) => recvʗ1.Is(p1);
+```
+
+A method of the interface that names no such parameter stays a method group. `defer w.Is(s)` takes the thunk,
+`defer((ᴛ0, ᴛ1) => ᴛ0.Is(ᴛ1), builtin.nonnil(w), s, ref ᒐ)`. (Guarded by `ParameterizedInterfaceAdapters`, compared with
+`go run`, and `TestMethodValueOverAProxyTakesThePointer`.)
+
 A self-referential type parameter that the function also reaches through a slice, a func, a `*T` or a variadic `...T`
 [takes a shape witness](#a-self-referential-constraint-takes-a-shape-witness-where-a-t-is-held) instead of the proxy, so
 its value is a plain method group, `each<ж<node>, nodeжLesserΔshape>`.
@@ -3983,7 +4001,7 @@ cast site instantiates it at the interface's arguments, whatever they are (`Opti
 ```csharp
 internal static Option<T> find<T>(T v, bool ok) {
     if (ok) {
-        return new Some<T>(v.ΔCopy());
+        return new SomeᴠOption<T, T>(new Some<T>(v.ΔCopy()));
     }
     return new NoneᴠOption<T>(new None());
 }
@@ -4076,14 +4094,31 @@ interface parameters, `==`, assertions, type switches and `%T`) and `PlainTypeFo
 interface or both from another package, two interfaces named `Option`, a function-local interface, composite arguments),
 and `ParameterizedInterfaceAdapters` (the shapes above, and interfaces and types declared in a generic function),
 all output-compared against `go run`; by GenTests' `WiderInterfaceAdapterTests`; and by
-`TestPlainTypeBehindGenericInterfaceIsRecordedByDefinition` and `TestDefinitionRecordReadsAsClosed` in the converter.
+`TestPlainTypeBehindGenericInterfaceIsRecordedByDefinition`, `TestAdapterOfATypeWithAWitnessTakesIt` and
+`TestDefinitionRecordReadsAsClosed` in the converter.
 <!-- 2026-12-22 (C3, claude/c3-generic-interface-return; found by Go's test/typeparam/issue52026 and issue49049): the
      closed route recorded `GoImplement<None, Option<T>>`, a type parameter in an assembly attribute (CS0246). The
      collision parse now reads these records too, since two interfaces of one name behind one type compose one
      adapter name whichever way they are recorded. -->
 
-A shape-witness carrier on either side (a type whose type parameter's constraint takes a witness, so its C# arity is
-not its Go arity) takes the record only for the identity: the interface takes the type's parameters in order, and
+A type that is a shape-witness carrier (its type parameter's constraint takes a witness, so its C# arity is not its Go
+arity) hands its witnesses to the adapter, after its own parameters. `sized[T sizer]`, which calls `Size` on its `T`, is an
+`Option[T]` for every `T`:
+
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/constrained.go:54 -->
+```go
+func sizedPointer[T any]() Option[T]           { return sized[*byPointer]{&byPointer{1}} }
+```
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/constrained.cs.target:95 -->
+```csharp
+internal static Option<T> sizedPointer<T>() { return new sizedᴠOption<ж<byPointer>, byPointerжsizerΔshape, T>(new sized<ж<byPointer>, byPointerжsizerΔshape>(Ꮡ(new byPointer(1)))); }
+```
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/package_info.cs:108 -->
+```csharp
+[assembly: GoImplement(typeof(sized<,>), typeof(Option<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter2) })]
+```
+
+An interface that is a carrier takes the record only for the identity: the interface takes the type's parameters in order, and
 the two definitions place their witnesses alike (the same positions, the same constraints). Each witness parameter
 then lands on its own, and the record counts it. client-go's tools/cache returns `&typedSharedIndexInformer[T]{…}`
 as `TypedSharedIndexInformer[T]`:

@@ -121,4 +121,6 @@ func main() {
 	locals()
 	partials()
 	nilArguments()
+	constrained()
+	methodValues()
 }

@@ -77,12 +77,19 @@ func conversionTargetNamed(targetType types.Type) *types.Named {
 
 // parameterizedInterfaceAdapter returns the record and the adapter of a conversion whose interface has a parameter that the
 // type's methods leave open, or that is declared in a generic function, and of one inside a generic function that the type's
-// methods allow at some of its own arguments only. It returns nil for any other pair, and for a shape-witness carrier on either
-// side, whose C# parameters are not its Go parameters.
+// methods allow at some of its own arguments only. It returns nil for any other pair, and for an interface that is a
+// shape-witness carrier, whose C# parameters are not its Go parameters. The adapter of a type that is one takes the type's
+// witnesses after the type's parameters, `class sizedᴠOption<V, VΔsizer, T> : Option<T>`.
 func (v *Visitor) parameterizedInterfaceAdapter(targetType, interfaceType types.Type, targetTypeName, interfaceTypeName string) *parameterizedInterface {
 	target := conversionTargetNamed(targetType)
 
-	if target == nil || !hasGoArity(target) {
+	if target == nil {
+		return nil
+	}
+
+	witnesses := shapeWitnessArity(target.Origin().Obj())
+
+	if witnesses != shapeWitnessArityDelta(target.Origin().Obj()) {
 		return nil
 	}
 
@@ -102,6 +109,12 @@ func (v *Visitor) parameterizedInterfaceAdapter(targetType, interfaceType types.
 	settled, own, ok := typeArgumentsSettledBy(targetType, targetParams, iface, ifaceParams)
 
 	if !ok {
+		return nil
+	}
+
+	// The interface's arguments may name a carrier over the type's parameters, `boxed[T]`, whose witness no record spells,
+	// and a parameter that the methods settle has the witness of what it is settled to.
+	if witnesses > 0 && (!placeholdersMeetConstraints(settled) || settlesWitnessed(target, own)) {
 		return nil
 	}
 
@@ -142,7 +155,7 @@ func (v *Visitor) parameterizedInterfaceAdapter(targetType, interfaceType types.
 	}
 
 	if writesInterface := len(ifaceParams) > 0 && (targetIsGeneric || open < len(ifaceParams)); writesInterface || len(own) > 0 {
-		structArguments, interfaceArguments, ok := v.recordTypeArguments(targetParams, own, ifaceParams, settled)
+		structArguments, interfaceArguments, ok := v.recordTypeArguments(targetParams, witnesses, own, ifaceParams, settled)
 
 		if !ok {
 			return nil
@@ -168,7 +181,7 @@ func (v *Visitor) parameterizedInterfaceAdapter(targetType, interfaceType types.
 	} else if targetIsGeneric {
 		targetArguments := splitTopLevelTypes(targetText)
 
-		if len(targetArguments) != len(targetParams) {
+		if len(targetArguments) != len(targetParams)+witnesses {
 			return nil
 		}
 
@@ -176,6 +189,10 @@ func (v *Visitor) parameterizedInterfaceAdapter(targetType, interfaceType types.
 			if own[param] == nil {
 				arguments = append(arguments, strings.TrimSpace(targetArguments[i]))
 			}
+		}
+
+		for _, witness := range targetArguments[len(targetParams):] {
+			arguments = append(arguments, strings.TrimSpace(witness))
 		}
 	}
 
@@ -329,8 +346,8 @@ func typeArgumentsSettledBy(targetType types.Type, targetParams []*types.TypePar
 // interface's open ones. An argument that is a generic type with a constraint that a placeholder does not meet, `list[N]`
 // for `type list[N number] []N`, is written as its definition and then its own arguments (definitionNotation). It reports
 // false where a record cannot carry them: more parameters than golib has placeholders, or a constraint inside a type that
-// has no definition.
-func (v *Visitor) recordTypeArguments(targetParams []*types.TypeParam, own map[*types.TypeParam]types.Type, ifaceParams []*types.TypeParam, settled map[*types.TypeParam]types.Type) (structArguments, interfaceArguments []string, ok bool) {
+// has no definition. The type's witnesses, which follow its parameters, take the placeholders before the interface's.
+func (v *Visitor) recordTypeArguments(targetParams []*types.TypeParam, witnesses int, own map[*types.TypeParam]types.Type, ifaceParams []*types.TypeParam, settled map[*types.TypeParam]types.Type) (structArguments, interfaceArguments []string, ok bool) {
 	// Both sides may name the parameters of one enclosing function (typeArgumentsSettledBy), so an open one of the
 	// interface that is the type's as well stands under a parameter of its own.
 	mapping := make(map[*types.TypeParam]types.Type, len(targetParams)+len(ifaceParams))
@@ -347,6 +364,8 @@ func (v *Visitor) recordTypeArguments(targetParams []*types.TypeParam, own map[*
 	for _, param := range targetParams {
 		mapping[param] = standIn(param)
 	}
+
+	count += witnesses
 
 	for _, param := range ifaceParams {
 		if settled[param] == nil {
@@ -389,6 +408,10 @@ func (v *Visitor) recordTypeArguments(targetParams []*types.TypeParam, own map[*
 		}
 
 		structArguments = append(structArguments, argument...)
+	}
+
+	for i := range witnesses {
+		structArguments = append(structArguments, fmt.Sprintf("%s%d", proxyTypeParameterPlaceholder, len(targetParams)+i))
 	}
 
 	for _, param := range ifaceParams {
@@ -509,4 +532,17 @@ func recordTypeArgumentList(property string, arguments []string, qualify func(st
 	}
 
 	return ", " + property + " = new[] { " + strings.Join(spelled, ", ") + " }"
+}
+
+// settlesWitnessed reports whether the methods settle a type parameter that the type's C# declaration has a witness for.
+func settlesWitnessed(target *types.Named, own map[*types.TypeParam]types.Type) bool {
+	decl := shapeWitnessDeclFor(target.Origin().Obj())
+
+	for param := range own {
+		if index := param.Index(); decl != nil && decl.tps[index] != nil && target.Origin().TypeParams().At(index) == param {
+			return true
+		}
+	}
+
+	return false
 }

@@ -87,6 +87,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement(typeof(go.ParameterizedInterfaceAdapters.lib_package.Some<>), typeof(Getter<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1), typeof(go.golib.GoTypeParameter0) })]
 [assembly: GoImplement(typeof(go.ParameterizedInterfaceAdapters.lib_package.Some<>), typeof(go.ParameterizedInterfaceAdapters.lib_package.Getter<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1), typeof(go.golib.GoTypeParameter0) })]
 [assembly: GoImplement(typeof(go.ParameterizedInterfaceAdapters.lib_package.Some<>), typeof(go.ParameterizedInterfaceAdapters.lib_package.Option<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1) })]
+[assembly: GoImplement(typeof(holder<>), typeof(adder<,>), Pointer = true, InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1), typeof(nint) }, StructTypeArguments = new[] { typeof(nint) })]
+[assembly: GoImplement(typeof(holder<>), typeof(lister<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1), typeof(list<>), typeof(go.golib.GoTypeParameter0) })]
 [assembly: GoImplement(typeof(inner), typeof(faces_getter<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(nint) })]
 [assembly: GoImplement(typeof(inner), typeof(faces_getter<,>), Pointer = true, InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(nint) })]
 [assembly: GoImplement(typeof(literal_wrap<,>), typeof(keyed<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1) })]
@@ -94,13 +96,20 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement(typeof(localPartial_wrap<,>), typeof(localPartial_u), StructTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(@string) })]
 [assembly: GoImplement(typeof(localPartial_wrap<,>), typeof(words), StructTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(@string) })]
 [assembly: GoImplement(typeof(method_wrap<,>), typeof(keyed<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1) })]
+[assembly: GoImplement(typeof(none), typeof(Sized<>))]
+[assembly: GoImplement(typeof(none), typeof(SizedGet<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(nint) })]
+[assembly: GoImplement(typeof(none), typeof(nine<,,,,,,,,>))]
+[assembly: GoImplement(typeof(none), typeof(nineGet<,,,,,,,,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(go.golib.GoTypeParameter1), typeof(go.golib.GoTypeParameter2), typeof(go.golib.GoTypeParameter3), typeof(go.golib.GoTypeParameter4), typeof(go.golib.GoTypeParameter5), typeof(go.golib.GoTypeParameter6), typeof(go.golib.GoTypeParameter7), typeof(nint) })]
 [assembly: GoImplement(typeof(number), typeof(faces_getter<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(nint) })]
 [assembly: GoImplement(typeof(number), typeof(literal_getter<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(nint) })]
 [assembly: GoImplement(typeof(number), typeof(returned_getter<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(nint) })]
 [assembly: GoImplement(typeof(pair<,>), typeof(Named<>), Pointer = true, InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter2) })]
 [assembly: GoImplement(typeof(pbase<>), typeof(faces_taker<,>), Pointer = true, InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1), typeof(go.golib.GoTypeParameter0) })]
+[assembly: GoImplement(typeof(sized<,>), typeof(Option<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter2) })]
+[assembly: GoImplement(typeof(sizedPtr<,>), typeof(Option<>), Pointer = true, InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter2) })]
 [assembly: GoImplement(typeof(str), typeof(faces_both<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(nint) })]
 [assembly: GoImplement(typeof(strings_package.Reader), typeof(faces_lener<,>), Pointer = true, InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(nint) })]
+[assembly: GoImplement(typeof(sum<>), typeof(totaler<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1), typeof(go.golib.GoTypeParameter0) })]
 [assembly: GoImplement(typeof(swap<,>), typeof(sameSwap<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0) }, StructTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(go.golib.GoTypeParameter0) })]
 [assembly: GoImplement(typeof(time_package.Duration), typeof(faces_secs<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(float64) })]
 [assembly: GoImplement(typeof(unit), typeof(faces_cmp<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(nint) })]
@@ -109,16 +118,23 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement(typeof(unit), typeof(faces_little<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(nint) })]
 [assembly: GoImplement(typeof(unit), typeof(method_getter<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(nint) })]
 [assembly: GoImplement(typeof(unit), typeof(returned_getter<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(nint) })]
+[assembly: GoImplement(typeof(unit), typeof(withSizer_getter<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(nint) })]
 [assembly: GoImplement(typeof(vpair<,>), typeof(Named<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter2) })]
+[assembly: GoImplement(typeof(withSizer_wrap<,>), typeof(keyed<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1) })]
 [assembly: GoImplement<S, I<SжI>>(ConstraintProxy = true)]
 [assembly: GoImplement<S, W<ж<S>>>(Pointer = true)]
 [assembly: GoImplement<S, both>(Pointer = true)]
 [assembly: GoImplement<S, go.ParameterizedInterfaceAdapters.lib_package.J<go.ParameterizedInterfaceAdapters.lib_package.жJ<S>>>(ConstraintProxy = true)]
 [assembly: GoImplement<anys, go.ParameterizedInterfaceAdapters.lib_package.Pick<any>>]
+[assembly: GoImplement<byPointer, sizer>(ConstraintProxy = true)]
+[assembly: GoImplement<byValue, sizer>]
 [assembly: GoImplement<duo<nint, @string>, texter>(Closed = true)]
 [assembly: GoImplement<funcs, go.ParameterizedInterfaceAdapters.lib_package.Pick<Action>>]
 [assembly: GoImplement<go.ParameterizedInterfaceAdapters.lib_package.Duo<nint, @string>, go.ParameterizedInterfaceAdapters.lib_package.Texter>]
 [assembly: GoImplement<id, fmt_package.Stringer>]
+[assembly: GoImplement<node, chain<nodeжchain>>(ConstraintProxy = true)]
+[assembly: GoImplement<nodeEmbeds, chain<nodeжchain>>(Promoted = true)]
+[assembly: GoImplement<nodeOuter, chain<nodeжchain>>(Promoted = true)]
 [assembly: GoImplement<picker, go.ParameterizedInterfaceAdapters.lib_package.Pick<ж<S>>>]
 [assembly: GoImplement<slices, go.ParameterizedInterfaceAdapters.lib_package.Pick<slice<nint>>>]
 [assembly: GoImplement<wrapped, I<SжI>>(Promoted = true)]
@@ -135,6 +151,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoFieldAccess(typeof(duo<,>))]
 [assembly: GoFieldAccess(typeof(embeds_vwrap<,>))]
 [assembly: GoFieldAccess(typeof(go.ParameterizedInterfaceAdapters.lib_package.Duo<,>))]
+[assembly: GoFieldAccess(typeof(node))]
+[assembly: GoFieldAccess(typeof(nodeEmbeds))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -144,9 +162,11 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("constrained.go", "constrained.cs", "ABEYkAAKDJCUkAAOFpCCgoKQAAkMuPiQ+JCUgoKQgpAADhCClJCCkAAJBMKGgpQACg6UlIKCgoKCgpSCgoKClA==")]
 [assembly: GoPositionMap("local.go", "local.cs", "AAwW2IIADxYAGwqCAAAegoKCgpSCgoKClIKClIKCgqSCgoKC6rjYgIDouAAkCqIAABaCgpSUoqKikqKiooKigpSCgoKClIKClLSkgoLqgtSChIKUlIKCAA8KgqyCggALBqKCrIKCuIKCuIKCAAgCgoKC", "111-111:1;129-129:2;155-160:1;181-191:1", "", "275=Invoke/1/1/10")]
-[assembly: GoPositionMap("main.go", "main.cs", "ACc6gtiSgIDY2ICAyIK4lIKCgoKClIKCgoKCgoKQgpCUgoKCgoKCgtjYlIKCgpSCgpSCgoKUgoIADQKClIKUgoKCgoKmgoKCgg==", "59-59:1;67-67:1")]
-[assembly: GoPositionMap("nilarg.go", "nilarg.cs", "ABQagoKU2qKClKSgosiSoKLIkqCiyJKgotiggPj4oICikAAKDJCUgoKCgoKCgqKCkoKQkqSCgoKCgpSCgoKCgoKCgoI=", "79-79:1", "", "", "", "150:48,151:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACc6gtiSgIDY2ICAyIK4lIKCgoKClIKCgoKCgoKQgpCUgoKCgoKCgtjYlIKCgpSCgpSCgoKUgoIADQKClIKUgoKCgoKmgoKCgoKC", "59-59:1;67-67:1")]
+[assembly: GoPositionMap("methodvalue.go", "methodvalue.cs", "AA0WkNiCgpSmgpKgAA4QgICkxIKAkoKmgoKCkoKCkoKigpLiooKUgoKSkpKSgrCSgpKgooKQkJKQopCQgIKCgICSgICSooLSgtKSgqKCkoKUlJQ=", "37-37:1;65-65:1;68-68:2;70-70:3;71-71:4;72-72:5;74-74:6;75-75:7;83-88:8", "", "170=Invoke/1/1/5", "100:17,104:23,106:23,116:21,138:27,168:23", "61:44,62:9,119:48,120:9")]
+[assembly: GoPositionMap("nilarg.go", "nilarg.cs", "ABQagoKU2qKClKSgosiSoKLIkqCiyJKgotiggPj4oICikAAKDJCUgoKCgoKCgpKCgoKQkqSCgoKCgpSCgoKCgoKCgoI=", "79-79:1", "", "", "152:23", "148:48,149:9")]
 [assembly: GoPositionMap("partial.go", "partial.cs", "AA0igoKCgoKCAAsMsMgAIjSCgoKCgoKCgoKUgoLU5IimgoKCgoKCABIIggAAEIKCgqaCgoKmgoKCgoKCgoKSkoKCooKClIKCAAkCgpSCgoI=", "61-61:1;87-87:1")]
 // </GoSourcePositionMaps>
 
@@ -165,7 +185,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface adder<K, N> {}
     internal partial interface both {}
+    internal partial interface chain<T> {}
+    internal partial interface digits<ΔT> {}
     [GoLocalName("both", Enclosing = 1)] internal partial interface faces_both<T, E> {}
     [GoLocalName("cmp", Enclosing = 1)] internal partial interface faces_cmp<T, E> {}
     [GoLocalName("getter", Enclosing = 1)] internal partial interface faces_getter<T, E> {}
@@ -178,9 +201,12 @@ public static partial class main_package
     internal partial interface inPlace_R0 {}
     internal partial interface keyed<K> {}
     internal partial interface labeled<T, V> {}
+    internal partial interface lister<K, L> {}
     [GoLocalName("getter", Enclosing = 1)] internal partial interface literal_getter<T, E> {}
     internal partial interface localPartial_u {}
     [GoLocalName("getter", Enclosing = 1)] internal partial interface method_getter<T, E> {}
+    internal partial interface nine<A, B, C, D, E, F, G, H, I> {}
+    internal partial interface nineGet<A, B, C, D, E, F, G, H, V> {}
     internal partial interface putter<X> {}
     internal partial interface rest<K> {}
     [GoLocalName("getter", Enclosing = 1)] internal partial interface returned_getter<T, E> {}
@@ -189,9 +215,13 @@ public static partial class main_package
     internal partial interface tagged {}
     internal partial interface textSetter {}
     internal partial interface texter {}
+    internal partial interface totaler<K, N> {}
+    [GoLocalName("getter", Enclosing = 1)] internal partial interface withSizer_getter<T, E> {}
     internal partial interface words {}
     [GoValueClone("k")] internal partial struct @base<K> {}
     internal partial struct anys {}
+    internal partial struct byPointer {}
+    internal partial struct byValue {}
     internal partial struct cell {}
     [GoValueClone("a", "b")] internal partial struct duo<A, B> {}
     [GoLocalName("iwrap", Enclosing = 1)] internal partial struct embeds_iwrap<T, K> {}
@@ -200,25 +230,36 @@ public static partial class main_package
     [GoLocalName("wrap", Enclosing = 1)] [GoValueClone("@base")] internal partial struct embeds_wrap<T, K> {}
     internal partial struct funcs {}
     [GoValueClone("x")] internal partial struct gen<X> {}
+    internal partial struct holder<N> {}
     internal partial struct id {}
     internal partial struct inner {}
+    internal partial struct list<N> {}
     [GoLocalName("wrap", Enclosing = 1)] [GoValueClone("@base", "t")] internal partial struct literal_wrap<T, K> {}
     [GoLocalName("held", Enclosing = 1)] internal partial struct localPartial_held<T, K> {}
     [GoLocalName("wrap", Enclosing = 1)] [GoValueClone("@base")] internal partial struct localPartial_wrap<T, K> {}
     [GoLocalName("wrap", Enclosing = 1)] [GoValueClone("@base")] internal partial struct method_wrap<T, K> {}
+    internal partial struct node {}
+    internal partial struct nodeEmbeds {}
+    internal partial struct nodeHolder {}
+    internal partial struct nodeOuter {}
+    internal partial struct none {}
     internal partial struct number {}
     [GoValueClone("t")] internal partial struct owner<T> {}
     internal partial struct pair<A, B> {}
     [GoValueClone("k")] internal partial struct pbase<K> {}
     internal partial struct picker {}
     [GoTypeArgs("T")] internal partial struct set<T, TΔW> {}
+    [GoTypeArgs("T")] [GoValueClone("v")] internal partial struct sized<T, TΔsizer> {}
+    [GoTypeArgs("T")] [GoValueClone("v")] internal partial struct sizedPtr<T, TΔsizer> {}
     internal partial struct slices {}
     [GoValueClone("v")] internal partial struct slot<T> {}
     internal partial struct str {}
+    internal partial struct sum<N> {}
     [GoValueClone("a")] internal partial struct swap<A, B> {}
     internal partial struct tag {}
     internal partial struct unit {}
     internal partial struct vpair<A, B> {}
+    [GoLocalName("wrap", Enclosing = 1)] [GoValueClone("@base")] internal partial struct withSizer_wrap<T, K> {}
     internal partial struct wrapped {}
     public partial interface Getter<K, V> {}
     public partial interface I<T> {}
@@ -227,13 +268,24 @@ public static partial class main_package
     public partial interface Num<ΔT> {}
     public partial interface Option<T> {}
     public partial interface Shown<T, V> {}
+    public partial interface Sized<T> {}
+    public partial interface SizedGet<T, V> {}
     public partial interface W<T> {}
+    public partial interface sizer {}
     public partial struct Cnt {}
     public partial struct One {}
     public partial struct S {}
     [GoValueClone("v")] public partial struct Some<T> {}
     public partial struct Vals<T> {}
     // </TypeAccessibility>
+
+    // Go initializes the packages of a program, then runs main. This program's packages initialize from
+    // ᴛᴛinit (package_init.cs), which the entry point runs before main, outside every
+    // module initializer. Registering it here, first, tells the imported packages that it will.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
 
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched
@@ -253,9 +305,12 @@ public static partial class main_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
+    internal readonly partial struct byPointerжsizerΔshape : sizerΔshape<ж<byPointer>> { public static nint Size(ж<byPointer> self) => self.Size(); }
     public interface WΔshape<TΔself, T> { static abstract bool Alike(TΔself self, T p0); }
+    public interface sizerΔshape<T> { static abstract nint Size(T self); }
     public readonly partial struct SжWΔshape : WΔshape<ж<S>, ж<S>> { public static bool Alike(ж<S> self, ж<S> p0) => self.Alike(p0); }
     public readonly partial struct WΔshapeOf<TΔself, T> : WΔshape<TΔself, T> where TΔself : W<T> { public static bool Alike(TΔself self, T p0) => self.Alike(p0); }
+    public readonly partial struct sizerΔshapeOf<T> : sizerΔshape<T> where T : sizer { public static nint Size(T self) => self.Size(); }
     // </ShapeWitnesses>
 }
 

@@ -43,12 +43,11 @@ using static go.main_package;
 [assembly: GoImplement(typeof(None), typeof(Option<>))]
 [assembly: GoImplement(typeof(None), typeof(Pair<,>))]
 [assembly: GoImplement(typeof(Outer), typeof(Option<>), Pointer = true)]
-[assembly: GoImplement(typeof(Some<>), typeof(Option<>))]
+[assembly: GoImplement(typeof(Some<>), typeof(Option<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1) })]
 [assembly: GoImplement<Arr, Option<nint>>]
 [assembly: GoImplement<Code, Option<bool>>]
 [assembly: GoImplement<Count, Option<@string>>(Pointer = true)]
 [assembly: GoImplement<None, Option<nint>>]
-[assembly: GoImplement<Some<nint>, Option<nint>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

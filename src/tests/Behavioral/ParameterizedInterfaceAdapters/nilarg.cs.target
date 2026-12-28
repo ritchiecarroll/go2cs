@@ -139,19 +139,17 @@ internal static void nilArguments() { GoFrame ᒐ = default; try {
     lib.J<lib.жJ<S>> j = new lib.жJ<S>(s);
     fmt.Println(j.Same((ж<S>)(nil)), j.Same(s));
     fmt.Println(lib.Ask<lib.жJ<S>>(s, (ж<S>)(nil)));
-    
-    var wʗ1 = w;
-    var f = wʗ1.Same;
+    var recvʗ1 = builtin.nonnil(w);
+    var f = (ж<S> p1) => recvʗ1.Same(p1);
     fmt.Println(f(nil), f(s));
-    
     var g = ((Func<I<SжI>, ж<S>, bool>)([GoWrapper("I[...].Same")] (p0, p1) => builtin.wrapperRecv(p0).Same(p1)));
     fmt.Println(g(w, nil), g(w, s));
-    var wʗ2 = w;
+    var wʗ1 = w;
     defer([GoFunc("nilArguments.func1")] () => {
-        fmt.Println("deferred", wʗ2.Same((ж<S>)(nil)));
+        fmt.Println("deferred", wʗ1.Same((ж<S>)(nil)));
     }, ref ᒐ);
-    var wʗ3 = w;
-    defer(wʗ3.Same, (ж<S>)(nil), ref ᒐ);
+    var wʗ2 = w;
+    defer((ᴛ0, ᴛ1) => ᴛ0.Same(ᴛ1), builtin.nonnil(wʗ2), (ж<S>)(nil), ref ᒐ);
 
     var set1 = Ꮡ(new set<ж<S>, SжWΔshape>());
     fmt.Println(set1.Put(s), set1.Put((ж<S>)(nil)), set1.Has(s), set1.Has((ж<S>)(nil)));

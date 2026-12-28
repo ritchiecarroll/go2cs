@@ -2830,8 +2830,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1201 (`ValueMethodRecvCall`), and
-     :1313 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1276 (`ValueMethodRecvCall`), and
+     :1388 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -6763,17 +6763,23 @@ With `type Option[T any] interface{ Name() string }`, a function generic over `T
 mention `T` as an `Option[T]`. The C# build stops with `CS0246` when that value is one instantiation of a generic type,
 `func f[T any]() Option[T] { return Some[int]{3} }`, or a value of a type that implements the interface for some type
 arguments only, `return One{}` as a `Getter[K, int]`, where `Getter[K, V]` has `Get() V` and `One` has `Get() int`. It stops with
-`CS0314` where the interface has a constraint with methods on a parameter besides,
-`type Shown[T fmt.Stringer, V any] interface{ Get() V }`, and with `CS0029` where a generic type implements an interface at
-some of its own arguments only: `return pair[T, string]{v, "n"}` as an `interface{ Name() string }`, where the method of
-`pair[A, B]` is `Name() B`.
+`CS0029` where a generic type implements an interface at some of its own arguments only: `return pair[T, string]{v, "n"}` as an
+`interface{ Name() string }`, where the method of `pair[A, B]` is `Name() B`.
+
+A generic interface with an interface of another package as a constraint can stop the build by itself, with `CS0314` and
+`CS0246`: `type source[T fmt.Stringer] interface{ Get() T }`.
 
 A literal `nil` given to a method of an interface constrained by itself stops the build with `CS1503`: `w.Same(nil)`, with `w` an
-`I[*S]` and `type I[T I[T]] interface{ Same(T) bool }`.
+`I[*S]` and `type I[T I[T]] interface{ Same(T) bool }`. A method value of such an interface, `f := w.Same`, stops it where a
+`func(*S) bool` is needed, and so does `defer w.Same(s)`.
 
 **Workaround.** For the first, embed the value in a struct type of your own and return that: `type someInt struct{ Some[int] }`
 and `return someInt{Some[int]{3}}`. For the second, make the type generic over the argument it fixes, `type One[V any] struct{ v V }`,
-and return `One[V]{v}` as a `Getter[K, V]`. For the literal, write `w.Same((*S)(nil))`.
+and return `One[V]{v}` as a `Getter[K, V]`. For `pair`, return a type of your own that forwards the method:
+`type named[T any] struct{ p pair[T, string] }` with `func (n named[T]) Name() string { return n.p.Name() }`. For the constraint,
+declare the interface in your package, `type stringer interface{ String() string }`, and use it in place of `fmt.Stringer`. For the
+literal, write `w.Same((*S)(nil))`. For the method value and the `defer`, write a function literal:
+`func(s *S) bool { return w.Same(s) }`.
 <!-- 2026-12-22 (C3, claude/c3-generic-interface-return). Measured on linux/amd64, Release: CS0246 on the record
      `GoImplement<Some<nint>, Option<T>>`, CS0266 at the interface source, CS0246 on `Getter<K, nint>`; the self-constrained
      shape is Go's test/typeparam/issue48306 (CS0246 on the unqualified package name in the record). The workarounds were
@@ -6783,7 +6789,9 @@ and return `One[V]{v}` as a `Getter[K, V]`. For the literal, write `w.Same((*S)(
      now, and so are `var _ a.I[*S] = &S{}`, `w.Same(s)`, `use(s, s)` and `w.(*S) == s`. `w.Same(nil)`: CS1503.
      2026-12-28 (P1): one adapter class for a pair, generic over the type's parameters and those the methods leave open
      (parameterizedInterfaceAdapter.go; InterfaceTypeArguments in the record). The literal: proxiedParameterBox takes a
-     method's parameter too. Row ParameterizedInterfaceAdapters. -->
+     method's parameter too. Row ParameterizedInterfaceAdapters. The two workarounds for `pair` and the constraint were
+     converted with 1.26.12.2 and run beside go run (linux/amd64); the constraint alone gives CS0314 and CS0246 there, cured by
+     TypeGenerator's ShellConstraintClauses. Method values and deferred calls: proxiedInterfaceMethodValue (convCallExpr.go). -->
 
 ## <a id="a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a generic type converted to one generic interface by two choices of its type parameters does not build {#a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build}
 

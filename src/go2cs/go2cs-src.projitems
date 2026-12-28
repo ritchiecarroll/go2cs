@@ -985,6 +985,7 @@
     <None Include="$(MSBuildThisFileDirectory)processGroup_test.go" />
     <None Include="$(MSBuildThisFileDirectory)processGroupWindows.go" />
     <None Include="$(MSBuildThisFileDirectory)proofPageLiquidGuard_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)proxiedMethodValue_test.go" />
     <None Include="$(MSBuildThisFileDirectory)publishBinlog_test.go" />
     <None Include="$(MSBuildThisFileDirectory)publishBuildLayout_test.go" />
     <None Include="$(MSBuildThisFileDirectory)publishFrameworkDependent_test.go" />
