@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 070af10768. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip f653b35e12. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -342,3 +342,5 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - Group 21 hosted (COORD 21:28): all rows on Linux and Windows green, none red; the native smoke at 66a2d2a146 green on five systems.
 - Group 23 begins: C3 52ce73f5c9 (J550, fixes 238): the entry of the byte view stands on master too, C3's stays, among the older versions; i9 95d02f5d63 (behavioral-trim, mode all) clean; P1 03e5ba3053: bigmod's package_info.cs is P1's whole, the converter writes the same.
 - J568 is not ready: a guard of golib (two static tables per type in GoArrayShape`2); C3 moves them.
+- P1 6e27e20590 (fixes 50, 147, 150) at dab335f637: source-generators.md, two line numbers; then ParameterizedInterfaceAdapters/lib gets J542's mark on one forwarder (the converter writes it; mark-forwarders.py does too). 240 rows on generics, witnesses and adapters convert as committed.
+- COORD 21:34: larger groups, one round of checks, rows on the hosted machines at the commit I name.
