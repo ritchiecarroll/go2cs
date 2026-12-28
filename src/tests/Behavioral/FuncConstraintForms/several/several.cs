@@ -134,6 +134,7 @@ public static partial void Run() {
     var (h, m) = back((one(8)) is {} fnᴛ1 ? new Fn(fnᴛ1) : null);
     fmt.Printf("%T %d %d\n"u8, (h).OrTypedNilFunc(), h(), m);
     fmt.Println(rng<Fn>(slice<Func<nint>>([one(1), one(2), one(3)])), fields<Fn>());
+    channels();
 }
 
 } // end several_package

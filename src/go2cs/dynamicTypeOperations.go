@@ -1164,6 +1164,10 @@ func packageDeclaredInterfaces(pkg *types.Package) []*types.Interface {
 		}
 	}
 
+	for signature := range packageConstraintSignatures(pkg) {
+		walkSignature(signature, 0)
+	}
+
 	declaredInterfacesLock.Lock()
 	declaredInterfacesByPackage[pkg] = interfaces
 	declaredInterfacesLock.Unlock()
@@ -1503,6 +1507,33 @@ func packageMethodSignatures(pkg *types.Package) iter.Seq[*types.Signature] {
 	}
 }
 
+// packageConstraintSignatures is the signature of each func term in the constraints of pkg's generic functions and types, in scope
+// order: `func Over[F ~func(struct{ N int }) int](f F) int` calls the func of its caller with its own lift.
+func packageConstraintSignatures(pkg *types.Package) iter.Seq[*types.Signature] {
+	return func(yield func(*types.Signature) bool) {
+		scope := pkg.Scope()
+
+		for _, name := range scope.Names() {
+			var typeParams *types.TypeParamList
+
+			switch t := scope.Lookup(name).Type().(type) {
+			case *types.Named:
+				typeParams = t.TypeParams()
+			case *types.Signature:
+				typeParams = t.TypeParams()
+			}
+
+			for typeParam := range typeParams.TypeParams() {
+				for signature := range funcTermSignatures(typeParam) {
+					if !yield(signature) {
+						return
+					}
+				}
+			}
+		}
+	}
+}
+
 // packageDeclaredStructs returns every anonymous struct that appears in pkg's package-level declarations: an alias
 // target, a variable, a function signature, or a field of a defined struct, through pointers, slices, arrays, maps and
 // channels, in scope order (scope.Names is sorted), and after those the ones that a method spells, of an interface or of a
@@ -1580,6 +1611,10 @@ func packageDeclaredStructs(pkg *types.Package) []*types.Struct {
 	}
 
 	for signature := range packageMethodSignatures(pkg) {
+		walk(signature, 0)
+	}
+
+	for signature := range packageConstraintSignatures(pkg) {
 		walk(signature, 0)
 	}
 

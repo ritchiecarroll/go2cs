@@ -2563,6 +2563,10 @@ The struct written out with the type argument, `a.(*struct{ X int })` for `T` = 
 function's value everywhere. The other way round is the same: a value written out, `&struct{ X int }{1}`, that a
 generic function asks for as `a.(*struct{ X T })`, reads false.
 
+A func over such a struct meets the same where two libraries each write the struct in a constraint, `func Over[F ~func(struct{ N int }) int](f F) int`
+in both: a func value that goes to one of them cannot be called by the other, which is **not silent**. It panics: `go2cs: a func of the C# type …
+cannot be used as a …`. With one such library it is right.
+
 **Workaround.** Give the struct type a name.
 
 Tracked in [#84](https://github.com/ritchiecarroll/go2cs/issues/84).
@@ -5359,7 +5363,9 @@ Fixed on master after go2cs 1.26.12.2, in the converter: convert the module agai
 
 <!-- 2026-12-28 (C4, claude/c4-fix-func-constraint-forms; issue 141): methods beside a func term are called by the shape witness, a set with
      another type takes no clause, the types of a func term are shared lifts, and several values are converted around the call
-     (funcTypeParams.go). GO2CS2025 is retired. Row FuncConstraintForms. -->
+     (funcTypeParams.go). GO2CS2025 is retired. Row FuncConstraintForms. The same day, from the reviewer of it: a range over a channel
+     (several/ranges.go), and an unnamed struct that only a constraint of another package spells (inplace): its lift is public, and the
+     importer takes it. -->
 
 ## <a id="a-method-value-of-a-hidden-interface-below-a-pointer-reads-a-later-value"></a>With go2cs 1.26.12.2 or earlier, a method value of an interface below another package's unexported pointer embed calls a later value {#a-method-value-of-a-hidden-interface-below-a-pointer-reads-a-later-value}
 

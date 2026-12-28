@@ -204,6 +204,7 @@
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="across/FuncConstraintForms.across.csproj" />
+    <ProjectReference Include="inplace/FuncConstraintForms.inplace.csproj" />
     <ProjectReference Include="methods/FuncConstraintForms.methods.csproj" />
     <ProjectReference Include="nils/FuncConstraintForms.nils.csproj" />
     <ProjectReference Include="several/FuncConstraintForms.several.csproj" />
