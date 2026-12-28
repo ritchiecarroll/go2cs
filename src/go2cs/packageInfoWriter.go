@@ -720,16 +720,10 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 						interfaceArguments = ", InterfaceArguments = new[] { " + strings.Join(spelled, ", ") + " }"
 					}
 
-					if positions := genericInterfaceRecordTargetArguments[closedCarrierPairKey(recordedInterfaceName, implementation)]; len(positions) > 0 {
-						spelled := make([]string, len(positions))
-
-						for i, position := range positions {
-							spelled[i] = strconv.Itoa(position)
-						}
-
-						interfaceArguments += ", TargetArguments = new[] { " + strings.Join(spelled, ", ") + " }"
-					}
+					interfaceArguments += recordTypeArgumentList("InterfaceTypeArguments", interfaceRecordTypeArguments[closedCarrierPairKey(recordedInterfaceName, implementation)], qualifyLocalTypeRef)
 				}
+
+				interfaceArguments += recordTypeArgumentList("StructTypeArguments", structRecordTypeArguments[closedCarrierPairKey(recordedInterfaceName, implementation)], qualifyLocalTypeRef)
 
 				if inner, ok := strings.CutPrefix(implementation, PointerPrefix+"<"); ok && strings.HasPrefix(inner, openGenericImplementRecordPrefix) {
 					lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, %s, Pointer = true%s)]", openGenericTypeofRef(strings.TrimSuffix(inner, ">")), interfaceRecord, interfaceArguments))
@@ -737,12 +731,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 				}
 
 				if strings.HasPrefix(implementation, openGenericImplementRecordPrefix) {
-					if strings.HasPrefix(interfaceName, openGenericImplementRecordPrefix) {
-						lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, %s%s)]", openGenericTypeofRef(implementation), interfaceRecord, interfaceArguments))
-						continue
-					}
-
-					lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, typeof(%s))]", openGenericTypeofRef(implementation), qualifyLocalTypeRef(interfaceName)))
+					lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, %s%s)]", openGenericTypeofRef(implementation), interfaceRecord, interfaceArguments))
 					continue
 				}
 

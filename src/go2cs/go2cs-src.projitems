@@ -924,6 +924,7 @@
     <None Include="$(MSBuildThisFileDirectory)packageInitTestHook_test.go" />
     <None Include="$(MSBuildThisFileDirectory)packageStateOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)packageVarFuncSlot_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)parameterizedInterfaceAdapter.go" />
     <None Include="$(MSBuildThisFileDirectory)parenFuncLitGoDeferCallee_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parenMethodCalls.go" />
     <None Include="$(MSBuildThisFileDirectory)parenMethodCalls_test.go" />
@@ -1303,6 +1304,8 @@
     <None Include="$(MSBuildThisFileDirectory)typeParamConstArg_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typeParamFloatConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typeParamInterfaceConversion_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)typeUnification.go" />
+    <None Include="$(MSBuildThisFileDirectory)typeUnification_test.go" />
     <None Include="$(MSBuildThisFileDirectory)untypedConstMinMaxArg_test.go" />
     <None Include="$(MSBuildThisFileDirectory)toolchainGoRootFix_test.go" />
     <None Include="$(MSBuildThisFileDirectory)warningClearEmission_test.go" />

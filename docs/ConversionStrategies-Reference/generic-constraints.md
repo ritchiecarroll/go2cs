@@ -3956,11 +3956,9 @@ record of `box[T]`. An interface with a constraint of its own on the parameter k
 nothing produces (CS0246), unless another cast of the package instantiates the pair. Guarded by the
 `GenericStructInterfaceRecord` behavioral test (value, pointer, second-parameter and permuted forms,
 output-compared against `go run`, red at the seat base with CS0029 and CS0246) and by
-`TestGenericInterfaceRecordNamePositions` in the converter. One record serves every instantiation of a pair,
-so a pair the package converts with two different choices of its parameters (`pair[A, B]` as `Named[A]` in one
-place and as `Named[B]` in another, or `swap[K, E]` as `Pair[K, E]` and as `Pair[K, K]`) stays unrecorded, like
-the `listFunc` pair; before, the pair kept one list (a choice other than in order over the in-order one, and the
-last such choice over earlier ones), and the other site's adapter implemented the wrong interface. Guarded by `TestGenericInterfaceRecordWithTwoChoicesRecordsNeither` in the converter.
+`TestGenericInterfaceRecordNamePositions` in the converter. A pair that the package converts with two different choices
+of the type's parameters (`pair[A, B]` as `Named[A]` in one place and as `Named[B]` in another) takes the adapter
+described next, which holds for every choice (`TestGenericInterfaceRecordServesTwoChoices`).
 
 A type with NO type parameters can implement a generic interface too, when the interface's methods do not name its
 parameters or name them in ways the type's do not contradict. `return None{}` in a function that returns `Option[T]`
@@ -3999,14 +3997,81 @@ internal static Option<T> find<T>(T v, bool ok) {
 [assembly: GoImplement(typeof(None), typeof(Pair<,>))]
 ```
 
-The type has to implement the interface at every argument, which the converter asks of the interface at its own
-parameters. A type that implements only some instantiations (`Get() int` as `Getter[K, int]`), one instantiation of a
-generic type (`Some[int]{}` as `Option[T]`) and an interface value (a `Namer` as `Option[T]`) have no adapter; see
-[Known issues](../KnownIssues.md#a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build).
+The type may also settle some of the interface's parameters, or have parameters of its own. `One`, with `Get() int`, is a
+`Getter[K, int]` for every `K`; `Some[int]{3}` is an `Option[T]` for every `T`, and its own argument is an `int`. The
+adapter is generic over the type's parameters and, after those, over the interface's parameters that no method of the
+type settles:
+
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/main.go:56 -->
+```go
+func someInt[T any]() Option[T]     { return Some[int]{3} }
+```
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/main.go:65 -->
+```go
+func someKV[K, V any](v V) Getter[K, V]      { return Some[V]{v} }
+```
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/main.cs.target:75 -->
+```csharp
+internal static Option<T> someInt<T>() { return new SomeᴠOption<nint, T>(new Some<nint>(3)); }
+```
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/main.cs.target:85 -->
+```csharp
+internal static Getter<K, V> someKV<K, V>(V v) { return new SomeᴠGetter<V, K>(new Some<V>(v.ΔCopy())); }
+```
+
+`SomeᴠGetter<T, K> : Getter<K, T>` holds a `Some<T>`. The record names both definitions and gives the interface's
+arguments in order. golib's placeholders stand in them for the adapter's parameters, counted from 0: the type's own first, then
+the open ones. For `Some`, `GoTypeParameter0` is its `T` and `GoTypeParameter1` is the open parameter. An argument that
+a method settles is written out, over the type's parameters where it names them (`Get() []T` as a `Getter[K, []T]`):
+
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/package_info.cs:42 -->
+```csharp
+[assembly: GoImplement(typeof(Cnt), typeof(Getter<,>), Pointer = true, InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(nint) })]
+```
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/package_info.cs:48-49 -->
+```csharp
+[assembly: GoImplement(typeof(Some<>), typeof(Getter<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1), typeof(go.golib.GoTypeParameter0) })]
+[assembly: GoImplement(typeof(Some<>), typeof(Option<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1) })]
+```
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/package_info.cs:51 -->
+```csharp
+[assembly: GoImplement(typeof(Vals<>), typeof(Getter<,>), Pointer = true, InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1), typeof(slice<go.golib.GoTypeParameter0>) })]
+```
+
+The methods may ask for an argument of the type's own as well. `duo[A, B]`, whose method is `Text() B`, is a `texter` with
+`Text() string` only where `B` is a string. A function generic over `T` can return a `duo[T, string]`, and the adapter is
+generic over the parameters that are left:
+
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/partial.go:55 -->
+```go
+func text[T comparable](v T) texter            { return duo[T, string]{v, "text"} }
+```
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/partial.cs.target:76 -->
+```csharp
+internal static texter text<T>(T v) { return new duoᴠtexter<T>(new duo<T, @string>(v.ΔCopy(), "text")); }
+```
+
+`duoᴠtexter<A> : texter` holds a `duo<A, @string>`. The record writes the type's arguments out, with the same placeholders:
+
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/package_info.cs:42 -->
+```csharp
+[assembly: GoImplement(typeof(duo<,>), typeof(texter), StructTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(@string) })]
+```
+
+The converter reads the arguments of both sides from the two declarations, by making the method signatures equal
+(`typeUnification.go`), so every conversion of a pair gives the same record. A conversion whose types are all fixed,
+`duo[int, string]` as a `texter` outside a generic function, keeps the closed adapter class described above.
+
+A pair has one adapter, whatever its sites look like: the package's own `Some[T]` returned as `Option[T]` is a
+`SomeᴠOption<T, T>` where another site of the package leaves the parameter open. The definition records of generic types
+join the groups that keep two adapters of one name apart, so `Some` as this package's `Getter` and as `lib.Getter` is
+`SomeᴠGetter` and `Someᴠlib_Getter` (`TestGenericDefinitionRecordsJoinTheNameGroups`).
+
 Guarded by the `PlainTypeGenericInterface` behavioral test (value, pointer, promoted, array and named-int types, two
 interface parameters, `==`, assertions, type switches and `%T`) and `PlainTypeForeignGenericInterface` (the type, the
 interface or both from another package, two interfaces named `Option`, a function-local interface, composite arguments),
-both output-compared against `go run`; by GenTests' `WiderInterfaceAdapterTests`; and by
+and `ParameterizedInterfaceAdapters` (the shapes above, and interfaces and types declared in a generic function),
+all output-compared against `go run`; by GenTests' `WiderInterfaceAdapterTests`; and by
 `TestPlainTypeBehindGenericInterfaceIsRecordedByDefinition` and `TestDefinitionRecordReadsAsClosed` in the converter.
 <!-- 2026-12-22 (C3, claude/c3-generic-interface-return; found by Go's test/typeparam/issue52026 and issue49049): the
      closed route recorded `GoImplement<None, Option<T>>`, a type parameter in an assembly attribute (CS0246). The

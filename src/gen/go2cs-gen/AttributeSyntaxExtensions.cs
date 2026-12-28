@@ -47,6 +47,23 @@ public static class AttributeSyntaxExtensions
         return (Definition(context.SemanticModel.GetTypeInfo(typeOfTypes[0]).Type), Definition(context.SemanticModel.GetTypeInfo(typeOfTypes[1]).Type));
     }
 
+    // The types of a definition record's `InterfaceTypeArguments = new[] { typeof(nint), … }` or `StructTypeArguments = …`, or null
+    // where it writes none.
+    public static ITypeSymbol[]? GetRecordTypeArguments(this AttributeSyntax attributeSyntax, GeneratorSyntaxContext context, string property)
+    {
+        AttributeArgumentSyntax? argument = attributeSyntax.ArgumentList?.Arguments
+            .FirstOrDefault(argument => argument.NameEquals?.Name.Identifier.Text == property);
+
+        if (argument is null)
+            return null;
+
+        ITypeSymbol?[] types = argument.Expression.DescendantNodes().OfType<TypeOfExpressionSyntax>()
+            .Select(typeOf => context.SemanticModel.GetTypeInfo(typeOf.Type).Type)
+            .ToArray();
+
+        return types.All(type => type is not null) ? types! : null;
+    }
+
     public static (ITypeSymbol? typeArg1, ITypeSymbol? typeArg2) Get2GenericTypeArguments(this AttributeSyntax attributeSyntax, GeneratorSyntaxContext context)
     {
         // Check if the attribute type is generic. A namespace-qualified spelling (`go.GoImplement<…>`,

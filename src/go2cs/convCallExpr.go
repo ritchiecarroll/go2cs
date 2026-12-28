@@ -2737,7 +2737,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 
 			// An untyped nil passed where the callee's parameter is a type parameter whose type
-			// argument renders as a constraint proxy (`lib.One[*item](nil)`): the box converts to
+			// argument renders as a constraint proxy (`lib.One[*item](nil)`, `w.Same(nil)`): the box converts to
 			// the proxy, but golib's `nil` reaches the box only by a conversion of its own, and C#
 			// chains no two (CS1503). Cast it to the box, as the type argument spells it.
 			if i < len(callExpr.Args) && argIsUntypedNil(callExpr.Args[i], v.info) {
@@ -10109,18 +10109,13 @@ func (v *Visitor) corePointerConversion(callExpr *ast.CallExpr, arg ast.Expr) (s
 	}
 }
 
-// proxiedParameterBox is the box type of parameter i of a generic function call when the parameter is a type parameter
-// whose type argument renders as a constraint proxy: what an argument there converts from.
+// proxiedParameterBox is the box type of parameter i of a call when the parameter is a type parameter of the generic function,
+// or of the generic type whose method is called, and its type argument renders as a constraint proxy: what an argument there
+// converts from.
 func (v *Visitor) proxiedParameterBox(callExpr *ast.CallExpr, i int) (string, bool) {
 	funIdent := getCallFunIdent(callExpr.Fun)
 
 	if funIdent == nil {
-		return "", false
-	}
-
-	instance, ok := v.info.Instances[funIdent]
-
-	if !ok || instance.TypeArgs == nil {
 		return "", false
 	}
 
@@ -10138,7 +10133,17 @@ func (v *Visitor) proxiedParameterBox(callExpr *ast.CallExpr, i int) (string, bo
 
 	typeParam, ok := signature.Params().At(i).Type().(*types.TypeParam)
 
-	if !ok || typeParam.Index() >= instance.TypeArgs.Len() {
+	if !ok {
+		return "", false
+	}
+
+	if signature.Recv() != nil {
+		return v.proxiedMethodParameterBox(callExpr, typeParam)
+	}
+
+	instance, ok := v.info.Instances[funIdent]
+
+	if !ok || instance.TypeArgs == nil || typeParam.Index() >= instance.TypeArgs.Len() {
 		return "", false
 	}
 
@@ -10147,6 +10152,40 @@ func (v *Visitor) proxiedParameterBox(callExpr *ast.CallExpr, i int) (string, bo
 	}
 
 	return v.getCSharpTypeName(instance.TypeArgs.At(typeParam.Index())), true
+}
+
+// proxiedMethodParameterBox is proxiedParameterBox for a method of a generic type, `w.Same(nil)` with w an `I[*S]`: the type
+// argument stands in the type of the value the method is called on, or in that of the field or interface that promotes it.
+func (v *Visitor) proxiedMethodParameterBox(callExpr *ast.CallExpr, typeParam *types.TypeParam) (string, bool) {
+	selector, ok := ast.Unparen(callExpr.Fun).(*ast.SelectorExpr)
+
+	if !ok {
+		return "", false
+	}
+
+	fn, ok := v.info.ObjectOf(selector.Sel).(*types.Func)
+
+	if !ok {
+		return "", false
+	}
+
+	recv := fn.Type().(*types.Signature).Recv().Type()
+
+	if ptr, ok := types.Unalias(recv).(*types.Pointer); ok {
+		recv = ptr.Elem()
+	}
+
+	named, ok := types.Unalias(recv).(*types.Named)
+
+	if !ok || typeParam.Index() >= named.TypeArgs().Len() {
+		return "", false
+	}
+
+	if _, proxied := v.constraintProxyArg(named, typeParam.Index()); !proxied {
+		return "", false
+	}
+
+	return v.getCSharpTypeName(named.TypeArgs().At(typeParam.Index())), true
 }
 
 // isDefinedToUnnamedAssignment reports whether a value of type from is assignable to a variable of type to because
