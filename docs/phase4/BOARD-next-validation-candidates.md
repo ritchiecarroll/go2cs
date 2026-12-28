@@ -48535,6 +48535,9 @@ hang in TestDeduping or a timeout in TestAddTwoFireEarly as this flake, not as a
 - **runtime, windows-x64: no reading.** In run 52343381027 it ended by a stack overflow in `TestBigStackCallbackSyscall`, which
   claude/r-j556-array-slice-frame is about. Its row is not touched here.
 - **Evidence.** `linux-arm64/evidence/h10-go1.26.12/R-MAP1-L1.tsv`, `darwin/reread/R-MAP1.tsv`.
+- **runtime, windows-x64, read the same evening** at `8d03ee4afd` (claude/r-j556-array-slice-frame), run 52389011505, second attempt: 11188 + 63,
+  0 undisclosed, `TestBigStackCallbackSyscall` passes. That image has gcc and gdb. Against the banked 11083 + 63 the difference is the eleven
+  tests that the row names, and the 105 subtests of two of them, so the banked count stays: it is the one of a machine without them.
 
 — R (2026-12-28)
 
