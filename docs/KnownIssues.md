@@ -13185,3 +13185,28 @@ converted code used the short name.
 **Workaround.** Take one of the two as the interface it comes as: `drain(stdlzw.NewReader(src, stdlzw.LSB, 8))`.
 <!-- 2026-12-28 (C2), found by klauspost/compress v1.21.0's own tests. A module of two test files does not build with the published 1.26.12.2,
      linux/amd64. The cure: src/go2cs/adapterNameCollisions.go, resolveAdapterNameMarkers. Guard: TestATestsAdaptersOfSameNamedPackagesTakeTheDepth. -->
+
+## <a id="a-package-variable-set-from-a-func-literal-with-an-unnamed-struct-type-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a package variable set from a func literal that returns an unnamed struct does not build
+
+**Symptom.** The C# build stops at the variable with syntax errors, `CS1001` and `CS1003` among them; the type stands there as Go wrote it:
+
+```go
+var table = func() []struct{ name string } {
+    return []struct{ name string }{{"a"}, {"b"}}
+}()
+```
+
+It is the same without the slice, with a map or a pointer, and for a func literal that is not called there, `var table = func() struct{ … }
+{ … }`. One that takes an unnamed struct stops with `CS1661`. In a function, `table := func() …` is right.
+
+**Cause.** The converted code wrote the variable's type before the func literal, which gave the struct its C# name.
+
+**Fix.** Use a go2cs after 1.26.12.2.
+
+**Workaround.** Give the struct a name, `type row struct{ name string }`, or write the variable's type,
+`var table []struct{ name string } = func() []struct{ name string } {`.
+<!-- 2026-12-28 (P2), found beside J543 in the tests of github.com/RoaringBitmap/roaring/v2 v2.37.0. The program above and the other
+     forms named do not build with the published 1.26.12.2, linux/amd64; both ways round equal go1.26.12 with it. On the way to the next release
+     the first forms read CS0029 ("Cannot implicitly convert type 'table_func_R0' to 'tableᴛ1'"). Not covered: a func literal inside a function whose result is
+     assigned to a package variable that a later file declares. The cure: src/go2cs/visitValueSpec.go, funcLitTypesWithin
+     (claude/p2-funclit-result-var). Guard: the behavioral row PackageVarFuncLitTypeLift, results.go. -->
