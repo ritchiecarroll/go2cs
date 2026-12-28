@@ -1363,14 +1363,26 @@ Tracked in [#165](https://github.com/ritchiecarroll/go2cs/issues/165).
 
 ## On Linux, a program with more than about 16,000 goroutines alive ends
 
-By default each goroutine is an operating-system thread, and on Linux each .NET thread uses about four of the process's memory
+By default each goroutine is an operating-system thread, and on Linux each .NET thread uses four of the process's memory
 mappings. Linux caps the mappings at the `vm.max_map_count` setting, 65,530 by default. When a program has about
-16,000 goroutines alive (measured on `linux-x64`, Ubuntu 22.04 under WSL, at the default setting), the next `go` statement fails with `Fatal error. Failed to create RW mapping for RX memory`,
-and the program ends; nothing can catch it. A Go goroutine is not a thread, so the limit does not apply to Go itself.
+16,000 goroutines alive at the default setting (measured on `linux-x64`), a `go` statement that needs one more thread
+ends the program, and nothing can catch it. A Go goroutine is not a thread, so the limit does not apply to Go itself.
 
-**To avoid it**, bound how many goroutines are alive at once, with a worker pool for example. Two settings may raise
-the limit, but neither has been measured: `DOTNET_EnableWriteXorExecute=0` in the environment, which should cut the
-mappings each thread uses, and a larger `vm.max_map_count` on the machine.
+**What it says.** In 1.26.12.2 or earlier the .NET runtime aborts with its own text, `Fatal error. Failed to create RW
+mapping for RX memory`, `Out of memory` or another. In the release after, go2cs ends the program first, with Go's words
+and exit status 2:
+
+```text
+runtime: failed to create new OS thread (have 16224 already)
+runtime: a goroutine's thread takes 4 memory mappings and vm.max_map_count is 65530; raise it with sysctl, or build with GoTwinsFor and run with GO2CS_MN=1 (experimental)
+fatal error: newosproc
+```
+
+Go prints its goroutines after such a line; go2cs prints none.
+
+**To avoid it**, bound how many goroutines are alive at once, with a worker pool for example. A larger
+`vm.max_map_count` on the machine should raise the limit; that has not been measured.
+`DOTNET_EnableWriteXorExecute=0` does not raise it.
 
 **Under [async twins](AsyncTwins.md)** (experimental: build with twins and run with `GO2CS_MN=1`), a goroutine parked in a twin holds no
 thread, so the limit counts only the goroutines blocked in calls the twins do not cover: a `sync.RWMutex`, a
@@ -1379,6 +1391,11 @@ Lock reached through a `sync.Locker` interface (as when a `sync.Cond` wakes), a 
 at once end the program the same way (`PAL_SEHException`, then an abort); the same bound avoids it.
 
 Tracked in [#165](https://github.com/ritchiecarroll/go2cs/issues/165).
+<!-- 2026-12-28 (P4, issue 165; COORD 20261228T015014Z): the report is golib's ThreadMapLimit. Measured on linux-x64,
+     vm.max_map_count 65530, a program whose goroutines all wait on one channel: without the check it completed 16,230
+     and aborted at 16,260; with it, it completes 16,200 and reports at 16,230 to 40,000. With 256 goroutines starting
+     the others at once, 10 runs of 10 reported. The same program with GoTwinsFor and GO2CS_MN=1 ran 40,000 goroutines on
+     17 threads. Carriers of the M:N scheduler are not checked. -->
 <!-- Source (the M:N sentence): G's s_p convoy row, 2026-11-22, docs/phase4/DESIGN-mn-convoy.md section 7.
      MnBlockReturn (n goroutines blocked on one sync.WaitGroup), linux flavour, Ubuntu 22.04 under WSL, default
      vm.max_map_count 65530: n=20,000 aborted (PAL_SEHException, SIGABRT); a live n=10,000 run peaked at 40,427

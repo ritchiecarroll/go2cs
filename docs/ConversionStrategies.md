@@ -9033,7 +9033,7 @@ reservation. A mistaken mark would crash where Go grows the stack, so the proof 
      the interception: src/gen/go2cs-gen/BoundedGoroutineInterceptorGenerator.cs:55
      `public sealed class BoundedGoroutineInterceptorGenerator : IIncrementalGenerator`. golib:
      src/core/golib/runtime/Goroutine.cs:106 `private const int DefaultBoundedStackReserve = 16 * 1024 * 1024;` and one
-     worker pool per reservation, src/core/golib/runtime/GoroutineThreadPool.cs:53
+     worker pool per reservation, src/core/golib/runtime/GoroutineThreadPool.cs:55
      `private static readonly Pool s_bounded = new(Goroutine.BoundedStackReserve);`. Sample: the behavioral test
      GoroutineStackReserve. Measured on Windows x64 (R-LAPTOP, 16 hardware threads, ParkStorm, 100,000 goroutines
      parked at once, 2026-10-26): 361 s to park at 256 MiB, 70 s at 16 MiB. Over the standard library, 1 of 129
