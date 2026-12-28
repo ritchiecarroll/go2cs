@@ -23,6 +23,8 @@ import (
 // of the statement and holds all those below it: the order of what each one holds was worked out anew for every link that holds
 // it, twice the work for one link more, and the conversion never came to its end (J529).
 func TestAChainOfCallsConvertsInTimeThatGrowsWithItsLength(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
 	const links = 40
 
 	root := t.TempDir()
