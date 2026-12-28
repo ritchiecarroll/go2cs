@@ -11778,7 +11778,11 @@ name fails with a certificate error, and one by an IP address before that, since
 
 **Workaround.** For `pgx`, write `sslmode=verify-ca` beside `sslrootcert`; in Go that is the same. In your own code, turn the condition round, so that the
 `fallthrough` needs no label: `if root == "" { skip = true; break }`, and then `fallthrough`.
+
+Tracked in [#239](https://github.com/ritchiecarroll/go2cs/issues/239).
 <!-- 2026-12-28 (C2), found by pgx v5.14.1's own tests (pgconn, TestParseConfigVerifyCAWithoutRootsVerifiesHostName and
      TestParseConfigHomeDirTLSDefaultsSurviveExplicitUserAndPassword). A program of the shape above, linux/amd64: 1.26.12.2 and 1.26.11.1 both leave the switch; the
-     workaround equals go1.26.12 with both. What a connection does is read in pgx's configTLS, not run against a server. pgx's place is the only one in 24,518 Go files, the standard library's among them. The cure:
+     workaround equals go1.26.12 with both. pgconn.ParseConfig itself, with a root certificate and
+     1.26.12.2: `require` has neither InsecureSkipVerify nor its own check, as described, and `verify-ca` has both and accepts the certificate for another host
+     name, as go1.26.12 does for both modes. What a connection by an address does is read in configTLS, not run against a server. pgx's place is the only one in 24,518 Go files, the standard library's among them. The cure:
      src/go2cs/visitSwitchStmt.go, splitLabeledFallthroughs. Guard: behavioral row SwitchBreakBeforeFallthrough, labeled.go. -->
