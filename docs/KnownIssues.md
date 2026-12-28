@@ -3532,29 +3532,28 @@ Tracked in [#158](https://github.com/ritchiecarroll/go2cs/issues/158).
      a value and a pointer. The workaround run with a value and a pointer in the interface and in the generic struct; with
      1.26.11.1 with a value, because it refuses the pointer. -->
 
-## <a id="constraints-that-mix-methods-with-types-can-fail-to-build"></a>Constraints that mix methods with types can fail to build {#constraints-that-mix-methods-with-types-can-fail-to-build}
+## <a id="another-packages-constraint-handed-to-a-narrower-one-does-not-build"></a>A type parameter under another package's constraint, handed to a function of your own that asks for less, does not build {#another-packages-constraint-handed-to-a-narrower-one-does-not-build}
 
-**Symptom.** The converted package fails to build at one of these Go shapes:
+**Symptom.** The converted package fails to build with CS0314 at the inner call:
 
-- a constraint with a `*T` or `comparable`, and with two interfaces that each declare the same method (CS0121, the call is
-  ambiguous): `type fresh[T any] interface { *T; one; two }`, where `one` and `two` both list `Close() error`;
-- a constraint that embeds `cmp.Ordered` and also asks for a method, used with `<`, `slices.Sort` or a generic type over
-  `cmp.Ordered` (CS0019, CS0314): `slices.Sort(xs)` in
-  `func sorted[T interface{ cmp.Ordered; fmt.Stringer }](xs []T)`. The same holds for a constraint of number types and a
-  method, where the function names a generic type that asks for the method alone.
+```go
+type namer interface{ Name() string }
 
-go2cs 1.26.11.1 builds neither.
+func own[T namer](t T) string    { return t.Name() }
+func two[T lib.Wide](t T) string { return own(t) } // lib.Wide has Name and Size, and does not embed namer
+```
 
-**Workaround.** For the first, give the shared method an interface of its own and embed that in both:
-`type closer interface{ Close() error }`. For the second, ask for the method alone and let the caller pass the comparison:
-`func sorted[T fmt.Stringer](xs []T, compare func(a, b T) int)`, called with `cmp.Compare[id]`. A constraint that lists
-the types itself, `interface{ ~int | ~string; String() string }`, has `<`.
+Two constraints of one package that are each handed to the other fail in the same way, at the second call. With a constraint of
+your own in place of `lib.Wide` the call builds, and so does a call of another package's function.
 
-Tracked in [#152](https://github.com/ritchiecarroll/go2cs/issues/152).
-<!-- 2026-12-24 (C4): linux/amd64 beside go1.26.12, at 2f38cb506a and with the published 1.26.11.1. The first: the plain
-     interface declares a merged method again only where it is a method set (writeMergedEmbeddedMethods), and its generic
-     witness calls through it. The second: the C# clause of the wider constraint does not carry the operators of
-     cmp.Ordered. The workarounds were built and print what Go prints. -->
+**Cause.** Go compares the methods. C# asks that the interface `lib.Wide` names `namer`, and go2cs can add that name to an interface
+of the package it converts, not to another package's, and in one direction only.
+
+**Workaround.** Embed the other package's constraint in one of your own: `func two[T interface{ lib.Wide }](t T) string`. For the
+pair, use one constraint in both places.
+
+<!-- 2026-12-27 (C4, found beside issue 152): converted and built on linux/amd64 at claude/c4-fix-mixed-constraints, beside
+     go1.26.12; the workaround was built and run. -->
 
 ## <a id="a-few-generic-shapes-declared-inside-a-function-do-not-build"></a>A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
 
@@ -6916,6 +6915,59 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-type-parameter-handed-to-a-function-that-asks-for-some-of-its-methods-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a type parameter handed to a function that asks for some of its methods does not build {#a-type-parameter-handed-to-a-function-that-asks-for-some-of-its-methods-does-not-build}
+
+**Symptom.** The converted package fails to build with CS0314 where a generic function hands its type parameter to another generic
+whose constraint has some, or all, of the same methods and is not embedded in its own:
+
+```go
+type wide interface { Name() string; Size() int }
+
+func show[T interface{ Name() string }](t T) string { return t.Name() }
+func pass[T wide](t T) string                       { return show(t) }
+```
+
+Two functions with the same constraint written out, `[T interface{ Name() string }]` on both, fail as well.
+
+**Cause.** C# checks the inner constraint against the interfaces that the outer one names, and each constraint became an interface
+of its own.
+
+Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again. One shape is
+[still open](#another-packages-constraint-handed-to-a-narrower-one-does-not-build).
+
+**Workaround on 1.26.12.1.** Name the narrower constraint and embed it in the wider one, or use one named constraint in both places.
+
+<!-- 2026-12-27 (C4, claude/c4-fix-mixed-constraints, found beside issue 152): the published 1.26.12.1 stops with CS0314 in both
+     shapes on linux/amd64. constraintBases.go; row ConstraintHandedOn, handed.go and inplace.go. -->
+
+## <a id="constraints-that-mix-methods-with-types-can-fail-to-build"></a>With go2cs 1.26.12.1 or earlier, constraints that mix methods with types can fail to build {#constraints-that-mix-methods-with-types-can-fail-to-build}
+
+**Symptom.** The converted package fails to build at one of these Go shapes:
+
+- a constraint with a `*T` or `comparable`, and with two interfaces that each declare the same method (CS0121, the call is
+  ambiguous): `type fresh[T any] interface { *T; one; two }`, where `one` and `two` both list `Close() error`;
+- a constraint that embeds `cmp.Ordered` and also asks for a method, used with `<`, `slices.Sort` or a generic type over
+  `cmp.Ordered` (CS0019, CS0314): `slices.Sort(xs)` in
+  `func sorted[T interface{ cmp.Ordered; fmt.Stringer }](xs []T)`. The same holds for a constraint of number types and a
+  method, where the function names a generic type that asks for the method alone.
+
+go2cs 1.26.11.1 builds neither.
+
+Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again.
+
+**Workaround on 1.26.12.1.** For the first, give the shared method an interface of its own and embed that in both:
+`type closer interface{ Close() error }`. For the second, ask for the method alone and let the caller pass the comparison:
+`func sorted[T fmt.Stringer](xs []T, compare func(a, b T) int)`, called with `cmp.Compare[id]`. A constraint that lists
+the types itself, `interface{ ~int | ~string; String() string }`, has `<`.
+
+<!-- 2026-12-24 (C4): linux/amd64 beside go1.26.12, at 2f38cb506a and with the published 1.26.11.1. The first: the plain
+     interface declares a merged method again only where it is a method set (writeMergedEmbeddedMethods), and its generic
+     witness calls through it. The second: the C# clause of the wider constraint does not carry the operators of
+     cmp.Ordered. The workarounds were built and print what Go prints. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-mixed-constraints; issue 152): a constraint redeclares a merged method as a method set does
+     (writeMergedEmbeddedMethods); the terms of another package's constraint count (getConstraintTypeSetFromExpr); and a constraint
+     inherits the interface that its type parameter is handed to (constraintBases.go). Row ConstraintHandedOn. -->
 
 ## <a id="a-named-field-of-a-generic-type-that-closes-a-struct-cycle-is-refused"></a>With go2cs 1.26.12.1 or earlier, a struct that reaches itself through a named field of a generic type is refused {#a-named-field-of-a-generic-type-that-closes-a-struct-cycle-is-refused}
 

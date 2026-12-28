@@ -385,6 +385,11 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		}
 	}
 
+	demandedBases := slices.DeleteFunc(v.demandedConstraintBases(interfaceType, identType), func(demand constraintDemand) bool {
+		_, canonical := v.demandedBaseNames(demand)
+		return slices.Contains(canonicalStructuralBases, canonical)
+	})
+
 	result := &strings.Builder{}
 	inheritedInterfaces := []string{}
 	canonicalInheritedInterfaces := []string{}
@@ -429,6 +434,14 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		baseSupplied[name] = true
 	}
 
+	demandedMembers := map[string]bool{}
+
+	for _, base := range demandedBases {
+		for method := range base.base.Underlying().(*types.Interface).Methods() {
+			demandedMembers[method.Name()] = true
+		}
+	}
+
 	for _, method := range interfaceType.Methods.List {
 		if len(method.Names) == 1 {
 			// A declared member covered by a structural base is inherited, not re-declared —
@@ -471,7 +484,9 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 			// the marker resolves to `new ` exactly then, and to nothing everywhere else.
 			memberModifier := ""
 
-			if lifted && len(capturedTypeParams) == 0 {
+			if demandedMembers[goMethodName] {
+				memberModifier = "new "
+			} else if lifted && len(capturedTypeParams) == 0 {
 				memberModifier = dynamicNewMarker(interfaceTypeName)
 			} else if !lifted && baseSupplied[goMethodName] {
 				memberModifier = "new "
@@ -588,6 +603,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 	// A member a declared embed and a structural base supply through different C# declarations is the same ambiguity
 	// (getStructuralInterfaceBases), re-declared the same way unless the interface already declares it.
 	v.writeStructuralSplitMethods(result, interfaceType, structuralSplit, innerIndent)
+	v.writeDemandedMethods(result, interfaceType, demandedBases, structuralSplit, innerIndent)
 
 	v.indentLevel--
 	result.WriteString(v.indent(v.indentLevel))
@@ -598,6 +614,13 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 	for _, base := range structuralBases {
 		if !slices.Contains(inheritedInterfaces, base) {
 			inheritedInterfaces = append(inheritedInterfaces, base)
+		}
+	}
+
+	for _, base := range demandedBases {
+		if name, canonical := v.demandedBaseNames(base); !slices.Contains(inheritedInterfaces, name) {
+			inheritedInterfaces = append(inheritedInterfaces, name)
+			canonicalInheritedInterfaces = append(canonicalInheritedInterfaces, canonical)
 		}
 	}
 
@@ -1070,8 +1093,8 @@ func (v *Visitor) embeddedInterfaceMethodNames(interfaceType *ast.InterfaceType)
 // reaches through two or more DISTINCT declaring interfaces and does not declare itself (see the call site). The
 // spelling is the one go/types gives the merged method. The predicate is overlappingInterfaceMethodOwner's, so a
 // call site is cast exactly where its receiver's interface redeclares: one declaring interface reached by two embed
-// paths is no overlap, and neither is a method the interface declares itself. An interface that is not a method
-// set (a constraint) is no value type and keeps its own machinery.
+// paths is no overlap, and neither is a method the interface declares itself. A constraint with types beside its methods
+// (`interface{ *T; one; two }`) is asked for them through a type parameter, and is as ambiguous.
 func (v *Visitor) writeMergedEmbeddedMethods(result *strings.Builder, interfaceType *ast.InterfaceType, indent string) {
 	ifaceType := v.getType(interfaceType, false)
 
@@ -1081,7 +1104,7 @@ func (v *Visitor) writeMergedEmbeddedMethods(result *strings.Builder, interfaceT
 
 	iface, isInterface := ifaceType.Underlying().(*types.Interface)
 
-	if !isInterface || !iface.IsMethodSet() {
+	if !isInterface {
 		return
 	}
 

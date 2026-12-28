@@ -700,6 +700,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckConstraintFuncValue() => CheckTarget("ConstraintFuncValue");
 
     [TestMethod]
+    public void CheckConstraintHandedOn() => CheckTarget("ConstraintHandedOn");
+
+    [TestMethod]
     public void CheckConstraintOfTwoParameters() => CheckTarget("ConstraintOfTwoParameters");
 
     [TestMethod]

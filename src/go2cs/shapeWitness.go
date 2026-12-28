@@ -5476,6 +5476,7 @@ func prepareShapeWitness(pkg *packages.Package) *shapeWitnessRefusal {
 	// Checked even when nothing here is selected: an instantiation of ANOTHER package's witness declaration must name
 	// that package's witness.
 	installShapeWitnessSelection(pkg)
+	prepareConstraintDemands(pkg)
 
 	refusal := refuseShapeWitnessSites(pkg, shapeWitnessDecls)
 

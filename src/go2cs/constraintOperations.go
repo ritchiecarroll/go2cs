@@ -543,12 +543,11 @@ func (v *Visitor) getConstraintTypeSetFromExpr(expr ast.Expr) hashset.HashSet[Co
 				typ := typeName.Type()
 				underlying := typ.Underlying()
 
-				// Check if it's a composite type
-				switch underlying.(type) {
-				case *types.Pointer, *types.Array, *types.Chan, *types.Struct:
-					// Composite types are valid constraints
-					results = append(results, typ)
-				default:
+				// Another package's constraint holds the terms of its type set, as one of this package does: `cmp.Ordered`
+				// beside a method gave the constraint no operator (CS0019, CS0314).
+				if iface, isIface := underlying.(*types.Interface); isIface && !iface.IsMethodSet() && !isPredeclaredComparable(typ) {
+					results = append(results, v.getConstraintsFromType(typ)...)
+				} else {
 					results = append(results, typ)
 				}
 			}
