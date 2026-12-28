@@ -833,6 +833,48 @@ Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
      difference. As Go: both workarounds, the numbers of the two pointers, and a number converted back unchanged from
      &arr[2].y. A walk from the struct's own number in a struct that holds a pointer is as Go too. -->
 
+## <a id="a-weak-pointer-made-from-a-converted-pointer-is-lost-at-once"></a>With go2cs 1.26.12.2 or earlier, a weak pointer, a cleanup or a finalizer over a converted pointer ends too early {#a-weak-pointer-made-from-a-converted-pointer-is-lost-at-once}
+
+**Symptom.** A converted pointer is one that a conversion makes from another: `(*byte)(unsafe.Pointer(p))` and every other
+conversion through `unsafe.Pointer`, `(*[4]int)(s)` from a slice, and `&b[i]` where `b` comes from `unsafe.Slice`. Given to `weak.Make`,
+`runtime.AddCleanup` or `runtime.SetFinalizer`, it stands for the object only as long as the program holds that same pointer:
+
+```go
+p := &rec{name: "x"}
+x, y := (*byte)(unsafe.Pointer(p)), (*byte)(unsafe.Pointer(p))
+fmt.Println(x == y)                       // true, as in Go
+fmt.Println(weak.Make(x) == weak.Make(y)) // Go: true; the converted program: false
+
+s := []int{1, 2, 3, 4}
+runtime.AddCleanup((*[4]int)(s), release, id) // Go: runs when s is gone; the converted program: at the next collection
+```
+
+- Two weak pointers made from equal converted pointers are unequal, so a map or a set keyed by them finds nothing.
+- `Value` of such a weak pointer gives nil after a garbage collection, although the object is in use.
+- The cleanup or the finalizer runs after a garbage collection, although the object is in use. If it closes or frees something, the
+  program goes on with a closed thing.
+
+Nothing reports any of it. The pointer from `new`, `&x` or `&T{}`, the address of a field, and the address of an element of an ordinary
+slice or array are right.
+
+**Workaround.** Give these functions the object's own pointer, `weak.Make(p)`, and convert what `Value` returns. If only the converted
+pointer is at hand, convert it back first: `(*rec)(unsafe.Pointer(x))` is `p` again. For an array made from a slice, or where the type
+of the object is not known, convert once, keep the result in a field beside the object, and use that one pointer each time.
+
+**`go-deadlock`.** `github.com/sasha-s/go-deadlock` keeps the order of locks in a map keyed by such weak pointers. With these releases it
+stops before that, [at its first lock](#a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation), and
+`deadlock.Opts.Disable = true` is the way round there.
+
+**Cause.** go2cs makes a new object for a converted pointer. The weak pointer, cleanup or finalizer was tied to that object, and not to
+the one it points into.
+<!-- 2026-12-28 (P2, J524), found when go-deadlock v0.3.9 no longer stopped (issue 97's work) and then found no wrong order of locks. Measured on
+     linux/amd64, Debug, with the published packages of 1.26.12.2 and 1.26.12.1 beside go run at 1.26.12, 11 forms each: a byte of a
+     struct with and without references and of an array, an array over a slice, a struct over an array, a struct and a string over a
+     slice's header, and an element of unsafe.Slice are unequal, nil after a collection, and cleaned up early; a field, an element and a
+     whole array are right. SetFinalizer the same for two of the forms. The program does not build with 1.26.11.1. A second program has
+     the ways round of this entry, all as Go: the own pointer, one kept view, the view converted back. Golib: weak/pointer.cs and
+     runtime/mfinal.cs hold the box of the pointer, and each conversion makes one. -->
+
 ## <a id="the-number-of-a-go-variable-is-wrong-after-a-garbage-collection"></a>The number of a Go variable, kept as a `uintptr`, is wrong after a garbage collection {#the-number-of-a-go-variable-is-wrong-after-a-garbage-collection}
 
 **Symptom.** `u := uintptr(unsafe.Pointer(&a[3]))`, a garbage collection, then `*(*int)(unsafe.Pointer(u))`, in a Release build:
