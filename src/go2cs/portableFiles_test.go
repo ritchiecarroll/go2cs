@@ -771,6 +771,61 @@ func TestPortableFilesFollowAssembly(t *testing.T) {
 	}
 }
 
+// A package on the list that says which features the processor has takes its portable file, though it holds no assembly and imports
+// none, and what imports it does not follow. The module then runs its Go, as on a processor without them.
+func TestPortableFilesSayTheFeatures(t *testing.T) {
+	files := map[string]string{
+		"app/go.mod":  "module example.com/app\n\ngo 1.23\n\nrequire example.com/vm v0.0.0\n\nreplace example.com/vm => ../vm\n",
+		"app/main.go": "package main\n\nimport \"example.com/vm\"\n\nfunc main() { println(vm.Run()) }\n",
+		"vm/go.mod":   "module example.com/vm\n\ngo 1.23\n",
+		"vm/run.go": "package vm\n\nimport (\n\t\"example.com/vm/code\"\n\t\"example.com/vm/platform\"\n\t\"example.com/vm/stat\"\n)\n\n" +
+			"func Run() uint64 {\n\tif platform.Features != 0 {\n\t\treturn code.Enter()\n\t}\n\n\treturn stat.Inode()\n}\n",
+		"vm/code/enter_amd64.go":        "package code\n\nfunc enter() uint64\n",
+		"vm/code/enter_amd64.s":         "TEXT ·enter(SB), 4, $0-8\n\tRET\n",
+		"vm/code/code.go":               "package code\n\nfunc Enter() uint64 { return other() }\n",
+		"vm/code/other_amd64.go":        "package code\n\nfunc other() uint64 { return enter() }\n",
+		"vm/code/other_none.go":         "//go:build !amd64\n\npackage code\n\nfunc other() uint64 { panic(\"no code for this processor\") }\n",
+		"vm/platform/features_amd64.go": "package platform\n\nvar Features = read()\n\nfunc read() uint64 { return 1 }\n",
+		"vm/platform/features_none.go":  "//go:build !amd64\n\npackage platform\n\nconst Features uint64 = 0\n",
+		// This one imports the features and has a file for other processors that answers less.
+		"vm/stat/stat.go":       "package stat\n\nimport \"example.com/vm/platform\"\n\nfunc Inode() uint64 { return inode() + uint64(platform.Features) }\n",
+		"vm/stat/stat_amd64.go": "package stat\n\nfunc inode() uint64 { return 2 }\n",
+		"vm/stat/stat_none.go":  "//go:build !amd64\n\npackage stat\n\nvar zero = make([]byte, 0)\n\nfunc inode() uint64 { return uint64(len(zero)) }\n",
+	}
+
+	const says = "example.com/vm/platform: it says which features the processor has, and with them whether assembly runs; go2cs uses the module's portable Go files (features_none.go)"
+
+	for _, listed := range []bool{true, false} {
+		t.Run(fmt.Sprintf("listed %t", listed), func(t *testing.T) {
+			listPortable(t, "example.com/vm", "", "code", "platform", "stat")
+
+			if listed {
+				previous := portableFeatures
+				portableFeatures = []string{"example.com/vm/platform"}
+				t.Cleanup(func() { portableFeatures = previous })
+			}
+
+			out, stdout, stderr := convertModuleFiles(t, files)
+
+			converted := func(path string) bool {
+				return fileExists(filepath.Join(out, "pkg", "example.com", "vm", filepath.FromSlash(path)))
+			}
+
+			if converted("platform/features_none.cs") != listed || converted("platform/features_amd64.cs") == listed || strings.Contains(stdout, says) != listed {
+				t.Errorf("platform must take its portable file where the list names it, and say so:\n%s", stdout)
+			}
+
+			if !converted("code/other_none.cs") || strings.Contains(stderr, diagnosticAsmStubUnforwarded) {
+				t.Errorf("code must convert without its assembly:\n%s\n%s", stdout, stderr)
+			}
+
+			if !converted("stat/stat_amd64.cs") || converted("stat/stat_none.cs") {
+				t.Error("a package that imports the features must keep the target's file")
+			}
+		})
+	}
+}
+
 // A module that only the program's tests import is read for portable files as the others are, and so are the tests that
 // go with the program's own.
 func TestPortableFilesOfATestClosure(t *testing.T) {

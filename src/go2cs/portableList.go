@@ -50,7 +50,7 @@ var portableModules = map[string]portableListed{
 	"github.com/petermattis/goid":         {[]string{"v0.0.0-20261227110605-a29de45ea577"}, []string{""}},
 	"github.com/phuslu/goid":              {[]string{"v1.0.2"}, []string{""}},
 	"github.com/prysmaticlabs/gohashtree": {[]string{"v0.0.5-beta"}, []string{""}},
-	"github.com/tetratelabs/wazero":       {[]string{"v1.8.0"}, []string{"", "internal/engine/wazevo/backend/isa/amd64"}},
+	"github.com/tetratelabs/wazero":       {[]string{"v1.8.0", "v1.12.0"}, []string{"", "internal/engine/wazevo/backend/isa/amd64", "internal/platform"}},
 	"github.com/tmthrgd/go-byte-test":     {[]string{"v0.0.0-20190904060354-2794345b9929"}, []string{""}},
 	"github.com/tmthrgd/go-hex":           {[]string{"v0.0.0-20190904060850-447a3041c3bc"}, []string{""}},
 	"github.com/tmthrgd/go-memset":        {[]string{"v0.0.0-20190904060434-6fb7a21f88f1"}, []string{""}},
@@ -58,6 +58,10 @@ var portableModules = map[string]portableListed{
 	"github.com/zeebo/blake3":             {[]string{"v0.3.0"}, []string{"internal/alg/compress/compress_avx512", "internal/alg/compress/compress_sse41", "internal/alg/hash/hash_avx2", "internal/alg/hash/hash_avx512"}},
 	"lukechampine.com/blake3":             {[]string{"v1.5.3"}, []string{"guts"}},
 }
+
+// portableFeatures are the list's packages without assembly that say which features the processor has, and with them whether the
+// module's assembly runs. Nothing in their files shows it, so they are named.
+var portableFeatures = []string{"github.com/tetratelabs/wazero/internal/platform"}
 
 // portableNone and portableAll are the two words -module-portable takes beside import paths.
 const (

@@ -451,7 +451,7 @@ Add to each converted file a two-line notice naming its Go source file and modul
 
 Advanced option, output.
 
-On by default: a converted position map records a main-module source the way `go build -trimpath` bakes it, as `<module path>/<path in module>`, so a converted stack trace names the file in that form and the output names no directory of this machine. `-trimpath=false` records the absolute source path, as an untrimmed `go build` does. A standard-library or module-cache source is recorded the same way either way. `-trimpath=false` also records the Go installation of the conversion in the program, as an untrimmed `go build` does: `runtime.GOROOT()` returns it when `GOROOT` is not set, and on Windows `time.LoadLocation` finds its zone file.
+On by default: a converted position map records a main-module source the way `go build -trimpath` bakes it, as `<module path>/<path in module>`, so a converted stack trace names the file in that form and the output names no directory of this machine. `-trimpath=false` records the absolute source path, as an untrimmed `go build` does. A standard-library or module-cache source is recorded the same way either way. `-trimpath=false` also records the Go installation of the conversion in the program, as an untrimmed `go build` does: `runtime.GOROOT()` returns it when `GOROOT` is not set, and on Windows `time.LoadLocation` finds its zone file. A test that finds its `testdata` beside the file `runtime.Caller` names needs `-trimpath=false` too, since `go test` does not trim.
 
 #### <a id="option-inline-arrays"></a>`-inline-arrays <pattern>[,<pattern>...]`
 
