@@ -138,9 +138,8 @@ internal interface IFieldHolder
     // Where the value this box points at lies.
     void Slot(out nuint start, out nuint end);
 
-    // The hold on the field this pointer names, for `pointer`, or null when it names none that needs one. Where the field is
-    // shorter than `wanted` bytes, the hold goes on over the fields behind it for as long as they lie there as in Go.
-    FieldHold? HoldField(object pointer, nuint wanted = 0);
+    // The hold on the field this pointer names, for `pointer`, or null when it names none that needs one.
+    FieldHold? HoldField(object pointer);
 
     // Whether the pointer's number is its place in the variable and not the address of its bytes (FieldPlaces.cs).
     bool NumberIsItsPlace { get; }

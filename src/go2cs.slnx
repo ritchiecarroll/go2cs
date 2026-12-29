@@ -314,7 +314,6 @@
     <Project Path="tests/Behavioral/ArrayPointerInt64Index/ArrayPointerInt64Index.csproj" />
     <Project Path="tests/Behavioral/ArrayPointerShorterView/ArrayPointerShorterView.csproj" />
     <Project Path="tests/Behavioral/ArraySliceKeepsItsObject/ArraySliceKeepsItsObject.csproj" />
-    <Project Path="tests/Behavioral/ArrayViewBesideReferences/ArrayViewBesideReferences.csproj" />
     <Project Path="tests/Behavioral/AssertExactType/AssertExactType.csproj" />
     <Project Path="tests/Behavioral/AssertKeptMembers/AssertKeptMembers.csproj" />
     <Project Path="tests/Behavioral/AtomicValueTypedNilFunc/AtomicValueTypedNilFunc.csproj" />

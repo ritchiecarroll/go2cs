@@ -1623,27 +1623,6 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                 return HeldWindow<E>(root, place, end - place, lo, count, capacity, length, use);
         }
 
-        // A field of a struct that holds references, and those behind it that lie there as in Go: held still, as for unsafe.Slice
-        // (FieldSlice). A longer view would show bytes that are not Go's and lose what is written to it. It was made as a copy,
-        // with nothing said, over `struct{ Kind uint8; Tag [3]uint8; Name string }`: [1 0 0 0] for [1 2 3 4].
-        // Another element type than the first field's makes the conversion above an order token, which names no box; p has the box it came from. A view that is
-        // kept (FieldView) stays the field's own pointer, whose number is the field's (ReinterpretedArrayBox).
-        object? holds = use is ViewUse.FieldView ? null : !ptr.IsNative ? ptr : NamesAManagedSourceAtOffsetZero(p, out IGoReflectBox? variable) ? FieldPlaces.FirstHeldField(variable!) : null;
-
-        if (holds is not null && count > 0 && ReinterpretAliasing.UltimateRoot(holds) is IFieldHolder field)
-        {
-            nuint wanted = (nuint)(lo + count) * (nuint)Unsafe.SizeOf<E>();
-
-            if (field.HoldField(holds, wanted) is { } hold)
-            {
-                if (hold.End - hold.Address >= wanted)
-                    return HeldWindow<E>(hold, hold.Address, hold.End - hold.Address, lo, count, capacity, length, use);
-
-                if (use is ViewUse.Slice or ViewUse.CopySource or ViewUse.ArrayLoad)
-                    throw new PanicException((@string)$"go2cs: {ViewForm<E>(lo, count, length, use)} passes the end of the field p points to: its struct holds references or keeps an array apart, and what Go has behind the field is not there");
-            }
-        }
-
         unaliased = ptr;
 
         return default;
@@ -3079,7 +3058,7 @@ private static bool FieldSlice<T>(ж<T> ptr, int n, out slice<T> window) {
     window = default;
 
     if (n < 1 || System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>() || GoSliceLimit.IsZeroSize<T>() || ptr.IsNative ||
-        ReinterpretAliasing.UltimateRoot(ptr) is not IFieldHolder root || root.HoldField(ptr, (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>()) is not { } hold)
+        ReinterpretAliasing.UltimateRoot(ptr) is not IFieldHolder root || root.HoldField(ptr) is not { } hold)
         return false;
 
     if (hold.End - hold.Address < (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>())

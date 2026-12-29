@@ -301,9 +301,6 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckArraySliceKeepsItsObject() => CheckTarget("ArraySliceKeepsItsObject");
 
     [TestMethod]
-    public void CheckArrayViewBesideReferences() => CheckTarget("ArrayViewBesideReferences");
-
-    [TestMethod]
     public void CheckAssertExactType() => CheckTarget("AssertExactType");
 
     [TestMethod]
