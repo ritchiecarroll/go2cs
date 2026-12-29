@@ -5221,7 +5221,7 @@ does not hold 16777217, so C# started from 16777216.
 <!-- 2026-12-29 (P2, claude/p2-float32-whole-constants), found by random constant expressions beside go1.26.12. The example and the
      workaround were run with the published 1.26.12.2, linux/amd64.
      The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
-     Cured on the branch claude/p2-float32-whole-constants, with its guards. -->
+     Cured on the branch claude/p2-float32-whole-constants, with its guards; J597. -->
 
 ## <a id="a-shift-of-a-constant-in-parentheses-or-a-computed-one-can-run-in-32-bits"></a>With go2cs 1.26.12.3 or earlier, a shift of a constant like `(-5)` or `6 / 2` by a variable count can lose its high bits
 
@@ -5247,6 +5247,33 @@ some of these forms do not build (CS0029, CS0266, CS0019).
      the workarounds were run with the published 1.26.12.2.
      The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
      Cured on the branch claude/p2-named-constant-shift, with its guards; J588. -->
+
+## <a id="a-shift-by-a-constant-with-a-type-is-wrong-as-a-float"></a>With go2cs 1.26.12.3 or earlier, `1 << n` as a float loses its high bits when the constant `n` has a type
+
+**Symptom.** A shift of a literal by a constant count is computed in 32 bits where Go makes it a `float64` or a `float32`, if the count is a
+constant that was declared with a type. Nothing reports it:
+
+```go
+const bits uint = 40
+
+var f float64 = 1 << bits
+fmt.Println(f, 2.5*(1<<bits)) // Go prints 1.099511627776e+12 2.74877906944e+12; the converted program printed 256 640
+```
+
+Any type of the count does it, one of your own too, and so does a conversion, `1 << uint8(40)`. `1 << n` is wrong from
+a count of 31 on, where it is negative. An integer, a complex number and a longer constant such as `1<<bits - 1` are right.
+
+**Cause.** A constant shift has 64 bits or more in Go, and an `int` in C# has 32. The converter wrote the value of such a constant only where
+the count was a literal or a constant without a type.
+
+**Fix.** Use a go2cs after 1.26.12.3, which writes the value, `1099511627776D`.
+
+**Workaround.** Leave the type out of the constant, `const bits = 40`, or name the shift: `const size = 1 << bits`, then
+`var f float64 = size`.
+<!-- 2026-12-29 (P2, claude/p2-constant-shift-count), found by comparing random generated constant expressions with go1.26.12. The example,
+     every form named and the two workarounds were run with the published 1.26.12.2, linux/amd64. The fault
+     is the same in the rehearsal of 1.26.12.3 at f43c991f31.
+     Cured on the branch claude/p2-constant-shift-count, with its guards. -->
 
 ## <a id="math-sqrt-of-a-negative-number-has-other-bits-and-math-sqrt-is-slow"></a>With go2cs 1.26.12.3 or earlier, `math.Sqrt` is about 30 times slower than Go, and the NaN of a negative number has other bits
 
@@ -5340,6 +5367,7 @@ These forms do it, as an argument, an assigned value, an operand and an element 
 | a shift by the width of the type or more, of a bitwise expression, or of any expression in a type of your own | `(4096 &^ 1024) >> 9` as a `uint8` | `CS0315`, `CS0019` |
 | a shift by 32 or more beside another step in an unsigned constant | `(31 >> 36) << 5` as a `uint64` | `CS0034`, `CS1503` |
 | arithmetic in an 8- or 16-bit type on a shift by the width of the type or more, on a constant of your own type, or on a call | `(int16(7) >> 30) - 3` as an `int16`, `uint8(top) + 1` with `const top level = 5` | `CS0266` |
+| a shift by a count of your own type, or by a `uintptr`, beside another step, in an unsigned type or one of 8 or 16 bits | `3 + 1<<top` as a `uint32`, with `const top level = 5` | `CS1503`, `CS0266` |
 | a bitwise step on an expression that the type does not hold | `(big - 1) & 7` as a `uint32`, `big` being `1 << 40` | `CS0221` |
 
 **Cause.** Go computes a constant as it is and gives the type to the result alone. The converted code kept the operators, and C# gives each
