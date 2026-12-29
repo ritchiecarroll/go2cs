@@ -366,9 +366,18 @@ below. In a chain (a deferred call that panics again) the C# frames of the older
 by golib's backstop, with exit code 2. `GOTRACEBACK` and `debug.SetTraceback` have no effect on a panic's
 report (none prints the frames, all prints one goroutine), as before.
 
+**A frame whose attributes cannot be read.** Reading the attributes of a method or of its type loads the
+assembly of each attribute's type. Where one is not there (a library compiled against an assembly the program
+does not ship), .NET throws from the read, and the renderer's exception is swallowed, so one such frame cost
+the report every frame (R, 2026-12-29). Every attribute read on the path now answers for itself: such a frame
+is no converted Go code and is not hidden, a type whose `GeneratedCode` cannot be read is not go2cs-gen's, and
+whether the frame is the program's own C# is asked of its names, which need no attribute. It prints by name,
+and the frames above and below it stand.
+
 **Guards.** GolibTests `HostFramesInACrashTests` (an index out of range three calls deep; a panic in Go called
 from C#; a callback; a nested generic type; .NET's and golib's frames stay out, with the control that both are
-on the stack; `runtime.Stack` unchanged). `src/tests/CSharpConsumer` checks 14: the program runs itself as a
+on the stack; a frame whose type, or whose method, carries an attribute of an assembly that is not loaded, with
+the control that the read throws; `runtime.Stack` unchanged). `src/tests/CSharpConsumer` checks 14: the program runs itself as a
 child that panics, three calls deep, in a callback from `strings.Map`, and in a goroutine, and reads the
 child's exit code and report. Behavioral row `CrashFramesAllGo`, for the other side: a program made of Go alone
 runs itself as a child in seven crash shapes under `GOTRACEBACK=single`, `none` and `all`, and prints the panic
