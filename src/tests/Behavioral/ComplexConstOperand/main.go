@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+)
 
 const magic = 1 + 2i
 const half = 0.5
@@ -71,4 +74,20 @@ func main() {
 	defer func(z C) { fmt.Println(z == magic) }(magic)
 	c++
 	fmt.Println(c)
+	zeroParts()
+}
+
+// A real constant has an imaginary part, which is zero, and the zero counts: it gives a sum or a difference its sign, and
+// beside an infinity a product with it is not a number.
+func zeroParts() {
+	for _, z := range []complex128{complex(-2.5, math.Copysign(0, -1)), 1, -1i, complex(math.Inf(1), 1)} {
+		fmt.Println(z*3, -2*z, z+3, 1+z, z-3, 3-z, z/2, 2/z, z*(1+n), z*n)
+		w, a := z, []complex128{z}
+		w *= 2
+		w += 1
+		a[0] *= 1.5
+		a[0] -= 1
+		c, x := C(z), complex64(z)
+		fmt.Println(w, a[0], c*3, 3-c, c+1, x*3, 3-x, x+1)
+	}
 }

@@ -4460,9 +4460,9 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 		case token.ADD, token.SUB, token.MUL, token.QUO, token.EQL, token.NEQ:
 			var cast bool
 
-			if leftOperand, cast = v.complexConstOperand(binaryExpr.X, leftOperand, rhsType); cast {
+			if leftOperand, cast = v.complexConstOperand(binaryExpr.X, leftOperand, rhsType, binaryExpr.Op, true); cast {
 				castLeft, castRight = false, false
-			} else if rightOperand, cast = v.complexConstOperand(binaryExpr.Y, rightOperand, lhsType); cast {
+			} else if rightOperand, cast = v.complexConstOperand(binaryExpr.Y, rightOperand, lhsType, binaryExpr.Op, false); cast {
 				castLeft, castRight = false, false
 			}
 		}
@@ -4914,9 +4914,8 @@ func (v *Visitor) castNamedUntypedStringConst(expr ast.Expr, operand string) str
 // alone, is returned unchanged.
 func (v *Visitor) compoundConcatOperand(assignStmt *ast.AssignStmt, rhs ast.Expr, rhsExpr string) string {
 	// A complex target gives its own type to a constant operand (complexConstOperand.go)
-	switch assignStmt.Tok {
-	case token.ADD_ASSIGN, token.SUB_ASSIGN, token.MUL_ASSIGN, token.QUO_ASSIGN:
-		if cast, ok := v.complexConstOperand(rhs, rhsExpr, v.info.TypeOf(assignStmt.Lhs[0])); ok {
+	if op, ok := complexAssignOperators[assignStmt.Tok]; ok {
+		if cast, ok := v.complexConstOperand(rhs, rhsExpr, v.info.TypeOf(assignStmt.Lhs[0]), op, false); ok {
 			return cast
 		}
 	}

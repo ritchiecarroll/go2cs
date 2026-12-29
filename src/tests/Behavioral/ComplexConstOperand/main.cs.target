@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using Δmath = math_package;
 
 partial class main_package {
 
@@ -92,6 +93,20 @@ internal static void main() { GoFrame ᒐ = default; try {
     }, (C)(magic), ref ᒐ);
     c++;
     fmt.Println(c);
+    zeroParts();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void zeroParts() {
+    foreach (var (_, z) in range(slice<complex128>([complex(-2.5D, Δmath.Copysign(0D, -1D)), 1D, /* -1i */ (-1D).i(), complex(Δmath.Inf(1), 1D)]))) {
+        fmt.Println(z * (complex128)3D, (complex128)(-2D) * z, z + (complex128)3D, (complex128)1D + z, z - 3D, (complex128)3D - z, quo(z, 2D), quo(2D, z), z * (complex128)(1D + n), z * (complex128)n);
+        var (w, a) = (z, slice<complex128>([z]));
+        w *= (complex128)2D;
+        w += (complex128)1D;
+        a[0] *= (complex128)1.5D;
+        a[0] -= 1D;
+        var (c, x) = ((C)z, (complex64)z);
+        fmt.Println(w, a[0], c * 3D, 3D - c, c + 1D, x * 3F, 3F - x, x + 1F);
+    }
+}
 
 } // end main_package
