@@ -142,11 +142,11 @@ func use(p unsafe.Pointer) {
 }
 `
 
-// The automatic rule keeps out exactly the types whose array fields the package's non-test files use through an
+// The wide automatic rule keeps out exactly the types whose array fields the package's non-test files use through an
 // unspelled face, each with a GO2CS2009 warning naming the face and the site; forced mode does not consult faces.
 func TestInlineArrayAdmissionKeepsOutAnUnspelledFace(t *testing.T) {
 	testFile := [2]string{"lib_test.go", "package lib\n\nfunc probe(x *TestOnly) *[4]int32 { return &x.A }\n"}
-	a, _ := admitFixture(t, "", Options{}, [2]string{"lib.go", facesFixture}, testFile)
+	a, _ := admitFixture(t, "", Options{inlineArrays: inlineArrayOverride{wide: []string{"example.com/lib"}}}, [2]string{"lib.go", facesFixture}, testFile)
 
 	if got := admittedKeys(a); got != "anon:struct{G int32; K int32} anon:struct{G int32} example.com/lib.Addressed example.com/lib.BelowAddr example.com/lib.ElemAddr example.com/lib.NamedAddr example.com/lib.NamedUses example.com/lib.NestedAddr example.com/lib.NestedStored example.com/lib.Passed example.com/lib.Sliced example.com/lib.Spelled example.com/lib.Stored example.com/lib.TestOnly" {
 		t.Fatalf("admitted %q, want the eleven spelled types (Spelled and BelowAddr with their element structs) and TestOnly", got)
@@ -174,6 +174,15 @@ func TestInlineArrayAdmissionKeepsOutAnUnspelledFace(t *testing.T) {
 
 	if len(forced.keyOrder) != 17 || len(forced.warnings) != 0 {
 		t.Fatalf("forced mode consulted faces: admitted %q, warnings %v", admittedKeys(forced), forced.warnings)
+	}
+}
+
+// By default the rule is the one of 1.26.12.2: a use of the whole array as a value, its address and a slice keep the type out too.
+func TestInlineArrayAdmissionIsNarrowByDefault(t *testing.T) {
+	a, _ := admitFixture(t, "", Options{}, [2]string{"lib.go", facesFixture})
+
+	if got := admittedKeys(a); got != "anon:struct{G int32} example.com/lib.Spelled example.com/lib.TestOnly" {
+		t.Fatalf("admitted %q, want Spelled with its element struct, and TestOnly", got)
 	}
 }
 

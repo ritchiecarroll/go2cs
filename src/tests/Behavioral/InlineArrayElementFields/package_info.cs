@@ -51,6 +51,7 @@ using static go.main_package;
 [assembly: go.golib.GoInlineArrayKeys(3, "fefec31e50ab9031")]
 [assembly: go.golib.GoInlineArrayType("box")]
 [assembly: go.golib.GoInlineArrayType("in")]
+[assembly: go.golib.GoInlineArrays("wide")]
 // </InlineArrays>
 
 // <ImplicitConversions>

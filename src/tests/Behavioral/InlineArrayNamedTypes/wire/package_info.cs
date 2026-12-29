@@ -52,6 +52,7 @@ using System.Runtime.CompilerServices;
 [assembly: go.golib.GoInlineArrayKeys(2, "1341aa7d03b39ca0")]
 [assembly: go.golib.GoInlineArrayType("Header")]
 [assembly: go.golib.GoInlineArrayType("P")]
+[assembly: go.golib.GoInlineArrays("wide")]
 // </InlineArrays>
 
 // <ImplicitConversions>
