@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using Δmath = math_package;
 
 partial class main_package {
 
@@ -22,6 +23,36 @@ internal static void main() {
     var k = 1.5D * (1 << 3);
     float32 c = 1.0F / (1 << 24);
     fmt.Println(s1, s2, r, a, d, k, c);
+
+    zeroSigns();
+}
+
+internal static UntypedFloat tiny => -1e-60;
+internal const float64 tinyTyped = -1e-60;
+internal const float32 zeroTyped = 0f;
+internal static degrees minusTwo => -2f;
+internal static UntypedFloat exactQuarts => 0.25;
+
+partial struct degrees /*num:float32*/;
+
+partial struct point {
+    internal float32 x, y;
+}
+
+internal static float32 rounded() { return /* tiny */ 0F; }
+
+internal static void zeroSigns() {
+    var (product, quotient) = (/* float32(0) * -1.5 */ 0F, /* float64(0) / -2 */ 0D);
+    var named = /* zeroTyped * -3 */ 0F;
+    fmt.Println(product, quotient, named, Δmath.Signbit(quotient));
+    fmt.Println(/* float32(tinyTyped) */ 0F, /* float32(tiny) */ 0F, rounded(), new point(/* tiny */ 0F, /* -1e-60 */ 1e-60F), /* float32(1e-30) * float32(-1e-30) */ 0F);
+
+    any held = ((degrees)(/* degrees(0) * minusTwo */ 0F));
+    float32 slot = /* tiny */ 0F;
+    fmt.Printf("%T %v %v %v\n"u8, held, held, slot, (complex64)complex(/* tiny */ 0F, /* tiny */ 0F));
+
+    var zero = (float32)0F;
+    fmt.Println(zero * -1.5F, zero / -2F, /* float32(tinyTyped * float64(exactQuarts)) */ 0F, -zero);
 }
 
 } // end main_package

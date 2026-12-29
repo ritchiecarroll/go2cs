@@ -262,10 +262,16 @@ func (v *Visitor) foldedTypedNamedConstLiteral(expr ast.Expr) string {
 		return ""
 	}
 
-	if _, isNamed := types.Unalias(tv.Type).(*types.Named); isNamed {
-		typeName := convertToCSTypeName(v.getAliasQualifiedTypeName(tv.Type, false))
+	return v.typedFloatConstFold(tv.Type, lit)
+}
 
-		if aliased, ok := v.foreignAliasedTypeName(tv.Type); ok {
+// typedFloatConstFold gives a folded float literal its type back when that is a NAMED float type (see
+// foldedTypedNamedConstLiteral).
+func (v *Visitor) typedFloatConstFold(t types.Type, lit string) string {
+	if _, isNamed := types.Unalias(t).(*types.Named); isNamed {
+		typeName := convertToCSTypeName(v.getAliasQualifiedTypeName(t, false))
+
+		if aliased, ok := v.foreignAliasedTypeName(t); ok {
 			typeName = aliased
 		}
 
