@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip b91b3bc7d3. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 492140791b. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -361,3 +361,7 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - C5 b0b344de78 (22ac39822e) and i9 085cf7d7a7 (J577, fixes 246; 88318c942e) clean; master 4502231336. All 1,875 rows convert as committed at 26bf182c4c. AssertKeptMembers 21, NilValueMethodDynamicShell 62 lines equal; GenTests on proxies, shells, literals and own C# files 122. TrimMode=full itself is i9's native run, not read here. Tip 12d90f2e29.
 - Group 23 (5fc18eb4a1) is GREEN hosted, rows and golib, Linux and Windows (COORD 23:49). Here: library equal on five targets, GolibTests 4,658 passed, 0 failed, 102 skipped; GenTests 1,392; own tests sync 49 + 8, runtime 11,095 + 66, runtime/pprof 148, runtime/debug 8, runtime/metrics 2, testing 83.
 - Group 24 goes on: R b23df377ed (J549, fixes 241), H 297b5b3b79 (J548): citations only, KnownIssues by entries; G d802dbd5c9 (map keys) clean. Tip b91b3bc7d3. Still to come: P6's rule, P2's J575, P4's J555 with J576, C4's J557 with J559, J560 with 148 from P1 (no "Fixes #148").
+- Together at 2c90f4352f: MathFusedBits 33, ReflectInlineArrayMatrix 24 lines and six rows on arrays, structs and maps equal; golib on keys, signals, inline arrays, processor features 292 passed; own tests math 76, os/signal 30, internal/cpu 9.
+- Master 5d34cf300d. P4 by commit: d8c2a42f89 (J555; main.go, one insertion of each side at one place, both stay), ae2a38018f, ef13c8ec0c (J576, fixes 247; Limitations.md, a line number). Converter tests on modules, tests and seeds pass. Tip 492140791b.
+- The library BUILT at 5fc18eb4a1: linux/amd64 and windows/amd64 363 assemblies, 0 errors, 16 minutes each.
+- Times of one round on this box: library converted beside go test 27 min, GolibTests 22, GenTests 3, own tests of six packages 29, library built 16 min a target.
