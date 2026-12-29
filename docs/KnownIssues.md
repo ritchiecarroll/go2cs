@@ -2522,6 +2522,46 @@ form, so every loop body reports the enclosing function.
 
 Tracked in [#78](https://github.com/ritchiecarroll/go2cs/issues/78).
 
+## <a id="the-variable-of-a-range-over-a-function-can-share-the-iterators-array"></a>With go2cs 1.26.12.3 or earlier, the variable of a range over a function can share the iterator's array
+
+**Symptom.** No error, a wrong value. A loop ranges over a function (`for x := range seq`), and its body holds a `defer` or can block, for
+example on a channel. Where `seq` yields an array, or a struct with an array in it, `x` is not a copy: what the body writes into the array
+changes the iterator's variable, and what the iterator writes afterwards changes an `x` that the body kept.
+
+```go
+type grid struct {
+	n int
+	a [2]int
+}
+
+var g grid
+
+func grids(yield func(grid) bool) { g.n++; yield(g) }
+
+func f() {
+	for x := range grids {
+		defer fmt.Println("done")
+		x.a[1] = 10
+	}
+	fmt.Println(g) // Go: {1 [0 0]}, the converted program: {1 [0 10]}
+}
+```
+
+A loop whose body has no `defer` and cannot block is right.
+
+A range that assigns an interface variable declared before it has the same fault over a slice, an array or a map as well: after
+`var v any; for _, v = range s`, `v` shares its array with the element of `s`. With `for _, v := range s` it is right.
+
+**Fix.** Convert the program with a go2cs after 1.26.12.3.
+
+**Workaround.** Let the iterator yield a copy, `c := g; yield(c)`, or start the loop's body with `x := x`. For the interface, declare the
+variable in the loop and assign it in the body: `for _, e := range s { v = e }`.
+<!-- 2026-12-29 (P5, J581), found by random programs of ranges over functions: 2 of 4 differed, by this alone. Measured on linux/amd64 beside
+     go1.26.12 with the converter and the corpus of nuget-1.26.12.2: 28 of the 28 lines of a program were wrong; both workarounds right.
+     A loop that becomes a call of the iterator copies its parameter, and a range over a slice, an array or a map its element; the loop that
+     stays a foreach did not. For an interface variable the converter asked the interface's type, which owns no array, and not the
+     value. Row RangeFuncAssignVars, valuecopies.go: 33 lines differ without the cure. -->
+
 ## <a id="caller-depth-through-an-inlined-local-function"></a>A caller depth counted through inlined functions can land one or more frames off
 
 <!-- 2026-12-20 lane G: client-go v0.37.0 rest, TestRequestLogging (io-reader, output, truncate, warnings), linux-x64,
