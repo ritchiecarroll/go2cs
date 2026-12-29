@@ -35,7 +35,8 @@ internal class InterfaceImplTemplate : TemplateBase
     // The embed field the promoted/forwarding bodies address: the resolved name when the generator
     // supplied one, else the interface's simple name with its Δ collision prefix and type arguments dropped
     // (Go names an embedded generic interface field without its type arguments).
-    private string EmbedField => EmbedFieldName ?? GetSimpleName(OpenInterfaceName, dropCollisionPrefix: true);
+    // Without its Δ the name can be a C# keyword: a Go type `bool` is `Δbool`, and the field that embeds it is `@bool`.
+    private string EmbedField => EmbedFieldName ?? EscapeCsKeyword(GetSimpleName(OpenInterfaceName, dropCollisionPrefix: true));
 
     // The interface's name without its argument list: the last dot of `Getter<global::go.@string>` is inside the list.
     private string OpenInterfaceName => StripGenericTypeArguments(InterfaceName);

@@ -2981,6 +2981,39 @@ Tracked in [#112](https://github.com/ritchiecarroll/go2cs/issues/112).
      signatures: the shells of InterfaceShellEmitter.cs take one method per name, and without a shell an assertion would be false
      with no message, so they stay loud. Measured on linux/amd64 beside go run at 1.26.12. -->
 
+## <a id="an-embedded-interface-named-by-a-csharp-keyword-can-fail-to-build"></a>With go2cs 1.26.12.3 or earlier, a struct that embeds an interface named by a C# keyword can fail to build
+
+**Symptom.** The build stops with `CS0501` and `CS1520` in a generated file, where a struct embeds an interface that has the name of a C# keyword,
+such as `this`, `fixed`, `lock`, `params`, `event`, `bool` or `object`, and a pointer to the struct is used as an interface:
+
+```go
+type this interface{ Pull() string }
+
+type sealed struct {
+	this
+	calls int
+}
+
+func (s *sealed) Status() int { return s.calls }
+
+type puller interface {
+	Pull() string
+	Status() int
+}
+
+func main() {
+	var p puller = &sealed{}
+	fmt.Println(p.Status())
+}
+```
+
+**Cause.** C# writes such a name with an `@`. The code that calls the method of the embedded interface named the field without it.
+
+**Workaround.** Give the interface another name.
+**Fix.** Build the program with the packages after 1.26.12.3.
+<!-- 2026-12-29 (P5, J604), found by converting the behavioral tests again with other names. Old: the same with the packages of 1.26.12.2. The
+     cure is in go2cs-gen, so a program converted before needs no new conversion. -->
+
 ## <a id="a-method-bound-on-a-nil-pointer-panics-at-the-call"></a>A method bound on a nil pointer to a struct that embeds the method's type panics at the call, not where it is bound
 
 **Symptom.** With `type inner struct{ n int }`, `func (i *inner) Name() string` and `type outer struct{ inner }`, a nil

@@ -1455,7 +1455,7 @@ public class ImplementGenerator : ISourceGenerator
                             };
 
                             forwardStaticCalls[simpleName] = $"{GoMethodHosts.StaticClass(embedType, simpleName)}.{simpleName}";
-                            forwardReceivers[simpleName] = $"{receiverPrefix}m_box.Value.{embedName}";
+                            forwardReceivers[simpleName] = $"{receiverPrefix}m_box.Value.{EscapeCsKeyword(embedName)}";
                         }
                     }
 
@@ -1509,7 +1509,7 @@ public class ImplementGenerator : ISourceGenerator
                                 forwardStaticCalls[simpleName] = $"{GoMethodHosts.StaticClass(pointerEmbedType, simpleName)}.{simpleName}";
                             }
 
-                            forwardReceivers[simpleName] = $"m_box.Value.{pointerEmbedName}";
+                            forwardReceivers[simpleName] = $"m_box.Value.{EscapeCsKeyword(pointerEmbedName)}";
                         }
                     }
 
@@ -1635,7 +1635,7 @@ public class ImplementGenerator : ISourceGenerator
 
                         if (declaringFields.Count == 1)
                         {
-                            forwardReceivers[simpleName] = $"m_box.Value.{declaringFields[0].FieldName}";
+                            forwardReceivers[simpleName] = $"m_box.Value.{EscapeCsKeyword(declaringFields[0].FieldName)}";
                             interfaceFieldForwards.Add(simpleName);
                         }
                     }
@@ -1792,7 +1792,7 @@ public class ImplementGenerator : ISourceGenerator
 
                                 if (hopIfaceFields.Count == 1)
                                 {
-                                    forwardReceivers[methodName] = $"{receiver}.Value.{hopIfaceFields[0].FieldName}";
+                                    forwardReceivers[methodName] = $"{receiver}.Value.{EscapeCsKeyword(hopIfaceFields[0].FieldName)}";
                                     interfaceFieldForwards.Add(methodName);
                                     break;
                                 }
@@ -1830,7 +1830,7 @@ public class ImplementGenerator : ISourceGenerator
                         // promotion is recorded at its definition, and its other members are bound above or below.
                         if (pairPromoted && !forwardReceivers.ContainsKey(simpleName) || method.IsInaccessibleMarker && method.ForwardTargetReachable != true)
                         {
-                            forwardReceivers[simpleName] = $"m_box.Value.{interfaceFieldName}";
+                            forwardReceivers[simpleName] = $"m_box.Value.{EscapedPath(interfaceFieldName)}";
                             // Bound through an interface field: the field's member is public in C#, so the
                             // inaccessible-marker stub must not pre-empt this forward (see the arms above).
                             interfaceFieldForwards.Add(simpleName);
@@ -2321,7 +2321,7 @@ public class ImplementGenerator : ISourceGenerator
                                 bool reachable = valueStructType.GetMembers(fieldName).FirstOrDefault() is not { } valueField ||
                                     valueCompilation.IsSymbolAccessibleWithin(valueField, valueCompilation.Assembly);
 
-                                valuePromotedFieldForwards[valueSimpleName] = reachable ? fieldName : "";
+                                valuePromotedFieldForwards[valueSimpleName] = reachable ? EscapeCsKeyword(fieldName) : "";
                             }
                         }
                     }
@@ -2501,7 +2501,7 @@ public class ImplementGenerator : ISourceGenerator
                 // Same reason, same remedy: the promoted twins address the embed FIELD, and deriving
                 // its name from the interface's addresses nothing when a function-local lift renamed
                 // the type out from under it.
-                EmbedFieldName = ResolveEmbedFieldName(structType, interfaceType),
+                EmbedFieldName = ResolveEmbedFieldName(structType, interfaceType) is { } embedFieldName ? EscapedPath(embedFieldName) : null,
                 Promoted = promotedInterface,
                 PromotedNameQualifier = promotedSimpleNames.TryGetValue($"{structType.ToDisplayString()}|{interfaceType.Name}", out HashSet<string>? sameSimpleName) && sameSimpleName.Count > 1 ?
                     interfaceType.ToDisplayString() : "",
@@ -3760,7 +3760,7 @@ public class ImplementGenerator : ISourceGenerator
             List<string> declaring = fields.Where(field => field.Members.Contains(simpleName.TrimStart('@'))).Select(field => field.FieldName).ToList();
 
             if (declaring.Count == 1)
-                routes[simpleName] = declaring[0];
+                routes[simpleName] = EscapeCsKeyword(declaring[0]);
         }
 
         return routes.Count > 0 ? routes : null;

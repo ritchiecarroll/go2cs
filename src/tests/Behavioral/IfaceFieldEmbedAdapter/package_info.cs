@@ -36,10 +36,50 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(@object<>), typeof(@this), Promoted = true)]
+[assembly: GoImplement<@base, @this>(Pointer = true)]
+[assembly: GoImplement<@base, @this>(Promoted = true)]
+[assembly: GoImplement<@base, @this>]
+[assembly: GoImplement<@char, @fixed>(Promoted = true)]
+[assembly: GoImplement<@char, @ref>(Promoted = true)]
+[assembly: GoImplement<@char, both>(Pointer = true)]
+[assembly: GoImplement<@char, both>]
+[assembly: GoImplement<@event, @fixed>(Promoted = true)]
+[assembly: GoImplement<@event, @this>(ConstraintProxy = true)]
+[assembly: GoImplement<@event, @this>(Pointer = true)]
+[assembly: GoImplement<@event, @this>(Promoted = true)]
+[assembly: GoImplement<@event, both>(Pointer = true)]
+[assembly: GoImplement<@lock, @fixed>(Promoted = true)]
+[assembly: GoImplement<@lock, @this>(Promoted = true)]
+[assembly: GoImplement<@lock, both>(Pointer = true)]
+[assembly: GoImplement<@lock, both>]
+[assembly: GoImplement<@object<nint>, getter<nint>>(Pointer = true)]
+[assembly: GoImplement<@object<nint>, getter<nint>>]
+[assembly: GoImplement<@params, @fixed>(Promoted = true)]
+[assembly: GoImplement<@params, @this>(Promoted = true)]
+[assembly: GoImplement<@params, both>(Pointer = true)]
+[assembly: GoImplement<@params, both>]
+[assembly: GoImplement<@sealed, @fixed>(Promoted = true)]
+[assembly: GoImplement<@sealed, @this>(Promoted = true)]
+[assembly: GoImplement<@sealed, both>(Pointer = true)]
+[assembly: GoImplement<@void, Δbool>(Pointer = true)]
+[assembly: GoImplement<@void, Δbool>(Promoted = true)]
+[assembly: GoImplement<@void, Δbool>]
+[assembly: GoImplement<door, Δbool>(Pointer = true)]
+[assembly: GoImplement<door, Δbool>(Promoted = true)]
+[assembly: GoImplement<door, Δbool>]
 [assembly: GoImplement<dst, sink>(Pointer = true)]
 [assembly: GoImplement<duplex, conn>(Pointer = true)]
 [assembly: GoImplement<duplex, sink>(Promoted = true)]
 [assembly: GoImplement<duplex, source>(Promoted = true)]
+[assembly: GoImplement<only, @this>(ConstraintProxy = true)]
+[assembly: GoImplement<only, @this>(Pointer = true)]
+[assembly: GoImplement<only, @this>(Promoted = true)]
+[assembly: GoImplement<only, @this>]
+[assembly: GoImplement<port, @fixed>]
+[assembly: GoImplement<port, @this>]
+[assembly: GoImplement<port, Δbool>]
+[assembly: GoImplement<seven, @is<nint>>]
 [assembly: GoImplement<src, source>(Pointer = true)]
 // </InterfaceImplementations>
 
@@ -58,7 +98,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABMygoKUgoLuggAHEoIACBaCgoKCgoI=")]
+[assembly: GoPositionMap("keywordnames.go", "keywordnames.cs", "ABgkggAGEAAHEICAABEaAAoY7gAGEgATHJSQlIKUmKaCpoKmgqaUgKSCgg==", "118-118:1", "", "", "", "134:49,135:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABMygoKUgoLuggAHEoIACBaCgoKCgoKU")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -74,11 +115,29 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface @fixed {}
+    internal partial interface @is<T> {}
+    internal partial interface @this {}
+    internal partial interface both {}
     internal partial interface conn {}
+    internal partial interface getter<T> {}
     internal partial interface sink {}
     internal partial interface source {}
+    internal partial interface Δbool {}
+    internal partial struct @base {}
+    internal partial struct @char {}
+    internal partial struct @event {}
+    internal partial struct @lock {}
+    internal partial struct @object<T> {}
+    internal partial struct @params {}
+    internal partial struct @sealed {}
+    internal partial struct @void {}
+    internal partial struct door {}
     internal partial struct dst {}
     internal partial struct duplex {}
+    internal partial struct only {}
+    internal partial struct port {}
+    internal partial struct seven {}
     internal partial struct src {}
     // </TypeAccessibility>
 
