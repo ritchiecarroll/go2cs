@@ -2988,6 +2988,58 @@ to `x` is nil after it. Move the use of the object into a helper function here t
      and collect in the same function, with and without the tie of ArrayOwners.cs; the helper equals Go in every mode. new(T), new([N]T) and an
      escaping variable leave nothing in the frame (AddressOfRvalueRootingTests). -->
 
+## <a id="a-stored-method-value-counts-as-a-frame-for-runtimecaller"></a>A stored method value counts as a frame for `runtime.Caller`, so a logger can name the wrong line
+
+**Symptom.** A function that finds its caller by a fixed number of frames, with `runtime.Caller(n)` or `runtime.Callers(n, pcs)`,
+finds the wrong one when the call went through a method value. **Nothing reports it.** A logger then writes another line than
+Go does:
+
+```go
+type logger struct{ name string }
+
+func (l *logger) Say(msg string) {
+	_, _, line, _ := runtime.Caller(1)
+	fmt.Println(msg, line)
+}
+
+func (l logger) Tell(msg string) {
+	_, _, line, _ := runtime.Caller(1)
+	fmt.Println(msg, line)
+}
+
+func main() {
+	l := &logger{"x"}
+	f := l.Say
+	g := l.Tell
+	f("pointer") // Go: line 24, this one; the converted program: 22, where f is made
+	g("value")   // Go: line 25, this one; the converted program: 0
+}
+```
+
+With zap it is `zap.NewStdLog(l)`: with `zap.AddCaller()`, the log entries name a line of Go's `log/log.go` and not the line that
+called `Print`.
+
+These method values count as a frame:
+
+- one of a method with a pointer receiver, where a variable gets it without a type, `f := l.Say`, or by a later assignment, and `l` is a
+  local variable or a parameter;
+- one of a variadic method, there and as an argument;
+- every one of a method with a value receiver.
+
+Right are `l.Say` as an argument, a result, a field or an element of a slice, a method expression, a method value of an interface, and a call
+without a method value. The function names that `runtime.CallersFrames` gives are right for a value receiver; for a pointer receiver
+there is one name too many, such as `main.main.func0`.
+
+**Cause.** Go calls a method value through a small wrapper, and leaves it out when it counts frames. The converter writes these method
+values as a C# lambda. The one of a pointer receiver has no mark that says what it is, and the one of a value receiver is left out by name only.
+
+**Workaround.** Make the method value from an interface: `var s interface{ Say(string) } = l`, then `f := s.Say`. For a pointer receiver, giving
+the variable its type is enough: `var f func(string) = l.Say`. In place of `zap.NewStdLog(l)`, call `zap.NewStdLogAt(l, zap.InfoLevel)`.
+<!-- 2026-12-29 (P5, J617), found by zap's own test TestNewStdLog on the candidate for 1.26.12.3 (d3054267fd). Old: the programs of this entry
+     and 28 forms were run with nuget-1.26.12.2, linux/amd64, Release, and the first one with the candidate as well: 24 of its 42 lines are wrong
+     on both, with TieredCompilation on and off. zap's test passed with 1.26.12.2 because the test host runs with TieredCompilation=0, where the
+     JIT dropped the lambda's frame by a tail call. -->
+
 ## <a id="inside-a-range-over-func-loop-kept-as-a-foreach-runtimecaller-names-the-enclosing-function"></a>Inside a range-over-func loop kept as a `foreach`, `runtime.Caller` names the enclosing function
 <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T081124Z, from P4's pre-freeze inventory (COORD inbox
      20261130T080938Z-P4.md, item 4): the departure was written only in the Reference's Limits paragraph. The row
@@ -4011,6 +4063,27 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
      Grow then re-slice panics, and nil, Grow, append, re-slice past the element panics; Go prints the zeros. The three
      non-nil forms, the named array and the struct element match Go. Growth of a slice that is not nil is covered by
      AppendSpareArrayElements. -->
+
+## <a id="reflect-value-string-of-a-nil-pointer-says-invalid-value"></a>`reflect.Value.String` of a nil pointer, func or interface says `<invalid Value>`
+
+**Symptom.** `String()` of a `reflect.Value` that holds a nil pointer from a slice, a map, a struct field or an array returns
+`<invalid Value>`, the text of a `reflect.Value` that holds nothing. **Nothing reports it**:
+
+```go
+s := []*int{nil}
+v := reflect.ValueOf(s).Index(0)
+fmt.Println(v.String()) // Go: <*int Value>; the converted program: <invalid Value>
+```
+
+A nil func and a nil interface from such a place give the same text, and so does `reflect.Zero` of a func or an interface type. `Kind`,
+`Type`, `IsNil`, `IsValid` and `IsZero` of the value are right, and so is what `fmt` prints for it. Right are also a nil pointer that is given to
+`reflect.ValueOf`, and a nil map, slice or channel.
+
+**Cause.** `String` in the `reflect` package takes a value that is nil inside for one that holds nothing.
+
+**Workaround.** Compare `v.Kind()` or `v.Type()`. For the text, write `"<" + v.Type().String() + " Value>"` where `v.IsValid()`.
+<!-- 2026-12-29 (P5, J618), found by validator's own test TestCrossNamespaceFieldValidation on the candidate for 1.26.12.3 (d3054267fd). Old: the
+     same with nuget-1.26.12.2, linux/amd64, Release. -->
 
 ## <a id="reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value"></a>Reflection refuses the length of an unnamed array type built without a value
 
