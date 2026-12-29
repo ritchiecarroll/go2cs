@@ -13234,7 +13234,7 @@ These forms do it, as an argument, an assigned value, an operand and an element 
 
 | Form | Example | Error |
 |---|---|---|
-| such a number in an unsigned constant, beside a name under `\|`, `&`, `^`, `&^`, or under `/`, `%` | `0xF0000000\|low` as a `uint64` | `CS0019`, `CS0034` |
+| such a number in an unsigned constant, beside a name under <code>&#124;</code>, `&`, `^`, `&^`, or under `/`, `%` | <code>0xF0000000&#124;low</code> as a `uint64` | `CS0019`, `CS0034` |
 | such a number in a signed constant of 32 bits or less | `100/0x80000000 + 7` as an `int32` | `CS1503`, `CS0266` |
 | a step below zero beside such a number in an unsigned constant | `(5 - 0x80000003) + 0x80000004` | `CS0220` |
 | a shift by the width of the type or more, of a bitwise expression, or of any expression in a type of your own | `(4096 &^ 1024) >> 9` as a `uint8` | `CS0315`, `CS0019` |
