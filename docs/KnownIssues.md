@@ -11903,3 +11903,19 @@ it is, and gives the type to the result.
      1<<70 + 1<<35, thirteen shifts left, twelve masks, and nine shifts of typed constants. The standard library has no constant right shift of type
      uint32 (go/types over every package). The cure: src/go2cs/convBinaryExpr.go, the arm of the wide shift types that asks
      constShiftOperandOutsideType. Guards: the behavioral row ConstShiftAtOperandWidth, w22 to w24, and TestConstantRightShiftKeepsTheOperandsWidth. -->
+
+## <a id="a-modules-test-run-may-not-run-its-test-files-package-variables"></a>With go2cs 1.26.12.2 or earlier, a module's test run may not run its test files' package variables
+
+**Symptom.** This is about a module's converted test run (`-tests` with `-recurse`), not about a converted program, and it
+gives no error. A package variable of a `_test.go` file that nothing reads, such as `var _ = register()`, may never be
+initialized. A suite registered that way is then empty: with gocheck's `var _ = Suite(&MySuite{})` the converted run passes
+although a test of the suite fails with `go test`. ginkgo's `var _ = Describe(...)` has the same shape.
+
+**Fix.** Convert again with a later release.
+
+**Workaround.** In your own module, register in a test file's `func init()` instead: `func init() { Suite(&MySuite{}) }`.
+<!-- 2026-12-28 (P4): C# runs a static field initializer at the first read of its class. Measured on linux/amd64 at
+     nuget-1.26.12.2 beside go test at 1.26.12: a gocheck suite with a failing assert, go fail and converted pass; with
+     init() both fail. Of the modules with a package here, gopkg.in/yaml.v3 registers this way, and its suite ran all 46
+     tests (its variables are initialized at the first call, because Go's order moved one of them). The standard
+     library's test hosts are unchanged. -->
