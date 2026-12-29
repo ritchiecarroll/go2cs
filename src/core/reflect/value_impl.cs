@@ -1194,10 +1194,10 @@ public static void Grow(this Value v, nint n) {
     if (ReferenceEquals(grown, live)) {
         return;
     }
-    // A reallocation's storage past the old length is fresh, and Go zeroes it: an element whose zero must be
+    // A reallocation's storage past the old capacity is fresh, and Go zeroes it: an element whose zero must be
     // built (an unnamed array, or a struct holding one) gets it here, as MakeSlice's whole capacity does.
     if (grown is not null && live is ISlice before) {
-        GoReflect.FillElementZeros(grown, arrayDimsOfReflectType(v.Type().Elem()), before.Length);
+        GoReflect.FillElementZeros(grown, arrayDimsOfReflectType(v.Type().Elem()), before.Capacity);
     }
     if (grown is null || !GoReflect.TryConvertTo(grown, slotType, out object? converted)) {
         throw panic("reflect: Grow result is not assignable to the slice slot");
@@ -1243,9 +1243,9 @@ internal static Value extendSlice(this Value v, nint n) {
     }
     nint want = source.Length + n;
     object grown = GoReflect.GrowSlice(live, elemType, n) ?? live;
-    // Grow's rule: storage a reallocation adds is filled with the element's Go zero from the old length on.
+    // Grow's rule: storage a reallocation adds is filled with the element's Go zero from the old capacity on.
     if (!ReferenceEquals(grown, live)) {
-        GoReflect.FillElementZeros(grown, arrayDimsOfReflectType(v.Type().Elem()), source.Length);
+        GoReflect.FillElementZeros(grown, arrayDimsOfReflectType(v.Type().Elem()), source.Capacity);
     }
     object window = GoReflect.SliceWindow(grown, elemType, 0, want);
     if (st is not null && GoReflect.TryConvertTo(window, st, out object? named)) {

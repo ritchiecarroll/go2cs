@@ -106,6 +106,22 @@ internal static void main() {
     var rk = reflect.ValueOf(Ꮡkeep).Elem();
     rk.Grow(0);
     fmt.Println("Grow(0):", len(keep), keep[0], keep[1]);
+
+    ref var spare = ref heap<slice<@string>>(slice<@string>(["a", "b", "c", "d"]), out var Ꮡspare);
+    var rs = reflect.ValueOf(Ꮡspare).Elem();
+    rs.SetLen(1);
+    rs.Grow(9);
+    rs.SetLen(6);
+    fmt.Printf("Grow keeps spare elements: %q\n"u8, spare);
+    ref var rows = ref heap<slice<array<nint>>>(GoReflect.WithElemDims(GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4]), array<nint>([5, 6])}.slice(), 2)[..1], 2), out var Ꮡrows);
+    var old = GoReflect.WithElemDims(rows[..3], 2);
+    var rr = reflect.ValueOf(Ꮡrows.OrTypedNil(2L)).Elem();
+    rr.Grow(4);
+    rr.SetLen(5);
+    rr.Index(1).Index(0).SetInt(30);
+    rr.Index(4).Index(1).SetInt(9);
+    var evalᴛ1 = rr.Cap();
+    fmt.Println("Grow keeps spare arrays:", rows.OrTypedNil(2L), old.OrTypedNil(2L), evalᴛ1);
 }
 
 } // end main_package

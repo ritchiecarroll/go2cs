@@ -14215,3 +14215,15 @@ program also reads through `unsafe`, in a struct that holds a pointer, a string,
      pointer to the field, which it has for an array of plain elements only; it takes the pointer that converted code uses now
      (InlineArrayDoor.ElementsOf). Guards: GolibTests AnElementOfAnArrayOfArraysIsFoundByItsOffsetInTheStructAroundIt, behavioral
      InlineArrayFields, intoGrid. -->
+
+## <a id="reflect-value-grow-drops-the-elements-past-the-length"></a>With go2cs 1.26.12.2 or earlier, `reflect.Value.Grow` drops the elements past the length
+
+**Symptom.** Where `Grow` has to make a larger array, Go moves the slice's whole capacity to it, so `SetLen` after it shows the elements that
+lay past the length. Here they are zero, **with no message**: `z := []int{0, 0, 4}[:2]`, then `Grow(5)` and `SetLen(3)` on
+`reflect.ValueOf(&z).Elem()` give `[0 0 0]` where Go prints `[0 0 4]`. `append` and `slices.Grow` are not concerned.
+
+**Fix.** Build with the `go.*` packages after 1.26.12.2.
+
+**Workaround.** Call `SetLen(v.Cap())` before `Grow`.
+<!-- 2026-12-29 (P6), linux/amd64, the packages 1.26.12.2 beside go1.26.12. Go's reflect_growslice copies to the capacity; golib's GrowSlice
+     copied to the length, as append does. Guards: GolibTests ReflectGrowKeepsTheSpareElements, behavioral ReflectZeroAndGrow. -->

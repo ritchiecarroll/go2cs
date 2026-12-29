@@ -119,4 +119,20 @@ func main() {
 	rk := reflect.ValueOf(&keep).Elem()
 	rk.Grow(0)
 	fmt.Println("Grow(0):", len(keep), keep[0], keep[1])
+
+	// Grow keeps what lies between the length and the capacity, and SetLen shows it; the rest is zero.
+	spare := []string{"a", "b", "c", "d"}
+	rs := reflect.ValueOf(&spare).Elem()
+	rs.SetLen(1)
+	rs.Grow(9)
+	rs.SetLen(6)
+	fmt.Printf("Grow keeps spare elements: %q\n", spare)
+	rows := [][2]int{{1, 2}, {3, 4}, {5, 6}}[:1]
+	old := rows[:3]
+	rr := reflect.ValueOf(&rows).Elem()
+	rr.Grow(4)
+	rr.SetLen(5)
+	rr.Index(1).Index(0).SetInt(30)
+	rr.Index(4).Index(1).SetInt(9)
+	fmt.Println("Grow keeps spare arrays:", rows, old, rr.Cap())
 }
