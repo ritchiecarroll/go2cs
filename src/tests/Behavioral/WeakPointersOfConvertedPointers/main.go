@@ -182,6 +182,7 @@ func main() {
 	equalPointers()
 	assignedArrays()
 	objectsThatLive()
+	movedPointers()
 	runtime.KeepAlive(ms)
 	runtime.KeepAlive(o2)
 	runtime.KeepAlive(m2)

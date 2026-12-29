@@ -155,6 +155,59 @@ public static partial class GoReflect
         return entered;
     }
 
+    /// <summary>
+    /// The hash of a pointer to the place <paramref name="moved"/> bytes from the one <paramref name="pointer"/> names: that of
+    /// the element or the variable that the place is in, whichever pointer it is counted from (<see cref="ArrayPlaceToken"/>).
+    /// </summary>
+    internal static int ArrayPlaceHash(INilPointer pointer, nuint moved)
+    {
+        if (moved == 0 && pointer is not IArrayPointer { StartsWithArray: true })
+            return pointer.GetHashCode();
+
+        object box = NativeDerivation.OutermostSource(pointer);
+        nuint number = unchecked(pointer.PointerOrderToken + moved);
+        nuint offset = unchecked(number - ((INilPointer)box).PointerOrderToken);
+
+        // An element knows its array alone, so a move from it is to another element.
+        if ((box as IArrayElementStep)?.StepToSibling(offset, out nuint inside) is { } row)
+        {
+            (box, offset) = (row, inside);
+        }
+        else if (box is IElementStorageAnchor anchor)
+        {
+            anchor.RememberStorage(((INilPointer)box).PointerOrderToken);
+
+            if (ElementStorages.Element(number, out inside) is { } element)
+                (box, offset) = (element, inside);
+        }
+
+        // From there down into the arrays, as tryArrayPlace goes.
+        Type? type = boxPointeeType(box);
+
+        for (int depth = 0; depth <= MaxLayoutDepth && type is not null && HoldsArrays(type); depth++)
+        {
+            if (KindOf(type) == Struct)
+            {
+                if (arrayFieldAt(type, offset) is not { } at)
+                    break;
+
+                box = FieldAliasBox(box, at.Field);
+                offset -= at.Start;
+                type = at.Field.Type;
+            }
+            else
+            {
+                if (ElementOfArrayBox(box, offset, out inside) is not { } element)
+                    break;
+
+                (box, offset) = (element, inside);
+                type = ElementType(type);
+            }
+        }
+
+        return box.GetHashCode();
+    }
+
     // The field that holds an array and the byte `offset` bytes into a struct.
     private static ArrayField? arrayFieldAt(Type type, nuint offset)
     {

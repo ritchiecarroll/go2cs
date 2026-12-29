@@ -239,6 +239,7 @@ internal static partial void main() {
     equalPointers();
     assignedArrays();
     objectsThatLive();
+    movedPointers();
     runtime.KeepAlive(ms);
     runtime.KeepAlive(o2.OrTypedNil());
     runtime.KeepAlive(m2.OrTypedNil());

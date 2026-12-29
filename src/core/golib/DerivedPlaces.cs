@@ -62,7 +62,8 @@ internal static class DerivedPlaces
 
     /// <summary>Whether <paramref name="native"/>, at <paramref name="address"/>, names the place <paramref name="managed"/> does.</summary>
     internal static bool IsPlaceOf(object native, nuint address, INilPointer managed) =>
-        !managed.IsNilPointer && managed is not IGoReflectBox { NamesZeroBase: true } && TryPlace(native, address, out nuint place) && place == PlaceOf(managed);
+        !managed.IsNilPointer && managed is not IGoReflectBox { NamesZeroBase: true } && TryPlace(native, address, out nuint place) &&
+        place == (ManagedPointerTokens.IsTaggedToken(address) ? GoReflect.ArrayPlaceToken(managed, 0) : PlaceOf(managed));
 
     /// <summary>
     /// Whether two pointers that both have a number of their own, and not the same, name one place. Addresses decide it alone; the
@@ -72,16 +73,17 @@ internal static class DerivedPlaces
         (ManagedPointerTokens.IsTaggedToken(address) || ManagedPointerTokens.IsTaggedToken(otherAddress)) &&
         TryPlace(native, address, out nuint place) && TryPlace(other, otherAddress, out nuint otherPlace) && place == otherPlace;
 
-    // A token is its own place, but for a pointer to an array, whose place is its first element's: `(*byte)(unsafe.Pointer(&t))`
-    // over a t that holds a string is the pointer `(*byte)(unsafe.Pointer(&t.first))` is.
+    // A token is its own place, but in an array, whose elements have tokens of their own: `(*byte)(unsafe.Pointer(&t))` over a t
+    // that holds a string is the pointer `(*byte)(unsafe.Pointer(&t.first))` is. The pointer it was made from may have been moved
+    // before, `(*byte)(unsafe.Add(unsafe.Pointer(&s[1]), 24))`: the place counts from there, as unsafe.Pointer's does.
     internal static bool TryPlace(object native, nuint address, out nuint place)
     {
         place = address;
 
         if (ManagedPointerTokens.IsTaggedToken(address))
         {
-            if (native is IConvertedPointer { ConvertedFrom: IArrayPointer { ArrayToken: var array and not 0 } })
-                place = array;
+            if (native is IConvertedPointer { ConvertedFrom: { } from })
+                place = GoReflect.ArrayPlaceToken(from, unchecked(address - from.PointerOrderToken));
 
             return true;
         }
@@ -114,7 +116,7 @@ internal static class DerivedPlaces
     internal static int HashOf(object native, nuint address)
     {
         if (!TrySource(native, out IHeldStorage held, out INilPointer source, out _))
-            return ManagedPointerTokens.IsTaggedToken(address) && native is IConvertedPointer { ConvertedFrom: { } from } ? from.GetHashCode() : address.GetHashCode();
+            return ManagedPointerTokens.IsTaggedToken(address) && native is IConvertedPointer { ConvertedFrom: { } from } ? GoReflect.ArrayPlaceHash(from, unchecked(address - from.PointerOrderToken)) : address.GetHashCode();
 
         // A variable's own box: every pointer into the variable hashes as the box does (FieldRefBox.SourceIdentityHash). A
         // pointer to an array is into the array's backing, wherever the array is.
