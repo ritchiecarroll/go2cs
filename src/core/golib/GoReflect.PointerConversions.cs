@@ -247,7 +247,8 @@ public static partial class GoReflect
         if (header is null || !TryConvertTo(header, dstPointee, out object? retypedHeader) || retypedHeader is null)
             return false;
 
-        retyped = NewPointerBox(dstPointee, retypedHeader);
+        // An array held inline in its struct is a window on that memory, and the pointer to it is the one to its address, as `(*[N]E)(p)` makes it.
+        retyped = ((IGoReflectBox)NewPointerBox(dstPointee, retypedHeader)).InMemory();
         return true;
     }
 
