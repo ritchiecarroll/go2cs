@@ -235,8 +235,9 @@ What to know before you start:
   ([the rules](ConversionStrategies.md#unsafepointer-and-uintptr)). A pointer to anything holding a
   string, slice, map, interface, pointer or fixed-size array gets a stand-in number, not an address, so
   arithmetic on it, or a read of it as another type, panics by name unless go2cs knows the trick. It knows the
-  common ones: the `*(*string)(unsafe.Pointer(&b))` pun, and a string or slice read
-  [through its header](ConversionStrategies-Reference/pointers.md) or out of one the program built.
+  common ones: the `*(*string)(unsafe.Pointer(&b))` pun, a string or slice read
+  [through its header](ConversionStrategies-Reference/pointers.md) or out of one the program built, a func
+  variable read as a func whose parameters take the same registers, and a map's hash function read out of its type.
 * **A func variable takes a pointer word stored into it only when the word is another func value's word.**
   `*(*unsafe.Pointer)(unsafe.Pointer(&f)) = p` copies the func when `p` was read the same way from another func,
   and nil is the nil func. A hand-built `funcval` whose word is a code address panics by name: go2cs does not bind a

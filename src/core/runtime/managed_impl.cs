@@ -8600,7 +8600,7 @@ partial class runtime_package {
     // (suspendedAtReportedCall's measured case), or the code is unoptimized, where the JIT starts a statement after each call.
     private static int invokedCallSite(System.Reflection.MethodBase method, int ilOffset, System.Reflection.MethodBase callee)
     {
-        if (ilOffset < 0 || callee.DeclaringType is null || callSiteOffsets(method) is not { } calls)
+        if (ilOffset < 0 || (callee.DeclaringType is null && !isFuncView(callee)) || callSiteOffsets(method) is not { } calls)
             return -1;
 
         int index = Array.BinarySearch(calls, ilOffset);
@@ -8642,16 +8642,22 @@ partial class runtime_package {
 
         System.Reflection.ParameterInfo[] wanted = invoke.GetParameters();
         System.Reflection.ParameterInfo[] given = function.GetParameters();
+        int first = isFuncView(callee) ? 1 : 0;
 
-        if (wanted.Length != given.Length)
+        if (wanted.Length != given.Length - first)
             return false;
 
         for (int i = 0; i < wanted.Length; i++)
         {
-            if (wanted[i].ParameterType != given[i].ParameterType)
+            if (wanted[i].ParameterType != given[first + i].ParameterType)
                 return false;
         }
 
         return true;
     }
+
+    // Whether `callee` is the code golib makes for a func read as a func of another type (GoFuncViews): a method of no class, whose
+    // first parameter is the object that holds its constants.
+    private static bool isFuncView(System.Reflection.MethodBase callee) =>
+        callee.DeclaringType is null && callee.GetParameters() is [{ ParameterType: { } held }, ..] && held.FullName == "System.Runtime.CompilerServices.Closure";
 }

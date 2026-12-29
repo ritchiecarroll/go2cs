@@ -67,8 +67,12 @@ public unsafe class FuncStoreThroughPointerTests
 
         // A func whose signature the slot cannot hold is refused by name, and the slot is not written.
         PanicException refused = Assert.ThrowsException<PanicException>(() => @unsafe.Pointer.StoreFunc(@unsafe.Pointer.FromPinnedBox(Ꮡnb), (Action)(() => { })));
-        StringAssert.Contains(refused.Message, "cannot be read as");
+        StringAssert.Contains(refused.Message, "a func() cannot be called as a func(int64, int64) int64");
         Assert.AreEqual(4L, nb(2, 2));
+
+        // One of other types that ride the same registers is called with the same bits, as in Go.
+        @unsafe.Pointer.StoreFunc(@unsafe.Pointer.FromPinnedBox(Ꮡnb), (Func<ulong, ulong, ulong>)((a, b) => a / b));
+        Assert.AreEqual(long.MaxValue, nb(-2, 2));
     }
 
     // var words [3]uintptr; *(*func(...))(unsafe.Add(unsafe.Pointer(&words), 8)) = add

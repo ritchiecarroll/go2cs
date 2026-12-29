@@ -99,13 +99,47 @@ func isSliceOrStringHeaderStruct(t types.Type) bool {
 	return true
 }
 
+// isTypedHeaderView reports whether t is a struct laid out as a slice's or a string's header whose Data is a pointer to an
+// element, `struct{ Data *byte; Len, Cap int }`, that the package being converted, or the one that declares t, reads memory
+// as (isViewedType). Many a struct starts with a pointer and two ints, so the shape alone does not decide it.
+func isTypedHeaderView(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	st, isStruct := t.Underlying().(*types.Struct)
+
+	if !isStruct || st.NumFields() < 2 || st.NumFields() > 3 {
+		return false
+	}
+
+	// A node of a list, `struct{ next *node; v int }`, has the layout too, and no slice's elements are its own header.
+	if pointer, isPointer := types.Unalias(st.Field(0).Type()).(*types.Pointer); !isPointer || types.Identical(pointer.Elem(), t) {
+		return false
+	}
+
+	for i := 1; i < st.NumFields(); i++ {
+		if !isBasicKind(st.Field(i).Type(), types.Int) {
+			return false
+		}
+	}
+
+	return isViewedType(t)
+}
+
+// isSharedShapeHeaderView reports whether t is a header whose shape other structs have too, so that go2cs-gen gives it no
+// committing setter, and the statement that stores one of its fields is followed by the commit.
+func isSharedShapeHeaderView(t types.Type) bool {
+	return isInterfaceHeaderView(t) || isTypedHeaderView(t)
+}
+
 // isInterfaceHeaderView reports whether t is a struct laid out as an interface's header (isInterfaceHeaderStruct), named
 // or not, that the package being converted, or the one that declares t, reinterprets memory as somewhere:
 // `(*eface)(unsafe.Pointer(&i))`, or `(*eface)(unsafe.Pointer(p))` with p a *any or an unsafe.Pointer that was handed in.
 // What the memory holds cannot always be read off the source, and on a pointer that is no view of an interface the commit is
 // a call that does nothing.
 func isInterfaceHeaderView(t types.Type) bool {
-	return t != nil && isInterfaceHeaderStruct(t) && (isViewedType(t) || isViewedType(genericOrigin(t)))
+	return t != nil && isInterfaceHeaderStruct(t) && isViewedType(t)
 }
 
 // genericOrigin answers the generic type t instantiates, or t itself.
@@ -120,7 +154,7 @@ func genericOrigin(t types.Type) types.Type {
 // isCommittedHeaderStruct reports whether a store through a pointer to t must commit: t is a slice's or string's header,
 // or a struct an interface is viewed through (isInterfaceHeaderView).
 func isCommittedHeaderStruct(t types.Type) bool {
-	return isSliceOrStringHeaderStruct(t) || isInterfaceHeaderView(t)
+	return isSliceOrStringHeaderStruct(t) || isSharedShapeHeaderView(t)
 }
 
 // interfaceHeaderTarget is a store target of an assignment that is a field of an interface's header.
@@ -134,16 +168,16 @@ type interfaceHeaderTarget struct {
 }
 
 // interfaceHeaderTargets answers the targets among an assignment's that are fields of an interface's header and are
-// committed after it. It answers none where another target may be the interface itself (overwritesInterface).
+// committed after it. It answers none where another target may be the interface itself (overwritesViewed).
 func (v *Visitor) interfaceHeaderTargets(targets []ast.Expr) (headers []interfaceHeaderTarget) {
-	if v.overwritesInterface(targets) {
+	if v.overwritesViewed(targets) {
 		return nil
 	}
 
 	for _, target := range targets {
 		selector, store := headerFieldThroughPointer(target, v.info)
 
-		if selector == nil || !isInterfaceHeaderView(store.header) || !v.headerEmbedsServe(store) {
+		if selector == nil || !isSharedShapeHeaderView(store.header) || !v.headerEmbedsServe(store) {
 			continue
 		}
 
@@ -159,14 +193,14 @@ func (v *Visitor) interfaceHeaderTargets(targets []ast.Expr) (headers []interfac
 	return headers
 }
 
-// overwritesInterface reports whether an assignment with a field of an interface's header among its targets has another
+// overwritesViewed reports whether an assignment with a field of an interface's header among its targets has another
 // target that may be that interface, `e.rtype, i = t, other`, or its whole header. The commit after the statement would
 // write the header over it, so such a statement is not committed, and warned about (reportLostHeaderStores). A local whose
 // address nothing takes is no such target: no header is a view of it.
-func (v *Visitor) overwritesInterface(targets []ast.Expr) bool {
+func (v *Visitor) overwritesViewed(targets []ast.Expr) bool {
 	isHeaderField := func(target ast.Expr) bool {
 		selector, store := headerFieldThroughPointer(target, v.info)
-		return selector != nil && isInterfaceHeaderView(store.header)
+		return selector != nil && isSharedShapeHeaderView(store.header)
 	}
 
 	return slices.ContainsFunc(targets, isHeaderField) && slices.ContainsFunc(targets, func(target ast.Expr) bool {
@@ -186,20 +220,22 @@ func (v *Visitor) overwritesInterface(targets []ast.Expr) bool {
 		}
 
 		targetType := v.info.TypeOf(target)
-		return targetType != nil && (isInterfaceHeaderView(targetType) || holdsInterface(targetType))
+		return targetType != nil && (isSharedShapeHeaderView(targetType) || holdsViewed(targetType))
 	})
 }
 
-// holdsInterface reports whether t is an interface, or an array or a struct with one in it.
-func holdsInterface(t types.Type) bool {
+// holdsViewed reports whether t is an interface, a slice or a string, or an array or a struct with one in it.
+func holdsViewed(t types.Type) bool {
 	switch under := t.Underlying().(type) {
-	case *types.Interface:
+	case *types.Interface, *types.Slice:
 		return true
+	case *types.Basic:
+		return under.Kind() == types.String
 	case *types.Array:
-		return holdsInterface(under.Elem())
+		return holdsViewed(under.Elem())
 	case *types.Struct:
 		for i := range under.NumFields() {
-			if holdsInterface(under.Field(i).Type()) {
+			if holdsViewed(under.Field(i).Type()) {
 				return true
 			}
 		}
@@ -240,10 +276,21 @@ func (v *Visitor) interfaceHeaderFieldCommits(headers []interfaceHeaderTarget, h
 }
 
 // isCommittedPointee reports whether a whole store through a pointer to t is written back by golib: t is a slice's or
-// string's header, a struct an interface is viewed through (isInterfaceHeaderView), or a pointer word this
-// package views through an unsafe.Pointer (isPointerWordPointee).
+// string's header, a struct an interface is viewed through (isInterfaceHeaderView), a pointer word this
+// package views through an unsafe.Pointer (isPointerWordPointee), or a func it views another func as (isViewedFunc).
 func isCommittedPointee(t types.Type) bool {
-	return isCommittedHeaderStruct(t) || isViewedPointerWord(t) || mayBeViewedTypeParam(t)
+	return isCommittedHeaderStruct(t) || isViewedPointerWord(t) || isViewedFunc(t) || mayBeViewedTypeParam(t)
+}
+
+// isViewedFunc reports whether t is a func type that a variable of another func type is read as:
+// `p := (*func(int) uintptr)(unsafe.Pointer(&f)); *p = g` (golib's FuncViewBox).
+func isViewedFunc(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	_, isFunc := t.Underlying().(*types.Signature)
+	return isFunc && isViewedType(t)
 }
 
 // isViewedInterfaceWords reports whether t is the [2]unsafe.Pointer this package views an interface as (golib's
@@ -432,7 +479,7 @@ func (v *Visitor) appendedInPlace(lhs ast.Expr, rhs ast.Expr) []string {
 func (v *Visitor) headerStoreMethod(t types.Type) string {
 	if _, isTypeParam := types.Unalias(t).(*types.TypeParam); isTypeParam {
 		return v.golibCall(typeParamValueAssign)
-	} else if isPointerWordPointee(t) {
+	} else if isPointerWordPointee(t) || isViewedFunc(t) {
 		return headerStoreClass + ".StoreSlot"
 	}
 
@@ -791,6 +838,33 @@ var (
 	viewedTypes   map[*packages.Package][]types.Type
 )
 
+// A viewFile is a source file as a load reads it: its name, its size and the number of its declarations.
+type viewFile struct {
+	name         string
+	size         int
+	declarations int
+}
+
+// The declarations that convert an unsafe.Pointer to a pointer, by index, of each file that typesViewedIn has read for
+// viewFilesTarget. Each package of a module is loaded with everything it imports, so the same files of the standard library
+// are asked about once for each package converted, and few of their declarations convert one. Which do is the same in every
+// load of one target; the types are each load's own.
+var (
+	viewFilesTarget string
+	viewFiles       = map[viewFile][]int{}
+)
+
+// keepViewFilesOf forgets the files read for another target: a type that a file names can be declared elsewhere there.
+func keepViewFilesOf(target string) {
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	if viewFilesTarget != target {
+		viewFilesTarget = target
+		clear(viewFiles)
+	}
+}
+
 // isViewedHeader reports whether the package being converted, or the one that declares header, converts an unsafe.Pointer
 // to a pointer to header (for an interface's, isInterfaceHeaderView), or header is one of reflect's two, which exist for
 // that. Any other struct of the shape is a plain struct as far as those two packages show, and a store to it needs no commit.
@@ -831,7 +905,9 @@ func isViewedType(t types.Type) bool {
 			viewedTypes[pkg] = viewed
 		}
 
-		return slices.ContainsFunc(viewed, func(viewed types.Type) bool { return types.Identical(viewed, t) })
+		return slices.ContainsFunc(viewed, func(viewed types.Type) bool {
+			return types.Identical(viewed, t) || isNamed && named.TypeArgs().Len() > 0 && genericOrigin(viewed) == named.Origin()
+		})
 	}
 
 	if viewedIn(loaded) {
@@ -841,33 +917,69 @@ func isViewedType(t types.Type) bool {
 	return isNamed && named.Obj().Pkg() != nil && named.Obj().Pkg() != loaded.Types && viewedIn(loadedPackageInGraph(loaded, named.Obj().Pkg()))
 }
 
-// typesViewedIn answers the types pkg's source converts an unsafe.Pointer to a pointer to.
+// typesViewedIn answers the types pkg's source converts an unsafe.Pointer to a pointer to. The caller holds packageLock.
 func typesViewedIn(pkg *packages.Package) []types.Type {
 	var viewed []types.Type
 
 	for _, file := range pkg.Syntax {
-		ast.Inspect(file, func(node ast.Node) bool {
-			call, isCall := node.(*ast.CallExpr)
+		var source viewFile
 
-			if !isCall || len(call.Args) != 1 || !pkg.TypesInfo.Types[call.Fun].IsType() {
-				return true
+		if pkg.Fset != nil {
+			if read := pkg.Fset.File(file.FileStart); read != nil {
+				source = viewFile{read.Name(), read.Size(), len(file.Decls)}
+			}
+		}
+
+		converting, isKnown := viewFiles[source]
+
+		if isKnown {
+			for _, i := range converting {
+				viewed = append(viewed, typesViewedBy(file.Decls[i], pkg.TypesInfo)...)
 			}
 
-			source := pkg.TypesInfo.TypeOf(call.Args[0])
+			continue
+		}
 
-			if source == nil {
-				return true
+		for i, decl := range file.Decls {
+			if views := typesViewedBy(decl, pkg.TypesInfo); len(views) > 0 {
+				viewed = append(viewed, views...)
+				converting = append(converting, i)
 			}
+		}
 
-			basic, isBasic := source.Underlying().(*types.Basic)
-
-			if ptr, isPointer := pkg.TypesInfo.TypeOf(call.Fun).Underlying().(*types.Pointer); isPointer && isBasic && basic.Kind() == types.UnsafePointer {
-				viewed = append(viewed, ptr.Elem())
-			}
-
-			return true
-		})
+		if source.name != "" {
+			viewFiles[source] = converting
+		}
 	}
+
+	return viewed
+}
+
+// typesViewedBy answers the types a declaration converts an unsafe.Pointer to a pointer to.
+func typesViewedBy(decl ast.Decl, info *types.Info) []types.Type {
+	var viewed []types.Type
+
+	ast.Inspect(decl, func(node ast.Node) bool {
+		call, isCall := node.(*ast.CallExpr)
+
+		if !isCall || len(call.Args) != 1 || !info.Types[call.Fun].IsType() {
+			return true
+		}
+
+		source := info.TypeOf(call.Args[0])
+
+		if source == nil {
+			return true
+		}
+
+		basic, isBasic := source.Underlying().(*types.Basic)
+
+		if ptr, isPointer := info.TypeOf(call.Fun).Underlying().(*types.Pointer); isPointer && isBasic && basic.Kind() == types.UnsafePointer {
+			viewed = append(viewed, ptr.Elem())
+		}
+
+		return true
+	})
 
 	return viewed
 }
@@ -1178,12 +1290,12 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 			}
 		}
 
-		if !v.overwritesInterface(assign.Lhs) {
+		if !v.overwritesViewed(assign.Lhs) {
 			return
 		}
 
 		for _, target := range assign.Lhs {
-			if selector, store := headerFieldThroughPointer(target, v.info); selector != nil && isInterfaceHeaderView(store.header) {
+			if selector, store := headerFieldThroughPointer(target, v.info); selector != nil && isSharedShapeHeaderView(store.header) {
 				reportWarningDiagnostic(v.fset.Position(selector.Pos()).String(), diagnosticHeaderStoreLost, fmt.Sprintf(
 					"a store to %s may be lost: the same statement assigns what may be the interface its header is a view of, and "+
 						"writing the header back afterwards would undo that; store to the field in a statement of its own",
@@ -1209,11 +1321,18 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 		case *ast.ForStmt:
 			// An init or post clause has no room for the statement that commits an interface's header.
 			for _, clause := range []ast.Stmt{node.Init, node.Post} {
-				if assign, isAssign := clause.(*ast.AssignStmt); isAssign {
-					for _, target := range assign.Lhs {
-						if selector, store := headerFieldThroughPointer(target, v.info); selector != nil && isInterfaceHeaderView(store.header) {
-							warn(selector, "a store in a for clause to ")
-						}
+				var targets []ast.Expr
+
+				switch clause := clause.(type) {
+				case *ast.AssignStmt:
+					targets = clause.Lhs
+				case *ast.IncDecStmt:
+					targets = []ast.Expr{clause.X}
+				}
+
+				for _, target := range targets {
+					if selector, store := headerFieldThroughPointer(target, v.info); selector != nil && isSharedShapeHeaderView(store.header) {
+						warn(selector, "a store in a for clause to ")
 					}
 				}
 			}

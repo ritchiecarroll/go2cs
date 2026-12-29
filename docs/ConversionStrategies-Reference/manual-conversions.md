@@ -750,7 +750,9 @@ key. That is the gate-and-read lesson inverted — **a descriptor field whose re
 not be populated to look truthful** — and it is why the fix sits one layer down rather than half
 here (the `HashTrieMap` hand-own below takes it; `MapType()` itself is synthesized with a
 seed-only `Hasher` that ignores the address, which is a different contract — see *`abi.Type`'s
-SPECIALIZATIONS are synthesized*). The remedy is one layer down and outside these files:
+SPECIALIZATIONS are synthesized*). A program that reads the descriptor through a struct of its own does get a hash function and
+an `equal` that read the values: an `unsafe.Pointer` now carries the box it was taken from, which these find
+([a type descriptor read as a struct of the program's own](pointers.md)). The remedy is one layer down and outside these files:
 `internal/sync.HashTrieMap` (`internal/concurrent.HashTrieMap` at Go 1.23)
 is a managed-referent raw-metal case whose *contract* (a concurrent map over comparable `K`) the CLR
 answers natively while its *mechanism* (hash the bytes at an address) it cannot, so it is hand-owned

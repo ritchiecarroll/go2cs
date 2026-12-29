@@ -45,15 +45,11 @@ namespace go;
 internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCarrier, IHeaderView, IHeaderCommit
 {
     private static readonly FieldInfo[]? s_fields;      // [0] pointer, [1] len — declaration order
-    private static readonly MethodInfo? s_fromBox;      // <pointer type>.FromBoxObject(object box) → pointer object
+    private static readonly Func<object?, object?>? s_pointerTo; // element-0 box → the header's Data; null for a number
 
     /// <summary>Whether <typeparamref name="TDst"/> is a string header this box serves.</summary>
     internal static readonly bool Applies;
 
-    // The pointer type is unsafe.Pointer, found by name as SliceHeaderBox finds it; see there.
-    [System.Diagnostics.CodeAnalysis.DynamicDependency("FromBoxObject", "go.unsafe_package.Pointer", "go.unsafe")]
-    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075",
-        Justification = "pointerType is unsafe.Pointer, whose FromBoxObject the DynamicDependency on this constructor keeps.")]
     static StringHeaderBox()
     {
         Type header = typeof(TDst);
@@ -77,21 +73,13 @@ internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCa
         if (fields[1].FieldType != typeof(nint) && !unsignedLen)
             return;
 
-        MethodInfo? fromBox = null;
+        Func<object?, object?>? pointerTo = number ? null : HeaderPointer.FactoryOf(pointerType);
 
-        if (!number)
-        {
-            if (!pointerType.IsClass || !typeof(IUnsafePointer).IsAssignableFrom(pointerType))
-                return;
-
-            fromBox = pointerType.GetMethod("FromBoxObject", BindingFlags.Public | BindingFlags.Static, [typeof(object)]);
-
-            if (fromBox is null || !pointerType.IsAssignableFrom(fromBox.ReturnType))
-                return;
-        }
+        if (!number && pointerTo is null)
+            return;
 
         s_fields = fields;
-        s_fromBox = fromBox;
+        s_pointerTo = pointerTo;
         s_dataIsNumber = number;
         s_lenIsUnsigned = unsignedLen;
         Applies = true;
@@ -123,7 +111,7 @@ internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCa
 
     // The resolved shape, for the slice-origin header (SliceStringHeaderBox), which serves the same header types.
     internal static FieldInfo[]? Fields => s_fields;
-    internal static MethodInfo? FromBoxMethod => s_fromBox;
+    internal static Func<object?, object?>? PointerTo => s_pointerTo;
     internal static bool DataIsNumber => s_dataIsNumber;
     internal static bool LenIsUnsigned => s_lenIsUnsigned;
 
@@ -312,16 +300,13 @@ internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCa
     /// <inheritdoc/>
     public nuint HeaderDataWord(out object? carried)
     {
-        object data = s_fields![0].GetValue(Value)!;
+        object? data = s_fields![0].GetValue(Value);
 
+        // A pointer already carries its box.
         if (!s_dataIsNumber)
-        {
-            // The unsafe.Pointer shape: its pointer object already carries its box.
-            carried = (data as IUnsafePointer)?.RetainedSource;
-            return data is ж<uintptr> { IsNull: false } word ? word.Value.Value : 0;
-        }
+            return HeaderPointer.WordOf(data, out carried);
 
-        nuint number = ((uintptr)data).Value;
+        nuint number = ((uintptr)data!).Value;
 
         // The kept box carries an exact word, and a word inside the run it pins (fix 1).
         carried = number != 0 && m_pointer is not null && (number == m_mintNumber || HeaderData.TryInterior(m_pointer, m_mintNumber, number, out _, out _)) ? m_pointer : null;
@@ -469,7 +454,7 @@ internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCa
             {
                 slice<byte> window = source.UnsafeBackingWindow();
                 object? elementZero = source.Length == 0 ? null : ReadOnlyStringBacking.TryDataBox(window) ?? builtin.Ꮡ(window, 0);
-                m_pointer = s_fromBox!.Invoke(null, [elementZero]);
+                m_pointer = s_pointerTo!(elementZero);
                 m_pointerFor = source;
                 HeaderPending.Release(this);
             }

@@ -584,6 +584,7 @@
     <Project Path="tests/Behavioral/FuncLitTupleResultInfer/FuncLitTupleResultInfer.csproj" />
     <Project Path="tests/Behavioral/FuncLiteralAfterCallInSlice/FuncLiteralAfterCallInSlice.csproj" />
     <Project Path="tests/Behavioral/FuncNamedMain/FuncNamedMain.csproj" />
+    <Project Path="tests/Behavioral/FuncReadAsOtherFunc/FuncReadAsOtherFunc.csproj" />
     <Project Path="tests/Behavioral/GeneratedSuffixGoFile/GeneratedSuffixGoFile.csproj" />
     <Project Path="tests/Behavioral/GenericArrayStores/GenericArrayStores.csproj" />
     <Project Path="tests/Behavioral/GenericCallOfLiteralAddress/GenericCallOfLiteralAddress.csproj" />
@@ -629,6 +630,7 @@
     <Project Path="tests/Behavioral/LocalGenericTypeIdentity/LocalGenericTypeIdentity.csproj" />
     <Project Path="tests/Behavioral/LocalTypeLift/LocalTypeLift.csproj" />
     <Project Path="tests/Behavioral/MakeFuncGoroutine/MakeFuncGoroutine.csproj" />
+    <Project Path="tests/Behavioral/MapTypeHashFunc/MapTypeHashFunc.csproj" />
     <Project Path="tests/Behavioral/MathExpBits/MathExpBits.csproj" />
     <Project Path="tests/Behavioral/MathFusedBits/MathFusedBits.csproj" />
     <Project Path="tests/Behavioral/MathInstructions/MathInstructions.csproj" />
@@ -2481,6 +2483,7 @@
     <Project Path="tests/Behavioral/TypeAssertionSource/mid/TypeAssertionSource.mid.csproj" />
     <Project Path="tests/Behavioral/TypeConversion/TypeConversion.csproj" />
     <Project Path="tests/Behavioral/TypeConversionInterfaceParam/TypeConversionInterfaceParam.csproj" />
+    <Project Path="tests/Behavioral/TypedSliceHeaders/TypedSliceHeaders.csproj" />
     <Project Path="tests/Behavioral/TypeNamedAsWrapperMember/TypeNamedAsWrapperMember.csproj" />
     <Project Path="tests/Behavioral/TypeParamArrayLengths/TypeParamArrayLengths.csproj" />
     <Project Path="tests/Behavioral/TypeParamArrayConstraint/TypeParamArrayConstraint.csproj" />

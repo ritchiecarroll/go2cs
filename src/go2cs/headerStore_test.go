@@ -16,6 +16,7 @@ package main
 import (
 	"bytes"
 	"go/build"
+	"go/types"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -25,6 +26,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"golang.org/x/tools/go/packages"
 )
 
 func TestSliceAndStringHeaderStoresCommit(t *testing.T) {
@@ -925,5 +928,78 @@ func Fill[T any](s []T, v T) { s[0] = v }
 
 	if !slices.Equal(got, want) {
 		t.Errorf("warned at lines %v, want %v:\n%s", got, want, stderr.String())
+	}
+}
+
+// A file is read once for its conversions of an unsafe.Pointer; each later load of it reads the declarations that hold one.
+// The types answered must be the later load's own, a file without any must answer none, and another target starts anew.
+func TestTheTypesAFileViewsAreRememberedByDeclaration(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":   "module views\n\ngo 1.26\n",
+		"plain.go": "package views\n\ntype plain struct{ n int }\n\nfunc id(p *plain) *plain { return (*plain)(p) }\n",
+		"views.go": `package views
+
+import "unsafe"
+
+type header struct{ data, count uintptr }
+
+func none(n int) int { return int(n) }
+
+func one(p unsafe.Pointer) uintptr { return (*header)(p).data }
+
+type word *uint32
+
+var two = func(p unsafe.Pointer) (word, **header) { return word(p), (**header)(p) }
+`,
+	})
+
+	keepViewFilesOf("a test's target")
+
+	want := []string{"views.header", "uint32", "*views.header"}
+
+	for load := range 3 {
+		loaded, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: dir}, ".")
+
+		if err != nil || len(loaded) != 1 || len(loaded[0].Errors) > 0 {
+			t.Fatalf("load %d: %v, %v", load, err, loaded)
+		}
+
+		pkg := loaded[0]
+
+		packageLock.Lock()
+		viewed := typesViewedIn(pkg)
+		packageLock.Unlock()
+
+		var got []string
+
+		for _, view := range viewed {
+			got = append(got, view.String())
+		}
+
+		if !slices.Equal(got, want) {
+			t.Errorf("load %d answered %v, want %v", load, got, want)
+		}
+
+		if named, isNamed := viewed[0].(*types.Named); !isNamed || named.Obj().Pkg() != pkg.Types {
+			t.Errorf("load %d answered another load's type", load)
+		}
+	}
+
+	remembered := map[string][]int{}
+
+	for file, declarations := range viewFiles {
+		remembered[filepath.Base(file.name)] = declarations
+	}
+
+	if len(remembered) != 2 || len(remembered["plain.go"]) != 0 || !slices.Equal(remembered["views.go"], []int{3, 5}) {
+		t.Errorf("remembered %v, want declarations 3 and 5 of views.go and none of plain.go", remembered)
+	}
+
+	keepViewFilesOf("another target")
+
+	if len(viewFiles) != 0 {
+		t.Errorf("another target kept %v", viewFiles)
 	}
 }

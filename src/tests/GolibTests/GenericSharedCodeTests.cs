@@ -34,7 +34,7 @@ public class GenericSharedCodeTests
         ["SliceElementViewBox`1.get_IsTarget"] = "whether TDst is a slice of elements that the view serves",
         ["StringHeaderBox`1.get_DataIsNumber"] = "how TDst declares its data word",
         ["StringHeaderBox`1.get_Fields"] = "the fields of TDst",
-        ["StringHeaderBox`1.get_FromBoxMethod"] = "how TDst declares its data word",
+        ["StringHeaderBox`1.get_PointerTo"] = "how TDst declares its data word",
         ["StringHeaderBox`1.get_LenIsUnsigned"] = "how TDst declares its length",
         ["array`1.get_ElementAssignsInPlace"] = "how an element of type T is assigned",
         ["array`1.get_ElementNeedsDeepCopy"] = "how an element of type T is copied",

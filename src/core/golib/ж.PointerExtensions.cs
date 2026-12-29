@@ -421,6 +421,10 @@ namespace go;
             return new FieldRefBox<TDst>(number, ж<TDst>.RootReinterpretRef);
         }
 
+        // A func variable read as a func of another type, `*(*func(int) uintptr)(unsafe.Pointer(&f))` (FuncViewBox).
+        if (!typeof(TDst).IsValueType && FuncViewBox<TDst>.IsTarget && FuncViewBox<TDst>.TryMint(box) is { } func)
+            return func;
+
         // Not representable as an alias, so the derived pointer has to name the source's storage by
         // ADDRESS — which is only a pointer at all while that storage is held still. Pin it for the
         // derived box's lifetime where it can be pinned (see TryPinnedReinterpret, which also says why
@@ -558,7 +562,8 @@ namespace go;
         if (PrefixChain<T, TDst>.Value && box is IFirstFieldView view && FirstFieldParentOf<TDst>(view) is { } parent)
             return parent;
 
-        return null;
+        // A pointer to a type descriptor read as a struct of the program's own that repeats Go's layout of it (DescriptorViews).
+        return DescriptorViews.WordsOf(ReinterpretAliasing.UltimateRoot(box), typeof(TDst)) is { } words ? new FieldRefBox<TDst>(words, ж<TDst>.RootReinterpretRef) : null;
     }
 
     /// <summary>
@@ -1422,7 +1427,7 @@ internal static class ReinterpretAliasing
 
     [UnconditionalSuppressMessage("Trimming", "IL2070",
         Justification = "Reinterpreted Go struct surrogates are referenced by the converted code that reinterprets them.")]
-    private static Type[] FieldTypes(Type type)
+    internal static Type[] FieldTypes(Type type)
     {
         if (!type.IsValueType || type.IsPrimitive || type.IsEnum)
             return [];

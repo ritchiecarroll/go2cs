@@ -1645,6 +1645,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckFuncPointerNamedConversion() => CheckTarget("FuncPointerNamedConversion");
 
     [TestMethod]
+    public void CheckFuncReadAsOtherFunc() => CheckTarget("FuncReadAsOtherFunc");
+
+    [TestMethod]
     public void CheckFuncResultShapes() => CheckTarget("FuncResultShapes");
 
     [TestMethod]
@@ -2537,6 +2540,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMapMutateDuringRange() => CheckTarget("MapMutateDuringRange");
+
+    [TestMethod]
+    public void CheckMapTypeHashFunc() => CheckTarget("MapTypeHashFunc");
 
     [TestMethod]
     public void CheckMappedCopyOverTwoGB() => CheckTarget("MappedCopyOverTwoGB");
@@ -5093,6 +5099,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypedPointerCastDeref() => CheckTarget("TypedPointerCastDeref");
+
+    [TestMethod]
+    public void CheckTypedSliceHeaders() => CheckTarget("TypedSliceHeaders");
 
     [TestMethod]
     public void CheckTypesOfGenericCode() => CheckTarget("TypesOfGenericCode");

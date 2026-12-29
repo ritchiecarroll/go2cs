@@ -4220,6 +4220,13 @@ collision-named field.
   same reason (reflect's header types are only for pointers over a real slice or string). The commit and its three limits belong to golib: the header boxes in
   `ж.SliceHeaderBox.cs` and `ж.StringHeaderBox.cs`. Guarded by the behavioral row `HeaderStoreCommits`, the converter's
   `TestSliceAndStringHeaderStoresCommit` and `TestHeaderStoreThatCannotCommitIsWarned`, GenTests' three header arms and GolibTests' `HeaderWriteThroughTests` and `SliceWordPointerTests`; internal/unsafeheader's `TestWriteThroughHeader` validates against Go.
+  **A header whose `Data` points to an element.** `struct{ Data *byte; Len, Cap int }` is a slice's header too, and
+  `struct{ Data *byte; Len int }` a string's. Many a struct starts with a pointer and an `int` or two, so the shape alone does
+  not decide: the package, or the one that declares the struct, has to convert an `unsafe.Pointer` to it
+  (`isTypedHeaderView`). Such a struct keeps its `ref` properties, and the commit is a statement of its own after the
+  store, `h.OnHeaderStore();`, as for an interface's header. Generic code may name the element,
+  `struct{ Data *T; Len, Cap int }`. Guarded by the behavioral row `TypedSliceHeaders`.
+
   **The other way, a slice or a string read out of a header the program built.** `*(*[]byte)(unsafe.Pointer(&h))`, with
   `h` a `reflect.SliceHeader`, a struct of the program's with the same words, or gin's
   `struct{ string; Cap int }{s, len(s)}`, answers the slice the words name, and `*(*string)(unsafe.Pointer(&h))` the
@@ -4287,6 +4294,33 @@ collision-named field.
        value a box holds was built over an interface variable holding a slice, and a store through the data word
        committed into the copy the word names; the source is now tested by its pointee type and that store is
        refused, both pinned by SliceHeaderViewTests rows that fail with the change neutered. -->
+
+**A func variable read as a func of another type.** `*(*func(K) uintptr)(unsafe.Pointer(&f))`, with `f` a
+`func(uint64) uintptr`, is how haxmap gives a generic map one hash function for each size of key. A Go call passes registers
+and does not look at the types. Here the func is a .NET delegate, and one of another type cannot stand in its place, so the
+pointer is a `FuncViewBox`: a read answers a func of the wanted type that calls the one the variable holds now, with
+each parameter and result converted (`GoFuncViews`). A value converts where the two types take the same registers with
+the same widths: an `int` as a `uint64`, a `*T` as an `unsafe.Pointer`, a `[]int` as a `[]uint` over the same array, a struct
+as another of the same parts. Any other pair panics by name when the func is read (`int and float64 are not passed in the same
+registers`). So do an array as another array, an `error` as an `any` and a slice of pointers as one of other pointers, which Go passes
+alike, a variadic func, one with another number of parameters or results, and one with eight results or more. A store through the pointer,
+`*p = g`, is followed by `p.OnHeaderStore();`, which stores the func the other way round into the variable; `*(*F)(e) = g`, with `e`
+an `unsafe.Pointer`, is `unsafe.Pointer.StoreFunc(e, g)`, which does the same.
+`runtime.Caller`, `runtime.FuncForPC` and a traceback see the first func alone. A func read under Native AOT is interpreted, which is
+slower than a call. Guarded by the behavioral row `FuncReadAsOtherFunc` and GolibTests' `OtherTypeReadTests`.
+
+**A type descriptor read as a struct of the program's own.** dolthub/maphash and cockroachdb/swiss take the hash function
+of a map out of the map's type: `(*mapiface)(unsafe.Pointer(&m)).typ.hasher`, where `m` is an `any` and `typ` points to a
+struct that repeats runtime's `maptype`. `internal/abi`'s own descriptor is a managed object with other fields, so its words
+are laid out once at Go's offsets (`DescriptorWords`, filled in by `descriptorWords` in `internal/abi/type_impl.cs`), and
+golib's `DescriptorViews` fills one struct for each descriptor and type the program reads it as. The words are those of `abi.Type`
+and, behind it, the element of a pointer, slice, channel or array, and all of a map's: key, elem, group, hasher, sizes
+and flags. The hash function reads the key at the pointer it is given, and spreads .NET's hash of it with the seed. Equal keys have
+equal hashes, and the numbers are not Go's, which change from run to run too. A hash of a key that cannot be
+hashed panics as in Go. The `Hash` word of a type is a hash of its name. A struct with a field that has no
+value here is no view, and a read of it panics by name as before: the fields of a struct type, the methods of an interface type, the
+parameters of a func type, and the map's own header behind the type. The program's struct is a copy, so a store into it changes no type;
+in Go that memory cannot be written. Guarded by the behavioral row `MapTypeHashFunc` and GolibTests' `OtherTypeReadTests`.
 
 **Limits.** A field whose own CLR form is a managed reference (an array, a string) still cannot be read WHOLE
 over native memory: `field` refuses it by name, `runtime error: cannot read native memory as main.record: its

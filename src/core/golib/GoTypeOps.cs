@@ -125,13 +125,20 @@ public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.INa
         if (!ReferenceEquals(root, box) && box is IReinterpretSource source && AliasesStorage(source))
             return new FieldRefBox<T>(box, ж<T>.RootReinterpretRef);
 
-        return PointerExtensions.FirstFieldDefinitionOf<T>(box);
+        return PointerExtensions.FirstFieldDefinitionOf<T>(box) ??
+               (go.golib.DescriptorViews.WordsOf(root, typeof(T)) is { } words ? new FieldRefBox<T>(words, ж<T>.RootReinterpretRef) : null);
     }
 
     object GoTypeOps.IStorageViews.CarriedView(object box) =>
         ((GoTypeOps.IStorageViews)this).View(box) ?? ж<T>.FromNumber(new uintptr(((INilPointer)box).StableAddress()), box);
 
     object GoTypeOps.IStorageViews.OfNumber(nuint number) => ж<T>.FromNumber(new uintptr(number), carried: null, bare: true);
+
+    object GoTypeOps.IStorageViews.AtWord(nuint word, object? carried) =>
+        carried is IGoReflectBox { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false } &&
+        (!ManagedPointerTokens.IsTaggedToken(word) || ManagedPointerTokens.CurrentToken(carried) == word || ManagedPointerTokens.IsHeldWord(carried, word))
+            ? ((GoTypeOps.IStorageViews)this).CarriedView(carried)
+            : ж<T>.FromNumber(new uintptr(word), carried);
 
     // PointerExtensions.Reinterpret's native arm: the address is the pointer, and an order token names the box it was made for.
     private static ж<T> NativeView(object box, nuint address) =>
@@ -309,6 +316,9 @@ public interface IGoMethodSet
 
         /// <summary><c>(*T)(unsafe.Pointer(number))</c>.</summary>
         object OfNumber(nuint number);
+
+        /// <summary><c>(*T)(p)</c> for an <c>unsafe.Pointer</c> of the number <paramref name="word"/> that carries <paramref name="carried"/>.</summary>
+        object AtWord(nuint word, object? carried);
     }
 
     private static readonly ConcurrentDictionary<Type, IGoTypeOps> s_ops = new();

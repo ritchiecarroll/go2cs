@@ -835,6 +835,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (typeof(T).IsValueType && atOffsetZero && SliceElementViewBox<T>.IsTarget && SliceElementViewBox<T>.TryMint(source) is { } elements)
             return elements;
 
+        // A pointer to a func variable read as a pointer to a func of another type (FuncViewBox).
+        if (!typeof(T).IsValueType && atOffsetZero && FuncViewBox<T>.IsTarget && FuncViewBox<T>.TryMint(source) is { } func)
+            return func;
+
         // A pointer to a []byte variable read as a pointer to a string, `*(*string)(p)`, as the direct conversion reads it
         // (SliceAsStringBox): the slice's data and length.
         if (typeof(T) == typeof(@string) && atOffsetZero && BytesVariable(source!) is { } bytes)
@@ -1940,11 +1944,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         if (slot is IUntypedSlotAccess func && slotType is not null)
         {
-            // The slot's own delegate type: a func of another type with the same signature is rebound to it, and one
-            // that cannot be is refused by name there.
-            Delegate? value = fn is null || fn.GetType() == slotType ? fn : GoFuncCookie.ResolveAs(GoFuncCookie.Of(fn), slotType);
-
-            if (func.TryStoreThrough(value))
+            // The slot's own delegate type: a func of another type is stored as Go's word calls it (GoFuncViews), and
+            // one that cannot be called so is refused by name there.
+            if (func.TryStoreThrough(GoFuncViews.As(fn, slotType)))
                 return;
         }
 
