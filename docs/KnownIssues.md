@@ -731,6 +731,59 @@ numbers there, but not yet the arrays in an array.
      out again the same day (P1, COORD's order): with it and nine changes beside it many answers of generated programs went from a panic, or
      from right, to wrong in silence. It is to come back with the one rule for the numbers of such pointers. -->
 
+## <a id="reflect-on-an-array-of-arrays-of-a-struct-panics"></a>`reflect` on a struct's array of arrays panics where the program also reads the struct through `unsafe`
+
+**Symptom.** With 1.26.12.3 or earlier, `reflect` cannot reach a field that is an array of arrays, in a struct that the program also reads
+through `unsafe`:
+
+```go
+type packet struct {
+	Kind int64
+	Rows [4][2]float64
+}
+
+x := (*packet)(unsafe.Pointer(&b[0])) // b is a []float64 of 12 elements
+v := reflect.ValueOf(x).Elem()
+fmt.Println(v.Field(1).Len())        // Go prints 4
+```
+
+`v.Field(1)`, or the first use of it, panics with one of two texts:
+
+- `go2cs: reflect: the address of a [4][2]float64 held in its struct is not supported: its elements are arrays held there too`. This one
+  comes for a `packet` in a variable of its own too, and from what uses `reflect`: `fmt.Printf("%+v", &p)`, `json.Marshal(&p)`,
+  `json.Unmarshal`, `reflect.DeepEqual`.
+- `cannot read native memory as [?][?]float64: its CLR layout is not its Go layout`, where the program uses the field as a whole or takes an
+  address in it (`m := x.Rows`, `&x.Rows[1]`), which the conversion names in the warning [`GO2CS2009`](DiagnosticCodes.md). In 1.26.12.2 the
+  program goes on there while the memory is all zeros. With other bytes `Len()` is a wrong number, and the next use panics.
+
+**Cause.** For the first text see [the entry above](#a-pointer-into-an-array-of-arrays-of-a-struct-panics). For the second, `reflect` reads
+the array in order to learn its lengths, and the bytes there are not a .NET array.
+
+**Workaround.** For the first text, give `reflect` a struct type of its own, with the same fields, that no `unsafe` conversion names, and copy
+the elements:
+
+```go
+type packetValues struct {
+	Kind int64
+	Rows [4][2]float64
+}
+
+d := packetValues{Kind: x.Kind}
+for i := range d.Rows {
+	for j := range d.Rows[i] {
+		d.Rows[i][j] = x.Rows[i][j]
+	}
+}
+fmt.Println(reflect.ValueOf(&d).Elem().Field(1).Len())
+```
+
+Or make the inner array a struct, `Rows [4]pair` with `type pair struct{ A, B float64 }`.
+
+For the second text, copy the struct, `y := *x`, and ask `reflect.ValueOf(&y)`. An element read through `x` panics there as well.
+<!-- J616, 2026-12-29 (C1), linux/amd64, beside go1.26.12, the slice filled with numbers. Both texts, the variable of its own, both workarounds:
+     run with the published 1.26.12.2 and with a19966cbf5. The wrong Len was 1074003968. The cure, the lengths from the type and not from the
+     memory, is for the release after 1.26.12.3 (COORD). -->
+
 ## <a id="reflect-convert-of-a-pointer-to-a-defined-array-type-inside-a-struct-panics"></a>`reflect.Value.Convert` of a pointer to an array inside a struct, from its defined type to the plain one, can panic
 
 **Symptom.** With `type key [8]int32`, `type slot struct { First key; Mark uint16 }` and `s := new(slot)`, this works in Go and panics in the
