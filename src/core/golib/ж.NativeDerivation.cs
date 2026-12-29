@@ -104,9 +104,11 @@ internal static class NativeDerivation
     // the native box it mints over that number is a view of that box's pinned storage. A flagged order token keeps its
     // own carrier, which no door lets through.
     // A resolved box that itself names NATIVE memory (an element or field over a native window) keeps nothing, as
-    // before: what it names is not storage this box holds.
+    // before: what it names is not storage this box holds. But an array held inline in a struct is such a window over a
+    // Go value, and it keeps the struct. Dropped here, the struct was collected under `(*float64)(unsafe.Pointer(u))`,
+    // u the array's UnsafeAddr, and the pointer was not equal to the array's own (row InlineArrayWholeUses, numbers.go).
     internal static object? KeptResolved(object? resolved, bool aliasesAnOrderToken) =>
-        aliasesAnOrderToken || resolved is INativeIdentity { NativeIdentityOrZero: not 0 } ? null : resolved;
+        aliasesAnOrderToken || resolved is INativeIdentity { NativeIdentityOrZero: not 0 } && HeldSource(resolved) is null ? null : resolved;
 
     // The pointer to the Go value that a pointer to its memory was derived from, or null for C memory.
     internal static INilPointer? SourceOf(object box) => HeldSource(box) switch

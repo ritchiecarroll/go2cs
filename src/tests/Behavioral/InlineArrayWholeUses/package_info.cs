@@ -50,9 +50,11 @@ using static go.main_package;
 // The section exists only while there is a record to hold.
 // <InlineArrays>
 [assembly: go.golib.GoInlineArrayAnonymous("d343968732f0f6de")]
-[assembly: go.golib.GoInlineArrayKeys(17, "5e3c582a595c43d0")]
+[assembly: go.golib.GoInlineArrayKeys(19, "dd0d49e73a52844b")]
 [assembly: go.golib.GoInlineArrayType("book")]
+[assembly: go.golib.GoInlineArrayType("buoy")]
 [assembly: go.golib.GoInlineArrayType("cell")]
+[assembly: go.golib.GoInlineArrayType("channel")]
 [assembly: go.golib.GoInlineArrayType("deck")]
 [assembly: go.golib.GoInlineArrayType("frame")]
 [assembly: go.golib.GoInlineArrayType("gauges")]
@@ -109,7 +111,8 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("distances.go", "distances.cs", "AB42loKClIKCppSCgpSClIKC")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABkwgtqigpSmlKKCpoKUgoKCgpSCgpSCgpSCgoKCgqSCgoKigqaCgpSCpoKClIKCgqaCgoKCgoKkgoKC1IKClIKCqIKUgoKClIKCgpSCgpSCgoKCgoIABxSCgpSCgpSCgoKCgoKCxIKCgoKCgpSClIIADBKClIKmgoKCgoKCgsaCgoKCgoKCgoKCgoKCgpSCgoKCgoKklIKCgpSCgoKCgoKUgpSigJKCgg==", "247-251:1;248-248:1.1", "", "269=Invoke/1/1/4", "", "272:46,273:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABkwgtqigpSmlKKCpoKUgoKCgpSCgpSCgpSCgoKCgqSCgoKigqaCgpSCpoKClIKCgqaCgoKCgoKkgoKC1IKClIKCqIKUgoKClIKCgpSCgpSCgoKCgoIABxSCgpSCgpSCgoKCgoKCxIKCgoKCgpSClIIADBKClIKmgoKCgoKCgsaCgoKCgoKCgoKCgoKCgoKUgoKCgoKCpJSCgoKUgoKCgoKClIKUooCSgoI=", "248-252:1;249-249:1.1", "", "270=Invoke/1/1/4", "", "273:46,274:13")]
+[assembly: GoPositionMap("numbers.go", "numbers.cs", "ABcslIKsgoKUqoKCgoIAGxaCtIKCgpSUgqaCuILUlIKClIKUgriUgqam", "45-45:1;46-46:2;47-47:3;48-48:4;49-49:5;50-50:6;51-51:7;52-52:8;53-53:9")]
 [assembly: GoPositionMap("offsets.go", "offsets.cs", "AClSgpSCgoKCgqaCkoKogoLCgoKCgpSClIKUgoKUgoKmuKKUgrKSuIKCgoK4opSCspKCgpSCgoKUgv6CgoKCgoKCgoKCgoKCgg==", "92-92:1;110-110:1", "", "104=Invoke/5/13/1,Invoke/6/13/1,Invoke/7/13/1,Invoke/8/13/1,Invoke/9/13/2,Invoke/10/13/2,Invoke/11/13/2,Invoke/12/13/2,Invoke/13/13/3;130=Invoke/1/3/1,Invoke/2/3/1,Invoke/3/3/1")]
 [assembly: GoPositionMap("places.go", "places.cs", "AB86ggAJFIKCAAkUgoKCgoKCgoKUgpSCpriigpSCgoKCgoKClKaCgoKCgvyigpSCgpSmgoKCpoKCgoKCgoKCgpSCgpSCgpSCgoKqgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgpQ=", "119-119:1")]
 [assembly: GoPositionMap("pointers.go", "pointers.cs", "ABQmlJSigqbagpSCgoKCkoKUgoKCgpSCgoKClIKCgoKUgoKC1IKClIKC")]
@@ -148,6 +151,8 @@ public static partial class main_package
     [GoBoxViews] internal partial struct stair {}
     [GoBoxViews] internal partial struct step {}
     [GoBoxViews] internal partial struct stern {}
+    internal partial struct Δchannel {}
+    public partial struct buoy {}
     [GoBoxViews] public partial struct cell {}
     [GoBoxViews] public partial struct packet {}
     [GoBoxViews] public partial struct plate {}
@@ -170,5 +175,6 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸgo2csꓸInlineArrayWholeUsesꓸkept() => builtin.initPackage(typeof(InlineArrayWholeUses.kept_package));
     [GoInit] internal static void initᴛᴛimportꓸgo2csꓸInlineArrayWholeUsesꓸviews() => builtin.initPackage(typeof(InlineArrayWholeUses.views_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
+    [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     // </ImportInitializers>
 }

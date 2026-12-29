@@ -236,6 +236,7 @@ internal static void main() {
     places();
     offsets();
     spellings();
+    numbers();
     views.Run();
     kept.Run();
 

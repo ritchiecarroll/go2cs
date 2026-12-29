@@ -215,6 +215,7 @@ func main() {
 	places()
 	offsets()
 	spellings()
+	numbers()
 	views.Run()
 	kept.Run()
 
