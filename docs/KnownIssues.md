@@ -14922,3 +14922,56 @@ function for such a pair and calls it. It does not do so for the empty struct, n
 first and assign that: `at, ok := points["a"]`, then `p = at`.
 <!-- 2026-12-28 (P5, J565), found by random programs of types with no name in two packages. go1.26.12, linux/amd64. The cure is
      ready for the release after 1.26.12.3. -->
+
+## <a id="a-pointer-into-an-array-of-arrays-of-a-struct-panics"></a>With go2cs 1.26.12.2 or earlier, a pointer computed into a struct's array of arrays can panic
+
+**Symptom.** With `type U struct{ F0 int16; F1 [3][2]float32 }` and an `s` of type `struct{ P *int; U U }`, the store
+`*(*float32)(unsafe.Add(unsafe.Pointer(&s), 16)) = 3`, which Go makes to `s.U.F1[0][1]`, panics with `reflect: the address of a
+[3][2]float32 held in its struct is not supported: its elements are arrays held there too`. It takes an array of arrays, in a struct that the
+program also reads through `unsafe`, in a struct that holds a pointer, a string, a slice, a map or an interface as well.
+
+**Fix.** Convert again with a go2cs after 1.26.12.2, and build with its `go.*` packages.
+
+**Workaround.** Take the inner array's own pointer, `&s.U.F1[0]`, and count from there, or write `s.U.F1[0][1] = 3`.
+<!-- 2026-12-29 (P6), linux/amd64, 1.26.12.2 beside go1.26.12, found by P1's gate. The walk from the outer struct asked reflection for the
+     pointer to the field, which it has for an array of plain elements only; it takes the pointer that converted code uses now
+     (InlineArrayDoor.ElementsOf). Guards: GolibTests AnElementOfAnArrayOfArraysIsFoundByItsOffsetInTheStructAroundIt, behavioral
+     InlineArrayFields, intoGrid. -->
+
+## <a id="a-store-through-a-pointer-to-an-unnamed-struct-with-arrays-is-lost"></a>With go2cs 1.26.12.2 or earlier, a store through a pointer to an unnamed struct that holds arrays can be lost
+
+**Symptom.** With `type S struct{ N int16; T struct{ B [2]XY } }` and `u := &x.T`, the store `u.B[1].Y = 5` is made to a copy, **with no
+message**: `x.T.B[1].Y` is still 0. It takes three things together: the struct's type has no name, the store goes to a field of the
+array's element or to an array inside the array, and the program reads such a struct's memory through `unsafe`, as in
+`*(*int16)(unsafe.Pointer(x))`. A store to the element itself, `u.A[1] = 2`, is right.
+
+**Fix.** Convert again with a go2cs after 1.26.12.2.
+
+**Workaround.** Give the struct a name, `type T struct{ B [2]XY }`, or write `x.T.B[1].Y = 5`.
+<!-- 2026-12-29 (P6), linux/amd64, converted with 1.26.12.2 beside go1.26.12: `u.B[1].Y = 5` reads back 0 from x and from u. The arrays of
+     such a struct lie inside it, and `(~u)` copies the struct with them. convSelectorExpr.go. Guard: behavioral InlineArrayFields,
+     throughUnnamed. -->
+
+## <a id="reflect-value-grow-drops-the-elements-past-the-length"></a>With go2cs 1.26.12.2 or earlier, `reflect.Value.Grow` drops the elements past the length
+
+**Symptom.** Where `Grow` has to make a larger array, Go moves the slice's whole capacity to it, so `SetLen` after it shows the elements that
+lay past the length. Here they are zero, **with no message**: `z := []int{0, 0, 4}[:2]`, then `Grow(5)` and `SetLen(3)` on
+`reflect.ValueOf(&z).Elem()` give `[0 0 0]` where Go prints `[0 0 4]`. `append` and `slices.Grow` are not concerned.
+
+**Fix.** Build with the `go.*` packages after 1.26.12.2.
+
+**Workaround.** Call `SetLen(v.Cap())` before `Grow`.
+<!-- 2026-12-29 (P6), linux/amd64, the packages 1.26.12.2 beside go1.26.12. Go's reflect_growslice copies to the capacity; golib's GrowSlice
+     copied to the length, as append does. Guards: GolibTests ReflectGrowKeepsTheSpareElements, behavioral ReflectZeroAndGrow. -->
+
+## <a id="reflect-convert-of-a-slice-to-an-array-of-arrays-shares-the-inner-arrays"></a>With go2cs 1.26.12.2 or earlier, `reflect.Value.Convert` from a slice to an array of arrays shares the inner arrays
+
+**Symptom.** `reflect.ValueOf(s).Convert(t)` with an `s` of type `[][2]int` and a `t` of type `[3][2]int` is a copy in Go. Here the inner arrays
+are the slice's own, **with no message**: after `s[1][1] = 8` the converted array shows the 8 too. A plain conversion, `[3][2]int(s)`, and an
+element that holds no array are right.
+
+**Fix.** Build with the `go.*` packages after 1.26.12.2.
+
+**Workaround.** Use the plain conversion, or `reflect.New(t).Elem()` and `reflect.Copy` into it.
+<!-- 2026-12-29 (P6), as above. reflect's sliceToArrayCopy moved each element as it is; it takes reflect.Copy's element copy now. Guard:
+     behavioral ReflectZeroAndGrow. -->

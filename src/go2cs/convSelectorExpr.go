@@ -2940,8 +2940,10 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								}
 
 								// If the field belongs to the struct, automatically dereference the pointer
-								if context.isAssignment {
-									// Left-hand side of assignment cannot use pointer dereference operator
+								if context.isAssignment || inlineArrayHeld(ptrType.Elem()) {
+									// Left-hand side of assignment cannot use pointer dereference operator. Nor can a struct
+									// that holds its arrays inline: the operator reads a copy, arrays and all, and a store
+									// into one, `u.A[i][j] = x`, was made to that copy.
 									return fmt.Sprintf("%s.Value.%s", v.convExpr(selectorExpr.X, xContexts), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 								} else if foreignStructFieldCopies(ptrType.Elem(), obj.Type()) {
 									return fmt.Sprintf("%s.GoValue().%s", v.convExpr(selectorExpr.X, xContexts), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
