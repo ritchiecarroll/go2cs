@@ -14200,3 +14200,18 @@ although a test of the suite fails with `go test`. ginkgo's `var _ = Describe(..
      init() both fail. Of the modules with a package here, gopkg.in/yaml.v3 registers this way, and its suite ran all 46
      tests (its variables are initialized at the first call, because Go's order moved one of them). The standard
      library's test hosts are unchanged. -->
+
+## <a id="a-pointer-into-an-array-of-arrays-of-a-struct-panics"></a>With go2cs 1.26.12.2 or earlier, a pointer computed into a struct's array of arrays can panic
+
+**Symptom.** With `type U struct{ F0 int16; F1 [3][2]float32 }` and an `s` of type `struct{ P *int; U U }`, the store
+`*(*float32)(unsafe.Add(unsafe.Pointer(&s), 16)) = 3`, which Go makes to `s.U.F1[0][1]`, panics with `reflect: the address of a
+[3][2]float32 held in its struct is not supported: its elements are arrays held there too`. It takes an array of arrays, in a struct that the
+program also reads through `unsafe`, in a struct that holds a pointer, a string, a slice, a map or an interface as well.
+
+**Fix.** Convert again with a go2cs after 1.26.12.2, and build with its `go.*` packages.
+
+**Workaround.** Take the inner array's own pointer, `&s.U.F1[0]`, and count from there, or write `s.U.F1[0][1] = 3`.
+<!-- 2026-12-29 (P6), linux/amd64, 1.26.12.2 beside go1.26.12, found by P1's gate. The walk from the outer struct asked reflection for the
+     pointer to the field, which it has for an array of plain elements only; it takes the pointer that converted code uses now
+     (InlineArrayDoor.ElementsOf). Guards: GolibTests AnElementOfAnArrayOfArraysIsFoundByItsOffsetInTheStructAroundIt, behavioral
+     InlineArrayFields, intoGrid. -->

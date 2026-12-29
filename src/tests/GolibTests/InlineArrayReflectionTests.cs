@@ -61,6 +61,15 @@ public class InlineArrayReflectionTests
         internal static ref array2<array3<int>> ᏑM(ref Grid g) => ref g.M;
     }
 
+    // Go's offsets: the string to 16, then the grid.
+    public struct Report
+    {
+        public @string Name;
+        public Grid G;
+
+        internal static ref Grid ᏑG(ref Report r) => ref r.G;
+    }
+
     private static Packet packet() => new() { Kind = 7, Mac = new array6<byte>(1, 2, 3, 4, 5, 6), Seq = new array2<uint>(8, 9) };
 
     private static T valueOf<T>(reflect.Value v) => (T)v.Interface();
@@ -172,6 +181,21 @@ public class InlineArrayReflectionTests
             GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
             GC.WaitForPendingFinalizers();
         }
+    }
+
+    // `*(*int32)(unsafe.Add(unsafe.Pointer(&r), 32)) = 9` with r a struct that holds a reference too: the element is found by its offset.
+    [TestMethod]
+    public void AnElementOfAnArrayOfArraysIsFoundByItsOffsetInTheStructAroundIt()
+    {
+        var box = new StandardBox<Report>(new Report { Name = "r" });
+
+        @unsafe.Pointer.To<int>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(box), 16 + 12 + 4)).Value = 9;
+        Assert.AreEqual(9, box.Value.G.M[1][1]);
+
+        ж<array<int>> row = @unsafe.Pointer.ToArray<int>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(box), 16 + 12), 3);
+        row.Value[2] = 7;
+        Assert.AreEqual(7, box.Value.G.M[1][2]);
+        Assert.AreEqual(9, row.Value[1]);
     }
 
     [TestMethod]

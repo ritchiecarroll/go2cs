@@ -126,4 +126,26 @@ func main() {
 	}
 
 	foreignReads()
+
+	intoGrid()
+}
+
+// Raster holds an array of arrays.
+type Raster struct {
+	N    int16
+	Rows [3][2]float32
+}
+
+// An address in the array of arrays, counted from a struct around it that has a pointer beside it.
+func intoGrid() {
+	r := &Raster{}
+	fmt.Print(*(*float32)(unsafe.Add(unsafe.Pointer(r), 8)), " ")
+	s := struct {
+		P *int
+		R Raster
+	}{}
+	*(*float32)(unsafe.Add(unsafe.Pointer(&s), 16)) = 3
+	row := (*[2]float32)(unsafe.Add(unsafe.Pointer(&s), 28))
+	row[1] = 4
+	fmt.Println(s.R.Rows[0][1], s.R.Rows[2][1], *row)
 }
