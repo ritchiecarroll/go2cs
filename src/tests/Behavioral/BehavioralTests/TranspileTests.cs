@@ -298,9 +298,6 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckArraySliceKeepsItsObject() => CheckTarget("ArraySliceKeepsItsObject");
 
     [TestMethod]
-    public void CheckArrayViewBesideReferences() => CheckTarget("ArrayViewBesideReferences");
-
-    [TestMethod]
     public void CheckAssertExactType() => CheckTarget("AssertExactType");
 
     [TestMethod]
@@ -2156,9 +2153,6 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckInitStatementScope() => CheckTarget("InitStatementScope");
-
-    [TestMethod]
-    public void CheckInlineArrayElementFields() => CheckTarget("InlineArrayElementFields");
 
     [TestMethod]
     public void CheckInlineArrayFields() => CheckTarget("InlineArrayFields");
@@ -4040,9 +4034,6 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
-
-    [TestMethod]
-    public void CheckReflectInlineArrayMatrix() => CheckTarget("ReflectInlineArrayMatrix");
 
     [TestMethod]
     public void CheckReflectNeighbourTypes() => CheckTarget("ReflectNeighbourTypes");

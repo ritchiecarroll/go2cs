@@ -61,15 +61,6 @@ public class InlineArrayReflectionTests
         internal static ref array2<array3<int>> ᏑM(ref Grid g) => ref g.M;
     }
 
-    // Go's offsets: the string to 16, then the grid.
-    public struct Report
-    {
-        public @string Name;
-        public Grid G;
-
-        internal static ref Grid ᏑG(ref Report r) => ref r.G;
-    }
-
     private static Packet packet() => new() { Kind = 7, Mac = new array6<byte>(1, 2, 3, 4, 5, 6), Seq = new array2<uint>(8, 9) };
 
     private static T valueOf<T>(reflect.Value v) => (T)v.Interface();
@@ -145,7 +136,7 @@ public class InlineArrayReflectionTests
     }
 
     [TestMethod]
-    public void AnArrayOfArraysIsReadWholeAndWrittenInPlace()
+    public void AnArrayOfArraysIsReadWholeAndItsAddressIsRefused()
     {
         Grid value = default;
         value.M[1] = new array3<int>(3, 4, 5);
@@ -155,47 +146,8 @@ public class InlineArrayReflectionTests
         Assert.AreEqual("[[0 0 0] [3 4 5]]", (string)go.fmt_package.Sprintf("%v", m.Interface()));
         Assert.AreEqual(4L, (long)m.Index(1).Index(1).Int());
 
-        // Through a pointer to the struct: each row is a window on its place there.
-        StandardBox<Grid> box = new(value);
-        m = reflect.ValueOf(box).Elem().Field(0);
-
-        m.Index(1).Index(2).SetInt(60);
-        Assert.AreEqual(60, box.Value.M[1][2]);
-
-        box.Value.M[0][0] = 70;
-        Compact();
-        Assert.AreEqual(70L, m.Index(0).Index(0).Int());
-
-        // A whole row, and the whole array, go into the struct; what was taken from it before sees them.
-        reflect.Value row = m.Index(0);
-        m.Index(0).Set(m.Index(1));
-        Assert.AreEqual(60, box.Value.M[0][2]);
-        Assert.AreEqual(60L, row.Index(2).Int());
-
-        m.SetZero();
-        Assert.AreEqual(0, box.Value.M[1][2]);
-        Assert.AreEqual(0L, row.Index(2).Int());
-
-        static void Compact()
-        {
-            GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
-            GC.WaitForPendingFinalizers();
-        }
-    }
-
-    // `*(*int32)(unsafe.Add(unsafe.Pointer(&r), 32)) = 9` with r a struct that holds a reference too: the element is found by its offset.
-    [TestMethod]
-    public void AnElementOfAnArrayOfArraysIsFoundByItsOffsetInTheStructAroundIt()
-    {
-        var box = new StandardBox<Report>(new Report { Name = "r" });
-
-        @unsafe.Pointer.To<int>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(box), 16 + 12 + 4)).Value = 9;
-        Assert.AreEqual(9, box.Value.G.M[1][1]);
-
-        ж<array<int>> row = @unsafe.Pointer.ToArray<int>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(box), 16 + 12), 3);
-        row.Value[2] = 7;
-        Assert.AreEqual(7, box.Value.G.M[1][2]);
-        Assert.AreEqual(9, row.Value[1]);
+        PanicException refused = Assert.ThrowsException<PanicException>(() => reflect.ValueOf(new StandardBox<Grid>(value)).Elem().Field(0));
+        StringAssert.Contains(refused.Message, "its elements are arrays held there too");
     }
 
     [TestMethod]

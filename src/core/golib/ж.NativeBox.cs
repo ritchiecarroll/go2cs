@@ -134,12 +134,6 @@ namespace go;
     }
 
     /// <summary>
-    /// Whether a <typeparamref name="TOther"/> at <paramref name="address"/>, where this pointer was moved, is not all inside the
-    /// Go value that it was made from.
-    /// </summary>
-    internal bool IsOutside<TOther>(nuint address) => m_extent is not null && !m_extent.Covers(address, NativeBox<TOther>.s_used);
-
-    /// <summary>
     /// This pointer moved to <paramref name="address"/> and read as a <typeparamref name="TOther"/>: it keeps what this one
     /// keeps and knows the same memory. Null for a pointer that has more to hand on than its source (a pin, a token, nil), whose
     /// move takes the ordinary way (NativeDerivation.Kept).

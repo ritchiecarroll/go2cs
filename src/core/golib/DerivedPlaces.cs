@@ -45,27 +45,12 @@ internal static class DerivedPlaces
         return number != 0 && !ManagedPointerTokens.IsTaggedToken(number);
     }
 
-    /// <summary>
-    /// The number of the place a native pointer names by Go's layout, counted from the pointer it was derived from, and that
-    /// pointer. False for C memory.
-    /// </summary>
-    internal static bool TryNumber(object native, nuint address, out INilPointer source, out nuint place)
-    {
-        place = 0;
-
-        if (!TrySource(native, out _, out source, out nuint number))
-            return false;
-
-        place = unchecked(source.PointerOrderToken + (address - number));
-        return true;
-    }
-
     /// <summary>Whether <paramref name="native"/>, at <paramref name="address"/>, names the place <paramref name="managed"/> does.</summary>
     internal static bool IsPlaceOf(object native, nuint address, INilPointer managed) =>
         !managed.IsNilPointer && managed is not IGoReflectBox { NamesZeroBase: true } &&
-        TrySource(native, out _, out INilPointer source, out nuint number) && unchecked(placeOf(source) + (address - number)) == placeOf(managed);
-
-    private static nuint placeOf(INilPointer pointer) => pointer is IArrayPointer { ArrayToken: var array and not 0 } ? array : GoReflect.OrderPlace(pointer);
+        TrySource(native, out _, out INilPointer source, out nuint number) &&
+        unchecked((source is IArrayPointer { ArrayToken: var start and not 0 } ? start : source.PointerOrderToken) + (address - number)) ==
+        (managed is IArrayPointer { ArrayToken: var array and not 0 } ? array : managed.PointerOrderToken);
 
     /// <summary>
     /// The order token of the place a native pointer names, for <c>unsafe.Pointer</c>'s identity, which has one number for a
