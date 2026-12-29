@@ -1515,3 +1515,36 @@ func TestTestsRecurseTestRunRunsTheTestFilesVariables(t *testing.T) {
 		t.Errorf("go2cs -tests -recurse -test-action all failed: %v\n%s", err, output)
 	}
 }
+
+// TestTestsRecurseLeavesANestedModulesTestsAlone: a module whose path lies under the input module's is another module
+// (go.opentelemetry.io/otel/metric under go.opentelemetry.io/otel). `go test ./...` does not run its tests, so -tests
+// does not convert them.
+func TestTestsRecurseLeavesANestedModulesTestsAlone(t *testing.T) {
+	root := t.TempDir()
+	moduleDir := filepath.Join(root, "mono")
+
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"),
+		"module example.test/mono\n\ngo 1.23\n\nrequire example.test/mono/sub v0.0.0\n\nreplace example.test/mono/sub => ../sub\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "mono.go"), "package mono\n\nimport \"example.test/mono/sub\"\n\nvar Two = sub.One() + 1\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "mono_test.go"),
+		"package mono\n\nimport \"testing\"\n\nfunc TestTwo(t *testing.T) {\n\tif Two != 2 {\n\t\tt.Fatal(Two)\n\t}\n}\n")
+	writeModuleFile(t, filepath.Join(root, "sub", "go.mod"), "module example.test/mono/sub\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(root, "sub", "sub.go"), "package sub\n\nfunc One() int { return 1 }\n")
+	writeModuleFile(t, filepath.Join(root, "sub", "sub_test.go"),
+		"package sub\n\nimport \"testing\"\n\nfunc TestOfTheNestedModule(t *testing.T) {}\n")
+
+	outRoot := filepath.Join(root, "out")
+	output, err := runTestsRecurseAction(t, "convert", moduleDir, outRoot)
+
+	if err != nil {
+		t.Fatalf("%v\n%s", err, output)
+	}
+
+	hosts, err := filepath.Glob(filepath.Join(outRoot, "src", "example.test", "mono", "*", testHostFileName))
+
+	if err != nil || len(hosts) != 0 {
+		t.Errorf("the nested module's tests were converted: %v %v\n%s", hosts, err, output)
+	}
+
+	readGenerated(t, filepath.Join(outRoot, "src", "example.test", "mono", testHostFileName))
+}

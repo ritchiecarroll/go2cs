@@ -327,7 +327,9 @@ func (m *ModuleConverter) mainModulePackagesWithTests() []*Package {
 	var result []*Package
 
 	for path, pkg := range m.graph.packages {
-		if !isMainModulePackage(path, m.options.mainModulePath) {
+		// Not by import path: a module nested in this one (go.opentelemetry.io/otel/metric under
+		// go.opentelemetry.io/otel) is another module, whose tests `go test ./...` does not run.
+		if !m.appPackages[path] {
 			continue
 		}
 

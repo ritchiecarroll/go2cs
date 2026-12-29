@@ -48,6 +48,7 @@ const (
 type ModuleConverter struct {
 	options              Options
 	graph                *DependencyGraph
+	appPackages          map[string]bool // the input module's own packages, a nested module's left out
 	startTime            time.Time
 	convertedProjects    []string                   // csproj paths of successfully converted app + third-party packages
 	convertedCsproj      map[string]string          // import path -> its generated .csproj path (successful conversions)
@@ -440,6 +441,11 @@ func (m *ModuleConverter) classify(pkg *packages.Package) packageClass {
 // replace has no version to lock).
 func (m *ModuleConverter) addToConvertSet(pkg *packages.Package) bool {
 	if pkg.Module != nil && pkg.Module.Main {
+		if m.appPackages == nil {
+			m.appPackages = make(map[string]bool)
+		}
+
+		m.appPackages[pkg.PkgPath] = true
 		m.graph.AddPackage(pkg.PkgPath, pkg.Dir)
 		m.options.mainModulePath = pkg.Module.Path
 		return true
