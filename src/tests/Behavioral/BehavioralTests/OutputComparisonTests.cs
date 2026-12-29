@@ -4784,6 +4784,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTerminatingSwitchDefaultFallthrough() => CheckTarget("TerminatingSwitchDefaultFallthrough");
 
     [TestMethod]
+    public void CheckTestingBenchmark() => CheckTarget("TestingBenchmark");
+
+    [TestMethod]
     public void CheckTestingInProgram() => CheckTarget("TestingInProgram");
 
     [TestMethod]
