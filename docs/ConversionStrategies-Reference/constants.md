@@ -675,8 +675,10 @@ var ok = x == (complex128)magic;
 c = c * (C)2D.i();
 ```
 
-A literal beside a plain `complex128`, and a real literal beside a defined type (`c * 2D`), need no cast. (Row
-`ComplexConstOperand`.)
+A real literal beside a plain `complex128` takes the cast too in a sum, in a product and on the left of a difference:
+`x * 2` is `x * (complex128)2D`. .NET's operators over a `Complex` and a `double` leave out the constant's imaginary
+part, and that zero decides the sign of a zero and gives `NaN` beside an infinity. `x - 2D`, `x == 2D`, an imaginary
+literal and a real literal beside `complex64` or a defined type (`c * 2D`) need no cast. (Row `ComplexConstOperand`.)
 
 ## `complex()` over a NAMED untyped constant pins the element width
 golib's `complex` builtin is overloaded on element width — `complex(float32, float32) => complex64`,

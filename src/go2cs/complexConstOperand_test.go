@@ -18,8 +18,8 @@ import (
 
 // TestConstantBesideAComplexOperandTakesItsType pins the cast on a constant beside a complex value. golib's
 // UntypedComplex and a defined complex type each convert both to and from complex128, so without the cast the operator
-// is ambiguous (CS9342). A literal beside a plain complex value needs no cast and gets none. The behavioral program
-// ComplexConstOperand runs each form.
+// is ambiguous (CS9342). A real literal beside a complex128 takes it where the zero of its imaginary part counts, in a sum, in
+// a product and on the left of a difference, and nowhere else. The behavioral program ComplexConstOperand runs each form.
 func TestConstantBesideAComplexOperandTakesItsType(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -46,6 +46,8 @@ func add(x complex128) complex128 { x += magic; return x }
 func product(c C) C               { return c * 2i }
 func scale(c C) C                 { c *= magic; return c }
 func negated(c C) bool            { return -magic != c }
+func line(x complex128) complex128 { return -2*x + 1 }
+func less(x complex128) complex128 { x *= 3; return (4 - x) - 5 }
 
 func label(x complex128) string {
 	switch x {
@@ -66,7 +68,7 @@ func constantTag() string {
 }
 
 func main() {
-	fmt.Println(constantTag(), equal(magic), literal(2i), add(1), product(1), scale(1), negated(1), label(magic))
+	fmt.Println(constantTag(), equal(magic), literal(2i), add(1), product(1), scale(1), negated(1), label(magic), line(1), less(1))
 }
 `)
 
@@ -103,6 +105,9 @@ func main() {
 		`c * (C)2D.i()`,
 		`c *= (C)magic`,
 		`(C)(-magic) != c`,
+		`(complex128)(-2D) * x + (complex128)1D`,
+		`x *= (complex128)3D`,
+		`((complex128)4D - x) - 5D`,
 		`ᴛ == (complex128)magic`,
 		`ᴛ == other`,
 	} {
