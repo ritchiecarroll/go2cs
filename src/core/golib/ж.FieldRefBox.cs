@@ -549,8 +549,17 @@ internal interface IFirstFieldView
     private bool SameGoAddress(FieldRefBox<T> other) =>
         NativeSlotAddress == 0 && other.NativeSlotAddress == 0 &&
         OrderTokenIsExact && other.OrderTokenIsExact &&
-        PointerOrderToken == other.PointerOrderToken &&
-        ReferenceEquals(ReferentObject, other.ReferentObject);
+        (PointerOrderToken == other.PointerOrderToken ? ReferenceEquals(ReferentObject, other.ReferentObject) : isPlaceInInlineArray(other));
+
+    // `(*int32)(unsafe.Pointer(&o.tail))` is `&o.tail.rows[0].n` where tail begins with rows, an array held inline. The field of the element
+    // counts from the address of o's memory (NativeDerivation.ViewUnder) and the other pointer from o's token, so the place is asked.
+    // Two pointers that count from one kind of number are settled by it.
+    private bool isPlaceInInlineArray(FieldRefBox<T> other) =>
+        ManagedPointerTokens.IsTaggedToken(PointerOrderToken) != ManagedPointerTokens.IsTaggedToken(other.PointerOrderToken) &&
+        (ManagedPointerTokens.IsTaggedToken(PointerOrderToken) ? other.isPlaceOf(this) : isPlaceOf(other));
+
+    private bool isPlaceOf(FieldRefBox<T> managed) =>
+        NativeDerivation.ViewUnder(this) is { } view && golib.DerivedPlaces.IsPlaceOf(view, PointerOrderToken, managed);
 
     // Whether this view's order token is base plus Go offsets all the way down: its own field's offset resolved, and its
     // source's token exact in turn (a root box's base is; an element view's index times the Go stride is).

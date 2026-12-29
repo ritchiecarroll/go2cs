@@ -235,6 +235,7 @@ internal static void main() {
     distances();
     places();
     offsets();
+    spellings();
     views.Run();
     kept.Run();
 
