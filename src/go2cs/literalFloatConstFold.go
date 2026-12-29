@@ -363,14 +363,15 @@ func compareFloats(op token.Token, l, r float64) bool {
 func (v *Visitor) foldedInexactLiteralFloatConst(expr *ast.BinaryExpr) string {
 	tv, ok := v.info.Types[expr]
 
-	if !ok || tv.Value == nil || tv.Value.Kind() != constant.Float || !isLiteralConst(expr, true) || v.keptLiteralFloatConsts[expr] {
+	if !ok || tv.Value == nil || !isLiteralConst(expr, true) || v.keptLiteralFloatConsts[expr] {
 		return ""
 	}
 
 	targetCSType := v.concreteNumericCSType(tv.Type)
 	isFloat32 := targetCSType == "float32"
+	isWhole := isFloat32 && tv.Value.Kind() == constant.Int // an operand's value, which go/types leaves an integer
 
-	if targetCSType != "float64" && !isFloat32 {
+	if targetCSType != "float64" && !isFloat32 || tv.Value.Kind() != constant.Float && !isWhole {
 		return ""
 	}
 
@@ -383,6 +384,11 @@ func (v *Visitor) foldedInexactLiteralFloatConst(expr *ast.BinaryExpr) string {
 	// from Go's 0 though the two compare equal as floats. An expression whose steps are not modelled always folds.
 	if ok && math.Float64bits(stepped) == math.Float64bits(roundedConstFloat(tv.Value, isFloat32)) {
 		v.keepNestedLiteralFloatConsts(expr)
+		return ""
+	}
+
+	// The bit operations, which are not modelled, are exact on whole numbers.
+	if isWhole && !ok {
 		return ""
 	}
 
@@ -456,7 +462,8 @@ func roundedConstFloat(val constant.Value, isFloat32 bool) float64 {
 
 // steppedLiteralValue is the value the emitted C# produces for a literal-only sub-expression: a
 // literal is parsed to the nearest double (float for float32), a pair of integer operands stays C#
-// integer arithmetic and so is exact (7 / 2 is 3, as in Go), and a float operation rounds after each step.
+// integer arithmetic and so is exact (7 / 2 is 3, as in Go) but for a sum or a product in a float32, and a float
+// operation rounds after each step.
 func (v *Visitor) steppedLiteralValue(expr ast.Expr, isFloat32 bool) (float64, bool) {
 	switch e := expr.(type) {
 	case *ast.ParenExpr:
@@ -603,8 +610,10 @@ func (v *Visitor) steppedLiteralOperation(e *ast.BinaryExpr, isFloat32 bool) (fl
 		return 0, false
 	}
 
-	// Two integer operands stay C# integer arithmetic, which matches Go's exact integer result.
-	if left.Kind() == constant.Int && right.Kind() == constant.Int {
+	// The quotient of two integers stays C# integer arithmetic, which matches Go's exact integer result. So does any other
+	// operation of theirs in a float64, or it is written as its value (past int32). In a float32 the literals are float32
+	// ones, which hold no odd number past 2^24: `16777217F - 7F` is 16777209 where Go has 16777210.
+	if left.Kind() == constant.Int && right.Kind() == constant.Int && (e.Op == token.QUO || !isFloat32) {
 		op := e.Op
 
 		if op == token.QUO {
@@ -617,7 +626,7 @@ func (v *Visitor) steppedLiteralOperation(e *ast.BinaryExpr, isFloat32 bool) (fl
 			return 0, false
 		}
 
-		return float64(result), true
+		return roundedConstFloat(constant.MakeInt64(result), isFloat32), true
 	}
 
 	l, okL := v.steppedLiteralValue(e.X, isFloat32)

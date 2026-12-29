@@ -30,6 +30,7 @@ func main() {
 	fmt.Println(s1, s2, r, a, d, k, c)
 
 	zeroSigns()
+	wholeNumbers()
 }
 
 const (
@@ -61,4 +62,22 @@ func zeroSigns() {
 	// The same operations on variables keep the sign that Go gives them.
 	zero := float32(0)
 	fmt.Println(zero*-1.5, zero/-2, float32(tinyTyped*float64(exactQuarts)), -zero)
+}
+
+// wholeNumbers gives a float32 whole constants whose operands it does not hold: 2^24+1 is the first such number. Go
+// evaluates the expression on integers and rounds the result once.
+func wholeNumbers() {
+	var sum float32 = 16777217 - 7
+	quotient := float32(3)
+	quotient /= -7 + 16777217
+	fmt.Println(sum, quotient, sum == 16777217-7, []float32{16777217 * 3, 1<<24 + 1 - 7})
+
+	parts := complex64(complex(16777217-7, 5-16777217))
+	var slot complex64 = complex(16777217-7, 5-16777217)
+	fmt.Println(parts, slot)
+
+	// These need no fold: the steps are exact, a quotient of integers is an integer, and float64 holds the numbers.
+	var half, wide = float32(7 / 2), float64(16777217 - 7)
+	half += 1024 - 1
+	fmt.Println(half, wide)
 }

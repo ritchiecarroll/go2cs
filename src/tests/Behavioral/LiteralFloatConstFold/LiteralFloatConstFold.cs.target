@@ -25,6 +25,7 @@ internal static void main() {
     fmt.Println(s1, s2, r, a, d, k, c);
 
     zeroSigns();
+    wholeNumbers();
 }
 
 internal static UntypedFloat tiny => -1e-60;
@@ -53,6 +54,22 @@ internal static void zeroSigns() {
 
     var zero = (float32)0F;
     fmt.Println(zero * -1.5F, zero / -2F, /* float32(tinyTyped * float64(exactQuarts)) */ 0F, -zero);
+}
+
+internal static void wholeNumbers() {
+    float32 sum = /* 16777217 - 7 */ 1.677721e+07F;
+    var quotient = (float32)3F;
+    quotient /= /* -7 + 16777217 */ 1.677721e+07F;
+    fmt.Println(sum, quotient, sum == /* 16777217 - 7 */ 1.677721e+07F, slice<float32>([/* 16777217 * 3 */ 5.0331652e+07F, /* 1<<24 + 1 - 7 */ 1.677721e+07F]));
+
+    var parts = (complex64)complex(/* 16777217 - 7 */ 1.677721e+07F, /* 5 - 16777217 */ -1.6777212e+07F);
+    complex64 slot = complex(/* 16777217 - 7 */ 1.677721e+07F, /* 5 - 16777217 */ -1.6777212e+07F);
+    fmt.Println(parts, slot);
+
+    float32 half = (float32)(7 / 2);
+    float64 wide = (float64)(16777217D - 7D);
+    half += 1024F - 1F;
+    fmt.Println(half, wide);
 }
 
 } // end main_package
