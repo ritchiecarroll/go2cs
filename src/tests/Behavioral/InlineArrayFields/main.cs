@@ -133,6 +133,7 @@ internal static void main() {
     }}
 
     foreignReads();
+    converted();
 }
 
 } // end main_package

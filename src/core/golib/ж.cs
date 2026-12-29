@@ -1449,14 +1449,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             if (resolveCarried(carried, (nuint)value.Value) is { } own)
                 return own;
 
-            heldField = viewHeldField(ref value, ref carried, ref resolved);
-
-            // Nobody did arithmetic where the number is that of a live pointer to a field or an element, `(*byte)(unsafe.Pointer(&t.m))`
-            // over a struct m that holds a string. Such a pointer has a place but no bytes to read, as one to t has (arm 2a).
-            if (!heldField && (carried ?? resolved) is INilPointer { IsNilPointer: false } place && place.PointerOrderToken == (nuint)value.Value)
-                return new NativeBox<T>((nuint)value.Value, retainedSource: place, aliasesAnOrderToken: true);
-
-            if (!heldField)
+            if (!(heldField = viewHeldField(ref value, ref carried, ref resolved)))
                 throw RuntimeErrorPanic.UnsafePointerArithmeticWithoutAddress();
         }
 
@@ -1888,10 +1881,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     [MethodImpl(MethodImplOptions.NoInlining)]
     private bool nativeIdentityEquals(ж<T> other, nuint address, nuint otherAddress, out bool equal)
     {
-        equal = address == otherAddress ||
-            (address == 0 ? DerivedPlaces.IsPlaceOf(other, otherAddress, this) :
-             otherAddress == 0 ? DerivedPlaces.IsPlaceOf(this, address, other) : DerivedPlaces.IsOnePlace(this, address, other, otherAddress));
-
+        equal = address == otherAddress || (address == 0 ? DerivedPlaces.IsPlaceOf(other, otherAddress, this) : otherAddress == 0 && DerivedPlaces.IsPlaceOf(this, address, other));
         return true;
     }
 }

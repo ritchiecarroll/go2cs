@@ -38,7 +38,7 @@ namespace go;
 /// what the caller's own frame already rooted.
 /// </para>
 /// </remarks>
-[EditorBrowsable(EditorBrowsableState.Never)] public sealed class NativeBox<T> : ж<T>, INativeRooted, IConvertedPointer
+[EditorBrowsable(EditorBrowsableState.Never)] public sealed class NativeBox<T> : ж<T>, INativeRooted
 {
     // The native address this box aliases — never managed storage it owns.
     private readonly nuint m_nativeAddr;
@@ -499,16 +499,6 @@ namespace go;
     /// kernel-returned native boxes.
     /// </summary>
     public object? RetainedSource => m_retainedSource;
-
-    /// <inheritdoc/>
-    // `(*byte)(unsafe.Pointer(p))` names p's object, whose life and identity a finalizer, a cleanup or a weak pointer asks
-    // for; this box is one conversion's. Without a source, an order token still says which object it is. C memory has none.
-    public override object ReferentObject => ((IConvertedPointer)this).ConvertedFrom is { } source ? source.ReferentObject : this;
-
-    INilPointer? IConvertedPointer.ConvertedFrom => !m_aliasesAnOrderToken ? NativeDerivation.SourceOf(this) :
-        (m_retainedSource ?? ManagedPointerTokens.Resolve(m_nativeAddr)) is INilPointer { IsNilPointer: false } source && !ReferenceEquals(source, this) ? source : null;
-
-    private protected override object CopyOver(object? source, nuint address) => new NativeBox<T>(address, retainedSource: source);
 
     /// <summary>
     /// Whether this box's address is INTO managed storage, held still by a pin (see the constructor), rather than a

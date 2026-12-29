@@ -113,8 +113,6 @@ public abstract partial class ж<T> : IPointerBoxType, IArrayPointer
 {
     nuint IArrayPointer.ArrayToken => IsNilPointer || NamesZeroBase ? 0 : ArrayStartToken;
 
-    Array? IArrayPointer.ArrayStorage => IsArrayPointee && !NamesZeroBase && TryArrayStart(out _, out Array backing, out _) ? backing : null;
-
     Type IPointerBoxType.PointerBoxType => this is IUnsafePointer ? GetType() : typeof(ж<T>);
 }
 
