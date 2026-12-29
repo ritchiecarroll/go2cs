@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using strings = strings_package;
 
 partial class main_package {
 
@@ -121,6 +122,16 @@ internal static void caught(@string what, Action f) { GoFrame ᒐ = default; try
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
+internal static void caughtConst(@string what, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("caughtConst.func1")] () => {
+        var (text, _, _) = strings.Cut(fmt.Sprint(recover()), " [");
+        fmt.Println(what, text);
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static uint64 wide = ((uint64)1 << 40);
+
 internal static void past<S, E>(S s)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
@@ -129,28 +140,40 @@ internal static void past<S, E>(S s)
         _ = s[u];
     });
     caught("uint64 low bits", [GoFunc("past[...].func2")] () => {
+        _ = s[wide];
+    });
+    caughtConst("uint64 constant", [GoFunc("past[...].func3")] () => {
         _ = s[((uint64)1 << 32)];
     });
-    caught("int64", [GoFunc("past[...].func3")] () => {
+    caught("int64", [GoFunc("past[...].func4")] () => {
         _ = s[(nint)(i)];
     });
-    caught("int64 low bits", [GoFunc("past[...].func4")] () => {
+    caught("int64 low bits", [GoFunc("past[...].func5")] () => {
+        _ = s[(nint)((int64)wide)];
+    });
+    caughtConst("int64 constant", [GoFunc("past[...].func6")] () => {
         _ = s[(nint)(1099511627776L)];
     });
-    caught("store", [GoFunc("past[...].func5")] () => {
+    caught("store", [GoFunc("past[...].func7")] () => {
         E zero = builtin.GoZero<E>();
         assign(ref s[u], zero);
     });
-    caught("address", [GoFunc("past[...].func6")] () => {
+    caught("address", [GoFunc("past[...].func8")] () => {
         _ = Ꮡ(s, u);
     });
-    caught("low", [GoFunc("past[...].func7")] () => {
+    caught("low", [GoFunc("past[...].func9")] () => {
+        _ = builtin.subslice<S, E>(s, wide);
+    });
+    caught("high", [GoFunc("past[...].func10")] () => {
+        _ = builtin.subslice<S, E>(s, 0, wide);
+    });
+    caughtConst("low constant", [GoFunc("past[...].func11")] () => {
         _ = builtin.subslice<S, E>(s, (nint)((uint64)1 << 40));
     });
-    caught("high", [GoFunc("past[...].func8")] () => {
+    caughtConst("high constant", [GoFunc("past[...].func12")] () => {
         _ = builtin.subslice<S, E>(s, 0, (nint)((uint64)1 << 40));
     });
-    caught("max", [GoFunc("past[...].func9")] () => {
+    caught("max", [GoFunc("past[...].func13")] () => {
         _ = builtin.subslice3<S, E>(s, 0, 1, (nint)((uint32)7));
     });
 }
@@ -166,6 +189,9 @@ internal static void pastText<T>(T s)
         _ = s[(nint)(i)];
     });
     caught("text low", [GoFunc("pastText[...].func3")] () => {
+        _ = s.slice(wide);
+    });
+    caughtConst("text low constant", [GoFunc("pastText[...].func4")] () => {
         _ = s.slice((nint)((uint64)1 << 40));
     });
 }
