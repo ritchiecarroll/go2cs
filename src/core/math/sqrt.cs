@@ -97,52 +97,6 @@ public static float64 Sqrt(float64 x) {
 
 // Note: On systems where Sqrt is a single instruction, the compiler
 // may turn a direct call into a direct use of that instruction instead.
-internal static float64 sqrt(float64 x) {
-    // special cases
-    switch (ᐧ) {
-    case {} when x == 0D || IsNaN(x) || IsInf(x, 1): {
-        return x;
-    }
-    case {} when x is < 0D: {
-        return NaN();
-    }}
-    var ix = Float64bits(x);
-    // normalize x
-    nint exp = (nint)((ix >> (int)(shift)) & (uint64)mask);
-    if (exp == 0) { // subnormal x
-        while ((uint64)(ix & ((uint64)1 << (int)(shift))) == 0) {
-            ix <<= 1;
-            exp--;
-        }
-        exp++;
-    }
-    exp -= bias; // unbias exponent
-    ix &= unchecked((uint64)~(uint64)(((uint64)mask << (int)(shift))));
-    ix |= (uint64)(((uint64)1 << (int)(shift)));
-    if ((exp & 1) == 1) { // odd exp, double x to make it even
-        ix <<= 1;
-    }
-    exp >>= 1; // exp = exp/2, exponent of square root
-    // generate sqrt(x) bit by bit
-    ix <<= 1;
-    uint64 q = default, s = default;                 // q = sqrt(x)
-    var r = (uint64)((uint64)1 << (int)(shift + 1)); // r = moving bit from MSB to LSB
-    while (r != 0) {
-        var t = s + r;
-        if (t <= ix) {
-            s = t + r;
-            ix -= t;
-            q += r;
-        }
-        ix <<= 1;
-        r >>= 1;
-    }
-    // final rounding
-    if (ix != 0) { // remainder, result not exact
-        q += (q & 1); // round according to extra bit
-    }
-    ix = (q >> 1) + ((uint64)(exp - 1 + (nint)bias) << (int)(shift)); // significand + biased exponent
-    return Float64frombits(ix);
-}
+// go2cs generated this placeholder — func sqrt is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 } // end math_package

@@ -1287,6 +1287,11 @@ borrow expressions; each word-size function is a single expression with no `Uint
 `Math.BigMul` too. Measured on linux/amd64 (the minimum over seven processes), the P-256 field multiply went from 122 to 95 ns and nistec's P-256
 `ScalarMult` from 1470 to 1295 µs. Guarded by GolibTests' `MathBitsLeafTests` and the `MathBitsLeaves`
 behavioral test, whose output matches Go over the edge cases and a 100,000-value sweep.
+
+`math.Sqrt`, `FMA` and `RoundToEven` are the same case, and `math_impl.cs` gives them, and `Floor`, `Ceil` and `Trunc`, as the methods of
+`System.Math` that are the same instructions. There the choice is not for speed alone: the instruction makes another NaN than Go's body does.
+`math.Sqrt(-1)` has the bits `fff8000000000000` on amd64, and Go's own body, which Go never runs, gives `7ff8000000000001`. Guarded by the
+`MathInstructions` behavioral test.
 <!-- src/core/math/bits/bits_impl.cs:159 `public static (uint64 hi, uint64 lo) Mul64(uint64 x, uint64 y)`,
      :129 `public static (uint64 sum, uint64 carryOut) Add64(uint64 x, uint64 y, uint64 carry)`,
      :70-71 (`MEASURED (linux/amd64, min over seven`); src/go2cs/manualTypeOperations.go:2937 (`"math/bits": {`);

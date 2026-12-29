@@ -11,7 +11,7 @@ partial class math_package
 {
     // math's Exp/Log/Hypot/Floor/Ceil/Trunc/Max/Min are assembly-optimized on amd64/arm64/s390x/etc.,
     // so the converter emitted the arch* variants as bodyless partials — throwing stubs. Go ships
-    // pure-Go fallbacks (exp/log/hypot/floor/ceil/trunc/max/min, used on non-asm platforms); these
+    // pure-Go fallbacks (exp/log/hypot/max/min, used on non-asm platforms); these
     // supply the equivalent managed bodies by delegating to them, so the family RUNS on the managed
     // target. Living in an _impl.cs companion (never emitted by the converter) makes this durable by
     // construction: a -stdlib reconvert regenerates the pristine *_asm.cs stubs and these bodies remain.
@@ -22,12 +22,26 @@ partial class math_package
     // bodies live in amd64/log_asm_impl.cs and amd64/hypot_asm_impl.cs (S3 site 9). arm64's own assembly
     // member, archExp2, is bodied in linux-arm64/exp2_asm_impl.cs.
     // archExp is in exp_asm_impl.cs: Go's amd64 assembly is another algorithm than exp, with other last bits.
+    //
+    // ONE INSTRUCTION EACH. Go's compiler writes a call of math.Sqrt, Floor, Ceil, Trunc, RoundToEven and FMA as one
+    // machine instruction (cmd/compile/internal/ssagen/intrinsics.go) and never runs their Go bodies. .NET's methods of
+    // System.Math are the same instructions. A Go body gives the same numbers and another NaN: math.Sqrt(-1) has the bits
+    // fff8000000000000 from SQRTSD and 7ff8000000000001 from the body, and the instructions quiet a signaling NaN.
+    // sqrt, FMA and RoundToEven have bodies in Go, so the converter leaves them out by manualConversionFuncs.
 
-    internal static partial float64 archFloor(float64 x) => floor(x);
+    internal static float64 sqrt(float64 x) => System.Math.Sqrt(x);
 
-    internal static partial float64 archCeil(float64 x) => ceil(x);
+    // FMA is x * y + z with one rounding.
+    public static float64 FMA(float64 x, float64 y, float64 z) => System.Math.FusedMultiplyAdd(x, y, z);
 
-    internal static partial float64 archTrunc(float64 x) => trunc(x);
+    // RoundToEven is the nearest integer, and the even one of two that are as near.
+    public static float64 RoundToEven(float64 x) => System.Math.Round(x, System.MidpointRounding.ToEven);
+
+    internal static partial float64 archFloor(float64 x) => System.Math.Floor(x);
+
+    internal static partial float64 archCeil(float64 x) => System.Math.Ceiling(x);
+
+    internal static partial float64 archTrunc(float64 x) => System.Math.Truncate(x);
 
     internal static partial float64 archMax(float64 x, float64 y) => max(x, y);
 

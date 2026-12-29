@@ -631,6 +631,7 @@
     <Project Path="tests/Behavioral/MakeFuncGoroutine/MakeFuncGoroutine.csproj" />
     <Project Path="tests/Behavioral/MathExpBits/MathExpBits.csproj" />
     <Project Path="tests/Behavioral/MathFusedBits/MathFusedBits.csproj" />
+    <Project Path="tests/Behavioral/MathInstructions/MathInstructions.csproj" />
     <Project Path="tests/Behavioral/MathLogBits/MathLogBits.csproj" />
     <Project Path="tests/Behavioral/MethodExprArguments/MethodExprArguments.csproj" />
     <Project Path="tests/Behavioral/MethodsWithUnnamedTypes/MethodsWithUnnamedTypes.csproj" />

@@ -119,43 +119,6 @@ public static float64 Round(float64 x) {
     return Float64frombits(bits);
 }
 
-// RoundToEven returns the nearest integer, rounding ties to even.
-//
-// Special cases are:
-//
-//	RoundToEven(±0) = ±0
-//	RoundToEven(±Inf) = ±Inf
-//	RoundToEven(NaN) = NaN
-public static float64 RoundToEven(float64 x) {
-    // RoundToEven is a faster implementation of:
-    //
-    // func RoundToEven(x float64) float64 {
-    //   t := math.Trunc(x)
-    //   odd := math.Remainder(t, 2) != 0
-    //   if d := math.Abs(x - t); d > 0.5 || (d == 0.5 && odd) {
-    //     return t + math.Copysign(1, x)
-    //   }
-    //   return t
-    // }
-    var bits = Float64bits(x);
-    nuint e = (nuint)(bits >> (int)(shift)) & (nuint)mask;
-    if (e >= bias) {
-        // Round abs(x) >= 1.
-        // - Large numbers without fractional components, infinity, and NaN are unchanged.
-        // - Add 0.499.. or 0.5 before truncating depending on whether the truncated
-        //   number is even or odd (respectively).
-        const uint64 halfMinusULP = /* (1 << (shift - 1)) - 1 */ 2251799813685247;
-        e -= bias;
-        bits += (halfMinusULP + ((bits.Rsh(((nuint)shift - e))) & 1)).Rsh(e);
-        bits &= unchecked((uint64)~(uint64)(((uint64)fracMask).Rsh(e)));
-    } else if (e == (nuint)(bias - 1) && (bits & (uint64)fracMask) != 0) {
-        // Round 0.5 < abs(x) < 1.
-        bits = bits & (uint64)signMask | (uint64)uvone; // +-1
-    } else {
-        // Round abs(x) <= 0.5 including denormals.
-        bits &= (uint64)(signMask); // +-0
-    }
-    return Float64frombits(bits);
-}
+// go2cs generated this placeholder — func RoundToEven is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 } // end math_package
