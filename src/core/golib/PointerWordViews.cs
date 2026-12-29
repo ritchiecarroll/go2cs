@@ -263,9 +263,32 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
 
         private ref nuint Number => ref Unsafe.As<byte, nuint>(ref ((IReinterpretSource)Variable).RawSlot);
 
-        internal ж<T>? Words<T>() => Variable is NativeBox<uintptr> native
-            ? new NativeBox<T>(native.NativeAddress, retainedSource: NativeDerivation.Kept(native))
-            : ((IReinterpretSource)Variable).PinnedAs<T>();
+        // The number's address, read as a T: in native memory as it is, in an array pinned for the life of the answer. The array is
+        // asked for without its element type, as a generic member of IReinterpretSource would be a generic virtual method on every box.
+        internal unsafe ж<T>? Words<T>()
+        {
+            if (Variable is NativeBox<uintptr> native)
+                return new NativeBox<T>(native.NativeAddress, retainedSource: NativeDerivation.Kept(native));
+
+            IReinterpretSource source = (IReinterpretSource)Variable;
+
+            if (!source.TryGetElementArray(out Array? backing, out nint index) || index < 0 || index >= backing.Length ||
+                PinnedBuffer.PinOnly(backing) is not { } pin)
+            {
+                return null;
+            }
+
+            void* number = Unsafe.AsPointer(ref source.RawSlot);
+            void* element = (byte*)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(backing)) + index * source.PointeeSize;
+
+            if (number != element)
+            {
+                pin.Dispose();
+                return null;
+            }
+
+            return new NativeBox<T>((nuint)number, pin, retainedSource: Variable);
+        }
 
         public override ref byte RawSlot
         {
