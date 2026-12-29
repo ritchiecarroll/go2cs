@@ -65,12 +65,34 @@ func seedProductionPublicLifts(productionInfoPath string) {
 // productionLiftFitsLiteral reports whether production's lift of the unnamed type t, whose signature is given, may stand at a
 // package-level site of a test file: it is declared public, or no exported declaration of the test files names t, so that
 // nothing public is declared over an internal type (CS0052).
-func (v *Visitor) productionLiftFitsLiteral(signature string, t types.Type) bool {
+func (v *Visitor) productionLiftFitsLiteral(name, signature string, t types.Type) bool {
 	packageLock.Lock()
 	public := slices.ContainsFunc(liftTexts(signature), func(text string) bool { return productionPublicLiftSignatures[text] })
 	packageLock.Unlock()
 
-	return public || v.noTestDeclarationNames(t)
+	return public || v.liftMayBeInternal(name, t)
+}
+
+// liftMayBeInternal reports whether the member that a lift's name stands for (`<container>_<member>`) may be of an internal
+// type: no public declaration of the package, or of its test files, names the unnamed type t. The exported field of an unnamed
+// struct in a package variable's literal is the exception,
+//
+//	var entries = []entry{{"nested", struct{ A struct{ X int } }{}}}
+//
+// since the literal's own type is public whoever names it (generatedTypeScope), and so its field must be (CS0052).
+func (v *Visitor) liftMayBeInternal(name string, t types.Type) bool {
+	return !memberOfPublicLiteralType(name) && (noPublicMemberNames(t) || v.noTestDeclarationNames(t))
+}
+
+// memberOfPublicLiteralType reports whether name is a member's lift in the type of an unnamed literal that is declared public.
+func memberOfPublicLiteralType(name string) bool {
+	if _, isLiteral := anonymousLiftResidue(strings.TrimPrefix(name, ShadowVarMarker)); !isLiteral {
+		return false
+	}
+
+	container := strings.LastIndexByte(name, '_')
+
+	return container > 0 && generatedTypeScope(name[:container]) == "public"
 }
 
 // testMemberAnonTypes holds publicMemberAnonTypes over the test files of the last package asked for.

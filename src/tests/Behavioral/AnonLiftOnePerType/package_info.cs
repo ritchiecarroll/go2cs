@@ -27,6 +27,13 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b4e616d65282920737472696e677d", "inLiterals_n")]
+[assembly: GoDynamicTypeLift("7374727563747b41207374727563747b5820696e747d7d", "Δtype")]
+[assembly: GoDynamicTypeLift("7374727563747b42207374727563747b41207374727563747b5820696e747d7d7d", "Δtypeᴛ4")]
+[assembly: GoDynamicTypeLift("7374727563747b4e20696e746572666163657b4e616d65282920737472696e677d7d", "Δtypeᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b53205b5d7374727563747b5820696e747d7d", "Δtypeᴛ2")]
+[assembly: GoDynamicTypeLift("7374727563747b5820696e747d", "inLiterals_a")]
+[assembly: GoDynamicTypeLift("7374727563747b61207374727563747b5820696e747d7d", "Δtypeᴛ3")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -36,6 +43,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<cat, inLiterals_n>]
+[assembly: GoImplement<cat, typeᴛ1_N>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -49,7 +58,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgUgoKUgpSClII=")]
+[assembly: GoPositionMap("literals.go", "literals.cs", "AAkOAA0GgpSClIKmgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgUgoKUgpSClIKU")]
+[assembly: GoPositionMap("tables.go", "tables.cs", "ACgS")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +76,18 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface inLiterals_n {}
+    internal partial struct cat {}
+    internal partial struct entry {}
+    internal partial struct inLiterals_a {}
+    internal partial struct inLiterals_type {}
+    public partial interface typeᴛ1_N {}
+    public partial struct type_A {}
+    public partial struct Δtype {}
+    public partial struct Δtypeᴛ1 {}
+    public partial struct Δtypeᴛ2 {}
+    public partial struct Δtypeᴛ3 {}
+    public partial struct Δtypeᴛ4 {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
