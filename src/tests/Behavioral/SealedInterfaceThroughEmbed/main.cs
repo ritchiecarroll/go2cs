@@ -271,6 +271,7 @@ internal static partial void main() {
 
     behindField(v);
     keywordMethods();
+    unnamed(v);
 }
 
 partial struct gated<T> {

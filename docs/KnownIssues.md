@@ -2708,65 +2708,6 @@ Tracked in [#75](https://github.com/ritchiecarroll/go2cs/issues/75).
      orders the calls and leaves the read of the variable open; go1.26.12 reads it last. docs/DESIGN-operand-order.md
      already ruled that a func variable stays in place. Pinned by TestAFuncVariableStaysAheadOfItsArguments. -->
 
-## <a id="an-assertion-can-call-the-unexported-method-of-another-package"></a>An assertion can call the unexported method of another package that has the same name
-
-**Symptom.** Two packages each have an unexported method `m`, and your struct has both: one from a struct of package `a`, one from
-an interface of package `b` that it embeds. In Go they are two methods, and `a` gets its own.
-
-```go
-package a
-
-type T struct{}
-
-func (T) m() string { return "a" }
-
-type K interface{ m() string }
-
-func Ask(v any) string {
-	p, ok := v.(interface{ m() string })
-	if !ok {
-		return "no"
-	}
-	return p.m()
-}
-```
-
-```go
-package b
-
-type I interface{ m() string }
-
-type T struct{}
-
-func (T) m() string { return "b" }
-```
-
-```go
-package main
-
-type U struct {
-	a.T
-	b.I
-}
-
-fmt.Println(a.Ask(U{I: b.T{}})) // Go: a, here: b
-```
-
-**Nothing reports it.** `a.Ask(U{})`, where the interface is nil, prints `a` in Go and stops with a nil pointer panic here. The
-same happens for `&u`, in a type switch, for an interface that `a` does not export, and for a struct that embeds U.
-
-It takes an exported interface in `a` with that method, such as `K`. Without one the assertion answers false, also with no message.
-
-**Workaround.** In `a`, assert to the exported interface: `v.(K)` calls the right method. Where `a` is not yours, pass it the
-value it knows, `a.Ask(u.T)`. A named field for the interface, `I b.I`, does not help: the assertion is false then.
-
-**Cause.** The converted U has a method `m` that calls the one of `b.I`. To see which package that method belongs to, the library
-looks at the interfaces that U implements, and takes the first one with an `m`. That can be `a.K`, and then the method of `b` passes for one of `a`.
-<!-- 2026-12-28 (C4, J560; found by P3 in a reading of claude/c4-fix-foreign-promotion-at-run-time). go1.26.12, linux/amd64, the published 1.26.12.2: a
-     literal, an unexported interface and a type switch of a, by value and by pointer, the two embeds in either order, a.T by pointer, b.I one struct
-     further down, and a struct that embeds U; all call b's. With v.(K) all are Go's. a.Ask(u.T) and v.(K) were run, a.Ask(U{}) too. Not measured:
-     1.26.12.1, Native AOT, other platforms. -->
-
 ## <a id="an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type"></a>An unnamed struct behind a pointer that another package's function makes is another type
 
 **Symptom.** Package `lib` has `func Ptr() any { return &struct{ X int }{1} }`, and package `main` asks
@@ -2956,22 +2897,25 @@ conversions. With a `lib` built from another one, which may have renamed or drop
 **Workaround.** Where you can change `lib`, let it convert the value: a function `func AsI(t T) I { return t }` in `lib`,
 called as `lib.CallM(lib.AsI(u.T))`.
 
-A type assertion or type switch can miss such a type, with no message, because it is decided when the program runs. For a
-struct declared as a type that embeds another package's struct, the assertion to an exported interface of the package that
-declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read false where Go reads true:
+**A type assertion or type switch** is decided when the program runs. From the release after go2cs 1.26.12.2 it finds such a method too, by Go's
+rule for promoted methods: `v.(lib.I)`, an interface that `lib` does not export, a literal in `lib` such as `v.(interface{ m() string })`, a generic one,
+and for a struct with no name, `struct{ lib.T }{}`. Take the packages of that release; the program itself need not be converted again. One
+form needs `lib` built again as well: an interface with a variadic method, `m(args ...int)`. A `lib` that was compiled with go2cs 1.26.12.2 or earlier
+keeps its old answer for it.
 
-- an assertion to an unexported interface, an interface literal (`v.(interface{ m() string })`) or a generic interface of
-  `lib`'s, or to an interface over `lib.I` of a package that yours does not import, directly or not. `net.Buffers.WriteTo`'s `w.(buffersWriter)` is one: for a
-  type that embeds `*net.TCPConn`, Go uses the connection's vectored write and the converted program takes the plain write
-  loop. The bytes written are the same;
-- any such assertion of a struct with no name (`struct{ lib.T }{}`);
-- a type that reaches one of the interface's exported methods two or more embeds down, beside an embed of another package's
-  struct that has a method of that name still further down, from an interface: `struct { lib.DecodesBelow; own }`, where `own`
-  embeds the type that has `Decode`, and in `lib` are `type DecodesBelow struct{ Decodes }` and
-  `type Decodes struct{ Decoder }`, with `Decoder` an interface;
-- one of the refused shapes above.
+go2cs 1.26.12.1 and 1.26.12.2 answer such an assertion for an exported interface of the package that declares the method, for a struct with a name.
+The others read false there, where Go reads true, and nothing reports it:
 
-For a named type, a conversion in the package that declares it, `var _ lib.I = U{}`, makes the assertion to an exported
+- net's `w.(buffersWriter)`, for a type that embeds `*net.TCPConn`: Go uses the connection's vectored write, and the converted program the plain
+  write loop. The bytes written are the same;
+- the check that the generated code of a gRPC service makes, `srv.(interface{ testEmbeddedByValue() })`. A server that embeds
+  a nil `*pb.UnimplementedGreeterServer` is refused at its registration in Go, and in the converted program at the first call that reaches it.
+  A server that embeds the struct by value runs as in Go;
+- a type that reaches one of the interface's exported methods two or more embeds down, beside an embed of another package's struct that has a method of
+  that name still further down, from an interface: `struct { lib.DecodesBelow; own }`, where `own` embeds the type that has `Decode`, and in `lib` are
+  `type DecodesBelow struct{ Decodes }` and `type Decodes struct{ Decoder }`, with `Decoder` an interface.
+
+**Workaround on those versions.** Embed the struct by value. For a type with a name, a conversion in the package that declares it, `var _ lib.I = U{}`, makes the assertion to an exported
 interface work where that conversion compiles. A pointer takes its own: `var _ lib.I = &U{}`.
 <!-- 2026-12-24 (P2, claude/p2-jan-sealed-behind-field): a shape dropped, cured: one of the interface's unexported methods from
      an embedded interface, beside a struct's or below a field of the interface's name. The converter's
@@ -7547,6 +7491,70 @@ converted again. **Workaround on 1.26.12.2 or earlier:** declare the methods on 
      linux/amd64 beside go run at 1.26.12. -->
 <!-- 2026-12-27 (C4, claude/c4-fix-two-pointer-embeds; issue 111): the generator listed the methods that a pointer embed's type
      declares, not those it promotes. Row PromotedForeignDepth, twopointers.go. -->
+
+## <a id="an-assertion-can-call-the-unexported-method-of-another-package"></a>With go2cs 1.26.12.2 or earlier, an assertion can call the unexported method of another package that has the same name
+
+**Symptom.** Two packages each have an unexported method `m`, and your struct has both: one from a struct of package `a`, one from
+an interface of package `b` that it embeds. In Go they are two methods, and `a` gets its own.
+
+```go
+package a
+
+type T struct{}
+
+func (T) m() string { return "a" }
+
+type K interface{ m() string }
+
+func Ask(v any) string {
+	p, ok := v.(interface{ m() string })
+	if !ok {
+		return "no"
+	}
+	return p.m()
+}
+```
+
+```go
+package b
+
+type I interface{ m() string }
+
+type T struct{}
+
+func (T) m() string { return "b" }
+```
+
+```go
+package main
+
+type U struct {
+	a.T
+	b.I
+}
+
+fmt.Println(a.Ask(U{I: b.T{}})) // Go: a, here: b
+```
+
+**Nothing reports it.** `a.Ask(U{})`, where the interface is nil, prints `a` in Go and stops with a nil pointer panic here. The
+same happens for `&u`, in a type switch, for an interface that `a` does not export, and for a struct that embeds U.
+
+It takes an exported interface in `a` with that method, such as `K`. Without one the assertion answers false, also with no message.
+
+**Fix.** Fixed on master after go2cs 1.26.12.2, in the packages: converted code need not be converted again. For a variadic
+`m` of an embedded struct, build package `a` again too.
+
+**Workaround on 1.26.12.2 or earlier.** In `a`, assert to the exported interface: `v.(K)` calls the right method. Where `a` is not yours, pass it the
+value it knows, `a.Ask(u.T)`. A named field for the interface, `I b.I`, does not help: the assertion is false then.
+
+**Cause.** The converted U has a method `m` that calls the one of `b.I`. To see which package that method belongs to, the library
+looks at the interfaces that U implements, and takes the first one with an `m`. That can be `a.K`, and then the method of `b` passes for one of `a`.
+<!-- 2026-12-28 (C4, J560; found by P3 in a reading of claude/c4-fix-foreign-promotion-at-run-time). go1.26.12, linux/amd64, the published 1.26.12.2: a
+     literal, an unexported interface and a type switch of a, by value and by pointer, the two embeds in either order, a.T by pointer, b.I one struct
+     further down, and a struct that embeds U; all call b's. With v.(K) all are Go's. a.Ask(u.T) and v.(K) were run, a.Ask(U{}) too. Not measured:
+     1.26.12.1, Native AOT, other platforms. -->
+<!-- 2026-12-28 (C4, claude/c4-fix-method-of-another-package; issue 242): PromotedInterfaceMethodPackage asks the interfaces that the struct embeds. Row
+     ForeignPromotionAtRunTime, package whose. -->
 
 ## <a id="a-struct-that-embeds-another-packages-struct-at-two-depths-may-not-convert-to-a-sealed-interface"></a>With go2cs 1.26.12.2 or earlier, a struct that embeds another package's struct at two depths may not convert to an interface with an unexported method
 

@@ -27,7 +27,19 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b2a5365616c6564496e746572666163655468726f756768456d6265642f6c69622e436f756e7465727d", "holdsUnnamed_List")]
+[assembly: GoDynamicTypeLift("7374727563747b2a5365616c6564496e746572666163655468726f756768456d6265642f6c69622e563b206b657920737472696e677d", "aliasedᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b2a5365616c6564496e746572666163655468726f756768456d6265642f6c69622e567d", "unnamed_value")]
+[assembly: GoDynamicTypeLift("7374727563747b5365616c6564496e746572666163655468726f756768456d6265642e627956616c75657d", "unnamed_valueᴛ3")]
 [assembly: GoDynamicTypeLift("7374727563747b5365616c6564496e746572666163655468726f756768456d6265642e686f6c6465723b205365616c656420696e747d", "behindField_value")]
+[assembly: GoDynamicTypeLift("7374727563747b5365616c6564496e746572666163655468726f756768456d6265642f6c69622e436f756e7465727d", "unnamed_valueᴛ4")]
+[assembly: GoDynamicTypeLift("7374727563747b5365616c6564496e746572666163655468726f756768456d6265642f6c69622e4d3b205365616c6564496e746572666163655468726f756768456d6265642f6c69622e567d", "unnamed_valueᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b5365616c6564496e746572666163655468726f756768456d6265642f6c69622e4d7d", "unnamed_valueᴛ2")]
+[assembly: GoDynamicTypeLift("7374727563747b5365616c6564496e746572666163655468726f756768456d6265642f6c69622e563b206520457d", "unnamedOver_value")]
+[assembly: GoDynamicTypeLift("7374727563747b5365616c6564496e746572666163655468726f756768456d6265642f6c69622e563b2073697a6520696e747d", "packagedᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b5365616c6564496e746572666163655468726f756768456d6265642f6c69622e567d", "holdsUnnamed_Field")]
+[assembly: GoDynamicTypeLift("7374727563747b6e20696e747d", "unnamed_valueᴛ5")]
+[assembly: GoDynamicTypeLift("7374727563747b76205365616c6564496e746572666163655468726f756768456d6265642f6c69622e563b206520457d", "unnamedOver_valueᴛ1")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -230,6 +242,7 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(counting))]
 [assembly: GoFieldAccess(typeof(go.SealedInterfaceThroughEmbed.lib_package.Counted))]
 [assembly: GoFieldAccess(typeof(go.SealedInterfaceThroughEmbed.lib_package.Counter))]
+[assembly: GoFieldAccess(typeof(holdsUnnamed))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -241,7 +254,8 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("behind.go", "behind.cs", "AF9KAAkKAEZEAAkKoAAfHKAAGwSCgpSCgoKCgoKCgoKCgoKCgoKCgoKEhJqCgpSCgoKClIKClIKClJQ=")]
 [assembly: GoPositionMap("beside.go", "beside.cs", "ACcsgoKCgoIAHiSCgoKCgoKUgqiCpoKCgoKCgoKClIKCgoKCgoKCgoKClIKUgoKmppQ=")]
-[assembly: GoPositionMap("main.go", "main.cs", "ACs2gtoAGzIAESYAFSoANFKCgoLmgpSCgoKCgpSCgpSCgoKUgoKCgoKUgoKClIKSgoKCgoKUgoKCgoKCgoKCgoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKUgoKChISUgpSCgpSCAA0WgoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACs2gtoAGzIAESYAFSoANFKCgoLmgpSCgoKCgpSCgpSCgoKUgoKCgoKUgoKClIKSgoKCgoKUgoKCgoKCgoKCgoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKUgoKChISUgpSCgpSCggANFoKCgoKC")]
+[assembly: GoPositionMap("unnamed.go", "unnamed.cs", "ABAWADkgooKCgoiCgpaCgoKUgoKCgoKCgpSIgoKCgoKCABEIooiIgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -258,6 +272,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface sealer {}
+    internal partial struct aliasedᴛ1 {}
     [GoLocalName("local")] internal partial struct behindField_local {}
     internal partial struct behindField_value {}
     internal partial struct belowHall {}
@@ -279,6 +294,9 @@ public static partial class main_package
     [GoValueClone("value")] internal partial struct gated<T> {}
     internal partial struct hiddenByField {}
     internal partial struct holder {}
+    [GoBoxViews] internal partial struct holdsUnnamed {}
+    internal partial struct holdsUnnamed_Field {}
+    internal partial struct holdsUnnamed_List {}
     internal partial struct inHall {}
     internal partial struct keepsBelow<E> {}
     internal partial struct keepsHolder<E> {}
@@ -309,6 +327,7 @@ public static partial class main_package
     internal partial struct ownMid {}
     internal partial struct ownSeal {}
     internal partial struct ownUnnamed {}
+    internal partial struct packagedᴛ1 {}
     internal partial struct plain {}
     internal partial struct renamed {}
     internal partial struct server {}
@@ -328,6 +347,17 @@ public static partial class main_package
     internal partial struct twiceDeep {}
     internal partial struct twiceMid {}
     internal partial struct twoPointers {}
+    internal partial struct unnamedOver_counted<E> {}
+    [GoValueClone("e")] internal partial struct unnamedOver_value<E> {}
+    [GoValueClone("e")] internal partial struct unnamedOver_valueᴛ1<E> {}
+    internal partial struct unnamed_local {}
+    internal partial struct unnamed_type {}
+    internal partial struct unnamed_value {}
+    internal partial struct unnamed_valueᴛ1 {}
+    internal partial struct unnamed_valueᴛ2 {}
+    internal partial struct unnamed_valueᴛ3 {}
+    internal partial struct unnamed_valueᴛ4 {}
+    internal partial struct unnamed_valueᴛ5 {}
     internal partial struct wrongDecode {}
     public partial interface Mine {}
     public partial struct DeepDoc {}

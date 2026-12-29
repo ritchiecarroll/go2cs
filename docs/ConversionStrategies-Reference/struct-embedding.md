@@ -1121,6 +1121,12 @@ unrecorded marker), `GenericConstraintProxy` (constraint proxies), `SealedInterf
 of the same name in two or three packages, through embedded interfaces), the converter's `TestSealedPairsThroughEmbed`,
 `TestEmbeddedInterfaceMethodRecords` and `TestForeignPromotionRecords`, and GenTests' `ForeignPromotionTests`.
 
+An assertion that the converter cannot foresee, to an interface that the other package does not export, to a literal, or of a struct with no name, has no
+record. golib asks such a type when the program runs: where no method of the value fits an unexported one of the interface, it goes through the embedded
+fields by Go's rule, the shallowest method of the package counts and has to be alone at its depth, and calls it on the field that it found
+(`TypeExtensions.EmbeddedMethods.cs`). Only a miss pays for that, once per type and interface. (Guarded by `ForeignPromotionAtRunTime`, which asks for an
+exported and an unexported method at the same places in 120 random embed trees: the first by the converter's forwarders, the second by golib.)
+
 ## Promoted pointer methods descend multi-hop value-embed chains
 A pointer-receiver method promoted through two or more embedded VALUE structs descends hop by hop. Reached through a pointer, the first hop goes through the `&`-machinery (box-vs-parameter distinction), then one `.of(<Owner>.<field-box>)` view per additional hop -- the `ж<T>` field views compose onto the method's receiver box (reflect's `sliceType` embeds `abi.SliceType` embeds `abi.Type`, whose `Common()` extension binds `ж<abi.Type>` -- CS1929): `Ꮡp.of(rig.ᏑDevice).of(CrossPkgLib.Device.ᏑSensor).Calibrate(…)`. An addressable value (the enclosing `ref` receiver, or a local) takes the bare field path instead, which binds the `ref` overload directly -- `CrossPkgUser`'s local `rg`:
 <!-- source: src/tests/Behavioral/CrossPkgUser/main.cs.target:197 -->
