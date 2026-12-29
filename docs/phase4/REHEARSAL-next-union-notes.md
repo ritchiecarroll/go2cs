@@ -398,3 +398,4 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - 221, weak pointers, cleanups and finalizers over a converted pointer (P2 2d23aeff93, J524, with d45f13597c): taken out, open again.
 - To open again after the merge (COORD does it): 100, 148, 221, 222, 238.
 - So no document of the release says that one of these is cured. DRAFT-news-next.md does not mention them (read 29 Dec).
+- TRIAL of all four (P1's way back, P6's four, R's narrow rule on 423899dc3c), pushed as claude/c1-trial-four-branches 233fc6f77c, not to be merged: all 1,879 rows convert as committed, the Windows ones with GOOS=windows. With P1's way back and R alone: own tests weak 9, unique 27, runtime 11,095.
