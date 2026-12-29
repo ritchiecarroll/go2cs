@@ -4640,13 +4640,6 @@ func supportedTestCapabilities() []string {
 		// generated file, not assumed); and that implementation is the same TestExecution-backed one
 		// T.Fatal has always answered, so a TB.FailNow throws the same TestAbortException and aborts
 		// the same way. No member of Go's TB is absent: TB has no Run, Parallel or Deadline to want.
-		//
-		// The one declared limit, and it is a property of B rather than of TB: an adapter built from
-		// a *testing.B forwards to B's compile-only no-ops. Benchmarks are never registered or run,
-		// so the only path that puts a live B behind a TB parameter is a Test that calls
-		// testing.Benchmark itself and passes the b onward — no suite does, and if one appears its
-		// failure reports would be silently swallowed. That is a benchmark-execution question
-		// (Phase 4D), not a reason to withhold the T-backed surface from every test that has one.
 		"TB.Cleanup", "TB.Error", "TB.Errorf", "TB.Fail", "TB.FailNow", "TB.Failed",
 		"TB.Fatal", "TB.Fatalf", "TB.Helper", "TB.Log", "TB.Logf", "TB.Name", "TB.Setenv",
 		"TB.Skip", "TB.SkipNow", "TB.Skipf", "TB.Skipped", "TB.TempDir",
@@ -4685,14 +4678,17 @@ func supportedTestCapabilities() []string {
 		// every *_test.go for `testing.Testing()` returns exactly ONE file, testing's own
 		// testing_test.go, so no validated package gains or loses a test by this.
 		"testing.Testing",
-		// In-process benchmarking driven from a Test function: testing.Benchmark runs a
-		// func(*B) closure and returns a BenchmarkResult, setting B.N and exposing NsPerOp
-		// (unicode's TestCalibrate uses this to pick a linear-vs-binary search cutoff). The
-		// host implements these (core/testing/testing.cs: Benchmark, B.N, BenchmarkResult).
-		// Top-level BenchmarkXxx DECLARATIONS remain unsupported by their kind (they are never
-		// registered — see the "benchmark" case in discoverTestDeclarations), so supporting
-		// these members only unblocks Test functions that call testing.Benchmark themselves.
-		"testing.Benchmark", "B.N", "BenchmarkResult.NsPerOp",
+		// testing.Benchmark, called by a test: it runs the function with all of B's members, sub-benchmarks and parallel
+		// ones too (core/testing/BenchmarkRun.cs). A BenchmarkXxx DECLARATION stays unsupported by its kind: it is never
+		// registered (the "benchmark" case in discoverTestDeclarations).
+		"testing.Benchmark", "PB.Next",
+		"B.ArtifactDir", "B.Attr", "B.Chdir", "B.Cleanup", "B.Context", "B.Elapsed", "B.Error", "B.Errorf", "B.Fail",
+		"B.FailNow", "B.Failed", "B.Fatal", "B.Fatalf", "B.Helper", "B.Log", "B.Logf", "B.N", "B.Name", "B.Output",
+		"B.ReportAllocs", "B.ReportMetric", "B.ResetTimer", "B.Run", "B.RunParallel", "B.SetBytes", "B.SetParallelism",
+		"B.Setenv", "B.Skip", "B.SkipNow", "B.Skipf", "B.Skipped", "B.StartTimer", "B.StopTimer", "B.TempDir",
+		"BenchmarkResult.AllocedBytesPerOp", "BenchmarkResult.AllocsPerOp", "BenchmarkResult.Bytes", "BenchmarkResult.Extra",
+		"BenchmarkResult.MemAllocs", "BenchmarkResult.MemBytes", "BenchmarkResult.MemString", "BenchmarkResult.N",
+		"BenchmarkResult.NsPerOp", "BenchmarkResult.String", "BenchmarkResult.T",
 		// testing.RunTests runs a list of InternalTest on a fresh root from inside a running test
 		// (core/testing/testing.cs RunTests, on TestRunner.RunTests: top-level names, -run through
 		// the caller's matchString, its own parallel slots, ok false iff one failed, the caller and
@@ -4711,7 +4707,7 @@ func supportedTestCapabilities() []string {
 		// Go 1.25's Attr and Output and Go 1.26's ArtifactDir, on T and on the TB interface. The host
 		// implements all three (core/testing/testing.cs on TestExecution's ReportAttr, Output and
 		// ArtifactDir; === ATTR and === ARTIFACTS print in Go's layout), and TB's members forward to
-		// them as every TB member does. B and F carry compile-only stubs and stay unlisted.
+		// them as every TB member does. F carries compile-only stubs and stays unlisted.
 		//
 		// ROSTER IMPACT, measured before widening with THIS file's own analysis
 		// (analyzeTestingCapabilities + requiredFor over `std` with tests, go1.26.10, GOOS windows and

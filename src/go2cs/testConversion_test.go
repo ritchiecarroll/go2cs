@@ -3079,7 +3079,7 @@ func TestUnsupportedTestingCapabilityIsDiscovered(t *testing.T) {
 	files := map[string]string{
 		"go.mod":        "module example/capability\n\ngo 1.23\n",
 		"value.go":      "package capability\n",
-		"value_test.go": "package capability\nimport \"testing\"\nfunc TestBlocked(t *testing.T) { testing.Benchmark(func(b *testing.B) { b.ReportAllocs() }) }\n",
+		"value_test.go": "package capability\nimport \"testing\"\nfunc TestBlocked(t *testing.T) { new(testing.F).Fuzz(func(t *testing.T, n int) {}) }\n",
 	}
 	for name, contents := range files {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(contents), 0644); err != nil {
@@ -3095,14 +3095,14 @@ func TestUnsupportedTestingCapabilityIsDiscovered(t *testing.T) {
 		t.Fatalf("declarations = %#v, want just TestBlocked", declarations)
 	}
 	declaration := declarations[0]
-	if declaration.Status != "unsupported" || !strings.Contains(declaration.Reason, "B.ReportAllocs") {
-		t.Fatalf("TestBlocked should be capability-blocked naming B.ReportAllocs, got status %q reason %q", declaration.Status, declaration.Reason)
+	if declaration.Status != "unsupported" || !strings.Contains(declaration.Reason, "F.Fuzz") {
+		t.Fatalf("TestBlocked should be capability-blocked naming F.Fuzz, got status %q reason %q", declaration.Status, declaration.Reason)
 	}
-	if !hashset.NewHashSet(declaration.RequiredCapabilities).Contains("B.ReportAllocs") {
-		t.Fatalf("required capabilities %v do not contain B.ReportAllocs", declaration.RequiredCapabilities)
+	if !hashset.NewHashSet(declaration.RequiredCapabilities).Contains("F.Fuzz") {
+		t.Fatalf("required capabilities %v do not contain F.Fuzz", declaration.RequiredCapabilities)
 	}
-	if hashset.NewHashSet(supportedTestCapabilities()).Contains("B.ReportAllocs") {
-		t.Fatal("B.ReportAllocs unexpectedly appears in the runtime capability list")
+	if hashset.NewHashSet(supportedTestCapabilities()).Contains("F.Fuzz") {
+		t.Fatal("F.Fuzz unexpectedly appears in the runtime capability list")
 	}
 
 	// The exemplar moved (this test used to use T.Deadline, which is now supported), so pin the
@@ -3609,6 +3609,11 @@ func TestBenchmarkCapabilityIsSupported(t *testing.T) {
 			"import \"testing\"\n" +
 			"func TestCalibrateLike(t *testing.T) {\n" +
 			"\tr := testing.Benchmark(func(b *testing.B) {\n" +
+			"\t\tb.ReportAllocs()\n" +
+			"\t\tb.RunParallel(func(pb *testing.PB) {\n" +
+			"\t\t\tfor pb.Next() {\n" +
+			"\t\t\t}\n" +
+			"\t\t})\n" +
 			"\t\tfor i := 0; i < b.N; i++ {\n" +
 			"\t\t}\n" +
 			"\t})\n" +
@@ -3635,7 +3640,7 @@ func TestBenchmarkCapabilityIsSupported(t *testing.T) {
 		t.Fatalf("TestCalibrateLike should be included (testing.Benchmark/B.N/BenchmarkResult.NsPerOp are supported), got status %q reason %q", declaration.Status, declaration.Reason)
 	}
 	required := hashset.NewHashSet(declaration.RequiredCapabilities)
-	for _, capability := range []string{"testing.Benchmark", "B.N", "BenchmarkResult.NsPerOp"} {
+	for _, capability := range []string{"testing.Benchmark", "B.N", "BenchmarkResult.NsPerOp", "B.ReportAllocs", "B.RunParallel", "PB.Next"} {
 		if !required.Contains(capability) {
 			t.Fatalf("required capabilities %v do not contain %q", declaration.RequiredCapabilities, capability)
 		}
@@ -3651,11 +3656,9 @@ func TestPerTestCapabilityAttributionBlocksOnlyOffendingTest(t *testing.T) {
 		"value.go": "package attribution\n",
 		"value_test.go": "package attribution\n" +
 			"import \"testing\"\n" +
-			// T.Deadline landed with the one-tree consolidation, so the example unsupported
-			// capability is now a B member reached from a Test through testing.Benchmark —
-			// still attributed through a helper, which is what this test exists to prove.
-			"func helperBench(t *testing.T) { testing.Benchmark(func(b *testing.B) { b.ResetTimer() }) }\n" +
-			"func TestBlocked(t *testing.T) { helperBench(t) }\n" +
+			// The unsupported capability is a member of testing.F, reached through a helper.
+			"func helperFuzz(t *testing.T) { new(testing.F).Fuzz(func(t *testing.T, n int) {}) }\n" +
+			"func TestBlocked(t *testing.T) { helperFuzz(t) }\n" +
 			"func TestSupported(t *testing.T) { t.Log(\"fine\") }\n",
 	}
 	for name, contents := range files {
@@ -3674,7 +3677,7 @@ func TestPerTestCapabilityAttributionBlocksOnlyOffendingTest(t *testing.T) {
 	}
 
 	blocked, ok := byName["TestBlocked"]
-	if !ok || blocked.Status != "unsupported" || !strings.Contains(blocked.Reason, "B.ResetTimer") {
+	if !ok || blocked.Status != "unsupported" || !strings.Contains(blocked.Reason, "F.Fuzz") {
 		t.Fatalf("TestBlocked should be capability-blocked through its helper, got %#v", blocked)
 	}
 

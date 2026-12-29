@@ -301,9 +301,8 @@ public static partial class testing_package
     ///
     /// Every member is therefore backed by the same TestExecution the T spelling uses: a
     /// <c>TB.Fatal</c> logs and calls FailNow, which throws TestAbortException and ends the test,
-    /// exactly as <c>t.Fatal</c> does. The one asymmetry is B: an adapter built from a
-    /// <c>*testing.B</c> forwards to the compile-only no-ops below, which is sound only because
-    /// benchmarks are never registered or run (Phase 4D).
+    /// exactly as <c>t.Fatal</c> does. An adapter built from a <c>*testing.B</c> forwards to B's members,
+    /// which <see cref="Benchmark"/> uses.
     /// </remarks>
     [GoType] public partial interface TB
     {
@@ -344,31 +343,17 @@ public static partial class testing_package
     }
 
     /// <summary>
-    /// Benchmark receiver surface. Top-level BenchmarkXxx DECLARATIONS remain disclosed-unsupported
-    /// in the manifest (execution is deferred to Phase 4D) and are never registered with the host,
-    /// but their converted BODIES still compile into the test assembly, so the members they
-    /// reference must exist. Go's B embeds `common`, so that surface is Run, the timer/allocation
-    /// reporters, AND the whole TB member set below. A disclosed declaration is never invoked, so
-    /// there is no run to time, name or clean up, and those members are no-ops. The failure and skip
-    /// members behave as Go's zero (detached) B does: Error and Fail set Failed, Skip sets Skipped,
-    /// and FailNow, Fatal and Skip end the calling goroutine (runtime.Goexit). N is the exception: it is set by
-    /// <see cref="Benchmark"/>, which DOES drive a
-    /// closure in-process (a converted Test can legitimately call testing.Benchmark itself —
-    /// unicode's TestCalibrate does), so a b.N loop inside such a closure iterates the measured
-    /// count rather than zero times.
+    /// Go's <c>testing.B</c>. A BenchmarkXxx declaration of a test file is not run: the manifest lists it as unsupported, and
+    /// its converted body still compiles against the members here. <see cref="Benchmark"/> does run the function it is given, with
+    /// all of B's members. The rest of B is in BenchmarkRun.cs.
     /// </summary>
     [GoType] public partial struct B
     {
         public nint N;
 
-        // Go 1.24's b.Loop() cursor. Internal, not part of Go's B: Go's Loop keeps its state in
-        // unexported fields of the same struct, and this is that state under a name the converted
-        // corpus cannot collide with. Benchmark() mints a fresh B per round, so it starts at zero
-        // for each one without the driver having to reset it.
+        // The iterations B.Loop has begun; negative while the timer is stopped.
         internal nint LoopIteration;
 
-        // A B is never run here, so every B is a detached one; Go's zero B (measured on go1.24.13)
-        // records Error/Fail in Failed and Goexits on FailNow/Fatal/SkipNow, like a zero T.
         internal bool DetachedFailed;
         internal bool DetachedSkipped;
 
@@ -377,94 +362,7 @@ public static partial class testing_package
     }
 
     /// <summary>
-    /// The result of one <see cref="Benchmark"/> run — the subset of Go's testing.BenchmarkResult a
-    /// converted Test function needs when it drives an in-process benchmark (unicode's TestCalibrate
-    /// reads NsPerOp()). N is the final iteration count Benchmark settled on. Go's companion field is
-    /// T time.Duration; this field holds the int64 nanosecond form of that Duration because
-    /// NsPerOp() is all its one consumer reads — NOT because the host cannot name time, which it
-    /// does at <see cref="Deadline"/> and at <see cref="Elapsed"/> below (one tree, and
-    /// testing.csproj references core\time like any other consumer).
-    /// </summary>
-    [GoType] public partial struct BenchmarkResult
-    {
-        public nint N;
-        public long Nanoseconds;
-
-        /// <summary>
-        /// Average nanoseconds per iteration — like Go's BenchmarkResult.NsPerOp(). Zero iterations
-        /// yields 0 (Go returns 0 rather than dividing when N is non-positive).
-        /// </summary>
-        public readonly long NsPerOp()
-        {
-            if (N <= 0)
-                return 0L;
-            return Nanoseconds / (long)N;
-        }
-    }
-
-    /// <summary>
-    /// Runs benchmark closure <paramref name="f"/> in-process and reports the measurement — a
-    /// minimal stand-in for Go's testing.Benchmark. Like Go, it grows N geometrically (starting at
-    /// 1) until the run spends a target time budget or hits an iteration ceiling, times the final
-    /// run, and returns a <see cref="BenchmarkResult"/>. This is the ONLY path that executes a
-    /// benchmark body: it exists for converted Test functions that call testing.Benchmark directly
-    /// (unicode's TestCalibrate). Top-level BenchmarkXxx declarations are still never registered or
-    /// run (they are disclosed in the manifest), so adding this changes no existing test's behavior.
-    /// </summary>
-    /// <remarks>
-    /// Go's default benchmark time is 1s; the shim uses a smaller budget so an in-process benchmark
-    /// completes quickly. The N-growth mirrors Go's predictNextN shape (scale by target/observed,
-    /// grow by at most 100x and at least +20%, clamp to the ceiling). Only N and the run's wall time
-    /// are measured — the B timer/allocation reporters are the no-op receiver members above, exactly
-    /// as for a disclosed benchmark, so a closure that calls them still behaves consistently.
-    /// </remarks>
-    public static BenchmarkResult Benchmark(Action<ж<B>> f)
-    {
-        ArgumentNullException.ThrowIfNull(f);
-
-        const long targetNanoseconds = 100L * 1000L * 1000L;   // 100ms budget per benchmark
-        const nint maxIterations = 1_000_000_000;              // Go's benchmark N ceiling (1e9)
-
-        nint n = 1;
-        long elapsedNanoseconds = 0L;
-
-        while (true)
-        {
-            ref B b = ref builtin.heap<B>(out ж<B> box);
-            b.N = n;
-
-            Stopwatch timer = Stopwatch.StartNew();
-            f(box);
-            timer.Stop();
-            elapsedNanoseconds = (long)timer.Elapsed.TotalNanoseconds;
-
-            if (elapsedNanoseconds >= targetNanoseconds || n >= maxIterations)
-                break;
-
-            // Predict the next N: scale by how far under budget the last run was, bounded to a
-            // 100x jump above and a +20% floor below, and never past the ceiling (Go's predictNextN).
-            nint next;
-            if (elapsedNanoseconds <= 0L)
-                next = n * 100;
-            else
-            {
-                next = (nint)((double)n * targetNanoseconds / elapsedNanoseconds);
-                next = Math.Min(next, n * 100);
-                next = Math.Max(next, n + n / 5);
-            }
-
-            n = Math.Min(Math.Max(next, n + 1), maxIterations);
-        }
-
-        return new BenchmarkResult { N = n, Nanoseconds = elapsedNanoseconds };
-    }
-
-    /// <summary>
-    /// Parallel-benchmark body handle — COMPILE-ONLY, for the same reason as B above. A Go
-    /// parallel benchmark is written as b.RunParallel(func(pb *testing.PB) { for pb.Next() {…} }),
-    /// so both the type and its Next method must exist for the converted body to compile. Next
-    /// reports false so the loop it drives would iterate zero times; RunParallel never invokes
-    /// the body at all, since benchmarks are not executed by the bootstrap host.
+    /// Go's <c>testing.PB</c>, which <see cref="RunParallel"/> gives to the goroutines of a parallel benchmark.
     /// </summary>
     [GoType] public partial struct PB
     {
@@ -853,72 +751,15 @@ public static partial class testing_package
         }
     }
 
-    // Compile-only B surface (see struct B above) — never executed, never throwing. The
-    // RecvGenerator supplies the ж<B> overloads, as for every ordinary [GoRecv] signature.
-    [GoRecv] public static bool Run(this ref B b, @string name, Action<ж<B>> benchmark) => true;
-
-    [GoRecv] public static void ReportAllocs(this ref B b) { }
-
-    [GoRecv] public static void ResetTimer(this ref B b) { }
-
-    [GoRecv] public static void SetBytes(this ref B b, long n) { }
-
-    [GoRecv] public static void SetParallelism(this ref B b, nint p) { }
-
-    [GoRecv] public static void ReportMetric(this ref B b, double n, @string unit) { }
-
-    [GoRecv] public static void StartTimer(this ref B b) { }
-
-    [GoRecv] public static void StopTimer(this ref B b) { }
-
-    /// <summary>
-    /// Go 1.24's <c>B.Elapsed</c> — the benchmark timer's accumulated duration plus the running
-    /// segment when the timer is on (Go 1.24.13 benchmark.go:
-    /// <c>d := b.duration; if b.timerOn { d += highPrecisionTimeSince(b.start) }; return d</c>).
-    /// </summary>
-    /// <remarks>
-    /// Zero — and zero is the FAITHFUL value of that expression here, not a placeholder. This B
-    /// carries no timer state for it to read: <see cref="B"/> holds only <c>N</c> and the Loop
-    /// cursor, and the three timer members above are no-ops, so Go's <c>b.duration</c> is always 0
-    /// and <c>b.timerOn</c> is always false. Both sides evaluate to 0.
-    /// <para>
-    /// <see cref="Benchmark"/> does not supply one either, which is why <c>N</c>'s standing
-    /// exception does not extend to this member: Benchmark's <c>Stopwatch</c> is a local in the
-    /// driver's own frame and never reaches the <c>ж&lt;B&gt;</c> box the closure receives.
-    /// unicode's TestCalibrate — the only converted caller that drives a benchmark closure in
-    /// process — reads its timing from the returned <see cref="BenchmarkResult"/>, never from Elapsed.
-    /// </para>
-    /// <para>
-    /// The return type is <c>time.Duration</c> rather than a primitive BECAUSE of the corpus site:
-    /// runtime_test.go spells <c>float64(b.Elapsed().Nanoseconds()) / float64(b.N)</c>, and a
-    /// <c>long</c> has no <c>Nanoseconds()</c> — the converted call would not compile. That site's
-    /// result then feeds four <see cref="ReportMetric"/> calls, themselves no-ops above, so the
-    /// value is never observed. This host already references core\time (see <see cref="Deadline"/>),
-    /// so naming <c>time_package</c> here adds no project reference.
-    /// </para>
-    /// </remarks>
-    [GoRecv] public static time_package.Duration Elapsed(this ref B b) => default;
-
-    // Parallel benchmarks (see struct PB above): RunParallel does not invoke the body — nothing
-    // runs, so nothing is scheduled across goroutines — and PB.Next reports "no more work" so the
-    // body's for pb.Next() loop would terminate immediately if it ever were invoked.
-    [GoRecv] public static void RunParallel(this ref B b, Action<ж<PB>> body) { }
-
-    [GoRecv] public static bool Next(this ref PB pb) => false;
-
-    // Go's testing.B embeds `common`, so a benchmark body may call ANY of the TB members — not
-    // just the timer/allocation reporters above. The whole embedded surface is declared here for
-    // the same compile-only reason (internal/zstd's benchmarks call Cleanup/Error/Log/…). A
-    // benchmark is never registered or run, so there is nothing to name or clean up, and those
-    // members are no-ops; the failure and skip members keep Go's zero-B state (see B).
-    [GoRecv] public static void Cleanup(this ref B b, Action cleanup) { }
-
+    // What Go's B has from common; the members with a state of their own are in BenchmarkRun.cs. Go discards what a benchmark of
+    // testing.Benchmark logs, so Log, Output and Attr write nothing, and its name is empty. Go looks up the caller for each line it
+    // logs, and reads a flag for that: before testing.Init that is a nil pointer.
     [GoRecv] public static void Fail(this ref B b) => b.DetachedFailed = true;
 
     [GoRecv] public static void FailNow(this ref B b)
     {
         b.DetachedFailed = true;
-        throw new GoexitException();
+        throw EndOfBenchmark(ref b);
     }
 
     [GoRecv] public static bool Failed(this ref B b) => b.DetachedFailed;
@@ -927,110 +768,68 @@ public static partial class testing_package
 
     [GoRecv] public static @string Name(this ref B b) => ""u8;
 
-    [GoRecv] public static void Setenv(this ref B b, @string key, @string value) { }
-
     [GoRecv] public static void SkipNow(this ref B b)
     {
         b.DetachedSkipped = true;
-        throw new GoexitException();
+        throw EndOfBenchmark(ref b);
     }
 
     [GoRecv] public static bool Skipped(this ref B b) => b.DetachedSkipped;
 
-    [GoRecv] public static @string TempDir(this ref B b) => ""u8;
-
-    // Go 1.24 TB additions, on the same compile-only footing as the members above.
-    [GoRecv] public static void Chdir(this ref B b, @string dir) { }
-
-    // Background() rather than default!: a benchmark body that reaches this and passes the result
-    // to anything expecting a usable context gets one that is merely never canceled, instead of a
-    // nil dereference. The "nothing went wrong" value for a context is a live one.
-    [GoRecv] public static context_package.Context Context(this ref B b) => context_package.Background();
-
-    // Go 1.25/1.26's Attr, Output and ArtifactDir on B, compile-only like the rest of this surface:
-    // never executed, so a discarding writer and an empty directory name are enough.
     [GoRecv] public static void Attr(this ref B b, @string key, @string value) { }
 
     [GoRecv] public static io_package.Writer Output(this ref B b) => io_package.Discard;
 
-    [GoRecv] public static @string ArtifactDir(this ref B b) => (@string)"";
-
-    /// <summary>
-    /// Go 1.24's <c>B.Loop</c> — <c>for b.Loop() { … }</c>, the replacement for <c>for i := 0; i &lt; b.N; i++</c>.
-    /// </summary>
-    /// <remarks>
-    /// <b>This one is NOT a no-op, and it is the one member of this block where a no-op would be
-    /// wrong in both directions.</b> The block above is sound because benchmarks are never
-    /// registered or run — with <c>N</c> as the standing exception, since <see cref="Benchmark"/>
-    /// DOES drive a closure in process (unicode's TestCalibrate is a converted Test that calls it),
-    /// so a <c>b.N</c> loop inside such a closure iterates a real count. <c>Loop</c> is reached the
-    /// same way and therefore inherits the same exception:
-    /// <list type="bullet">
-    /// <item>returning <c>true</c> unconditionally HANGS the driver — an unbounded loop;</item>
-    /// <item>returning <c>false</c> unconditionally runs the body ZERO times and hands back a
-    /// timing for work that never happened, which is worse than an error because it is silent.</item>
-    /// </list>
-    /// So Loop rides the same <c>N</c> the driver sets: true exactly N times, then false. Go's own
-    /// Loop instead ramps INTERNALLY against a time budget and explicitly sets <c>b.N = 0</c> to
-    /// avoid confusion (benchmark.go loopSlowPath); here the ramp already exists one level up in
-    /// <see cref="Benchmark"/> — Go's predictNextN, the 100 ms budget and the 1e9 ceiling — and it
-    /// mints a fresh B per round, so riding N ramps ACROSS closure calls where Go ramps within one.
-    /// Different mechanism, same observable: a BenchmarkResult whose N is the iteration count. A
-    /// never-driven benchmark sits at N=0 — one evaluation, false, no iterations, no hang.
-    /// <para>
-    /// ⚠ <b>There is deliberately NO cursor reset, and an earlier version of this method had one.</b>
-    /// It was written so that a second <c>for b.Loop()</c> range in the same body would run, which
-    /// seemed obviously right and is <b>a behaviour Go forbids</b>: measured against the go1.24.13
-    /// oracle (arm12_loop, outside the repo), Go FATALS on the second range with
-    /// <c>"B.Loop called with timer stopped"</c> — loopSlowPath's first consistency check, because
-    /// the completed first range called StopTimer. Resetting would have made the converted side
-    /// silently execute a loop body Go never runs. Without the reset the cursor stays at N, the
-    /// second range answers false immediately, and neither side does that work. The host has no
-    /// meaningful Fatal on a B whose members are compile-only no-ops, so matching Go's REFUSAL
-    /// exactly is not available; not doing the work is the part that matters.
-    /// </para>
-    /// </remarks>
-    [GoRecv] public static bool Loop(this ref B b) {
-        if (b.LoopIteration >= b.N) {
-            return false;
-        }
-        b.LoopIteration++;
-        return true;
-    }
-
     // Params-taking B members need the same explicit ж<B> overloads as T's above (params
     // collections are ref-like Spans the RecvGenerator does not synthesize overloads for).
-    // Failure reporting keeps Go's zero-B state: Error sets Failed, Fatal also ends the goroutine.
-    [GoRecv] public static void Error(this ref B b, params ꓸꓸꓸany args) => b.DetachedFailed = true;
+    [GoRecv] public static void Error(this ref B b, params ꓸꓸꓸany args)
+    {
+        RequireInit();
+        b.DetachedFailed = true;
+    }
 
-    [GoRecv] public static void Errorf(this ref B b, @string format, params ꓸꓸꓸany args) => b.DetachedFailed = true;
+    [GoRecv] public static void Errorf(this ref B b, @string format, params ꓸꓸꓸany args)
+    {
+        RequireInit();
+        b.DetachedFailed = true;
+    }
 
     [GoRecv] public static void Fatal(this ref B b, params ꓸꓸꓸany args)
     {
+        RequireInit();
         b.DetachedFailed = true;
-        throw new GoexitException();
+        throw EndOfBenchmark(ref b);
     }
 
     [GoRecv] public static void Fatalf(this ref B b, @string format, params ꓸꓸꓸany args)
     {
+        RequireInit();
         b.DetachedFailed = true;
-        throw new GoexitException();
+        throw EndOfBenchmark(ref b);
     }
 
-    [GoRecv] public static void Log(this ref B b, params ꓸꓸꓸany args) { }
+    [GoRecv] public static void Log(this ref B b, params ꓸꓸꓸany args)
+    {
+        RequireInit();
+    }
 
-    [GoRecv] public static void Logf(this ref B b, @string format, params ꓸꓸꓸany args) { }
+    [GoRecv] public static void Logf(this ref B b, @string format, params ꓸꓸꓸany args)
+    {
+        RequireInit();
+    }
 
     [GoRecv] public static void Skip(this ref B b, params ꓸꓸꓸany args)
     {
+        RequireInit();
         b.DetachedSkipped = true;
-        throw new GoexitException();
+        throw EndOfBenchmark(ref b);
     }
 
     [GoRecv] public static void Skipf(this ref B b, @string format, params ꓸꓸꓸany args)
     {
+        RequireInit();
         b.DetachedSkipped = true;
-        throw new GoexitException();
+        throw EndOfBenchmark(ref b);
     }
 
     public static void Error(this ж<B> b, params ꓸꓸꓸany args) => Error(ref b.Value, args);

@@ -781,15 +781,17 @@ public class TestingRuntimeTests
     }
 
     [TestMethod]
-    public void BenchmarkCompileSurfaceIsNoOpAndCoverModeReportsCoverageOff()
+    public void ZeroBenchmarkActsAsInGoAndCoverModeReportsCoverageOff()
     {
         // B6 guard (strings/bytes blocker map): capability-excluded benchmark bodies still
         // COMPILE — exclusion gates the run registry, not emission — so every B member the
-        // strings/bytes suites reference must exist on the compile-only shim, through both
-        // receiver shapes converted code binds (the ж<B> box and the ref-local value). The timer and
-        // reporting members are no-ops; the failure and skip members are Go's ZERO B (measured on
+        // strings/bytes suites reference must exist, through both receiver shapes converted code
+        // binds (the ж<B> box and the ref-local value). This B is Go's ZERO B (measured on
         // go1.24.13): Errorf sets Failed, Skip sets Skipped, and Fatal, Fatalf and Skip end the
-        // calling goroutine (runtime.Goexit).
+        // calling goroutine (runtime.Goexit). Run of a zero B is a fatal error (go1.26.12), as the lock
+        // that Benchmark takes is not held. Go needs testing.Init first, which go test calls.
+        testing_package.Init();
+
         ж<testing_package.B> benchmark = new StandardBox<testing_package.B>(new testing_package.B());
 
         benchmark.ReportAllocs();
@@ -803,7 +805,7 @@ public class TestingRuntimeTests
         Assert.ThrowsException<GoexitException>(() => benchmark.Fatalf("fatalf %d", 2));
         Assert.ThrowsException<GoexitException>(() => benchmark.Skip("skip"));
         Assert.IsTrue(benchmark.Skipped());
-        Assert.IsTrue(benchmark.Run("sub", _ => { }));
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => benchmark.Run("sub", _ => { })).Message, "unlock of unlocked mutex");
 
         ref testing_package.B direct = ref benchmark.Value;
         direct.ReportAllocs();

@@ -8122,8 +8122,8 @@ type of `testing`, stops the C# build with `CS0019`, "Operator '==' cannot be ap
 <!-- 2026-12-26 (P2, beside J389). Run on linux/amd64 beside go1.26.12: CS0019 with the published 1.26.12.1, the same and CS0117 with
      1.26.11.1; the workaround is the case holdsPointer of the guard. Cure: [GoType] on the structs of src/core/testing/testing.cs. Guard:
      behavioral row TestingTBAssert, which also holds that comparing two of them in interfaces panics as in Go.
-     Left, by COORD 2026-12-27 a note alone (J434): any(testing.BenchmarkResult{N: 1}) == any(testing.BenchmarkResult{N: 1}) is true,
-     and Go panics: Go's struct holds a map (Extra), and go2cs's has N and Nanoseconds alone. -->
+     Was left as a note alone (J434): any(testing.BenchmarkResult{N: 1}) == any(testing.BenchmarkResult{N: 1}) was true, and Go panics,
+     since Go's struct holds a map (Extra). BenchmarkResult has that field from 2026-12-29 and panics too: row TestingBenchmark. -->
 
 ## <a id="a-float32-constant-written-with-a-shift-can-round-differently-from-go"></a>With go2cs 1.26.12.1 or earlier, a float32 constant written with a shift can round differently from Go {#a-float32-constant-written-with-a-shift-can-round-differently-from-go}
 
@@ -12638,3 +12638,41 @@ name for the same type.
      (getMethodName, src/go2cs/identifierNaming.go), and generated code calls an unmarked `Value` of a func type on the
      func (shapeWitness.go; ImplementGenerator.cs). reflect, runtime.Caller and a traceback give the Go name.
      Guard: behavioral row ReservedNameShadows, pointermembers.go. -->
+
+## <a id="testing-benchmark-does-not-run-sub-benchmarks-or-parallel-benchmarks"></a>With go2cs 1.26.12.2 or earlier, `testing.Benchmark` does not run sub-benchmarks or parallel benchmarks, and its timer cannot be stopped
+
+**Symptom.** In a program, or in a test, that calls `testing.Benchmark`:
+
+* the function given to `b.Run` never runs, and `b.Run` returns `true`;
+* the function given to `b.RunParallel` never runs;
+* `b.StopTimer`, `b.StartTimer` and `b.ResetTimer` do nothing, so the result includes the time of the preparation;
+* `b.Fatal`, `b.FailNow` and `b.Skip` end the program with an unhandled `GoexitException`. In Go they end the benchmark.
+
+Only the last one gives an error. The others give a wrong time or skip the work, and say nothing.
+
+A program that uses more of the result than `N` and `NsPerOp` does not build. `T`, `Bytes`, `MemAllocs`, `MemBytes`, `Extra`,
+`AllocsPerOp`, `AllocedBytesPerOp`, `String` and `MemString` of `testing.BenchmarkResult` give `CS1061` or `CS1929`.
+
+**Cause.** `testing` is written by hand in go2cs. Its `Benchmark` called the function and measured the whole of it, and most methods of
+`B` were empty.
+
+**Workaround.** Call `testing.Benchmark` once for each part, with a plain loop over `b.N`, and do the preparation before the call:
+
+```go
+data := prepare()
+r := testing.Benchmark(func(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		work(data)
+	}
+})
+fmt.Println(r.N, r.NsPerOp())
+```
+
+**Fixed in the release after 1.26.12.2.** Build with that release. The `Benchmark` functions of `_test.go` files still do not run;
+see [Limitations](Limitations.md).
+
+With that release `testing.Benchmark` runs for one second, as in Go, where it ran for a tenth of a second before. `-test.benchtime` changes it.
+Allocation counts are those that .NET makes, so they can differ from Go's.
+<!-- 2026-12-29 (P2, claude/p2-benchmark-result), found by the tests of wazero's internal/leb128, which read AllocsPerOp. Each form was run
+     with the published 1.26.12.2 beside go1.26.12, and the workaround too. src/core/testing/BenchmarkRun.cs is a port of Go's benchmark.go.
+     Guards: behavioral row TestingBenchmark, TestBenchmarkCapabilityIsSupported. -->

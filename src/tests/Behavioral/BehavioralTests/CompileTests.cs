@@ -4753,6 +4753,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTerminatingSwitchDefaultFallthrough() => CheckTarget("TerminatingSwitchDefaultFallthrough");
 
     [TestMethod]
+    public void CheckTestingBenchmark() => CheckTarget("TestingBenchmark");
+
+    [TestMethod]
     public void CheckTestingInProgram() => CheckTarget("TestingInProgram");
 
     [TestMethod]

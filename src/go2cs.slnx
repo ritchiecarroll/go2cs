@@ -2390,6 +2390,7 @@
     <Project Path="tests/Behavioral/TermMethodIndirectBinding/lib/TermMethodIndirectBinding.lib.csproj" />
     <Project Path="tests/Behavioral/TestingStructZeroLiteral/TestingStructZeroLiteral.csproj" />
     <Project Path="tests/Behavioral/TerminatingSwitchDefaultFallthrough/TerminatingSwitchDefaultFallthrough.csproj" />
+    <Project Path="tests/Behavioral/TestingBenchmark/TestingBenchmark.csproj" />
     <Project Path="tests/Behavioral/TestingInProgram/TestingInProgram.csproj" />
     <Project Path="tests/Behavioral/TestingTBAssert/TestingTBAssert.csproj" />
     <Project Path="tests/Behavioral/TestingTBEmbed/TestingTBEmbed.csproj" />
