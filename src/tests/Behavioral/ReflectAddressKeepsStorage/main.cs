@@ -144,11 +144,27 @@ internal static void main() {
         first.Value = 6;
         return fmt.Sprint(s, first == Ꮡ(s, 0), (uintptr)reflect.ValueOf(m).PointerPointer() == reflect.ValueOf(m).Pointer());
     });
-    @try("nil", [GoFunc("main.func9")] () => {
+    @try("moved by unsafe.Add, against the variable's number", [GoFunc("main.func9")] () => {
+        ref var x = ref heap(new array<int32>(4), out var Ꮡx);
+        var number = (uintptr)Ꮡx;
+        var q = @unsafe.Pointer.To<int32>((@unsafe.Pointer)(number + 4));
+        var v = reflect.ValueOf(Ꮡx).Elem();
+        var same = slice<bool>([]);
+        foreach (var (_, p) in range(slice<ж<int32>>([
+            @unsafe.Pointer.To<int32>(@unsafe.Add(v.Index(3).Addr().UnsafePointer(), -8)),
+            @unsafe.Pointer.To<int32>(@unsafe.Add(v.Index(3).Addr().PointerPointer(), -8)),
+            @unsafe.Pointer.To<int32>(@unsafe.Add(v.Addr().UnsafePointer(), 4))
+        ]))) {
+            same = append(same, p == q, new map<ж<int32>, bool>{[p] = true}[q], @unsafe.Pointer.FromPinnedBox(p) == @unsafe.Pointer.FromPinnedBox(q),
+                new map<@unsafe.Pointer, bool>{[@unsafe.Pointer.FromPinnedBox(p)] = true}[@unsafe.Pointer.FromPinnedBox(q)]);
+        }
+        return fmt.Sprint(same);
+    });
+    @try("nil", [GoFunc("main.func10")] () => {
         ж<pair> p = default;
         return reflect.ValueOf(p.OrTypedNil()).PointerPointer() == nil;
     });
-    @try("not addressable", [GoFunc("main.func10")] () => reflect.ValueOf((nint)1).UnsafeAddrPointer());
+    @try("not addressable", [GoFunc("main.func11")] () => reflect.ValueOf((nint)1).UnsafeAddrPointer());
     refusals();
 }
 

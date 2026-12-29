@@ -799,6 +799,36 @@ Tracked in [#238](https://github.com/ritchiecarroll/go2cs/issues/238).
      with it a pointer from such a view, `&(*[4]screw)(unsafe.Pointer(&b.stern))[1].N`, was unequal in silence to the one moved from b, which
      1.26.12.2 has equal where a number of the field was asked first. -->
 
+## <a id="a-pointer-moved-from-reflections-pointer-does-not-keep-the-variable"></a>A pointer moved from `reflect`'s pointer does not keep the variable
+
+**Symptom.** A program moves the pointer that `reflect` gives with `unsafe.Add`, keeps only the moved one, and uses it after a garbage
+collection:
+
+```go
+v := reflect.New(reflect.TypeOf([4]string{}))
+v.Elem().Index(2).SetString("five")
+p := unsafe.Add(v.UnsafePointer(), 32) // v is not used again
+
+runtime.GC()
+fmt.Println(*(*string)(p)) // Go: five
+```
+
+The converted program panics with `invalid memory address or nil pointer dereference`. The same holds for `unsafe.Pointer(v.Pointer())` and
+`unsafe.Pointer(v.UnsafeAddr())` in place of `v.UnsafePointer()`. With a variable that holds only numbers, a write through the pointer can be
+lost with no message.
+
+A pointer that is not moved keeps the variable, and so does one that is moved from `unsafe.Pointer(&x)`.
+
+**Cause.** The moved pointer is an address only, and the .NET garbage collector does not read numbers.
+
+**Workaround.** Keep the pointer as `reflect` gave it, and move it where it is used: `*(*string)(unsafe.Add(p, 32))` with
+`p := v.UnsafePointer()`.
+<!-- 2026-12-29 (P1). Run on linux-x64, Release, beside go1.26.12: the program, its two other forms and the workaround with
+     the libraries of this branch, the program with the published 1.26.12.2 too. The lost write was not seen in this run; it is what the entry "a write through unsafe.Pointer(v.Pointer()) can be
+     lost" describes for the same number. Moving with the variable kept was tried in the candidate of 1.26.12.3 and is out again: the moved pointer was
+     unequal in silence to the pointer that a number kept in a variable gives, which 1.26.12.2 has equal (guard: row ReflectAddressKeepsStorage,
+     "moved by unsafe.Add, against the variable's number"). -->
+
 ## <a id="a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it"></a>A pointer moved past the end of an array is unequal to the pointer of what lies beside it
 
 **Symptom.** A pointer is made from an element of an array and moved with `unsafe.Add` past the array's last element. In Go
@@ -14773,7 +14803,8 @@ a slice of pointers, such as `[]*T`.
 **Cause.** The converted code kept the address as a number only. Go's rules for `unsafe.Pointer` say the variable stays alive, but the .NET
 garbage collector does not read numbers, so it can free the variable while the pointer is in use.
 
-**Fixed in the release after 1.26.12.2**, which keeps the variable with the pointer.
+**Fixed in the release after 1.26.12.2**, which keeps the variable with the pointer. A pointer moved from it with `unsafe.Add` is
+[another entry](#a-pointer-moved-from-reflections-pointer-does-not-keep-the-variable).
 
 **Workaround on 1.26.12.2 or earlier.** Where the type is known, take the pointer through it:
 

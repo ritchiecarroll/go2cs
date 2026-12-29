@@ -139,6 +139,22 @@ func main() {
 		*first = 6
 		return fmt.Sprint(s, first == &s[0], uintptr(unsafe.Pointer(reflect.ValueOf(m).Pointer())) == reflect.ValueOf(m).Pointer())
 	})
+	try("moved by unsafe.Add, against the variable's number", func() any {
+		var x [4]int32
+		number := uintptr(unsafe.Pointer(&x))
+		q := (*int32)(unsafe.Pointer(number + 4))
+		v := reflect.ValueOf(&x).Elem()
+		same := []bool{}
+		for _, p := range []*int32{
+			(*int32)(unsafe.Add(v.Index(3).Addr().UnsafePointer(), -8)),
+			(*int32)(unsafe.Add(unsafe.Pointer(v.Index(3).Addr().Pointer()), -8)),
+			(*int32)(unsafe.Add(v.Addr().UnsafePointer(), 4)),
+		} {
+			same = append(same, p == q, map[*int32]bool{p: true}[q], unsafe.Pointer(p) == unsafe.Pointer(q),
+				map[unsafe.Pointer]bool{unsafe.Pointer(p): true}[unsafe.Pointer(q)])
+		}
+		return fmt.Sprint(same)
+	})
 	try("nil", func() any {
 		var p *pair
 		return unsafe.Pointer(reflect.ValueOf(p).Pointer()) == nil

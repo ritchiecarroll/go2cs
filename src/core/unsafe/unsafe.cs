@@ -339,9 +339,13 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // NativeBox.m_retainedSource's contract.
     private readonly object? m_retainedSource;
 
-    private Pointer(uintptr value, object? retainedSource) : this(value)
+    // Whether a move starts at the number alone and not at the box: reflect's pointer (FromReflectPointer).
+    private readonly bool m_movesByNumber;
+
+    private Pointer(uintptr value, object? retainedSource, bool movesByNumber = false) : this(value)
     {
         m_retainedSource = retainedSource;
+        m_movesByNumber = movesByNumber;
     }
 
     /// <summary>
@@ -703,14 +707,13 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
     // The pointer that reflect's Value.UnsafePointer answers for a pointer value: `box` under `number`, Value.Pointer's, which is
     // what `unsafe.Pointer(p)` has. New in 1.26.12.3, for reflect alone: before it the pointer carried its number only.
+    //
+    // The box keeps the variable alive while the pointer is in use. A pointer MOVED from it, `unsafe.Add(p, n)`, starts at the
+    // number alone, as before 1.26.12.3: moved from the box, it was unequal, in silence, to the pointer of the same element or
+    // field that a number kept in a variable gives (`unsafe.Pointer(p) == unsafe.Pointer(q)`, and as a map's key).
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static Pointer FromReflectPointer(object box, uintptr number) =>
-        box is IGoReflectBox { IsNilPointer: false } and not IUnsafePointer && !NumberOnly(box) ? new Pointer(number, box) : new Pointer(number);
-
-    // A pointer to an array, to a struct that holds one, or to memory laid out as Go's carries its number alone, as every one did in 1.26.12.2: carrying the
-    // box too, a pointer moved from it was unequal to the pointer of the same field that `unsafe.Add(unsafe.Pointer(x), n)` makes.
-    private static bool NumberOnly(object box) =>
-        box is IArrayPointer { HoldsArrays: true } or INativeIdentity { NativeIdentityOrZero: not 0 };
+        box is IGoReflectBox { IsNilPointer: false } and not IUnsafePointer ? new Pointer(number, box, movesByNumber: true) : new Pointer(number);
 
     // The converter's mint for `unsafe.Pointer(&x)` — an address TAKEN, as opposed to FromBox's
     // pointer VALUE carried across. The difference is the pin, and it is the whole reason this door
@@ -1757,6 +1760,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     {
         if (ptr is null || ptr.IsNull)
             return new Pointer((uintptr)offset);
+
+        if (ptr.m_movesByNumber)
+            ptr = new Pointer(ptr.Value);
 
         // Elements that are themselves arrays do not follow one another here, so the sum would read past element i's own
         // backing: a step that leaves the element goes to its sibling, and the rest of the offset is taken from there.
