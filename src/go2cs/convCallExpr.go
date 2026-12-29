@@ -1824,9 +1824,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// `(*extensionMap)(p)` with `p *map[int32]ExtensionField` was a bare `(ж<extensionMap>)p` cast
 		// (CS0030). In a dereference (`*(*extensionMap)(p) = …`) the raw-address route above already took
 		// Reinterpret; only the bare pointer value reached here.
+		//
+		// So does a type defined over a pointer, `(*PT)(&ip)` with `type PT *int` and an *int ip, or over a channel. One
+		// over a func keeps its cast, which C# refuses: a store through the view would have to be told to golib.
 		if targetPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
 			if targetNamed, ok := types.Unalias(targetPtr.Elem()).(*types.Named); ok {
-				if isSliceOrMapType(targetNamed.Underlying()) {
+				if isSlotReinterpretedUnderlying(targetNamed.Underlying()) {
 					if argPtr, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Pointer); ok {
 						if _, argElemIsNamed := types.Unalias(argPtr.Elem()).(*types.Named); !argElemIsNamed {
 							if types.Identical(argPtr.Elem().Underlying(), targetNamed.Underlying()) {
@@ -9953,6 +9956,17 @@ func (v *Visitor) definedArrayTargetName(target types.Type) (string, bool) {
 // itself, which needs no projection.
 func isAdapterWrap(wrapped, elemVar string) bool {
 	return strings.HasPrefix(wrapped, "new ") || strings.HasSuffix(wrapped, ".ᐧFrom("+elemVar+")")
+}
+
+// isSlotReinterpretedUnderlying reports whether a type defined over t holds it in its one field, m_value or box: a slice, a map, a
+// pointer or a channel. A type defined over a func is a delegate of its own.
+func isSlotReinterpretedUnderlying(t types.Type) bool {
+	switch t.(type) {
+	case *types.Slice, *types.Map, *types.Pointer, *types.Chan:
+		return true
+	}
+
+	return false
 }
 
 // isSliceOrMapType reports whether t is a slice or map type: a named wrapper over either holds it in one
