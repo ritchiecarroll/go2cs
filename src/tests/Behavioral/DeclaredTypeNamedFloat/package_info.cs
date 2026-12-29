@@ -36,10 +36,19 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<@float, fmt_package.Stringer>]
+[assembly: GoImplement<counted, halver>]
+[assembly: GoImplement<countedPtr, halver>]
+[assembly: GoImplement<Δuint, halver>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(counted))]
+[assembly: GoFieldAccess(typeof(real))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -49,7 +58,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoclJSCgoLIgqiCgpSCgoKUgoKCgg==")]
+[assembly: GoPositionMap("embedded.go", "embedded.cs", "ABIqAA4WgoKClIKCgpSCgoKUgoKUlLQACwqCjoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoclJSCgoLIgqiCgpSCgoKUgoKCgpSC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,8 +75,16 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface halver {}
     internal partial struct @float {}
+    [GoBoxViews] internal partial struct counted {}
+    internal partial struct countedPtr {}
+    [GoLocalName("float")] internal partial struct embeddedLocal_float {}
+    [GoLocalName("real")] internal partial struct embeddedLocal_real {}
     [GoLocalName("float")] internal partial struct half_float {}
+    [GoBoxViews] internal partial struct real {}
+    internal partial struct realPtr {}
+    internal partial struct Δuint {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -77,6 +95,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     // </ImportInitializers>
 }
 

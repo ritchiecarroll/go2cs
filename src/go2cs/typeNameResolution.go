@@ -2540,8 +2540,6 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 		return "bool"
 	case "byte":
 		return "byte"
-	case "float":
-		return "float64"
 	case "complex64":
 		return RootNamespace + ".complex64"
 	case "string":
