@@ -384,9 +384,19 @@ namespace go;
                             raised.SiteOwnerThread = ThreadToken;
                             raised.SiteEndsAtRun = true;
                             raised.SiteIsTheDeferredCall = reRaised;
+                            raised.CaughtFirstByARun = firstHere;
 
                             if (running is not null && !ReferenceEquals(running, raised))
                                 raised.Beneath = running;
+                        }
+
+                        // A panic that a deferred call's own Run raised again, past its function: the site goes on to this
+                        // Run, with the panic this sequence was running beneath it.
+                        else if (!firstHere && raised.ReRaisedBy != 0 && deferred is not null &&
+                                 !(running is null && GoexitException.Started) && !afterCompletedRecovery)
+                        {
+                            raised.ExtendSite(state.Sequences![sequence].Activation, ThreadToken, RegisteredCall(deferred).Function.Method,
+                                running);
                         }
 
                         state.CapturedPanic = raised;

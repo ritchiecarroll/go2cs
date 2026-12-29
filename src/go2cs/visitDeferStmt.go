@@ -542,7 +542,15 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 				firstParam, eagerCount = 1, 1
 			}
 
-			if eagerCount+1-firstParam != 1 {
+			// The wrapper of `defer panic(v)` carries Go's name for it, which a traceback shows. C# takes an attribute
+			// only ahead of a parenthesized parameter list.
+			thunkName := panicThunkGoName(deferStmt)
+
+			if thunkName != "" {
+				result.WriteString("[GoFunc(" + csharpStringLiteral(thunkName) + ")] ")
+			}
+
+			if eagerCount+1-firstParam != 1 || thunkName != "" {
 				result.WriteRune('(')
 			}
 
@@ -554,7 +562,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 				result.WriteString(fmt.Sprintf("%s%d", TempVarMarker, i))
 			}
 
-			if eagerCount+1-firstParam != 1 {
+			if eagerCount+1-firstParam != 1 || thunkName != "" {
 				result.WriteRune(')')
 			}
 
