@@ -169,12 +169,13 @@ func (v *Visitor) boxAccessorType(typeName, receiver string, owner types.Type) s
 	//     binds the uncapturable ref-local (CS8175/CS1061). The trailing `.` anchors the name
 	//     boundary (`Ꮡmatch.Value` does not qualify type `m`).
 	//   - A variable of that name is declared ANYWHERE in the enclosing function (the general form of
-	//     the receiver cases above — the shadowing local need not participate in this accessor at all).
+	//     the receiver cases above — the shadowing local need not participate in this accessor at all). The set has Go's
+	//     names, so a type named by a C# keyword (`@do`) is looked up without its `@`.
 	if strings.HasPrefix(typeName, ShadowVarMarker) || typeName == receiver ||
 		strings.HasPrefix(receiver, typeName+CapturedVarMarker) ||
 		receiver == AddressPrefix+typeName ||
 		strings.HasPrefix(receiver, AddressPrefix+typeName+".") ||
-		v.funcScopeVarNames.Contains(typeName) {
+		v.funcScopeVarNames.Contains(removeLeadingSanitizationMarker(typeName)) {
 		return v.boxAccessorQualifier(owner) + "." + typeName
 	}
 

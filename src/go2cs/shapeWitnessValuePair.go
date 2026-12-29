@@ -393,7 +393,7 @@ func (v *Visitor) shapeWitnessValuePairArg(x, iface *types.Named, ifaceType *typ
 		ifaceName = getSanitizedIdentifier(home.Name()) + TypeAliasDot + ifaceName
 	}
 
-	name := fmt.Sprintf("%s%s%s%s", shapeWitnessElemName(x.Obj(), v.pkg), ValueAdapterInfix, ifaceName, ShapeWitnessSuffix)
+	name := fmt.Sprintf("%s%s%s%s", shapeWitnessElemName(x.Obj(), v.pkg), ValueAdapterInfix, removeLeadingSanitizationMarker(ifaceName), ShapeWitnessSuffix)
 	v.recordShapeWitnessInterface(iface)
 
 	// Files convert sequentially (processConversion), and this may run inside a type rendering a caller does under
