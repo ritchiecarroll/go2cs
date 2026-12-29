@@ -339,13 +339,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // NativeBox.m_retainedSource's contract.
     private readonly object? m_retainedSource;
 
-    // Whether a move starts at the number alone and not at the box: reflect's pointer (FromReflectPointer).
-    private readonly bool m_movesByNumber;
-
-    private Pointer(uintptr value, object? retainedSource, bool movesByNumber = false) : this(value)
+    private Pointer(uintptr value, object? retainedSource) : this(value)
     {
         m_retainedSource = retainedSource;
-        m_movesByNumber = movesByNumber;
     }
 
     /// <summary>
@@ -704,16 +700,6 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         return new Pointer((uintptr)number, element);
     }
-
-    // The pointer that reflect's Value.UnsafePointer answers for a pointer value: `box` under `number`, Value.Pointer's, which is
-    // what `unsafe.Pointer(p)` has. New in 1.26.12.3, for reflect alone: before it the pointer carried its number only.
-    //
-    // The box keeps the variable alive while the pointer is in use. A pointer MOVED from it, `unsafe.Add(p, n)`, starts at the
-    // number alone, as before 1.26.12.3: moved from the box, it was unequal, in silence, to the pointer of the same element or
-    // field that a number kept in a variable gives (`unsafe.Pointer(p) == unsafe.Pointer(q)`, and as a map's key).
-    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-    public static Pointer FromReflectPointer(object box, uintptr number) =>
-        box is IGoReflectBox { IsNilPointer: false } and not IUnsafePointer ? new Pointer(number, box, movesByNumber: true) : new Pointer(number);
 
     // The converter's mint for `unsafe.Pointer(&x)` — an address TAKEN, as opposed to FromBox's
     // pointer VALUE carried across. The difference is the pin, and it is the whole reason this door
@@ -1271,7 +1257,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p is null || p.IsNull)
             return ж<array<E>>.NilBoxOfDims(length);
 
-        ж<array<E>> array = ConvertedFrom<E>(p) ?? (ManagedPointerTokens.IsTaggedToken((nuint)p.Value.Value) ? ArrayOnElement<E>(p, (nint)length) : ArrayOnMovedElement<E>(p, (nint)length)) ?? (p.m_retainedSource is ж<array<E>> source && NamesAManagedSourceByAddress(p, out _)
+        ж<array<E>> array = ConvertedFrom<E>(p) ?? (ManagedPointerTokens.IsTaggedToken((nuint)p.Value.Value) ? ArrayOnElement<E>(p, (nint)length) : null) ?? (p.m_retainedSource is ж<array<E>> source && NamesAManagedSourceByAddress(p, out _)
             ? source
             : ж<array<E>>.FromNumber(BaseOf(p), p.m_retainedSource, (nint)length, KeptArrayOpener<E>.Open, bare: p.m_retainedSource is null));
 
@@ -1318,21 +1304,6 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             element = To<E>(p);
 
         return element.TryGetElementStorage(out _, out _) ? array<E>.AliasPointer(element, length) : null;
-    }
-
-    // ArrayOnElement for a pointer moved by bytes, whose number is an address in the storage of the element it was moved from,
-    // which that element holds still. Null where it does not land on an element.
-    private static ж<array<E>>? ArrayOnMovedElement<E>(Pointer p, nint length)
-    {
-        if (p.m_retainedSource is not ж<byte> { IsNative: true } || NativeDerivation.HeldSource(p.m_retainedSource) is not ж<E> from || !from.TryGetElementStorage(out E[]? backing, out nint index))
-            return null;
-
-        nint moved = (nint)((nuint)p.Value.Value - ж<E>.MemoryAddress(from));
-        nint start = index + moved / Unsafe.SizeOf<E>();
-
-        return moved % Unsafe.SizeOf<E>() == 0 && start >= 0 && start < backing.Length
-            ? builtin.Ꮡ(array<E>.Alias(new slice<E>(backing)[(int)start..], Math.Min(length, backing.Length - start)))
-            : null;
     }
 
     /// <summary>
@@ -1760,9 +1731,6 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     {
         if (ptr is null || ptr.IsNull)
             return new Pointer((uintptr)offset);
-
-        if (ptr.m_movesByNumber)
-            ptr = new Pointer(ptr.Value);
 
         // Elements that are themselves arrays do not follow one another here, so the sum would read past element i's own
         // backing: a step that leaves the element goes to its sibling, and the rest of the offset is taken from there.

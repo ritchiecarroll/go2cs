@@ -854,8 +854,8 @@ Tracked in [#238](https://github.com/ritchiecarroll/go2cs/issues/238).
 
 ## <a id="a-write-through-a-pointer-from-reflect-is-lost"></a>A write through `unsafe.Pointer(v.Pointer())` can be lost
 
-**Symptom.** A program makes a variable with `reflect`, keeps only `unsafe.Pointer(v.Pointer())` or `unsafe.Pointer(v.UnsafeAddr())`,
-and uses the pointer after a garbage collection. A value written through it can read back as another number, with no message:
+**Symptom.** A program makes a variable with `reflect`, keeps only `unsafe.Pointer(v.Pointer())`, `unsafe.Pointer(v.UnsafeAddr())` or
+`v.UnsafePointer()`, moved with `unsafe.Add` or not, and uses the pointer after a garbage collection. A value written through it can read back as another number, with no message:
 
 ```go
 v := reflect.New(reflect.TypeOf(pair{}))
@@ -874,9 +874,7 @@ a slice of pointers, such as `[]*T`.
 **Cause.** The converted code kept the address as a number only. Go's rules for `unsafe.Pointer` say the variable stays alive, but the .NET
 garbage collector does not read numbers, so it can free the variable while the pointer is in use.
 
-**Workaround.** Ask for the pointer itself: `v.UnsafePointer()` for `unsafe.Pointer(v.Pointer())`, and
-`v.Elem().Field(1).Addr().UnsafePointer()` for `unsafe.Pointer(v.Elem().Field(1).UnsafeAddr())`, where the field is exported. With the
-packages of go2cs 1.26.12.2 or earlier `v.UnsafePointer()` does not help. There, and where the type is known, take the pointer through it:
+**Workaround.** Where the type is known, take the pointer through it:
 
 ```go
 p := unsafe.Pointer(v.Interface().(*pair))                      // for unsafe.Pointer(v.Pointer())
@@ -884,47 +882,16 @@ q := unsafe.Pointer(v.Elem().Field(1).Addr().Interface().(*int)) // for unsafe.P
 ```
 
 Or keep `v` alive until the last use of the pointer, with `runtime.KeepAlive(v)` after it, or by storing `v` in a package variable.
-Where the failing code is in a dependency, as in `segmentio/encoding`, use `encoding/json` in its place. A pointer that is moved is
-[another entry](#a-pointer-moved-from-reflections-pointer-does-not-keep-the-variable).
+Where the failing code is in a dependency, as in `segmentio/encoding`, use `encoding/json` in its place.
 
 Tracked in [#237](https://github.com/ritchiecarroll/go2cs/issues/237).
 <!-- 2026-12-28 (P4, J539), found by the tests of github.com/modelcontextprotocol/go-sdk, whose segmentio decoder grows a slice this way. Run on
      linux/amd64, Release, beside go1.26.12 with the published converters and packages: a write lost in silence with 1.26.12.1 and 1.26.12.2, the
      panics with 1.26.12.2, and every way round above with 1.26.12.2 (the converter's and the packages'), three runs each. The cure of the same
      day turned both conversions into the pointer (f41733d54a). It is out of 1.26.12.3 again, 2026-12-29 (P1): for a slice of arrays, `unsafe.Pointer(v.Pointer())`
-     was then unequal in silence to the pointer that the same number kept in a variable gives, which 1.26.12.2 has equal. `v.UnsafePointer()` keeps the
-     variable since the release after 1.26.12.2 (395f8f5504; guard: the behavioral row ReflectAddressKeepsStorage), a read of a string field after a
-     collection, run with both. -->
-
-## <a id="a-pointer-moved-from-reflections-pointer-does-not-keep-the-variable"></a>A pointer moved from `reflect`'s pointer does not keep the variable
-
-**Symptom.** A program moves the pointer that `reflect` gives with `unsafe.Add`, keeps only the moved one, and uses it after a garbage
-collection:
-
-```go
-v := reflect.New(reflect.TypeOf([4]string{}))
-v.Elem().Index(2).SetString("five")
-p := unsafe.Add(v.UnsafePointer(), 32) // v is not used again
-
-runtime.GC()
-fmt.Println(*(*string)(p)) // Go: five
-```
-
-The converted program panics with `invalid memory address or nil pointer dereference`. With a variable that holds only numbers, a write
-through the pointer can be lost with no message.
-
-The pointer of `v.UnsafePointer()` that is not moved keeps the variable, and so does one that is moved from `unsafe.Pointer(&x)`. That of
-`unsafe.Pointer(v.Pointer())` does not, moved or not ([another entry](#a-write-through-a-pointer-from-reflect-is-lost)).
-
-**Cause.** The moved pointer is an address only, and the .NET garbage collector does not read numbers.
-
-**Workaround.** Keep the pointer as `reflect` gave it, and move it where it is used: `*(*string)(unsafe.Add(p, 32))` with
-`p := v.UnsafePointer()`.
-<!-- 2026-12-29 (P1). Run on linux-x64, Release, beside go1.26.12: the program and the workaround with
-     the libraries of this branch, the program with the published 1.26.12.2 too. The lost write was not seen in this run; it is what the entry "a write through unsafe.Pointer(v.Pointer()) can be
-     lost" describes for the same number. Moving with the variable kept was tried in the candidate of 1.26.12.3 and is out again: the moved pointer was
-     unequal in silence to the pointer that a number kept in a variable gives, which 1.26.12.2 has equal (guard: row ReflectAddressKeepsStorage,
-     "moved by unsafe.Add, against the variable's number"). -->
+     was then unequal in silence to the pointer that the same number kept in a variable gives, which 1.26.12.2 has equal. The variable
+     kept by `v.UnsafePointer()` (395f8f5504) is out too, 2026-12-29 (P1, on P3's find): the pointer to a named array in a struct, made from it by a
+     program that 1.26.12.2 converted, was unequal in silence to the one made from the variable's number. -->
 
 ## <a id="a-pointer-from-reflect-moved-in-an-array-of-arrays-reads-zero"></a>A pointer from `reflect` to an element of an array of arrays, moved into another element, reads zero
 
@@ -957,7 +924,39 @@ element and finds the one beside it. The one that `reflect` gives is moved by it
 <!-- 2026-12-29 (found by P3, measured by P1). Run on linux-x64, Release, beside go1.26.12 with the published 1.26.12.2 and with the libraries of
      this branch, both alike but for the text of the panic: the program, the array, the move forward, the number, [][2]string, the move inside the
      element (read and written; it is unequal to &s[2][1]), and the workarounds. The candidate of 1.26.12.3 had it right while reflect's pointer moved
-     with its variable; see the entry above for why that is out. -->
+     with its variable; see the note of the entry above for why that is out. -->
+
+## <a id="reflect-newat-with-an-array-type-over-a-slices-element-reads-zeros"></a>`reflect.NewAt` with an array type over a slice's elements reads zeros or panics
+
+**Symptom.** A pointer to a slice's element, read as an array through `reflect.NewAt`, does not view the slice:
+
+```go
+s := []int{1, 2, 3}
+a := reflect.NewAt(reflect.TypeOf([2]int{}), reflect.ValueOf(s).Index(0).Addr().UnsafePointer()).Elem()
+fmt.Println(a.Interface()) // Go prints [1 2]
+a.Index(1).SetInt(9)       // Go writes s[1]
+```
+
+This prints `[0 0]` and the write is lost, both **with no message**, for an element that is a number. For an element that is a string, a pointer
+or a struct that holds one, it panics with `go2cs: reflect.NewAt: a pointer to string read as *[?]string`. An element of an array is the same.
+
+The pointer of the slice itself, `reflect.ValueOf(s).UnsafePointer()` in place of the element's, panics in this way with go2cs 1.26.12.2, and
+`(*[2]string)(reflect.ValueOf(s).UnsafePointer())` panics too. Both are right in later releases, with the `go.*` packages of the release.
+Without reflect, `(*[2]string)(unsafe.Pointer(&s[0]))` is right.
+
+**Cause.** An array in go2cs is a view of an array object, and the pointer that `reflect` gives for an element is a number, from which
+`reflect.NewAt` does not find the slice's storage.
+
+**Workaround.** Convert the slice to an array pointer, as Go allows since 1.17: `(*[2]int)(s)`, or through reflect
+`reflect.ValueOf(s).Slice(0, 2).Convert(reflect.TypeFor[*[2]int]())`. Both read and write the slice.
+
+Tracked in [#210](https://github.com/ritchiecarroll/go2cs/issues/210).
+<!-- 2026-12-27 (J485, COORD 20261227T153150Z), measured by P6, linux-x64, go1.26.12. go2cs 1.26.12.1 as published: int, byte, string and a
+     struct with a string: zeros and a lost write over both pointers; a slice of pointers, a nil dereference. The same program at the tree
+     of the release after 1.26.12.2: the panics above; int and byte over the element's pointer, zeros. Convert equals go run in both.
+     2026-12-27 (P6): cured, with it the pointer of a [4]int read as a *[2]int through NewAt, which had four elements, and
+     whose Set of a [2]string emptied the other two. Row ReflectArrayOverSlice.
+     2026-12-29 (P1): the element's pointer is a number again, with it this half of the cure is out (see #237's note above); the slice's own stays. -->
 
 ## <a id="a-pointer-to-a-field-of-an-element-of-an-array-view-is-unequal"></a>A pointer to a field of an element, taken through an array pointer into a struct, is unequal to the same pointer moved there
 
@@ -982,7 +981,7 @@ fmt.Println(p == q) // Go: true, go2cs: false
 
 The pointer to the element itself, `&a[1]`, is equal. With an array type that has a name, `(*points)(...)` for `type points [3]point`, 1.26.12.2
 stops at the conversion with `cannot view native memory as points`. 1.26.12.3 converts, and `q` is unequal as above. After that two pointers to
-the element, both made with `unsafe.Add`, can be unequal as `unsafe.Pointer` too.
+the element, both made with `unsafe.Add`, can be unequal as `unsafe.Pointer` and as map keys too.
 
 **Cause.** The arrays of such a struct lie in the struct's own memory. The pointer to a field of an element made through `a` knows its element
 and no address, so it is not compared by address.
@@ -7493,38 +7492,6 @@ Tracked in [#209](https://github.com/ritchiecarroll/go2cs/issues/209).
      write lost; the direct conversion and the one with an offset panic. The way round equals go run for int, byte, string and struct.
      2026-12-27 (P6): cured. The number finds the storage while something in the program holds the slice, as Go asks. Row
      ReflectArrayOverSlice, GolibTests SliceNumberGivenBackTests. -->
-
-## <a id="reflect-newat-with-an-array-type-over-a-slices-element-reads-zeros"></a>With go2cs 1.26.12.2 or earlier, `reflect.NewAt` with an array type over a slice's elements reads zeros or panics
-
-**Symptom.** A pointer to a slice's element, read as an array through `reflect.NewAt`, does not view the slice:
-
-```go
-s := []int{1, 2, 3}
-a := reflect.NewAt(reflect.TypeOf([2]int{}), reflect.ValueOf(s).Index(0).Addr().UnsafePointer()).Elem()
-fmt.Println(a.Interface()) // Go prints [1 2]
-a.Index(1).SetInt(9)       // Go writes s[1]
-```
-
-With 1.26.12.1 this prints `[0 0]` and the write is lost, both **with no message**, for every element type, and so does
-`reflect.ValueOf(s).UnsafePointer()` in place of the element's pointer. From 1.26.12.2 on, the slice's own pointer panics with
-`go2cs: reflect.NewAt: a pointer to int read as *[?]int`, and so does an element's pointer when the element is a string, a pointer or a struct
-that holds one. The pointer of an element that is a number still reads zeros.
-
-`(*[2]string)(reflect.ValueOf(s).UnsafePointer())` over a slice of strings panics too. Without reflect, `(*[2]string)(unsafe.Pointer(&s[0]))`
-is right.
-
-**Cause.** An array in go2cs is a view of an array object, and `reflect.NewAt` did not find the slice's storage behind the pointer to an
-element.
-
-**Fix.** A later go2cs, with the `go.*` packages of its release. With an older one, convert the slice to an array pointer, as Go allows since 1.17: `(*[2]int)(s)`, or through reflect
-`reflect.ValueOf(s).Slice(0, 2).Convert(reflect.TypeFor[*[2]int]())`. Both read and write the slice.
-
-Tracked in [#210](https://github.com/ritchiecarroll/go2cs/issues/210).
-<!-- 2026-12-27 (J485, COORD 20261227T153150Z), measured by P6, linux-x64, go1.26.12. go2cs 1.26.12.1 as published: int, byte, string and a
-     struct with a string: zeros and a lost write over both pointers; a slice of pointers, a nil dereference. The same program at the tree
-     of the release after 1.26.12.2: the panics above; int and byte over the element's pointer, zeros. Convert equals go run in both.
-     2026-12-27 (P6): cured, with it the pointer of a [4]int read as a *[2]int through NewAt, which had four elements, and
-     whose Set of a [2]string emptied the other two. Row ReflectArrayOverSlice. -->
 
 ## <a id="a-constraint-that-has-a-method-and-another-packages-type-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a constraint that has a method and a type of another package does not build
 

@@ -245,8 +245,6 @@ var pointerMints = map[string]interiorMintRow{
 	mintUnsafe + "unsafe.cs|FromBoxObject": {3, "the three answers of FromBox, through the box's untyped face"},
 	mintUnsafe + "unsafe.cs|FromFirstElement": {1, "token: the number of a slice or a string (ElementWord), over the box of its first element, which is carried; " +
 		"BaseOf asks that box for the address. A native element and the zerobase go to FromBoxObject"},
-	mintUnsafe + "unsafe.cs|FromReflectPointer": {1, "YES or token: a pointer value's own number (ManagedPointerTokens.PointerNumber: the pinned address " +
-		"or the order token, what unsafe.Pointer(p) has), over its box, which is carried"},
 	mintUnsafe + "unsafe.cs|FromInterfaceWord": {2, "a word of an interface value: the type descriptor's or a held pointer's StableAddress, YES (FromPinnedBox's " +
 		"answer, with the box carried); a held map's, channel's or func's one word, token (MapOrChanNumber's identity token, or the " +
 		"GoFuncCookie), with the box that holds the value carried. An unsafe.Pointer is its own word, and no mint. Any other " +
