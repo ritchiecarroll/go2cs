@@ -56,12 +56,28 @@ func (v *Visitor) usesConstPastFloat64(expr ast.Expr) bool {
 	return found
 }
 
-// foldedConstPart is the value of a float constant that uses a constant past float64, at the width of its place, or
-// "" for any other expression: an argument of `complex(third/1e400, 1)`, and a call `real(c)` or `imag(c)`.
+// foldedConstPart is the value of a float constant that uses a constant past float64, or has a step that C# does not compute
+// (constStepOutOfReach.go), at the width of its place, or "" for any other expression: an argument of
+// `complex(third/1e400, 1)`, and a call `real(c)` or `imag(c)`.
 func (v *Visitor) foldedConstPart(expr ast.Expr, isFloat32 bool) string {
 	tv := v.info.Types[expr]
 
-	if tv.Value == nil || !v.usesConstPastFloat64(expr) {
+	if tv.Value == nil {
+		return ""
+	}
+
+	operand := ast.Unparen(expr)
+
+	if call, ok := operand.(*ast.CallExpr); ok && v.isComplexPart(call) {
+		operand = ast.Unparen(call.Args[0])
+	}
+
+	_, isBinary := operand.(*ast.BinaryExpr)
+	_, isUnary := operand.(*ast.UnaryExpr)
+
+	isWide := constExprIsIntLiteralArithmetic(operand) && !fitsInt64(v.info.Types[operand].Value)
+
+	if !v.usesConstPastFloat64(expr) && !((isBinary || isUnary) && (isWide || v.isStepOutOfReach(operand, false, false))) {
 		return ""
 	}
 

@@ -293,6 +293,20 @@ func (v *Visitor) hasUntypedWrapperArg(callExpr *ast.CallExpr) bool {
 	return false
 }
 
+// isUntypedMinMax reports whether an argument is a call of min or max of untyped constants alone, `max(n, min(c, 5))`. It takes the
+// type of the call around it in Go, and int in C#.
+func (v *Visitor) isUntypedMinMax(arg ast.Expr) bool {
+	callExpr, ok := ast.Unparen(arg).(*ast.CallExpr)
+
+	if !ok || v.info.Types[callExpr].Value == nil || v.info.Types[callExpr.Fun].IsType() || !v.containsMinMaxCall(callExpr) {
+		return false
+	}
+
+	return !slices.ContainsFunc(callExpr.Args, func(arg ast.Expr) bool {
+		return !isUntypedConstArg(v.info, arg) && !v.isUntypedMinMax(arg)
+	})
+}
+
 // identIsUntypedConst is the original identifier test, unchanged in meaning: the OBJECT is a
 // constant whose declared type is an untyped basic.
 func identIsUntypedConst(info *types.Info, ident *ast.Ident) bool {
@@ -4808,7 +4822,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					// lost), `max(u64, 1)` inferred nothing (CS1503), `min(s, "a")` bound neither
 					// `@string` nor the u8 span (CS0411). Go converts the constant to the call's
 					// type, so the cast states that conversion.
-					literalTrigger := !needsCast && (!minMaxBareConstsInferCallType(v.info, callExpr, callType) || v.hasUntypedWrapperArg(callExpr))
+					literalTrigger := !needsCast && (!minMaxBareConstsInferCallType(v.info, callExpr, callType) || v.hasUntypedWrapperArg(callExpr) || slices.ContainsFunc(callExpr.Args, v.isUntypedMinMax))
 					needsCast = needsCast || literalTrigger
 
 					if needsCast {
@@ -4822,7 +4836,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						for i, arg := range callExpr.Args {
 							args[i] = v.convExpr(arg, nil)
 
-							if _, isLit := arg.(*ast.BasicLit); isLit || argIsNamedUntypedConst(arg) || literalTrigger && isUntypedConstArg(v.info, arg) {
+							if isUntypedConstArg(v.info, arg) || v.isUntypedMinMax(arg) {
 								if !wholeExprIsCastOfType(args[i], csCallType) {
 									args[i] = castOf(csCallType, args[i])
 								}

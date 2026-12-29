@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAYghJaWgoKCgpiCgpSCpoKmgqaCpoKmgqaCpoKCAAESgoKWlIKmgqaCpoIAAhCCmJ6CmIKClIKmgqaCpoKmgqaCgoKCgoKSqoKClJS0toKCgoCilpYABhSCgoKCgpaUlLS2ggAIFoSCloKClpaClpYABhKCgoKCgoKCgoKCgoKCAAgWgoKClIKCgpaClqaCAA4ogqaC", "170-170:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAcghJaWgoKCgpiCgpSCpoKmgqaCpoKmgqaCpoKCAAESgoKWlIKmgqaCpoIAAhCCmJ6CmIKClIKmgqaCpoKmgqaCgoKCgoKSgoKCqoKClJS0toKCgoCilpYABhSCgoKCgpaUlLS2ggAIFoSCloKClpaClpYABhKCgoKCgoKCgoKCgoKCAAgWgoKClIKCgpaClgANIoKCgoKCgoKogoKCgoIABxKCgoKCgoKCgqaipoIADiiCpoI=", "173-173:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,9 +65,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct address {}
+    internal partial struct cell {}
     internal partial struct index {}
     internal partial struct level {}
     internal partial struct mode {}
+    internal partial struct ratio {}
     internal partial struct row {}
     internal partial struct size {}
     internal partial struct small {}

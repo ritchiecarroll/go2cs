@@ -686,6 +686,11 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 		return lit
 	}
 
+	// A constant with a step that C# does not compute as Go does (constStepOutOfReach.go).
+	if folded := v.foldedStepOutOfReach(expr); folded != "" {
+		return folded
+	}
+
 	// A complex constant in a real slot, and a named float constant in a complex one (constSlotKind.go).
 	if text := v.constSlotKindText(expr); text != "" {
 		return text

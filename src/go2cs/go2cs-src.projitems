@@ -71,6 +71,8 @@
     <None Include="$(MSBuildThisFileDirectory)boolTypeParam.go" />
     <None Include="$(MSBuildThisFileDirectory)constShiftArithmetic_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constSlotKind.go" />
+    <None Include="$(MSBuildThisFileDirectory)constStepOutOfReach.go" />
+    <None Include="$(MSBuildThisFileDirectory)constStepOutOfReach_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constSlotKind_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift_test.go" />

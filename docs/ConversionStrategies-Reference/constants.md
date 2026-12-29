@@ -865,6 +865,10 @@ show("g5", (int8)((int8)(4L)));
 - **Literals only.** The fold is for an expression written in literals alone. One that names an untyped
   constant keeps its operators: the constant is an `UntypedInt`, whose arithmetic holds the wider value
   (the section above).
+- **In a float or complex slot, names too.** With `const far = 1<<40 + 4`, `f + far<<40` is `f + /* far << 40 */ 1.2089258196190272e+24D`:
+  `foldedStepOutOfReach` folds a typed constant expression with a step past 64 bits, or with an operator on whole
+  numbers whose operand C# has as a float (`3.0 << 31`). The programs `ConstSubexprOverflow` and
+  `ComplexConstOperand` run the forms.
 - **Every target.** The fold carries the target's type: `nint` for an `int`, a width cast for `int8`,
   `int16` and `int32`, the `(T)(…)` form for a named integer, `unchecked((uint32)(…UL))` for a narrow
   unsigned target, and a float literal in a float slot (`float64(1 << 70 >> 68)` is `(float64)(4D)`).

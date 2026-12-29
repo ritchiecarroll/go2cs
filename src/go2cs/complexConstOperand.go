@@ -57,7 +57,11 @@ func (v *Visitor) complexConstOperand(operand ast.Expr, rendered string, beside 
 
 	tv, ok := v.info.Types[operand]
 
-	if !ok || tv.Value == nil || !v.onlyUntypedConstants(operand) {
+	// `z * complex(2, 1)`: golib's complex answers a complex128, which converts to a defined type and it back (CS9342)
+	call, isCall := ast.Unparen(operand).(*ast.CallExpr)
+	makesComplex := isCall && v.isComplexKindConst(call) && v.onlyUntypedConstants(call.Args[0]) && v.onlyUntypedConstants(call.Args[1])
+
+	if !ok || tv.Value == nil || !makesComplex && !v.onlyUntypedConstants(operand) {
 		return rendered, false
 	}
 
@@ -74,7 +78,7 @@ func (v *Visitor) complexConstOperand(operand ast.Expr, rendered string, beside 
 
 	csType := convertToCSTypeName(v.getAliasQualifiedTypeName(beside, false))
 
-	if strings.HasPrefix(rendered, "("+csType+")") {
+	if strings.HasPrefix(rendered, "("+csType+")") || strings.HasPrefix(rendered, "(("+csType+")") {
 		return rendered, true
 	}
 

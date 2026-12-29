@@ -330,9 +330,10 @@ func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 
 	mixed := v.containsUntypedNamedIntegerConstRef(expr) && (v.containsFloatConstOperand(expr) || v.untypedIntEvaluationDiffers(expr))
 
-	// A mask past int64 in a 64-bit signed slot, `chk(int64(c & 0xffffffffffffffff))`: its operands are a `long` and a
-	// `nuint`, which no C# operator takes together (CS0019).
-	if !mixed && (basic.Kind() == types.Int64 || basic.Kind() == types.Int) && v.containsUntypedNamedIntegerConstRef(expr) {
+	// A mask past int64 in a signed slot, `chk(int64(c & 0xffffffffffffffff))`: its operands are a `long` and a `nuint`,
+	// which no C# operator takes together (CS0019). A shift past it, `c / (1<<63)`, is an `int` that is below zero, in the
+	// unsigned slots of 32 bits and less too. The wider ones give the shift their type.
+	if !mixed && basic.Kind() != types.Uint && basic.Kind() != types.Uint64 && basic.Kind() != types.Uintptr && v.containsUntypedNamedIntegerConstRef(expr) {
 		mixed = v.literalStepPastInt64(expr)
 	}
 
@@ -340,6 +341,11 @@ func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 		return ""
 	}
 
+	return v.foldedIntegerConst(expr, tv, basic)
+}
+
+// foldedIntegerConst is the value of a constant expression of an integer type, with its source beside it.
+func (v *Visitor) foldedIntegerConst(expr ast.Expr, tv types.TypeAndValue, basic *types.Basic) string {
 	val := constant.ToInt(tv.Value)
 
 	if val.Kind() != constant.Int {
@@ -361,7 +367,7 @@ func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 
 		switch {
 		case csType == "nuint" || csType == "uintptr":
-			return uncheckedIfBeyond32Bit("nuint", lit, u > math.MaxUint32)
+			return v.castToNamedType(expr, tv.Type, uncheckedIfBeyond32Bit("nuint", lit, u > math.MaxUint32))
 		case isNamed:
 			return "(" + v.scopeCheckedCSTypeName(named) + ")(" + lit + ")"
 		case csType == "uint64":
@@ -381,7 +387,7 @@ func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 
 	switch {
 	case basic.Kind() == types.Int:
-		return uncheckedIfBeyond32Bit("nint", lit, i > math.MaxInt32 || i < math.MinInt32)
+		return v.castToNamedType(expr, tv.Type, uncheckedIfBeyond32Bit("nint", lit, i > math.MaxInt32 || i < math.MinInt32))
 	case isNamed:
 		return "(" + v.scopeCheckedCSTypeName(named) + ")(" + lit + ")"
 	case basic.Kind() == types.Int64:
@@ -420,7 +426,7 @@ func (v *Visitor) literalStepPastInt64(expr ast.Expr) bool {
 func (v *Visitor) typeFractionalShiftCount(count ast.Expr) {
 	tv, ok := v.info.Types[count]
 
-	if !ok || tv.Value == nil || !v.hasFractionalConstStep(count) {
+	if !ok || tv.Value == nil || !v.hasFractionalConstStep(count) && v.constStepOf(count) != constStepOutOfReach {
 		return
 	}
 
@@ -2165,10 +2171,10 @@ func (v *Visitor) constPastItsWidth(expr ast.Expr) string {
 		// wrapper over uintptr alike, so one spelling covers uint, uintptr and named types over
 		// either without the fold having to name the target.
 		if csType != "uint64" {
-			return uncheckedIfBeyond32Bit("nuint", lit, u > math.MaxUint32)
+			lit = uncheckedIfBeyond32Bit("nuint", lit, u > math.MaxUint32)
 		}
 
-		return lit
+		return v.castToNamedType(expr, tv.Type, lit)
 	}
 
 	i, exact := constant.Int64Val(val)
@@ -3030,10 +3036,23 @@ func (v *Visitor) complexConstLiteral(expr ast.Expr) string {
 	// annotation — it re-renders in the shape convBasicLit already emits, so most sites stay
 	// byte-identical to the operator form they replace.
 	if v.containsUntypedNamedConstRef(expr) {
-		return fmt.Sprintf("/* %s */ %s", strings.TrimSpace(v.getPrintedNode(expr)), text)
+		text = fmt.Sprintf("/* %s */ %s", strings.TrimSpace(v.getPrintedNode(expr)), text)
 	}
 
-	return text
+	return v.castToNamedType(expr, tv.Type, text)
+}
+
+// castToNamedType gives a folded constant expression its defined type, or uintptr, back where the fold takes the conversion or
+// the constant that names it, `MyC(n) * 2i`. In an `any` and after `:=` nothing else says the type.
+func (v *Visitor) castToNamedType(expr ast.Expr, t types.Type, text string) string {
+	_, defined := types.Unalias(t).(*types.Named)
+	basic, _ := t.Underlying().(*types.Basic)
+
+	if !defined && basic.Kind() != types.Uintptr || v.constConversionArgs[expr] || !v.namesType(expr) {
+		return text
+	}
+
+	return castOf(convertToCSTypeName(v.getAliasQualifiedTypeName(t, false)), text)
 }
 
 func (v *Visitor) floatContextConstLiteral(expr ast.Expr) string {
@@ -3239,9 +3258,9 @@ func (v *Visitor) convBinaryExpr(binaryExpr *ast.BinaryExpr, context PatternMatc
 //   - The whole value must be int64-exact. Beyond that, an operand can exceed int64 and mis-emit as
 //     a truncating shift (a `uintptr` past int64 range), which must keep its visible error.
 //
-// A named type of 32 bits or less takes its underlying type's cast, which it converts from: its own cast rejects a
-// `long` operand (CS0030), and without one `h + (1<<31 - 1)` was computed as `long`. A wider named type computes in
-// 64 bits already. An UNTYPED node is left to its enclosing context.
+// A named type takes its underlying type's cast, which it converts from: its own cast rejects a `long` operand (CS0030), and
+// without one `h + (1<<31 - 1)` was computed as `long`, and `n -= ^(1 << 40)` of a named int was refused (CS0266).
+// An UNTYPED node is left to its enclosing context.
 //
 // BINARY and UNARY roots both qualify. go/types types only the ROOT of a constant operator
 // expression and leaves its operands untyped (updateExprType stops descending once it finds a
@@ -3278,13 +3297,7 @@ func (v *Visitor) widenedConstExprCastType(expr ast.Expr) string {
 
 	if !ok {
 		if named, isNamed := types.Unalias(tv.Type).(*types.Named); isNamed {
-			if basic, ok = named.Underlying().(*types.Basic); ok {
-				switch basic.Kind() {
-				case types.Int8, types.Int16, types.Int32, types.Uint8, types.Uint16, types.Uint32:
-				default:
-					return ""
-				}
-			}
+			basic, ok = named.Underlying().(*types.Basic)
 		}
 	}
 
@@ -3345,6 +3358,13 @@ func (v *Visitor) int32ConstShiftCastType(expr ast.Expr, t types.Type) string {
 	}
 
 	return convertToCSTypeName(v.getAliasQualifiedTypeName(basic, false))
+}
+
+// fitsInt64 reports whether an integer constant is in the range of C#'s `long`.
+func fitsInt64(val constant.Value) bool {
+	_, exact := constant.Int64Val(constant.ToInt(val))
+
+	return exact
 }
 
 // fitsInt32 reports whether an integer constant is in the range of C#'s `int`.

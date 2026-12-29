@@ -128,7 +128,14 @@ func (v *Visitor) complexConstInRealSlot(expr ast.Expr, tv types.TypeAndValue, b
 	i, fitsInt64 := constant.Int64Val(value)
 
 	if fitsInt64 && i >= math.MinInt32 && i <= math.MaxInt32 {
-		return v.constSlotLiteral(expr, strconv.FormatInt(i, 10), "")
+		literal := v.constSlotLiteral(expr, strconv.FormatInt(i, 10), "")
+
+		// `c * MyI(2)` with c = 1 + 0i: an `int` where nothing else says the type.
+		if !v.namesType(expr) || v.constConversionArgs[expr] {
+			return literal
+		}
+
+		return castOf(convertToCSTypeName(v.getAliasQualifiedTypeName(tv.Type, false)), literal)
 	}
 
 	suffix := "L"
@@ -239,7 +246,8 @@ func (v *Visitor) containsMinMaxCall(expr ast.Expr) bool {
 
 // minMaxConstBeyondOperand is the value of a constant min or max call that has an operand the call's type does not hold,
 // `min('z' << 32, 3)`, and "" for every other call. The operands take a cast to the call's type, which would cut such an
-// operand: `(rune)('z' << 32)` is 0.
+// operand: `(rune)('z' << 32)` is 0. An operand of whole literals past int32 beside a float, `max(1.5, 1<<32)`,
+// is a step in int as it stands.
 func (v *Visitor) minMaxConstBeyondOperand(callExpr *ast.CallExpr, callType types.Type) string {
 	basic, ok := callType.Underlying().(*types.Basic)
 	value := v.info.Types[callExpr].Value
@@ -249,7 +257,9 @@ func (v *Visitor) minMaxConstBeyondOperand(callExpr *ast.CallExpr, callType type
 	}
 
 	for _, arg := range callExpr.Args {
-		if operand := v.info.Types[arg].Value; operand != nil && !constRepresentableAs(operand, basic) {
+		operand := v.info.Types[arg].Value
+
+		if operand != nil && (!constRepresentableAs(operand, basic) || !fitsInt32(constant.ToInt(operand)) && v.isUntypedFloatOfWholeLiterals(arg)) {
 			literal := v.complexConstInRealSlot(callExpr, types.TypeAndValue{Type: callType, Value: value}, basic)
 
 			// A value beyond int32 has its cast already.
@@ -262,6 +272,14 @@ func (v *Visitor) minMaxConstBeyondOperand(callExpr *ast.CallExpr, callType type
 	}
 
 	return ""
+}
+
+// isUntypedFloatOfWholeLiterals reports whether an operator expression of integer literals is an untyped float: beside `1.5`, Go gives
+// `1<<32` that kind, and none of the folds of integer steps takes it.
+func (v *Visitor) isUntypedFloatOfWholeLiterals(expr ast.Expr) bool {
+	basic, ok := v.info.TypeOf(expr).(*types.Basic)
+
+	return ok && basic.Kind() == types.UntypedFloat && constExprIsIntLiteralArithmetic(expr)
 }
 
 // unsignedConstDeleteKey is the key of `delete(m, 2)` with a cast to the map's key type, and "" where the call needs none.

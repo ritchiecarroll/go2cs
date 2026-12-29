@@ -149,6 +149,9 @@ func main() {
 	constSteps(7, 7, 7, 7)
 	fmt.Println(narrowSteps(0x7f))
 	countsWithAType(1.5, 9, 9, 9)
+	stepsOutOfReach(2, 0.5, 3i, 7)
+	wholeFloats(100, 8000)
+	fmt.Println(narrowWithNames(1))
 }
 
 // A SHIFT of a step, `4096*15<<16`: C# computes it in int32 and drops the high bits with no error, so a uint32 equal to
@@ -283,6 +286,60 @@ func countsWithAType(f float64, b uint8, x uint32, w uint64) {
 
 	// Controls: a count without a type, and types that take C#'s `int`.
 	fmt.Println(1<<top|1, int64(7+1<<5), x+3+1<<5)
+}
+
+const page = 4e3
+const wide = 1 << 63
+const two = 2
+const third int8 = 3
+
+// odd is a whole number that no float64 holds.
+const odd = 1<<62 + 3.0
+
+type address uintptr
+
+type ratio float64
+
+// stepsOutOfReach has constants with a step that no 64-bit type holds, or that is a whole number only in Go. C# computed the step
+// in 32 or 64 bits, or as a float, and nothing reported it.
+func stepsOutOfReach(f float64, r ratio, z complex64, u uint32) {
+	fmt.Println(f+far<<40, f*(two+1<<64), f/(two-1<<64), r+(far<<30-0.5), z+(far<<40), float32(-far<<30))
+	r -= 3.0 << 31
+	f -= max(two, 100) << 64
+	fmt.Println(r, f, ratio(^(255 + wide)), r+^(1<<64-1), max(two, 1<<32), max(two, min(1<<33, far)))
+	fmt.Println(u+two/(1<<63)*3, complex64(1<<64-1), complex(two/(1<<64-1), far<<40), real((1<<62)*page), z-complex64(page*0.1*0.1))
+	fmt.Println(int64(u)+odd, int64(u)-(-odd), u<<(('a'<<(two&31))>>41), max(1.5, 1<<32)*f)
+	fmt.Println(f+1<<(two&7), f+7&^two, r*(two^6), (far<<30)>>40)
+}
+
+// wholeFloats uses a constant that is written as a float where an address stands.
+func wholeFloats(a address, p uintptr) {
+	fmt.Println(a+page, p-page, page*a, p/page, a&^page, p < page, a == page, a+(page+64), p-page*2)
+	a += page
+	p -= page
+	var q uintptr = page
+	fmt.Println(a, p, q, []address{page, two}, map[address]uintptr{page: page})
+}
+
+type cell struct {
+	a int8
+	c uint16
+}
+
+// narrowWithNames computes constants of a small type with one that has no type, which C# computes as an int.
+func narrowWithNames(n int8) int8 {
+	all := map[string]int8{"a": third * two, "b": two - third}
+	all["c"] = third + two
+	c := make(chan int8, 1)
+	c <- third * two
+	var v int8 = two * third
+	fmt.Println(all, <-c, v, []cell{{third * two, two}}, map[int8]cell{third * two: {a: two * third}}, []map[string]int8{{"d": third * two}})
+	variadic(third*two, third+two)
+	return third * two
+}
+
+func variadic(values ...int8) {
+	fmt.Println(values)
 }
 
 func showUint64(v uint64) {

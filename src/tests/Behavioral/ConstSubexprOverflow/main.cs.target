@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using ꓸꓸꓸint8 = variadic<int8>;
 
 partial class main_package {
 
@@ -114,6 +115,9 @@ internal static void main() {
     var (ᴛ1, ᴛ2) = narrowSteps(0x7f);
     fmt.Println(ᴛ1, ᴛ2);
     countsWithAType(1.5D, 9, 9, 9);
+    stepsOutOfReach(2D, 0.5D, 3F.i(), 7);
+    wholeFloats(100, 8000);
+    fmt.Println(narrowWithNames(1));
 }
 
 internal static void shiftedSteps(uint32 x, nuint u, uint64 w, uintptr p, float64 f) {
@@ -235,6 +239,57 @@ internal static void countsWithAType(float64 f, uint8 b, uint32 x, uint64 w) {
     fmt.Println(e, slice<uint8>([(uint8)(((uint8)200 >> (int)((nint)((nint)(nint)7 & ~(nint)5)))), (uint8)(3 + (1 << (int)((nuint)((nuint)(nuint)7 & ~(nuint)4))))]));
 
     fmt.Println((nint)((nint)(1 << (int)(top)) | 1), (int64)(7 + (1 << 5)), x + 3 + ((uint32)1 << 5));
+}
+
+internal static UntypedFloat page => 4e3;
+internal static UntypedInt wide => /* 1 << 63 */ 9223372036854775808;
+internal static UntypedInt two => 2;
+internal const int8 third = 3;
+
+internal static UntypedFloat odd => /* 1<<62 + 3.0 */ 4.611686018427388e+18;
+
+partial struct address /*num:uintptr*/;
+
+partial struct ratio /*num:float64*/;
+
+internal static void stepsOutOfReach(float64 f, ratio r, complex64 z, uint32 u) {
+    fmt.Println(f + /* far << 40 */ 1.2089258196190272e+24D, f * /* (two + 1<<64) */ 1.8446744073709552e+19D, f / /* (two - 1<<64) */ -1.8446744073709552e+19D, r + /* (far<<30 - 0.5) */ 1.1805916207217063e+21D, z + ((complex64)(/* far << 40 */ 1.2089258e+24F)), (float32)(/* -far << 30 */ -1.1805916e+21F));
+    r -= ((ratio)(/* 3.0 << 31 */ 6.442450944e+09D));
+    f -= /* max(two, 100) << 64 */ 1.8446744073709552e+21D;
+    fmt.Println(r, f, (ratio)(float64)(/* ^(255 + wide) */ (-9.223372036854776e+18D)), r + ((ratio)(/* ^(1<<64 - 1) */ -1.8446744073709552e+19D)), max((nint)(two), (nint)4294967296L), max((nint)(two), (nint)(min((nint)8589934592L, (nint)(far)))));
+    fmt.Println(u + (uint32)(/* two / (1 << 63) * 3 */ 0UL), (complex64)(/* 1<<64 - 1 */ 1.8446744e+19F), complex(/* two / (1<<64 - 1) */ 0D, /* far << 40 */ 1.2089258196190272e+24D), real((complex128)((4611686018427387904D) * page)), z - (complex64)(/* page * 0.1 * 0.1 */ 40F));
+    fmt.Println((int64)u + (int64)(/* odd */ 4611686018427387907L), (int64)u - (int64)(/* -odd */ -4611686018427387907L), u << (int)((nuint)(/* ('a' << (two & 31)) >> 41 */ 0UL)), (float64)4.294967296e+09D * f);
+    fmt.Println(f + /* 1 << (two & 7) */ 4D, f + /* 7 &^ two */ 5D, r * /* (two ^ 6) */ 4D, (nint)(/* (far << 30) >> 40 */ 1073741824L));
+}
+
+internal static void wholeFloats(address a, uintptr p) {
+    fmt.Println(a + (address)(nuint)page, p - (uintptr)(nuint)page, (address)(nuint)page * a, p / (uintptr)(nuint)page, (address)(a & ~(address)(nuint)page), p < (uintptr)(nuint)page, a == (address)(nuint)page, a + (address)((nuint)(/* page + 64 */ 4064UL)), p - (uintptr)((nuint)(/* page * 2 */ 8000UL)));
+    a += (nuint)page;
+    p -= (nuint)page;
+    uintptr q = (nuint)page;
+    fmt.Println(a, p, q, slice<address>([(nuint)page, two]), new map<address, uintptr>{[(nuint)page] = (nuint)page});
+}
+
+partial struct cell {
+    internal int8 a;
+    internal uint16 c;
+}
+
+internal static int8 narrowWithNames(int8 n) {
+    var all = new map<@string, int8>{["a"] = (int8)(third * (int8)two), ["b"] = (int8)((int8)two - third)};
+    all["c"] = (int8)(third + (int8)two);
+    var c = new channel<int8>(1);
+    c.ᐸꟷ((int8)(third * (int8)two));
+    int8 v = (int8)((int8)two * third);
+    fmt.Println(all, ᐸꟷ(c), v, slice<cell>([new((int8)(third * (int8)two), two)]), new map<int8, cell>{[(int8)(third * (int8)two)] = new(a: (int8)((int8)two * third))}, slice<map<@string, int8>>([new map<@string, int8>{["d"] = (int8)(third * (int8)two)}]));
+    variadic((int8)(third * (int8)two), (int8)(third + (int8)two));
+    return (int8)(third * (int8)two);
+}
+
+internal static void variadic(params ꓸꓸꓸint8 valuesʗp) {
+    var values = valuesʗp.slice();
+
+    fmt.Println(values);
 }
 
 internal static void showUint64(uint64 v) {

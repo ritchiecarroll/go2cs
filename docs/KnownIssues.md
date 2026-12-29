@@ -5173,7 +5173,7 @@ parentheses around them.
 **Fix.** Use a go2cs after 1.26.12.3.
 
 **Workaround.** Name the negated constant, `const minus = -half` and `minus * z`, or write `-(half * z)`.
-<!-- 2026-12-29 (P2), found by random constant expressions beside go1.26.12. The example, the forms named and the two workarounds were run
+<!-- J602. 2026-12-29 (P2), found by random constant expressions beside go1.26.12. The example, the forms named and the two workarounds were run
      with the published 1.26.12.2, linux/amd64. The cure: src/go2cs/literalFloatConstFold.go,
      foldedNegatedZeroConst. Guards: the behavioral row ComplexConstOperand, negated, and TestNegatedComplexConstantIsOneOperand. -->
 
@@ -5195,9 +5195,69 @@ fmt.Printf("%T %v\n", w, w) // Go prints complex64 (1.5+0i); the converted progr
 
 **Workaround.** Write the type of the variable, `var w complex64 = complex(max(scale, 1), 0)`, or name the inner call,
 `const top = max(scale, 1)` and `complex(top, 0)`.
-<!-- 2026-12-29 (P2), found by random constant expressions beside go1.26.12. The example, a conversion and the two workarounds were run with
+<!-- J603. 2026-12-29 (P2), found by random constant expressions beside go1.26.12. The example, a conversion and the two workarounds were run with
      the published 1.26.12.2, linux/amd64. The cure: src/go2cs/constSlotKind.go, realConstInComplexSlot and
      bringsComplexType. Guards: the behavioral row ComplexConstOperand, negated, and TestNegatedComplexConstantIsOneOperand. -->
+
+## <a id="a-constant-step-past-64-bits-is-lost-in-a-float"></a>With go2cs 1.26.12.3 or earlier, a constant shifted past 64 bits can be zero as a float
+
+**Symptom.** A constant expression that passes the largest 64-bit integer on its way to a float or a complex number loses that step.
+Nothing reports it, except where a division by the lost value ends the program:
+
+```go
+const far = 1 << 40
+
+fmt.Println(float64(far << 40)) // Go prints 1.2089258196146292e+24; the converted program printed 0
+```
+
+- `complex128(far<<40)`, `complex(1, far<<40)`, `complex64(1<<64 - 1)` and `z + far<<40` with a `complex64` have a zero in that place.
+- A shift of a whole float past 31 bits, `r -= 3.0 << 31`, and an operand like `^(1<<64 - 1)` beside a type of your own over
+  `float64` give a number of 32 or 64 bits.
+- `max` and `min` with such a step in them lose it too: `max(1.5, far<<30)` was 1.5.
+
+`x + far<<40`, `var x float64 = far << 40` and `float32(far<<40)` are right.
+
+A constant product or sum of a complex type of your own had the right value and lost its type: after `w := C(2) * 2i`, `w` was a
+`complex128`.
+
+**Cause.** Go computes a constant expression exactly. The converter wrote these steps as operators on C#'s 32-bit and 64-bit integers.
+
+**Fix.** Use a go2cs after 1.26.12.3, which writes such an expression as Go's value.
+
+**Workaround.** Name the value: `const huge float64 = far << 40`, then `huge`. For the type, write the conversion around the whole
+expression, `C(2 * 2i)`.
+<!-- 2026-12-29 (P2, claude/p2-constant-steps-out-of-reach), found by random programs of named constants beside go1.26.12. Every form named,
+     right or wrong, and the workarounds were run with the published 1.26.12.2, linux/amd64. The cure:
+     src/go2cs/constStepOutOfReach.go. Guards: the behavioral rows ConstSubexprOverflow, stepsOutOfReach, and ComplexConstOperand,
+     converted, and TestConstantStepOutOfReach. -->
+
+## <a id="a-constant-of-a-small-type-times-a-named-constant-does-not-build"></a>With go2cs 1.26.12.3 or earlier, some constant expressions with named constants do not build
+
+**Symptom.** The C# compiler refuses these constant expressions, where Go takes them:
+
+```go
+const two, page = 2, 4e3
+const third int8 = 3
+const count uint8 = 9
+
+m := map[string]int8{"a": third * two} // CS0266; CS1503 in a channel send
+addr += page                           // addr is a uintptr: CS0029; CS0030 in `addr + page`
+z := complex128(count)                 // CS7036
+n -= ^(1 << 40)                        // n has a type of your own over int: CS0266
+w *= complex(2, 1)                     // w has a type of your own over complex128: CS9342
+```
+
+**Cause.** C# computes with small integers as `int` and with a constant that has no type in a type of the runtime library, and the
+converter left out the conversion back.
+
+**Fix.** Use a go2cs after 1.26.12.3.
+
+**Workaround.** Name the whole value with its type, `const six int8 = third * two`, or write the conversion, `int8(third * two)`. For the
+address, `const pageSize uintptr = page`.
+<!-- 2026-12-29 (P2, claude/p2-constant-steps-out-of-reach), found by the same programs. Each line and the workarounds for the first two were
+     run with the published 1.26.12.2, linux/amd64. The cure: src/go2cs/narrowArithmeticOperations.go, constStepOutOfReach.go,
+     complexConstOperand.go and widenedConstExprCastType. Guards: the behavioral rows ConstSubexprOverflow, narrowWithNames and
+     wholeFloats, and ComplexConstOperand, converted, and TestConstantStepOutOfReach. -->
 
 ## <a id="a-standard-library-deployed-with-deploy-core-has-no-twins"></a>With go2cs 1.26.12.3 or earlier, a standard library staged by `deploy-core.ps1` has no async twins and is not trimmed
 

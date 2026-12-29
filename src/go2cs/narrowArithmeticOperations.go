@@ -62,8 +62,8 @@ const (
 // boxes it and a type parameter is inferred from it, so `any(uint8(3) + 1)` held an int32 and
 // `panic(bb + 1)` recovered one. Those slots, and only those, cast the constant expression too
 // (narrowConstantReachesTypeSlot); the value fits the type, so the cast is a legal constant cast. A
-// constant that C# does not take for one, `(int16(7) >> 30) - 3`, whose shift is a method call, is cast
-// by a typed destination as any other narrow arithmetic is (CS0266).
+// constant that C# does not take for one, `(int16(7) >> 30) - 3`, whose shift is a method call, or `small * two`
+// with an untyped two, which is golib's UntypedInt, is cast by a typed destination as any other narrow arithmetic is (CS0266).
 func (v *Visitor) markNarrowArithmeticContexts(file *ast.File) {
 	var stack []ast.Node
 
@@ -87,7 +87,7 @@ func (v *Visitor) markNarrowArithmeticContexts(file *ast.File) {
 					v.markNarrowArithmetic(expr, castType)
 				}
 			} else if castType, ok := v.narrowConstantProducer(expr); ok && (v.narrowConstantReachesTypeSlot(expr, stack) ||
-				v.isNoConstantInCSharp(expr) && v.narrowConsumerOf(expr, stack) == narrowConsumerTyped) {
+				(v.isNoConstantInCSharp(expr) || v.containsUntypedNamedConstRef(expr)) && v.narrowConsumerOf(expr, stack) == narrowConsumerTyped) {
 				v.markNarrowArithmetic(expr, castType)
 			}
 		}

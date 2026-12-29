@@ -76,6 +76,7 @@ func main() {
 	fmt.Println(c)
 	zeroParts()
 	negated(1+2i, 1+2i, 1+2i)
+	converted(1+2i, 1+2i)
 }
 
 const typedHalf complex128 = 0.5
@@ -97,6 +98,21 @@ func negated(z complex128, w complex64, c C) {
 		fmt.Printf("%T %v ", x, x)
 	}
 	fmt.Println(slot, z*complex(max(1.5, 1), 0))
+}
+
+const count uint8 = 9
+const tenth = 0.1
+
+// converted has constants that go from a real type to a complex one and back, and folds whose type only a conversion says.
+func converted(z complex128, c C) {
+	fmt.Println(complex128(count), complex128(count)*z, float32(complex64(0.5)), int8(complex128(count))+1, C(count)-c)
+	for _, x := range []any{C(n) * 2i, 2i * ownHalf, C(count), C6(count), count + 1 + 0i} {
+		fmt.Printf("%T %v ", x, x)
+	}
+	fmt.Println()
+	fmt.Println(c*complex(2, 1), c == complex(half, n), z- -(0.1*0.1), z+tenth*3, z*(tenth+0.2), complex64(z)+tenth*3)
+	c *= complex(2, 1)
+	fmt.Println(c, z/(-2*(n/3)), complex64(z)-+(2i))
 }
 
 const narrowParts float32 = 1.5
