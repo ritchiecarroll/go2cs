@@ -8,6 +8,10 @@ partial class main_package {
 
 partial struct PT /*ж<nint>*/;
 
+partial struct done /*chan nint*/;
+
+internal static void setPT(ж<PT> p, ж<nint> v) { global::go.golib.HeaderStore.StoreSlot<PT>(p, v); }
+
 internal static void arm(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("arm.func1")] () => {
         var r = recover(); if (r != nil) {
@@ -55,12 +59,33 @@ internal static void main() {
     });
     arm("reverse read", [GoFunc("main.func6")] () => fmt.Sprint((~Ꮡip.Reinterpret<ж<nint>, PT>()).Value));
     arm("reverse write", [GoFunc("main.func7")] () => {
-        (Ꮡip.Reinterpret<ж<nint>, PT>()).ValueSlot = Ꮡm;
+        global::go.golib.HeaderStore.StoreSlot<PT>(Ꮡip.Reinterpret<ж<nint>, PT>(), Ꮡm);
         nint r = Ꮡip.ValueSlot.Value;
         Ꮡip.ValueSlot = Ꮡn;
         return fmt.Sprint(r);
     });
-    arm("alias seen", [GoFunc("main.func8")] () => {
+    arm("stored reverse", [GoFunc("main.func8")] () => {
+        var q = Ꮡip.Reinterpret<ж<nint>, PT>();
+        global::go.golib.HeaderStore.StoreSlot<PT>(q, Ꮡm);
+        nint r = Ꮡip.ValueSlot.Value;
+        global::go.golib.HeaderStore.StoreSlot<PT>(q, default);
+        var z = Ꮡip.ValueSlot == nil;
+        Ꮡip.ValueSlot = Ꮡn;
+        return fmt.Sprint(r, z, (q.ValueSlot).Value);
+    });
+    arm("handed reverse", [GoFunc("main.func9")] () => {
+        setPT(Ꮡip.Reinterpret<ж<nint>, PT>(), Ꮡm);
+        nint r = Ꮡip.ValueSlot.Value;
+        Ꮡip.ValueSlot = Ꮡn;
+        return fmt.Sprint(r);
+    });
+    arm("channel", [GoFunc("main.func10")] () => {
+        ref var c = ref heap<channel<nint>>(new channel<nint>(0), out var Ꮡc);
+        var q = Ꮡc.Reinterpret<channel<nint>, done>();
+        q.ValueSlot = new channel<nint>(3);
+        return fmt.Sprint(cap(c), cap(~q.Reinterpret<done, channel<nint>>()));
+    });
+    arm("alias seen", [GoFunc("main.func11")] () => {
         var q = Ꮡpt.Reinterpret<PT, ж<nint>>();
         Ꮡpt.ValueSlot = Ꮡm;
         nint r = (q.ValueSlot).Value;
