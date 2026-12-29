@@ -1411,7 +1411,7 @@ kept, passed to another package, returned and stored. In the converter,
      x/sys, x/net, x/crypto, libc and sqlite, three systems: no admission changes.
      2026-12-28 (P6), the review of the union: `unsafe.Pointer(&o.Rows[1]) == unsafe.Pointer(&o.Rows[1].A)` was false with Rows
      inline, and right in 1.26.12.2. The field's order token counted from the element's raw address.
-     2026-12-29 (P1, COORD's order): the cure of that is out of 1.26.12.3 again, with nine more of its family. They made about 14,000
+     2026-12-29 (P1, COORD's order): the cure of that is out of 1.26.12.3 again, with ten more of its family. They made about 14,000
      answers of three generated programs wrong that 1.26.12.2 gave right, under the default rule. The release after has one rule for
      all of them. -->
 

@@ -751,6 +751,54 @@ and the conversion works as well.
 <!-- 2026-12-29 (P1), linux/amd64: the program with 1.26.12.2 and with the union of 1.26.12.3. P6's cure (bf251793e1) is out of 1.26.12.3 with
      the entry above. -->
 
+## <a id="a-byte-view-of-a-struct-with-an-array-and-a-reference-is-a-copy"></a>An array view of a struct with an array and a string or pointer in it is a copy with wrong bytes
+
+**Symptom.** A program reads the first bytes of a struct through `(*[N]byte)(unsafe.Pointer(p))`, and the struct holds an array and also a
+string, a slice, a pointer or another reference:
+
+```go
+type rec struct {
+	Kind uint8
+	Tag  [3]uint8
+	Name string
+}
+
+r := &rec{Kind: 1, Tag: [3]uint8{2, 3, 4}}
+b := (*[4]byte)(unsafe.Pointer(r))[:]
+fmt.Println(b) // Go: [1 2 3 4], the converted program: [1 0 0 0]
+b[0] = 9
+r.Tag[2] = 7
+fmt.Println(r.Kind, b) // Go: 9 [9 2 3 7], the converted program: 1 [9 0 0 0]
+```
+
+The program goes on with exit code 0, and the conversion does not warn. The bytes of the first field are right and the ones behind it need not be the
+struct's. A write through the view does not reach the struct, and a write to the struct is not seen in the view. The same bytes come out of
+`*(*[4]byte)(unsafe.Pointer(r))` and of `copy(c, (*[4]byte)(unsafe.Pointer(r))[:])`: a hash or a file record made this way has zeros in it.
+
+It takes a struct whose first field is of the view's element type. With another first field the view panics by name. So does
+`unsafe.Slice((*byte)(unsafe.Pointer(r)), 4)`.
+
+A struct without a reference is affected as well, where the conversion warns with [`GO2CS2009`](DiagnosticCodes.md) that
+it "keeps array<T> storage".
+
+**Cause.** The arrays of such a struct lie outside it, so no memory holds the bytes that Go has there. The view was made as a copy of the memory
+behind the first field.
+
+**Workaround.** Take the fields one by one:
+
+```go
+b := make([]byte, 4)
+b[0] = r.Kind
+copy(b[1:], r.Tag[:])
+```
+
+Tracked in [#238](https://github.com/ritchiecarroll/go2cs/issues/238).
+<!-- 2026-12-28 (C3; found by random layouts). Run on linux-x64 beside go1.26.12 with the published converters and packages: the program above, the
+     two other forms and the way round, the same with 1.26.11.1, 1.26.12.1 and 1.26.12.2. The struct without a reference (its array's address
+     taken) and the panics: 1.26.12.2. The cure of the same day (52ce73f5c9, J550) is out of 1.26.12.3 again, 2026-12-29 (P1, on P3's find):
+     with it a pointer from such a view, `&(*[4]screw)(unsafe.Pointer(&b.stern))[1].N`, was unequal in silence to the one moved from b, which
+     1.26.12.2 has equal where a number of the field was asked first. -->
+
 ## <a id="a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it"></a>A pointer moved past the end of an array is unequal to the pointer of what lies beside it
 
 **Symptom.** A pointer is made from an element of an array and moved with `unsafe.Add` past the array's last element. In Go
@@ -1221,10 +1269,9 @@ Tracked in [#107](https://github.com/ritchiecarroll/go2cs/issues/107).
   Workaround: write the fields into a `[N]byte` or a slice, with `encoding/binary`'s
   `binary.LittleEndian.PutUint64` and its kin or `binary.Append` and `copy` for the array.
 - `p` is a number field of a struct that also holds a pointer, a string, a slice or a map, and `n` passes the end of that
-  field and of the ones that lie behind it as in Go: `length 8 passes the end of the field ptr points into`. The field's own bytes are shared as in Go,
-  `unsafe.Slice((*byte)(unsafe.Pointer(&st.seq)), 4)` with `seq` a `uint32`. A run over two numbers works where they lie
-  together, as two numbers of one size do; .NET may lay out such a struct in another order, and in 1.26.12.2 and earlier every run over
-  two fields is refused. A struct of numbers inside it, `w.in`, is viewed whole, from any of its fields.
+  **one field**: `length 8 passes the end of the field ptr points into`. The field's own bytes are shared as in Go,
+  `unsafe.Slice((*byte)(unsafe.Pointer(&st.seq)), 4)` with `seq` a `uint32`. A run over two fields is refused, because .NET
+  may lay out such a struct in another order. A struct of numbers inside it, `w.in`, is viewed whole, from any of its fields.
   Through an embedded struct that is so when its name is written out: `unsafe.Slice(&e.inner.A, 2)` works, and
   `unsafe.Slice(&e.A, 2)` ends with `A`.
   Workaround: one slice for each field.
@@ -14876,53 +14923,6 @@ An ordinary `map` is not affected, and neither are the values.
 **Workaround on 1.26.12.2 or earlier.** `Delete` the key before the `Store`, where no other goroutine uses the map at that moment.
 <!-- 2026-12-28 (C3). Run on linux-x64 beside go1.26.12 with the published converters and packages: the program above and the way round with
      1.26.11.1 and 1.26.12.2. Row SyncMapNewestKey. -->
-
-## <a id="a-byte-view-of-a-struct-with-an-array-and-a-reference-is-a-copy"></a>With go2cs 1.26.12.2 or earlier, an array view of a struct with an array and a string or pointer in it is a copy with wrong bytes
-
-**Symptom.** A program reads the first bytes of a struct through `(*[N]byte)(unsafe.Pointer(p))`, and the struct holds an array and also a
-string, a slice, a pointer or another reference:
-
-```go
-type rec struct {
-	Kind uint8
-	Tag  [3]uint8
-	Name string
-}
-
-r := &rec{Kind: 1, Tag: [3]uint8{2, 3, 4}}
-b := (*[4]byte)(unsafe.Pointer(r))[:]
-fmt.Println(b) // Go: [1 2 3 4], the converted program: [1 0 0 0]
-b[0] = 9
-r.Tag[2] = 7
-fmt.Println(r.Kind, b) // Go: 9 [9 2 3 7], the converted program: 1 [9 0 0 0]
-```
-
-The program goes on with exit code 0, and the conversion does not warn. The bytes of the first field are right and the ones behind it need not be the
-struct's. A write through the view does not reach the struct, and a write to the struct is not seen in the view. The same bytes come out of
-`*(*[4]byte)(unsafe.Pointer(r))` and of `copy(c, (*[4]byte)(unsafe.Pointer(r))[:])`: a hash or a file record made this way has zeros in it.
-
-It takes a struct whose first field is of the view's element type. With another first field the view panics by name. So does
-`unsafe.Slice((*byte)(unsafe.Pointer(r)), 4)`.
-
-In 1.26.12.2 and earlier a struct without a reference is affected as well, where the conversion warns with [`GO2CS2009`](DiagnosticCodes.md) that
-it "keeps array<T> storage".
-
-**Cause.** The arrays of such a struct lie outside it, so no memory holds the bytes that Go has there. The view was made as a copy of the memory
-behind the first field.
-
-**Fixed in the release after 1.26.12.2.** The view shows the fields in place as far as they lie together as in Go: numbers, and structs of numbers. One
-that goes on over an array, a string or a pointer panics by name ("passes the end of the field p points to"), as `unsafe.Slice` does.
-
-**Workaround on 1.26.12.2 or earlier, and where the view panics.** Take the fields one by one:
-
-```go
-b := make([]byte, 4)
-b[0] = r.Kind
-copy(b[1:], r.Tag[:])
-```
-<!-- 2026-12-28 (C3; found by random layouts). Run on linux-x64 beside go1.26.12 with the published converters and packages: the program above, the
-     two other forms and the way round, the same with 1.26.11.1, 1.26.12.1 and 1.26.12.2. The struct without a reference (its array's address
-     taken) and the panics: 1.26.12.2. Cured the same day: row ArrayViewBesideReferences, golib FieldHoldTests. -->
 
 ## <a id="a-pointer-to-a-variable-of-an-unnamed-func-or-interface-type-does-not-convert-to-the-named-one"></a>A pointer to a variable of an unnamed func or interface type does not convert to a pointer to the named type
 
