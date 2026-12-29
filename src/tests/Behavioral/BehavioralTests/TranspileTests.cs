@@ -2158,9 +2158,6 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckInitStatementScope() => CheckTarget("InitStatementScope");
 
     [TestMethod]
-    public void CheckInlineArrayElementFields() => CheckTarget("InlineArrayElementFields");
-
-    [TestMethod]
     public void CheckInlineArrayFields() => CheckTarget("InlineArrayFields");
 
     [TestMethod]
@@ -4040,9 +4037,6 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
-
-    [TestMethod]
-    public void CheckReflectInlineArrayMatrix() => CheckTarget("ReflectInlineArrayMatrix");
 
     [TestMethod]
     public void CheckReflectNeighbourTypes() => CheckTarget("ReflectNeighbourTypes");

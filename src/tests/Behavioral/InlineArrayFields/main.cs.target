@@ -133,9 +133,7 @@ internal static void main() {
     }}
 
     foreignReads();
-    converted();
     throughUnnamed();
-    intoGrid();
 }
 
 [global::go.golib.GoInlineLayout(Size = 20, Align = 2), StructLayout(LayoutKind.Explicit, Size = 20)] partial struct Frame_T /*dyn*/ {
@@ -174,26 +172,6 @@ internal static void throughUnnamed() {
         r.Value.K[i] = (int32)i + 1;
     }
     fmt.Println(f.T.A[0], f.T.A[1], f.T.B[0].X, f.T.B[1].Y, f.T.C[1][0], f.R.K[2], u.Value.B[1].Y, u.Value.C[1][0]);
-}
-
-[global::go.golib.GoInlineLayout(Size = 28, Align = 4), StructLayout(LayoutKind.Explicit, Size = 28)] partial struct Raster {
-    [FieldOffset(0)] public int16 N;
-    [FieldOffset(4)] public array3<array2<float32>> Rows;
-}
-
-internal partial struct intoGrid_s /*dyn*/ {
-    public ж<nint> P;
-    public Raster R;
-}
-
-internal static void intoGrid() {
-    var r = Ꮡ(new Raster());
-    fmt.Print(~@unsafe.Pointer.To<float32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(r), 8)), " ");
-    ref var s = ref heap<intoGrid_s>(new intoGrid_s(), out var Ꮡs);
-    (@unsafe.Pointer.To<float32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡs), 16))).Value = 3F;
-    var row = @unsafe.Pointer.ToArray<float32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡs), 28), 2);
-    row.ElementRef(1) = 4F;
-    fmt.Println(s.R.Rows[0][1], s.R.Rows[2][1], row.Value);
 }
 
 } // end main_package

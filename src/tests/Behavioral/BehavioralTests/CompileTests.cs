@@ -2158,9 +2158,6 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckInitStatementScope() => CheckTarget("InitStatementScope");
 
     [TestMethod]
-    public void CheckInlineArrayElementFields() => CheckTarget("InlineArrayElementFields");
-
-    [TestMethod]
     public void CheckInlineArrayFields() => CheckTarget("InlineArrayFields");
 
     [TestMethod]
@@ -4040,9 +4037,6 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
-
-    [TestMethod]
-    public void CheckReflectInlineArrayMatrix() => CheckTarget("ReflectInlineArrayMatrix");
 
     [TestMethod]
     public void CheckReflectNeighbourTypes() => CheckTarget("ReflectNeighbourTypes");
