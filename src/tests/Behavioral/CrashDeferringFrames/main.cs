@@ -86,6 +86,42 @@ internal static partial void repanic() { GoFrame ᒐ = default; try {
     again();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
+internal static partial void late() { GoFrame ᒐ = default; try {
+    defer([GoFunc("late.func1")] () => {
+        throw panic("late");
+    }, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void lateCaller() { late(); }
+
+internal static partial void passedOn() { GoFrame ᒐ = default; try {
+    defer(nothing, ref ᒐ);
+    lateCaller();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+partial struct span {
+}
+
+internal static partial void end(this ref span s) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+
+    {
+        var r = recover(calledByDefer); if (r != nil) {
+            defer([GoFunc("(*span).end.deferwrap1")] (ᴛ1) => throw panic(ᴛ1), r, ref ᒐ);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void ended(ж<span> s) { GoFrame ᒐ = default; try {
+    defer(s.end, ref ᒐ, recovers: true);
+    throw panic("ended");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void endedCaller() { GoFrame ᒐ = default; try {
+    defer(nothing, ref ᒐ);
+    ended(Ꮡ(new span()));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
 
 partial struct casesᴛ1 /*dyn*/ {
     internal @string name;
@@ -106,6 +142,12 @@ partial struct casesᴛ1 /*dyn*/ {
     }),
     new("repanic", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func5")] () => {
         repanic();
+    }),
+    new("late", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func6")] () => {
+        passedOn();
+    }),
+    new("ended", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func7")] () => {
+        endedCaller();
     })
 }.slice(); }
 
@@ -123,7 +165,7 @@ internal static void main() {
     }
 }
 
-internal static ж<Δregexp.Regexp> function = Δregexp.MustCompile(@"^(main\.[A-Za-z]+)(\.func[0-9.]+)?\(");
+internal static ж<Δregexp.Regexp> function = Δregexp.MustCompile(@"^(main\.(?:\(\*[A-Za-z]+\)\.)?[A-Za-z]+)((?:\.func|\.deferwrap)[0-9.]+)?\(");
 
 internal static void parent(@string name) {
     var cmd = exec.Command(Δos.Args[0]);

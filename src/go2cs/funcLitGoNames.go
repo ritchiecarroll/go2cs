@@ -53,11 +53,17 @@ type keptRangeBody struct{ name, holder string }
 // packageKeptRangeBodies maps each kept loop of the package being converted to its body's names.
 var packageKeptRangeBodies = map[*ast.RangeStmt]keptRangeBody{}
 
+// packagePanicThunkNames maps each `defer panic(v)` of the package being converted to the Go name of its wrapper,
+// without the package. Go compiles the statement into a closure, `<outer>.deferwrap<n>`, that a traceback shows because
+// its callee is the panic (every other such wrapper is left out of one). Filled and reset with packageFuncLitGoNames.
+var packagePanicThunkNames = map[*ast.DeferStmt]string{}
+
 // collectFuncLitGoNames names every function literal in syntax, the whole package as the compiler sees it (a test
 // variant's syntax holds its production files too, which is the file set Go numbers a test binary's literals over).
 func collectFuncLitGoNames(info *types.Info, syntax []*ast.File) {
 	names := map[*ast.FuncLit]string{}
 	kept := map[*ast.RangeStmt]keptRangeBody{}
+	thunks := map[*ast.DeferStmt]string{}
 	initIndex := 0
 
 	for _, file := range syntax {
@@ -81,6 +87,7 @@ func collectFuncLitGoNames(info *types.Info, syntax []*ast.File) {
 
 			counter, ranges := 0, 0
 			numberFuncLits(info, funcDecl.Body, false, outer, ".func", "", &counter, &ranges, names, kept)
+			namePanicThunks(info, funcDecl.Body, outer, thunks)
 		}
 	}
 
@@ -94,10 +101,86 @@ func collectFuncLitGoNames(info *types.Info, syntax []*ast.File) {
 		}
 	}
 
+	for lit, name := range names {
+		if !isRangeFuncLit(lit) {
+			namePanicThunks(info, lit.Body, name, thunks)
+		}
+	}
+
 	packageLock.Lock()
+	packagePanicThunkNames = thunks
 	packageFuncLitGoNames = names
 	packageKeptRangeBodies = kept
 	packageLock.Unlock()
+}
+
+// namePanicThunks names the wrapper of each `defer panic(v)` standing directly in body, the body of the function Go
+// calls outer. Go numbers a function's wrapped go and defer statements together, in source order; a nested literal has
+// a count of its own, and the body of a range-over-func loop counts with the function around it.
+func namePanicThunks(info *types.Info, body *ast.BlockStmt, outer string, thunks map[*ast.DeferStmt]string) {
+	if info == nil {
+		return
+	}
+
+	wrapped := 0
+
+	ast.Inspect(body, func(node ast.Node) bool {
+		switch stmt := node.(type) {
+		case *ast.FuncLit:
+			return isRangeFuncLit(stmt)
+		case *ast.GoStmt:
+			if goWrapsCall(info, stmt.Call) {
+				wrapped++
+			}
+		case *ast.DeferStmt:
+			if goWrapsCall(info, stmt.Call) {
+				wrapped++
+
+				if ident, ok := ast.Unparen(stmt.Call.Fun).(*ast.Ident); ok && info.Uses[ident] == types.Universe.Lookup("panic") {
+					thunks[stmt] = outer + ".deferwrap" + strconv.Itoa(wrapped)
+				}
+			}
+		}
+
+		return true
+	})
+}
+
+// goWrapsCall answers whether Go compiles a go or defer statement's call into a wrapper closure: every call but that of
+// a function value or a function with neither parameters nor results (typecheck.normalizeGoDeferCall). A method call and
+// a builtin are wrapped.
+func goWrapsCall(info *types.Info, call *ast.CallExpr) bool {
+	fun := ast.Unparen(call.Fun)
+
+	if ident, ok := fun.(*ast.Ident); ok {
+		if _, builtin := info.Uses[ident].(*types.Builtin); builtin {
+			return true
+		}
+	}
+
+	if selector, ok := fun.(*ast.SelectorExpr); ok {
+		if selection := info.Selections[selector]; selection != nil && selection.Kind() == types.MethodVal {
+			return true
+		}
+	}
+
+	funType := info.TypeOf(fun)
+
+	if funType == nil {
+		return true
+	}
+
+	signature, ok := funType.Underlying().(*types.Signature)
+
+	return !ok || signature.Params().Len()+signature.Results().Len() > 0
+}
+
+// panicThunkGoName answers the Go name recorded for the wrapper of deferStmt, or "" where it is not a `defer panic(v)`.
+func panicThunkGoName(deferStmt *ast.DeferStmt) string {
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	return packagePanicThunkNames[deferStmt]
 }
 
 // numberFuncLits names the function literals directly under root `<outer><infix><n>`, counting n on from *counter in

@@ -36,6 +36,20 @@ public class PanicFramesReviewTests
 
     private static List<string> Run(System.Func<List<string>> probe) => panicframesprobe_package.onGoroutine(probe);
 
+    // ---- The site moved on to a further Run: Go's frames ----
+
+    [TestMethod]
+    public void TheCatchersCallerDeferredSplicesGosFrames() =>
+        CollectionAssert.AreEqual(
+            new[] { "runtime.gopanic", Pkg + "gDeferPanics", Pkg + "dCallsG", "runtime.gopanic", Pkg + "deferACallerOfTheCatcher" },
+            Below(Run(panicframesprobe_package.deferACallerOfTheCatcher), "deferACallerOfTheCatcher"));
+
+    [TestMethod]
+    public void ANilDeferredFuncFaultingInACalleeSplicesGosFrames() =>
+        CollectionAssert.AreEqual(
+            new[] { "runtime.gopanic", "runtime.panicmem", "runtime.sigpanic", Pkg + "nilDeferInCallee", Pkg + "nilDeferPropagated" },
+            Below(Run(panicframesprobe_package.nilDeferPropagated), "nilDeferPropagated"));
+
     // ---- NO splice: the site does not provably reach this Run (each a stated residual) ----
 
     [TestMethod]
@@ -45,14 +59,6 @@ public class PanicFramesReviewTests
     [TestMethod]
     public void ShapeB_ANormalReturnPanicReRaisedThroughAClosureSplicesNothing() =>
         AssertNoSplice(Run(panicframesprobe_package.shapeB), "shapeB");
-
-    [TestMethod]
-    public void TheCatchersCallerDeferredSplicesNothing() =>
-        AssertNoSplice(Run(panicframesprobe_package.deferACallerOfTheCatcher), "deferACallerOfTheCatcher");
-
-    [TestMethod]
-    public void ANilDeferredFuncFaultingInACalleeSplicesNothing() =>
-        AssertNoSplice(Run(panicframesprobe_package.nilDeferPropagated), "nilDeferPropagated");
 
     [TestMethod]
     public void ARecursiveActivationIsListedBeneathTheOneThatPanicked()

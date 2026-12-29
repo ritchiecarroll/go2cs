@@ -943,6 +943,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDeferredClosurePanicChain() => CheckTarget("DeferredClosurePanicChain");
 
     [TestMethod]
+    public void CheckDeferredPanicStack() => CheckTarget("DeferredPanicStack");
+
+    [TestMethod]
     public void CheckDefinedArrayChainSlice() => CheckTarget("DefinedArrayChainSlice");
 
     [TestMethod]

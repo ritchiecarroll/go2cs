@@ -443,17 +443,24 @@ public class PanicException(object? state, Exception? innerException = null) :
 
     /// <summary>
     /// Moves the site on to the next deferring function, whose Run is <paramref name="activation"/>. The panic went from the
-    /// function that owned the site straight to this one: Go's stack still holds both, and what lies between them.
+    /// Run that owned the site to this one: Go's stack still holds what lies between them.
     /// </summary>
     /// <remarks>
     /// Nothing moves unless every step is known: the Run that raised the panic again owned the site of each panic of the chain
     /// (<see cref="Beneath"/>), and the re-raise's trace starts with that Run and its function. A trace names that function
-    /// twice, its finally and then the function itself; the last frame is the new owner, which may be the same method.
+    /// twice, its finally and then the function itself. Where the site ended at that function, what follows the two names is
+    /// added; where it ended at its Run, a deferred call having raised the panic, the function is added too, once.
+    /// Either this Run caught the panic from its own body, so the trace ends at this Run's function, which the site then ends
+    /// at, or it caught it from a deferred call of its own (<paramref name="deferredFunction"/>, the function it invoked): the
+    /// site then ends at this Run, above the deferring function, and <paramref name="running"/>, the panic this Run's calls
+    /// were running, lies beneath. The trace must still name that function: a call that the JIT made a tail call has no frame,
+    /// and a site without it would leave a function out.
     /// </remarks>
     [UnconditionalSuppressMessage("Trimming", "IL2026",
         Justification = "Compares frame methods by identity. Without their metadata (Native AOT) the site stays where it was, and a trace omits the frames.")]
-    internal void ExtendSite(long activation, object thread)
+    internal void ExtendSite(long activation, object thread, System.Reflection.MethodBase? deferredFunction = null, PanicException? running = null)
     {
+        bool fromDeferredCall = deferredFunction is not null;
         StackTrace? reRaise = m_reRaise;
         long owner = ReRaisedBy;
 
@@ -471,11 +478,8 @@ public class PanicException(object? state, Exception? innerException = null) :
             if (links > 64 || oldest.SiteOwner != owner || !ReferenceEquals(oldest.SiteOwnerThread, thread))
                 return;
 
-            if (!oldest.SiteEndsAtRun)
+            if (!oldest.SiteEndsAtRun || oldest.Beneath is not { } beneath)
                 break;
-
-            if (oldest.Beneath is not { } beneath)
-                return;
 
             oldest = beneath;
         }
@@ -486,13 +490,40 @@ public class PanicException(object? state, Exception? innerException = null) :
         while (first < frames.Length && frames[first].GetMethod() == GoFrame.RunMethod)
             first++;
 
-        if (first == 0 || oldest.LastSiteFrame?.GetMethod() is not { } function || first >= frames.Length - 1 || frames[first].GetMethod() != function)
+        // A trace that reaches a Run ends at that Run, which is not a part of the site.
+        int end = frames.Length;
+
+        if (fromDeferredCall)
+        {
+            while (end > first && frames[end - 1].GetMethod() == GoFrame.RunMethod)
+                end--;
+        }
+
+        // Where this Run's function caught the panic itself, the last frame is that function, the new owner: it stays, also
+        // where it is the same method as the one before it.
+        int last = fromDeferredCall ? end : end - 1;
+
+        if (first == 0 || first >= last || frames[first].GetMethod() is not { } function)
             return;
 
-        while (first < frames.Length - 1 && frames[first].GetMethod() == function)
-            first++;
+        if (deferredFunction is not null && Array.FindIndex(frames, first, end - first, frame => IsFrameOf(frame, deferredFunction)) < 0)
+            return;
 
-        oldest.AppendSiteTail(frames.AsSpan(first));
+        int after = first;
+
+        while (after < last && frames[after].GetMethod() == function)
+            after++;
+
+        if (oldest.SiteEndsAtRun)
+            oldest.AppendSiteTail(frames.AsSpan(first, 1));
+        else if (oldest.LastSiteFrame?.GetMethod() != function)
+            return;
+
+        oldest.AppendSiteTail(frames.AsSpan(after, end - after));
+        oldest.SiteEndsAtRun = fromDeferredCall;
+
+        if (fromDeferredCall && running is not null && !ReferenceEquals(running, oldest))
+            oldest.Beneath = running;
 
         for (PanicException link = this; ; link = link.Beneath!)
         {
@@ -502,6 +533,12 @@ public class PanicException(object? state, Exception? innerException = null) :
                 return;
         }
     }
+
+    // A generic function's frame may name its definition where a delegate names the instance, so the two are compared by token.
+    [UnconditionalSuppressMessage("Trimming", "IL2026",
+        Justification = "Compares frame methods by identity. Without their metadata (Native AOT) the site stays where it was, and a trace omits the frames.")]
+    private static bool IsFrameOf(StackFrame frame, System.Reflection.MethodBase function) =>
+        frame.GetMethod() is { } method && method.MetadataToken == function.MetadataToken && method.Module == function.Module;
 
     /// <summary>
     /// Gets the runtime frames Go's unwinder shows between <c>runtime.gopanic</c> and the panic site:
@@ -575,6 +612,14 @@ public class PanicException(object? state, Exception? innerException = null) :
     /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     internal bool SiteEndsAtRun { get; set; }
+
+    /// <summary>
+    /// Gets whether the panic was caught first by a Run, a deferred call of which raised it: <see cref="SiteTrace"/> then ends at
+    /// that call, not at a Go function, also after <see cref="ExtendSite"/> has moved the site on. runtime's splice judges
+    /// which function that call is (spliceableSite).
+    /// </summary>
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    internal bool CaughtFirstByARun { get; set; }
 
     /// <summary>
     /// Gets the THREAD whose Run activation <see cref="SiteOwner"/> numbers: activation numbers are unique
