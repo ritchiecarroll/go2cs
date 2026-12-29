@@ -78,4 +78,29 @@ func main() {
 	// A negative count panics.
 	r, msg := negative(-1)
 	fmt.Println("negative:", r, msg)
+
+	computed(s3, s7, s40)
+}
+
+func pair(n uint) (I64, U8) { return 6 / 2 << (n & 63), 200 % 128 << (n & 7) }
+
+// computed shifts constants computed from literals by counts that a mask bounds: each shift runs in its context's type.
+func computed(s3, s7, s40 uint) {
+	var a I64 = 6 / 2 << (s40 & 63)
+	var b I64 = (1 + 2) << (s40 & 63)
+	var c I64 = -7 / 2 << (s40 & 63)
+	var d U32 = 7 % 4 << (s3 & 31)
+	var e U32 = (6 - 2) >> (s3 & 1)
+	var f U8 = 200 % 128 << (s7 & 7)
+	var g I16 = 6 / 2 << (s7 & 15)
+	fmt.Println("computed:", a, b, c, d, e, f, g)
+
+	var held any = I64(5 % 3 << (s40 & 63))
+	var named any = I64((bias + 1) << (s40 & 63))
+	fmt.Printf("held: %T %v %T %v\n", held, held, named, named)
+
+	first, second := pair(s40)
+	list := []U32{6 / 2 << (s3 & 31)}
+	list[0] |= 1 + 2<<(s7&7)
+	fmt.Println("places:", first, second, list, a == 6/2<<(s40&63), U32(2)+6/2<<(s3&3))
 }

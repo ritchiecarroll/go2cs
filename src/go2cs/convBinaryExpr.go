@@ -913,6 +913,19 @@ func (v *Visitor) namedUntypedConstShiftOperand(binaryExpr *ast.BinaryExpr) bool
 	return ok && xtv.Value != nil
 }
 
+// namedComputedConstShiftOperand reports whether a shift's left operand is a computed untyped constant (`6 / 2`) in a
+// named type's context, and rendered, its C# text, does not cast it to that type: a bitwise operator over constants and
+// a constant shift have done so.
+func (v *Visitor) namedComputedConstShiftOperand(binaryExpr *ast.BinaryExpr, rendered string) bool {
+	if v.isUntypedNumericConstArg(binaryExpr.X) || v.tightenedNarrowConstRef(binaryExpr.X) || !v.namedUntypedConstShiftOperand(binaryExpr) {
+		return false
+	}
+
+	named := convertToCSTypeName(v.getAliasQualifiedTypeName(v.info.TypeOf(binaryExpr), false))
+
+	return !strings.HasPrefix(strings.TrimLeft(rendered, "("), named+")")
+}
+
 // namedShiftWidthOfType is namedShiftWidth for a caller holding the shifted operand's TYPE.
 func namedShiftWidthOfType(t types.Type) (*types.Basic, int, bool) {
 	named, ok := types.Unalias(t).(*types.Named)
@@ -3881,7 +3894,13 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 			// VALUE-CHANGING: C# promotes a narrow shifted operand to `int`, so without the
 			// `(uint8)(…)` result cast Go's wraparound at the declared width is lost
 			// (`const cb = 200; b + cb<<k` → Go 145, promoted C# 401). Keep the retype there.
-			compoundOperand := v.untypedConstCompoundShiftOperand(binaryExpr)
+			//
+			// A COMPUTED constant in a named type's context (`var x wide = 6 / 2 << (n & 63)`) shifts at that type's
+			// width too. Its count is bounded here (the guard above took the others), but the C# operands are
+			// literals: the shift ran in 32 bits and read 24 where Go reads 103079215104, or an `int` met the named
+			// type (CS0029). An operand that carries the type already keeps its form.
+			compoundOperand := v.untypedConstCompoundShiftOperand(binaryExpr) ||
+				!isFolded && v.namedComputedConstShiftOperand(binaryExpr, leftOperand)
 
 			if v.isUntypedNumericConstArg(binaryExpr.X) || v.tightenedNarrowConstRef(binaryExpr.X) || compoundOperand {
 				if shiftType := v.info.Types[binaryExpr].Type; shiftType != nil {

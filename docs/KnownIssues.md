@@ -14192,3 +14192,24 @@ although a test of the suite fails with `go test`. ginkgo's `var _ = Describe(..
      init() both fail. Of the modules with a package here, gopkg.in/yaml.v3 registers this way, and its suite ran all 46
      tests (its variables are initialized at the first call, because Go's order moved one of them). The standard
      library's test hosts are unchanged. -->
+
+## <a id="a-constant-computed-from-literals-shifted-in-a-named-integer-type-runs-in-32-bits"></a>With go2cs 1.26.12.2 or earlier, a shift of a constant like `6 / 2` into your own integer type can lose its high bits
+
+**Symptom.** A constant computed from literals is shifted by a count that a mask or a remainder keeps below the width, and the context gives
+the shift an integer type of your own. Over a 64-bit type the shift runs in 32 bits, and nothing reports it:
+
+```go
+type size int64
+var a size = 6 / 2 << (n & 63) // n is 30: Go gives 3221225472; the converted program gave -1073741824
+```
+
+An `any` that takes `size(6 / 2 << (n & 63))` holds an `int32`, and one that takes `size((bias + 1) << (n & 63))`, with `const bias = 3`, holds
+go2cs's own type for untyped constants. Over a 32-bit unsigned type the first form does not build (CS0029). A single literal, any other
+count and Go's own integer types are right.
+
+**Fix.** Convert again with a go2cs after 1.26.12.2.
+
+**Workaround.** Write the type at the constant: `size(6 / 2) << (n & 63)`, `size(bias + 1) << (n & 63)`.
+<!-- 2026-12-29 (P2, claude/p2-named-constant-shift), found by comparing random generated constant expressions with go1.26.12. Both forms and
+     the workaround were run with the published 1.26.12.2. Cured in src/go2cs/convBinaryExpr.go (namedComputedConstShiftOperand). Guards:
+     behavioral row NamedContextUntypedShift (computed); TestComputedConstantShiftedInANamedContextTakesItsType. -->
