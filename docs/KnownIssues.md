@@ -15105,7 +15105,7 @@ first and assign that: `at, ok := points["a"]`, then `p = at`.
 [3][2]float32 held in its struct is not supported: its elements are arrays held there too`. It takes an array of arrays, in a struct that the
 program also reads through `unsafe`, in a struct that holds a pointer, a string, a slice, a map or an interface as well.
 
-**Fix.** Convert again with a go2cs after 1.26.12.2, and build with its `go.*` packages.
+**Fix.** Build with the `go.*` packages after 1.26.12.2; converted code need not be converted again.
 
 **Workaround.** Take the inner array's own pointer, `&s.U.F1[0]`, and count from there, or write `s.U.F1[0][1] = 3`.
 <!-- 2026-12-29 (P6), linux/amd64, 1.26.12.2 beside go1.26.12, found by P1's gate. The walk from the outer struct asked reflection for the
