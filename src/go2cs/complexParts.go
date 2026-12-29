@@ -62,8 +62,13 @@ func (v *Visitor) foldedComplexArgument(arg ast.Expr, isFloat32 bool) string {
 	operand := ast.Unparen(arg)
 
 	switch e := operand.(type) {
-	case *ast.BasicLit, *ast.Ident, *ast.SelectorExpr:
+	case *ast.BasicLit:
 		return ""
+	case *ast.Ident, *ast.SelectorExpr:
+		// A negative constant that rounds to zero is 0, without the sign C# would leave on it.
+		if !v.namesNegativeUntypedConst(operand) || roundedConstFloat(v.info.Types[operand].Value, isFloat32) != 0 {
+			return ""
+		}
 	case *ast.CallExpr:
 		if v.isComplexPartOfName(e) {
 			return ""
