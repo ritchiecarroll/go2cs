@@ -332,7 +332,7 @@ package's own tests gave what they give in Go.
 | `github.com/petermattis/goid` | its first | v0.0.0-20261227110605-a29de45ea577 |
 | `github.com/phuslu/goid` | its first | v1.0.2 |
 | `github.com/prysmaticlabs/gohashtree` | its first | v0.0.5-beta |
-| `github.com/tetratelabs/wazero` | its first, `internal/engine/wazevo/backend/isa/amd64`, `internal/platform` | v1.8.0, v1.12.0 |
+| `github.com/tetratelabs/wazero` | its first, `internal/engine/wazevo/backend/isa/amd64`, `internal/platform` | v1.8.0, v1.9.0, v1.10.1, v1.11.0, v1.12.0 |
 | `github.com/tmthrgd/go-byte-test` | its first | v0.0.0-20190904060354-2794345b9929 |
 | `github.com/tmthrgd/go-hex` | its first | v0.0.0-20190904060850-447a3041c3bc |
 | `github.com/tmthrgd/go-memset` | its first | v0.0.0-20190904060434-6fb7a21f88f1 |

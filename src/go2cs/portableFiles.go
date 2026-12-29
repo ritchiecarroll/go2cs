@@ -522,13 +522,22 @@ func portableOracleOverlay() (string, func(), error) {
 			}
 		}
 
-		for _, name := range slices.Concat(pkg.removed, pkg.removedTests) {
+		removed := slices.Concat(pkg.removed, pkg.removedTests)
+		assembly := assemblyFileNames(pkg.dir)
+
+		// Nothing stands in for what this choice leaves out. Go's side keeps it: wazero's engine reaches such a package's
+		// assembly through a linkname, and Go does not link the program without it.
+		if len(pkg.added) == 0 {
+			removed, assembly = pkg.removedTests, nil
+		}
+
+		for _, name := range removed {
 			replace[filepath.Join(pkg.dir, name)] = ""
 		}
 
 		// The portable files define what the assembly does. Empty files stay in its place, for with none Go refuses a
 		// function that a linkname gives its body.
-		for _, name := range assemblyFileNames(pkg.dir) {
+		for _, name := range assembly {
 			content := filepath.Join(work, fmt.Sprintf("%d_%s", len(replace), name))
 
 			if err := os.WriteFile(content, nil, 0o644); err != nil {

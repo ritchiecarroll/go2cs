@@ -835,13 +835,19 @@ func TestPortableFilesOfATestClosure(t *testing.T) {
 
 	isolateConverterPathGlobals(t)
 	listPortable(t, "example.com/asmlib", "", "internal/bits")
-	listPortable(t, "example.com/app", "")
+	listPortable(t, "example.com/app", "", "enter")
 
 	files := followFixture()
 	files["app/main.go"] = "package main\n\nfunc main() { println(half(4)) }\n"
 	files["app/half_amd64.go"] = "package main\n\nfunc half(x uint64) uint64\n"
 	files["app/half_amd64.s"] = "TEXT ·half(SB), 4, $0-16\n\tMOVQ x+0(FP), AX\n\tSHRQ $1, AX\n\tMOVQ AX, ret+8(FP)\n\tRET\n"
 	files["app/half_others.go"] = "//go:build !amd64\n\npackage main\n\nfunc half(x uint64) uint64 { return x / 2 }\n"
+	files["app/enter.go"] = "package main\n\nimport (\n\t\"os\"\n\t_ \"unsafe\"\n\n\t_ \"example.com/app/enter\"\n)\n\n" +
+		"//go:linkname enter example.com/app/enter.enter\nfunc enter() uint64\n\nfunc init() {\n\tif len(os.Args) > 99 {\n\t\tenter()\n\t}\n}\n"
+	// The portable choice of this package only leaves its assembly out, and the program's linkname needs that on Go's side.
+	files["app/enter/doc.go"] = "package enter\n"
+	files["app/enter/enter_amd64.go"] = "package enter\n\nfunc enter() uint64\n"
+	files["app/enter/enter_amd64.s"] = "TEXT ·enter(SB), 4, $0-8\n\tMOVQ $5, ret+0(FP)\n\tRET\n"
 	files["app/half_amd64_test.go"] = "package main\n\nimport \"testing\"\n\nfunc TestAssembly(t *testing.T) {}\n"
 	files["app/half_others_test.go"] = "//go:build !amd64\n\npackage main\n\nimport (\n\t\"testing\"\n\n\t\"example.com/asmlib\"\n)\n\n" +
 		"func TestHalf(t *testing.T) {\n\tif half(4) != 2 || asmlib.Count(7) != 3 {\n\t\tt.Fatal()\n\t}\n}\n"
@@ -869,7 +875,7 @@ func TestPortableFilesOfATestClosure(t *testing.T) {
 		t.Fatalf("ConvertModule: %v", err)
 	}
 
-	for _, path := range []string{"example.com/app", "example.com/asmlib/internal/bits", "example.com/asmlib"} {
+	for _, path := range []string{"example.com/app", "example.com/app/enter", "example.com/asmlib/internal/bits", "example.com/asmlib"} {
 		if portablePackages[path] == nil {
 			t.Errorf("%s must convert from portable files", path)
 		}

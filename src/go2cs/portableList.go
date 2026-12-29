@@ -50,7 +50,7 @@ var portableModules = map[string]portableListed{
 	"github.com/petermattis/goid":         {[]string{"v0.0.0-20261227110605-a29de45ea577"}, []string{""}},
 	"github.com/phuslu/goid":              {[]string{"v1.0.2"}, []string{""}},
 	"github.com/prysmaticlabs/gohashtree": {[]string{"v0.0.5-beta"}, []string{""}},
-	"github.com/tetratelabs/wazero":       {[]string{"v1.8.0", "v1.12.0"}, []string{"", "internal/engine/wazevo/backend/isa/amd64", "internal/platform"}},
+	"github.com/tetratelabs/wazero":       {[]string{"v1.8.0", "v1.9.0", "v1.10.1", "v1.11.0", "v1.12.0"}, []string{"", "internal/engine/wazevo/backend/isa/amd64", "internal/platform"}},
 	"github.com/tmthrgd/go-byte-test":     {[]string{"v0.0.0-20190904060354-2794345b9929"}, []string{""}},
 	"github.com/tmthrgd/go-hex":           {[]string{"v0.0.0-20190904060850-447a3041c3bc"}, []string{""}},
 	"github.com/tmthrgd/go-memset":        {[]string{"v0.0.0-20190904060434-6fb7a21f88f1"}, []string{""}},
