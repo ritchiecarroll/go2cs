@@ -20,4 +20,5 @@ some of these forms do not build (CS0029, CS0266, CS0019).
 `size(bias + 1) << (n & 63)`.
 <!-- 2026-12-29 (P2, claude/p2-named-constant-shift), found by comparing random generated constant expressions with go1.26.12. The forms and
      the workarounds were run with the published 1.26.12.2.
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
      Cured on the branch claude/p2-named-constant-shift, with its guards. -->

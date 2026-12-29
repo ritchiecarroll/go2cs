@@ -20,4 +20,5 @@ The other direction, `(**int)(&l)` with a `link` in `l`, builds, and so does `*(
 **Workaround.** Convert through `unsafe.Pointer`, `(*link)(unsafe.Pointer(&p))`; for a func, copy the value into a variable of your type.
 <!-- 2026-12-29 (P2), found beside the store through a defined pointer type (claude/p2-pointer-from-a-kept-number). The program above, a channel in
      the same form, and the unsafe.Pointer form of both run with the published 1.26.12.2 beside go1.26.12, linux/amd64.
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
      Cured on the branch claude/p2-pointer-from-a-kept-number, with its guards. -->

@@ -32,4 +32,5 @@ number and each step a type of its own.
 <!-- 2026-12-28 (P2), found by random constant expressions beside Go after J543. The first form with each operator, and one program for each other
      form, read with the published 1.26.12.2, linux/amd64; the named constant equals go1.26.12 with it for all of them. A comparison with the
      second form builds, an argument does not.
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
      Cured on the branch claude/p2-literal-past-int32, with its guards. -->

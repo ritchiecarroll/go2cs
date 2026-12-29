@@ -35,4 +35,5 @@ Allocations are those of .NET, so they can differ from Go's. Where go2cs cannot 
 bytes, as `testing.AllocsPerRun` does.
 <!-- 2026-12-29 (P2, claude/p2-benchmark-result), found by the tests of wazero's internal/leb128, which read AllocsPerOp. Each form was run
      with the published 1.26.12.2 beside go1.26.12, and the workaround too.
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
      Cured on the branch claude/p2-benchmark-result, with its guards. -->

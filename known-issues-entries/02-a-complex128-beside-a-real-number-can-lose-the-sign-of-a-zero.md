@@ -20,4 +20,5 @@ part, which is zero. In Go that zero takes part.
 **Workaround.** Write the number's type: `z * complex128(-3)`, `complex128(3) - z`. A named constant does it too.
 <!-- 2026-12-29 (P2, claude/p2-complex128-real-constant), found by comparing random generated functions with go1.26.12. The example and
      both workarounds were run with the published 1.26.12.2.
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
      Cured on the branch claude/p2-complex128-real-constant, with its guards; J582. -->

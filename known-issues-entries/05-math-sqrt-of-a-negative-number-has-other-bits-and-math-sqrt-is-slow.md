@@ -24,4 +24,5 @@ which work bit by bit.
 **Workaround.** For the bits, return a NaN of your own where the argument is negative or a NaN. For the time there is none.
 <!-- 2026-12-29 (P2, claude/p2-math-instructions), found by wazero 1.12's f64 spec tests, whose interpreter compares the sign of the NaN of
      f64.sqrt. Times: linux/amd64, five million calls, published 1.26.12.2 beside go1.26.12.
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
      Cured on the branch claude/p2-math-instructions, with its guards. -->

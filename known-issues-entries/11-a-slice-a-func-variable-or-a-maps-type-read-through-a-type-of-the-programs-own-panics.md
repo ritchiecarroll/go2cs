@@ -28,4 +28,5 @@ library's `hash/maphash`.
 <!-- 2026-12-28 (P2), J536. Found by the survey of modules with assembly (J507) and of go:linkname (J512). Measured with the published 1.26.12.2
      on linux/amd64: a program over maphash v0.1.0 (five key types) and one over haxmap v1.4.1 (eight key types) panic at the first use, and
      the shapes of the rows TypedSliceHeaders and FuncReadAsOtherFunc panic by name, none silent.
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
      Cured on the branch claude/p2-j536-on-the-union, with its guards; J536. -->

@@ -19,4 +19,5 @@ by it: `1/f` is `-Inf` in place of `+Inf`.
 **Workaround.** Write `0` for the constant, or name it with its type: `const g float32 = tiny`.
 <!-- 2026-12-29 (P2, claude/p2-constant-zero-sign), found by comparing random generated constant expressions with go1.26.12. The example,
      1/f and the workaround were run with the published 1.26.12.2.
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
      Cured on the branch claude/p2-constant-zero-sign, with its guards; J583. -->

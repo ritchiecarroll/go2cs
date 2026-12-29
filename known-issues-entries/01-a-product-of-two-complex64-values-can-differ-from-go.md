@@ -19,4 +19,5 @@ A sum, a difference and a quotient are right, and so is every operation on `comp
 <!-- 2026-12-29 (P2, claude/p2-complex64-product), found by running the operators of every float and complex type on random values beside
      go1.26.12: of 40,000 products of each kind only those of complex64 differed. Both the example and the workaround were run with the
      published 1.26.12.2.
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
      Cured on the branch claude/p2-complex64-product, with its guards; J582. -->
