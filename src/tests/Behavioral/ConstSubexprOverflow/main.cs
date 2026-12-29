@@ -194,6 +194,10 @@ internal static void constSteps(uint32 x, int32 s, uint8 b, uint64 w) {
     fmt.Println(x * (uint32)((uint32)lowBits >> 2), (uint8)(b * (uint8)((uint8)((uint8)lowBits & 3))), s * ((int32)(1024 >> 3 | 1)), x * (uint32)((uint32)((uint32)far & 7)), w + (uint64)((uint64)far >> 9));
 }
 
+partial struct level /*num:uint8*/;
+
+internal static level top => 5;
+
 internal static (uint8, error) narrowSteps(int16 x) {
     const int16 typed = 300;
     int16 a = (int16)((((int16)7).Rsh((uint64)30)) - (int16)3);
@@ -202,6 +206,11 @@ internal static (uint8, error) narrowSteps(int16 x) {
     a += (int16)((typed.Rsh((uint64)16)) + 2);
     x &= unchecked((int16)~(int16)((typed.Rsh((uint64)16)) + 1));
     fmt.Println(a, b, c, x, (int16)(x + ((typed.Rsh((uint64)16)) + 2)), (int8)(~(((int8)3).Rsh((uint64)8))));
+    uint8 d = (uint8)((uint8)top + 1), e = (uint8)(((uint8)((level)127) >> 3));
+    int8 f = (int8)((int8)len("abc") - 9);
+    d += (uint8)((uint8)top * 2);
+    var g = slice<int16>([(int16)((int16)top - 9), (int16)((int16)min((uint8)top, (uint8)1) * 3)]);
+    fmt.Println(d, e, f, g, (uint8)((uint8)top + 11) == d);
     return ((uint8)((((uint8)200).Rsh((uint64)9) + 1) * 2), default);
 }
 
