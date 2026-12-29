@@ -642,9 +642,13 @@ func (v *Visitor) testClassValueHiddenByNamespace(obj types.Object) bool {
 // globalBoxOperand answers rendered, a package-level variable's rendering, as the operand its box companion's name is
 // composed from (`Ꮡ` + operand). The box of a value that a test class names through its production class
 // (testClassValueHiddenByNamespace) is spelled bare: `Ꮡdebug` is no namespace's name, so nothing hides it, and the
-// qualifier would land in front of the class (`Ꮡruntime_package.debug`, CS0103).
+// qualifier would land in front of the class (`Ꮡruntime_package.debug`, CS0103). So is the box of a variable of this package
+// that convIdent names through the class because the function assigns or declares the name as its own (`p := &n` before
+// `n := 1`, or beside `for n = range 3`): the local and its box are renamed (`nΔ1`, `ᏑnΔ1`), so `Ꮡn` is the variable's.
 func (v *Visitor) globalBoxOperand(ident *ast.Ident, rendered string) string {
-	if obj := v.info.Uses[ident]; v.testClassValueHiddenByNamespace(obj) {
+	obj := v.info.Uses[ident]
+
+	if vr, ok := obj.(*types.Var); (ok && v.pkg != nil && vr.Parent() == v.pkg.Scope()) || v.testClassValueHiddenByNamespace(obj) {
 		return strings.TrimPrefix(rendered, v.packageScopeClassName(obj)+".")
 	}
 

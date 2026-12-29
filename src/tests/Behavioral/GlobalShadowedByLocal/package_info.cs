@@ -47,6 +47,7 @@ using System.Runtime.CompilerServices;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(qbox))]
+[assembly: GoFieldAccess(typeof(spot))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -56,7 +57,8 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoS2JyCgoIABBKCgoKoAAEUgoKCgoKUgoKUgpSCAAIQloKClAAEHIKCAAIQgoKU7AABEoKCrpSCgoKCgoKUggAHFg==")]
+[assembly: GoPositionMap("addresses.go", "addresses.cs", "AAsUAAgOgoKCgoKCgoKCgoKogoKkxLS0gqiCgqSCgpSCpoKCgg==", "48-48:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoS2JyCgoIABBKCgoKoAAEUgoKCgoKUgoKUgpSCAAIQloKClAAEHIKCAAIQgoKU7AABEoKCrpSCgoKCgoKUgpQABxY=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -78,6 +80,7 @@ public static partial class main_package
     internal partial struct buildRec {}
     internal partial struct qbox {}
     internal partial struct snapshot {}
+    [GoBoxViews] [GoValueClone("A")] internal partial struct spot {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
