@@ -1589,6 +1589,22 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (resolved is null && value.Value != 0 && s_isArrayShaped)
             throw RuntimeErrorPanic.NativeArrayViewWithoutElementStorage(typeof(T));
 
+        // A **T made from the address of a variable that holds a pointer's number (PointerWordViews.cs). The address route below
+        // refuses every read of it.
+        if (s_isPointer && resolved is not null &&
+            ManagedPointerTokens.ResolveWhere((nuint)value.Value, resolved, static box => resolveInterior(box, 0, fromArm3: false)) is ж<T> number)
+        {
+            return number;
+        }
+
+        // Or of any other place in Go memory without references, an element of a [3]uintptr or eight bytes of a buffer: what such a
+        // word can hold of a pointer is its number. C memory has no Go pointers and is not read so.
+        if (s_isPointer && !aliasesAnOrderToken && (NativeDerivation.KeptResolved(resolved, false) ?? NativeDerivation.Kept(carried)) is { } memory &&
+            PointerWordView.OverMemory((nuint)value.Value, memory, typeof(T)) is { } word)
+        {
+            return new FieldRefBox<T>(word, RootReinterpretRef);
+        }
+
         // The fall-through, carrying arm 2a's verdict IN THE BOX. `aliasesAnOrderToken` is false for
         // every other arrival, so an ordinary native pointer's dereference gains a branch on a
         // readonly field and NOTHING ELSE -- no registry lookup, no resolve, no work the census-off
@@ -1604,6 +1620,8 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
         return new NativeBox<T>((nuint)value.Value, retainedSource: NativeDerivation.KeptResolved(resolved, aliasesAnOrderToken) ?? NativeDerivation.Kept(carried), aliasesAnOrderToken: aliasesAnOrderToken);
     }
+
+    private static readonly bool s_isPointer = PointerWordView.BoxOf(typeof(T)) is not null;
 
     // The element-stride step's one call shape: the element the number's stride names, then the interior walk for
     // any remainder inside that element (a field of the k-th element), or null where no element storage names it.
