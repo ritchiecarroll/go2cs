@@ -50,6 +50,7 @@ using static go.main_package;
 [assembly: go.golib.GoInlineArrayType("record")]
 [assembly: go.golib.GoInlineArrayType("reparse")]
 [assembly: go.golib.GoInlineArrayType("tail")]
+[assembly: go.golib.GoInlineArrays("wide")]
 // </InlineArrays>
 
 // <ImplicitConversions>

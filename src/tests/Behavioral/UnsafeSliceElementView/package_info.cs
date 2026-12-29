@@ -51,6 +51,7 @@ using static go.main_package;
 [assembly: go.golib.GoInlineArrayType("Grid24")]
 [assembly: go.golib.GoInlineArrayType("Key3")]
 [assembly: go.golib.GoInlineArrayType("Key4")]
+[assembly: go.golib.GoInlineArrays("wide")]
 // </InlineArrays>
 
 // <ImplicitConversions>

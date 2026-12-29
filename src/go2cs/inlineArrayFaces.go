@@ -36,9 +36,15 @@ import (
 // in a _test.go file or in another package.
 
 // collectUnspelledFaces records, per struct type (inlineTypeKey of the field's own struct), the first array-field use in
-// file that an inline array cannot spell.
-func collectUnspelledFaces(file *ast.File, fset *token.FileSet, info *types.Info, faces map[string]string) {
+// file that an inline array cannot spell or, unless wide, that the narrow rule keeps out (inlineArrayNarrow.go).
+func collectUnspelledFaces(file *ast.File, fset *token.FileSet, info *types.Info, wide bool, faces map[string]string) {
 	var stack []ast.Node
+
+	face := unspelledFace
+
+	if !wide {
+		face = narrowUnspelledFace
+	}
 
 	ast.Inspect(file, func(n ast.Node) bool {
 		if n == nil {
@@ -47,6 +53,11 @@ func collectUnspelledFaces(file *ast.File, fset *token.FileSet, info *types.Info
 		}
 
 		stack = append(stack, n)
+
+		if lit, ok := n.(*ast.CompositeLit); ok && !wide {
+			collectStructLitFace(lit, fset, info, faces)
+			return true
+		}
 
 		sel, ok := n.(*ast.SelectorExpr)
 
@@ -70,9 +81,9 @@ func collectUnspelledFaces(file *ast.File, fset *token.FileSet, info *types.Info
 			return true
 		}
 
-		if face := unspelledFace(sel, stack, info); face != "" {
+		if why := face(sel, stack, info); why != "" {
 			position := fset.Position(sel.Pos())
-			faces[key] = fmt.Sprintf("field %s is %s at %s:%d:%d", field, face, filepath.Base(position.Filename), position.Line, position.Column)
+			faces[key] = fmt.Sprintf("field %s is %s at %s:%d:%d", field, why, filepath.Base(position.Filename), position.Line, position.Column)
 		}
 
 		return true

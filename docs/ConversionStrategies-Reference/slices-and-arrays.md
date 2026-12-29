@@ -1137,6 +1137,13 @@ A struct a package converts whole through `unsafe.Pointer` must have Go's bytes,
 value. That decision is per package, and it is recorded in the package's `package_info.cs`
 ([`-inline-arrays`](../CommandLine.md) overrides it).
 
+**By default the rule takes a struct whose arrays the package uses in few ways:** by element, `len`, `cap` and `range`, passed whole as an
+interface argument, or through a method. Any other use, a copy, a store, a slice, a comparison or an address, keeps the struct out, with
+`GO2CS2009` naming the field, the use and the line. Its arrays are then golib's `array<T>`, and a read of it over bytes panics by name.
+`-inline-arrays=+<pattern>` selects the wider rule for a package, a preview: there the package may use the arrays in every way below.
+<!-- src/go2cs/inlineArrayNarrow.go (the default) and inlineArrayFaces.go (the wider one). COORD, 2026-12-29: the wider rule was the default
+     for a time after 1.26.12.2, and leads the release after the next one. -->
+
 Two packages can spell one Go type: an alias of an identical anonymous struct in each, as ccgo-generated code does
 (modernc.org/sqlite's `TLARGE_INTEGER` and modernc.org/libc's `largeInteger`). The importer reuses the import's
 C# type for it only when the two agree on admission, every struct it holds included. Otherwise the importer keeps its
@@ -1255,6 +1262,9 @@ function around it instead of taking a snapshot. Guarded by `InlineArrayFields` 
 `go run`, and by `TestInlineArrayForeignValueReads`.
 
 ### An inline array used as a whole, in its own package and in others
+Another package may use the array in all these ways. The package that declares the struct may under the wider rule, or where
+`-inline-arrays` forces it.
+
 The package that declares the struct spells the same uses the same way, and stores as well. A **store** of any array
 value, by `=`, in a swap, from a call's result or as a struct literal's field, is C#'s own assignment: the member
 converts from `array<T>` and copies the elements in. There is no conversion back, so a **read** of the whole array is
@@ -1374,7 +1384,7 @@ Guarded by `InlineArrayMatrix`, by `TestInlineArrayAdmissionKeepsOutAnUnspelledF
 <!-- 2026-12-28 (C3, J530). Before, any use but an element's kept the struct out of Go's layout, and the read of an element over bytes took the
      matrix for a .NET array: 1.26.11.1 and 1.26.12.2 end with exit code 134. -->
 
-**What the automatic rule still keeps out** (GO2CS2009 names the field, the use and the line), because the family has no
+**What the wider rule still keeps out** (GO2CS2009 names the field, the use and the line), because the family has no
 spelling for it:
 
 - a pointer to an array of arrays, `&x.f` or a method with a pointer receiver on it, and a slice of it, `x.f[:]`: their elements would be

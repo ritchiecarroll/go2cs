@@ -33,7 +33,7 @@ import (
 //   - a package that reinterprets another package's struct through unsafe.Pointer reads that package's record to judge
 //     the pair rule (GO2CS2010) across the two packages.
 //
-// The record names the rule only when it is not the default ("forced" or "off"), each admitted NAMED type by its Go
+// The record names the rule only when it is not the default ("forced", "wide" or "off"), each admitted NAMED type by its Go
 // name, and the count and a digest of EVERY admitted key, anonymous struct types included (C1's review, M2: lib admits
 // only anonymous ones, so without the digest its -tests check compared an empty list with an empty list). A pair that
 // reaches another package's anonymous type is counted, not judged. A package with nothing to record carries no section,
@@ -50,6 +50,7 @@ const (
 
 	inlineArraysModeForced = "forced"
 	inlineArraysModeOff    = "off"
+	inlineArraysModeWide   = "wide"
 	inlineArraysModeAuto   = "auto"
 )
 
@@ -100,7 +101,7 @@ var packageInlineArrayRecords []string
 
 // inlineArrayStamp is a package's recorded admission.
 type inlineArrayStamp struct {
-	mode      string   // inlineArraysModeAuto, inlineArraysModeForced or inlineArraysModeOff
+	mode      string   // inlineArraysModeAuto, inlineArraysModeForced, inlineArraysModeWide or inlineArraysModeOff
 	types     []string // the admitted named types' Go names, sorted
 	keyCount  int      // how many struct types were admitted, anonymous ones included (0 when no record says)
 	keyDigest string   // inlineArrayKeyDigest of those keys ("" when none)
@@ -141,6 +142,8 @@ func inlineArrayMode(pkgPath string, pkgDir string, options Options) string {
 		return inlineArraysModeOff
 	case options.inlineArrays.matches(options.inlineArrays.force, pkgPath):
 		return inlineArraysModeForced
+	case options.inlineArrays.matches(options.inlineArrays.wide, pkgPath):
+		return inlineArraysModeWide
 	default:
 		return inlineArraysModeAuto
 	}
@@ -150,7 +153,7 @@ func inlineArrayMode(pkgPath string, pkgDir string, options Options) string {
 func inlineArrayStampRecords(a *inlineArrayAdmission, mode string) []string {
 	var records []string
 
-	if mode == inlineArraysModeForced || mode == inlineArraysModeOff {
+	if mode == inlineArraysModeForced || mode == inlineArraysModeWide || mode == inlineArraysModeOff {
 		records = append(records, fmt.Sprintf("[assembly: %s(%q)]", rootAttributeName("golib.GoInlineArrays", false), mode))
 	}
 
@@ -318,6 +321,8 @@ func stampedOptions(options Options, pkgPath string, mode string, seeds []string
 	switch mode {
 	case inlineArraysModeForced:
 		options.inlineArrays.force = []string{pkgPath}
+	case inlineArraysModeWide:
+		options.inlineArrays.wide = []string{pkgPath}
 	case inlineArraysModeOff:
 		options.inlineArrays.off = []string{pkgPath}
 	}
@@ -329,7 +334,7 @@ func stampedOptions(options Options, pkgPath string, mode string, seeds []string
 // against the named types production recorded. A disagreement means the production output on disk was not converted
 // from these sources (or by this converter), and the test assembly would compile its files against another layout.
 func admitFromStamp(files []*ast.File, fset *token.FileSet, pkg *types.Package, info *types.Info, pkgDir string, stamp inlineArrayStamp, options Options) (*inlineArrayAdmission, error) {
-	if stamp.mode != inlineArraysModeAuto && stamp.mode != inlineArraysModeForced && stamp.mode != inlineArraysModeOff {
+	if stamp.mode != inlineArraysModeAuto && stamp.mode != inlineArraysModeForced && stamp.mode != inlineArraysModeWide && stamp.mode != inlineArraysModeOff {
 		return nil, fmt.Errorf("package_info.cs records inline-array rule %q, which this converter does not know", stamp.mode)
 	}
 
@@ -375,7 +380,7 @@ func inlineArrayTestsStamp(stamp inlineArrayStamp, read bool, pkgPath string, op
 		return stamp, nil
 	}
 
-	if options.inlineArrays.matches(options.inlineArrays.force, pkgPath) || options.inlineArrays.matches(options.inlineArrays.off, pkgPath) || len(options.inlineArrays.seedsFor(pkgPath)) > 0 {
+	if options.inlineArrays.matches(options.inlineArrays.force, pkgPath) || options.inlineArrays.matches(options.inlineArrays.wide, pkgPath) || options.inlineArrays.matches(options.inlineArrays.off, pkgPath) || len(options.inlineArrays.seedsFor(pkgPath)) > 0 {
 		return inlineArrayStamp{}, fmt.Errorf("-inline-arrays names %s, but its production package_info.cs cannot be read, so the rule production applied is unknown; convert the package first", pkgPath)
 	}
 

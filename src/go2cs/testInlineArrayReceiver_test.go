@@ -46,7 +46,7 @@ func TestASuiteCallsAMethodOverAnInlineArrayThroughTheBox(t *testing.T) {
 
 	outputPath := t.TempDir()
 
-	// The records the package's own conversion writes.
+	// The records the package's own conversion writes under the wide rule.
 	if err := os.WriteFile(filepath.Join(outputPath, "package_info.cs"), []byte(inlineFdSetRecords), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -63,6 +63,7 @@ func TestASuiteCallsAMethodOverAnInlineArrayThroughTheBox(t *testing.T) {
 }
 
 const inlineFdSetRecords = `// <InlineArrays>
+[assembly: go.golib.GoInlineArrays("wide")]
 [assembly: go.golib.GoInlineArrayKeys(1, "542f58beab39b387")]
 [assembly: go.golib.GoInlineArrayType("FdSet")]
 // </InlineArrays>

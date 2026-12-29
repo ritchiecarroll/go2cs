@@ -67,6 +67,7 @@ using static go.main_package;
 [assembly: go.golib.GoInlineArrayType("stair")]
 [assembly: go.golib.GoInlineArrayType("step")]
 [assembly: go.golib.GoInlineArrayType("stern")]
+[assembly: go.golib.GoInlineArrays("wide")]
 // </InlineArrays>
 
 // <ImplicitConversions>
