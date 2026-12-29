@@ -54,6 +54,7 @@ internal static void main() {
     setWord(@unsafe.Pointer.FromBox(Ꮡr.Ꮡq), nil);
     fmt.Println(r.q == nil);
     fmt.Println(number((uintptr)Ꮡx).Value);
+    keptNumbers();
 }
 
 } // end main_package

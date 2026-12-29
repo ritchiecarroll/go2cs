@@ -1604,6 +1604,11 @@ loaded syntax, so every rule sees the conversion. A dereference that is itself w
 variable `p` and is left as it is. (Guarded by the behavioral `PointerWordDeref` and
 `TestAPointerReadByItsVariablesAddressEmitsAsTheConversion`.)
 
+Where the address was taken earlier, `w := &u` and then `*(**T)(unsafe.Pointer(w))`, or is that of a field, an element or eight bytes of a
+buffer, the word holds the pointer's number, and golib reads it as `(*T)(unsafe.Pointer(u))` does and writes a stored pointer's number back
+(`PointerWordView`'s number view). The view follows the variable. A word of C memory is refused, as C memory holds no Go pointer.
+(Guarded by `PointerWordDeref`'s `kept.go`; `PointerWordViewTests` in GolibTests.)
+
 ## A pointer to a DEFINED type over `unsafe.Pointer` converts to `*unsafe.Pointer` by aliasing its storage
 
 Go code that keeps a pointer in a field of a defined type, `type Pointer unsafe.Pointer`, reaches that field

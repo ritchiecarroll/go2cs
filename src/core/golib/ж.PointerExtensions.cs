@@ -409,6 +409,15 @@ namespace go;
         if (typeof(TDst).IsValueType && SliceElementViewBox<TDst>.IsTarget && SliceElementViewBox<TDst>.TryMint(box) is { } elements)
             return elements;
 
+        // A variable that holds a pointer's number read as the pointer, `*(**T)(unsafe.Pointer(&u))` (PointerWordViews.cs), or
+        // eight bytes of a buffer that hold it.
+        if (NumberAsPointer<T, TDst>.Applies &&
+            (PointerWordView.RootFor(box, typeof(TDst), Unsafe.SizeOf<TDst>(), readsReferences: true) ??
+             (box.TryPinnedReinterpret<uintptr>() is { } words ? PointerWordView.RootFor(words, typeof(TDst), Unsafe.SizeOf<TDst>(), readsReferences: true) : null)) is { } number)
+        {
+            return new FieldRefBox<TDst>(number, ж<TDst>.RootReinterpretRef);
+        }
+
         // Not representable as an alias, so the derived pointer has to name the source's storage by
         // ADDRESS — which is only a pointer at all while that storage is held still. Pin it for the
         // derived box's lifetime where it can be pinned (see TryPinnedReinterpret, which also says why
@@ -450,6 +459,11 @@ namespace go;
             ManagedPointerTokens.RememberReinterpretSource(derived, box);
 
         return derived;
+    }
+
+    private static class NumberAsPointer<T, TDst>
+    {
+        internal static readonly bool Applies = !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && PointerWordView.BoxOf(typeof(TDst)) is not null;
     }
 
     private static class UnsafePointerElement<T>

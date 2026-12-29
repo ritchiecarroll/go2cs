@@ -65,4 +65,52 @@ public class PointerWordViewTests
             StringAssert.Contains(panic.Message, "elements that hold references are viewed only in a Go slice or array");
         }
     }
+
+    private struct Holder
+    {
+        internal @string Name;
+    }
+
+    // `*(**T)(unsafe.Pointer(&u))` with `u := uintptr(unsafe.Pointer(p))`: wazero's table of functions.
+    [TestMethod]
+    public void AVariableThatHoldsAPointersNumberIsReadAsThePointer()
+    {
+        ж<Holder> a = Ꮡ(new Holder { Name = "a" }), b = Ꮡ(new Holder { Name = "b" });
+        ж<uintptr> u = Ꮡ((uintptr)a);
+        ж<ж<Holder>> p = u.Reinterpret<uintptr, ж<Holder>>();
+
+        Assert.IsTrue(p.Value.Equals(a));
+        u.Value = (uintptr)b;
+        Assert.IsTrue(p.Value.Equals(b), "the view follows the variable");
+        golib.HeaderStore.StoreSlot(p, a);
+        Assert.AreEqual((uintptr)a, u.Value, "a store leaves the pointer's number in the variable");
+        golib.HeaderStore.StoreSlot(p, null!);
+        Assert.AreEqual(default, u.Value);
+        Assert.IsNull(p.ValueSlot);
+        Assert.IsTrue(p.Reinterpret<ж<Holder>, uintptr>().Equals(u), "converted back, it is the variable's own pointer");
+    }
+
+    [TestMethod]
+    public void AStoreTheViewIsNotToldOfIsRefusedAtTheNextAccess()
+    {
+        ж<Holder> a = Ꮡ(new Holder { Name = "a" });
+        ж<uintptr> u = Ꮡ(default(uintptr));
+        ж<ж<Holder>> p = u.Reinterpret<uintptr, ж<Holder>>();
+        p.ValueSlot = a;
+
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => p.ValueSlot).Message, "store it whole, *p = v");
+    }
+
+    // C memory holds no Go pointer: the word there is not looked up.
+    [TestMethod]
+    public unsafe void AWordOfCMemoryIsNotReadAsAGoPointer()
+    {
+        ж<Holder> a = Ꮡ(new Holder { Name = "a" });
+        nuint* word = stackalloc nuint[1];
+        *word = ((uintptr)a).Value;
+        nuint address = (nuint)word;
+
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => @unsafe.Pointer.To<ж<Holder>>((uintptr)address).Value).Message, "cannot read native memory as");
+        System.GC.KeepAlive(a);
+    }
 }
