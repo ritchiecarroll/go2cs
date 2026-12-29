@@ -61,8 +61,8 @@ const (
 // boxes it and a type parameter is inferred from it, so `any(uint8(3) + 1)` held an int32 and
 // `panic(bb + 1)` recovered one. Those slots, and only those, cast the constant expression too
 // (narrowConstantReachesTypeSlot); the value fits the type, so the cast is a legal constant cast. A
-// constant with a guarded shift inside, `(int16(7) >> 30) - 3`, holds a method call and is no constant
-// to C#, so a typed destination casts it as it casts any other narrow arithmetic (CS0266).
+// constant that C# does not take for one, `(int16(7) >> 30) - 3`, whose shift is a method call, is cast
+// by a typed destination as any other narrow arithmetic is (CS0266).
 func (v *Visitor) markNarrowArithmeticContexts(file *ast.File) {
 	var stack []ast.Node
 
@@ -86,7 +86,7 @@ func (v *Visitor) markNarrowArithmeticContexts(file *ast.File) {
 					v.markNarrowArithmetic(expr, castType)
 				}
 			} else if castType, ok := v.narrowConstantProducer(expr); ok && (v.narrowConstantReachesTypeSlot(expr, stack) ||
-				v.holdsGuardedShift(expr) && v.narrowConsumerOf(expr, stack) == narrowConsumerTyped) {
+				v.isNoConstantInCSharp(expr) && v.narrowConsumerOf(expr, stack) == narrowConsumerTyped) {
 				v.markNarrowArithmetic(expr, castType)
 			}
 		}
@@ -635,16 +635,23 @@ func (v *Visitor) narrowShiftGuarded(shift *ast.BinaryExpr) bool {
 	return ok && isNarrowIntegerKind(basic.Kind()) && v.shiftCountGuarded(shift.Y, width) && !v.shiftLeftRendersAsUntypedWrapper(shift.X)
 }
 
-// holdsGuardedShift reports whether an operand of expr, at any depth of its own operators, is a shift that narrowShiftGuarded
-// reports.
-func (v *Visitor) holdsGuardedShift(expr ast.Expr) bool {
+// isNoConstantInCSharp reports whether the C# form of the constant expression expr holds an operand that is no C# constant: a
+// guarded shift (narrowShiftGuarded), a value of a type the program defines, which is a struct, or a call such as min's.
+func (v *Visitor) isNoConstantInCSharp(expr ast.Expr) bool {
+	if _, isNamed := types.Unalias(v.info.TypeOf(expr)).(*types.Named); isNamed {
+		return true
+	}
+
 	switch e := expr.(type) {
 	case *ast.ParenExpr:
-		return v.holdsGuardedShift(e.X)
+		return v.isNoConstantInCSharp(e.X)
 	case *ast.UnaryExpr:
-		return v.holdsGuardedShift(e.X)
+		return v.isNoConstantInCSharp(e.X)
 	case *ast.BinaryExpr:
-		return (e.Op == token.SHL || e.Op == token.SHR) && v.narrowShiftGuarded(e) || v.holdsGuardedShift(e.X) || v.holdsGuardedShift(e.Y)
+		isShift := e.Op == token.SHL || e.Op == token.SHR
+		return isShift && v.narrowShiftGuarded(e) || v.isNoConstantInCSharp(e.X) || v.isNoConstantInCSharp(e.Y)
+	case *ast.CallExpr:
+		return !v.info.Types[e.Fun].IsType() || v.isNoConstantInCSharp(e.Args[0])
 	}
 
 	return false

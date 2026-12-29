@@ -236,7 +236,12 @@ func constSteps(x uint32, s int32, b uint8, w uint64) {
 	fmt.Println(x*(lowBits>>2), b*(lowBits&3), s*(1024>>3|1), x*(far&7), w+far>>9)
 }
 
-// narrowSteps reads arithmetic on a shift by the width of an 8- or 16-bit type or more.
+type level uint8
+
+const top level = 5
+
+// narrowSteps reads arithmetic in an 8- or 16-bit type on what is no constant to C#: a shift by the type's width or more, a value
+// of a type of the program's own, a call.
 func narrowSteps(x int16) (uint8, error) {
 	const typed int16 = 300
 	var a int16 = (int16(7) >> 30) - int16(3)
@@ -245,6 +250,11 @@ func narrowSteps(x int16) (uint8, error) {
 	a += (typed >> 16) + 2
 	x &^= (typed >> 16) + 1
 	fmt.Println(a, b, c, x, x+((typed>>16)+2), ^(int8(3) >> 8))
+	var d, e uint8 = uint8(top) + 1, uint8(level(127)) >> 3
+	var f int8 = int8(len("abc")) - 9
+	d += uint8(top) * 2
+	g := []int16{int16(top) - 9, int16(min(uint8(top), uint8(1))) * 3}
+	fmt.Println(d, e, f, g, uint8(top)+11 == d)
 	return (uint8(200)>>9 + 1) * 2, nil
 }
 
