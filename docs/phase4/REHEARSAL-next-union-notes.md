@@ -392,3 +392,9 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - TRIED: a35605cc9d + P1 83909c1867 + R f21abc64d3 (e80d8f7f63): all rows convert as committed, Windows ones too, but UnsafePointerFieldSyscall (its Linux emission); go test red only in one citation of NEWS.md. Trial with the way back a1a45e7efa runs.
 - P6's small branch claude/p6-grow-and-convert 01178f0162 (four commits). TRIED with P1's way back and R in a tree apart: InlineArrayFields gets additions of P1 and P6 at the end of main(), both stay (converted, then throughUnnamed, intoGrid), converted again. With R's narrow rule `u.B[0].set(7)` keeps Frame out, so P6 is asked to write `u.B[0].X = 7` there.
 - P2 6ebe00634b: two entries more (complex constants), numbers wanted. P6 d5e350cf3d is SEAT READY (its row stays inline under R's rule), waits for P3; no fifth commit (COORD 02:26). R ad0f63bb36: CLEAR by P3. TRIED: 423899dc3c + P1 575c28ff26 + P6 d5e350cf3d + R ad0f63bb36 = 233fc6f77c, runs on; P1's way back and R alone (a1a45e7efa): GolibTests 4,665 passed, 0 failed, 102 skipped, seven rows on arrays and pointers equal.
+
+# WITHDRAWN from 1.26.12.3 (29 Dec): what above calls these cured does not hold for the release
+- The wide admission of inline arrays (P6 abf3d9eda8, C3's J525 and J530) is a preview behind -inline-arrays=+...; by default a struct holds its arrays inline exactly where 1.26.12.2 did (R claude/r-narrow-admission). Open again: 100 (both entries), 226, of 222 the form with a whole use of the field; 238 as before, refused by name. Cured all the same: 120, 130, 234, 222's method on the field, J568.
+- 221, weak pointers, cleanups and finalizers over a converted pointer (P2 2d23aeff93, J524, with d45f13597c): taken out, open again.
+- To open again after the merge (COORD does it): 100, 148, 221, 222, 238.
+- So no document of the release says that one of these is cured. DRAFT-news-next.md does not mention them (read 29 Dec).
