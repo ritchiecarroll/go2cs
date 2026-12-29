@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 492140791b. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 35035d3afa. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -365,3 +365,7 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - Master 5d34cf300d. P4 by commit: d8c2a42f89 (J555; main.go, one insertion of each side at one place, both stay), ae2a38018f, ef13c8ec0c (J576, fixes 247; Limitations.md, a line number). Converter tests on modules, tests and seeds pass. Tip 492140791b.
 - The library BUILT at 5fc18eb4a1: linux/amd64 and windows/amd64 363 assemblies, 0 errors, 16 minutes each.
 - Times of one round on this box: library converted beside go test 27 min, GolibTests 22, GenTests 3, own tests of six packages 29, library built 16 min a target.
+- Group 23's round is whole: the library builds for all five targets, 363 assemblies, 0 errors.
+- Group 24 goes on (COORD 01:12, 01:25): C2 34fe8609e8 (J540, fixes 230) and 4d1b5f2fea (J523, fixes 223), which COORD's list had lost, clean; P2 8044099d1b (J575 whole, fixes 245): its text of the entry whole; H 446fb2a84d: the comment baseline renewed at the tip (abe0e79b55); P3 5fb728cc56 (J564) clean; C4 887609e1f3 (J557, J559) clean, 35035d3afa. gofmt's test is green at the tip.
+- All 1,878 rows convert as committed at abe0e79b55. Equal Go: AssertKeptMembers, ConstShiftAtOperandWidth 30, CrashFramesAllGo 66, ForeignUnnamedStructInterface 27, MathFusedBits, ReflectInlineArrayMatrix, RuntimeAuxv.
+- STILL MISSING for the cut: P6's one rule, J560 with 148 (P1); J523's runs are to be read.
