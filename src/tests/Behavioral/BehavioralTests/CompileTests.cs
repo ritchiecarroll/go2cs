@@ -2167,6 +2167,12 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckInlineArrayNamedTypes() => CheckTarget("InlineArrayNamedTypes");
 
     [TestMethod]
+    public void CheckInlineArrayUses() => CheckTarget("InlineArrayUses");
+
+    [TestMethod]
+    public void CheckInlineArrayUsesLibraries() => CheckTarget("InlineArrayUsesLibraries");
+
+    [TestMethod]
     public void CheckInlineArrayWholeUses() => CheckTarget("InlineArrayWholeUses");
 
     [TestMethod]

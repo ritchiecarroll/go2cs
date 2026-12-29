@@ -616,6 +616,8 @@
     <Project Path="tests/Behavioral/InlineArrayMatrix/InlineArrayMatrix.csproj" />
     <Project Path="tests/Behavioral/InlineArrayNamedTypes/InlineArrayNamedTypes.csproj" />
     <Project Path="tests/Behavioral/InlineArrayNamedTypes/wire/InlineArrayNamedTypes.wire.csproj" />
+    <Project Path="tests/Behavioral/InlineArrayUses/InlineArrayUses.csproj" />
+    <Project Path="tests/Behavioral/InlineArrayUsesLibraries/InlineArrayUsesLibraries.csproj" />
     <Project Path="tests/Behavioral/IntegerTypeParamSizes/IntegerTypeParamSizes.csproj" />
     <Project Path="tests/Behavioral/InterfaceAsTypeArgument/InterfaceAsTypeArgument.csproj" />
     <Project Path="tests/Behavioral/InterfaceAsTypeArgument/errsink/InterfaceAsTypeArgument.errsink.csproj" />
