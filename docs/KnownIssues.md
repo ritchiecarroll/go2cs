@@ -5148,7 +5148,7 @@ the count was a literal or a constant without a type.
 <!-- 2026-12-29 (P2, claude/p2-constant-shift-count), found by comparing random generated constant expressions with go1.26.12. The example,
      every form named and the two workarounds were run with the published 1.26.12.2, linux/amd64. The fault
      is the same in the rehearsal of 1.26.12.3 at f43c991f31.
-     The cure: src/go2cs/convBinaryExpr.go, rendersInt32ConstShift. Guards: the behavioral row ConstSubexprOverflow, countsWithAType, and
+     J598. The cure: src/go2cs/convBinaryExpr.go, rendersInt32ConstShift. Guards: the behavioral row ConstSubexprOverflow, countsWithAType, and
      TestShiftByACountWithATypeKeepsGosValue. -->
 
 ## <a id="a-negated-complex-constant-times-a-value-loses-the-value"></a>With go2cs 1.26.12.3 or earlier, `-half * z` with a complex constant `half` is wrong
