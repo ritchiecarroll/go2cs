@@ -784,6 +784,44 @@ Tracked in [#201](https://github.com/ritchiecarroll/go2cs/issues/201).
      went to another place in silence; from 1.26.12.1 on it panics by name.
      The two last forms of the list were in the entry above (P6, 2026-12-27, measured there with issue 71 cured). -->
 
+## <a id="a-pointer-moved-back-past-the-start-of-an-array-is-unequal-or-panics"></a>A pointer moved back past the start of an array is unequal to the pointer of what lies there, or panics
+
+**Symptom.** A pointer is made from an element of an array and moved with `unsafe.Add` to before the array's first element. Go
+allows it as long as the pointer stays inside the variable that holds the array. Here it is unequal to the pointer of the field
+that it has reached, **in silence**, and misses it in a map:
+
+```go
+type box struct {
+	Name string
+	ID   int
+	Rows [4][]int
+}
+
+b := new(box)
+p := unsafe.Add(unsafe.Pointer(&b.Rows[0]), -8)
+fmt.Println(p == unsafe.Pointer(&b.ID)) // Go: true, go2cs: false
+fmt.Println((*int)(p) == &b.ID)         // Go: true, go2cs: a panic, or false
+```
+
+The second line, which converts the moved pointer to `*int`, panics with `runtime error: unsafe pointer arithmetic on a managed
+pointer with no address (…)` where the elements hold a pointer, a string, a slice, a map, an interface, a channel or a func. **Now and
+then it does not panic**, and the answer is false: at most 5 times in 1,000 for each of these kinds, in a loop. Which of the two
+happens hangs on what the program allocated before. In the same way two pointers moved to one place from two arrays can be unequal.
+Where the elements are numbers it never panics, and the answer is false. A read or a write through the pointer panics.
+
+**Cause.** An array has storage of its own, as in the entry above. Storage that holds references has no fixed address, so go2cs gives
+its places numbers. The numbers just below an array's belong to another object. The conversion panics where go2cs finds that object,
+and does not find it where it is gone or no pointer to it was ever turned into a number.
+
+**Workaround.** Make the pointer from the struct or from the array field: `unsafe.Add(unsafe.Pointer(b), unsafe.Offsetof(b.ID))` and
+`unsafe.Add(unsafe.Pointer(&b.Rows), -8)` equal `unsafe.Pointer(&b.ID)`.
+
+<!-- 2026-12-29 (P1, J601), found by the gate of 1.26.12.3 with random programs for issue 221: 45 answers of 50,500 changed between a panic and
+     a silent false with nothing but the object's history. Measured on linux/amd64 beside go run at 1.26.12, Release, with the published
+     packages of 1.26.12.2 and with the libraries of 575c28ff26, both alike but for one answer in 40,000: a program with each sentence of
+     this entry, and one with 2,000 conversions for each of ten kinds of element, in a struct that holds a string and in one that does
+     not. The panic is ManagedPointerTokens.IsTokenArithmetic's: it asks for a live registered object in the block of the number. -->
+
 ## <a id="the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong"></a>The number of an array field's address is not the struct's plus the offset
 
 **Symptom.** For `type T struct { name string; arr [4]int16 }` and `t` a `*T`, `uintptr(unsafe.Pointer(&t.arr)) - uintptr(unsafe.Pointer(t))`
