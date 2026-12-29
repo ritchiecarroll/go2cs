@@ -5122,6 +5122,35 @@ in Go.
 <!-- 2026-12-28 (R, from the entry of issue 65, which its cure left this of): the field holds golib's pointer object, so that
      the collector can see what it points to; a number would lose it. src/core/sync/atomic/type.cs, Pointer<T>.v. -->
 
+
+## <a id="a-shift-by-a-constant-with-a-type-is-wrong-as-a-float"></a>With go2cs 1.26.12.3 or earlier, `1 << n` as a float loses its high bits when the constant `n` has a type
+
+**Symptom.** A shift of a literal by a constant count is computed in 32 bits where Go makes it a `float64` or a `float32`, if the count is a
+constant that was declared with a type. Nothing reports it:
+
+```go
+const bits uint = 40
+
+var f float64 = 1 << bits
+fmt.Println(f, 2.5*(1<<bits)) // Go prints 1.099511627776e+12 2.74877906944e+12; the converted program printed 256 640
+```
+
+Any type of the count does it, one of your own too, and so does a conversion, `1 << uint8(40)`. `1 << n` is wrong from
+a count of 31 on, where it is negative. An integer, a complex number and a longer constant such as `1<<bits - 1` are right.
+
+**Cause.** A constant shift has 64 bits or more in Go, and an `int` in C# has 32. The converter wrote the value of such a constant only where
+the count was a literal or a constant without a type.
+
+**Fix.** Use a go2cs after 1.26.12.3, which writes the value, `1099511627776D`.
+
+**Workaround.** Leave the type out of the constant, `const bits = 40`, or name the shift: `const size = 1 << bits`, then
+`var f float64 = size`.
+<!-- 2026-12-29 (P2, claude/p2-constant-shift-count), found by comparing random generated constant expressions with go1.26.12. The example,
+     every form named and the two workarounds were run with the published 1.26.12.2, linux/amd64. The fault
+     is the same in the rehearsal of 1.26.12.3 at f43c991f31.
+     The cure: src/go2cs/convBinaryExpr.go, rendersInt32ConstShift. Guards: the behavioral row ConstSubexprOverflow, countsWithAType, and
+     TestShiftByACountWithATypeKeepsGosValue. -->
+
 ## <a id="a-standard-library-deployed-with-deploy-core-has-no-twins"></a>With go2cs 1.26.12.3 or earlier, a standard library staged by `deploy-core.ps1` has no async twins and is not trimmed
 
 **Symptom.** A program is converted against a root that `deploy-core.ps1` made. It prints what it does with a go2cs clone, but:
@@ -6929,7 +6958,8 @@ does not hold 16777217, so C# started from 16777216.
 **Workaround on 1.26.12.3 or earlier.** Give the value a name, `const start float32 = 16777217 - 7`, and use the name.
 <!-- 2026-12-29 (P2, claude/p2-float32-whole-constants), found by random constant expressions beside go1.26.12. The example and the
      workaround were run with the published 1.26.12.2, linux/amd64.
-     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31. -->
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
+     J597. -->
 <!-- 2026-12-29 (P2; found by a program that makes random constant expressions). Run on linux/amd64 with 1.26.12.2 beside
      go1.26.12: the values above, and the workaround equals Go. Not a change of 1.26.12.x. Cured in
      foldedInexactLiteralFloatConst (literalFloatConstFold.go) and foldedComplexArgument (complexParts.go), which left out a
@@ -14592,8 +14622,7 @@ From 1.26.12.3 the read in one expression, `*(**function)(unsafe.Pointer(&u))` w
 
 **Fixed in the release after 1.26.12.3.** These are still refused by name there: a struct or an array of pointers over such numbers,
 `*(*[2]*T)(unsafe.Pointer(&words))`, and `unsafe.Slice` from a pointer to one such variable. `unsafe.Slice` over the numbers of a
-slice, an array or a buffer, which 1.26.12.3 refuses too, gives the pointers. A pointer that is stored into such a slice stays there and does
-not change the number: store the number itself, `words[i] = uintptr(unsafe.Pointer(p))`.
+slice, an array or a buffer, which 1.26.12.3 refuses too, gives the pointers.
 
 **Workaround.** Convert the number itself, `(*function)(unsafe.Pointer(u))`.
 <!-- 2026-12-29 (P2), found in wazero v1.12.0's own tests (functionFromUintptr, internal/engine/interpreter). Every form above and the way
@@ -14705,6 +14734,7 @@ These forms do it, as an argument, an assigned value, an operand and an element 
 | a shift by the width of the type or more, of a bitwise expression, or of any expression in a type of your own | `(4096 &^ 1024) >> 9` as a `uint8` | `CS0315`, `CS0019` |
 | a shift by 32 or more beside another step in an unsigned constant | `(31 >> 36) << 5` as a `uint64` | `CS0034`, `CS1503` |
 | arithmetic in an 8- or 16-bit type on a shift by the width of the type or more, on a constant of your own type, or on a call | `(int16(7) >> 30) - 3` as an `int16`, `uint8(top) + 1` with `const top level = 5` | `CS0266` |
+| a shift by a count of your own type, or by a `uintptr`, beside another step, in an unsigned type or one of 8 or 16 bits | `3 + 1<<top` as a `uint32`, with `const top level = 5` | `CS1503`, `CS0266` |
 | a bitwise step on an expression that the type does not hold | `(big - 1) & 7` as a `uint32`, `big` being `1 << 40` | `CS0221` |
 
 **Cause.** Go computes a constant as it is and gives the type to the result alone. The converted code kept the operators, and C# gives each
@@ -14721,7 +14751,7 @@ number and each step a type of its own.
 <!-- 2026-12-28 (P2), found by random constant expressions beside Go after J543. The first form with each operator, and one program for each other
      form, read with the published 1.26.12.2, linux/amd64; the named constant equals go1.26.12 with it for all of them. A comparison with the
      second form builds, an argument does not. The cure: src/go2cs/untypedConstOperations.go, propagateUntypedConstContext, and
-     src/go2cs/convBinaryExpr.go, constOperatorsAreRefused, and narrowArithmeticOperations.go, isNoConstantInCSharp (claude/p2-literal-past-int32). Guards: the behavioral row ConstSubexprOverflow,
+     src/go2cs/convBinaryExpr.go, constOperatorsAreRefused, and narrowArithmeticOperations.go, isNoConstantInCSharp (claude/p2-literal-past-int32), unsignedConstShiftContext (claude/p2-constant-shift-count). Guards: the behavioral row ConstSubexprOverflow,
      literalsPastInt32, constSteps and narrowSteps, TestLiteralPastInt32TakesTheConstantsType and TestConstantOperatorsThatCSharpRefusesFold. -->
 
 ## <a id="a-product-of-two-complex64-values-can-differ-from-go"></a>With go2cs 1.26.12.3 or earlier, a product of two `complex64` values can differ from Go
