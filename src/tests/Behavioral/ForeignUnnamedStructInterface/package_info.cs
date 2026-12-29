@@ -59,6 +59,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(go.ForeignUnnamedStructInterface.lib_package.Doc))]
+[assembly: GoFieldAccess(typeof(go.ForeignUnnamedStructInterface.lib_package.Held))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -68,7 +69,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABcylLKClKaUlAATCIKUgoKCgoKCgoKCgoKCloKCgsyCgpaCgoKCxoKIgoKCgpaImpaCloiCmoKUiIKUgoI=", "109-115:1;115-121:2", "", "114=OverVal/1/1/6")]
+[assembly: GoPositionMap("fields.go", "fields.cs", "AAgSlKCogrKCgoKCgoK0lIKCgoKCgoKUgoKClIKCgoKCgoKCgoKAkg==", "51-51:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABcylLKClKaUlAATCIKUgoKCgoKCgoKCgoKCloKCgsyCgpaCgoKCxoKIgoKCgpaImpaCloiCmoKUiIKUgoKU", "109-115:1;115-121:2", "", "114=OverVal/1/1/6")]
 // </GoSourcePositionMaps>
 
 namespace go;

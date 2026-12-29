@@ -1650,6 +1650,14 @@ func (v *Visitor) dynamicStructTypeName(expr ast.Expr) string {
 			return name
 		}
 
+		// Another package's struct, `&tc.Pfx` over `for _, tc := range lib.Cases`, is the type that package declares for it.
+		// Spelled through an alias, it keeps the alias's name, below.
+		if st, ok := t.(*types.Struct); ok {
+			if name := v.importedStructLift(st); name != "" {
+				return name
+			}
+		}
+
 		// A non-empty anonymous struct lifted in another file of this package:
 		// defer resolution until the shared registry is fully populated.
 		if structType, ok := t.(*types.Struct); ok && !isEmptyStructType(structType) {
