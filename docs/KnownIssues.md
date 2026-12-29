@@ -12672,7 +12672,8 @@ fmt.Println(r.N, r.NsPerOp())
 see [Limitations](Limitations.md).
 
 With that release `testing.Benchmark` runs for one second, as in Go, where it ran for a tenth of a second before. `-test.benchtime` changes it.
-Allocation counts are those that .NET makes, so they can differ from Go's.
+Allocations are those of .NET, so they can differ from Go's. Where go2cs cannot count them, `MemAllocs` and `AllocsPerOp` give the number of
+bytes, as `testing.AllocsPerRun` does.
 <!-- 2026-12-29 (P2, claude/p2-benchmark-result), found by the tests of wazero's internal/leb128, which read AllocsPerOp. Each form was run
      with the published 1.26.12.2 beside go1.26.12, and the workaround too. src/core/testing/BenchmarkRun.cs is a port of Go's benchmark.go.
      Guards: behavioral row TestingBenchmark, TestBenchmarkCapabilityIsSupported. -->
