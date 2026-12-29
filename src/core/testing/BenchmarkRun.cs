@@ -26,6 +26,9 @@ using System.Threading;
 using go.testing_runtime;
 using ꓸꓸꓸany = go.variadic<System.Object>;
 
+// go2cs HAND-OWNED (whole file) — testing.Benchmark, part of the public `testing` shim (see testing.cs).
+[module: go.GoManualConversion]
+
 namespace go;
 
 // What testing.Benchmark runs. A BenchmarkXxx declaration of a test file is not run (the manifest discloses it); a program or a
