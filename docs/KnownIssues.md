@@ -794,8 +794,8 @@ the other fields are as in Go, and so are those within the array.
 
 It is so for a struct that holds a string, a pointer or another reference, and for one whose arrays the conversion leaves apart with
 warning `GO2CS2009`. In a struct of numbers whose own package converts it whole, as `unsafe.Pointer(t)` does, the arrays lie in the
-struct and every distance is Go's. In 1.26.12.2 and earlier such an array is apart too where the package keeps or passes its address,
-or takes the address of a field of an element.
+struct and every distance is Go's, but not where the package keeps or passes the address of such an array, or takes the address of a field
+of an element: then the array is apart too, with that warning.
 
 In 1.26.12.1 and earlier the same is true of every number field of a struct that holds a pointer, a string, a slice, a map, a
 channel, a func, an interface or an array: `uintptr(unsafe.Pointer(&t.b)) - uintptr(unsafe.Pointer(t))` is not 8 for
@@ -823,7 +823,9 @@ storage.
      `&t.arr[0]`. The entry said "a very large number" of every field.
      2026-12-27 (P6, with issues 100 and 120; the account-A reviewer's program): a struct of numbers that its package converts whole
      holds its arrays inline, whatever addresses are taken of them, so `&w.arr[0].a` less `w` is Go's 56 where 1.26.12.1 gave
-     4294967312. Row InlineArrayWholeUses, distances(). A struct with a string beside the array: as before. -->
+     4294967312. Row InlineArrayWholeUses, distances(). A struct with a string beside the array: as before.
+     2026-12-29 (R): that holds with -inline-arrays=+... only. By default the address keeps the array apart, as in 1.26.12.2: a [4]int16 whose
+     method returns &p.arr, and &w.arr[1].b, each a very large number for 8 and 20. -->
 <!-- 2026-12-22, P1 (COORD 20261222T224526Z, the account-A reviewer's find): the first field, the nested field and the map.
      Run beside go run at d6674f77b3 over the library of 3103e696db, linux: a struct with a pointer, one with a string and
      one with a [3]int32, each as new(T), a local, a package variable or a slice element: every number form false, every
@@ -944,6 +946,75 @@ Tracked in [#102](https://github.com/ritchiecarroll/go2cs/issues/102).
      Measured with a converted probe at cb4422509e and 4b93b6807c: the same at both, never silent. A window clamped to what is
      there would make p[:] short in silence; arrays over other memory (the next release) can say it. -->
 
+## <a id="a-matrix-in-a-struct-laid-over-bytes-can-end-the-process"></a>An array of arrays in a struct laid over bytes can end the process
+
+**Symptom.** A program lays a struct over a byte slice, a field of the struct is an array of arrays, and somewhere in the package the field is
+used as a whole:
+
+```go
+type mesh struct {
+	M [3][4]int32
+	N int32
+}
+
+h := (*mesh)(unsafe.Pointer(&b[0]))
+fmt.Println(h.M[2][1]) // Go prints the element
+m := h.M
+```
+
+The converted program ends at the read of the element, `h.M[2][1]`, with `Fatal error. System.AccessViolationException` and exit code 134.
+`recover` does not see it. With other bytes in the field it is a nil pointer panic, and it can read memory that is not the program's data.
+The conversion warns with [`GO2CS2009`](DiagnosticCodes.md), "mesh is converted whole through unsafe.Pointer but keeps array<T> storage",
+and names the line that uses the field as a whole: a copy (`m := h.M`), a store (`h.M = m`), an argument, a comparison, or the address of a
+row (`&h.M[1]`).
+
+Without such a use the field is right: reading and writing its elements, `len`, and printing it with `fmt.Println(h.M)`.
+
+**Cause.** With such a use go2cs keeps the arrays outside the struct, and the struct no longer has the layout of the bytes. A read of the
+element took the bytes at the field for a .NET array.
+
+**In the release after 1.26.12.2** the read of the element panics by name, "cannot read native memory as [?][?]int32: its CLR layout is not
+its Go layout", which `recover` sees, and the process goes on. The conversion warns as before.
+
+**Workaround.** Copy the elements, and do not use the field as a whole:
+
+```go
+var m [3][4]int32
+for i := range m {
+	for j := range m[i] {
+		m[i][j] = h.M[i][j]
+	}
+}
+```
+
+Where the conversion gives no `GO2CS2009` warning for the struct, the program is not affected.
+Tracked in [#226](https://github.com/ritchiecarroll/go2cs/issues/226).
+<!-- 2026-12-28 (C3). Run on linux-x64 beside go1.26.12 with the published converters and packages. The program above: exit code 134 with
+     1.26.11.1 and 1.26.12.2. With 1.26.12.2 also the store and the row's address, the uses that are right, and the way round. The nil
+     pointer panic: the same with float32 elements 1, 2.7, 4.4. Cured the same day (J530): row InlineArrayMatrix, golib
+     BytesAreNoReferenceTests.
+     2026-12-29 (R): by default the uses above keep the field apart, and the read is refused by name; the cure is the wider rule of
+     -inline-arrays=+.... The program above, linux/amd64: the panic by name by default, equal to go run with the option. -->
+
+## <a id="a-struct-with-an-array-field-that-is-addressed-cannot-be-read-over-a-byte-slice"></a>A struct with an array field that is addressed cannot be read over a byte slice
+
+**Symptom.** `tp := (*windows.Tokenprivileges)(unsafe.Pointer(&b[0]))` over a buffer the system filled converts, and
+a method call `tp.AllPrivileges()` or a read of the whole struct `*tp` panics with `cannot read native memory as
+windows.Tokenprivileges: its CLR layout is not its Go layout`. Go reads the buffer. A field read by itself,
+`tp.PrivilegeCount`, is right. The converter warns with `GO2CS2009` when it converts the package.
+
+**Cause.** The package takes the address of an element of the struct's array field, `&p.Privileges[0]`, so go2cs keeps the
+array outside the struct, and the struct no longer has the layout of the bytes. Any use of the array but by element, `len`, `cap`, `range`,
+a method or as an argument of type `any` does so: a copy, `src := h.Src`, a store, a comparison, a slice. The warning names the use.
+
+**Workaround.** Read `tp.PrivilegeCount` for the count, and
+`unsafe.Slice((*windows.LUIDAndAttributes)(unsafe.Pointer(&b[4])), n)` for the elements.
+
+Tracked in [#100](https://github.com/ritchiecarroll/go2cs/issues/100).
+<!-- 2026-12-22, P4's census; measured with a copy of the x/sys types at cb4422509e and 4b93b6807c, the same at both.
+     2026-12-26 (P6, issue 100): row InlineArrayWholeUses, privileges(), the same shape over a byte slice, read and written.
+     2026-12-29 (R): open again by default, as the entry before this one; equal to go run with -inline-arrays=+.... -->
+
 ## <a id="a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read"></a>A pointer variable that a Windows call fills with an address cannot be read
 
 **Symptom.** Some Windows functions return a structure by storing its address in a variable of yours. With that variable a Go
@@ -1020,10 +1091,9 @@ Tracked in [#107](https://github.com/ritchiecarroll/go2cs/issues/107).
   field**, a common shape for a hash key (`struct{ a uint64; b uint32; c uint16; d [2]byte }`), that go2cs does not hold
   inline. It holds the array inline, and the bytes read and write as in Go, when the struct's own package
   converts that struct type, by a cast such as `(*byte)(unsafe.Pointer(&k))` with `k` of the type. A cast inside a generic
-  function, `unsafe.Pointer(p)` with `p` a `*T`, names no struct type and does not count. For an array of
-  arrays, a pointer to the field and a slice of it keep the array outside the struct, and the conversion warns with
-  `GO2CS2009`, naming the use; in 1.26.12.2 and earlier, so did a copy of one or of an array of a defined type, passing any array field whole
-  (`f(k.d)`), slicing it (`k.d[:]`), and taking its address or an element's.
+  function, `unsafe.Pointer(p)` with `p` a `*T`, names no struct type and does not count. A copy of
+  the array field, passing it whole (`f(k.d)`), slicing it (`k.d[:]`), and taking its address or an element's keep the array outside the
+  struct, and the conversion warns with `GO2CS2009`, naming the use.
   Workaround: write the fields into a `[N]byte` or a slice, with `encoding/binary`'s
   `binary.LittleEndian.PutUint64` and its kin or `binary.Append` and `copy` for the array.
 - `p` is a number field of a struct that also holds a pointer, a string, a slice or a map, and `n` passes the end of that
@@ -1079,7 +1149,7 @@ slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert the elements
      [3][2]int32 read other objects). Pinned by GolibTests UnsafeSliceArrayPointerTests.
      2026-12-22, claude/g-array-pointer-identity (the account-A reviewer's shape, COORD's ask): the bytes of a value that
      holds a reference. Measured with two converted probes on windows/amd64 at 684516f25b: the struct above is refused when
-     the package slices `k.d`, with GO2CS2009 at the conversion, and reads as go run does when nothing does; a struct with a
+     the package slices `k.d`, with GO2CS2009 at the conversion (measured again 2026-12-29, passed whole, sliced and addressed), and reads as go run does when nothing does; a struct with a
      string and a pointer variable are refused; both rewrites equal Go. -->
 
 <a id="the-packages-do-not-ship-linux-arm64"></a>
@@ -1429,6 +1499,34 @@ them is right, and so are an array with no pointer in it and a struct that holds
 Tracked in [#192](https://github.com/ritchiecarroll/go2cs/issues/192).
 <!-- 2026-12-27 (C5), beside go1.26.12 on linux/amd64 with the published 1.26.12.1: readv and writev over &in of a [2]syscall.Iovec
      fail, over &in[0] of a slice both are right. The other two right forms are the issue's words. -->
+
+## <a id="on-linux-reading-a-socket-address-through-golang-org-x-sys-panics"></a>On Linux, reading a socket address through golang.org/x/sys panics
+
+A call of `golang.org/x/sys/unix` that returns a socket address, `Getsockname`, `Getpeername`, `Accept`, `Recvfrom` and
+`RecvmsgBuffers` among them, ends with this panic when the address is an IPv4, an IPv6 or a Unix one:
+
+> `reflect: field RawSockaddr.Data is a Go array held inline (go.arrays); reflection does not read or address it`
+
+So does a read of one UDP message through `golang.org/x/net`: `ReadFrom` on `ipv4.PacketConn` and `ipv6.PacketConn`.
+
+**Cause.** The package reads the kernel's bytes as one struct type after another, by the address family. A struct read that way
+must hold its arrays inline, as Go does, and go2cs does so only for an array that is used by index, `len` and `range`. These
+structs also copy and slice theirs, so go2cs keeps them outside, and the bytes cannot be read. The converter warns with `GO2CS2009`
+when it converts the package.
+
+**Workaround.** With `golang.org/x/net`, read with `ReadBatch` and a list of one message. With
+`golang.org/x/sys/unix`, call the function of the same name in the standard library's `syscall` package; `RecvmsgBuffers`
+is `syscall.Recvmsg` there, with one buffer.
+
+Tracked in [#100](https://github.com/ritchiecarroll/go2cs/issues/100).
+<!-- 2026-12-22, P5: a converted program over x/sys v0.51.0 on linux/amd64 at 8739421969, IPv4 and Unix sockets, each call
+     against go run; the same program over the syscall package equals Go. The ReadFrom rows are x/net v0.58.0's own tests
+     (internal/socket TestUDP/Message, ipv6 TestPacketConnConcurrentReadWriteUnicast/UDP/ToFrom); its Messages rows pass.
+     2026-12-26 (P6, issue 100): inlineArrayFaces.go spells the whole-value uses, so RawSockaddrAny and every family struct
+     are held inline together. x/sys v0.40.0 on linux/amd64: 56 types inline, one kept out by its size
+     (HIDRawReportDescriptor); IPv4, Unix and netlink addresses equal go run. Row InlineArrayWholeUses.
+     2026-12-29 (R, COORD's order): open again. By default a struct holds its arrays inline where it did in 1.26.12.2; the cure is the
+     wider rule of -inline-arrays=+..., with which this program equals go run. -->
 
 ## <a id="signals-that-net-keeps-do-not-reach-the-program"></a>SIGSEGV, SIGBUS, SIGFPE, SIGILL and SIGTRAP sent by another program do not reach a converted one
 
@@ -8477,52 +8575,6 @@ Tracked in [#102](https://github.com/ritchiecarroll/go2cs/issues/102).
      entry, its defined type, the element pointer read, written and ranged over, and the struct of one package sliced by main
      and converted by a third, each equal to go run on linux-x64. -->
 
-## <a id="on-linux-reading-a-socket-address-through-golang-org-x-sys-panics"></a>With go2cs 1.26.12.2 or earlier, reading a socket address through golang.org/x/sys panics on Linux
-
-A call of `golang.org/x/sys/unix` that returns a socket address, `Getsockname`, `Getpeername`, `Accept`, `Recvfrom` and
-`RecvmsgBuffers` among them, ends with this panic when the address is an IPv4, an IPv6 or a Unix one:
-
-> `reflect: field RawSockaddr.Data is a Go array held inline (go.arrays); reflection does not read or address it`
-
-So does a read of one UDP message through `golang.org/x/net`: `ReadFrom` on `ipv4.PacketConn` and `ipv6.PacketConn`.
-
-**Cause.** The package reads the kernel's bytes as one struct type after another, by the address family. A struct read that way
-must hold its arrays inline, as Go does, and go2cs did so only for an array that was used by index, `len` and `range`. These
-structs also copy and slice theirs, so they kept them outside, and the bytes could not be read.
-
-**Fix.** Fixed in the release after 1.26.12.2; convert again with it.
-
-**Workaround on 1.26.12.2 or earlier.** With `golang.org/x/net`, read with `ReadBatch` and a list of one message. With
-`golang.org/x/sys/unix`, call the function of the same name in the standard library's `syscall` package; `RecvmsgBuffers`
-is `syscall.Recvmsg` there, with one buffer.
-
-Tracked in [#100](https://github.com/ritchiecarroll/go2cs/issues/100).
-<!-- 2026-12-22, P5: a converted program over x/sys v0.51.0 on linux/amd64 at 8739421969, IPv4 and Unix sockets, each call
-     against go run; the same program over the syscall package equals Go. The ReadFrom rows are x/net v0.58.0's own tests
-     (internal/socket TestUDP/Message, ipv6 TestPacketConnConcurrentReadWriteUnicast/UDP/ToFrom); its Messages rows pass.
-     2026-12-26 (P6, issue 100): inlineArrayFaces.go spells the whole-value uses, so RawSockaddrAny and every family struct
-     are held inline together. x/sys v0.40.0 on linux/amd64: 56 types inline, one kept out by its size
-     (HIDRawReportDescriptor); IPv4, Unix and netlink addresses equal go run. Row InlineArrayWholeUses. -->
-
-## <a id="a-struct-with-an-array-field-that-is-addressed-cannot-be-read-over-a-byte-slice"></a>With go2cs 1.26.12.2 or earlier, a struct with an array field that is addressed cannot be read over a byte slice
-
-**Symptom.** `tp := (*windows.Tokenprivileges)(unsafe.Pointer(&b[0]))` over a buffer the system filled converts, and
-a method call `tp.AllPrivileges()` or a read of the whole struct `*tp` panics with `cannot read native memory as
-windows.Tokenprivileges: its CLR layout is not its Go layout`. Go reads the buffer. A field read by itself,
-`tp.PrivilegeCount`, is right. The converter warns with `GO2CS2009` when it converts the package.
-
-**Cause.** The package takes the address of an element of the struct's array field, `&p.Privileges[0]`, so go2cs kept the
-array outside the struct, and the struct no longer had the layout of the bytes.
-
-**Fix.** Fixed in the release after 1.26.12.2; convert again with it.
-
-**Workaround on 1.26.12.2 or earlier.** Read `tp.PrivilegeCount` for the count, and
-`unsafe.Slice((*windows.LUIDAndAttributes)(unsafe.Pointer(&b[4])), n)` for the elements.
-
-Tracked in [#100](https://github.com/ritchiecarroll/go2cs/issues/100).
-<!-- 2026-12-22, P4's census; measured with a copy of the x/sys types at cb4422509e and 4b93b6807c, the same at both.
-     2026-12-26 (P6, issue 100): row InlineArrayWholeUses, privileges(), the same shape over a byte slice, read and written. -->
-
 ## <a id="a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile"></a>With go2cs 1.26.12.2 or earlier, a non-literal array stored into another package's inline array does not compile
 
 **Symptom.** A converted package fails to build (CS1929 on `Assign`) when it stores an array value other than a
@@ -13615,70 +13667,25 @@ A struct that is not laid over bytes, or whose field is an unnamed `[4]byte`, is
 **Cause.** go2cs keeps the arrays of such a struct in the struct's own memory, so that it has Go's layout. The C# type of such a field holds
 the length and the elements, and not the name, which go2cs did not write where it was needed.
 
-**Fixed in the release after 1.26.12.2.**
+**Fixed in the release after 1.26.12.2.** What is left is a struct whose package copies or stores the field as a whole,
+`src := h.Src` or `var x any = h.Src`: the read of the struct panics by name
+([a struct with an array field that is addressed](#a-struct-with-an-array-field-that-is-addressed-cannot-be-read-over-a-byte-slice)).
 
-**Workaround on 1.26.12.2 or earlier.** Make the named value from the bytes, or from the elements, and use that:
+**Workaround.** Make the named value from the bytes, or from the elements, and use that:
 
 ```go
 src := addr(b[4:8]) // or addr{h.Src[0], h.Src[1], h.Src[2], h.Src[3]}
 fmt.Println(src)
 ```
 
-Do not copy the field as a whole for it: `src := h.Src` and `copy(src[:], h.Src[:])` make the conversion warn (`GO2CS2009`) and the
-program panic where it lays the struct over the bytes ("cannot read native memory as main.header").
+Do not copy the field as a whole for it, with `src := h.Src` or `copy(src[:], h.Src[:])`: the program then panics in every version.
 Tracked in [#222](https://github.com/ritchiecarroll/go2cs/issues/222).
 <!-- 2026-12-28 (C3, J525). Run on linux-x64 beside go1.26.12 with the published converters and packages: the program above prints the wrong
      line with 1.26.11.1, 1.26.12.1 and 1.26.12.2; the list of symptoms, both ways round, a loop over the elements, and the two whole copies
      with 1.26.12.2; a method on the field (CS1929) with 1.26.11.1 and 1.26.12.2. Cured the same day: row InlineArrayNamedTypes,
-     TestAnInlineArrayKeepsItsName, golib NamedInlineArrayTests. -->
-
-## <a id="a-matrix-in-a-struct-laid-over-bytes-can-end-the-process"></a>With go2cs 1.26.12.2 or earlier, an array of arrays in a struct laid over bytes can end the process
-
-**Symptom.** A program lays a struct over a byte slice, a field of the struct is an array of arrays, and somewhere in the package the field is
-used as a whole:
-
-```go
-type mesh struct {
-	M [3][4]int32
-	N int32
-}
-
-h := (*mesh)(unsafe.Pointer(&b[0]))
-fmt.Println(h.M[2][1]) // Go prints the element
-m := h.M
-```
-
-The converted program ends at the read of the element, `h.M[2][1]`, with `Fatal error. System.AccessViolationException` and exit code 134.
-`recover` does not see it. With other bytes in the field it is a nil pointer panic, and it can read memory that is not the program's data.
-The conversion warns with [`GO2CS2009`](DiagnosticCodes.md), "mesh is converted whole through unsafe.Pointer but keeps array<T> storage",
-and names the line that uses the field as a whole: a copy (`m := h.M`), a store (`h.M = m`), an argument, a comparison, or the address of a
-row (`&h.M[1]`).
-
-Without such a use the field is right: reading and writing its elements, `len`, and printing it with `fmt.Println(h.M)`.
-
-**Cause.** With such a use go2cs keeps the arrays outside the struct, and the struct no longer has the layout of the bytes. A read of the
-element took the bytes at the field for a .NET array.
-
-**Fixed in the release after 1.26.12.2.** What is left is a pointer to the whole field (`&h.M`) or a slice of it (`h.M[:]`): the conversion
-warns, and the read panics by name ("cannot read native memory as ..."), which `recover` sees.
-
-**Workaround on 1.26.12.2 or earlier.** Copy the elements, and do not use the field as a whole:
-
-```go
-var m [3][4]int32
-for i := range m {
-	for j := range m[i] {
-		m[i][j] = h.M[i][j]
-	}
-}
-```
-
-Where the conversion gives no `GO2CS2009` warning for the struct, the program is not affected.
-Tracked in [#226](https://github.com/ritchiecarroll/go2cs/issues/226).
-<!-- 2026-12-28 (C3). Run on linux-x64 beside go1.26.12 with the published converters and packages. The program above: exit code 134 with
-     1.26.11.1 and 1.26.12.2. With 1.26.12.2 also the store and the row's address, the uses that are right, and the way round. The nil
-     pointer panic: the same with float32 elements 1, 2.7, 4.4. Cured the same day (J530): row InlineArrayMatrix, golib
-     BytesAreNoReferenceTests. -->
+     TestAnInlineArrayKeepsItsName, golib NamedInlineArrayTests.
+     2026-12-29 (R): the cure of the whole uses is the wider rule of -inline-arrays=+..., not the default. By default the program above
+     (Println, a method call, a write through the bytes) equals go run. -->
 
 ## <a id="a-shift-of-a-product-or-a-sum-of-numbers-has-another-value-past-int32"></a>With go2cs 1.26.12.2 or earlier, a constant like `4096*15<<16` can have another value beside a uint32, uint or uintptr
 

@@ -4052,7 +4052,7 @@ partial class main_package {
     rec.tail.B = 0x1112;
 ```
 
-`record` holds its array inline, because every use its package makes of `Path` allows it
+`record` holds its array inline under `-inline-arrays=+...`, because every use its package makes of `Path` allows it there
 ([inline arrays](slices-and-arrays.md#a-struct-read-from-native-memory-holds-its-arrays-inline-and-seeds-make-two-packages-agree)). A struct whose array stays outside,
 since the package keeps `&out.Path`, reaches the elements through a view of the field:
 
