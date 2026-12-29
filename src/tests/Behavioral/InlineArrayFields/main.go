@@ -130,6 +130,7 @@ func main() {
 	throughUnnamed()
 	intoGrid()
 	afterPrint()
+	throughReflect()
 }
 
 // Frame's fields are structs of unnamed types, which hold arrays.
@@ -211,4 +212,29 @@ func afterPrint() {
 	x, y := &p[1], &q[1]
 	*x, *y = 7, 8
 	fmt.Println(b.Cells[0][1].V, h.Cells[1].V, p[1], q[1])
+}
+
+// Sample holds one array, of which the program takes no address itself.
+type Sample struct {
+	N int64
+	K [6]int32
+}
+
+// A pointer that reflect gave to an array, converted to one to an array of another length.
+func throughReflect() {
+	var words [4]int64
+	words[1] = 2<<32 | 1
+	s := new(Sample)
+	*s = *(*Sample)(unsafe.Pointer(&words[0]))
+	k := reflect.ValueOf(s).Elem().Field(1)
+	at := unsafe.Pointer(k.UnsafeAddr())
+	p := (*[2]int32)(at)
+	p[1]++
+	a, sum := *p, int32(0)
+	for _, v := range *p {
+		sum += v
+	}
+	fmt.Println(a, len(p[:]), cap(p[:]), sum, p, reflect.ValueOf(p).Elem().Len(), *(*[2]int32)(at) == [2]int32{1, 3})
+	*(*[2]int32)(k.Addr().UnsafePointer()) = [2]int32{8, 9}
+	fmt.Println(*(*[3]int32)(at), k.Interface(), (*[3]int64)(at)[0])
 }

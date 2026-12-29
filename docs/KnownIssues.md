@@ -14270,3 +14270,19 @@ iteration, **with no message**. It takes a struct that the program also converts
      element is registered at the address and holds no memory itself; unsafe.Pointer.ToArray gave up there and answered a pointer to go2cs's own
      array header. The value that the pointer was moved from is asked now. Guards: GolibTests APointerToAnArrayInAnElementReadsAfterAPrint,
      behavioral InlineArrayFields, afterPrint. -->
+
+## <a id="an-array-from-reflects-address-at-another-length-keeps-its-own-length"></a>With go2cs 1.26.12.3 or earlier, a pointer that `reflect` gives to an array in a struct, converted to an array of another length, keeps the array's own length
+
+**Symptom.** With `type Sample struct { N int64; K [6]int32 }` and `at := unsafe.Pointer(reflect.ValueOf(s).Elem().Field(1).UnsafeAddr())`,
+the pointer `p := (*[2]int32)(at)` has 6 elements and not 2, **with no message**: `len(p[:])` is 6, `fmt` prints 6 numbers, and
+`reflect.ValueOf(p).Elem().Len()` is 6. `*p` panics with 1.26.12.2 and has 6 elements with 1.26.12.3. `*(*[2]int32)(at)` in one expression, a
+store through it, `*(*[2]int32)(at) = v`, panic by name. The elements that are read are the right ones, and `p[1] = v` arrives. `Addr().UnsafePointer()` gives the same pointer. It takes a struct that the program also converts whole through `unsafe`, such
+as `(*Sample)(unsafe.Pointer(&b[0]))`, and an array whose address the program does not take itself.
+
+**Fix.** Build with the `go.*` packages after 1.26.12.3.
+
+**Workaround.** Take the address of the array itself, `unsafe.Pointer(&s.K)`.
+<!-- 2026-12-29 (P6), linux/amd64, 1.26.12.2 and the candidate of 1.26.12.3 (4359dfa9a8) beside go1.26.12: of 90 lines over such pointers 15 and 37 were
+     Go's, and 79 with the cure. What is left is a longer array that begins in an array variable of its own. Such an array is a window on
+     memory, and array<T>.PointerOfLength handed it on uncut, since it is no T[]; unsafe.Pointer's view doors asked it for its T[]. Guards: GolibTests
+     AReflectedArraysPointerTakesTheLengthItIsConvertedTo, behavioral InlineArrayFields, throughReflect. -->

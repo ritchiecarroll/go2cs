@@ -231,6 +231,28 @@ public class InlineArrayReflectionTests
         GC.KeepAlive(box);
     }
 
+    // `p := (*[4]byte)(unsafe.Pointer(v.UnsafeAddr()))`, v reflect's value of a [6]byte in the struct.
+    [TestMethod]
+    public void AReflectedArraysPointerTakesTheLengthItIsConvertedTo()
+    {
+        var box = new StandardBox<Packet>(packet());
+        reflect.Value mac = reflect.ValueOf(box).Elem().Field(1);
+
+        ж<array<byte>> p = @unsafe.Pointer.ToArray<byte>(mac.UnsafeAddrPointer(), 4);
+        Assert.AreEqual((nint)4, builtin.len(p.Value));
+        Assert.AreEqual((nint)4, builtin.cap(p.slice()));
+        Assert.IsTrue(p.Value.Clone() == @unsafe.Pointer.LoadArray<byte>(mac.UnsafeAddrPointer(), 4));
+
+        @unsafe.Pointer.StoreArray(mac.UnsafeAddrPointer(), 2, new array<byte>([70, 71]));
+        Assert.AreEqual(70, box.Value.Mac[0]);
+        Assert.AreEqual(71, p.Value[1]);
+
+        // Mac starts at 2 of 16 bytes: a longer array ends where the struct does.
+        Assert.AreEqual((nint)10, builtin.len(@unsafe.Pointer.ToArray<byte>(mac.UnsafeAddrPointer(), 10).Value));
+        Assert.AreEqual((nint)14, builtin.len(@unsafe.Pointer.ToArray<byte>(mac.UnsafeAddrPointer(), 1000).Value));
+        GC.KeepAlive(box);
+    }
+
     [TestMethod]
     public void AWholeArrayStoredIntoTheFieldIsCopiedIn()
     {

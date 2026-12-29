@@ -137,6 +137,7 @@ internal static void main() {
     throughUnnamed();
     intoGrid();
     afterPrint();
+    throughReflect();
 }
 
 [global::go.golib.GoInlineLayout(Size = 20, Align = 2), StructLayout(LayoutKind.Explicit, Size = 20)] partial struct Frame_T /*dyn*/ {
@@ -223,6 +224,30 @@ internal static void afterPrint() {
     var (x, y) = (p.at<int64>(1), q.at<int64>(1));
     (x.Value, y.Value) = (7, 8);
     fmt.Println(b.Cells[0][1].V.ΔCopy(), h.Cells[1].V.ΔCopy(), p.ElementRef(1), q.ElementRef(1));
+}
+
+[global::go.golib.GoInlineLayout(Size = 32, Align = 8), StructLayout(LayoutKind.Explicit, Size = 32)] partial struct Sample {
+    [FieldOffset(0)] public int64 N;
+    [FieldOffset(8)] public array6<int32> K;
+}
+
+internal static void throughReflect() {
+    ref var words = ref heap(new array<int64>(4), out var Ꮡwords);
+    words[1] = 8589934593L;
+    var s = @new<Sample>();
+    s.Value = ~Ꮡwords.at<int64>(0).Reinterpret<int64, Sample>();
+    var k = reflect.ValueOf(s.OrTypedNil()).Elem().Field(1);
+    @unsafe.Pointer at = k.UnsafeAddrPointer();
+    var p = @unsafe.Pointer.ToArray<int32>(at, 2);
+    p.ElementRef(1)++;
+    var (a, sum) = (p.Value.Clone(), (int32)0);
+    foreach (var (_, v) in range(p.Value.ΔRangeSnapshot())) {
+        sum += v;
+    }
+    fmt.Println(a.Clone(), len(p.slice()), cap(p.slice()), sum, p.OrTypedNil(2L), reflect.ValueOf(p.OrTypedNil(2L)).Elem().Len(), @unsafe.Pointer.LoadArray<int32>(at, 2) == array<int32>([1, 3]));
+    @unsafe.Pointer.StoreArray<int32>(k.Addr().UnsafePointer(), 2, array<int32>([8, 9]));
+    var evalᴛ1 = k.Interface();
+    fmt.Println(@unsafe.Pointer.LoadArray<int32>(at, 3), evalᴛ1, @unsafe.Pointer.ElementRef<int64>(at, 0, 3));
 }
 
 } // end main_package

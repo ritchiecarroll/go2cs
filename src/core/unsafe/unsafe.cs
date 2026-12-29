@@ -1575,7 +1575,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                 // The Go value holds nothing still at this address (it cannot be pinned, or it has other storage
                 // now): no window is cut over it, and the copy arm below answers.
             }
-            else if (resolved is ж<array<E>> { IsNilPointer: false } arrayBox && arrayBox.ValueSlot is { Source: { } source } whole)
+            else if (resolved is ж<array<E>> { IsNilPointer: false } arrayBox && arrayBox.ValueSlot is { IsMemoryWindow: false, Source: { } source } whole)
             {
                 // V1, a Go array of E named by its own address (`unsafe.Pointer(&a)`, or that number): the address
                 // is the array's element 0, so the view is a window on the array.
