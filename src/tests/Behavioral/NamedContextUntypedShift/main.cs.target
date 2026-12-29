@@ -96,6 +96,11 @@ internal static void computed(nuint s3, nuint s7, nuint s40) {
     any named = ((I64)((int64)(bias + 1) << (int)(s40 & 63)));
     fmt.Printf("held: %T %v %T %v\n"u8, held, held, named, named);
 
+    I64 h = (I64)((int64)(-5) << (int)(s40 & 63));
+    I64 i = (I64)(((int64)(one)).Lsh(s40));
+    U32 j = (U32)((uint32)(5) << (int)(s7 & 31));
+    fmt.Println("in parentheses:", h, i, j);
+
     var (first, second) = pair(s40);
     var list = slice<U32>([(U32)((uint32)(6 / 2) << (int)(s3 & 31))]);
     list[0] |= (U32)(1 + (U32)((uint32)2 << (int)(s7 & 7)));
