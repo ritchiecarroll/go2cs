@@ -2622,8 +2622,14 @@ partial class runtime_package
             bool faulting = first;
             first = false;
 
-            if (faulting && site?.FaultKind == PanicFaultKind.Explicit && method is not null && isGoSourceFrame(method) &&
-                inlinedPanicFrames(method, frame.GetILOffset()) is { } inlined)
+            // An attribute may be of an assembly that is not beside the program, a package used at compile time only,
+            // and .NET resolves every attribute of a method to find one. Such a method is the program's own C#: no
+            // converted function carries one. Asking it anything more would lose the whole report.
+            bool hidden = false;
+            bool readable = method is not null && attributesResolve(method, out hidden);
+
+            if (faulting && site?.FaultKind == PanicFaultKind.Explicit && readable && isGoSourceFrame(method!) &&
+                inlinedPanicFrames(method!, frame.GetILOffset()) is { } inlined)
             {
                 foreach ((System.Reflection.MethodBase inlinedMethod, int ilOffset) in inlined)
                 {
@@ -2646,7 +2652,7 @@ partial class runtime_package
                 continue;
             }
 
-            if (method.IsDefined(typeof(System.Diagnostics.StackTraceHiddenAttribute), inherit: false))
+            if (hidden)
                 continue;
 
             bool calledGoBelow = calledGo;
@@ -2655,18 +2661,18 @@ partial class runtime_package
             // one: when it is the first Go frame of the block, i.e. the wrapper itself faulted (a nil
             // receiver: Go's sigpanic or panicwrap). A wrapper that called a Go function is elided, as
             // Go's elideWrapperCalling rules and as the Callers walk does.
-            if (method.IsDefined(typeof(GoWrapperAttribute), inherit: false))
+            if (readable && method.IsDefined(typeof(GoWrapperAttribute), inherit: false))
             {
                 if (calledGo)
                     continue;
             }
-            else if (isGoSourceFrame(method))
+            else if (readable && isGoSourceFrame(method))
             {
                 calledGo = true;
             }
             else
             {
-                if (stackRootOf(method) is GoStackRootAttribute root)
+                if (readable && stackRootOf(method) is GoStackRootAttribute root)
                 {
                     printed.Add((root.Function, rootFrameFile(root.File), root.Line, false, frame.GetNativeOffset()));
                 }
@@ -5396,35 +5402,50 @@ partial class runtime_package
     private static string? hostFrameName(System.Reflection.MethodBase method) =>
         s_hostFrameNames.GetOrAdd(method, static m =>
         {
-            if (m.DeclaringType is not { } declaring || isGeneratedByGo2cs(m) || isGeneratedByGo2cs(declaring))
-                return null;
-
-            string scope = declaring.Name;
-            Type outermost = declaring;
-
-            while (outermost.DeclaringType is { } outer)
+            try
             {
-                scope = $"{outer.Name}.{scope}";
-                outermost = outer;
+                if (m.DeclaringType is not { } declaring || isGeneratedByGo2cs(m) || isGeneratedByGo2cs(declaring))
+                    return null;
+
+                string scope = declaring.Name;
+                Type outermost = declaring;
+
+                while (outermost.DeclaringType is { } outer)
+                {
+                    scope = $"{outer.Name}.{scope}";
+                    outermost = outer;
+                }
+
+                if (!string.IsNullOrEmpty(outermost.Namespace))
+                    scope = $"{outermost.Namespace}.{scope}";
+
+                return isHostScope(scope, outermost.Name, declaring.Assembly.GetName().Name) ? $"{scope}.{m.Name}" : null;
             }
-
-            if (!string.IsNullOrEmpty(outermost.Namespace))
-                scope = $"{outermost.Namespace}.{scope}";
-
-            return isHostScope(scope, outermost.Name, declaring.Assembly.GetName().Name) ? $"{scope}.{m.Name}" : null;
+            catch (Exception)
+            {
+                // A frame that cannot be named is left out. The report keeps every other frame.
+                return null;
+            }
         });
 
     // The same for a frame that has no method (Native AOT), from the names the stack trace data keeps.
     private static string? hostFrameName(StackFrame frame)
     {
-        if (DiagnosticMethodInfo.Create(frame) is not { DeclaringTypeName: { Length: > 0 } declaring } method)
+        try
+        {
+            if (DiagnosticMethodInfo.Create(frame) is not { DeclaringTypeName: { Length: > 0 } declaring } method)
+                return null;
+
+            string scope = declaring.Replace('+', '.');
+            int nested = declaring.IndexOf('+');
+            string outermost = nested < 0 ? declaring : declaring[..nested];
+
+            return isHostScope(scope, outermost[(outermost.LastIndexOf('.') + 1)..], method.DeclaringAssemblyName) ? $"{scope}.{method.Name}" : null;
+        }
+        catch (Exception)
+        {
             return null;
-
-        string scope = declaring.Replace('+', '.');
-        int nested = declaring.IndexOf('+');
-        string outermost = nested < 0 ? declaring : declaring[..nested];
-
-        return isHostScope(scope, outermost[(outermost.LastIndexOf('.') + 1)..], method.DeclaringAssemblyName) ? $"{scope}.{method.Name}" : null;
+        }
     }
 
     private static bool isHostScope(string scope, string outermostName, string? assembly)
@@ -5449,9 +5470,35 @@ partial class runtime_package
 
     private static readonly string[] s_notHostNamespaces = ["go.", "go2cs.", "System.", "Microsoft.", "Internal."];
 
-    private static bool isGeneratedByGo2cs(System.Reflection.MemberInfo member) =>
-        Attribute.GetCustomAttribute(member, typeof(System.CodeDom.Compiler.GeneratedCodeAttribute), inherit: false)
-            is System.CodeDom.Compiler.GeneratedCodeAttribute { Tool: { } tool } && tool.StartsWith("go2cs", StringComparison.Ordinal);
+    // A type or a method whose attributes cannot be read was not written by go2cs-gen, whose attributes are golib's and
+    // .NET's: one of them is of an assembly that is not beside the program, and .NET resolves them all to find one.
+    private static bool isGeneratedByGo2cs(System.Reflection.MemberInfo member)
+    {
+        try
+        {
+            return Attribute.GetCustomAttribute(member, typeof(System.CodeDom.Compiler.GeneratedCodeAttribute), inherit: false)
+                is System.CodeDom.Compiler.GeneratedCodeAttribute { Tool: { } tool } && tool.StartsWith("go2cs", StringComparison.Ordinal);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    // Whether a method's attributes can be read at all, and whether it is [StackTraceHidden]. See collectGoFrames.
+    private static bool attributesResolve(System.Reflection.MethodBase method, out bool hidden)
+    {
+        try
+        {
+            hidden = method.IsDefined(typeof(System.Diagnostics.StackTraceHiddenAttribute), inherit: false);
+            return true;
+        }
+        catch (Exception)
+        {
+            hidden = false;
+            return false;
+        }
+    }
 
     // A modelled root frame's file (the GoStackRoot frame, the goexit tail) rooted by the rule a
     // RECORDED Go frame's file is (GoPositionMapRecord.ResolveGoFile): a GOROOT-relative form against
@@ -5903,7 +5950,22 @@ partial class runtime_package
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<System.Reflection.MethodBase, bool> s_goSourceFrames = new();
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<System.Reflection.MethodBase, bool> s_goSourceFramesKeepingWrappers = new();
 
+    // A method whose attributes cannot be read is no converted function: one of them is of an assembly that is not
+    // beside the program, which none of golib's and .NET's is, and .NET resolves every attribute of a method to find
+    // one. It is the program's own C# (hostFrameName); an exception here would lose the crash report it is asked for.
     private static bool classifyGoSourceFrame(System.Reflection.MethodBase method, bool keepWrapper)
+    {
+        try
+        {
+            return goSourceFrameByItsMarks(method, keepWrapper);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private static bool goSourceFrameByItsMarks(System.Reflection.MethodBase method, bool keepWrapper)
     {
         Type? declaring = method.DeclaringType;
 

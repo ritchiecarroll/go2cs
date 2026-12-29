@@ -1352,6 +1352,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForeignGenericEmbedMethods() => CheckTarget("ForeignGenericEmbedMethods");
 
     [TestMethod]
+    public void CheckForeignPromotionAtRunTime() => CheckTarget("ForeignPromotionAtRunTime");
+
+    [TestMethod]
     public void CheckForeignTermMethodConstraint() => CheckTarget("ForeignTermMethodConstraint");
 
     [TestMethod]

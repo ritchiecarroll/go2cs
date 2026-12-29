@@ -214,7 +214,7 @@ its limits and its guards are in [A slice taken through `(*[N]T)(p)` ALIASES the
 <!-- 2026-11-15 (user-facing docs audit, seat 3b): the paragraph described the form the view doors replaced, a
      `new slice<T>(new ReadOnlySpan<T>((T*)ptr, (int)n))` that COPIED the memory (writes never reached it, cap = len, the
      length narrowed to int). Source of the new text: src/go2cs/arrayPointerViewDoor.go (header comment) and
-     src/core/runtime/heapdump.cs:61 (`@unsafe.Pointer.View<byte>(data, 0, (nint)(len), 4096)`). The old text's
+     src/core/runtime/heapdump.cs:61 (`@unsafe.Pointer.View<byte>(data, 0, len, 4096)`). The old text's
      PointerCastSliceRange note (an identity cast, guarded index/value range and &s[i]) and StdLibInternalAbi (length
      narrowing) are kept above and here. -->
 
@@ -2443,7 +2443,7 @@ golib carries the run-time form of `arrayElemFactory`, `GoReflect.ElementZeroFac
   unless the zero it builds is `default` (`Box[int]`, which carries the hook because `Box[T]` does);
 - every other element returns null, so `default(T)` stands.
 
-<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:860-879 -->
+<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:870-889 -->
 ```csharp
 internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 {
@@ -2472,7 +2472,7 @@ element dims from the slice descriptor, and records those dims on the new backin
 hand still reads them. It records the key dims of the first map the element chain reaches the same way, the record
 the converter's own slice creations make. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:2505-2520 -->
+<!-- source: src/core/reflect/value_impl.cs:2618-2633 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
@@ -2486,7 +2486,7 @@ nint[]? keyDims = keyDimsOfReflectType(typ);
 if (keyDims is { Length: > 0 } && made is IGoReflectSlice keyRecordable) {
     made = keyRecordable.ReflectWithElemKeyDims(keyDims);
 }
-return makeTypedValue(made, st, dims, default, GoChanDir.Unstamped, keyDims);
+return exactlyLike(typ, makeTypedValue(made, st, dims, default, GoChanDir.Unstamped, keyDims));
 ```
 
 Growth takes the same rule. When `Value.Grow`, or the `extendSlice` under `reflect.Append` and `AppendSlice`,
@@ -2646,7 +2646,7 @@ emitted both public; the CS0111 held fmt's (63 verdicts) and archive/tar's (97) 
 
 The non-generic overload is explicit —
 
-<!-- source: src/gen/go2cs-gen/Templates/InheritedType/ISliceTypeTemplate.cs:171 -->
+<!-- source: src/gen/go2cs-gen/Templates/InheritedType/ISliceTypeTemplate.cs:178 -->
 ```csharp
 ISlice? ISlice.Append(object[] elems) => ((ISlice)m_value).Append(elems);
 ```

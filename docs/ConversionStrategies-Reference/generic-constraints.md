@@ -184,7 +184,7 @@ conversion written. The result shares an array with the operand, so a struct tha
 
 <!-- source: src/tests/Behavioral/StructTypeParameterForms/main.cs.target:41 -->
 ```csharp
-{ return builtin.structcast<backTo_type, T>(new backTo_type(X: 5)); }
+{ return builtin.structcast<farther_type, T>(new farther_type(X: 5)); }
 ```
 
 <!-- source: src/tests/Behavioral/StructTypeParameterForms/main.cs.target:71 -->
@@ -779,18 +779,17 @@ func apply[T source[E], S ~[]E, E any](target T, destination *S) func() {
 }
 ```
 
-<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:25-36 -->
+<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:25-35 -->
 ```csharp
-internal static Action apply<T, S, E>(T target, ж<S> destinationʗp)
+internal static Action apply<T, S, E>(T target, ж<S> destination)
     where T : source<E>
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     target = target.ΔCopy();
-    ref var destination = ref heap(destinationʗp, out var Ꮡdestination);
 
     assign<S>(destination, S.Wrap(target.Get()));
     return [GoFunc("apply[...].func1")] () => {
-        assign<S>(Ꮡdestination.ValueSlot, S.Wrap(target.Get()));
+        assign<S>(destination, S.Wrap(target.Get()));
     };
 }
 ```
@@ -798,7 +797,7 @@ internal static Action apply<T, S, E>(T target, ж<S> destinationʗp)
 One element of a tuple that a call returns is wrapped where the tuple is taken apart. `return fetch(s, fail)`, with
 `fetch` returning `([]E, error)` and the function `(S, error)`, is:
 
-<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:91-96 -->
+<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:90-95 -->
 ```csharp
 internal static partial (S, error) forward<S, E>(source<E> s, bool fail)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
@@ -1753,7 +1752,7 @@ So does a type parameter whose own constraint does not name the callee's: it has
 func Written[S interface{ String() string }](s S) string { return lib.Name(s) }
 ```
 
-<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/lib/hand/hand.cs:79-81 -->
+<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/lib/hand/hand.cs:72-74 -->
 ```csharp
 public static partial @string Written<S>(S s)
     where S : Written_S
@@ -1803,7 +1802,7 @@ witness for every other choice and for a pointer:
     var h = NameOf<Far<nint>, nint, MarkerΔshapeOf<Far<nint>, nint>>;
 ```
 
-<!-- source: src/tests/Behavioral/UnnamedConstraintParameter/package_info.cs:213-214 -->
+<!-- source: src/tests/Behavioral/UnnamedConstraintParameter/package_info.cs:198-199 -->
 ```csharp
     public readonly partial struct MarkerΔshapeDyn<T, U> : MarkerΔshape<T, U> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
     public readonly partial struct MarkerΔshapeOf<T, U> : MarkerΔshape<T, U> where T : Marker<U> { public static @string Name(T self) => self.Name(); }
@@ -1813,7 +1812,7 @@ In a program, a func type under a constraint of its own keeps a pair, and so doe
 a type parameter of its own for the one that no method names. `type Gen[U any] func(U) string` has a `U` already, so the
 constraint's is spelled `UΔMarker`:
 
-<!-- source: src/tests/Behavioral/UnnamedConstraintParameter/package_info.cs:210 -->
+<!-- source: src/tests/Behavioral/UnnamedConstraintParameter/package_info.cs:195 -->
 ```csharp
     public readonly partial struct GenᴠMarkerΔshape<U, UΔMarker> : MarkerΔshape<Gen<U>, UΔMarker> { public static @string Name(Gen<U> self) => self.Name(); }
 ```
@@ -2521,14 +2520,17 @@ The func may have any parameters and any other results. golib has a helper for e
 (`builtin.widenResult`, and `widenVariadicResult` for a variadic func), and where Go's func has several results the
 helper converts the tuple, item by item. A nil func stays nil.
 
-<!-- source: src/tests/Behavioral/FuncResultShapes/main.go:151 -->
+<!-- source: src/tests/Behavioral/FuncResultShapes/main.go:134 -->
 ```go
-	b, ok := withBool(func(n string) (*Local, bool) { return &Local{n}, true })
+	show(fixedAndVariadic(func(p string, n ...int) (*Local, error) { return &Local{fmt.Sprint(p, n)}, nil }))
 ```
 
-<!-- source: src/tests/Behavioral/FuncResultShapes/main.cs:227 -->
+<!-- source: src/tests/Behavioral/FuncResultShapes/main.cs:234-237 -->
 ```csharp
-    (b, var ok) = withBool(builtin.widenResult<@string, (ж<Local>, bool), (Backend, bool)>([GoFunc("results.func2")] (ж<Local>, bool) (@string n) => (Ꮡ(new Local(n)), true), elemᴛ0 => (new LocalжBackend(elemᴛ0.Item1), elemᴛ0.Item2)));
+    show(fixedAndVariadic(builtin.widenVariadicResult<@string, nint, (ж<Local>, error), (Backend, error)>([GoFunc("parameters.func6")] (ж<Local>, error) (@string p, params ꓸꓸꓸnint nʗp) => {
+        var n = nʗp.slice();
+        return (Ꮡ(new Local(fmt.Sprint(p, n))), default);
+    }, elemᴛ0 => (new LocalжBackend(elemᴛ0.Item1), elemᴛ0.Item2))));
 ```
 
 A func that also takes the type parameter, `func(b B) B`, is not projected: the function's type argument is then the
@@ -3639,7 +3641,7 @@ forwarder throw the same refusal. The interface's own package still compiles: wi
 default the refusal is fatal to the conversion; `-warn GO2CS2002` downgrades it to a warning, and each refused site
 then panics with the refusal text when it is reached. The converted standard library reaches no refused shape.
 <!-- census of 2026-10-19 (Go 1.24 corpus): 6 self-referential interfaces in std, 12 in the behavioral tree, 0 sharing
-shapes. src/go2cs/conversionDriver.go:426 `return refusePackage(options, diagnosticProxyRefused, refusal)`, fatal outside -recurse: src/go2cs/recurseRefusal.go:44 `log.Fatalf("Refusing to convert: %s\n", err)`. -->
+shapes. src/go2cs/conversionDriver.go:428 `return refusePackage(options, diagnosticProxyRefused, refusal)`, fatal outside -recurse: src/go2cs/recurseRefusal.go:44 `log.Fatalf("Refusing to convert: %s\n", err)`. -->
 
 (Guarded by the converter's `constraintProxyForwarding_test.go`,
 GenTests `ProxyContainerForwardingTests`, which executes both proxy kinds, and behavioral
@@ -4220,7 +4222,7 @@ internal static texter text<T>(T v) { return new duoᴠtexter<T>(new duo<T, @str
 
 `duoᴠtexter<A> : texter` holds a `duo<A, @string>`. The record writes the type's arguments out, with the same placeholders:
 
-<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/package_info.cs:69 -->
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/package_info.cs:71 -->
 ```csharp
 [assembly: GoImplement(typeof(duo<,>), typeof(texter), StructTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(@string) })]
 ```
@@ -4273,7 +4275,7 @@ func sizedPointer[T any]() Option[T]           { return sized[*byPointer]{&byPoi
 ```csharp
 internal static Option<T> sizedPointer<T>() { return new sizedᴠOption<ж<byPointer>, byPointerжsizerΔshape, T>(new sized<ж<byPointer>, byPointerжsizerΔshape>(Ꮡ(new byPointer(1)))); }
 ```
-<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/package_info.cs:108 -->
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/package_info.cs:116 -->
 ```csharp
 [assembly: GoImplement(typeof(sized<,>), typeof(Option<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter2) })]
 ```
@@ -4690,8 +4692,8 @@ internal static @string toStr<T>(T t)
 The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` rather than `any`, and a switch over `T`: a label that meets `T` is a call, never a C# constant, so it takes a `when` guard (`case var ᴛ when AreEqual(ᴛ, builtin.StringToType<T>("off"u8))`, and in a tagless switch `case {} when t > builtin.StringToType<T>("m")`). A numeric type parameter's labels take the same guard over `ConvertToType<T>`. Conversions out of `T` read it through the byte sequence: `[]byte(t)` is `t.ToSlice()`, `[]rune(t)` is `slice<rune>(t.ToGoString())`, `Mode(t)` is `((Mode)t.ToGoString())` and `copy(b, t)` is `copy(b, t.ToGoString())`. A `min` or `max` of three or more arguments over any type parameter nests as two-argument calls, `min(min(a, b), builtin.StringToType<T>("m"u8))`: golib's many-argument overload asks `IComparable<T>`, which the emitted constraint does not carry, and Go's rule over n values is its pair rule applied left to right (NaN and signed zero included). The comparison is the reason the conversion is not optional: without it `t == c` compared a `Mode` with an `@string` through `AreEqual`'s object overload and answered false where Go answers true.
 
 `StringToType<T>` panics by name only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
-<!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:546 `StringWrapperOf<T>.Instance ?? throw new PanicException`; the member:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:780 `.FromString(@string value) => new`.
+<!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:585 `StringWrapperOf<T>.Instance ?? throw new PanicException`; the member:
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:795 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
 The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.
@@ -4948,7 +4950,7 @@ func Shown[T interface {
 }
 ```
 
-<!-- source: src/tests/Behavioral/TermMethodForeignType/lib/lib.cs:200-202 -->
+<!-- source: src/tests/Behavioral/TermMethodForeignType/lib/lib.cs:207-209 -->
 ```csharp
 {
     return TΔShown_T.String(v) + fmt.Sprintf(" %T %v"u8, v, v / builtin.ConvertToType<T>(3600) + builtin.ConvertToType<T>(1) > builtin.ConvertToType<T>(2));

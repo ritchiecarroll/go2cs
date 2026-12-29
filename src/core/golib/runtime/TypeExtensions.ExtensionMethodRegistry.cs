@@ -481,6 +481,7 @@ public static partial class TypeExtensions
         s_goMethodSetCandidates.Clear();
         s_goMethodSetEntries.Clear();
         s_goInterfaceMethodEntries.Clear();
+        s_embeddedMethods.Clear();
     }
 
     private static void LoadAssemblyExtensionHosts(Assembly assembly, List<ExtensionHost> hosts)

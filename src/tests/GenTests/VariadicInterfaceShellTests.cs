@@ -135,7 +135,7 @@ public class VariadicInterfaceShellTests
         StringAssert.Contains(generated, "VariadicDelegates = new global::System.Type[] { typeof(global::go.Actionꓸꓸꓸ<object>) }");
         StringAssert.Contains(generated, "sealed class ΔErrorerᴛObj");
         StringAssert.Contains(generated, "m_variadicᴛ = bindingᴛ.BindVariadic(");
-        StringAssert.Contains(generated, "((global::go.Actionꓸꓸꓸ<object>)m_variadicᴛ![0]!)(args);");
+        StringAssert.Contains(generated, "m_bindingᴛ.Variadic<global::go.Actionꓸꓸꓸ<object>>(0, m_variadicᴛ, m_targetᴛ)(args);");
     }
 
     [TestMethod]
@@ -146,9 +146,9 @@ public class VariadicInterfaceShellTests
         StringAssert.Contains(generated, "typeof(ΔLoggerᴛObj)");
         StringAssert.Contains(generated, "VariadicMethods = new string[] { \"Logf\", \"Join\" }");
         StringAssert.Contains(generated, "typeof(global::go.Actionꓸꓸꓸ<global::go.@string, object>), typeof(global::go.Funcꓸꓸꓸ<global::go.@string, global::go.@string, global::go.@string>)");
-        StringAssert.Contains(generated, "((global::go.Actionꓸꓸꓸ<global::go.@string, object>)m_variadicᴛ![0]!)(format, args);");
+        StringAssert.Contains(generated, "m_bindingᴛ.Variadic<global::go.Actionꓸꓸꓸ<global::go.@string, object>>(0, m_variadicᴛ, m_targetᴛ)(format, args);");
         StringAssert.Contains(generated, "m_bindingᴛ.Invoke(1, m_targetᴛ)", "a member the invoker carries keeps the invoker");
-        StringAssert.Contains(generated, "((global::go.Funcꓸꓸꓸ<global::go.@string, global::go.@string, global::go.@string>)m_variadicᴛ![2]!)(sep, parts);");
+        StringAssert.Contains(generated, "m_bindingᴛ.Variadic<global::go.Funcꓸꓸꓸ<global::go.@string, global::go.@string, global::go.@string>>(2, m_variadicᴛ, m_targetᴛ)(sep, parts);");
     }
 
     [TestMethod]

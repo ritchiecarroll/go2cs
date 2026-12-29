@@ -207,9 +207,9 @@ chunk, not its length. Only the object count changes, never Go's semantics. (Gua
 `ElemBoxPersistTests`: identity across expressions and all three index overloads, the view cache hitting
 with zero bytes allocated, Go's aliasing and equality, the chunk cost, a type with no field view keeping
 fresh boxes, and a dropped backing being collected.)
-<!-- The table: src/core/golib/ж.ElemRefBox.cs:168 (`internal static ж<T> OfArrayElement(array<T> array, int index)`),
-     the chunk: src/core/golib/ж.ElemRefBox.cs:160 (`private const int ElementBoxChunk = 64;`), the first of the
-     three Ꮡ(array<T>, …) overloads: src/core/golib/builtin.cs:2942 (`return ElemRefBox<T>.OfArrayElement(target, index);`).
+<!-- The table: src/core/golib/ж.ElemRefBox.cs:174 (`internal static ж<T> OfArrayElement(array<T> array, int index)`),
+     the chunk: src/core/golib/ж.ElemRefBox.cs:166 (`private const int ElementBoxChunk = 64;`), the first of the
+     three Ꮡ(array<T>, …) overloads: src/core/golib/builtin.cs:2976 (`return ElemRefBox<T>.OfArrayElement(target, index);`).
      Commits 8a714cf6dd, edb753ebca, 29d469bc11. The slice<T> overloads keep a fresh box per expression. -->
 
 (Guarded by the `SlicePointerIdentity` behavioral output test — self identity, distinctness, re-slice and re-slice-of-re-slice aliasing, the in-capacity `append` result, array-vs-slice-over-that-array, struct elements, a write through an element pointer observed through both views, and `map[*int]` store/overwrite/lookup/miss including a lookup keyed through a *different* window — vs `go run`. Counter-proven: pre-fix **every** identity assertion printed `false`, both map lookups returned empty, and `len(m)` grew from 2 to 3 on the overwrite.)
@@ -336,13 +336,13 @@ p224Sub(ref nonnil(ref e).x, ref nonnil(ref t1).x, ref nonnil(ref t2).x);
 
 **`defer f(&x)` / `go f(&x)` are boxed sites, categorically.** The defer/go machinery stores eagerly-evaluated argument values in a frame, and a managed `ref` cannot be stored there (the compiling alternative — a copy-box — silently loses writes) <!-- the review panel's 0-vs-7 refutation -->. The eager arguments keep the boxed emission, the statement always takes the temp-param lambda form (a `ref`-parameter method group cannot convert to `Action<…>`), and the thunk derives each ref at invoke time: `defer(ᴛ1 => setErr(ref ᴛ1.DerefOrNull()), Ꮡerr, ref ᒐ);` — preserving Go's defer-time argument evaluation. An address flowing to a lowered position under defer/go keeps its box (the locals carve-out), and an address-carrying use of a candidate's OWN parameter inside a defer/go argument frame vetoes that parameter. <!-- the X2-defer-arg mirror -->
 
-**A hand-owned function can take part.** A pointer that goes to `unsafe.Slice` keeps its box by the rule above. Where that costs much, a hand-written file declares the function with `ref` parameters and its name goes into the converter's list `refLoweringHandOwnRefs`; the calls then pass the place. The three row functions under every RSA operation are written so (`addMulVVW1024`, `1536` and `2048` in `crypto/internal/fips140/bigmod`):
+**A hand-owned function can take part.** A pointer that goes to `unsafe.Slice` keeps its box by the rule above. Where that costs much, a hand-written file declares the function with `ref` parameters and its name goes into the converter's list `refLoweringHandOwnRefs`; the calls then pass the place. The three row functions that multiply numbers of RSA's sizes are written so (`addMulVVW1024`, `1536` and `2048` in `crypto/internal/fips140/bigmod`):
 
-<!-- source: src/core/crypto/internal/fips140/bigmod/nat.cs:941-943 -->
+<!-- source: src/core/crypto/internal/fips140/bigmod/nat.cs:920-922 -->
 ```csharp
-            nuint c1 = addMulVVW1024(ref T[i], ref aLimbs[0], d);
-            nuint Y = T[i] * m.m0inv;
-            nuint c2 = addMulVVW1024(ref T[i], ref mLimbs[0], Y);
+        for (nint i = 0; i < nΔ4; i++) {
+            T[(nint)nΔ4 + i] = addMulVVW1024(ref T[i], ref xLimbs[0], yLimbs[i]);
+        }
 ```
 
 The body must neither keep the place nor hand it on as a pointer. (Guarded by `TestHandOwnRefsAreDeclaredByRef` and `TestHandOwnRefsLowerWhateverTheBodyDoes`.)
@@ -975,7 +975,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2457-2465 -->
+<!-- source: src/core/unsafe/unsafe.cs:2662-2670 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -1326,7 +1326,7 @@ Go gives a function its author marks `//go:uintptrescapes` the funnel's promise:
 p.Call(uintptr(unsafe.Pointer(&s[1])), 5)
 ```
 
-<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:146-148 -->
+<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:150-152 -->
 ```csharp
     var ᴋ8 = Ꮡ(s, 1);
     p.Call((uintptr)ᴋ8, 5);
@@ -1335,7 +1335,7 @@ p.Call(uintptr(unsafe.Pointer(&s[1])), 5)
 
 A call that `defer` or `go` starts keeps the box in its thunk, which runs after the statement:
 
-<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:271-272 -->
+<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:275-276 -->
 ```csharp
     var ᴋ30 = Ꮡ(Ꮡs.ValueSlot, 0);
     goǃ((ᴛ1, ᴛ2) => { signal(ᴛ1, ᴛ2, 30); System.GC.KeepAlive(ᴋ30); }, done, (uintptr)ᴋ30);
@@ -1343,7 +1343,7 @@ A call that `defer` or `go` starts keeps the box in its thunk, which runs after 
 
 Where no statement can stand before the call and after it, as in a `case` label or the initial value of a package variable, the expression itself keeps the box, through golib's `GoHeldPointer`: `Take` names it, and `Until` reads the name once the call has returned.
 
-<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:92 -->
+<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:96 -->
 ```csharp
 internal static uintptr earlyValue = global::go.golib.GoHeldPointer.Until(call((uintptr)global::go.golib.GoHeldPointer.Take(Ꮡ(early, 1), out var ᴋ0), 34), ᴋ0);
 ```
@@ -1375,13 +1375,9 @@ Guarded by: `WindowsPointerOutArgument` (Windows; `SyscallN`, `LazyProc.Call` an
 func setName(p *credential, q *uint16) { p.Name = q }
 ```
 
-<!-- source: src/tests/Behavioral/WindowsForeignStructFields/main.cs.target:156-160 -->
+<!-- source: src/tests/Behavioral/WindowsForeignStructFields/main.cs.target:147 -->
 ```csharp
-internal static void setName(ж<credential> pʗp, ж<uint16> q) {
-    ref var p = ref heap(pʗp, out var Ꮡp);
-
-    p.Name = q;
-}
+internal static void setName(ж<credential> p, ж<uint16> q) { p.Name = q; }
 ```
 
 `*p` decodes a copy. Refused by name, as before: a store through `&p.Name`, `*p = T{}`, an array field, a pointer in a struct inside the struct, and a list of such structs that is not empty. A type that no system call returns keeps its `ref` properties, and its stores cost nothing more.
@@ -2147,7 +2143,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:836 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1235 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:853 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1252 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -6120,7 +6116,7 @@ takes the value, so the check is written in words with golib's `nonnil`:
 ```go
 func param(p *node)           { _ = p.v; steps++ }
 ```
-<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/main.cs.target:300-303 -->
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/main.cs.target:299-302 -->
 ```csharp
 internal static void param(ref node p) {
     _ = builtin.nonnil(ref p).v;
@@ -6307,6 +6303,7 @@ the 2nd pool Get panicked before the fix) and the `NestedLambdaReceiverField` re
 
 Go allows both conversions of a `reflect.Value`'s address in one expression, and the pointer they give keeps the variable alive. The number alone keeps nothing, so converted as written, `(@unsafe.Pointer)v.Pointer()`, the variable could be collected between the two conversions: a later write through the pointer was lost with no report, and a read panicked. The pointer is asked of the `Value` instead (converter `reflectAddressPointer.go`):
 
+<!-- illustration: the two emitted forms side by side -->
 ```csharp
 return v.PointerPointer();                      // unsafe.Pointer(v.Pointer())
 return v.Elem().Field(i).UnsafeAddrPointer();   // unsafe.Pointer(v.Elem().Field(i).UnsafeAddr())

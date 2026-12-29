@@ -2424,16 +2424,23 @@ struct or its box did not compile. Each now names the embedded field Go selects 
   Over the struct it was CS1113 where the struct declares a method of that interface itself, as `body struct{ io.ReadCloser }` with a
   `Close` of its own does. A nil interface panics where the method value is taken, as in Go, with two exceptions, both
   [known issues](../KnownIssues.md): a method value that the program never uses, and
-  one that the walk cannot reach the interface for, as in the next paragraph.
+  one that the walk cannot reach the interface for, the last form below.
 
   Where the walk stops before a field this package cannot name, at a type defined over another struct (`f := dh.Decode` with
-  `type DH lib.Handle`, lib's `Handle{ holder }`, `holder{ decoderI }`), the method is DH's method set entry, an extension, which makes no
-  method group either. The receiver goes to a lambda that returns the forwarding one, so it is evaluated and copied once
-  (guarded by `DefinedTypeHiddenMethodValue`):
+  `type DH lib.Handle`, lib's `Handle{ holder }`, `holder{ decoderI }`), golib reads the field, from the struct that DH is defined over:
 
-<!-- source: src/tests/Behavioral/DefinedTypeHiddenMethodValue/main.cs.target:68 -->
+<!-- source: src/tests/Behavioral/DefinedTypeHiddenMethodValue/main.cs.target:116 -->
 ```csharp
-        var f = ((Func<DH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(dh);
+        var f = builtin.nonnilEmbed((lib.Handle)(dh), "holder", "decoderI").Decode;
+```
+
+  Where the other package declares that type too (`f := s.LH.Decode` with lib's `type LH Handle`), the method is LH's method set
+  entry, an extension, which makes no method group either. The receiver goes to a lambda that returns the forwarding one, so it is
+  evaluated and copied once (both guarded by `DefinedTypeHiddenMethodValue`):
+
+<!-- source: src/tests/Behavioral/DefinedTypeHiddenMethodValue/main.cs.target:161 -->
+```csharp
+        var f = ((Func<lib.LH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(s.LH);
 ```
 
 - **A pointer to the struct as a type argument** (`say(w)` with `func say[T Speaker](t T)`, w a `*wrap`): the constraint proxy
