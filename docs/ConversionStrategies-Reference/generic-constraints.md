@@ -2017,12 +2017,12 @@ A type parameter that stands for a pointer has such a literal where the element'
 **S put where a field, an element or a channel holds `[]E`.** The same constructor converts it, so the field shares its
 backing with `s`. A map takes `AsMap()`:
 
-<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.go:128 -->
+<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.go:147 -->
 ```go
 	return box[E]{v: s}, &box[E]{s}, pair[S, E]{slice: s, v: s[1:]}
 ```
 
-<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.cs.target:205 -->
+<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.cs.target:231 -->
 ```csharp
     return (new box<E>(v: new slice<E>(s)), Ꮡ(new box<E>(new slice<E>(s))), new pair<S, E>(Δslice: s, v: new slice<E>(builtin.subslice<S, E>(s, 1))));
 ```
@@ -2390,12 +2390,12 @@ them too. golib's `IArray<T>` and `IByteSeq<T>`, which the constraint names, hav
 which checks the index at its full value. A bound is written as over a plain slice: a signed one of a wide type takes the
 `(nint)`, and a `uint`, `uint64` or `uintptr` stands as it is:
 
-<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.go:72 -->
+<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.go:75 -->
 ```go
 	return s[i], s[j], s[i:]
 ```
 
-<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.cs.target:96 -->
+<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.cs.target:97 -->
 ```csharp
     return (s[i], s[(nint)(j)], s.slice(i));
 ```
