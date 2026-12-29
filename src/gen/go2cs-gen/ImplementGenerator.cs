@@ -2299,8 +2299,35 @@ public class ImplementGenerator : ISourceGenerator
                     }
                 }
 
+                // A foreign struct's method that no class of its package takes the struct for: one it promotes through
+                // embedded STRUCTS from an embedded interface (go.opentelemetry.io/otel/trace's
+                // `nonRecordingSpan{noopSpan{embedded.Span}}`, whose `span()` the static form named in the package
+                // class, CS1501). The struct implements the interface that declares it, so the call goes through that.
+                HashSet<string> valueInterfaceForwards = new(StringComparer.Ordinal);
+
+                if (structType is INamedTypeSymbol { TypeKind: TypeKind.Struct, ContainingType: { } valuePackageClass } foreignStruct &&
+                    !SymbolEqualityComparer.Default.Equals(foreignStruct.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly))
+                {
+                    foreach (MethodInfo valueMethod in methods)
+                    {
+                        string valueSimpleName = GetSimpleName(valueMethod.Name);
+
+                        if (valueMethodClasses.ContainsKey(valueSimpleName) || valuePromotedFieldForwards.ContainsKey(valueSimpleName))
+                            continue;
+
+                        if (GoMethodHosts.PackageMethods(valuePackageClass, foreignStruct, valueMethod.ForwardMemberName(valueSimpleName).TrimStart('@'))
+                            .Any(declared => declared.IsStatic && declared.Parameters.Length > 0 &&
+                                SymbolEqualityComparer.Default.Equals(declared.Parameters[0].Type.OriginalDefinition, foreignStruct.OriginalDefinition)))
+                            continue;
+
+                        if (foreignStruct.AllInterfaces.Any(implemented => $"{GlobalQualify(implemented.ToDisplayString())}.{valueSimpleName}" == valueMethod.Name))
+                            valueInterfaceForwards.Add(valueSimpleName);
+                    }
+                }
+
                 string valueAdapterSource = new ValueAdapterImplTemplate
                 {
+                    InterfaceForwards = valueInterfaceForwards,
                     PromotedFieldForwards = valuePromotedFieldForwards,
                     MethodClasses = valueMethodClasses,
                     ByRefReceivers = valueByRefReceivers,

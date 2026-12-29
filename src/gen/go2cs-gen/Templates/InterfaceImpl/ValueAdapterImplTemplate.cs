@@ -61,6 +61,12 @@ internal class ValueAdapterImplTemplate : TemplateBase
     public Dictionary<string, string>? PromotedFieldForwards;
 
     /// <summary>
+    /// The simple names of the methods no static form takes the wrapped struct for, called through the interface
+    /// that declares each, which the struct implements.
+    /// </summary>
+    public HashSet<string>? InterfaceForwards;
+
+    /// <summary>
     /// The class that holds each method the wrapped type does not keep in the class it nests in, by the method's
     /// simple name: the type's method holder, or its promoted-method class (GoMethodHosts.HostOf).
     /// </summary>
@@ -207,6 +213,13 @@ internal class ValueAdapterImplTemplate : TemplateBase
                 if (LocalPromotions is not null && LocalPromotions.Contains(simpleMethodName))
                 {
                     result.Append($"{method.ReturnType} {method.GetSignature()}\r\n        {{\r\n            var copy‿ = m_value;\r\n            {(method.ReturnType == "void" ? "" : "return ")}copy‿.{forwardName}{method.GetGenericSignature()}({method.CallParameters});\r\n        }}");
+                    continue;
+                }
+
+                if (InterfaceForwards is not null && InterfaceForwards.Contains(simpleMethodName))
+                {
+                    int memberDot = method.Name.LastIndexOf('.');
+                    result.Append($"{method.ReturnType} {method.GetSignature()} => (({method.Name.Substring(0, memberDot)})m_value).{method.Name.Substring(memberDot + 1)}{method.GetGenericSignature()}({method.CallParameters});");
                     continue;
                 }
 

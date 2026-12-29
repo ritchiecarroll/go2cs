@@ -1548,3 +1548,37 @@ func TestTestsRecurseLeavesANestedModulesTestsAlone(t *testing.T) {
 
 	readGenerated(t, filepath.Join(outRoot, "src", "example.test", "mono", testHostFileName))
 }
+
+// TestTestsRecurseTestRunReachesAMethodPromotedTwoEmbedsDeep: an unexported interface method that a struct promotes
+// through an embedded struct (go.opentelemetry.io/otel/trace's `nonRecordingSpan{noopSpan{embedded.Span}}`), with the
+// struct converted to the interface by the test files. The adapter the test project mints named the method in the
+// package class, which holds none that takes the struct (CS1501), so the package's tests did not build.
+func TestTestsRecurseTestRunReachesAMethodPromotedTwoEmbedsDeep(t *testing.T) {
+	if os.Getenv(testsE2EEnv) != "1" {
+		t.Skipf("opt-in (%s=1): builds and runs the converted tests against the converted standard library", testsE2EEnv)
+	}
+
+	if _, err := exec.LookPath("dotnet"); err != nil {
+		t.Fatalf("%s=1 needs the .NET SDK on PATH: %v", testsE2EEnv, err)
+	}
+
+	root := t.TempDir()
+	moduleDir := filepath.Join(root, "deep")
+
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/deep\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "sub", "sub.go"), "package sub\n\ntype Marker interface{ marker() }\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "deep.go"),
+		"package deep\n\nimport \"example.test/deep/sub\"\n\ntype Span interface {\n\tsub.Marker\n\tName() string\n}\n\n"+
+			"type noop struct{ sub.Marker }\n\nfunc (noop) Name() string { return \"noop\" }\n\n"+
+			"type wrapped struct {\n\tnoop\n\n\tid int\n}\n\nfunc Wrap(id int) Span { return wrapped{id: id} }\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "deep_test.go"),
+		"package deep\n\nimport \"testing\"\n\nfunc TestTwoEmbedsDeep(t *testing.T) {\n\tvar span Span = wrapped{id: 7}\n\n"+
+			"\tif got := span.Name(); got != \"noop\" {\n\t\tt.Fatal(got)\n\t}\n\n"+
+			"\tif _, ok := span.(wrapped); !ok || span != Wrap(7) || span == Wrap(8) {\n\t\tt.Fatalf(\"%#v\", span)\n\t}\n}\n")
+
+	output, err := runTestsRecurseAction(t, "all", moduleDir, filepath.Join(root, "out"))
+
+	if err != nil {
+		t.Errorf("go2cs -tests -recurse -test-action all failed: %v\n%s", err, output)
+	}
+}
