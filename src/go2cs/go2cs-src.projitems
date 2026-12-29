@@ -1035,6 +1035,8 @@
     <None Include="$(MSBuildThisFileDirectory)processGroupUnix.go" />
     <None Include="$(MSBuildThisFileDirectory)processGroup_test.go" />
     <None Include="$(MSBuildThisFileDirectory)processGroupWindows.go" />
+    <None Include="$(MSBuildThisFileDirectory)productionPublicLifts.go" />
+    <None Include="$(MSBuildThisFileDirectory)productionPublicLifts_test.go" />
     <None Include="$(MSBuildThisFileDirectory)proofPageLiquidGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)proxyNameCollisions.go" />
     <None Include="$(MSBuildThisFileDirectory)proxiedMethodValue_test.go" />

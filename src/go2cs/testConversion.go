@@ -3422,6 +3422,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		seedProductionInterfaceAliases(pkg, productionInfoPath, options)
 		seedProductionDynamicTypeLifts(productionInfoPath, options.recompiledClassQualifier())
 		seedProductionArrayDimsCompanions(productionInfoPath)
+		seedProductionPublicLifts(productionInfoPath)
 	}
 
 	// The EXTERNAL variant additionally inherits the INTERNAL variant's purely-anonymous lifts.
