@@ -12656,7 +12656,9 @@ wazero's interpreter calls the functions of a WebAssembly table this way, so a W
 **Cause.** The address route read the eight bytes as a .NET reference, which they are not, and golib refused.
 
 **Fixed in the release after 1.26.12.2.** These are still refused by name: a struct or an array of pointers over such numbers,
-`*(*[2]*T)(unsafe.Pointer(&words))`, and `unsafe.Slice` over them.
+`*(*[2]*T)(unsafe.Pointer(&words))`, and `unsafe.Slice` from a pointer to one number that no slice or array holds. `unsafe.Slice` over the
+numbers of a slice, an array's elements or a buffer gives the pointers. A pointer that is stored into such a slice stays there and does
+not change the number: store the number itself, `words[i] = uintptr(unsafe.Pointer(p))`.
 
 **Workaround on 1.26.12.2 or earlier.** Convert the number itself, `(*function)(unsafe.Pointer(u))`.
 <!-- 2026-12-29 (P2), found in wazero v1.12.0's own tests (functionFromUintptr, internal/engine/interpreter). The program above, with an

@@ -102,6 +102,24 @@ public class PointerWordViewTests
         StringAssert.Contains(Assert.ThrowsException<PanicException>(() => p.ValueSlot).Message, "store it whole, *p = v");
     }
 
+    // unsafe.Slice over numbers is a slice of the pointers they name, and it ends with the storage that holds the numbers.
+    [TestMethod]
+    public void ASliceOverNumbersHoldsThePointersTheyName()
+    {
+        NativeArrayOpeners.RegisterPointerArray<Holder>(); // what go2cs-gen writes where a package spells []*Holder over an address
+        ж<Holder> a = Ꮡ(new Holder { Name = "a" }), b = Ꮡ(new Holder { Name = "b" });
+        slice<uintptr> numbers = new[] { default, (uintptr)a, (uintptr)b };
+        ж<ж<Holder>> second = Ꮡ(numbers, 1).Reinterpret<uintptr, ж<Holder>>();
+
+        slice<ж<Holder>> pointers = @unsafe.Slice(second, 2);
+        Assert.AreEqual((nint)2, pointers.Length);
+        Assert.IsTrue(pointers[0].Equals(a) && pointers[1].Equals(b));
+        pointers[1].Value.Name = "bb";
+        Assert.IsTrue(b.Value.Name == "bb");
+
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => @unsafe.Slice(second, 3)).Message, "passes the end of the Go array");
+    }
+
     // C memory holds no Go pointer: the word there is not looked up.
     [TestMethod]
     public unsafe void AWordOfCMemoryIsNotReadAsAGoPointer()

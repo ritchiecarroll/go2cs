@@ -183,6 +183,7 @@ internal static void keptNumbers() {
     });
     more(a, b, ua, ub);
     buffers(a, b, ua, ub);
+    slices(a, b, ua, ub);
 }
 
 internal static void set(ж<ж<function>> ppʗp, ж<function> f) {
@@ -346,6 +347,38 @@ internal static void buffers(ж<function> a, ж<function> b, uintptr ua, uintptr
         var w = slice<uint32>([0, 0, 0, 0]);
         global::go.golib.HeaderStore.StoreSlot(Ꮡ(w, 2).Reinterpret<uint32, ж<function>>(), b);
         fmt.Println((~Ꮡ(w, 2).Reinterpret<uint32, ж<function>>()).typeID, w[0], w[1], (uintptr)((uintptr)w[2] | (uintptr)w[3] << 32) == ub);
+    });
+}
+
+internal static void slices(ж<function> a, ж<function> b, uintptr ua, uintptr ub) {
+    [GoFunc("slices.func1")] void show(slice<ж<function>> s) {
+        fmt.Println(len(s), cap(s), s[0] == a, s[1] == b, s[1].name);
+    }
+    var showʗ1 = show;
+    @try("slice of uintptrs", [GoFunc("slices.func2")] () => {
+        var w = slice<uintptr>([0, ua, ub]);
+        showʗ1(@unsafe.Slice(Ꮡ(w, 1).Reinterpret<uintptr, ж<function>>(), 2));
+        var p = Ꮡ(w, 0);
+        var s = @unsafe.Slice(p.Reinterpret<uintptr, ж<function>>(), 3);
+        fmt.Println(s[0] == nil, s[2] == b);
+    });
+    var showʗ2 = show;
+    @try("slice of uint64s", [GoFunc("slices.func3")] () => {
+        var w = slice<uint64>([(uint64)ua, (uint64)ub]);
+        showʗ2(@unsafe.Slice(Ꮡ(w, 0).Reinterpret<uint64, ж<function>>(), 2));
+    });
+    var showʗ3 = show;
+    @try("slice of an array's elements", [GoFunc("slices.func4")] () => {
+        ref var w = ref heap<array<uintptr>>(array<uintptr>([ua, ub]), out var Ꮡw);
+        showʗ3(@unsafe.Slice(Ꮡw.at<uintptr>(0).Reinterpret<uintptr, ж<function>>(), 2));
+    });
+    var showʗ4 = show;
+    @try("slice of bytes", [GoFunc("slices.func5")] () => {
+        var buf = new slice<byte>(24);
+        (Ꮡ(buf, 8).Reinterpret<byte, uintptr>()).Value = ua;
+        (Ꮡ(buf, 16).Reinterpret<byte, uintptr>()).Value = ub;
+        showʗ4(@unsafe.Slice(Ꮡ(buf, 8).Reinterpret<byte, ж<function>>(), 2));
+        showʗ4(@unsafe.Slice(@unsafe.Pointer.To<ж<function>>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(buf, 0)), 8)), 2));
     });
 }
 

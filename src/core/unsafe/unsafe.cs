@@ -2863,6 +2863,12 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     // native (every pin registers; the audit's five uintptr-shaped watch sites never do, so they
     // surface at first read, named, rather than as corruption), and the mapping arm proceeds
     // exactly as before for the audit's 13 native sites, mmap first among them.
+    //
+    // A pointer that reads a number as a pointer, `unsafe.Slice((**T)(unsafe.Pointer(&words[0])), n)`, names no address: the slice
+    // is over the words it reads.
+    if (NativePointerElement<T>.Is && PointerWordView.WordsOf(ptr) is { } overWords)
+        ptr = overWords;
+
     if (ptr.IsNative && ManagedPointerTokens.Resolve(ptr.NativeAddress) is null)
     {
         // C memory alone, over plain numbers: nothing holds it and nothing knows its end, so no question below has an answer.
