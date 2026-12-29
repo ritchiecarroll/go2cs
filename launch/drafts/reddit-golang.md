@@ -1,53 +1,55 @@
-# Draft: r/golang
+# r/golang: a message to the moderators, and facts to write from
 
-> DRAFT for the owner's voice, for the wide stage, **optional** (decision D5, estimated Tue Dec 1, 09:00
-> US Eastern), on go.* 1.26. Read the subreddit's rules on self-promotion and on AI-assisted projects on
-> the day, and follow them over this draft; if the rules send project posts to a weekly thread, post
-> there or not at all. A Go audience has no use for "now you can leave Go"; the angle is what Go's
-> semantics look like on another runtime, and that Go's own tests are the judge. Figures in [square
-> brackets] are read from the roster on the day.
+> For the owner's review. **This page is not a post to paste.** r/golang's rules are said to ban AI-generated posts, comments and post
+> targets, so a post there has to be the owner's own writing. Read the rules on Reddit first ([the plan](../PLAN-launch.md) says why).
 
-**Title:** I converted the Go standard library to C# and ran Go's own tests against it. Here is what
-passed and what could not.
+## 1. The question to the moderators
 
----
+To be put in the owner's own words. What it should say:
 
-I maintain go2cs, a tool that converts Go source to C#. I am not here to tell anyone to stop writing Go.
-The use is narrower: a .NET shop that needs a Go library, without a sidecar process or a cgo wrapper.
+- who asks, and what for: go2cs, an open-source converter from Go to C#, started in 2018;
+- the point for the subreddit: Go's own test suites, converted and run on .NET, as a check of how closely Go's semantics can be kept;
+- openly: since June 2026 most of the new code was written with AI agents under the owner's direction, as
+  [this page](https://go2cs.net/AIAssistance.html) says; the post itself is written by hand;
+- the question: may it have a post of its own, does it belong in the weekly projects thread, or neither?
 
-What I think this subreddit may find interesting is the test method and what it turned up.
+## 2. What to say to Go developers
 
-**The method.** For each standard-library package, the package's own `_test.go` suite is converted to
-C#, built against the converted library, run, and compared with `go test -json`, test by test. A package
-counts only when every test either matches Go's verdict or is disclosed, by exact failure, as something
-the port does not do. At Go 1.26, [N of N] packages that can be validated pass on Windows and Linux. The
-results are here, with a proof page per package: https://go2cs.net/ValidatedTestPackages.html
+Nobody there needs to leave Go, and the post should say so early. What is new to them is what it takes to keep Go's behavior on another
+runtime.
 
-**What needed real work to match Go:**
+**A possible title:** "What it takes to run Go's own test suites on .NET"
 
-- `defer`, `panic` and `recover`, including a deferred closure changing a named result.
-- Value semantics for arrays and structs, and slices that alias their backing array as Go's do, down to
-  `cap()` after an append on a slice Go's escape analysis keeps on the stack.
-- Structural interfaces on a runtime with nominal ones. Source generators write the glue at compile time.
-- `reflect`, enough for `encoding/json` and `text/template` to pass their own suites.
-- `runtime` itself, where the port implements the behavior the tests observe.
+**The method, in one paragraph's worth of facts:**
 
-**What could not match, and is disclosed:**
+- Each standard-library package's `_test.go` files are converted too, run, and compared with `go test`, test by test.
+- Each difference that is known is listed by name, with its reason. [The table](https://go2cs.net/ValidatedTestPackages.html)
+- It tracks Go 1.26.12. Go 1.27 is next.
 
-- Goroutines are OS threads. There is no M:N scheduler, so the ceiling is thousands, not millions, and a
-  deadlock usually hangs where Go would report it.
-- Tests that assert exact allocation counts, where Go's escape analysis does better than the port.
-- Tests that look at Go's runtime internals, which do not exist in .NET.
-- cgo, which is refused, and assembly, which the port avoids by building with `purego`.
+**What was hard, and may interest them.** Pick two or three:
 
-It is usually slower than Go. The numbers are at https://go2cs.net/Performance.html and I have not hidden
-the bad rows.
+- Go takes an address for you: in `wg.Wait()` the C# has to show the hidden `&wg`. The example is
+  [here](https://go2cs.net/Features.html#what-the-c-shows-that-go-does-for-you), and it went down well before.
+- What moves to the heap, and what does not.
+- `defer` takes its arguments at once, and a deferred function can change a named result.
+- Slices that share an array, down to `cap()` after an `append`.
+- Interfaces that a type satisfies without saying so, on a runtime where it has to say so.
+- `unsafe` and `reflect`: two pointers to one element have to be equal, however each was made. This one still makes work.
 
-The full list of limits: https://go2cs.net/Limitations.html. The repository:
-https://github.com/ritchiecarroll/go2cs
+**What does not match, to be said before others say it:**
 
-[One or two sentences, in the owner's words, on how the project is built: decision D6. On r/golang this
-goes near the top, not the bottom.]
+- By default a goroutine is an operating-system thread. [Async twins](https://go2cs.net/AsyncTwins.html), an experimental option, run those that
+  wait on a small pool.
+- It is usually slower than Go, starts slowly and needs more memory. [Numbers](https://go2cs.net/Performance.html)
+- Assembly does not convert, and cgo only in part. [Limits](https://go2cs.net/Limitations.html)
+- It has been wrong in silence in places, and the releases of December fixed such cases.
 
-I would value hearing from anyone who knows a corner of Go's semantics that they expect this to get
-wrong. That is exactly the report I want.
+**What runs:** Hugo, Caddy, etcd, TypeScript's compiler, client-go, SQLite. All compared with Go.
+
+**A good last line:** which corner of Go's semantics would you expect this to get wrong?
+
+## 3. Good to have at hand
+
+- The Slack post of December 27 is the owner's own and can be the start of the text.
+- The question that will come first there: *why?* The answer: for a .NET program that needs a library that exists only in Go. Whoever can
+  use Go should.
