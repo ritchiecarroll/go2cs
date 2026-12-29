@@ -112,7 +112,7 @@ internal static void show(@string name, params ꓸꓸꓸany vʗp) {
 internal static void boxed(@string name, any v, nint _) { fmt.Println(name, "boxed", v); }
 
 internal static (any, nint) results() { return (g > 1, mut()); }
-internal static (any, nint) resultsC() { return (c + 1D, mut()); }
+internal static (any, nint) resultsC() { return (c + (complex128)1D, mut()); }
 
 internal static (pt, nint) resultsS() {
     var evalᴛ1 = mut();
@@ -385,7 +385,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     var evalᴛ73 = mut();
     boxed("complex var", c, evalᴛ73);
     reset();
-    boxed("complex expr", c + 1D, mut());
+    boxed("complex expr", c + (complex128)1D, mut());
     reset();
     boxed("complex64 expr", (complex64)c, mut());
     reset();
