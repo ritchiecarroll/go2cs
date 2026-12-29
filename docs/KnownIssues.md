@@ -2570,6 +2570,19 @@ A method value such as `f := conf.inc` and a deferred call `defer conf.inc()` of
 **Fix.** Convert the program with a go2cs after 1.26.12.3.
 <!-- 2026-12-29 (P5, J586), found by comparison programs with other names. Old: the same with the converter of 1.26.12.2. -->
 
+## <a id="the-address-of-a-field-of-a-variadic-argument-does-not-build"></a>With go2cs 1.26.12.3 or earlier, the address of a field of a variadic argument does not build
+
+**Symptom.** In a function with a parameter `in ...cfg`, where `cfg` is a struct type, `p := &in[0].n` stops the C# build with `CS0411`, "The type
+arguments for method 'builtin.Ꮡ<T>(IArray<T>, int)' cannot be inferred from the usage". The same holds for an element of an array in the
+argument, for a method value such as `f := in[0].inc`, and for a pointer method that keeps its receiver.
+
+**Cause.** go2cs keeps the arguments of such a call on the stack where the function only reads them. It took these forms for reads.
+
+**Workaround.** Take the pointer to the argument first: `q := &in[0]`, then `p := &q.n` and `f := q.inc`.
+**Fix.** Convert the program with a go2cs after 1.26.12.3.
+<!-- 2026-12-29 (P5, J587), found by a hand-written comparison program. Old: the same with the converter of 1.26.12.2. The workaround was run
+     with it and prints what Go prints. -->
+
 ## <a id="caller-depth-through-an-inlined-local-function"></a>A caller depth counted through inlined functions can land one or more frames off
 
 <!-- 2026-12-20 lane G: client-go v0.37.0 rest, TestRequestLogging (io-reader, output, truncate, warnings), linux-x64,

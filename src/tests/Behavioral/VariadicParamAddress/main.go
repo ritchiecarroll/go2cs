@@ -229,4 +229,5 @@ func main() {
 	rows(9, grid[0])
 	fmt.Println("caller", grid)
 	converted(1)
+	elementFields()
 }

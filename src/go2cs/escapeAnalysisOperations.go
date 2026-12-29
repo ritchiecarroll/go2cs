@@ -479,15 +479,7 @@ func (v *Visitor) ssliceUsesAreSafe(obj types.Object, body *ast.BlockStmt) (safe
 		case *ast.IndexExpr:
 			if !inNestedFunc {
 				if id, ok := e.X.(*ast.Ident); ok && v.info.ObjectOf(id) == obj {
-					addressTaken := false
-
-					if len(stack) > 0 {
-						if unary, ok := stack[len(stack)-1].(*ast.UnaryExpr); ok && unary.Op == token.AND && unary.X == e {
-							addressTaken = true
-						}
-					}
-
-					if !addressTaken && !ssliceElementIsWritten(e, stack) {
+					if !v.ssliceElementIsAddressed(e, stack) && !ssliceElementIsWritten(e, stack) {
 						safeIdents[id] = true
 					}
 				}
@@ -547,6 +539,65 @@ func ssliceStackHasLoop(stack []ast.Node) bool {
 		switch node.(type) {
 		case *ast.ForStmt, *ast.RangeStmt:
 			return true
+		}
+	}
+
+	return false
+}
+
+// ssliceElementIsAddressed reports whether the code needs a pointer into the element of the pack that index names: the
+// address of the element, of a field of it or of an element of an array in it (`&in[0]`, `&in[0].f`, `&in[0].a[1]`), and
+// a pointer method that takes its receiver as a box, is deferred, or is a value and not a call (`in[0].mu.Lock()`,
+// `defer in[0].inc()`, `f := in[0].inc`). golib's `Ꮡ(pack, i)` makes that pointer from the heap slice alone; no pointer can
+// keep the stack view. A step through a pointer or a slice leaves the element, and the pack is only read. A slice of an
+// array in the element keeps the view: the array's storage is on the heap.
+func (v *Visitor) ssliceElementIsAddressed(index *ast.IndexExpr, stack []ast.Node) bool {
+	var target ast.Expr = index
+
+	for k := len(stack) - 1; k >= 0; k-- {
+		switch parent := stack[k].(type) {
+		case *ast.ParenExpr:
+			target = parent
+
+		case *ast.UnaryExpr:
+			return parent.Op == token.AND
+
+		case *ast.IndexExpr:
+			if _, isArray := v.getType(target, true).(*types.Array); parent.X != target || !isArray {
+				return false
+			}
+
+			target = parent
+
+		case *ast.SelectorExpr:
+			selection := v.info.Selections[parent]
+
+			if selection == nil {
+				return false
+			}
+
+			if selection.Kind() == types.MethodVal {
+				if selection.Indirect() || !hasPointerReceiver(selection.Obj().(*types.Func)) {
+					return false
+				}
+
+				if k > 0 {
+					if call, ok := stack[k-1].(*ast.CallExpr); ok && call.Fun == parent {
+						return v.isCaptureModeMethod(parent) || ssliceCallIsDeferredOrGo(call, stack[:k-1])
+					}
+				}
+
+				return true
+			}
+
+			if selection.Indirect() {
+				return false
+			}
+
+			target = parent
+
+		default:
+			return false
 		}
 	}
 
