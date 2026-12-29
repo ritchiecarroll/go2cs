@@ -114,7 +114,7 @@ func (v *Visitor) untypedConstCompoundShiftOperand(binaryExpr *ast.BinaryExpr) b
 }
 
 // onlyUntypedConstants reports whether a constant expression is built from untyped literals and untyped named constants
-// alone: no typed constant reference and no conversion.
+// alone: no typed constant reference and no conversion. The count of a shift has a type of its own, which is not the shift's.
 func (v *Visitor) onlyUntypedConstants(expr ast.Expr) bool {
 	untyped := true
 
@@ -124,6 +124,11 @@ func (v *Visitor) onlyUntypedConstants(expr ast.Expr) bool {
 		}
 
 		switch node := n.(type) {
+		case *ast.BinaryExpr:
+			if node.Op == token.SHL || node.Op == token.SHR {
+				untyped = v.onlyUntypedConstants(node.X)
+				return false
+			}
 		case *ast.CallExpr:
 			untyped = false
 		case *ast.Ident:
@@ -2478,9 +2483,11 @@ func (v *Visitor) literalsAreWide(expr ast.Expr, visit func(step *ast.BinaryExpr
 //   - a shift by 32 or more beside another step of literals in an unsigned type, `(31 >> 36) << 5`: golib's Rsh answers an `int`, which
 //     does not mix with a type without a sign (CS0034, CS1503), and `(-5) >> 36`, where it answers a `long`;
 //   - a bitwise step on the value of another one that the type does not hold, `(big - 1) & 7`: the cast of that value to the type is a
-//     constant that is out of its range (CS0221).
+//     constant that is out of its range (CS0221);
+//   - a step below zero in a constant of an unsigned type, `1 - 1<<bits + 8`, beside a shift that takes the type
+//     (unsignedConstShiftContext): it would wrap.
 //
-// Only the third can lose a name, and it has no form that keeps one.
+// Only the third and the last can lose a name, and they have no form that keeps one.
 func (v *Visitor) constOperatorsAreRefused(expr ast.Expr, t types.Type, basic *types.Basic) bool {
 	_, bits, ok := shiftGuardWidthOfType(basic)
 
@@ -2509,6 +2516,15 @@ func (v *Visitor) constOperatorsAreRefused(expr ast.Expr, t types.Type, basic *t
 	}
 
 	if ofLiterals && v.hasConstStep(expr, wideLiteral) && (!unsigned && bits <= 32 || unsigned && v.hasConstStep(expr, belowZero)) {
+		return true
+	}
+
+	takesContext := func(step ast.Expr, _ constant.Value) bool {
+		shift, isShift := step.(*ast.BinaryExpr)
+		return isShift && (shift.Op == token.SHL || shift.Op == token.SHR) && v.unsignedConstShiftContext(shift) != nil
+	}
+
+	if unsigned && v.hasConstStep(expr, belowZero) && v.hasConstStep(expr, takesContext) {
 		return true
 	}
 
@@ -3479,6 +3495,40 @@ func (v *Visitor) ownNativeConstShiftCast(widthTypeName, typeName string, operan
 	return own
 }
 
+// unsignedConstShiftContext returns the type of the unsigned constant of 32 or 64 bits that a shift of literals is a part of,
+// where the shift has no type of its own and its count is no C# constant (isNoConstantInCSharp), or nil. C# gives such a shift
+// the type `int`, which it takes for an unsigned type only as a constant (CS0266, CS0034).
+func (v *Visitor) unsignedConstShiftContext(shift *ast.BinaryExpr) types.Type {
+	basic, isBasic := v.info.TypeOf(shift).(*types.Basic)
+
+	if !isBasic || basic.Info()&types.IsUntyped == 0 || !constExprIsIntLiteralArithmetic(shift.X) || !v.isNoConstantInCSharp(shift.Y) {
+		return nil
+	}
+
+	context := v.untypedConstContext(shift)
+
+	if context == nil || context.Info()&types.IsUnsigned == 0 || isNarrowIntegerKind(context.Kind()) {
+		return nil
+	}
+
+	if context.Kind() == types.Uintptr {
+		// golib's uintptr is a struct, which takes a `nuint`.
+		return types.Typ[types.Uint]
+	}
+
+	return context
+}
+
+// computedLiteralShift reports whether a constant shift that has a type of its own shifts a computed literal, `2*3 << bits`, by a
+// count that is no C# constant. It takes its type as the shift of one literal does.
+func (v *Visitor) computedLiteralShift(shift *ast.BinaryExpr) bool {
+	tv := v.info.Types[shift]
+	basic, isBasic := tv.Type.Underlying().(*types.Basic)
+
+	return isBasic && tv.Value != nil && basic.Info()&types.IsInteger != 0 && basic.Info()&types.IsUntyped == 0 &&
+		constExprIsIntLiteralArithmetic(shift.X) && v.isNoConstantInCSharp(shift.Y)
+}
+
 // castOfConstOperand is castOf for a constant operand, which keeps the cast that it has of its own.
 func (v *Visitor) castOfConstOperand(csType string, operand ast.Expr, rendered string) string {
 	if own := v.ownConstShiftCast(csType, operand, rendered); own != "" {
@@ -3488,7 +3538,8 @@ func (v *Visitor) castOfConstOperand(csType string, operand ast.Expr, rendered s
 	return castOf(csType, rendered)
 }
 
-// rendersInt32ConstShift reports whether constant arithmetic holds a shift of literals by a named untyped constant.
+// rendersInt32ConstShift reports whether constant arithmetic holds a shift of literals by a count that names a constant or
+// converts one: `1 << far`, `1 << uint8(40)`.
 func (v *Visitor) rendersInt32ConstShift(expr ast.Expr) bool {
 	switch e := expr.(type) {
 	case *ast.ParenExpr:
@@ -3497,7 +3548,7 @@ func (v *Visitor) rendersInt32ConstShift(expr ast.Expr) bool {
 		return v.rendersInt32ConstShift(e.X)
 	case *ast.BinaryExpr:
 		if e.Op == token.SHL || e.Op == token.SHR {
-			return constExprIsIntLiteralArithmetic(e.X) && v.containsUntypedNamedConstRef(e.Y) || v.rendersInt32ConstShift(e.X)
+			return constExprIsIntLiteralArithmetic(e.X) && !constExprIsIntLiteralArithmetic(e.Y) || v.rendersInt32ConstShift(e.X)
 		}
 
 		return v.rendersInt32ConstShift(e.X) || v.rendersInt32ConstShift(e.Y)
@@ -4083,8 +4134,19 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 			compoundOperand := v.untypedConstCompoundShiftOperand(binaryExpr) ||
 				!isFolded && v.namedComputedConstShiftOperand(binaryExpr, leftOperand)
 
+			shiftType := v.info.Types[binaryExpr].Type
+
+			// A constant shift inside a larger constant has no type in Go. In a constant of an unsigned type its literal takes
+			// that type where C# computes the shift when the program runs, `3 + ((uint32)1 << (int)(bits))`.
+			if context := v.unsignedConstShiftContext(binaryExpr); context != nil {
+				shiftType = context
+				compoundOperand = compoundOperand || !v.shiftsOneUntypedConst(binaryExpr)
+			} else if !v.shiftsOneUntypedConst(binaryExpr) && v.computedLiteralShift(binaryExpr) {
+				compoundOperand = true
+			}
+
 			if v.shiftsOneUntypedConst(binaryExpr) || compoundOperand {
-				if shiftType := v.info.Types[binaryExpr].Type; shiftType != nil {
+				if shiftType != nil {
 					if basic, ok := shiftType.Underlying().(*types.Basic); ok && basic.Info()&types.IsInteger != 0 && basic.Info()&types.IsUntyped == 0 {
 						// Shift width is decided by the UNDERLYING basic type. For a NAMED numeric
 						// (`type arenaIdx uint`), the result is additionally wrapped to the named type

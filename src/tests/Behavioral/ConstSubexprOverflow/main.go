@@ -148,6 +148,7 @@ func main() {
 	literalsPastInt32(1, 0xF000000F, 0xF000000F, 5, 9)
 	constSteps(7, 7, 7, 7)
 	fmt.Println(narrowSteps(0x7f))
+	countsWithAType(1.5, 9, 9, 9)
 }
 
 // A SHIFT of a step, `4096*15<<16`: C# computes it in int32 and drops the high bits with no error, so a uint32 equal to
@@ -256,6 +257,28 @@ func narrowSteps(x int16) (uint8, error) {
 	g := []int16{int16(top) - 9, int16(min(uint8(top), uint8(1))) * 3}
 	fmt.Println(d, e, f, g, uint8(top)+11 == d)
 	return (uint8(200)>>9 + 1) * 2, nil
+}
+
+const bits level = 40
+const wideBits uint = 40
+const ptrBits uintptr = 3
+
+type size uint64
+
+// countsWithAType shifts a literal by a constant count that has a type. C# computed the shift in 32 bits as a float, which nothing
+// reported, and where the count is no constant to C# (one of a type of the program's own, or a uintptr) its `int` met no other type.
+func countsWithAType(f float64, b uint8, x uint32, w uint64) {
+	var a float64 = 1 << bits
+	f += 1<<wideBits - 1
+	fmt.Println(a, f, f < 1<<bits, []float32{1 << wideBits}, float64(3<<uint8(40)), complex128(1<<bits))
+
+	var c, d uint32 = 3 + 1<<top, 1 - 1<<top + 40
+	x |= 1<<top | 1<<ptrBits
+	b -= 1<<ptrBits - 1
+	fmt.Println(c, d, x, b, w == 1<<ptrBits+1, size(w)*(1<<top-1), []uint16{2*3<<top + 1}, min(w, 1<<ptrBits+4))
+
+	// Controls: a count without a type, and types that take C#'s `int`.
+	fmt.Println(1<<top|1, int64(7+1<<5), x+3+1<<5)
 }
 
 func showUint64(v uint64) {

@@ -113,6 +113,7 @@ internal static void main() {
     constSteps(7, 7, 7, 7);
     var (ᴛ1, ᴛ2) = narrowSteps(0x7f);
     fmt.Println(ᴛ1, ᴛ2);
+    countsWithAType(1.5D, 9, 9, 9);
 }
 
 internal static void shiftedSteps(uint32 x, nuint u, uint64 w, uintptr p, float64 f) {
@@ -212,6 +213,25 @@ internal static (uint8, error) narrowSteps(int16 x) {
     var g = slice<int16>([(int16)((int16)top - 9), (int16)((int16)min((uint8)top, (uint8)1) * 3)]);
     fmt.Println(d, e, f, g, (uint8)((uint8)top + 11) == d);
     return ((uint8)((((uint8)200).Rsh((uint64)9) + 1) * 2), default);
+}
+
+internal static level bits => 40;
+internal const nuint wideBits = 40;
+internal static uintptr ptrBits => 3;
+
+partial struct size /*num:uint64*/;
+
+internal static void countsWithAType(float64 f, uint8 b, uint32 x, uint64 w) {
+    float64 a = 1099511627776D;
+    f += 1099511627775D;
+    fmt.Println(a, f, f < 1099511627776D, slice<float32>([1099511627776F]), (float64)(3298534883328D), (complex128)(1099511627776D));
+
+    uint32 c = (uint32)(3 + ((uint32)1 << (int)(top))), d = (uint32)(9UL);
+    x |= (uint32)((uint32)((uint32)1 << (int)(top) | (uint32)1 << (int)(ptrBits)));
+    b -= (uint8)((1 << (int)(ptrBits)) - 1);
+    fmt.Println(c, d, x, b, w == (uint64)(((uint64)1 << (int)(ptrBits)) + 1), ((size)w) * ((uint64)(((uint64)1 << (int)(top)) - 1)), slice<uint16>([(uint16)((2 * 3 << (int)(top)) + 1)]), min(w, (uint64)(((uint64)1 << (int)(ptrBits)) + 4)));
+
+    fmt.Println((nint)((nint)(1 << (int)(top)) | 1), (int64)(7 + (1 << 5)), x + 3 + ((uint32)1 << 5));
 }
 
 internal static void showUint64(uint64 v) {

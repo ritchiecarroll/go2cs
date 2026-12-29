@@ -12,6 +12,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"math"
 )
 
 // narrowConsumer classifies what the consumer of a narrow-integer arithmetic result needs from it.
@@ -636,10 +637,32 @@ func (v *Visitor) narrowShiftGuarded(shift *ast.BinaryExpr) bool {
 }
 
 // isNoConstantInCSharp reports whether the C# form of the constant expression expr holds an operand that is no C# constant: a
-// guarded shift (narrowShiftGuarded), a value of a type the program defines, which is a struct, or a call such as min's.
+// guarded shift, a value of a type the program defines or of uintptr, which are structs, a number past 32 bits of type int or
+// uint, which are `nint` and `nuint`, a `&^` of untyped constants, which is golib's UntypedInt, or a call such as min's.
 func (v *Visitor) isNoConstantInCSharp(expr ast.Expr) bool {
-	if _, isNamed := types.Unalias(v.info.TypeOf(expr)).(*types.Named); isNamed {
+	exprType := types.Unalias(v.info.TypeOf(expr))
+
+	if _, isNamed := exprType.(*types.Named); isNamed {
 		return true
+	}
+
+	untyped := false
+
+	if basic, isBasic := exprType.(*types.Basic); isBasic {
+		switch basic.Kind() {
+		case types.Uintptr:
+			return true
+		case types.Int:
+			if v.constValueExceeds(expr, math.MaxInt32) {
+				return true
+			}
+		case types.Uint:
+			if v.constValueExceeds(expr, math.MaxUint32) {
+				return true
+			}
+		}
+
+		untyped = basic.Info()&types.IsUntyped != 0
 	}
 
 	switch e := expr.(type) {
@@ -649,7 +672,12 @@ func (v *Visitor) isNoConstantInCSharp(expr ast.Expr) bool {
 		return v.isNoConstantInCSharp(e.X)
 	case *ast.BinaryExpr:
 		isShift := e.Op == token.SHL || e.Op == token.SHR
-		return isShift && v.narrowShiftGuarded(e) || v.isNoConstantInCSharp(e.X) || v.isNoConstantInCSharp(e.Y)
+
+		if isShift && v.narrowShiftGuarded(e) || untyped && (e.Op == token.AND_NOT || e.Op == token.SHR && v.constValueExceeds(e.Y, 31)) {
+			return true
+		}
+
+		return v.isNoConstantInCSharp(e.X) || v.isNoConstantInCSharp(e.Y)
 	case *ast.CallExpr:
 		return !v.info.Types[e.Fun].IsType() || v.isNoConstantInCSharp(e.Args[0])
 	}

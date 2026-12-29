@@ -1065,6 +1065,14 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 			goValue := tv.Value.ExactString()
 			csValue := v.convExpr(valueSpec.Values[i], []ExprContext{context})
 
+			// A constant of a defined narrow type whose C# form is computed when the program runs is an `int`, `2 + (1 << (int)(bits))`.
+			// One of a predeclared type is cast where it is converted (markNarrowArithmeticContexts).
+			if operands, isBinary := ast.Unparen(valueSpec.Values[i]).(*ast.BinaryExpr); isBinary && (v.isNoConstantInCSharp(operands.X) || v.isNoConstantInCSharp(operands.Y)) {
+				if narrowCast := v.narrowArithmeticCastTypeFor(tv.Type, valueSpec.Values[i], csValue); narrowCast != "" {
+					csValue = castOf(narrowCast, csValue)
+				}
+			}
+
 			// A declared INTERFACE type over a constant initializer wraps the value in the
 			// interface conversion (the constant's named type implements the interface —
 			// SIGKILL's syscall.Signal implementing os.Signal).

@@ -239,7 +239,8 @@ func minMaxBareConstsInferCallType(info *types.Info, callExpr *ast.CallExpr, cal
 	return false
 }
 
-// untypedConstLeaves reports whether every leaf of a constant expression is an untyped constant.
+// untypedConstLeaves reports whether every leaf of a constant expression is an untyped constant. The count of a shift has a
+// type of its own, which is not the shift's.
 func untypedConstLeaves(info *types.Info, expr ast.Expr) bool {
 	switch e := expr.(type) {
 	case *ast.BasicLit:
@@ -251,7 +252,7 @@ func untypedConstLeaves(info *types.Info, expr ast.Expr) bool {
 	case *ast.UnaryExpr:
 		return untypedConstLeaves(info, e.X)
 	case *ast.BinaryExpr:
-		return untypedConstLeaves(info, e.X) && untypedConstLeaves(info, e.Y)
+		return untypedConstLeaves(info, e.X) && (e.Op == token.SHL || e.Op == token.SHR || untypedConstLeaves(info, e.Y))
 	case *ast.SelectorExpr:
 		return identIsUntypedConst(info, e.Sel)
 	}
@@ -273,6 +274,20 @@ func hasNamedUntypedConstLeaf(info *types.Info, expr ast.Expr) bool {
 		return hasNamedUntypedConstLeaf(info, e.X) || hasNamedUntypedConstLeaf(info, e.Y)
 	case *ast.SelectorExpr:
 		return identIsUntypedConst(info, e.Sel)
+	}
+
+	return false
+}
+
+// hasUntypedWrapperArg reports whether an argument of min or max is an untyped constant with a bitwise step, `9&^3 + 1`, which C# can
+// have as golib's UntypedInt: no type is inferred from that beside another one.
+func (v *Visitor) hasUntypedWrapperArg(callExpr *ast.CallExpr) bool {
+	for _, arg := range callExpr.Args {
+		if isUntypedConstArg(v.info, arg) && v.hasConstStep(arg, func(step ast.Expr, _ constant.Value) bool {
+			return isBitwiseExpr(step)
+		}) {
+			return true
+		}
 	}
 
 	return false
@@ -4793,7 +4808,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					// lost), `max(u64, 1)` inferred nothing (CS1503), `min(s, "a")` bound neither
 					// `@string` nor the u8 span (CS0411). Go converts the constant to the call's
 					// type, so the cast states that conversion.
-					literalTrigger := !needsCast && !minMaxBareConstsInferCallType(v.info, callExpr, callType)
+					literalTrigger := !needsCast && (!minMaxBareConstsInferCallType(v.info, callExpr, callType) || v.hasUntypedWrapperArg(callExpr))
 					needsCast = needsCast || literalTrigger
 
 					if needsCast {
@@ -4808,7 +4823,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 							args[i] = v.convExpr(arg, nil)
 
 							if _, isLit := arg.(*ast.BasicLit); isLit || argIsNamedUntypedConst(arg) || literalTrigger && isUntypedConstArg(v.info, arg) {
-								args[i] = castOf(csCallType, args[i])
+								if !wholeExprIsCastOfType(args[i], csCallType) {
+									args[i] = castOf(csCallType, args[i])
+								}
 							}
 						}
 

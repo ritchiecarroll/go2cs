@@ -148,6 +148,23 @@ func shiftedControls(x uint32, w uint64) {
 	fmt.Println(x == 3<<30, x == 1024*3<<4, w > (1<<32)-2, 1024*3>>4)
 }
 
+type level uint8
+
+const deep uint = 40
+const near level = 5
+
+func countsWithAType(f float64, b uint8, x uint32, w uint64) {
+	f += 1<<deep - 1
+	var c uint32 = 3 + 1<<near
+	var d uint32 = 1 - 1<<near + 40
+	b -= 1<<near - 1
+	println(f == 1<<uint8(40), c, d, b, w == 1<<near, min(w, 1<<near+4))
+}
+
+func countsWithATypeControls(f float64, x uint32) {
+	println(f == 1<<4, x == 3+1<<5, x == 3+1<<uint8(5))
+}
+
 // CONTROL -- uint arithmetic that stays in uint32, and an integer shift: unchanged.
 func accepted() {
 	var keep uint64 = 0xffffffff - 1
@@ -443,6 +460,27 @@ func TestConstantOperatorsThatCSharpRefusesFold(t *testing.T) {
 		if !strings.Contains(controls, want) {
 			t.Errorf("a constant whose operators C# takes was folded, want %q:\n%s", want, controls)
 		}
+	}
+}
+
+// TestShiftByACountWithATypeKeepsGosValue requires the value of the whole constant where it is a float, for C# shifts in 32 bits, and
+// the constant's own type on the literal where the count is no C# constant and the constant has no sign.
+func TestShiftByACountWithATypeKeepsGosValue(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	cs := convertConstExprFixture(t)
+	counts := funcBody(t, cs, "countsWithAType(")
+
+	for _, want := range []string{"f += 1099511627775D;", "f == 1099511627776D", "c = (uint32)(3 + ((uint32)1 << (int)(near)))", "d = (uint32)(9UL)", "b -= (uint8)(", "w == (uint64)1 << (int)(near)", "min(w, (uint64)(((uint64)1 << (int)(near)) + 4))"} {
+		if !strings.Contains(counts, want) {
+			t.Errorf("a shift by a count that has a type lost Go's value or type, want %q:\n%s", want, counts)
+		}
+	}
+
+	controls := funcBody(t, cs, "countsWithATypeControls(")
+
+	if want := "f == 1 << 4, x == 3 + (1 << 5), x == (uint32)(3 + (1 << (int)((uint8)5)))"; !strings.Contains(controls, want) {
+		t.Errorf("a shift that C# computes as a constant was changed, want %q:\n%s", want, controls)
 	}
 }
 
