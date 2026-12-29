@@ -5226,7 +5226,7 @@ A constant product or sum of a complex type of your own had the right value and 
 
 **Workaround.** Name the value: `const huge float64 = far << 40`, then `huge`. For the type, write the conversion around the whole
 expression, `C(2 * 2i)`.
-<!-- 2026-12-29 (P2, claude/p2-constant-steps-out-of-reach), found by random programs of named constants beside go1.26.12. Every form named,
+<!-- J612. 2026-12-29 (P2, claude/p2-constant-steps-out-of-reach), found by random programs of named constants beside go1.26.12. Every form named,
      right or wrong, and the workarounds were run with the published 1.26.12.2, linux/amd64. The cure:
      src/go2cs/constStepOutOfReach.go. Guards: the behavioral rows ConstSubexprOverflow, stepsOutOfReach, and ComplexConstOperand,
      converted, and TestConstantStepOutOfReach. -->
@@ -5254,7 +5254,7 @@ converter left out the conversion back.
 
 **Workaround.** Name the whole value with its type, `const six int8 = third * two`, or write the conversion, `int8(third * two)`. For the
 address, `const pageSize uintptr = page`.
-<!-- 2026-12-29 (P2, claude/p2-constant-steps-out-of-reach), found by the same programs. Each line and the workarounds for the first two were
+<!-- J613. 2026-12-29 (P2, claude/p2-constant-steps-out-of-reach), found by the same programs. Each line and the workarounds for the first two were
      run with the published 1.26.12.2, linux/amd64. The cure: src/go2cs/narrowArithmeticOperations.go, constStepOutOfReach.go,
      complexConstOperand.go and widenedConstExprCastType. Guards: the behavioral rows ConstSubexprOverflow, narrowWithNames and
      wholeFloats, and ComplexConstOperand, converted, and TestConstantStepOutOfReach. -->
