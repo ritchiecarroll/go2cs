@@ -101,4 +101,6 @@ func main() {
 
 	f := namer.name
 	fmt.Println(f(a), f(b), f(c), f(d), f(e))
+
+	keywordMethods()
 }

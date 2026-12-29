@@ -46,6 +46,10 @@ using static go.main_package;
 [assembly: GoImplement<overNearLast, namer>(Pointer = true)]
 [assembly: GoImplement<overNearValue, counter>]
 [assembly: GoImplement<overNearValue, namer>]
+[assembly: GoImplement<overOuter, locker>(Pointer = true)]
+[assembly: GoImplement<overOuter, locker>]
+[assembly: GoImplement<overWithGate, locker>(Pointer = true)]
+[assembly: GoImplement<overWithGate, locker>]
 [assembly: GoImplement<twoUp, counter>]
 [assembly: GoImplement<twoUp, namer>]
 // </InterfaceImplementations>
@@ -55,9 +59,13 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(gate))]
+[assembly: GoFieldAccess(typeof(inner))]
 [assembly: GoFieldAccess(typeof(leaf))]
+[assembly: GoFieldAccess(typeof(outer))]
 [assembly: GoFieldAccess(typeof(overNear))]
 [assembly: GoFieldAccess(typeof(overNearLast))]
+[assembly: GoFieldAccess(typeof(withGate))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -67,7 +75,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABUskqCAgOgANVaU1IKCgoK0goK0goK0goK0goKUgpSClII=")]
+[assembly: GoPositionMap("keywordmethods.go", "keywordmethods.cs", "ABAioICAoqCAABwslIKCgoKUgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABUskqCAgOgANVaU1IKCgoK0goK0goK0goK0goKUgpSClIKU")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -84,23 +93,31 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface counter {}
+    internal partial interface locker {}
     internal partial interface main_type {}
     internal partial interface namer {}
     [GoBoxViews] internal partial struct deeper {}
+    internal partial struct gate {}
+    [GoBoxViews] internal partial struct inner {}
+    internal partial struct label {}
     internal partial struct leaf {}
     [GoBoxViews] internal partial struct low {}
     internal partial struct mid {}
     [GoBoxViews] internal partial struct near {}
     [GoBoxViews] internal partial struct nearLast {}
     [GoBoxViews] internal partial struct nearValue {}
+    [GoBoxViews] internal partial struct outer {}
     internal partial struct overDeeper {}
     [GoBoxViews] internal partial struct overNear {}
     [GoBoxViews] internal partial struct overNearLast {}
     internal partial struct overNearValue {}
+    internal partial struct overOuter {}
     internal partial struct overTie {}
+    internal partial struct overWithGate {}
     internal partial struct second {}
     internal partial struct tie {}
     internal partial struct twoUp {}
+    [GoBoxViews] internal partial struct withGate {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
