@@ -116,7 +116,7 @@ positions split into `&T{}` 422, `make` 282, `new` 118, slice literal 34 and `ma
 when methods moved to their receiver's holder), read at master 4efe149858. src/core/math/big/nat.cs:238
 (`Ꮡelem<Word>(x.slice(0, cap(x)), cap(x) - 1) == Ꮡelem<Word>(y.slice(0, cap(y)), cap(y) - 1)`). src/core/math/big/arith.cs:116 (`if (Ꮡelem(z, 0) != Ꮡelem(x, 0)) {`).
 Both read `Ꮡ(…)` until 1.26.10.2 seat #10 gave the compare `Ꮡelem` (docs/phase4/DESIGN-element-address-compare.md).
-src/core/golib/builtin.cs:2756-2757 (`AllocationCounter.Count();`…`return new ElemRefBox<T>(target, index);`).
+src/core/golib/builtin.cs:2790-2791 (`AllocationCounter.Count();`…`return new ElemRefBox<T>(target, index);`).
 src/go2cs/escapeAnalysisOperations.go:41-42 (`Phase A never lowers a METHOD's pointer`…`parameters (the §10.1
 boundary in the ref-lowering doc)`). -->
 
@@ -144,7 +144,7 @@ Three facts about C# decide the design:
 
 An `array<T>` value is a wrapper over its own `T[]`, so every `[N]T` value Go keeps inline needs a separate array on
 the managed heap. That is [REC-A, the array-value storage record](phase4/DESIGN-array-value-storage.md), and this
-record does not replace it. <!-- src/core/golib/array.cs:159 (`public readonly partial struct array<T>`), :172
+record does not replace it. <!-- src/core/golib/array.cs:160 (`public readonly partial struct array<T>`), :173
 (`internal readonly T[] m_array;`). -->
 
 ## The options
@@ -179,7 +179,7 @@ and zeroes it, as Go zeroes a stack object.
 **S3 — an allocation the counter does not charge.** This is `stackAppend`'s model today: the buffer is allocated
 when it is taken and is left out of `AllocationCounter`. **Rejected for parity**, because the bytes are still
 allocated and a want-zero assert still fails. A `stackAppend` site on a want-zero path keeps reading nonzero until
-its buffer comes from S2. <!-- src/core/golib/stackAppend.cs:47-48
+its buffer comes from S2. <!-- src/core/golib/stackAppend.cs:48-49
 (`is allocated when it is taken and is not charged to`…`because Go's lives on the stack`). -->
 
 **S4 — inline the callee in the converter.** **Rejected**, because it breaks the one-for-one function boundaries the

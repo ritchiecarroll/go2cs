@@ -16,7 +16,7 @@ stores a value and reads the method set by that one.
 A type that the program writes with `I` inside, `[]I` or `map[string]I`, is `slice<object>` or `map<@string, object>` in C#, as `[]any` is. So
 the converter states it with the carrier where a value of it goes into an `any`:
 
-<!-- source: src/tests/Behavioral/SliceOfDefinedInterface/SliceOfDefinedInterface.cs.target:100 -->
+<!-- source: src/tests/Behavioral/SliceOfDefinedInterface/SliceOfDefinedInterface.cs.target:101 -->
 ```csharp
 any x = global::go.golib.DeclaredType.Of(a, typeof(slice<Anyᴅ>));
 ```

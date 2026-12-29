@@ -1594,11 +1594,11 @@ it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
 <!-- 2026-11-30 (P6, COORD 164349Z; the owner asked for a Known issues entry). Found by H's zstd first reading: the
      package's own tests matched 51 of 52, the other one meeting this limit (mailbox 20261130, H -> COORD, zstd FIRST
      READING). Read at master 4e3850f0b8. make:
-     src/core/golib/slice.cs:774 `if (length < 0 || length > Array.MaxLength)`
-     and :777 `if (capacity > Array.MaxLength)`, after the zero-size exemption at
-     :751 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2150 `if ((nuint)neededLength > (nuint)Array.MaxLength)`.
-     A zero-size slice read as a span: :1241 `if (count > Array.MaxLength)`. String concatenation:
-     src/core/golib/string.cs:857 `byte[] bytes = AllocationCounter.NewArray<byte>(sa.Length + sb.Length);`
+     src/core/golib/slice.cs:834 `if (length < 0 || length > Array.MaxLength)`
+     and :837 `if (capacity > Array.MaxLength)`, after the zero-size exemption at
+     :811 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2211 `if ((nuint)neededLength > (nuint)Array.MaxLength)`.
+     A zero-size slice read as a span: :1285 `if (count > Array.MaxLength)`. String concatenation:
+     src/core/golib/string.cs:872 `byte[] bytes = AllocationCounter.NewArray<byte>(sa.Length + sb.Length);`
      with no length check, and RuntimeErrorPanic.TryAsPanic adopts neither OutOfMemoryException nor
      OverflowException. A string is one byte[], so a []byte/string conversion cannot pass the limit.
      gcAllowVeryLargeObjects is on by default in .NET and raises the byte total, never the element count. -->
@@ -2762,8 +2762,8 @@ Tracked in [#208](https://github.com/ritchiecarroll/go2cs/issues/208).
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1206 (`ValueMethodRecvCall`), and
-     :1318 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1285 (`ValueMethodRecvCall`), and
+     :1397 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
