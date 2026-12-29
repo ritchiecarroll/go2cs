@@ -141,3 +141,49 @@ func main() {
 		}
 	}
 }
+
+// Go rounds a constant to its type and has no negative zero. C# signs the zero of a product, a quotient or a conversion,
+// so a typed constant that is zero is written out where one operand is negative or the type rounds a negative constant.
+func TestTypedFloatConstThatIsZeroHasNoMinusSign(t *testing.T) {
+	dir := convertKnownIssueFixture(t, "example.com/zerosign", map[string]string{"main.go": `package main
+
+import "fmt"
+
+const tiny = -1e-60
+
+type degrees float32
+
+func main() {
+	a := float32(0) * -1.5
+	b := float64(0) / -2
+	c := float32(tiny)
+	var d float32 = tiny
+	e := degrees(0) * -2
+	fmt.Println(a, b, c, d, e)
+
+	zero := float32(0)
+	f := zero * -1.5
+	g := float32(2) * -1.5
+	h := float32(0) * 1.5
+	fmt.Println(f, g, h)
+}
+`})
+
+	mainCs := readGenerated(t, filepath.Join(dir, "main.cs"))
+
+	for _, want := range []string{
+		"var a = /* float32(0) * -1.5 */ 0F;",
+		"var b = /* float64(0) / -2 */ 0D;",
+		"float32 c = /* float32(tiny) */ 0F;",
+		"float32 d = /* tiny */ 0F;",
+		"/* degrees(0) * -2 */ 0F",
+		// Controls: a variable, a value that is not zero, and a zero with no negative operand.
+		"var f = zero * -1.5F;",
+		"var g = (float32)2F * -1.5F;",
+		"var h = (float32)0F * 1.5F;",
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("missing %q in:\n%s", want, mainCs)
+		}
+	}
+}

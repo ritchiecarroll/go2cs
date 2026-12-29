@@ -173,6 +173,19 @@ x := -0.0
 var x = /* -0.0 */ 0.0D;
 ```
 
+Arithmetic on typed constants follows the same rule: `float32(0) * -1.5` is 0 in Go, and the C# product would be -0. `foldedSignedZeroConst` (`literalFloatConstFold.go`) writes the zero where a product or a quotient has one negative operand, and where a type rounds a negative constant to zero, whether the constant is converted (`float32(tiny)`) or named in a slot of that type (`var f float32 = tiny`), with `const tiny = -1e-60`. The same operations on variables keep the sign, as in Go.
+
+<!-- source: src/tests/Behavioral/LiteralFloatConstFold/LiteralFloatConstFold.go:52 -->
+```go
+product, quotient := float32(0)*-1.5, float64(0)/-2
+```
+<!-- source: src/tests/Behavioral/LiteralFloatConstFold/LiteralFloatConstFold.cs.target:45 -->
+```csharp
+var (product, quotient) = (/* float32(0) * -1.5 */ 0F, /* float64(0) / -2 */ 0D);
+```
+
+(Guarded by the `LiteralFloatConstFold` behavioral test and `TestTypedFloatConstThatIsZeroHasNoMinusSign`.)
+
 **A comparison of float constants folds to its Go value where C# would compare differently.** Go compares constants exactly: `0.1+0.2 == 0.3` is true and `4.9e-324 == 5e-324` is false. The emitted operands would compare at their C# values: a literal-only operand at its stepped value (`0.1D + 0.2D` is 0.30000000000000004) and two literals that round to one double as equal. `foldedFloatConstComparison` (`literalFloatConstFold.go`) works out what the emitted operands compare to (a literal-only operand's stepped value, a constant reference or conversion at its single rounding, and float64 arithmetic over untyped float constants stepped the way `UntypedFloat` computes it) and folds to `/* <expr> */ true` or `false` only when that differs from Go; a comparison C# already answers as Go does keeps its operator form (`float32(0.1) == float32(0.1)`), as does `third+third+third == 1` with `third = 1.0 / 3`; an operand naming an untyped integer constant is not modelled (`UntypedInt` arithmetic is integer) and folds. A comparison with a complex constant folds unless the emitted operands are known to compare as Go does: two named untyped complex constants, or a typed constant beside a name or a literal. A call of `complex` always folds, `/* typed == complex(0, tenth*3) */ true`, because C# computes its arguments in double (row `ComplexConstCompare`). String comparisons are not folded here.
 
 <!-- source: src/tests/Behavioral/ConstantFidelity/ConstantFidelity.go:73 -->
