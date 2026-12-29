@@ -475,7 +475,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 		}
 	}
 
-	qualifyLocalTypeRef := func(name string) string {
+	qualifyMergedTypeRef := func(name string) string {
 		// The strip runs AFTER rooting: a record's rendered name arrives WITHOUT the root prefix
 		// (`math.rand.v2.rand_package.PCG`), and rootQualifySubNamespaceTypeRefs is what supplies the
 		// `go.` the local-class prefixes are expressed with. The ambiguity qualification runs LAST,
@@ -483,6 +483,16 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 		// whichever form the record arrived in (bare from its own variant, class-qualified and
 		// then stripped from the other) — the merge HashSet dedupes on that spelling.
 		return qualifyAmbiguousTestTypeRefs(qualifySystemCollidingLocalTypeRefs(stripLocalTypeQualifier(rootQualifySubNamespaceTypeRefs(name), localTypePrefix), localTypePrefix), anchorTypePrefix)
+	}
+
+	// A record this conversion adds to the other test variant's unit names its own types through their class first
+	// (metadataOtherTestClass). A record merged in from the file never does: there a bare name is the unit's own.
+	qualifyLocalTypeRef := func(name string) string {
+		if metadataOtherTestClass != "" {
+			name = throughTestClass(name, metadataOtherTestClass)
+		}
+
+		return qualifyMergedTypeRef(name)
 	}
 
 	// openGenericTypeofRef qualifies the type name inside an open-generic record name (`typeof(sliceIter<>)`) the way
@@ -534,7 +544,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 				line := strings.TrimSpace(packageInfoLines[i])
 
 				// Normalize a merged-in GoImplement record's type references through the SAME
-				// canonicalization the fresh render below applies (qualifyLocalTypeRef), so a record
+				// canonicalization the fresh render below applies (qualifyMergedTypeRef), so a record
 				// persisted by an EARLIER converter run under a now-stale spelling collapses with the
 				// fresh record in this HashSet instead of emitting a SECOND [GoImplement] for the same
 				// (impl, interface) pair. A NESTED package-under-test's own interface was once emitted
@@ -545,9 +555,9 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 				// (GetUniqueHintName uniquified the second FILE name, so the duplicate TYPE reached the
 				// compiler: CS0102 + CS0111 + CS8646 on IntHeapжInterface, container/heap tests). Scoped
 				// to GoImplement lines: a GoImplicitConv attribute carries a `ValueType =` keyword that
-				// the System-colliding rooter inside qualifyLocalTypeRef would rewrite.
+				// the System-colliding rooter inside qualifyMergedTypeRef would rewrite.
 				if strings.HasPrefix(line, "[assembly: GoImplement<") {
-					line = qualifyLocalTypeRef(line)
+					line = qualifyMergedTypeRef(line)
 				}
 
 				lines.Add(line)

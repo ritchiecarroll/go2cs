@@ -744,6 +744,20 @@ func (v *Visitor) whiteboxBridgeObject(obj types.Object) bool {
 	return strings.HasSuffix(strings.ToLower(fileName), "_test.go")
 }
 
+// whiteboxBridgePkg answers the Go package of a conversion's source, a named type or a pointer to one, that the bridge
+// class declares and the external variant converts, and nil for every other source.
+func (v *Visitor) whiteboxBridgePkg(t types.Type) *types.Package {
+	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
+		t = pointer.Elem()
+	}
+
+	if named, ok := types.Unalias(t).(*types.Named); ok && v.whiteboxBridgeObject(named.Obj()) {
+		return named.Obj().Pkg()
+	}
+
+	return nil
+}
+
 // whiteboxBridgeNamedType qualifies an internal-test type referenced by the external variant.
 // Type arguments render through the same constraint-proxy substitution the production twin
 // applies, so a generic bridge type instantiated over a proxied constraint spells both halves
@@ -768,7 +782,7 @@ func (v *Visitor) whiteboxBridgeNamedType(named *types.Named) (string, bool) {
 	if typeArgs := named.TypeArgs(); typeArgs != nil && typeArgs.Len() > 0 {
 		name += "[" + strings.Join(v.whiteboxTypeArgs(named), ", ") + "]"
 	}
-	return "global::" + packageNamespace + "." + v.options.testInternalBridgeName + "." + name, true
+	return v.bridgeTypeQualifier() + name, true
 }
 
 // whiteboxTypeArgs renders a named type's type arguments for a reference across the white-box variants, as

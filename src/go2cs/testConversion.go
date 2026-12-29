@@ -1472,6 +1472,7 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 	testAmbiguousLocalTypeNames = ambiguousVariantTypeNames(packageUnderTest(production, internal), external)
 	testDeltaLedTypeNames = deltaLedTypeNames(internal, external)
 	testInternalDeclaredNames = internalTestDeclaredNames(internal)
+	testExternalTypeNames = collectWhiteboxBridgeTypeNames(external)
 
 	// Cleared for every package, filled only by the recompile-model seed below: the alias bindings a
 	// variant must yield to are the ones the seeded production metadata already carries into this
@@ -4271,6 +4272,58 @@ func splitWhiteboxVariantRecords(bridgeTypeNames hashset.HashSet[string], bridge
 	return bridgeAnchored, testAnchored
 }
 
+// moveBridgeTypeImplements puts the external suite's records of a type that the bridge class declares into the bridge's
+// unit. go2cs-gen writes a pair of the type's own assembly in the first class of the record's file: written in the test
+// class, the value form declared a second, empty type there (CS1929, CS9342), and the pointer form's adapter took the test
+// class while the bridge's record of the same pair gave it the bridge (wazero's sysfs_test converts `&sysfs.MaskOsFS{…}`,
+// of the internal readfs_test.go, to fs.FS). The records keep the names every table of them is keyed by; the writer
+// spells the ones the bridge does not see (metadataOtherTestClass).
+func moveBridgeTypeImplements(bridgeAnchored, testAnchored conversionRecordSet, internalAnchor string) {
+	bridgeQualifier := "global::" + internalAnchor + "."
+
+	move := func(bridge, test map[string]hashset.HashSet[string]) {
+		for ifaceName, implementations := range test {
+			for _, implementation := range implementations.Keys() {
+				declared := strings.TrimPrefix(strings.TrimPrefix(implementation, PointerPrefix+"<"), openGenericImplementRecordPrefix)
+
+				if !strings.HasPrefix(declared, bridgeQualifier) {
+					continue
+				}
+
+				if existing, ok := bridge[ifaceName]; ok {
+					existing.Add(implementation)
+				} else {
+					bridge[ifaceName] = hashset.NewHashSet([]string{implementation})
+				}
+
+				implementations.Remove(implementation)
+			}
+
+			if len(implementations) == 0 {
+				delete(test, ifaceName)
+			}
+		}
+	}
+
+	move(bridgeAnchored.interfaceImplements, testAnchored.interfaceImplements)
+	move(bridgeAnchored.promotedImplements, testAnchored.promotedImplements)
+}
+
+// throughTestClass names each type that the external suite declares, bare in name, through that suite's class.
+func throughTestClass(name, testClass string) string {
+	return packageQualifiedNameRegex.ReplaceAllStringFunc(name, func(match string) string {
+		if strings.Contains(match, ".") {
+			return match
+		}
+
+		if containsEmittedName(testExternalTypeNames, match) || packageLiftedTypeNames.Contains(strings.TrimPrefix(match, ShadowVarMarker)) {
+			return testClass + "." + match
+		}
+
+		return match
+	})
+}
+
 // writeWhiteboxVariantMetadata merges a WHITE-BOX variant's live metadata globals into the two
 // -tests anchor files: bridge-anchored records into package_info_internal_test.cs (first class:
 // the bridge), everything else into package_test_info.cs (first class: the external test class).
@@ -4282,6 +4335,10 @@ func splitWhiteboxVariantRecords(bridgeTypeNames hashset.HashSet[string], bridge
 // bridge's declared-name set only resolves ITS own bare spellings (splitWhiteboxVariantRecords).
 func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName, bridgeClassName, goPackageName, internalAnchor, testAnchor string, bridgeTypeNames hashset.HashSet[string], bridgeVariant bool) (string, error) {
 	bridgeAnchored, testAnchored := splitWhiteboxVariantRecords(bridgeTypeNames, bridgeVariant)
+
+	if !bridgeVariant {
+		moveBridgeTypeImplements(bridgeAnchored, testAnchored, internalAnchor)
+	}
 
 	// Both info files compile into the one tests assembly, so each method holder is declared in exactly one
 	// of them (a second declaration is CS0579, a duplicate [GoMethodHost]): the bridge variant's holders, of
@@ -4376,7 +4433,13 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 		// single-use (CS0579, golang.org/x/sys/unix, whose suite has both variants).
 		savedInlineArrayRecords := packageInlineArrayRecords
 		packageInlineArrayRecords = nil
+
+		if !bridgeVariant {
+			metadataOtherTestClass = testAnchor
+		}
+
 		err = writePackageInfoFile(unitPath, true)
+		metadataOtherTestClass = ""
 		packageInlineArrayRecords = savedInlineArrayRecords
 		cgoPseudoPackageStampElsewhere = savedStampElsewhere
 		packageImportInits = savedImportInits
