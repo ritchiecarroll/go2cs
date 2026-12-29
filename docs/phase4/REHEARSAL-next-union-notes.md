@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 842ee7217f. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 716b54d27c. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -399,3 +399,4 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - To open again after the merge (COORD does it): 100, 148, 221, 222, 238.
 - So no document of the release says that one of these is cured. DRAFT-news-next.md does not mention them (read 29 Dec).
 - TRIAL of all four (P1's way back, P6's four, R's narrow rule on 423899dc3c), pushed as claude/c1-trial-four-branches 233fc6f77c, not to be merged: all 1,879 rows convert as committed, the Windows ones with GOOS=windows. With P1's way back and R alone: own tests weak 9, unique 27, runtime 11,095.
+- P5 d0eea41c25 (J599, J600): 716b54d27c. P1's new branch claude/p1-one-place-two-views 2d84e9fc6c (on the way back; the cure for two pointers to one place in an inline array, J601) comes in place of 575c28ff26. Join of all: claude/c1-trial-join-2 18215e6744; InlineArrayWholeUses/package_info.cs needs P1's and R's records, converted again.
