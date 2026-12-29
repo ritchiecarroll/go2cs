@@ -13670,6 +13670,8 @@ the length and the elements, and not the name, which go2cs did not write where i
 **Fixed in the release after 1.26.12.2.** What is left is a struct whose package copies or stores the field as a whole,
 `src := h.Src` or `var x any = h.Src`: the read of the struct panics by name
 ([a struct with an array field that is addressed](#a-struct-with-an-array-field-that-is-addressed-cannot-be-read-over-a-byte-slice)).
+A method with a pointer receiver called on a field whose type is a defined array of arrays, `type grid [2][3]uint16` and `h.G.Set(1, 2, 7)`,
+still does not build (`CS1929`).
 
 **Workaround.** Make the named value from the bytes, or from the elements, and use that:
 
@@ -13685,7 +13687,7 @@ Tracked in [#222](https://github.com/ritchiecarroll/go2cs/issues/222).
      with 1.26.12.2; a method on the field (CS1929) with 1.26.11.1 and 1.26.12.2. Cured the same day: row InlineArrayNamedTypes,
      TestAnInlineArrayKeepsItsName, golib NamedInlineArrayTests.
      2026-12-29 (R): the cure of the whole uses is the wider rule of -inline-arrays=+..., not the default. By default the program above
-     (Println, a method call, a write through the bytes) equals go run. -->
+     (Println, a method call, a write through the bytes) equals go run. The defined array of arrays: found by P3, CS1929 in 1.26.12.2 too. -->
 
 ## <a id="a-shift-of-a-product-or-a-sum-of-numbers-has-another-value-past-int32"></a>With go2cs 1.26.12.2 or earlier, a constant like `4096*15<<16` can have another value beside a uint32, uint or uintptr
 

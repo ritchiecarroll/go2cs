@@ -122,7 +122,7 @@ func narrowUnspelledFace(subject ast.Expr, stack []ast.Node, info *types.Info) s
 	switch p := parent.(type) {
 	case *ast.IndexExpr:
 		if ast.Unparen(p.X) != subject {
-			return "" // the array is the index, which cannot type-check
+			return "" // the array is the index: a map's key, m[x.f]
 		}
 
 		// Climb from the element through the field selections and nested indexes below it (x.f[i].g, x.f[i][j]): an
