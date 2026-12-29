@@ -127,4 +127,58 @@ func main() {
 
 	foreignReads()
 	converted()
+	throughUnnamed()
+	intoGrid()
+}
+
+// Frame's fields are structs of unnamed types, which hold arrays.
+type Frame struct {
+	N int16
+	T struct {
+		A [2]uint16
+		B [2]Point
+		C [2][2]uint16
+	}
+	R struct{ K [3]int32 }
+}
+
+type Point struct{ X, Y uint16 }
+
+// A store through a pointer to a struct of an unnamed type, below an element of its array: `u.B[1].Y = 5` with u := &f.T. It was made to a
+// copy of the struct and lost.
+func throughUnnamed() {
+	f := &Frame{}
+	fmt.Print(*(*int16)(unsafe.Pointer(f)), " ")
+	u, r := &f.T, &f.R
+	u.A[1] = 2
+	u.A[1]++
+	u.B[1].Y = 5
+	u.B[1].Y++
+	u.B[0].X = 7
+	u.C[1][0] = 8
+	u.C[1][0] <<= 1
+	for i := range r.K {
+		r.K[i] = int32(i) + 1
+	}
+	fmt.Println(f.T.A[0], f.T.A[1], f.T.B[0].X, f.T.B[1].Y, f.T.C[1][0], f.R.K[2], u.B[1].Y, u.C[1][0])
+}
+
+// Raster holds an array of arrays.
+type Raster struct {
+	N    int16
+	Rows [3][2]float32
+}
+
+// An address in the array of arrays, counted from a struct around it that has a pointer beside it.
+func intoGrid() {
+	r := &Raster{}
+	fmt.Print(*(*float32)(unsafe.Add(unsafe.Pointer(r), 8)), " ")
+	s := struct {
+		P *int
+		R Raster
+	}{}
+	*(*float32)(unsafe.Add(unsafe.Pointer(&s), 16)) = 3
+	row := (*[2]float32)(unsafe.Add(unsafe.Pointer(&s), 28))
+	row[1] = 4
+	fmt.Println(s.R.Rows[0][1], s.R.Rows[2][1], *row)
 }

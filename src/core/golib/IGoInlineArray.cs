@@ -52,6 +52,12 @@ namespace go.golib;
     /// <summary>Go's <c>&amp;x.f</c>, a <c>*[N]T</c>, from the pointer to the field in its struct.</summary>
     internal abstract object PointerTo(object fieldBox);
 
+    /// <summary>
+    /// The pointer that converted code reaches an element through, <c>Ꮡx.of(X.Ꮡf).ΔInlineArray&lt;E&gt;()</c>: E is the member's own
+    /// element type, an inline array where the array holds arrays.
+    /// </summary>
+    internal abstract object ElementsOf(object box);
+
     /// <summary>golib's array over the member's own bytes, boxed: a store into an element of it is one into the struct.</summary>
     internal abstract IArray WindowOver(object fieldBox);
 }
@@ -99,6 +105,8 @@ namespace go.golib;
 
         return s_element is null ? elements : InlineRows.PointerAt(fieldBox, elements.NativeAddress, GoArrayType, () => WindowOver(fieldBox));
     }
+
+    internal override object ElementsOf(object box) => ((ж<TArray>)box).ΔInlineArray<T>();
 
     internal override IArray WindowOver(object fieldBox)
     {
