@@ -650,6 +650,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckComparableMethodPointerWitness() => CheckTarget("ComparableMethodPointerWitness");
 
     [TestMethod]
+    public void CheckComplex64Product() => CheckTarget("Complex64Product");
+
+    [TestMethod]
     public void CheckComplexConstCompare() => CheckTarget("ComplexConstCompare");
 
     [TestMethod]
