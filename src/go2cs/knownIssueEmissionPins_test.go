@@ -193,7 +193,8 @@ func TestUntypedShiftInANamedContextTakesTheGuard(t *testing.T) {
 }
 
 // A constant computed from literals and shifted by a bounded count takes the named context's underlying type before C#
-// shifts it: `6 / 2 << (n & 63)` was an int shift, 24 where Go gives 103079215104 at 35.
+// shifts it: `6 / 2 << (n & 63)` was an int shift, 24 where Go gives 103079215104 at 35. One constant in parentheses does
+// so in every context.
 func TestComputedConstantShiftedInANamedContextTakesItsType(t *testing.T) {
 	dir := convertKnownIssueFixture(t, "example.com/namedshift", map[string]string{"main.go": `package main
 
@@ -213,6 +214,12 @@ func main() {
 	var e size = (3 &^ 2) << (n & 63)
 	var f size = (bias + 1) << (n & 31)
 	fmt.Println(a, b, c, d, e, f, any(size(5%3<<(n&63))))
+
+	var g size = (5) << (n & 63)
+	h := (-5) << (n & 63)
+	i := (bias) << n
+	j := 5 << (n & 7)
+	fmt.Println(g, h, i, j)
 }
 `})
 
@@ -224,7 +231,12 @@ func main() {
 		"size c = (size)((int64)(-7 / 2) >> (int)(n & 63));",
 		"size f = (size)((int64)(bias + 1) << (int)(n & 31));",
 		"(size)((int64)(5 % 3) << (int)(n & 63))",
+		// Parentheses around one constant mean nothing.
+		"size g = (size)((int64)(5) << (int)(n & 63));",
+		"nint h = (nint)(-5) << (int)(n & 63);",
+		"nint i = (nint)(bias) << (int)(n);",
 		// Controls: a single literal had its type before, and a bitwise operator over constants casts itself.
+		"nint j = 5 << (int)(n & 7);",
 		"size d = (size)((int64)1 << (int)(n & 63));",
 		"size e = (((size)(3 & ~2)) << (int)(n & 63));",
 	} {

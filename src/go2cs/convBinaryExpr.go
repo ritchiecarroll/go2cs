@@ -865,7 +865,7 @@ func (v *Visitor) compoundShiftForm(assignStmt *ast.AssignStmt) signedCompoundFo
 func (v *Visitor) namedShiftWidth(binaryExpr *ast.BinaryExpr) (*types.Basic, int, bool) {
 	tv, ok := v.info.Types[binaryExpr]
 
-	if !ok || tv.Type == nil || v.isUntypedNumericConstArg(binaryExpr.X) || v.tightenedNarrowConstRef(binaryExpr.X) {
+	if !ok || tv.Type == nil || v.shiftsOneUntypedConst(binaryExpr) {
 		return nil, 0, false
 	}
 
@@ -904,7 +904,7 @@ func (v *Visitor) namedUntypedConstShiftOperand(binaryExpr *ast.BinaryExpr) bool
 		return false
 	}
 
-	if v.isUntypedNumericConstArg(binaryExpr.X) || v.tightenedNarrowConstRef(binaryExpr.X) {
+	if v.shiftsOneUntypedConst(binaryExpr) {
 		return true
 	}
 
@@ -923,13 +923,21 @@ func (v *Visitor) namedUntypedConstShiftOperand(binaryExpr *ast.BinaryExpr) bool
 // named type's context, and rendered, its C# text, does not cast it to that type: a bitwise operator over constants and
 // a constant shift have done so.
 func (v *Visitor) namedComputedConstShiftOperand(binaryExpr *ast.BinaryExpr, rendered string) bool {
-	if v.isUntypedNumericConstArg(binaryExpr.X) || v.tightenedNarrowConstRef(binaryExpr.X) || !v.namedUntypedConstShiftOperand(binaryExpr) {
+	if v.shiftsOneUntypedConst(binaryExpr) || !v.namedUntypedConstShiftOperand(binaryExpr) {
 		return false
 	}
 
 	named := convertToCSTypeName(v.getAliasQualifiedTypeName(v.info.TypeOf(binaryExpr), false))
 
 	return !strings.HasPrefix(strings.TrimLeft(rendered, "("), named+")")
+}
+
+// shiftsOneUntypedConst reports whether a shift's left operand is one untyped constant, a literal or a name, with or
+// without a sign and parentheses: `5 << n`, `-5 << n` and `(-5) << n` mean the same.
+func (v *Visitor) shiftsOneUntypedConst(binaryExpr *ast.BinaryExpr) bool {
+	left := ast.Unparen(binaryExpr.X)
+
+	return v.isUntypedNumericConstArg(left) || v.tightenedNarrowConstRef(left)
 }
 
 // namedShiftWidthOfType is namedShiftWidth for a caller holding the shifted operand's TYPE.
@@ -1525,7 +1533,7 @@ func (v *Visitor) emitGuardedShift(binaryExpr *ast.BinaryExpr, leftOperand, rawC
 	// A type parameter's shift passes no basic: its untyped constant left operand is already ConvertToType<T>(…).
 	// A computed constant over named untyped constants (`(bias + 1) << s`) renders as an UntypedInt wrapper, which has no
 	// Lsh/Rsh of its own, and shifts at the shift's type in Go: cast it the same way.
-	if basic != nil && (v.isUntypedNumericConstArg(binaryExpr.X) || v.tightenedNarrowConstRef(binaryExpr.X) || v.untypedConstCompoundShiftOperand(binaryExpr) || v.namedUntypedConstShiftOperand(binaryExpr)) {
+	if basic != nil && (v.shiftsOneUntypedConst(binaryExpr) || v.untypedConstCompoundShiftOperand(binaryExpr) || v.namedUntypedConstShiftOperand(binaryExpr)) {
 		underlyingCS := v.getCSharpTypeName(basic)
 
 		// A CONSTANT shift is computed exactly in Go, and only its result has to fit the type. Where the
@@ -4075,7 +4083,7 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 			compoundOperand := v.untypedConstCompoundShiftOperand(binaryExpr) ||
 				!isFolded && v.namedComputedConstShiftOperand(binaryExpr, leftOperand)
 
-			if v.isUntypedNumericConstArg(binaryExpr.X) || v.tightenedNarrowConstRef(binaryExpr.X) || compoundOperand {
+			if v.shiftsOneUntypedConst(binaryExpr) || compoundOperand {
 				if shiftType := v.info.Types[binaryExpr].Type; shiftType != nil {
 					if basic, ok := shiftType.Underlying().(*types.Basic); ok && basic.Info()&types.IsInteger != 0 && basic.Info()&types.IsUntyped == 0 {
 						// Shift width is decided by the UNDERLYING basic type. For a NAMED numeric

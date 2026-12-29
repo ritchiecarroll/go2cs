@@ -229,6 +229,11 @@ func genericResult[T int | int64](n int) T {
 	return 1 << (n & 63)
 }
 
+// parenthesized shifts one constant in parentheses, which mean nothing to Go.
+func parenthesized(n int) (int, int, int, int64, uint64, uint8, any) {
+	return (-5) << (n & 63), (three)<<(n&31) + 1, (5) << n, (-three) << (n & 31), (5) << (n & 63), (5) << (n & 3), (^5) << (n & 7)
+}
+
 func main() {
 	for _, n := range counts {
 		fmt.Println("count", n)
@@ -260,5 +265,7 @@ func main() {
 		h, i := smallGeneric(n)
 		fmt.Printf("%v %T %v %T\n", h, h, i, i)
 		fmt.Println(besideTyped(n, 5), genericCount(n), genericCount(uint(n)), genericResult[int](n), genericResult[int64](n))
+		p, q, r, s, t, u, v := parenthesized(n)
+		fmt.Printf("%v %v %v %v %v %v %v %T\n", p, q, r, s, t, u, v, v)
 	}
 }

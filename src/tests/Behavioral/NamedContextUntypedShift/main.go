@@ -99,6 +99,11 @@ func computed(s3, s7, s40 uint) {
 	var named any = I64((bias + 1) << (s40 & 63))
 	fmt.Printf("held: %T %v %T %v\n", held, held, named, named)
 
+	var h I64 = (-5) << (s40 & 63)
+	var i I64 = (one) << s40
+	var j U32 = (5) << (s7 & 31)
+	fmt.Println("in parentheses:", h, i, j)
+
 	first, second := pair(s40)
 	list := []U32{6 / 2 << (s3 & 31)}
 	list[0] |= 1 + 2<<(s7&7)
