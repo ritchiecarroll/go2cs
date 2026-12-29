@@ -1305,8 +1305,7 @@ pinned; one that also holds a string, a slice, a map, an interface or a pointer 
 `FieldHold` that `unsafe.Slice` over such a field uses.
 
 `fmt`, `reflect` and `encoding/binary` see the field as a Go `[N]T`: golib reads it as an `array<T>` copy, and writes and
-addresses it in the struct. For an array of arrays each row is a window on its place in
-the struct (`InlineArrayMatrix`, `ReflectInlineArrayMatrix`).
+addresses it in the struct. The address of an array of arrays is refused by name there.
 
 **The array's address** is a `*[N]T` like any other, kept, passed, returned or stored: `p := &x.f` is
 `ᏑF.ΔInlineArray<T>()`, and a pointer to an array made from the field's address, from an element's or from a slice of it,
@@ -1315,9 +1314,10 @@ golib's `array<T>` over the struct's own bytes (`ArrayMemory.cs`). The same arra
 any Go value that has an address, so `(*[4]byte)(b)`, with `b` a view of a `uint64`, works as in Go. A copy of it
 is an ordinary array.
 
-An element of such an array is an address to golib, and a field of the element, `&o.Rows[1].A`, is a field of that address. As an
-`unsafe.Pointer` it is still the place in `o` that Go names: it equals `&o.Rows[1]` where `A` is the first field, `&o.Rows[1].A[0]`
-and `unsafe.Add(unsafe.Pointer(o), n)`, and is the same key of a map (`GoReflect.OrderPlace`).
+An element of such an array is an address to golib, and a field of the element, `&o.Rows[1].A`, is a field of that address. In a struct
+that also holds a reference, such as a string or a pointer, it can therefore be unequal, in silence, to `&o.Rows[1]` with `A` the first
+field, and to `unsafe.Add(unsafe.Pointer(o), n)`. The default rule keeps a struct out whose array is addressed, `&o.Rows[1]`, so this
+concerns the wider rule.
 
 **An array of a defined type** (`Src addr`, with `type addr [4]byte`) is the same member, `array4<byte>`, which knows its length and
 element and no name. So the name is written where Go sees it: a value read is `new addr(h.Src.ΔCopy())`, in an
@@ -1410,8 +1410,10 @@ kept, passed to another package, returned and stored. In the converter,
      rule kept any type out whose array's address was taken, and a panic by name with the array inline. The census over
      x/sys, x/net, x/crypto, libc and sqlite, three systems: no admission changes.
      2026-12-28 (P6), the review of the union: `unsafe.Pointer(&o.Rows[1]) == unsafe.Pointer(&o.Rows[1].A)` was false with Rows
-     inline, and right in 1.26.12.2. The field's order token counted from the element's raw address. All pairs of twenty places over
-     seven kinds of variable: places.go in the row. -->
+     inline, and right in 1.26.12.2. The field's order token counted from the element's raw address.
+     2026-12-29 (P1, COORD's order): the cure of that is out of 1.26.12.3 again, with ten more of its family. They made about 14,000
+     answers of three generated programs wrong that 1.26.12.2 gave right, under the default rule. The release after has one rule for
+     all of them. -->
 
 ## Nil-vs-empty slice identity (`s == nil` is representation nilness, not emptiness)
 Go distinguishes a **nil** slice (nil backing pointer) from a **non-nil empty** slice (a real backing

@@ -1,6 +1,6 @@
-// A guard for unsafe's rule 5: unsafe.Pointer(v.Pointer()) and unsafe.Pointer(v.UnsafeAddr()) keep what they point at,
-// also after the reflect.Value is gone. Converted, the number alone held nothing: after a collection a write was lost
-// and nothing said so.
+// The pointer that reflect.Value.UnsafePointer gives keeps what it points at, also after the reflect.Value is gone. As a number
+// alone it held nothing: after a collection a write was lost and nothing said so. (unsafe.Pointer(v.Pointer()) and
+// unsafe.Pointer(v.UnsafeAddr()) are such numbers still: an entry in docs/KnownIssues.md.)
 package main
 
 import (
@@ -41,19 +41,19 @@ func churn() {
 func held[T any](x T) unsafe.Pointer {
 	v := reflect.New(reflect.TypeOf(x))
 	v.Elem().Set(reflect.ValueOf(x))
-	return unsafe.Pointer(v.Pointer())
+	return v.UnsafePointer()
 }
 
 func heldField[T any](x T, i int) unsafe.Pointer {
 	v := reflect.New(reflect.TypeOf(x))
 	v.Elem().Set(reflect.ValueOf(x))
-	return unsafe.Pointer(v.Elem().Field(i).UnsafeAddr())
+	return v.Elem().Field(i).Addr().UnsafePointer()
 }
 
 // array is the header of a new array of n strings, as a JSON decoder grows a slice.
 func array(n int) sliceHeader {
 	a := reflect.New(reflect.ArrayOf(n, reflect.TypeOf("")))
-	return sliceHeader{data: unsafe.Pointer(a.Pointer()), len: 0, cap: n}
+	return sliceHeader{data: a.UnsafePointer(), len: 0, cap: n}
 }
 
 func try(name string, f func() any) {
@@ -88,12 +88,12 @@ func main() {
 		churn()
 		return *(*rec)(p)
 	})
-	try("read a field by UnsafeAddr", func() any {
+	try("read a field by its address", func() any {
 		p := heldField(pair{0, 10}, 1)
 		churn()
 		return *(*int)(p)
 	})
-	try("read a string field by UnsafeAddr", func() any {
+	try("read a string field by its address", func() any {
 		p := heldField(rec{0, "eleven"}, 1)
 		churn()
 		return *(*string)(p)
@@ -138,6 +138,22 @@ func main() {
 		first := (*int)(unsafe.Pointer(reflect.ValueOf(s).Pointer()))
 		*first = 6
 		return fmt.Sprint(s, first == &s[0], uintptr(unsafe.Pointer(reflect.ValueOf(m).Pointer())) == reflect.ValueOf(m).Pointer())
+	})
+	try("moved by unsafe.Add, against the variable's number", func() any {
+		var x [4]int32
+		number := uintptr(unsafe.Pointer(&x))
+		q := (*int32)(unsafe.Pointer(number + 4))
+		v := reflect.ValueOf(&x).Elem()
+		same := []bool{}
+		for _, p := range []*int32{
+			(*int32)(unsafe.Add(v.Index(3).Addr().UnsafePointer(), -8)),
+			(*int32)(unsafe.Add(unsafe.Pointer(v.Index(3).Addr().Pointer()), -8)),
+			(*int32)(unsafe.Add(v.Addr().UnsafePointer(), 4)),
+		} {
+			same = append(same, p == q, map[*int32]bool{p: true}[q], unsafe.Pointer(p) == unsafe.Pointer(q),
+				map[unsafe.Pointer]bool{unsafe.Pointer(p): true}[unsafe.Pointer(q)])
+		}
+		return fmt.Sprint(same)
 	})
 	try("nil", func() any {
 		var p *pair

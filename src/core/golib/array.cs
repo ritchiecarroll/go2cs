@@ -438,10 +438,6 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         if (length >= 0 && element is not null && nativeElementAddress(element) is var address and not 0)
             return builtin.NativeArrayPointer<T>(address, length, NativeDerivation.Kept(element));
 
-        // A field of an element of an array held inline, `(*[2]uint32)(unsafe.Pointer(&h.rows[1].X))`: it lies in that memory too.
-        if (length >= 0 && element is { StorageKind: PointerStorage.Pinnable } && NativeDerivation.ViewUnder(element) is { } view)
-            return builtin.NativeArrayPointer<T>(ж<T>.MemoryAddress(element), length, NativeDerivation.Kept(view));
-
         return (ж<array<T>>)(uintptr)element!;
     }
 

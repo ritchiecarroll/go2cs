@@ -57,7 +57,7 @@ internal static partial Δslice grow(reflect.Type t, ж<Δslice> Ꮡs, nint n) {
 
     var Δarray = reflect.New(reflect.ArrayOf(n, t.Elem()));
     reflect.Copy(Δarray.Elem(), reflect.NewAt(t, @unsafe.Pointer.FromPinnedBox(Ꮡs)).Elem());
-    return new Δslice(data: Δarray.PointerPointer(), len: s.len, cap: n);
+    return new Δslice(data: (@unsafe.Pointer)Δarray.Pointer(), len: s.len, cap: n);
 }
 
 internal static @string text(@unsafe.Pointer p) {
@@ -73,7 +73,7 @@ internal static (bool stored, any err) setNew(reflect.Value v) { bool stored = d
         err = recover();
     }, ref ᒐ);
     @unsafe.Pointer p = v.Addr().UnsafePointer();
-    @unsafe.Pointer n = reflect.New(v.Type().Elem()).PointerPointer();
+    @unsafe.Pointer n = (@unsafe.Pointer)reflect.New(v.Type().Elem()).Pointer();
     @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(p), n);
     (stored, err) = (@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(p)) == n && !v.IsNil(), default);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (stored, err); }

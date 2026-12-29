@@ -1656,26 +1656,6 @@ public static Value Field(this Value v, nint i) {
 // fmt uses it only to test nil-ness (`f.UnsafePointer() != nil`) and to print an address for %p.
 public static @unsafe.Pointer UnsafePointer(this Value v) {
     mustHavePointer(v, "reflect.Value.UnsafePointer"u8);
-    return pointerOf(v);
-}
-
-// The converter's emission of `unsafe.Pointer(v.Pointer())`: the pointer UnsafePointer gives, refused as Pointer is.
-[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-public static @unsafe.Pointer PointerPointer(this Value v) {
-    mustHavePointer(v, "reflect.Value.Pointer"u8);
-    return pointerOf(v);
-}
-
-// The kinds that have a pointer, in Go's switch of Pointer and UnsafePointer. Any other is refused under the method's name.
-private static void mustHavePointer(Value v, @string method) {
-    Kind k = v.kind();
-    if (k == reflect_package.Pointer || k == Chan || k == Map || k == reflect_package.UnsafePointer || k == Func || k == reflect_package.Slice || k == reflect_package.String) {
-        return;
-    }
-    throw panic(Ꮡ(new ValueError(method, k)));
-}
-
-private static @unsafe.Pointer pointerOf(Value v) {
     // A slice or a string answers the element it starts at, which the pointer carries (firstElementPointer).
     if (firstElementPointer(unwrapAdapters(v.live)) is { } element) {
         return element;
@@ -1687,6 +1667,15 @@ private static @unsafe.Pointer pointerOf(Value v) {
     return unsafePointerOf(v.live) ?? (unwrapAdapters(v.live) is INilPointer box && typeDescriptorNumber(box) is null
         ? @unsafe.Pointer.FromReflectPointer(box, token)
         : ((@unsafe.Pointer)token));
+}
+
+// The kinds that have a pointer, in Go's switch of Pointer and UnsafePointer. Any other is refused under the method's name.
+private static void mustHavePointer(Value v, @string method) {
+    Kind k = v.kind();
+    if (k == reflect_package.Pointer || k == Chan || k == Map || k == reflect_package.UnsafePointer || k == Func || k == reflect_package.Slice || k == reflect_package.String) {
+        return;
+    }
+    throw panic(Ꮡ(new ValueError(method, k)));
 }
 
 // Pointer returns v's value as a uintptr (the deprecated form of UnsafePointer).
@@ -1719,18 +1708,6 @@ public static uintptr UnsafeAddr(this Value v) {
         throw panic("reflect.Value.UnsafeAddr of unaddressable value");
     }
     return reflectPointerToken(v.Addr(), asNumber: false);
-}
-
-// The converter's emission of `unsafe.Pointer(v.UnsafeAddr())`, which unsafe's rule 5 makes a pointer that keeps the
-// variable: the number UnsafeAddr gives, carried with the box it names. Converted as a number alone, nothing held the
-// variable once v was gone, and after a collection a write through the pointer was lost. (`unsafe.Pointer(v.Pointer())`
-// is emitted as v.PointerPointer().)
-[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-public static @unsafe.Pointer UnsafeAddrPointer(this Value v) {
-    uintptr number = v.UnsafeAddr(); // UnsafeAddr's refusals, under its own name
-    return unwrapAdapters(v.Addr().live) is INilPointer box
-        ? @unsafe.Pointer.FromReflectPointer(box, number)
-        : ((@unsafe.Pointer)number);
 }
 
 // InterfaceData returns a pair of unspecified uintptr values.
