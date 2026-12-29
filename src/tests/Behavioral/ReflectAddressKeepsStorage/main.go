@@ -1,6 +1,6 @@
-// A guard for unsafe's rule 5: unsafe.Pointer(v.Pointer()) and unsafe.Pointer(v.UnsafeAddr()) keep what they point at,
-// also after the reflect.Value is gone. Converted, the number alone held nothing: after a collection a write was lost
-// and nothing said so.
+// The pointer that reflect.Value.UnsafePointer gives keeps what it points at, also after the reflect.Value is gone. As a number
+// alone it held nothing: after a collection a write was lost and nothing said so. (unsafe.Pointer(v.Pointer()) and
+// unsafe.Pointer(v.UnsafeAddr()) are such numbers still: an entry in docs/KnownIssues.md.)
 package main
 
 import (
@@ -41,19 +41,19 @@ func churn() {
 func held[T any](x T) unsafe.Pointer {
 	v := reflect.New(reflect.TypeOf(x))
 	v.Elem().Set(reflect.ValueOf(x))
-	return unsafe.Pointer(v.Pointer())
+	return v.UnsafePointer()
 }
 
 func heldField[T any](x T, i int) unsafe.Pointer {
 	v := reflect.New(reflect.TypeOf(x))
 	v.Elem().Set(reflect.ValueOf(x))
-	return unsafe.Pointer(v.Elem().Field(i).UnsafeAddr())
+	return v.Elem().Field(i).Addr().UnsafePointer()
 }
 
 // array is the header of a new array of n strings, as a JSON decoder grows a slice.
 func array(n int) sliceHeader {
 	a := reflect.New(reflect.ArrayOf(n, reflect.TypeOf("")))
-	return sliceHeader{data: unsafe.Pointer(a.Pointer()), len: 0, cap: n}
+	return sliceHeader{data: a.UnsafePointer(), len: 0, cap: n}
 }
 
 func try(name string, f func() any) {
@@ -88,12 +88,12 @@ func main() {
 		churn()
 		return *(*rec)(p)
 	})
-	try("read a field by UnsafeAddr", func() any {
+	try("read a field by its address", func() any {
 		p := heldField(pair{0, 10}, 1)
 		churn()
 		return *(*int)(p)
 	})
-	try("read a string field by UnsafeAddr", func() any {
+	try("read a string field by its address", func() any {
 		p := heldField(rec{0, "eleven"}, 1)
 		churn()
 		return *(*string)(p)

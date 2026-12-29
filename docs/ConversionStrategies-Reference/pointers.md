@@ -975,7 +975,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2636-2644 -->
+<!-- source: src/core/unsafe/unsafe.cs:2642-2650 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -6259,18 +6259,6 @@ too — `Ꮡs.Value.d.note(Ꮡs.OrTypedNil())` for `s.d.note(s)` inside a nested
 shape). Guarded by `PointerValueToInterfaceArg` (a minimal sync.Pool-shaped free list round-tripping
 a `*pp` via both a pointer receiver and a pointer param, each `.(*pp)`-asserted after the `any` hop —
 the 2nd pool Get panicked before the fix) and the `NestedLambdaReceiverField` receiver-in-closure case.
-
-## `unsafe.Pointer(v.Pointer())` and `unsafe.Pointer(v.UnsafeAddr())` keep the variable (unsafe's rule 5)
-
-Go allows both conversions of a `reflect.Value`'s address in one expression, and the pointer they give keeps the variable alive. The number alone keeps nothing, so converted as written, `(@unsafe.Pointer)v.Pointer()`, the variable could be collected between the two conversions: a later write through the pointer was lost with no report, and a read panicked. The pointer is asked of the `Value` instead (converter `reflectAddressPointer.go`):
-
-<!-- illustration: the two emitted forms side by side -->
-```csharp
-return v.PointerPointer();                      // unsafe.Pointer(v.Pointer())
-return v.Elem().Field(i).UnsafeAddrPointer();   // unsafe.Pointer(v.Elem().Field(i).UnsafeAddr())
-```
-
-Both are the hand-written `reflect`'s own (`core/reflect/value_impl.cs`). `PointerPointer` gives the pointer that `UnsafePointer` gives, which Go documents as the same as `Pointer`'s, and refuses a value that has none under `Pointer`'s name, as Go does. `UnsafeAddrPointer` is `UnsafeAddr`'s number carried with its box, so the numbers a program reads back are the same as before. A method promoted through an embedding struct, and a number stored in a variable and converted later, stay as written. (Guarded by the behavioral test `ReflectAddressKeepsStorage`.)
 
 ---
 

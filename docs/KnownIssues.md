@@ -799,6 +799,50 @@ Tracked in [#238](https://github.com/ritchiecarroll/go2cs/issues/238).
      with it a pointer from such a view, `&(*[4]screw)(unsafe.Pointer(&b.stern))[1].N`, was unequal in silence to the one moved from b, which
      1.26.12.2 has equal where a number of the field was asked first. -->
 
+## <a id="a-write-through-a-pointer-from-reflect-is-lost"></a>A write through `unsafe.Pointer(v.Pointer())` can be lost
+
+**Symptom.** A program makes a variable with `reflect`, keeps only `unsafe.Pointer(v.Pointer())` or `unsafe.Pointer(v.UnsafeAddr())`,
+and uses the pointer after a garbage collection. A value written through it can read back as another number, with no message:
+
+```go
+v := reflect.New(reflect.TypeOf(pair{}))
+p := unsafe.Pointer(v.Pointer()) // v is not used again
+
+runtime.GC()
+(*pair)(p).A = 13
+(*pair)(p).B = 14
+fmt.Println(*(*pair)(p)) // Go prints {13 14}; the converted program can print another number for A
+```
+
+The same pointer can also panic: `invalid memory address or nil pointer dereference`, `cannot read native memory as main.rec`, or
+`slice header not committed`. The last is what `json.Unmarshal` of `github.com/segmentio/encoding` 0.5.4 says for an array decoded into
+a slice of pointers, such as `[]*T`.
+
+**Cause.** The converted code kept the address as a number only. Go's rules for `unsafe.Pointer` say the variable stays alive, but the .NET
+garbage collector does not read numbers, so it can free the variable while the pointer is in use.
+
+**Workaround.** Ask for the pointer itself: `v.UnsafePointer()` for `unsafe.Pointer(v.Pointer())`, and
+`v.Elem().Field(1).Addr().UnsafePointer()` for `unsafe.Pointer(v.Elem().Field(1).UnsafeAddr())`, where the field is exported. With the
+packages of go2cs 1.26.12.2 or earlier `v.UnsafePointer()` does not help. There, and where the type is known, take the pointer through it:
+
+```go
+p := unsafe.Pointer(v.Interface().(*pair))                      // for unsafe.Pointer(v.Pointer())
+q := unsafe.Pointer(v.Elem().Field(1).Addr().Interface().(*int)) // for unsafe.Pointer(v.Elem().Field(1).UnsafeAddr()), an exported field
+```
+
+Or keep `v` alive until the last use of the pointer, with `runtime.KeepAlive(v)` after it, or by storing `v` in a package variable.
+Where the failing code is in a dependency, as in `segmentio/encoding`, use `encoding/json` in its place. A pointer that is moved is
+[another entry](#a-pointer-moved-from-reflections-pointer-does-not-keep-the-variable).
+
+Tracked in [#237](https://github.com/ritchiecarroll/go2cs/issues/237).
+<!-- 2026-12-28 (P4, J539), found by the tests of github.com/modelcontextprotocol/go-sdk, whose segmentio decoder grows a slice this way. Run on
+     linux/amd64, Release, beside go1.26.12 with the published converters and packages: a write lost in silence with 1.26.12.1 and 1.26.12.2, the
+     panics with 1.26.12.2, and every way round above with 1.26.12.2 (the converter's and the packages'), three runs each. The cure of the same
+     day turned both conversions into the pointer (f41733d54a). It is out of 1.26.12.3 again, 2026-12-29 (P1): for a slice of arrays, `unsafe.Pointer(v.Pointer())`
+     was then unequal in silence to the pointer that the same number kept in a variable gives, which 1.26.12.2 has equal. `v.UnsafePointer()` keeps the
+     variable since the release after 1.26.12.2 (395f8f5504; guard: the behavioral row ReflectAddressKeepsStorage), a read of a string field after a
+     collection, run with both. -->
+
 ## <a id="a-pointer-moved-from-reflections-pointer-does-not-keep-the-variable"></a>A pointer moved from `reflect`'s pointer does not keep the variable
 
 **Symptom.** A program moves the pointer that `reflect` gives with `unsafe.Add`, keeps only the moved one, and uses it after a garbage
@@ -813,21 +857,54 @@ runtime.GC()
 fmt.Println(*(*string)(p)) // Go: five
 ```
 
-The converted program panics with `invalid memory address or nil pointer dereference`. The same holds for `unsafe.Pointer(v.Pointer())` and
-`unsafe.Pointer(v.UnsafeAddr())` in place of `v.UnsafePointer()`. With a variable that holds only numbers, a write through the pointer can be
-lost with no message.
+The converted program panics with `invalid memory address or nil pointer dereference`. With a variable that holds only numbers, a write
+through the pointer can be lost with no message.
 
-A pointer that is not moved keeps the variable, and so does one that is moved from `unsafe.Pointer(&x)`.
+The pointer of `v.UnsafePointer()` that is not moved keeps the variable, and so does one that is moved from `unsafe.Pointer(&x)`. That of
+`unsafe.Pointer(v.Pointer())` does not, moved or not ([another entry](#a-write-through-a-pointer-from-reflect-is-lost)).
 
 **Cause.** The moved pointer is an address only, and the .NET garbage collector does not read numbers.
 
 **Workaround.** Keep the pointer as `reflect` gave it, and move it where it is used: `*(*string)(unsafe.Add(p, 32))` with
 `p := v.UnsafePointer()`.
-<!-- 2026-12-29 (P1). Run on linux-x64, Release, beside go1.26.12: the program, its two other forms and the workaround with
+<!-- 2026-12-29 (P1). Run on linux-x64, Release, beside go1.26.12: the program and the workaround with
      the libraries of this branch, the program with the published 1.26.12.2 too. The lost write was not seen in this run; it is what the entry "a write through unsafe.Pointer(v.Pointer()) can be
      lost" describes for the same number. Moving with the variable kept was tried in the candidate of 1.26.12.3 and is out again: the moved pointer was
      unequal in silence to the pointer that a number kept in a variable gives, which 1.26.12.2 has equal (guard: row ReflectAddressKeepsStorage,
      "moved by unsafe.Add, against the variable's number"). -->
+
+## <a id="a-pointer-from-reflect-moved-in-an-array-of-arrays-reads-zero"></a>A pointer from `reflect` to an element of an array of arrays, moved into another element, reads zero
+
+**Symptom.** The elements of a slice or an array are arrays themselves. A program takes the pointer of one element from `reflect` and moves it
+with `unsafe.Add` into another element. A read gives 0 and a write is lost, **with no message**:
+
+```go
+s := [][2]int32{
+	{1, 2}, {3, 4}, {5, 6},
+}
+v := reflect.ValueOf(s)
+p := (*int32)(unsafe.Add(v.Index(2).Addr().UnsafePointer(), -4))
+fmt.Println(*p, p == &s[1][1]) // Go: 4 true, go2cs: 0 false
+*p = 9
+fmt.Println(s[1][1]) // Go: 9, go2cs: 4
+```
+
+The same holds for `var x [3][2]int32` with `reflect.ValueOf(&x).Elem().Index(2)`, for a move forward, and for the number,
+`unsafe.Pointer(v.Index(2).Addr().Pointer() - 4)`. Over a `[][2]string` the program panics.
+
+A move that stays inside the element reads and writes the right place, and its pointer is unequal to `&s[2][1]`. A move from the pointer of
+the whole slice or array is right in all.
+
+**Cause.** Each inner array has storage of its own, so the elements do not follow one another in memory. A pointer made in Go code knows its
+element and finds the one beside it. The one that `reflect` gives is moved by its number alone.
+
+**Workaround.** Move the pointer of the variable, `unsafe.Add(unsafe.Pointer(&s[2]), -4)`, or that of the whole,
+`unsafe.Add(reflect.ValueOf(s).UnsafePointer(), 12)`. Where only the `reflect.Value` is at hand and the type is known,
+`unsafe.Add(unsafe.Pointer(v.Index(2).Addr().Interface().(*[2]int32)), -4)` works too.
+<!-- 2026-12-29 (found by P3, measured by P1). Run on linux-x64, Release, beside go1.26.12 with the published 1.26.12.2 and with the libraries of
+     this branch, both alike but for the text of the panic: the program, the array, the move forward, the number, [][2]string, the move inside the
+     element (read and written; it is unequal to &s[2][1]), and the workarounds. The candidate of 1.26.12.3 had it right while reflect's pointer moved
+     with its variable; see the entry above for why that is out. -->
 
 ## <a id="a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it"></a>A pointer moved past the end of an array is unequal to the pointer of what lies beside it
 
@@ -14780,46 +14857,6 @@ Tracked in [#236](https://github.com/ritchiecarroll/go2cs/issues/236).
 <!-- 2026-12-28 (C2), found by the tests of github.com/redis/go-redis/v9 v9.24.1 (internal/pool). A program of 60 deletes, linux/amd64: with 1.26.12.2 and
      1.26.11.1 the literal keys of uint64, byte, uintptr and a defined uint8 fail, and an expression of literals; the others build. The workarounds equal
      go1.26.12 with both releases. The cure: src/go2cs/constSlotKind.go, unsignedConstDeleteKey. Guard: behavioral row MapDeleteConstantKey. -->
-
-## <a id="a-write-through-a-pointer-from-reflect-is-lost"></a>With go2cs 1.26.12.2 or earlier, a write through `unsafe.Pointer(v.Pointer())` can be lost
-
-**Symptom.** A program makes a variable with `reflect`, keeps only `unsafe.Pointer(v.Pointer())` or `unsafe.Pointer(v.UnsafeAddr())`,
-and uses the pointer after a garbage collection. A value written through it can read back as another number, with no message:
-
-```go
-v := reflect.New(reflect.TypeOf(pair{}))
-p := unsafe.Pointer(v.Pointer()) // v is not used again
-
-runtime.GC()
-(*pair)(p).A = 13
-(*pair)(p).B = 14
-fmt.Println(*(*pair)(p)) // Go prints {13 14}; the converted program can print another number for A
-```
-
-The same pointer can also panic: `invalid memory address or nil pointer dereference`, `cannot read native memory as main.rec`, or
-`slice header not committed`. The last is what `json.Unmarshal` of `github.com/segmentio/encoding` 0.5.4 says for an array decoded into
-a slice of pointers, such as `[]*T`.
-
-**Cause.** The converted code kept the address as a number only. Go's rules for `unsafe.Pointer` say the variable stays alive, but the .NET
-garbage collector does not read numbers, so it can free the variable while the pointer is in use.
-
-**Fixed in the release after 1.26.12.2**, which keeps the variable with the pointer. A pointer moved from it with `unsafe.Add` is
-[another entry](#a-pointer-moved-from-reflections-pointer-does-not-keep-the-variable).
-
-**Workaround on 1.26.12.2 or earlier.** Where the type is known, take the pointer through it:
-
-```go
-p := unsafe.Pointer(v.Interface().(*pair))                      // for unsafe.Pointer(v.Pointer())
-q := unsafe.Pointer(v.Elem().Field(1).Addr().Interface().(*int)) // for unsafe.Pointer(v.Elem().Field(1).UnsafeAddr()), an exported field
-```
-
-Or keep `v` alive until the last use of the pointer, with `runtime.KeepAlive(v)` after it, or by storing `v` in a package variable.
-`v.UnsafePointer()` does not help on these releases. Where the failing code is in a dependency, as in `segmentio/encoding`, use
-`encoding/json` in its place.
-<!-- 2026-12-28 (P4, J539), found by the tests of github.com/modelcontextprotocol/go-sdk, whose segmentio decoder grows a slice this way. Run on
-     linux/amd64, Release, beside go1.26.12 with the published converters and packages: a write lost in silence with 1.26.12.1 and 1.26.12.2, the
-     panics with 1.26.12.2, and every way round above with 1.26.12.2 (the converter's and the packages'), three runs each. The cure:
-     src/go2cs/reflectAddressPointer.go and reflect's UnsafeAddrPointer. Guard: the behavioral row ReflectAddressKeepsStorage. -->
 
 ## <a id="reflect-gives-a-number-for-the-pointer-of-a-value-that-has-none"></a>With go2cs 1.26.12.2 or earlier, `reflect`'s `Pointer` and `UnsafePointer` give a number for a value that has no pointer
 
