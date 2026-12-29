@@ -96,6 +96,8 @@ internal static void main() {
 
     var bi = new buildRec(Main: "mod/a", Path: "p");
     fmt.Println("main field:", bi.Main, mainField(bi));
+
+    addresses();
 }
 
 partial struct buildRec {

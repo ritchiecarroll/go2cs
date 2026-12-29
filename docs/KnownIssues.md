@@ -5734,28 +5734,6 @@ A pointer to the whole variable builds, and so does the same code with a local v
 <!-- 2026-12-29 (P5, J585), found by comparison programs with other names. Old: the same with the converter of 1.26.12.2. Both workarounds were
      run with it and print what Go prints. -->
 
-## <a id="the-address-of-a-package-variable-in-a-function-with-a-local-of-its-name-does-not-build"></a>With go2cs 1.26.12.3 or earlier, the address of a package variable in a function that declares a local of its name does not build
-
-**Symptom.** The build stops with `CS0103`, "The name 'Ꮡmain_package' does not exist in the current context", where a function takes the
-address of a package variable, of a field or of an element of it, and declares a local variable of the same name later:
-
-```go
-var conf struct{ n int }
-
-func main() {
-	p := &conf.n
-	conf := *p + 1
-	fmt.Println(conf)
-}
-```
-
-A method value such as `f := conf.inc` and a deferred call `defer conf.inc()` of a pointer method do the same.
-
-**Cause.** In such a function go2cs writes the package's class before the variable, and it put the mark of the variable's box before the class.
-
-**Workaround.** Give the local variable another name.
-<!-- 2026-12-29 (P5, J586), found by comparison programs with other names. Old: the same with the converter of 1.26.12.2. -->
-
 ## <a id="the-address-of-a-field-of-a-variadic-argument-does-not-build"></a>With go2cs 1.26.12.3 or earlier, the address of a field of a variadic argument does not build
 
 **Symptom.** In a function with a parameter `in ...cfg`, where `cfg` is a struct type, `p := &in[0].n` stops the C# build with `CS0411`, "The type
@@ -6377,6 +6355,32 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="the-address-of-a-package-variable-in-a-function-with-a-local-of-its-name-does-not-build"></a>With go2cs 1.26.12.3 or earlier, the address of a package variable in a function that declares a local of its name does not build
+
+**Symptom.** The build stops with `CS0103`, "The name 'Ꮡmain_package' does not exist in the current context", where a function takes the
+address of a package variable, of a field or of an element of it, and declares a local variable of the same name later:
+
+```go
+var conf struct{ n int }
+
+func main() {
+	p := &conf.n
+	conf := *p + 1
+	fmt.Println(conf)
+}
+```
+
+A method value such as `f := conf.inc` and a deferred call `defer conf.inc()` of a pointer method do the same.
+
+**Cause.** In such a function go2cs writes the package's class before the variable, and it put the mark of the variable's box before the class.
+
+**Fix.** Convert again with a go2cs after 1.26.12.3.
+
+**Workaround.** Give the local variable another name.
+<!-- 2026-12-29 (P5, J586), found by comparison programs with other names. Old: the same with the converter of 1.26.12.2.
+     2026-12-29 (P1): cured, found by the random pointer programs too; globalBoxOperand in src/go2cs/convIdent.go. Row GlobalShadowedByLocal,
+     addresses.go: a variable, a field, an element, a method value, a deferred method, a range clause and a func literal. -->
 
 ## <a id="on-linux-a-flood-of-signals-can-stop-the-program-for-ever"></a>With go2cs 1.26.12.2 or earlier, a flood of signals can stop the program for ever on Linux
 
