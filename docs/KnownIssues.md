@@ -2379,6 +2379,22 @@ in one statement, such as a method chain written over several lines (`b.On(1).` 
 both report the line of the first call. This holds under every JIT setting, because the positions a frame can report
 are fixed when the assembly is compiled.
 
+Calls in separate statements can share a position in the same way, where the C# compiler keeps their results on .NET's evaluation
+stack until they are used. With a `line()` that returns its caller's line, this function returns `14 14 14`, and `14 15 16` in Go:
+
+```go
+a := line() // line 14
+b := line()
+c := line()
+return a, b, c
+```
+
+Two such calls whose results go into `fmt.Println(a, b)` report their own lines. An assignment of two values written over two lines,
+`c, d := line(),` with `line()` on the next one, reports its first line for both, in a `Debug` build too.
+<!-- 2026-12-29 (R), found while proving the cure of issue 188: linux/amd64, Release, published 1.26.12.2 and the union at 12d90f2e29 alike,
+     the same with DOTNET_JITMinOpts=1 and with DOTNET_TieredCompilation=0. Compiled with Optimize=false (windows/amd64, the program alone):
+     14 15 16, and 25 25 for the assignment, where Go has 25 26. The mechanism is in manual-conversions.md (StackRegionCallSiteTests). -->
+
 With go2cs 1.26.11.1 or earlier a third case reports the statement's first line: a call that stands below that line and passes a string
 literal to an `any` parameter, such as `entry("one", 1)` in an argument list written over several lines. Fixed in go2cs 1.26.12.1.
 
@@ -2406,7 +2422,7 @@ optimized and has no `GoTestOptimize`, so lines read from test code can show the
 
 
 To get Go's lines in a program, use one of these, at a large cost in speed:
-- a `Debug` build, which reports both cases as Go does: in the measurement above, about 38 times slower than the
+- a `Debug` build, which reports all but that assignment as Go does: in the measurement above, about 38 times slower than the
   default `Release` build on a `crypto/sha256` workload;
 - `DOTNET_JITMinOpts=1` in the program's environment, which keeps a `Release` build but turns off JIT optimization: it
   reports the call's line instead of the function's first statement, but not two calls of one function in one
@@ -7416,7 +7432,9 @@ build at once.
 Go's `/*line file.go:9:1*/` comment gives the code after it another position, also in the middle of an expression. In a
 program converted with these versions `runtime.Caller` and a panic's traceback report the statement's own line for a call that
 stands behind such a comment, unless the comment names a greater line than the statement's. Later versions report the
-comment's file and line for the call.
+comment's file and line for the call. Still so: in `a, b := line(), /*line file.go:99:1*/ line()`, two calls of one function in one
+statement, the second reports the first one's line
+([why](#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function)).
 
 **Workaround.** Put the comment, or a `//line` comment, before the statement. Generated code, which is where these comments
 are found, does so.
@@ -13005,12 +13023,16 @@ type rec struct{ A [2]int }
 
 func (rec) Name() string { return "rec" }
 
-type cell[T interface{ Name() string }] struct{ v T }
+type named interface{ Name() string }
 
-func zero[T interface{ Name() string }]() cell[T] { var c cell[T]; return c }
+type cell[T named] struct{ v T }
+
+func zero[T named]() cell[T] { var c cell[T]; return c }
 
 v := zero[rec]()
 ```
+
+With the constraint written out in both places, `[T interface{ Name() string }]`, the C# build stops instead, with `CS0314`.
 
 It was so where the constraint has a method, or lists only struct types, and the type argument is a struct that holds an array: in
 `var c cell[T]`, in a named result, and in the zero of a struct type written inside the function. `new(cell[T])`, `cell[T]{}`,
@@ -13028,7 +13050,9 @@ Tracked in [#193](https://github.com/ritchiecarroll/go2cs/issues/193).
 <!-- 2026-12-27 (C2, J456), found while preparing issue 154. Read with the published 1.26.12.1 and at c2aaed2f20, and with 1.26.11.1
      and its own packages, linux/amd64, beside go1.26.12. The three workarounds (the literal, new and *p, the named result) equal Go
      with 1.26.12.1. Cured by claude/c2-zero-of-a-generic-struct-under-a-method-constraint: unsizedStructZero, arrayTypeArgZero.go.
-     Guard: behavioral row ZeroValueNeedyStructPaths, constrained.go. -->
+     Guard: behavioral row ZeroValueNeedyStructPaths, constrained.go.
+     2026-12-29 (R): the example had the constraint written out twice; with the published 1.26.12.2 that form does not build and the named
+     one gives the empty array, linux/amd64. Both equal Go at the union's 12d90f2e29. -->
 
 ## <a id="a-conversion-between-a-type-parameter-and-its-array-type-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a conversion between a type parameter and its array type does not build
 
