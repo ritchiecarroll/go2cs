@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip bfec20ff5a. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 4b574def3b. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -376,3 +376,7 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - MUST FIX, all of the arrays that lie inline in structs (P1 is the gate, P6 cures, COORD 03:44): J579 (whole array read through a number from reflect); Addr().Convert to a pointer to an array type writes a copy; v.Slice().Convert == false; reflect.NewAt of a DEFINED array type loses the store; Value.Grow (old fault); on the one rule 66b6578b75: a pointer to an element is another one after the element's first field was asked as unsafe.Pointer. So 66b6578b75 does NOT go in as it is.
 - OPEN, has no owner that I saw: P3's find of 03:43 (4c12b2c7a0, J530's second half): a zero-size array field of a defined type in a struct laid over bytes no longer BUILDS where it is read as a value, compared, passed or stored; loud, 1.26.12.2 built it and panicked.
 - J560 with 148: P1 13a6b17670 (on C4 384ea645a3), one conflict in KnownIssues, both sides stay; P1's trial on 35035d3afa: 80 rows, 198 + 248 tests green. "Refs #148", no "Fixes". Waits for COORD's word.
+- Group 25: P1 13a6b17670 (J560 with 148; fixes 242) 37846478da: KnownIssues by entries, "an assertion can call the unexported method of another package" goes to the cured ones; rows ForeignPromotionAtRunTime 309, SealedInterfaceThroughEmbed 166, PromotedForeignDepth 150, AssertKeptMembers 21 lines equal.
+- CITATIONS renewed at the tip, 4b574def3b: 215 notes and 38 samples were stale, all repoguard tests green. Script notes47.py follows each note from the version it was written for; after later seats it is 15 minutes again. Text that had to follow the code: interfaces.md (method value past a hidden field: nonnilEmbed; the lambda only where the other package declares the type), generic-constraints.md (a sample whose tuple is still converted: fixedAndVariadic), pointers.md (setName, bigmod's rows), packages-that-do-not-type-check.md and ConversionStrategies.md (the warning ends with Go's own verdict), the glyph table (Tokenᴅ), box kinds (HeaderViewBox).
+- DECIDED (COORD 05:05): the wide admission of inline arrays stays OUT of 1.26.12.3. R's claude/r-narrow-admission is a MUST and goes in LAST; no cure of J580; P6's rule and the trial merge wait for the release after. Before it: H's three twins of go.math, P2's in-place build, P3's small ones. No fixed hour for the freeze.
+- WARNING for the merge to master: GitHub reads the closing lines of every commit that lands. These issues would close though they stay open: 100 and 120 (abf3d9eda8), 222 and 234 (4f650fb249), 238 (52ce73f5c9), 148 (e5a49c8b6a). The commits are pushed and stay as they are, so the issues are opened again after the merge. 226 has no closing line.
