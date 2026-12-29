@@ -61,9 +61,6 @@ namespace go
 
         public override nuint PointerOrderToken => m_source.PointerOrderToken;
 
-        /// <inheritdoc/>
-        public override object ReferentObject => m_source.ReferentObject;
-
         internal override ulong AllocationId => ((IAllocationIdentity)m_source).AllocationId;
 
         public override bool Equals(ж<TDst>? other) =>

@@ -46,7 +46,7 @@ using static go.main_package;
 // same rule and seeds rather than deciding again, and refuses a production set that admits differently.
 // The section exists only while there is a record to hold.
 // <InlineArrays>
-[assembly: go.golib.GoInlineArrayKeys(7, "a4219227fa13c633")]
+[assembly: go.golib.GoInlineArrayKeys(8, "d94f2a5c693bb329")]
 [assembly: go.golib.GoInlineArrayType("Grid")]
 [assembly: go.golib.GoInlineArrayType("Holder")]
 [assembly: go.golib.GoInlineArrayType("Named")]
@@ -54,6 +54,7 @@ using static go.main_package;
 [assembly: go.golib.GoInlineArrayType("PairHolder")]
 [assembly: go.golib.GoInlineArrayType("Plain")]
 [assembly: go.golib.GoInlineArrayType("S22")]
+[assembly: go.golib.GoInlineArrayType("slot")]
 // </InlineArrays>
 
 // <ImplicitConversions>
@@ -67,6 +68,7 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(go.InlineArrayFields.mreqn_package.Mreqn))]
 [assembly: GoFieldAccess(typeof(go.InlineArrayFields.mreqn_package.Prop))]
 [assembly: GoFieldAccess(typeof(owner))]
+[assembly: GoFieldAccess(typeof(slot))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -76,8 +78,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("converted.go", "converted.cs", "ABQogoKClIKClIKCpoKCgoKUgg==")]
 [assembly: GoPositionMap("foreign_read.go", "foreign_read.cs", "ABMskqCAgKKSgICQoqCAoqCioKLSgpSmgoKClIKCgoKCgoKCgpKUgoKCgoKCgoLkgoKUgoKUtLSUuIKClIKCgpSCkICSgoKCgICAkpSQkoI=", "25-25:1;91-91:1;95-95:2;98-98:3", "", "", "", "33:44,34:9,150:78,151:9")]
-[assembly: GoPositionMap("main.go", "main.cs", "ACdglJSUlAAGEJSCgoKUgoKClIKUgoKClIKClIKClIKCgoK0xKSC0oKUgoKUgoKCgoKCgoKUtLS2")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACdglJSUlAAGEJSCgoKUgoKClIKUgoKClIKClIKClIKCgoK0xKSC0oKUgoKUgoKCgoKCgoKUtLS2gg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -95,6 +98,7 @@ public static partial class main_package
     // <TypeAccessibility>
     [GoValueClone("a")] internal partial struct keyed {}
     [GoBoxViews] internal partial struct owner {}
+    internal partial struct slot {}
     public partial struct Grid {}
     public partial struct Holder {}
     public partial struct Named {}
@@ -102,6 +106,7 @@ public static partial class main_package
     public partial struct PairHolder {}
     public partial struct Plain {}
     public partial struct S22 {}
+    public partial struct key {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

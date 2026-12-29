@@ -126,7 +126,7 @@ internal interface IFirstFieldView
 
 [EditorBrowsable(EditorBrowsableState.Never)] public sealed partial class FieldRefBox<T> : ж<T>, INativeRooted, IInteriorPointer, IExactOrderToken, IFirstFieldView, IReinterpretView, IPackageLevelStorage
 {
-    private object m_source; // one for the pointer's life: only CopyOver writes it, to a copy that nobody has yet
+    private readonly object m_source;
     private readonly FieldRefFunc<T> m_accessor;
     private readonly Delegate m_token;
 
@@ -535,13 +535,6 @@ internal interface IFirstFieldView
     public override object ReferentObject =>
         m_source is INilPointer parent ? parent.ReferentObject : m_source;
 
-    private protected override object CopyOver(object? source, nuint address)
-    {
-        FieldRefBox<T> copy = (FieldRefBox<T>)base.CopyOver(source, address);
-        (copy.m_source, copy.m_views) = (source!, null);
-        return copy;
-    }
-
     // ---- the promoted-field identity arm (COORD 2026-10-12) ----
 
     // Two managed-rooted field views of ONE root allocation at ONE Go offset are one Go pointer: the same allocation
@@ -556,8 +549,17 @@ internal interface IFirstFieldView
     private bool SameGoAddress(FieldRefBox<T> other) =>
         NativeSlotAddress == 0 && other.NativeSlotAddress == 0 &&
         OrderTokenIsExact && other.OrderTokenIsExact &&
-        PointerOrderToken == other.PointerOrderToken &&
-        ReferenceEquals(ReferentObject, other.ReferentObject);
+        (PointerOrderToken == other.PointerOrderToken ? ReferenceEquals(ReferentObject, other.ReferentObject) : isPlaceInInlineArray(other));
+
+    // `(*int32)(unsafe.Pointer(&o.tail))` is `&o.tail.rows[0].n` where tail begins with rows, an array held inline. The field of the element
+    // counts from the address of o's memory (NativeDerivation.ViewUnder) and the other pointer from o's token, so the place is asked.
+    // Two pointers that count from one kind of number are settled by it.
+    private bool isPlaceInInlineArray(FieldRefBox<T> other) =>
+        ManagedPointerTokens.IsTaggedToken(PointerOrderToken) != ManagedPointerTokens.IsTaggedToken(other.PointerOrderToken) &&
+        (ManagedPointerTokens.IsTaggedToken(PointerOrderToken) ? other.isPlaceOf(this) : isPlaceOf(other));
+
+    private bool isPlaceOf(FieldRefBox<T> managed) =>
+        NativeDerivation.ViewUnder(this) is { } view && golib.DerivedPlaces.IsPlaceOf(view, PointerOrderToken, managed);
 
     // Whether this view's order token is base plus Go offsets all the way down: its own field's offset resolved, and its
     // source's token exact in turn (a root box's base is; an element view's index times the Go stride is).
