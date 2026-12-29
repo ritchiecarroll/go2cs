@@ -8185,6 +8185,38 @@ Fixed on master after go2cs 1.26.12.2, in the converter: convert the module agai
 <!-- 2026-12-27 (C4, claude/c4-fix-names-of-golib; issue 123): row PredeclaredTypeNames; ten random programs with their types
      renamed to predeclared names, none of which built before. -->
 
+## <a id="an-embedded-type-named-float-has-the-type-float64"></a>With go2cs 1.26.12.3 or earlier, an embedded type named `float` has the type `float64`
+
+**Symptom.** A program declares a type named `float`, in lower case, and embeds it in a struct. The field gets the type
+`float64`. **Nothing reports it**, and what depends on the type of the value is wrong:
+
+```go
+type float float64
+
+type point struct {
+	float
+	n int
+}
+
+func main() {
+	p := point{1.5, 1}
+	_, ok := any(p.float).(float)
+	fmt.Printf("%T %v\n", p.float, ok) // Go: main.float true; the converted program: float64 false
+}
+```
+
+A type switch takes the `float64` case, and reflection shows a `float64` field. The number itself is right. The same holds
+for an embedded pointer, `struct{ *float }`, and for a variable that takes its type from the field, `f := p.float`. If
+`float` is a struct, or has methods and is used as an interface, the build stops instead (`CS0029`, `CS0246`, `CS1503`,
+`CS1929`). A program's own type named `int` or `uint` has the same fault, or does not build.
+
+A field with its own name, `f float`, and a variable, a slice, a map or a function declared with the type are right.
+
+**Cause.** The converter wrote the embedded field from the name of its type, and read that name as Go's `float64`, `int` or `uint`.
+
+**Workaround.** Give the type another name (`real`, `number`), or give the field its own name.
+<!-- 2026-12-29 (P5, J607), found by converting the behavioral tests again with other names. Old: the same with the converter of 1.26.12.2. -->
+
 ## <a id="generic-element-named-like-a-net-generic-type"></a>With go2cs 1.26.12.2 or earlier, a generic element named like a .NET generic type is ambiguous
 
 **Symptom.** A test project fails to build with CS0104 (an ambiguous reference) when an internal `_test.go` file
