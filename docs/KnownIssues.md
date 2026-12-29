@@ -4354,24 +4354,72 @@ func low() { defer func() { panic("end") }() }
 func mid() { low() } // Go: main.low.func1, main.low, main.mid, ...; converted: main.low.func1
 ```
 
-The message and the exit code are Go's, and the lines that are there are Go's. A handler that recovers sees all the
-functions, in `runtime.Callers` and in `debug.Stack`.
+The message and the exit code are Go's, and the lines that are there are Go's. A handler further out that recovers does
+not see the missing functions either; see
+[the next entry](#a-recovered-stack-lacks-functions-after-a-deferred-panic).
 
-**Workaround.** Recover in `main` and print the stack there; do the same in a function that `go` starts:
+**Workaround.** Recover and print the stack in a function that the same function defers, before the call that panics:
 
 ```go
-defer func() {
-	if r := recover(); r != nil {
-		fmt.Fprintln(os.Stderr, "panic:", r)
-		debug.PrintStack()
-		os.Exit(2)
-	}
-}()
+func low() {
+	defer func() {
+		if r := recover(); r != nil {
+			debug.PrintStack() // main.low.func1, main.low, main.mid, ..., as in Go
+			panic(r)
+		}
+	}()
+	defer func() { panic("end") }()
+}
 ```
 <!-- 2026-12-27 (P4, issue 59). What is left after the cure for several deferring functions. Measured on linux/amd64 beside
      go1.26.12, with DOTNET_JITMinOpts=1 so that no frame is inlined: a deferred literal that panics, a deferred named call
      that defers and panics, and a range-over-func loop with a defer in its body. With the optimizing JIT, small functions
-     such as sort.Slice or (*sync.Once).Do can also be absent, as under "A caller depth counted through inlined functions". -->
+     such as sort.Slice or (*sync.Once).Do can also be absent, as under "A caller depth counted through inlined functions".
+     2026-12-29 (P4): the entry first said a handler that recovers sees all the functions, and named a recover in main as
+     the workaround. Both are wrong where the handler is further out than the function that deferred the call. -->
+
+## <a id="a-recovered-stack-lacks-functions-after-a-deferred-panic"></a>A stack read in a `recover` lacks functions after a deferred call panics
+
+**Symptom.** A deferred call panics, again or for the first time, and a function further out recovers and reads
+`debug.Stack()` or `runtime.Callers`. Go lists every function between the panic and that handler. The converted program
+leaves out the function that deferred the panicking call, and its callers up to the handler's function, and
+`runtime.Callers` leaves out the panicking call too. Nothing stops and no error says so: the stack is shorter.
+
+```go
+func end() {
+	if r := recover(); r != nil {
+		defer panic(r)
+	}
+}
+
+func work() {
+	defer report() // recovers and reads debug.Stack()
+	defer end()
+	panic("boom")
+}
+// Go's stack names main.end and main.end.deferwrap1. The converted one names neither.
+```
+
+The panic value, the order in which the deferred calls run and the exit are Go's. A panic raised in an ordinary call,
+with no deferred call raising it again, reads as in Go. A handler further out also misses functions when the body of a
+`for range` loop over a function panics and has a `defer` statement of its own.
+
+**Workaround.** Read the stack with `debug.Stack` where the panic is first recovered: in the `recover` that takes it
+before panicking again, or, for a deferred call, in one that the same function defers. Both read as in Go.
+
+```go
+defer func() {
+	if r := recover(); r != nil {
+		log.Printf("%v\n%s", r, debug.Stack())
+		panic(r)
+	}
+}()
+```
+<!-- 2026-12-29 (P4, J584). Measured on linux/amd64 with go2cs 1.26.12.2 and with the state for the release after it,
+     beside go1.26.12, with DOTNET_JITMinOpts=1: a function and a method that re-panic (`defer panic(r)`), a deferred
+     literal that panics two calls down, a deferred named call that panics, and a range-over-func loop with a defer in
+     its body. The two workaround shapes read as go run reads them. Found by go.opentelemetry.io/otel/sdk v1.48.0,
+     TestSpanCapturesPanic. -->
 
 ## <a id="on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data"></a>On Windows, `time.LoadLocation` finds no time zone unless the program brings the zone data
 
