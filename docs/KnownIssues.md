@@ -14216,6 +14216,20 @@ program also reads through `unsafe`, in a struct that holds a pointer, a string,
      (InlineArrayDoor.ElementsOf). Guards: GolibTests AnElementOfAnArrayOfArraysIsFoundByItsOffsetInTheStructAroundIt, behavioral
      InlineArrayFields, intoGrid. -->
 
+## <a id="a-store-through-a-pointer-to-an-unnamed-struct-with-arrays-is-lost"></a>With go2cs 1.26.12.2 or earlier, a store through a pointer to an unnamed struct that holds arrays can be lost
+
+**Symptom.** With `type S struct{ N int16; T struct{ B [2]XY } }` and `u := &x.T`, the store `u.B[1].Y = 5` is made to a copy, **with no
+message**: `x.T.B[1].Y` is still 0. It takes three things together: the struct's type has no name, the store goes to a field of the
+array's element or to an array inside the array, and the program reads such a struct's memory through `unsafe`, as in
+`*(*int16)(unsafe.Pointer(x))`. A store to the element itself, `u.A[1] = 2`, is right.
+
+**Fix.** Convert again with a go2cs after 1.26.12.2.
+
+**Workaround.** Give the struct a name, `type T struct{ B [2]XY }`, or write `x.T.B[1].Y = 5`.
+<!-- 2026-12-29 (P6), linux/amd64, converted with 1.26.12.2 beside go1.26.12: `u.B[1].Y = 5` reads back 0 from x and from u. The arrays of
+     such a struct lie inside it, and `(~u)` copies the struct with them. convSelectorExpr.go. Guard: behavioral InlineArrayFields,
+     throughUnnamed. -->
+
 ## <a id="reflect-value-grow-drops-the-elements-past-the-length"></a>With go2cs 1.26.12.2 or earlier, `reflect.Value.Grow` drops the elements past the length
 
 **Symptom.** Where `Grow` has to make a larger array, Go moves the slice's whole capacity to it, so `SetLen` after it shows the elements that

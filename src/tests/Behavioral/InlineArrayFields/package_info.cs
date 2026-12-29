@@ -27,6 +27,8 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b41205b325d75696e7431363b2042205b325d496e6c696e6541727261794669656c64732e506f696e743b2043205b325d5b325d75696e7431367d", "Frame_T")]
+[assembly: GoDynamicTypeLift("7374727563747b4b205b335d696e7433327d", "Frame_R")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -46,13 +48,17 @@ using static go.main_package;
 // same rule and seeds rather than deciding again, and refuses a production set that admits differently.
 // The section exists only while there is a record to hold.
 // <InlineArrays>
-[assembly: go.golib.GoInlineArrayKeys(8, "0e5db15637a78857")]
+[assembly: go.golib.GoInlineArrayAnonymous("096ecf1d168135b3")]
+[assembly: go.golib.GoInlineArrayAnonymous("a2b48d4d53ccbe76")]
+[assembly: go.golib.GoInlineArrayKeys(12, "4b75b75395e9e354")]
+[assembly: go.golib.GoInlineArrayType("Frame")]
 [assembly: go.golib.GoInlineArrayType("Grid")]
 [assembly: go.golib.GoInlineArrayType("Holder")]
 [assembly: go.golib.GoInlineArrayType("Named")]
 [assembly: go.golib.GoInlineArrayType("Pair")]
 [assembly: go.golib.GoInlineArrayType("PairHolder")]
 [assembly: go.golib.GoInlineArrayType("Plain")]
+[assembly: go.golib.GoInlineArrayType("Point")]
 [assembly: go.golib.GoInlineArrayType("Raster")]
 [assembly: go.golib.GoInlineArrayType("S22")]
 // </InlineArrays>
@@ -62,6 +68,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Frame))]
 [assembly: GoFieldAccess(typeof(Holder))]
 [assembly: GoFieldAccess(typeof(PairHolder))]
 [assembly: GoFieldAccess(typeof(S22))]
@@ -78,7 +85,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("foreign_read.go", "foreign_read.cs", "ABMskqCAgKKSgICQoqCAoqCioKLSgpSmgoKClIKCgoKCgoKCgpKUgoKCgoKCgoLkgoKUgoKUtLSUuIKClIKCgpSCkICSgoKCgICAkpSQkoI=", "25-25:1;91-91:1;95-95:2;98-98:3", "", "", "", "33:44,34:9,150:78,151:9")]
-[assembly: GoPositionMap("main.go", "main.cs", "ACdglJSUlAAGEJSCgoKUgoKClIKUgoKClIKClIKClIKCgoK0xKSC0oKUgoKUgoKCgoKCgoKUtLS2lAAMFIKCgoiCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACdglJSUlAAGEJSCgoKUgoKClIKUgoKClIKClIKClIKCgoK0xKSC0oKUgoKUgoKCgoKCgoKUtLS2lIIAFyCYgoKCgoKCgoKCgoKClAAMFIKCgoiCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -97,12 +104,16 @@ public static partial class main_package
     internal partial struct intoGrid_s {}
     [GoValueClone("a")] internal partial struct keyed {}
     [GoBoxViews] internal partial struct owner {}
+    [GoBoxViews] public partial struct Frame {}
+    public partial struct Frame_R {}
+    [GoBoxViews] public partial struct Frame_T {}
     public partial struct Grid {}
     public partial struct Holder {}
     public partial struct Named {}
     public partial struct Pair {}
     public partial struct PairHolder {}
     public partial struct Plain {}
+    public partial struct Point {}
     public partial struct Raster {}
     public partial struct S22 {}
     // </TypeAccessibility>
