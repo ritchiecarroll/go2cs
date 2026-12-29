@@ -144,8 +144,6 @@ type Frame struct {
 
 type Point struct{ X, Y uint16 }
 
-func (p *Point) set(x uint16) { p.X = x }
-
 // A store through a pointer to a struct of an unnamed type, below an element of its array: `u.B[1].Y = 5` with u := &f.T. It was made to a
 // copy of the struct and lost.
 func throughUnnamed() {
@@ -156,7 +154,7 @@ func throughUnnamed() {
 	u.A[1]++
 	u.B[1].Y = 5
 	u.B[1].Y++
-	u.B[0].set(7)
+	u.B[0].X = 7
 	u.C[1][0] = 8
 	u.C[1][0] <<= 1
 	for i := range r.K {

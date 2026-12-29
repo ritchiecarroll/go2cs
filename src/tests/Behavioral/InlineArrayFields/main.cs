@@ -159,8 +159,6 @@ internal static void main() {
     [FieldOffset(2)] public uint16 Y;
 }
 
-internal static void set(this ref Point p, uint16 x) { p.X = x; }
-
 internal static void throughUnnamed() {
     var f = Ꮡ(new Frame());
     fmt.Print(~f.Reinterpret<Frame, int16>(), " ");
@@ -169,7 +167,7 @@ internal static void throughUnnamed() {
     u.Value.A[1]++;
     u.Value.B[1].Y = 5;
     u.Value.B[1].Y++;
-    u.of(Frame_T.ᏑB).ΔInlineArray<Point>().at<Point>(0).set(7);
+    u.Value.B[0].X = 7;
     u.Value.C[1][0] = 8;
     u.Value.C[1][0] <<= 1;
     foreach (var i in range(/* r.K */ 3)) {

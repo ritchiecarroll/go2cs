@@ -85,7 +85,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("foreign_read.go", "foreign_read.cs", "ABMskqCAgKKSgICQoqCAoqCioKLSgpSmgoKClIKCgoKCgoKCgpKUgoKCgoKCgoLkgoKUgoKUtLSUuIKClIKCgpSCkICSgoKCgICAkpSQkoI=", "25-25:1;91-91:1;95-95:2;98-98:3", "", "", "", "33:44,34:9,150:78,151:9")]
-[assembly: GoPositionMap("main.go", "main.cs", "ACdglJSUlAAGEJSCgoKUgoKClIKUgoKClIKClIKClIKCgoK0xKSC0oKUgoKUgoKCgoKCgoKUtLS2lIIAFyCYgoKCgoKCgoKCgoKClAAMFIKCgoiCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACdglJSUlAAGEJSCgoKUgoKClIKUgoKClIKClIKClIKCgoK0xKSC0oKUgoKUgoKCgoKCgoKUtLS2lIIAFySCgoKCgoKCgoKCgoKUAAwUgoKCiIKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -106,7 +106,7 @@ public static partial class main_package
     [GoBoxViews] internal partial struct owner {}
     [GoBoxViews] public partial struct Frame {}
     public partial struct Frame_R {}
-    [GoBoxViews] public partial struct Frame_T {}
+    public partial struct Frame_T {}
     public partial struct Grid {}
     public partial struct Holder {}
     public partial struct Named {}
