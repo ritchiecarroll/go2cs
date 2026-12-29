@@ -187,3 +187,41 @@ func main() {
 		}
 	}
 }
+
+// A float32 holds no odd whole number past 2^24, so an integer constant expression in a float32 is not C#'s float
+// arithmetic on its literals: 16777217F - 7F is 16777209, where Go has 16777210.
+func TestWholeConstantInFloat32IsGosValue(t *testing.T) {
+	dir := convertKnownIssueFixture(t, "example.com/wholeconst", map[string]string{"main.go": `package main
+
+import "fmt"
+
+func main() {
+	var a float32 = 16777217 - 7
+	v := float32(3)
+	v /= -7 + 16777217
+	var b complex64 = complex(16777217-7, 5-16777217)
+	fmt.Println(a, v, b)
+
+	var c float32 = 1024 - 1
+	var d float64 = 16777217 - 7
+	v += 7/2 - 1
+	fmt.Println(c, d, v)
+}
+`})
+
+	mainCs := readGenerated(t, filepath.Join(dir, "main.cs"))
+
+	for _, want := range []string{
+		"float32 a = /* 16777217 - 7 */ 1.677721e+07F;",
+		"v /= /* -7 + 16777217 */ 1.677721e+07F;",
+		"complex(/* 16777217 - 7 */ 1.677721e+07F, /* 5 - 16777217 */ -1.6777212e+07F)",
+		// Controls: exact steps, a float64, and an integer quotient, which C# does on integers.
+		"float32 c = 1024F - 1F;",
+		"float64 d = 16777217D - 7D;",
+		"v += 7 / 2 - 1F;",
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("missing %q in:\n%s", want, mainCs)
+		}
+	}
+}

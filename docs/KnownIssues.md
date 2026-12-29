@@ -6784,6 +6784,34 @@ value as a constant.
      Go's value; the arguments of complex did not reach it. Cured 2026-12-27 (R, issue 173): foldedComplexArgument (complexParts.go).
      Row ComplexConstantParts and TestConstantExpressionInComplexIsGosValue hold it. -->
 
+## <a id="a-whole-constant-expression-past-2-24-in-a-float32-can-be-off-by-one"></a>With go2cs 1.26.12.3 or earlier, a constant expression with a whole number past 2^24 can be wrong in a float32
+
+**Symptom.** Where a constant expression of whole numbers is used as a `float32`, and a number in it is one that a `float32` does
+not hold, the result can be off by a little. The first such number is 16777217. The program builds and says nothing:
+
+```go
+var a float32 = 16777217 - 7
+fmt.Println(a) // Go 1.677721e+07, C# 1.6777209e+07
+v := float32(16777210)
+fmt.Println(v == 16777217-7) // Go true, C# false
+
+var c complex64 = complex(16777217-7, 5-16777217)
+fmt.Println(c) // Go (1.677721e+07-1.6777212e+07i), C# (1.6777209e+07-1.6777211e+07i)
+```
+
+A `float64` is right, and so is an expression that stands in a `const` declaration.
+
+**Cause.** Go evaluates the expression on whole numbers and rounds the result once. go2cs wrote `16777217F - 7F`, and a `float32`
+does not hold 16777217, so C# started from 16777216.
+
+**Fix.** Fixed in the release after 1.26.12.3; convert again with it.
+
+**Workaround on 1.26.12.3 or earlier.** Give the value a name, `const start float32 = 16777217 - 7`, and use the name.
+<!-- 2026-12-29 (P2; found by a program that makes random constant expressions). Run on linux/amd64 with 1.26.12.2 beside
+     go1.26.12: the values above, and the workaround equals Go. Not a change of 1.26.12.x. Cured in
+     foldedInexactLiteralFloatConst (literalFloatConstFold.go) and foldedComplexArgument (complexParts.go), which left out a
+     constant whose value go/types keeps an integer. Row LiteralFloatConstFold and TestWholeConstantInFloat32IsGosValue hold it. -->
+
 ## <a id="a-weak-pointer-made-from-a-converted-pointer-is-lost-at-once"></a>With go2cs 1.26.12.2 or earlier, a weak pointer, a cleanup or a finalizer over a converted pointer ends too early
 
 **Symptom.** A converted pointer is one that a conversion makes from another: `(*byte)(unsafe.Pointer(p))` and every other
