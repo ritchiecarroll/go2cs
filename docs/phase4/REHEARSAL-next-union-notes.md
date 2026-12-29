@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip 35035d3afa. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip bfec20ff5a. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -371,3 +371,8 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - STILL MISSING for the cut: P6's one rule, J560 with 148 (P1); J523's runs are to be read.
 - P6 66b6578b75 (one rule for places) is READY, waits for the reviewer and COORD. TRIED on 35035d3afa, branch claude/c1-trial-p6-one-place 1bf54e169b (a trial, not to be merged): no conflict, golib's tests on pointers, places, keys, arrays, unsafe, weak pointers 1,940 passed, thirteen rows equal Go. G's map keys (d802dbd5c9), newer than P6's base, ask the pointer for its hash, so P6's rule reaches them.
 - Round at 35035d3afa so far: library equal on five targets; go test red only in the four citation tests; all 1,878 rows convert as committed, DefinedTypePromotedMethods 34 and PromotedForeignDepth 150 lines equal.
+- R 84bb957918 (KnownIssues and NEWS only) clean: tip bfec20ff5a. Its code is 35035d3afa.
+- Round at 35035d3afa is WHOLE and green: library equal to its conversion on five targets and built for five (363 assemblies, 0 errors each); GolibTests 4,671 passed, 0 failed, 102 skipped; GenTests 1,404; own tests runtime 11,095, runtime/debug 8, os/signal 30, testing 83, math 76; go test red only in the four citation tests.
+- MUST FIX, all of the arrays that lie inline in structs (P1 is the gate, P6 cures, COORD 03:44): J579 (whole array read through a number from reflect); Addr().Convert to a pointer to an array type writes a copy; v.Slice().Convert == false; reflect.NewAt of a DEFINED array type loses the store; Value.Grow (old fault); on the one rule 66b6578b75: a pointer to an element is another one after the element's first field was asked as unsafe.Pointer. So 66b6578b75 does NOT go in as it is.
+- OPEN, has no owner that I saw: P3's find of 03:43 (4c12b2c7a0, J530's second half): a zero-size array field of a defined type in a struct laid over bytes no longer BUILDS where it is read as a value, compared, passed or stored; loud, 1.26.12.2 built it and panicked.
+- J560 with 148: P1 13a6b17670 (on C4 384ea645a3), one conflict in KnownIssues, both sides stay; P1's trial on 35035d3afa: 80 rows, 198 + 248 tests green. "Refs #148", no "Fixes". Waits for COORD's word.
