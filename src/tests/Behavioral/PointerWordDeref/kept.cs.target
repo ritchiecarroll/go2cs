@@ -185,22 +185,10 @@ internal static void keptNumbers() {
     buffers(a, b, ua, ub);
 }
 
-internal static void set(ж<ж<function>> ppʗp, ж<function> f) {
-    ref var pp = ref heap(ppʗp, out var Ꮡpp);
+internal static void set(ж<ж<function>> pp, ж<function> f) { global::go.golib.HeaderStore.StoreSlot(pp, f); }
+internal static void setDefined(ж<fptr> pp, ж<function> f) { global::go.golib.HeaderStore.StoreSlot<fptr>(pp, f); }
 
-    global::go.golib.HeaderStore.StoreSlot(pp, f);
-}
-
-internal static void setDefined(ж<fptr> ppʗp, ж<function> f) {
-    ref var pp = ref heap(ppʗp, out var Ꮡpp);
-
-    global::go.golib.HeaderStore.StoreSlot<fptr>(pp, f);
-}
-
-internal static void swap(ж<ж<function>> aʗp, ж<ж<function>> bʗp) {
-    ref var a = ref heap(aʗp, out var Ꮡa);
-    ref var b = ref heap(bʗp, out var Ꮡb);
-
+internal static void swap(ж<ж<function>> a, ж<ж<function>> b) {
     var aᴛ1 = a;
     var bᴛ1 = b;
     (ж<function> aᴛ2, ж<function> bᴛ2) = (b.ValueSlot, a.ValueSlot);
