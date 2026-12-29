@@ -2401,10 +2401,14 @@ literal to an `any` parameter, such as `entry("one", 1)` in an argument list wri
 The lines of a panic's traceback and of `debug.Stack()` are read the same way, so they can be earlier ones too, in a function
 that runs for the first time. For a panic in `*q = 12` below two other statements, the traceback of a `Release` build can
 name the first of the three. In a function that ends in `_ = w.get(3)`, a call whose result is not used and whose method
-panics, it can leave out the method and name its caller.
+panics, it can leave out the method and name its caller. On an Arm64 processor an integer division by zero is reported
+this way in a `Release` build: its frame names an earlier line of the function.
 <!-- 2026-12-26 (R): three programs of Go's test/fixedbugs, issue4562, issue22083 and issue34123, differ from Go in this way
      only (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md). Measured in a small program at 41428c7ddc, windows/amd64, JIT,
      Release: line 57 for Go's 59 (the store) and 63 for 65 (a load); a Debug build answers Go's lines. -->
+<!-- 2026-12-29 (P3): the row CrashFramesAllGo at 35035d3afa on osx-arm64 (hosted run 52427239898, Release) named line 71 of its
+     worker for Go's 72, a division by zero below a channel receive; the same row equalled Go on osx-x64, linux-x64 and win-x64.
+     The one measurement: a Debug build on Arm64 and linux-arm64 were not measured. The row's goroutine panics by an index since. -->
 
 An index, a division or a nil dereference that panics on a later line of its statement is reported at the statement's first
 line, in every build. The same holds for one behind a `/*line*/` comment inside an expression: Go reports the comment's file

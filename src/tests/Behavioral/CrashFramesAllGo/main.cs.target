@@ -10,6 +10,7 @@ using filepath = path.filepath_package;
 using Δregexp = regexp_package;
 using sort = sort_package;
 using strings = strings_package;
+using Δsync = sync_package;
 using time = time_package;
 using go.os;
 using path;
@@ -49,13 +50,14 @@ internal static partial void callback() {
 }
 
 internal static partial void worker(channel<nint> ch) {
+    var xs = slice<nint>([1, 2, 3]);
     nint v = ᐸꟷ(ch);
-    fmt.Println(100 / v);
+    fmt.Println(xs[v]);
 }
 
 internal static partial void spawn() {
     var ch = new channel<nint>(1);
-    ch.ᐸꟷ(0);
+    ch.ᐸꟷ(5);
     goǃ(worker, ch);
     time.Sleep(time.Minute);
 }
@@ -88,32 +90,59 @@ partial struct shapesᴛ1 /*dyn*/ {
     new("deep", deep)
 ]; }
 
-internal static void main() {
-    @string shape = Δos.Getenv("CRASH_FRAMES_CHILD"); if (shape != ""u8) {
-        foreach (var (_, s) in range(shapes)) {
-            if (s.name == shape) {
-                s.run();
+internal static partial void main() {
+    {
+        @string shape = Δos.Getenv("CRASH_FRAMES_CHILD"); if (shape != ""u8) {
+            foreach (var (_, s) in range(shapes)) {
+                if (s.name == shape) {
+                    s.run();
+                }
             }
+            return;
         }
-        return;
     }
 
-    foreach (var (_, s) in range(shapes)) {
+    var results = new slice<slice<result>>(len(shapes));
+    var limit = new channel<EmptyStruct>(4);
+    ref var children = ref heap(new Δsync.WaitGroup(), out var Ꮡchildren);
+    foreach (var (i, vᴛ1) in range(shapes)) {
+        ref var s = ref heap(new shapesᴛ1(), out var Ꮡs);
+        s = vᴛ1;
+
+        results[i] = new slice<result>(len(tracebacks));
+        foreach (var (j, traceback) in range(tracebacks)) {
+            Ꮡchildren.Add(1);
+            var limitʗ1 = limit;
+            goǃ([GoFunc("main.func1")] (ж<result> r, @string shape, @string tracebackΔ1) => { GoFrame ᒐ = default; try {
+                defer(Ꮡchildren.Done, ref ᒐ);
+                limitʗ1.ᐸꟷ(new EmptyStruct());
+                var limitʗ2 = limitʗ1;
+                defer([GoFunc("main.func1.1")] () => {
+                    ᐸꟷ(limitʗ2);
+                }, ref ᒐ);
+                (r.code, r.panics, r.frames) = crash(shape, tracebackΔ1);
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, Ꮡ(results[i], j), s.name, traceback);
+        }
+    }
+    Ꮡchildren.Wait();
+
+    foreach (var (i, s) in range(shapes)) {
         fmt.Println("==", s.name);
-        var (code, panics, frames) = crash(s.name, "single");
-        fmt.Println("single: exit code", code);
+        var single = results[i][0];
+        var (panics, frames) = (single.panics, single.frames);
+        fmt.Println("single: exit code", single.code);
         foreach (var (_, line) in range(panics)) {
             fmt.Println(" ", line);
         }
-        for (nint i = 0; i < len(frames); i++) {
+        for (nint iΔ1 = 0; iΔ1 < len(frames); iΔ1++) {
             nint times = 1;
-            for (; i + 1 < len(frames) && frames[i + 1] == frames[i]; i++) {
+            for (; iΔ1 + 1 < len(frames) && frames[iΔ1 + 1] == frames[iΔ1]; iΔ1++) {
                 times++;
             }
             if (times > 1) {
-                fmt.Println("   ", frames[i], "x", times);
+                fmt.Println("   ", frames[iΔ1], "x", times);
             } else {
-                fmt.Println("   ", frames[i]);
+                fmt.Println("   ", frames[iΔ1]);
             }
         }
 
@@ -122,19 +151,27 @@ internal static void main() {
             named[frame] = true;
         }
 
-        foreach (var (_, traceback) in range(slice<@string>(["none", "all"]))) {
-            var (codeΔ1, others, more) = crash(s.name, traceback);
+        foreach (var (j, traceback) in range(tracebacks[1..])) {
+            var other = results[i][j + 1];
             nint extra = 0;
-            foreach (var (_, frame) in range(more)) {
+            foreach (var (_, frame) in range(other.frames)) {
                 if (!named[frame]) {
                     extra++;
                 }
             }
             fmt.Printf("%s: exit code %d, the panic lines are the same: %v, frames single did not name: %d\n"u8,
-                traceback, codeΔ1, strings.Join(others, "\n") == strings.Join(panics, "\n"), extra);
+                traceback, other.code, strings.Join(other.panics, "\n") == strings.Join(panics, "\n"), extra);
         }
     }
 }
+
+partial struct result {
+    internal nint code;
+    internal slice<@string> panics;
+    internal slice<@string> frames;
+}
+
+internal static slice<@string> tracebacks = ["single", "none", "all"];
 
 internal static ж<Δregexp.Regexp> header = Δregexp.MustCompile(@"^goroutine \d+ \[");
 internal static ж<Δregexp.Regexp> offset = Δregexp.MustCompile(@" \+0x[0-9a-f]+$");

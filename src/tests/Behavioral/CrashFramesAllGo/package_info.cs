@@ -47,6 +47,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(go.os.exec_package.Cmd))]
+[assembly: GoFieldAccess(typeof(result))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -56,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABNClpaWgoKClKiCgpSogqiCgriCgqiCgoKCqIKCgoKUqJbkAAkagoKCgqamgoKCgoKUgoKClIKUuIKCpoKCgoKCpt6CgprCgoKCgpSCgqaCgoKCpoKCgqaUgoKClIKCgpKCppQ=", "43-46:1;52-54:1;66-66:1", "", "133=Join/1/2/1,Join/2/2/1", "", "27:41,28:9,35:43,36:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABRMlpaWgoKClKiCgpSogqiCggADEoKCgqiCgoKCqIKCgoKUqJbkAAkagoCCgoKmtoKCgrKCgoKSgoKQkoKmlIKCgoKCgpSCgoKUgpS4goKmgoKCgoKmAAscloKCmsKCgoKClIKCpoKCgoKmgoKCppSCgoKUgoKCkoKmlA==", "48-51:1;57-59:1;71-71:1;140-145:1;143-143:1.1", "", "162=Join/1/2/1,Join/2/2/1", "", "28:41,29:9,36:43,37:9,120:54,121:21")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,6 +73,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct result {}
     internal partial struct shapesᴛ1 {}
     // </TypeAccessibility>
 
@@ -92,6 +94,7 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸregexp() => builtin.initPackage(typeof(regexp_package));
     [GoInit] internal static void initᴛᴛimportꓸsort() => builtin.initPackage(typeof(sort_package));
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
+    [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }

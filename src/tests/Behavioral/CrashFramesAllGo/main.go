@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -28,6 +29,10 @@ import (
 // prints them there counts none it did not print under `single`. Every function is
 // //go:noinline, so both sides name the functions as declared, and a frame that repeats is
 // printed once with the number of times.
+//
+// The children run four at a time and their reports are printed afterwards in the order of the
+// shapes: one after another, twenty-one of them took the row to the limit a runner gives one
+// program.
 
 //go:noinline
 func inner(xs []int, i int) int { return xs[i] }
@@ -66,16 +71,22 @@ func callback() {
 	sort.Slice(xs, func(i, j int) bool { return xs[i+10] < xs[j] })
 }
 
+// The goroutine's panic is an index: its frame has Go's line on every processor. An integer
+// division by zero does not, in an optimized build on Arm64, where .NET reports an earlier
+// line of the function for it (Known issues, "In optimized code, runtime.Caller can report
+// an earlier line of the calling function").
+//
 //go:noinline
 func worker(ch chan int) {
+	xs := []int{1, 2, 3}
 	v := <-ch
-	fmt.Println(100 / v)
+	fmt.Println(xs[v])
 }
 
 //go:noinline
 func spawn() {
 	ch := make(chan int, 1)
-	ch <- 0
+	ch <- 5
 	go worker(ch)
 	time.Sleep(time.Minute)
 }
@@ -119,10 +130,28 @@ func main() {
 		return
 	}
 
-	for _, s := range shapes {
+	results := make([][]result, len(shapes))
+	limit := make(chan struct{}, 4)
+	var children sync.WaitGroup
+	for i, s := range shapes {
+		results[i] = make([]result, len(tracebacks))
+		for j, traceback := range tracebacks {
+			children.Add(1)
+			go func(r *result, shape, traceback string) {
+				defer children.Done()
+				limit <- struct{}{}
+				defer func() { <-limit }()
+				r.code, r.panics, r.frames = crash(shape, traceback)
+			}(&results[i][j], s.name, traceback)
+		}
+	}
+	children.Wait()
+
+	for i, s := range shapes {
 		fmt.Println("==", s.name)
-		code, panics, frames := crash(s.name, "single")
-		fmt.Println("single: exit code", code)
+		single := results[i][0]
+		panics, frames := single.panics, single.frames
+		fmt.Println("single: exit code", single.code)
 		for _, line := range panics {
 			fmt.Println(" ", line)
 		}
@@ -143,19 +172,29 @@ func main() {
 			named[frame] = true
 		}
 
-		for _, traceback := range []string{"none", "all"} {
-			code, others, more := crash(s.name, traceback)
+		for j, traceback := range tracebacks[1:] {
+			other := results[i][j+1]
 			extra := 0
-			for _, frame := range more {
+			for _, frame := range other.frames {
 				if !named[frame] {
 					extra++
 				}
 			}
 			fmt.Printf("%s: exit code %d, the panic lines are the same: %v, frames single did not name: %d\n",
-				traceback, code, strings.Join(others, "\n") == strings.Join(panics, "\n"), extra)
+				traceback, other.code, strings.Join(other.panics, "\n") == strings.Join(panics, "\n"), extra)
 		}
 	}
 }
+
+// What one child printed: crash's three results.
+type result struct {
+	code   int
+	panics []string
+	frames []string
+}
+
+// GOTRACEBACK for a shape's three children; the first is the one whose frames are printed.
+var tracebacks = []string{"single", "none", "all"}
 
 var (
 	header = regexp.MustCompile(`^goroutine \d+ \[`)
