@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip a115afb691. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 423899dc3c. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -386,6 +386,7 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - Group 26 goes on: P2 8c44247ba3 (COORD 06:26; the C# consumer and GenTests on Linux green). To come, each after P3's reading: P6 claude/p6-grow-and-convert, P1 claude/p1-places-for-the-release (reflect's Convert; two silent step backs of 221's cure), R claude/r-narrow-admission last (f21abc64d3 now); then the citations once, and COORD starts the candidate's runs on that commit. Open again after the merge: 100, 148, 222, 238.
 - Pages (COORD 06:26: every entry for Known issues comes here and none to master; what is there when R goes in, no later): P5 68bebca845 (nine entries: J558, J562, J565, J581, J585 to J587 and their like; "1.26.12.3 or earlier", their cures come later) e7cb1f72c4; P4 ef4f6b537d (J584, 59's entry put right), cherry-picked a35605cc9d. NEWS.md: one citation, ours. To come: P2's 13 entries, as COORD numbers them.
 - P2 123e7d31b8, fourteen entries for the page of 1.26.12.3 (J582, J583, J588 to J596, J536; one more waits for a number): a115afb691. NEWS.md:1336 cites KnownIssues.md 10995-10999 now: set after R's merge, with the other citations.
+- P2 c5b9234c00, one entry more (a shift with a typed count as a float) and J597: on top of a115afb691.
 - P1 (07:10) asks for the way back on 221: claude/p1-way-back-221 575c28ff26 in place of claude/p1-places-for-the-release. If COORD takes it, 221 joins the issues to open again (closing line in 2d23aeff93).
 - DECIDED (COORD 07:47): P1's claude/p1-way-back-221 575c28ff26 and not 83909c1867, when P1 says SEAT READY and P3 has read it; P6's small branch when read; R last, after it converted UnsafePointerFieldSyscall again on Linux. Open again after the merge: 100, 148, 221, 222, 238.
 - TRIED: a35605cc9d + P1 83909c1867 + R f21abc64d3 (e80d8f7f63): all rows convert as committed, Windows ones too, but UnsafePointerFieldSyscall (its Linux emission); go test red only in one citation of NEWS.md. Trial with the way back a1a45e7efa runs.
