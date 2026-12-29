@@ -216,6 +216,7 @@ func main() {
 	offsets()
 	spellings()
 	numbers()
+	moved()
 	views.Run()
 	kept.Run()
 

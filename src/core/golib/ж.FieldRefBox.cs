@@ -630,11 +630,15 @@ internal interface IFirstFieldView
     }
 
     // A field with no reference in it, of a variable or an element that holds one: its number is its place there
-    // (FieldPlaces.cs). So is that of a field of a view cut over such a field while it was held still.
+    // (FieldPlaces.cs). So is that of a field of a view cut over such a field while it was held still, and that of a field
+    // of an element of an array held inline in such a variable, `&o.rows[1].n`, which is a view's too (NativeDerivation.ViewUnder).
+    // As an address it was not the number of `(*int32)(unsafe.Pointer(&o.rows[1]))` (row InlineArrayWholeUses, numbers.go).
     private bool NamesHeldField() =>
         OrderTokenIsExact && (IsNativeRootedView
             ? NumbersItsPlace(m_source)
-            : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && IsHeldRoot(m_source) && StorageKind is not PointerStorage.None);
+            : NativeDerivation.ViewUnder(this) is { } view
+                ? NumbersItsPlace(view)
+                : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && IsHeldRoot(m_source) && StorageKind is not PointerStorage.None);
 
     // A REINTERPRET view -- Reinterpret's aliasing kind, whose accessor is ж<TSource>.ReinterpretRef<T> -- is its source's
     // own storage read as another type: `(*U)(unsafe.Pointer(p))` is p's address, so the hop is Go offset 0 whatever the

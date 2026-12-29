@@ -57,7 +57,7 @@ public sealed partial class FieldRefBox<T>
 
     private protected override nuint registerPlace() => IsNativeRootedView
         ? unchecked(((INilPointer)m_source).Number() + (nuint)GoFieldOffsetOf(m_source, m_token))
-        : FieldPlaces.Register(PointerOrderToken, this);
+        : FieldPlaces.Register(GoReflect.OrderPlace(this), this);
 
     private protected override FieldHold? HoldField(object pointer, nuint wanted = 0)
     {

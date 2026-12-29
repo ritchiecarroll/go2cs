@@ -50,18 +50,21 @@ using static go.main_package;
 // The section exists only while there is a record to hold.
 // <InlineArrays>
 [assembly: go.golib.GoInlineArrayAnonymous("d343968732f0f6de")]
-[assembly: go.golib.GoInlineArrayKeys(19, "dd0d49e73a52844b")]
+[assembly: go.golib.GoInlineArrayKeys(22, "014a1e21b78ed369")]
+[assembly: go.golib.GoInlineArrayType("block")]
 [assembly: go.golib.GoInlineArrayType("book")]
 [assembly: go.golib.GoInlineArrayType("buoy")]
 [assembly: go.golib.GoInlineArrayType("cell")]
 [assembly: go.golib.GoInlineArrayType("channel")]
 [assembly: go.golib.GoInlineArrayType("deck")]
 [assembly: go.golib.GoInlineArrayType("frame")]
+[assembly: go.golib.GoInlineArrayType("gauge")]
 [assembly: go.golib.GoInlineArrayType("gauges")]
 [assembly: go.golib.GoInlineArrayType("grid")]
 [assembly: go.golib.GoInlineArrayType("house")]
 [assembly: go.golib.GoInlineArrayType("packet")]
 [assembly: go.golib.GoInlineArrayType("plate")]
+[assembly: go.golib.GoInlineArrayType("pulleys")]
 [assembly: go.golib.GoInlineArrayType("rivet")]
 [assembly: go.golib.GoInlineArrayType("screw")]
 [assembly: go.golib.GoInlineArrayType("sheet")]
@@ -101,6 +104,7 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(stair))]
 [assembly: GoFieldAccess(typeof(step))]
 [assembly: GoFieldAccess(typeof(stern))]
+[assembly: GoFieldAccess(typeof(tackle))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -111,8 +115,8 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("distances.go", "distances.cs", "AB42loKClIKCppSCgpSClIKC")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABkwgtqigpSmlKKCpoKUgoKCgpSCgpSCgpSCgoKCgqSCgoKigqaCgpSCpoKClIKCgqaCgoKCgoKkgoKC1IKClIKCqIKUgoKClIKCgpSCgpSCgoKCgoIABxSCgpSCgpSCgoKCgoKCxIKCgoKCgpSClIIADBKClIKmgoKCgoKCgsaCgoKCgoKCgoKCgoKCgoKUgoKCgoKCpJSCgoKUgoKCgoKClIKUooCSgoI=", "248-252:1;249-249:1.1", "", "270=Invoke/1/1/4", "", "273:46,274:13")]
-[assembly: GoPositionMap("numbers.go", "numbers.cs", "ABcslIKsgoKUqoKCgoIAGxaCtIKCgpSUgqaCuILUlIKClIKUgriUgqam", "45-45:1;46-46:2;47-47:3;48-48:4;49-49:5;50-50:6;51-51:7;52-52:8;53-53:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABkwgtqigpSmlKKCpoKUgoKCgpSCgpSCgpSCgoKCgqSCgoKigqaCgpSCpoKClIKCgqaCgoKCgoKkgoKC1IKClIKCqIKUgoKClIKCgpSCgpSCgoKCgoIABxSCgpSCgpSCgoKCgoKCxIKCgoKCgpSClIIADBKClIKmgoKCgoKCgsaCgoKCgoKCgoKCgoKCgoKClIKCgoKCgqSUgoKClIKCgoKCgpSClKKAkoKC", "249-253:1;250-250:1.1", "", "271=Invoke/1/1/4", "", "274:46,275:13")]
+[assembly: GoPositionMap("numbers.go", "numbers.cs", "AC1YlIKsgoKUqoKCgoIAGxaCtIKCgpSUgqaCuILUlIKClIKUgriUgqamqoKCgoIACgiCyoKCgoKClJSCgrg=", "67-67:1;68-68:2;69-69:3;70-70:4;71-71:5;72-72:6;73-73:7;74-74:8;75-75:9;132-132:1;133-133:2;134-137:3;138-138:4", "", "181=at/2/2/1")]
 [assembly: GoPositionMap("offsets.go", "offsets.cs", "AClSgpSCgoKCgqaCkoKogoLCgoKCgpSClIKUgoKUgoKmuKKUgrKSuIKCgoK4opSCspKCgpSCgoKUgv6CgoKCgoKCgoKCgoKCgg==", "92-92:1;110-110:1", "", "104=Invoke/5/13/1,Invoke/6/13/1,Invoke/7/13/1,Invoke/8/13/1,Invoke/9/13/2,Invoke/10/13/2,Invoke/11/13/2,Invoke/12/13/2,Invoke/13/13/3;130=Invoke/1/3/1,Invoke/2/3/1,Invoke/3/3/1")]
 [assembly: GoPositionMap("places.go", "places.cs", "AB86ggAJFIKCAAkUgoKCgoKCgoKUgpSCpriigpSCgoKCgoKClKaCgoKCgvyigpSCgpSmgoKCpoKCgoKCgoKCgpSCgpSCgpSCgoKqgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgpQ=", "119-119:1")]
 [assembly: GoPositionMap("pointers.go", "pointers.cs", "ABQmlJSigqbagpSCgoKCkoKUgoKCgpSCgoKClIKCgoKUgoKC1IKClIKC")]
@@ -140,18 +144,22 @@ public static partial class main_package
     [GoBoxViews] internal partial struct deck {}
     [GoBoxViews] internal partial struct frame {}
     [GoBoxViews] internal partial struct framed {}
+    internal partial struct gauge {}
     internal partial struct gauges {}
     internal partial struct grid {}
     internal partial struct grid_E {}
     [GoBoxViews] internal partial struct house {}
     [GoBoxViews] [GoValueClone("Rows", "Tail", "Deep")] internal partial struct hull {}
     [GoBoxViews] internal partial struct owner {}
+    internal partial struct pulleys {}
     internal partial struct spellings_firsts {}
     internal partial struct spot {}
     [GoBoxViews] internal partial struct stair {}
     [GoBoxViews] internal partial struct step {}
     [GoBoxViews] internal partial struct stern {}
+    [GoBoxViews] internal partial struct tackle {}
     internal partial struct Δchannel {}
+    public partial struct block {}
     public partial struct buoy {}
     [GoBoxViews] public partial struct cell {}
     [GoBoxViews] public partial struct packet {}

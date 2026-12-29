@@ -21,6 +21,28 @@ partial class main_package {
     [FieldOffset(328)] public array3<uint32> Tail;
 }
 
+[global::go.golib.GoInlineLayout(Size = 8, Align = 4), StructLayout(LayoutKind.Explicit, Size = 8)] public partial struct block {
+    [FieldOffset(0)] public int32 N;
+    [FieldOffset(4)] public uint8 B;
+}
+
+[global::go.golib.GoInlineLayout(Size = 36, Align = 4), StructLayout(LayoutKind.Explicit, Size = 36)] partial struct pulleys {
+    [FieldOffset(0)] public array4<block> Blocks;
+    [FieldOffset(32)] public int16 Last;
+}
+
+[global::go.golib.GoInlineLayout(Size = 32, Align = 8), StructLayout(LayoutKind.Explicit, Size = 32)] partial struct gauge {
+    [FieldOffset(0)] public array2<float64> Marks;
+    [FieldOffset(16)] public array4<float32> Levels;
+}
+
+partial struct tackle {
+    public map<@string, nint> Crew;
+    /*embed*/ internal gauge gauge;
+    public int64 N;
+    /*embed*/ internal pulleys pulleys;
+}
+
 internal static @unsafe.Pointer at(uintptr number) { return (@unsafe.Pointer)number; }
 
 internal static reflect.Value marks(ж<Δchannel> c) {
@@ -118,6 +140,49 @@ internal static void numbers() {
     }
 
     fmt.Println("numbers: lost", lost);
+}
+
+internal static void moved() {
+    var t = @new<tackle>();
+    var place = /* unsafe.Offsetof(t.pulleys) */ (uintptr)48;
+    var names = slice<@string>(["cast", "add", "from a level", "from the last"]);
+        var tʗ1 = t;
+
+        var tʗ2 = t;
+
+        var tʗ3 = t;
+
+        var tʗ4 = t;
+    var ways = new Func<ж<int32>>[]{
+        [GoFunc("moved.func1")] () => tʗ1.Ꮡpulleys.Reinterpret<pulleys, int32>(),
+        [GoFunc("moved.func2")] () => @unsafe.Pointer.To<int32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(tʗ2), place)),
+        [GoFunc("moved.func3")] () => {
+            var level = @unsafe.Pointer.To<float32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(tʗ3.Ꮡgauge), 16));
+            return @unsafe.Pointer.To<int32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(level), 24));
+        },
+        [GoFunc("moved.func4")] () => @unsafe.Pointer.To<int32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(tʗ4.of(tackle.ᏑLast)), -32))
+    }.slice();
+
+    foreach (var (i, p) in range(ways)) {
+        p().Value = (int32)(20 + i);
+        var number = (uintptr)p();
+        (@unsafe.Pointer.To<float32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(t.Ꮡgauge), 24))).Value = 1.5F;
+        (@unsafe.Pointer.To<uint8>(at(number + 4))).Value = (uint8)(30 + i);
+        runtime.GC();
+
+        nint equal = 0;
+
+        foreach (var (_, q) in range(ways)) {
+            if (p() == q() && (uintptr)q() == number && fmt.Sprintf("%p"u8, q().OrTypedNil()) == fmt.Sprintf("%#x"u8, number)) {
+                equal++;
+            }
+        }
+
+        var evalᴛ1 = at(number);
+        var evalᴛ2 = at(number - 16);
+        fmt.Println("moved:", names[i], number - (uintptr)t, equal, ~@unsafe.Pointer.To<int32>(evalᴛ1),
+            ~@unsafe.Pointer.To<float32>(evalᴛ2), t.Blocks[0].N, t.Blocks[0].B);
+    }
 }
 
 } // end main_package

@@ -18,6 +18,28 @@ type channel struct {
 	Tail  [3]uint32
 }
 
+type block struct {
+	N int32
+	B uint8
+}
+
+type pulleys struct {
+	Blocks [4]block
+	Last   int16
+}
+
+type gauge struct {
+	Marks  [2]float64
+	Levels [4]float32
+}
+
+type tackle struct {
+	Crew map[string]int
+	gauge
+	N int64
+	pulleys
+}
+
 // at makes a pointer from a number that came through a variable.
 func at(number uintptr) unsafe.Pointer { return unsafe.Pointer(number) }
 
@@ -98,4 +120,40 @@ func numbers() {
 	}
 
 	fmt.Println("numbers: lost", lost)
+}
+
+// moved reaches t.Blocks[0].N by a typed pointer that moves there from another field, in a struct that holds a map, and asks
+// for its number: the distance to t, the number of each other pointer to the place, and the fields before and after it.
+func moved() {
+	t := new(tackle)
+	place := unsafe.Offsetof(t.pulleys)
+	names := []string{"cast", "add", "from a level", "from the last"}
+	ways := []func() *int32{
+		func() *int32 { return (*int32)(unsafe.Pointer(&t.pulleys)) },
+		func() *int32 { return (*int32)(unsafe.Add(unsafe.Pointer(t), place)) },
+		func() *int32 {
+			level := (*float32)(unsafe.Add(unsafe.Pointer(&t.gauge), 16))
+			return (*int32)(unsafe.Add(unsafe.Pointer(level), 24))
+		},
+		func() *int32 { return (*int32)(unsafe.Add(unsafe.Pointer(&t.Last), -32)) },
+	}
+
+	for i, p := range ways {
+		*p() = int32(20 + i)
+		number := uintptr(unsafe.Pointer(p()))
+		*(*float32)(unsafe.Add(unsafe.Pointer(&t.gauge), 24)) = 1.5
+		*(*uint8)(at(number + 4)) = uint8(30 + i)
+		runtime.GC()
+
+		equal := 0
+
+		for _, q := range ways {
+			if p() == q() && uintptr(unsafe.Pointer(q())) == number && fmt.Sprintf("%p", q()) == fmt.Sprintf("%#x", number) {
+				equal++
+			}
+		}
+
+		fmt.Println("moved:", names[i], number-uintptr(unsafe.Pointer(t)), equal, *(*int32)(at(number)),
+			*(*float32)(at(number - 16)), t.Blocks[0].N, t.Blocks[0].B)
+	}
 }
