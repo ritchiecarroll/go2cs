@@ -1,11 +1,10 @@
-# Limitations: where the seams are
+# Limitations
 
-So you're about to point go2cs at your own Go code. Before you spend an evening on it, here is where it
-will fail, where it will fight you, and where it will quietly do something a little different from Go --
-better you hear it from me than from a stack trace. Specific bugs with workarounds live in
-[Known issues](KnownIssues.md). This page is the limits that come with running Go on .NET, plus the rough
-spots real code hits today.
+<a id="limitations-where-the-seams-are"></a>This page is for anyone who converts Go code with go2cs. It lists what does not
+convert, what behaves differently from Go, and what costs more than in Go. For specific bugs and the ways around them, see [Known issues](KnownIssues.md).
 
+<!-- 2026-12-28 (C5; the owner's word by COORD: plainer for this kind of page, simple and to the point): the title, the opening, the
+     short version and the sentences in a chatty tone. No fact went or changed; a heading that changed keeps its old anchor. -->
 <!-- Tightened 2026-11-15 (P4, owner request relayed by COORD: "a more concise read", with the cgo items grouped). The
      cgo items of the old "What won't make the trip" and "What converts, but doesn't behave exactly like Go" sections
      moved, with their provenance comments, to the new "cgo" section; the rest was shortened, merged or moved, and
@@ -35,9 +34,13 @@ This page describes go2cs 1.26.12.2, the current release. Where an earlier relea
 
 ## The short version
 
-**Good odds tonight:** pure Go that builds with the Go release go2cs tracks and `CGO_ENABLED=0`, leans mostly on the
-standard library, and runs on Windows, Linux or macOS. **A longer evening:** lots of third-party modules,
-`unsafe`, assembly fast paths, cgo, or tests that pull in testify.
+* **Converts well:** pure Go that builds with the Go release go2cs tracks and `CGO_ENABLED=0`, uses mostly the standard library, and
+  runs on Windows, Linux or macOS.
+* **Needs more work:** code with many third-party modules, `unsafe`, assembly, cgo, or tests that use testify.
+* **Does not convert:** the parts of cgo that go2cs does not bind yet, code for a newer Go, a few forms of generics, and hand-written
+  assembly, which becomes a method that throws ([the list](#what-does-not-convert)).
+
+What to know before you start:
 
 * **Your code must build with the Go release go2cs tracks**, the one in
   [Requirements](DotnetTool.md#requirements), which the go2cs dotnet tool downloads for you.
@@ -48,14 +51,16 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   libraries ship a pure-Go fallback behind a build tag. A plain `-recurse` applies the common ones (`safe`, `purego`,
   `noasm`) for you; an explicit `-tags` replaces them, so restate them beside your own.
 * **By default, each live goroutine holds an operating-system thread.** Thousands alive at once are fine; Go's
-  million are out of reach. A program built and run with [async twins](AsyncTwins.md) parks goroutines that wait in twinned code
+  million is not possible. A program built and run with [async twins](AsyncTwins.md) parks goroutines that wait in twinned code
   instead (experimental). <!-- (b)-dependent -->
-* **It's usually slower than Go**, starts slower and uses more memory.
+* **Converted code is usually slower than Go**, starts slower and uses more memory.
 * **One conversion targets one operating system.**
-* **Most failures are loud. A few differences are silent**: see the last bullet under
-  [what behaves differently](#what-converts-but-doesnt-behave-exactly-like-go).
+* **Most failures give an error. A few differences give none**: see the last bullet under
+  [what behaves differently](#what-converts-but-behaves-differently-from-go).
 
-## What won't make the trip
+<a id="what-wont-make-the-trip"></a>
+
+## What does not convert
 
 * **The parts of cgo go2cs does not bind yet**, such as unions, a package's own C++, Objective-C or Fortran files, and
   a callback on a thread C made. In go2cs 1.26.11.1, that is everything beyond calls of shared-library C functions:
@@ -95,7 +100,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **Code that doesn't type-check for the target** still converts, with the literal text `invalid type`
   where a type is missing (`error GO2CS1003`), and the C# build stops there.
 
-## What converts, but doesn't behave exactly like Go
+<a id="what-converts-but-doesnt-behave-exactly-like-go"></a>
+
+## What converts, but behaves differently from Go
 
 * **Where Go leaves the order open, go2cs can read a value at a different moment than `go run` does.** Go orders a
   statement's calls, but not a plain read of a variable against them. With `l` a local struct and `set` a closure that
@@ -442,6 +449,12 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     `func mulAdd(x, y, z float64) float64 { return x*y + z }`, `mulAdd(0.1, 10, -1)` is `0` in converted code and from
     the default x64 build, and `5.551115123125783e-17` when Go fuses it. Write `math.FMA(x, y, z)` where the fused
     result matters: it is fused on every platform, in Go and in converted code.
+    In `math`, `Exp`, `Exp2`, `Log` and `Hypot` have Go's bits on Arm64. The other functions there that Go's compiler
+    fuses, such as `Sin`, `Cos`, `Tan`, `Pow`, `Cbrt`, `Erf`, `Gamma` and `Log2`, can differ in the last digit.
+  <!-- J548 (H, 2026-12-28): `GOARCH=arm64 go build -gcflags=-S -a math` with go1.26.12 holds fused operations in 37
+       functions of math, exp, expmulti, log and hypot among them; windows/arm64 and linux/arm64 alike. Before the cure,
+       counted on x64 against a transcription of Go's arm64 code: Hypot 4345 of 100,000 random pairs differ, Log 191,
+       Exp 49, Exp2 46, by 1 unit in the last place at most, Hypot 2. Row MathFusedBits. -->
   <!-- 2026-12-01 (P6, COORD 20261130T235840Z, from P3's FOUND B in inbox/COORD 20261130T232837Z-P3.md; the GOAMD64=v3
        arm, the size and the rewrap are P3's read 20261201T001144Z, folded per COORD 20261201T002830Z).
        MEASURED on linux/amd64 with go1.26.11, mulAdd marked //go:noinline:
@@ -875,7 +888,9 @@ differences above.
      DESIGN-cgo-phase3-marshaling.md section 16; hosted cgo-e2e legs 43638330006 linux-x64, 43638338397 win-x64,
      43638346986 osx-arm64 and osx-x64). -->
 
-## What works, but costs you something
+<a id="what-works-but-costs-you-something"></a>
+
+## What works, but costs more than in Go
 
 * **Speed.** In the [performance comparison](Performance.md), measured on `win-x64`, most compute lands
   within a small multiple of Go's time, string-heavy work takes several times longer, maps run at parity or
@@ -883,8 +898,8 @@ differences above.
   thing converted code does. [Tuning converted code](Tuning.md) says which deployment and runtime settings to
   choose. Measure your own hot path, in Release.
 * **Startup, memory and shipping.** A converted program loads .NET and one DLL per converted Go package it uses,
-  and the JIT compiles each method the first time it runs; package-level tables are built when first read. You ship
-  a .NET app, not Go's small static binary: `dotnet build` output needs the .NET 10 runtime, or rolls forward to a newer one when
+  and the JIT compiles each method the first time it runs; package-level tables are built when first read. What you ship is
+  a .NET app, not one small static binary as with Go: `dotnet build` output needs the .NET 10 runtime, or rolls forward to a newer one when
   no .NET 10 runtime is installed, and
   `dotnet publish -r <runtime>` gives a self-contained folder compiled ahead of time with ReadyToRun, which starts
   noticeably faster (on linux-x64). `dotnet run` and `dotnet build` never get ReadyToRun
@@ -922,9 +937,11 @@ differences above.
 * **Allocation.** Converted code allocates where Go's compiler doesn't, so expect more garbage and
   failing `testing.AllocsPerRun` assertions.
 * **Crypto, most hashing and `math/big` run Go's portable code**, the way Go builds with `-tags purego`:
-  correct, validated, and slower than Go's assembly. A TLS handshake is where you will notice.
+  correct, validated, and slower than Go's assembly. The difference shows in a TLS handshake.
 
-## Third-party modules: where they trip today
+<a id="third-party-modules-where-they-trip-today"></a>
+
+## Problems with third-party modules
 
 The [validated modules](ValidatedModules.md) page lists the modules validated so far.
 
@@ -970,7 +987,7 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
 * **Converter bugs that surface as C# compile errors**, usually in corners of the type system. In your
   own code, reshape the Go. In a dependency, point a `replace` at a patched copy, or fix the generated
   `.cs` and mark the file `[module: go.GoManualConversion]` so the next conversion leaves it alone. New
-  ones still turn up: [tell me](#when-you-hit-a-seam).
+  ones still turn up: please [report them](#when-something-does-not-work).
 * <a id="unsafe-header-views"></a>**github.com/zeebo/xxh3 converts as is, including the two things that used to stop
   it: its `unsafe` header views and, on arm64, its NEON assembly.** The views of a string's or a slice's bytes run as
   Go's do: a string or a `[]byte` read through its header,
@@ -1049,23 +1066,25 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
   and, for a refused one, each converted package that imports it. `-recurse=module`
   [converts only your packages](ConvertingAModule.md#optional-convert-the-module-only-and-deal-with-its-dependencies-later).
 
-## What "validated" means, and what it doesn't
+<a id="what-validated-means-and-what-it-doesnt"></a>
+
+## What "validated" means
 
 A package's own Go `Test` functions were converted, run, and compared with `go test` verdict for
-verdict, by full test name. That's a real bar, and narrower than the word sounds:
+verdict, by full test name. That leaves some things out:
 
-* **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either. A program that calls
+* **Tests only.** Examples, benchmarks and fuzz targets never run, and there is no race detector. A program that calls
   `testing.Main`, runs the result of `testing.MainStart`, gives `testing.RunExamples` a list, or gives
   `testing.RunBenchmarks` one with `-test.bench` set, panics with a text that says so.
-  <!-- src/go2cs/testConversion.go:4548 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+  <!-- src/go2cs/testConversion.go:4621 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
        Example- and Benchmark-only test files are left out of the compile set, :879
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.
 * **Disclosed differences are real differences.** Where a Go test asserts something a managed runtime
   can't satisfy, or doesn't yet, its exact failure is pinned and listed on the package's proof page,
   linked from [Validated Test Packages](ValidatedTestPackages.md)
-  ([Disclosures](ValidatedTestPackages.md#disclosures) explains the kinds). Read the list for a package
-  you lean on.
+  ([Disclosures](ValidatedTestPackages.md#disclosures) explains the kinds). Read the list for each
+  package that your program depends on.
 * **The first pass runs untiered.** `go2cs -tests` runs the converted tests with .NET's tiered compilation off,
   so each method is fully compiled the first time it runs. A test that times a few tens of milliseconds across
   code it has not called before can fail where Go passes. Pass `-test-tiered` to run such a test as a .NET
@@ -1128,35 +1147,38 @@ verdict, by full test name. That's a real bar, and narrower than the word sounds
   with `-p:DebugType=none` keeps the frames and loses every file and line.
   <!-- P1's reconciliation, linux-x64 (claude/p1-trim-recon ddf7c054d7, docs/phase4/DATA-trim-recon-p1-2026-10-24.md §5
        finding 2): "With -p:DebugType=none the traceback keeps its frames but loses every file:line line." -->
-* **Some of the letters aren't on your keyboard.** `ж<T>`, `Ꮡx`, `goǃ(...)`, `ᐸꟷ(ch)`: several look like
-  punctuation and are letters, so an ASCII search finds nothing. Keep the
-  [glyph table](ConversionStrategies.md#reading-converted-code-names-and-glyphs) open.
+* **Some letters in the C# are not on a usual keyboard.** `ж<T>`, `Ꮡx`, `goǃ(...)`, `ᐸꟷ(ch)`: several look like
+  punctuation and are letters, so an ASCII search does not find them. See the
+  [glyph table](ConversionStrategies.md#reading-converted-code-names-and-glyphs).
 * **Don't hand-edit converted files, the `.csproj` included.** The next conversion rewrites them, so pass
   build settings with `-p:`. For code, fix the Go, keep your own C# in a separate file, or mark a whole
   file `[module: go.GoManualConversion]` ([how](ConversionStrategies.md#manually-converted-declarations))
   and merge later Go changes yourself. A renamed Go file leaves its old `.cs` behind, still compiled.
 * **Start with `go2cs -recurse=nuget <module> <out>`**, the one form whose output restores and builds
   with nothing staged. Go comments are dropped unless you pass `-comments`.
-* **Calling converted Go from your own C#?** See [Rough edges](ConsumingGoFromCSharp.md#rough-edges).
-  The road runs one way: Go source can't call a .NET API.
+* **C# can call converted Go** ([rough edges](ConsumingGoFromCSharp.md#rough-edges)), but Go source cannot call .NET.
 
-## What you might expect to break, and doesn't
+<a id="what-you-might-expect-to-break-and-doesnt"></a>
+
+## What works, although it looks difficult
 
 The language itself (generics, closures, struct embedding, range-over-func, typed nil pointers in
 interfaces, randomized map order), `defer`/`panic`/`recover`, channels and `select`, `reflect`
 (`encoding/json` and `text/template` pass their own suites on it, on Windows, Linux and macOS), and `net/http` with HTTP/2 and
 `crypto/tls` over real sockets.
 
-## When you hit a seam
+<a id="when-you-hit-a-seam"></a>
+
+## When something does not work
 
 1. **Start from a clean Go build**: `GOTOOLCHAIN=local`, then `go build ./...` for the same OS and tags.
 2. **Read the conversion's warnings and its summary line**, not the exit code.
 3. **A clean build that throws `NotImplementedException`** wants a pure-Go build tag. **A C# compile
-   error in converted code** is a converter bug until proven otherwise.
+   error in converted code** is most likely a converter bug.
 4. **A behavior difference in the standard library?** Check the package's disclosures on
    [Validated Test Packages](ValidatedTestPackages.md).
 5. **Check [Known issues](KnownIssues.md)**, then
    [open an issue](https://github.com/ritchiecarroll/go2cs/issues) with the output of `go2cs -version`,
    your OS, the error text, and the smallest Go that reproduces it.
 
-If you find a seam that isn't on this page, that's the one I most want to hear about.
+A limit that is not on this page is worth an issue too.

@@ -129,6 +129,50 @@ public class DefinedTypeKeyTests
         Assert.AreEqual((nint)2, m.Count);
     }
 
+    private sealed class InterfaceShell(object? value) : IInterfaceAdapter
+    {
+        public object? Value => value;
+    }
+
+    private sealed class PointerShell(object? box) : IжAdapter
+    {
+        public object? Box => box;
+    }
+
+    // The hash is asked for by the type of each layer, so every order of the layers has to end at the value that Go hashes.
+    [TestMethod]
+    public void AKeyIsOneKeyInEveryAdapter()
+    {
+        ж<nint> pointer = builtin.Ꮡ((nint)1), other = builtin.Ꮡ((nint)1);
+        map<object, nint> m = new() { [pointer] = 1, [Text("key")] = 2, [(@string)"key"] = 3, [new Pair(Text("key"), 1)] = 4 };
+
+        Assert.AreEqual((nint)1, m[new PointerShell(pointer)]);
+        Assert.AreEqual((nint)1, m[new InterfaceShell(pointer)]);
+        Assert.AreEqual((nint)1, m[new InterfaceShell(new InterfaceShell(new PointerShell(pointer)))]);
+        Assert.AreEqual((nint)0, m[other]);
+        Assert.AreEqual((nint)0, m[new PointerShell(other)]);
+        Assert.AreEqual((nint)2, m[new InterfaceShell(new Shell(Text("key")))]);
+        Assert.AreEqual((nint)3, m[new InterfaceShell((@string)"key")]);
+        Assert.AreEqual((nint)4, m[new InterfaceShell(new Shell(new Pair(Text("key"), 1)))]);
+
+        m[new InterfaceShell(new PointerShell(pointer))] = 5;
+        Assert.AreEqual((nint)5, m[pointer]);
+        Assert.AreEqual((nint)4, m.Count);
+    }
+
+    [TestMethod]
+    public void AKeyThatGoCannotHashIsRefusedInEveryAdapter()
+    {
+        map<object, nint> m = new() { [(nint)1] = 1 };
+        slice<nint> key = new nint[] { 1 };
+
+        foreach (object value in new object[] { key, new Shell(key), new InterfaceShell(key), new InterfaceShell(new Shell(key)) })
+        {
+            Exception refusal = Assert.ThrowsException<PanicException>(() => m[value]);
+            StringAssert.Contains(refusal.Message, "hash of unhashable type []int");
+        }
+    }
+
     [TestMethod]
     public void ALookupByAnArrayMakesNoBox()
     {

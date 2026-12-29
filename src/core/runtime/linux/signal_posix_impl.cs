@@ -491,6 +491,8 @@ partial class runtime_package
         s_bridgeIgnoredMask &= ~(1UL << (int)sig);
         s_sigPosixRegs[key] = PosixSignalRegistration.Create(ps, ctx =>
         {
+            setSignalMask(SIG_SETMASK_MASK, s_startSignalMask);
+
             if (s == 6)
             {
                 rearmAbort();
@@ -550,6 +552,34 @@ partial class runtime_package
     // for the whole mapped set — Go's initsig moment, at runtime-assembly load: before any user code
     // can ask os/signal.Ignored, send a signal, or Notify. Seeding MUST precede installing, because
     // installing clears an inherited SIG_IGN disposition to let .NET take the signal.
+    // .NET's handler writes each signal into a pipe of 64 KB that one thread of .NET's empties, and waits while the pipe is
+    // full. That thread could be the one the next signal interrupts, and then waited for room that only it makes: a program
+    // under a flood of signals stopped for ever, where Go joins the signals that wait. .NET starts the thread at the first
+    // registration, and a new thread takes the signal mask of the one that starts it; so the registrations at start-up run
+    // with the signals blocked, and the thread is never interrupted. Left open: the signals of a fault in the thread's own
+    // code (4, 5, 7, 8, 11, 31), and 32 to 34, which are the thread library's and the CLR's.
+    private const ulong SignalsOfAThreadsOwn = 1UL << 3 | 1UL << 4 | 1UL << 6 | 1UL << 7 | 1UL << 10 | 1UL << 30 | 7UL << 31;
+    private const int SIG_BLOCK_MASK = 0;
+    private const int SIG_SETMASK_MASK = 2;
+
+    [DllImport("libc", EntryPoint = "pthread_sigmask")]
+    private static extern unsafe int sys_pthread_sigmask(int how, ulong* set, ulong* old);
+
+    // The mask the process started with: a thread that .NET's signal thread starts, to hand a signal over, takes this one again.
+    private static ulong s_startSignalMask;
+
+    // glibc's sigset_t is 128 bytes, of which the kernel has the first 8.
+    private static unsafe ulong setSignalMask(int how, ulong mask)
+    {
+        ulong* set = stackalloc ulong[16];
+        ulong* old = stackalloc ulong[16];
+        new Span<ulong>(set, 16).Clear();
+        new Span<ulong>(old, 16).Clear();
+        set[0] = mask;
+        sys_pthread_sigmask(how, set, old);
+        return old[0];
+    }
+
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void InitPosixSignalBridge()
     {
@@ -603,6 +633,8 @@ partial class runtime_package
             Marshal.FreeHGlobal(old);
         }
 
+        s_startSignalMask = setSignalMask(SIG_BLOCK_MASK, ~SignalsOfAThreadsOwn);
+
         lock (s_sigPosixLock)
         {
             // SIGCHLD (17) is deliberately ABSENT from the eager set, and the omission is
@@ -634,6 +666,8 @@ partial class runtime_package
             // goroutines. .NET installed nothing (sigNetDecidesAtStartup).
             armSignal(3);
         }
+
+        setSignalMask(SIG_SETMASK_MASK, s_startSignalMask);
     }
 
     // sigenable enables the Go signal handler to catch the signal sig.

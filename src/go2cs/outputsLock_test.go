@@ -248,6 +248,7 @@ func TestOutputsLockOfARunThatStops(t *testing.T) {
 // TestSecondConversionWritesTheSameBytes: a dependency's LICENSE is copied beside its project, and the next conversion took that
 // copy for a file of the user's and wrote the project in another form, once: a change in git, and in the record, with no cause.
 func TestSecondConversionWritesTheSameBytes(t *testing.T) {
+	isolateConverterPathGlobals(t)
 	fixture := newModuleProxyFixture(t)
 	appDir := filepath.Join(fixture.root, "licensed")
 	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.test/licensed\n\ngo 1.23\n\nrequire example.test/dep v1.0.0\n\nreplace example.test/dep => ./dep\n")

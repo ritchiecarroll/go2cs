@@ -364,6 +364,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckArrayZeroComparison() => CheckTarget("ArrayZeroComparison");
 
     [TestMethod]
+    public void CheckAssertKeptMembers() => CheckTarget("AssertKeptMembers");
+
+    [TestMethod]
     public void CheckAssignThroughTypeAssert() => CheckTarget("AssignThroughTypeAssert");
 
     [TestMethod]
@@ -779,6 +782,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckCrashDeferringFrames() => CheckTarget("CrashDeferringFrames");
+
+    [TestMethod]
+    public void CheckCrashFramesAllGo() => CheckTarget("CrashFramesAllGo");
 
     [TestMethod]
     public void CheckCrashGoroutineCreatedBy() => CheckTarget("CrashGoroutineCreatedBy");
@@ -2557,6 +2563,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckMathExpBits() => CheckTarget("MathExpBits");
 
     [TestMethod]
+    public void CheckMathFusedBits() => CheckTarget("MathFusedBits");
+
+    [TestMethod]
     public void CheckMathFloatBits() => CheckTarget("MathFloatBits");
 
     [TestMethod]
@@ -4030,6 +4039,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
 
     [TestMethod]
+    public void CheckReflectInlineArrayMatrix() => CheckTarget("ReflectInlineArrayMatrix");
+
+    [TestMethod]
     public void CheckReflectNeighbourTypes() => CheckTarget("ReflectNeighbourTypes");
 
     [TestMethod]
@@ -4327,6 +4339,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckRuneStringConstraint() => CheckTarget("RuneStringConstraint");
 
     [TestMethod]
+    public void CheckRuntimeAuxv() => CheckTarget("RuntimeAuxv");
+
+    [TestMethod]
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
 
     [TestMethod]
@@ -4334,6 +4349,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRuntimeLinknamePull() => CheckTarget("RuntimeLinknamePull");
+
+    [TestMethod]
+    public void CheckRuntimeMetricsMemory() => CheckTarget("RuntimeMetricsMemory");
 
     [TestMethod]
     public void CheckSealedInterfaceHiddenField() => CheckTarget("SealedInterfaceHiddenField");

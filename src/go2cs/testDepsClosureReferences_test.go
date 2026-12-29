@@ -245,7 +245,7 @@ func TestTestHostRootsItsRuntimeUsingWhenTheClosureShadowsRoot(t *testing.T) {
 	for _, shadowed := range []bool{false, true} {
 		dir := t.TempDir()
 
-		if err := writeTestHost(dir, packageNamespace, "github.com/spf13/cobra/doc", nil, nil, nil, nil, nil, "", nil, "", shadowed); err != nil {
+		if err := writeTestHost(dir, packageNamespace, "github.com/spf13/cobra/doc", nil, nil, nil, nil, nil, "", nil, "", shadowed, nil); err != nil {
 			t.Fatal(err)
 		}
 

@@ -138,6 +138,30 @@ public class GoTypeRegistryGuardTests
         Assert.AreEqual(0, missing.Count, $"{missing.Count} of {adapters} adapters do NOT register themselves for trimming:\n" + string.Join("\n", missing.Take(40)));
     }
 
+    // `v.(T)` builds a constraint proxy by reflection where nothing but a type argument names the class, so its own
+    // constructor cannot register it: its package's module initializer does.
+    [TestMethod]
+    public void EveryConstraintProxyIsRegisteredByItsPackage()
+    {
+        List<string> missing = [];
+        int proxies = 0;
+
+        foreach (Assembly assembly in ConvertedAssemblies())
+        {
+            foreach (Type type in TypesOf(assembly).Where(type => type is { IsClass: true, DeclaringType: not null } && typeof(IжAdapter).IsAssignableFrom(type) &&
+                                                                  type.GetMethods(Declared).Any(method => method.Name == "op_Implicit" && Definition(method.ReturnType) == Definition(type))))
+            {
+                proxies++;
+
+                if (!type.DeclaringType!.GetMethods(Declared).Where(method => method.IsDefined(typeof(ModuleInitializerAttribute), false)).SelectMany(DependenciesOf).Contains(Definition(type)))
+                    missing.Add($"{assembly.GetName().Name}: {type.FullName}");
+            }
+        }
+
+        Assert.IsTrue(proxies > 0, "the walk must see generated constraint proxies");
+        Assert.AreEqual(0, missing.Count, $"{missing.Count} of {proxies} constraint proxies are NOT registered for trimming:\n" + string.Join("\n", missing.Take(40)));
+    }
+
     [TestMethod]
     public void GolibRegistersItsOwnGoTypes()
     {

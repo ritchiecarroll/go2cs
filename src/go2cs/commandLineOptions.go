@@ -114,6 +114,9 @@ type Options struct {
 	// testHostCompiledFirst reports that the test host carries testHostImportInits, so the test project compiles it
 	// ahead of every other file.
 	testHostCompiledFirst bool
+	// testExternalSources names the external test package's C# files when writeTestExternalVars wrote a file the test
+	// project must compile just before them; nil otherwise.
+	testExternalSources map[string]bool
 	// testProgramPath is the import path of the package under test when that is a program (programImportPath): its
 	// assembly has the name `go build` gives it, and its test assembly follows that name (testAssemblyName).
 	// DERIVED in processTestConversion; the zero value is a library, every package that is not a program.

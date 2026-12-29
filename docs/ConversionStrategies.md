@@ -12490,7 +12490,7 @@ A target on the list can be converted Go, as here, or hand-written C#: `testing/
 `testing.checkParallel`, which the hand-written `testing` package provides, and its forwarder calls that.
 <!-- linknameForwardTargets: src/go2cs/visitFuncDecl.go:2732 (`"time.registerLoadFromEmbeddedTZData": true`),
      :2740 (`"testing.checkParallel": true`); the forwarder src/core/testing/cryptotest/rand.cs:27-30
-     (`testing.checkParallel(t);`); the hand-owned target src/core/testing/testing.cs:1181
+     (`testing.checkParallel(t);`); the hand-owned target src/core/testing/testing.cs:1188
      (`public static void checkParallel(ж<T> t)`). -->
 
 The target in `time` is ordinary Go, marked with the one-argument directive. Each converted package is its
@@ -12827,7 +12827,7 @@ converter's list can likewise name the operating systems it covers.
      bits_impl.cs:86 (`public static (nuint hi, nuint lo) Mul(nuint x, nuint y)`),
      :106 (`public static (nuint sum, nuint carryOut) Add(nuint x, nuint y, nuint carry)`), :117
      (`public static (nuint diff, nuint borrowOut) Sub(nuint x, nuint y, nuint borrow)`); the six list entries:
-     src/go2cs/manualTypeOperations.go:2933-2940#46e257. -->
+     src/go2cs/manualTypeOperations.go:2937-2944#46e257. -->
 
 **Full detail:** [Reference → Manually-Converted Declarations](ConversionStrategies-Reference/manual-conversions.md#manually-converted-declarations) — every hand-owned surface and why, `//go:linkname` forwarders in both directions, the poller and system call internals on each OS, native bindings, how hand-owned files and list entries are scoped per platform, and the reflection bridge.
 
@@ -12923,7 +12923,7 @@ A `go2cs -recurse` conversion of your own module applies `safe,purego,noasm`, fo
 of this section, unless you pass `-tags` or `-module-safe-tag=false`. Other conversions apply exactly the tags you
 pass and nothing else.
 <!-- src/go2cs/commandLineOptions.go:337 (`var defaultModuleBuildTags = []string{"safe", "purego", "noasm"}`),
-     :345-355 (`if tagsExplicit {` … `if recurse && moduleSafeTag {`). -->
+     :358-368 (`if tagsExplicit {` … `if recurse && moduleSafeTag {`). -->
 
 <!-- The math_big_pure_go member: arith_decl.go (`!math_big_pure_go`) declares eight bodyless
      functions whose bodies are arith_$GOARCH.s; arith_decl_pure.go (`math_big_pure_go`) forwards each

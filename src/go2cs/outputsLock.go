@@ -47,8 +47,13 @@ type outputsLock struct {
 	edited    []editedOutput
 }
 
-// editedOutput is a file changed by hand: where it was, and where its text is kept.
-type editedOutput struct{ path, kept string }
+// editedOutput is a file changed by hand: where it was, and where its text is kept. Of a project (userReferences.go) it also says
+// which references the new one took over, and whether it holds every one of them.
+type editedOutput struct {
+	path, kept string
+	carried    []string
+	accounted  bool
+}
 
 // recurseOutputs is the record of the -recurse run in progress, nil when there is none.
 var recurseOutputs *outputsLock
@@ -183,7 +188,7 @@ func (l *outputsLock) keepEdited(file, hash string) error {
 		return err
 	}
 
-	l.edited = append(l.edited, editedOutput{file, kept})
+	l.edited = append(l.edited, editedOutput{path: file, kept: kept})
 
 	if filepath.Ext(file) == ".cs" {
 		return os.Remove(file)
@@ -280,13 +285,30 @@ func (l *outputsLock) keepAsBefore(dir, name string) error {
 	return nil
 }
 
+// editedAt is the entry of file when it was changed by hand, else nil.
+func (l *outputsLock) editedAt(file string) *editedOutput {
+	for i := range l.edited {
+		if l.edited[i].path == file {
+			return &l.edited[i]
+		}
+	}
+
+	return nil
+}
+
 func (l *outputsLock) forgetUnchanged(file, hash string) {
 	for i, edited := range l.edited {
 		if edited.path != file {
 			continue
 		}
 
-		if text, err := os.ReadFile(edited.kept); err == nil && outputTextHash(text) == hash && os.Remove(edited.kept) == nil {
+		text, err := os.ReadFile(edited.kept)
+
+		if err != nil || outputTextHash(text) != hash && !edited.holdsNoMoreThanReferences(text) || os.Remove(edited.kept) != nil {
+			return
+		}
+
+		if l.edited[i].kept = ""; len(edited.carried) == 0 {
 			l.edited = append(l.edited[:i], l.edited[i+1:]...)
 		}
 
@@ -322,19 +344,32 @@ func takeEditedOutputSummary() string {
 	edited := recurseOutputs.edited
 	recurseOutputs = nil
 
-	if len(edited) == 0 {
-		return ""
+	var kept, carried []string
+
+	for _, file := range edited {
+		if file.kept != "" {
+			kept = append(kept, file.kept)
+		}
+
+		if len(file.carried) > 0 {
+			carried = append(carried, file.path+": "+strings.Join(file.carried, ", "))
+		}
 	}
 
-	kept := make([]string, len(edited))
+	summary := ""
 
-	for i, file := range edited {
-		kept[i] = file.kept
+	if len(carried) > 0 {
+		sort.Strings(carried)
+		summary = "\nWhat you added to a project stays in it:\n  " + strings.Join(carried, "\n  ") + "\n"
+	}
+
+	if len(kept) == 0 {
+		return summary
 	}
 
 	sort.Strings(kept)
 
-	return fmt.Sprintf("\n%d %s changed by hand after go2cs wrote %s. The new conversion is in %s place, and the changed text is kept in\n  %s\n"+
-		"Code of your own is safe in a file of its own beside them: go2cs leaves that as it is.\n", len(kept), plural(len(kept), "file was", "files were"),
+	return summary + fmt.Sprintf("\n%d %s changed by hand after go2cs wrote %s. The new conversion is in %s place, and the changed text is kept in\n  %s\n"+
+		"C# of your own is safe in a file of its own beside them: go2cs leaves that as it is.\n", len(kept), plural(len(kept), "file was", "files were"),
 		plural(len(kept), "it", "them"), plural(len(kept), "its", "their"), strings.Join(kept, "\n  "))
 }

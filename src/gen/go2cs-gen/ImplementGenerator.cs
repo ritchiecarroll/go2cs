@@ -1849,7 +1849,8 @@ public class ImplementGenerator : ISourceGenerator
                     {
                         string simpleName = method.ForwardMemberName(GetSimpleName(method.Name));
 
-                        if (forwardReceivers.ContainsKey(simpleName))
+                        // The converter's record says which one Go calls (ForeignPromotions).
+                        if (forwardReceivers.ContainsKey(simpleName) || method.ForeignPromotion is not null)
                             continue;
 
                         string? foreignPath = ForeignInstanceMemberPath(walkType, GetSimpleName(method.Name).TrimStart('@'), syntaxContext.SemanticModel.Compilation.Assembly, out string? rival);
@@ -2926,11 +2927,11 @@ public class ImplementGenerator : ISourceGenerator
         return $"{container.Substring(0, container.Length - PackageSuffix.Length)}_";
     }
 
-    // The receiver a pointer adapter passes to a value method its struct declares: golib's ValueMethodRecv returns the
+    // The receiver a pointer adapter or a constraint proxy passes to a value method its type declares: golib's ValueMethodRecv returns the
     // box, and raises Go's panicwrap text, "value method pkg.T.M called using nil *T pointer", for a nil one. The name
     // is the metadata one, without a C# keyword's `@`, which is how golib finds the method's Go name.
-    private static string ValueMethodRecvCall(string methodName) =>
-        $"global::go.GoReflect.ValueMethodRecv(m_box, \"{GetUnsanitizedIdentifier(methodName)}\")";
+    private static string ValueMethodRecvCall(string methodName, string box = "m_box") =>
+        $"global::go.GoReflect.ValueMethodRecv({box}, \"{GetUnsanitizedIdentifier(methodName)}\")";
 
     /// <summary>
     /// Decides whether a foreign package-class extension's FIRST parameter names the struct under
@@ -3367,7 +3368,8 @@ public class ImplementGenerator : ISourceGenerator
 
     // What a constraint proxy's forwarder calls member on: the box, whose extension methods are the element's Go methods,
     // or the interface value the element embeds where Go promotes member from there (`type embI struct{ namer }`), which
-    // the box has no method for. The pointer adapter goes to the same field.
+    // the box has no method for. The pointer adapter goes to the same field. A value method the element declares takes the
+    // box golib's ValueMethodRecv has checked, as in that adapter: a nil one raises the text of Go's (*T).M wrapper.
     private static string ProxyReceiver(Compilation compilation, ITypeSymbol elementType, IMethodSymbol member, string box)
     {
         if (elementType is not INamedTypeSymbol element)
@@ -3385,7 +3387,10 @@ public class ImplementGenerator : ISourceGenerator
                 path = null;
         }
 
-        return path is null ? box : $"{box}.Value.{path}";
+        if (path is not null)
+            return $"{box}.Value.{path}";
+
+        return GoMethodHosts.DeclaresValueMethod(element, member.Name) ? ValueMethodRecvCall(member.Name, box) : box;
     }
 
     // The interface of a constraint-proxy record with each of golib's placeholder types (`GoTypeParameter0`, which a typeof
@@ -4187,7 +4192,8 @@ public class ImplementGenerator : ISourceGenerator
         {
             string name = GetSimpleName(method.Name).TrimStart('@');
 
-            if (paths.ContainsKey(name))
+            // The converter's record says which one Go calls (ForeignPromotions).
+            if (paths.ContainsKey(name) || method.ForeignPromotion is not null)
                 continue;
 
             string? path = ForeignInstanceMemberPath(structType, name, current, out string? rival);

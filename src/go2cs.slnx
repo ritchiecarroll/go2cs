@@ -316,6 +316,7 @@
     <Project Path="tests/Behavioral/ArraySliceKeepsItsObject/ArraySliceKeepsItsObject.csproj" />
     <Project Path="tests/Behavioral/ArrayViewBesideReferences/ArrayViewBesideReferences.csproj" />
     <Project Path="tests/Behavioral/AssertExactType/AssertExactType.csproj" />
+    <Project Path="tests/Behavioral/AssertKeptMembers/AssertKeptMembers.csproj" />
     <Project Path="tests/Behavioral/AtomicValueTypedNilFunc/AtomicValueTypedNilFunc.csproj" />
     <Project Path="tests/Behavioral/BehavioralRunner/BehavioralRunner.csproj" />
     <Project Path="tests/Behavioral/BehavioralTests/BehavioralTests.csproj" />
@@ -629,6 +630,7 @@
     <Project Path="tests/Behavioral/LocalTypeLift/LocalTypeLift.csproj" />
     <Project Path="tests/Behavioral/MakeFuncGoroutine/MakeFuncGoroutine.csproj" />
     <Project Path="tests/Behavioral/MathExpBits/MathExpBits.csproj" />
+    <Project Path="tests/Behavioral/MathFusedBits/MathFusedBits.csproj" />
     <Project Path="tests/Behavioral/MathLogBits/MathLogBits.csproj" />
     <Project Path="tests/Behavioral/MethodExprArguments/MethodExprArguments.csproj" />
     <Project Path="tests/Behavioral/MethodsWithUnnamedTypes/MethodsWithUnnamedTypes.csproj" />
@@ -919,6 +921,7 @@
     <Project Path="tests/Behavioral/ConversionOnlyInterfaceLiteral/ConversionOnlyInterfaceLiteral.csproj" />
     <Project Path="tests/Behavioral/ContextualKeywordTypeNames/ContextualKeywordTypeNames.csproj" />
     <Project Path="tests/Behavioral/CrashDeferringFrames/CrashDeferringFrames.csproj" />
+    <Project Path="tests/Behavioral/CrashFramesAllGo/CrashFramesAllGo.csproj" />
     <Project Path="tests/Behavioral/CrashGoroutineCreatedBy/CrashGoroutineCreatedBy.csproj" />
     <Project Path="tests/Behavioral/DeadlockGoroutineBlocks/DeadlockGoroutineBlocks.csproj" />
     <Project Path="tests/Behavioral/CrossPackageArrayZeroValue/CrossPackageArrayZeroValue.csproj" />
@@ -954,6 +957,7 @@
     <Project Path="tests/Behavioral/ReflectDefinedInterfaceType/ReflectDefinedInterfaceType.csproj" />
     <Project Path="tests/Behavioral/ReflectDefinedInterfaceType/lib/ReflectDefinedInterfaceType.lib.csproj" />
     <Project Path="tests/Behavioral/ReflectFieldByNameFunc/ReflectFieldByNameFunc.csproj" />
+    <Project Path="tests/Behavioral/ReflectInlineArrayMatrix/ReflectInlineArrayMatrix.csproj" />
     <Project Path="tests/Behavioral/ReflectStructOfArrays/ReflectStructOfArrays.csproj" />
     <Project Path="tests/Behavioral/ReflectStructOfUnexported/ReflectStructOfUnexported.csproj" />
     <Project Path="tests/Behavioral/ReflectStructOfUnexported/other/ReflectStructOfUnexported.other.csproj" />
@@ -2194,9 +2198,11 @@
     <Project Path="tests/Behavioral/RootedUsingCapture/internal/sync/RootedUsingCapture.internal.sync.csproj" />
     <Project Path="tests/Behavioral/RootedUsingCapture/lib/RootedUsingCapture.lib.csproj" />
     <Project Path="tests/Behavioral/RuneLiteralContexts/RuneLiteralContexts.csproj" />
+    <Project Path="tests/Behavioral/RuntimeAuxv/RuntimeAuxv.csproj" />
     <Project Path="tests/Behavioral/RuntimeCallerFrames/RuntimeCallerFrames.csproj" />
     <Project Path="tests/Behavioral/RuntimeCgoHandle/RuntimeCgoHandle.csproj" />
     <Project Path="tests/Behavioral/RuntimeLinknamePull/RuntimeLinknamePull.csproj" />
+    <Project Path="tests/Behavioral/RuntimeMetricsMemory/RuntimeMetricsMemory.csproj" />
     <Project Path="tests/Behavioral/SealedInterfaceHiddenField/SealedInterfaceHiddenField.csproj" />
     <Project Path="tests/Behavioral/SealedInterfaceHiddenField/generic/SealedInterfaceHiddenField.generic.csproj" />
     <Project Path="tests/Behavioral/SealedInterfaceHiddenField/generic/lib/SealedInterfaceHiddenField.generic.lib.csproj" />

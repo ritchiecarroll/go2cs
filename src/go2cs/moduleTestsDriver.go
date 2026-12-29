@@ -197,7 +197,27 @@ func (m *ModuleConverter) addTestOnlyPackages(moduleDir string, closure map[stri
 		addReachedImportPaths(root, reached, make(map[string]bool))
 	}
 
+	for _, path := range m.testedPackagesLeftOut() {
+		showWarning("%s has tests, and go2cs left the package out of the conversion: its tests do not run", path)
+	}
+
 	return nil
+}
+
+// testedPackagesLeftOut lists the packages with tests that are not in the convert-set, sorted. Phase B runs the tests of the
+// convert-set's packages, so it would pass over these with no word.
+func (m *ModuleConverter) testedPackagesLeftOut() []string {
+	var left []string
+
+	for path := range m.testClosures {
+		if m.graph.packages[path] == nil {
+			left = append(left, path)
+		}
+	}
+
+	sort.Strings(left)
+
+	return left
 }
 
 // addReachedImportPaths adds the import path of every package pkg reaches through its imports to reached.

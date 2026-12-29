@@ -39,7 +39,9 @@ public sealed class GoTypeDeclarationFinder(string attributeFullName) : ISyntaxC
         if (context.Node is not BaseTypeDeclarationSyntax targetSyntax)
             return;
 
-        if (targetSyntax is StructDeclarationSyntax or RecordDeclarationSyntax { ClassOrStructKeyword.RawKind: (int)SyntaxKind.StructKeyword } && targetSyntax.IsInPackageClass())
+        // A class that is not partial cannot be reopened: it is the user's own, with such a name by chance.
+        if (targetSyntax is StructDeclarationSyntax or RecordDeclarationSyntax { ClassOrStructKeyword.RawKind: (int)SyntaxKind.StructKeyword } &&
+            targetSyntax.IsInPackageClass() && ((ClassDeclarationSyntax)targetSyntax.Parent!).Modifiers.Any(SyntaxKind.PartialKeyword))
             PackageStructs.Add((TypeDeclarationSyntax)targetSyntax);
 
         List<AttributeSyntax> attributes = [];

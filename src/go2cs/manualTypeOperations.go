@@ -769,6 +769,10 @@ var manualConversionFuncs = map[string]map[string]goosScope{
 		"debugLogReader.printVal":     goosAny,
 		"printDebugLogImpl":           goosAny,
 		"printDebugLogPC":             goosAny,
+		// threadCreateProfileInternal, behind runtime.ThreadCreateProfile and runtime/pprof's threadcreate
+		// profile, walks Go's list of its Ms (allm), and there are none: the threads are the CLR's, so the
+		// count was 0 (Prometheus' go_threads). The hand-own counts the process's threads.
+		"threadCreateProfileInternal": goosAny,
 		// PRINT FIDELITY (ruling 2026-09-30, R1 with S1 and S3): every print reaches gwrite through
 		// golib's print sink (managed_impl.cs), so its two walls are hand-owned. writeErrData writes
 		// standard error through golib's managed writer on every target (it was write(2) -> on windows
@@ -2953,6 +2957,16 @@ var manualConversionFuncs = map[string]map[string]goosScope{
 	// nistec's P-256 ScalarMult 1470 -> 1295 us (min over seven processes, linux/amd64).
 	// Bodies in core/math/bits/bits_impl.cs, where Add carries the one AggressiveInlining the
 	// measurement showed it needs and Mul deliberately does not.
+	"math": {
+		// Go computes these three with fused operations on arm64 (Exp2 in assembly, Log and Hypot by its
+		// compiler), and the last digit is another one than with two roundings. The choice is by the PROCESS:
+		// Windows on Arm64 runs the windows/amd64 build, where no per-architecture file could make it. Only
+		// the exported wrappers are displaced; the portable log, exp2 and hypot stay converted, and Exp needs
+		// no entry, since archExp is bodyless on both architectures. Bodies in math/fused_impl.cs.
+		"Exp2":  goosAny,
+		"Hypot": goosAny,
+		"Log":   goosAny,
+	},
 	"math/bits": {
 		"Add":   goosAny,
 		"Add64": goosAny,

@@ -479,6 +479,8 @@ partial class runtime_package
         }
         s_sigPosixRegs[key] = PosixSignalRegistration.Create(ps, ctx =>
         {
+            setSignalMask(SIG_SETMASK_MASK, s_startSignalMask);
+
             if (s == sigABRT)
             {
                 rearmAbort();
@@ -528,6 +530,28 @@ partial class runtime_package
             if (((s_kernelIgnoredMask >> sigABRT) & 1) == 0)
                 armSignal(sigABRT);
         }
+    }
+
+    // The registrations at start-up run with the signals blocked, so that .NET's signal thread, which starts with the first
+    // and takes the mask of its creator, is never interrupted while its own pipe is full: linux/signal_posix_impl.cs says why.
+    // Left open: the signals of a fault in the thread's own code (4, 5, 7, 8, 10, 11, 12), and SIGUSR1 (30), by which the CLR
+    // stops a thread on macOS.
+    private const uint SignalsOfAThreadsOwn = 1u << 3 | 1u << 4 | 1u << 6 | 1u << 7 | 1u << 9 | 1u << 10 | 1u << 11 | 1u << 29;
+    private const int SIG_BLOCK_MASK = 1;
+    private const int SIG_SETMASK_MASK = 3;
+
+    // Returns its error number, not errno; sigset_t is 32 bits.
+    [DllImport("libc", EntryPoint = "pthread_sigmask")]
+    private static extern unsafe int sys_pthread_sigmask(int how, uint* set, uint* old);
+
+    // The mask the process started with: a thread that .NET's signal thread starts, to hand a signal over, takes this one again.
+    private static uint s_startSignalMask;
+
+    private static unsafe uint setSignalMask(int how, uint mask)
+    {
+        uint old = 0;
+        sys_pthread_sigmask(how, &mask, &old);
+        return old;
     }
 
     // Seeds runtime.sig.ignored with the dispositions this process INHERITED, the way Go's initsig
@@ -598,6 +622,8 @@ partial class runtime_package
             Console.Error.WriteLine("[go2cs] darwin signal bridge: inherited handlers on {" + caught + "}; inherited SIG_IGN mask 0x" + s_inheritedIgnoredMask.ToString("x"));
         }
 
+        s_startSignalMask = setSignalMask(SIG_BLOCK_MASK, ~SignalsOfAThreadsOwn);
+
         lock (s_sigPosixLock)
         {
             // SIGCHLD is deliberately ABSENT from the eager set, for the linux bridge's measured
@@ -620,6 +646,8 @@ partial class runtime_package
             // goroutines. .NET installed nothing (sigNetDecidesAtStartup).
             armSignal(sigQUIT);
         }
+
+        setSignalMask(SIG_SETMASK_MASK, s_startSignalMask);
     }
 
     // sigenable enables the Go signal handler to catch the signal sig.

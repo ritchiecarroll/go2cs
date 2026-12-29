@@ -1561,6 +1561,23 @@ func (v *Visitor) constShiftOperandOutsideType(binaryExpr *ast.BinaryExpr, leftO
 	return constShiftReceiverAtOwnWidth(leftOperand, val)
 }
 
+// constShiftLosesBitsInType reports a constant shift that has another value when its operand is cast to the shift's type first: the
+// type does not hold the operand, `var v uint32 = big >> 9` with `const big = 1<<40 + 5`, which was 0, or it is a uint32 and the
+// count is 32 or more, which C# takes modulo 32: with `type mode uint32` and `const small = 300`, `var m mode = small >> 40` was 1.
+func (v *Visitor) constShiftLosesBitsInType(binaryExpr *ast.BinaryExpr, leftOperand string, basic *types.Basic) bool {
+	if _, outside := v.constShiftOperandOutsideType(binaryExpr, leftOperand, basic); outside {
+		return true
+	}
+
+	if tv, ok := v.info.Types[binaryExpr]; !ok || tv.Value == nil || binaryExpr.Op != token.SHR || basic.Kind() != types.Uint32 {
+		return false
+	}
+
+	count, ok := v.constIntShiftValue(binaryExpr.Y)
+
+	return ok && count >= 32
+}
+
 // integerLiteralOperand matches a rendered integer literal that C# reads at a width holding its value: a
 // plain one (`300`, `0x12345678`), or one past int32 as the literal path writes it
 // (`unchecked((nint)0x4000000000000000L)`, and `unchecked((nint)(-9223372036854775808L))` for the int64
@@ -3891,6 +3908,14 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 							// that reaches it is masked there as well: a named type's `300 >> 40`, which
 							// no guard above takes. The guard shifts the literal, and the result is typed.
 							shiftExpr = fmt.Sprintf("(%s)(%s.Rsh(%s))", underlyingCS, receiver, v.shiftCountUint64Operand(binaryExpr.Y, rawCount))
+
+							if isNamed {
+								shiftExpr = fmt.Sprintf("(%s)%s", resolvedCS, shiftExpr)
+							}
+						} else if isWideShiftType(underlyingCS) && v.constShiftLosesBitsInType(binaryExpr, leftOperand, basic) {
+							// The cast of the left operand below would drop bits that the shift moves into the type, or mask the count.
+							// The constant is shifted as it is, `(uint32)(big >> 9)`, and the result takes the type.
+							shiftExpr = fmt.Sprintf("(%s)%s", underlyingCS, shiftExpr)
 
 							if isNamed {
 								shiftExpr = fmt.Sprintf("(%s)%s", resolvedCS, shiftExpr)

@@ -1651,7 +1651,8 @@ func (v *Visitor) dynamicStructTypeName(expr ast.Expr) string {
 		}
 
 		// Another package's struct, `&tc.Pfx` over `for _, tc := range lib.Cases`, is the type that package declares for it.
-		if st, ok := types.Unalias(t).(*types.Struct); ok {
+		// Spelled through an alias, it keeps the alias's name, below.
+		if st, ok := t.(*types.Struct); ok {
 			if name := v.importedStructLift(st); name != "" {
 				return name
 			}

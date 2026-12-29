@@ -644,6 +644,13 @@ func crossPackageValuePromotion(sel *types.Selection, from *types.Package) []*ty
 			return nil
 		}
 
+		// An embed that is a defined type over another package's struct (`type S struct{ Local }` over `type Local lib.Outer`)
+		// has the entries of that struct's promotions itself (definedTypePromotedForwarders.go). S has none, so a method
+		// EXPRESSION on it, `S.Get`, walks to the embed; samePackagePromotion turns this path down as well.
+		if sel.Kind() == types.MethodExpr && len(path) > 0 && ownerNamed != nil && ownerNamed.Obj().Pkg() != field.Pkg() {
+			crosses = true
+		}
+
 		if !field.Exported() && field.Pkg() != nil && field.Pkg() != from {
 			break
 		}

@@ -157,6 +157,7 @@ func resetPackageState(pkg *packages.Package) {
 	productionLiftedTypeNames = nil
 	productionAliasLiftedTypes = nil
 	productionDynamicTypeNames = nil
+	productionPublicLiftSignatures = nil
 	packageHoistedConstOrdinals = nil
 	packageInlineAdmission = nil
 	packageInlineArrayRecords = nil

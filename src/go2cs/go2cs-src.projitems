@@ -905,6 +905,7 @@
     <None Include="$(MSBuildThisFileDirectory)nestedMapStore_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nestedMapStoreValue_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nestedTypeSwitchTemps_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)newcomerHour_test.go" />
     <None Include="$(MSBuildThisFileDirectory)newcomerRuns_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilCompareCollections_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilCompareOperands_test.go" />
@@ -1034,6 +1035,8 @@
     <None Include="$(MSBuildThisFileDirectory)processGroupUnix.go" />
     <None Include="$(MSBuildThisFileDirectory)processGroup_test.go" />
     <None Include="$(MSBuildThisFileDirectory)processGroupWindows.go" />
+    <None Include="$(MSBuildThisFileDirectory)productionPublicLifts.go" />
+    <None Include="$(MSBuildThisFileDirectory)productionPublicLifts_test.go" />
     <None Include="$(MSBuildThisFileDirectory)proofPageLiquidGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)proxyNameCollisions.go" />
     <None Include="$(MSBuildThisFileDirectory)proxiedMethodValue_test.go" />
@@ -1131,6 +1134,7 @@
     <None Include="$(MSBuildThisFileDirectory)foreignGenericValueCall.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignGenericValueCall_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitnessLayout_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)shapeWitnessNilReceiver.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitnessOperatorClause_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitness_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitnessForeignEmbed_test.go" />
@@ -1378,6 +1382,7 @@
     <None Include="$(MSBuildThisFileDirectory)typeUnification.go" />
     <None Include="$(MSBuildThisFileDirectory)typeUnification_test.go" />
     <None Include="$(MSBuildThisFileDirectory)untypedConstMinMaxArg_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)userReferences.go" />
     <None Include="$(MSBuildThisFileDirectory)toolchainGoRootFix_test.go" />
     <None Include="$(MSBuildThisFileDirectory)warningClearEmission_test.go" />
     <None Include="$(MSBuildThisFileDirectory)warningEntries.go" />
