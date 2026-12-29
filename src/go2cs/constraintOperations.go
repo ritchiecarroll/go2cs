@@ -2560,7 +2560,7 @@ func (v *Visitor) constraintProxyFor(typeParam *types.TypeParam, typeArg types.T
 
 	// Proxy name element-simple + PointerPrefix + interface-simple — MUST match
 	// ImplementGenerator's `elementType.Name + PointerPrefix + interfaceDef.Name`.
-	proxyName := v.proxyElementName(elemNamed) + PointerPrefix + interfaceOrigin.Obj().Name()
+	proxyName := v.proxyElementName(elemNamed) + PointerPrefix + v.declaredSimpleName(interfaceOrigin)
 
 	// A FOREIGN constraint interface: the package that declares it OWNS the proxy (foreignConstraintProxy: its concrete
 	// proxy when it published one for this element, else its generic proxy, which this package binds). A concrete one is

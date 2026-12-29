@@ -40,6 +40,14 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Δclosed<>), typeof(counted), ConstraintProxy = true)]
+[assembly: GoImplement(typeof(Δclosed<>), typeof(Δnot<>), ConstraintProxy = true)]
+[assembly: GoImplement(typeof(Δclosed<>), typeof(Δsafe), ConstraintProxy = true)]
+[assembly: GoImplement<@internal, growing>(ConstraintProxy = true)]
+[assembly: GoImplement<@internal, growing>(Pointer = true)]
+[assembly: GoImplement<@lock, counted>(ConstraintProxy = true)]
+[assembly: GoImplement<@lock, Δnot<@lock>>(ConstraintProxy = true)]
+[assembly: GoImplement<@lock, Δsafe>(ConstraintProxy = true)]
 [assembly: GoImplement<entry, goValuer>(ConstraintProxy = true)]
 [assembly: GoImplement<entry, goValuer>(Pointer = true)]
 [assembly: GoImplement<entry, goValuer>]
@@ -53,6 +61,14 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<slotted, valuer>]
 [assembly: GoImplement<table, goValuer>(ConstraintProxy = true)]
 [assembly: GoImplement<table, goValuer>(Pointer = true)]
+[assembly: GoImplement<ΔMain, counted>(ConstraintProxy = true)]
+[assembly: GoImplement<ΔMain, Δnot<ΔMain>>(ConstraintProxy = true)]
+[assembly: GoImplement<ΔMain, Δsafe>(ConstraintProxy = true)]
+[assembly: GoImplement<Δextension, counted>(ConstraintProxy = true)]
+[assembly: GoImplement<Δextension, Δnot<Δextension>>(ConstraintProxy = true)]
+[assembly: GoImplement<Δextension, Δsafe>(ConstraintProxy = true)]
+[assembly: GoImplement<Δrecord, counted>(ConstraintProxy = true)]
+[assembly: GoImplement<Δrecord, Δsafe>(ConstraintProxy = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -70,8 +86,9 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACtegoKAku6UgoKogoKogoKCgoKCqIKCgoKCgqiCgoKClMyygoKm1oKCgoKCgoKCgoKCgoKCgoKC", "49-49:1;126-126:1;126-126:2", "", "", "", "46:58,47:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACtegoKAku6UgoKogoKogoKCgoKCqIKCgoKCgqiCgoKClMyygoKm1oKCgoKCgoKCgoKCgoKCgoKCgg==", "49-49:1;126-126:1;126-126:2", "", "", "", "46:58,47:9")]
 [assembly: GoPositionMap("pointermembers.go", "pointermembers.cs", "AAoWlJSUlIKClKaCgqaUptyU7rygpKDIAA4YooKUpqKCpuqCgJKmgoKCgoKEopSClIKUgqaClIKmgpSAkpSQAAYQlJTQ6pSUlJTUgoKUkKSCgoKUgJKClJCUgoKCgoKUgpSCgsSCkoSikpSClIKmgqaUgpSQkpI=", "76-78:1;83-86:1;93-93:1;98-98:1;110-110:2;127-127:3;161-161:1;168-168:2;189-189:1;212-212:2", "", "87=Invoke/1/1/2;96=Invoke/1/1/3;97=ExchangePointerWord/1/1/1,CompareExchangePointerWord/1/1/1,OnHeaderStore/1/1/1", "", "145:60,146:9,204:53,205:9,259:62,260:9")]
+[assembly: GoPositionMap("renamedtypes.go", "renamedtypes.cs", "AAYS2JSg6JSg6JTYlKAADhSAgKSigqamoAAKEJCUkJSQAAgOlO7AgKSCgoKCgoKCgoKClJKSkpKSkpSClKaCgoKCog==", "", "113=main.internal.measure", "160=equal/5/5/1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -89,10 +106,18 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface counted {}
     internal partial interface goValuer {}
+    internal partial interface growing {}
+    internal partial interface measured {}
     internal partial interface peer<T> {}
     internal partial interface pointerExtensions_type {}
     internal partial interface valuer {}
+    internal partial interface Δnot<T> {}
+    internal partial interface Δsafe {}
+    internal partial interface Δunion {}
+    internal partial struct @internal {}
+    internal partial struct @lock {}
     internal partial struct @required {}
     internal partial struct @scoped {}
     internal partial struct box {}
@@ -104,11 +129,14 @@ public static partial class main_package
     internal partial struct table {}
     internal partial struct Δany {}
     internal partial struct Δbuiltin {}
+    internal partial struct Δclosed<T> {}
+    internal partial struct Δextension {}
     internal partial struct Δnint {}
     internal partial struct Δrecord {}
     internal partial struct Δrune {}
     internal partial struct Δsstring {}
     public partial struct ΔGoFrame {}
+    public partial struct ΔMain {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -128,12 +156,19 @@ public static partial class main_package
 
     // <ShapeWitnesses>
     internal interface valuerΔshape<T> { static abstract @string Value(T self); }
+    internal interface ΔunionΔshape<T> { static abstract nint Len(T self); }
+    internal readonly partial struct @lockжunionΔshape : ΔunionΔshape<ж<@lock>> { public static nint Len(ж<@lock> self) => self.Len(); }
     internal readonly partial struct plainedжvaluerΔshape : valuerΔshape<ж<plained>> { public static @string Value(ж<plained> self) => (~self).Value(); }
     internal readonly partial struct plainжvaluerΔshape : valuerΔshape<ж<plain>> { public static @string Value(ж<plain> self) => (~global::go.GoReflect.ValueMethodRecv(self, "Value")).Value(); }
     internal readonly partial struct plainᴠvaluerΔshape : valuerΔshape<plain> { public static @string Value(plain self) => self.Value(); }
     internal readonly partial struct slottedжvaluerΔshape : valuerΔshape<ж<slotted>> { public static @string Value(ж<slotted> self) => self.ΔValue(); }
     internal readonly partial struct slotжvaluerΔshape : valuerΔshape<ж<slot>> { public static @string Value(ж<slot> self) => self.ΔValue(); }
     internal readonly partial struct valuerΔshapeOf<T> : valuerΔshape<T> where T : valuer { public static @string Value(T self) => self.Value(); }
+    internal readonly partial struct ΔMainжunionΔshape : ΔunionΔshape<ж<ΔMain>> { public static nint Len(ж<ΔMain> self) => self.Len(); }
+    internal readonly partial struct ΔclosedжunionΔshape<T> : ΔunionΔshape<ж<Δclosed<T>>> { public static nint Len(ж<Δclosed<T>> self) => self.Len(); }
+    internal readonly partial struct ΔextensionжunionΔshape : ΔunionΔshape<ж<Δextension>> { public static nint Len(ж<Δextension> self) => self.Len(); }
+    internal readonly partial struct ΔrecordжunionΔshape : ΔunionΔshape<ж<Δrecord>> { public static nint Len(ж<Δrecord> self) => self.Len(); }
+    internal readonly partial struct ΔunionΔshapeOf<T> : ΔunionΔshape<T> where T : Δunion { public static nint Len(T self) => self.Len(); }
     // </ShapeWitnesses>
 }
 
@@ -145,6 +180,7 @@ public static partial class main_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(main_package.box)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛbox;
+[GoMethodHost(typeof(main_package.@internal)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛinternal;
 [GoMethodHost(typeof(main_package.table)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛtable;
 // </MethodHolders>
 
@@ -155,6 +191,10 @@ public static partial class main_package
 // <MethodForwarders>
 partial class mainᴛbox {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint len(this ref box b) => main_package.len⁔(ref b);
+}
+partial class mainᴛinternal {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint measure(this main_package.@internal i, nint k) => main_package.measure⁔(i, k);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void grow(this ref main_package.@internal i) => main_package.grow⁔(ref i);
 }
 partial class mainᴛtable {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string ΔGoValue(this ref table t) => main_package.ΔGoValue⁔(ref t);

@@ -133,7 +133,23 @@ func (v *Visitor) proxyElementName(elemNamed *types.Named) string {
 		}
 	}
 
-	return elemNamed.Obj().Name()
+	return v.declaredSimpleName(elemNamed)
+}
+
+// declaredSimpleName is the C# simple name of a declared type, which go2cs-gen reads as the symbol's `Name`: the Go name,
+// or the one go2cs renamed it to (`type record` is `Δrecord`, time's `Location` is `ΔLocation`). An `@` is no part of it.
+func (v *Visitor) declaredSimpleName(named *types.Named) string {
+	if named.Obj().Pkg() == nil || named.Obj().Pkg() == v.pkg {
+		return strings.TrimPrefix(getSanitizedIdentifier(named.Obj().Name()), "@")
+	}
+
+	name := convertToCSFullTypeName(v.getFullyQualifiedTypeName(named.Origin(), false))
+
+	if start := genericArgumentListStart(name); start >= 0 {
+		name = name[:start]
+	}
+
+	return strings.TrimPrefix(name[strings.LastIndexByte(name, '.')+1:], "@")
 }
 
 // liftedNameFor resolves a type to the C# name it was LIFTED under: this visitor's own per-file

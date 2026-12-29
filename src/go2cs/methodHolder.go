@@ -865,8 +865,9 @@ func respellHolderRecords() {
 
 // holderHiddenTypeName answers the spelling of the package's type named typeName, a Go name without type
 // arguments, through the class that declares it, when the current method's holder cannot name it bare,
-// and "" otherwise.
+// and "" otherwise. A name that C# reserves may come with its `@`.
 func holderHiddenTypeName(typeName string) string {
+	typeName = strings.TrimPrefix(typeName, "@")
 	class, hidden := holderHiddenTypeClasses[typeName]
 
 	if !hidden {

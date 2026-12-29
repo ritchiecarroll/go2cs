@@ -23,6 +23,7 @@ package main
 
 import (
 	"fmt"
+	"go/token"
 	"go/types"
 	"strings"
 )
@@ -59,10 +60,11 @@ func (v *Visitor) proxyElementRecord(elemNamed *types.Named) (record string, typ
 }
 
 // escapedLocalTypeRef is a constraint-proxy record's type reference with a bare name, one of this package's types, spelled as
-// its C# declaration is: a type named `is` or `lock` is `@is` or `@lock` there. The proxies are recorded by Go name.
+// its C# declaration is: a type named `is` or `lock` is `@is` or `@lock` there, and `record` is `Δrecord`. The proxies are
+// recorded by Go name.
 func escapedLocalTypeRef(ref string) string {
-	if keywords.Contains(ref) {
-		return "@" + ref
+	if token.IsIdentifier(ref) && (nameCollisions[ref] || keywords.Contains(ref)) {
+		return getSanitizedIdentifier(ref)
 	}
 
 	return ref
