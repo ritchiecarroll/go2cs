@@ -2178,6 +2178,11 @@ public class ImplementGenerator : ISourceGenerator
                     UsingStatements = WithEmbedNamespaces(usingStatements, structType, packageNamespace)
                 };
 
+                // The package's own C# may add a part to its adapter, as reflect does to rtypeжType. It needs the keyword
+                // without the twins too (CS0260).
+                if (adapterTemplate.PartialKeyword.Length == 0 && DeclaresPart(context.Compilation, adapterTemplate))
+                    adapterTemplate.PartialKeyword = "partial ";
+
                 string adapterSource = adapterTemplate.Generate();
 
                 string? registration = adapterTemplate.Registers ? $"{adapterTemplate.AdapterName}.{TempVarMarker}RegisterAdapter();" : null;
@@ -2647,6 +2652,17 @@ public class ImplementGenerator : ISourceGenerator
             context.AddGeneratedSource(GeneratedPartials.HintName(emittedHintNames, entry.Value.packageNamespace, entry.Key, "PointerAdapterSource"),
                 GeneratedPartials.Source(entry.Value.packageNamespace, entry.Key, [], " : global::go.golib.IGoPointerAdapterSource", body.ToString()));
         }
+    }
+
+    /// <summary>
+    /// Whether the package's own C# declares a type with the adapter's name, which can only be another part of it.
+    /// </summary>
+    private static bool DeclaresPart(Compilation compilation, AdapterImplTemplate adapter)
+    {
+        string packageClass = $"{adapter.PackageNamespace.Replace("@", "")}.{adapter.PackageName}{PackageSuffix}";
+        int arity = adapter.TypeParameters.Length == 0 ? 0 : adapter.TypeParameters.Split(',').Length;
+
+        return compilation.Assembly.GetTypeByMetadataName(packageClass)?.GetTypeMembers(adapter.AdapterName, arity).Length > 0;
     }
 
     // The registrations of a package class's pointer adapters (each adapter's own ᴛRegisterAdapter), called from ONE

@@ -4232,6 +4232,26 @@ Tracked in [#77](https://github.com/ritchiecarroll/go2cs/issues/77).
      none loses a recover: a function with an argument or a receiver, a method from reflect, a variadic function, a method
      value handed to another package, and sync.OnceFunc, each of which only calls the one that recovers. -->
 
+## <a id="on-arm64-the-text-of-an-index-panic-can-name-another-number-than-gos"></a>On Arm64, the text of an index panic can name another number than Go's
+
+**Symptom.** On Linux or macOS on Arm64, a program indexes or slices with a constant that is out of range, and the panic names 0 or 1 in Go
+and the constant in C#:
+
+```go
+fmt.Println(os.Args[40])
+```
+
+C# prints `index out of range [40] with length 1`, as Go does on x64. Go 1.26.12 on Arm64 prints `[0]` or `[1]`.
+
+**Cause.** The fault is in Go's compiler for Arm64. It gives the panic the number of a register where the constant is below 0 or above 31.
+
+**Workaround.** None is needed: the number that C# prints is the index. To compare the two outputs, hold the index in a variable whose value
+the compiler does not know.
+<!-- 2026-12-29 (P2, from COORD's run on osx-arm64): rows TypeParamWideIndex, MappedOverTwoGB and UnsignedSliceBounds were red there, C# right.
+     cmd/compile/internal/arm64/ssa.go of go1.26.12, case OpARM64LoweredPanicBoundsCR: the arm that moves the constant to a register does not set
+     xIsReg, as the amd64 one does, so abi.BoundsEncode writes the register's number as the constant. A copy of the compiler that prints each such
+     site named exactly the lines of the three rows; they take the number from a value now, or leave it out. -->
+
 ## <a id="a-panic-raised-by-a-deferred-call-prints-a-short-stack-trace"></a>A panic raised by a deferred call prints a short stack trace
 
 **Symptom.** A panic that nothing recovers ends the program. Where a deferred call raised it, the stack trace lists the
