@@ -733,7 +733,9 @@ var options = []Option{
 			"files use one of its arrays other than by element, `len`, `cap` and `range`, passed whole as an interface " +
 			"argument, or through a method. `+<pattern>` is a preview of a wider rule for its packages (`+...` for all of them): the array may " +
 			"then also be addressed, sliced, copied, stored, compared and passed, and only a use that an inline array cannot " +
-			"express keeps the struct out (an array of arrays, addressed or sliced). A pattern (an import path, a `/...` prefix, or `...` for every package) forces " +
+			"express keeps the struct out (an array of arrays, addressed or sliced). In 1.26.12.3 do not use the preview for a package " +
+			"that compares the addresses of fields inside its arrays, or uses them as map keys: two pointers to one field can be " +
+			"unequal, with no message. A pattern (an import path, a `/...` prefix, or `...` for every package) forces " +
 			"its packages ON with every struct they declare or spell that holds an " +
 			"array; `-<pattern>` turns the rule OFF for them. An entry `<import path>#<TypeName>` seeds ONE type " +
 			"instead: that package admits the named type or alias as if its own files converted it whole through " +
