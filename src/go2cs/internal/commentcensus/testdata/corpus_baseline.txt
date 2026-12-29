@@ -21,7 +21,7 @@ misplaced:decl-doc/anchor-differs	56
 misplaced:field-doc/anchor-differs	24
 misplaced:free-in-type/anchor-differs	23
 misplaced:free-stmt/anchor-differs	355
-misplaced:free-top-level/anchor-differs	37
+misplaced:free-top-level/anchor-differs	40
 misplaced:in-composite-literal/anchor-differs	26
 misplaced:in-composite-literal/trailing-to-own-line	4
 misplaced:in-expression/trailing-to-own-line	12
@@ -36,7 +36,7 @@ missed:after-case-label	2
 missed:after-open-brace	12
 missed:before-case	1
 missed:before-close-brace	4
-missed:decl-doc	240
+missed:decl-doc	243
 missed:directive	31
 missed:field-doc	1
 missed:free-stmt	540
@@ -53,7 +53,7 @@ partial:free-stmt	7
 top:go-blank-cs-none	79
 top:go-none-cs-blank	32
 top:unmapped:const	2
-top:unmapped:func	394
+top:unmapped:func	397
 top:unmapped:method	172
 top:unmapped:type-alias	62
 top:unmapped:type-other	68
