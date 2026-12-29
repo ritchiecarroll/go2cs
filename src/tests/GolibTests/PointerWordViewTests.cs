@@ -6,6 +6,7 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
+using go.golib;
 using static go.builtin;
 using @unsafe = go.unsafe_package;
 
@@ -82,9 +83,9 @@ public class PointerWordViewTests
         Assert.IsTrue(p.Value.Equals(a));
         u.Value = (uintptr)b;
         Assert.IsTrue(p.Value.Equals(b), "the view follows the variable");
-        golib.HeaderStore.StoreSlot(p, a);
+        HeaderStore.StoreSlot(p, a);
         Assert.AreEqual((uintptr)a, u.Value, "a store leaves the pointer's number in the variable");
-        golib.HeaderStore.StoreSlot(p, null!);
+        HeaderStore.StoreSlot(p, null!);
         Assert.AreEqual(default, u.Value);
         Assert.IsNull(p.ValueSlot);
         Assert.IsTrue(p.Reinterpret<ж<Holder>, uintptr>().Equals(u), "converted back, it is the variable's own pointer");
