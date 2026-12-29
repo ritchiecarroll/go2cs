@@ -12,9 +12,9 @@
 // license that can be found in the LICENSE file.
 //
 // PROVENANCE:
-// - INSPIRED BY src/testing/benchmark.go, Go 1.26.12: Benchmark, the timer, Loop, Run, RunParallel and BenchmarkResult
-//   follow Go's functions of the same names. TempDir, Setenv, Chdir, Cleanup and Context follow src/testing/testing.go's
-//   methods of common.
+// - Benchmark, the timer, Loop, Run, RunParallel and BenchmarkResult: INSPIRED BY src/testing/benchmark.go, Go 1.26.12, funcs
+//   Benchmark, predictN and prettyPrint; methods of B, PB and BenchmarkResult.
+// - TempDir, Setenv, Chdir, Cleanup and Context: INSPIRED BY src/testing/testing.go, Go 1.26.12, methods of common.
 
 using System;
 using System.Collections.Generic;
@@ -28,6 +28,11 @@ using ꓸꓸꓸany = go.variadic<System.Object>;
 
 // go2cs HAND-OWNED (whole file) — testing.Benchmark, part of the public `testing` shim (see testing.cs).
 [module: go.GoManualConversion]
+
+// The Go lines of this file's `go` statements, so a goroutine it starts names its creator's Go position in a traceback's
+// "created by" line. Hand-kept: one table entry for each statement, each followed by a zero entry, so every other line of the
+// file still reports its own C# position. repoguard's TestHandOwnedGoStatementsMapToGo checks it.
+[assembly: go.GoPositionMap("testing/benchmark.go", "BenchmarkRun.cs", "AJwB3AMAANsDAOsCng8AAJ0P")]
 
 namespace go;
 
