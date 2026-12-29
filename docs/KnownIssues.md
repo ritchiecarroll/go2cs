@@ -13456,6 +13456,53 @@ argument, for a method value such as `f := in[0].inc`, and for a pointer method 
 <!-- 2026-12-29 (P5, J587), found by a hand-written comparison program. Old: the same with the converter of 1.26.12.2. The workaround was run
      with it and prints what Go prints. -->
 
+## <a id="a-type-named-main-record-or-union-in-generic-code-can-fail-to-build"></a>With go2cs 1.26.12.3 or earlier, a type named `Main`, `record` or `union` can fail to build in generic code
+
+**Symptom.** The build stops with `CS0246`, "The type or namespace name 'Main' could not be found", where a pointer to a type of such a name goes
+into a generic function that calls a method of its constraint:
+
+```go
+type Main struct{ n int }
+
+func (m *Main) Len() int { return m.n }
+
+type measured interface{ Len() int }
+
+func length[T measured](v T) int { return v.Len() }
+
+func main() { fmt.Println(length(&Main{3})) }
+```
+
+The names are `Main` in package main, and `record`, `union`, `extension`, `closed` and `safe` in every package.
+The same holds when the constraint itself has such a name.
+
+**Cause.** C# keeps these names for itself, so go2cs declares the type under another name. The class that passes the pointer to the generic
+function named the type as Go does.
+
+**Workaround.** Give the type another name.
+<!-- 2026-12-29 (P5, J599), found by converting the behavioral tests again with other names. Old: the same with the converter of 1.26.12.2. A value
+     as the type argument builds there. -->
+
+## <a id="a-type-named-internal-with-a-method-named-like-a-constant-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a type named `internal` can fail to build
+
+**Symptom.** The build stops with `CS0118`, "'@internal' is a namespace but is used like a type", where a type is named `internal` and one of its
+methods has the name of a constant, a variable or a function of the package:
+
+```go
+type internal struct{ n int }
+
+const size = 10
+
+func (i internal) size() int { return i.n * size }
+```
+
+**Cause.** The converted standard library has a namespace of that name, and the class that holds such a method found the namespace first. A type
+named like another package, such as `hash` or `path`, builds.
+
+**Workaround.** Give the type another name, or the method.
+<!-- 2026-12-29 (P5, J600), found by converting the behavioral tests again with other names. Old: the same with the converter of 1.26.12.2. The
+     types hash, path and 30 more named like packages were run with such methods and print what Go prints. -->
+
 ## <a id="a-variable-named-like-the-first-part-of-a-module-path-can-stop-the-build"></a>With go2cs 1.26.12.3 or earlier, a variable named like the first part of a module path can stop the build
 
 **Symptom.** The build stops with `CS0841`, "Cannot use local variable 'example' before it is declared", or with `CS1061`, "does not
