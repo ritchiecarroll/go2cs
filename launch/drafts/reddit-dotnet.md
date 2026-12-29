@@ -1,29 +1,28 @@
 # Draft: r/dotnet
 
-> For the owner's review and voice. Read the subreddit's rules on that day: whether a project of one's own may be posted, on which day, and
-> with which flair. Post it as text, not as a bare link. Nothing here is true "by itself": C5 runs the commands and opens the links with
-> the published 1.26.12.3 the day before.
+> For the owner's pass. Warmer and freer than the one for r/golang: these are the people who can use it today, so it invites them to play.
+> C5 runs each command here with the published 1.26.12.3 the day before.
 
 ## Title
 
 Preferred:
 
-    I convert Go programs to C#. Kubernetes' Go client, Microsoft's Go-based TypeScript compiler and SQLite now run as managed .NET
+    All of Go's libraries, from C#: I built a converter that turns Go into .NET code you can read
 
-Shorter:
+Others:
 
-    go2cs: use Go libraries from .NET by converting them to C#
+    go2cs: bring Go code to .NET. Kubernetes' client, SQLite and the TypeScript compiler already run
+    Ever wanted a Go library in your .NET app? Now you can convert it
 
 ## Text
 
-There is a lot of good Go code that I wanted to use from .NET. The usual ways are a second process, or a native library with P/Invoke. I
-tried a third one: convert the Go source to C#. The result is ordinary managed code. You reference it, read it and step through it.
+Ever needed a library in .NET and found that the good one is written in Go?
 
-I started go2cs in 2018 as a nights-and-weekends project, and wrote it by hand for seven years. This year I let Claude write most of the
-new code, under my direction. So please don't trust me or the AI: what counts is that Go's own tests are converted too, run in .NET, and
-compared with Go, test by test. The whole Go standard library is checked that way.
+The usual ways out are a second process, a native wrapper, or a rewrite that you keep in sync forever. I wanted a fourth: **convert it.** go2cs
+turns Go source into C# that reads like the Go it came from and behaves the same. Goroutines, channels, `select` and `defer` included. No
+native code, no second process: you reference it, step through it in the debugger, and fix a bug in it on a Tuesday afternoon.
 
-This is C# I wrote by hand, calling Kubernetes' Go client, converted:
+This is C# that I wrote by hand, calling Kubernetes' own Go client:
 
 ```csharp
 var client = fake.NewClientset();
@@ -32,44 +31,65 @@ var pods = client.CoreV1().Pods("default");
 (var list, err) = pods.List(ctx, new metav1.ListOptions(LabelSelector: "app=shop"));
 ```
 
-A Go function with several results returns a tuple, and a Go error is a value. Goroutines, channels, `select` and `defer` keep working.
+**What already runs, with no change to the generated C#:**
 
-**What runs today, each compared with Go:**
-
-- [Kubernetes' client-go](https://github.com/ritchiecarroll/client-go-cs) (tried with its fake client, not with a real cluster yet)
-- [Microsoft's TypeScript compiler](https://github.com/ritchiecarroll/typescript-go-cs), from its native Go port
+- Go's whole standard library, [on NuGet](https://www.nuget.org/packages?q=go2cs%20ritchiecarroll), checked with Go's own tests on Windows, Linux and macOS
+- [Kubernetes' client-go](https://github.com/ritchiecarroll/client-go-cs) (so far against its fake client)
+- [Microsoft's TypeScript compiler](https://github.com/ritchiecarroll/typescript-go-cs), the new one in Go, now in C#. Yes, really.
 - SQLite, twice: [without any C](https://github.com/ritchiecarroll/sqlite-cs), and [over the C library](https://github.com/ritchiecarroll/go-sqlite3-cs)
-- the Caddy web server, Hugo and etcd
-- [a set of Go modules as NuGet packages](https://nugetgo.net), such as cobra, zap and testify
+- Hugo, the Caddy web server, and etcd
+- [A growing set of Go modules as NuGet packages](https://nugetgo.net): cobra, zap, testify and more
 
-These are proofs of what converts. For Kubernetes, SQLite or TypeScript in production, use the official packages.
+## Play with it
 
-**What it costs:**
+**Two minutes: call Go from C#.** In a new console project:
 
-- It is usually slower than Go, often two to three times, and it needs more memory.
-- It starts slowly: about half a second for a small program. Published programs are large.
-- By default, each goroutine is a thread. Thousands are fine, a hundred thousand are not.
-- The C# has the shape of Go, with a few unusual names such as `ж<T>` for a pointer.
-- Not every module converts. Assembly and parts of cgo do not.
+```
+dotnet add package go.strings
+dotnet add package go.fmt
+```
 
-To try it on a Go program of yours, you need the .NET 10 SDK, and no Go:
+```csharp
+using fmt = go.fmt_package;
+using strings = go.strings_package;
+
+@string shout = strings.ToUpper("hello, gopher");
+fmt.Println(shout, len(shout));     // HELLO, GOPHER 13
+```
+
+**Ten minutes: convert a Go program.** You need the .NET 10 SDK, and no Go. In the folder of any Go module:
 
 ```
 dotnet tool install -g go2cs
 go2cs -recurse=nuget . csharp
 ```
 
-[A ten-minute start](https://go2cs.net) · [the source](https://github.com/ritchiecarroll/go2cs) · [the limits](https://go2cs.net/Limitations.html)
+Its last line tells you how to start your program. Then open the C# beside the Go. That's the fun part.
 
-Which Go library would you like to have in .NET? And if you try one: what breaks?
+**A rainy afternoon:** the [Tour of go2cs](https://github.com/ritchiecarroll/go2cs/blob/master/src/tour/README.md) puts the Tour of Go on one side of the
+window and the C# on the other, live.
 
-## Notes, not part of the post
+## What to expect
 
-- **Why Kubernetes and not `uuid`:** .NET has `Guid`, and the first comment would say so. client-go is a library whose Go version is the
-  original.
-- **`fzf` and `gron`** are likely first tries. Look at Known issues for both on the day.
-- **Where each statement comes from:** the [first page](https://go2cs.net), the four repositories' READMEs, the
-  [performance page](https://go2cs.net/Performance.html), [Did AI write this?](https://go2cs.net/AIAssistance.html). The sentence on AI is
-  shortened from the owner's own page. The four repositories name go2cs 1.26.12.1 as the version they were read with.
-- **First comment to add oneself,** if the thread is slow: the example of
-  [What the C# shows that Go does for you](https://go2cs.net/Features.html#what-the-c-shows-that-go-does-for-you).
+It is usually slower than Go, often two to three times, although maps and plain calls are faster. It starts slowly, about half a second, and
+published programs are large. By default each goroutine is a thread, so thousands are fine and a hundred thousand are not. Assembly and parts of
+cgo do not convert, and some modules do not build yet. It is all [written down](https://go2cs.net/Limitations.html). And for SQLite,
+Kubernetes or TypeScript in production, use the official packages; mine are there to show what is possible.
+
+I started this in 2018 as a nights-and-weekends project and wrote it by hand for seven years. Since June I have had help from Claude, which has
+written most of the new code under my direction, and it went from an experiment to a tool. [How that went, and why you don't have to take it on
+trust](https://go2cs.net/AIAssistance.html).
+
+**So: which Go library have you always wanted in .NET?** Throw it at go2cs and tell me what happens. If it breaks, even better: I read
+every issue, and most of them get fixed fast.
+
+https://github.com/ritchiecarroll/go2cs · https://go2cs.net
+
+## To look at together
+
+1. **"All of Go's libraries" in the title** promises much. True for the standard library; not every module converts. The other two titles are
+   safer.
+2. **"Most of them get fixed fast"** is true of our own finds. With strangers' issues we have to keep it up, and the lanes will.
+3. **`uuid` is left out on purpose:** .NET has `Guid`, and that would be the first comment.
+4. **Headings** inside a Reddit post can look heavy. "Play with it" and "What to expect" may become bold lines.
+5. **`fzf` and `gron`** are likely first tries. Read Known issues for both on the day.

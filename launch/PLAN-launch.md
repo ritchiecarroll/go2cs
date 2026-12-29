@@ -13,7 +13,8 @@
 1. **Nothing is posted before go.\* 1.26.12.3 is out** (the owner, December 28).
 2. **Reddit comes next: r/dotnet first, r/golang some days later.** Two different texts, not one text twice.
 3. **The owner writes and posts every word.** Nobody else posts, votes or answers anywhere.
-4. **r/golang needs one check first.** Its rules are said to ban AI-generated posts, comments *and linked projects*. See below.
+4. **r/golang gets a post of its own** (the owner, December 29, after reading the rules): led by the eight years, with the help from AI said
+   plainly further in, to be judged on its merits.
 
 ## What is done
 
@@ -26,29 +27,17 @@
 Done as well from the old plan's list: the code of conduct, the four public proof repositories (TypeScript, SQLite twice, client-go), a
 first page written for newcomers, and "Did AI write this?" in the owner's own words.
 
-## r/golang: read this before anything else
+## r/golang: a gray area, and how we go into it
 
-Several pages about Reddit quote this rule of r/golang:
+Pages about Reddit quote this rule: "No GPT or other AI-generated content is allowed as posts, post targets, or comments." The owner has read
+the subreddit's rules himself and calls it a gray area. go2cs is not a thing made by a prompt: seven years by hand, then half a year of
+work with AI, tested at every step.
 
-> No GPT or other AI-generated content is allowed as posts, post targets, or comments.
+So he posts, and the moderators may judge. Three things keep it fair:
 
-A *post target* is what the post links to. Agents have co-authored about four in five of go2cs's commits, and our own page says so. A
-strict moderator could remove the post for that alone. Smaller projects are also said to belong in a weekly "Small Projects" thread.
-**Neither could be read on Reddit itself**, so the owner should look: the rules in the sidebar of
-[r/golang](https://www.reddit.com/r/golang/), and those of [r/dotnet](https://www.reddit.com/r/dotnet/).
-
-If the rule stands as quoted, there are three ways:
-
-| Way | For | Against |
-|:--|:--|:--|
-| **A. Ask the moderators first** (recommended) | no surprise; a yes protects the post | an answer can take days, or not come |
-| B. The weekly thread | small risk | few readers |
-| C. Leave r/golang out | no risk; Gophers Slack has been told | loses the readers who can judge Go's semantics best |
-
-A short message to the moderators is in [`drafts/reddit-golang.md`](drafts/reddit-golang.md).
-
-**This also changes how the texts are used.** A post or an answer that an AI wrote breaks that rule by itself. So the r/golang page holds
-facts to write from, not a post to paste. For r/dotnet there is a full draft, and it too will do better in the owner's own words.
+- **The post and every answer are in the owner's own words.** For the text itself the rule leaves no gray.
+- **The help from AI is said in the post,** clearly, and not at the very end.
+- **If it is removed, there is no second try,** only a friendly question about the weekly projects thread.
 
 ## When
 
@@ -56,7 +45,7 @@ Dates are the owner's. Each step waits for the one before it.
 
 | Step | What | Who |
 |:--|:--|:--|
-| Now | review the drafts; look at the rules of both subreddits; send the question to r/golang's moderators | the owner |
+| Now | make the drafts his own; read r/dotnet's rules | the owner |
 | Release | 1.26.12.3 is published and tested from nuget.org on every system | COORD; the owner signs |
 | A day or two later | the 25 module packages for 1.26.12.3. **Post after them:** until then `NU1107` can meet a newcomer | C2; the owner signs |
 | The day before | every link, number and command of the draft is run again with the published release | C5 |
@@ -96,8 +85,8 @@ automated readers, so they are left out.
 
 | File | For | State |
 |:--|:--|:--|
-| [`drafts/reddit-dotnet.md`](drafts/reddit-dotnet.md) | r/dotnet | **new, for review** |
-| [`drafts/reddit-golang.md`](drafts/reddit-golang.md) | r/golang: the message to the moderators, and facts to write from | **new, for review** |
+| [`drafts/reddit-dotnet.md`](drafts/reddit-dotnet.md) | r/dotnet | **new, for the owner's pass** |
+| [`drafts/reddit-golang.md`](drafts/reddit-golang.md) | r/golang | **new, for the owner's pass** |
 | [`drafts/announcement-long.md`](drafts/announcement-long.md), [`drafts/announcement-short.md`](drafts/announcement-short.md) | the general text of December, approved by the owner, and its short form | from C5 |
 | [`drafts/questions.md`](drafts/questions.md) | five hard questions with answers | from C5, for review |
 | [`drafts/replies.md`](drafts/replies.md) | answers to every other question that can be expected | brought up to date |
@@ -110,6 +99,6 @@ Go 1.27, which is the next large release.
 
 ## Decisions for the owner
 
-1. **r/golang:** ask the moderators first, the weekly thread, or leave it out?
-2. **The example in the r/dotnet post:** Kubernetes' client from C# (as drafted), or a small Go program beside its C#?
-3. **The sentence on AI:** near the top (as drafted), or at the end? It will be asked in any case, and it reads better said first.
+1. **The title** of each post; each draft has three.
+2. **The points at the end of each draft,** "To look at together".
+3. **The day.** r/dotnet first, then r/golang, as in the table above?

@@ -1,55 +1,84 @@
-# r/golang: a message to the moderators, and facts to write from
+# Draft: r/golang
 
-> For the owner's review. **This page is not a post to paste.** r/golang's rules are said to ban AI-generated posts, comments and post
-> targets, so a post there has to be the owner's own writing. Read the rules on Reddit first ([the plan](../PLAN-launch.md) says why).
+> For the owner's pass. The owner read the rules on December 29 and decided: a post of its own, led by the eight years, with the help from AI
+> said plainly further in. Many sentences are the owner's already, from [Background](https://go2cs.net/Background.html) and
+> [Did AI write this?](https://go2cs.net/AIAssistance.html). **The final text should be his own wording throughout:** the rule is said to
+> cover the post itself, and there the case is clear, not gray.
 
-## 1. The question to the moderators
+## Title
 
-To be put in the owner's own words. What it should say:
+Preferred:
 
-- who asks, and what for: go2cs, an open-source converter from Go to C#, started in 2018;
-- the point for the subreddit: Go's own test suites, converted and run on .NET, as a check of how closely Go's semantics can be kept;
-- openly: since June 2026 most of the new code was written with AI agents under the owner's direction, as
-  [this page](https://go2cs.net/AIAssistance.html) says; the post itself is written by hand;
-- the question: may it have a post of its own, does it belong in the weekly projects thread, or neither?
+    go2cs: my 8-year side project converts Go to C#, and Go's own test suites are the judge
 
-## 2. What to say to Go developers
+Others:
 
-Nobody there needs to leave Go, and the post should say so early. What is new to them is what it takes to keep Go's behavior on another
-runtime.
+    After 8 years of nights and weekends: Go converted to C#, checked by Go's own tests
+    What it takes to run Go's own test suites on .NET
 
-**A possible title:** "What it takes to run Go's own test suites on .NET"
+## Text
 
-**The method, in one paragraph's worth of facts:**
+I started this in May 2018, on nights and weekends: a converter that turns Go source into C# that still reads like the Go it came from, and
+behaves the same. I work in C#, and Go kept showing up. The easiest way for me to learn something new is to wire it into code I already have.
 
-- Each standard-library package's `_test.go` files are converted too, run, and compared with `go test`, test by test.
-- Each difference that is known is listed by name, with its reason. [The table](https://go2cs.net/ValidatedTestPackages.html)
-- It tracks Go 1.26.12. Go 1.27 is next.
+It took two tries. The first converter read Go through an ANTLR grammar. It got surprisingly far, but a grammar only knows what Go code looks
+like, and a faithful conversion needs to know what it means. So in January 2025 I did what every developer dreads and started over, in Go this
+time, on `go/ast` and `go/types`. Turns out nobody understands Go quite like Go does.
 
-**What was hard, and may interest them.** Pick two or three:
+I'm not here to talk anyone out of Go. This is for the .NET application that needs a library that exists only in Go.
 
-- Go takes an address for you: in `wg.Wait()` the C# has to show the hidden `&wg`. The example is
-  [here](https://go2cs.net/Features.html#what-the-c-shows-that-go-does-for-you), and it went down well before.
-- What moves to the heap, and what does not.
-- `defer` takes its arguments at once, and a deferred function can change a named result.
-- Slices that share an array, down to `cap()` after an `append`.
-- Interfaces that a type satisfies without saying so, on a runtime where it has to say so.
-- `unsafe` and `reflect`: two pointers to one element have to be equal, however each was made. This one still makes work.
+**The part I'd like your eyes on is how it is checked.** Compiling proves little. So for each package of the standard library, its own
+`_test.go` files are converted too, run on .NET, and compared with `go test`, test by test. Where the two differ, the test is listed by name
+with the reason: https://go2cs.net/ValidatedTestPackages.html
 
-**What does not match, to be said before others say it:**
+**It also taught me what Go quietly does for us.** You write:
 
-- By default a goroutine is an operating-system thread. [Async twins](https://go2cs.net/AsyncTwins.html), an experimental option, run those that
-  wait on a small pool.
-- It is usually slower than Go, starts slowly and needs more memory. [Numbers](https://go2cs.net/Performance.html)
-- Assembly does not convert, and cgo only in part. [Limits](https://go2cs.net/Limitations.html)
-- It has been wrong in silence in places, and the releases of December fixed such cases.
+```go
+var wg sync.WaitGroup
+// …
+wg.Wait()
+```
 
-**What runs:** Hugo, Caddy, etcd, TypeScript's compiler, client-go, SQLite. All compared with Go.
+and the C# has to say it out loud: `wg` moves to the heap, and `Wait` is called on its address.
 
-**A good last line:** which corner of Go's semantics would you expect this to get wrong?
+```csharp
+ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+// …
+Ꮡwg.Wait();
+```
 
-## 3. Good to have at hand
+Then there is `defer`, which takes its arguments at once but can still change a named result. There are slices that share an array until
+an `append` says otherwise, and interfaces that a type satisfies without ever saying so.
 
-- The Slack post of December 27 is the owner's own and can be the start of the text.
-- The question that will come first there: *why?* The answer: for a .NET program that needs a library that exists only in Go. Whoever can
-  use Go should.
+**On AI, since you will see it in the commits:** for the first seven years I wrote every line by hand. Since June I have worked with Claude,
+and under my direction it has written most of the new code. That is what brought this from an experiment to a tool in half a year. I decide
+what it should be, how the C# should read, and when something is done. Whether it is right, Go's tests decide, whoever wrote it. The whole
+story, with the existential crisis: https://go2cs.net/AIAssistance.html
+
+**Where it is today:** Hugo, Caddy and etcd run as C#. So do Microsoft's TypeScript compiler, which is written in Go, Kubernetes' client-go
+(so far against its fake client), and SQLite.
+
+**Where it isn't:** it is usually slower than Go, starts slowly and wants more memory. A goroutine is an OS thread by default; an
+experimental option runs waiting ones on a small pool. Assembly does not convert, and cgo only in part. And it has been wrong without
+saying so: the last releases fixed such cases, and I'm sure there are more. https://go2cs.net/Limitations.html
+
+So here is my question to people who know Go better than I do: **which corner of the language would you bet it gets wrong?** I'd love to try it.
+
+https://github.com/ritchiecarroll/go2cs
+
+## To look at together
+
+1. **"Most of the new code"** in the paragraph on AI. It is the strongest sentence against us, and the most important one to keep. The history
+   is public: about 900 commits in the seven years by hand, more than 21,000 since June, and nine in ten of those name Claude. If we say it, it is
+   honest; if a reader finds it, it is the only thing the thread talks about.
+2. **Its place.** After the two tries, the tests and the example, so that the work is seen first. Not lower: a reader who meets it at the very
+   end feels led there.
+3. **"With the existential crisis"** is a small joke on your own page. Keep it only if you like it.
+4. **"I'd love to try it"** is a promise. Somebody will name a corner; the lanes can answer such a program within the hour.
+5. **What is left out on purpose:** stars, counts of commits, NuGet, the license, and any word like "revolutionary".
+
+## If it is removed, or goes badly
+
+- Removed: no second post. A short, friendly message to the moderators, asking whether the weekly thread is the right place.
+- "AI slop": one answer, no more. "Fair to be sceptical. Pick any package in the table and run its tests yourself; one command does it."
+- "Why would anyone want this?": "If you can use Go, do. This is for the place where the two meet."
