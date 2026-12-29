@@ -928,7 +928,7 @@ fmt.Println(p == q) // Go: true, go2cs: false
 
 The pointer to the element itself, `&a[1]`, is equal. With an array type that has a name, `(*points)(...)` for `type points [3]point`, 1.26.12.2
 stops at the conversion with `cannot view native memory as points`. 1.26.12.3 converts, and `q` is unequal as above. After that two pointers to
-the element, both made with `unsafe.Add`, can be unequal as `unsafe.Pointer` too.
+the element, both made with `unsafe.Add`, can be unequal as `unsafe.Pointer` and as map keys too.
 
 **Cause.** The arrays of such a struct lie in the struct's own memory. The pointer to a field of an element made through `a` knows its element
 and no address, so it is not compared by address.
