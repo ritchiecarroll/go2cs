@@ -2522,6 +2522,54 @@ form, so every loop body reports the enclosing function.
 
 Tracked in [#78](https://github.com/ritchiecarroll/go2cs/issues/78).
 
+## <a id="an-address-in-a-package-variable-named-like-a-c-keyword-does-not-build"></a>With go2cs 1.26.12.3 or earlier, an address in a package variable named like a C# keyword does not build
+
+**Symptom.** For a package variable whose name is a word that C# reserves and Go does not (`params`, `event`, `lock`, `object`, `ref`, `base`,
+`fixed`, `string` and the like), a pointer to a field or to an element of an array stops the C# build with `CS1002`, "; expected":
+
+```go
+var params [3]int
+var lock struct{ n int }
+
+func main() {
+	p := &params[1]
+	q := &lock.n
+	*p, *q = 1, 2
+}
+```
+
+A pointer to the whole variable builds, and so does the same code with a local variable.
+
+**Cause.** C# writes such a name with an @ in front. go2cs put the @ in the middle of the name of the variable's box.
+
+**Workaround.** Give the variable another name, or take the pointer in two steps: `a := &params; p := &a[1]`, `l := &lock; q := &l.n`.
+**Fix.** Convert the program with a go2cs after 1.26.12.3.
+<!-- 2026-12-29 (P5, J585), found by comparison programs with other names. Old: the same with the converter of 1.26.12.2. Both workarounds were
+     run with it and print what Go prints. -->
+
+## <a id="the-address-of-a-package-variable-in-a-function-with-a-local-of-its-name-does-not-build"></a>With go2cs 1.26.12.3 or earlier, the address of a package variable in a function that declares a local of its name does not build
+
+**Symptom.** The build stops with `CS0103`, "The name 'Ꮡmain_package' does not exist in the current context", where a function takes the
+address of a package variable, of a field or of an element of it, and declares a local variable of the same name later:
+
+```go
+var conf struct{ n int }
+
+func main() {
+	p := &conf.n
+	conf := *p + 1
+	fmt.Println(conf)
+}
+```
+
+A method value such as `f := conf.inc` and a deferred call `defer conf.inc()` of a pointer method do the same.
+
+**Cause.** In such a function go2cs writes the package's class before the variable, and it put the mark of the variable's box before the class.
+
+**Workaround.** Give the local variable another name.
+**Fix.** Convert the program with a go2cs after 1.26.12.3.
+<!-- 2026-12-29 (P5, J586), found by comparison programs with other names. Old: the same with the converter of 1.26.12.2. -->
+
 ## <a id="caller-depth-through-an-inlined-local-function"></a>A caller depth counted through inlined functions can land one or more frames off
 
 <!-- 2026-12-20 lane G: client-go v0.37.0 rest, TestRequestLogging (io-reader, output, truncate, warnings), linux-x64,

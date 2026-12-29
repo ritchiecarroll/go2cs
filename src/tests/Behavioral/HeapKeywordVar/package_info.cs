@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b6f757420696e747d", "record_in")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -41,6 +42,10 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Δrecord))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -49,7 +54,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "6gABHuyCpoKmgoKClIKClIKUgoKYgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "6gABHuyCpoKmgoKClIKClIKUgoKYgoKC")]
+[assembly: GoPositionMap("packagevars.go", "packagevars.cs", "ABAWggAJEpKmoICkgoKCgoKCgpSCgoKCgoKCgoKUgoKCgoKClIKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -66,6 +72,8 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct @decimal {}
+    [GoBoxViews] internal partial struct record_in {}
+    [GoBoxViews] [GoValueClone("@event")] internal partial struct Δrecord {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
