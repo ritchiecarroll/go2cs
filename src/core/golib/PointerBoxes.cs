@@ -17,6 +17,10 @@ internal interface IArrayPointer
     // The storage of that array, or null.
     Array? ArrayStorage { get; }
 
+    // The order token of a pointer to an array that is in a struct or in another array, where `storage` holds its elements; 0
+    // where the elements' place is not that token (HeldArrays.cs).
+    nuint PlaceInVariable(Array storage);
+
     // Whether what the pointer names is an array, or a struct that holds one by value (GoReflect.ArrayPlaces.cs).
     bool HoldsArrays { get; }
 

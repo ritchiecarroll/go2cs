@@ -62,7 +62,8 @@ internal static class DerivedPlaces
 
     /// <summary>Whether <paramref name="native"/>, at <paramref name="address"/>, names the place <paramref name="managed"/> does.</summary>
     internal static bool IsPlaceOf(object native, nuint address, INilPointer managed) =>
-        !managed.IsNilPointer && managed is not IGoReflectBox { NamesZeroBase: true } && TryPlace(native, address, out nuint place) && place == PlaceOf(managed);
+        !managed.IsNilPointer && managed is not IGoReflectBox { NamesZeroBase: true } && TryPlace(native, address, out nuint place) &&
+        (place == PlaceOf(managed) || TryOrigin(native, address, out INilPointer source, out nuint moved) && moved != 0 && MeetInVariable(source, moved, managed, 0));
 
     /// <summary>
     /// Whether two pointers that both have a number of their own, and not the same, name one place. Addresses decide it alone; the
@@ -96,6 +97,26 @@ internal static class DerivedPlaces
     internal static nuint PlaceOf(INilPointer pointer) => pointer is IArrayPointer { ArrayToken: var array and not 0 } ? array : GoReflect.OrderPlace(pointer);
 
     /// <summary>
+    /// Whether the place <paramref name="moved"/> bytes from the one <paramref name="pointer"/> names is the one
+    /// <paramref name="otherMoved"/> bytes from <paramref name="other"/>'s. A pointer that was moved out of its array names a
+    /// place in the variable that the array is in, and an element of a slice, `&amp;s[1]` with s = t.rows[:], does not know the
+    /// variable. The other pointer may: moved back by as much, it names the element (HeldArrays.cs).
+    /// </summary>
+    internal static bool MeetInVariable(INilPointer pointer, nuint moved, INilPointer other, nuint otherMoved) =>
+        GoReflect.ArrayPlaceToken(pointer, moved) == GoReflect.ArrayPlaceToken(other, otherMoved) ||
+        moved != 0 && GoReflect.ArrayPlaceToken(pointer, 0) == GoReflect.ArrayPlaceToken(other, unchecked(otherMoved - moved)) ||
+        otherMoved != 0 && GoReflect.ArrayPlaceToken(pointer, unchecked(moved - otherMoved)) == GoReflect.ArrayPlaceToken(other, 0);
+
+    // The Go pointer a native box was derived from, and the bytes it was moved from there.
+    internal static bool TryOrigin(object native, nuint address, out INilPointer source, out nuint moved)
+    {
+        bool found = TrySource(native, out _, out source, out nuint number);
+
+        moved = unchecked(address - number);
+        return found;
+    }
+
+    /// <summary>
     /// The order token of the place a native pointer names, for <c>unsafe.Pointer</c>'s identity, which has one number for a
     /// struct and its first field, and for an array and its first element (GoReflect.ArrayPlaceToken).
     /// </summary>
@@ -103,10 +124,10 @@ internal static class DerivedPlaces
     {
         token = 0;
 
-        if (!TrySource(native, out _, out INilPointer source, out nuint number))
+        if (!TryOrigin(native, address, out INilPointer source, out nuint moved))
             return false;
 
-        token = GoReflect.ArrayPlaceToken(source, unchecked(address - number));
+        token = GoReflect.ArrayPlaceToken(source, moved);
         return true;
     }
 

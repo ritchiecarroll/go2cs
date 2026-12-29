@@ -319,15 +319,27 @@ namespace go;
     /// The array a live registrant holds still around <paramref name="number"/>, as <see cref="PinnedRuns.Around"/> answers,
     /// or null. Reads the whole table: asked only for a number inside the collector's heap that nothing else answers.
     /// </summary>
-    internal static PinnedRuns.HeldRun? PinnedAround(nuint number)
+    internal static PinnedRuns.HeldRun? PinnedAround(nuint number) =>
+        PinnedBoxAround(number) is { } box ? PinnedRuns.HeldRun.Of(box, number) : null;
+
+    /// <summary>The live registrant that holds still an array <paramref name="number"/> is in or at the end of, or null.</summary>
+    internal static object? PinnedBoxAround(nuint number)
     {
+        object? ending = null;
+
         foreach ((nuint address, WeakReference<object> weak) in s_table)
         {
-            if (weak.TryGetTarget(out object? box) && box is INilPointer pinned && pinned.IsPinnedAt(address) && PinnedRuns.HeldRun.Of(box, number) is { } held)
-                return held;
+            if (!weak.TryGetTarget(out object? box) || box is not INilPointer pinned || !pinned.IsPinnedAt(address) || !PinnedRuns.TryExtent(box, out nuint first, out nuint last))
+                continue;
+
+            if (first <= number && number < last)
+                return box;
+
+            if (number == last)
+                ending ??= box;
         }
 
-        return null;
+        return ending;
     }
 
     /// <summary>
@@ -411,7 +423,79 @@ namespace go;
     private sealed class IdentityCell(ulong id)
     {
         internal readonly ulong Id = id;
+
+        // Of an array's storage (HeldArrays.cs): the place of element 0, 0 until it is asked; a pointer to the array in a
+        // variable, once one is known, and its place; and whether the place of element 0 counts from that variable.
+        internal nuint Place;
+        internal HeldArrayPointer? Holder;
+        internal nuint HolderPlace;
+        internal bool Counted;
+
+        // Of a storage of arrays: Go's size of one, plus 1.
+        internal nuint Stride;
     }
+
+    internal static nuint StrideOfStorage(object storage, object rows, Func<object, nuint> read)
+    {
+        IdentityCell cell = s_identities.GetValue(storage, static _ => new IdentityCell(NextIdentity()));
+
+        if (cell.Stride == 0)
+            cell.Stride = read(rows) + 1;
+
+        return cell.Stride - 1;
+    }
+
+    /// <summary>
+    /// The place of element 0 of an array's storage: that of the array in its variable, which <paramref name="array"/> points
+    /// to, or the storage's own number where the first who asked knew no variable (HeldArrays.cs).
+    /// </summary>
+    internal static nuint PlaceOfStorage(object storage, object? array)
+    {
+        IdentityCell cell = s_identities.GetValue(storage, static _ => new IdentityCell(NextIdentity()));
+        nuint place = Volatile.Read(ref cell.Place);
+
+        if (place != 0 && array is null)
+            return place;
+
+        nuint known = storage is Array elements ? HeldArrays.PlaceIn(array, elements) : 0;
+
+        if (place != 0 && (known == 0 || known == Volatile.Read(ref cell.HolderPlace)))
+            return place;
+
+        HeldArrayPointer? holder = known == 0 ? null : new HeldArrayPointer(array!);
+
+        lock (cell)
+        {
+            if (known != 0)
+            {
+                cell.Holder = holder;
+                Volatile.Write(ref cell.HolderPlace, known);
+            }
+
+            // A struct that moved, `return t`, took the storage along: it is part of the variable it was last reached through.
+            if (cell.Place == 0 || known != 0 && cell.Counted)
+            {
+                cell.Counted = known != 0;
+                Volatile.Write(ref cell.Place, known != 0 ? known : AllocationBaseOf(cell.Id));
+            }
+
+            return cell.Place;
+        }
+    }
+
+    // The same where it was asked before, else 0.
+    internal static nuint KnownPlaceOfStorage(object storage) =>
+        s_identities.TryGetValue(storage, out IdentityCell? cell) ? Volatile.Read(ref cell.Place) : 0;
+
+    /// <summary>
+    /// The pointer to the array in a variable that a storage is of, or null where none is known or, <paramref name="counted"/>,
+    /// where the storage's places do not count from that variable.
+    /// </summary>
+    internal static object? HolderOf(object storage, bool counted = true) =>
+        s_identities.TryGetValue(storage, out IdentityCell? cell) && (cell.Counted || !counted) ? cell.Holder?.Pointer : null;
+
+    // Whether a storage's places count from a variable, which may be gone since.
+    internal static bool CountsFromVariable(object storage) => s_identities.TryGetValue(storage, out IdentityCell? cell) && cell.Counted;
 
     /// <summary>
     /// The one number a Go pointer projects to wherever a Go program can compare two projections: reflect's
@@ -613,13 +697,14 @@ namespace go;
         return ((ulong)number & TagMask) == TagBit;
     }
 
-    // The span of every address ever registered: s_lowestAddress > s_highestAddress while there is none. It only grows, and
+    // The span of every address ever registered, and of the 4 MB blocks that hold an array a program took the address of
+    // (PinnedRuns.AddBlocks): s_lowestAddress > s_highestAddress while there is none. It only grows, and
     // StoreKeeping grows it before the address is in the table, so a number outside it cannot be in the table.
     private static nuint s_lowestAddress = nuint.MaxValue;
     private static nuint s_highestAddress;
 
-    // Whether number is a user-memory address that no Go value was ever registered at, told without the table. False says
-    // nothing: the number may still be unregistered. C memory (mmap, malloc) lies outside the Go heap's span, so a
+    // Whether number is a user-memory address that no Go value was ever registered at and that is in none of those blocks, told
+    // without the table. False says nothing: the number may still be unregistered. C memory (mmap, malloc) lies outside the Go heap's span, so a
     // converted C library's loads and stores, each a number converted to a pointer, pay two compares here and no lookup.
     //
     // ACROSS THREADS. The number exists only once its registration has returned, and CoverAddress's exchange is a full fence
@@ -633,7 +718,7 @@ namespace go;
                (number < Volatile.Read(ref s_lowestAddress) || number > Volatile.Read(ref s_highestAddress));
     }
 
-    private static void CoverAddress(nuint key)
+    internal static void CoverAddress(nuint key)
     {
         if (NamesNoUserMemory(key))
             return;
@@ -698,11 +783,16 @@ namespace go;
         object root = pointer.ReferentObject is IGoReflectBox whole ? whole : NativeDerivation.OutermostSource(carried);
         nuint token = CurrentToken(root);
 
-        if (token == 0 || token >> 32 != number >> 32 || number < token)
+        // Out of an array, whose own places may count from itself: up through the arrays on the way to the variable.
+        if (token != 0 && root is IHeldElement { Holder: { } array } element && unchecked((long)(number - token)) is > int.MinValue and < int.MaxValue)
+            root = HeldArrays.VariableOf(element, array, unchecked(number - token), out offset);
+        else if (token == 0 || token >> 32 != number >> 32)
             return null;
+        else
+            offset = unchecked(number - token);
 
-        offset = number - token;
-        return root;
+        // The variable of `var m [3][4]int` is its storage: what lies beside a row of it is another row, and beside `&s[i]` another element.
+        return root is IHeldElement row ? row.Step(ref offset) : (nint)offset >= 0 ? root : null;
     }
 
     /// <summary>

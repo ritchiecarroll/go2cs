@@ -450,7 +450,7 @@ public static partial class GoReflect
         }
 
         remainder = offset % stride;
-        return ElementAliasBoxOfBox(arrayBox, elemType, (nint)(offset / stride));
+        return ElementAliasBoxOfBox(inlineElements(arrayBox, arrayType), elemType, (nint)(offset / stride));
     }
 
     /// <summary>
@@ -508,6 +508,8 @@ public static partial class GoReflect
                 return node;
             }
 
+            node = inlineElements(node, nodeType);
+
             // An array held inline in its struct is no array<E>, but the pointer to it is one to an array<E>, as &x.f is.
             if (offset == 0 && target is not null && InlineArrayLength(nodeType) > 0 && boxPointeeType(node) == target)
             {
@@ -561,7 +563,8 @@ public static partial class GoReflect
                         return null;
                     }
 
-                    node = FieldAliasBox(node, field);
+                    // An inline array of arrays has no pointer for reflection. The walk goes on to an element of one.
+                    node = field.IsInlineArray && InlineArrayLength(ElementType(field.Type)) > 0 ? inlineElements(fieldBox(node, field), field.Type) : FieldAliasBox(node, field);
                     offset -= (nuint)offsets[chosen];
                     nodeType = field.Type;
                     dims = KindOf(field.Type) == Array ? field.ArrayDims : null;

@@ -57,13 +57,46 @@ public sealed partial class FieldRefBox<T>
 
     private protected override bool NumberIsItsPlace => IsHeldField;
 
-    private protected override nuint registerPlace() => IsNativeRootedView
-        ? unchecked(((INilPointer)m_source).Number() + (nuint)GoFieldOffsetOf(m_source, m_token))
-        : FieldPlaces.Register(PointerOrderToken, this);
+    private protected override nuint registerPlace()
+    {
+        if (IsNativeRootedView)
+            return unchecked(((INilPointer)m_source).Number() + (nuint)GoFieldOffsetOf(m_source, m_token));
+
+        // A field of an element of a view: from the element's number on.
+        if (NativeDerivation.ViewUnder(this) is { } view)
+            return unchecked(((INilPointer)view).Number() + (PointerOrderToken - view.NativeIdentityOrZero));
+
+        return FieldPlaces.Register(PointerOrderToken, this);
+    }
+
+    // Whether T is an array whose elements hold arrays inline and no reference.
+    private static class HeldElements
+    {
+        internal static readonly bool HoldInlineArrays = HeldArrays.IsArrayOfInlineArrays(typeof(T), default(T) as IArray);
+    }
+
+    // An array field whose elements hold arrays inline, in a value that holds references: its number is its place too.
+    private bool NamesHeldArray(out IArray array, out Array storage, out nint low)
+    {
+        array = null!;
+        storage = null!;
+        low = 0;
+
+        return IsArrayPointee && HeldElements.HoldInlineArrays && RootHoldsReferences && OrderTokenIsExact && !IsNativeRootedView &&
+               m_source is not INativeIdentity { NativeIdentityOrZero: not 0 } && TryArrayStart(out array, out storage, out low) &&
+               ManagedPointerTokens.PlaceOfStorage(storage, this) != 0 && ManagedPointerTokens.CountsFromVariable(storage);
+    }
+
+    private protected override object? ArrayInVariable => this;
+
+    private protected override nuint PlaceInVariable(Array storage) => placeInVariable(storage, OrderTokenIsExact && !IsNativeRootedView);
 
     private protected override FieldHold? HoldField(object pointer, nuint wanted = 0)
     {
-        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>() || !RootHoldsReferences || NativeIdentity != 0 || StorageKind is PointerStorage.None)
+        if (NamesHeldArray(out IArray array, out Array storage, out nint low))
+            return HeldArrays.Hold(pointer, storage, low, array.Length, low);
+
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>() || !(RootHoldsReferences || IsInHeldArray) || NativeIdentity != 0 || NativeDerivation.ViewUnder(this) is not null || StorageKind is PointerStorage.None)
             return null;
 
         object target = ReferentObject;
@@ -89,6 +122,10 @@ public sealed partial class FieldRefBox<T>
 
             outer = plain.FieldSource;
         }
+
+        // The elements of an array lie one after another, as Go's do.
+        if (NativeDerivation.OutermostSource(this) is IHeldElement { HeldStorage: { } elements })
+            (start, end) = HeldArrays.Extent(elements);
 
         if (end - address < wanted && holder is not null)
             end = FieldPlaces.EndOfRun(holder, start, end, address + wanted);

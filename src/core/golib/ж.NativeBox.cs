@@ -65,6 +65,15 @@ namespace go;
     {
     }
 
+    /// <summary>
+    /// The pointer at a number the program computed inside the storage <paramref name="source"/> holds still, where that box is
+    /// what the pointer keeps and answers no extent, the program naming the storage by its number (PinnedRuns.Named).
+    /// </summary>
+    internal static NativeBox<T> InNamedStorage(nuint nativeAddress, object source) => new(nativeAddress, null, source, false, null);
+
+    /// <summary>The pointer at the end of the memory <paramref name="extent"/> spans, which <paramref name="source"/> holds still.</summary>
+    internal static NativeBox<T> AtTheEndOf(NativeExtent extent, object source) => new(extent.End, null, NativeDerivation.Kept(source), false, extent);
+
     private NativeBox(nuint nativeAddress, PinnedBuffer? pin, object? retainedSource, bool aliasesAnOrderToken, NativeExtent? extent)
         : base(isNull: nativeAddress == 0)
     {
@@ -586,9 +595,9 @@ namespace go;
     // A box over an order token has no address to measure a distance from.
     object? INativeRooted.NativeDerivedFrom => m_aliasesAnOrderToken ? null : m_retainedSource;
 
-    private protected override bool NumberIsItsPlace => !m_aliasesAnOrderToken && NativeDerivation.HeldFieldOf(m_retainedSource) is not null;
+    private protected override bool NumberIsItsPlace => !m_aliasesAnOrderToken && NativeDerivation.PlacedSource(m_retainedSource) is not null;
 
-    private protected override nuint registerPlace() => FieldPlaces.RegisterDerived(this, NativeDerivation.HeldFieldOf(m_retainedSource)!);
+    private protected override nuint registerPlace() => FieldPlaces.RegisterDerived(this, NativeDerivation.PlacedSource(m_retainedSource)!);
 
     // What a box derived from this one retains in its place (NativeDerivation.Kept). A box that owns no pin holds its
     // source and nothing else: the source is what keeps the storage where this box's address says it is, and a box

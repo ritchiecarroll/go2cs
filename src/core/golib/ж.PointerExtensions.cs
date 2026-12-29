@@ -412,6 +412,10 @@ namespace go;
         if (typeof(TDst).IsValueType && SliceElementViewBox<TDst>.IsTarget && SliceElementViewBox<TDst>.TryMint(box) is { } elements)
             return elements;
 
+        // The struct that the element's array is in, `(*T)(unsafe.Pointer(&t.a[0]))` with a the first field of t.
+        if (ж<TDst>.Around(box) is { } around)
+            return around;
+
         // Not representable as an alias, so the derived pointer has to name the source's storage by
         // ADDRESS — which is only a pointer at all while that storage is held still. Pin it for the
         // derived box's lifetime where it can be pinned (see TryPinnedReinterpret, which also says why

@@ -55,6 +55,19 @@ public static partial class GoReflect
     internal static bool StartsWithArray(Type type) =>
         KindOf(type) == Struct ? arrayFieldAt(type, 0) is { } first && StartsWithArray(first.Field.Type) : HoldsArrays(type);
 
+    /// <summary>Whether the first field of a struct type is an array, or a struct that begins with one, wherever its elements are.</summary>
+    internal static bool BeginsWithArray(Type type)
+    {
+        if (KindOf(type) != Struct)
+            return KindOf(type) == Array;
+
+        if (GoFieldOffsets(type) is not { } offsets)
+            return true;
+
+        GoFieldInfo[] fields = GoFields(type);
+        return System.Array.Exists(fields, field => offsets[System.Array.IndexOf(fields, field)] == 0 && BeginsWithArray(field.Type));
+    }
+
     /// <summary>The size of an element of the array type <paramref name="type"/>, or 0 where an element holds an array or takes no bytes.</summary>
     internal static nuint PlainElementSize(Type type) =>
         KindOf(type) == Array && HoldsArrays(type) && ElementType(type) is { } element && !HoldsArrays(element) && TryGoSizeOf(element, null, out nuint size) ? size : 0;
@@ -62,6 +75,10 @@ public static partial class GoReflect
     /// <summary>The order token of the place <paramref name="moved"/> bytes from the one <paramref name="pointer"/> names.</summary>
     internal static nuint ArrayPlaceToken(INilPointer pointer, nuint moved)
     {
+        // A field of an element of a view that was cut over a Go value: the value's own pointer knows where it is.
+        if (NativeDerivation.ViewUnder(pointer) is { } view && NativeDerivation.TryOrigin(view, out INilPointer origin, out nuint within))
+            return ArrayPlaceToken(origin, unchecked(within + (pointer.PointerOrderToken - view.NativeIdentityOrZero) + moved));
+
         nuint number = unchecked(OrderPlace(pointer) + moved);
 
         if (pointer.IsNilPointer || pointer is not IArrayPointer face)
@@ -78,7 +95,7 @@ public static partial class GoReflect
 
         // Out of what the pointer names: another field of the variable it is in, or another element of the slice.
         if (ManagedPointerTokens.CarriedAt(pointer, number, out nuint offset) is IArrayPointer { HoldsArrays: true } whole && !ReferenceEquals(whole, pointer))
-            return tryArrayPlace(whole, offset, out place) ? place : whole is IArrayElementStep ? ArrayPlaceToken((INilPointer)whole, offset) : number;
+            return tryArrayPlace(whole, offset, out place) ? place : ArrayPlaceToken((INilPointer)whole, offset);
 
         if (!face.HoldsArrays)
             return number;
@@ -214,7 +231,7 @@ public abstract partial class ж<T>
             return false;
 
         if (ArrayPlaces.PlainSize != 0)
-            return TryArrayStart(out IArray array, out System.Array backing, out nint low) && placeIn(array, backing, low, offset, out place);
+            return TryArrayStart(out IArray array, out System.Array backing, out nint low) && placeIn(array, backing, low, offset, ArrayInVariable, out place);
 
         for (ArrayFieldStep? step = System.Threading.Volatile.Read(ref ArrayPlaces.Learned); step is not null; step = step.Next)
         {
@@ -255,21 +272,30 @@ public abstract partial class ж<T>
     // array type is not, since its first use fills its backing through the field's own pointer.
     internal static bool PlacedAtSlot => ArrayPlaces.PlainSize != 0 && !s_publishArrayBacking;
 
-    // The place `offset` bytes into the array at `slot`, a field's storage: TryElementPlace without the field's pointer.
+    // The place `offset` bytes into the array at `slot`, a field's storage: TryElementPlace without the field's pointer. The
+    // first question about the storage needs that pointer, since the places count from its variable (HeldArrays.cs).
     internal static bool TryPlaceAt(ref T slot, nuint offset, out nuint place)
     {
         place = 0;
-        return (IArray)slot! is { Source: { } backing } array && placeIn(array, backing, array.WindowLow, offset, out place);
+
+        if ((IArray)slot! is not { Source: { } backing } array || offset / ArrayPlaces.PlainSize >= (nuint)array.Length ||
+            ManagedPointerTokens.KnownPlaceOfStorage(backing) is not (var start and not 0))
+        {
+            return false;
+        }
+
+        place = unchecked(start + (nuint)array.WindowLow * ArrayPlaces.PlainSize + offset);
+        return true;
     }
 
-    private static bool placeIn(IArray array, System.Array backing, nint low, nuint offset, out nuint place)
+    private static bool placeIn(IArray array, System.Array backing, nint low, nuint offset, object? pointer, out nuint place)
     {
         place = 0;
 
         if (offset / ArrayPlaces.PlainSize >= (nuint)array.Length)
             return false;
 
-        place = unchecked(array.ElementToken(backing, low) + offset);
+        place = unchecked(array.ElementToken(backing, low, pointer) + offset);
         return true;
     }
 }

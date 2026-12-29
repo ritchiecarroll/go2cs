@@ -2717,10 +2717,12 @@ private static object pointerAt(Type t, @unsafe.Pointer p) {
 // (Data + i*size). Such a pointer still carries what it was computed from (unsafe.Pointer.Moved): a byte view at the
 // address where the element holds no reference, or the slice's own element beside an order token where it does. Go's
 // (*T)(p) reaches the element from either, or refuses by name. A pointer still at its source's own token was not moved.
+// A pointer that carries nothing is a number: Go's (*T)(p) reads what is there, C memory or the Go value the number is in.
 private static object? steppedPointerAt(Type t, @unsafe.Pointer p, nint[]? dims, System.Type pointer) {
-    return p is { RetainedSource: { } carried } &&
+    bool number = p is { RetainedSource: null } && (nuint)(uintptr)p is var bare and not 0 && !ManagedPointerTokens.IsTaggedToken(bare);
+    return number || p is { RetainedSource: { } carried } &&
            (carried is ж<byte> { IsNative: true } ||
-            (nuint)(uintptr)p is var number && ManagedPointerTokens.IsTaggedToken(number) && (carried as INilPointer)?.PointerOrderToken != number)
+            (nuint)(uintptr)p is var token && ManagedPointerTokens.IsTaggedToken(token) && (carried as INilPointer)?.PointerOrderToken != token)
         ? arrayPointerAt(t, p, dims, pointer, stepped: true) ?? pointerAt(t, p)
         : null;
 }

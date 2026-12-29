@@ -125,6 +125,7 @@ public class SharedArrayPointerTests
         Array? IArray.Source => Value.Source;
         public nint Length => Value.Length;
         public ref nint this[nint index] => ref Value[index];
+        public slice<nint> this[Range range] => Value[range];
         object? IArray.this[nint index] { get => Value[index]; set => Value[index] = (nint)value!; }
         public Span<nint> ꓸꓸꓸ => Value.ꓸꓸꓸ;
         public Span<nint> ToSpan() => Value.ToSpan();
@@ -146,6 +147,7 @@ public class SharedArrayPointerTests
         Array? IArray.Source => Value.Source;
         public nint Length => Value.Length;
         public ref nint this[nint index] => ref Value[index];
+        public slice<nint> this[Range range] => Value[range];
         object? IArray.this[nint index] { get => Value[index]; set => Value[index] = (nint)value!; }
         public Span<nint> ꓸꓸꓸ => Value.ꓸꓸꓸ;
         public Span<nint> ToSpan() => Value.ToSpan();

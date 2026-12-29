@@ -201,6 +201,15 @@ internal static class NativeDerivation
         _ => 0
     };
 
+    // The same place as a number (FieldPlaces.cs): counted from the number of the field that is held. The order token of a place
+    // in an array counts from the array's own elements, and its number from the variable the array is in.
+    internal static nuint NumberOf(object box) => box switch
+    {
+        INativeRooted { NativeRootAddress: not 0 } native => token(native.NativeRootAddress, native.NativeDerivedFrom, asNumber: true),
+        INativeViewAnchor { AnchoredRoot: { } root } and INativeIdentity { NativeIdentityOrZero: var address } => token(address, root, asNumber: true),
+        _ => 0
+    };
+
     // The variable or the element that a field view is a view of, however many fields deep, or the pointer itself.
     internal static object OutermostSource(object pointer)
     {
@@ -223,9 +232,40 @@ internal static class NativeDerivation
     // place in the field's variable, as the field's own is (FieldPlaces.cs).
     internal static FieldHold? HeldFieldOf(object? root) => root is null ? null : HeldSource(root) as FieldHold;
 
-    private static nuint token(nuint address, object? from)
+    // The Go pointer that a pointer to native memory was cut or moved from, where that one's number is its place: the pointer
+    // to such a field, or to an array held inline in an element of another array (HeldArrays.cs). Null for any other. Asked when
+    // a number is made: the first number asked of an array settles which of the two its numbers are.
+    internal static INilPointer? PlacedSource(object? root) => root is null ? null : HeldSource(root) switch
     {
-        nuint moved = 0;
+        FieldHold hold => hold.Pointer as INilPointer,
+        IFieldHolder { NumberIsItsPlace: true } source => source as INilPointer,
+        _ => null
+    };
+
+    // The Go pointer that such a box was derived from, and the bytes it was moved from there; the box itself where it names no
+    // native memory. False for C memory.
+    internal static bool TryOrigin(object box, out INilPointer origin, out nuint moved)
+    {
+        moved = 0;
+        origin = (box as INilPointer)!;
+
+        return box switch
+        {
+            INativeRooted { NativeRootAddress: var address and not 0 } native => tryOrigin(address, native.NativeDerivedFrom, out origin, out moved),
+            INativeIdentity { NativeIdentityOrZero: var at and not 0 } => DerivedPlaces.TryOrigin(box, at, out origin, out moved),
+            _ => origin is { IsNilPointer: false }
+        };
+    }
+
+    private static nuint token(nuint address, object? from, bool asNumber = false) =>
+        !tryOrigin(address, from, out INilPointer origin, out nuint moved) ? moved :
+        asNumber && PlacedSource(from) is not null ? unchecked(origin.Number() + moved) : GoReflect.ArrayPlaceToken(origin, moved);
+
+    // Where there is no such pointer, `moved` is the address itself.
+    private static bool tryOrigin(nuint address, object? from, out INilPointer origin, out nuint moved)
+    {
+        origin = null!;
+        moved = 0;
 
         while (true)
         {
@@ -243,17 +283,26 @@ internal static class NativeDerivation
         }
 
         if (from is FieldHold { Pointer: INilPointer field } hold)
-            return GoReflect.ArrayPlaceToken(field, unchecked(address - hold.Address + moved));
+        {
+            origin = field;
+            moved = unchecked(address - hold.Address + moved);
+            return true;
+        }
 
         if (from is IGoReflectBox { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false } source && source is INilPointer tokened)
         {
             nuint held = source.NativeArgumentAddress();
 
             if (held != 0 && !ManagedPointerTokens.IsTaggedToken(held))
-                return GoReflect.ArrayPlaceToken(tokened, unchecked(address - held + moved));
+            {
+                origin = tokened;
+                moved = unchecked(address - held + moved);
+                return true;
+            }
         }
 
-        return unchecked(address + moved);
+        moved = unchecked(address + moved);
+        return false;
     }
 }
 
