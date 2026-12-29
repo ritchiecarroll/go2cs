@@ -13998,6 +13998,34 @@ Tracked in [#223](https://github.com/ritchiecarroll/go2cs/issues/223).
      linux/amd64. The cure reads the access of the package's lifts from its package_info.cs (src/go2cs/productionPublicLifts.go).
      Guard: TestATestVariablesLiteralIsOfProductionsUnnamedType. The workaround was built and run with 1.26.12.2. -->
 
+## <a id="an-exported-field-with-an-unnamed-type-in-a-package-variables-literal-may-not-build"></a>With go2cs 1.26.12.2 or earlier, an exported field with an unnamed type, in the literal of a package variable, may not build
+
+**Symptom.** The converted project does not build. The errors are `CS0050`, `CS0051` and `CS0052`, "Inconsistent accessibility: field type 'shape_a' is less
+accessible than field 'Δtypeᴛ1.A'". A function writes an unnamed struct or interface, and a package variable has a literal of an
+unnamed struct with an exported field of that same type:
+
+```go
+// a.go
+func shape() { fmt.Printf("%T\n", struct{ X int }{10}) }
+
+// b.go
+var entries = []entry{
+	{"nested", struct{ A struct{ X int } }{}}, // entry's field is an any
+}
+```
+
+It takes a file name that sorts the function's file first. A field that is not exported, `a struct{ X int }`, is right.
+
+**Cause.** The two unnamed structs are one type in Go, so the converter gave them one C# type, the one it had made for the function. That one is
+internal, and the field's own struct is public.
+
+**Fix.** Fixed on master after go2cs 1.26.12.2. The field has a type of its own. Take the new converter and convert again.
+
+**Workaround on 1.26.12.2 or earlier.** Give the struct a name, `type point struct{ X int }`, and write it in both places.
+<!-- 2026-12-29 (C1), found by reflect's own tests on the next release (visiblefields_test.go beside all_test.go), which C2's J523 had brought to this rule.
+     go1.26.12, linux/amd64: the plain form is in the published 1.26.12.2 too. liftMayBeInternal, src/go2cs/productionPublicLifts.go; row AnonLiftOnePerType,
+     tables.go; TestFieldOfAPublicLiteralTypeIsPublic. -->
+
 ## <a id="another-packages-unnamed-struct-does-not-convert-to-an-interface"></a>With go2cs 1.26.12.2 or earlier, another package's unnamed struct does not convert to an interface
 
 **Symptom.** The build stops with `CS1503`, `CS0029` or `CS0030`, "cannot convert" from a type such as `cl_package.Doc_Part` to the
