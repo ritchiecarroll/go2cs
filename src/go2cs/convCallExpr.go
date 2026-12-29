@@ -2254,9 +2254,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// tried `new time.Time(a)` against `time.Time`'s OWN ordinary constructors, none of which
 		// accept a `timeTime` argument (CS1503, resolving to the nearest unrelated overload instead).
 		// declaredInTestFile is the existing idiom for exactly this signal (testAliasShadowOperations.go).
+		//
+		// Only a wrapper has that constructor. Two structs written apart, `type Exp struct{ A int }` and `type unx struct{
+		// A int }`, are recorded for a conversion operator, and `new Exp(unxValue)` met no constructor (CS1503).
 		if targetNamed, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Named); ok && targetNamed.Obj().Exported() && v.declaredInTestFile(targetNamed.Obj()) {
 			if _, targetIsStruct := targetNamed.Underlying().(*types.Struct); targetIsStruct {
-				if argNamed, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Named); ok && !argNamed.Obj().Exported() {
+				if argNamed, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Named); ok && !argNamed.Obj().Exported() && writtenRHSIsNamedType(targetNamed, argNamed) {
 					if _, argIsStruct := argNamed.Underlying().(*types.Struct); argIsStruct {
 						return fmt.Sprintf("(new %s(%s))", targetTypeName, expr)
 					}

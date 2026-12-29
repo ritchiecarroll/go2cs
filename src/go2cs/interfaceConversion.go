@@ -441,7 +441,13 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		interfaceTypeName != "any" &&
 		!strings.Contains(targetTypeName, "interface{")
 
-	recordable := recordableBase && v.isLocalImplType(targetType)
+	// A type that an internal `_test.go` file declares, converted in the external suite, is another Go package's type, but
+	// both compile into the one test assembly, and there the bridge class declares it. go2cs-gen writes such a pair where a
+	// local one is written, on the type itself, so it is recorded and named as a local one
+	// (splitWhiteboxVariantRecords puts the record where that class is the file's own).
+	bridgeTarget := v.whiteboxBridgePkg(targetType) != nil
+
+	recordable := recordableBase && (v.isLocalImplType(targetType) || bridgeTarget)
 
 	// One instantiation of a generic type of this package, converted to a non-generic interface whose method names
 	// the type's own type parameter, is carried by a CLOSED adapter class (closedCarrier.go). Every other pair
@@ -449,7 +455,13 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	closedCarrier := closedCarrierNone
 
 	if recordable {
-		closedCarrier = closedCarrierRouteOf(targetType, interfaceType, v.pkg)
+		declaringPkg := v.pkg
+
+		if bridgeTarget {
+			declaringPkg = v.whiteboxBridgePkg(targetType)
+		}
+
+		closedCarrier = closedCarrierRouteOf(targetType, interfaceType, declaringPkg)
 	}
 
 	// A VALUE conversion of a FOREIGN type to a LOCAL interface (os.Signal is DOWNSTREAM
@@ -474,7 +486,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	if named, ok := types.Unalias(targetType).(*types.Named); ok {
 		whiteboxProductionTarget = v.whiteboxProductionObject(named.Obj())
 
-		if pkg := named.Obj().Pkg(); pkg != nil && pkg != v.pkg {
+		if pkg := named.Obj().Pkg(); pkg != nil && pkg != v.pkg && !bridgeTarget {
 			if v.isSameAssemblyPkg(pkg) {
 				targetIsSameAssemblyForeign = true
 			} else {
@@ -1070,6 +1082,13 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		return fmt.Sprintf("global::go.golib.GoInterfaceConversion.As<%s>(%s)", interfaceTypeName, exprResult)
 	}
 
+	// The interface as the adapter's record names it, which decides the adapter's name where two interfaces share one.
+	adapterInterfaceName := interfaceTypeName
+
+	if bridgeTarget {
+		adapterInterfaceName = v.bridgeRecordTypeName(interfaceTypeName)
+	}
+
 	if recordableInterface && exprResult != "" {
 		// A generic source's argument list never reaches the adapter's name, as for every value adapter
 		// (valueAdapterTypeRef): the open pair's class carries the source's type parameters and the site instantiates
@@ -1105,7 +1124,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		// containing-assembly check, which therefore prefixes (`net_ConnᴠReader`). Both sides must
 		// compose the same name (net: 26 CS0426 across seven internal test files).
 		if named, ok := types.Unalias(namingType).(*types.Named); ok {
-			if pkg := named.Obj().Pkg(); pkg != nil && ((pkg != v.pkg && !v.isSameAssemblyPkg(pkg)) || whiteboxProductionTarget) {
+			if pkg := named.Obj().Pkg(); pkg != nil && ((pkg != v.pkg && !v.isSameAssemblyPkg(pkg) && !bridgeTarget) || whiteboxProductionTarget) {
 				simpleTarget := bareSource
 
 				if idx := strings.LastIndex(simpleTarget, "."); idx >= 0 {
@@ -1142,7 +1161,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			typeArgs = v.closedAdapterOrdinalMarker(interfaceTypeName, targetTypeName)
 		}
 
-		return fmt.Sprintf("%s%s.ᐧFrom(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(adapterSource, interfaceTypeName, adapterSourceIdentity), targetTypeName, interfaceTypeName), typeArgs, exprResult)
+		return fmt.Sprintf("%s%s.ᐧFrom(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(adapterSource, adapterInterfaceName, adapterSourceIdentity), targetTypeName, interfaceTypeName), typeArgs, exprResult)
 	}
 
 	// A type with no type parameters converted to a generic interface over the function's takes the adapter that is
@@ -1162,10 +1181,10 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				adapterTarget = v.whiteboxVariantAdapterStructName(adapterTarget)
 			}
 
-			return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.qualifyAdapterArguments(adapterTarget+plainAdapterArguments), interfaceTypeName, identity), exprResult)
+			return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.qualifyAdapterArguments(adapterTarget+plainAdapterArguments), adapterInterfaceName, identity), exprResult)
 		}
 
-		return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(adapterTarget, interfaceTypeName, identity), targetTypeName, interfaceTypeName), v.qualifyAdapterArguments(plainAdapterArguments), exprResult)
+		return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(adapterTarget, adapterInterfaceName, identity), targetTypeName, interfaceTypeName), v.qualifyAdapterArguments(plainAdapterArguments), exprResult)
 	}
 
 	// A POINTER-sourced cast to a locally-implemented interface routes through the generated
@@ -1217,7 +1236,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			typeArgs = v.closedAdapterOrdinalMarker(interfaceTypeName, targetTypeName)
 		}
 
-		return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(qualifiedTarget, interfaceTypeName, qualifiedIdentity), targetTypeName, interfaceTypeName), typeArgs, exprResult)
+		return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(qualifiedTarget, adapterInterfaceName, qualifiedIdentity), targetTypeName, interfaceTypeName), typeArgs, exprResult)
 	}
 
 	// A CLOSED CARRIER pair (closedCarrier.go) wraps at the conversion site in its closed adapter, named from the
@@ -1227,11 +1246,11 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 		if pointerTarget {
 			ordinal := v.closedAdapterOrdinalMarker(interfaceTypeName, PointerPrefix+"<"+targetTypeName+">")
-			return fmt.Sprintf("new %s%s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(bareTarget), interfaceTypeName), ordinal, exprResult)
+			return fmt.Sprintf("new %s%s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(bareTarget), adapterInterfaceName), ordinal, exprResult)
 		}
 
 		ordinal := v.closedAdapterOrdinalMarker(interfaceTypeName, targetTypeName)
-		return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(bareTarget, interfaceTypeName), targetTypeName, interfaceTypeName), ordinal, exprResult)
+		return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(bareTarget, adapterInterfaceName), targetTypeName, interfaceTypeName), ordinal, exprResult)
 	}
 
 	// A LOCAL NAMED FUNC type with methods (flag's funcValue implementing Value): a C#
@@ -1246,7 +1265,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// interface's parameters, as the pointer form below: `new gvalᴠgetter<K, V>(…)` around a `gval[V]`.
 	if !pointerTarget && exprResult != "" && targetIsOpenGeneric && (recordableValueLocalFunc || v.recordableLocalGenericValue(recordable, targetType)) {
 		if wider := v.widerInterfaceAdapterArguments(targetType, interfaceType, interfaceTypeName); wider != "" {
-			return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(closedCarrierBareName(targetTypeName), interfaceTypeName), targetTypeName, interfaceTypeName), wider, exprResult)
+			return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(closedCarrierBareName(targetTypeName), adapterInterfaceName), targetTypeName, interfaceTypeName), wider, exprResult)
 		}
 	}
 
@@ -1262,7 +1281,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				// The generic adapter carries the delegate's type parameters, and a generic interface's own argument
 				// list stays out of the class name (valueAdapterTypeRef drops it for every value adapter): the
 				// reference is `new valueFuncᴠValue<T>(…)`, where it once read `valueFuncᴠValue<T><T>` (CS1526).
-				return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(closedCarrierBareName(targetTypeName), interfaceTypeName), targetTypeName, interfaceTypeName), typeArgs, exprResult)
+				return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(closedCarrierBareName(targetTypeName), adapterInterfaceName), targetTypeName, interfaceTypeName), typeArgs, exprResult)
 			}
 		}
 	}
@@ -1285,13 +1304,13 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 			structName := getSanitizedIdentifier(whiteboxGenericPkgName) + "_" + simpleTarget + typeArgs
 
-			return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.qualifyAdapterArguments(structName), interfaceTypeName, targetTypeName), exprResult)
+			return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.qualifyAdapterArguments(structName), adapterInterfaceName, targetTypeName), exprResult)
 		}
 
 		// An interface over parameters the target does not take has its adapter generic over the INTERFACE's
 		// parameters (genericInterfaceRecordName's targetPositions): `new gvalжsetter<K, V>(…)` around a `*gval[V]`.
 		if wider := v.widerInterfaceAdapterArguments(targetType, interfaceType, interfaceTypeName); wider != "" {
-			return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(closedCarrierBareName(targetTypeName)+wider), interfaceTypeName), exprResult)
+			return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(closedCarrierBareName(targetTypeName)+wider), adapterInterfaceName), exprResult)
 		}
 
 		// A generic type's adapter is generic over its parameters; any other type's is one class for each interface. So is
@@ -1306,7 +1325,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			ordinal = v.closedAdapterOrdinalMarker(interfaceTypeName, PointerPrefix+"<"+targetTypeName+">")
 		}
 
-		return fmt.Sprintf("new %s%s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(v.qualifyAdapterArguments(structName)), interfaceTypeName), ordinal, exprResult)
+		return fmt.Sprintf("new %s%s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(v.qualifyAdapterArguments(structName)), adapterInterfaceName), ordinal, exprResult)
 	}
 
 	// A POINTER-sourced cast to an interface implemented by a FOREIGN type routes through the
@@ -1547,8 +1566,10 @@ func (v *Visitor) testOwnedAdapterRef(adapterName string, participants ...string
 	anchor := v.options.testMetadataAnchorName
 
 	if v.options.testInternalBridgeName != "" {
-		for _, participant := range participants {
-			if v.whiteboxBridgeDeclaredType(participant) {
+		for i, participant := range participants {
+			// The external suite names a type of the bridge through the bridge class, and its pair's adapter is there
+			// when that type is the SOURCE, the first participant (moveBridgeTypeImplements).
+			if v.whiteboxBridgeDeclaredType(participant) || i == 0 && v.options.testExternalVariant && v.namesBridgeType(participant) {
 				anchor = v.options.testInternalBridgeName
 				break
 			}
@@ -1556,6 +1577,25 @@ func (v *Visitor) testOwnedAdapterRef(adapterName string, participants ...string
 	}
 
 	return anchor + "." + adapterName
+}
+
+// namesBridgeType reports a rendered type name qualified by the white-box bridge class.
+func (v *Visitor) namesBridgeType(name string) bool {
+	return v.options.testInternalBridgeName != "" && strings.HasPrefix(name, v.bridgeTypeQualifier())
+}
+
+// bridgeTypeQualifier is what whiteboxBridgeNamedType writes in front of a type of the bridge class.
+func (v *Visitor) bridgeTypeQualifier() string {
+	return "global::" + packageNamespace + "." + v.options.testInternalBridgeName + "."
+}
+
+// bridgeRecordTypeName spells a type name of the external suite as the bridge's unit does (metadataOtherTestClass).
+func (v *Visitor) bridgeRecordTypeName(name string) string {
+	if strings.Contains(name, dynamicTypeMarkerPrefix) {
+		return name
+	}
+
+	return v.whiteboxVariantAdapterStructName(throughTestClass(name, v.options.testMetadataAnchorName))
 }
 
 // whiteboxBridgeDeclaredType mirrors splitWhiteboxVariantRecords' isBridgeName — including its
@@ -1614,7 +1654,21 @@ func containsEmittedName(goNames hashset.HashSet[string], emitted string) bool {
 // before. This is the POINTER form of the answer testOwnedAdapterRef already gives the VALUE form,
 // whose comment names this path as reaching "the same answer through the deferred marker's
 // emittedAdapterPairAnchors": true of one anchor, and not of two.
+//
+// The external suite spells a type of the bridge class whole, `global::go.….io_internal_test_package.Buffer`, while the
+// bridge's record of the pair names it bare. The bare name finds the record, and the class qualifies an ambiguous one.
 func (v *Visitor) whiteboxVariantAdapterStructName(structTypeName string) string {
+	if v.options.testExternalVariant && v.namesBridgeType(structTypeName) {
+		bareName := strings.TrimPrefix(structTypeName, v.bridgeTypeQualifier())
+		typeName, _, _ := strings.Cut(bareName, "<")
+
+		if containsEmittedName(testAmbiguousLocalTypeNames, stripSanitizationMarkers(typeName)) {
+			return v.options.testInternalBridgeName + "." + bareName
+		}
+
+		return bareName
+	}
+
 	if !v.options.testWhiteboxReference || strings.Contains(structTypeName, ".") {
 		return structTypeName
 	}
@@ -1866,7 +1920,7 @@ func (v *Visitor) foreignGenericInterfaceAdapterIsOpen(targetType, interfaceType
 
 	pkg := named.Obj().Pkg()
 
-	if pkg == nil || pkg == v.pkg || v.isSameAssemblyPkg(pkg) || v.whiteboxProductionObject(named.Obj()) {
+	if pkg == nil || pkg == v.pkg || v.isSameAssemblyPkg(pkg) || v.whiteboxProductionObject(named.Obj()) || v.whiteboxBridgeObject(named.Obj()) {
 		return false
 	}
 
