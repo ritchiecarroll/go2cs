@@ -730,8 +730,8 @@ var options = []Option{
 			"`array<T>`. With no override the rule is automatic: a struct is admitted when its own package's " +
 			"non-test files convert it whole through `unsafe.Pointer`, together with every struct it holds by value, " +
 			"each within the caps (4096 bytes and 4096 elements per array, 4096 bytes per struct), unless those " +
-			"files use one of its arrays other than by element, `len`, `cap` and `range`, boxed whole into an interface " +
-			"or through a method. `+<pattern>` is a preview of a wider rule for its packages (`+...` for all of them): the array may " +
+			"files use one of its arrays other than by element, `len`, `cap` and `range`, passed whole as an interface " +
+			"argument, or through a method. `+<pattern>` is a preview of a wider rule for its packages (`+...` for all of them): the array may " +
 			"then also be addressed, sliced, copied, stored, compared and passed, and only a use that an inline array cannot " +
 			"express keeps the struct out (an array of arrays, addressed or sliced). A pattern (an import path, a `/...` prefix, or `...` for every package) forces " +
 			"its packages ON with every struct they declare or spell that holds an " +

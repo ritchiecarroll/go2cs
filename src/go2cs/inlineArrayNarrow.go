@@ -19,7 +19,7 @@ import (
 // THE NARROW RULE (COORD 2026-12-29 04:24Z)
 //
 // By default the automatic rule admits just the structs that go2cs 1.26.12.2 admits: those whose own package uses their array
-// fields only by element, len, cap and range, boxed whole into an interface, or through a method. This file is that check of 1.26.12.2.
+// fields only by element, len, cap and range, passed whole as an interface argument, or through a method. This file is that check of 1.26.12.2.
 // `-inline-arrays=+<pattern>` selects the wide rule for a package, which keeps out only what has no spelling (inlineArrayFaces.go).
 // The spellings of the wide rule serve both.
 

@@ -1137,8 +1137,8 @@ A struct a package converts whole through `unsafe.Pointer` must have Go's bytes,
 value. That decision is per package, and it is recorded in the package's `package_info.cs`
 ([`-inline-arrays`](../CommandLine.md) overrides it).
 
-**By default the rule takes a struct whose arrays the package uses in few ways:** by element, `len`, `cap` and `range`, boxed whole into
-an interface, or through a method. Any other use, a copy, a store, a slice, a comparison or an address, keeps the struct out, with
+**By default the rule takes a struct whose arrays the package uses in few ways:** by element, `len`, `cap` and `range`, passed whole as an
+interface argument, or through a method. Any other use, a copy, a store, a slice, a comparison or an address, keeps the struct out, with
 `GO2CS2009` naming the field, the use and the line. Its arrays are then golib's `array<T>`, and a read of it over bytes panics by name.
 `-inline-arrays=+<pattern>` selects the wider rule for a package, a preview: there the package may use the arrays in every way below.
 <!-- src/go2cs/inlineArrayNarrow.go (the default) and inlineArrayFaces.go (the wider one). COORD, 2026-12-29: the wider rule was the default

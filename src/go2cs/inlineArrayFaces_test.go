@@ -178,11 +178,24 @@ func TestInlineArrayAdmissionKeepsOutAnUnspelledFace(t *testing.T) {
 }
 
 // By default the rule is the one of 1.26.12.2: a use of the whole array as a value, its address and a slice keep the type out too.
+// An array passed whole as an interface argument is spelled there, and one stored into an interface variable is not.
 func TestInlineArrayAdmissionIsNarrowByDefault(t *testing.T) {
+	const store = "\tvar boxed any = s.D[1]\n\t_ = boxed\n"
+
+	if strings.Count(facesFixture, store) != 1 {
+		t.Fatal("the fixture no longer stores s.D[1] into an interface variable")
+	}
+
 	a, _ := admitFixture(t, "", Options{}, [2]string{"lib.go", facesFixture})
 
+	if got := admittedKeys(a); got != "example.com/lib.TestOnly" {
+		t.Errorf("admitted %q, want TestOnly alone", got)
+	}
+
+	a, _ = admitFixture(t, "", Options{}, [2]string{"lib.go", strings.Replace(facesFixture, store, "", 1)})
+
 	if got := admittedKeys(a); got != "anon:struct{G int32} example.com/lib.Spelled example.com/lib.TestOnly" {
-		t.Fatalf("admitted %q, want Spelled with its element struct, and TestOnly", got)
+		t.Errorf("without the store admitted %q, want Spelled with its element struct, and TestOnly", got)
 	}
 }
 
