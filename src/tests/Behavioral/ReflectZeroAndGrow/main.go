@@ -135,4 +135,10 @@ func main() {
 	rr.Index(1).Index(0).SetInt(30)
 	rr.Index(4).Index(1).SetInt(9)
 	fmt.Println("Grow keeps spare arrays:", rows, old, rr.Cap())
+
+	// An array made of a slice is a copy, the arrays inside it too.
+	pairs := [][2]int{{1, 2}, {3, 4}}
+	made := reflect.ValueOf(pairs).Convert(reflect.TypeFor[[2][2]int]())
+	pairs[1][0] = 30
+	fmt.Println("Convert to an array copies:", made, pairs)
 }

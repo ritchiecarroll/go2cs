@@ -122,6 +122,11 @@ internal static void main() {
     rr.Index(4).Index(1).SetInt(9);
     var evalᴛ1 = rr.Cap();
     fmt.Println("Grow keeps spare arrays:", rows.OrTypedNil(2L), old.OrTypedNil(2L), evalᴛ1);
+
+    var pairs = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.slice(), 2);
+    var made = reflect.ValueOf(pairs.OrTypedNil(2L)).Convert(reflect.TypeOf(ж<array<array<nint>>>.NilBoxOfDims(2L, 2L)).Elem());
+    pairs[1][0] = 30;
+    fmt.Println("Convert to an array copies:", made, pairs.OrTypedNil(2L));
 }
 
 } // end main_package

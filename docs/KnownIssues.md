@@ -14227,3 +14227,15 @@ lay past the length. Here they are zero, **with no message**: `z := []int{0, 0, 
 **Workaround.** Call `SetLen(v.Cap())` before `Grow`.
 <!-- 2026-12-29 (P6), linux/amd64, the packages 1.26.12.2 beside go1.26.12. Go's reflect_growslice copies to the capacity; golib's GrowSlice
      copied to the length, as append does. Guards: GolibTests ReflectGrowKeepsTheSpareElements, behavioral ReflectZeroAndGrow. -->
+
+## <a id="reflect-convert-of-a-slice-to-an-array-of-arrays-shares-the-inner-arrays"></a>With go2cs 1.26.12.2 or earlier, `reflect.Value.Convert` from a slice to an array of arrays shares the inner arrays
+
+**Symptom.** `reflect.ValueOf(s).Convert(t)` with an `s` of type `[][2]int` and a `t` of type `[3][2]int` is a copy in Go. Here the inner arrays
+are the slice's own, **with no message**: after `s[1][1] = 8` the converted array shows the 8 too. A plain conversion, `[3][2]int(s)`, and an
+element that holds no array are right.
+
+**Fix.** Build with the `go.*` packages after 1.26.12.2.
+
+**Workaround.** Use the plain conversion, or `reflect.New(t).Elem()` and `reflect.Copy` into it.
+<!-- 2026-12-29 (P6), as above. reflect's sliceToArrayCopy moved each element as it is; it takes reflect.Copy's element copy now. Guard:
+     behavioral ReflectZeroAndGrow. -->

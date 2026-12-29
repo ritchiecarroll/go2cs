@@ -5610,10 +5610,10 @@ private static Value sliceToArrayCopy(Value v, Type t, System.Type dstType, nint
 
     // A zero-length destination is complete as constructed, and a nil source slice reaches here
     // legitimately for it — Go converts []byte(nil) to [0]byte. Neither side is indexed.
-    if (want > 0 && box is IArray dst && v.live is IArray src) {
-        for (nint i = 0; i < want; i++) {
-            dst[i] = src[i];
-        }
+    // The element move is Copy's: an element that is an array, or holds one, gets storage of its own, so a later store into
+    // the slice does not show in the array.
+    if (want > 0 && box is IArray && v.live is IArray src) {
+        GoReflect.CopyElements(box, src, GoReflect.DescribedElementType(dstType)!, want);
     }
 
     return makeTypedValue(box, dstType, dims, v.flag.ro());
