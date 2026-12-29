@@ -906,6 +906,36 @@ element and finds the one beside it. The one that `reflect` gives is moved by it
      element (read and written; it is unequal to &s[2][1]), and the workarounds. The candidate of 1.26.12.3 had it right while reflect's pointer moved
      with its variable; see the entry above for why that is out. -->
 
+## <a id="a-pointer-moved-from-reflects-pointer-to-a-slice-element-is-not-found-as-a-map-key"></a>A pointer moved from `reflect`'s pointer to a slice element is not found as a map key
+
+**Symptom.** A program takes the pointer of a slice's element from `reflect` and moves it with `unsafe.Add`. The moved pointer is equal to
+one that was moved from the slice's own pointer, but a map keyed by `unsafe.Pointer` holds the two as two keys, **with no message**:
+
+```go
+v := reflect.ValueOf(make([]int32, 8))
+p := unsafe.Add(v.Index(0).Addr().UnsafePointer(), 8)
+q := unsafe.Add(unsafe.Pointer(v.Pointer()), 8)
+seen := map[unsafe.Pointer]bool{p: true}
+fmt.Println(p == q, seen[q]) // Go: true true, go2cs: true false
+```
+
+The same holds for `reflect.ValueOf(&s[0]).UnsafePointer()` moved, and for a `q` that is moved from `v.UnsafePointer()` or from
+`unsafe.Pointer(&s[0])`. It takes a slice whose elements hold no pointers: numbers, or structs of numbers. With strings or pointers as elements,
+and for an array that is a variable, the key is found. So is a pointer that is not moved.
+
+In 1.26.12.2 the key is not found either, and `p == q` is false as well where `q` comes from `v.Pointer()`.
+
+**Cause.** The library knows a pointer by its variable or by its address alone. The one moved from `reflect`'s element pointer has only its
+address. The comparison finds the same place for both, but a map key is hashed from what each pointer carries.
+
+**Workaround.** Take the element itself, `v.Index(2).Addr().UnsafePointer()`, or move the slice's pointer, `unsafe.Add(v.UnsafePointer(), 8)`.
+Where only the element's `reflect.Value` is at hand and the type is known, `unsafe.Add(unsafe.Pointer(v.Index(0).Addr().Interface().(*int32)), 8)`
+works too.
+<!-- 2026-12-29 (J615, found by P3, measured by C1). Run on linux/amd64 beside go1.26.12, converted for this release and with the published 1.26.12.2:
+     the program; q from each of the three pointers; elements byte, int32, int64, a struct of two int32, string and *int; an array variable of int32
+     and of string; the pointers not moved; and each workaround against all of &s[2] and the three moved pointers, stored first and looked up first.
+     The hash: src/core/unsafe/unsafe.cs, the asymmetric pair in the comment over Pointer.Equals. -->
+
 ## <a id="a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it"></a>A pointer moved past the end of an array is unequal to the pointer of what lies beside it
 
 **Symptom.** A pointer is made from an element of an array and moved with `unsafe.Add` past the array's last element. In Go
