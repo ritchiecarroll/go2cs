@@ -11,9 +11,9 @@ partial class main_package {
 
 partial struct Buf /*[4]nint*/;
 
-[global::go.golib.GoInlineLayout(Size = 40, Align = 8), StructLayout(LayoutKind.Explicit, Size = 40)] partial struct inner {
-    [FieldOffset(0)] internal nint k;
-    [FieldOffset(8)] internal array4<nint> arr;
+partial struct inner {
+    internal nint k;
+    internal array<nint> arr = new(4);
 }
 
 partial struct outer {
@@ -109,7 +109,7 @@ internal static void lengths() {
     compare("two lengths", Ꮡ(array<nint>.Alias(a[..2], 2)).OrTypedNil(2L), Ꮡa);
     compare("two windows", Ꮡ(array<nint>.Alias(s[..2], 2)).OrTypedNil(2L), Ꮡ(array<nint>.Alias(s, 4)).OrTypedNil(4L));
     compare("no elements and two", array<nint>.AliasPointer(s[..0], 0).OrTypedNil(0L), Ꮡ(array<nint>.Alias(s, 2)).OrTypedNil(2L));
-    compare("a field", Ꮡ(array<nint>.Alias(Ꮡv.of(outer.Ꮡarr).ΔInlineSlice<nint>()[..2], 2)).OrTypedNil(2L), Ꮡv.of(outer.Ꮡarr).ΔInlineArray<nint>());
+    compare("a field", Ꮡ(array<nint>.Alias(v.arr[..2], 2)).OrTypedNil(2L), Ꮡv.of(outer.Ꮡarr));
     compare("moved, one length", @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡa.at<nint>(1)), -8), 4).OrTypedNil(4L), Ꮡa);
     compare("moved, two lengths", @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 1)), -8), 2).OrTypedNil(2L), Ꮡ(array<nint>.Alias(s, 4)).OrTypedNil(4L));
     ref var k = ref heap<scalars>(new scalars(1, 2, 3), out var Ꮡk);
@@ -155,7 +155,7 @@ internal static void typed() {
     fmt.Println("copy", Ꮡc == Ꮡa, Ꮡ(array<nint>.Alias(c[..], 4)) == Ꮡa);
 
     ref var x = ref heap<outer>(new outer(s: "x"), out var Ꮡx);
-    fmt.Println("field", Ꮡ(array<nint>.Alias(Ꮡx.of(outer.Ꮡarr).ΔInlineSlice<nint>()[..], 4)) == Ꮡx.of(outer.Ꮡarr).ΔInlineArray<nint>(), Ꮡx.of(outer.Ꮡarr).ΔInlineArray<nint>() == Ꮡx.Ꮡinner.Ꮡarr.ΔInlineArray<nint>(), Ꮡ(array<nint>.Alias(Ꮡx.of(outer.Ꮡarr).ΔInlineSlice<nint>()[..], 4)) == Ꮡa);
+    fmt.Println("field", Ꮡ(array<nint>.Alias(x.arr[..], 4)) == Ꮡx.of(outer.Ꮡarr), Ꮡx.of(outer.Ꮡarr) == Ꮡx.Ꮡinner.Ꮡarr, Ꮡ(array<nint>.Alias(x.arr[..], 4)) == Ꮡa);
     ref var g = ref heap(new array<array<nint>>(2, () => new(4)), out var Ꮡg);
     fmt.Println("element", Ꮡ(array<nint>.Alias(g[1][..], 4)) == Ꮡg.at<array<nint>>(1), Ꮡ(array<nint>.Alias(g[1][..], 4)) == Ꮡg.at<array<nint>>(0));
     var h = slice<big>([new(name: "h")]);
@@ -166,7 +166,7 @@ internal static void typed() {
     fmt.Println("nil", nilp == nil, p == nil, nilp == p, nilp == ж<array<nint>>.NilBoxOfDims(4L));
     any i = p.OrTypedNil(4L), j = q.OrTypedNil(4L);
     fmt.Println("interface", AreEqual(i, j), AreEqual(i, ((any)w.OrTypedNil(4L))), AreEqual(i, ((any)b.OrTypedNil(4L))));
-    (i, j) = (Ꮡx.of(outer.Ꮡarr).ΔInlineArray<nint>(), Ꮡ(array<nint>.Alias(Ꮡx.of(outer.Ꮡarr).ΔInlineSlice<nint>()[..], 4)).OrTypedNil(4L));
+    (i, j) = (Ꮡx.of(outer.Ꮡarr), Ꮡ(array<nint>.Alias(x.arr[..], 4)).OrTypedNil(4L));
     fmt.Println("interface over a field", AreEqual(i, j), AreEqual(((any)(Ꮡg.at<array<nint>>(1))), ((any)Ꮡ(array<nint>.Alias(g[1][..], 4)).OrTypedNil(4L))), AreEqual(i, ((any)(Ꮡg.at<array<nint>>(1)))));
 }
 
@@ -187,14 +187,14 @@ internal static void maps() {
     fmt.Println("a zero array", k[Ꮡlazy], k[Ꮡ((Buf)array<nint>.Alias(lazy[..], 4))]);
 
     ref var x = ref heap<outer>(new outer(), out var Ꮡx);
-    var f = new map<any, nint>{[Ꮡx.of(outer.Ꮡarr).ΔInlineArray<nint>()] = 1};
+    var f = new map<any, nint>{[Ꮡx.of(outer.Ꮡarr)] = 1};
     x.arr[0] = 3;
-    x.inner = new inner(k: 1, arr: new array4<nint>(9));
-    fmt.Println("a field", f[Ꮡ(array<nint>.Alias(Ꮡx.of(outer.Ꮡarr).ΔInlineSlice<nint>()[..], 4)).OrTypedNil(4L)], f[Ꮡx.of(outer.Ꮡarr).ΔInlineArray<nint>()], len(f));
+    x.inner.AssignFrom(new inner(k: 1, arr: array<nint>(4, [9])));
+    fmt.Println("a field", f[Ꮡ(array<nint>.Alias(x.arr[..], 4)).OrTypedNil(4L)], f[Ꮡx.of(outer.Ꮡarr)], len(f));
 }
 
-[global::go.golib.GoInlineLayout(Size = 32, Align = 8), StructLayout(LayoutKind.Explicit, Size = 32)] internal partial struct unsafePointers_head /*dyn*/ {
-    [FieldOffset(0)] internal array4<nint> arr;
+internal partial struct unsafePointers_head /*dyn*/ {
+    internal array<nint> arr = new(4);
 }
 
 internal static void unsafePointers() {
@@ -216,7 +216,7 @@ internal static void unsafePointers() {
     fmt.Println("unsafe map", um[@unsafe.Pointer.FromPinnedBox(Ꮡa.at<nint>(0))], um[@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 1))]);
     ref var first = ref heap<inner>(new inner(), out var Ꮡfirst);
     ref var head = ref heap<unsafePointers_head>(new unsafePointers_head(), out var Ꮡhead);
-    fmt.Println("struct", @unsafe.Pointer.FromPinnedBox(Ꮡfirst) == @unsafe.Pointer.FromPinnedBox(Ꮡfirst.Ꮡk), @unsafe.Pointer.FromPinnedBox(Ꮡhead) == @unsafe.Pointer.FromPinnedBox(Ꮡhead.of(unsafePointers_head.Ꮡarr).ΔInlineArray<nint>()));
+    fmt.Println("struct", @unsafe.Pointer.FromPinnedBox(Ꮡfirst) == @unsafe.Pointer.FromPinnedBox(Ꮡfirst.Ꮡk), @unsafe.Pointer.FromPinnedBox(Ꮡhead) == @unsafe.Pointer.FromPinnedBox(Ꮡhead.of(unsafePointers_head.Ꮡarr)));
     var bs = slice<byte>([1, 2, 3, 4, 5, 6, 7, 8]);
     var bw = Ꮡ(array<byte>.Alias(bs[4..], 4));
     fmt.Println("another type", @unsafe.Pointer.FromPinnedBox(bw.Reinterpret<array<byte>, uint32>()) == @unsafe.Pointer.FromPinnedBox(bw), @unsafe.Pointer.FromPinnedBox(bw.Reinterpret<array<byte>, uint32>()) == @unsafe.Pointer.FromPinnedBox(Ꮡ(bs, 4)));

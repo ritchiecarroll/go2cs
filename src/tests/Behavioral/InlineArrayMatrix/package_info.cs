@@ -50,6 +50,7 @@ using static go.main_package;
 [assembly: go.golib.GoInlineArrayType("block")]
 [assembly: go.golib.GoInlineArrayType("cell")]
 [assembly: go.golib.GoInlineArrayType("mesh")]
+[assembly: go.golib.GoInlineArrays("wide")]
 // </InlineArrays>
 
 // <ImplicitConversions>
