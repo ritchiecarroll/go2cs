@@ -50,7 +50,9 @@ using static go.main_package;
 // <InlineArrays>
 [assembly: go.golib.GoInlineArrayAnonymous("096ecf1d168135b3")]
 [assembly: go.golib.GoInlineArrayAnonymous("a2b48d4d53ccbe76")]
-[assembly: go.golib.GoInlineArrayKeys(12, "4b75b75395e9e354")]
+[assembly: go.golib.GoInlineArrayKeys(15, "e91523d79430c38a")]
+[assembly: go.golib.GoInlineArrayType("Board")]
+[assembly: go.golib.GoInlineArrayType("Cell")]
 [assembly: go.golib.GoInlineArrayType("Frame")]
 [assembly: go.golib.GoInlineArrayType("Grid")]
 [assembly: go.golib.GoInlineArrayType("Holder")]
@@ -61,6 +63,7 @@ using static go.main_package;
 [assembly: go.golib.GoInlineArrayType("Point")]
 [assembly: go.golib.GoInlineArrayType("Raster")]
 [assembly: go.golib.GoInlineArrayType("S22")]
+[assembly: go.golib.GoInlineArrayType("Shelf")]
 // </InlineArrays>
 
 // <ImplicitConversions>
@@ -68,10 +71,12 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Board))]
 [assembly: GoFieldAccess(typeof(Frame))]
 [assembly: GoFieldAccess(typeof(Holder))]
 [assembly: GoFieldAccess(typeof(PairHolder))]
 [assembly: GoFieldAccess(typeof(S22))]
+[assembly: GoFieldAccess(typeof(Shelf))]
 [assembly: GoFieldAccess(typeof(go.InlineArrayFields.mreqn_package.Mreqn))]
 [assembly: GoFieldAccess(typeof(go.InlineArrayFields.mreqn_package.Prop))]
 [assembly: GoFieldAccess(typeof(owner))]
@@ -85,7 +90,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("foreign_read.go", "foreign_read.cs", "ABMskqCAgKKSgICQoqCAoqCioKLSgpSmgoKClIKCgoKCgoKCgpKUgoKCgoKCgoLkgoKUgoKUtLSUuIKClIKCgpSCkICSgoKCgICAkpSQkoI=", "25-25:1;91-91:1;95-95:2;98-98:3", "", "", "", "33:44,34:9,150:78,151:9")]
-[assembly: GoPositionMap("main.go", "main.cs", "ACdglJSUlAAGEJSCgoKUgoKClIKUgoKClIKClIKClIKCgoK0xKSC0oKUgoKUgoKCgoKCgoKUtLS2lIIAFySCgoKCgoKCgoKCgoKUAAwUgoKCiIKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACdglJSUlAAGEJSCgoKUgoKClIKUgoKClIKClIKClIKCgoK0xKSC0oKUgoKUgoKCgoKCgoKUtLS2lIKCABckgoKCgoKCgoKCgoKClAAMFIKCgoiCgoIAECSCgoKCgoKCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -104,6 +109,8 @@ public static partial class main_package
     internal partial struct intoGrid_s {}
     [GoValueClone("a")] internal partial struct keyed {}
     [GoBoxViews] internal partial struct owner {}
+    public partial struct Board {}
+    public partial struct Cell {}
     [GoBoxViews] public partial struct Frame {}
     public partial struct Frame_R {}
     public partial struct Frame_T {}
@@ -116,6 +123,7 @@ public static partial class main_package
     public partial struct Point {}
     public partial struct Raster {}
     public partial struct S22 {}
+    public partial struct Shelf {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -1396,9 +1396,13 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
                 // A Go value of another type: a window only over the bytes it holds still from this address, or, for a
                 // number the program made, over as many as the program names, as unsafe.Slice does.
-                return holder is IHeldStorage storage && storage.HeldBytesFrom(address) is var room and not 0 && (room >= bytes || storage.NamedByNumber)
-                    ? builtin.NativeArrayPointer<E>(address, length, holder)
-                    : null;
+                if (holder is IHeldStorage storage && storage.HeldBytesFrom(address) is var room and not 0 && (room >= bytes || storage.NamedByNumber))
+                    return builtin.NativeArrayPointer<E>(address, length, holder);
+
+                // Another pointer that was made here holds nothing itself (reflect's, to an element of an array in a struct). The
+                // value this one was moved from may: it answers below, as where nothing was registered.
+                if (NativeDerivation.HeldSource(NativeDerivation.Kept(carried)) is null)
+                    return null;
             }
 
             object? kept = NativeDerivation.Kept(carried);

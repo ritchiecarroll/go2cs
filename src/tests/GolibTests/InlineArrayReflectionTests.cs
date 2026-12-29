@@ -11,6 +11,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
 using go.arrays;
 using go.golib;
+using fmt = go.fmt_package;
 using reflect = go.reflect_package;
 using @unsafe = go.unsafe_package;
 
@@ -68,6 +69,21 @@ public class InlineArrayReflectionTests
         public Grid G;
 
         internal static ref Grid ᏑG(ref Report r) => ref r.G;
+    }
+
+    public struct Cell
+    {
+        public array2<long> V;
+
+        internal static ref array2<long> ᏑV(ref Cell c) => ref c.V;
+    }
+
+    public struct Shelf
+    {
+        public long N;
+        public array3<Cell> Cells;
+
+        internal static ref array3<Cell> ᏑCells(ref Shelf s) => ref s.Cells;
     }
 
     private static Packet packet() => new() { Kind = 7, Mac = new array6<byte>(1, 2, 3, 4, 5, 6), Seq = new array2<uint>(8, 9) };
@@ -196,6 +212,23 @@ public class InlineArrayReflectionTests
         row.Value[2] = 7;
         Assert.AreEqual(7, box.Value.G.M[1][2]);
         Assert.AreEqual(9, row.Value[1]);
+    }
+
+    // `(*[2]int64)(unsafe.Add(unsafe.Pointer(&s), 24))` after fmt went over s: the pointer that fmt made to the element there holds no memory.
+    [TestMethod]
+    public void APointerToAnArrayInAnElementReadsAfterAPrint()
+    {
+        var box = new StandardBox<Shelf>(new Shelf { N = 1 });
+
+        Assert.AreEqual("&{N:1 Cells:[{V:[0 0]} {V:[0 0]} {V:[0 0]}]}", fmt.Sprintf("%+v"u8, box).ToString());
+
+        ж<array<long>> v = @unsafe.Pointer.ToArray<long>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(box), 24), 2);
+        v.at<long>(1).Value = 8;
+        Assert.AreEqual(8, box.Value.Cells[1].V[1]);
+
+        // More elements than the struct has from there on: no window, as before.
+        Assert.ThrowsException<PanicException>(() => _ = @unsafe.Pointer.ToArray<long>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(box), 24), 5).at<long>(4).Value);
+        GC.KeepAlive(box);
     }
 
     [TestMethod]

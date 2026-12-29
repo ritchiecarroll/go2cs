@@ -14253,3 +14253,20 @@ element that holds no array are right.
 **Workaround.** Use the plain conversion, or `reflect.New(t).Elem()` and `reflect.Copy` into it.
 <!-- 2026-12-29 (P6), as above. reflect's sliceToArrayCopy moved each element as it is; it takes reflect.Copy's element copy now. Guard:
      behavioral ReflectZeroAndGrow. -->
+
+## <a id="a-pointer-to-an-array-in-an-element-panics-after-fmt-printed-the-struct"></a>With go2cs 1.26.12.3 or earlier, a pointer to an array inside an element of a struct's array panics after `fmt` has printed the struct
+
+**Symptom.** With `type Cell struct{ V [2]int64 }`, `type Shelf struct { N int64; Cells [3]Cell }` and an `h` of type `*Shelf`, the pointer
+`q := (*[2]int64)(unsafe.Add(unsafe.Pointer(h), 24))` is one to `h.Cells[1].V`. Made after `fmt.Sprintf("%+v", h)`, or after another walk over
+the struct by `reflect`, its first use panics with `cannot read native memory as [?]int64: its CLR layout is not its Go layout`. With 1.26.12.2 or
+earlier it is a pointer to an array of length 0: `q[1]` panics with `index out of range [1] with length 0`, and `for _, v := range q` runs no
+iteration, **with no message**. It takes a struct that the program also converts whole through `unsafe`, such as
+`(*Shelf)(unsafe.Pointer(&b[0]))`, and a pointer that starts where an element of the array does.
+
+**Fix.** Build with the `go.*` packages after 1.26.12.3.
+
+**Workaround.** Make the pointer before the print, or take it as `&h.Cells[1].V`.
+<!-- 2026-12-29 (P6), linux/amd64, 1.26.12.2 and the library of 1.26.12.3 beside go1.26.12, found by P1's gate. The pointer that reflect made to the
+     element is registered at the address and holds no memory itself; unsafe.Pointer.ToArray gave up there and answered a pointer to go2cs's own
+     array header. The value that the pointer was moved from is asked now. Guards: GolibTests APointerToAnArrayInAnElementReadsAfterAPrint,
+     behavioral InlineArrayFields, afterPrint. -->

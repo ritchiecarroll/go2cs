@@ -136,6 +136,7 @@ internal static void main() {
 
     throughUnnamed();
     intoGrid();
+    afterPrint();
 }
 
 [global::go.golib.GoInlineLayout(Size = 20, Align = 2), StructLayout(LayoutKind.Explicit, Size = 20)] partial struct Frame_T /*dyn*/ {
@@ -194,6 +195,34 @@ internal static void intoGrid() {
     var row = @unsafe.Pointer.ToArray<float32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡs), 28), 2);
     row.ElementRef(1) = 4F;
     fmt.Println(s.R.Rows[0][1], s.R.Rows[2][1], row.Value);
+}
+
+[global::go.golib.GoInlineLayout(Size = 16, Align = 8), StructLayout(LayoutKind.Explicit, Size = 16)] partial struct Cell {
+    [FieldOffset(0)] public array2<int64> V;
+}
+
+[global::go.golib.GoInlineLayout(Size = 104, Align = 8), StructLayout(LayoutKind.Explicit, Size = 104)] partial struct Board {
+    [FieldOffset(0)] public int64 N;
+    [FieldOffset(8)] public array2<array3<Cell>> Cells;
+}
+
+[global::go.golib.GoInlineLayout(Size = 56, Align = 8), StructLayout(LayoutKind.Explicit, Size = 56)] partial struct Shelf {
+    [FieldOffset(0)] public int64 N;
+    [FieldOffset(8)] public array3<Cell> Cells;
+}
+
+internal static void afterPrint() {
+    ref var words = ref heap(new array<int64>(13), out var Ꮡwords);
+    words[0] = 1;
+    var (b, h) = (@new<Board>(), @new<Shelf>());
+    var (board, shelf) = (Ꮡwords.at<int64>(0).Reinterpret<int64, Board>(), Ꮡwords.at<int64>(0).Reinterpret<int64, Shelf>());
+    (b.Value, h.Value) = (board.Value, shelf.Value);
+    fmt.Print(len(fmt.Sprintf("%+v"u8, b.OrTypedNil())), len(fmt.Sprintf("%+v"u8, h.OrTypedNil())), " ");
+    var p = @unsafe.Pointer.ToArray<int64>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(b), 24), 2);
+    var q = @unsafe.Pointer.ToArray<int64>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(h), 24), 2);
+    var (x, y) = (p.at<int64>(1), q.at<int64>(1));
+    (x.Value, y.Value) = (7, 8);
+    fmt.Println(b.Cells[0][1].V.ΔCopy(), h.Cells[1].V.ΔCopy(), p.ElementRef(1), q.ElementRef(1));
 }
 
 } // end main_package
