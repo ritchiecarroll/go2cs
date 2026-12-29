@@ -14043,3 +14043,19 @@ for `Log`, and one in 2000 for `Exp` and `Exp2`. On x64 the results are Go's.
 `strconv.FormatFloat(v, 'g', 14, 64)` for example.
 <!-- 2026-12-28 (H, J548), found by comparing the library with Go for Windows on Arm64 (J541). The rates: 100,000 random arguments, counted on x64 against a
      transcription of Go's arm64 code. The cure: src/core/math/fused_impl.cs. Guard: behavioral row MathFusedBits. -->
+
+## <a id="a-modules-test-run-may-not-run-its-test-files-package-variables"></a>With go2cs 1.26.12.2 or earlier, a module's test run may not run its test files' package variables
+
+**Symptom.** This is about a module's converted test run (`-tests` with `-recurse`), not about a converted program, and it
+gives no error. A package variable of a `_test.go` file that nothing reads, such as `var _ = register()`, may never be
+initialized. A suite registered that way is then empty: with gocheck's `var _ = Suite(&MySuite{})` the converted run passes
+although a test of the suite fails with `go test`. ginkgo's `var _ = Describe(...)` has the same shape.
+
+**Fix.** Convert again with a later release.
+
+**Workaround.** In your own module, register in a test file's `func init()` instead: `func init() { Suite(&MySuite{}) }`.
+<!-- 2026-12-28 (P4): C# runs a static field initializer at the first read of its class. Measured on linux/amd64 at
+     nuget-1.26.12.2 beside go test at 1.26.12: a gocheck suite with a failing assert, go fail and converted pass; with
+     init() both fail. Of the modules with a package here, gopkg.in/yaml.v3 registers this way, and its suite ran all 46
+     tests (its variables are initialized at the first call, because Go's order moved one of them). The standard
+     library's test hosts are unchanged. -->
