@@ -638,7 +638,8 @@ func (v *Visitor) narrowShiftGuarded(shift *ast.BinaryExpr) bool {
 
 // isNoConstantInCSharp reports whether the C# form of the constant expression expr holds an operand that is no C# constant: a
 // guarded shift, a value of a type the program defines or of uintptr, which are structs, a number past 32 bits of type int or
-// uint, which are `nint` and `nuint`, a `&^` of untyped constants, which is golib's UntypedInt, or a call such as min's.
+// uint, which are `nint` and `nuint`, a complement of one of these, which C# computes when the program runs, a `&^` of untyped
+// constants, which is golib's UntypedInt, or a call such as min's.
 func (v *Visitor) isNoConstantInCSharp(expr ast.Expr) bool {
 	exprType := types.Unalias(v.info.TypeOf(expr))
 
@@ -646,7 +647,7 @@ func (v *Visitor) isNoConstantInCSharp(expr ast.Expr) bool {
 		return true
 	}
 
-	untyped := false
+	untyped, native := false, false
 
 	if basic, isBasic := exprType.(*types.Basic); isBasic {
 		switch basic.Kind() {
@@ -663,17 +664,19 @@ func (v *Visitor) isNoConstantInCSharp(expr ast.Expr) bool {
 		}
 
 		untyped = basic.Info()&types.IsUntyped != 0
+		native = basic.Kind() == types.Int || basic.Kind() == types.Uint
 	}
 
 	switch e := expr.(type) {
 	case *ast.ParenExpr:
 		return v.isNoConstantInCSharp(e.X)
 	case *ast.UnaryExpr:
-		return v.isNoConstantInCSharp(e.X)
+		return native && e.Op == token.XOR || v.isNoConstantInCSharp(e.X)
 	case *ast.BinaryExpr:
 		isShift := e.Op == token.SHL || e.Op == token.SHR
 
-		if isShift && v.narrowShiftGuarded(e) || untyped && (e.Op == token.AND_NOT || e.Op == token.SHR && v.constValueExceeds(e.Y, 31)) {
+		if isShift && v.narrowShiftGuarded(e) || (untyped || native) && e.Op == token.AND_NOT ||
+			untyped && e.Op == token.SHR && v.constValueExceeds(e.Y, 31) {
 			return true
 		}
 

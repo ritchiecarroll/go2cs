@@ -94,7 +94,30 @@ internal static void main() { GoFrame ᒐ = default; try {
     c++;
     fmt.Println(c);
     zeroParts();
+    negated(1D + 2D.i(), 1F + 2F.i(), 1D + 2D.i());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static complex128 typedHalf => /* 0.5 */ 0.5D + 0D.i();
+internal static complex64 narrowHalf => /* 0.5 */ 0.5F + 0F.i();
+internal static C ownHalf => /* 0.5 */ 0.5D + 0D.i();
+
+internal static void negated(complex128 z, complex64 w, C c) {
+    fmt.Println(/* -typedHalf */ (-0.5D + 0D.i()) * z, z * /* -typedHalf */ (-0.5D + 0D.i()), quo(z, /* -typedHalf */ (-0.5D + 0D.i())), z - /* -typedHalf */ (-0.5D + 0D.i()), /* -typedHalf */ (-0.5D + 0D.i()) * z * /* -typedHalf */ (-0.5D + 0D.i()), z == /* -typedHalf */ (-0.5D + 0D.i()) * z);
+    fmt.Println(/* -complex128(0.5) */ (-0.5D + 0D.i()) * z, /* -complex(0.5, 0) */ (-0.5D + 0D.i()) * z, /* -(1 + 0i) */ (-1D + 0D.i()) * z, /* -2i */ (-2D).i() * z, /* - -typedHalf */ (0.5D + 0D.i()) * z);
+    fmt.Println(/* -narrowHalf */ (-0.5F + 0F.i()) * w, w - /* -narrowHalf */ (-0.5F + 0F.i()), /* -ownHalf */ (C)(-0.5D + 0D.i()) * c, c - /* -ownHalf */ (C)(-0.5D + 0D.i()), /* -C(2i) */ (C)((-2D).i()) * c);
+    any own = /* -C(0.5) */ (C)(-0.5D + 0D.i());
+    fmt.Printf("%T %v %T %T\n"u8, own, own, /* -ownHalf */ (C)(-0.5D + 0D.i()), /* -C(2i) */ (C)((-2D).i()));
+
+    var h = (complex64)0.75F;
+    var list = slice<any>([(complex64)1.5F, (complex128)(-1.5D), (C)1.5D, h]);
+    complex64 slot = 2F;
+    foreach (var (_, x) in range(list)) {
+        fmt.Printf("%T %v "u8, x, x);
+    }
+    fmt.Println(slot, z * (complex128)1.5D);
+}
+
+internal const float32 narrowParts = 1.5f;
 
 internal static void zeroParts() {
     foreach (var (_, z) in range(slice<complex128>([complex(-2.5D, Δmath.Copysign(0D, -1D)), 1D, /* -1i */ (-1D).i(), complex(Δmath.Inf(1), 1D)]))) {

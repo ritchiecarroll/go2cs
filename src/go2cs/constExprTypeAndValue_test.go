@@ -158,7 +158,18 @@ func countsWithAType(f float64, b uint8, x uint32, w uint64) {
 	var c uint32 = 3 + 1<<near
 	var d uint32 = 1 - 1<<near + 40
 	b -= 1<<near - 1
+	b = uint8(128) >> uint(^int(-3))
 	println(f == 1<<uint8(40), c, d, b, w == 1<<near, min(w, 1<<near+4))
+}
+
+type cplx complex128
+
+const halfComplex complex128 = 0.5
+const halfPart float32 = 0.5
+
+func negatedComplex(z complex128) (any, any, complex64) {
+	println(-halfComplex*z, -2i*z)
+	return -cplx(0.5), complex(max(halfPart, 1), 0), max(1.5, 2)
 }
 
 func countsWithATypeControls(f float64, x uint32) {
@@ -471,7 +482,7 @@ func TestShiftByACountWithATypeKeepsGosValue(t *testing.T) {
 	cs := convertConstExprFixture(t)
 	counts := funcBody(t, cs, "countsWithAType(")
 
-	for _, want := range []string{"f += 1099511627775D;", "f == 1099511627776D", "c = (uint32)(3 + ((uint32)1 << (int)(near)))", "d = (uint32)(9UL)", "b -= (uint8)(", "w == (uint64)1 << (int)(near)", "min(w, (uint64)(((uint64)1 << (int)(near)) + 4))"} {
+	for _, want := range []string{"f += 1099511627775D;", "f == 1099511627776D", "c = (uint32)(3 + ((uint32)1 << (int)(near)))", "d = (uint32)(9UL)", "b -= (uint8)(", "b = (uint8)(((uint8)128 >> ", "w == (uint64)1 << (int)(near)", "min(w, (uint64)(((uint64)1 << (int)(near)) + 4))"} {
 		if !strings.Contains(counts, want) {
 			t.Errorf("a shift by a count that has a type lost Go's value or type, want %q:\n%s", want, counts)
 		}
@@ -481,6 +492,21 @@ func TestShiftByACountWithATypeKeepsGosValue(t *testing.T) {
 
 	if want := "f == 1 << 4, x == 3 + (1 << 5), x == (uint32)(3 + (1 << (int)((uint8)5)))"; !strings.Contains(controls, want) {
 		t.Errorf("a shift that C# computes as a constant was changed, want %q:\n%s", want, controls)
+	}
+}
+
+// TestNegatedComplexConstantIsOneOperand requires the parentheses around the two parts that a negated complex constant is written
+// with, for `-0.5D + 0D.i() * z` multiplies the second part alone, and the constant's own type where the slot is an interface.
+func TestNegatedComplexConstantIsOneOperand(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	cs := convertConstExprFixture(t)
+	negated := funcBody(t, cs, "negatedComplex(")
+
+	for _, want := range []string{"/* -halfComplex */ (-0.5D + 0D.i()) * z", "/* -2i */ (-2D).i() * z", "(cplx)(-0.5D + 0D.i())", "(complex64)1F", ", 2F)"} {
+		if !strings.Contains(negated, want) {
+			t.Errorf("a complex constant lost its parentheses or its type, want %q:\n%s", want, negated)
+		}
 	}
 }
 

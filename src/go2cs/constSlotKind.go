@@ -154,7 +154,15 @@ func (v *Visitor) realConstInComplexSlot(expr ast.Expr, tv types.TypeAndValue, i
 			return ""
 		}
 
-		return v.constSlotLiteral(expr, exactFloatText(value, "", isComplex64), realLiteralSuffix(isComplex64))
+		literal := v.constSlotLiteral(expr, exactFloatText(value, "", isComplex64), realLiteralSuffix(isComplex64))
+
+		// `max(frac, 1)` takes its type from the slot, which `0.75F` converts to. `complex(max(f, 1), 0)` has a type of its own, and
+		// may stand where nothing else says so, in an `any` or a `:=`.
+		if v.constConversionArgs[expr] || !v.bringsComplexType(expr) {
+			return literal
+		}
+
+		return castOf(convertToCSTypeName(v.getAliasQualifiedTypeName(tv.Type, false)), literal)
 	}
 
 	operand := expr
@@ -186,6 +194,29 @@ func (v *Visitor) realConstInComplexSlot(expr ast.Expr, tv types.TypeAndValue, i
 	}
 
 	return castOfSigned(convertToCSTypeName(v.getAliasQualifiedTypeName(tv.Type, false)), v.convExprCore(expr, nil))
+}
+
+// bringsComplexType reports whether an operand of a constant expression is complex wherever the expression stands: an imaginary
+// literal, a constant declared as one, a call of complex, or a conversion.
+func (v *Visitor) bringsComplexType(expr ast.Expr) bool {
+	found := v.isComplexKindConst(expr)
+
+	ast.Inspect(expr, func(n ast.Node) bool {
+		switch e := n.(type) {
+		case *ast.CallExpr:
+			found = found || v.info.Types[e.Fun].IsType()
+			return false
+		case *ast.Ident:
+			if declared, ok := v.info.ObjectOf(e).(*types.Const); ok {
+				basic, isBasic := declared.Type().Underlying().(*types.Basic)
+				found = found || isBasic && basic.Info()&types.IsComplex != 0
+			}
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 // containsMinMaxCall reports whether a constant expression calls the min or max builtin.

@@ -231,6 +231,9 @@ internal static void countsWithAType(float64 f, uint8 b, uint32 x, uint64 w) {
     b -= (uint8)((1 << (int)(ptrBits)) - 1);
     fmt.Println(c, d, x, b, w == (uint64)(((uint64)1 << (int)(ptrBits)) + 1), ((size)w) * ((uint64)(((uint64)1 << (int)(top)) - 1)), slice<uint16>([(uint16)((2 * 3 << (int)(top)) + 1)]), min(w, (uint64)(((uint64)1 << (int)(ptrBits)) + 4)));
 
+    uint8 e = (uint8)(((uint8)128 >> (int)((nuint)(~(nint)(-3)))));
+    fmt.Println(e, slice<uint8>([(uint8)(((uint8)200 >> (int)((nint)((nint)(nint)7 & ~(nint)5)))), (uint8)(3 + (1 << (int)((nuint)((nuint)(nuint)7 & ~(nuint)4))))]));
+
     fmt.Println((nint)((nint)(1 << (int)(top)) | 1), (int64)(7 + (1 << 5)), x + 3 + ((uint32)1 << 5));
 }
 

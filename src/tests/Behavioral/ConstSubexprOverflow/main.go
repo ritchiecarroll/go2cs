@@ -277,6 +277,10 @@ func countsWithAType(f float64, b uint8, x uint32, w uint64) {
 	b -= 1<<ptrBits - 1
 	fmt.Println(c, d, x, b, w == 1<<ptrBits+1, size(w)*(1<<top-1), []uint16{2*3<<top + 1}, min(w, 1<<ptrBits+4))
 
+	// A count with a complement in it, which C# computes when the program runs.
+	var e uint8 = uint8(128) >> uint(^int(-3))
+	fmt.Println(e, []uint8{uint8(200) >> (int(7) &^ 5), 3 + 1<<(uint(7)&^4)})
+
 	// Controls: a count without a type, and types that take C#'s `int`.
 	fmt.Println(1<<top|1, int64(7+1<<5), x+3+1<<5)
 }

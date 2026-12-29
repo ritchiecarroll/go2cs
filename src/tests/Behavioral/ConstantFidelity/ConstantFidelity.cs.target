@@ -79,7 +79,7 @@ internal static void negatedComplexConstants() {
     fmt.Println("== S6 complex");
     complex64 c64 = /* -1.5i */ (-1.5F).i();
     var c = /* -3.5i */ (-3.5D).i();
-    fmt.Println(/* -3.5i */ (-3.5D).i(), /* -(1 + 0i) */ -1D + 0D.i(), (complex128)(negImag), c64, c, real(c) == 0D);
+    fmt.Println(/* -3.5i */ (-3.5D).i(), /* -(1 + 0i) */ (-1D + 0D.i()), (complex128)(negImag), c64, c, real(c) == 0D);
     C128 nc = -1D;
     fmt.Println(2.25D + -0.75D.i(), complex(0D, -2D), nc);
 }

@@ -75,7 +75,31 @@ func main() {
 	c++
 	fmt.Println(c)
 	zeroParts()
+	negated(1+2i, 1+2i, 1+2i)
 }
+
+const typedHalf complex128 = 0.5
+const narrowHalf complex64 = 0.5
+const ownHalf C = 0.5
+
+// negated reads a negated constant of a complex type as an operand, and constants of a complex type that call max or min.
+func negated(z complex128, w complex64, c C) {
+	fmt.Println(-typedHalf*z, z*-typedHalf, z/-typedHalf, z - -typedHalf, -typedHalf*z*-typedHalf, z == -typedHalf*z)
+	fmt.Println(-complex128(0.5)*z, -complex(0.5, 0)*z, -(1+0i)*z, -2i*z, - -typedHalf*z)
+	fmt.Println(-narrowHalf*w, w - -narrowHalf, -ownHalf*c, c - -ownHalf, -C(2i)*c)
+	var own any = -C(0.5)
+	fmt.Printf("%T %v %T %T\n", own, own, -ownHalf, -C(2i))
+
+	h := complex(max(narrowParts, 1)/2, 0)
+	list := []any{complex64(max(narrowParts, 1)), -complex(min(1.5, 3), 0), C(complex(min(narrowParts, 3), 0)), h}
+	var slot complex64 = max(1.5, 2)
+	for _, x := range list {
+		fmt.Printf("%T %v ", x, x)
+	}
+	fmt.Println(slot, z*complex(max(1.5, 1), 0))
+}
+
+const narrowParts float32 = 1.5
 
 // A real constant has an imaginary part, which is zero, and the zero counts: it gives a sum or a difference its sign, and
 // beside an infinity a product with it is not a number.

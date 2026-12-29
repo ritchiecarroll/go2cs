@@ -24,7 +24,8 @@ import (
 //   - a float `-0.0` is 0 in Go, and `x := -0.0` reads `1/x` as +Inf; C# reads -0 and -Inf. It renders as its operand
 //     without the minus, `/* -0.0 */ 0.0D` (core is the expression's own rendering, which must lead with that minus);
 //   - a complex constant with a zero part, `-3.5i` or `-(1+0i)`, is `(0-3.5i)` and `(-1+0i)` in Go; C# negates the
-//     zero part to -0. It renders from its exact halves (exactComplexConstString), `/* -3.5i */ (-3.5D).i()`.
+//     zero part to -0. It renders from its exact halves (exactComplexConstString), `/* -3.5i */ (-3.5D).i()` and
+//     `/* -half */ (-0.5D + 0D.i())`, with a cast to a defined type.
 func (v *Visitor) foldedNegatedZeroConst(expr *ast.UnaryExpr, core string) string {
 	if expr.Op != token.SUB {
 		return ""
@@ -71,6 +72,13 @@ func (v *Visitor) foldedNegatedZeroConst(expr *ast.UnaryExpr, core string) strin
 
 		if !ok {
 			return ""
+		}
+
+		if _, defined := types.Unalias(tv.Type).(*types.Named); defined {
+			text = castOf(convertToCSTypeName(v.getAliasQualifiedTypeName(tv.Type, false)), text)
+		} else if constant.Sign(constant.Real(tv.Value)) != 0 {
+			// The sum stands where one negated operand stood: `-half * z`.
+			text = "(" + text + ")"
 		}
 
 		return fmt.Sprintf("/* %s */ %s", printed, text)
