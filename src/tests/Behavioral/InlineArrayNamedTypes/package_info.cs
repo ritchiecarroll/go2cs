@@ -65,6 +65,7 @@ using System.Runtime.CompilerServices;
 [assembly: go.golib.GoInlineArrayType("macs")]
 [assembly: go.golib.GoInlineArrayType("pairOf")]
 [assembly: go.golib.GoInlineArrayType("rec")]
+[assembly: go.golib.GoInlineArrays("wide")]
 // </InlineArrays>
 
 // <ImplicitConversions>

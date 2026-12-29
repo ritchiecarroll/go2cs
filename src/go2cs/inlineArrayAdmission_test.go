@@ -332,18 +332,20 @@ func hasWarning(a *inlineArrayAdmission, text string) bool {
 }
 
 func TestParseInlineArrayOverride(t *testing.T) {
-	o, err := parseInlineArrayOverride(" modernc.org/sqlite/lib , -example.com/x/..., ")
+	o, err := parseInlineArrayOverride(" modernc.org/sqlite/lib , -example.com/x/..., +example.com/w")
 
-	if err != nil || fmt.Sprint(o.force, o.off) != "[modernc.org/sqlite/lib] [example.com/x/...]" {
-		t.Fatalf("parse: %v %v %v", o.force, o.off, err)
+	if err != nil || fmt.Sprint(o.force, o.off, o.wide) != "[modernc.org/sqlite/lib] [example.com/x/...] [example.com/w]" {
+		t.Fatalf("parse: %v %v %v %v", o.force, o.off, o.wide, err)
 	}
 
 	if !o.matches(o.off, "example.com/x/y") || !o.matches(o.off, "example.com/x") || o.matches(o.off, "example.com/xy") {
 		t.Errorf("a /... pattern matches the path and below it only")
 	}
 
-	if _, err := parseInlineArrayOverride("-"); err == nil {
-		t.Errorf("a bare - is an error")
+	for _, bare := range []string{"-", "+"} {
+		if _, err := parseInlineArrayOverride(bare); err == nil {
+			t.Errorf("a bare %s is an error", bare)
+		}
 	}
 }
 

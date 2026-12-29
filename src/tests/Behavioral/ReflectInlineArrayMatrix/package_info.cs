@@ -51,6 +51,7 @@ using static go.main_package;
 [assembly: go.golib.GoInlineArrayKeys(2, "8c289bb97f3a1d08")]
 [assembly: go.golib.GoInlineArrayType("cell")]
 [assembly: go.golib.GoInlineArrayType("rec")]
+[assembly: go.golib.GoInlineArrays("wide")]
 // </InlineArrays>
 
 // <ImplicitConversions>

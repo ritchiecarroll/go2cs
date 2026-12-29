@@ -157,7 +157,7 @@ package variable nothing writes), an `.editorconfig` beside that `.csproj` turns
 A `Package license is unspecified` warning (go2cs 1.26.12.2 and earlier) matters only if you publish that converted module as
 a NuGet package. Later releases warn when you make the package, with `dotnet pack`.
 
-On Linux, converting `golang.org/x/sys/unix` prints one `warning GO2CS2009` line and one `unsafe.Sizeof`
+On Linux, converting `golang.org/x/sys/unix` prints a run of `warning GO2CS2009` lines and one `unsafe.Sizeof`
 warning; on Windows, `golang.org/x/sys/windows` prints a run of `warning GO2CS2009` lines and three `unsafe.Sizeof`
 warnings. They are expected: the program still builds and runs as Go's does
 ([diagnostic codes](DiagnosticCodes.md)).
