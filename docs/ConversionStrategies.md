@@ -12923,7 +12923,7 @@ A `go2cs -recurse` conversion of your own module applies `safe,purego,noasm`, fo
 of this section, unless you pass `-tags` or `-module-safe-tag=false`. Other conversions apply exactly the tags you
 pass and nothing else.
 <!-- src/go2cs/commandLineOptions.go:337 (`var defaultModuleBuildTags = []string{"safe", "purego", "noasm"}`),
-     :345-355 (`if tagsExplicit {` … `if recurse && moduleSafeTag {`). -->
+     :358-368 (`if tagsExplicit {` … `if recurse && moduleSafeTag {`). -->
 
 <!-- The math_big_pure_go member: arith_decl.go (`!math_big_pure_go`) declares eight bodyless
      functions whose bodies are arith_$GOARCH.s; arith_decl_pure.go (`math_big_pure_go`) forwards each
