@@ -109,6 +109,8 @@ internal static void main() {
     showInt32((int32)(-(2147483648L - 1)));
     showInt32((int32)((2147483648L - 1) - 2));
     shiftedSteps(4026531840U, 4026531840U, 4026531840U, unchecked((nuint)549755813888UL), 7516192768D);
+    literalsPastInt32(1, 0xF000000FU, 0xF000000FU, 5, 9);
+    constSteps(7, 7, 7, 7);
 }
 
 internal static void shiftedSteps(uint32 x, nuint u, uint64 w, uintptr p, float64 f) {
@@ -137,6 +139,61 @@ internal static void shiftedSteps(uint32 x, nuint u, uint64 w, uintptr p, float6
     fmt.Println((nint)(0L), u >> (int)(0L), (uint64)w + 0UL, p + ((nuint)(0UL)), slice<uint8>([unchecked((uint8)(0UL))]), f + 0D);
 
     fmt.Println(x == (uint32)(2147483648L - 1), slice<uint32>([(uint32)3 << 30, 1024 * 3 << 4]), w > (uint64)1 << 40, (uint64)(w & ((uint64)(1099511627776L - 1))), (nint)((1099511627776L >> 38)));
+}
+
+internal static UntypedInt lowBits => 0x0F;
+
+partial struct mode /*num:uint32*/;
+
+internal static void literalsPastInt32(uint32 x, nuint u, uint64 w, uintptr p, int64 i) {
+    showUint64((uint64)(0xF0000000U | (uint64)lowBits));
+    showUint64(0xF0000000U % 1000);
+    fmt.Println(w == (uint64)(0xF0000000U | (uint64)lowBits), w == 0xF0000000U / 16, (uint64)(w & ((uint64)0xF0000000U >> 4)), (uint64)((uint64)34359738368L | (uint64)lowBits) == w);
+    fmt.Println(u == (nuint)((nuint)0xF0000000U | (nuint)lowBits), x == (uint32)(0xF0000000U ^ (uint32)lowBits), ((mode)x) == (mode)(0xF0000000U & 0xffff0000U), p == (uintptr)((uintptr)0xF0000000U | (uintptr)lowBits));
+    fmt.Println(slice<uint64>([(uint64)(0xF0000000U | 1), (uint64)(0xF0000000U & ~(uint64)lowBits), (uint64)(4294967296L | 0x80000000U), (uint64)((uint64)lowBits | (uint64)34359738368L)]), slice<uint32>([(uint32)(0xF0000000U | 1), 0xF0000000U % 7]));
+
+    fmt.Println(i == (int64)4026531855L, (int64)(i | (4026531841L)), (nint)(unchecked((nint)0xF0000000L) % 1000));
+
+    switch (x) {
+    case var ᴛ when ᴛ == 0xF0000000U / 16: {
+        fmt.Println("a quotient");
+        break;
+    }
+    case var ᴛ when ᴛ == 7 % 0x80000000U / 7: {
+        fmt.Println("one");
+        break;
+    }}
+
+    w = 0xF0000000U / 7;
+    showUint64(w);
+}
+
+internal static UntypedInt far => /* 1<<40 + 4 */ 1099511627780;
+
+partial struct small /*num:uint8*/;
+
+partial struct index /*num:int32*/;
+
+internal static void constSteps(uint32 x, int32 s, uint8 b, uint64 w) {
+    showInt32((int32)(7L));
+    fmt.Println(s | (int32)(16384L), slice<int32>([(int32)(15L)]), ((index)s) * ((index)(9L)));
+
+    showUint32((uint32)(6UL));
+    showUint64(6UL);
+    fmt.Println((uint8)(b * ((uint8)(6UL))), (nuint)w * ((nuint)(3UL)));
+
+    fmt.Println((uint8)(b + (uint8)(8UL)), ((small)b) + (uint8)((small)(2UL)), ((mode)x) + (uint32)((mode)(0UL)), s + (int32)(0L));
+
+    showUint64(0UL);
+    fmt.Println(w == 7UL, x + ((uint32)(0UL)), ((mode)x) * ((mode)(3UL)));
+
+    fmt.Println(x * (uint32)((uint32)(3UL)), (uint8)(b * (uint8)((uint8)(3UL))), ((index)s) * (int32)((index)(3L)), w + (uint64)((uint64)lowBits & ~(uint64)((uint64)(1099511627779L))));
+
+    fmt.Println(x * (uint32)((uint32)lowBits >> 2), (uint8)(b * (uint8)((uint8)((uint8)lowBits & 3))), s * ((int32)(1024 >> 3 | 1)), x * (uint32)((uint32)((uint32)far & 7)), w + (uint64)((uint64)far >> 9));
+}
+
+internal static void showUint64(uint64 v) {
+    fmt.Println(v);
 }
 
 partial struct row {

@@ -145,6 +145,8 @@ func main() {
 	showInt32(-(1<<31 - 1))
 	showInt32((1<<31 - 1) - 2)
 	shiftedSteps(4026531840, 4026531840, 4026531840, 549755813888, 7516192768)
+	literalsPastInt32(1, 0xF000000F, 0xF000000F, 5, 9)
+	constSteps(7, 7, 7, 7)
 }
 
 // A SHIFT of a step, `4096*15<<16`: C# computes it in int32 and drops the high bits with no error, so a uint32 equal to
@@ -171,6 +173,70 @@ func shiftedSteps(x uint32, u uint, w uint64, p uintptr, f float64) {
 
 	// Controls: a literal shifted by itself, a step within int32, and a step beside a long.
 	fmt.Println(x == 1<<31-1, []uint32{3 << 30, 1024 * 3 << 4}, w > 1<<40, w&(1<<40-1), 1<<40>>38)
+}
+
+// lowBits is a named constant beside a literal past int32.
+const lowBits = 0x0F
+
+type mode uint32
+
+// A LITERAL from 1<<31 to 1<<32-1 inside a constant expression takes the unsigned type of the whole expression: written as an
+// `nint`, it met a `ulong` on the other side of `|` and `==`.
+func literalsPastInt32(x uint32, u uint, w uint64, p uintptr, i int64) {
+	showUint64(0xF0000000 | lowBits)
+	showUint64(0xF0000000 % 1000)
+	fmt.Println(w == 0xF0000000|lowBits, w == 0xF0000000/16, w&(0xF0000000>>4), 0x80000000<<4|lowBits == w)
+	fmt.Println(u == 0xF0000000|lowBits, x == 0xF0000000^lowBits, mode(x) == 0xF0000000&0xffff0000, p == 0xF0000000|lowBits)
+	fmt.Println([]uint64{0xF0000000 | 1, 0xF0000000 &^ lowBits, 1<<32 | 0x80000000, lowBits | 0x80000000<<4}, []uint32{0xF0000000 | 1, 0xF0000000 % 7})
+
+	// Controls: a signed type keeps its own literal.
+	fmt.Println(i == 0xF0000000|lowBits, i|(0xF0000000|1), 0xF0000000%1000)
+
+	switch x {
+	case 0xF0000000 / 16:
+		fmt.Println("a quotient")
+	case 7 % 0x80000000 / 7:
+		fmt.Println("one")
+	}
+
+	w = 0xF0000000 / 7
+	showUint64(w)
+}
+
+// far is a named constant that no 32-bit type holds.
+const far = 1<<40 + 4
+
+type small uint8
+
+type index int32
+
+// constSteps holds constants whose value fits the type while a step of theirs does not, or meets the type in C# as another one.
+func constSteps(x uint32, s int32, b uint8, w uint64) {
+	// A literal past int32 in a signed type of 32 bits.
+	showInt32(100/0x80000000 + 7)
+	fmt.Println(s|0x80000000%3<<13, []int32{15 % (0x80000000 / 65535)}, index(s)*(0x80000000-0x7fffffff-1+9))
+
+	// A step below zero beside such a literal in an unsigned type.
+	showUint32((5 - 0x80000003) + 0x80000004)
+	showUint64((5 - 0x80000003) + 0x80000004)
+	fmt.Println(b*((5-0x80000003)+0x80000004), uint(w)*(-5&7))
+
+	// A shift by the width of the type or more, of what is computed.
+	fmt.Println(b+(4096&^1024)>>9, small(b)+(lowBits|1024)>>9, mode(x)+(lowBits+1)>>36, s+(1024^1024)<<36)
+
+	// A shift by 32 or more beside another step.
+	showUint64((31 >> 36) << 5)
+	fmt.Println(w == 7-(31>>36), x+((8>>41)*0x400), mode(x)*(31>>36|3))
+
+	// A bitwise step on a number that the type does not hold.
+	fmt.Println(x*((far-1)&7), b*((far-1)&7), index(s)*((far-1)&7), w+lowBits&^(far-1))
+
+	// Controls: each keeps its operators.
+	fmt.Println(x*(lowBits>>2), b*(lowBits&3), s*(1024>>3|1), x*(far&7), w+far>>9)
+}
+
+func showUint64(v uint64) {
+	fmt.Println(v)
 }
 
 // row mirrors strconv's atoi_test parseInt32 table entry -- a struct whose int32 field is

@@ -1812,6 +1812,9 @@ func aliasOfBasic(t types.Type) bool {
 	return isBasic
 }
 
+// foldedLongLiteral matches a constant folded to a `long` literal, with or without parentheses.
+var foldedLongLiteral = regexp.MustCompile(`^\(*[0-9]+L\)*$`)
+
 // complementsAsSigned reports whether the constant right operand of `&^`, rendered, is a signed constant to C#: a
 // literal, or arithmetic of literals alone whose rendering has neither the cast to the result's type nor an unsigned
 // literal. Its complement is a negative `int` or `long`, which converts to no unsigned 64-bit type.
@@ -1824,6 +1827,11 @@ func (v *Visitor) complementsAsSigned(expr ast.Expr, rendered, resultType string
 
 	if !ok || tv.Value == nil || strings.Contains(rendered, "UL") {
 		return false
+	}
+
+	// Named constants folded to their value past int32, `one &^ (big - 1)`
+	if foldedLongLiteral.MatchString(rendered) {
+		return true
 	}
 
 	literals := true
@@ -1887,7 +1895,46 @@ func (v *Visitor) constOperandCSType(t types.Type) string {
 	return convertToCSTypeName(v.getAliasQualifiedTypeName(types.Unalias(t), false))
 }
 
-// overflowingConstLiteral reports the folded literal form of a SIGNED compile-time integer constant
+// overflowingConstLiteral renders a constant integer expression as its value where C# does not compute the operators as Go does
+// (constPastItsWidth), or refuses them (refusedConstOperators), or "".
+func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
+	if lit := v.constPastItsWidth(expr); lit != "" {
+		return lit
+	}
+
+	return v.refusedConstOperators(expr)
+}
+
+// refusedConstOperators renders the value of a constant whose operators C# refuses (constOperatorsAreRefused), in its type, or "".
+func (v *Visitor) refusedConstOperators(expr ast.Expr) string {
+	tv, ok := v.info.Types[expr]
+
+	if !ok || tv.Value == nil || tv.Type == nil {
+		return ""
+	}
+
+	basic, ok := tv.Type.Underlying().(*types.Basic)
+
+	if !ok || !v.constOperatorsAreRefused(expr, tv.Type, basic) {
+		return ""
+	}
+
+	val := constant.ToInt(tv.Value)
+
+	if basic.Info()&types.IsUnsigned != 0 {
+		return v.foldedUnsignedConst(tv.Type, basic, v.getCSharpTypeName(basic), val)
+	}
+
+	csType := convertToCSTypeName(v.getAliasQualifiedTypeName(tv.Type, false))
+
+	if named, isNamed := types.Unalias(tv.Type).(*types.Named); isNamed {
+		csType = v.scopeCheckedCSTypeName(named)
+	}
+
+	return "(" + csType + ")(" + val.ExactString() + "L)"
+}
+
+// constPastItsWidth reports the folded literal form of a SIGNED compile-time integer constant
 // expression whose value falls OUTSIDE the C# int32 range, or "" otherwise. C# evaluates an operator
 // expression like `1 << 63` or `12345 * 1000000000` in int32 and overflows at compile time in checked
 // mode (CS0220), whereas Go evaluates the constant in its (64-bit) type; emitting the folded value
@@ -1899,7 +1946,7 @@ func (v *Visitor) constOperandCSType(t types.Type) string {
 //   - In-range constants return "" so ordinary constant arithmetic keeps its readable operator form;
 //     this only fires on the overflow cases — EXCEPT when an operand has no 64-bit materialization at
 //     all (see unrepresentable below), where the operator form cannot be emitted at any magnitude.
-func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
+func (v *Visitor) constPastItsWidth(expr ast.Expr) string {
 	tv, ok := v.info.Types[expr]
 
 	if !ok || tv.Value == nil || tv.Type == nil {
@@ -2389,6 +2436,126 @@ func (v *Visitor) literalsAreWide(expr ast.Expr, visit func(step *ast.BinaryExpr
 	visit(step, wide)
 
 	return wide
+}
+
+// constOperatorsAreRefused reports whether C# refuses the operators of a constant of type t, whose underlying type is basic,
+// although Go computes them and the value fits:
+//
+//   - a literal past int32 in a constant of a signed type of 32 bits or less, `100/0x80000000 + 7`: it is a `long` or an `nint`,
+//     and so is the result (CS0266);
+//   - a step below zero beside such a literal in a constant of an unsigned type, `(5 - 0x80000003) + 0x80000004`: the literal is
+//     a `uint`, which cannot be below zero (CS0220);
+//   - a shift by as many bits as the type has, or more, of what is computed itself, where the type has a name of its own,
+//     `(n + 1) >> 36`, or a literal step is bitwise, `(4096 &^ 1024) >> 9` in a uint8: neither the wrapper's operator nor golib's Rsh
+//     takes the operand (CS0019, CS0315);
+//   - a shift by 32 or more beside another step of literals in an unsigned type, `(31 >> 36) << 5`: golib's Rsh answers an `int`, which
+//     does not mix with a type without a sign (CS0034, CS1503), and `(-5) >> 36`, where it answers a `long`;
+//   - a bitwise step on the value of another one that the type does not hold, `(big - 1) & 7`: the cast of that value to the type is a
+//     constant that is out of its range (CS0221).
+//
+// Only the third can lose a name, and it has no form that keeps one.
+func (v *Visitor) constOperatorsAreRefused(expr ast.Expr, t types.Type, basic *types.Basic) bool {
+	_, bits, ok := shiftGuardWidthOfType(basic)
+
+	if !ok {
+		return false
+	}
+
+	unsigned := basic.Info()&types.IsUnsigned != 0
+
+	// golib's Rsh takes a literal at its own width, and the result is cast to the type
+	if shift, isBinary := ast.Unparen(expr).(*ast.BinaryExpr); isBinary && shift.Op == token.SHR && isSignedLiteral(shift.X) {
+		_, inParentheses := shift.X.(*ast.ParenExpr)
+		return inParentheses && v.constValueExceeds(shift.Y, 31)
+	}
+
+	_, isNamed := types.Unalias(t).(*types.Named)
+	ofLiterals := constExprIsIntLiteralArithmetic(expr)
+
+	wideLiteral := func(step ast.Expr, value constant.Value) bool {
+		_, isLiteral := step.(*ast.BasicLit)
+		return isLiteral && constant.Compare(value, token.GTR, constant.MakeInt64(math.MaxInt32))
+	}
+
+	belowZero := func(_ ast.Expr, value constant.Value) bool {
+		return constant.Sign(value) < 0
+	}
+
+	if ofLiterals && v.hasConstStep(expr, wideLiteral) && (!unsigned && bits <= 32 || unsigned && v.hasConstStep(expr, belowZero)) {
+		return true
+	}
+
+	return v.hasConstStep(expr, func(step ast.Expr, _ constant.Value) bool {
+		binary, isBinary := step.(*ast.BinaryExpr)
+
+		if !isBinary {
+			return false
+		}
+
+		if binary.Op == token.SHL || binary.Op == token.SHR {
+			switch ast.Unparen(binary.X).(type) {
+			case *ast.BasicLit, *ast.Ident, *ast.SelectorExpr:
+				if binary == ast.Unparen(expr) {
+					return false
+				}
+			default:
+				if bits <= 32 && v.constValueExceeds(binary.Y, int64(bits-1)) && (isNamed || ofLiterals && v.hasConstStep(binary.X, func(inner ast.Expr, _ constant.Value) bool { return isBitwiseExpr(inner) })) {
+					return true
+				}
+			}
+
+			return ofLiterals && unsigned && v.constValueExceeds(binary.Y, 31) && !v.constValueExceeds(binary.X, math.MaxInt32) &&
+				!v.constValueExceeds(binary, math.MaxInt32)
+		}
+
+		return (bits <= 32 || ofLiterals && basic.Kind() == types.Uint) && isBitwiseExpr(binary) &&
+			(v.isNumberOutside(binary.X, basic) || v.isNumberOutside(binary.Y, basic))
+	})
+}
+
+// hasConstStep reports whether refuses answers true for an operator, a literal or a name of the constant expression expr, with
+// its value. What stands in a call or a conversion has a type of its own and is not asked for.
+func (v *Visitor) hasConstStep(expr ast.Expr, refuses func(step ast.Expr, value constant.Value) bool) bool {
+	expr = ast.Unparen(expr)
+
+	if tv, ok := v.info.Types[expr]; ok && tv.Value != nil {
+		if value := constant.ToInt(tv.Value); value.Kind() == constant.Int && refuses(expr, value) {
+			return true
+		}
+	}
+
+	switch e := expr.(type) {
+	case *ast.UnaryExpr:
+		return v.hasConstStep(e.X, refuses)
+	case *ast.BinaryExpr:
+		return v.hasConstStep(e.X, refuses) || v.hasConstStep(e.Y, refuses)
+	}
+
+	return false
+}
+
+// isNumberOutside reports whether the untyped constant expr is no bare name and has a value that basic does not hold.
+func (v *Visitor) isNumberOutside(expr ast.Expr, basic *types.Basic) bool {
+	expr = ast.Unparen(expr)
+
+	switch expr.(type) {
+	case *ast.Ident, *ast.SelectorExpr:
+		return false
+	}
+
+	tv, ok := v.info.Types[expr]
+
+	if !ok || tv.Value == nil {
+		return false
+	}
+
+	inner, isBasic := tv.Type.(*types.Basic)
+
+	if !isBasic || inner.Info()&types.IsUntyped == 0 {
+		return false
+	}
+
+	return constant.ToInt(tv.Value).Kind() == constant.Int && !constRepresentableAs(tv.Value, basic)
 }
 
 // uncheckedIfBeyond32Bit renders a folded constant's narrowing cast to a native-width C# target
