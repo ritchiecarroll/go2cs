@@ -1,6 +1,6 @@
 # Five questions to expect on Reddit
 
-Each answer has two sentences and can be pasted as it is. The numbers are from 1.26.12.2 on Linux with 4 cores (start and size, December 28) and from the published performance page (speed, Windows).
+Each answer has two sentences. Say them in your own words: r/golang is said to ban comments that an AI wrote. The numbers are from 1.26.12.2 on Linux with 4 cores (start and size, December 28) and from the published performance page (speed, Windows).
 
 **1. "A small program takes half a second to start? Go takes a millisecond."**
 
@@ -16,7 +16,7 @@ Usually about two to three times slower at computing and up to about five times 
 
 **4. "What happens to goroutines? Are they tasks, or threads?"**
 
-By default each goroutine is an operating-system thread, so a few thousand are fine and a hundred thousand take minutes to start. An experimental mode that you turn on yourself, called async twins, runs goroutines that wait on a small pool of threads instead.
+By default each goroutine is an operating-system thread, so a few thousand are fine and a hundred thousand are not. An experimental mode that you turn on yourself, called async twins, runs goroutines that wait on a small pool of threads instead.
 
 **5. "How do I know that it isn't quietly wrong?"**
 
