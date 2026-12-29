@@ -1144,9 +1144,6 @@ internal interface IReinterpretSource
 
     /// <summary><paramref name="root"/>'s own storage read as this box's pointee type (PointerWordView).</summary>
     object ViewOver(object root);
-
-    /// <summary>The pointee's address read as a <typeparamref name="TDst"/>, where it is an element of storage that can be pinned.</summary>
-    ж<TDst>? PinnedAs<TDst>() => null;
 }
 
 public abstract partial class ж<T> : IReinterpretSource
@@ -1154,8 +1151,6 @@ public abstract partial class ж<T> : IReinterpretSource
     Type IReinterpretSource.PointeeType => typeof(T);
 
     int IReinterpretSource.PointeeSize => Unsafe.SizeOf<T>();
-
-    ж<TDst>? IReinterpretSource.PinnedAs<TDst>() => TryPinnedReinterpret<TDst>();
 
     bool IReinterpretSource.PointeeContainsReferences => RuntimeHelpers.IsReferenceOrContainsReferences<T>();
 
