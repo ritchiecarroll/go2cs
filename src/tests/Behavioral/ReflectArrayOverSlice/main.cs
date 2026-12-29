@@ -217,6 +217,7 @@ internal static void main() {
         var evalᴛ5 = v.Interface();
         fmt.Println(Ꮡh.Value.ΔClone(), evalᴛ5);
     });
+    @try("laid", laid);
 }
 
 partial struct pair /*[2]@string*/;

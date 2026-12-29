@@ -38,8 +38,25 @@ using static go.main_package;
 // <InterfaceImplementations>
 // </InterfaceImplementations>
 
+// The struct types whose arrays this package holds inline (the go.arrays family), as the converter
+// admitted them: a `GoInlineArrayType` record per named type, a `GoInlineArrayKeys` record with the
+// count and a digest of every admitted type (anonymous ones included), a `GoInlineArrayAnonymous`
+// record per admitted anonymous type, a `GoInlineArraySeed` record per -inline-arrays seed, and a
+// `GoInlineArrays` record naming the rule when it is not the default. A -tests conversion applies the
+// same rule and seeds rather than deciding again, and refuses a production set that admits differently.
+// The section exists only while there is a record to hold.
+// <InlineArrays>
+[assembly: go.golib.GoInlineArrayKeys(2, "e17c944b886bf4a8")]
+[assembly: go.golib.GoInlineArrayType("record")]
+[assembly: go.golib.GoInlineArrayType("step")]
+// </InlineArrays>
+
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Δrecord))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -49,7 +66,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0mgoKCgqaCgpSikoKCgoKkkoKUkoKUkoKUkoK4goKSgoKClJKCgoKUkoKClJKCAAgIgoKCgoKCgoKClIKCgoKygoKCgpSCgoKClIKCgpSCgoKCgoKUgoKCgoKCgoKUgoKCgoKCgoKClIKCgoKCgoKCgoKUgoKCgoKCgpKCgoKCgoKkgoKCgoKCkoKCgoKCkoKClIKCgpSCiIKCgg==", "20-25:1;31-37:1;38-41:2;42-45:3;46-49:4;50-53:5;58-63:1;64-69:2;70-74:3;75-78:4;87-91:1;97-102:2;103-108:3;109-113:4;114-121:5;122-131:6;132-142:7;143-154:8;155-170:9;171-187:10;188-192:11;193-202:12", "", "", "", "15:39,16:9")]
+[assembly: GoPositionMap("laid.go", "laid.cs", "ABcwgoKCgoKCgoKUtLSCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0mgoKCgqaCgpSikoKCgoKkkoKUkoKUkoKUkoK4goKSgoKClJKCgoKUkoKClJKCAAgIgoKCgoKCgoKClIKCgoKygoKCgpSCgoKClIKCgpSCgoKCgoKUgoKCgoKCgoKUgoKCgoKCgoKClIKCgoKCgoKCgoKUgoKCgoKCgpKCgoKCgoKkgoKCgoKCkoKCgoKCkoKClIKCgpSCiIKCgqQ=", "20-25:1;31-37:1;38-41:2;42-45:3;46-49:4;50-53:5;58-63:1;64-69:2;70-74:3;75-78:4;87-91:1;97-102:2;103-108:3;109-113:4;114-121:5;122-131:6;132-142:7;143-154:8;155-170:9;171-187:10;188-192:11;193-202:12", "", "", "", "15:39,16:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -68,7 +86,10 @@ public static partial class main_package
     internal partial struct ints {}
     [GoValueClone("A")] internal partial struct main_h {}
     internal partial struct pair {}
+    internal partial struct Δrecord {}
     public partial struct S {}
+    public partial struct step {}
+    public partial struct steps {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

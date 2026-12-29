@@ -906,6 +906,41 @@ element and finds the one beside it. The one that `reflect` gives is moved by it
      element (read and written; it is unequal to &s[2][1]), and the workarounds. The candidate of 1.26.12.3 had it right while reflect's pointer moved
      with its variable; see the entry above for why that is out. -->
 
+## <a id="a-pointer-to-a-field-of-an-element-of-an-array-view-is-unequal"></a>A pointer to a field of an element, taken through an array pointer into a struct, is unequal to the same pointer moved there
+
+**Symptom.** A program computes a pointer to an array field with `unsafe.Add` and takes the address of a field of one of its elements through
+it. That pointer is unequal, **with no message**, to the pointer that `unsafe.Add` moves to the same place, and a map keyed by one misses the
+other. Reads and writes through both are right:
+
+```go
+type point struct{ X, Y int64 }
+
+type track struct {
+	Kind   int64
+	Points [3]point
+}
+
+t := new(track)
+p := (*int64)(unsafe.Add(unsafe.Pointer(t), 24))
+a := (*[3]point)(unsafe.Add(unsafe.Pointer(t), 8))
+q := &a[1].X
+fmt.Println(p == q) // Go: true, go2cs: false
+```
+
+The pointer to the element itself, `&a[1]`, is equal. With an array type that has a name, `(*points)(...)` for `type points [3]point`, 1.26.12.2
+stops at the conversion with `cannot view native memory as points`. 1.26.12.3 converts, and `q` is unequal as above. After that two pointers to
+the element, both made with `unsafe.Add`, can be unequal as `unsafe.Pointer` too.
+
+**Cause.** The arrays of such a struct lie in the struct's own memory. The pointer to a field of an element made through `a` knows its element
+and no address, so it is not compared by address.
+
+**Workaround.** Slice the array first: `&a[:][1].X` is equal to `p`.
+<!-- 2026-12-29 (P1), found by the generated programs npl172 and nrf168 of the inline array gate. Run on linux-x64, Release, beside go1.26.12
+     with the published 1.26.12.2, with a program that it converted beside the libraries of this branch, and converted anew: the example as
+     written is false in all three, and the workaround, &a[1] and the reads and stores are right in all three. The named type: a panic by name in
+     1.26.12.2, false in the other two, and there unsafe.Pointer(x) == unsafe.Pointer(&a[:][1]) false after q was made. COORD 203431Z: not a
+     reason to hold 1.26.12.3, since 1.26.12.2 stops there. -->
+
 ## <a id="a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it"></a>A pointer moved past the end of an array is unequal to the pointer of what lies beside it
 
 **Symptom.** A pointer is made from an element of an array and moved with `unsafe.Add` past the array's last element. In Go

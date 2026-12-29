@@ -200,6 +200,7 @@ func main() {
 		v.Index(1).SetString("z")
 		fmt.Println(h, v.Interface())
 	})
+	try("laid", laid)
 }
 
 type pair [2]string
