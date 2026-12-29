@@ -1,6 +1,6 @@
 # Notes of the rehearsal of the union after 1.26.12.2
 
-Branch claude/c1-next-union-rehearsal, tip f43c991f31. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
+Branch claude/c1-next-union-rehearsal, tip 4904955019. In merge order: which seats meet, where, what is right. Kept by C1; the real union is COORD's.
 
 # THE REAL UNION MAY NOT GO WITHOUT (as of 28 Dec 15:25)
 | in the union | what is wrong | cure |
@@ -383,3 +383,4 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - Group 26: H 0df13c9298 (J548, go.math's three members again) 3935de56e5; P3 23849ca5e4 (J564's second part, CrashFramesAllGo, one sentence in Known issues) f43c991f31. Both clean. Waits: P2 8c44247ba3 for COORD's word on its runs; then P6's claude/p6-grow-and-convert; R's narrow admission (31d2d09e15 and what follows) last.
 - TRIED together on 4b574def3b before the merge: H and P2: GenTests 1,405, GolibTests 4,677 passed, 0 failed, 102 skipped; MappedOverTwoGB 20, TypeParamWideIndex 63, UnsignedSliceBounds 80, MathFusedBits 33 lines equal.
 - For converting rows with R's branch: go2cs.options of a row's top folder holds for its inner packages too (-inline-arrays=+...).
+- Group 26 goes on: P2 8c44247ba3 (COORD 06:26; the C# consumer and GenTests on Linux green). To come, each after P3's reading: P6 claude/p6-grow-and-convert, P1 claude/p1-places-for-the-release (reflect's Convert; two silent step backs of 221's cure), R claude/r-narrow-admission last (f21abc64d3 now); then the citations once, and COORD starts the candidate's runs on that commit. Open again after the merge: 100, 148, 222, 238.
