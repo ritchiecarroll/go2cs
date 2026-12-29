@@ -214,6 +214,7 @@ func main() {
 	distances()
 	places()
 	offsets()
+	spellings()
 	views.Run()
 	kept.Run()
 
