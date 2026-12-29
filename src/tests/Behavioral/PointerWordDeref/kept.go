@@ -159,6 +159,7 @@ func keptNumbers() {
 	})
 	more(a, b, ua, ub)
 	buffers(a, b, ua, ub)
+	slices(a, b, ua, ub)
 }
 
 func set(pp **function, f *function)   { *pp = f }
@@ -285,5 +286,32 @@ func buffers(a, b *function, ua, ub uintptr) {
 		w := []uint32{0, 0, 0, 0}
 		*(**function)(unsafe.Pointer(&w[2])) = b
 		fmt.Println((*(**function)(unsafe.Pointer(&w[2]))).typeID, w[0], w[1], uintptr(w[2])|uintptr(w[3])<<32 == ub)
+	})
+}
+
+// unsafe.Slice over numbers is a slice of the pointers that they name.
+func slices(a, b *function, ua, ub uintptr) {
+	show := func(s []*function) { fmt.Println(len(s), cap(s), s[0] == a, s[1] == b, s[1].name) }
+	try("slice of uintptrs", func() {
+		w := []uintptr{0, ua, ub}
+		show(unsafe.Slice((**function)(unsafe.Pointer(&w[1])), 2))
+		p := &w[0]
+		s := unsafe.Slice((**function)(unsafe.Pointer(p)), 3)
+		fmt.Println(s[0] == nil, s[2] == b)
+	})
+	try("slice of uint64s", func() {
+		w := []uint64{uint64(ua), uint64(ub)}
+		show(unsafe.Slice((**function)(unsafe.Pointer(&w[0])), 2))
+	})
+	try("slice of an array's elements", func() {
+		w := [2]uintptr{ua, ub}
+		show(unsafe.Slice((**function)(unsafe.Pointer(&w[0])), 2))
+	})
+	try("slice of bytes", func() {
+		buf := make([]byte, 24)
+		*(*uintptr)(unsafe.Pointer(&buf[8])) = ua
+		*(*uintptr)(unsafe.Pointer(&buf[16])) = ub
+		show(unsafe.Slice((**function)(unsafe.Pointer(&buf[8])), 2))
+		show(unsafe.Slice((**function)(unsafe.Add(unsafe.Pointer(&buf[0]), 8)), 2))
 	})
 }

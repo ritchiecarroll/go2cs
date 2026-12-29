@@ -69,6 +69,21 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
     internal static IReinterpretSource? OverMemory(nuint address, object memory, Type read) =>
         BoxOf(read) is { } box ? new NumberView(new NativeBox<uintptr>(address, retainedSource: memory), box, read) : null;
 
+    /// <summary>
+    /// A pointer to the words themselves, for a <paramref name="pointer"/> that reads a number as a pointer: the memory a slice
+    /// from it runs on over. Null for any other pointer, and for a number that no slice, array or buffer holds.
+    /// </summary>
+    internal static ж<T>? WordsOf<T>(ж<T> pointer)
+    {
+        for (object node = pointer; node is IReinterpretView { ReinterpretRoot: { } next }; node = next)
+        {
+            if (next is NumberView view)
+                return view.Words<T>();
+        }
+
+        return null;
+    }
+
     // Whether a variable of this type can hold the number of a pointer: an integer of one word.
     private static bool IsNumber(Type type) =>
         type.IsValueType && GoReflect.KindOf(type) is GoReflect.Uintptr or GoReflect.Uint64 or GoReflect.Uint or GoReflect.Int64 or GoReflect.Int;
@@ -247,6 +262,10 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
         private protected override Type Read => read;
 
         private ref nuint Number => ref Unsafe.As<byte, nuint>(ref ((IReinterpretSource)Variable).RawSlot);
+
+        internal ж<T>? Words<T>() => Variable is NativeBox<uintptr> native
+            ? new NativeBox<T>(native.NativeAddress, retainedSource: NativeDerivation.Kept(native))
+            : ((IReinterpretSource)Variable).PinnedAs<T>();
 
         public override ref byte RawSlot
         {
