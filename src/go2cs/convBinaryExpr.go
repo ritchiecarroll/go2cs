@@ -2494,7 +2494,7 @@ func (v *Visitor) constOperatorsAreRefused(expr ast.Expr, t types.Type, basic *t
 
 		if binary.Op == token.SHL || binary.Op == token.SHR {
 			switch ast.Unparen(binary.X).(type) {
-			case *ast.BasicLit, *ast.Ident, *ast.SelectorExpr:
+			case *ast.BasicLit, *ast.Ident, *ast.SelectorExpr, *ast.CallExpr:
 				if binary == ast.Unparen(expr) {
 					return false
 				}

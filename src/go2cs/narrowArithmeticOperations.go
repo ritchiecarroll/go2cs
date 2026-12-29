@@ -60,7 +60,9 @@ const (
 // `int`, though, and that is observable wherever Go hands the value over with its type: an interface
 // boxes it and a type parameter is inferred from it, so `any(uint8(3) + 1)` held an int32 and
 // `panic(bb + 1)` recovered one. Those slots, and only those, cast the constant expression too
-// (narrowConstantReachesTypeSlot); the value fits the type, so the cast is a legal constant cast.
+// (narrowConstantReachesTypeSlot); the value fits the type, so the cast is a legal constant cast. A
+// constant with a guarded shift inside, `(int16(7) >> 30) - 3`, holds a method call and is no constant
+// to C#, so a typed destination casts it as it casts any other narrow arithmetic (CS0266).
 func (v *Visitor) markNarrowArithmeticContexts(file *ast.File) {
 	var stack []ast.Node
 
@@ -83,7 +85,8 @@ func (v *Visitor) markNarrowArithmeticContexts(file *ast.File) {
 
 					v.markNarrowArithmetic(expr, castType)
 				}
-			} else if castType, ok := v.narrowConstantProducer(expr); ok && v.narrowConstantReachesTypeSlot(expr, stack) {
+			} else if castType, ok := v.narrowConstantProducer(expr); ok && (v.narrowConstantReachesTypeSlot(expr, stack) ||
+				v.holdsGuardedShift(expr) && v.narrowConsumerOf(expr, stack) == narrowConsumerTyped) {
 				v.markNarrowArithmetic(expr, castType)
 			}
 		}
@@ -630,6 +633,21 @@ func (v *Visitor) narrowShiftGuarded(shift *ast.BinaryExpr) bool {
 	basic, width, ok := v.shiftGuardWidth(shift)
 
 	return ok && isNarrowIntegerKind(basic.Kind()) && v.shiftCountGuarded(shift.Y, width) && !v.shiftLeftRendersAsUntypedWrapper(shift.X)
+}
+
+// holdsGuardedShift reports whether an operand of expr, at any depth of its own operators, is a shift that narrowShiftGuarded
+// reports.
+func (v *Visitor) holdsGuardedShift(expr ast.Expr) bool {
+	switch e := expr.(type) {
+	case *ast.ParenExpr:
+		return v.holdsGuardedShift(e.X)
+	case *ast.UnaryExpr:
+		return v.holdsGuardedShift(e.X)
+	case *ast.BinaryExpr:
+		return (e.Op == token.SHL || e.Op == token.SHR) && v.narrowShiftGuarded(e) || v.holdsGuardedShift(e.X) || v.holdsGuardedShift(e.Y)
+	}
+
+	return false
 }
 
 // switchHasInterfaceCase reports whether any case value of a tagged switch has an interface type.
