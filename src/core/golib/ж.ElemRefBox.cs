@@ -40,7 +40,7 @@ namespace go;
 /// canonicalization that halved the token/hash workloads in the design's §2.2 measurement.
 /// </para>
 /// </remarks>
-[EditorBrowsable(EditorBrowsableState.Never)] public sealed partial class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun, INativeRooted, INativeViewAnchor, ICgoWordElement, IElementStorageAnchor, IArrayElementStep, IConvertedPointer
+[EditorBrowsable(EditorBrowsableState.Never)] public sealed partial class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun, INativeRooted, INativeViewAnchor, ICgoWordElement, IElementStorageAnchor, IArrayElementStep
 {
     // The FAST arm: canonical backing + ABSOLUTE index, deref-equivalent by the indexer
     // definitions of the three arms that populate it. Null when the foreign arm is in effect.
@@ -478,21 +478,7 @@ namespace go;
     /// <inheritdoc/>
     // The referent is the canonical backing storage (so `Ꮡ(buf, 0)`'s throwaway box resolves to
     // buf's own array).
-    public override object ReferentObject =>
-        NamesZeroBase ? GoZeroBase.Box : ((IConvertedPointer)this).ConvertedFrom is { } source ? source.ReferentObject : CanonicalPair().storage;
-
-    // An element of a slice over the memory of a Go value names that value.
-    INilPointer? IConvertedPointer.ConvertedFrom => m_foreign is null || NativeIdentity == 0 ? null : NativeDerivation.SourceOf(this);
-
-    private protected override object CopyOver(object? source, nuint address)
-    {
-        if (address != 0)
-            return new NativeBox<T>(address, retainedSource: source);
-
-        ElemRefBox<T> copy = (ElemRefBox<T>)base.CopyOver(source, address);
-        copy.m_views = null;
-        return copy;
-    }
+    public override object ReferentObject => NamesZeroBase ? GoZeroBase.Box : CanonicalPair().storage;
 
     /// <inheritdoc/>
     // An element of the shared zero-size slot is Go's data + i*0 over zerobase, and the zero-capacity

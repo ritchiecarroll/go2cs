@@ -73,11 +73,8 @@ public static class ArrayOwners
     public static void Exempt<T>(ж<T> pointer)
     {
         if (holdsArrays(typeof(T)))
-            s_exempt.AddOrUpdate(pointer, s_exempt);
+            s_exempt.AddOrUpdate(pointer.ReferentObject, s_exempt);
     }
-
-    /// <summary>Whether <see cref="Exempt"/> was told of the variable that <paramref name="pointer"/> is the pointer to.</summary>
-    internal static bool IsExempt(INilPointer pointer) => s_exempt.TryGetValue(pointer, out _);
 
     /// <summary>
     /// <see cref="Tie"/>, answering how many arrays it looked at, as each method below does: the share is counted in arrays, and so
@@ -85,10 +82,10 @@ public static class ArrayOwners
     /// </summary>
     internal static long TieCounted(INilPointer pointer)
     {
-        if (IsExempt(pointer))
-            return 0;
-
         object owner = pointer.ReferentObject;
+
+        if (s_exempt.TryGetValue(owner, out _))
+            return 0;
 
         return owner is Array storage ? tiePlace(owner, pointer) + tieShare(storage) : tiePlace(owner, owner);
     }

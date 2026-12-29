@@ -88,10 +88,6 @@ internal sealed class SharedArrayBox<T> : ж<T>, IReinterpretView, IPointerNumbe
     /// <inheritdoc/>
     public override object ReferentObject => ((INilPointer)m_source).ReferentObject;
 
-    private protected override object? ViewSource => m_source;
-
-    private protected override object CopyOver(object? source, nuint address) => new SharedArrayBox<T>(source!, m_view);
-
     /// <inheritdoc/>
     public override bool Equals(ж<T>? other)
     {
