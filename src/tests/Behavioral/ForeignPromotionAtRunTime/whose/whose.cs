@@ -73,6 +73,7 @@ public static void Run() {
     ask("Third", new Third(new a_TᴠAI(k), i));
     fmt.Println(a.Lit(new U()), a.Hid(Ꮡ(new U())), a.Exp(new U()), a.Sw(new U()));
     fmt.Println(new U(I: i), new Two(k, i));
+    variadic();
 }
 
 } // end whose_package

@@ -27,6 +27,7 @@ using static go.ForeignPromotionAtRunTime.whose_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b466f726569676e50726f6d6f74696f6e417452756e54696d652f77686f73652f632e557d", "variadic_v")]
 [assembly: GoTypeAlias("BI", "go.ForeignPromotionAtRunTime.whose.b_package.I")]
 // </ExportedTypeAliases>
 
@@ -37,12 +38,29 @@ using static go.ForeignPromotionAtRunTime.whose_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoForeignPromotion(typeof(Beside), "m", "T")]
+[assembly: GoForeignPromotion(typeof(Beside), "v", "T")]
+[assembly: GoForeignPromotion(typeof(Beside), "v", "W")]
 [assembly: GoForeignPromotion(typeof(Def), "m", "I")]
 [assembly: GoForeignPromotion(typeof(Def), "m", "T")]
+[assembly: GoForeignPromotion(typeof(Def), "v", "T")]
 [assembly: GoForeignPromotion(typeof(DefTwo), "m", "I")]
 [assembly: GoForeignPromotion(typeof(DefTwo), "m", "K")]
 [assembly: GoForeignPromotion(typeof(Gen<>), "m", "I")]
 [assembly: GoForeignPromotion(typeof(Gen<>), "m", "T")]
+[assembly: GoForeignPromotion(typeof(Gen<>), "v", "T")]
+[assembly: GoForeignPromotion(typeof(OverOver), "m", "OverU.U.I")]
+[assembly: GoForeignPromotion(typeof(OverOver), "m", "OverU.U.T")]
+[assembly: GoForeignPromotion(typeof(OverOver), "v", "OverU.U.T")]
+[assembly: GoForeignPromotion(typeof(OverOver), "v", "OverU.U.W")]
+[assembly: GoForeignPromotion(typeof(OverU), "m", "U.I")]
+[assembly: GoForeignPromotion(typeof(OverU), "m", "U.T")]
+[assembly: GoForeignPromotion(typeof(OverU), "v", "U.T")]
+[assembly: GoForeignPromotion(typeof(OverU), "v", "U.W")]
+[assembly: GoForeignPromotion(typeof(OverUP), "m", "U.I")]
+[assembly: GoForeignPromotion(typeof(OverUP), "m", "U.T")]
+[assembly: GoForeignPromotion(typeof(OverUP), "v", "U.T")]
+[assembly: GoForeignPromotion(typeof(OverUP), "v", "U.W")]
 [assembly: GoForeignPromotion(typeof(Same), "m", "I")]
 [assembly: GoForeignPromotion(typeof(Same), "m", "Low.I")]
 [assembly: GoForeignPromotion(typeof(Third), "m", "AI")]
@@ -53,20 +71,35 @@ using static go.ForeignPromotionAtRunTime.whose_package;
 [assembly: GoForeignPromotion(typeof(TwoP), "m", "V", PointerReceiver = true)]
 [assembly: GoForeignPromotion(typeof(U), "m", "I")]
 [assembly: GoForeignPromotion(typeof(U), "m", "T")]
+[assembly: GoForeignPromotion(typeof(U), "v", "T")]
 [assembly: GoForeignPromotion(typeof(go.ForeignPromotionAtRunTime.whose.a_package.T), "m")]
 [assembly: GoImplement(typeof(Gen<>), typeof(AI))]
 [assembly: GoImplement(typeof(Gen<>), typeof(AI), Pointer = true)]
 [assembly: GoImplement(typeof(Gen<>), typeof(go.ForeignPromotionAtRunTime.whose.a_package.I))]
 [assembly: GoImplement(typeof(Gen<>), typeof(go.ForeignPromotionAtRunTime.whose.a_package.I), Pointer = true)]
 [assembly: GoImplement(typeof(Gen<>), typeof(go.ForeignPromotionAtRunTime.whose.a_package.K), Pointer = true)]
+[assembly: GoImplement(typeof(Gen<>), typeof(go.ForeignPromotionAtRunTime.whose.a_package.W))]
+[assembly: GoImplement(typeof(Gen<>), typeof(go.ForeignPromotionAtRunTime.whose.a_package.W), Pointer = true)]
 [assembly: GoImplement(typeof(Gen<>), typeof(go.ForeignPromotionAtRunTime.whose.b_package.I))]
 [assembly: GoImplement(typeof(Gen<>), typeof(go.ForeignPromotionAtRunTime.whose.b_package.I), Pointer = true)]
 [assembly: GoImplement(typeof(Gen<>), typeof(go.ForeignPromotionAtRunTime.whose.b_package.I), Promoted = true)]
+[assembly: GoImplement<Beside, AI>(Pointer = true)]
+[assembly: GoImplement<Beside, AI>]
+[assembly: GoImplement<Beside, go.ForeignPromotionAtRunTime.whose.a_package.I>(Pointer = true)]
+[assembly: GoImplement<Beside, go.ForeignPromotionAtRunTime.whose.a_package.I>]
+[assembly: GoImplement<Beside, go.ForeignPromotionAtRunTime.whose.a_package.K>(Pointer = true)]
+[assembly: GoImplement<Beside, go.ForeignPromotionAtRunTime.whose.a_package.W>(Pointer = true)]
+[assembly: GoImplement<Beside, go.ForeignPromotionAtRunTime.whose.a_package.W>]
+[assembly: GoImplement<Beside, go.ForeignPromotionAtRunTime.whose.b_package.W>(Pointer = true)]
+[assembly: GoImplement<Beside, go.ForeignPromotionAtRunTime.whose.b_package.W>(Promoted = true)]
+[assembly: GoImplement<Beside, go.ForeignPromotionAtRunTime.whose.b_package.W>]
 [assembly: GoImplement<Def, AI>(Pointer = true)]
 [assembly: GoImplement<Def, AI>]
 [assembly: GoImplement<Def, go.ForeignPromotionAtRunTime.whose.a_package.I>(Pointer = true)]
 [assembly: GoImplement<Def, go.ForeignPromotionAtRunTime.whose.a_package.I>]
 [assembly: GoImplement<Def, go.ForeignPromotionAtRunTime.whose.a_package.K>(Pointer = true)]
+[assembly: GoImplement<Def, go.ForeignPromotionAtRunTime.whose.a_package.W>(Pointer = true)]
+[assembly: GoImplement<Def, go.ForeignPromotionAtRunTime.whose.a_package.W>]
 [assembly: GoImplement<Def, go.ForeignPromotionAtRunTime.whose.b_package.I>(Pointer = true)]
 [assembly: GoImplement<Def, go.ForeignPromotionAtRunTime.whose.b_package.I>]
 [assembly: GoImplement<DefTwo, AI>(Pointer = true)]
@@ -77,6 +110,46 @@ using static go.ForeignPromotionAtRunTime.whose_package;
 [assembly: GoImplement<DefTwo, go.ForeignPromotionAtRunTime.whose.b_package.I>(Pointer = true)]
 [assembly: GoImplement<DefTwo, go.ForeignPromotionAtRunTime.whose.b_package.I>]
 [assembly: GoImplement<Low, go.ForeignPromotionAtRunTime.whose.b_package.I>(Promoted = true)]
+[assembly: GoImplement<OverH, go.ForeignPromotionAtRunTime.whose.b_package.W>(Promoted = true)]
+[assembly: GoImplement<OverOver, AI>(Pointer = true)]
+[assembly: GoImplement<OverOver, AI>]
+[assembly: GoImplement<OverOver, go.ForeignPromotionAtRunTime.whose.a_package.I>(Pointer = true)]
+[assembly: GoImplement<OverOver, go.ForeignPromotionAtRunTime.whose.a_package.I>]
+[assembly: GoImplement<OverOver, go.ForeignPromotionAtRunTime.whose.a_package.K>(Pointer = true)]
+[assembly: GoImplement<OverOver, go.ForeignPromotionAtRunTime.whose.a_package.W>(Pointer = true)]
+[assembly: GoImplement<OverOver, go.ForeignPromotionAtRunTime.whose.a_package.W>]
+[assembly: GoImplement<OverOver, go.ForeignPromotionAtRunTime.whose.b_package.I>(Pointer = true)]
+[assembly: GoImplement<OverOver, go.ForeignPromotionAtRunTime.whose.b_package.I>(Promoted = true)]
+[assembly: GoImplement<OverOver, go.ForeignPromotionAtRunTime.whose.b_package.I>]
+[assembly: GoImplement<OverOver, go.ForeignPromotionAtRunTime.whose.b_package.W>(Pointer = true)]
+[assembly: GoImplement<OverOver, go.ForeignPromotionAtRunTime.whose.b_package.W>(Promoted = true)]
+[assembly: GoImplement<OverOver, go.ForeignPromotionAtRunTime.whose.b_package.W>]
+[assembly: GoImplement<OverU, AI>(Pointer = true)]
+[assembly: GoImplement<OverU, AI>]
+[assembly: GoImplement<OverU, go.ForeignPromotionAtRunTime.whose.a_package.I>(Pointer = true)]
+[assembly: GoImplement<OverU, go.ForeignPromotionAtRunTime.whose.a_package.I>]
+[assembly: GoImplement<OverU, go.ForeignPromotionAtRunTime.whose.a_package.K>(Pointer = true)]
+[assembly: GoImplement<OverU, go.ForeignPromotionAtRunTime.whose.a_package.W>(Pointer = true)]
+[assembly: GoImplement<OverU, go.ForeignPromotionAtRunTime.whose.a_package.W>]
+[assembly: GoImplement<OverU, go.ForeignPromotionAtRunTime.whose.b_package.I>(Pointer = true)]
+[assembly: GoImplement<OverU, go.ForeignPromotionAtRunTime.whose.b_package.I>(Promoted = true)]
+[assembly: GoImplement<OverU, go.ForeignPromotionAtRunTime.whose.b_package.I>]
+[assembly: GoImplement<OverU, go.ForeignPromotionAtRunTime.whose.b_package.W>(Pointer = true)]
+[assembly: GoImplement<OverU, go.ForeignPromotionAtRunTime.whose.b_package.W>(Promoted = true)]
+[assembly: GoImplement<OverU, go.ForeignPromotionAtRunTime.whose.b_package.W>]
+[assembly: GoImplement<OverUP, AI>(Pointer = true)]
+[assembly: GoImplement<OverUP, AI>]
+[assembly: GoImplement<OverUP, go.ForeignPromotionAtRunTime.whose.a_package.I>(Pointer = true)]
+[assembly: GoImplement<OverUP, go.ForeignPromotionAtRunTime.whose.a_package.I>]
+[assembly: GoImplement<OverUP, go.ForeignPromotionAtRunTime.whose.a_package.K>(Pointer = true)]
+[assembly: GoImplement<OverUP, go.ForeignPromotionAtRunTime.whose.a_package.W>(Pointer = true)]
+[assembly: GoImplement<OverUP, go.ForeignPromotionAtRunTime.whose.a_package.W>]
+[assembly: GoImplement<OverUP, go.ForeignPromotionAtRunTime.whose.b_package.I>(Pointer = true)]
+[assembly: GoImplement<OverUP, go.ForeignPromotionAtRunTime.whose.b_package.I>(Promoted = true)]
+[assembly: GoImplement<OverUP, go.ForeignPromotionAtRunTime.whose.b_package.I>]
+[assembly: GoImplement<OverUP, go.ForeignPromotionAtRunTime.whose.b_package.W>(Pointer = true)]
+[assembly: GoImplement<OverUP, go.ForeignPromotionAtRunTime.whose.b_package.W>(Promoted = true)]
+[assembly: GoImplement<OverUP, go.ForeignPromotionAtRunTime.whose.b_package.W>]
 [assembly: GoImplement<Same, AI>(Pointer = true)]
 [assembly: GoImplement<Same, AI>]
 [assembly: GoImplement<Same, go.ForeignPromotionAtRunTime.whose.a_package.I>(Pointer = true)]
@@ -116,10 +189,16 @@ using static go.ForeignPromotionAtRunTime.whose_package;
 [assembly: GoImplement<U, go.ForeignPromotionAtRunTime.whose.a_package.I>(Pointer = true)]
 [assembly: GoImplement<U, go.ForeignPromotionAtRunTime.whose.a_package.I>]
 [assembly: GoImplement<U, go.ForeignPromotionAtRunTime.whose.a_package.K>(Pointer = true)]
+[assembly: GoImplement<U, go.ForeignPromotionAtRunTime.whose.a_package.W>(Pointer = true)]
+[assembly: GoImplement<U, go.ForeignPromotionAtRunTime.whose.a_package.W>]
 [assembly: GoImplement<U, go.ForeignPromotionAtRunTime.whose.b_package.I>(Pointer = true)]
 [assembly: GoImplement<U, go.ForeignPromotionAtRunTime.whose.b_package.I>(Promoted = true)]
 [assembly: GoImplement<U, go.ForeignPromotionAtRunTime.whose.b_package.I>]
 [assembly: GoImplement<go.ForeignPromotionAtRunTime.whose.a_package.T, AI>]
+[assembly: GoImplement<variadic_type, go.ForeignPromotionAtRunTime.whose.b_package.I>(Promoted = true)]
+[assembly: GoImplement<variadic_type, go.ForeignPromotionAtRunTime.whose.b_package.W>(Promoted = true)]
+[assembly: GoImplement<variadic_v, go.ForeignPromotionAtRunTime.whose.b_package.I>(Promoted = true)]
+[assembly: GoImplement<variadic_v, go.ForeignPromotionAtRunTime.whose.b_package.W>(Promoted = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -133,7 +212,8 @@ using static go.ForeignPromotionAtRunTime.whose_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("whose.go", "whose.cs", "AC9WgoKCpoKUgrKCgoKCgoKCgoKCgoKC", "44-48:1", "", "", "", "49:39,50:9")]
+[assembly: GoPositionMap("variadic.go", "variadic.cs", "ABsqgoKSgoKmggALCIKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "23-30:1;24-28:1.1", "", "30=Invoke/1/1/7", "", "32:50,33:17")]
+[assembly: GoPositionMap("whose.go", "whose.cs", "AC9WgoKCpoKUgrKCgoKCgoKCgoKCgoKCgg==", "44-48:1", "", "", "", "49:39,50:9")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignPromotionAtRunTime;
@@ -148,11 +228,18 @@ public static partial class whose_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct variadic_type {}
+    internal partial struct variadic_v {}
     public partial interface AI {}
+    public partial struct Beside {}
     public partial struct Def {}
     public partial struct DefTwo {}
     [GoValueClone("V")] public partial struct Gen<X> {}
     public partial struct Low {}
+    public partial struct OverH {}
+    public partial struct OverOver {}
+    public partial struct OverU {}
+    public partial struct OverUP {}
     public partial struct Same {}
     public partial struct Third {}
     public partial struct Two {}

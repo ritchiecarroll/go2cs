@@ -547,8 +547,14 @@
     <Project Path="tests/Behavioral/ForeignPromotionAtRunTime/forms/lib/ForeignPromotionAtRunTime.forms.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignPromotionAtRunTime/forms/mid/ForeignPromotionAtRunTime.forms.mid.csproj" />
     <Project Path="tests/Behavioral/ForeignPromotionAtRunTime/forms/other/ForeignPromotionAtRunTime.forms.other.csproj" />
+    <Project Path="tests/Behavioral/ForeignPromotionAtRunTime/tail/ForeignPromotionAtRunTime.tail.csproj" />
+    <Project Path="tests/Behavioral/ForeignPromotionAtRunTime/tail/lib/ForeignPromotionAtRunTime.tail.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignPromotionAtRunTime/trees/ForeignPromotionAtRunTime.trees.csproj" />
     <Project Path="tests/Behavioral/ForeignPromotionAtRunTime/trees/lib/ForeignPromotionAtRunTime.trees.lib.csproj" />
+    <Project Path="tests/Behavioral/ForeignPromotionAtRunTime/whose/ForeignPromotionAtRunTime.whose.csproj" />
+    <Project Path="tests/Behavioral/ForeignPromotionAtRunTime/whose/a/ForeignPromotionAtRunTime.whose.a.csproj" />
+    <Project Path="tests/Behavioral/ForeignPromotionAtRunTime/whose/b/ForeignPromotionAtRunTime.whose.b.csproj" />
+    <Project Path="tests/Behavioral/ForeignPromotionAtRunTime/whose/c/ForeignPromotionAtRunTime.whose.c.csproj" />
     <Project Path="tests/Behavioral/ForeignTermMethodConstraint/ForeignTermMethodConstraint.csproj" />
     <Project Path="tests/Behavioral/ForeignTermMethodConstraint/arr/ForeignTermMethodConstraint.arr.csproj" />
     <Project Path="tests/Behavioral/ForeignTermMethodConstraint/dec/ForeignTermMethodConstraint.dec.csproj" />

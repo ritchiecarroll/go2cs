@@ -31,6 +31,7 @@ using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b6d282920737472696e677d", "Lit_type")]
+[assembly: GoDynamicTypeLift("696e746572666163657b76282e2e2e696e742920737472696e677d", "Variadic_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -40,10 +41,13 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<T, G<nint>>]
 [assembly: GoImplement<T, I>(Pointer = true)]
 [assembly: GoImplement<T, I>]
 [assembly: GoImplement<T, K>(Pointer = true)]
 [assembly: GoImplement<T, K>]
+[assembly: GoImplement<T, W>(Pointer = true)]
+[assembly: GoImplement<T, W>]
 [assembly: GoImplement<V, I>(Pointer = true)]
 [assembly: GoImplement<V, K>(Pointer = true)]
 // </InterfaceImplementations>
@@ -60,11 +64,13 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("a.go", "a.cs", "/AAMCoKCgpSmgoKClKaCgoKUpoKUlAAJDA==")]
+[assembly: GoPositionMap("variadic.go", "variadic.cs", "6KAACgyCgoKU6IKCgIKkgIKkgIKkgpQ=")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignPromotionAtRunTime.whose;
 
 using static go.ForeignPromotionAtRunTime.whose.a_package;
+using ꓸꓸꓸnint = variadic<nint>;
 
 [GoPackage("a")]
 public static partial class a_package
@@ -77,9 +83,12 @@ public static partial class a_package
 
     // <TypeAccessibility>
     internal partial interface Lit_type {}
+    internal partial interface Variadic_type {}
     internal partial interface k {}
+    public partial interface G<X> {}
     public partial interface I {}
     public partial interface K {}
+    public partial interface W {}
     public partial struct T {}
     public partial struct V {}
     // </TypeAccessibility>
@@ -112,6 +121,7 @@ public static partial class a_package
 // <MethodForwarders>
 partial class aᴛT {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string m(this T _) => a_package.m⁔(_);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string v(this T _, params ꓸꓸꓸnint xʗp) => a_package.v⁔(_, xʗp);
 }
 partial class aᴛV {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string m(this ref V _) => a_package.m⁔(ref _);

@@ -65,4 +65,5 @@ func Run() {
 	ask("Third", Third{k, i})
 	fmt.Println(a.Lit(U{}), a.Hid(&U{}), a.Exp(U{}), a.Sw(U{}))
 	fmt.Println(U{I: i}, Two{k, i})
+	variadic()
 }

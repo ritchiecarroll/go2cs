@@ -31,6 +31,7 @@ using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b6d282920737472696e677d", "Lit_type")]
+[assembly: GoDynamicTypeLift("696e746572666163657b76282e2e2e696e742920737472696e677d", "Variadic_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -40,10 +41,15 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<P, I>(Pointer = true)]
+[assembly: GoImplement<P, W>(Pointer = true)]
+[assembly: GoImplement<T, G<nint>>]
 [assembly: GoImplement<T, I>(Pointer = true)]
 [assembly: GoImplement<T, I>]
 [assembly: GoImplement<T, J>(Pointer = true)]
 [assembly: GoImplement<T, J>]
+[assembly: GoImplement<T, W>(Pointer = true)]
+[assembly: GoImplement<T, W>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -58,11 +64,13 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("b.go", "b.cs", "AA4WgsKCgoKUlIKCgpQ=")]
+[assembly: GoPositionMap("variadic.go", "variadic.cs", "6KAACgyCgoKU6IKCgIKkgIKkgIKkgpSmoKI=")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignPromotionAtRunTime.whose;
 
 using static go.ForeignPromotionAtRunTime.whose.b_package;
+using ꓸꓸꓸnint = variadic<nint>;
 
 [GoPackage("b")]
 public static partial class b_package
@@ -75,8 +83,12 @@ public static partial class b_package
 
     // <TypeAccessibility>
     internal partial interface Lit_type {}
+    internal partial interface Variadic_type {}
+    public partial interface G<X> {}
     public partial interface I {}
     public partial interface J {}
+    public partial interface W {}
+    public partial struct P {}
     public partial struct T {}
     // </TypeAccessibility>
 
@@ -97,6 +109,7 @@ public static partial class b_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(b_package.P)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bᴛP;
 [GoMethodHost(typeof(b_package.T)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bᴛT;
 // </MethodHolders>
 
@@ -105,8 +118,13 @@ public static partial class b_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class bᴛP {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string v(this ref P _, params ꓸꓸꓸnint xʗp) => b_package.v⁔(ref _, xʗp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string m(this ref P _) => b_package.m⁔(ref _);
+}
 partial class bᴛT {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string m(this T _) => b_package.m⁔(_);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string E(this T _) => b_package.E⁔(_);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string v(this T _, params ꓸꓸꓸnint xʗp) => b_package.v⁔(_, xʗp);
 }
 // </MethodForwarders>
