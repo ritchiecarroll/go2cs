@@ -217,6 +217,7 @@ func main() {
 	spellings()
 	numbers()
 	moved()
+	converted()
 	views.Run()
 	kept.Run()
 

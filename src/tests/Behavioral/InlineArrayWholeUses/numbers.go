@@ -157,3 +157,32 @@ func moved() {
 			*(*float32)(at(number - 16)), t.Blocks[0].N, t.Blocks[0].B)
 	}
 }
+
+// converted makes a pointer to c.Buoys[2].Marks from a slice of it, by reflect's conversion and by the language's, and compares
+// it with itself, with the same conversion made again and with the array's own pointer.
+func converted() {
+	c := new(channel)
+	ways := []func() *[4]float64{
+		func() *[4]float64 {
+			return marks(c).Slice(0, 4).Convert(reflect.TypeFor[*[4]float64]()).Interface().(*[4]float64)
+		},
+		func() *[4]float64 { return (*[4]float64)(marks(c).Slice(0, 4).Interface().([]float64)) },
+		func() *[4]float64 { return marks(c).Addr().Interface().(*[4]float64) },
+	}
+	equal, asKeys := 0, 0
+
+	for _, p := range ways {
+		for _, q := range ways {
+			if p() == q() && unsafe.Pointer(p()) == unsafe.Pointer(q()) {
+				equal++
+			}
+			if (map[*[4]float64]int{p(): 1})[q()] == 1 {
+				asKeys++
+			}
+		}
+
+		p()[3] += 0.5
+	}
+
+	fmt.Println("converted:", equal, asKeys, marks(c).Index(3).Float())
+}

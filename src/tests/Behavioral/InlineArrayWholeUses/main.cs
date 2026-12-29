@@ -238,6 +238,7 @@ internal static void main() {
     spellings();
     numbers();
     moved();
+    converted();
     views.Run();
     kept.Run();
 

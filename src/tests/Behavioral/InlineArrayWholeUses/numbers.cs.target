@@ -185,4 +185,35 @@ internal static void moved() {
     }
 }
 
+internal static void converted() {
+    var c = @new<Δchannel>();
+        var cʗ1 = c;
+
+        var cʗ2 = c;
+
+        var cʗ3 = c;
+    var ways = new Func<ж<array<float64>>>[]{
+        [GoFunc("converted.func1")] [return: GoSigDims("func()([4])")] () => marks(cʗ1).Slice(0, 4).Convert(reflect.TypeOf(ж<ж<array<float64>>>.NilBoxOfDims(4L)).Elem()).Interface()._<ж<array<float64>>>(4),
+        [GoFunc("converted.func2")] [return: GoSigDims("func()([4])")] () => Ꮡ(array<float64>.Alias(marks(cʗ2).Slice(0, 4).Interface()._<slice<float64>>(), 4)),
+        [GoFunc("converted.func3")] [return: GoSigDims("func()([4])")] () => marks(cʗ3).Addr().Interface()._<ж<array<float64>>>(4)
+    }.slice();
+    nint equal = 0;
+    nint asKeys = 0;
+
+    foreach (var (_, p) in range(ways)) {
+        foreach (var (_, q) in range(ways)) {
+            if (p() == q() && @unsafe.Pointer.FromPinnedBox(p()) == @unsafe.Pointer.FromPinnedBox(q())) {
+                equal++;
+            }
+            if ((GoReflect.WithMapKeyDims(new map<ж<array<float64>>, nint>{[p()] = 1}, 4))[q()] == 1) {
+                asKeys++;
+            }
+        }
+
+        p().Value[3] += 0.5D;
+    }
+
+    fmt.Println("converted:", equal, asKeys, marks(c).Index(3).Float());
+}
+
 } // end main_package

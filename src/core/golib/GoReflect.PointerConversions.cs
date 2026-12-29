@@ -62,7 +62,10 @@ public static partial class GoReflect
         if (arrayType != pointee && !TryConvertTo(aliased, pointee, out pointeeValue!))
             throw new PanicException($"go2cs: reflect: AliasSliceAsArrayPointer: cannot wrap {arrayType} as {pointee}");
 
-        return wrapPointerBox(NewPointerBox(pointee, pointeeValue), pointerType);
+        // A slice of an array held inline in a struct is a window on the struct's memory, and the pointer is the one to that
+        // memory, as the language's conversion makes it. In a box of its own it was equal to no other pointer, not even to
+        // the same conversion made again (row InlineArrayWholeUses, numbers.go).
+        return wrapPointerBox(((IGoReflectBox)NewPointerBox(pointee, pointeeValue)).InMemory(), pointerType);
     }
 
     /// <summary>

@@ -115,8 +115,8 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("distances.go", "distances.cs", "AB42loKClIKCppSCgpSClIKC")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABkwgtqigpSmlKKCpoKUgoKCgpSCgpSCgpSCgoKCgqSCgoKigqaCgpSCpoKClIKCgqaCgoKCgoKkgoKC1IKClIKCqIKUgoKClIKCgpSCgpSCgoKCgoIABxSCgpSCgpSCgoKCgoKCxIKCgoKCgpSClIIADBKClIKmgoKCgoKCgsaCgoKCgoKCgoKCgoKCgoKClIKCgoKCgqSUgoKClIKCgoKCgpSClKKAkoKC", "249-253:1;250-250:1.1", "", "271=Invoke/1/1/4", "", "274:46,275:13")]
-[assembly: GoPositionMap("numbers.go", "numbers.cs", "AC1YlIKsgoKUqoKCgoIAGxaCtIKCgpSUgqaCuILUlIKClIKUgriUgqamqoKCgoIACgiCyoKCgoKClJSCgrg=", "67-67:1;68-68:2;69-69:3;70-70:4;71-71:5;72-72:6;73-73:7;74-74:8;75-75:9;132-132:1;133-133:2;134-137:3;138-138:4", "", "181=at/2/2/1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABkwgtqigpSmlKKCpoKUgoKCgpSCgpSCgpSCgoKCgqSCgoKigqaCgpSCpoKClIKCgqaCgoKCgoKkgoKC1IKClIKCqIKUgoKClIKCgpSCgpSCgoKCgoIABxSCgpSCgpSCgoKCgoKCxIKCgoKCgpSClIIADBKClIKmgoKCgoKCgsaCgoKCgoKCgoKCgoKCgoKCgpSCgoKCgoKklIKCgpSCgoKCgoKUgpSigJKCgg==", "250-254:1;251-251:1.1", "", "272=Invoke/1/1/4", "", "275:46,276:13")]
+[assembly: GoPositionMap("numbers.go", "numbers.cs", "AC1YlIKsgoKUqoKCgoIAGxaCtIKCgpSUgqaCuILUlIKClIKUgriUgqamqoKCgoIACgiCyoKCgoKClJSCgrjugoIACQ6kgoKClIK4pg==", "67-67:1;68-68:2;69-69:3;70-70:4;71-71:5;72-72:6;73-73:7;74-74:8;75-75:9;132-132:1;133-133:2;134-137:3;138-138:4;166-168:1;169-169:2;170-170:3", "", "181=at/2/2/1")]
 [assembly: GoPositionMap("offsets.go", "offsets.cs", "AClSgpSCgoKCgqaCkoKogoLCgoKCgpSClIKUgoKUgoKmuKKUgrKSuIKCgoK4opSCspKCgpSCgoKUgv6CgoKCgoKCgoKCgoKCgg==", "92-92:1;110-110:1", "", "104=Invoke/5/13/1,Invoke/6/13/1,Invoke/7/13/1,Invoke/8/13/1,Invoke/9/13/2,Invoke/10/13/2,Invoke/11/13/2,Invoke/12/13/2,Invoke/13/13/3;130=Invoke/1/3/1,Invoke/2/3/1,Invoke/3/3/1")]
 [assembly: GoPositionMap("places.go", "places.cs", "AB86ggAJFIKCAAkUgoKCgoKCgoKUgpSCpriigpSCgoKCgoKClKaCgoKCgvyigpSCgpSmgoKCpoKCgoKCgoKCgpSCgpSCgpSCgoKqgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgpQ=", "119-119:1")]
 [assembly: GoPositionMap("pointers.go", "pointers.cs", "ABQmlJSigqbagpSCgoKCkoKUgoKCgpSCgoKClIKCgoKUgoKC1IKClIKC")]
