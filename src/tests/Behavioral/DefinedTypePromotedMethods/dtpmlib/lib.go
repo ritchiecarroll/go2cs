@@ -105,3 +105,25 @@ func (seven) Get() int { return 7 }
 type OverGetter struct{ getter[int] }
 
 func NewOverGetter() OverGetter { return OverGetter{seven{}} }
+
+// Dial declares its methods and Panel promotes them; PanelPointer, HiddenPanel and CellPanel do so from a pointer, an unexported
+// struct and a generic one.
+type Dial struct{ Turns int }
+
+func (d Dial) Read(step int) int { return d.Turns * step }
+func (d *Dial) Turn(by int) int  { d.Turns += by; return d.Turns }
+
+type Panel struct{ Dial }
+
+type PanelPointer struct{ *Dial }
+
+type HiddenPanel struct{ inner }
+
+type Knob[T any] struct{ Val T }
+
+func (k Knob[T]) Held() T   { return k.Val }
+func (k *Knob[T]) Hold(v T) { k.Val = v }
+
+type CellPanel struct{ Knob[string] }
+
+type GenericPanel[T any] struct{ Knob[T] }

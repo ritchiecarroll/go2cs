@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoTypeAlias("LocalAlias", "go.main_package.LocalPanel")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -52,7 +53,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AHqCAYKCgoKCgqSCguqCgsKCgpSCgoKUlJKmhIKCgoKUgoKWgoKUgoKUgoKClIKCmIKCgoKUgoKCgpaCgoKUgg==", "119-121:1", "", "183=Invoke/1/1/2")]
+[assembly: GoPositionMap("embedded.go", "embedded.cs", "AGJegoKi1IKUgpSCgpSCgpSCgpTClpKAkoKCgpQ=", "74-77:1;75-75:1.1;78-78:2", "", "135=Invoke/1/1/3", "", "137:61,138:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AHqCAYKCgoKCgqSCguqCgsKCgpSCgoKUlJKmhIKCgoKUgoKWgoKUgoKUgoKClIKCmIKCgoKUgoKCgpaCgoKUgoI=", "119-121:1", "", "183=Invoke/1/1/2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,6 +73,15 @@ public static partial class main_package
     internal partial interface bumper {}
     internal partial interface hider {}
     internal partial interface owner {}
+    [GoBoxViews] internal partial struct desk {}
+    internal partial struct deskAlias {}
+    [GoBoxViews] internal partial struct deskCell {}
+    [GoBoxViews] [GoValueClone("Extra")] internal partial struct deskGeneric<T> {}
+    [GoBoxViews] internal partial struct deskHidden {}
+    internal partial struct deskOfPointer {}
+    internal partial struct deskPointer {}
+    internal partial struct deskTwice {}
+    internal partial struct room {}
     public partial struct DDirect {}
     public partial struct DFailure {}
     public partial struct DHolder {}
@@ -84,6 +95,12 @@ public static partial class main_package
     public partial struct DTwice {}
     public partial struct DWrapped {}
     public partial struct Local {}
+    [GoBoxViews] public partial struct LocalCell {}
+    [GoBoxViews] public partial struct LocalGeneric {}
+    public partial struct LocalHidden {}
+    [GoBoxViews] public partial struct LocalPanel {}
+    public partial struct LocalPointer {}
+    public partial struct LocalTwice {}
     public partial struct failure {}
     public partial struct holder {}
     public partial struct pointerHolder {}
