@@ -661,6 +661,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckComparableMethodPointerWitness() => CheckTarget("ComparableMethodPointerWitness");
 
     [TestMethod]
+    public void CheckComplex64Product() => CheckTarget("Complex64Product");
+
+    [TestMethod]
     public void CheckComplexConstCompare() => CheckTarget("ComplexConstCompare");
 
     [TestMethod]
