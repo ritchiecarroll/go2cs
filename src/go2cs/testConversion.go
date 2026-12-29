@@ -2335,6 +2335,25 @@ type testFileExclusionInfo struct {
 	used      map[types.Object]bool // objects the file references (go/types Uses)
 }
 
+// receiverDeclaredIn reports whether method's receiver type is declared in file.
+func receiverDeclaredIn(file *ast.File, method *ast.FuncDecl, info *types.Info) bool {
+	function, ok := info.Defs[method.Name].(*types.Func)
+
+	if !ok {
+		return false
+	}
+
+	receiver := function.Type().(*types.Signature).Recv().Type()
+
+	if pointer, isPointer := types.Unalias(receiver).(*types.Pointer); isPointer {
+		receiver = pointer.Elem()
+	}
+
+	named, ok := types.Unalias(receiver).(*types.Named)
+
+	return ok && named.Obj().Pos() >= file.FileStart && named.Obj().Pos() < file.FileEnd
+}
+
 // classifyTestFileForExclusion evaluates condition (1) for one test file and captures the go/types
 // objects condition (2) needs. A file qualifies when every RUNNABLE declaration it contributes is a
 // Phase-4D-deferred Example/Benchmark function, plus — since the crypto/tls measurement, 2026-08-15 —
@@ -2358,6 +2377,10 @@ type testFileExclusionInfo struct {
 // recorded in `declared`, without which widening condition (1) would silently disarm condition (2).
 // Everything else stays disqualifying, deliberately: a `var`/`const` initializer can carry side
 // effects, and a plain helper func can be `init()`, neither of which any reference edge would reveal.
+//
+// Only a method of a type the SAME file declares: a method of another file's type is run by whatever
+// runs that type, often by reflection, with no reference to it anywhere (google.golang.org/grpc's
+// slice_map_test.go holds three suite methods of a type its picker_test.go declares).
 func classifyTestFileForExclusion(file *ast.File, info *types.Info, path string) *testFileExclusionInfo {
 	result := &testFileExclusionInfo{path: path, used: make(map[types.Object]bool)}
 
@@ -2398,9 +2421,11 @@ func classifyTestFileForExclusion(file *ast.File, info *types.Info, path string)
 			case isPhase4DExcludedTestFunc(typed, info):
 				hasExcludedFunc = true
 				declare(typed.Name)
-			case typed.Recv != nil:
+			case typed.Recv != nil && receiverDeclaredIn(file, typed, info):
 				// A method on a file-local type: admissible with its receiver type, and
-				// recorded for the same condition-(2) reason.
+				// recorded for the same condition-(2) reason. A method on a type of another
+				// file is that type's: a suite runner finds it by reflection (grpctest's
+				// RunSubTests, testify's suite), where no reference shows it is used.
 				declare(typed.Name)
 			default:
 				qualifies = false // a Test/TestMain/Fuzz func, an init, or a plain helper disqualifies

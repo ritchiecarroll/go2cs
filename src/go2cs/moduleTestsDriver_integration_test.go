@@ -9,6 +9,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -1306,6 +1307,113 @@ func TestTestsRecurseTestRunReadsBesideItsSources(t *testing.T) {
 
 	root := t.TempDir()
 	output, err := runTestsRecurseAction(t, "all", writeSourcePathModule(t, root), filepath.Join(root, "out"))
+
+	if err != nil {
+		t.Errorf("go2cs -tests -recurse -test-action all failed: %v\n%s", err, output)
+	}
+}
+
+// writeSuiteModule is a module whose test methods a runner finds by reflection, as google.golang.org/grpc's
+// grpctest.RunSubTests does. methods_test.go holds only methods of a type suite_test.go declares, and a benchmark;
+// helper_test.go holds an example and the type and method only the example needs.
+func writeSuiteModule(t *testing.T, root string) string {
+	t.Helper()
+
+	moduleDir := filepath.Join(root, "suites")
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/suites\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "suites.go"), "package suites\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "suite_test.go"), `package suites
+
+import (
+	"reflect"
+	"strings"
+	"testing"
+)
+
+type suite struct{}
+
+func TestSuite(t *testing.T) {
+	value := reflect.ValueOf(suite{})
+
+	for i := range value.NumMethod() {
+		if name := value.Type().Method(i).Name; strings.HasPrefix(name, "Test") {
+			t.Run(name, func(t *testing.T) { value.Method(i).Call([]reflect.Value{reflect.ValueOf(t)}) })
+		}
+	}
+}
+`)
+	writeModuleFile(t, filepath.Join(moduleDir, "methods_test.go"), `package suites
+
+import "testing"
+
+func (suite) TestFromAnotherFile(t *testing.T) {}
+
+func BenchmarkNothing(b *testing.B) {}
+`)
+	writeModuleFile(t, filepath.Join(moduleDir, "helper_test.go"), `package suites
+
+import "fmt"
+
+type zero struct{}
+
+func (zero) String() string { return "zero" }
+
+func ExampleZero() {
+	fmt.Println(zero{})
+	// Output: zero
+}
+`)
+
+	return moduleDir
+}
+
+// TestTestsRecurseCompilesMethodsOfAnotherFilesType holds which of writeSuiteModule's test files are compiled: the
+// methods of another file's type are, and a file whose methods only its own type has stays out with its example.
+func TestTestsRecurseCompilesMethodsOfAnotherFilesType(t *testing.T) {
+	root := t.TempDir()
+	outRoot := filepath.Join(root, "out")
+
+	if output, err := runTestsRecurseAction(t, "convert", writeSuiteModule(t, root), outRoot); err != nil {
+		t.Fatalf("%v\n%s", err, output)
+	}
+
+	content, err := os.ReadFile(filepath.Join(outRoot, "src", "example.test", "suites", testManifestFileName))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var manifest testManifest
+
+	if err := json.Unmarshal(content, &manifest); err != nil {
+		t.Fatal(err)
+	}
+
+	got := make(map[string]string)
+
+	for _, source := range manifest.TestSources {
+		got[source.Path] = source.Status
+	}
+
+	for path, want := range map[string]string{"methods_test.go": "included", "helper_test.go": compileExcludedSourceStatus} {
+		if got[path] != want {
+			t.Errorf("%s is %q, want %q (%v)", path, got[path], want, got)
+		}
+	}
+}
+
+// TestTestsRecurseTestRunRunsMethodsOfAnotherFilesType runs writeSuiteModule's tests against go test.
+func TestTestsRecurseTestRunRunsMethodsOfAnotherFilesType(t *testing.T) {
+	if os.Getenv(testsE2EEnv) != "1" {
+		t.Skipf("opt-in (%s=1): builds and runs the converted tests against the converted standard library", testsE2EEnv)
+	}
+
+	if _, err := exec.LookPath("dotnet"); err != nil {
+		t.Fatalf("%s=1 needs the .NET SDK on PATH: %v", testsE2EEnv, err)
+	}
+
+	root := t.TempDir()
+	output, err := runTestsRecurseAction(t, "all", writeSuiteModule(t, root), filepath.Join(root, "out"))
 
 	if err != nil {
 		t.Errorf("go2cs -tests -recurse -test-action all failed: %v\n%s", err, output)
