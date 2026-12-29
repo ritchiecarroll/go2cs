@@ -66,6 +66,21 @@ partial class math_package
     //	Hypot(p, NaN) = NaN
     public static float64 Hypot(float64 p, float64 q) => ArmBase.Arm64.IsSupported ? hypotArm64(p, q) : haveArchHypot ? archHypot(p, q) : hypot(p, q);
 
+    // The M:N twins of Log, Exp2 and Hypot. go2cs-gen writes one for every public function of a converted file and none for a
+    // hand-owned one, and code compiled against an earlier go.math names these. They are what it wrote: none of the three
+    // can park, so each returns a finished GoTask, and the mark keeps go2cs-gen from awaiting it.
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    [golib.GoParkForwarder]
+    public static golib.GoTask<float64> Logꞏtwin(float64 x) => new(Log(x));
+
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    [golib.GoParkForwarder]
+    public static golib.GoTask<float64> Exp2ꞏtwin(float64 x) => new(Exp2(x));
+
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    [golib.GoParkForwarder]
+    public static golib.GoTask<float64> Hypotꞏtwin(float64 p, float64 q) => new(Hypot(p, q));
+
     private const double Arm64Ln2Hi = 6.93147180369123816490e-01;
     private const double Arm64Ln2Lo = 1.90821492927058770002e-10;
 
