@@ -5794,6 +5794,31 @@ It is the same without the slice, with a map or a pointer, and for a func litera
      forms named do not build with the published 1.26.12.2 nor with the rehearsal of 1.26.12.3 at f43c991f31, linux/amd64.
      Cured on the branch claude/p2-funclit-result-var, with its guards; J596. -->
 
+## <a id="reflect-finds-two-equal-unnamed-structs-of-two-types"></a>With go2cs 1.26.12.3 or earlier, `reflect` can find two values of one unnamed struct type to be of two types
+
+**Symptom.** A function writes an unnamed struct, and a field in the literal of a package variable has that same type. `reflect.TypeOf` of the
+two values is unequal and `reflect.DeepEqual` answers false, where Go answers true for both. There is no error:
+
+```go
+// a.go
+func shape() any { return struct{ X int }{10} }
+
+// b.go
+var table = struct{ A struct{ X int } }{struct{ X int }{10}}
+
+// in a function
+reflect.DeepEqual(shape(), table.A) // Go: true, the C#: false
+```
+
+`==`, a type assertion and a map key are right.
+
+**Cause.** The converted code has two C# types for the one Go type, and reflection compares those.
+
+**Workaround.** Give the struct a name, `type point struct{ X int }`, and write it in both places.
+<!-- 2026-12-29 (C1), found by C2 while reading J605. go1.26.12, linux/amd64: false and false with the converter of 1.26.12.2 and with the
+     candidate of 1.26.12.3 at 69e1ff5943, true and true in Go; `==`, the assertion and the key are true in all. The workaround was
+     built and run with both. J611, d. -->
+
 ## <a id="issues-in-older-versions"></a>Issues in older versions
 
 These issues are fixed and affect only the releases each entry names.
