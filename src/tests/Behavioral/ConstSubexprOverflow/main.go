@@ -147,6 +147,7 @@ func main() {
 	shiftedSteps(4026531840, 4026531840, 4026531840, 549755813888, 7516192768)
 	literalsPastInt32(1, 0xF000000F, 0xF000000F, 5, 9)
 	constSteps(7, 7, 7, 7)
+	fmt.Println(narrowSteps(0x7f))
 }
 
 // A SHIFT of a step, `4096*15<<16`: C# computes it in int32 and drops the high bits with no error, so a uint32 equal to
@@ -233,6 +234,18 @@ func constSteps(x uint32, s int32, b uint8, w uint64) {
 
 	// Controls: each keeps its operators.
 	fmt.Println(x*(lowBits>>2), b*(lowBits&3), s*(1024>>3|1), x*(far&7), w+far>>9)
+}
+
+// narrowSteps reads arithmetic on a shift by the width of an 8- or 16-bit type or more.
+func narrowSteps(x int16) (uint8, error) {
+	const typed int16 = 300
+	var a int16 = (int16(7) >> 30) - int16(3)
+	var b int8 = -(int8(7) >> 9) * 2
+	c := []uint16{(uint16(9)>>16 + 3) % 2, uint16(9)>>16 | 4}
+	a += (typed >> 16) + 2
+	x &^= (typed >> 16) + 1
+	fmt.Println(a, b, c, x, x+((typed>>16)+2), ^(int8(3) >> 8))
+	return (uint8(200)>>9 + 1) * 2, nil
 }
 
 func showUint64(v uint64) {

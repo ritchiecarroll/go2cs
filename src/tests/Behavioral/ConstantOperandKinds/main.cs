@@ -29,10 +29,10 @@ internal static void hugeOperands() {
 internal static void masks() {
     int64 i8 = 1, i16 = 2, i32 = 3, i64 = 4;
     fmt.Println(i8 == (int64)(/* small & (1<<64 - 1) */ 255L), i16 == (int64)(/* small & 0xffff_ffff_ffff_ffff */ 255L), i32, i64);
-    fmt.Println((int64)(/* small & 0xffffffffffffffff */ 255L), (int64)(9223372036854775807L), (uint64)((uint64)((uint64)all & unchecked((nuint)0xffffffffffffffffUL))));
-    uint64 u = (uint64)((uint64)small & unchecked((nuint)0xffffffffffffffffUL));
+    fmt.Println((int64)(/* small & 0xffffffffffffffff */ 255L), (int64)(9223372036854775807L), (uint64)((uint64)((uint64)all & 0xffffffffffffffffUL)));
+    uint64 u = (uint64)((uint64)small & 0xffffffffffffffffUL);
     int64 s = 9223372036854775806L;
-    fmt.Println(u, s, (int8)((UntypedInt)(small & unchecked((nuint)0xffffffffffffffffUL)) - (1 << 8)));
+    fmt.Println(u, s, (int8)((int8)(-1L)));
 }
 
 internal static void shifts() {

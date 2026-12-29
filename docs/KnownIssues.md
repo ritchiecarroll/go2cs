@@ -14377,19 +14377,20 @@ These forms do it, as an argument, an assigned value, an operand and an element 
 | a step below zero beside such a number in an unsigned constant | `(5 - 0x80000003) + 0x80000004` | `CS0220` |
 | a shift by the width of the type or more, of a bitwise expression, or of any expression in a type of your own | `(4096 &^ 1024) >> 9` as a `uint8` | `CS0315`, `CS0019` |
 | a shift by 32 or more beside another step in an unsigned constant | `(31 >> 36) << 5` as a `uint64` | `CS0034`, `CS1503` |
+| arithmetic on a shift by the width of the type or more, in an 8- or 16-bit type | `(int16(7) >> 30) - 3` as an `int16` | `CS0266` |
 | a bitwise step on an expression that the type does not hold | `(big - 1) & 7` as a `uint32`, `big` being `1 << 40` | `CS0221` |
 
 **Cause.** Go computes a constant as it is and gives the type to the result alone. The converted code kept the operators, and C# gives each
 number and each step a type of its own.
 
-**Fix.** Use a go2cs after 1.26.12.2. It gives the type to the number, `0xF0000000U`, or writes the value where C# has no operator form.
+**Fix.** Use a go2cs after 1.26.12.2. It gives the type to the number, `0xF0000000U`, or to the result, or writes the value where C# has no operator form.
 
 **Workaround.** Give the whole constant a name and its type, `const both uint64 = 0xF0000000 | low`: its value is then written.
 <!-- 2026-12-28 (P2), found by random constant expressions beside Go after J543. The first form with each operator, and one program for each other
      form, read with the published 1.26.12.2, linux/amd64; the named constant equals go1.26.12 with it for all of them. A comparison with the
      second form builds, an argument does not. The cure: src/go2cs/untypedConstOperations.go, propagateUntypedConstContext, and
-     src/go2cs/convBinaryExpr.go, constOperatorsAreRefused (claude/p2-literal-past-int32). Guards: the behavioral row ConstSubexprOverflow,
-     literalsPastInt32 and constSteps, TestLiteralPastInt32TakesTheConstantsType and TestConstantOperatorsThatCSharpRefusesFold. -->
+     src/go2cs/convBinaryExpr.go, constOperatorsAreRefused, and narrowArithmeticOperations.go, holdsGuardedShift (claude/p2-literal-past-int32). Guards: the behavioral row ConstSubexprOverflow,
+     literalsPastInt32, constSteps and narrowSteps, TestLiteralPastInt32TakesTheConstantsType and TestConstantOperatorsThatCSharpRefusesFold. -->
 
 ## <a id="a-product-of-two-complex64-values-can-differ-from-go"></a>With go2cs 1.26.12.2 or earlier, a product of two `complex64` values can differ from Go
 
