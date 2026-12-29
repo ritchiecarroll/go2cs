@@ -258,7 +258,7 @@ internal static void stepsOutOfReach(float64 f, ratio r, complex64 z, uint32 u) 
     f -= /* max(two, 100) << 64 */ 1.8446744073709552e+21D;
     fmt.Println(r, f, (ratio)(float64)(/* ^(255 + wide) */ (-9.223372036854776e+18D)), r + ((ratio)(/* ^(1<<64 - 1) */ -1.8446744073709552e+19D)), max((nint)(two), (nint)4294967296L), max((nint)(two), (nint)(min((nint)8589934592L, (nint)(far)))));
     fmt.Println(u + (uint32)(/* two / (1 << 63) * 3 */ 0UL), (complex64)(/* 1<<64 - 1 */ 1.8446744e+19F), complex(/* two / (1<<64 - 1) */ 0D, /* far << 40 */ 1.2089258196190272e+24D), real((complex128)((4611686018427387904D) * page)), z - (complex64)(/* page * 0.1 * 0.1 */ 40F));
-    fmt.Println((int64)u + (int64)(/* odd */ 4611686018427387907L), (int64)u - (int64)(/* -odd */ -4611686018427387907L), u << (int)((nuint)(/* ('a' << (two & 31)) >> 41 */ 0UL)), (float64)4.294967296e+09D * f);
+    fmt.Println((int64)u + (int64)(/* odd */ 4611686018427387907L), (int64)u - (int64)(/* -odd */ -4611686018427387907L), u << (int)(/* ('a' << (two & 31)) >> 41 */ 0UL), (float64)4.294967296e+09D * f);
     fmt.Println(f + /* 1 << (two & 7) */ 4D, f + /* 7 &^ two */ 5D, r * /* (two ^ 6) */ 4D, (nint)(/* (far << 30) >> 40 */ 1073741824L));
 }
 

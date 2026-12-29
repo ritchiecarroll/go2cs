@@ -9,7 +9,7 @@ internal static void declared() {
     uint32 b = unchecked((uint32)(4294901760UL));
     uint64 c = 1000000000000UL;
     nuint d = unchecked((nuint)(123456789000UL));
-    uintptr e = (nuint)(4000000000UL);
+    uintptr e = (nuint)(/* 2e9 + 2e9 */ 4000000000UL);
 
     fmt.Println(a, b, c, d, e);
 }

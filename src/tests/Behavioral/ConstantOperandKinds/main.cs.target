@@ -20,10 +20,10 @@ private static readonly GoBigConst hᶜ = GoBigConst.Parse("32325090305819849738
 
 internal static void hugeOperands() {
     fmt.Println(ok(huge + minus + 1 == huge), ok(one + huge > huge), ok(huge - one < huge), ok(huge + minus * 2 != huge));
-    fmt.Println((nint)(2L), (nint)(1L), (nint)(1L), (nint)(2L), (nint)(5L));
+    fmt.Println((nint)(/* (huge + one) >> 99 */ 2L), (nint)(/* (huge - minus) & 1 */ 1L), (nint)(/* huge / (huge - one) */ 1L), (nint)(/* huge % (one + 6) */ 2L), (nint)(/* (one+huge)>>98 | one */ 5L));
     GoBigConst h = /* huge*small + one */
             hᶜ;
-    fmt.Println(ok(h > huge), (nint)(255L), (nint)(1L));
+    fmt.Println(ok(h > huge), (nint)(/* h >> 100 */ 255L), (nint)(/* h % 255 */ 1L));
 }
 
 internal static void masks() {

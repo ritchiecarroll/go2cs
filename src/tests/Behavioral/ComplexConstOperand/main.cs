@@ -104,7 +104,7 @@ internal static C ownHalf => /* 0.5 */ 0.5D + 0D.i();
 
 internal static void negated(complex128 z, complex64 w, C c) {
     fmt.Println(/* -typedHalf */ (-0.5D + 0D.i()) * z, z * /* -typedHalf */ (-0.5D + 0D.i()), quo(z, /* -typedHalf */ (-0.5D + 0D.i())), z - /* -typedHalf */ (-0.5D + 0D.i()), /* -typedHalf */ (-0.5D + 0D.i()) * z * /* -typedHalf */ (-0.5D + 0D.i()), z == /* -typedHalf */ (-0.5D + 0D.i()) * z);
-    fmt.Println(/* -complex128(0.5) */ (-0.5D + 0D.i()) * z, /* -complex(0.5, 0) */ (-0.5D + 0D.i()) * z, (complex128)(/* -(1 + 0i) */ -1D) * z, /* -2i */ (-2D).i() * z, /* - -typedHalf */ (0.5D + 0D.i()) * z);
+    fmt.Println(/* -complex128(0.5) */ (-0.5D + 0D.i()) * z, /* -complex(0.5, 0) */ (-0.5D + 0D.i()) * z, /* -(1 + 0i) */ (-1D + 0D.i()) * z, /* -2i */ (-2D).i() * z, /* - -typedHalf */ (0.5D + 0D.i()) * z);
     fmt.Println(/* -narrowHalf */ (-0.5F + 0F.i()) * w, w - /* -narrowHalf */ (-0.5F + 0F.i()), /* -ownHalf */ (C)(-0.5D + 0D.i()) * c, c - /* -ownHalf */ (C)(-0.5D + 0D.i()), /* -C(2i) */ (C)((-2D).i()) * c);
     any own = /* -C(0.5) */ (C)(-0.5D + 0D.i());
     fmt.Printf("%T %v %T %T\n"u8, own, own, /* -ownHalf */ (C)(-0.5D + 0D.i()), /* -C(2i) */ (C)((-2D).i()));

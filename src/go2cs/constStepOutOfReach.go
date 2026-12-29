@@ -111,16 +111,14 @@ func (v *Visitor) isStepOutOfReach(expr ast.Expr, isInteger, isComplex bool) boo
 		return zeroWithSign && !isSignedLiteral(expr) || !isInteger && (isComplex || isUnary && unary.Op == token.XOR) && (v.literalStepPastInt64(expr) || !fitsInt64(v.info.Types[expr].Value))
 	}
 
-	// `-huge` is written as its value by convUnaryExpr
-	if isUnary && !isInteger && v.signedBigConstLiteral(unary) != "" {
+	plusOfComplex64 := isComplex && isUnary && unary.Op == token.ADD && v.info.TypeOf(expr).Underlying().(*types.Basic).Kind() == types.Complex64
+
+	// `-huge` is written as its value by convUnaryExpr, and a literal keeps its sign
+	if isUnary && !isInteger && (v.signedBigConstLiteral(unary) != "" || isSignedLiteral(expr) && !plusOfComplex64) {
 		return false
 	}
 
-	if isComplex && v.stepsRoundInComplexSlot(expr) {
-		return true
-	}
-
-	if isComplex && (isUnary && unary.Op == token.ADD || zeroWithSign) {
+	if plusOfComplex64 || zeroWithSign || isComplex && v.stepsRoundInComplexSlot(expr) {
 		return true
 	}
 
@@ -139,7 +137,7 @@ func (v *Visitor) stepsRoundInComplexSlot(expr ast.Expr) bool {
 
 	tv := v.info.Types[expr]
 
-	if _, isComputed := operand.(*ast.BinaryExpr); !isComputed || v.constStepOf(expr) != constStepReal || constant.Sign(constant.Imag(tv.Value)) != 0 {
+	if _, isComputed := operand.(*ast.BinaryExpr); !isComputed || containsLiteralOf(expr, token.IMAG) || v.constStepOf(expr) != constStepReal || constant.Sign(constant.Imag(tv.Value)) != 0 {
 		return false
 	}
 
@@ -287,7 +285,7 @@ func (v *Visitor) constStepOf(expr ast.Expr) constStepKind {
 			}
 
 			// a character is a rune, of 32 bits, and so is a shift of it
-			if v.constValueExceeds(e.Y, 31) && containsRuneLiteral(e.X) {
+			if v.constValueExceeds(e.Y, 31) && containsLiteralOf(e.X, token.CHAR) {
 				return constStepOutOfReach
 			}
 
@@ -330,13 +328,13 @@ func (v *Visitor) constStepOf(expr ast.Expr) constStepKind {
 	return constStepTyped
 }
 
-// containsRuneLiteral reports whether an expression has a character in it, `'a' << n`.
-func containsRuneLiteral(expr ast.Expr) bool {
+// containsLiteralOf reports whether an expression has a literal of a kind in it, `'a' << n`.
+func containsLiteralOf(expr ast.Expr, kind token.Token) bool {
 	found := false
 
 	ast.Inspect(expr, func(n ast.Node) bool {
 		literal, ok := n.(*ast.BasicLit)
-		found = found || ok && literal.Kind == token.CHAR
+		found = found || ok && literal.Kind == kind
 
 		return !found
 	})

@@ -29,7 +29,7 @@ internal static void blocked() { GoFrame ᒐ = default; try {
 
     uintptr setMask = 2;
     ref var set = ref heap(new uint64(), out var Ꮡset);
-    set = (uint64)(1 << (int)(syscall.SIGUSR1 - 1) | 1 << (int)(syscall.SIGTERM - 1));
+    set = (uint64)((uint64)1 << (int)(syscall.SIGUSR1 - 1) | (uint64)1 << (int)(syscall.SIGTERM - 1));
     ref var old = ref heap(new uint64(), out var Ꮡold);
     old = 0;
     var ᴋ0 = Ꮡset;

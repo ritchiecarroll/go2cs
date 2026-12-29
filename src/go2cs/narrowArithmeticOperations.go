@@ -87,7 +87,7 @@ func (v *Visitor) markNarrowArithmeticContexts(file *ast.File) {
 					v.markNarrowArithmetic(expr, castType)
 				}
 			} else if castType, ok := v.narrowConstantProducer(expr); ok && (v.narrowConstantReachesTypeSlot(expr, stack) ||
-				(v.isNoConstantInCSharp(expr) || v.containsUntypedNamedConstRef(expr)) && v.narrowConsumerOf(expr, stack) == narrowConsumerTyped) {
+				(v.isNoConstantInCSharp(expr) || v.containsUntypedNamedConstRef(expr) && !v.onlyUntypedConstants(expr)) && v.narrowConsumerOf(expr, stack) == narrowConsumerTyped) {
 				v.markNarrowArithmetic(expr, castType)
 			}
 		}

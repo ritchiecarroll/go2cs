@@ -366,6 +366,9 @@ func (v *Visitor) foldedIntegerConst(expr ast.Expr, tv types.TypeAndValue, basic
 		lit := comment + strconv.FormatUint(u, 10) + "UL"
 
 		switch {
+		case v.typedShiftCounts[expr] && u <= math.MaxInt32:
+			// the shift casts its count
+			return lit
 		case csType == "nuint" || csType == "uintptr":
 			return v.castToNamedType(expr, tv.Type, uncheckedIfBeyond32Bit("nuint", lit, u > math.MaxUint32))
 		case isNamed:
@@ -426,13 +429,25 @@ func (v *Visitor) literalStepPastInt64(expr ast.Expr) bool {
 func (v *Visitor) typeFractionalShiftCount(count ast.Expr) {
 	tv, ok := v.info.Types[count]
 
-	if !ok || tv.Value == nil || !v.hasFractionalConstStep(count) && v.constStepOf(count) != constStepOutOfReach {
+	if !ok || tv.Value == nil {
 		return
 	}
 
-	if basic, ok := tv.Type.(*types.Basic); !ok || basic.Info()&types.IsUntyped == 0 {
+	basic, ok := tv.Type.(*types.Basic)
+
+	if !ok || basic.Info()&types.IsUntyped == 0 {
 		return
 	}
+
+	if !v.hasFractionalConstStep(count) && v.constStepOf(count) != constStepOutOfReach {
+		return
+	}
+
+	if v.typedShiftCounts == nil {
+		v.typedShiftCounts = map[ast.Expr]bool{}
+	}
+
+	v.typedShiftCounts[count] = true
 
 	tv.Type = types.Typ[types.Uint]
 	v.info.Types[count] = tv

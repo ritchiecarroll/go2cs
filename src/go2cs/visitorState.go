@@ -1010,6 +1010,9 @@ type Visitor struct {
 	// complexShiftCounts holds the count of every shift by a complex constant, `1 << (2 + 0i)` or `x << 0i`.
 	complexShiftCounts map[ast.Expr]bool
 
+	// typedShiftCounts holds the constant shift counts that typeFractionalShiftCount gave the type uint.
+	typedShiftCounts map[ast.Expr]bool
+
 	// boolSlots holds every expression of a bool type parameter's type that stands where C# needs a bool (markBoolSlots).
 	boolSlots map[ast.Expr]bool
 

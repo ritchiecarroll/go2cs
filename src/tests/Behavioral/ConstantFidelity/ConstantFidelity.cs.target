@@ -38,7 +38,7 @@ internal static void complexDivision() {
     var inf = complex(Δmath.Inf(1), 0D);
     fmt.Println(quo(one, z), quo(i, z), quo(oneI, z), quo(z, z));
     fmt.Println(quo(inf, one), quo(one, inf), quo(complex(Δmath.NaN(), 0D), z));
-    fmt.Println(3D + 1D.i(), 2.2D + -0.4D.i(), 1D + 0D.i());
+    fmt.Println(3D + 1D.i(), 2.2D + -0.4D.i(), (complex128)(/* complex(1e300, 1e300) / complex(1e300, 1e300) */ 1D));
     complex64 z64 = default;
     fmt.Println((complex64)one / z64, (complex64)oneI / (complex64)complex(1F, 2F));
     C128 nz = default;
