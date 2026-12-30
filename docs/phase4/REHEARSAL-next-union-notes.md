@@ -429,3 +429,5 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 30 Dec 07:28Z: COORD 072623Z: gin slower = J619 (first after the release, not now), Callers by depth = J620 (after). dbeaf0d05e: library tests green on three systems, waits for release-smoke and aot-smoke, then COORD says the word; take it in with P1 documents in one push if both are ready.
 
 30 Dec 07:40Z: ALL module numbers sent to P1 (gin 765/765 with two test numbers changed; go-redis pool 300/300 optimized). Next: P1 announces its finished documents tip on 8b59e721cb -> guards (repoguard, commentcensus, clihelp, docsamples) -> merge with dbeaf0d05e when COORD says the word, one push.
+
+30 Dec 07:46Z: JOINED 18bf3e29cd337f27f5bfba2ce814d3d2bf139e38 (claude/c1-join-docs-and-warnings) = 8b59e721cb + P1 docs 2f5b3baf78 (ff) + merge of COORD dbeaf0d05e; guards green. On COORD's word: push it to claude/c1-candidate-1-26-12-3 (ff).
