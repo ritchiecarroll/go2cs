@@ -34,7 +34,11 @@ jobs:
         with:
           go-version: 1.26.12
           cache: false
+      - name: nuget.org's version lists, as this runner is served them
+        continue-on-error: true
+        timeout-minutes: 3
+        run: ./trial/probe.ps1 -Out "$env:RUNNER_TEMP/missing.txt"
       - name: The self-test of the layout
         run: ./src/tools/nugetgo/Test-NugetgoLayout.ps1
       - name: Build as the README says, and hold it to the packages
-        run: ./trial/run.ps1 -Rid '${{ matrix.rid }}' -Target '${{ matrix.target }}'
+        run: ./trial/run.ps1 -Rid '${{ matrix.rid }}' -Target '${{ matrix.target }}' -Missing "$env:RUNNER_TEMP/missing.txt"

@@ -54,7 +54,7 @@ if (-not $source) { throw "REFUSED: the Go module proxy gave no source for $modP
 foreach ($each in @(Find-NugetgoSourceFindings -Source $source -Folder $own)) { $findings.Add($each) }
 
 if ($Build) {
-    $scratch = Join-Path ([System.IO.Path]::GetTempPath()) "nugetgo-source-$([guid]::NewGuid().ToString('N'))"
+    $scratch = Join-Path (Get-NugetgoRealTempPath) "nugetgo-source-$([guid]::NewGuid().ToString('N'))"
     $hashed = '(?<=^<\w+_)[0-9a-f]{8}(_Interceptors_g>F)[0-9A-F]{64}'
     $names = @($assemblies.Keys | ForEach-Object { ($_ -split '/')[-1] } | Sort-Object -Unique)
     $rids = Get-NugetgoRidFlavors

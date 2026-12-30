@@ -96,6 +96,17 @@ try {
     $why = Refused { Set-NugetgoTargetProps '<Project></Project>' }
     Check 'another root file is refused' ($why -like '*is not the one go2cs -recurse writes*') $why
 
+    Write-Host 'the temporary folder by its real path'
+    if ($env:OS -ne 'Windows_NT') {
+        $saved = $env:TMPDIR; $real = Join-Path (Get-NugetgoRealTempPath) "nugetgo-real-$([guid]::NewGuid().ToString('N'))"
+        try {
+            [void](New-Item -ItemType Directory "$real/there"); [void](New-Item -ItemType SymbolicLink "$real/link" -Target "$real/there")
+            $env:TMPDIR = "$real/link"
+            Check 'a link on the way is resolved, as on macOS' ((Get-NugetgoRealTempPath) -ceq "$real/there") (Get-NugetgoRealTempPath)
+        }
+        finally { $env:TMPDIR = $saved; Remove-Item -Recurse -Force -LiteralPath $real }
+    }
+
     Write-Host 'the C# of every Go file, for each target'
     $source = Join-Path $scratch 'go'; [void](New-Item -ItemType Directory $source)
     foreach ($file in @{ 'go.mod' = "module example.com/trap`n`ngo 1.24`n"; 'trap_windows.go' = "package trap`n"; 'trap_others.go' = "//go:build !windows`n`npackage trap`n"; 'zlast.go' = "package trap`n"; 'z_test.go' = "package trap`n" }.GetEnumerator()) { [System.IO.File]::WriteAllText((Join-Path $source $file.Key), $file.Value, $utf8) }
