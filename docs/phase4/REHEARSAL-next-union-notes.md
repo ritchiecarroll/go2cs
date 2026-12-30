@@ -427,3 +427,5 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 30 Dec 07:25Z: module readings on 8b59e721cb all sent to P1 but gin (ginw.3) and go-redis internal/pool optimized (redis2.sh). 246 right natively: close by hand (22 in all). gin: a request about 4 % slower than 1.26.12.2, nested 8 %, cause not looked for; runtime.Callers grows with depth, old.
 
 30 Dec 07:28Z: COORD 072623Z: gin slower = J619 (first after the release, not now), Callers by depth = J620 (after). dbeaf0d05e: library tests green on three systems, waits for release-smoke and aot-smoke, then COORD says the word; take it in with P1 documents in one push if both are ready.
+
+30 Dec 07:40Z: ALL module numbers sent to P1 (gin 765/765 with two test numbers changed; go-redis pool 300/300 optimized). Next: P1 announces its finished documents tip on 8b59e721cb -> guards (repoguard, commentcensus, clihelp, docsamples) -> merge with dbeaf0d05e when COORD says the word, one push.
