@@ -1717,8 +1717,17 @@ the project was written for the packages of 1.26.11.1, and 1.26.12.1 changed the
 **Symptom.** `dotnet restore`, or the restore a `dotnet build` starts with, stops with `NU1107`, a version conflict
 on one `go.*` package (`go.internal.bytealg`, for one). The project references a `nugetgo.*` revision built on
 1.26.11.1 and `go.*` packages at 1.26.12.1. A revision built on 1.26.10.3 beside `go.*` packages at 1.26.11.1 fails in
-the same way, and so does one built on 1.26.12.1 beside those of 1.26.12.2. A program that go2cs 1.26.12.1 converted meets that
+the same way, and so do one built on 1.26.12.1 beside those of 1.26.12.2 and one built on 1.26.12.2 beside those of 1.26.12.3.
+A program that go2cs 1.26.12.1 converted meets that
 with no change of its own: it takes the newest `go.*` packages of its Go minor, and names the old revision.
+
+**A revision built on 1.26.12.2 beside `go.*` packages at 1.26.12.3 needs no rebuild.** Add to the project a reference at
+1.26.12.3 for each `go.*` package that the revision depends on. The revision's page on nuget.org lists them under
+*Dependencies*. The restore then succeeds, and the program builds and runs. This does not help a revision that is older than the
+`go.*` packages still accept, their break floor: there the build stops with `GO2CS3002`.
+
+**The restore can also succeed, with `NU1608` warnings.** The program then runs on `go.*` packages of two releases, some at
+1.26.12.2 and some at 1.26.12.3. Name the packages in the same way, so that they are all of one release.
 
 A new conversion does not meet it: go2cs takes a module's `nugetgo.*` package only where it was built for go2cs's own release, and
 converts the module otherwise, with a warning. A program that go2cs 1.26.12.2 or later converts with such a package names that
@@ -1734,9 +1743,16 @@ runs, so the break-floor check, which would name the old package (`GO2CS3002`), 
 `dotnet build -p:GoStdLibVersion=1.26.12.1`.
 
 In a C# project, move each `nugetgo.*` reference to its revision built on the release of your `go.*` packages. The package's page
-names that release. Until the revision is published, keep the project's `go.*` references at the older release. A revision built on
+names that release. Until the revision is published, keep the project's `go.*` references at the older release, or name the
+packages as above where the two releases allow it. A revision built on
 1.26.11.1 is below the break floor of 1.26.12.1 in any case: if you reference its `go.*` dependencies at 1.26.12.1 directly, restore
 succeeds and the build stops with `GO2CS3002`, naming that package.
+<!-- 2026-12-30 (C2), linux/amd64, the 25 published packages built on 1.26.12.2 beside the packages of run 52628733286 (1.26.12.3 at
+     59424758cd). A C# project with the package and go.fmt at 1.26.12.3: NU1107 in 22 of 25, not in hashset, mousetrap and timefmt-go.
+     With each go.* package that the nuspec lists at 1.26.12.3: the front page's example is right in 25 of 25, and the 26 programs of
+     src/tests/ModuleBehavior equal go run. The same programs converted by 1.26.12.2 and moved with -p:GoStdLibVersion alone: 8 stop
+     with NU1107, 14 build with NU1608 on packages of both releases (zap: 126 of 195 at 1.26.12.2), 4 are on 1.26.12.3 alone; the
+     18 that build print what Go prints. -->
 <!-- 2026-12-27 (C5), linux/amd64, the packages of run 52103295315: uuid and cobra converted by the public 1.26.12.1
      stop with NU1107, and so do 20 of the 22 published packages beside go.fmt in a C# project. Converted again by the converter as
      it ships (corpus-release.txt at 1.26.12.2), uuid builds, the module converted. This entry said that a new conversion can meet
