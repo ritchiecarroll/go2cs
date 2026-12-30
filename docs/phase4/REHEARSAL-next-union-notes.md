@@ -435,3 +435,6 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 30 Dec 08:16Z: tip of the join is now c52c2fb929a6c22ff91ef06733b64b956380d603 (one line of PopularModules, COORD 081045Z). Waits for COORD's word after release-smoke; then candidate -> this.
 
 30 Dec 08:17Z: CANDIDATE MOVED to c52c2fb929a6c22ff91ef06733b64b956380d603 (COORD GO 081530Z). Nothing more in but what COORD names. Next for me: issues after the release merge, on COORD's word that the release commit is on master.
+
+## 30 Dec, 17:xxZ
+- C2 0e36a86dc2 (Known issues, 1.26.12.2 module packages beside 1.26.12.3) + my citation = 34c27ccd34 on claude/c1-known-issues-between-releases, guards green. Candidate still c52c2fb929; asked COORD to name it. Day and sizes go on top of it if they come first.
