@@ -433,3 +433,5 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 30 Dec 07:46Z: JOINED 18bf3e29cd337f27f5bfba2ce814d3d2bf139e38 (claude/c1-join-docs-and-warnings) = 8b59e721cb + P1 docs 2f5b3baf78 (ff) + merge of COORD dbeaf0d05e; guards green. On COORD's word: push it to claude/c1-candidate-1-26-12-3 (ff).
 
 30 Dec 08:16Z: tip of the join is now c52c2fb929a6c22ff91ef06733b64b956380d603 (one line of PopularModules, COORD 081045Z). Waits for COORD's word after release-smoke; then candidate -> this.
+
+30 Dec 08:17Z: CANDIDATE MOVED to c52c2fb929a6c22ff91ef06733b64b956380d603 (COORD GO 081530Z). Nothing more in but what COORD names. Next for me: issues after the release merge, on COORD's word that the release commit is on master.
