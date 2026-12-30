@@ -11,7 +11,7 @@ their full text.
 ## January 2, 2027 — Modules convert faster, log lines name the right place, and many more programs match Go
 
 <!-- The date is the publish day; another day changes it here, in the README block, in news/release-1-26-12-3.md and in the link to this
-     heading's anchor. SEAL: the walkthrough program's size, as on the page. 2026-12-28 (P1; COORD's order
+     heading's anchor. The walkthrough program's size is as on the page. 2026-12-28 (P1; COORD's order
      20261228T230106Z). The sources of each number stand beside it on that page. -->
 
 **NuGet 1.26.12.3** fixes more than 100 reported issues, and converts large modules in about half to two thirds of the time. The standard library
@@ -32,7 +32,7 @@ is still converted from Go 1.26.12. Update the tool with `dotnet tool update -g 
 - **Converting a module:** the Caddy web server takes 63 seconds and 1.0 GB of memory, where it took 101 seconds and 2.2 GB (`linux-x64`).
   Kubernetes' client-go takes 69 seconds, where it took 144 (`win-x64`). The C# is the same.
 - **RSA and SHA-2,** for TLS servers above all: a signature with an RSA key of 2,048 bits takes 3.5 ms, where it took 12 (`linux-x64`).
-- **Published programs are smaller:** the walkthrough's program by a fifth as Native AOT, on `win-x64`.
+- **Published programs are smaller:** the walkthrough's program by 18% as Native AOT, on `win-x64`.
 
 **New:**
 

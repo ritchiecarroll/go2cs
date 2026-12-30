@@ -5,7 +5,7 @@
 > The page of the January 2, 2027 announcement in the
 > [go2cs News Archive](../NEWS.md#january-2-2027--modules-convert-faster-log-lines-name-the-right-place-and-many-more-programs-match-go).
 
-<!-- The date stands here, in NEWS.md (the heading), in README.md, and in the link to that heading's anchor. One SEAL is left, below, at the two sizes.
+<!-- The date stands here, in NEWS.md (the heading), in README.md, and in the link to that heading's anchor.
      2026-12-28 (P1; COORD's order 20261228T230106Z): written from C1's notes of the union (claude/c1-next-union-notes), the
      union's DRAFT-news-next.md and its KnownIssues.md. 2026-12-30: read again on the candidate 8b59e721cb, after the way back. Each number names its system and its source in a comment beside it. -->
 
@@ -62,23 +62,22 @@ that stopped in a JSON decode.
 | Convert Kubernetes' client-go | win-x64 | 144 s | 69 s |
 | Sign with an RSA key of 2,048 bits | linux-x64 | 12 ms | 3.5 ms |
 | SHA-256 over 64 KB | linux-x64 | 1.31 ms | 0.69 ms |
-| The program of the [walkthrough](../ConvertingAModule.md), as Native AOT | win-x64 | 271 MB | 216 MB |
+| The program of the [walkthrough](../ConvertingAModule.md), as Native AOT | win-x64 | 271 MB | 223 MB |
 
 <!-- caddy: C1, by turns on an otherwise idle box of 4 cores and 15 GB, two rounds, 101 and 100 s, 63 and 63 s; peak of the largest process 2,221 and 991 MB.
      client-go: G, 663 C# files, windows/amd64, an otherwise idle machine, six rounds by turns, medians 144.1 and 69.4 s.
      RSA: P1, 2026-12-28, linux/amd64, Release, 4 cores, best of 12 rounds of 40 signatures (PKCS #1 v1.5, SHA-256): the published 1.26.12.2 in two runs 12.5 and
      12.2 ms, the union's word loops 3.4-3.5 (03e5ba3053, manual-conversions.md), go1.26.12 0.94. 3,072 bits 39.9, 9.0-9.6 and 2.9; 4,096 bits 77, 19 and 6.1.
      SHA-256: P6 (J503), linux/amd64, 1,306 and 692 us; SHA-512 828 and 412.
-     README program: i9, win-x64, SDK 10.0.405, 271,438,848 and 215,661,568 bytes; ReadyToRun 106,831,081 and 95,343,612, on master c0e9d4a44d
-     with the seat alone.
-     SEAL: read the README program's two sizes again with the released packages. -->
+     README program: i9, 2026-12-30, win-x64, SDK 10.0.405, bytes without .pdb, the published 1.26.12.2 and the packages of run 52684241447 at
+     dbeaf0d05e: 271,313,408 and 223,221,248; ReadyToRun 109,124,688 and 96,001,655. The trimming alone, on master c0e9d4a44d: 271,438,848 and 215,661,568; 106,831,081 and 95,343,612. -->
 
 - **Converting a module** with `go2cs -recurse` reads each package once, where it read a package again for each one that imports it. The more
   packages a module has, the more it saves. The C# is the same, byte for byte. Converting a single package takes as long as before.
 - **RSA signatures and SHA-2** matter most to TLS servers. Go, with its assembly, still signs in about 1 ms. The first TLS handshake of a program is
   [still slow](../KnownIssues.md#the-first-tls-handshake-in-a-process-is-slow), about 1.1 seconds on `win-x64`.
 - **A published program is smaller,** because unused code of the `go.*` packages is left out now, not only that of .NET. The
-  walkthrough's program is 21% smaller as Native AOT, as in the table, and 11% smaller as a ReadyToRun publish.
+  walkthrough's program is 18% smaller as Native AOT, as in the table, and 12% smaller as a ReadyToRun publish.
   [What is removed](../Tuning.md#what-a-trimmed-publish-removes)
 - **A Native AOT publish in a Linux container** gives the compiler more of the container's memory, so fewer end with
   `Insufficient memory`. [Settings](../Tuning.md#native-aot-compiler-memory)
@@ -122,7 +121,7 @@ Then convert your program again, with the same command and into the same folder.
 - **C# code that looks up a `go.*` type or member by its name at run time** can miss it in a published program, because unused code is
   removed. `<GoTrimPackages>false</GoTrimPackages>` in the project file keeps the packages whole.
 - **`error NU1107`** in a C# project that uses a converted module from NuGet, a `nugetgo.*` package: keep the project's `go.*` packages at 1.26.12.2 until
-  that package has a revision for 1.26.12.3
+  that package has a revision for 1.26.12.3, or reference at 1.26.12.3 each `go.*` package that it depends on
   ([Known issues](../KnownIssues.md#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore)).
 
 Nothing public was removed from the `go.*` packages, so C# code over 1.26.12.1 or 1.26.12.2 keeps building, and a library converted with either
