@@ -222,7 +222,7 @@ Smaller trimmed programs stay on the list as well ([Native AOT and trimming](#na
      the cures that stood on it, #210 in part, #221, #237 and #238; the whole matter is the first piece of the release after. -->
 
 **1.26.12.3** fixes more than 100 reported issues, converts modules in about half to two thirds of the time, and keeps what you changed by hand when
-you convert again. [What is new](news/release-1-26-12-3.md) has the details. <!-- SEAL: the count -->
+you convert again. [What is new](news/release-1-26-12-3.md) has the details.
 
 **1.26.12.2** repaired three faults that came with 1.26.12.1, and more results that differed from Go with no error.
 [News](NEWS.md) has the list.

@@ -140,7 +140,7 @@ More of it: [files of the Go standard library beside their Go](Features.md#real-
 ## 📰 NEWS
 
 <!-- The date and the anchor are those of the NEWS.md entry. This block quotes no roster figure (check-roster-format 2e). -->
-**December 30, 2026, NuGet 1.26.12.3:** modules convert faster, log lines name the right place, and many more programs match Go.
+**January 2, 2027, NuGet 1.26.12.3:** modules convert faster, log lines name the right place, and many more programs match Go.
 [What is new, and how to update](news/release-1-26-12-3.md).
 
 **➡ All announcements can be found in the [go2cs News Archive](NEWS.md).**

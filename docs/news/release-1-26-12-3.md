@@ -2,10 +2,10 @@
 
 ![go2cs](../images/go2cs-small.png)
 
-> The page of the December 30, 2026 announcement in the
-> [go2cs News Archive](../NEWS.md#december-30-2026--modules-convert-faster-log-lines-name-the-right-place-and-many-more-programs-match-go).
+> The page of the January 2, 2027 announcement in the
+> [go2cs News Archive](../NEWS.md#january-2-2027--modules-convert-faster-log-lines-name-the-right-place-and-many-more-programs-match-go).
 
-<!-- SEAL: the date, here, in NEWS.md (the heading), in README.md, and in the links to that heading's anchor; the two counts marked SEAL below.
+<!-- The date stands here, in NEWS.md (the heading), in README.md, and in the link to that heading's anchor. One SEAL is left, below, at the two sizes.
      2026-12-28 (P1; COORD's order 20261228T230106Z): written from C1's notes of the union (claude/c1-next-union-notes), the
      union's DRAFT-news-next.md and its KnownIssues.md. 2026-12-30: read again on the candidate 8b59e721cb, after the way back. Each number names its system and its source in a comment beside it. -->
 
@@ -42,7 +42,7 @@ are in the C# that it writes. [When you update](#when-you-update) says what to l
 - Code that read or wrote through a nil pointer to a slice, a map, an interface or a func went on where Go panics.
   [Details](../KnownIssues.md#a-nil-pointer-to-a-slice-map-channel-interface-func-or-pointer-can-be-read-and-written)
 
-<!-- SEAL: the count. origin/master..claude/c1-next-union-rehearsal 22ac39822e: 96 issues that a message fixes (`Fixes #N` and
+<!-- The count. origin/master..claude/c1-next-union-rehearsal 22ac39822e: 96 issues that a message fixes (`Fixes #N` and
      `Fixes ritchiecarroll/go2cs#N`) or that C1's notes name, without 148, of which two forms are left: 95. With 18 whose entry moved to the
      older versions as "1.26.12.2 or earlier" and that no message fixes (80 155 158 179 181 182 183 185 200 209 210 211 213 214 223
      226 228 230): 113. 2026-12-30, nuget-1.26.12.2..8b59e721cb: 100 issues that a message fixes, less 100 148 221 222 237 238, which are open

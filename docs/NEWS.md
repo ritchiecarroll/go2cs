@@ -8,10 +8,10 @@ their full text.
 
 ---
 
-## December 30, 2026 — Modules convert faster, log lines name the right place, and many more programs match Go
+## January 2, 2027 — Modules convert faster, log lines name the right place, and many more programs match Go
 
-<!-- SEAL: the date is the publish day; another day changes it here, in the README block, in news/release-1-26-12-3.md and in the links to this
-     heading's anchor. SEAL: the count of issues and the walkthrough program's size, as on the page. 2026-12-28 (P1; COORD's order
+<!-- The date is the publish day; another day changes it here, in the README block, in news/release-1-26-12-3.md and in the link to this
+     heading's anchor. SEAL: the walkthrough program's size, as on the page. 2026-12-28 (P1; COORD's order
      20261228T230106Z). The sources of each number stand beside it on that page. -->
 
 **NuGet 1.26.12.3** fixes more than 100 reported issues, and converts large modules in about half to two thirds of the time. The standard library
