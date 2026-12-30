@@ -1882,18 +1882,23 @@ Tracked in [#165](https://github.com/ritchiecarroll/go2cs/issues/165).
      runs (bounded reserve 16 MiB and 1 MiB, three each) aborted at 16,226-16,229 threads. The record is the dated O1
      amendment in docs/phase4/DESIGN-mn-scheduler.md. -->
 
-## <a id="on-linux-readv-and-writev-over-an-array-of-iovec-give-bad-address"></a>On Linux, `readv` and `writev` over an array of `syscall.Iovec` give `bad address`
+## <a id="on-linux-readv-and-writev-over-an-array-of-iovec-give-bad-address"></a>With go2cs 1.26.12.2 or earlier, on Linux, `readv` and `writev` over an array of `syscall.Iovec` give `bad address`
 
 **Symptom.** With `in := [2]syscall.Iovec{…}`,
 `syscall.Syscall(syscall.SYS_READV, fd, uintptr(unsafe.Pointer(&in)), 2)` returns -1 and `bad address` (`EFAULT`), where Go reads
 the bytes. `SYS_WRITEV` does the same. It takes the address of a whole array whose elements are structs with pointers. A slice of
 them is right, and so are an array with no pointer in it and a struct that holds the elements.
 
-**Workaround.** Give the address of the first element: `unsafe.Pointer(&in[0])`.
+**Fixed in the release after 1.26.12.2.** The call gets the array's elements as Go lays them out. A program converted by 1.26.12.2 is right
+beside the new packages too.
+
+**Workaround on 1.26.12.2 or earlier.** Give the address of the first element: `unsafe.Pointer(&in[0])`.
 
 Tracked in [#192](https://github.com/ritchiecarroll/go2cs/issues/192).
 <!-- 2026-12-27 (C5), beside go1.26.12 on linux/amd64 with the published 1.26.12.1: readv and writev over &in of a [2]syscall.Iovec
-     fail, over &in[0] of a slice both are right. The other two right forms are the issue's words. -->
+     fail, over &in[0] of a slice both are right. The other two right forms are the issue's words.
+     2026-12-30, on 59424758cd, linux/amd64: R's program gives 10 of 10 answers as Go, and so it does converted by 1.26.12.2. A second
+     program (C1: writev and readv over &out and &in of a pipe) equals go run; with 1.26.12.2 both calls return -1. -->
 
 ## <a id="on-linux-reading-a-socket-address-through-golang-org-x-sys-panics"></a>On Linux, reading a socket address through golang.org/x/sys panics
 
@@ -14981,10 +14986,16 @@ A map field is not affected, nor is a struct that is an ordinary variable.
 **Fixed in the release after 1.26.12.2.** A zero word there is a nil channel, and a store of nil writes nothing beside it. A channel that is not
 nil has no place in such memory: a read of one panics by name ("cannot read native memory as chan int").
 
+One part stays as it was. Over such memory, reading or storing the channel field by its name (`r.C == nil`, `r.C = nil`) panics by name, and so
+does copying or storing the whole struct ("cannot read native memory as main.rec: its CLR layout is not its Go layout"). A map field by its
+name does the same. Through a pointer to the field, `pc := &r.C`, a read and a store of nil are right, and the number fields are right by name.
+
 **Workaround on 1.26.12.2 or earlier.** Declare the field as a `uintptr`, and compare it with 0 and store 0.
 <!-- 2026-12-28 (C3, J530, after P3's read of its first half). Run on linux-x64 beside go1.26.12 with the published converters and packages: the
      store with 1.26.11.1, 1.26.12.1 and 1.26.12.2. The end of the program was not seen, only that the copy holds the bytes. Row
-     NilMapAndChannelOverBytes, golib BytesAreNoReferenceTests. -->
+     NilMapAndChannelOverBytes, golib BytesAreNoReferenceTests.
+     2026-12-30 (R's finding, run again by C1), on 59424758cd, linux/amd64: by name == nil, len, a store, *r read and *r stored panic, as
+     with 1.26.12.2; through the pointer == nil, len and the store equal go run, and so does r.N. -->
 
 ## <a id="a-generic-func-that-hands-on-t-alone-and-t-with-its-pointer-is-refused"></a>With go2cs 1.26.12.2, a generic func that hands on `T` alone and `T` with its pointer type is refused or does not build
 
