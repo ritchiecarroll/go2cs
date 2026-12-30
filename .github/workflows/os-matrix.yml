@@ -37,8 +37,15 @@ jobs:
       - name: nuget.org's version lists, as this runner is served them
         continue-on-error: true
         timeout-minutes: 3
-        run: ./trial/probe.ps1 -Out "$env:RUNNER_TEMP/missing.txt"
+        run: ./src/tools/pushnuget/Invoke-GoPackageListProbe.ps1 -Version 1.26.12.2 -Out "$env:RUNNER_TEMP/missing.txt"
       - name: The self-test of the layout
         run: ./src/tools/nugetgo/Test-NugetgoLayout.ps1
       - name: Build as the README says, and hold it to the packages
-        run: ./trial/run.ps1 -Rid '${{ matrix.rid }}' -Target '${{ matrix.target }}' -Missing "$env:RUNNER_TEMP/missing.txt"
+        run: ./trial/run.ps1 -Rid '${{ matrix.rid }}' -Target '${{ matrix.target }}' -Missing "$env:RUNNER_TEMP/missing.txt" -Keep "$env:RUNNER_TEMP/differs"
+      - name: The assemblies that differ, if any
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: differs-${{ matrix.rid }}
+          path: ${{ runner.temp }}/differs
+          if-no-files-found: ignore

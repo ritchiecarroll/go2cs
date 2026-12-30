@@ -1,5 +1,5 @@
 # The trial of J614 on one system. Not part of the tools.
-param([Parameter(Mandatory)][string]$Rid, [Parameter(Mandatory)][string]$Target, [string]$Missing)
+param([Parameter(Mandatory)][string]$Rid, [Parameter(Mandatory)][string]$Target, [string]$Missing, [string]$Keep)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot; $tools = Join-Path $repo 'src/tools/nugetgo'; $release = '1.26.12.2'
 Import-Module (Join-Path $tools 'NugetgoLayout.psm1') -Force
@@ -49,6 +49,26 @@ foreach ($case in $cases) {
         if ($text -match "(?m)^go2cs-release $([regex]::Escape($release))\s*$") { $package = $file; break }
     }
     if (-not $package) { Say $false "$id has no package for $release"; continue }
+
+    # 0. What the folder of a build does to the assembly: once with the path map the check gave before (with '/' everywhere), once with
+    # the machine's own. Only what is printed counts, not the outcome.
+    if ($case.Name -eq 'mousetrap-cs') {
+        Import-Module (Join-Path $repo 'src/tools/pushnuget/GoAssemblyMaterial.psm1') -Force
+        $zip = [System.IO.Compression.ZipFile]::OpenRead($package)
+        try { $stream = $zip.GetEntry("runtimes/$Rid/lib/net10.0/$($case.Project).dll").Open(); $buffer = [System.IO.MemoryStream]::new(); $stream.CopyTo($buffer); $stream.Dispose() } finally { $zip.Dispose() }
+        $packed = $buffer.ToArray(); $pdb = { param($bytes) [regex]::Match([System.Text.Encoding]::Latin1.GetString($bytes), '[ -~]{6,}\.pdb').Value }
+        Write-Host "WHY  [$Rid] .NET SDK $(& dotnet --version); the package names $(& $pdb $packed)"
+        $there = Join-Path $work 'why'; $at = Join-Path $there 'src/github.com/inconshreveable'; [void](New-Item -ItemType Directory $at)
+        Copy-Item (Join-Path $PSScriptRoot 'mousetrap-cs/Directory.Build.*') $there; Copy-Item -Recurse (Join-Path $PSScriptRoot 'mousetrap-cs/mousetrap') $at
+        foreach ($root in "$there/", "$there$([System.IO.Path]::DirectorySeparatorChar)") {
+            $out = Join-Path $there 'out'
+            [void](& dotnet build (Join-Path $at "mousetrap/$($case.Project).csproj") -c Release -o $out --no-incremental --nologo -v q -nodeReuse:false "-p:GoStdLibVersion=$release" -p:ContinuousIntegrationBuild=true "-p:PathMap=$root=/_/" "-p:Go2csArtifactsRoot=$root.artifacts/")
+            $built = [System.IO.File]::ReadAllBytes((Join-Path $out "$($case.Project).dll")); $why = Get-GoLibEntryDifference -Name "$($case.Project).dll" -A $packed -B $built
+            Write-Host "WHY  [$Rid] mapped from '...$($root[-1])': $(if ($why) { 'differs from the package' } else { 'is the package''s' }); it names $(& $pdb $built)"
+            if ($why -and $Keep -and $root[-1] -eq [System.IO.Path]::DirectorySeparatorChar) { [void](New-Item -ItemType Directory -Force $Keep); [System.IO.File]::WriteAllBytes((Join-Path $Keep 'built.dll'), $built); [System.IO.File]::WriteAllBytes((Join-Path $Keep 'package.dll'), $packed) }
+        }
+        Remove-Item -Recurse -Force -LiteralPath $there
+    }
 
     # 1. The build a visitor makes: a copy of the repository, the README's command, no target named.
     $copy = Join-Path $work $case.Name; Copy-Item -Recurse -LiteralPath (Join-Path $PSScriptRoot $case.Name) -Destination $copy
