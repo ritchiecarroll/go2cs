@@ -169,7 +169,7 @@ library moves to, the platforms it runs on, the real-world Go code it converts b
 library, and the runtime and converter work still ahead. The completed phases are in
 [Roadmap history](RoadmapHistory.md). Dates are month or quarter targets.
 
-**Where things stand.** The published release is 1.26.12.2, built from Go 1.26.12
+**Where things stand.** The published release is 1.26.12.3, built from Go 1.26.12
 ([News](NEWS.md)). Every implementable package of the converted standard library validates
 against Go's own tests on Windows, on Linux (x64 and Arm64) and on macOS (Intel and Apple silicon).
 `go2cs -tests -recurse` validates third-party modules against their own tests the same way,
@@ -190,12 +190,12 @@ Compiling is not the same as running correctly, which is what Phase 4 is for.
      c2591d5b95, read from the Phase 4 progress header of docs/ValidatedTestPackages.md, which carries
      the current figures. -->
 
-## <a id="the-next-two-releases"></a>1.26.12.2, and the release after it
+## <a id="the-next-two-releases"></a>1.26.12.3, and the release after it
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: rewritten from "The next two releases" (see the provenance
      block at the top). The old section planned 1.26.11.1 and listed the release after it; the 2026-11-14 owner
      rulings it cited are in the 2026-11-15 block above. -->
 
-**In short.** 1.26.12.2, built from Go 1.26.12, is the published release, a small one that brings fixes. The main line of
+**In short.** 1.26.12.3, built from Go 1.26.12, is the published release. It brings fixes and faster conversions. The main line of
 development carries the work for the release after it, which has no number or date yet.
 <!-- 2026-12-18 (P5, the KnownIssues #43 docs seat, COORD dispatch 20261218T051105Z item 4b): the paragraph went on "Its
      first item is a conversion to a Go-defined func type that is as fast under Native AOT as under the JIT", linking the
@@ -206,21 +206,23 @@ development carries the work for the release after it, which has no number or da
      20261204T074925Z item 4): 1.26.11.2 is the published release. The fix the owner placed in the next release ("C is
      fine, fix it in .6", relayed in the dispatch) leads its list; no number or date is ruled for it. -->
 
-**The release after it** is led by five pieces of work. The first two have their code written, and stayed out of 1.26.12.2
-because each still broke programs that are right today:
+**The release after it** is led by two pieces of work:
 
-- a generic function that takes your `[]*T` works on your slice and not on a copy, so it sees a write made during the call
-  ([#80](https://github.com/ritchiecarroll/go2cs/issues/80));
-- more structs hold their arrays inside them, as in Go, so that `Getsockname`, `Accept` and `Recvfrom` of
-  `golang.org/x/sys/unix` work on Linux and another package's array field can be stored
-  ([#100](https://github.com/ritchiecarroll/go2cs/issues/100), [#120](https://github.com/ritchiecarroll/go2cs/issues/120));
+- more structs hold their arrays inside them, as in Go, and two pointers to one place are equal however the program got them: with `&`, with
+  `unsafe.Add`, from a number or from `reflect`. Then `Getsockname`, `Accept` and `Recvfrom` of `golang.org/x/sys/unix` work on Linux
+  ([#100](https://github.com/ritchiecarroll/go2cs/issues/100)). The code for the arrays is written. It stayed out of 1.26.12.3, because it still
+  made some pointers unequal that are equal today;
 - the C# type of an array knows the array's length, which ends most of the faults around `[N]T` in generic code and in `reflect`
-  ([#90](https://github.com/ritchiecarroll/go2cs/issues/90), [#104](https://github.com/ritchiecarroll/go2cs/issues/104));
-- `sync.WaitGroup` with Go's own fields, so that a copy has a count of its own, as in Go
-  ([#66](https://github.com/ritchiecarroll/go2cs/issues/66));
-- smaller trimmed programs ([Native AOT and trimming](#native-aot-and-trimming)).
-<!-- 2026-12-27 (C5), COORD's list for the release after 1.26.12.2. What each of the first two broke is in the commits that took it
-     out: 4233ac1135 (three shapes refused with GO2CS2013) and 2d298576d0 (a kept pointer to another package's array). -->
+  ([#90](https://github.com/ritchiecarroll/go2cs/issues/90), [#104](https://github.com/ritchiecarroll/go2cs/issues/104)). It changes how arrays
+  look to C#, so every converted package is built again for it.
+
+Smaller trimmed programs stay on the list as well ([Native AOT and trimming](#native-aot-and-trimming)).
+<!-- 2026-12-28 (P1; COORD's order 20261228T230106Z). C5's list of 2026-12-27 had five pieces. Of these #80, #120, #66 and
+     the trimmable packages are in 1.26.12.3 (C1's notes of the union). 2026-12-30: #100 is out of it again (COORD, 20261229T114829Z), as are
+     the cures that stood on it, #210 in part, #221, #237 and #238; the whole matter is the first piece of the release after. -->
+
+**1.26.12.3** fixes more than 100 reported issues, converts modules in about half to two thirds of the time, and keeps what you changed by hand when
+you convert again. [What is new](news/release-1-26-12-3.md) has the details. <!-- SEAL: the count -->
 
 **1.26.12.2** repaired three faults that came with 1.26.12.1, and more results that differed from Go with no error.
 [News](NEWS.md) has the list.
@@ -302,8 +304,8 @@ Go hop re-validates every package against that release's own tests.
 **In short.** The converted standard library is on Go 1.26.12, a release Go supports. The next move is
 Go 1.27, before the 1.26 series leaves support.
 
-The published packages are 1.26.12.2, from Go 1.26.12
-([1.26.12.2, and the release after it](#the-next-two-releases)). The main line of development carries the current
+The published packages are 1.26.12.3, from Go 1.26.12
+([1.26.12.3, and the release after it](#the-next-two-releases)). The main line of development carries the current
 Go line, and the next Go minor is prepared separately until its packages ship. Older Go lines are under
 [Older versions](#older-versions).
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: 1.26.10.3 -> 1.26.11.1 as the published packages (NEWS.md,
@@ -416,7 +418,7 @@ The converted standard library carries [async twins](AsyncTwins.md): copies of i
 runs. A Native AOT publish compiles them even for a program that never opts in to M:N, so its executable is larger
 ([Known issues](KnownIssues.md#native-aot-async-twins-size)). The fix has three parts.
 
-- **Trimmable `go.*` packages: comes with the release after 1.26.12.2.** golib and each `go.*` package mark themselves
+- **Trimmable `go.*` packages: in 1.26.12.3.** golib and each `go.*` package mark themselves
   as trimmable, so the default publish drops code of theirs that a program never reaches. The README walkthrough's
   program becomes about a fifth smaller with Native AOT and publishes faster
   ([what a trimmed publish removes](Tuning.md#what-a-trimmed-publish-removes)).
@@ -783,8 +785,6 @@ issue on GitHub, where the work on it is followed. The order inside a group is n
 **Another result than Go, with no error**
 
 - [#64](https://github.com/ritchiecarroll/go2cs/issues/64): A portable build run on another platform keeps the build platform's constants (os.O\_CREATE is 512 on Linux) ([entry](KnownIssues.md#a-program-built-on-a-mac-and-run-elsewhere-can-empty-files))
-- [#65](https://github.com/ritchiecarroll/go2cs/issues/65): fmt.Println and %+v of a sync.Mutex, sync.Once, sync.WaitGroup, sync.Pool or sync.Map show other fields than Go ([entry](KnownIssues.md#printing-a-sync-type-shows-other-fields-than-go))
-- [#66](https://github.com/ritchiecarroll/go2cs/issues/66): A copy of a used sync.WaitGroup shares its count ([entry](KnownIssues.md#a-copy-of-a-used-waitgroup-shares-its-count))
 - [#67](https://github.com/ritchiecarroll/go2cs/issues/67): Writes through unsafe slice, string and interface headers are lost (reflect.SliceHeader, eface) ([entry](KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits))
 - [#68](https://github.com/ritchiecarroll/go2cs/issues/68): Writes through (\*unsafe.Pointer)(unsafe.Pointer(&p)) are lost or panic ([entry](KnownIssues.md#unsafe-pointer-slot-write))
 - [#70](https://github.com/ritchiecarroll/go2cs/issues/70): A uintptr of a Go variable: the pointer made from it is not equal to the original, and it is wrong after a garbage collection ([entry](KnownIssues.md#a-pointer-made-from-a-number-kept-in-a-variable-is-not-equal-to-the-variables-own-pointer))
@@ -796,40 +796,25 @@ issue on GitHub, where the work on it is followed. The order inside a group is n
 - [#79](https://github.com/ritchiecarroll/go2cs/issues/79): Anonymous structs of two packages are two types to reflect and type assertions ([entry](KnownIssues.md#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface))
 - [#81](https://github.com/ritchiecarroll/go2cs/issues/81): reflect2.TypeByName returns nil for every type ([entry](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal))
 - [#82](https://github.com/ritchiecarroll/go2cs/issues/82): reflect.Value.UnsafeAddr is not equal to uintptr(unsafe.Pointer(&x)) ([entry](KnownIssues.md#reflect-unsafeaddr-is-another-number-than-the-uintptr-of-the-pointer))
-- [#83](https://github.com/ritchiecarroll/go2cs/issues/83): A type assertion misses a method that another package's struct also has from an embedded interface ([entry](KnownIssues.md#an-assertion-misses-a-method-beside-another-packages-struct-that-has-it-from-an-interface))
 - [#84](https://github.com/ritchiecarroll/go2cs/issues/84): a.(\*struct{ X int }) and a.(\[\]struct{ X int }) are false for a value that another package made ([entry](KnownIssues.md#an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type))
-- [#86](https://github.com/ritchiecarroll/go2cs/issues/86): A nil pointer dereference whose value is not used does not panic: \_ = \*p as an early nil check ([entry](KnownIssues.md#a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic))
-- [#87](https://github.com/ritchiecarroll/go2cs/issues/87): An assertion misses a method that comes through another package's unexported embedded interface ([entry](KnownIssues.md#an-assertion-misses-a-method-through-another-packages-hidden-embedded-interface))
-- [#89](https://github.com/ritchiecarroll/go2cs/issues/89): Two embeds with the same method implement the interface when one is another package's func type ([entry](KnownIssues.md#two-embeds-with-one-method-implement-the-interface-if-one-is-another-packages-func-type))
 - [#90](https://github.com/ritchiecarroll/go2cs/issues/90): reflect.TypeOf(v) == reflect.TypeFor\[T\]() is false where one side does not know an array's length ([entry](KnownIssues.md#two-reflecttype-values-of-one-go-type-differ-where-one-does-not-know-an-arrays-length))
 
 **A panic, a hang or an exit where Go goes on**
 
-- [#99](https://github.com/ritchiecarroll/go2cs/issues/99): etcd's server stops at its start: unsafe.Slice: length 10737418240 exceeds the maximum slice length ([entry](KnownIssues.md#mapping-over-2-gb))
 - [#100](https://github.com/ritchiecarroll/go2cs/issues/100): x/sys/unix Getsockname, Accept and Recvfrom panic on Linux: "field RawSockaddr.Data is a Go array held inline" ([entry](KnownIssues.md#on-linux-reading-a-socket-address-through-golang-org-x-sys-panics))
 - [#101](https://github.com/ritchiecarroll/go2cs/issues/101): Pointer arithmetic from an array to the next field, or over a matrix, panics (unsafe.Add, unsafe.Slice) ([entry](KnownIssues.md#a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written))
 - [#102](https://github.com/ritchiecarroll/go2cs/issues/102): A large array pointer over a slice of another type, kept in a variable, cannot be sliced: "slice bounds out of range" ([entry](KnownIssues.md#a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced))
 - [#103](https://github.com/ritchiecarroll/go2cs/issues/103): A \[\]\*A read as \[\]\*B, or a map as another map type, through unsafe.Pointer panics ([entry](KnownIssues.md#a-slice-of-pointers-or-a-map-read-as-one-of-another-type-is-refused))
 - [#104](https://github.com/ritchiecarroll/go2cs/issues/104): \[N\]T as a type argument loses its length: panics "has no length in C#" and "the length of \[?\]int is not known" ([entry](KnownIssues.md#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array))
 - [#105](https://github.com/ritchiecarroll/go2cs/issues/105): A package variable whose initializer starts a goroutine and waits for it hangs ([entry](KnownIssues.md#package-initialization-outside-the-standard-library))
-- [#106](https://github.com/ritchiecarroll/go2cs/issues/106): A few arm64 standard-library members throw when called ([entry](KnownIssues.md#on-linux-arm64-15-standard-library-members-throw-when-called))
 - [#107](https://github.com/ritchiecarroll/go2cs/issues/107): Windows: var p \*T filled by a system call cannot be read (AccessViolationException; wincred, go-keyring) ([entry](KnownIssues.md#a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read))
-- [#108](https://github.com/ritchiecarroll/go2cs/issues/108): posix\_spawn seam: SysProcAttr.Setctty is not supported (creack/pty, etcd's expect), and Credential, Chroot, Pdeathsig ([entry](KnownIssues.md#a-command-started-on-a-terminal-of-its-own-is-refused))
 
 **The conversion refuses it, or the C# does not build**
 
-- [#143](https://github.com/ritchiecarroll/go2cs/issues/143): CS0315 / CS0311 / CS0535: time.Duration and other packages' value types as type arguments under a method constraint ([entry](KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build))
-- [#144](https://github.com/ritchiecarroll/go2cs/issues/144): CS0695 / CS0246: a generic struct under a generic constraint whose methods do not use its type parameter ([entry](KnownIssues.md#a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build))
-- [#145](https://github.com/ritchiecarroll/go2cs/issues/145): CS1003 / CS0030: T{X: 5}, and conversions of a type parameter over a struct to an unnamed struct or one with an array ([entry](KnownIssues.md#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build))
 - [#146](https://github.com/ritchiecarroll/go2cs/issues/146): Anonymous structs and local types in generic functions do not build (CS0246, CS0234, CS0029) ([entry](KnownIssues.md#a-few-generic-shapes-declared-inside-a-function-do-not-build))
 - [#148](https://github.com/ritchiecarroll/go2cs/issues/148): A few conversions to another package's interface with an unexported method are refused (GO2CS2016), and some assertions to one miss ([entry](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused))
 - [#149](https://github.com/ritchiecarroll/go2cs/issues/149): GO2CS2021: a struct that reaches itself through a generic type is refused ([entry](KnownIssues.md#struct-load-cycle-refused))
 - [#151](https://github.com/ritchiecarroll/go2cs/issues/151): GO2CS2024: a generic type defined over a named interface is refused, and generic code names \[\]Any as \[\]interface {} ([entry](KnownIssues.md#generic-defined-interface-refused))
-- [#152](https://github.com/ritchiecarroll/go2cs/issues/152): CS0121 / CS0019 / CS0314: constraints that mix a method with cmp.Ordered, \*T or comparable ([entry](KnownIssues.md#constraints-that-mix-methods-with-types-can-fail-to-build))
-- [#155](https://github.com/ritchiecarroll/go2cs/issues/155): Modules that do not convert or build yet: the MCP go-sdk, goccy/go-json, golang-set v2, bun ([entry](KnownIssues.md#some-widely-used-modules-do-not-convert-yet))
-- [#156](https://github.com/ritchiecarroll/go2cs/issues/156): Three shapes of sigs.k8s.io/controller-runtime do not build (CS0103, CS1929, CS0234) ([entry](KnownIssues.md#three-shapes-that-controller-runtime-uses-do-not-build))
-- [#157](https://github.com/ritchiecarroll/go2cs/issues/157): CS1503 'method group': Wrap(Create) for func Wrap\[B Backend\](f func(n string) B), with a pointer (restic) ([entry](KnownIssues.md#a-generic-function-given-a-func-that-returns-its-type-parameter-may-not-build-at-a-pointer))
-- [#158](https://github.com/ritchiecarroll/go2cs/issues/158): CS0029 or CS1056 '«': another package's interface method that writes an unnamed struct out ([entry](KnownIssues.md#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package))
 
 **Native AOT**
 
@@ -870,7 +855,7 @@ something else finishing first.
 
 | When | Planned |
 |:--|:--|
-| Now | On the main line, after 1.26.12.2: the five pieces that lead the next release, goroutine scheduling, the trimming work for Native AOT, and the start-up cost of a converted process ([1.26.12.2, and the release after it](#the-next-two-releases)). |
+| Now | On the main line, after 1.26.12.3: arrays inside their structs with one name for one place, and arrays that know their length in C#, which lead the next release, goroutine scheduling, the trimming work for Native AOT, and the start-up cost of a converted process ([1.26.12.3, and the release after it](#the-next-two-releases)). |
 | Next | Publishing cgo packages, against `go.lib` 1.26.12.1, which checks the platform when a package loads. The `net` resolver converted with cgo. The .NET 11 measurement stage. The generic-methods design for Go 1.27. The decision on how often later hops run. |
 | Q1 2027 | Go 1.27 hop, by about February. The Phase 4D design kickoff. The allocation work, whose design is written. |
 | Unscheduled | An `//export` C calls by name, and a callback on a thread C made. The Phase 5 stubs that no exported call reaches, each closed when a real use needs it. Interface-conversion performance work. The remaining stack-string increments. Open converter items. |

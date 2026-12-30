@@ -8,6 +8,45 @@ their full text.
 
 ---
 
+## December 30, 2026 — Modules convert faster, log lines name the right place, and many more programs match Go
+
+<!-- SEAL: the date is the publish day; another day changes it here, in the README block, in news/release-1-26-12-3.md and in the links to this
+     heading's anchor. SEAL: the count of issues and the walkthrough program's size, as on the page. 2026-12-28 (P1; COORD's order
+     20261228T230106Z). The sources of each number stand beside it on that page. -->
+
+**NuGet 1.26.12.3** fixes more than 100 reported issues, and converts large modules in about half to two thirds of the time. The standard library
+is still converted from Go 1.26.12. Update the tool with `dotnet tool update -g go2cs`, and convert your program again to get the fixes.
+
+**You may have met these. They are gone:**
+
+- **A log line that names the wrong place** in a program built with `-c Release`, with `log.Lshortfile`, slog's `AddSource` or zerolog.
+- **A Go file that you deleted or renamed, and that still acted in the C# program.**
+- **`delete(m, 1)` that did not build** (`CS0411`) where the map's keys are unsigned.
+- **A generic function that 1.26.12.2 refused** with `GO2CS2013`, though 1.26.12.1 converts it.
+- **A C# file of your own that did not build** in a converted project (`GO2CS0006`).
+- **Results other than Go's, with no error:** an interface compared with a nil pointer variable, a `case` that is a pointer parameter, a variable read beside
+  a call in a condition, a large constant shifted into a `uint32`.
+
+**Faster and smaller:**
+
+- **Converting a module:** the Caddy web server takes 63 seconds and 1.0 GB of memory, where it took 101 seconds and 2.2 GB (`linux-x64`).
+  Kubernetes' client-go takes 69 seconds, where it took 144 (`win-x64`). The C# is the same.
+- **RSA and SHA-2,** for TLS servers above all: a signature with an RSA key of 2,048 bits takes 3.5 ms, where it took 12 (`linux-x64`).
+- **Published programs are smaller:** the walkthrough's program by a fifth as Native AOT, on `win-x64`.
+
+**New:**
+
+- **Convert again into the same folder, and your own changes to the C# are kept.** This holds from the second conversion with this
+  release on; [save them before the first one](news/release-1-26-12-3.md#when-you-update).
+- **The end of a run says what to do next,** and what would stop the program later.
+- **The standard library's own tests now run on Windows on Arm64 too.**
+  <!-- SEAL: by H's readings (J541); out if they do not say so. -->
+
+Nothing public was removed from the `go.*` packages, so your own C# code over them keeps building.
+
+**[More on each of these, and what to look at when you update](news/release-1-26-12-3.md).** Every fixed issue is in
+[Known issues](KnownIssues.md#issues-in-older-versions).
+
 ## December 28, 2026 — A small release repairs three faults of 1.26.12.1, and more wrong results that gave no error
 
 <!-- The date is the publish day; it was set on 2026-12-27, and another day changes it here, in the README block and in its anchor. 2026-12-27 (C5): COORD's draft

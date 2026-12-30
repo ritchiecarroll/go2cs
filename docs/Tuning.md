@@ -343,8 +343,8 @@ One setting overrides yours: `StackTraceSupport=false` makes the .NET SDK fold e
 <a id="what-a-trimmed-publish-removes"></a>
 
 **A trimmed publish removes unused code from .NET and from the `go.*` packages, and nothing from your own code.** A
-converted program publishes trimmed by default (`TrimMode=partial`), as ReadyToRun or as Native AOT. From the release
-after 1.26.12.2 that includes golib and the `go.*` packages; up to then they were kept whole. Your program, the modules
+converted program publishes trimmed by default (`TrimMode=partial`), as ReadyToRun or as Native AOT. From go2cs
+1.26.12.3 that includes golib and the `go.*` packages; up to then they were kept whole. Your program, the modules
 it uses and every other .NET library are still kept whole, so a library that works by reflection, such as Newtonsoft.Json
 or Dapper, finds the members it looks for. On `win-x64` the README walkthrough's program became 11% smaller as a
 ReadyToRun publish and 21% smaller as Native AOT.
@@ -410,7 +410,7 @@ symbols that folder holds far less.
 
 **In a Linux container with a memory limit, the Native AOT compiler may use more of the memory.** .NET gives a program
 in such a container at most three quarters of the limit for its heap, and the compiler is a .NET program, so a publish could end with
-`Insufficient memory` while memory was free. From the release after 1.26.12.2, a Native AOT publish there gives
+`Insufficient memory` while memory was free. From go2cs 1.26.12.3, a Native AOT publish there gives
 the compiler all of the limit but 1.7 GB, at most 90 percent, and lets it compact its heap. The build says so in one line. Nothing
 changes outside a container, on Windows and macOS, or where the limit is below about 7 GB. The program that comes out is the same.
 

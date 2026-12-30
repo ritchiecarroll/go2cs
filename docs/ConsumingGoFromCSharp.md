@@ -84,7 +84,7 @@ the converting toolchain's minor with a float, for example `1.26.*`, so the next
 that minor. A project that references a module's own package (`nugetgo.*`) names its release exactly instead
 ([why](ConvertingAModule.md#mapping-modules-to-nuget-packages)). A later release can need the project converted again, as 1.26.12.1 does for everything converted before it
 ([Known issues](KnownIssues.md#a-project-converted-with-an-earlier-release-takes-newer-go-packages)). To stay on the
-release you converted with, set `GoStdLibVersion` yourself, for example `dotnet build -p:GoStdLibVersion=1.26.12.2`.
+release you converted with, set `GoStdLibVersion` yourself, for example `dotnet build -p:GoStdLibVersion=1.26.12.3`.
 <!-- 2026-12-26 (COORD, on i9's reading of the published packages): the text said "without a reconversion". -->
 
 If you convert and publish a module of your own, its nuget.org page is covered in
@@ -298,7 +298,7 @@ interface in another place, the build stops with [`GO2CS0023`](DiagnosticCodes.m
 too; for one without fields, or a type with a definition, `GO2CS0023` is a warning.
 
 ```xml
-<PackageReference Include="go.gen" Version="1.26.12.2" PrivateAssets="all" />
+<PackageReference Include="go.gen" Version="1.26.12.3" PrivateAssets="all" />
 ```
 
 This program needs `go.errors` and `go.gen`, and prints `True boom`:
