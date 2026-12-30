@@ -64,6 +64,8 @@ if ($Build) {
             $goos, $goarch = $rids[$rid] -split '/', 2; $equal = $alike = 0
             # Where the pack built it: an assembly names its symbol file by a path with a hash of the project's folder in it.
             $copy = Join-Path $scratch $rid; $packedAt = "src/$modPath"
+            # The compiler maps a path only where it begins with this one as the machine writes it: with '\' on Windows.
+            $mapped = $copy + [System.IO.Path]::DirectorySeparatorChar
             foreach ($file in (Get-NugetgoSourceFiles $Folder).GetEnumerator()) {
                 $key = if ($at -eq '.') { "$packedAt/$($file.Key)" } elseif ($file.Key.StartsWith("$at/")) { $packedAt + $file.Key.Substring($at.Length) } else { $file.Key }
                 $to = Join-Path $copy $key; [void](New-Item -ItemType Directory -Force (Split-Path $to)); Copy-Item -LiteralPath $file.Value -Destination $to
@@ -72,7 +74,7 @@ if ($Build) {
                 $project = @(Get-ChildItem -LiteralPath (Join-Path $copy $packedAt) -Recurse -Filter ($name -replace '\.dll$', '.csproj'))[0]
                 if (-not $project) { $findings.Add("the folder has no project for the package's $name"); continue }
                 $out = Join-Path $copy ".built/$name"
-                $log = & dotnet build $project.FullName -c Release -o $out --nologo -v q -nodeReuse:false "-p:GoStdLibVersion=$ClosureVersion" "-p:GoTargetOS=$goos" "-p:GoTargetArch=$goarch" -p:ContinuousIntegrationBuild=true "-p:PathMap=$copy/=/_/" "-p:Go2csArtifactsRoot=$copy/.artifacts/" 2>&1
+                $log = & dotnet build $project.FullName -c Release -o $out --nologo -v q -nodeReuse:false "-p:GoStdLibVersion=$ClosureVersion" "-p:GoTargetOS=$goos" "-p:GoTargetArch=$goarch" -p:ContinuousIntegrationBuild=true "-p:PathMap=$mapped=/_/" "-p:Go2csArtifactsRoot=$mapped.artifacts/" 2>&1
                 if ($LASTEXITCODE) { $findings.Add("$name does not build for ${rid}: $(@($log | Where-Object { "$_" -match ' error ' })[0])"); continue }
                 $packed = $assemblies[$(if ($perRid) { "runtimes/$rid/lib/net10.0/$name" } else { "lib/net10.0/$name" })]
                 if (-not $packed) { $findings.Add("the package has no $name for $rid"); continue }
