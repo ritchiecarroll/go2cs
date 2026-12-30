@@ -414,4 +414,4 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - 29 Dec 22:20: the join is 59424758cd4ae36f38eff01df912c05ece3e5489 (claude/c1-trial-way-back-7): d3054267fd + P1 6ad5a2a066 and f8c0323880 + J616. Open again after the release merge: 100, 148, 210, 221, 222, 237, 238. ORDER OF WORK AT A MERGE: commit, THEN docsamples -recite (it reads HEAD), then repoguard with -count=1, then name it.
 - 29 Dec 23:25: with P1's SEAT READY (P3's word is there, 23:09Z) the candidate branch goes from eb81fe9e9b to 0e65ff5b6e87a1af188083474ef3059f3eb9c31c (P5's J617 and J618, documents only, on 59424758cd), a fast-forward; then tell COORD.
 
-30 Dec 02:50Z: COORD 022148Z. THE COMMIT for the candidate is now 8b59e721cb61b5804a215b4e4c3a7b7aabe27843 (claude/c1-page-192-234; docs only on 0e65ff5b6e), after P1's SEAT READY. 192 joins the issues the merge closes; 234 can close.
+30 Dec 02:31Z: COORD 022148Z. THE COMMIT for the candidate is now 8b59e721cb61b5804a215b4e4c3a7b7aabe27843 (claude/c1-page-192-234; docs only on 0e65ff5b6e), after P1's SEAT READY. 192 joins the issues the merge closes; 234 can close.
