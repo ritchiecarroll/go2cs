@@ -17,7 +17,7 @@ Six that you may meet first:
   Windows.
 - [Emptied files](#a-program-built-on-a-mac-and-run-elsewhere-can-empty-files) where a program built on a Mac runs on Linux or Windows.
 - [`Insufficient memory`](#in-a-container-a-native-aot-publish-can-end-with-insufficient-memory) after many minutes of a native publish.
-- [`GO2CS2027`](#some-widely-used-modules-do-not-convert-yet) from `goccy/go-json`, which your program may import through another module.
+- [`GO2CS2031`](#some-widely-used-modules-do-not-convert-yet) (`GO2CS2027` before 1.26.12.3) from `goccy/go-json`, which your program may import through another module.
 <!-- 2026-12-11 (P4, VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC): the sentence read "Issues fixed in 1.26.11.2 that
      remain only in earlier releases". The generic-source adapter entry is fixed on master after 1.26.11.2 and moves to
      the end by COORD 20261211T032235Z, so the sentence now says what every entry there shares.
@@ -2055,38 +2055,6 @@ the sources of .NET 11 ([dotnet/runtime#103073](https://github.com/dotnet/runtim
      fatih/color, win-arm64 (i9): 167 MiB whole, and
      137 with the go.* packages trimmed, as the next release does. Self-contained without Native AOT: 18 of 18 lines equal on both. macOS on Apple silicon: not measured above the limit. -->
 
-## <a id="with-trimmode-full-an-assertion-to-a-type-parameter-can-miss-a-pointer"></a>Published native with `TrimMode=full`, an assertion to a type parameter can miss a pointer
-
-**Symptom.** A program published with Native AOT and `-p:TrimMode=full` takes a wrong branch, with no message. In a generic function
-whose type parameter has a method constraint, `v.(T)` answers false for a pointer that is a `T`:
-
-```go
-type lener interface{ Len() int }
-
-type counted struct{ n int }
-
-func (c *counted) Len() int { return c.n }
-
-func find[T lener](v any) (T, bool) { found, ok := v.(T); return found, ok }
-
-func lenOf[T lener](v any) int {
-	if found, ok := find[T](v); ok { // Go: true for lenOf[*counted](&counted{3}), go2cs: false
-		return found.Len()
-	}
-	return -1
-}
-```
-
-**Cause.** A generated C# class stands for the pointer type `*counted` in such a function. Nothing but the type argument names it here,
-so the full trim removes its constructor, and the assertion cannot make one.
-
-**Workaround.** Leave out `TrimMode=full`. The default of a converted project, `TrimMode=partial`, keeps the program's own code whole,
-and the assertion answers as in Go.
-<!-- 2026-12-28 (i9, COORD's question of the same day): the program of the row AssertKeptMembers, converted with the published 1.26.12.2
-     (-recurse=nuget, go.* 1.26.12.2), win-x64. TrimMode=full: false for lenOf[*counted] and for a generic struct's pointer,
-     lenOf[*boxed[string]]; every other line as Go. TrimMode=partial: all lines as Go. Not run: a trimmed publish without Native AOT.
-     Cured by go2cs-gen registering the class for trimming, branch claude/i9-proxy-trim. -->
-
 ## <a id="native-aot-async-twins-size"></a>A Native AOT executable is larger because the standard library carries its async twins
 
 <!-- 2026-11-29 (P4; owner ruling of 2026-11-29 relayed by COORD 20261129T025332Z: disclose for the 1.26.11.2
@@ -2543,6 +2511,37 @@ to `x` is nil after it. Move the use of the object into a helper function here t
 <!-- 2026-12-28 (C3, J512). Run on linux-x64, optimized code (DOTNET_TieredCompilation=0): 63 small functions that make, use and drop an object
      and collect in the same function, with and without the tie of ArrayOwners.cs; the helper equals Go in every mode. new(T), new([N]T) and an
      escaping variable leave nothing in the frame (AddressOfRvalueRootingTests). -->
+
+## <a id="a-goroutine-that-reads-a-weak-pointer-in-a-loop-keeps-the-object-alive"></a>A goroutine that reads a weak pointer in a loop keeps the object alive
+
+**Symptom.** A cache, a pool or a client starts a goroutine that holds it by a `weak.Pointer` alone, so that the goroutine ends when the program
+drops the object without closing it. In the converted program the object is never collected and the goroutine never ends. **Nothing reports
+it**: the program works, and its memory grows with each object that it drops.
+
+```go
+go func() {
+	for range time.Tick(time.Minute) {
+		c := w.Value() // w is a weak.Pointer[cache]
+		if c == nil {
+			return // Go: reached after the last user has dropped the cache; go2cs: not reached
+		}
+		c.sweep()
+	}
+}()
+```
+
+`github.com/redis/go-redis/v9` has such a goroutine for a client with `ConnMaxLifetimeReapInterval`.
+
+**Cause.** Go's collector sees that `c` is not used any more while the loop waits. .NET compiles a function first without optimization, and then a
+variable holds its object until the function returns. A function that starts once and then loops stays in that form for a long time.
+
+**Workaround.** Close the object when you are done with it. Or do the work of one round in a function of its own, whose variables end with it:
+`for range time.Tick(time.Minute) { if !sweepOnce(w) { return } }`. For code that is not yours, start the program with
+`DOTNET_TC_QuickJitForLoops=0` in its environment: .NET then optimizes every function with a loop at once, and the program can take longer to start.
+<!-- 2026-12-30 (P1, J621), found by asking why two tests of go-redis v9.24.1's internal/pool fail (C1's run). linux/amd64, Release, beside go1.26.12, with the
+     published 1.26.12.2 and for this release alike, two runs each: the loop above with 5 ms never ends in two seconds with a collection every 20 ms, the
+     helper form ends, and with DOTNET_TC_QuickJitForLoops=0 or DOTNET_TieredCompilation=0 both end; Go ends both. Not run: ReadyToRun and Native AOT. A
+     reaper with a select over a ticker and a stop channel, as in go-redis, does the same. The start time with the setting is not measured. -->
 
 ## <a id="a-stored-method-value-counts-as-a-frame-for-runtimecaller"></a>A stored method value counts as a frame for `runtime.Caller`, so a logger can name the wrong line
 
@@ -5819,15 +5818,16 @@ example := &point.X // CS0841
 p := &point.X // CS0841
 ```
 
-Where the variable has its type from `lib.Point` alone (`point := lib.Point`), the conversion stops instead, whatever the names are
-([#230](https://github.com/ritchiecarroll/go2cs/issues/230)). A field of a named struct is not concerned, nor is a read or a store without an address.
+It is the same where the variable has its type from `lib.Point` alone (`point := lib.Point`). Up to go2cs 1.26.12.2 the conversion stops there
+instead, whatever the names are ([#230](https://github.com/ritchiecarroll/go2cs/issues/230)). A field of a named struct is not concerned, nor is a read or a store without an address.
 
 **Cause.** A struct with no name has no name in the program that could be written, so go2cs writes the whole C# name of the type that it
 made for it, `example.com.app.lib_package.Pointᴛ1`. In an expression C# takes the first part for the variable.
 
 **Workaround.** Give the variable another name.
 <!-- 2026-12-28 (P5, J561), found by random programs of types with no name in two packages. go1.26.12, linux/amd64. The cure is ready for the
-     release after 1.26.12.3. -->
+     release after 1.26.12.3. 2026-12-30 (P1): point := lib.Point with example := &point.X, converted for this release: CS0841; with another
+     name it builds and prints what Go prints. -->
 
 ## <a id="a-pointer-to-a-variable-of-an-unnamed-func-or-interface-type-does-not-convert-to-the-named-one"></a>A pointer to a variable of an unnamed func or interface type does not convert to a pointer to the named type
 
@@ -5996,6 +5996,46 @@ and no address, so it is not compared by address.
      written is false in all three, and the workaround, &a[1] and the reads and stores are right in all three. The named type: a panic by name in
      1.26.12.2, false in the other two, and there unsafe.Pointer(x) == unsafe.Pointer(&a[:][1]) false after q was made. COORD 203431Z: not a
      reason to hold 1.26.12.3, since 1.26.12.2 stops there. -->
+
+## <a id="a-pointer-moved-from-a-pointer-of-reflect-is-unequal-to-the-variables-own"></a>A pointer moved from a pointer that `reflect` gave is unequal to the variable's own pointer
+
+**Symptom.** A program takes a pointer from `reflect`, moves it with `unsafe.Add`, and compares it with `&x[i]`. They are unequal, **with no
+message**, and a map keyed by one misses the other. Reads and writes through the moved pointer are right:
+
+```go
+x := new([4]int64)
+p := (*int64)(unsafe.Add(reflect.ValueOf(x).UnsafePointer(), 8))
+fmt.Println(&x[1] == p) // Go: true, go2cs: false
+
+s := make([]int32, 6)
+e := reflect.ValueOf(s).Index(0).Addr()
+q := (*int32)(unsafe.Add(e.UnsafePointer(), 8))
+fmt.Println(&s[2] == q) // Go: true, go2cs: false
+```
+
+The same holds for the number that `reflect` gives of a slice of arrays. With `m` a `[][3]uint32`, `&m[0][0]` is unequal to
+`(*uint32)(unsafe.Pointer(reflect.ValueOf(m).Pointer()))`, and a read through that pointer panics.
+
+**From 1.26.12.3 on, more programs meet it.** 1.26.12.2 stopped where a program makes an array pointer over a slice with `reflect.NewAt`, or
+one over a slice of arrays with `(*[4][3]uint32)(v.UnsafePointer())`. 1.26.12.3 makes it, and it is equal to the slice's own pointers. It is
+unequal to the pointers above, as those own pointers are.
+
+**Cause.** `&x[1]` knows its variable and its element. A pointer moved from a pointer of `reflect` knows an address alone, and the comparison
+does not always find that the two are one place.
+
+**Workaround.** Let `reflect` name the element, or move the slice's pointer. Each of these is equal to the variable's own pointer, and the first
+of each line is also found as a key of a map:
+
+- for an array, `reflect.ValueOf(x).Elem().Index(1).Addr().UnsafePointer()`, or, where the type is known, move
+  `unsafe.Pointer(v.Interface().(*[4]int64))`;
+- for a slice, `unsafe.Add(reflect.ValueOf(s).UnsafePointer(), 8)`, or `Index(2).Addr().UnsafePointer()`;
+- for a slice of arrays, `reflect.ValueOf(m).UnsafePointer()` in place of the number of `Pointer()`.
+<!-- 2026-12-30 (P1), at COORD's question (20261230T040008Z) on the 34,900 answers of the gate's generated programs that 1.26.12.2 refuses by name and
+     1.26.12.3 gives wrong: 34,038 of them compare a pointer that is new in 1.26.12.3 with one that already was unequal to the variable's own
+     in 1.26.12.2. The rest ask for a number after a collection, a distance, or a pointer rebuilt from a number.
+     Run on linux/amd64, Release, beside go1.26.12, converted with the published 1.26.12.2 and for this release, each question in a run of its
+     own: the two examples, both as map keys, the slice of arrays, the reads and writes, NewAt and the array pointer (a panic by name in 1.26.12.2, false
+     now), and each workaround by == ; as map keys Index(1).Addr() of the array, the moved slice pointer and UnsafePointer of the slice of arrays. -->
 
 ## <a id="a-pointer-moved-from-reflects-pointer-to-a-slice-element-is-not-found-as-a-map-key"></a>A pointer moved from `reflect`'s pointer to a slice element is not found as a map key
 
@@ -6627,6 +6667,39 @@ those in another way, so no program reaches one.
      (cpu_linux_arm64.go); rawVforkSyscall only from forkAndExecInChild1 and doCheckClonePidfd, which os/exec's own start and
      pidfd_linux_impl.cs stand in for; asmcgocall_no_g only from darwin's usleep_no_g; the others from assembly. unix.Auxv:
      row RuntimeAuxv, which pulls runtime.getAuxv as that package does. -->
+
+## <a id="with-trimmode-full-an-assertion-to-a-type-parameter-can-miss-a-pointer"></a>With go2cs 1.26.12.2 or earlier, published native with `TrimMode=full`, an assertion to a type parameter can miss a pointer
+
+**Symptom.** A program published with Native AOT and `-p:TrimMode=full` takes a wrong branch, with no message. In a generic function
+whose type parameter has a method constraint, `v.(T)` answers false for a pointer that is a `T`:
+
+```go
+type lener interface{ Len() int }
+
+type counted struct{ n int }
+
+func (c *counted) Len() int { return c.n }
+
+func find[T lener](v any) (T, bool) { found, ok := v.(T); return found, ok }
+
+func lenOf[T lener](v any) int {
+	if found, ok := find[T](v); ok { // Go: true for lenOf[*counted](&counted{3}), go2cs: false
+		return found.Len()
+	}
+	return -1
+}
+```
+
+**Cause.** A generated C# class stands for the pointer type `*counted` in such a function. Nothing but the type argument names it here,
+so the full trim removes its constructor, and the assertion cannot make one.
+
+**Workaround.** Leave out `TrimMode=full`. The default of a converted project, `TrimMode=partial`, keeps the program's own code whole,
+and the assertion answers as in Go.
+<!-- 2026-12-28 (i9, COORD's question of the same day): the program of the row AssertKeptMembers, converted with the published 1.26.12.2
+     (-recurse=nuget, go.* 1.26.12.2), win-x64. TrimMode=full: false for lenOf[*counted] and for a generic struct's pointer,
+     lenOf[*boxed[string]]; every other line as Go. TrimMode=partial: all lines as Go. Not run: a trimmed publish without Native AOT.
+     Cured by go2cs-gen registering the class for trimming, 085cf7d7a7. 2026-12-30 (C1): converted and published with the candidate 8b59e721cb,
+     TrimMode=full, linux-x64: every line as Go. -->
 
 ## <a id="a-generic-interface-with-another-packages-constraint-does-not-build"></a>With go2cs 1.26.12.2 or earlier, a generic interface with another package's constraint does not build
 **Symptom.** A package declares a generic interface that has a method, and a type parameter of it is constrained by a type of another

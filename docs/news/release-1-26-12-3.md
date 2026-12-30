@@ -27,8 +27,8 @@ are in the C# that it writes. [When you update](#when-you-update) says what to l
   [Details](../KnownIssues.md#a-generic-func-that-hands-on-t-alone-and-t-with-its-pointer-is-refused)
 - **A C# file of your own in a converted project did not build.** `Console.WriteLine("hi")` in it stopped with `GO2CS0006`. Your file is
   ordinary C# now. [Details](../KnownIssues.md#a-c-file-of-your-own-in-a-converted-project-does-not-build)
-- **Prometheus' memory metrics were 0.** `go_memstats_heap_alloc_bytes` and most of the others have real values now. The page names
-  those that .NET does not measure. [Details](../KnownIssues.md#prometheus-memory-metrics-and-runtime-metrics-read-0)
+- **Prometheus' memory metrics were 0.** `go_memstats_heap_alloc_bytes` and nine others of the 22 have real values now. The page
+  names those that .NET does not measure. [Details](../KnownIssues.md#prometheus-memory-metrics-and-runtime-metrics-read-0)
 
 **These gave another result than Go, with no error:**
 
@@ -47,7 +47,7 @@ are in the C# that it writes. [When you update](#when-you-update) says what to l
      older versions as "1.26.12.2 or earlier" and that no message fixes (80 155 158 179 181 182 183 185 200 209 210 211 213 214 223
      226 228 230): 113. 2026-12-30, nuget-1.26.12.2..8b59e721cb: 100 issues that a message fixes, less 100 148 221 222 237 238, which are open
      again: 94. With 16 whose entry moved to the older versions and that no message fixes (80 155 158 179 181 182 183 185 200 209 211 213
-     214 223 228 230): 110. -->
+     214 223 228 230): 110. With 246, by C1's run of the same day: 111. -->
 **More than 100 reported issues are fixed in all.** [Known issues](../KnownIssues.md#issues-in-older-versions) has each one, with a
 way around it if you stay on an older release. Among them are generic code that was refused or did not build,
 methods of embedded types from other packages, `reflect` and `unsafe`, Windows calls that fill in a pointer, and Native AOT programs
@@ -92,9 +92,12 @@ that stopped in a JSON decode.
 - **The end of a run tells you what to do next.** The last line is the command that starts your program. Before it stands what would
   stop it later: functions that Go writes in assembly and that have no C# body, a package that `go.mod` does not list, cgo files that need
   `-cgo`, a module that cannot be downloaded.
-<!-- SEAL: H's readings, J541: 239 rows of the roster read on win-arm64; the row of `runtime` waits for one more run. Take this bullet out if they do not say so. -->
-- **Windows on Arm64 is tested.** The standard library's own tests run there too, as they do on the other five systems. The packages
-  are the ones for every system; there is nothing to install or choose.
+- **A Go panic in your C# program names your own line.** A C# program that calls converted Go and panics ends with the methods and
+  the lines that led there, such as `Program.cs:15`. 1.26.12.2 named the lines of the Go code alone, and none where your own
+  C# indexed past the end of a Go slice.
+  <!-- 5fb728cc56 (J564). Run 2026-12-30 (P1), linux-x64, Release, with the published 1.26.12.2 and with the candidate: strings.Repeat with a
+       negative count, called from C#, and s[5] of a slice of 3, also with top-level statements. The program had used a converted
+       package; one that uses golib alone prints the panic line only, in both. C5 found the same. -->
 - **In a C# project on Linux or macOS, a library you converted on your machine builds without naming the platform.** It needed
   `-p:GoTargetOS` and `-p:GoTargetArch`.
   [Details](../KnownIssues.md#a-c-project-that-references-a-local-conversion-can-build-the-standard-library-twice)
@@ -108,8 +111,10 @@ dotnet tool update -g go2cs
 Then convert your program again, with the same command and into the same folder.
 
 - **Save your own changes first, this one time.** A folder that an earlier go2cs wrote has no `go2cs.outputs.lock`, so the first
-  conversion with 1.26.12.3 writes over a converted file that you changed by hand, as every conversion did until now. From
-  the second one on your changes are kept.
+  conversion with 1.26.12.3 writes over a converted file that you changed by hand, and drops a package that you added to the
+  project, as every conversion did until now. From the second one on both are kept.
+- **A build can warn `GO2CS3006`** after the update: the folder `.artifacts` still holds copies that 1.26.12.2 made of the converted
+  libraries, and they are out of date now. Delete that folder once and build again.
 - **A program can have another name.** Where a module's path ends in `/v2`, 1.26.12.2 built `v2.dll`. The program has the name now that
   `go build` gives it, such as `direnv`. Scripts that start it need the new name.
 - **A script that reads the exit code** sees 1 now where a conversion is not complete: a package that `go.mod` does not list, or cgo files
