@@ -441,3 +441,4 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 - 30 Dec: COORD GO; candidate moved to 34c27ccd34 (read back). Next: day + two sizes as one commit on top when named (P5 due 12-31 03:00Z); then issues after the word on master.
 - 30 Dec: release day (Jan 2, 2027) = 1d3db9eef4 on claude/c1-release-day, on 34c27ccd34, guards green, candidate NOT moved. Left: two sizes (SEAL release page :74, NEWS :14; check 21%, 11%, a fifth) and, if COORD says yes, the NU1107 sentence. After the release: Copyright year 2018-2026 -> 2027.
 - COORD YES to the NU1107 sentence, with the sizes; $S/sizes.py does both (dry run good). J625 = Copyright year, mine, right after the release.
+- 30 Dec: 6fe93a6590 = sizes (271/223 MB, 18%, 12%) + NU1107 second way, on 1d3db9eef4, branch claude/c1-release-day, guards green. No SEAL left. Candidate 34c27ccd34 until COORD names 6fe93a6590 after P5 (~03:00Z).
