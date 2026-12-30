@@ -417,3 +417,5 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 30 Dec 02:31Z: COORD 022148Z. THE COMMIT for the candidate is now 8b59e721cb61b5804a215b4e4c3a7b7aabe27843 (claude/c1-page-192-234; docs only on 0e65ff5b6e), after P1's SEAT READY. 192 joins the issues the merge closes; 234 can close.
 
 30 Dec 03:30Z: P1 SEAT READY 032218Z (f8c0323880). CANDIDATE MOVED to 8b59e721cb61b5804a215b4e4c3a7b7aabe27843. Not in it: P1's claude/p1-1-26-12-3-docs (09cad7658c, conflict in KnownIssues.md only, older than the way back) and the build number; recommended to COORD that P1 rebases them, waiting for the word. 210 is open for one half.
+
+30 Dec 04:00Z: P1's documents: claude/p1-1-26-12-3-docs-candidate 04dd9f9cde (on 8b59e721cb, guards green here); two points open: KnownIssues.md:20 GO2CS2031 (P1 has it), PopularModules rows "(1.26.12.3)" were read on ef7fafba03 with the wide inline arrays. x/net own tests: candidate = 1.26.12.2 test for test; wide option cures all but BPF. Readings of 14 modules run ($S/pm3.sh, results pmres/*.json).
