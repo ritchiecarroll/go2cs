@@ -206,4 +206,10 @@ function Get-GoLibEntryDifference {
     return "$Name -- " + ($parts -join '; ')
 }
 
-Export-ModuleMember -Function Get-GoLibEntryKey, Get-GoLibEntryDifference
+# The names and the string literals of an assembly, for a caller that compares them itself; none of an image that cannot be parsed.
+function Get-GoLibEntryNames([Parameter(Mandatory)][byte[]]$Bytes) {
+    $image = Read-GoManagedImage $Bytes
+    if ($image) { Get-GoImageNames $Bytes $image }
+}
+
+Export-ModuleMember -Function Get-GoLibEntryKey, Get-GoLibEntryDifference, Get-GoLibEntryNames
