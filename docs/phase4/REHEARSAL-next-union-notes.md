@@ -438,3 +438,4 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 
 ## 30 Dec, 17:xxZ
 - C2 0e36a86dc2 (Known issues, 1.26.12.2 module packages beside 1.26.12.3) + my citation = 34c27ccd34 on claude/c1-known-issues-between-releases, guards green. Candidate still c52c2fb929; asked COORD to name it. Day and sizes go on top of it if they come first.
+- 30 Dec: COORD GO; candidate moved to 34c27ccd34 (read back). Next: day + two sizes as one commit on top when named (P5 due 12-31 03:00Z); then issues after the word on master.
