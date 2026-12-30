@@ -9,7 +9,7 @@ most stars, 881 have one. **Tests** counts the module's own tests that answer in
 path, a service that was not reachable. It does not say that every program that uses the module was tried.
 
 A module without a package works too: go2cs converts it from its source with your program. A package saves that time.
-**(1.26.12.3)** marks a reading with the code of 1.26.12.3, made on the day before that release. **(before the release)** marks two
+**(1.26.12.3)** marks a reading with the code of 1.26.12.3, made shortly before that release. **(before the release)** marks two
 readings of an earlier state that were not made again. All others are 1.26.12.2's. Linux on amd64 throughout.
 
 | Named by | Module | Tests | How it does | Needs first |
