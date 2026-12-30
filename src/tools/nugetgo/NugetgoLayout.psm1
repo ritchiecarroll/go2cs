@@ -267,6 +267,17 @@ function Set-NugetgoTargetTargets([Parameter(Mandatory)][string]$Text) {
     $Text.Insert($at, $check)
 }
 
+# The machine's temporary folder by its real path. On macOS it is reached through a link (/var is /private/var), and a project that
+# references another does not build by such a path: MSB3202, or CS0012 for a type of a package that only the referenced one names
+# (docs/KnownIssues.md, "Building a converted project by a path that runs through a symbolic link can fail with MSB3202").
+function Get-NugetgoRealTempPath {
+    $path = [System.IO.Path]::GetTempPath()
+    if ($env:OS -eq 'Windows_NT') { return $path }
+    $real = & sh -c 'cd "$1" && pwd -P' sh $path
+    if ($LASTEXITCODE -or -not $real) { throw "the temporary folder $path cannot be read" }
+    $real
+}
+
 # What each target would compile from a repository's module folder, held to what Go compiles for it: a Go file without its C#, and the C# of
 # a Go file that the target leaves out. -Source is the module's Go source; packages without a project in the folder are not asked about.
 function Find-NugetgoSourceFindings {
@@ -314,4 +325,4 @@ function Find-NugetgoSourceFindings {
     $findings
 }
 
-Export-ModuleMember -Function Get-NugetgoSourceFiles, Get-NugetgoFlavorKeys, Join-NugetgoProject, Join-NugetgoFlavorTrees, Set-NugetgoTargetProps, Set-NugetgoTargetTargets, Find-NugetgoSourceFindings
+Export-ModuleMember -Function Get-NugetgoSourceFiles, Get-NugetgoFlavorKeys, Join-NugetgoProject, Join-NugetgoFlavorTrees, Set-NugetgoTargetProps, Set-NugetgoTargetTargets, Get-NugetgoRealTempPath, Find-NugetgoSourceFindings
