@@ -425,3 +425,5 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 30 Dec 04:48Z: COORD 044710Z: issues after the merge are mine (close, reopen, comment) after COORD's word that the release commit is on master; 155, 188, 234 with their rest; 246 after the native run. COORD cures the publish warnings (IL2026) in src/core/Directory.Build.props itself; comes as a branch on 8b59e721cb. Merge nothing else but P1's documents meanwhile. Module numbers sent to P1: pgx, viper, zerolog, tablewriter, dns, pty, x/net part; gin runs again (pm4.sh).
 
 30 Dec 07:25Z: module readings on 8b59e721cb all sent to P1 but gin (ginw.3) and go-redis internal/pool optimized (redis2.sh). 246 right natively: close by hand (22 in all). gin: a request about 4 % slower than 1.26.12.2, nested 8 %, cause not looked for; runtime.Callers grows with depth, old.
+
+30 Dec 07:28Z: COORD 072623Z: gin slower = J619 (first after the release, not now), Callers by depth = J620 (after). dbeaf0d05e: library tests green on three systems, waits for release-smoke and aot-smoke, then COORD says the word; take it in with P1 documents in one push if both are ready.
