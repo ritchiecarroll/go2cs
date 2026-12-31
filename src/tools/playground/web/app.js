@@ -174,6 +174,7 @@
     case "gobuild":
       if (!event.ok) {
         stages.go = tagged("failed", outputStderr, event.text, event.millis);
+        stages.go.segments.unshift({ kind: outputSystem, text: missingPackages(event.text) });
         goStatus.textContent = "Go does not build this program";
         stages.transpile = tagged("skipped", outputSystem, "Not converted: the Go program does not build.");
         stages.build = tagged("skipped", outputSystem, "Nothing to build.");
@@ -231,6 +232,15 @@
     }
     }
     render();
+  }
+
+  // Go names the folder of a standard package it does not have, or has only as an experiment, and says no more.
+  // The reason goes above Go's own words, which can be long.
+  function missingPackages(text) {
+    const missing = [...(text || "").matchAll(/(?:exclude all Go files in |is not in std \()\S*\/go(\d+\.\d+)[^/\s]*\/src\/([^\s)]+)/g)];
+    if (!missing.length) return "";
+    const names = [...new Set(missing.map(match => match[2]))].join(", ");
+    return `The playground runs Go ${missing[0][1]}, which does not include ${names}. A newer version of Go may be needed.\n\n`;
   }
 
   // Once a source is built, the .NET side is its own until the source changes.
