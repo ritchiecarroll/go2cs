@@ -1337,6 +1337,7 @@ Seeding from the declaration is what keeps the name unique per var, as `readers�
 The struct is lifted under the var's name before the declaration is written, as a composite literal's is, so the declaration, the
 literal's return type and its body all name one type:<!-- 2026-12-28 -->
 
+<!-- source: src/tests/Behavioral/PackageVarFuncLitTypeLift/results.cs.target:12-14 -->
 ```csharp
 internal static tableᴛ1 table = func([GoFunc("init.func3")] tableᴛ1 () => {
     return new tableᴛ1("a", 1);
