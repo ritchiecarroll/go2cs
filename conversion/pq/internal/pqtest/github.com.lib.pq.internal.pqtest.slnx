@@ -1,0 +1,13 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="../../oid/github.com.lib.pq.oid.csproj" />
+    <Project Path="../pqutil/github.com.lib.pq.internal.pqutil.csproj" />
+    <Project Path="../proto/github.com.lib.pq.internal.proto.csproj" />
+    <Project Path="github.com.lib.pq.internal.pqtest.csproj" DefaultStartup="true" />
+  </Folder>
+</Solution>
