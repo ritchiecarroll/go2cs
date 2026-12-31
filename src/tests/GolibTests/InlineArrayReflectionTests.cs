@@ -62,15 +62,6 @@ public class InlineArrayReflectionTests
         internal static ref array2<array3<int>> ᏑM(ref Grid g) => ref g.M;
     }
 
-    // Go's offsets: the string to 16, then the grid.
-    public struct Report
-    {
-        public @string Name;
-        public Grid G;
-
-        internal static ref Grid ᏑG(ref Report r) => ref r.G;
-    }
-
     public struct Cell
     {
         public array2<long> V;
@@ -161,7 +152,7 @@ public class InlineArrayReflectionTests
     }
 
     [TestMethod]
-    public void AnArrayOfArraysIsReadWholeAndWrittenInPlace()
+    public void AnArrayOfArraysIsReadWholeAndItsAddressIsRefused()
     {
         Grid value = default;
         value.M[1] = new array3<int>(3, 4, 5);
@@ -171,47 +162,8 @@ public class InlineArrayReflectionTests
         Assert.AreEqual("[[0 0 0] [3 4 5]]", (string)go.fmt_package.Sprintf("%v", m.Interface()));
         Assert.AreEqual(4L, (long)m.Index(1).Index(1).Int());
 
-        // Through a pointer to the struct: each row is a window on its place there.
-        StandardBox<Grid> box = new(value);
-        m = reflect.ValueOf(box).Elem().Field(0);
-
-        m.Index(1).Index(2).SetInt(60);
-        Assert.AreEqual(60, box.Value.M[1][2]);
-
-        box.Value.M[0][0] = 70;
-        Compact();
-        Assert.AreEqual(70L, m.Index(0).Index(0).Int());
-
-        // A whole row, and the whole array, go into the struct; what was taken from it before sees them.
-        reflect.Value row = m.Index(0);
-        m.Index(0).Set(m.Index(1));
-        Assert.AreEqual(60, box.Value.M[0][2]);
-        Assert.AreEqual(60L, row.Index(2).Int());
-
-        m.SetZero();
-        Assert.AreEqual(0, box.Value.M[1][2]);
-        Assert.AreEqual(0L, row.Index(2).Int());
-
-        static void Compact()
-        {
-            GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
-            GC.WaitForPendingFinalizers();
-        }
-    }
-
-    // `*(*int32)(unsafe.Add(unsafe.Pointer(&r), 32)) = 9` with r a struct that holds a reference too: the element is found by its offset.
-    [TestMethod]
-    public void AnElementOfAnArrayOfArraysIsFoundByItsOffsetInTheStructAroundIt()
-    {
-        var box = new StandardBox<Report>(new Report { Name = "r" });
-
-        @unsafe.Pointer.To<int>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(box), 16 + 12 + 4)).Value = 9;
-        Assert.AreEqual(9, box.Value.G.M[1][1]);
-
-        ж<array<int>> row = @unsafe.Pointer.ToArray<int>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(box), 16 + 12), 3);
-        row.Value[2] = 7;
-        Assert.AreEqual(7, box.Value.G.M[1][2]);
-        Assert.AreEqual(9, row.Value[1]);
+        PanicException refused = Assert.ThrowsException<PanicException>(() => reflect.ValueOf(new StandardBox<Grid>(value)).Elem().Field(0));
+        StringAssert.Contains(refused.Message, "its elements are arrays held there too");
     }
 
     // `(*[2]int64)(unsafe.Add(unsafe.Pointer(&s), 24))` after fmt went over s: the pointer that fmt made to the element there holds no memory.
@@ -238,18 +190,18 @@ public class InlineArrayReflectionTests
         var box = new StandardBox<Packet>(packet());
         reflect.Value mac = reflect.ValueOf(box).Elem().Field(1);
 
-        ж<array<byte>> p = @unsafe.Pointer.ToArray<byte>(mac.UnsafeAddrPointer(), 4);
+        ж<array<byte>> p = @unsafe.Pointer.ToArray<byte>((@unsafe.Pointer)mac.UnsafeAddr(), 4);
         Assert.AreEqual((nint)4, builtin.len(p.Value));
         Assert.AreEqual((nint)4, builtin.cap(p.slice()));
-        Assert.IsTrue(p.Value.Clone() == @unsafe.Pointer.LoadArray<byte>(mac.UnsafeAddrPointer(), 4));
+        Assert.IsTrue(p.Value.Clone() == @unsafe.Pointer.LoadArray<byte>((@unsafe.Pointer)mac.UnsafeAddr(), 4));
 
-        @unsafe.Pointer.StoreArray(mac.UnsafeAddrPointer(), 2, new array<byte>([70, 71]));
+        @unsafe.Pointer.StoreArray((@unsafe.Pointer)mac.UnsafeAddr(), 2, new array<byte>([70, 71]));
         Assert.AreEqual(70, box.Value.Mac[0]);
         Assert.AreEqual(71, p.Value[1]);
 
         // Mac starts at 2 of 16 bytes: a longer array ends where the struct does.
-        Assert.AreEqual((nint)10, builtin.len(@unsafe.Pointer.ToArray<byte>(mac.UnsafeAddrPointer(), 10).Value));
-        Assert.AreEqual((nint)14, builtin.len(@unsafe.Pointer.ToArray<byte>(mac.UnsafeAddrPointer(), 1000).Value));
+        Assert.AreEqual((nint)10, builtin.len(@unsafe.Pointer.ToArray<byte>((@unsafe.Pointer)mac.UnsafeAddr(), 10).Value));
+        Assert.AreEqual((nint)14, builtin.len(@unsafe.Pointer.ToArray<byte>((@unsafe.Pointer)mac.UnsafeAddr(), 1000).Value));
         GC.KeepAlive(box);
     }
 

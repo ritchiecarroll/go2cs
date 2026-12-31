@@ -214,7 +214,7 @@ is a golib slice-model capability rather than a per-GOOS hand-own (`src/core/gol
      Mprotect(b[:pagesize],
      PROT_NONE) and Munmap(b) answered `invalid argument` (the kernel was handed a managed element address); writes
      landed
-     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2880
+     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2828
      (`A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that`); the door:
      src/core/golib/slice.cs:422 (`The single creation door for a native-backed slice`). -->
 
@@ -2250,26 +2250,12 @@ The contract translates clause for clause:
 reachable, and edges *from* the value *to* the key do not count as reachability. The key is
 `ж<T>.ReferentObject` — the same lifetime question `runtime.SetFinalizer` already keys on (`mfinal.cs`),
 answered the same way: an element ref resolves to its backing storage, a field ref to the containing
-allocation, a converted pointer to the object of the pointer it was made from, and a standard heap box to itself.
-(`KeptPointers.KeyOf` gives the key. It differs in one case, an array inside a struct: there the key is the array's own
-storage, which `&x.rows[1]` and `(*row)(x.rows[1][:])` have in common and which the struct keeps alive.) The value holds the `ж<T>` boxes strongly, as dictionary
+allocation, and a standard heap box to itself. The value holds the `ж<T>` boxes strongly, as dictionary
 keys, which is deliberate — for a field or element pointer the box is a per-expression view that would
 otherwise die long before the struct does, and `Strong()` must keep returning it; the ephemeron makes
 that safe. The handle holds only a `WeakReference`. Composing the three, **a box is reachable exactly
 when its referent is**, so one plain `WeakReference` tracks the REFERENT's liveness for every pointer
 shape, not merely the standard-box shape.
-
-**A kept pointer must not hold its own key still.** `uintptr(unsafe.Pointer(&s[0]))` pins the storage of `s` with a
-`GCHandle` for as long as that pointer lives, and a handle is a root. A table entry that kept the pointer would then
-keep its own key alive, and the weak pointer would never clear, whether the program took the address before or after
-`Make`. So `weak.Make` and `runtime.SetFinalizer` keep what golib's `KeptPointers.Keep` returns: a copy of the pointer that
-nobody else has and that pins nothing. `KeptPointers.Restore` makes an equal pointer from it, for `Value` and for the
-finalizer's argument. A pointer that cannot hold its key, `&x` of a struct or a number, is kept as it is, and so `Value`
-answers the same box each time.
-
-(Guarded by the `WeakPointersOfConvertedPointers` behavioral test beside Go: equal and unequal pairs in every form, as map
-keys and in `unique.Make`; `Value` while the object lives and after it; cleanups and finalizers that must not run early
-and must run in the end. And by GolibTests' `KeptPointersTests`.)
 
 One shape is deliberately not modelled, and it is Go's error case too: a box that ALIASES A NATIVE
 ADDRESS names unmanaged storage the collector does not own, so its managed reachability is not the Go
@@ -4780,10 +4766,8 @@ about the *object* — when does it die, is this the same object — must ask it
 |---|---|
 | array/slice element (`&s[i]`) | the canonical backing storage (`CanonicalElement` — the `T[]`, never a per-call header/view) |
 | struct field (`&x.f`), including a nested `of()` chain | the **root** allocation, resolved recursively through the per-call intermediate boxes |
-| standard heap box (`&x`, `new(T)`) | the box itself, which is the allocation |
-| array (`&a`, `(*[4]int)(s)`) | the array's storage, which `&a[0]` names too. An array over a slice has a new box for each conversion, and its storage is the slice's |
-| converted pointer (`(*byte)(unsafe.Pointer(p))`, a header view, an element of `unsafe.Slice`) | what the pointer it was made from answers, however many conversions lie between |
-| pointer to C memory | the box itself: the address names no managed allocation, so there is nothing to resolve to. `Equals` identifies such boxes by their address |
+| standard heap box (`&x`, `new(T)`), whatever the pointee's type | the box itself — it *is* the allocation |
+| native alias (a `uintptr` round-trip) | the box itself — the address it wraps names no *managed* allocation, so there is nothing GC-keyed to resolve to (the one place this projection and `Equals`, which identifies such boxes by that address, part company) |
 
 Two consumers depend on it, and both were broken without it:
 
@@ -4896,7 +4880,7 @@ levels. Anything the IL cannot prove keeps the frames the trace has, and an impl
 nil dereference) inside an inlinee is not covered, since a statement cannot say which instruction faulted. Nothing
 is emitted for this and nothing runs off the panic path. Guarded by GolibTests' `PanicFramesInlinedPanicTests`,
 including the controls where the IL names no single callee.
-<!-- src/core/runtime/managed_impl.cs:6525 (`INLINED PANIC SITES`), :6533 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
+<!-- src/core/runtime/managed_impl.cs:6587 (`INLINED PANIC SITES`), :6595 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
      src/tests/GolibTests/PanicFramesInlinedPanicTests.cs:14 (`AN EXPLICIT PANIC RAISED INSIDE A GO FUNCTION THE JIT INLINED`). -->
 
 ## `runtime.Stack(all: true)` enumerates every goroutine, and each one names the wait it is parked on
@@ -5711,7 +5695,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4736-4758 -->
+<!-- source: src/core/reflect/value_impl.cs:4710-4732 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
@@ -5852,7 +5836,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:5194 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:5168 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->

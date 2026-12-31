@@ -701,12 +701,6 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         return new Pointer((uintptr)number, element);
     }
 
-    // The pointer that reflect's Value.UnsafePointer answers for a pointer value: `box` under `number`, Value.Pointer's, which is
-    // what `unsafe.Pointer(p)` has. New in 1.26.12.3, for reflect alone: before it the pointer carried its number only.
-    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-    public static Pointer FromReflectPointer(object box, uintptr number) =>
-        box is IGoReflectBox { IsNilPointer: false } and not IUnsafePointer ? new Pointer(number, box) : new Pointer(number);
-
     // The converter's mint for `unsafe.Pointer(&x)` — an address TAKEN, as opposed to FromBox's
     // pointer VALUE carried across. The difference is the pin, and it is the whole reason this door
     // exists beside FromBox: `fixed` holds storage still for its own statement, while an address
@@ -1263,7 +1257,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p is null || p.IsNull)
             return ж<array<E>>.NilBoxOfDims(length);
 
-        ж<array<E>> array = ConvertedFrom<E>(p) ?? (ManagedPointerTokens.IsTaggedToken((nuint)p.Value.Value) ? ArrayOnElement<E>(p, (nint)length) : ArrayOnMovedElement<E>(p, (nint)length)) ?? (p.m_retainedSource is ж<array<E>> source && NamesAManagedSourceByAddress(p, out _)
+        ж<array<E>> array = ConvertedFrom<E>(p) ?? (ManagedPointerTokens.IsTaggedToken((nuint)p.Value.Value) ? ArrayOnElement<E>(p, (nint)length) : null) ?? (p.m_retainedSource is ж<array<E>> source && NamesAManagedSourceByAddress(p, out _)
             ? source
             : ж<array<E>>.FromNumber(BaseOf(p), p.m_retainedSource, (nint)length, KeptArrayOpener<E>.Open, bare: p.m_retainedSource is null));
 
@@ -1289,11 +1283,6 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p is null || p.IsNull)
             return ж<array<E>>.NilBoxOfDims(lengths.ToArray());
 
-        // The converter names this door for a struct that holds an array. Where its arrays are held inline (go.arrays) it is
-        // plain bytes, and its array is opened as a number's is.
-        if (!RuntimeHelpers.IsReferenceOrContainsReferences<E>())
-            return ToArray<E>(p, lengths[0]);
-
         ж<array<E>> array = ConvertedFrom<E>(p) ?? ArrayOnElement<E>(p, (nint)lengths[0]) ?? To<array<E>>(p);
 
         // A native box over pinned Go storage of another type. An order token refuses its reads itself.
@@ -1315,21 +1304,6 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             element = To<E>(p);
 
         return element.TryGetElementStorage(out _, out _) ? array<E>.AliasPointer(element, length) : null;
-    }
-
-    // ArrayOnElement for a pointer moved by bytes, whose number is an address in the storage of the element it was moved from,
-    // which that element holds still. Null where it does not land on an element.
-    private static ж<array<E>>? ArrayOnMovedElement<E>(Pointer p, nint length)
-    {
-        if (p.m_retainedSource is not ж<byte> { IsNative: true } || NativeDerivation.HeldSource(p.m_retainedSource) is not ж<E> from || !from.TryGetElementStorage(out E[]? backing, out nint index))
-            return null;
-
-        nint moved = (nint)((nuint)p.Value.Value - ж<E>.MemoryAddress(from));
-        nint start = index + moved / Unsafe.SizeOf<E>();
-
-        return moved % Unsafe.SizeOf<E>() == 0 && start >= 0 && start < backing.Length
-            ? builtin.Ꮡ(array<E>.Alias(new slice<E>(backing)[(int)start..], Math.Min(length, backing.Length - start)))
-            : null;
     }
 
     /// <summary>
@@ -1615,42 +1589,16 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         // slice's bytes: the pointer names an address, but it is a box of its own that holds nothing. What holds the bytes is
         // the first box it was derived from that has a pin (V2), and over C memory alone there is none to ask (V3).
         nuint place = ptr.IsNative ? ptr.NativeAddress : ptr is INativeIdentity { NativeIdentityOrZero: var identity } ? identity : 0;
-        object? anchored = ptr;
-
-        // A field of an element of such an array, `&x.f[i].g`, has no address of its own to tell: the element's array has.
-        if (place == 0 && ptr.StorageKind is PointerStorage.Pinnable && NativeDerivation.ViewUnder(ptr) is { } under)
-            (place, anchored) = (ж<E>.MemoryAddress(ptr), under);
 
         if (place != 0 && !ManagedPointerTokens.IsTaggedToken(place))
         {
-            object? root = ptr.IsNative ? NativeDerivation.Kept(ptr) : (anchored as INativeViewAnchor)?.AnchoredRoot;
+            object? root = ptr.IsNative ? NativeDerivation.Kept(ptr) : (ptr as INativeViewAnchor)?.AnchoredRoot;
 
             if (root is null)
                 return slice<E>.OverNativeMemory(place + (nuint)lo * (nuint)Unsafe.SizeOf<E>(), (nint)count, (nint)capacity, null);
 
             if (HeldAround(root, place, out nuint end))
                 return HeldWindow<E>(root, place, end - place, lo, count, capacity, length, use);
-        }
-
-        // A field of a struct that holds references, and those behind it that lie there as in Go: held still, as for unsafe.Slice
-        // (FieldSlice). A longer view would show bytes that are not Go's and lose what is written to it. It was made as a copy,
-        // with nothing said, over `struct{ Kind uint8; Tag [3]uint8; Name string }`: [1 0 0 0] for [1 2 3 4].
-        // Another element type than the first field's makes the conversion above an order token, which names no box; p has the box it came from. A view that is
-        // kept (FieldView) stays the field's own pointer, whose number is the field's (ReinterpretedArrayBox).
-        object? holds = use is ViewUse.FieldView ? null : !ptr.IsNative ? ptr : NamesAManagedSourceAtOffsetZero(p, out IGoReflectBox? variable) ? FieldPlaces.FirstHeldField(variable!) : null;
-
-        if (holds is not null && count > 0 && ReinterpretAliasing.UltimateRoot(holds) is IFieldHolder field)
-        {
-            nuint wanted = (nuint)(lo + count) * (nuint)Unsafe.SizeOf<E>();
-
-            if (field.HoldField(holds, wanted) is { } hold)
-            {
-                if (hold.End - hold.Address >= wanted)
-                    return HeldWindow<E>(hold, hold.Address, hold.End - hold.Address, lo, count, capacity, length, use);
-
-                if (use is ViewUse.Slice or ViewUse.CopySource or ViewUse.ArrayLoad)
-                    throw new PanicException((@string)$"go2cs: {ViewForm<E>(lo, count, length, use)} passes the end of the field p points to: its struct holds references or keeps an array apart, and what Go has behind the field is not there");
-            }
         }
 
         unaliased = ptr;
@@ -3088,7 +3036,7 @@ private static bool FieldSlice<T>(ж<T> ptr, int n, out slice<T> window) {
     window = default;
 
     if (n < 1 || System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>() || GoSliceLimit.IsZeroSize<T>() || ptr.IsNative ||
-        ReinterpretAliasing.UltimateRoot(ptr) is not IFieldHolder root || root.HoldField(ptr, (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>()) is not { } hold)
+        ReinterpretAliasing.UltimateRoot(ptr) is not IFieldHolder root || root.HoldField(ptr) is not { } hold)
         return false;
 
     if (hold.End - hold.Address < (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>())
@@ -3146,18 +3094,14 @@ private static slice<T> HeldSlice<T>(ж<T> ptr, nint n) {
     // A view of an element of native memory, `(*byte)(unsafe.Pointer(&p[0]))` with p a *[N]int8, starts where the element does.
     object place = ptr.NativeIdentity == 0 && ptr is IReinterpretView { ReinterpretRoot: not null } ? ReinterpretAliasing.UltimateRoot(ptr) : ptr;
 
-    // A field of an element of such a view, `&h.rows[0].X` with rows held inline in h, names its struct and no address of its own.
-    // It lies in the memory the view was cut over, and that memory answers for the length.
-    INativeIdentity? under = !ptr.IsNative && ptr.StorageKind is PointerStorage.Pinnable ? NativeDerivation.ViewUnder(place) : null;
-
     if (ptr.IsNative) {
         address = ptr.NativeAddress;
         holder = ManagedPointerTokens.IsTaggedToken(address) ? null : ManagedPointerTokens.Resolve(address);
     }
-    else if ((under is null ? (place as INativeIdentity)?.NativeIdentityOrZero ?? 0 : ж<T>.MemoryAddress(ptr)) is var native and not 0) {
+    else if (place is INativeIdentity { NativeIdentityOrZero: var native and not 0 }) {
         // An element or a field of a view of native memory: `&p[0]`, p a *[N]T over a C block. A view cut over a Go value ends
         // where the value does, for a slice made from the view's own element too.
-        object? kept = NativeDerivation.Kept(under ?? place);
+        object? kept = NativeDerivation.Kept(place);
 
         if (NativeDerivation.HeldSource(kept) is { NamedByNumber: false } origin && HeldObject(origin, out nuint first, out nuint last) &&
             (native < first || native > last || last - native < (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>()))
@@ -3222,7 +3166,6 @@ private static bool HeldAround(object? kept, nuint place, out nuint end) {
         kept = kept switch {
             INativeRooted { NativeRootAddress: not 0 } native => native.NativeDerivedFrom,
             INativeViewAnchor { AnchoredRoot: { } root } => root,
-            INativeIdentity { NativeIdentityOrZero: not 0 } and IFieldHolder { FieldSource: { } over } => over,
             _ => null
         };
     }

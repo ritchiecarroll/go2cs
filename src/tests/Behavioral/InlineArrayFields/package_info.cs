@@ -50,8 +50,7 @@ using static go.main_package;
 // <InlineArrays>
 [assembly: go.golib.GoInlineArrayAnonymous("096ecf1d168135b3")]
 [assembly: go.golib.GoInlineArrayAnonymous("a2b48d4d53ccbe76")]
-[assembly: go.golib.GoInlineArrayKeys(16, "a14bf56064518d68")]
-[assembly: go.golib.GoInlineArrayType("Board")]
+[assembly: go.golib.GoInlineArrayKeys(14, "73c4be4f8816450f")]
 [assembly: go.golib.GoInlineArrayType("Cell")]
 [assembly: go.golib.GoInlineArrayType("Frame")]
 [assembly: go.golib.GoInlineArrayType("Grid")]
@@ -61,7 +60,6 @@ using static go.main_package;
 [assembly: go.golib.GoInlineArrayType("PairHolder")]
 [assembly: go.golib.GoInlineArrayType("Plain")]
 [assembly: go.golib.GoInlineArrayType("Point")]
-[assembly: go.golib.GoInlineArrayType("Raster")]
 [assembly: go.golib.GoInlineArrayType("S22")]
 [assembly: go.golib.GoInlineArrayType("Sample")]
 [assembly: go.golib.GoInlineArrayType("Shelf")]
@@ -72,7 +70,6 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
-[assembly: GoFieldAccess(typeof(Board))]
 [assembly: GoFieldAccess(typeof(Frame))]
 [assembly: GoFieldAccess(typeof(Holder))]
 [assembly: GoFieldAccess(typeof(PairHolder))]
@@ -91,7 +88,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("foreign_read.go", "foreign_read.cs", "ABMskqCAgKKSgICQoqCAoqCioKLSgpSmgoKClIKCgoKCgoKCgpKUgoKCgoKCgoLkgoKUgoKUtLSUuIKClIKCgpSCkICSgoKCgICAkpSQkoI=", "25-25:1;91-91:1;95-95:2;98-98:3", "", "", "", "33:44,34:9,150:78,151:9")]
-[assembly: GoPositionMap("main.go", "main.cs", "ACdglJSUlAAGEJSCgoKUgoKClIKUgoKClIKClIKClIKCgoK0xKSC0oKUgoKUgoKCgoKCgoKUtLS2lIKCggAXJIKCgoKCgoKCgoKCgpQADBSCgoKIgoKCABAkgoKCgoKCgoKCgoIABxSCgoKCgoKCgoKCgpSCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACdglJSUlAAGEJSCgoKUgoKClIKUgoKClIKClIKClIKCgoK0xKSC0oKUgoKUgoKCgoKCgoKUtLS2goKCABckgoKCgoKCgoKCgoKClAALGoKCgoKCgoKCggAHFIKCgoKCgoKCgoKClIKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -107,10 +104,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct intoGrid_s {}
     [GoValueClone("a")] internal partial struct keyed {}
     [GoBoxViews] internal partial struct owner {}
-    public partial struct Board {}
     public partial struct Cell {}
     [GoBoxViews] public partial struct Frame {}
     public partial struct Frame_R {}
@@ -122,7 +117,6 @@ public static partial class main_package
     public partial struct PairHolder {}
     public partial struct Plain {}
     public partial struct Point {}
-    public partial struct Raster {}
     public partial struct S22 {}
     public partial struct Sample {}
     public partial struct Shelf {}

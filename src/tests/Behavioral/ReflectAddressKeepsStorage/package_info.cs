@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABo6goKCgpSCgqiigoKmooKCqIKCpoKCgqaC5IKCgoKCgrKUgoKCgqaUgoKClIKCgpSCgoKUgoKCgoKClIKCgoLugoKUgoiCgoKClIKCgoKClIKClIbOgoKSAAkUsoKSkg==", "60-64:1;69-85:1;86-90:2;91-95:3;96-100:4;101-108:5;109-123:6;124-134:7;135-141:8;142-145:9;146-148:10;171-171:1;172-172:2;173-173:3", "", "121=UnsafeAddr/1/5/1,UnsafeAddr/2/5/1,UnsafeAddr/3/5/2,Addr/1/3/3,Pointer/1/3/3,Addr/2/3/3,Pointer/2/3/3,Addr/3/3/4,Pointer/3/3/4,UnsafeAddr/4/5/5,UnsafeAddr/5/5/5;161=ValueOf/1/33/1,ValueOf/2/33/1,ValueOf/3/33/1,ValueOf/4/33/1,ValueOf/5/33/1,ValueOf/6/33/2,ValueOf/7/33/2,ValueOf/8/33/2,ValueOf/9/33/2,ValueOf/10/33/2,ValueOf/11/33/3,ValueOf/12/33/3,ValueOf/13/33/3,ValueOf/14/33/3,ValueOf/15/33/3,ValueOf/16/33/4,ValueOf/17/33/4,ValueOf/18/33/4,ValueOf/19/33/4,ValueOf/20/33/4,Elem/1/2/4,ValueOf/21/33/5,ValueOf/22/33/5,ValueOf/23/33/5,ValueOf/24/33/5,ValueOf/25/33/5,ValueOf/26/33/6,ValueOf/27/33/6,ValueOf/28/33/6,Elem/2/2/6,Field/1/1/6,ValueOf/29/33/7,ValueOf/30/33/7,ValueOf/31/33/7,ValueOf/32/33/7,ValueOf/33/33/8", "", "60:39,61:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwcgoKCpoLkgoKCgoLugoKUgoiCgoKClIKCgoKClIKCgoKCgsqmlIKClIbOgoKSAAkUsoKSkg==", "15-19:1;24-38:1;39-49:2;50-56:3;57-72:4;73-76:5;77-79:6;102-102:1;103-103:2;104-104:3", "", "32=UnsafeAddr/1/5/1,UnsafeAddr/2/5/1,UnsafeAddr/3/5/2,Addr/1/3/3,Pointer/1/3/3,Addr/2/3/3,Pointer/2/3/3,Addr/3/3/4,Pointer/3/3/4,UnsafeAddr/4/5/5,UnsafeAddr/5/5/5;88=ValueOf/1/33/1,ValueOf/2/33/1,ValueOf/3/33/1,ValueOf/4/33/1,ValueOf/5/33/1,ValueOf/6/33/2,ValueOf/7/33/2,ValueOf/8/33/2,ValueOf/9/33/2,ValueOf/10/33/2,ValueOf/11/33/3,ValueOf/12/33/3,ValueOf/13/33/3,ValueOf/14/33/3,ValueOf/15/33/3,ValueOf/16/33/4,ValueOf/17/33/4,ValueOf/18/33/4,ValueOf/19/33/4,ValueOf/20/33/4,Elem/1/2/4,ValueOf/21/33/5,ValueOf/22/33/5,ValueOf/23/33/5,ValueOf/24/33/5,ValueOf/25/33/5,ValueOf/26/33/6,ValueOf/27/33/6,ValueOf/28/33/6,Elem/2/2/6,Field/1/1/6,ValueOf/29/33/7,ValueOf/30/33/7,ValueOf/31/33/7,ValueOf/32/33/7,ValueOf/33/33/8", "", "14:39,15:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,8 +72,6 @@ public static partial class main_package
     internal partial struct main_x {}
     internal partial struct named {}
     [GoBoxViews] internal partial struct pair {}
-    internal partial struct rec {}
-    internal partial struct sliceHeader {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -85,6 +83,5 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
-    [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     // </ImportInitializers>
 }

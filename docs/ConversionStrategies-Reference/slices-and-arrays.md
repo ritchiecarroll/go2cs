@@ -1137,6 +1137,13 @@ A struct a package converts whole through `unsafe.Pointer` must have Go's bytes,
 value. That decision is per package, and it is recorded in the package's `package_info.cs`
 ([`-inline-arrays`](../CommandLine.md) overrides it).
 
+**By default the rule takes a struct whose arrays the package uses in few ways:** by element, `len`, `cap` and `range`, passed whole as an
+interface argument, or through a method. Any other use, a copy, a store, a slice, a comparison or an address, keeps the struct out, with
+`GO2CS2009` naming the field, the use and the line. Its arrays are then golib's `array<T>`, and a read of it over bytes panics by name.
+`-inline-arrays=+<pattern>` selects the wider rule for a package, a preview: there the package may use the arrays in every way below.
+<!-- src/go2cs/inlineArrayNarrow.go (the default) and inlineArrayFaces.go (the wider one). COORD, 2026-12-29: the wider rule was the default
+     for a time after 1.26.12.2, and leads the release after the next one. -->
+
 Two packages can spell one Go type: an alias of an identical anonymous struct in each, as ccgo-generated code does
 (modernc.org/sqlite's `TLARGE_INTEGER` and modernc.org/libc's `largeInteger`). The importer reuses the import's
 C# type for it only when the two agree on admission, every struct it holds included. Otherwise the importer keeps its
@@ -1255,6 +1262,9 @@ function around it instead of taking a snapshot. Guarded by `InlineArrayFields` 
 `go run`, and by `TestInlineArrayForeignValueReads`.
 
 ### An inline array used as a whole, in its own package and in others
+Another package may use the array in all these ways. The package that declares the struct may under the wider rule, or where
+`-inline-arrays` forces it.
+
 The package that declares the struct spells the same uses the same way, and stores as well. A **store** of any array
 value, by `=`, in a swap, from a call's result or as a struct literal's field, is C#'s own assignment: the member
 converts from `array<T>` and copies the elements in. There is no conversion back, so a **read** of the whole array is
@@ -1295,8 +1305,7 @@ pinned; one that also holds a string, a slice, a map, an interface or a pointer 
 `FieldHold` that `unsafe.Slice` over such a field uses.
 
 `fmt`, `reflect` and `encoding/binary` see the field as a Go `[N]T`: golib reads it as an `array<T>` copy, and writes and
-addresses it in the struct. For an array of arrays each row is a window on its place in
-the struct (`InlineArrayMatrix`, `ReflectInlineArrayMatrix`).
+addresses it in the struct. The address of an array of arrays is refused by name there.
 
 **The array's address** is a `*[N]T` like any other, kept, passed, returned or stored: `p := &x.f` is
 `ᏑF.ΔInlineArray<T>()`, and a pointer to an array made from the field's address, from an element's or from a slice of it,
@@ -1305,9 +1314,10 @@ golib's `array<T>` over the struct's own bytes (`ArrayMemory.cs`). The same arra
 any Go value that has an address, so `(*[4]byte)(b)`, with `b` a view of a `uint64`, works as in Go. A copy of it
 is an ordinary array.
 
-An element of such an array is an address to golib, and a field of the element, `&o.Rows[1].A`, is a field of that address. As an
-`unsafe.Pointer` it is still the place in `o` that Go names: it equals `&o.Rows[1]` where `A` is the first field, `&o.Rows[1].A[0]`
-and `unsafe.Add(unsafe.Pointer(o), n)`, and is the same key of a map (`GoReflect.OrderPlace`).
+An element of such an array is an address to golib, and a field of the element, `&o.Rows[1].A`, is a field of that address. In a struct
+that also holds a reference, such as a string or a pointer, it can therefore be unequal, in silence, to `&o.Rows[1]` with `A` the first
+field, and to `unsafe.Add(unsafe.Pointer(o), n)`. The default rule keeps a struct out whose array is addressed, `&o.Rows[1]`, so this
+concerns the wider rule.
 
 **An array of a defined type** (`Src addr`, with `type addr [4]byte`) is the same member, `array4<byte>`, which knows its length and
 element and no name. So the name is written where Go sees it: a value read is `new addr(h.Src.ΔCopy())`, in an
@@ -1374,7 +1384,7 @@ Guarded by `InlineArrayMatrix`, by `TestInlineArrayAdmissionKeepsOutAnUnspelledF
 <!-- 2026-12-28 (C3, J530). Before, any use but an element's kept the struct out of Go's layout, and the read of an element over bytes took the
      matrix for a .NET array: 1.26.11.1 and 1.26.12.2 end with exit code 134. -->
 
-**What the automatic rule still keeps out** (GO2CS2009 names the field, the use and the line), because the family has no
+**What the wider rule still keeps out** (GO2CS2009 names the field, the use and the line), because the family has no
 spelling for it:
 
 - a pointer to an array of arrays, `&x.f` or a method with a pointer receiver on it, and a slice of it, `x.f[:]`: their elements would be
@@ -1400,8 +1410,10 @@ kept, passed to another package, returned and stored. In the converter,
      rule kept any type out whose array's address was taken, and a panic by name with the array inline. The census over
      x/sys, x/net, x/crypto, libc and sqlite, three systems: no admission changes.
      2026-12-28 (P6), the review of the union: `unsafe.Pointer(&o.Rows[1]) == unsafe.Pointer(&o.Rows[1].A)` was false with Rows
-     inline, and right in 1.26.12.2. The field's order token counted from the element's raw address. All pairs of twenty places over
-     seven kinds of variable: places.go in the row. -->
+     inline, and right in 1.26.12.2. The field's order token counted from the element's raw address.
+     2026-12-29 (P1, COORD's order): the cure of that is out of 1.26.12.3 again, with ten more of its family. They made about 14,000
+     answers of three generated programs wrong that 1.26.12.2 gave right, under the default rule. The release after has one rule for
+     all of them. -->
 
 ## Nil-vs-empty slice identity (`s == nil` is representation nilness, not emptiness)
 Go distinguishes a **nil** slice (nil backing pointer) from a **non-nil empty** slice (a real backing
@@ -2472,7 +2484,7 @@ element dims from the slice descriptor, and records those dims on the new backin
 hand still reads them. It records the key dims of the first map the element chain reaches the same way, the record
 the converter's own slice creations make. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:2618-2633 -->
+<!-- source: src/core/reflect/value_impl.cs:2592-2607 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));

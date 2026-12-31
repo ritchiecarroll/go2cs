@@ -343,11 +343,11 @@ One setting overrides yours: `StackTraceSupport=false` makes the .NET SDK fold e
 <a id="what-a-trimmed-publish-removes"></a>
 
 **A trimmed publish removes unused code from .NET and from the `go.*` packages, and nothing from your own code.** A
-converted program publishes trimmed by default (`TrimMode=partial`), as ReadyToRun or as Native AOT. From the release
-after 1.26.12.2 that includes golib and the `go.*` packages; up to then they were kept whole. Your program, the modules
+converted program publishes trimmed by default (`TrimMode=partial`), as ReadyToRun or as Native AOT. From go2cs
+1.26.12.3 that includes golib and the `go.*` packages; up to then they were kept whole. Your program, the modules
 it uses and every other .NET library are still kept whole, so a library that works by reflection, such as Newtonsoft.Json
-or Dapper, finds the members it looks for. On `win-x64` the README walkthrough's program became 11% smaller as a
-ReadyToRun publish and 21% smaller as Native AOT.
+or Dapper, finds the members it looks for. On `win-x64` the README walkthrough's program is 12% smaller as a
+ReadyToRun publish than with 1.26.12.2, and 18% smaller as Native AOT.
 
 | You want | How |
 |:--|:--|
@@ -366,8 +366,10 @@ ReadyToRun publish and 21% smaller as Native AOT.
   again when only a property changed, so a second ReadyToRun publish can silently be the first one again.
 <!-- 2026-12-27 (i9 seat claude/i9-trimmable-packages). The mark: src/core/Directory.Build.props; the switch: golib's
      buildTransitive/go.lib.trim.targets. Sizes, win-x64, SDK 10.0.405, bytes without .pdb: ReadyToRun 106,831,081 ->
-     95,343,612, Native AOT 271,438,848 -> 215,661,568, on master c0e9d4a44d with this change; full against partial was read
-     before that merge, 94,545,636 to 95,159,292 and 207,012,864 to 209,231,872. The libraries: seen in
+     95,343,612, Native AOT 271,438,848 -> 215,661,568, on master c0e9d4a44d with this change alone. The text has the
+     whole release against the published 1.26.12.2 (i9, 2026-12-30, the packages of run 52684241447 at dbeaf0d05e, else as
+     above): ReadyToRun 109,124,688 -> 96,001,655, Native AOT 271,313,408 -> 223,221,248. full against partial was read
+     before the merge of this change, 94,545,636 to 95,159,292 and 207,012,864 to 209,231,872. The libraries: seen in
      docs/phase4/DATA-trim-modes.md and held by src/tests/TrimLibraries. The obj folder: Microsoft.NET.ILLink.targets
      (10.0.16) runs _RunILLink by Inputs/Outputs, which hold files and no property; three publishes of one program with
      partial, partial + GoTrimPackages=false and full gave the same 93,809,432 bytes. The collections: Native AOT,
@@ -410,7 +412,7 @@ symbols that folder holds far less.
 
 **In a Linux container with a memory limit, the Native AOT compiler may use more of the memory.** .NET gives a program
 in such a container at most three quarters of the limit for its heap, and the compiler is a .NET program, so a publish could end with
-`Insufficient memory` while memory was free. From the release after 1.26.12.2, a Native AOT publish there gives
+`Insufficient memory` while memory was free. From go2cs 1.26.12.3, a Native AOT publish there gives
 the compiler all of the limit but 1.7 GB, at most 90 percent, and lets it compact its heap. The build says so in one line. Nothing
 changes outside a container, on Windows and macOS, or where the limit is below about 7 GB. The program that comes out is the same.
 

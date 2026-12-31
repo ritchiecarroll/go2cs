@@ -58,6 +58,7 @@ using System.Runtime.CompilerServices;
 [assembly: go.golib.GoInlineArrayType("RawService")]
 [assembly: go.golib.GoInlineArrayType("RawUnix")]
 [assembly: go.golib.GoInlineArrayType("Record")]
+[assembly: go.golib.GoInlineArrays("wide")]
 // </InlineArrays>
 
 // <ImplicitConversions>

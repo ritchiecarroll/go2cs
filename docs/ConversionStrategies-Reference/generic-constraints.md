@@ -1139,7 +1139,7 @@ witness declares `static abstract go.WitnessFuncMapTypes.geom_package.Pointᴛ1 
 package's alias of the same struct (`alt.Same`), name the one lift that the first package published, which go2cs reads from
 the lift and alias records in the `package_info.cs` of the packages the program imports. An `unsafe.Pointer` in a signature is
 `unsafe_package.Pointer` in the witness, for the same reason. An unnamed struct that the interface writes out itself has the
-name that the package of the interface gave it (release after 1.26.12.2; before it a [known issue](../KnownIssues.md#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package)).
+name that the package of the interface gave it (from go2cs 1.26.12.3; before it a [known issue](../KnownIssues.md#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package)).
 
 Guarded by the `WitnessFuncMapTypes` behavioral test (packages `geom`, `alt`, `store` and `loc`; a value, a pointer and the
 interface as the type argument, values against Go).
@@ -2016,12 +2016,12 @@ A type parameter that stands for a pointer has such a literal where the element'
 **S put where a field, an element or a channel holds `[]E`.** The same constructor converts it, so the field shares its
 backing with `s`. A map takes `AsMap()`:
 
-<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.go:128 -->
+<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.go:147 -->
 ```go
 	return box[E]{v: s}, &box[E]{s}, pair[S, E]{slice: s, v: s[1:]}
 ```
 
-<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.cs.target:205 -->
+<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.cs.target:231 -->
 ```csharp
     return (new box<E>(v: new slice<E>(s)), Ꮡ(new box<E>(new slice<E>(s))), new pair<S, E>(Δslice: s, v: new slice<E>(builtin.subslice<S, E>(s, 1))));
 ```
@@ -2389,12 +2389,12 @@ them too. golib's `IArray<T>` and `IByteSeq<T>`, which the constraint names, hav
 which checks the index at its full value. A bound is written as over a plain slice: a signed one of a wide type takes the
 `(nint)`, and a `uint`, `uint64` or `uintptr` stands as it is:
 
-<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.go:72 -->
+<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.go:75 -->
 ```go
 	return s[i], s[j], s[i:]
 ```
 
-<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.cs.target:96 -->
+<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.cs.target:97 -->
 ```csharp
     return (s[i], s[(nint)(j)], s.slice(i));
 ```

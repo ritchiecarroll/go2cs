@@ -126,9 +126,7 @@ func main() {
 	}
 
 	foreignReads()
-
 	throughUnnamed()
-	intoGrid()
 	afterPrint()
 	throughReflect()
 }
@@ -165,35 +163,10 @@ func throughUnnamed() {
 	fmt.Println(f.T.A[0], f.T.A[1], f.T.B[0].X, f.T.B[1].Y, f.T.C[1][0], f.R.K[2], u.B[1].Y, u.C[1][0])
 }
 
-// Raster holds an array of arrays.
-type Raster struct {
-	N    int16
-	Rows [3][2]float32
-}
-
-// An address in the array of arrays, counted from a struct around it that has a pointer beside it.
-func intoGrid() {
-	r := &Raster{}
-	fmt.Print(*(*float32)(unsafe.Add(unsafe.Pointer(r), 8)), " ")
-	s := struct {
-		P *int
-		R Raster
-	}{}
-	*(*float32)(unsafe.Add(unsafe.Pointer(&s), 16)) = 3
-	row := (*[2]float32)(unsafe.Add(unsafe.Pointer(&s), 28))
-	row[1] = 4
-	fmt.Println(s.R.Rows[0][1], s.R.Rows[2][1], *row)
-}
-
 // Cell is a struct in an array of a struct.
 type Cell struct{ V [2]int64 }
 
-// Board and Shelf hold cells, in an array of arrays and in an array.
-type Board struct {
-	N     int64
-	Cells [2][3]Cell
-}
-
+// Shelf holds an array of cells.
 type Shelf struct {
 	N     int64
 	Cells [3]Cell
@@ -201,17 +174,15 @@ type Shelf struct {
 
 // A pointer to an array inside of an element, made after fmt went over the struct.
 func afterPrint() {
-	var words [13]int64
+	var words [7]int64
 	words[0] = 1
-	b, h := new(Board), new(Shelf)
-	board, shelf := (*Board)(unsafe.Pointer(&words[0])), (*Shelf)(unsafe.Pointer(&words[0]))
-	*b, *h = *board, *shelf
-	fmt.Print(len(fmt.Sprintf("%+v", b)), len(fmt.Sprintf("%+v", h)), " ")
-	p := (*[2]int64)(unsafe.Add(unsafe.Pointer(b), 24))
-	q := (*[2]int64)(unsafe.Add(unsafe.Pointer(h), 24))
-	x, y := &p[1], &q[1]
-	*x, *y = 7, 8
-	fmt.Println(b.Cells[0][1].V, h.Cells[1].V, p[1], q[1])
+	h := new(Shelf)
+	*h = *(*Shelf)(unsafe.Pointer(&words[0]))
+	fmt.Print(len(fmt.Sprintf("%+v", h)), " ")
+	p := (*[2]int64)(unsafe.Add(unsafe.Pointer(h), 24))
+	x := &p[1]
+	*x = 7
+	fmt.Println(h.Cells[1].V, p[1])
 }
 
 // Sample holds one array, of which the program takes no address itself.

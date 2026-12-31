@@ -61,12 +61,6 @@ func views(name string, s any, t reflect.Type, w any) {
 		a.Index(1).Set(reflect.ValueOf(w))
 		fmt.Println(s)
 	})
-	try(name+" element", func() {
-		a := reflect.NewAt(t, v.Index(1).Addr().UnsafePointer()).Elem()
-		fmt.Println(a.Interface(), a.Len())
-		a.Index(1).Set(reflect.ValueOf(w))
-		fmt.Println(s)
-	})
 	try(name+" convert", func() {
 		a := v.Slice(0, 2).Convert(reflect.PointerTo(t)).Elem()
 		a.Index(0).Set(reflect.ValueOf(w))
@@ -130,11 +124,6 @@ func main() {
 		fmt.Println(b)
 	})
 	try("named", func() {
-		s := []string{"a", "b", "c"}
-		v := reflect.NewAt(reflect.TypeOf(pair{}), reflect.ValueOf(s).Index(1).Addr().UnsafePointer())
-		p := v.Interface().(*pair)
-		p[1] = "q"
-		fmt.Println(s, v.Type(), *p)
 		n := []int{1, 2, 3}
 		m := reflect.NewAt(reflect.TypeOf(ints{}), reflect.ValueOf(n).UnsafePointer()).Interface().(*ints)
 		m[1] = 7
@@ -190,16 +179,7 @@ func main() {
 		fmt.Println(reflect.NewAt(reflect.TypeOf([0]string{}), reflect.ValueOf(s).UnsafePointer()).Elem().Len())
 		fmt.Println(reflect.NewAt(reflect.TypeOf([2]string{}), nil).IsNil())
 	})
-	try("field", func() {
-		h := struct {
-			N int
-			A [3]string
-		}{1, [3]string{"a", "b", "c"}}
-		p := reflect.ValueOf(&h).Elem().Field(1).Index(1).Addr().UnsafePointer()
-		v := reflect.NewAt(reflect.TypeOf([2]string{}), p).Elem()
-		v.Index(1).SetString("z")
-		fmt.Println(h, v.Interface())
-	})
+	try("laid", laid)
 }
 
 type pair [2]string

@@ -438,10 +438,6 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         if (length >= 0 && element is not null && nativeElementAddress(element) is var address and not 0)
             return builtin.NativeArrayPointer<T>(address, length, NativeDerivation.Kept(element));
 
-        // A field of an element of an array held inline, `(*[2]uint32)(unsafe.Pointer(&h.rows[1].X))`: it lies in that memory too.
-        if (length >= 0 && element is { StorageKind: PointerStorage.Pinnable } && NativeDerivation.ViewUnder(element) is { } view)
-            return builtin.NativeArrayPointer<T>(ж<T>.MemoryAddress(element), length, NativeDerivation.Kept(view));
-
         return (ж<array<T>>)(uintptr)element!;
     }
 
@@ -456,7 +452,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     /// <remarks>
     /// The two pointer types are one C# type, so the conversion found <c>&amp;a</c> itself, with <c>a</c>'s length: <c>p[:]</c> had
     /// 4 elements, and <c>*p = [2]int{5, 6}</c> zeroed the other two. A window over the same storage is the same place
-    /// (ж.ArrayIdentity.cs). It is clamped to the storage there is, as <see cref="AliasPointer(ж{T}, nint)"/>'s is, and and so is
+    /// (ж.ArrayIdentity.cs). It is clamped to the storage there is, as <see cref="AliasPointer(ж{T}, nint)"/>'s is, and so is
     /// one over memory that is no <c>T[]</c> (<see cref="NativeArrayBox{T}.OfLength"/>).
     /// <para>
     /// An array of arrays holds each inner array as storage of its own, so no pointer can be made whose inner arrays have

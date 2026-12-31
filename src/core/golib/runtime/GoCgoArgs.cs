@@ -830,7 +830,7 @@ namespace go.golib;
             return false;
 
         if (!located || RuntimeHelpers.IsReferenceOrContainsReferences<T>() || NativeStructMarshal.ContainsReferences(root!.GetType().GetElementType()!))
-            throw PinnerHeldRefused(function, typeof(T), pointer is NativeBox<T> { AliasesAnOrderToken: true } ? "a view of a Go value that go2cs cannot pin" : "a Go value whose Go layout is not its C layout");
+            throw PinnerHeldRefused(function, typeof(T), "a Go value whose Go layout is not its C layout");
 
         RequireCrossable(root!);
         pin = new GoCgoPin(root!, offset);

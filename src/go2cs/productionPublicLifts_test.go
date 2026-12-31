@@ -120,3 +120,45 @@ func TestTestFilesShareTheirUnnamedStruct(t *testing.T) {
 		t.Errorf("the field must be of the type the first file declares:\n%s\n%s", first, second)
 	}
 }
+
+// An exported field of an unnamed struct in a package variable's literal has a public type: the literal's own type is public, so
+// the internal type that a function of another test file made for the same unnamed struct does not do (CS0052, reflect's
+// visiblefields_test.go beside all_test.go). An unexported field takes it.
+func TestFieldOfAPublicLiteralTypeIsPublic(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: loads a module fixture through go/packages")
+	}
+
+	isolateConverterPathGlobals(t)
+
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":    "module example/two\n\ngo 1.23\n",
+		"two.go":    "package two\n\nfunc Show(i any) {}\n",
+		"a_test.go": "package two\n\nfunc first() { Show(struct{ X int }{1}) }\n",
+		"b_test.go": "package two\n\nvar table = []any{\n\tstruct{ A struct{ X int } }{},\n\tstruct{ b struct{ X int } }{},\n}\n",
+	})
+
+	internal, _ := loadBothTestVariantsForDir(t, dir)
+
+	if internal == nil {
+		t.Fatal("the internal test variant must load")
+	}
+
+	testTypeRenames = make(map[types.Object]bool)
+	t.Cleanup(func() { testTypeRenames = nil })
+
+	outputPath := t.TempDir()
+	base := Options{indentSpaces: 4, preferVarDecl: true, useChannelOperators: true, testPackagePath: "example/two", testPackageName: "two"}
+
+	if _, _, err := convertTestVariant(internal, testFileEntries(internal), outputPath, "go", productionSeed{}, testVariantOptions(base, testProjectRecompile, false, "")); err != nil {
+		t.Fatal(err)
+	}
+
+	first, second := readConvertedTestFile(t, outputPath, "a_test.cs"), readConvertedTestFile(t, outputPath, "b_test.cs")
+
+	if !strings.Contains(first, "partial struct first_i ") || strings.Contains(second, "public first_i A;") || !strings.Contains(second, "_A A;") {
+		t.Errorf("the exported field must be of a type of its own, not of the internal first_i:\n%s\n%s", first, second)
+	}
+}
