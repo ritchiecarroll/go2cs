@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About the go2cs playground</title>
+  <link rel="icon" type="image/x-icon" href="go2cs.ico">
+  <style>
+    :root { color-scheme: light dark; }
+    body { max-width: 46rem; margin: 2rem auto; padding: 0 1.25rem 2rem; font: 16px/1.6 system-ui, sans-serif; }
+    h1 { font-size: 1.6rem; }
+    h2 { margin-top: 2rem; font-size: 1.15rem; }
+    li { margin: .35rem 0; }
+  </style>
+</head>
+<body>
+  <h1>About the go2cs playground</h1>
+  <p>Write a Go program, see the C# that <a href="https://go2cs.net">go2cs</a> makes of it, and run both side by side.</p>
+
+  <h2>Examples and your own programs</h2>
+  <ul>
+    <li>An example plays back a run that was recorded when this playground was built, with the times it had then.</li>
+    <li>When you change a program, it is sent to our server on Google Cloud. The server builds the Go, converts it, compiles the C#, and runs both.</li>
+    <li>After a quiet spell the server has to start first, so the first conversion then takes longer.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li>One file of up to 64 KB, with Go's standard library. No other modules and no cgo.</li>
+    <li>20 seconds to build, and 10 seconds to run.</li>
+    <li>256 MB of memory for the Go program, 512 MB for the C# program, and 192 KB of output each.</li>
+    <li>No network and no lasting files. A program can listen on its own localhost, as the HTTP Server example does.</li>
+    <li>Each visitor has a share of computing time an hour, and there is a limit for the day. The examples always run.</li>
+  </ul>
+
+  <h2>What is kept</h2>
+  <p>A finished run stays in the server's memory, so that the same program is answered at once the next time. It is gone when
+  the server stops. Google's request log has the address and time of each request, but not your program. Please do not send secrets.</p>
+
+  <h2>Credits</h2>
+  <ul>
+    <li>Twelve of the examples come from <a href="https://go.dev/play/">Go's playground</a>. Copyright © 2009, 2014 The Go Authors,
+      under <a href="LICENSE-GO.txt">Go's BSD license</a>.</li>
+    <li>The Go gopher was designed by Renee French, under a Creative Commons Attribution license:
+      see <a href="https://go.dev/blog/gopher">go.dev/blog/gopher</a>.</li>
+    <li>The .NET Bot is the mascot of the .NET community.</li>
+  </ul>
+  <p>go2cs is an independent project. It is not affiliated with the Go project, Google, Microsoft or the .NET Foundation.</p>
+</body>
+</html>
