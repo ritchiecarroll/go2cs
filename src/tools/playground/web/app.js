@@ -247,7 +247,6 @@
     const clear = text.lastIndexOf("\f");
     if (clear >= 0) {
       stage.segments = [];
-      stage.cleared = true;
       text = text.slice(clear + 1);
     }
     const last = stage.segments[stage.segments.length - 1];
@@ -480,8 +479,11 @@
     drawStage(stages[activeOutput], $("#output-view"), $("#output-timing"), $("#output-scroll"));
   }
 
+  // Output is shown from its first line, on both sides, as in the Tour of go2cs. A reader who scrolls to the end
+  // stays at the end while the program writes more.
+  const inView = new Map();
   function drawStage(stage, view, timing, scroll) {
-    const atEnd = scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 4;
+    const atEnd = scroll.scrollTop > 0 && scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 4;
     view.replaceChildren(...stage.segments.map((segment, i) => {
       const span = document.createElement("span");
       span.className = `output-${segment.kind}`;
@@ -492,9 +494,9 @@
     }));
     timing.textContent = stage.millis ? seconds(stage) : "";
     explainTiming(timing, stage);
-    // The output follows what is written last, but a program that clears the screen draws from the top.
-    if (stage.cleared) scroll.scrollTop = 0;
-    else if (stage.status === "running" && atEnd) scroll.scrollTop = scroll.scrollHeight;
+    if (inView.get(scroll) !== stage) scroll.scrollTo(0, 0);
+    else if (atEnd) scroll.scrollTop = scroll.scrollHeight;
+    inView.set(scroll, stage);
   }
 
   const seconds = stage => `${(stage.millis / 1000).toFixed(2)}s`;
@@ -618,7 +620,7 @@
     hint.querySelector("span").textContent = hints[example.name];
     hint.hidden = false;
     placeHint();
-    hintEnds = setTimeout(hideHint, 5000);
+    hintEnds = setTimeout(hideHint, 10000);
   }
 
   // The arrow ends at the box, and leaves the hint near its middle.
