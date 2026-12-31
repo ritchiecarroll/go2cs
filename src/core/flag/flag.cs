@@ -692,7 +692,7 @@ internal static void PrintDefaults⁔(/*this*/ ж<FlagSet> Ꮡf) {
                 fmt.Fprintf(new strings_BuilderжWriter(Ꮡb), " (default %v)"u8, flag.DefValue);
             }
         }
-        fmt.Fprint(Ꮡf.Value.Output(), b.String(), "\n");
+        fmt.Fprint(Ꮡf.Output(), b.String(), "\n");
     });
     // If calling String on any zero flag.Values triggered a panic, print
     // the messages after the full set of defaults so that the programmer

@@ -879,11 +879,11 @@ internal static uintptr reclaimChunk⁔(/*this*/ ж<mheap> Ꮡh, slice<arenaIdx>
 
         // Get a chunk of the bitmap to work on.
         nuint arenaPage = (nuint)(pageIdx % (uintptr)pagesPerArena);
-        var inUse = ha.pageInUse.slice((nint)(arenaPage / 8));
-        var marked = ha.pageMarks.slice((nint)(arenaPage / 8));
+        var inUse = ha.pageInUse.slice(arenaPage / 8);
+        var marked = ha.pageMarks.slice(arenaPage / 8);
         if ((uintptr)len(inUse) > n / 8) {
-            inUse = inUse.slice(0, (nint)(n / 8));
-            marked = marked.slice(0, (nint)(n / 8));
+            inUse = inUse.slice(0, n / 8);
+            marked = marked.slice(0, n / 8);
         }
 
         // Scan this bitmap chunk for spans that are in-use
@@ -1660,18 +1660,18 @@ internal static void freeSpan⁔(/*this*/ ж<mheap> Ꮡh, ж<mspan> s) {
         @lock(Ꮡh.Ꮡlock);
         if (msanenabled) {
             // Tell msan that this entire span is no longer in use.
-            @unsafe.Pointer @base = (@unsafe.Pointer)s.Value.@base();
+            @unsafe.Pointer @base = (@unsafe.Pointer)s.@base();
             var bytes = s.Value.npages << (int)(gc.PageShift);
             msanfree(@base, bytes);
         }
         if (asanenabled) {
             // Tell asan that this entire span is no longer in use.
-            @unsafe.Pointer @base = (@unsafe.Pointer)s.Value.@base();
+            @unsafe.Pointer @base = (@unsafe.Pointer)s.@base();
             var bytes = s.Value.npages << (int)(gc.PageShift);
             asanpoison(@base, bytes);
         }
         if (valgrindenabled) {
-            var @base = s.Value.@base();
+            var @base = s.@base();
             valgrindMempoolFree((@unsafe.Pointer)arenaBase(arenaIndex(@base)), (@unsafe.Pointer)@base);
         }
         Ꮡh.freeSpanLocked(s, spanAllocHeap);

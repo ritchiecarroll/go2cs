@@ -195,11 +195,11 @@ internal static void sel() {
     ch.ᐸꟷ(1);
     var chᴛ2 = ch;
     switch (select(ᐸꟷ(chᴛ2, ꓸꓸꓸ))) {
-    case 0 when chᴛ2.ꟷᐳ(out a[id(
-    [GoFunc("sel.func3")] () => {
-        i = 14;
-        return 0;
-    })]): {
+    case 0 when chᴛ2.ꟷᐳ(out var valueᴛ1): {
+        a[id([GoFunc("sel.func3")] () => {
+            i = 14;
+            return 0;
+        })] = valueᴛ1;
         fmt.Println("recvassign", a, i);
         break;
     }}

@@ -503,7 +503,7 @@ internal static error printCountCycleProfile(io.Writer w, @string countName, @st
     var expandedStack = pprof_makeProfStack();
     foreach (var (_, r) in range(records)) {
         values[0] = r.Count;
-        values[1] = (int64)((float64)r.Cycles / cpuGHz);
+        values[1] = trunc<int64>((float64)r.Cycles / cpuGHz);
         // For count profiles, all stack addresses are
         // return PCs, which is what appendLocsForStack expects.
         nint n = expandInlinedFrames(expandedStack, r.Stack);

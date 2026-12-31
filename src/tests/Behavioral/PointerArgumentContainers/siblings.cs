@@ -64,7 +64,7 @@ internal static M byName<M, V, VΔNamed>(M m, params variadic<V> xsʗp)
 }
 internal static @string through<T, TΔNamed>(T x)
     where TΔNamed : struct, lib.NamedΔshape<T>
-{ return lib.Join<lib.Named>(builtin.widen<T, lib.Named>(lib.First<slice<T>, T, TΔNamed>(slice<T>([x.ΔCopy(), x])), elemᴛ0 => ((any)(elemᴛ0).OrTypedNilOf())?._<lib.Named>())); }
+{ return lib.Join<T, TΔNamed>(lib.First<slice<T>, T, TΔNamed>(slice<T>([x.ΔCopy(), x]))); }
 internal static partial any throughAny<T, TΔNamed>(T x)
     where TΔNamed : struct, lib.NamedΔshape<T>
 { return lib.First<lib.List<T>, T, TΔNamed>(new lib.List<T>(new T[]{x.ΔCopy(), x}.slice())); }
@@ -77,16 +77,12 @@ internal static nint relayPlain<S, E, EΔNamed>(S s)
     where EΔNamed : struct, lib.NamedΔshape<E>
 { return len(lib.Names<S, E, EΔNamed>(s)); }
 
-internal partial interface sorted_E<E> /*dyn*/ {
-    bool Less(E _);
-}
-
-internal static S sorted<S, E, EΔsorted_E>(S s)
+internal static S sorted<S, E, EΔless_T>(S s)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
-    where EΔsorted_E : struct, sorted_EΔshape<E, E>
+    where EΔless_T : struct, less_TΔshape<E, E>
 {
     foreach (var i in range(len(s))) {
-        for (nint j = i; j > 0 && EΔsorted_E.Less(s[j], s[j - 1]); j--) {
+        for (nint j = i; j > 0 && EΔless_T.Less(s[j], s[j - 1]); j--) {
             swap(ref s[j], ref s[j - 1]);
         }
     }
@@ -159,11 +155,11 @@ internal static void siblings() {
     var f = lib.First<ps, ж<p>, lib.NamedΔshapeDyn<ж<p>>>;
     fmt.Println(len(f(new ps(new ж<p>[]{a, b}.slice()))), len(first<ps, ж<p>, lib.NamedΔshapeDyn<ж<p>>>(new ps(new ж<p>[]{a, b}.slice()))));
 
-    var u = sorted<slice<ж<p>>, ж<p>, pжsorted_EΔshape>(slice<ж<p>>([a, b, c]));
+    var u = sorted<slice<ж<p>>, ж<p>, pжless_TΔshape>(slice<ж<p>>([a, b, c]));
     fmt.Println(u[0] == b, u[1].N, u[2].N, len(u));
-    var w = sorted<ps, ж<p>, pжsorted_EΔshape>(new ps(new ж<p>[]{a, b, c}.slice()));
+    var w = sorted<ps, ж<p>, pжless_TΔshape>(new ps(new ж<p>[]{a, b, c}.slice()));
     fmt.Printf("%T %s\n"u8, w, w[0].N);
-    fmt.Println(sorted<slice<v>, v, sorted_EΔshapeOf<v, v>>(slice<v>([new("3"), new("1"), new("2")])), least<slice<v>, v, equalLesserΔshapeOf<v, v>>(slice<v>([new("3"), new("1")])));
+    fmt.Println(sorted<slice<v>, v, less_TΔshapeOf<v, v>>(slice<v>([new("3"), new("1"), new("2")])), least<slice<v>, v, equalLesserΔshapeOf<v, v>>(slice<v>([new("3"), new("1")])));
     fmt.Println(least<ps, ж<p>, pжequalLesserΔshape>(new ps(new ж<p>[]{a, c}.slice())) == c, ((ж<p>)(plain<pжequalLesser>(a, b))) == b, values<map<@string, ж<p>>, @string, ж<p>, pжequalLesserΔshape>(new map<@string, ж<p>>{["a"] = a}, (@string)"a", b));
     var evalᴛ12 = lib.Min<ps, ж<p>, lib.Min_EΔshapeDyn<ж<p>, ж<p>>>(new ps(new ж<p>[]{a, b}.slice()));
     var evalᴛ13 = evalᴛ12 == b;

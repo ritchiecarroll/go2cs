@@ -193,8 +193,8 @@ internal static /*[20]*/ array<byte> checkSum⁔(/*this*/ ж<digest> Ꮡd) {
 
     // Length in bits.
     len <<= 3;
-    var padlen = tmp.slice(0, (nint)(t + 8));
-    byteorder.BEPutUint64(padlen.slice((nint)(t)), len);
+    var padlen = tmp.slice(0, t + 8);
+    byteorder.BEPutUint64(padlen.slice(t), len);
     Ꮡd.Write(padlen);
 
     if (d.nx != 0) {

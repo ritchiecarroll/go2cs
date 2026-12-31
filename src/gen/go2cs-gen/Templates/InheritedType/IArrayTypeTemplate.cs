@@ -125,6 +125,13 @@ internal static class IArrayTypeTemplate
                 // the 2-index forms are (a pointer to this type is sliced as `p.Value.slice(…)`).
                 public slice<{{targetTypeName}}> slice(nint low, nint high, nint max) => {{ValueMember(structName)}}.slice(low, high, max);
 
+                // The same for an unsigned bound: SliceBound keeps the number Go's panic names.
+                [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public slice<{{targetTypeName}}> slice(global::go.golib.SliceBound low) => {{ValueMember(structName)}}.slice(low);
+
+                [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public slice<{{targetTypeName}}> slice(global::go.golib.SliceBound low, global::go.golib.SliceBound high) => {{ValueMember(structName)}}.slice(low, high);
+
+                [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public slice<{{targetTypeName}}> slice(global::go.golib.SliceBound low, global::go.golib.SliceBound high, global::go.golib.SliceBound max) => {{ValueMember(structName)}}.slice(low, high, max);
+
                 public slice<{{targetTypeName}}> {{(goMethods.Contains("Slice") ? "ΔSlice" : "Slice")}}(nint start, nint length) => {{ValueMember(structName)}}.Slice(start, length);
 
                 public global::System.Span<{{targetTypeName}}> {{EllipsisOperator}} => {{ValueMember(structName)}}.ToSpan();

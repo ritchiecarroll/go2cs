@@ -64,12 +64,12 @@ internal static void main() {
     var readyᴛ1 = ready;
     var idleᴛ1 = idle;
     switch (select(ᐸꟷ(readyᴛ1, ꓸꓸꓸ), ᐸꟷ(idleᴛ1, ꓸꓸꓸ))) {
-    case 0 when readyᴛ1.ꟷᐳ(out var mᴛ4): {
-        m[key("chosen")] = mᴛ4;
+    case 0 when readyᴛ1.ꟷᐳ(out var valueᴛ1): {
+        m[key("chosen")] = valueᴛ1;
         break;
     }
-    case 1 when idleᴛ1.ꟷᐳ(out var mᴛ5): {
-        m[key("not chosen")] = mᴛ5;
+    case 1 when idleᴛ1.ꟷᐳ(out var valueᴛ2): {
+        m[key("not chosen")] = valueᴛ2;
         break;
     }}
     fmt.Println("chosen:", m["chosen"]);

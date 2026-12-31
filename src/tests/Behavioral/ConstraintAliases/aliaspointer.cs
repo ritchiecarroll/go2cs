@@ -39,25 +39,25 @@ internal static T same<T>(T item) {
     return item;
 }
 
-internal static @string /*out*/ each<T>(params variadic<T> itemsʗp)
-    where T : Messager
+internal static @string /*out*/ each<T, TΔMessager>(params variadic<T> itemsʗp)
+    where TΔMessager : struct, MessagerΔshape<T>
 {
     @string @out = default;
     var items = itemsʗp.sslice();
 
     foreach (var (_, item) in range(items)) {
-        @out += item.Message() + ";"u8;
+        @out += TΔMessager.Message(item) + ";"u8;
     }
     return @out;
 }
 
-internal static @string /*out*/ list<T>(slice<T> items)
-    where T : MessagerAgain
+internal static @string /*out*/ list<T, TΔMessager>(slice<T> items)
+    where TΔMessager : struct, MessagerΔshape<T>
 {
     @string @out = default;
 
     foreach (var (_, item) in range(items)) {
-        @out += item.Message() + ";"u8;
+        @out += TΔMessager.Message(item) + ";"u8;
     }
     return @out;
 }
@@ -88,16 +88,16 @@ private static readonly @string oneˢ = "one"u8;
 
 internal static void aliasPointer() {
     var (a, b) = (Ꮡ(new note("a")), Ꮡ(new note("b")));
-    fmt.Println(one<noteжMessagerᴛ1ᴾ>(a), one((word)(@string)"w"), same(b) == b, each<noteжMessagerᴛ1ᴾ>(a, b), each((word)(@string)"x", (word)(@string)"y"));
-    fmt.Println(list(builtin.widen<ж<note>, Messagerᴛ1>(slice<ж<note>>([a, b]), elemᴛ0 => new noteжMessagerᴛ1(elemᴛ0))), list(slice<word>([(@string)"p", (@string)"q"])));
+    fmt.Println(one<noteжMessagerᴛ1ᴾ>(a), one((word)(@string)"w"), same(b) == b, each<ж<note>, noteжMessagerΔshape>(a, b), each<word, MessagerΔshapeOf<word>>((word)(@string)"x", (word)(@string)"y"));
+    fmt.Println(list<ж<note>, noteжMessagerΔshape>(slice<ж<note>>([a, b])), list<word, MessagerΔshapeOf<word>>(slice<word>([(@string)"p", (@string)"q"])));
     var evalᴛ1 = change<noteжSetterᴛ1ᴾ>(a, "changed");
     var evalᴛ2 = with(b, [GoFunc("aliasPointer.func1")] (ж<note> n) => n.text + "!"u8);
     fmt.Println(evalᴛ1, a.text, evalᴛ2);
     var s = Ꮡ(new stack<word>());
     s.push((word)(oneˢ));
     fmt.Println(len(s.items), s.items[0]);
-    Funcꓸꓸꓸ<ж<note>, @string> pair = global::go.golib.GoFuncValue.Of<Funcꓸꓸꓸ<ж<note>, @string>>("ConstraintAliases.each[*ConstraintAliases.note]", [GoWrapper("each[...]")] (variadic<ж<note>> ᴛ0) => each<noteжMessagerᴛ1ᴾ>(builtin.widen<ж<note>, noteжMessagerᴛ1ᴾ>(ᴛ0.slice(), elemᴛ0 => new noteжMessagerᴛ1ᴾ(elemᴛ0)).ꓸꓸꓸ));
-    fmt.Println(pair(a, b), one<Messager>(new noteжMessagerᴛ1(a)), each<Messager>(new noteжMessagerᴛ1(a), (word)(@string)"m"));
+    Funcꓸꓸꓸ<ж<note>, @string> pair = each<ж<note>, noteжMessagerΔshape>;
+    fmt.Println(pair(a, b), one<Messager>(new noteжMessagerᴛ1(a)), each<Messager, MessagerΔshapeDyn<Messager>>(new noteжMessagerᴛ1(a), (word)(@string)"m"));
 }
 
 } // end main_package

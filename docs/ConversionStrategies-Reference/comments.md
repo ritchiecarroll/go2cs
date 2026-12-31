@@ -639,7 +639,7 @@ An empty block:
 		}
 ```
 
-<!-- source: src/core/encoding/xml/xml.cs:1193-1199 -->
+<!-- source: src/core/encoding/xml/xml.cs:1194-1200 -->
 ```csharp
         if (b == '\r') {
             d.buf.WriteByte((byte)'\n');

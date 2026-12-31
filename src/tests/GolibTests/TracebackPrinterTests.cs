@@ -36,7 +36,7 @@ public class TracebackPrinterTests
         CollectionAssert.AreEqual(
             new[] { "tracebackprobe.StackText()", "tracebackprobe.Deep()", "tracebackprobe.Deep()", "testing.tRunner()" },
             frames.ConvertAll(frame => frame.function), Describe(frames));
-        Assert.AreEqual("\ttesting/testing.go:2036", frames[^1].position);
+        StringAssert.StartsWith(frames[^1].position, "\ttesting/testing.go:2036 +0x");
     }
 
     // Go prints tracebackInnerFrames + tracebackOuterFrames frames whole ...

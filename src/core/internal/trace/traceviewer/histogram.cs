@@ -27,7 +27,7 @@ internal static float64 logDiv = math.Log(math.Pow(10D, 1.0D / 5D));
 internal static void Add⁔(/*this*/ ref TimeHistogram h, time.Duration d) {
     nint bucket = default;
     if (d > 0) {
-        bucket = (nint)(math.Log((float64)d) / logDiv);
+        bucket = trunc<nint>(math.Log((float64)d) / logDiv);
     }
     if (len(h.Buckets) <= bucket) {
         h.Buckets = appendꓸꓸꓸ(h.Buckets, makeꓸꓸꓸ<nint>(bucket - len(h.Buckets) + 1));
@@ -45,7 +45,7 @@ internal static void Add⁔(/*this*/ ref TimeHistogram h, time.Duration d) {
 
 // BucketMin returns the minimum duration value for a provided bucket.
 internal static time.Duration BucketMin⁔(/*this*/ ref TimeHistogram h, nint bucket) {
-    return (time.Duration)(int64)math.Exp((float64)bucket * logDiv);
+    return (time.Duration)trunc<int64>(math.Exp((float64)bucket * logDiv));
 }
 
 // ToHTML renders the histogram as HTML.

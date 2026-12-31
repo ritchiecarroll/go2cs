@@ -37,7 +37,6 @@ using System.Runtime.CompilerServices;
 [assembly: GoDynamicTypeLift("67656e6572696320696e746572666163652061742047656e65726963496e506c616365496e746572666163652e676f3a38303a3431", "again_R0")]
 [assembly: GoDynamicTypeLift("676f3263732f47656e65726963496e506c616365496e746572666163652e736f75726365", "local_source")]
 [assembly: GoDynamicTypeLift("696e746572666163657b476574282920696e747d", "made_R0")]
-[assembly: GoDynamicTypeLift("696e746572666163657b476574282920737472696e677d", "local_source")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -149,6 +148,6 @@ public static partial class main_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class mainᴛheld {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static T read<T>(this held<T> h) => main_package.read⁔<T>(h);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static T read<T>(this held<T> h) => main_package.read⁔<T>(h);
 }
 // </MethodForwarders>

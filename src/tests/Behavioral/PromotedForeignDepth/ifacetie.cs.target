@@ -111,9 +111,7 @@ internal static partial void interfaceTies() {
     ranked("&lib.MixedNear", Ꮡ(new lib.MixedNear(Decoder: new impl())));
     fmt.Println(new IfaceTiedString(), new IfaceTiedString(Stringer: new Named()));
     var n = new IfaceNearer(Decoder: new impl());
-    
-    var nʗ1 = n;
-    var f = nʗ1.Decode;
+    var f = n.Decoder.Decode;
     fmt.Println(n.Decoder.Decode(), f(), ((Func<IfaceNearer, @string>)((p0) => p0.Decoder.Decode()))(n), n.X.Decode());
 }
 

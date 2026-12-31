@@ -126,4 +126,5 @@ func main() {
 	fmt.Println(count(func(a, b int) bool { return a == b }, 1, 2, 1), Equals(func(a, b int) bool { return a > b })(2, 1))
 	pd, es := predeclLocals()
 	fmt.Println(freeLen(), bx.len(), nilShadow(), keywordLocals(), pd, es, viewLen([]byte("xyz")), deferInShadowedPackage())
+	pointerMembers()
 }

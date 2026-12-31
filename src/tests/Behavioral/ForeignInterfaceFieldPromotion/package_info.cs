@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b4465636f6465282920737472696e677d", "ask_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -45,6 +46,11 @@ using static go.main_package;
 [assembly: GoImplement<S, go.ForeignInterfaceFieldPromotion.lib_package.I>(Promoted = true)]
 [assembly: GoImplement<S, go.ForeignInterfaceFieldPromotion.lib_package.I>]
 [assembly: GoImplement<W, go.ForeignInterfaceFieldPromotion.lib_package.I>(Promoted = true)]
+[assembly: GoImplement<beside, go.ForeignInterfaceFieldPromotion.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<byPointer, go.ForeignInterfaceFieldPromotion.lib_package.Writer>]
+[assembly: GoImplement<hidden, go.ForeignInterfaceFieldPromotion.lib_package.Decoder>]
+[assembly: GoImplement<said, go.ForeignInterfaceFieldPromotion.lib_package.Decoder>]
+[assembly: GoImplement<said, go.ForeignInterfaceFieldPromotion.lib_package.stringer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -58,7 +64,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABk8goKUgpSClIKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABk8goKUgpSClIKClA==")]
+[assembly: GoPositionMap("missed.go", "missed.cs", "AAwmggBZQAAOEqKCgoCCpICCpJS0pIKU6IKCgoKCgoKCgpSCgoKUgoKUgpaCgpI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -74,6 +81,26 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface ask_type {}
+    internal partial interface decode {}
+    internal partial struct beside {}
+    internal partial struct besidePointer {}
+    internal partial struct byPointer {}
+    internal partial struct byPointer2 {}
+    internal partial struct byValue {}
+    [GoValueClone("v")] internal partial struct generic<T> {}
+    internal partial struct hidden {}
+    internal partial struct hiddenOuter {}
+    internal partial struct hiddenPointer {}
+    internal partial struct hiddenToPointer {}
+    internal partial struct mine {}
+    internal partial struct overBeside {}
+    internal partial struct overHidden {}
+    internal partial struct overHiddenPointer {}
+    internal partial struct said {}
+    internal partial struct shadowed {}
+    internal partial struct text {}
+    internal partial struct tied {}
     public partial struct D {}
     public partial struct R {}
     public partial struct S {}
@@ -97,5 +124,6 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸForeignInterfaceFieldPromotionꓸlib() => builtin.initPackage(typeof(ForeignInterfaceFieldPromotion.lib_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     // </ImportInitializers>
 }

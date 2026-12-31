@@ -194,7 +194,7 @@ internal static slice<byte> GcSlice⁔(/*this*/ ref Type t, uintptr begin, uintp
     if ((TFlag)(t.TFlag & TFlagGCMaskOnDemand) != 0) {
         throw panic("GcSlice can't handle on-demand gcdata types");
     }
-    return @unsafe.Slice(t.GCData, (nint)end).slice((nint)(begin));
+    return @unsafe.Slice(t.GCData, (nint)end).slice(begin);
 }
 
 // Method on non-interface type

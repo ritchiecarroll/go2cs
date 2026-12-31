@@ -56,7 +56,7 @@ internal static nat mul⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat x, nat y) { GoF
 
     if (n < m) {
         clear(z.slice(2 * n));
-        defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
+        defer(Ꮡstk.restore, Ꮡstk.save(), ref ᒐ);
         var t = stk.nat(2 * n);
         for (nint i = n; i < m; i += n) {
             t = t.mul(Ꮡstk, x.slice(i, min(i + n, len(x))), y);
@@ -129,7 +129,7 @@ internal static void basicSqr(ж<stack> Ꮡstk, nat z, nat x) { GoFrame ᒐ = de
         return;
     }
 
-    defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
+    defer(Ꮡstk.restore, Ꮡstk.save(), ref ᒐ);
     var t = stk.nat(2 * n);
     clear(t);
     (z[1], z[0]) = mulWW(x[0], x[0]); // the initial square
@@ -214,7 +214,7 @@ internal static void karatsuba(ж<stack> Ꮡstk, nat z, nat x, nat y) { GoFrame 
     var z2 = Ꮡ(new Int(abs: z.slice(2 * n2)));
 
     // Allocate temporary storage for z1; repurpose z0 to hold tx and ty.
-    defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
+    defer(Ꮡstk.restore, Ꮡstk.save(), ref ᒐ);
     var z1 = Ꮡ(new Int(abs: stk.nat(2 * n2 + 1)));
     var tx = Ꮡ(new Int(abs: z.slice(0, n2)));
     var ty = Ꮡ(new Int(abs: z.slice(n2, 2 * n2)));
@@ -303,7 +303,7 @@ internal static void karatsubaSqr(ж<stack> Ꮡstk, nat z, nat x) { GoFrame ᒐ 
     var z2 = Ꮡ(new Int(abs: z.slice(2 * n2)));
 
     // Allocate temporary storage for z1; repurpose z0 to hold tx.
-    defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
+    defer(Ꮡstk.restore, Ꮡstk.save(), ref ᒐ);
     var z1 = Ꮡ(new Int(abs: stk.nat(2 * n2 + 1)));
     var tx = Ꮡ(new Int(abs: z.slice(0, n2)));
 

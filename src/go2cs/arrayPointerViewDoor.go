@@ -182,7 +182,7 @@ func (v *Visitor) arrayPointerViewLow(sliceExpr *ast.SliceExpr) string {
 		return "0"
 	}
 
-	return v.castWideIntegerToNint(sliceExpr.Low)
+	return v.sliceBoundOperand(sliceExpr.Low)
 }
 
 // arrayPointerViewDoor renders a slice of `(*A)(p)` as the view door. The bounds travel at their full value: the
@@ -205,23 +205,17 @@ func (v *Visitor) arrayPointerViewDoor(sliceExpr *ast.SliceExpr) (string, bool) 
 	switch {
 	case sliceExpr.Slice3:
 		return fmt.Sprintf("@unsafe.Pointer.View<%s>(%s, %s, %s, %s, %d)", view.elem, operand, low,
-			v.castWideIntegerToNint(sliceExpr.High), v.castWideIntegerToNint(sliceExpr.Max), view.length), true
+			v.sliceBoundOperand(sliceExpr.High), v.sliceBoundOperand(sliceExpr.Max), view.length), true
 	case sliceExpr.High != nil:
 		return fmt.Sprintf("@unsafe.Pointer.View<%s>(%s, %s, %s, %d)", view.elem, operand, low,
-			v.castWideIntegerToNint(sliceExpr.High), view.length), true
+			v.sliceBoundOperand(sliceExpr.High), view.length), true
 	}
 
-	// The open form away from copy is the whole array from lo. N is a constant, so an array no slice can hold is
-	// known here: the door refuses it by name at run time, and this says so at conversion time.
-	if view.length > maxManagedSliceLength {
-		v.showWarning("the open slice %s of an array of %d elements has no slice this runtime can hold: it is refused by name at run time (it is aliased only as a direct argument of copy)",
-			v.getPrintedNode(sliceExpr), view.length)
-	}
-
+	// The open form away from copy is the whole array from lo.
 	return fmt.Sprintf("@unsafe.Pointer.View<%s>(%s, %s, %d)", view.elem, operand, low, view.length), true
 }
 
-// maxManagedSliceLength is .NET's Array.MaxLength, the longest span: what golib's GoSliceLimit refuses past.
+// maxManagedSliceLength is .NET's Array.MaxLength, the most elements an array<T> or a span can have (golib's GoSliceLimit).
 const maxManagedSliceLength = 0x7FFFFFC7
 
 // arrayPointerCopyDoor renders a builtin copy whose destination or source is the OPEN form of an array's view,

@@ -139,4 +139,11 @@ func main() {
 		return fmt.Sprint(uintptr(unsafe.Pointer(np)), " ", unsafe.Pointer(np) == nil, " ",
 			uintptr(unsafe.Pointer(n2)), " ", unsafe.Pointer(n2) == nil, " ", unsafe.Pointer(P2(pp)) == unsafe.Pointer(pp))
 	})
+	try("14 the box of a P in any", func() string {
+		seen := map[any]int{(*pair)(p1(pp)): 1}
+		seen[(*pair)(P2(pp))]++
+		return fmt.Sprintf("%d %T %T", seen[pp], (*pair)(p1(pp)), (*pair)(p1(nil)))
+	})
 }
+
+func p1(p P) P { return p }

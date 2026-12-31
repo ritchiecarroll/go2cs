@@ -67,7 +67,7 @@ internal static void arrays() {
         fmt.Println(vʗ3._<@string>());
     });
 
-    var (pair, ok) = v._<array<any>>(ᐧ, 2);
+    var (pair, ok) = v.AsGoType(typeof(array<any>))._<array<any>>(ᐧ, 2);
     fmt.Println(pair.Clone(), ok);
     (var grid, ok) = v._<array<array<@string>>>(ᐧ, 2, 3);
     fmt.Printf("%q %v\n"u8, grid, ok);

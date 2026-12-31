@@ -497,6 +497,15 @@ func (v *Visitor) liftTypeParamConstraints(typeParams *ast.FieldList, owner stri
 			continue
 		}
 
+		// A constraint equal to another declaration's takes that one's lift (equalInlineConstraints.go).
+		if liftName, ok := equalInlineConstraintLift(iface); ok {
+			for i := first; i < index; i++ {
+				publishInlineConstraintLift(goOwner, i, liftName)
+			}
+
+			continue
+		}
+
 		// `[A, B interface{…}]` shares one constraint expression, so it lifts once, under the first.
 		name := field.Names[0].Name
 
@@ -592,7 +601,10 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 
 	v.emitFuncDecl(funcDecl)
 
-	enclosing.WriteString(v.outputBuilder.String())
+	text := v.outputBuilder.String()
+	v.recordUnsizedZeros(funcDecl, text)
+
+	enclosing.WriteString(text)
 	v.outputBuilder = enclosing
 }
 
@@ -743,9 +755,9 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 
 	// Analyze function variables for reassignments and redeclarations (variable shadows).
 	v.performVariableAnalysis(funcDecl, signature)
+	v.markDiscardedDereferences(funcDecl.Body)
 
-	// Record the function-local untyped consts whose declaration tightens to a single
-	// concrete basic type (the declaration and every wrapper-keyed cast site consult it).
+	// Record the untyped consts whose declaration tightens to one basic type, for it and every wrapper-keyed cast site.
 	v.performUntypedConstAnalysis(funcDecl)
 
 	// Scope defer/recover to THIS function's own body: a `defer`/`recover` inside a nested
@@ -790,7 +802,7 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 	v.closureRepointedParams = nil
 
 	for obj := range closureRepointedPointerParams(funcDecl, v.info) {
-		if _, isPtr := v.paramPointerType(obj.Type()); !isPtr || v.pointerParamIsBoxedLocal(obj) {
+		if _, isPtr := v.paramPointerType(obj.Type()); !isPtr || v.pointerParamIsLocal(obj) {
 			continue
 		}
 
@@ -808,7 +820,7 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 	// A pointer parameter a view may reach is read through its box the same way (arrayViewParams.go): the entry
 	// alias would dereference a view, which has no array<E> to answer.
 	for _, obj := range v.arrayViewParamsOf(funcDecl, signature) {
-		if _, isPtr := v.paramPointerType(obj.Type()); !isPtr || v.pointerParamIsBoxedLocal(obj) {
+		if _, isPtr := v.paramPointerType(obj.Type()); !isPtr || v.pointerParamIsLocal(obj) {
 			continue
 		}
 
@@ -1194,7 +1206,7 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 			// paramPointerType also classifies an ERASED pointer-core type parameter (`p P` under
 			// `[P *T]` renders as `ж<T> Ꮡp` — see pointerCoreConstraint), so it takes the same
 			// deref-alias and box conventions as a plain pointer parameter.
-			if pointerType, ok := v.paramPointerType(param.Type()); ok && !v.pointerParamIsBoxedLocal(param) {
+			if pointerType, ok := v.paramPointerType(param.Type()); ok && !v.pointerParamIsLocal(param) {
 				if i == 0 && funcDecl.Recv != nil && !directBoxReceiver {
 					// Skip receiver parameter (direct-ж receivers get the deref below, so
 					// the box parameter `Ꮡx` resolves to the value `x` in the body).
@@ -1412,6 +1424,8 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 		// take it: Go's direct-call rule (recoverForms.go).
 		if local, ok := packageRecovererFlagNames[funcDecl]; ok {
 			blockPrefix += fmt.Sprintf("%s%svar %s = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?", v.newline, v.indent(v.indentLevel+1), local)
+		} else if packageMarkClearers[funcDecl] {
+			blockPrefix += fmt.Sprintf("%s%sGoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's", v.newline, v.indent(v.indentLevel+1))
 		}
 
 		blockPrefix += resultParameters.String()
@@ -1443,7 +1457,7 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 
 		namelessFuncReceiver := directBoxReceiver && isNamelessFuncReceiver(signature)
 
-		if implicitPointers.Len() > 0 || paramHeapBoxes.Len() > 0 || skippedDeadPointerAlias || hasRefLoweredParams || namelessFuncReceiver {
+		if implicitPointers.Len() > 0 || paramHeapBoxes.Len() > 0 || skippedDeadPointerAlias || hasRefLoweredParams || namelessFuncReceiver || directBoxReceiver && v.pointerParamIsLocal(signature.Recv()) {
 			updatedSignature := strings.Builder{}
 			dupBlankParams := hasDuplicateBlankParams(parameters) || bodyUsesBlankDiscard(funcDecl)
 
@@ -1488,6 +1502,14 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 							updatedSignature.WriteRune('_')
 						} else if v.pointerParamIsBoxedLocal(param) {
 							updatedSignature.WriteString(getHeapBoxParamName(param))
+						} else if v.pointerParamIsLocal(param) {
+							receiverName := param.Name()
+
+							if adjusted, ok := v.varNames[param]; ok && adjusted != "" {
+								receiverName = adjusted
+							}
+
+							updatedSignature.WriteString(getSanitizedIdentifier(receiverName))
 						} else {
 							updatedSignature.WriteString(AddressPrefix + param.Name())
 						}
@@ -1574,7 +1596,7 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 					updatedSignature.WriteString(v.getCSharpTypeName(param.Type()))
 					updatedSignature.WriteRune(' ')
 
-					if _, ok := v.paramPointerType(param.Type()); ok && !v.pointerParamIsBoxedLocal(param) {
+					if _, ok := v.paramPointerType(param.Type()); ok && !v.pointerParamIsLocal(param) {
 						// An unnamed or blank (`_`) pointer param is never referenced (no deref alias
 						// above), so emit a plain name without the box `Ꮡ` convention — synthesized
 						// unique only when blanks would collide (else a lone `_` is kept).
@@ -1933,7 +1955,7 @@ func (v *Visitor) identIsParameter(ident *ast.Ident) bool {
 	if obj := v.info.ObjectOf(ident); obj != nil && v.paramObjects != nil {
 		// A pointer parameter whose own address is taken is declared as a heap-boxed local and renders as one
 		// (see addressTakenPointerParams).
-		return v.paramObjects[obj] && !v.pointerParamIsBoxedLocal(obj)
+		return v.paramObjects[obj] && !v.pointerParamIsLocal(obj)
 	}
 
 	return true
@@ -2363,7 +2385,7 @@ func (v *Visitor) generateParametersSignature(signature *types.Signature, addRec
 			// key, and as the attribute everywhere else (emitParamDims).
 			// A func-literal parameter at a CONSTRAINT-PROXY delegate position is DECLARED at the
 			// proxy under a synthesized incoming name; the literal's body prologue re-declares the
-			// Go name at this natural type (see constraintProxyLitParamTypes). Handled here rather
+			// Go name at this natural type (see constraintProxyLitTypes). Handled here rather
 			// than inside getCSharpTypeName because only the DECLARATION moves — every other
 			// rendering of the same Go type, the body's own uses included, stays as it was.
 			if proxyType, ok := v.funcLitProxyParamTypes[param.Name()]; ok {
@@ -2540,7 +2562,7 @@ func getHeapBoxLitParamName(renderedName string) string {
 }
 
 // getConstraintProxyLitParamName renders the incoming name for a FUNCTION-LITERAL parameter
-// declared at a CONSTRAINT-PROXY type (see constraintProxyLitParamTypes). The Go name is re-declared
+// declared at a CONSTRAINT-PROXY type (see constraintProxyLitTypes). The Go name is re-declared
 // from it in the literal's body prologue, so the incoming name must not collide with it — the
 // shadow marker keeps them distinct while leaving the Go name readable in the emitted signature's
 // vicinity, matching the `ʗp` convention the heap-box parameter beside it uses for the same reason.
@@ -2962,12 +2984,14 @@ var linknameForwardTargets = map[string]bool{
 	// memmove, strhash and throw: pebble, wazero, sonic and ristretto.
 	"runtime.memhash":              true,
 	"runtime.strhash":              true,
+	"runtime.typehash":             true,
 	"runtime.nanotime":             true,
 	"runtime.cputicks":             true,
 	"runtime.memclrNoHeapPointers": true,
 	"runtime.memmove":              true,
 	"runtime.mallocgc":             true,
 	"runtime.throw":                true,
+	"runtime.getAuxv":              true,
 }
 
 // linknameForwardOwnBodies names the pulls that are NOT forwarded because the pulling package answers them itself, in
@@ -3033,7 +3057,7 @@ var linknameForwardDefinitions = map[string]string{
 // reflect2's slice pulls, unsafe_NewArray and typedslicecopy, answer through MakeSlice, and SliceAt and Copy.
 //
 // The runtime rows answer through runtime's own companions (hash_impl.cs, memmove_impl.cs, cputicks_impl.cs,
-// panic_impl.cs) and, for mallocgc, through a new byte slice: the one request it answers is the pullers' own, bytes
+// panic_impl.cs), for typehash through the hash of golib's map keys, and, for mallocgc, through a new byte slice: the one request it answers is the pullers' own, bytes
 // with no type.
 var linknameForwardBridges = map[string]string{
 	"reflect.typedmemmove": "reflect.GoLinknameTypedmemmove",
@@ -3052,12 +3076,14 @@ var linknameForwardBridges = map[string]string{
 
 	"runtime.memhash":              "runtime.GoLinknameMemhash",
 	"runtime.strhash":              "runtime.GoLinknameStrhash",
+	"runtime.typehash":             "runtime.GoLinknameTypehash",
 	"runtime.nanotime":             "runtime.GoLinknameNanotime",
 	"runtime.cputicks":             "runtime.GoLinknameCputicks",
 	"runtime.memclrNoHeapPointers": "runtime.GoLinknameMemclrNoHeapPointers",
 	"runtime.memmove":              "runtime.GoLinknameMemmove",
 	"runtime.mallocgc":             "runtime.GoLinknameMallocgc",
 	"runtime.throw":                "runtime.GoLinknameThrow",
+	"runtime.getAuxv":              "runtime.GoLinknameGetAuxv",
 }
 
 // linknameForwardPushOnly names linknameForwardBridges rows whose target Go's reflect does NOT DECLARE at all: the
@@ -3078,16 +3104,19 @@ var linknameForwardPushOnly = map[string]string{
 // syscall.setsockopt's own signature is the puller's, and it is here so that the pair is answered in one place and the
 // generated wrapper keeps its Go access. Explicit rows naming the target, never a general loosening of the bodyless
 // rule (COORD's T36 ruling (c)). The runtime rows: mallocgc's body is Go's own allocator over memory a managed process
-// does not have, throw's is hand-owned (panic_impl.cs), cputicks has a body on some architectures and none on others,
-// and nanotime stands with them so that the runtime's own functions keep their Go access.
+// does not have, typehash's walks a value's memory by its type, throw's is hand-owned (panic_impl.cs), cputicks has a body on
+// some architectures and none on others, and nanotime and getAuxv stand with them so that the runtime's own functions keep their
+// Go access.
 var linknameForwardBridgeOverBody = map[string]bool{
 	"reflect.mapassign":  true,
 	"syscall.getsockopt": true,
 	"syscall.setsockopt": true,
+	"runtime.typehash":   true,
 	"runtime.nanotime":   true,
 	"runtime.cputicks":   true,
 	"runtime.mallocgc":   true,
 	"runtime.throw":      true,
+	"runtime.getAuxv":    true,
 }
 
 // linknameBridgeIterWords is a linknameForwardBridgeShapes parameter element that is not a basic kind: a pointer to a
@@ -3118,6 +3147,10 @@ const (
 // internal/unsafeheader's Slice there and reflect2 passes its own sliceHeader, one layout under two names. The
 // forwarder passes the header's Data and Len, which are the words Go's typedslicecopy reads.
 const linknameBridgeSliceHeader types.BasicKind = -6
+
+// linknameBridgeUintptrSlice is a linknameForwardBridgeShapes result element, []uintptr: getAuxv's pairs. It is the same
+// golib slice type on both sides of the forward.
+const linknameBridgeUintptrSlice types.BasicKind = -7
 
 // linknameBridgeShape is the one pull shape a linknameForwardBridges bridge answers: the puller's parameter kinds and
 // result kinds, in order, with no variadic.
@@ -3160,6 +3193,8 @@ var linknameForwardBridgeShapes = map[string]linknameBridgeShape{
 	"runtime.memhash": {params: []types.BasicKind{types.UnsafePointer, types.Uintptr, types.Uintptr}, results: []types.BasicKind{types.Uintptr}},
 	// func strhash(p unsafe.Pointer, h uintptr) uintptr
 	"runtime.strhash": {params: []types.BasicKind{types.UnsafePointer, types.Uintptr}, results: []types.BasicKind{types.Uintptr}},
+	// func typehash(t uintptr, p unsafe.Pointer, h uintptr) uintptr
+	"runtime.typehash": {params: []types.BasicKind{types.Uintptr, types.UnsafePointer, types.Uintptr}, results: []types.BasicKind{types.Uintptr}},
 	// func nanotime() int64
 	"runtime.nanotime": {params: []types.BasicKind{}, results: []types.BasicKind{types.Int64}},
 	// func cputicks() int64
@@ -3172,6 +3207,8 @@ var linknameForwardBridgeShapes = map[string]linknameBridgeShape{
 	"runtime.mallocgc": {params: []types.BasicKind{types.Uintptr, types.UnsafePointer, types.Bool}, results: []types.BasicKind{types.UnsafePointer}},
 	// func throw(s string)
 	"runtime.throw": {params: []types.BasicKind{types.String}},
+	// func runtime_getAuxv() []uintptr
+	"runtime.getAuxv": {params: []types.BasicKind{}, results: []types.BasicKind{linknameBridgeUintptrSlice}},
 }
 
 // linknameBridgeShapeHolds reports whether a pull's own declaration has the one shape its bridge answers.
@@ -3240,7 +3277,7 @@ func linknameSignatureHasShape(signature *types.Signature, shape linknameBridgeS
 }
 
 // linknameResultHasKind reports whether t is a linknameForwardBridgeShapes result element: a basic kind, or one of the
-// slice elements linknameBridgePointerSlice and linknameBridgeInt32Slices name.
+// slice elements linknameBridgePointerSlice, linknameBridgeInt32Slices and linknameBridgeUintptrSlice name.
 func linknameResultHasKind(t types.Type, kind types.BasicKind) bool {
 	switch kind {
 	case linknameBridgePointerSlice:
@@ -3249,6 +3286,8 @@ func linknameResultHasKind(t types.Type, kind types.BasicKind) bool {
 		return isSliceOf(t, func(elem types.Type) bool {
 			return isSliceOf(elem, func(inner types.Type) bool { return isBasicKind(inner, types.Int32) })
 		})
+	case linknameBridgeUintptrSlice:
+		return isSliceOf(t, func(elem types.Type) bool { return isBasicKind(elem, types.Uintptr) })
 	case linknameBridgeError:
 		return types.Identical(t, types.Universe.Lookup("error").Type())
 	}

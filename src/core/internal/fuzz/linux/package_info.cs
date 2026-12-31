@@ -97,7 +97,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("internal/fuzz/counters_supported.go", "counters_supported.cs", "AAoiwoKC")]
 [assembly: GoPositionMap("internal/fuzz/coverage.go", "coverage.cs", "AAscooKuwoKCvKKClIKCgoKmgpSCgpSqooKClKqigoKmqqKCgqamgoKClLiSAAwWgoKCgoKCgg==")]
 [assembly: GoPositionMap("internal/fuzz/encoding.go", "encoding.cs", "ABkwwoKUpoIACgS0AAwaAAoWxoKUxgAPHIKU6rTEtqiygpSCgpSCgpSCooKClIKClJQAEQaCgoKClIKClIKUlIKClIKClIKClIKClKaCgoKClKS0tKaCgpSCgoKUgoKClMqYgpSCpoK0gpSClJTEppS0gpTEuKSClLSClKSmgpSCgpSCgpSClIKUpIKUpIKUpIKUgqSClLSClIKClKSClIKClKS6ku6CpIKkgqSCpLTKkpSCpIKkgqSCpLQ=")]
-[assembly: GoPositionMap("internal/fuzz/fuzz.go", "fuzz.cs", "AE2qAQALAoKUgpSClJSmgoKmgoKSyIKSlpKCsoKCgpS4AAcQlIKUgpSCgsqCooKUgoKClIIACRKCgoKUgoKCgoKCpoKCsoKClIKClO6CgpKkgpSCpoKCgqaCgoKmAAkIyIKCguqClJSCgoKSgpSCpoKUyoKCgqaCgoLaggAHEpSCgoIACBCCgoKSgt4ACBKmpoKCgoKUgoK6lIKCgoIADRqCAAYQpoKCkoIACRTItgAQIIKmgqaCAAcY4oKygoKUgoKClIKCypSClAAZQqKCpgCBAcYCtIKCpgAIEoKUgoKCgsqCgriCgqaCgqaUlIKCgoKUgoKCpqaCgoKmgoKCgoKkpIKkooKCpLaCAAIaAAoCppSCppSmgoKUyoKUpoKmgoKClIKCpqiSgqqigryiggAGEIKmyqqippSCgpSUgpSCgoKClIKCuIKCgqaqooIAAiAADQKssoKUgoKCgpSqoqiCAAIQ0oKUgoKm3IKUAAkUooKClK7CgoKCgpSCgtyClIKCgpSCgoKClJSClKaCgoKUgpSqooKUgoKUgoKmruKCgoKUgoKUpoKmgoKCpqYAEyiUgqaigg==", "119-148:1;153-168:2;188-198:3", "", "175=New/1/1/2;305=New/1/1/2;325=diffCoverage/1/1/3,countBits/1/1/3;340=countBits/1/1/3;379=countBits/1/2/5,countBits/2/2/6;667=Now/1/2/2,Now/2/2/6;789=warmupRun/1/1/3", "120:17", "165:53,166:9")]
+[assembly: GoPositionMap("internal/fuzz/fuzz.go", "fuzz.cs", "AE2qAQALAoKUgpSClJSmgoKmgoKSyIKClpKCsoKCgpS4AAcQlIKUgpSCgsqCooKUgoKClIIACRKCgoKUgoKCgoKCpoKCsoKClIKClO6CgpKkgpSCpoKCgqaCgoKmAAkIyIKCguqClJSCgoKSgpSCpoKUyoKCgqaCgoLaggAHEpSCgoIACBCCgoKSgt4ACBKmpoKCgoKUgoK6lIKCgoIADRqCAAYQpoKCkoIACRTItgAQIIKmgqaCAAcY4oKygoKUgoKClIKCypSClAAZQqKCpgCBAcYCtIKCpgAIEoKUgoKCgsqCgriCgqaCgqaUlIKCgoKUgoKCpqaCgoKmgoKCgoKkpIKkooKCpLaCAAIaAAoCppSCppSmgoKUyoKUpoKmgoKClIKCpqiSgqqigryiggAGEIKmyqqippSCgpSUgpSCgoKClIKCuIKCgqaqooIAAiAADQKssoKUgoKCgpSqoqiCAAIQ0oKUgoKm3IKUAAkUooKClK7CgoKCgpSCgtyClIKCgpSCgoKClJSClKaCgoKUgpSqooKUgoKUgoKmruKCgoKUgoKUpoKmgoKCpqYAEyiUgqaigg==", "119-148:1;153-168:2;188-198:3", "", "174=New/1/1/2;304=New/1/1/2;324=diffCoverage/1/1/3,countBits/1/1/3;339=countBits/1/1/3;378=countBits/1/2/5,countBits/2/2/6;666=Now/1/2/2,Now/2/2/6;788=warmupRun/1/1/3", "119:17", "164:53,165:9")]
 [assembly: GoPositionMap("internal/fuzz/mem.go", "mem.cs", "ADF2tOrUgoKUkoKCyoKCuIKokqqigoKokoKssoKClIIAAhLigoKU", "72-77:1", "", "", "", "72:53,73:9")]
 [assembly: GoPositionMap("internal/fuzz/minimize.go", "minimize.cs", "AAkWgqaC3KaCgoKUgoKmyoKClIKCgoKmgqa4goKCgpSCgoKmgoLcgoKCpoKClKam", "", "", "", "21:23")]
 [assembly: GoPositionMap("internal/fuzz/mutator.go", "mutator.cs", "ABImgqaCpoKClKqipKSkugAKELiClLS0tLS0tLS0tLSCxrS0gpSClIKUgrSClIKUgpSCxMiCgoKCpoKUlJSCtoKUlJSCyoKCgoKmgpSUpoK2gpSUlILKgoKCpoKUgpSUgraClIKUlIK2goKUgpSUgraClILuABQqsoKCgpSmgqKCgsyCggAEEIKClII=", "259-264:1", "", "", "", "304:58,305:9")]
@@ -226,7 +226,7 @@ partial class fuzzᴛMalformedCorpusError {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this ref MalformedCorpusError e) => fuzz_package.Error⁔(ref e);
 }
 partial class fuzzᴛcontextReader {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ж<contextReader> Ꮡcr, slice<byte> b) => fuzz_package.Read⁔(Ꮡcr, b);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (nint, error) Read(this ж<contextReader> Ꮡcr, slice<byte> b) => fuzz_package.Read⁔(Ꮡcr, b);
 }
 partial class fuzzᴛcoordinator {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (bool, error) addCorpusEntries(this ref coordinator c, bool addToCache, params ꓸꓸꓸCorpusEntry entriesʗp) => fuzz_package.addCorpusEntries⁔(ref c, addToCache, entriesʗp);
@@ -295,8 +295,8 @@ partial class fuzzᴛworker {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (fuzzResult min, error err) minimize(this ж<worker> Ꮡw, context.Context ctx, fuzzMinimizeInput input) => fuzz_package.minimize⁔(Ꮡw, ctx, input);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool isRunning(this ref worker w) => fuzz_package.isRunning⁔(ref w);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error startAndPing(this ж<worker> Ꮡw, context.Context ctx) => fuzz_package.startAndPing⁔(Ꮡw, ctx);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error /*err*/ start(this ж<worker> Ꮡw) => fuzz_package.start⁔(Ꮡw);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error stop(this ж<worker> Ꮡw) => fuzz_package.stop⁔(Ꮡw);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static error /*err*/ start(this ж<worker> Ꮡw) => fuzz_package.start⁔(Ꮡw);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static error stop(this ж<worker> Ꮡw) => fuzz_package.stop⁔(Ꮡw);
 }
 partial class fuzzᴛworkerClient {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ж<workerClient> Ꮡwc) => fuzz_package.Close⁔(Ꮡwc);

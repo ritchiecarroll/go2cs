@@ -193,7 +193,7 @@ registry and the duck-typing shells exactly as above:
 ```csharp
 public static bool Is<T>(any x) {
     switch (x.type()) {
-    case {} ᴛ0 when ᴛ0._<T>(out var _): {
+    case {} ᴛ0 when ᴛ0._<T>(out var _, []): {
         return true;
     }}
 
@@ -201,7 +201,8 @@ public static bool Is<T>(any x) {
 }
 ```
 
-With a binding the label is `case {} Δv when Δv._<T>(out var v):`, and `v` binds at T as Go binds it. In a
+The empty list says that only the type argument knows which Go type is asked for, where one C# type stands for two
+([Empty interface](empty-interface.md)). With a binding the label is `case {} Δv when Δv._<T>(out var v, []):`, and `v` binds at T as Go binds it. In a
 multi-type clause (`case T, string:`) the label binds a discard and the body re-binds `v` to the tag, as any
 multi-type clause does. `case nil` and `default` are unchanged, and `{}` never matches null, so `Is[any](nil)` is
 false, as in Go. Guarded by the `TypeParamCaseLabel` behavioral test (interface arguments by method set from value,
@@ -209,7 +210,8 @@ pointer and anonymous-interface implementers; concrete arguments by identity, a 
 beside `int`, `nil` and `default` cases; a multi-type clause; and the comma-ok form, output-compared vs Go).
 
 **A label that holds an unnamed array states its lengths.** `[2]int` and `[3]int` are two Go types and one C# type,
-`array<nint>`. A label of one array dimension keeps its type pattern and tests the length in the guard. Any other
+`array<nint>`. A label of one array dimension keeps its type pattern and tests the length in the guard, unless its element type is a type
+parameter (`case [2]T:`). Any other
 label that holds an unnamed array takes the `when`-guard form through `_<T>`, with the lengths an
 [assertion](empty-interface.md#an-assertion-states-the-array-lengths-of-its-type) to the type states:
 

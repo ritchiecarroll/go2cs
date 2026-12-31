@@ -121,7 +121,11 @@ func (m *ModuleConverter) addTestOnlyPackages(moduleDir string, closure map[stri
 		Env:        m.closureLoaderEnv(),
 	}
 
-	roots, err := packages.Load(cfg, "./...")
+	roots, err := loadPackages(cfg, "./...")
+
+	if err == nil {
+		roots, err = m.usePortableModuleFiles(roots, cfg, "./...")
+	}
 
 	if err != nil {
 		return fmt.Errorf("loading the module's test closure: %w", err)
@@ -193,7 +197,27 @@ func (m *ModuleConverter) addTestOnlyPackages(moduleDir string, closure map[stri
 		addReachedImportPaths(root, reached, make(map[string]bool))
 	}
 
+	for _, path := range m.testedPackagesLeftOut() {
+		showWarning("%s has tests, and go2cs left the package out of the conversion: its tests do not run", path)
+	}
+
 	return nil
+}
+
+// testedPackagesLeftOut lists the packages with tests that are not in the convert-set, sorted. Phase B runs the tests of the
+// convert-set's packages, so it would pass over these with no word.
+func (m *ModuleConverter) testedPackagesLeftOut() []string {
+	var left []string
+
+	for path := range m.testClosures {
+		if m.graph.packages[path] == nil {
+			left = append(left, path)
+		}
+	}
+
+	sort.Strings(left)
+
+	return left
 }
 
 // addReachedImportPaths adds the import path of every package pkg reaches through its imports to reached.
@@ -382,6 +406,9 @@ func runModuleTests(moduleDir string, outRoot string, options Options, corpusRel
 		return fmt.Errorf("phase A (module conversion): %w", err)
 	}
 
+	// Phase B loads each package with its tests: the closure of phase A is not held beside those.
+	converter.options.closure = nil
+
 	refusedCode := make(map[string]string, len(converter.refused))
 
 	for _, r := range converter.refused {
@@ -460,6 +487,8 @@ func runModuleTests(moduleDir string, outRoot string, options Options, corpusRel
 			unvalidated[pkg.Path] = outcome
 		}
 	}
+
+	fmt.Print(takeStaleOutputSummary())
 
 	if len(unvalidated) > 0 && recordsUnvalidatedPackages(options) {
 		if err := recordUnvalidatedModulePackages(outRoot, converter.options.mainModulePath, unvalidated); err != nil {

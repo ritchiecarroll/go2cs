@@ -9,8 +9,7 @@ using @unsafe = unsafe_package;
 partial class main_package {
 
 public static @unsafe.Pointer NoEscape(@unsafe.Pointer p) {
-    var x = (uintptr)p;
-    return (@unsafe.Pointer)((uintptr)(x ^ 0));
+    return p;
 }
 
 internal static bool alwaysFalse;

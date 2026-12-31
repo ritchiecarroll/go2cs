@@ -18,20 +18,14 @@ partial struct Label {
 
 public static void Set(this ref Label l, @string s) { l.L = strings.ToUpper(s); }
 
-public partial interface FromStrings_PT<T> /*dyn*/ {
-    //  Type constraints: *T
-    // Derived operators: none
-    void Set(@string _);
-}
-
-public static slice<T> FromStrings<T, PTΔFromStrings_PT>(slice<@string> @in)
-    /* where PT : FromStrings_PT<T> (erased: PT renders as ж<T>) */
-    where PTΔFromStrings_PT : struct, FromStrings_PTΔshape<ж<T>, T>
+public static slice<T> FromStrings<T, PTΔinlineSet_PT>(slice<@string> @in)
+    /* where PT : inlineSet_PT<T> (erased: PT renders as ж<T>) */
+    where PTΔinlineSet_PT : struct, inlineSet_PTΔshape<ж<T>, T>
 {
     var @out = new slice<T>(len(@in));
     foreach (var (i, s) in range(@in)) {
         var p = Ꮡ(@out, i);
-        PTΔFromStrings_PT.Set(p, s);
+        PTΔinlineSet_PT.Set(p, s);
     }
     return @out;
 }
@@ -133,7 +127,7 @@ public static partial bool SetOrSkip<T, PTΔSetter>(ж<T> p, @string s)
 }
 
 internal static void main() {
-    fmt.Println(FromStrings<Ref, RefжFromStrings_PTΔshape>(slice<@string>(["a", "bb"])), FromStrings<Label, LabelжFromStrings_PTΔshape>(slice<@string>(["a"])));
+    fmt.Println(FromStrings<Ref, RefжinlineSet_PTΔshape>(slice<@string>(["a", "bb"])), FromStrings<Label, LabelжinlineSet_PTΔshape>(slice<@string>(["a"])));
     fmt.Println(New<Ref, RefжSetterΔshape>("1234567"), New<Label, LabelжSetterΔshape>("b"));
     fmt.Println(Sum<Count, CountжAdderΔshape>(1, 2, 3));
     fmt.Println(Cleared<Count, CountжResetPtrΔshape>(new Count(C: 9)));
@@ -149,6 +143,7 @@ internal static void main() {
     helpers();
     ifaces();
     forwards();
+    onward();
     typeNames();
 }
 

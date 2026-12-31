@@ -2,6 +2,7 @@ namespace go;
 
 using cmp = cmp_package;
 using fmt = fmt_package;
+using strconv = strconv_package;
 using strings = strings_package;
 using fnlib = GenericDelegateAdapter.fnlib_package;
 using GenericDelegateAdapter;
@@ -15,7 +16,7 @@ partial struct Field {
 internal delegate Field anyFieldC<T>(@string _Δp0, T _Δp1);
 
 internal static partial Field Any⁔<T>(/*this*/ anyFieldC<T> f, @string key, any val) {
-    var (v, _) = val._<T>(ᐧ);
+    var (v, _) = val._<T>(ᐧ, []);
     return f(key, v);
 }
 
@@ -167,6 +168,44 @@ internal static void main() {
 
     main_get get = new fnlib_Getterᴠmain_get(new fnlib.Getter<@string>([GoFunc("main.func3")] () => "got"));
     fmt.Println(get.Get());
+
+    atRunTime();
+}
+
+internal static any boxed<T>(Func<T, @string> f) { return ((f is {} fnᴛ1 ? new fnlib.Handler<T>(fnᴛ1) : null)).OrTypedNilFunc(); }
+
+internal partial interface atRunTime_type /*dyn*/ {
+    nint Get();
+}
+
+internal partial interface atRunTime_typeᴛ1 /*dyn*/ {
+    @string Next();
+}
+
+internal static void atRunTime() {
+    foreach (var (_, v) in range(new any[]{
+        new fnlib.Handler<float64>([GoFunc("atRunTime.func1")] (float64 f) => fmt.Sprint("float ", f)),
+        boxed([GoFunc("atRunTime.func2")] (byte b) => fmt.Sprint("byte ", b)),
+        Ꮡ(slice<fnlib.Handler<bool>>([strconv.FormatBool]), 0),
+        new fnlib.Getter<nint>([GoFunc("atRunTime.func3")] () => 7),
+        new ordFieldC<nint>(Int),
+        new counter<@string>([GoFunc("atRunTime.func4")] () => "next")
+    }.slice())) {
+        var (h, okΔ1) = v._<handler>(ᐧ); if (okΔ1) {
+            fmt.Println("handler", h.Handle(1.5D), h.Handle((byte)3), h.Handle(true));
+        }
+        var (g, okΔ2) = v._<atRunTime_type>(ᐧ); if (okΔ2) {
+            fmt.Println("getter", g.Get());
+        }
+        var (a, okΔ3) = v._<AnyField>(ᐧ); if (okΔ3) {
+            fmt.Println("field", a.Any("k", (nint)5));
+        }
+        var (n, okΔ4) = v._<atRunTime_typeᴛ1>(ᐧ); if (okΔ4) {
+            fmt.Println("counter", n.Next());
+        }
+        var (_, ok) = v._<fmt.Stringer>(ᐧ);
+        fmt.Printf("%T %v\n"u8, v, ok);
+    }
 }
 
 } // end main_package

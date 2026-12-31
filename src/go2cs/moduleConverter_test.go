@@ -245,7 +245,7 @@ func TestRecurseLocalRefsPinTheTargetPlatform(t *testing.T) {
 			"<PropertyGroup Condition=\"'$(GoTargetArch)' == ''\">",
 			"<GoTargetArch>" + c.goarch + "</GoTargetArch>",
 			// The library's own default is not named: a C# project outside the tree would build each library twice.
-			"<ItemDefinitionGroup Condition=\"'$(GoTargetOS)/$(GoTargetArch)' != 'windows/amd64'\">",
+			"<ItemDefinitionGroup Condition=\"'$(GoTargetOS)/$(GoTargetArch)' != '$(GoHostTarget)'\">",
 			"<AdditionalProperties>GoTargetOS=$(GoTargetOS);GoTargetArch=$(GoTargetArch)</AdditionalProperties>",
 		} {
 			if !strings.Contains(props, line) {
@@ -370,10 +370,11 @@ func TestRecurseLocalRefsImportTheRollForward(t *testing.T) {
 
 // TestLibraryOutputHoldsTheLibraryAlone: .NET copies everything a library references into the library's own output, so
 // each package of a converted module holds a copy of nearly the whole standard library. golib's go.lib.output.targets
-// ends that for a library where GoCopyReferencesToLibraryOutput=false asks for it, and only there: k8s.io/api's test
-// program needs the copies (J475). Each root a converted project can build under imports it: the output root of -recurse, the
-// repository's src and the root deploy-core.ps1 writes. Not go.lib.targets, which reaches a user's own C# library. The
-// build itself is read by src/tests/PackageTests/LocalRefsPlatform (OUTPUT).
+// ends that for a library, and brings the program of a project that needs the copies what it lacks (J475: k8s.io/api's test
+// program). Each root a converted project can build under imports it: the output root of -recurse, the repository's src and
+// the root deploy-core.ps1 writes. With package references the output root finds the file in go.lib, whose targets name it
+// (J490: a NuGet build of Caddy filled 13.8 GB). go.lib.targets does not import it, since that reaches a user's own C#
+// library. The build itself is read by src/tests/PackageTests/LocalRefsPlatform (OUTPUT, TWIN).
 func TestLibraryOutputHoldsTheLibraryAlone(t *testing.T) {
 	const file = "core/golib/buildTransitive/go.lib.output.targets"
 
@@ -381,13 +382,24 @@ func TestLibraryOutputHoldsTheLibraryAlone(t *testing.T) {
 
 	NewModuleConverter(Options{go2csPath: filepath.Join(root, "runtime"), recurseOutputRoot: root, recurse: true, targetPlatform: "linux/amd64"}).generateRecurseBuildFiles()
 
+	nugetRoot := t.TempDir()
+
+	NewModuleConverter(Options{recurseOutputRoot: nugetRoot, recurse: true, nugetRefs: true, targetPlatform: "linux/amd64"}).generateRecurseBuildFiles()
+
 	for _, check := range []struct{ file, text string }{
 		{filepath.Join(root, "Directory.Build.targets"), `<Import Project="$(go2csPath)` + file + `"`},
+		{filepath.Join(nugetRoot, "Directory.Build.targets"), `<Import Project="$(_GoLibOutputTargets)"`},
+		{filepath.Join("..", "core", "golib", "buildTransitive", "go.lib.targets"), "<_GoLibOutputTargets>$(MSBuildThisFileDirectory)go.lib.output.targets</_GoLibOutputTargets>"},
+		{filepath.Join("..", "core", "golib", "golib.csproj"), `<None Include="buildTransitive/go.lib.output.targets" Pack="true"`},
 		{filepath.Join("..", "Directory.Build.targets"), `<Import Project="$(MSBuildThisFileDirectory)` + file + `"`},
 		{filepath.Join("..", "deploy-core.ps1"), `<Import Project="$(MSBuildThisFileDirectory)` + file + `"`},
 		{filepath.Join("..", filepath.FromSlash(file)), "<GoLibOutputTargetsImported>true</GoLibOutputTargetsImported>"},
-		{filepath.Join("..", filepath.FromSlash(file)), `Condition="'$(OutputType)' == 'Library' and '$(GoCopyReferencesToLibraryOutput)' == 'false' and '$(EnableDynamicLoading)' != 'true'"`},
+		{filepath.Join("..", filepath.FromSlash(file)), `Condition="'$(OutputType)' == 'Library' and '$(GoCopyReferencesToLibraryOutput)' != 'true' and '$(EnableDynamicLoading)' != 'true'"`},
 		{filepath.Join("..", filepath.FromSlash(file)), `<ReferenceCopyLocalPaths Remove="@(_GoReferenceNotCopied)" />`},
+		// A library's own publish is complete, as .NET makes it.
+		{filepath.Join("..", filepath.FromSlash(file)), `BeforeTargets="_ComputeResolvedCopyLocalPublishAssets"`},
+		// A program that hides transitive references takes from the libraries' builds what their folders do not hold.
+		{filepath.Join("..", filepath.FromSlash(file)), `<ReferenceCopyLocalPaths Include="@(_GoMissingReference)" />`},
 	} {
 		if text := readGenerated(t, check.file); !strings.Contains(text, check.text) {
 			t.Errorf("%s lacks %q", check.file, check.text)
@@ -399,7 +411,7 @@ func TestLibraryOutputHoldsTheLibraryAlone(t *testing.T) {
 		t.Errorf("%s deletes files", file)
 	}
 
-	if text := readGenerated(t, filepath.Join("..", "core", "golib", "buildTransitive", "go.lib.targets")); strings.Contains(text, "go.lib.output.targets") {
+	if text := readGenerated(t, filepath.Join("..", "core", "golib", "buildTransitive", "go.lib.targets")); strings.Contains(text, `<Import Project="$(MSBuildThisFileDirectory)go.lib.output.targets"`) || strings.Contains(text, `<Import Project="$(_GoLibOutputTargets)"`) {
 		t.Error("go.lib.targets imports go.lib.output.targets: a package consumer's own library would lose .NET's default")
 	}
 }
@@ -434,6 +446,41 @@ func TestRecurseLocalRefsImportTheAotFoldDefault(t *testing.T) {
 		{filepath.Join(golib, "buildTransitive", "go.lib.aot.targets"), `<RuntimeHostConfigurationOption Include="System.GC.Concurrent" Value="false" Condition="'@(_GoConcurrentGcChosen)' == ''" />`},
 		{filepath.Join(golib, "buildTransitive", "go.lib.targets"), `<Import Project="$(MSBuildThisFileDirectory)go.lib.aot.targets" Condition="'$(GoLibAotTargetsImported)' != 'true'" />`},
 		{filepath.Join(golib, "golib.csproj"), `<None Include="buildTransitive/go.lib.aot.targets" Pack="true" PackagePath="buildTransitive/" />`},
+	} {
+		if text := readGenerated(t, check.file); !strings.Contains(text, check.text) {
+			t.Errorf("%s lacks %q", check.file, check.text)
+		}
+	}
+}
+
+// TestLocalRefsImportTheTrimSwitch: golib and every go.* assembly carry the mark that lets a trimmer remove what a
+// program does not reach (src/core/Directory.Build.props), and GoTrimPackages=false keeps them whole (golib's
+// go.lib.trim.targets). A package consumer reads the switch through go.lib.targets; a local-reference program and the
+// repository's own programs reference golib's PROJECT, so buildTransitive never reaches them and their
+// Directory.Build.targets import the file. A path that loses the import ignores the switch and says nothing.
+func TestLocalRefsImportTheTrimSwitch(t *testing.T) {
+	const want = `<Import Project="$(go2csPath)core/golib/buildTransitive/go.lib.trim.targets"`
+
+	root := t.TempDir()
+
+	NewModuleConverter(Options{go2csPath: filepath.Join(root, "runtime"), recurseOutputRoot: root, recurse: true, targetPlatform: "linux/amd64"}).generateRecurseBuildFiles()
+
+	targets := readGenerated(t, filepath.Join(root, "Directory.Build.targets"))
+
+	if !strings.Contains(targets, want) || !strings.Contains(targets, "'$(GoLibTrimTargetsImported)' != 'true'") {
+		t.Errorf("output-root Directory.Build.targets does not import golib's go.lib.trim.targets under its guard:\n%s", targets)
+	}
+
+	core := filepath.Join("..", "core")
+	golib := filepath.Join(core, "golib")
+
+	for _, check := range []struct{ file, text string }{
+		{filepath.Join(core, "Directory.Build.props"), `<AssemblyMetadata Include="IsTrimmable" Value="True" />`},
+		{filepath.Join(golib, "buildTransitive", "go.lib.trim.targets"), "<GoLibTrimTargetsImported>true</GoLibTrimTargetsImported>"},
+		{filepath.Join(golib, "buildTransitive", "go.lib.trim.targets"), `Condition="'$(GoTrimPackages)' == 'false' and '$(PublishTrimmed)' == 'true'"`},
+		{filepath.Join(golib, "buildTransitive", "go.lib.targets"), `<Import Project="$(MSBuildThisFileDirectory)go.lib.trim.targets" Condition="'$(GoLibTrimTargetsImported)' != 'true'" />`},
+		{filepath.Join(golib, "golib.csproj"), `<None Include="buildTransitive/go.lib.trim.targets" Pack="true" PackagePath="buildTransitive/" />`},
+		{filepath.Join("..", "Directory.Build.targets"), `<Import Project="$(MSBuildThisFileDirectory)core/golib/buildTransitive/go.lib.trim.targets"`},
 	} {
 		if text := readGenerated(t, check.file); !strings.Contains(text, check.text) {
 			t.Errorf("%s lacks %q", check.file, check.text)

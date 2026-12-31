@@ -375,11 +375,11 @@ public class CrashReportTests
 
             // The header Go writes above a traceback, and the blank line above it — composed from
             // the SAME appendGoFrames debug.Stack() uses, so a frame here is spelled exactly as
-            // runtime/debug's banked TestStack requires. The Go frame that raised the panic prints;
-            // this test method is a host frame, which Go's traceback has no place for.
+            // runtime/debug's banked TestStack requires. The Go frame that raised the panic prints, and
+            // beneath it this test method, which is the C# that called it (J564, HostFramesInACrashTests).
             StringAssert.StartsWith(report, "panic: oops\n\ngoroutine 1 [running]:\n");
             StringAssert.Contains(report, "tracebackprobe.Raise()\n");
-            Assert.IsFalse(report.Contains(nameof(TheConvertedRuntimeRegistersTheTracebackRenderer)), report);
+            StringAssert.Contains(report, $"GolibTests.CrashReportTests.{nameof(TheConvertedRuntimeRegistersTheTracebackRenderer)}(...)\n\t");
         }
     }
 
@@ -438,25 +438,24 @@ public class CrashReportTests
             "expected the deferring frame, then every frame below it -- read: " + string.Join(" | ", frames));
     }
 
-    // Two deferring frames (Go: s1f, s1g, s1Two) and three deferring activations (Go: s1r, s1r, s1r, s1Rec): the frames
-    // between the first catch and the last re-raise were never recorded, so the crash prints exactly what it always has,
-    // the top of Go's. These pin TODAY's output; recording every re-catch (S1's full fix, post-hop) moves them, visibly.
+    // Two deferring frames (Go: s1f, s1g, s1Two) and three deferring activations (Go: s1r, s1r, s1r, s1Rec). golib records
+    // each re-catch's stretch of the trace (PanicException.ExtendSite), and the crash prints the whole of it, as Go does (#59).
     [TestMethod]
-    public void ACrashPastTwoDeferringFramesPrintsExactlyWhatItAlwaysHas()
+    public void ACrashPastTwoDeferringFramesShowsEveryFrame()
     {
         string[] frames = CrashFramesOf(crashchainprobe_package.s1Two);
 
-        CollectionAssert.AreEqual(new[] { "crashchainprobe.s1f" }, frames,
-            "two deferring frames must print exactly what they printed before -- read: " + string.Join(" | ", frames));
+        CollectionAssert.AreEqual(new[] { "crashchainprobe.s1f", "crashchainprobe.s1g", "crashchainprobe.s1Two" }, frames,
+            "expected both deferring frames, then their caller -- read: " + string.Join(" | ", frames));
     }
 
     [TestMethod]
-    public void ACrashPastRecursiveDeferringFramesPrintsExactlyWhatItAlwaysHas()
+    public void ACrashPastRecursiveDeferringFramesShowsEveryActivation()
     {
         string[] frames = CrashFramesOf(crashchainprobe_package.s1Rec);
 
-        CollectionAssert.AreEqual(new[] { "crashchainprobe.s1r" }, frames,
-            "recursive deferring frames must print exactly what they printed before -- read: " + string.Join(" | ", frames));
+        CollectionAssert.AreEqual(new[] { "crashchainprobe.s1r", "crashchainprobe.s1r", "crashchainprobe.s1r", "crashchainprobe.s1Rec" }, frames,
+            "expected every activation of the recursion, then its caller -- read: " + string.Join(" | ", frames));
     }
 
     // Runs body, which must end in an escaping panic, and returns the function names of runtime's crash traceback for it
@@ -482,8 +481,10 @@ public class CrashReportTests
 
         Assert.AreEqual("goroutine 1 [running]:", lines[0], traceback);
 
+        // Go's frames: the C# of this class that called the probe prints beneath them (J564), and is not what
+        // these guards compare.
         return Array.ConvertAll(
-            Array.FindAll(lines[1..], line => !line.StartsWith('\t')),
+            Array.FindAll(lines[1..], line => !line.StartsWith('\t') && !line.StartsWith("GolibTests.", StringComparison.Ordinal)),
             line => line[..line.IndexOf('(')]);
     }
 }

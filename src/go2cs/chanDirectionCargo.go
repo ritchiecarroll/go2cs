@@ -151,7 +151,17 @@ func chanElemArrayDims(t types.Type) []int64 {
 		return nil
 	}
 
-	return arrayOfDims(chanType.Elem(), underlyingOf)
+	return arrayOfDims(chanType.Elem(), underlyingOrArrayCore)
+}
+
+// underlyingOrArrayCore is underlyingOf, with a type parameter seen as the array type its constraint states (arrayCoreZero):
+// a receive from a closed channel builds its element's zero from these lengths.
+func underlyingOrArrayCore(t types.Type) types.Type {
+	if core := typeArgArrayCore(t); core != nil {
+		return core
+	}
+
+	return underlyingOf(t)
 }
 
 func goChanDirMember(dir types.ChanDir) string {

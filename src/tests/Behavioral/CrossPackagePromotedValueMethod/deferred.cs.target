@@ -189,7 +189,7 @@ internal static partial void methodValue() {
     var recvʗ1 = r.ΔClone();
     
     var rʗ1 = r;
-    var year = () => recvʗ1.Time.Year();
+    var year = [GoWrapper("Time.Year-fm", "time")] () => recvʗ1.Time.Year();
     r.Time = next;
     fmt.Println("method value", year(), r.Time.Year());
 }

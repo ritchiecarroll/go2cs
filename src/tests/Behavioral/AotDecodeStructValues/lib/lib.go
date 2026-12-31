@@ -9,3 +9,14 @@ type Config struct {
 	Name  string
 	Items map[string]deep.Item
 }
+
+// Author is embedded below.
+type Author struct {
+	By string
+}
+
+// Stamped has a type defined over it in package main.
+type Stamped struct {
+	Author
+	Title string
+}

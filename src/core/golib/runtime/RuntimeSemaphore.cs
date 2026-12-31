@@ -14,7 +14,7 @@
 // - cansemacquire, SemaBucket.Queue, SemaBucket.Dequeue, Acquire: INSPIRED BY src/runtime/sema.go, Go 1.26.11, funcs
 //   cansemacquire, semacquire1; methods semaRoot.queue, semaRoot.dequeue. The same atomic count, FIFO or LIFO queue
 //   and acquire order, per address in a managed table.
-// - Release's handoff over golib's goroutines and the bucket table: original go2cs code.
+// - Release's handoff over golib's goroutines, the bucket table and AcquireParked: original go2cs code.
 
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -72,8 +72,25 @@ namespace go.golib;
 {
     private sealed class SemaWaiter
     {
-        internal readonly ManualResetEventSlim Signal = new(false);
+        // What a wake sets: the event a plain waiter's thread sleeps on, or the slot a twin awaits (AcquireParked). One of
+        // the two is there.
+        private readonly ManualResetEventSlim? m_signal;
+        private readonly GoParkSlot? m_slot;
         internal bool HandedOff;
+
+        internal SemaWaiter() => m_signal = new ManualResetEventSlim(false);
+
+        internal SemaWaiter(GoParkSlot slot) => m_slot = slot;
+
+        internal void Sleep() => m_signal!.Wait();
+
+        internal void Wake()
+        {
+            if (m_slot is { } slot)
+                slot.Wake();
+            else
+                m_signal!.Set();
+        }
 
         // Set by the WAITER as the last act of Acquire after a handoff, and waited on by the releaser:
         // Go's goyield (see Release). Created only on a handoff, under the bucket lock, so the ordinary
@@ -242,7 +259,7 @@ namespace go.golib;
                 {
                     Monitor.Exit(b);
                     locked = false;
-                    w.Signal.Wait();
+                    w.Sleep();
                 }
             }
             finally
@@ -261,6 +278,69 @@ namespace go.golib;
             }
 
             // Normal wake: we were merely readied — re-compete for the count.
+        }
+    }
+
+    /// <summary>
+    /// <see cref="Acquire(ж{uint32}, WaitReason)"/> for a goroutine on the M:N scheduler: a goroutine that has to wait
+    /// gives its carrier back and is resumed when a release wakes it.
+    /// </summary>
+    /// <remarks>
+    /// The caller asks <see cref="GoScheduler.RequireParkable"/> first, and before it changes any count of its own: a park
+    /// the scheduler refuses here would leave the waiter queued.
+    /// </remarks>
+    public static GoTask AcquireParked(ж<uint32> s, WaitReason reason) =>
+        cansemacquire(s) ? default : acquireParkedAsync(s, reason);
+
+    // Acquire's loop. What takes the bucket's lock is in queueParked, which is not async: when an await throws out of its
+    // awaiter, no finally of the async method runs, the exit of a lock included. The scope ends after the await for the
+    // same reason.
+    private static async GoTask acquireParkedAsync(ж<uint32> s, WaitReason reason)
+    {
+        while (queueParked(s, reason, out Goroutine.ParkScope scope) is { } parked)
+        {
+            await parked.slot;
+            scope.Dispose();
+
+            if (parked.waiter.HandedOff)
+            {
+                parked.waiter.Resumed?.Set();
+                return;
+            }
+
+            // Normal wake: re-compete for the count, as a plain waiter does.
+            if (cansemacquire(s))
+                return;
+        }
+    }
+
+    // Queues the calling goroutine with a slot to await, or takes a permit that came meanwhile and answers null. The park
+    // is entered under the bucket's lock, as in Acquire.
+    private static (SemaWaiter waiter, GoParkSlot slot)? queueParked(ж<uint32> s, WaitReason reason, out Goroutine.ParkScope scope)
+    {
+        scope = default;
+
+        while (true)
+        {
+            SemaBucket b = bucketFor(s);
+
+            lock (b)
+            {
+                if (b.Retired)
+                    continue;
+
+                if (cansemacquire(s))
+                {
+                    retireIfIdle(s, b);
+                    return null;
+                }
+
+                GoParkSlot slot = new();
+                SemaWaiter w = new(slot);
+                b.Queue(w, lifo: false);
+                scope = Goroutine.ParkTwin(reason);
+                return (w, slot);
+            }
         }
     }
 
@@ -324,7 +404,7 @@ namespace go.golib;
 
         // Go's readyWithTime -> goready, on the releaser's side, before the signal.
         Goroutine.Ready(w.Parker);
-        w.Signal.Set();
+        w.Wake();
 
         // GO'S DIRECT HANDOFF YIELD (sema.go semrelease1: `if s.ticket == 1 && getg().m.locks == 0 {
         // goyield() }`). Having handed the permit over, Go queues the RELEASER behind the readied waiter on

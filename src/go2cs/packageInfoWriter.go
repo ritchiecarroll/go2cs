@@ -720,29 +720,38 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 						interfaceArguments = ", InterfaceArguments = new[] { " + strings.Join(spelled, ", ") + " }"
 					}
 
-					if positions := genericInterfaceRecordTargetArguments[closedCarrierPairKey(recordedInterfaceName, implementation)]; len(positions) > 0 {
-						spelled := make([]string, len(positions))
+				}
 
-						for i, position := range positions {
-							spelled[i] = strconv.Itoa(position)
-						}
+				typeArguments := ""
 
-						interfaceArguments += ", TargetArguments = new[] { " + strings.Join(spelled, ", ") + " }"
-					}
+				if strings.HasPrefix(interfaceName, openGenericImplementRecordPrefix) {
+					typeArguments = recordTypeArgumentList("InterfaceTypeArguments", interfaceRecordTypeArguments[closedCarrierPairKey(recordedInterfaceName, implementation)], qualifyLocalTypeRef)
+				}
+
+				typeArguments += recordTypeArgumentList("StructTypeArguments", structRecordTypeArguments[closedCarrierPairKey(recordedInterfaceName, implementation)], qualifyLocalTypeRef)
+
+				// A pair may have both: the type implements the interface in one choice of its parameters, which a constraint
+				// asks for, and its conversions take the adapter class. Each is a record of its own.
+				definitionArguments := []string{interfaceArguments + typeArguments}
+				pairKey := closedCarrierPairKey(recordedInterfaceName, implementation)
+
+				if _, implementsItself := genericInterfaceRecordChoices[pairKey]; implementsItself && !genericInterfaceRecordConflicts.Contains(pairKey) && typeArguments != "" {
+					definitionArguments = []string{interfaceArguments, typeArguments}
 				}
 
 				if inner, ok := strings.CutPrefix(implementation, PointerPrefix+"<"); ok && strings.HasPrefix(inner, openGenericImplementRecordPrefix) {
-					lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, %s, Pointer = true%s)]", openGenericTypeofRef(strings.TrimSuffix(inner, ">")), interfaceRecord, interfaceArguments))
+					for _, arguments := range definitionArguments {
+						lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, %s, Pointer = true%s)]", openGenericTypeofRef(strings.TrimSuffix(inner, ">")), interfaceRecord, arguments))
+					}
+
 					continue
 				}
 
 				if strings.HasPrefix(implementation, openGenericImplementRecordPrefix) {
-					if strings.HasPrefix(interfaceName, openGenericImplementRecordPrefix) {
-						lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, %s%s)]", openGenericTypeofRef(implementation), interfaceRecord, interfaceArguments))
-						continue
+					for _, arguments := range definitionArguments {
+						lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, %s%s)]", openGenericTypeofRef(implementation), interfaceRecord, arguments))
 					}
 
-					lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, typeof(%s))]", openGenericTypeofRef(implementation), qualifyLocalTypeRef(interfaceName)))
 					continue
 				}
 
@@ -850,19 +859,26 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 				closed = "Closed = true, "
 			}
 
+			// Its proxy's name, where two pairs would share the plain one (proxyNameCollisions.go).
+			proxyName := ""
+
+			if nonSelf && proxy[2] != "" {
+				proxyName = fmt.Sprintf(", ProxyName = \"%s\"", proxy[2])
+			}
+
 			if genericElement {
 				// The self-referential form names the interface's definition, which the generator closes over the proxy.
 				if !nonSelf {
 					interfaceRef += "<>"
 				}
 
-				lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, typeof(%s), %sConstraintProxy = true)]", elementRef, interfaceRef, closed))
+				lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, typeof(%s), %sConstraintProxy = true%s)]", elementRef, interfaceRef, closed, proxyName))
 				continue
 			}
 
 			// A non-self record names the interface as it is: there is no type parameter to close over a placeholder.
 			if nonSelf {
-				lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>(%sConstraintProxy = true)]", elementRef, interfaceRef, closed))
+				lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>(%sConstraintProxy = true%s)]", elementRef, interfaceRef, closed, proxyName))
 				continue
 			}
 
@@ -1189,7 +1205,17 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 	// Write updated package info file, unless it is unchanged (incrementalWrites.go)
 	var contents strings.Builder
 
-	for _, line := range packageInfoLines {
+	for i, line := range packageInfoLines {
+		// A section rendered while the files were visited can hold a deferred dynamic-type marker, as a converted file can,
+		// and it is resolved and reported as there (resolveDynamicTypeMarkers). Until 2026-12-27 a shape witness of an
+		// interface whose method takes another package's unnamed struct left one here, under exit code 0 (J502).
+		line, unresolved := resolvedDynamicTypeText(line)
+
+		for _, signature := range unresolved {
+			showWarning("Unresolved dynamic type: %s in \"%s\"(%d)", signature, packageInfoFileName, i+1)
+			recordUnresolvedDynamicType(signature, packageInfoFileName, i+1)
+		}
+
 		contents.WriteString(line + "\r\n")
 	}
 

@@ -154,8 +154,8 @@ Where Go's own semantics draw a C# warning in one file (a local whose every use 
 package variable nothing writes), an `.editorconfig` beside that `.csproj` turns it off for that file only
 ([Conversion Strategies](ConversionStrategies.md#package-conversion)).
 
-A `Package license is unspecified` warning matters only if you publish that converted module as a NuGet package. The
-converted code builds and runs without a license setting.
+A `Package license is unspecified` warning (go2cs 1.26.12.2 and earlier) matters only if you publish that converted module as
+a NuGet package. Later releases warn when you make the package, with `dotnet pack`.
 
 On Linux, converting `golang.org/x/sys/unix` prints a run of `warning GO2CS2009` lines and one `unsafe.Sizeof`
 warning; on Windows, `golang.org/x/sys/windows` prints a run of `warning GO2CS2009` lines and three `unsafe.Sizeof`
@@ -232,9 +232,10 @@ where a native launcher is built beside the
 assembly — `colordemo.exe` on Windows, `./colordemo` on Linux — and runs the same program.
 
 To ship the app, `dotnet publish -c Release -r <runtime>` produces a self-contained, ReadyToRun-compiled
-program ([Tuning converted code](Tuning.md#choosing-a-deployment) compares it with the JIT and Native AOT). A converted project trims in partial mode: the .NET framework is trimmed, while golib, the
-converted packages and the app itself are kept whole, so the members they reach by reflection survive the
-publish. A project may set its own `TrimMode`. The publish prints IL2104 trim warnings, and the program still runs
+program ([Tuning converted code](Tuning.md#choosing-a-deployment) compares it with the JIT and Native AOT). A converted project trims in partial mode: unused code is removed from the .NET framework
+and, from go2cs 1.26.12.3, from golib and the `go.*` packages. The converted module and the app itself are
+kept whole ([what a trimmed publish removes](Tuning.md#what-a-trimmed-publish-removes)). A project may set its own
+`TrimMode`. The publish prints IL2104 trim warnings, and the program still runs
 ([Limitations](Limitations.md#what-works-but-costs-you-something) says what they mean). If you add C# code of your own that
 uses `System.Text.Json`, it needs [one property](ConsumingGoFromCSharp.md#good-to-know) in the project.
 
@@ -252,6 +253,21 @@ _Expected output:_
 
 <!-- measured 2026-11-09 on linux-x64 with the go2cs dotnet tool 1.26.10.3, steps 1-4 end to end (bash forms):
      5 projects, build 0 warnings 0 errors, prints "hello from fatih/color" (user-facing docs audit). -->
+
+## Convert again after a change
+
+Change the Go program, run the same command again, and the C# in the output folder is brought up to date. The file
+`go2cs.outputs.lock` at the top of that folder says what go2cs wrote there. Commit it to git together with the C#; the build output in
+`.artifacts` stays out, by the `.gitignore` that go2cs puts there. With the record go2cs sees what a person changed in between, and keeps it:
+
+- **A converted file that you changed by hand** is not lost: the new conversion takes its place, and your text is kept beside it as
+  `main.cs.edited`. The end of the run names it.
+- **A package or project that you added** (`dotnet add package`, `dotnet add reference`) stays.
+- **The C# of a Go file that you deleted or renamed** is set aside as `main.cs.old`, so that no build takes it.
+- **C# files of your own** in the same folder stay as they are.
+
+<!-- 2026-12-28 (C5; COORD's order): src/go2cs/outputsLock.go, staleOutputs.go; TestFileChangedByHandIsKept, TestCSharpOfARemovedGoFileIsSetAside,
+     TestSecondConversionWritesTheSameBytes, TestAddedReferenceStaysInItsProject, TestOutputHasAGitIgnore. The first release after 1.26.12.2. An output with no such file is written over as before. -->
 
 ## Use a converted library from C#
 
@@ -300,10 +316,94 @@ Each tag selects a fallback a library ships for something converted code cannot 
   CPU detection when the package loads; with `noasm` it uses its pure-Go version, which reports no CPU
   features, and libraries built on it, such as github.com/zeebo/xxh3, take their portable code paths.
 
-When a module is validated, Go's own `go test` run uses the same tags, so both sides are compared on the same
-code (with `-tests` they are `purego,math_big_pure_go,safe,noasm`, the standard library's two tags first). An
-explicit `-tags` replaces the default entirely. To convert the files a plain `go build` selects instead, pass
+When a module is validated, Go's own `go test` run uses the same tags and the same files, so both sides are compared on
+the same code (with `-tests` the tags are `purego,math_big_pure_go,safe,noasm`, the standard library's two first). An
+explicit `-tags` replaces the default tags entirely. To convert the files a plain `go build` selects instead, pass
 `-module-safe-tag=false`.
+
+## Assembly in a module
+
+Some packages have assembly that no build tag turns off: a file `sum_amd64.s`, and beside it a `sum_generic.go` that Go
+takes only on processors without such a file. go2cs does not convert assembly. Each function written in it converts to a stub
+that throws when called, and the conversion names it ([`GO2CS2012`](DiagnosticCodes.md)).
+
+For the packages in this table, go2cs takes the other files instead: the ones that Go chooses for a processor the module has
+no assembly for. A converted program that uses the package printed what the Go program prints with its assembly, or the
+package's own tests gave what they give in Go.
+
+| Module | Packages | Versions that were run |
+|---|---|---|
+| `github.com/RoaringBitmap/roaring/v2` | its first | v2.37.0 |
+| `github.com/aead/chacha20` | `chacha` | v0.0.0-20180709150244-8b13a72661da |
+| `github.com/aead/siphash` | its first | v1.0.1 |
+| `github.com/cloudflare/bn256` | its first | v0.0.0-20260909220639-22942e3c14a0 |
+| `github.com/cockroachdb/crlib` | `crbytes` | v0.0.0-20261124235842-79757bfad8dc |
+| `github.com/dchest/siphash` | its first | v1.2.3 |
+| `github.com/dgraph-io/ristretto/v2` | `z/simd` | v2.4.2 |
+| `github.com/junegunn/fzf` | `src/algo` | v0.77.0 |
+| `github.com/kilic/bls12-381` | its first | v0.1.0 |
+| `github.com/klauspost/crc32` | its first | v1.3.0 |
+| `github.com/minio/blake2b-simd` | its first | v0.0.0-20160723061019-3f5f724cb5b1 |
+| `github.com/nspcc-dev/tzhash` | `gf127`, `tz` | v1.8.4 |
+| `github.com/petermattis/goid` | its first | v0.0.0-20261227110605-a29de45ea577 |
+| `github.com/phuslu/goid` | its first | v1.0.2 |
+| `github.com/prysmaticlabs/gohashtree` | its first | v0.0.5-beta |
+| `github.com/tetratelabs/wazero` | its first, `internal/engine/wazevo/backend/isa/amd64` | v1.8.0 |
+| `github.com/tmthrgd/go-byte-test` | its first | v0.0.0-20190904060354-2794345b9929 |
+| `github.com/tmthrgd/go-hex` | its first | v0.0.0-20190904060850-447a3041c3bc |
+| `github.com/tmthrgd/go-memset` | its first | v0.0.0-20190904060434-6fb7a21f88f1 |
+| `github.com/tmthrgd/go-popcount` | its first | v0.0.0-20190904054823-afb1ace8b04f |
+| `github.com/zeebo/blake3` | `internal/alg/compress/compress_avx512`, `internal/alg/compress/compress_sse41`, `internal/alg/hash/hash_avx2`, `internal/alg/hash/hash_avx512` | v0.3.0 |
+| `lukechampine.com/blake3` | `guts` | v1.5.3 |
+
+The log names each such package and its files:
+
+```text
+github.com/petermattis/goid: its assembly does not convert; go2cs uses the module's portable Go files (goid_slow.go)
+```
+
+The table's version is the one that was compared with Go. Another version of the module takes its portable files too, and the
+log then names the version that was compared.
+
+So the program runs the module's own Go code, which is slower than its assembly. `runtime.GOARCH` stays the real one. A
+package that chooses by processor whether that assembly runs, as wazero does between its compiler and its interpreter, is
+converted from the other files too. With `-tests`, Go's `go test` runs the same files, and the module's `MODULE.md` lists these
+packages, with each exported name the other files do not have.
+
+### Another module's portable files
+
+For a package that is not in the table, the end of the conversion says that such files exist. To convert from them, name the
+module or the package, several with commas:
+
+```shell
+go2cs -recurse "-module-portable=example.com/sum" path/to/program out_root
+```
+
+`-module-portable=all` takes them for every package that has them. This is not the default because no rule can tell from a
+module's code that its portable files give the results of its assembly: a function there can compile, run and give a wrong
+answer, where the stub stops the program and names itself.
+
+So compare first. Convert the module's own tests [with `-tests`](#validate-a-converted-modules-tests) and
+`-module-portable=all`, and run Go's own `go test` as well, which uses the assembly. If both pass, the package can come into the
+table: [open an issue](https://github.com/ritchiecarroll/go2cs/issues) with the module, its version and the two results.
+
+### When go2cs keeps the target's files
+
+Another version of a module in the table can differ from the one that was run. So go2cs also checks the files, and keeps the
+target's in these cases, with the reason in the log:
+
+- something that uses the package would not compile;
+- a file for the other processor holds numbers of that machine: system calls or a page size;
+- a constant or a type has another value or size there, and it is exported or the rest of the package reads it. For example, a
+  `BlockSize` that is 16 in the other files and 64 in the target's;
+- a function would only return a constant there, such as a cycle counter that answers 0. It would run and be wrong with no
+  message. A function that answers `false`, for "not supported", is fine.
+
+A package also keeps them where a function would have no Go body in the other files either.
+
+For a package that `-module-portable` names, the second, third and fourth case are warnings, and the package converts from its
+portable files. `-module-portable=none` turns the table off. `-module-safe-tag=false` does the same, and the packages that
+`-module-portable` names still take their portable files.
 
 ## Validate a converted module's tests
 
@@ -318,7 +418,7 @@ go2cs -tests -recurse -test-action all -go2cspath path/to/go2cs/src path/to/modu
 - **It needs a go2cs clone of the converter's own release.** The generated projects reference the converted standard
   library on disk, so `-go2cspath` names the `src` folder of a go2cs clone, as an absolute path (or set `GO2CSPATH`).
   A clone of another release is refused. `go2cs -version` prints the release, and its tag is `nuget-` and that
-  version: `git clone --branch nuget-1.26.12.2 https://github.com/ritchiecarroll/go2cs.git`.
+  version: `git clone --branch nuget-1.26.12.3 https://github.com/ritchiecarroll/go2cs.git`.
 - **The first run takes several minutes**, because it builds the part of the standard library the module uses.
 - **The output root sits outside the module's own source tree.**
 - **The Go release must match.** A module that needs a newer Go than the converted standard library is refused,
@@ -410,7 +510,8 @@ dotnet run -c Debug
 
 `deploy-core.ps1` records the platform of the machine that ran it in the deploy root's `Directory.Build.props`,
 and the standard library builds that flavor, so on that machine no flag is needed; to build for another platform, add
-`-p:GoTargetOS` and `-p:GoTargetArch`. A deploy root staged by an earlier `deploy-core.ps1` records no platform: on
+`-p:GoTargetOS` and `-p:GoTargetArch`. A clone of go2cs used as the root builds the machine's own flavor in the same way.
+A deploy root staged by an earlier `deploy-core.ps1` records no platform: on
 Linux and macOS add `-p:GoTargetOS=linux` (or `darwin`) to `dotnet build` and `dotnet run`, and on Linux Arm64 also
 `-p:GoTargetArch=arm64`, or redeploy. Without them a local standard library builds its Windows flavor, and that
 program stops at start-up with a warning that says so. The program rolls forward to a newer .NET when .NET 10 is
@@ -435,39 +536,31 @@ or a `-p:go2csPath` build global if the runtime root later moves. That props als
 converted for (the host, unless `-platforms` names another); a conversion by go2cs 1.26.11.1 or earlier records none
 and needs the flags above.
 
-### Less disk for a build
+### <a id="less-disk-for-a-build"></a>What a library's output folder holds
 
-.NET copies everything a library references into the library's own output folder. A converted module has many packages, and
-each of them reaches most of the standard library, so a build of a large module fills gigabytes with copies that no program
-reads. `dotnet build -p:GoCopyReferencesToLibraryOutput=false` leaves them out: the output folder of a converted library then
-holds that library's assembly alone, and a program's holds everything it needs, as before.
-
-**It works where the tree builds against a [local standard library](#optional-build-against-a-local-standard-library)**, as plain
-`-recurse` converts it. In a tree of `-recurse=nuget` it changes nothing: the rule is not in the packages.
-<!-- 2026-12-27 (C5), linux-x64, the packages of 1.26.12.2 (run 52125478698): fatih/color's program, 219 MB in its bin folders with the
-     switch and without. The caddy server, 736 packages: 13.8 GB in them with the switch, when the disk was full. The file is imported
-     through go2csPath alone (moduleConverter.go), and go.lib does not carry it. -->
-
-The switch is for a tree **whose modules bring no `golang.org/x` packages of their own**. The standard library holds a copy of
-some of them (`golang.org/x/net`, `x/text`, `x/crypto` and `x/sys`). Where a module requires them too, the test program of
-`go2cs -tests` finds the standard library's copy only through the copied files, and without them it ends at its start with a
-`FileNotFoundException` that names `go.vendor.golang.org.x...`. Programs without tests are not affected.
-
-With the switch:
+The output folder of a converted library holds that library's assembly alone, and a program's holds everything it needs.
+.NET's own default copies everything a library references beside it. A converted module has many packages, and each of them
+reaches most of the standard library, so those copies filled gigabytes that no program reads. Three things follow:
 
 - Something that takes a library from its output folder instead of referencing its project, as a `Reference` with a
-  `HintPath` does, needs the assemblies that the library references beside it. Build that library without
-  the switch. A reference with `Private="true"` is copied all the same, and a library with `EnableDynamicLoading=true`,
-  .NET's property for a plugin, always gets the copies.
+  `HintPath` does, needs the assemblies that the library references beside it. Build that library with
+  `-p:GoCopyReferencesToLibraryOutput=true`, which copies them there. A reference with `Private="true"` is copied without
+  it, and a library with `EnableDynamicLoading=true`, .NET's property for a plugin, always gets the copies.
 - A program with `DisableTransitiveProjectReferences=true` that references the library, and not what the library
-  references, builds and stops at its start with a `FileNotFoundException`. Remove the property, or reference those projects
-  too. A program below the converted output root gets a build warning that names the assemblies; one elsewhere, which does
-  not read go2cs's build files, gets none.
-- A folder from a build without the switch keeps its copies, and a build with the switch does not renew them. Where one is
-  out of date it warns and names the folder: delete it once, or the whole `.artifacts` folder, and build again.
+  references, gets those assemblies where it lies below the converted output root. One elsewhere, which does not read
+  go2cs's build files, builds and stops at its start with a `FileNotFoundException`: remove the property, or reference
+  those projects too.
+- go2cs 1.26.12.2 and earlier left the copies in every library's folder. A build does not renew them, and where one is out
+  of date it warns and names the folder: delete it once, or the whole `.artifacts` folder, and build again.
+
+With `-recurse=nuget` this holds from go2cs 1.26.12.3 on, for a tree that this go2cs or a later one converted and that takes
+`go.*` packages of 1.26.12.3 or later. There the copies are the module's other packages and the symbol files of every
+`go.*` package.
 <!-- src/core/golib/buildTransitive/go.lib.output.targets. .NET's default filled 9 GB beside 175 MB for a build of most of the
-     standard library (P1, 2026-12-26, linux-x64). The switch was the default for a day, until k8s.io/api's test program did
-     not start (P4, 2026-12-27, J475). -->
+     standard library (P1, 2026-12-26, linux-x64). In 1.26.12.2 the copies stayed the default, since k8s.io/api's test program
+     did not start without them (P4, 2026-12-27, J475); the build brings what such a project leaves out now.
+     Package references (J490): a NuGet build of Caddy, 736 packages, filled 13.8 GB of bin folders (C5, 2026-12-27); of a
+     program with fatih/color, 13 to 16 MB for each of its four libraries, 0.4 to 3.6 MB with the rule (P1). -->
 
 ## Mapping modules to NuGet packages
 

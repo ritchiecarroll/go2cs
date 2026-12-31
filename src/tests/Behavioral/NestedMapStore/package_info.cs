@@ -56,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABYqgoKUgqaCgqaUsoKmkJSQlNKC+ti8goKCgoKCgoKCgoKCgoKUlIKCkoKCtIKCgoKUgoKClIKCkpSCgoLOlKKCqIKCgoKCgoKCgoKCgoKCgoKCgpSUgoKCgoKCgoKCggAJBoKClIKCgoKCgqKiloKCgpKCgoKClIKUxIKCAAkIloKCgoKCgoKCgoKCgoKClIKCgoKUgoKCgoKCgpSAkoI=", "226-226:1", "100=main.tally.get", "", "", "265:40,266:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABYqgoKUgqaCgqaUsoKmkJSQlNKC6ti8goKCgoKCgoKCgoKCgoKUlIKCkoKCtIKCgoKUgoKClIKCkpSCgoLOlKKCqIKCgoKCgoKCgoKCgoKCgoKCgpSUgoKCgoKCgoKCggAJBoKClIKCgoKCgqKiloKCgpKCgoKClIKUxIKCAAkIloKCgoKCgoKCgoKCgoKClIKCgoKUgoKCgoKCgpSAkoI=", "226-226:1", "100=main.tally.get", "", "", "264:40,265:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,7 +72,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("anyKey")] internal partial interface anyKeyᴅ {}
+    [GoLocalName("anyKey", Stored = typeof(object))] internal partial interface anyKeyᴅ {}
     internal partial struct counts {}
     internal partial struct failure {}
     internal partial struct index {}

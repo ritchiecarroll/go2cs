@@ -277,7 +277,7 @@ func TestArrayPointerViewDoorReplacesTheCopyingSpan(t *testing.T) {
 		{"two", "return @unsafe.Pointer.View<byte>(p, 0, n, 1048576);"},
 		{"three", "return @unsafe.Pointer.View<byte>(p, lo, n, n, 1125899906842623);"},
 		{"open", "return @unsafe.Pointer.View<byte>(p, 2, 64);"},
-		{"wide", "return @unsafe.Pointer.View<uint16>((@unsafe.Pointer)p, 0, (nint)(n), (nint)(n), 536870912);"},
+		{"wide", "return @unsafe.Pointer.View<uint16>((@unsafe.Pointer)p, 0, n, n, 536870912);"},
 		{"into", "return @unsafe.Pointer.CopyInto<byte>(p, 0, 1125899906842623, src);"},
 		{"intoString", "return @unsafe.Pointer.CopyInto(p, 4, 1125899906842623, \"text\"u8);"},
 		{"from", "return @unsafe.Pointer.CopyFrom<byte>(dst, p, 0, 1125899906842623);"},

@@ -127,7 +127,7 @@ func TestDescriptorCarriersAreRecordedOnTheType(t *testing.T) {
 
 // TestLocalNamesAreRecordedOnTheType holds row 1: converted code carries no [GoLocalName]. A descriptor carrier is
 // declared whole on the package's accessibility record, and a lifted function-local defined type of each wrapper
-// kind (slice, map, number, pointer) carries its Go name on its accessibility record.
+// kind (slice, map, number, pointer) carries its Go name, with the number Go gives it, on its accessibility record.
 func TestLocalNamesAreRecordedOnTheType(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	if testing.Short() {
@@ -143,12 +143,12 @@ func TestLocalNamesAreRecordedOnTheType(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		`[GoLocalName("Token")] public partial interface Tokenᴅ {}`,
-		`[GoLocalName("Named")] public partial interface Namedᴅ {}`,
-		`[GoLocalName("local")] internal partial struct main_local {}`,
-		`[GoLocalName("localMap")] internal partial struct main_localMap {}`,
-		`[GoLocalName("localNum")] internal partial struct main_localNum {}`,
-		`[GoLocalName("localPtr")] internal partial struct main_localPtr {}`,
+		`[GoLocalName("Token", Stored = typeof(object))] public partial interface Tokenᴅ {}`,
+		`[GoLocalName("Named", Stored = typeof(go.fmt_package.Stringer))] public partial interface Namedᴅ {}`,
+		`[GoLocalName("local", Number = 1)] internal partial struct main_local {}`,
+		`[GoLocalName("localMap", Number = 2)] internal partial struct main_localMap {}`,
+		`[GoLocalName("localNum", Number = 3)] internal partial struct main_localNum {}`,
+		`[GoLocalName("localPtr", Number = 4)] internal partial struct main_localPtr {}`,
 	} {
 		if !strings.Contains(packageInfo, want) {
 			t.Errorf("want %s in package_info.cs:\n%s", want, packageInfo)

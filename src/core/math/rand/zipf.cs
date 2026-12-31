@@ -81,7 +81,7 @@ internal static uint64 Uint64⁔(/*this*/ ж<Zipf> Ꮡz) {
             break;
         }
     }
-    return (uint64)k;
+    return trunc<uint64>(k);
 }
 
 } // end rand_package

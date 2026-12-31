@@ -51,7 +51,7 @@
 // The exported Syscall, Syscall6, Syscall9, RawSyscall and RawSyscall6 below keep their Go 1.24 shape:
 // one libc call applying Go's failure test to the result. Their notes follow, unchanged.
 //
-// On darwin `fn`/`trap` is not a syscall number but the address of a libc function — every generated
+// On darwin `fn` is not a syscall number but the address of a libc function (`trap` may be either: callTrap) — every generated
 // wrapper in zsyscall_darwin_amd64.cs passes FuncPCABI0(libc_<sym>_trampoline), which the class-B
 // resolver turns into the exported symbol's real address — so each body is one indirect C call with
 // the arguments as they arrive, and Go's own failure test applied to the result, read off
@@ -102,13 +102,59 @@ private static (uintptr r1, uintptr r2, Errno err) call(uintptr fn, ReadOnlySpan
     return ((uintptr)r1, (uintptr)0, (Errno)(uintptr)errno);
 }
 
-// The exported family: `trap` is a libc address on darwin exactly as `fn` is below. Syscall, Syscall6 and
-// Syscall9 enter a system call around it, as Go's asm_darwin_amd64.s does; RawSyscall and RawSyscall6 do not.
+// Go's exported family takes a system call's NUMBER: `syscall.Syscall(syscall.SYS_IOCTL, ...)`, and its assembly traps with
+// it. The number goes to libc's own syscall(2) here. The family also takes the ADDRESS of a libc function, which is what
+// the converter gives a //go:linkname pull of syscall.syscall, syscall6, syscall9, rawSyscall and rawSyscall6
+// (golang.org/x/sys/unix's wrappers; internal/syscall/unix, by hand), also in packages that an earlier go2cs converted. The
+// two cannot meet: macOS maps nothing in the first page, and the numbers end below 600.
+private const nuint firstAddress = 4096;
+
+private static nint s_syscall;
+private static nint s_pipe;
+
+private static (uintptr r1, uintptr r2, Errno err) callTrap(uintptr trap, ReadOnlySpan<nuint> args) {
+    if (trap == 0 || trap >= firstAddress) {
+        return call(trap, args, GoLibcErrnoRule.Int32MinusOne);
+    }
+
+    // The calls that answer in two registers. libc's syscall(2) hands back one, so none of them can go through it.
+    if (trap == SYS_PIPE) {
+        return pipeByNumber();
+    }
+
+    if (trap == SYS_FORK || trap == SYS_VFORK) {
+        throw panic("syscall: fork by its number is not supported on macOS: the .NET runtime's other threads would not be in " +
+                    "the child. Use os/exec, os.StartProcess or syscall.ForkExec.");
+    }
+
+    if (s_syscall == 0) {
+        s_syscall = GoCgoDynamicImports.Resolve("syscall", libSystemPath);
+    }
+
+    Span<nuint> words = stackalloc nuint[args.Length + 1];
+    words[0] = trap;
+    args.CopyTo(words[1..]);
+    return call((uintptr)(nuint)s_syscall, words, GoLibcErrnoRule.SystemCall);
+}
+
+// pipe(2)'s two descriptors are its two result registers; libc's pipe stores them.
+private static unsafe (uintptr r1, uintptr r2, Errno err) pipeByNumber() {
+    if (s_pipe == 0) {
+        s_pipe = GoCgoDynamicImports.Resolve("pipe", libSystemPath);
+    }
+
+    int* ends = stackalloc int[2];
+    var (r1, _, err) = call((uintptr)(nuint)s_pipe, [(nuint)ends], GoLibcErrnoRule.Int32MinusOne);
+    return err != 0 ? (r1, (uintptr)0, err) : ((uintptr)(nuint)ends[0], (uintptr)(nuint)ends[1], (Errno)0);
+}
+
+// Syscall, Syscall6 and Syscall9 enter a system call around the call, as Go's asm_darwin_amd64.s does; RawSyscall and
+// RawSyscall6 do not.
 public static partial (uintptr r1, uintptr r2, Errno err) Syscall(uintptr trap, uintptr a1, uintptr a2, uintptr a3) {
     runtime_package.syscallEntersyscall();
 
     try {
-        return call(trap, stackalloc nuint[] { a1, a2, a3 }, GoLibcErrnoRule.Int32MinusOne);
+        return callTrap(trap, stackalloc nuint[] { a1, a2, a3 });
     }
     finally {
         runtime_package.syscallExitsyscall();
@@ -119,7 +165,7 @@ public static partial (uintptr r1, uintptr r2, Errno err) Syscall6(uintptr trap,
     runtime_package.syscallEntersyscall();
 
     try {
-        return call(trap, stackalloc nuint[] { a1, a2, a3, a4, a5, a6 }, GoLibcErrnoRule.Int32MinusOne);
+        return callTrap(trap, stackalloc nuint[] { a1, a2, a3, a4, a5, a6 });
     }
     finally {
         runtime_package.syscallExitsyscall();
@@ -130,7 +176,7 @@ public static partial (uintptr r1, uintptr r2, Errno err) Syscall9(uintptr trap,
     runtime_package.syscallEntersyscall();
 
     try {
-        return call(trap, stackalloc nuint[] { a1, a2, a3, a4, a5, a6, a7, a8, a9 }, GoLibcErrnoRule.Int32MinusOne);
+        return callTrap(trap, stackalloc nuint[] { a1, a2, a3, a4, a5, a6, a7, a8, a9 });
     }
     finally {
         runtime_package.syscallExitsyscall();
@@ -138,11 +184,11 @@ public static partial (uintptr r1, uintptr r2, Errno err) Syscall9(uintptr trap,
 }
 
 public static partial (uintptr r1, uintptr r2, Errno err) RawSyscall(uintptr trap, uintptr a1, uintptr a2, uintptr a3) {
-    return call(trap, stackalloc nuint[] { a1, a2, a3 }, GoLibcErrnoRule.Int32MinusOne);
+    return callTrap(trap, stackalloc nuint[] { a1, a2, a3 });
 }
 
 public static partial (uintptr r1, uintptr r2, Errno err) RawSyscall6(uintptr trap, uintptr a1, uintptr a2, uintptr a3, uintptr a4, uintptr a5, uintptr a6) {
-    return call(trap, stackalloc nuint[] { a1, a2, a3, a4, a5, a6 }, GoLibcErrnoRule.Int32MinusOne);
+    return callTrap(trap, stackalloc nuint[] { a1, a2, a3, a4, a5, a6 });
 }
 
 // The Go 1.26 runtime entries every converted keystone in syscall_darwin.cs calls. syscalln is Go's

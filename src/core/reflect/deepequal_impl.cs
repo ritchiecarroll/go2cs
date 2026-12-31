@@ -118,6 +118,11 @@ public static bool DeepEqual(any x, any y) {
     }
     var v1 = ValueOf(x);
     var v2 = ValueOf(y);
+    // One value has its Go type stated beside it, []main.Any, and the other has none, a []interface {} by its C# type. That one may come
+    // from generic code or from a package that an earlier go2cs converted, and be a []main.Any too: the two compare as they did then.
+    if (GoReflect.IsStatedAgainstPlain(x, y)) {
+        v1.typ_ = v2.typ_ = GoReflect.IsBuiltOverCarrier(v1.typ_.Value.sysType) ? v1.typ_ : v2.typ_;
+    }
     if (!sameType(v1, v2)) {
         return false;
     }
@@ -414,7 +419,7 @@ private static bool deepValueEqualBoxed(Value v1, Value v2, ref visitSet visited
 // type for it (a synthetic descriptor with no sysType) — in which case the walk falls back to the
 // dynamic typing it had before, which is right for every entry that physically holds a value.
 private static System.Type? elementTypeOf(Value v) {
-    return v.typ_ == nil ? null : GoReflect.ElementType(v.typ_.Value.sysType);
+    return v.typ_ == nil ? null : GoReflect.DescribedElementType(v.typ_.Value.sysType);
 }
 
 // The span arms: a slice of one scalar element kind, and one level down, a sequence whose element is a
@@ -659,7 +664,8 @@ private static IDictionary? mapBacking(object? boxed) {
     if (value is IStrongBox holder) {
         value = holder.Value;
     }
-    return value as IDictionary ?? (value is IMap ? mapBacking(value) : null);
+    // A map read as another map type holds the first type's store in that field, and has its own beside it.
+    return value is IDictionary backing ? (boxed as IGoReflectMap)?.ReflectEntries ?? backing : value is IMap ? mapBacking(value) : null;
 }
 
 private static bool isMapHolder(System.Type fieldType) {

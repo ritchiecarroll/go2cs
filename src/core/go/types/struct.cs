@@ -110,7 +110,7 @@ internal static void structType⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Struct> Ꮡ
         // spec: "Within a struct, non-blank field names must be unique."
         if (name == "_"u8 || Ꮡcheck.declareInSet(Ꮡfset, pos, new VarжObject(fld))) {
             Ꮡfields.ValueSlot = append(Ꮡfields.ValueSlot, fld);
-            Ꮡcheck.Value.recordDef(ident, new VarжObject(fld));
+            Ꮡcheck.recordDef(ident, new VarжObject(fld));
         }
     }
 

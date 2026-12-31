@@ -90,6 +90,25 @@ namespace go;
         return new GoImage<S>(m_box, m_low + low, m_low + high);
     }
 
+    // The three forms for an unsigned bound: SliceBound keeps the number Go's panic names.
+    [EditorBrowsable(EditorBrowsableState.Never)] public GoImage<S> slice(SliceBound low) => slice(low, Length);
+
+    [EditorBrowsable(EditorBrowsableState.Never)] public GoImage<S> slice(SliceBound low, SliceBound high)
+    {
+        if (low.PastInt | high.PastInt)
+            throw RuntimeErrorPanic.LengthSliceBoundsOutOfRangeU(low, high, Length);
+
+        return slice(low.Value, high.Value);
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)] public GoImage<S> slice(SliceBound low, SliceBound high, SliceBound max)
+    {
+        if (low.PastInt | high.PastInt | max.PastInt)
+            throw RuntimeErrorPanic.SliceBoundsOutOfRangeU(low, high, max, Length);
+
+        return slice(low.Value, high.Value, max.Value);
+    }
+
     /// <summary>The converter's constant-bound form of a slice expression, <c>p[2..10]</c>.</summary>
     public GoImage<S> this[Range range]
     {
@@ -196,9 +215,7 @@ public static unsafe partial class NativeStructMarshal
         /// <summary>Why the struct has no image, or null when it has one.</summary>
         public readonly string? Refusal;
 
-        private readonly Segment[] m_segments = [];
-
-        private readonly record struct Segment(nint GoOffset, nint ClrOffset, nint Size, IArrayImage? Array, nint Length);
+        private readonly ImagePlan.Segment[] m_segments = [];
 
         private ImagePlan()
         {
@@ -206,7 +223,7 @@ public static unsafe partial class NativeStructMarshal
 
             if (!type.IsValueType || KindOf(type) != GoReflect.Struct || !TryGoSizeOf(type, null, out nuint size))
             {
-                Refusal = refusal(type, "its Go layout is not known");
+                Refusal = ImagePlan.refusal(type, "its Go layout is not known");
                 return;
             }
 
@@ -217,37 +234,77 @@ public static unsafe partial class NativeStructMarshal
             // included, as Go's copy is. A struct that fails the gate keeps the per-field plan below, or its refusal.
             if (type.IsDefined(typeof(global::go.golib.GoInlineLayoutAttribute), false) && InlineLayoutMismatch(type) is null)
             {
-                m_segments = [new Segment(0, 0, Size, null, 0)];
+                m_segments = [new ImagePlan.Segment(0, 0, Size, null, 0)];
                 return;
             }
 
-            System.Collections.Generic.List<Segment> segments = [];
+            System.Collections.Generic.List<ImagePlan.Segment> segments = [];
             System.Collections.Generic.List<FieldInfo[]> paths = [];
 
-            if (!plan(type, [], 0, segments, paths, out string? why))
+            if (!ImagePlan.plan(type, [], 0, segments, paths, out string? why))
             {
-                Refusal = refusal(type, why!);
+                Refusal = ImagePlan.refusal(type, why!);
                 return;
             }
 
             // A boxed zero S: the instance whose field addresses measure the CLR offsets.
             object zero = default(S)!;
 
-            if (!measure(zero, segments, paths, out why))
+            if (!ImagePlan.measure(zero, segments, paths, out why))
             {
-                Refusal = refusal(type, why!);
+                Refusal = ImagePlan.refusal(type, why!);
                 return;
             }
 
             m_segments = [.. segments];
         }
 
-        private static string refusal(Type type, string why) =>
+        /// <summary>Writes <paramref name="value"/>'s Go-layout image into the zeroed <paramref name="image"/>.</summary>
+        public void Encode(ref S value, Span<byte> image)
+        {
+            ref byte data = ref Unsafe.As<S, byte>(ref value);
+
+            foreach (ImagePlan.Segment segment in m_segments)
+            {
+                Span<byte> target = image.Slice((int)segment.GoOffset, (int)segment.Size);
+
+                if (segment.Array is { } array)
+                    array.CopyOut(ref Unsafe.Add(ref data, segment.ClrOffset), target, segment.Length);
+                else
+                    MemoryMarshal.CreateReadOnlySpan(ref Unsafe.Add(ref data, segment.ClrOffset), (int)segment.Size).CopyTo(target);
+            }
+        }
+
+        /// <summary>Writes <paramref name="image"/> back into <paramref name="value"/>'s fields; padding is not stored.</summary>
+        public void Decode(ref S value, ReadOnlySpan<byte> image)
+        {
+            ref byte data = ref Unsafe.As<S, byte>(ref value);
+
+            foreach (ImagePlan.Segment segment in m_segments)
+            {
+                ReadOnlySpan<byte> source = image.Slice((int)segment.GoOffset, (int)segment.Size);
+
+                if (segment.Array is { } array)
+                    array.CopyIn(ref Unsafe.Add(ref data, segment.ClrOffset), source, segment.Length);
+                else
+                    source.CopyTo(MemoryMarshal.CreateSpan(ref Unsafe.Add(ref data, segment.ClrOffset), (int)segment.Size));
+            }
+        }
+    }
+
+    /// <summary>
+    /// The plan of <see cref="ImagePlan{S}"/> for a type, found here so that it is compiled once (GenericSharedCodeTests).
+    /// </summary>
+    private static class ImagePlan
+    {
+        internal readonly record struct Segment(nint GoOffset, nint ClrOffset, nint Size, IArrayImage? Array, nint Length);
+
+        internal static string refusal(Type type, string why) =>
             $"go2cs: copy through a byte view of a Go {GoTypeName(type)}: {why}, so it has no Go-layout image to copy " +
             "(docs/phase4/DESIGN-reinterpret-seam.md)";
 
         // The segments of `type` reached by `path` from S, at Go offset `goBase`; their CLR offsets are filled in by measure.
-        private static bool plan(Type type, FieldInfo[] path, nint goBase, System.Collections.Generic.List<Segment> segments,
+        internal static bool plan(Type type, FieldInfo[] path, nint goBase, System.Collections.Generic.List<Segment> segments,
             System.Collections.Generic.List<FieldInfo[]> paths, out string? why)
         {
             GoFieldInfo[] fields = GoFields(type);
@@ -322,7 +379,7 @@ public static unsafe partial class NativeStructMarshal
 
         // Fills in each segment's CLR offset: the address TypedReference gives the field, less the instance's first byte,
         // read while the instance is fixed so neither can move between the two reads.
-        private static bool measure(object zero, System.Collections.Generic.List<Segment> segments, System.Collections.Generic.List<FieldInfo[]> paths,
+        internal static bool measure(object zero, System.Collections.Generic.List<Segment> segments, System.Collections.Generic.List<FieldInfo[]> paths,
             out string? why)
         {
             why = null;
@@ -364,39 +421,7 @@ public static unsafe partial class NativeStructMarshal
             public byte Data;
         }
 
-        private static ref byte RawDataOf(object box) => ref Unsafe.As<RawBox>(box).Data;
-
-        /// <summary>Writes <paramref name="value"/>'s Go-layout image into the zeroed <paramref name="image"/>.</summary>
-        public void Encode(ref S value, Span<byte> image)
-        {
-            ref byte data = ref Unsafe.As<S, byte>(ref value);
-
-            foreach (Segment segment in m_segments)
-            {
-                Span<byte> target = image.Slice((int)segment.GoOffset, (int)segment.Size);
-
-                if (segment.Array is { } array)
-                    array.CopyOut(ref Unsafe.Add(ref data, segment.ClrOffset), target, segment.Length);
-                else
-                    MemoryMarshal.CreateReadOnlySpan(ref Unsafe.Add(ref data, segment.ClrOffset), (int)segment.Size).CopyTo(target);
-            }
-        }
-
-        /// <summary>Writes <paramref name="image"/> back into <paramref name="value"/>'s fields; padding is not stored.</summary>
-        public void Decode(ref S value, ReadOnlySpan<byte> image)
-        {
-            ref byte data = ref Unsafe.As<S, byte>(ref value);
-
-            foreach (Segment segment in m_segments)
-            {
-                ReadOnlySpan<byte> source = image.Slice((int)segment.GoOffset, (int)segment.Size);
-
-                if (segment.Array is { } array)
-                    array.CopyIn(ref Unsafe.Add(ref data, segment.ClrOffset), source, segment.Length);
-                else
-                    source.CopyTo(MemoryMarshal.CreateSpan(ref Unsafe.Add(ref data, segment.ClrOffset), (int)segment.Size));
-            }
-        }
+        internal static ref byte RawDataOf(object box) => ref Unsafe.As<RawBox>(box).Data;
     }
 
     /// <summary>One fixed-array field's elements as raw bytes, for a closed set of Go scalar element types.</summary>

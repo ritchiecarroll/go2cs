@@ -375,7 +375,7 @@ internal static void startCycle⁔(/*this*/ ж<gcControllerState> Ꮡc, int64 ma
     // 25%. For small GOMAXPROCS, this would introduce too much
     // error, so we add fractional workers in that case.
     var totalUtilizationGoal = (float64)procs * (float64)gcBackgroundUtilization;
-    var dedicatedMarkWorkersNeeded = (int64)(totalUtilizationGoal + 0.5D);
+    var dedicatedMarkWorkersNeeded = trunc<int64>(totalUtilizationGoal + 0.5D);
     var utilError = (float64)dedicatedMarkWorkersNeeded / totalUtilizationGoal - 1D;
     UntypedFloat maxUtilError = 0.3;
     if (utilError < /* -maxUtilError */ -0.3D || utilError > maxUtilError) {
@@ -503,7 +503,7 @@ internal static void revise⁔(/*this*/ ж<gcControllerState> Ꮡc) {
         // growths. It's OK to use more memory this cycle to scan all the live heap,
         // because the next GC cycle is inevitably going to use *at least* that much
         // memory anyway.
-        var extHeapGoal = (int64)((float64)(heapGoal - (int64)c.triggered) / (float64)scanWorkExpected * (float64)maxScanWork) + (int64)c.triggered;
+        var extHeapGoal = trunc<int64>((float64)(heapGoal - (int64)c.triggered) / (float64)scanWorkExpected * (float64)maxScanWork) + (int64)c.triggered;
         scanWorkExpected = maxScanWork;
 
         // hardGoal is a hard limit on the amount that we're willing to push back the
@@ -513,7 +513,7 @@ internal static void revise⁔(/*this*/ ж<gcControllerState> Ꮡc) {
         //
         // This maintains the invariant that we use no more memory than the next GC cycle
         // will anyway.
-        var hardGoal = (int64)((1.0D + (float64)gcPercent / 100.0D) * (float64)heapGoal);
+        var hardGoal = trunc<int64>((1.0D + (float64)gcPercent / 100.0D) * (float64)heapGoal);
         if (extHeapGoal > hardGoal) {
             extHeapGoal = hardGoal;
         }
@@ -524,7 +524,7 @@ internal static void revise⁔(/*this*/ ж<gcControllerState> Ꮡc) {
         // Leave ourselves some extra runway, so in the worst case we
         // finish by that point.
         const float64 maxOvershoot = 1.1;
-        heapGoal = (int64)((float64)heapGoal * maxOvershoot);
+        heapGoal = trunc<int64>((float64)heapGoal * maxOvershoot);
 
         // Compute the upper bound on the scan work remaining.
         scanWorkExpected = maxScanWork;
@@ -655,7 +655,7 @@ internal static void endCycle⁔(/*this*/ ж<gcControllerState> Ꮡc, int64 now,
     if (debug.gcpacertrace > 0) {
         printlock();
         float64 goal = gcGoalUtilization * 100D;
-        print((@string)"pacer: ", (nint)(utilization * 100D), (@string)"% CPU (", (nint)goal, (@string)" exp.) for ");
+        print((@string)"pacer: ", trunc<nint>(utilization * 100D), (@string)"% CPU (", trunc<nint>(goal), (@string)" exp.) for ");
         var evalᴛ1 = Ꮡc.ᏑheapScanWork.Load();
         var evalᴛ2 = Ꮡc.ᏑstackScanWork.Load();
         var evalᴛ3 = Ꮡc.ᏑglobalsScanWork.Load();
@@ -1352,7 +1352,7 @@ internal static void commit⁔(/*this*/ ж<gcControllerState> Ꮡc, bool isSweep
     // division a reality.
     var evalᴛ3 = Ꮡc.ᏑlastStackScan.Load();
     var evalᴛ4 = Ꮡc.ᏑglobalsScan.Load();
-    Ꮡc.Ꮡrunway.Store((uint64)((c.consMark * /* (1 - gcGoalUtilization) */ 0.75D / /* (gcGoalUtilization) */ 0.25D) * (float64)(c.lastHeapScan + evalᴛ3 + evalᴛ4)));
+    Ꮡc.Ꮡrunway.Store(trunc<uint64>((c.consMark * /* (1 - gcGoalUtilization) */ 0.75D / /* (gcGoalUtilization) */ 0.25D) * (float64)(c.lastHeapScan + evalᴛ3 + evalᴛ4)));
 }
 
 // setGCPercent updates gcPercent. commit must be called after.

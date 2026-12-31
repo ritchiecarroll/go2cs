@@ -276,7 +276,7 @@ internal static void wholeAssigns<E>(@string name, Func<E> a, Func<E> b) {
 partial struct gate<E>
     where E : /* ~[2]int */ IArray<nint>, new()
 {
-    public E V;
+    public E V = builtin.ArrayZero<E, nint>(2);
     internal nint n;
 }
 

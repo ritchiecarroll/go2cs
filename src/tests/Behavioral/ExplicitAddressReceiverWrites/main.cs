@@ -183,7 +183,7 @@ internal static void main() {
         c++;
     });
     fmt.Println("box once:", c);
-    w.Ꮡst.Ꮡn.Store(7);
+    w.st.n.Store(7);
     fmt.Println("box store:", w.of(wrap.Ꮡn).Load());
     fmt.Println("box lock inside method held:", !w.lockInside());
 
@@ -210,10 +210,12 @@ internal static void main() {
     rangeᴛ2.Exit();
     fmt.Println("range by-ref:", op.v);
     op.v = 0;
-    op.Ꮡbase.Ꮡinner.RangeKeep(one(121));
+    var evalᴛ1 = one(121);
+    op.Ꮡbase.Ꮡinner.RangeKeep(evalᴛ1);
     fmt.Println("range method box:", op.v, kept == op.of(outer.Ꮡinner));
     op.v = 0;
-    op.Ꮡbase.Ꮡinner.RangeAdd(one(131));
+    var evalᴛ2 = one(131);
+    op.Ꮡbase.Ꮡinner.RangeAdd(evalᴛ2);
     fmt.Println("range capture box:", op.v);
     var rw = Ꮡ(new wrap());
     // for range one(0)

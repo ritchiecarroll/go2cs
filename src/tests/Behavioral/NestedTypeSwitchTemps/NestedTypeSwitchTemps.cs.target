@@ -142,9 +142,9 @@ internal static @string funcs(any x, any y) {
 
 internal static @string generic<T>(any x, any y) {
     switch (x.type()) {
-    case {} ᴛ0 when ᴛ0._<T>(out var _): {
+    case {} ᴛ0 when ᴛ0._<T>(out var _, []): {
         switch (y.type()) {
-        case {} ᴛ1 when ᴛ1._<T>(out var _): {
+        case {} ᴛ1 when ᴛ1._<T>(out var _, []): {
             return "T/T";
         }
         case {} ᴛ1 when ᴛ1._<A>(out var _): {

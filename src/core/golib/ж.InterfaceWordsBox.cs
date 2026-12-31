@@ -29,9 +29,12 @@ namespace go.golib;
 // one type has one word 1 and MakeTypeID is a stable map key, as in Go. The array always has length 2:
 // an interface is two words, and the converted type carries no length to read.
 //
-// LIMITS. READ ONLY. A write through the view (`(*[2]unsafe.Pointer)(p)[1] = q`, or a whole store) lands
-// on the materialized copy, and the next access refuses by name (the header family's L1), as a field
-// store through InterfaceHeaderBox does. So a write is lost, and it is refused only if the view is read
+// WRITES. A WHOLE store, `*hx = *hy`, a generic one and a swap commit the two words to the interface, as a header struct's do
+// (InterfaceHeaderShape.Commit, 2026-12-28).
+//
+// LIMITS. A write of ONE word (`(*[2]unsafe.Pointer)(p)[1] = q`) lands
+// on the materialized copy, and the next access refuses by name (the header family's L1), as a store
+// through a field's address does through InterfaceHeaderBox. So it is lost, and it is refused only if the view is read
 // again: a program that writes through the view and then reads the interface directly sees the old value
 // with no refusal (P3, C45 review). A longer array, `(*[4]unsafe.Pointer)(unsafe.Pointer(&i))[2]`, gets the
 // two words and an index panic where Go reads the next word of memory: louder than Go, never a wrong word.
@@ -105,10 +108,10 @@ internal static class InterfaceWordsViews
 }
 
 /// <summary>
-/// An interface variable seen as <c>[2]unsafe.Pointer</c>, Go's (Type, Data) words, materialized on every read.
-/// Read only: a write through it is refused by name on the next access.
+/// An interface variable seen as <c>[2]unsafe.Pointer</c>, Go's (Type, Data) words, built anew when the interface changed.
+/// A store of both commits them; a store of one is refused by name on the next access.
 /// </summary>
-internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
+internal sealed class InterfaceWordsBox<TDst> : HeaderViewBox<TDst>
 {
     // unsafe.Pointer.FromInterfaceWord, registered with the one instantiation that applies.
     private static Func<object?, object>? s_wordOf;
@@ -132,34 +135,25 @@ internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
     /// </summary>
     internal static ж<TDst>? Mint(object source)
     {
-        if (!Applies || source is not IGoReflectBox box || InterfaceWordsViews.InterfacePointeeOf(source.GetType()) is null)
+        if (!Applies || source is not IGoReflectBox box || InterfaceWordsViews.InterfacePointeeOf(source.GetType()) is not { } face)
             return null;
 
-        return new InterfaceWordsBox<TDst>(box, source);
+        return new InterfaceWordsBox<TDst>(box, source, face);
     }
 
     private readonly IGoReflectBox m_source;
     private readonly object m_sourceObject;
-    private TDst m_value = default!;
+    private readonly Type m_face; // the interface variable's type
     private object?[]? m_handedOut;
+    private object? m_read;   // the interface's value the words were built from
 
-    private InterfaceWordsBox(IGoReflectBox source, object sourceObject)
+    private InterfaceWordsBox(IGoReflectBox source, object sourceObject, Type face)
     {
         m_source = source;
         m_sourceObject = sourceObject;
+        m_face = face;
         AllocationCounter.Count();
     }
-
-    public override ref TDst Value
-    {
-        get
-        {
-            Materialize();
-            return ref m_value;
-        }
-    }
-
-    public override ref TDst ValueSlot => ref Value;
 
     public override bool IsNull => false;
 
@@ -178,16 +172,36 @@ internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
 
     public override int GetHashCode() => m_sourceObject.GetHashCode();
 
-    /// <summary>A whole store through the view cannot reach the interface: refused by name.</summary>
-    public override void OnHeaderStore() => throw Refusal();
+    /// <summary>Commits the two words a whole store left here to the interface, or refuses them by name.</summary>
+    public override void OnHeaderStore()
+    {
+        if (((IArray)m_value!).Source is not { Length: 2 } storage)
+            throw Refusal();
 
-    private void Materialize()
+        object?[] words = [storage.GetValue(0), storage.GetValue(1)];
+
+        if (InterfaceHeaderShape.Commit(m_source, m_face, words[0], words[1]) is { } reason)
+        {
+            m_handedOut = null;
+            Stale();
+
+            throw new PanicException($"interface words not committed: a {GoReflect.GoTypeName(typeof(TDst))} stored over a {GoReflect.GoTypeName(m_face)} names no interface value, because {reason}");
+        }
+
+        m_read = m_source.ReadBoxSlot();
+        m_handedOut = words;
+        Stale();
+    }
+
+    protected override bool IsCurrent() => ReferenceEquals(m_source.ReadBoxSlot(), m_read) && StillAsHandedOut();
+
+    protected override void Build()
     {
         if (m_handedOut is not null && !StillAsHandedOut())
             throw Refusal();
 
         // ReadBoxSlot reads the slot: an interface variable holding nil is a real slot, which Value refuses.
-        object? value = m_source.ReadBoxSlot();
+        object? value = m_read = m_source.ReadBoxSlot();
         object? typeWord = null, dataWord = null;
 
         if (value is not null)
@@ -211,16 +225,17 @@ internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
     // The words the last read handed out, still in place: a write through the view replaces one of them, or the array.
     private bool StillAsHandedOut()
     {
-        if (((IArray)m_value!).Source is not { Length: 2 } storage)
+        if (m_handedOut is not { } words || ((IArray)m_value!).Source is not { Length: 2 } storage)
             return false;
 
-        return ReferenceEquals(storage.GetValue(0), m_handedOut![0]) && ReferenceEquals(storage.GetValue(1), m_handedOut[1]);
+        return ReferenceEquals(storage.GetValue(0), words[0]) && ReferenceEquals(storage.GetValue(1), words[1]);
     }
 
     private PanicException Refusal()
     {
         m_handedOut = null;
+        Stale();
 
-        return new PanicException($"interface words written through a reinterpretation: a {GoReflect.GoTypeName(typeof(TDst))} read over an interface variable is a copy of its two words, so the write was never committed to the interface (go2cs; the view is read only)");
+        return new PanicException($"interface words written through a reinterpretation: a {GoReflect.GoTypeName(typeof(TDst))} read over an interface variable is a copy of its two words, so the write of one word was never committed to the interface (go2cs; store both words, `*p = [2]unsafe.Pointer{{t, d}}`)");
     }
 }

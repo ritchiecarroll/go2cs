@@ -119,13 +119,13 @@ internal static void main() {
     fmt.Println("Wrap:", s.Wrap());
     
     var sʗ1 = s;
-    var lf = () => sʗ1.Length();
+    var lf = [GoWrapper("Stack.Length-fm")] () => sʗ1.Length();
     
     var sʗ2 = s;
-    var sf = () => sʗ2.Source();
+    var sf = [GoWrapper("Stack.Source-fm")] () => sʗ2.Source();
     
     var sʗ3 = s;
-    var cf = () => sʗ3.Capacity();
+    var cf = [GoWrapper("Stack.Capacity-fm")] () => sʗ3.Capacity();
     fmt.Println("method values:", lf(), sf(), cf());
 
     fmt.Println("builtin len/cap:", len(s), cap(s), s[2], s[1..4]);
@@ -140,7 +140,7 @@ internal static void main() {
     var recvʗ1 = v.Clone();
     
     var vʗ1 = v;
-    var vl = () => recvʗ1.Length();
+    var vl = [GoWrapper("Vec.Length-fm")] () => recvʗ1.Length();
     fmt.Println("Vec method value:", vl(), len(v));
 
     var w = new V(new nint[]{5, 6, 7, 8}.array());

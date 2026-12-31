@@ -84,7 +84,7 @@ public static V Pair<K, V>(K k, V v) {
 
 public delegate bool Sift(nint _);
 
-internal static partial bool Sift⁔(/*this*/ Sensor s, Sift f) { return f((nint)s.Temp); }
+internal static partial bool Sift⁔(/*this*/ Sensor s, Sift f) { return f(trunc<nint>(s.Temp)); }
 
 partial struct Node {
     public nint ID;
@@ -121,13 +121,13 @@ partial struct Status {
     public nint Code;
 }
 
-internal static nint Status⁔(/*this*/ Sensor s) { return (nint)s.Temp; }
+internal static nint Status⁔(/*this*/ Sensor s) { return trunc<nint>(s.Temp); }
 
 partial struct Grade /*num:nint*/;
 
 internal static nint Grade⁔(/*this*/ Sensor s) { return 1; }
 
-internal static nint Token⁔(/*this*/ Sensor s) { return (nint)s.Temp; }
+internal static nint Token⁔(/*this*/ Sensor s) { return trunc<nint>(s.Temp); }
 
 public static Token AsToken(nint v) { return v; }
 

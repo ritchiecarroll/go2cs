@@ -173,8 +173,8 @@ func computeImportAliasRenames(files []FileEntry, pkg *types.Package, packageNS 
 		// A package that keeps its directory segment (packageKeepsDirectorySegment) declares one level
 		// deeper: teststructs/foo1, `package foo`, is namespace <parent>.teststructs.foo1, so an alias
 		// `foo1` inside <parent>.teststructs collides with it (CS0576) like any other child namespace.
-		if tail := parts[len(parts)-1]; packageKeepsDirectorySegment(tail, closurePackageName(importPath, closurePackages)) {
-			recordChildNamespaceSegment(ns, tail)
+		if tail, name := parts[len(parts)-1], closurePackageName(importPath, closurePackages); packageKeepsDirectorySegment(tail, name) {
+			recordChildNamespaceSegment(ns, keptDirectorySegment(tail, name, loadedPackageDir(importPath)))
 		}
 
 		// A module whose first HOST label is `go` (go.yaml.in/yaml/v3, go.uber.org/zap,

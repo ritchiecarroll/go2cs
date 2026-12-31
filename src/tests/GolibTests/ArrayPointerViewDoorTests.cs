@@ -254,23 +254,27 @@ public class ArrayPointerViewDoorTests
     }
 
     /// <summary>
-    /// A length no span holds is refused by name, at its full value: the narrowing it replaces read
-    /// <c>2^32 + 5</c> as five elements. A small length under the same array is not refused.
+    /// A view of native memory has the length it is asked for, also one that no span holds (issue 99). It was refused, and
+    /// the narrowing before that read <c>2^32 + 5</c> as five elements. An operation that needs it as one span refuses it.
     /// </summary>
     [TestMethod]
-    public void ALengthPastTheSpanLimitIsRefusedByName()
+    public void AViewLongerThanASpanHasItsLength()
     {
         nint block = Filled("");
 
         try
         {
             @unsafe.Pointer p = Pointer(block);
-            const string limit = "exceeds the maximum slice length of this runtime";
 
-            StringAssert.Contains(PanicText(() => @unsafe.Pointer.View<byte>(p, 0, (long)Array.MaxLength + 1, RawMem)), limit);
-            StringAssert.Contains(PanicText(() => @unsafe.Pointer.View<byte>(p, 0, (1L << 32) + 5, RawMem)), $"length {(1L << 32) + 5} {limit}");
-            StringAssert.Contains(PanicText(() => @unsafe.Pointer.View<byte>(p, 0, RawMem)), limit, "the open form of an array longer than a span, away from copy");
+            foreach (long length in new[] { (long)Array.MaxLength + 1, (1L << 32) + 5 })
+            {
+                slice<byte> view = @unsafe.Pointer.View<byte>(p, 0, length, RawMem);
 
+                Assert.AreEqual((nint)length, view.Length);
+                StringAssert.Contains(PanicText(() => _ = view.ToSpan().Length), $"a slice of {length} elements over mapped memory");
+            }
+
+            Assert.AreEqual((nint)RawMem, @unsafe.Pointer.View<byte>(p, 0, RawMem).Length, "the open form, away from copy");
             Assert.AreEqual((nint)4, @unsafe.Pointer.View<byte>(p, 0, 4, RawMem).Length);
         }
         finally

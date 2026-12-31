@@ -97,12 +97,12 @@ internal static void byMethod(walker w) { GoFrame ᒐ = default; try {
     // range over func on a coroutine: defer in body
     var cʗ1 = c;
     var loopᴛ1 = new golib.RangeFuncLoop();
-    try { foreach (var i in range<nint>((Func<nint, bool> p1) => cʗ1.up(p1), loopᴛ1)) {
+    try { foreach (var i in range<nint>([GoWrapper("counter.up-fm")] (Func<nint, bool> p1) => cʗ1.up(p1), loopᴛ1)) {
         defer(ᴛ1 => fmt.Println("method", ᴛ1), i, ref ᒐ);
     } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
     // range over func on a coroutine: defer in body
     var loopᴛ2 = new golib.RangeFuncLoop();
-    try { foreach (var i in range<nint>((Func<nint, bool> p1) => (new counter(1)).up(p1), loopᴛ2)) {
+    try { foreach (var i in range<nint>([GoWrapper("counter.up-fm")] (Func<nint, bool> p1) => (new counter(1)).up(p1), loopᴛ2)) {
         defer(ᴛ1 => fmt.Println("literal's method", ᴛ1), i, ref ᒐ);
     } } catch (Exception ᒐe) when (loopᴛ2.Unwinds(ᒐe)) { throw; }
     // range over func on a coroutine: defer in body

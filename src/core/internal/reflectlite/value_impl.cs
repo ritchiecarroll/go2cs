@@ -97,7 +97,7 @@ partial class reflectlite_package
         ж<abi_package.Type> t = abi_package.TypeOf(boxed);
         Value v = new Value(t, default!, (flag)(uintptr)(uint8)GoReflect.KindOf(GoReflect.GoDynamicTypeOf(boxed)));
 
-        v.boxed = boxed;
+        v.boxed = boxed is go.golib.NamedTypeValue named ? named.Value : boxed;
 
         return v;
     }
@@ -158,7 +158,7 @@ partial class reflectlite_package
         object? cur = v.live;
 
         if (cur is not null)
-            return cur;
+            return go.golib.NamedTypeValue.Of(cur, v.typ_ == nil ? null : v.typ_.Value.sysType);
 
         abi.Kind k = v.kind();
 

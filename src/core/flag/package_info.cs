@@ -165,8 +165,8 @@ partial class flagᴛFlagSet {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void VisitAll(this ref FlagSet f, Action<ж<Flag>> fn) => flag_package.VisitAll⁔(ref f, fn);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Visit(this ref FlagSet f, Action<ж<Flag>> fn) => flag_package.Visit⁔(ref f, fn);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Flag> Lookup(this ref FlagSet f, @string name) => flag_package.Lookup⁔(ref f, name);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Set(this ref FlagSet f, @string name, @string value) => flag_package.Set⁔(ref f, name, value);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error set(this ref FlagSet f, @string name, @string value) => flag_package.set⁔(ref f, name, value);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static error Set(this ref FlagSet f, @string name, @string value) => flag_package.Set⁔(ref f, name, value);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static error set(this ref FlagSet f, @string name, @string value) => flag_package.set⁔(ref f, name, value);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void PrintDefaults(this ж<FlagSet> Ꮡf) => flag_package.PrintDefaults⁔(Ꮡf);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void defaultUsage(this ж<FlagSet> Ꮡf) => flag_package.defaultUsage⁔(Ꮡf);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint NFlag(this ref FlagSet f) => flag_package.NFlag⁔(ref f);
@@ -202,7 +202,7 @@ partial class flagᴛFlagSet {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Init(this ref FlagSet f, @string name, ErrorHandling errorHandling) => flag_package.Init⁔(ref f, name, errorHandling);
 }
 partial class flagᴛboolFuncValue {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Set(this boolFuncValue f, @string s) => flag_package.Set⁔(f, s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static error Set(this boolFuncValue f, @string s) => flag_package.Set⁔(f, s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this boolFuncValue f) => flag_package.String⁔(f);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool IsBoolFlag(this boolFuncValue f) => flag_package.IsBoolFlag⁔(f);
 }
@@ -223,7 +223,7 @@ partial class flagᴛfloat64Value {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this ref float64Value f) => flag_package.String⁔(ref f);
 }
 partial class flagᴛfuncValue {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Set(this funcValue f, @string s) => flag_package.Set⁔(f, s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static error Set(this funcValue f, @string s) => flag_package.Set⁔(f, s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this funcValue f) => flag_package.String⁔(f);
 }
 partial class flagᴛint64Value {

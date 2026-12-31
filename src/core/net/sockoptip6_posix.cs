@@ -23,7 +23,8 @@ internal static error setIPv6MulticastInterface(ж<netFD> fd, ж<Interface> Ꮡi
 }
 
 internal static error setIPv6MulticastLoopback(ж<netFD> fd, bool v) {
-    var err = fd.Ꮡpfd.SetsockoptInt(syscall.IPPROTO_IPV6, syscall.IPV6_MULTICAST_LOOP, boolint(v));
+    var evalᴛ1 = boolint(v);
+    var err = fd.Ꮡpfd.SetsockoptInt(syscall.IPPROTO_IPV6, syscall.IPV6_MULTICAST_LOOP, evalᴛ1);
     runtime.KeepAlive(fd.OrTypedNil());
     return wrapSyscallError(setsockoptˢ, err);
 }

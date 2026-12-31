@@ -15,6 +15,8 @@
                  (linux), turning the swap off (-p:GoRidCompileAssets=false) must fail with CS0426.
                  On the reference platform (windows) there is nothing to swap FROM, so the control is
                  the no-op proof instead: the runtimes/<rid> twin is byte-identical to lib/.
+                 Windows on Arm64 runs the Windows build and has no twin of its own, so there the proof reads
+                 runtimes/win-x64, and the RID-less build must also warn GO2CS3004 naming win-arm64.
       UNSHIPPED  a build for a RID no go.* package ships (-UnshippedRid, linux-riscv64 by default) must FAIL
                  with GO2CS3003 naming that RID, instead of compiling the reference (Windows) flavour.
                  It must fail the same way with the compile swap off (-p:GoRidCompileAssets=false).
@@ -161,11 +163,18 @@ function Invoke-PublishArm {
 }
 $verdicts += Invoke-PublishArm
 
+# The platform whose build this host RUNS: its own, or win-x64 on a Windows host the packages do not ship (win-arm64).
+$servedRid = if ($isReferencePlatform -and -not (Test-Path (Join-Path $env:NUGET_PACKAGES "go.syscall/$Version/runtimes/$rid"))) { 'win-x64' } else { $rid }
+
+if ($servedRid -ne $rid) {
+    $verdicts += Invoke-Arm "RUNS THE WINDOWS BUILD rid-less on $rid" @() $true '' $rid -ExpectWarning 'GO2CS3004'
+}
+
 if ($isReferencePlatform) {
     $pkg = Join-Path $env:NUGET_PACKAGES "go.syscall/$Version"
     $lib = Get-FileHash (Join-Path $pkg 'lib/net10.0/go.syscall.dll')
-    $twin = Get-FileHash (Join-Path $pkg "runtimes/$rid/lib/net10.0/go.syscall.dll")
-    Write-Host "  [CONTROL no-op] lib/ $($lib.Hash.Substring(0, 16)) vs runtimes/$rid $($twin.Hash.Substring(0, 16))"
+    $twin = Get-FileHash (Join-Path $pkg "runtimes/$servedRid/lib/net10.0/go.syscall.dll")
+    Write-Host "  [CONTROL no-op] lib/ $($lib.Hash.Substring(0, 16)) vs runtimes/$servedRid $($twin.Hash.Substring(0, 16))"
     $verdicts += if ($lib.Hash -eq $twin.Hash) { 'PASS (CONTROL no-op): the reference-platform twin is byte-identical to lib/' } else { 'FAIL (CONTROL no-op): the twin differs from lib/ on the reference platform' }
 }
 else {
@@ -253,13 +262,13 @@ function Invoke-SplitHookArms {
     New-Item -ItemType Directory -Path (Join-Path $sh 'feed'), $builds | Out-Null
     Copy-Item -Recurse (Join-Path $fixture 'SplitHook/Package'), (Join-Path $fixture 'SplitHook/Consumer') $sh
     $pkgProj = Join-Path $sh 'Package/Split.csproj'
-    foreach ($b in @(@('lib', 'true'), @($rid, "$isReferencePlatform".ToLowerInvariant()))) {
+    foreach ($b in @(@('lib', 'true'), @($servedRid, "$isReferencePlatform".ToLowerInvariant()))) {
         $log = & dotnet build $pkgProj -c Release --no-incremental "-p:SplitWindows=$($b[1])" -o (Join-Path $builds $b[0]) -nologo -v:m 2>&1 | ForEach-Object { "$_" }
         if ($LASTEXITCODE -ne 0) { $log | Select-Object -Last 5 | ForEach-Object { Write-Host "    $_" }; return "FAIL (SPLIT-HOOK): the split package's $($b[0]) build failed" }
     }
     # A nugetgo.* package states the release it was built on, or go.lib's break floor refuses it.
     Set-Content -Path (Join-Path $builds 'source-metadata.txt') -Value "#go2cs-source-metadata v1`nmodule example.com/split`nmodule-version v1.0.0`ngo2cs-release $Version`npackage example.com/split example.com.split"
-    $log = & dotnet pack $pkgProj -c Release "-p:SplitBuilds=$builds" "-p:SplitRid=$rid" -o (Join-Path $sh 'feed') -nologo -v:m 2>&1 | ForEach-Object { "$_" }
+    $log = & dotnet pack $pkgProj -c Release "-p:SplitBuilds=$builds" "-p:SplitRid=$servedRid" -o (Join-Path $sh 'feed') -nologo -v:m 2>&1 | ForEach-Object { "$_" }
     if ($LASTEXITCODE -ne 0) { $log | Select-Object -Last 5 | ForEach-Object { Write-Host "    $_" }; return 'FAIL (SPLIT-HOOK): the split package did not pack' }
 
     $consumer = Join-Path $sh 'Consumer'

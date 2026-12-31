@@ -119,7 +119,10 @@ public static partial class lib_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
+    public interface KeyedΔshape<T, K, V> { static abstract (K, V) Entry(T self); }
     public interface MergerΔshape<T, E> { static abstract E Merge(T self, E a, E b); }
+    public readonly partial struct KeyedΔshapeDyn<T, K, V> : KeyedΔshape<T, K, V> { static global::System.Func<T, (K, V)> ᴛEntry; public static (K, V) Entry(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛEntry, typeof(T), "Entry")(self); }
+    public readonly partial struct KeyedΔshapeOf<T, K, V> : KeyedΔshape<T, K, V> where T : Keyed<K, V> { public static (K, V) Entry(T self) => self.Entry(); }
     public readonly partial struct MergerΔshapeDyn<T, E> : MergerΔshape<T, E> { static global::System.Func<T, E, E, E> ᴛMerge; public static E Merge(T self, E a, E b) => global::go.golib.GoShapeWitness.Bind(ref ᴛMerge, typeof(T), "Merge")(self, a, b); }
     public readonly partial struct MergerΔshapeOf<T, E> : MergerΔshape<T, E> where T : Merger<E> { public static E Merge(T self, E a, E b) => self.Merge(a, b); }
     // </ShapeWitnesses>
@@ -156,7 +159,7 @@ partial class libᴛCounter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Counter c) => lib_package.Name⁔(ref c);
 }
 partial class libᴛFlip {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static E Merge<E, L, LΔMerger>(this Flip<E, L, LΔMerger> f, E a, E b) where LΔMerger : struct, MergerΔshape<L, E> => lib_package.Merge⁔<E, L, LΔMerger>(f, a, b);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static E Merge<E, L, LΔMerger>(this Flip<E, L, LΔMerger> f, E a, E b) where LΔMerger : struct, MergerΔshape<L, E> => lib_package.Merge⁔<E, L, LΔMerger>(f, a, b);
 }
 partial class libᴛLast {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static E Merge<E>(this Last<E> _, E a, E b) => lib_package.Merge⁔<E>(_, a, b);

@@ -313,8 +313,8 @@ internal static error addCPUData⁔(/*this*/ ref profileBuilder b, slice<uint64>
             return fmt.Errorf("mismatched profile records and tags"u8);
         }
         var count = data[2];
-        var stk = data.slice(3, (nint)(data[0]));
-        data = data.slice((nint)(data[0]));
+        var stk = data.slice(3, data[0]);
+        data = data.slice(data[0]);
         @unsafe.Pointer tag = tags[0];
         tags = tags[1..];
 
@@ -371,7 +371,7 @@ internal static error build⁔(/*this*/ ж<profileBuilder> Ꮡb) {
             var eʗ1 = e;
             labels = [GoFunc("(*profileBuilder).build.func1")] () => {
                 foreach (var (_, lbl) in range((@unsafe.Pointer.To<labelMap>(eʗ1.tag)).Set.List)) {
-                    Ꮡb.Value.pbLabel(tagSample_Label, lbl.Key, lbl.Value, 0);
+                    Ꮡb.pbLabel(tagSample_Label, lbl.Key, lbl.Value, 0);
                 }
             };
         }

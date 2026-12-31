@@ -77,13 +77,13 @@ public static partial @string Two<S, D, E, EΔNamed>(D d)
     where D : /* ~[]S */ ISlice<S>, ISupportMake<D>, ISliceWrap<D, S>, new()
     where EΔNamed : struct, NamedΔshape<E>
 { return EΔNamed.Name(d[0][0]); }
-public static @string /*r*/ Join<T>(slice<T> xs)
-    where T : Named
+public static @string /*r*/ Join<T, TΔNamed>(slice<T> xs)
+    where TΔNamed : struct, NamedΔshape<T>
 {
     @string r = default;
 
     foreach (var (_, x) in range(xs)) {
-        r += x.Name();
+        r += TΔNamed.Name(x);
     }
     return r;
 }

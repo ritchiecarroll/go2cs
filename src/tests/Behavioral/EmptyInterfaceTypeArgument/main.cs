@@ -46,7 +46,7 @@ internal static @string typeOf<T>(T v) {
 }
 
 internal static bool has<T>(any v) {
-    var (_, ok) = v._<T>(ᐧ);
+    var (_, ok) = v._<T>(ᐧ, []);
     return ok;
 }
 

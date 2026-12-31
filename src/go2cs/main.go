@@ -200,9 +200,17 @@ func canonicalTestConfig(raw string) string {
 }
 
 func main() {
+	// go/packages runs this program again to ask which files a package has (portableFiles.go).
+	if exchange := os.Getenv(packagesDriverVariable); exchange != "" {
+		os.Exit(runPackagesDriver(exchange, os.Args[1:], os.Stdin, os.Stdout))
+	}
+
 	// No-op unless GO2CS_PPROF is set; see diagnosticProfiling.go. First thing in main so a run that
 	// stalls during option resolution or package loading is still reachable by a profiler.
 	startDiagnosticProfiling()
+
+	// What is wrong with a command line, or missing on the host, is said without a date; the conversion's own lines have one.
+	log.SetFlags(0)
 
 	// `go2cs toolchain ...` manages that Go (toolchainCommand.go).
 	if len(os.Args) > 1 && os.Args[1] == "toolchain" {
@@ -284,6 +292,7 @@ func main() {
 	var recurseVal recurseMode
 	commandLine.Var(&recurseVal, "recurse", clihelp.Summary("recurse"))
 	moduleSafeTagCmd := commandLine.Bool("module-safe-tag", true, clihelp.Summary("module-safe-tag"))
+	modulePortableCmd := commandLine.String("module-portable", "", clihelp.Summary("module-portable"))
 	var nugetMapVals, nugetMapExcludeVals stringListFlag
 	commandLine.Var(&nugetMapVals, "nuget-map", clihelp.Summary("nuget-map"))
 	nugetMapOnlyCmd := commandLine.Bool("nuget-map-only", false, clihelp.Summary("nuget-map-only"))
@@ -388,9 +397,13 @@ func main() {
 	// -platforms given by the operator always wins; only the DEFAULT is replaced for a -tests run of a
 	// GOROOT package (testsTargetPlatform).
 	platformsExplicit := false
+	trimPathExplicit := false
 	commandLine.Visit(func(f *flag.Flag) {
 		if f.Name == "platforms" {
 			platformsExplicit = true
+		}
+		if f.Name == "trimpath" {
+			trimPathExplicit = true
 		}
 	})
 
@@ -399,6 +412,12 @@ func main() {
 	if err != nil || (!convertStdLib && len(inputFilePath) == 0) {
 		writeUsageError(err, os.Args[1:], os.Stderr)
 		os.Exit(1)
+	}
+
+	modulePortable, err := parseModulePortable(*modulePortableCmd)
+
+	if err != nil {
+		log.Fatalf("%v\n", err)
 	}
 
 	// GOROOT must describe the toolchain that will actually LOAD the packages, not whichever one is
@@ -601,6 +620,8 @@ func main() {
 		testAllowHandOwn:    *testAllowHandOwnCmd,
 		recurse:             recurseVal.enabled,
 		moduleOnly:          recurseVal.moduleOnly,
+		modulePortable:      modulePortable,
+		noPortableList:      !*moduleSafeTagCmd,
 		nugetRefs:           recurseVal.nuget,
 		nugetMap:            nugetMapOpts,
 		targetPlatform:      targetPlatforms[0],
@@ -758,6 +779,8 @@ func main() {
 			log.Fatalf("%v\n", err)
 		}
 
+		log.SetFlags(log.LstdFlags)
+
 		// The provenance line, beside the pin it was just checked against: the root the loader will read
 		// and the release that root's own VERSION file declares, both read IN-PROCESS at this moment.
 		printToolchainProvenance(options)
@@ -855,6 +878,16 @@ func main() {
 			return
 		}
 
+		log.SetFlags(log.LstdFlags)
+
+		// go test trims no source path, and a module's tests find their files beside the source that runtime.Caller
+		// names. So a module's test run records its sources as -trimpath=false does, unless the command line says
+		// -trimpath itself, as a conversion whose output leaves this machine must. The standard library's test runs
+		// stay as they are: their emission is committed.
+		if options.convertTests && !trimPathExplicit && !isPathUnder(inputFilePath, filepath.Join(options.goRoot, "src")) {
+			options.noTrimPath = true
+		}
+
 		// A -tests run of a standard-library package re-emits it into the committed corpus, so it targets
 		// the host default's corpus flavour, whose GOARCH need not be the binary's own (testsCorpusArch.go).
 		if platform, pinned := testsTargetPlatform(options.targetPlatform, platformsExplicit, options.convertTests, inputFilePath, options.goRoot); pinned {
@@ -920,7 +953,7 @@ func main() {
 			converter := NewModuleConverter(options)
 
 			if err := converter.ConvertModule(inputFilePath); err != nil {
-				log.Fatalf("Recursive module conversion failed: %s\n", err)
+				exitModuleConversion(err)
 			}
 		} else {
 			// -tests always preserves comments: test conversions are derivative works of the
@@ -1049,6 +1082,9 @@ func main() {
 			}
 		}
 	}
+
+	// The functions the conversion of one package left without a body; a -recurse run has named its own (asmStubSummary.go).
+	fmt.Print(takeAsmStubSummary())
 
 	// A -test-optimize entry that no -tests conversion of this run reached did nothing: name it, since a mistyped import
 	// path is otherwise silent.

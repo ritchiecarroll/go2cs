@@ -105,7 +105,7 @@ partial struct casesᴛ1 /*dyn*/ {
     }),
     new("methodvalue", [GoFunc("init.func11")] () => {
         ref var v = ref heap<any>(out var Ꮡv);
-        var f = (ж<any> p1) => new setter((@string)"mv").put(p1);
+        var f = [GoWrapper("setter.put-fm")] (ж<any> p1) => new setter((@string)"mv").put(p1);
         f(Ꮡv);
         return fmt.Sprint(v);
     }),

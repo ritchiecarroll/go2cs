@@ -76,6 +76,9 @@ internal static class GoBoxTables
     /// <summary>The root a native-backed slice's anchor array keeps (<c>NativeSliceAnchors&lt;T&gt;</c>).</summary>
     internal static readonly ConditionalWeakTable<Array, object> SliceRoots = new();
 
+    /// <summary>The value a pointer to a type defined over an array hands out over memory (<c>NativeBox&lt;T&gt;.NamedArray</c>).</summary>
+    internal static readonly ConditionalWeakTable<object, object> NamedArrayValues = new();
+
     /// <summary>A field accessor's cached Go offset and the source type it was resolved for. Nothing in it depends on
     /// the box's type argument.</summary>
     internal sealed record FieldGoOffset(Type SourceType, nint Value);

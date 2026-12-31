@@ -15,7 +15,8 @@ using System.Runtime.InteropServices;
 namespace go.golib;
 
 // A POINTER VARIABLE READ AS A POINTER OF ANOTHER TYPE: protobuf's `(**int32)(p)` over a field `e *Enum`, `type Enum int32`,
-// and `*(*[]pointer)(p)` over a field `msgs []*Msg`, `type pointer struct{ p unsafe.Pointer }`.
+// `*(**T)(unsafe.Pointer(&up)) = &x` over a variable `up unsafe.Pointer`, and `*(*[]pointer)(p)` over a field `msgs []*Msg`,
+// `type pointer struct{ p unsafe.Pointer }`.
 //
 // Go reads and writes the same word. Here the variable holds an object, the box of a *Enum, and a *int32 is an object of
 // another class over the same storage. So the pointer (**int32)(p) is a reinterpret view whose storage is one of the two
@@ -46,6 +47,10 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
             return null;
 
         Type held = root.PointeeType;
+
+        // An unsafe.Pointer variable holds a pointer to anything.
+        if (InterfaceHeaders.IsUnsafePointer(held) && IsBox(read))
+            return new PointerView(root, held, read);
 
         if (IsBox(held) && IsBox(read))
             return s_pairs.GetOrAdd((held, read), static key => ReinterpretAliasing.SameStorage(PointeeOf(key.Held), PointeeOf(key.Read))) ? new PointerView(root, held, read) : null;
@@ -136,14 +141,25 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
         return ((IReinterpretSource)GoTypeOps.Of(pointee).NilBox()).ViewOver(root);
     }
 
-    /// <summary>A variable of type *A read as one of type *B, A and B of one storage.</summary>
+    /// <summary>
+    /// A variable of type *A read as one of type *B, A and B of one storage, or a variable of type unsafe.Pointer read as a *B.
+    /// </summary>
     private sealed class PointerView(object variable, Type held, Type read) : PointerWordView(variable)
     {
         private object? m_value;   // what a load answers and a store writes
         private object? m_given;   // m_value as this view made it
         private object? m_from;    // the variable's pointer m_given was made from
 
+        private readonly bool m_holdsWord = InterfaceHeaders.IsUnsafePointer(held);
+
         private protected override Type Read => read;
+
+        // The variable's pointer as this view reads it, and a pointer of this view's as the variable holds it.
+        private object? AsRead(object? pointer) => !m_holdsWord
+            ? ViewOf(pointer, PointeeOf(read))
+            : PointerWords.IsNil(pointer) ? null : PointerWords.To(pointer, read) ?? throw Refusal("the variable holds a pointer that cannot be read as one");
+
+        private object? AsHeld(object? pointer) => m_holdsWord ? PointerWords.Of(pointer) : ViewOf(pointer, PointeeOf(held));
 
         public override ref byte RawSlot
         {
@@ -158,7 +174,7 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
                     object? now = Held;
 
                     if (!ReferenceEquals(now, m_from))
-                        (m_from, m_given) = (now, m_value = ViewOf(now, PointeeOf(read)));
+                        (m_from, m_given) = (now, m_value = AsRead(now));
 
                     return ref Unsafe.As<object?, byte>(ref m_value);
                 }
@@ -171,25 +187,25 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
             object? value = m_value;
             m_value = m_given;
 
-            object? stored = ViewOf(value, PointeeOf(held));
+            object? stored = AsHeld(value);
             Held = stored;
             (m_from, m_given, m_value) = (stored, value, value);
         }
 
-        // The variable's own slot, for the atomic operations: a *A's box, which is what the views below put there.
+        // The variable's own slot, for the atomic operations: a *A's box or an unsafe.Pointer, which is what AsHeld answers.
         private ref object? Slot => ref Unsafe.As<byte, object?>(ref ((IReinterpretSource)Variable).RawSlot);
 
         internal override object? Exchange(object? value) =>
-            ViewOf(System.Threading.Interlocked.Exchange(ref Slot, ViewOf(value, PointeeOf(held))), PointeeOf(read));
+            AsRead(System.Threading.Interlocked.Exchange(ref Slot, AsHeld(value)));
 
         internal override bool CompareAndSwap(object? old, object? value)
         {
-            object? stored = ViewOf(value, PointeeOf(held));
+            object? stored = AsHeld(value);
 
             while (true)
             {
                 object? now = System.Threading.Volatile.Read(ref Slot);
-                object? seen = ViewOf(now, PointeeOf(read));
+                object? seen = AsRead(now);
 
                 if (PointerWords.IsNil(old) ? seen is not null : !old!.Equals(seen))
                     return false;
@@ -421,7 +437,8 @@ public static class PointerWords
 
     internal static bool IsNil(object? word) => word is null or INilPointer { IsNilPointer: true };
 
-    // The box of type `box` a word names, or null: the one it carries, that one read as the type, or the one its number names.
+    // The box of type `box` a word names, or null: the one it carries, that one read as the type, the one its number names, or
+    // the memory at its number.
     internal static object? To(object? word, Type box)
     {
         if (IsNil(word))
@@ -435,6 +452,14 @@ public static class PointerWords
         if (carried is not null && GoReflect.TryConvertPointer(carried, box, out object? viewed) && box.IsInstanceOfType(viewed))
             return viewed;
 
-        return word is ж<uintptr> number && GoReflect.ResolveNewAtPointee(number.Value.Value, box.GetGenericArguments()[0]) is { } named && box.IsInstanceOfType(named) ? named : null;
+        if (word is not ж<uintptr> { Value.Value: var number })
+            return null;
+
+        Type pointee = box.GetGenericArguments()[0];
+
+        if (GoReflect.ResolveNewAtPointee(number, pointee) is { } named && box.IsInstanceOfType(named))
+            return named;
+
+        return ManagedPointerTokens.IsTaggedToken(number) ? null : (GoTypeOps.Of(pointee) as GoTypeOps.INativeView)?.NativeViewOf(number, word);
     }
 }

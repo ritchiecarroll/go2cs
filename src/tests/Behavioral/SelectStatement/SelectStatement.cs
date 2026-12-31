@@ -127,7 +127,8 @@ internal static partial void main() {
             fmt.Println("OK: ", okΔ1, " -- got: ", v1);
             break;
         }
-        case 3 when ch4ᴛ1.ꟷᐳ(out a[f()]): {
+        case 3 when ch4ᴛ1.ꟷᐳ(out var valueᴛ1): {
+            a[f()] = valueᴛ1;
             fmt.Println("Got: ", a[f()]);
             break;
         }}
@@ -158,7 +159,8 @@ internal static partial void main() {
         fmt.Println("unexpected: OK: ", okΔ2, " -- got: ", v1);
         break;
     }
-    case 4 when ch4ᴛ2.ꟷᐳ(out a[f()]): {
+    case 4 when ch4ᴛ2.ꟷᐳ(out var valueᴛ2): {
+        a[f()] = valueᴛ2;
         fmt.Println("unexpected: ", a[f()]);
         break;
     }}

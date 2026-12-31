@@ -52,10 +52,10 @@ public static nint First(this AV v) {
 
 internal static slice<AC> acs = [new(array<nint>([1, 0]))];
 internal static AC recvᴛ1ʗ = acs[0].ΔClone();
-internal static Func<nint> acFirst = () => recvᴛ1ʗ.First();
+internal static Func<nint> acFirst = [GoWrapper("AC.First-fm")] () => recvᴛ1ʗ.First();
 internal static AW aw = new AW(Ꮡ(new AC(array<nint>([2, 0]))));
 internal static AC recvᴛ2ʗ = aw.AC.Value.ΔClone();
-internal static Func<nint> awFirst = () => recvᴛ2ʗ.First();
+internal static Func<nint> awFirst = [GoWrapper("AC.First-fm")] () => recvᴛ2ʗ.First();
 
 internal static void deferArray() { GoFrame ᒐ = default; try {
     ref var s = ref heap<AC>(new AC(array<nint>([3, 0])), out var Ꮡs);
@@ -67,11 +67,11 @@ internal static void deferArray() { GoFrame ᒐ = default; try {
 internal static partial void arrayCopies() {
     var w = new AW(Ꮡ(new AC(array<nint>([4, 0]))));
     var recvʗ1 = w.AC.Value.ΔClone();
-    var wf = () => recvʗ1.First();
+    var wf = [GoWrapper("AC.First-fm")] () => recvʗ1.First();
     w.arr[0] = 40;
     var vs = slice<AV>([new(new AC(array<nint>([5, 0])))]);
     var recvʗ2 = vs[0].ΔClone();
-    var vf = () => recvʗ2.First();
+    var vf = [GoWrapper("AV.First-fm")] () => recvʗ2.First();
     vs[0].inner.arr[0] = 50;
     acs[0].arr[0] = 10;
     aw.arr[0] = 20;

@@ -13,12 +13,12 @@ internal static void main() {
 
     idx lo = 1;
     idx hi = 4;
-    fmt.Println(a.slice((nint)(lo), (nint)(hi)));
+    fmt.Println(a.slice((uint64)(lo), (uint64)(hi)));
 
     cnt sh = 3;
     fmt.Println(((uint64)1).Lsh((int64)(sh)));
 
-    fmt.Println(a.slice((nint)(lo + 1), (nint)(hi)));
+    fmt.Println(a.slice((uint64)(lo + 1), (uint64)(hi)));
 }
 
 } // end main_package

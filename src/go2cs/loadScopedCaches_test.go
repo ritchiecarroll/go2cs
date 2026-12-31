@@ -30,6 +30,7 @@ func TestLoadScopedCachesEmptyAtEachRoot(t *testing.T) {
 	importedGenericFuncDecls[stale] = map[*types.Func]*ast.FuncDecl{fn: {}}
 	importedGenericFuncInfo[stale] = &types.Info{}
 	loadedMethodDecls[stale] = map[*types.Func]*ast.FuncDecl{fn: {}}
+	uintptrHolders[stale] = map[*types.Func]bool{fn: true}
 	packageLock.Unlock()
 
 	declaredStructsLock.Lock()
@@ -48,6 +49,10 @@ func TestLoadScopedCachesEmptyAtEachRoot(t *testing.T) {
 	packageClassMethodTypes.Store(named, true)
 	shapeWitnessForeign[stale.Path()] = &shapeWitnessForeignPackage{selection: map[types.Object]*shapeWitnessDecl{fn: {obj: fn}}}
 
+	shapeWitnessAliasViewsLock.Lock()
+	shapeWitnessAliasViews[named.Obj()] = named
+	shapeWitnessAliasViewsLock.Unlock()
+
 	resetLoadScopedCaches()
 
 	packageClassMethodTypeCount := 0
@@ -58,11 +63,13 @@ func TestLoadScopedCachesEmptyAtEachRoot(t *testing.T) {
 		"importedGenericFuncDecls":    len(importedGenericFuncDecls),
 		"importedGenericFuncInfo":     len(importedGenericFuncInfo),
 		"loadedMethodDecls":           len(loadedMethodDecls),
+		"uintptrHolders":              len(uintptrHolders),
 		"declaredStructsByPackage":    len(declaredStructsByPackage),
 		"descriptorCompanionCache":    len(descriptorCompanionCache),
 		"declaredInterfacesByPackage": len(declaredInterfacesByPackage),
 		"packageClassMethodTypes":     packageClassMethodTypeCount,
 		"shapeWitnessForeign":         len(shapeWitnessForeign),
+		"shapeWitnessAliasViews":      len(shapeWitnessAliasViews),
 	}
 
 	for name, size := range sizes {

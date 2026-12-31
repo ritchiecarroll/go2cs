@@ -9,13 +9,13 @@ internal static partial void run() {
     var sl = slice<nint>([20, 21, 22, 23, 24, 25]);
 
     uintptr n = 5;
-    var a = arr.slice(0, (nint)(n), (nint)(n));
+    var a = arr.slice(0, n, n);
     uintptr lo = 1;
-    var b = arr.slice((nint)(lo), (nint)(n), (nint)(n));
+    var b = arr.slice(lo, n, n);
     nuint u = 4;
-    var c = sl.slice(0, (nint)(u), (nint)(u));
+    var c = sl.slice(0, u, u);
     uint64 q = 3;
-    var d = sl.slice((nint)(q), (nint)(q + 2), (nint)(q + 3));
+    var d = sl.slice(q, q + 2, q + 3);
     nint k = 6;
     var e = arr.slice(0, k, k);
 

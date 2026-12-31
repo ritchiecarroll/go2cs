@@ -31,7 +31,7 @@ using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoInlineConstraintLift("IdentInline", 1, "IdentInline_P")]
-[assembly: GoInlineConstraintLift("Slot", 1, "Slot_P")]
+[assembly: GoInlineConstraintLift("Slot", 1, "IdentInline_P")]
 [assembly: GoInlineConstraintLift("Slots", 1, "Slots_P")]
 // </ExportedTypeAliases>
 
@@ -65,7 +65,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("shape.go", "shape.cs", "AA8gkJSQlpCUkPbYAAgS0OqUoIDMlJYACw6QAAsUlNwAChSU")]
+[assembly: GoPositionMap("shape.go", "shape.cs", "AA8gkJSQlpCUkPbYAAgS0OqUoIDMlJYACw6QAAUUlNwAChSU")]
 // </GoSourcePositionMaps>
 
 namespace go.ShapeWitnessForeignElement;
@@ -87,7 +87,6 @@ public static partial class shape_package
     public partial interface Named {}
     public partial interface Namer {}
     public partial interface PtrTo<S> {}
-    public partial interface Slot_P<S> {}
     public partial interface Slots_P<S> {}
     [GoTypeArgs("T")] [GoValueClone("V")] public partial struct Box<T, TΔNamed> {}
     [GoTypeArgs("T", "U")] [GoValueClone("V")] public partial struct Holder<T, U, TΔGetter> {}
@@ -148,10 +147,10 @@ public static partial class shape_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class shapeᴛBox {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Label<T, TΔNamed>(this Box<T, TΔNamed> b) where TΔNamed : struct, NamedΔshape<T> => shape_package.Label⁔<T, TΔNamed>(b);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Label<T, TΔNamed>(this Box<T, TΔNamed> b) where TΔNamed : struct, NamedΔshape<T> => shape_package.Label⁔<T, TΔNamed>(b);
 }
 partial class shapeᴛHolder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static U Got<T, U, TΔGetter>(this Holder<T, U, TΔGetter> h) where TΔGetter : struct, GetterΔshape<T, U> => shape_package.Got⁔<T, U, TΔGetter>(h);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static U Got<T, U, TΔGetter>(this Holder<T, U, TΔGetter> h) where TΔGetter : struct, GetterΔshape<T, U> => shape_package.Got⁔<T, U, TΔGetter>(h);
 }
 partial class shapeᴛOwn {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Own o) => shape_package.Name⁔(ref o);

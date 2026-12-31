@@ -101,10 +101,28 @@ difference is unobservable. That is the owner's rule for this class (2026-10-16)
 observe. It is also what keeps the footprint narrow. The common statement `x := f(a, g(b))` over plain locals is
 untouched.
 
+**A receiver that can panic counts as a read too**, though no call writes it. gc finds the receiver of `w.part.m(f())`,
+the address in `use(&w.part, f())` and the receiver of the method value in `use(w.part.m, f())` after the statement's
+calls, and panics there where `w` is nil or an index is out of range. So `f` moves ahead (`receiverPathCanPanic`,
+`addressCanPanic`, `methodValueBindsLate` in `src/go2cs/nilReceiverOrder.go`). It does not move where
+the pointer cannot be nil: nothing assigns the variable after its declaration, and it was declared as `&T{...}` or
+`new(T)`, or a statement that always runs before this one went through it (`pointerCanBeNil`). A receiver that is itself a
+call, an assertion or a literal runs at its place, ahead of the arguments. The func value `w.f` of a call `w.f(g())` is not
+a receiver: it stays ahead of its arguments.
+
+**A method value that becomes an interface value is an early form**, as `&w.part` is. gc converts it at its place (`OCONVIFACE`
+in order.go copies a value that is not addressable and boxes by address), so in `variadic(w.part.m, f())` a nil `w` panics
+before `f` runs, and `[]any{c.v, c.Inc()}` holds the `c` from before `Inc` (`walkBoxedMethodValue` in
+`src/go2cs/operandCopies.go`). Where another read moves the later call ahead, the method value moves with it, in its turn
+(`hoistBoxedCopies`).
+
 ## What is never moved
 
-- An operand of `&&` or `||` on its own: the right one runs only after the left one. An `&&` or `||` that holds a
-  call moves whole or not at all, so its short circuit stands.
+- The right operand of `&&` or `||` on its own: it runs only after the left one. An `&&` or `||` that holds a
+  call moves whole or not at all, so its short circuit stands. The operand that runs first is the exception: it always
+  runs, so where the `&&` is all the statement has, its calls move as they would without the `&&`
+  (`if c.n == c.next() && ok`, `leftmostOrderHoists`), and elsewhere they are named inside the operand
+  (`convShortCircuitLeft`).
 - A func literal's body, which is another function.
 - A multi-value call. The calls in its arguments move (`a, b = f(x, g())` runs `g`, then reads `x`), and so do those in
   a comma-ok form's operands (`v, ok := m[k+g()]`); the call that is the whole right side stays (`operandOrderRoot`). A
@@ -284,13 +302,20 @@ of an earlier one.
 
 **Limits, which keep C#'s order:**
 
-- `case` expressions: Go evaluates them lazily, top to bottom, so none can move ahead of the switch (a multi-value
-  spread in one sequences inside its comparison instead);
-- package-level initializers, which have no statement prelude to write into;
-- a statement with a multi-value call among its hoists, such as `x := g + sum(two())`.
 - a boxed value in a map literal beside a call that gc inlines: `map[string]any{"x": x, "b": b()}` holds the `x` from
-  before `b` in the converted program, as it does in Go with inlining off (`-gcflags=-l`) or when `b` is not inlined.
-- a division or other operation that can panic: gc runs the statement's calls before it, and C# panics at its place.
+  before `b` in the converted program, as it does in Go with inlining off (`-gcflags=-l`) or when `b` is not inlined. The same
+  holds for a method value, `map[string]any{"m": i.m, "b": b()}`.
+- a comparison of two interface values and a conversion of a slice to an array, which can panic: gc runs the statement's
+  calls before them, and C# panics at its place. A comparison of interfaces is common and seldom panics, so making it a
+  read would move calls out of many statements for a program that stops either way.
+- a call inside a pointer argument, `uintptr(unsafe.Pointer(ptr(2)))`, of a function marked `//go:uintptrescapes`: gc keeps
+  the pointer in a temporary that it fills before the statement's other calls, so `ptr` runs first. The language orders calls from left to right, and gc does so too under `defer`; the converted program does in both.
+
+A `case` expression, the right side of `&&` and `||`, and a package variable's initializer left this list in the release
+after 1.26.12.1. The first two run only when Go reaches them, so their calls are named inside the condition,
+`(bump() is var evalᴛ1 && ᴛ == pick(g, evalᴛ1))`; a package variable's calls become fields declared before it
+(`spreadOrderHoists`, `packageOrderHoists`). An integer division, a shift by a signed variable and an array or string at
+a run-time index left it too: `arithmeticCanPanic` and `indexCanPanic` record each as a read.
 
 A `defer` that the converter lowers into the function's `finally` is not a limit: lowering admits only calls with no
 arguments, so nothing in it can read a value a call changes.

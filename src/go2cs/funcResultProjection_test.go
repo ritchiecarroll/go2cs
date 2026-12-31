@@ -87,6 +87,9 @@ func bareToo[H named](h func() H, other H) int           { return 0 }
 func returns[H named](h func() H) H                      { return h() }
 func twoResults[H named](h func() (H, error)) int        { return 0 }
 func variadic[H named](hs ...func() H) int               { return len(hs) }
+func through[H named](h func(H) H) int                   { return 0 }
+func inSlice[H named](h func() []H) int                  { return 0 }
+func twiceOver[H named](h func(string, int) (H, H)) int  { return 0 }
 
 // ctor is crypto/mlkem's shape and the Go CONSTRUCTOR idiom: the func parameter takes ARGUMENTS and
 // returns (T, error). mlkem reaches E through newEncapsulationKey func([]byte) (E, error) and D
@@ -108,6 +111,9 @@ func bareCall() int      { return bareToo(newDigest, newDigest()) }
 func returnsCall() named { return returns(newDigest) }
 func twoCall() int       { return twoResults(func() (*digest, error) { return newDigest(), nil }) }
 func variadicCall() int  { return variadic(newDigest) }
+func throughCall() int   { return through(func(d *digest) *digest { return d }) }
+func inSliceCall() int   { return inSlice(func() []*digest { return nil }) }
+func twiceCall() int     { return twiceOver(func(string, int) (*digest, *digest) { return nil, nil }) }
 func ifaceCall() int     { return factory(newLabeler, nil) }
 func embedCall() int     { return factory(newPlus, nil) }
 func sameCall() int      { return factory(newNamed, nil) }
@@ -287,8 +293,21 @@ func TestFuncResultProjectionConstructorShape(t *testing.T) {
 		t.Fatal("`func() (H, error)` did not project — the trailing error is the Go idiom, not a second projectable result")
 	}
 
-	if position, ok := visitor.funcResultProjectionResultIndex(twoIdent, 0); !ok || position != 0 {
-		t.Fatalf("result index = %d (ok=%v), want 0 — the type parameter is the FIRST result and the error follows", position, ok)
+	// Any parameters, and H as more than one result: each result is converted (golib's widenResult).
+	twiceIdent, twiceArgs := funcResultInstance(t, visitor, calls, "twiceCall")
+
+	if _, _, ok := visitor.funcResultProjection(twiceIdent, twiceArgs, 0); !ok {
+		t.Fatal("`func(string, int) (H, H)` did not project")
+	}
+
+	previousImplementations := interfaceImplementations
+	t.Cleanup(func() { interfaceImplementations = previousImplementations })
+	interfaceImplementations = make(map[string]hashset.HashSet[string])
+
+	const want = "builtin.widenResult<@string, nint, (ж<digest>, ж<digest>), (named, named)>(newD, "
+
+	if widened, ok := visitor.funcResultWidening(twiceIdent, twiceArgs, 0, "newD"); !ok || !strings.HasPrefix(widened, want) {
+		t.Fatalf("`func(string, int) (H, H)` widens as %s, want %s…", widened, want)
 	}
 }
 
@@ -365,6 +384,8 @@ func TestFuncResultProjectionNegativeControls(t *testing.T) {
 		"proxiedCall":  "a SELF-REFERENTIAL constraint is the constraint proxy's",
 		"bareCall":     "a type parameter also reached as a BARE parameter would receive the pointer where C# wants the interface",
 		"returnsCall":  "a RESULT naming the type parameter would hand the caller the interface where Go has the pointer",
+		"throughCall":  "the callee passes the interface to a func that takes the type parameter, and the caller's takes the pointer",
+		"inSliceCall":  "a slice of the pointer is not the pointer",
 		"variadicCall": "a variadic `...func() H` slot is a slice of delegates, not a delegate",
 		"embedCall":    "an interface that EMBEDS the constraint derives from it nominally in the emitted C#",
 		"sameCall":     "the constraint ITSELF as the type argument needs no projection",

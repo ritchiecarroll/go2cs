@@ -94,12 +94,6 @@ internal static partial U Got⁔<T, U, TΔGetter>(/*this*/ Holder<T, U, TΔGette
     where TΔGetter : struct, GetterΔshape<T, U>
 { return TΔGetter.Get(h.V); }
 
-public partial interface Slot_P<S> /*dyn*/ {
-    //  Type constraints: *S
-    // Derived operators: none
-    @string Name();
-}
-
 partial struct Slot<S, P> {
     public S V;
 }

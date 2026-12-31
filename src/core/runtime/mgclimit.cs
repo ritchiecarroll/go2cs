@@ -257,7 +257,7 @@ internal static void updateLocked⁔(/*this*/ ж<gcCPULimiterState> Ꮡl, int64 
     // Compute total GC time.
     var windowGCTime = assistTime;
     if (l.gcEnabled) {
-        windowGCTime += (int64)((float64)windowTotalTime * (float64)gcBackgroundUtilization);
+        windowGCTime += trunc<int64>((float64)windowTotalTime * (float64)gcBackgroundUtilization);
     }
 
     // Subtract out all idle time from the total time. Do this after computing

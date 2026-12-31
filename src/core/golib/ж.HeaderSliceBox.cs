@@ -30,7 +30,7 @@ namespace go;
 /// stand at once <c>physPageSize</c> is set (increment 7 of the runtime row, 2026-09-05).
 /// </para>
 /// <para>
-/// This box MATERIALIZES a slice from the LIVE header on every access: a NATIVE array box re-bases a
+/// This box MATERIALIZES a slice from the LIVE header, anew when it changed (HeaderViewBox): a NATIVE array box re-bases a
 /// native-backed <see cref="slice{T}"/> over its address through the model's single creation door,
 /// <see cref="slice{T}.OverNativeMemory(nuint, nint, nint)"/>, with the header's <c>len</c> and
 /// <c>cap</c> as Go's second and third words — writes reach the memory, element addresses are the real
@@ -52,7 +52,7 @@ namespace go;
 /// or with a number, is <see cref="HeaderValueBox{TDst}"/>'s.
 /// </para>
 /// </remarks>
-internal sealed class HeaderSliceBox<T, TDst> : ж<TDst>
+internal sealed class HeaderSliceBox<T, TDst> : HeaderViewBox<TDst>
 {
     // ---- the shape, resolved once per (T, TDst) ----
 
@@ -91,16 +91,11 @@ internal sealed class HeaderSliceBox<T, TDst> : ж<TDst>
 
         // The array box's identity: nil, native, and the native address (0 for a managed element box). Through the box's
         // untyped face (trim stage 3c-2a), so nothing closes a generic method over the pointee.
-        s_words = static pointer =>
-        {
-            IGoReflectBox box = (IGoReflectBox)pointer;
-            return (box.IsNilPointer, box.NativeAddress != 0, box.NativeAddress);
-        };
+        s_words = HeaderSliceBox.WordsOf;
 
         // The single creation door, through the target slice type's own face (ISlice<T>'s default member, trim stage
         // 3c-2a): TDst IS that slice type, so a zero value of it carries the member, compiled for it.
-        IGoReflectSlice target0 = (IGoReflectSlice)(object)default(TDst)!;
-        s_rebase = (address, len, cap, root) => target0.ReflectOverNativeMemory(address, len, cap, root);
+        s_rebase = HeaderSliceBox.RebaseOf((IGoReflectSlice)(object)default(TDst)!);
         Applies = true;
     }
 
@@ -112,8 +107,8 @@ internal sealed class HeaderSliceBox<T, TDst> : ж<TDst>
     // ---- the instance ----
 
     private readonly ж<T> m_source;
-    private TDst m_value = default!;   // the slice handed out through Value (a ref into this field)
     private TDst m_handedOut = default!; // what that slice was when it was handed out
+    private (object? pointer, nint len, nint cap) m_words; // the header's words it was built from
     private bool m_materialized;
 
     private HeaderSliceBox(ж<T> source)
@@ -122,17 +117,6 @@ internal sealed class HeaderSliceBox<T, TDst> : ж<TDst>
         AllocationCounter.Count();
     }
 
-    public override ref TDst Value
-    {
-        get
-        {
-            Materialize();
-            return ref m_value;
-        }
-    }
-
-    public override ref TDst ValueSlot => ref Value;
-
     public override bool IsNull => false;
 
     public override object? PinnableStorage => null;
@@ -140,7 +124,7 @@ internal sealed class HeaderSliceBox<T, TDst> : ж<TDst>
     /// <inheritdoc/>
     // NEVER an address, for the same recorded reason as the sibling header kind: Value hands out a
     // ref into m_value, a copy this box MATERIALIZES on demand, so `fixed` would take the address of
-    // a temporary that the next Materialize replaces -- and the address route over a header box has
+    // a temporary that the next Build replaces -- and the address route over a header box has
     // a measured native crash behind it. Ordering by m_source's token (above) says the same thing
     // from the other side: the identity here is the SOURCE variable's, never this copy's location.
     //
@@ -164,15 +148,24 @@ internal sealed class HeaderSliceBox<T, TDst> : ж<TDst>
         return m_source.GetHashCode();
     }
 
-    private void Materialize()
+    private (object? pointer, nint len, nint cap) WordsNow()
     {
-        if (m_materialized && !EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut))
+        object boxed = m_source.Value!;
+        return (s_fields![0].GetValue(boxed), (nint)s_fields[1].GetValue(boxed)!, (nint)s_fields[2].GetValue(boxed)!);
+    }
+
+    protected override bool IsCurrent() => WordsNow() == m_words && !IsStored;
+
+    // Another window, or the same one over other memory: a slice is its words, and not what its elements hold.
+    private bool IsStored => HeaderSliceBox.SliceWords(m_value!) != HeaderSliceBox.SliceWords(m_handedOut!);
+
+    protected override void Build()
+    {
+        if (m_materialized && IsStored)
             throw new PanicException($"slice written through a header reinterpretation: a {typeof(TDst).Name} built over a {typeof(T).Name} was reassigned through the view and the header cannot be rebuilt from it — the write landed on a detached copy");
 
         object boxed = m_source.Value!;
-        object? pointer = s_fields![0].GetValue(boxed);
-        nint len = (nint)s_fields[1].GetValue(boxed)!;
-        nint cap = (nint)s_fields[2].GetValue(boxed)!;
+        (object? pointer, nint len, nint cap) = m_words = WordsNow();
 
         (bool nil, bool native, nuint address) = pointer is null ? (true, false, (nuint)0) : s_words!(pointer);
 

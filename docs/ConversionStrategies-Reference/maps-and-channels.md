@@ -558,6 +558,25 @@ fmt.Println("slice element:", @is((sl[0]).AsRecvOnly()));
 Interface `==` and a `map[any]` key compare the direction too: one channel held as `chan int` and as `<-chan int` makes
 two different interface values. `==` between two channels compares identity alone, as in Go. (Guarded by the
 `ChanDirectionAssert` behavioral test, output-compared with Go, and by `TestChanTypeAssertForms`.)
+
+A value says nothing of a channel's direction where the channel is inside its type: a `[]<-chan int` is a `slice<channel<nint>>`, as a
+`[]chan int` is, and either may be empty. There golib has a name for each direction, `RecvChanᴅ<T>` and `SendChanᴅ<T>`, interfaces that
+no value is of, and the converter states the type with them where the value goes into an `any`, and where the program asks for the type:
+
+<!-- source: src/tests/Behavioral/ChannelDirectionInTypes/lib/lib.cs:9-14 -->
+```csharp
+case slice<channel<nint>> vΔ1: {
+    return "both";
+}
+case {} ΔvΔ1 when ΔvΔ1.AsGoType(typeof(slice<global::go.golib.RecvChanᴅ<nint>>))._<slice</*<-*/channel<nint>>>(out var vΔ1): {
+    return "receive";
+}
+```
+
+The first `case` keeps its type pattern: the operand of the switch, `v.type()`, shows the stated type, so a `[]<-chan int` passes it by.
+[Empty interface](empty-interface.md#a-named-empty-interface-is-an-alias-to-object-whether-it-is-spelled-any-or-interface) has the forms, which
+a type over a defined interface shares, and what generic code does. (Guarded by the `ChannelDirectionInTypes` behavioral test, output-compared
+with Go.)
 <!-- Census at the change: 7 assertions to an unnamed channel type in the standard library (context 4, net/http 2, time 1)
 and no switch arm, the same on linux, windows and darwin; 4 more in its tests. -->
 
@@ -633,9 +652,8 @@ Two completions of the same rule, both demonstrated by `encoding/gob`'s test sui
   the body, its `partial struct X /*ж<…>*/;` is `CS1525 Invalid expression term 'partial'` (gob's
   `codec_test.go` `type Rec ***Rec`) and takes the rest of the function with it. The lift is taken
   **before** `convStarExpr` renders the pointer text so a self-referential declaration resolves its
-  own name through `liftedTypeMap`. A pointer type a generic function declares over its type parameters
-  (`type pt *T`) is the exception: it would lift as a generic named pointer, whose class takes no type
-  parameters, so the conversion refuses it by name (`GO2CS2022`, see the Known issues).
+  own name through `liftedTypeMap`. In a generic function it takes the function's type parameters, as the
+  other kinds do: `type pt *T` in `func f[T any]` is `partial struct f_pt<T> /*ж<T>*/;`.
 * **A SELF-REFERENTIAL local type re-resolves its element after the hoist.** The array/map/channel
   emitters resolve the element/key/value name *before* the declaration's own hoist registers its
   lifted name, so `type recursiveSlice []recursiveSlice` / `type recursiveMap
@@ -654,8 +672,8 @@ type binds the parameters it does not name too, because in Go each instantiation
 its own local type: `localOneOfTwo[int, string]` and `localOneOfTwo[bool, string]` declare two different
 `vs` types although both are `[]string`, and a lift over `V` alone would merge them into one C# type, so a
 type switch or `reflect` comparison would answer differently from Go. A local type naming no parameter
-binds them all the same way (a pointer type, and a type with type parameters of its own, do not: see
-[Known issues](../KnownIssues.md#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type)):
+binds them all the same way, and so do a pointer type and a type with type parameters of its own, which lists the
+function's parameters ahead of them:
 
 <!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localtypes.go:14-15, 36-39 -->
 ```go
@@ -723,10 +741,11 @@ internal static partial (bool, T) localIface<T>(T v) {
 A local interface binds the parameters its implementer does not, so a pointer to a package-level generic type
 can implement one that has more parameters than the type: `setter` in `localIfaceSecond[K comparable, V any]`
 is `localIfaceSecond_setter<K, V>`, while `&gval[V]{}` is a `ж<gval<V>>`. The implementation record then
-carries `TargetArguments`, the position among the interface's parameters of each of the implementer's own
-(here `V` is the interface's second), and the source generator builds an adapter generic over the
-interface's parameters that holds the implementer constructed from them,
-`gvalжlocalIfaceSecond_setter<K, V>` over a `ж<gval<V>>`:
+carries `InterfaceTypeArguments`, the interface's arguments in order. golib's placeholders stand in them for the
+adapter's parameters: the implementer's own first (here `V`, `GoTypeParameter0`), then those of the interface that the implementer
+does not have (`K`, `GoTypeParameter1`). The source generator builds an adapter generic over them,
+`gvalжlocalIfaceSecond_setter<V, K>`, that holds a `ж<gval<V>>`. It is the adapter of
+[any type that leaves an interface's parameter open](generic-constraints.md):
 
 <!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localiface.go:22-24 -->
 ```go
@@ -737,14 +756,14 @@ func localIfaceSecond[K comparable, V any](k K, v V) V {
 <!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localiface.cs.target:30-31 -->
 ```csharp
 internal static partial V localIfaceSecond<K, V>(K k, V v) {
-    localIfaceSecond_setter<K, V> s = new gvalжlocalIfaceSecond_setter<K, V>(Ꮡ(new gval<V>()));
+    localIfaceSecond_setter<K, V> s = new gvalжlocalIfaceSecond_setter<V, K>(Ꮡ(new gval<V>()));
 ```
 <!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:47 -->
 ```csharp
-[assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecond_setter<,>), Pointer = true, TargetArguments = new[] { 1 })]
+[assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecond_setter<,>), Pointer = true, InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1), typeof(go.golib.GoTypeParameter0) })]
 ```
 A value converted to such an interface takes the value adapter the same way, `new
-gvalᴠlocalIfaceSecondValue_getter<K, V>(new gval<V>(v.ΔCopy()))` for `var g getter = gval[V]{v}`, since a partial
+gvalᴠlocalIfaceSecondValue_getter<V, K>(new gval<V>(v.ΔCopy()))` for `var g getter = gval[V]{v}`, since a partial
 of `gval<V>` could not implement an interface over a parameter it does not have; its record is the same without
 `Pointer`, and a type assertion back to `gval[V]` unwraps the copy. (Guarded by `GenericLiftAndDeepEmbed`,
 output-compared against `go run`, by the generator tests in `WiderInterfaceAdapterTests` and by the converter test
@@ -1200,12 +1219,12 @@ fmt.Println("chosen:", m["chosen"])
 var readyᴛ1 = ready;
 var idleᴛ1 = idle;
 switch (select(ᐸꟷ(readyᴛ1, ꓸꓸꓸ), ᐸꟷ(idleᴛ1, ꓸꓸꓸ))) {
-case 0 when readyᴛ1.ꟷᐳ(out var mᴛ4): {
-    m[key("chosen")] = mᴛ4;
+case 0 when readyᴛ1.ꟷᐳ(out var valueᴛ1): {
+    m[key("chosen")] = valueᴛ1;
     break;
 }
-case 1 when idleᴛ1.ꟷᐳ(out var mᴛ5): {
-    m[key("not chosen")] = mᴛ5;
+case 1 when idleᴛ1.ꟷᐳ(out var valueᴛ2): {
+    m[key("not chosen")] = valueᴛ2;
     break;
 }}
 fmt.Println("chosen:", m["chosen"]);
@@ -1213,7 +1232,8 @@ fmt.Println("chosen:", m["chosen"]);
 
 The comma-ok form (`case m[k], ok = <-ch:`) binds the temp and keeps `out ok`, and a closed channel stores the zero
 value, as Go does. Every other target (a variable, a field, a slice element, a pointer's target) is a C# variable
-and keeps the direct `out` binding, unless its type differs from the received one (next section).
+and keeps the direct `out` binding, unless its type differs from the received one (next section) or the target holds a
+call, `case a[i][next()] = <-ch:`. Such a target is stored in the clause body, as a key that is a call is above.
 
 The store is the map's assignment, never the read form. A map whose element is an array reads through an indexer that
 takes a zero-value factory (so a missing key yields a fresh array), and that indexer has no setter; the store uses the
@@ -1511,7 +1531,7 @@ local's form). A plain `out var result` in the comm-clause label would leave `�
 (`visitSelectStmt.go`) receives into a uniquely-numbered temp and opens the clause body with the
 entry-time box pattern proven by the escaping-parameter preamble:
 
-<!-- source: src/core/internal/fuzz/fuzz.cs:268-269 -->
+<!-- source: src/core/internal/fuzz/fuzz.cs:267-268 -->
 ```csharp
 case 2 when selᴛ3.ꟷᐳ(out var resultᴛ1): {
     ref var result = ref heap(resultᴛ1, out var Ꮡresult);

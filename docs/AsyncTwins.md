@@ -79,7 +79,7 @@ the converted program's entry point starts `main`'s twin when the program is bui
   Any other function whose only wait is `Lock` keeps its plain form, and a contended `Lock` there blocks its thread.
   Channel operations and `select` park in the runtime library itself.
   <!-- src/core/sync/mutex.cs, Lockꞏtwin: [GoParkWeak], "a call to Lock never makes its caller a twin"
-       (P3's read, 2026-11-24). src/core/time/time_impl.cs, Sleepꞏtwin: no weak mark. src/core/sync/waitgroup.cs,
+       (P3's read, 2026-11-24). src/core/time/time_impl.cs, Sleepꞏtwin: no weak mark. src/core/sync/waitgroup_impl.cs,
        Waitꞏtwin: "NOT WEAK: a Wait with a non-zero count always parks" (merge 6b75691b6a). -->
 - **Hand-written bodies.** A function whose body is written by hand rather than converted gets a forwarder twin,
   unless its author wrote the twin too, as for `sync.Mutex.Lock`. A forwarder runs the plain body, so a wait inside it

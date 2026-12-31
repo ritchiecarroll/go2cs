@@ -26,37 +26,16 @@ public static S Load<S>(ж<S> n)
     return p.ValueSlot.ΔCopy();
 }
 
-public partial interface AsAny_N<S> /*dyn*/ :
-    Positioner
-{
-    //  Type constraints: *S
-    // Derived operators: none
-}
-
 public static any AsAny<S>(ж<S> n)
     /* where N : *S (erased: N renders as ж<S>) */
 {
     return n.OrTypedNil();
 }
 
-public partial interface AsPositioner_N<S> /*dyn*/ :
-    Positioner
-{
-    //  Type constraints: *S
-    // Derived operators: none
-}
-
 public static Positioner AsPositioner<S>(ж<S> n)
     /* where N : *S (erased: N renders as ж<S>) */
 {
     return ((any)(n).OrTypedNilOf())?._<Positioner>();
-}
-
-public partial interface NilKind_N<S> /*dyn*/ :
-    Positioner
-{
-    //  Type constraints: *S
-    // Derived operators: none
 }
 
 public static @string NilKind<S>()
@@ -78,13 +57,6 @@ internal static @string kind(Positioner p) {
     return "other";
 }
 
-public partial interface Total_N<S> /*dyn*/ :
-    Positioner
-{
-    //  Type constraints: *S
-    // Derived operators: none
-}
-
 public static nint Total<S>(params variadic<ж<S>> nsʗp)
     /* where N : *S (erased: N renders as ж<S>) */
 {
@@ -96,13 +68,6 @@ public static nint Total<S>(params variadic<ж<S>> nsʗp)
         total += p.Pos();
     }
     return total;
-}
-
-public partial interface Pair_N<S> /*dyn*/ :
-    Positioner
-{
-    //  Type constraints: *S
-    // Derived operators: none
 }
 
 public static slice<Positioner> Pair<S>(ж<S> a, ж<S> b)

@@ -247,6 +247,8 @@ private static Cleanup addCleanup<T, S>(ж<T> Ꮡptr, Action<S> cleanup, S argʗ
     // line the one Go writes.
     createfing();
     GoCleanupSentinel sentinel = new(fn);
+    // As for a finalizer: a slice of an array in the object keeps the object.
+    global::go.golib.ArrayOwners.Tie(Ꮡptr);
     // GetValue with a factory, NOT GetOrCreateValue: the latter goes through Activator and throws
     // MissingMethodException unless the value type has a PUBLIC parameterless constructor. It would
     // work here today by accident -- a class with no declared constructor gets a public implicit one
@@ -258,9 +260,13 @@ private static Cleanup addCleanup<T, S>(ж<T> Ꮡptr, Action<S> cleanup, S argʗ
     lock (s_cleanupFinalizerLink) {
         GoCleanupSet set = s_cleanupRegistry.GetValue(referent, static _ => new GoCleanupSet());
 
-        set.Gate = s_finalizerRegistry.TryGetValue(referent, out GoFinalizerSentinel? finalizer) && finalizer.Gate.IsPending
-            ? finalizer.Gate
-            : null;
+        // A finalizer that is running now is no longer in the table, and the object's other cleanups still wait on it.
+        if (s_finalizerRegistry.TryGetValue(referent, out GoFinalizerSentinel? finalizer) && finalizer.Gate.IsPending) {
+            set.Gate = finalizer.Gate;
+        }
+        else if (set.Gate is not { IsPending: true }) {
+            set.Gate = null;
+        }
 
         set.Add(sentinel);
     }

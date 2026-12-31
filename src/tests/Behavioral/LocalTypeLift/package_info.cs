@@ -88,8 +88,8 @@ public static partial class main_package
     internal partial struct UnmarshalJSON_sᴛ1 {}
     [GoLocalName("tmp")] internal partial struct UnmarshalJSON_tmp {}
     [GoLocalName("tmp")] internal partial struct UnmarshalJSON_tmpᴛ1 {}
-    [GoLocalName("arg")] internal partial struct ask_arg {}
-    [GoLocalName("arg")] internal partial struct ask_argᴛ1 {}
+    [GoLocalName("arg", Number = 13)] internal partial struct ask_arg {}
+    [GoLocalName("arg", Number = 14)] internal partial struct ask_argᴛ1 {}
     [GoLocalName("part")] internal partial struct blocks_part {}
     [GoLocalName("part")] internal partial struct blocks_partᴛ1 {}
     internal partial struct blocks_v {}

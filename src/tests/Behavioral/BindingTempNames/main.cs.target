@@ -104,7 +104,7 @@ internal static slice<Func<nint>> /*fs*/ around(slice<any> xs) {
             ref var vΔ1 = ref heap(vΔ1ᴛ1, out var ᏑvΔ1);
             var p = ᏑvΔ1;
             p.Value++;
-            fs = append(fs, [GoFunc("around.func1")] () => (nint)ᏑvΔ1.Value);
+            fs = append(fs, [GoFunc("around.func1")] () => trunc<nint>(ᏑvΔ1.Value));
             break;
         }}
     }
@@ -163,7 +163,7 @@ internal static slice<Func<nint>> /*fs*/ table(slice<any> xs) {
             ref var v = ref heap(vᴛ5, out var Ꮡv);
             var p = Ꮡv;
             p.Value++;
-            fs = append(fs, [GoFunc("table.func1")] () => (nint)Ꮡv.Value);
+            fs = append(fs, [GoFunc("table.func1")] () => trunc<nint>(Ꮡv.Value));
             break;
         }
         case nint vᴛ6: {

@@ -228,7 +228,7 @@ func (v *Visitor) writePositionSentinelCalls(goPos token.Pos, roots ...ast.Node)
 		return
 	}
 
-	line := v.fset.Position(goPos).Line
+	line := v.positionMapLine(goPos)
 
 	if line <= 0 {
 		return
@@ -303,7 +303,7 @@ func (v *Visitor) laterLineCallPayload(stmtLine int, roots ...ast.Node) string {
 					if !ok {
 						describable = false
 					} else if counted {
-						calls = append(calls, countedCall{name: name, line: v.fset.Position(n.Lparen).Line})
+						calls = append(calls, countedCall{name: name, line: v.positionMapLine(n.Lparen)})
 					}
 
 					return false
@@ -429,7 +429,7 @@ func (v *Visitor) positionSentinelText(goPos token.Pos) string {
 		return ""
 	}
 
-	line := v.fset.Position(goPos).Line
+	line := v.positionMapLine(goPos)
 
 	if line <= 0 {
 		return ""
@@ -630,15 +630,17 @@ func (v *Visitor) finalizePositionMap(outputFileName string) {
 	// and an older artifact without the argument simply answers the runtime's fallback derivation.
 	//
 	// The METHOD-VALUE half is the optional fifth argument, the PER-CALL half the optional sixth, the
-	// THUNK half the optional seventh and the DEFERRED-CLOSURE half the optional eighth, so a file that
-	// records a later one passes an empty string for each earlier one it lacks; a file that records none
-	// keeps exactly the record it had.
+	// THUNK half the optional seventh, the DEFERRED-CLOSURE half the optional eighth and the LINE-COMMENT
+	// half the optional ninth, so a file that records a later one passes an empty string for each earlier
+	// one it lacks; a file that records none keeps exactly the record it had.
 	optional := []string{
 		encodeFuncLitNames(v.funcLitEntries),
 		encodeMethodValueNames(v.methodValueEntries),
 		encodePositionCalls(entries),
 		encodeThunkSites(thunks),
 		encodeThunkSites(closures),
+		v.encodeLineComments(),
+		v.encodeKeptRangeBodies(),
 	}
 
 	for len(optional) > 0 && optional[len(optional)-1] == "" {
@@ -829,8 +831,8 @@ func extractPositionAndThunkSentinels(text string) (string, []positionEntry, []t
 				continue
 			}
 
-			if lineText == BoundedGoSentinelMark {
-				bounded = append(bounded, boundedGoSite{csLine: index + 1, column: len(utf16.Encode([]rune(rebuilt.String()))) + 1})
+			if result, isBounded := boundedGoMarkResult(lineText); isBounded {
+				bounded = append(bounded, boundedGoSite{csLine: index + 1, column: len(utf16.Encode([]rune(rebuilt.String()))) + 1, result: result})
 				continue
 			}
 
@@ -1074,8 +1076,8 @@ func (v *Visitor) appendFuncLitNames(root ast.Node, prefix string) {
 		}
 
 		v.funcLitEntries = append(v.funcLitEntries, funcLitEntry{
-			startLine: v.fset.Position(lit.Pos()).Line,
-			endLine:   v.fset.Position(lit.End()).Line,
+			startLine: v.positionMapLine(lit.Pos()),
+			endLine:   v.positionMapLine(lit.End()),
 			suffix:    suffix,
 		})
 
@@ -1083,6 +1085,54 @@ func (v *Visitor) appendFuncLitNames(root ast.Node, prefix string) {
 
 		return false // the recursion above owns this literal's children
 	})
+}
+
+// encodeKeptRangeBodies records, for each range-over-func loop of this file kept on the coroutine, the Go lines of
+// its body and the body's Go name: `<startLine>-<endLine>:<name>[:<holder>]` entries, semicolon-joined. The body runs
+// in the method that holds the loop, so the runtime names a frame of that method on those lines by the record. A
+// body that starts on its `for` line is left out: that line is also the enclosing function's call of the iterator.
+func (v *Visitor) encodeKeptRangeBodies() string {
+	if v.astFile == nil || v.fset == nil {
+		return ""
+	}
+
+	var parts []string
+
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	ast.Inspect(v.astFile, func(node ast.Node) bool {
+		rangeStmt, ok := node.(*ast.RangeStmt)
+
+		if !ok {
+			return true
+		}
+
+		body, ok := packageKeptRangeBodies[rangeStmt]
+
+		if !ok || len(rangeStmt.Body.List) == 0 {
+			return true
+		}
+
+		start := v.positionMapLine(rangeStmt.Body.List[0].Pos())
+		end := v.positionMapLine(rangeStmt.Body.List[len(rangeStmt.Body.List)-1].End())
+
+		if start <= v.positionMapLine(rangeStmt.For) {
+			return true
+		}
+
+		part := strconv.Itoa(start) + "-" + strconv.Itoa(end) + ":" + body.name
+
+		if body.holder != "" {
+			part += ":" + body.holder
+		}
+
+		parts = append(parts, part)
+
+		return true
+	})
+
+	return strings.Join(parts, ";")
 }
 
 // methodValueEntry is one value-receiver method value's recorded name: the Go line it is taken on, and
@@ -1162,7 +1212,7 @@ func (v *Visitor) collectMethodValueNames(funcDecl *ast.FuncDecl) {
 		}
 
 		v.methodValueEntries = append(v.methodValueEntries, methodValueEntry{
-			line: v.fset.Position(sel.Pos()).Line,
+			line: v.positionMapLine(sel.Pos()),
 			name: pkgName + "." + receiver + "." + method.Name(),
 		})
 
@@ -1376,10 +1426,8 @@ func sameDirectory(left string, right string) bool {
 	return left == right
 }
 
-// csharpStringLiteral renders a C# string literal. The three inputs are a slash-separated path, a
-// file name and Base64, none of which can contain a quote or a backslash — the escaping is here so
-// the emission is correct by construction rather than by that argument holding.
+// csharpStringLiteral renders a C# string literal of file names, Base64 and lists of numbers.
 func csharpStringLiteral(value string) string {
-	replacer := strings.NewReplacer("\\", "\\\\", "\"", "\\\"")
+	replacer := strings.NewReplacer("\\", "\\\\", "\"", "\\\"", "\n", "\\n")
 	return "\"" + replacer.Replace(value) + "\""
 }

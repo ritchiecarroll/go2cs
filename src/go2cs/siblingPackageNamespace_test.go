@@ -181,3 +181,60 @@ func TestPersistedPackageInfoConvergesOnMovedNamespace(t *testing.T) {
 		t.Errorf("a file already on its namespace changed:\n%s", strings.Join(unchanged, "\n"))
 	}
 }
+
+// A package that keeps its directory, with a package of its own name in the directory below, would be the same class as
+// that one: discovery/cached (`package memory`) and discovery/cached/memory. The one above is marked, and both sides
+// find that by asking its directory.
+func TestAPackageNamedLikeItsChildDirectoryIsMarked(t *testing.T) {
+	root := t.TempDir()
+
+	for _, file := range []struct{ path, text string }{
+		{"named/memory/m.go", "package memory\n"},
+
+		{"othername/memory/m.go", "package cache\n"},                              // the child says another name
+		{"empty/memory/README.md", "package memory\n"},                            // the child holds no package
+		{"onlytests/memory/m_test.go", "package memory\n"},                        // no other package can import it
+		{"grandchild/deep/memory/m.go", "package memory\n"},                       // one level further down, another namespace
+		{"module/memory/go.mod", "module example.com/m\n"},                        // a module of its own, absent from the
+		{"module/memory/m.go", "package memory\n"},                                // archive an importer has
+		{"othertarget/memory/m_plan9.go", "//go:build plan9\n\npackage memory\n"}, // the class may not move with the target
+		{"mixed/memory/doc.go", "// Package memory\npackage memory\n"},
+		{"mixed/memory/gen.go", "//go:build ignore\n\npackage main\n"},
+		{"case/Memory/m.go", "package memory\n"}, // the child's class drops a directory that differs in case alone
+	} {
+		writeModuleFile(t, filepath.Join(root, filepath.FromSlash(file.path)), file.text)
+	}
+
+	for _, check := range []struct {
+		dir    string
+		marked bool
+	}{
+		{"named", true},
+		{"othername", false},
+		{"empty", false},
+		{"onlytests", false},
+		{"grandchild", false},
+		{"module", false},
+		{"othertarget", true},
+		{"mixed", true},
+		{"case", true},
+		{"missing", false},
+	} {
+		want := "cached"
+
+		if check.marked {
+			want += ShadowVarMarker
+		}
+
+		dir := filepath.Join(root, check.dir)
+
+		if got := keptDirectorySegment("cached", "memory", dir); got != want {
+			t.Errorf("%s: keptDirectorySegment = %q, want %q", check.dir, got, want)
+		}
+
+		// The package's external tests are converted under its namespace.
+		if got := namespaceWithDirectorySegment("go.m", "m/cached", "memory_test", dir); got != "go.m."+want {
+			t.Errorf("%s: namespace of the external tests = %q, want %q", check.dir, got, "go.m."+want)
+		}
+	}
+}

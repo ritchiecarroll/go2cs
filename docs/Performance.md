@@ -309,6 +309,28 @@ than that under Native AOT, so they show no change.
      window 3's, so its Startup (203.8) is not window 3b's 208.2. Publish times: aot-manifest.tsv. StringMatch's cause and its
      other builds: section 7 (J446). -->
 
+### The first TLS handshake, and the fortieth
+
+The TlsHandshake row starts its clock after one handshake. This table has that first one too: a server and a client in one
+process, TLS 1.3 over loopback, an RSA key of 2048 bits, 40 handshakes one after the other. Times are in milliseconds, the median
+of 20 runs of the program.
+
+| Handshake | Go | Go, `purego` | C# (JIT), before | C# (JIT), now |
+|---|---:|---:|---:|---:|
+| first | 8.0 | 9.8 | 1,172 | 1,128 |
+| second | 3.2 | 4.3 | 90 | 67 |
+| fortieth | 3.3 | 4.5 | 41 | 27 |
+
+- **Now** is a build on the way to 1.26.12.3 in which the innermost loop of RSA works on the numbers in place. **Before** is the same
+  build without that change. 1.26.12.3 is the first release with it.
+- **`purego`** is Go without its assembly code, which is the source go2cs converts.
+- The first handshake is slow for another reason, and is [a known issue](KnownIssues.md#the-first-tls-handshake-in-a-process-is-slow).
+
+<!-- 2026-12-28 (R, issue 168): windows/amd64, .NET 10, the four programs in turn on an otherwise idle laptop, 20 rounds.
+     Lowest and highest of the 20: Go 6.3-11.4, 3.2-4.4, 2.4-4.5; purego 6.9-11.5, 3.8-6.0, 3.3-6.8; before (6d9c271e45)
+     1118.5-1215.2, 79.5-100.6, 35.4-43.5; now (d493805ac2) 1058.9-1193.9, 55.2-73.3, 20.7-29.7. Median of handshakes 31 to 40
+     of all runs: 3.2, 4.5, 39.3, 26.8. The program is PerfTlsHandshake with a clock around each handshake. -->
+
 ### Reading the results
 
 - **Startup:** Go wins cold process start decisively. The JIT pays runtime load plus

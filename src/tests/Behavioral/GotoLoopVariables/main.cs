@@ -239,7 +239,7 @@ again:
     ref var c = ref heap<cell>(new cell(i), out var Ꮡc);
     {
         var cʗ1 = c;
-        fs = append(fs, () => cʗ1.get(), Ꮡc.inc);
+        fs = append(fs, [GoWrapper("cell.get-fm")] () => cʗ1.get(), Ꮡc.inc);
     }
     c.n += 5;
     i++;
@@ -265,20 +265,20 @@ again:
     {
         var cʗ1 = c;
         var recvʗ1 = ~pc;
-        fs = append(fs, () => cʗ1.get(), r.get, () => recvʗ1.get());
+        fs = append(fs, [GoWrapper("cell.get-fm")] () => cʗ1.get(), r.get, [GoWrapper("cell.get-fm")] () => recvʗ1.get());
     }
     {
         
         var cʗ2 = c;
-        var g = () => cʗ2.get();
+        var g = [GoWrapper("cell.get-fm")] () => cʗ2.get();
         pc.n++;
         if (i == 1) {
             goto skip;
         }
         var cʗ3 = c;
-        fs = append(fs, () => cʗ3.get());
+        fs = append(fs, [GoWrapper("cell.get-fm")] () => cʗ3.get());
         var recvʗ2 = ~pc;
-        fs = append(fs, () => recvʗ2.get());
+        fs = append(fs, [GoWrapper("cell.get-fm")] () => recvʗ2.get());
 skip:
         i++;
         if (i < 3) {
@@ -295,13 +295,13 @@ internal static slice<nint> labelledMethod() {
 again:
     {
         var cʗ1 = c;
-        fs = append(fs, () => cʗ1.get());
+        fs = append(fs, [GoWrapper("cell.get-fm")] () => cʗ1.get());
     }
     {
         {
             
             var cʗ2 = c;
-            var h = () => cʗ2.get(); if (i % 2 == 0) {
+            var h = [GoWrapper("cell.get-fm")] () => cʗ2.get(); if (i % 2 == 0) {
                 fs = append(fs, h);
             }
         }
@@ -335,7 +335,7 @@ again:
         var recvʗ1 = c;
         
         var cʗ2 = c;
-        var f = () => recvʗ1.get();
+        var f = [GoWrapper("cell.get-fm")] () => recvʗ1.get();
         var fʗ1 = f;
         defer([GoFunc("outerDefers.func1")] (nint n) => {
             fmt.Print("lit ", n, fʗ1(), Ꮡc.Value.n, "; ");

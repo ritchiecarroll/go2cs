@@ -66,7 +66,6 @@ using System.Runtime.CompilerServices;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
-[assembly: GoFieldAccess(typeof(LevelVar))]
 [assembly: GoFieldAccess(typeof(Logger))]
 [assembly: GoFieldAccess(typeof(Source))]
 [assembly: GoFieldAccess(typeof(commonHandler))]
@@ -83,7 +82,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("log/slog/attr.go", "attr.cs", "ABEkkqiSqqKokqiSqJKqoqiSAAIUAAkCAAIQ8qaCmIKClKqiqJKmgqqi")]
 [assembly: GoPositionMap("log/slog/handler.go", "handler.cs", "AGDIAYLcgqzigoKCgoKCgqaCpoIAS5gBlAANHKKCgpSmxoKUlIKCgoKCgriCgoKmppSmgoKCqtKCgoKmgoKUgoKCgoKUuIKCgoKUpoKCgpSUgoKCgpSUgoKUgoKCpsSCgoKCgtyCgsqCgoKCgoKUlIKCppSCprqSgpQADh6Cgsai7oKClKaCgpSCgpSmgoIABhKigoKClIKmgrqSgpSkgoK8ooKCgqas0oKCgoKmlKaCpoKCgpSClLiClMqUgpSCgpSCuIKUpoKmgoKClJSClJSokoKUgoKCtIK0pKaCgoKSpoKkAAgKopLcgoK4uIKClJSClJSigpTIisKCgoKCysiCgoI=", "350-355:1;586-601:1", "", "208=Clip/1/2/3,Clip/2/2/5;411=New/1/1/5", "", "617:62,618:9")]
 [assembly: GoPositionMap("log/slog/json_handler.go", "json_handler.cs", "ABw80oKUAAkYoqqipoIAAj4AHgLosqaUgpKmopS01AAICoCS1ubUtIKCgIKU1qQACBKUpoKCuKKClJKClIKmgqaCggAKENKAkoCkgoKCgoKUgpSClLS0tMaCgqSCgpSCgoKUgoKCAAgSgoKUgoKCgpSUgpQADRo=", "159-167:1;184-184:1;185-185:2", "", "", "", "207:53,209:9")]
-[assembly: GoPositionMap("log/slog/level.go", "level.cs", "ADl2AAkCgoKUgoKUppSkpKS82AACENKCgpSqoqqiAAIQ0uaigoK4goKCgoKCpqS0tLS0lIKqkAAKGJKokqaCqqKqoqqigoKUgg==", "60-69:1;127-131:1", "", "", "", "144:50,145:9")]
+[assembly: GoPositionMap("log/slog/level.go", "level.cs", "ADl2AAkCgoKUgoKUppSkpKS82AACENKCgpSqoqqiAAIQ0uaigoK4goKCgoKCpqS0tLS0lIKqkAAKGLKosqaCqqKqoqqigoKUgg==", "60-69:1;127-131:1", "", "", "", "144:50,145:9")]
 [assembly: GoPositionMap("log/slog/logger.go", "logger.cs", "ABtYABgCgoKmgqiAnvLugoKCAAsYgoKSlIKEkoK4goKCAA0agoKogJrigpSCkgACEgAIAoKUgoKokoKUqLKokoKUrLIAAhoADAKosqiyqLKosqiyqLKosqiyqLKs0oKUgpSCgpSClIKCqLKClIKUgoKUgpSCgqiyqLKosqiyqLKosqiyqLKosqiy")]
 [assembly: GoPositionMap("log/slog/multi_handler.go", "multi_handler.cs", "AAsasoKCAAkUgoKCpqaygoKCkrimgoKClKaCgoKU")]
 [assembly: GoPositionMap("log/slog/record.go", "record.cs", "AC900gAHFtKCqLKqwoKCpoKCAAoOwoKCgoKUgriCgpSCtoKCgoIABBDSgoKCgpSCgpSClMySgoKCgqYABRbilIKUprYAFyjCgoKUgpSClKiwqtKCpoKC")]
@@ -129,7 +128,7 @@ public static partial class slog_package
     public partial struct JSONHandler {}
     public partial struct Kind {}
     public partial struct Level {}
-    [GoBoxViews] public partial struct LevelVar {}
+    public partial struct LevelVar {}
     public partial struct Logger {}
     public partial struct MultiHandler {}
     [GoValueClone("front")] public partial struct Record {}
@@ -235,18 +234,18 @@ partial class slogᴛLogger {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Logger> With(this ж<Logger> Ꮡl, params ꓸꓸꓸany argsʗp) => slog_package.With⁔(Ꮡl, argsʗp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Logger> WithGroup(this ж<Logger> Ꮡl, @string name) => slog_package.WithGroup⁔(Ꮡl, name);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Enabled(this ref Logger l, context.Context ctx, Level level) => slog_package.Enabled⁔(ref l, ctx, level);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Log(this ref Logger l, context.Context ctx, Level level, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.Log⁔(ref l, ctx, level, msg, argsʗp);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void LogAttrs(this ref Logger l, context.Context ctx, Level level, @string msg, params ꓸꓸꓸAttr attrsʗp) => slog_package.LogAttrs⁔(ref l, ctx, level, msg, attrsʗp);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Debug(this ref Logger l, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.Debug⁔(ref l, msg, argsʗp);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void DebugContext(this ref Logger l, context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.DebugContext⁔(ref l, ctx, msg, argsʗp);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Info(this ref Logger l, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.Info⁔(ref l, msg, argsʗp);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void InfoContext(this ref Logger l, context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.InfoContext⁔(ref l, ctx, msg, argsʗp);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Warn(this ref Logger l, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.Warn⁔(ref l, msg, argsʗp);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void WarnContext(this ref Logger l, context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.WarnContext⁔(ref l, ctx, msg, argsʗp);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Error(this ref Logger l, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.Error⁔(ref l, msg, argsʗp);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void ErrorContext(this ref Logger l, context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.ErrorContext⁔(ref l, ctx, msg, argsʗp);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void log(this ref Logger l, context.Context ctx, Level level, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.log⁔(ref l, ctx, level, msg, argsʗp);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void logAttrs(this ref Logger l, context.Context ctx, Level level, @string msg, params ꓸꓸꓸAttr attrsʗp) => slog_package.logAttrs⁔(ref l, ctx, level, msg, attrsʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Log(this ref Logger l, context.Context ctx, Level level, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.Log⁔(ref l, ctx, level, msg, argsʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void LogAttrs(this ref Logger l, context.Context ctx, Level level, @string msg, params ꓸꓸꓸAttr attrsʗp) => slog_package.LogAttrs⁔(ref l, ctx, level, msg, attrsʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Debug(this ref Logger l, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.Debug⁔(ref l, msg, argsʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void DebugContext(this ref Logger l, context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.DebugContext⁔(ref l, ctx, msg, argsʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Info(this ref Logger l, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.Info⁔(ref l, msg, argsʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void InfoContext(this ref Logger l, context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.InfoContext⁔(ref l, ctx, msg, argsʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Warn(this ref Logger l, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.Warn⁔(ref l, msg, argsʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void WarnContext(this ref Logger l, context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.WarnContext⁔(ref l, ctx, msg, argsʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Error(this ref Logger l, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.Error⁔(ref l, msg, argsʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void ErrorContext(this ref Logger l, context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.ErrorContext⁔(ref l, ctx, msg, argsʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void log(this ref Logger l, context.Context ctx, Level level, @string msg, params ꓸꓸꓸany argsʗp) => slog_package.log⁔(ref l, ctx, level, msg, argsʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void logAttrs(this ref Logger l, context.Context ctx, Level level, @string msg, params ꓸꓸꓸAttr attrsʗp) => slog_package.logAttrs⁔(ref l, ctx, level, msg, attrsʗp);
 }
 partial class slogᴛMultiHandler {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Enabled(this ref MultiHandler h, context.Context ctx, Level l) => slog_package.Enabled⁔(ref h, ctx, l);
@@ -332,6 +331,6 @@ partial class slogᴛhandleState {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void appendTime(this ж<handleState> Ꮡs, time.Time t) => slog_package.appendTime⁔(Ꮡs, t);
 }
 partial class slogᴛhandlerWriter {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this ref handlerWriter w, slice<byte> buf) => slog_package.Write⁔(ref w, buf);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (nint, error) Write(this ref handlerWriter w, slice<byte> buf) => slog_package.Write⁔(ref w, buf);
 }
 // </MethodForwarders>

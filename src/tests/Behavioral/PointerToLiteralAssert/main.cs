@@ -109,7 +109,7 @@ public static ж<b3_type> Make() { return Ꮡ(new b3_type()); }
 public static ж<Holder_F> M(this Holder _) { return Ꮡ(new Holder_F()); }
 
 internal static bool @is<T>(any a) {
-    var (_, ok) = a._<T>(ᐧ);
+    var (_, ok) = a._<T>(ᐧ, []);
     return ok;
 }
 

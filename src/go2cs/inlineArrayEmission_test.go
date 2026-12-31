@@ -249,12 +249,10 @@ func buildConvertedInlineModule(t *testing.T, dotnet, out string) (string, error
 	return lastLines(strings.ReplaceAll(string(built), "\r\n", "\n"), 40), err
 }
 
-// A struct literal that stores a whole array value into an array field: an inline array spells only an array literal
-// there (the member's constructor), so any other value (a variable, a dereference, a call) is a whole value stored,
-// unspelled at I0 as an assignment to x.f is. The face rule read selections only, so x/sys/windows' RawSockaddrBth was
-// admitted and SockaddrBth.sockaddr's literal handed four array<byte> values to array2<byte>..array16<byte> fields:
-// CS1503 at syscall_windows.cs(673,24), release-smoke win-x64 run 43633010415 (COORD 2026-11-14 21:32Z). The
-// control, Pair, stores only an array literal and stays inline.
+// A struct literal that stores a whole array value into an array field, as x/sys/windows' SockaddrBth.sockaddr does (four
+// dereferences into RawSockaddrBth): each value converts to the field's member (go2cs-arrays-gen's conversion from
+// array<T>). An array of arrays has no such conversion, so a value other than a literal there keeps the type out (Grid).
+// The control, Pair, stores only an array literal, through the member's constructor.
 var inlineLiteralStoreModule = map[string]string{
 	"bth.go": `package literalstore
 
@@ -302,15 +300,23 @@ type Pair struct {
 func View(p unsafe.Pointer) *Pair { return (*Pair)(p) }
 
 func Make() Pair { return Pair{A: [2]byte{1, 2}, N: 3} }
+
+type Grid struct{ M [2][2]byte }
+
+func Fill(p unsafe.Pointer, m [2][2]byte) Grid { _ = (*Grid)(p); return Grid{M: m} }
 `,
 }
 
-func TestInlineArrayStructLiteralStoreKeepsTheTypeOut(t *testing.T) {
-	out := convertInlineModule(t, "literalstore", inlineLiteralStoreModule)
+func TestInlineArrayStructLiteralStoresAWholeValue(t *testing.T) {
+	out := convertInlineModuleWith(t, "literalstore", inlineLiteralStoreModule, "+...")
 	cs := strings.ReplaceAll(readGenerated(t, filepath.Join(out, "bth.cs")), "\r\n", "\n")
 
-	if !strings.Contains(cs, "\npartial struct RawSockaddrBth {") {
-		t.Errorf("want RawSockaddrBth kept as array<T> storage (its literal stores a whole value):\n%s", cs)
+	if !strings.Contains(cs, "StructLayout(LayoutKind.Explicit, Size = 30)] partial struct RawSockaddrBth {") || !strings.Contains(cs, "array2<byte> AddressFamily") {
+		t.Errorf("want RawSockaddrBth held inline (its literal stores whole plain arrays):\n%s", cs)
+	}
+
+	if !strings.Contains(cs, "array2<array2<byte>> M;") || !strings.Contains(cs, "new Grid(M: m.ΔSelect(static Δe1 => (array2<byte>)Δe1)") {
+		t.Errorf("want Grid held inline, and the array of arrays its literal stores converted by element:\n%s", cs)
 	}
 
 	if !strings.Contains(cs, "partial struct Pair {") || !strings.Contains(cs, "GoInlineLayout(Size = 4, Align = 2), StructLayout(LayoutKind.Explicit, Size = 4)] partial struct Pair {") {
@@ -318,21 +324,21 @@ func TestInlineArrayStructLiteralStoreKeepsTheTypeOut(t *testing.T) {
 	}
 }
 
-// The same module BUILT with the .NET SDK: at the face rule that read selections only it fails with CS1503.
+// The same module BUILT with the .NET SDK.
 func TestInlineArrayStructLiteralStoreModuleBuilds(t *testing.T) {
 	dotnet := requireInlineBuild(t)
 
-	if built, err := buildConvertedInlineModule(t, dotnet, convertInlineModule(t, "literalstore", inlineLiteralStoreModule)); err != nil {
+	if built, err := buildConvertedInlineModule(t, dotnet, convertInlineModuleWith(t, "literalstore", inlineLiteralStoreModule, "+...")); err != nil {
 		t.Fatalf("a struct literal storing a whole array value into an admitted field does not build: %v\n%s", err, built)
 	}
 }
 
-// COORD 2026-11-14 13:56Z, the sqlite-cs wall: golang.org/x/sys decodes a RawSockaddrAny by reinterpreting it as each
-// family's sockaddr, and every family sockaddr is kept out by a face (a whole Addr copied, &Path[0]) while the Any
-// itself is admitted, so the module was refused (GO2CS2010) on every target. Under the automatic rule the pair now
-// agrees by keeping the Any out with its partners; the rest of the closure (RawSockaddr) stays inline.
-func TestInlineArrayPairKeepsTheSockaddrDecodeOut(t *testing.T) {
-	cs := convertInlineArrayFixture(t, "sockaddr", `package sockaddr
+// golang.org/x/sys decodes a RawSockaddrAny by reinterpreting it as each family's sockaddr (COORD 2026-11-14 13:56Z, the
+// sqlite-cs wall), which reads the bytes that lie there only when both hold their arrays inline. So every use the package
+// makes of those arrays must be spelled: a whole Addr copied, &Path[0], and a name copied into a raw form that lies
+// beside the string (SockaddrNFCLLCP). One family kept out would take the Any and every other family with it.
+func TestInlineArrayPairHoldsTheSockaddrDecodeInline(t *testing.T) {
+	cs := strings.ReplaceAll(readGenerated(t, filepath.Join(convertInlineModuleWith(t, "sockaddr", map[string]string{"sockaddr.go": `package sockaddr
 
 import "unsafe"
 
@@ -375,8 +381,27 @@ func (sa *SockaddrInet4) sockaddr() (unsafe.Pointer, int32) {
 	return unsafe.Pointer(&sa.raw), int32(unsafe.Sizeof(sa.raw))
 }
 
+type RawSockaddrNFCLLCP struct {
+	Family           uint16
+	Service_name     [63]uint8
+	Service_name_len uint32
+}
+
+type SockaddrNFCLLCP struct {
+	ServiceName string
+	raw         RawSockaddrNFCLLCP
+}
+
+func (sa *SockaddrNFCLLCP) sockaddr() (unsafe.Pointer, int32) {
+	copy(sa.raw.Service_name[:], sa.ServiceName)
+	return unsafe.Pointer(&sa.raw), int32(unsafe.Sizeof(sa.raw))
+}
+
 func (rsa *RawSockaddrAny) Decode() (string, [4]byte) {
 	switch rsa.Addr.Family {
+	case 39:
+		pp := (*RawSockaddrNFCLLCP)(unsafe.Pointer(rsa))
+		return string(pp.Service_name[:pp.Service_name_len]), [4]byte{}
 	case AF_UNIX:
 		pp := (*RawSockaddrUnix)(unsafe.Pointer(rsa))
 		n := 0
@@ -392,15 +417,24 @@ func (rsa *RawSockaddrAny) Decode() (string, [4]byte) {
 }
 
 func Wire(p unsafe.Pointer) *RawSockaddrAny { return (*RawSockaddrAny)(p) }
-`)
+`}, "+..."), "sockaddr.cs")), "\r\n", "\n")
 
 	if !strings.Contains(cs, `[global::go.golib.GoInlineLayout(Size = 16, Align = 2), StructLayout(LayoutKind.Explicit, Size = 16)] partial struct RawSockaddr {`) {
 		t.Errorf("want RawSockaddr held inline:\n%s", cs)
 	}
 
-	for _, kept := range []string{"RawSockaddrAny", "RawSockaddrInet4", "RawSockaddrUnix"} {
-		if !strings.Contains(cs, "\npartial struct "+kept+" {") {
-			t.Errorf("want %s kept as array<T> storage:\n%s", kept, cs)
+	for _, inline := range []string{"RawSockaddrAny", "RawSockaddrInet4", "RawSockaddrUnix", "RawSockaddrNFCLLCP"} {
+		if !strings.Contains(cs, ")] partial struct "+inline+" {") {
+			t.Errorf("want %s held inline:\n%s", inline, cs)
+		}
+	}
+
+	for _, emitted := range []string{
+		".ΔInlineSlice<uint8>()[..], sa.ServiceName);",
+		"sa.raw.Addr = sa.Addr",
+	} {
+		if !strings.Contains(cs, emitted) {
+			t.Errorf("missing %q:\n%s", emitted, cs)
 		}
 	}
 }

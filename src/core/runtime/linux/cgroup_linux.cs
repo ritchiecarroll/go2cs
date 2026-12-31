@@ -109,8 +109,8 @@ internal static int32 adjustCgroupGOMAXPROCS(int32 procs, cgroup.CPU cpu) {
     if (err == nil && ok) {
         limit = ceil(limit);
         limit = max(limit, 2D);
-        if ((int32)limit < procs) {
-            procs = (int32)limit;
+        if (trunc<int32>(limit) < procs) {
+            procs = trunc<int32>(limit);
         }
     }
     return procs;

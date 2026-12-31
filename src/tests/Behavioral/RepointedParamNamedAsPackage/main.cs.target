@@ -68,7 +68,7 @@ internal static @string /*out*/ deferred(ж<strings.Builder> Ꮡstrings) { @stri
     ref var stringsΔ1 = ref Ꮡstrings.DerefOrNull();
 
     defer([GoFunc("deferred.func1")] () => {
-        @out = Ꮡstrings.Value.String();
+        @out = Ꮡstrings.String();
     }, ref ᒐ);
     Ꮡstrings = other("late"); stringsΔ1 = ref Ꮡstrings.DerefOrNull();
     @out = "x";

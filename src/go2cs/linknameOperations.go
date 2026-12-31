@@ -11,6 +11,8 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/parser"
+	"go/token"
 	"go/types"
 	"strings"
 
@@ -156,7 +158,7 @@ func loadLinknameTargetImportClosure(targetPath string, options Options) linknam
 		return linknameCycleAnswer{}
 	}
 
-	loaded, err := packages.Load(&packages.Config{
+	loaded, err := loadPackages(&packages.Config{
 		Mode:       packages.NeedName | packages.NeedImports | packages.NeedDeps,
 		Dir:        packageSourceDir,
 		BuildFlags: options.loaderBuildFlags(),
@@ -990,6 +992,88 @@ func typeIsPubliclyAccessible(t types.Type) bool {
 	}
 }
 
+// linknameTargetConstants memoizes linknameTargetIsConstant's reading per target package, and per platform as
+// linknameTargetClosures does: the names of the package's constants.
+var linknameTargetConstants = map[string]hashset.HashSet[string]{}
+
+// linknameTargetIsConstant reports whether a var pull names a constant of its target. A constant is no symbol of the
+// linker, so in Go nothing stands behind the name: the var is storage of its own package and starts at zero
+// (github.com/charlievieth/strcase's `var MaxBruteForce int` over internal/bytealg.MaxBruteForce). A target that cannot be
+// read answers false, and the var forwards as before.
+func linknameTargetIsConstant(targetPath string, name string, options Options) bool {
+	key := targetPath + "|" + options.targetPlatform
+	constants, found := linknameTargetConstants[key]
+
+	if !found {
+		constants = loadLinknameTargetConstants(targetPath, options)
+		linknameTargetConstants[key] = constants
+	}
+
+	return constants.Contains(name)
+}
+
+// loadLinknameTargetConstants reads the target's declarations from its Go files, as this conversion's target selects them.
+func loadLinknameTargetConstants(targetPath string, options Options) hashset.HashSet[string] {
+	constants := hashset.HashSet[string]{}
+
+	if imported := importedPackages[targetPath]; imported != nil && len(imported.GoFiles) > 0 {
+		addDeclaredConstants(constants, imported.GoFiles)
+		return constants
+	}
+
+	targetParts := strings.Split(options.targetPlatform, "/")
+
+	if len(targetParts) != 2 || packageSourceDir == "" {
+		return constants
+	}
+
+	loaded, err := packages.Load(&packages.Config{
+		Mode:       packages.NeedName | packages.NeedFiles,
+		Dir:        packageSourceDir,
+		BuildFlags: options.loaderBuildFlags(),
+		Env: converterLoaderEnv(
+			fmt.Sprintf("GOOS=%s", targetParts[0]),
+			fmt.Sprintf("GOARCH=%s", targetParts[1])),
+	}, targetPath)
+
+	if err != nil {
+		return constants
+	}
+
+	for _, pkg := range loaded {
+		if pkg.PkgPath == targetPath {
+			addDeclaredConstants(constants, pkg.GoFiles)
+		}
+	}
+
+	return constants
+}
+
+// addDeclaredConstants adds the names of the package-level constants that goFiles declare.
+func addDeclaredConstants(constants hashset.HashSet[string], goFiles []string) {
+	for _, path := range goFiles {
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
+
+		if err != nil {
+			continue
+		}
+
+		for _, decl := range file.Decls {
+			gen, isGen := decl.(*ast.GenDecl)
+
+			if !isGen || gen.Tok != token.CONST {
+				continue
+			}
+
+			for _, spec := range gen.Specs {
+				for _, ident := range spec.(*ast.ValueSpec).Names {
+					constants.Add(ident.Name)
+				}
+			}
+		}
+	}
+}
+
 // varLinknamePull recognizes a package var carrying a TWO-argument `//go:linkname <name>
 // <pkgpath>.<remote>` PULL directive (name matches the var). It returns the fully-qualified C#
 // reference to the remote symbol (`go.runtime_package.overflowError`) and the remote's import path,
@@ -1039,6 +1123,11 @@ func varLinknamePull(name string, options Options, docs ...*ast.CommentGroup) (r
 			}
 
 			pkgPath = target[:dot]
+
+			if linknameTargetIsConstant(pkgPath, target[dot+1:], options) {
+				return "", "", false, false
+			}
+
 			remote := getSanitizedIdentifier(target[dot+1:])
 			class := RootNamespace + "." + convertImportPathToNamespace(pkgPath, PackageSuffix)
 

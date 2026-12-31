@@ -37,12 +37,12 @@ internal static void main() {
 
     dispatcher d = default;
     var recvʗ1 = new reader(readTen);
-    d.compute = (nint p1) => recvʗ1.sum(p1);
+    d.compute = [GoWrapper("reader.sum-fm")] (nint p1) => recvʗ1.sum(p1);
     fmt.Println(d.compute(3));
 
     var sh = new shifter(delta: 2);
     var shʗ1 = sh;
-    fmt.Println((@string)mapRunes((rune p1) => shʗ1.shift(p1), slice<rune>((@string)"AB")));
+    fmt.Println((@string)mapRunes([GoWrapper("shifter.shift-fm")] (rune p1) => shʗ1.shift(p1), slice<rune>((@string)"AB")));
 }
 
 partial struct shifter {

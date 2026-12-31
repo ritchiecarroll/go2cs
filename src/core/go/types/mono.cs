@@ -212,7 +212,7 @@ internal static void assign⁔(/*this*/ ж<monoGraph> Ꮡw, ж<Package> pkg, tok
             weight = 0;
         }
 
-        Ꮡw.Value.addEdge(Ꮡw.Value.typeParamVertex(Ꮡtpar), src, weight, pos, targ);
+        Ꮡw.addEdge(Ꮡw.typeParamVertex(Ꮡtpar), src, weight, pos, targ);
     }
 
     // Recursively walk the type argument to find any defined types or
@@ -229,11 +229,11 @@ internal static void assign⁔(/*this*/ ж<monoGraph> Ꮡw, ж<Package> pkg, tok
         }
         case ж<TypeParam> typΔ1: {
             assert(typΔ1.Obj().of(TypeName.Ꮡobject).Pkg() == pkg);
-            flowʗ1(Ꮡw.Value.typeParamVertex(typΔ1), new TypeParamжType(typΔ1));
+            flowʗ1(Ꮡw.typeParamVertex(typΔ1), new TypeParamжType(typΔ1));
             break;
         }
         case ж<Named> typΔ1: {
-            nint src = Ꮡw.Value.localNamedVertex(pkg, typΔ1.Origin()); if (src >= 0) {
+            nint src = Ꮡw.localNamedVertex(pkg, typΔ1.Origin()); if (src >= 0) {
                 flowʗ1(src, new NamedжType(typΔ1));
             }
 

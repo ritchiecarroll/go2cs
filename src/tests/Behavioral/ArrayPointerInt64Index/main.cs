@@ -32,7 +32,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     h.cells.Value[(nint)(i64 - 2)] = 6;
     var q = p.at<nint>((nint)(i64));
     q.Value += 1;
-    fmt.Println(a, g.Value, p.slice((nint)(i64)), p.slice(0, (nint)(u64)));
+    fmt.Println(a, g.Value, p.slice((nint)(i64)), p.slice(0, u64));
 
     var nested = Ꮡ(new array<nint>[]{array<nint>([1, 2, 3]), array<nint>([4, 5, 6])}.array());
     nested.Value[(nint)(i64 - 1)][(nint)(i64)] = 8;

@@ -69,12 +69,22 @@ namespace go;
     /// </summary>
     public static object? UnsafePointerNil { get; set; }
 
-    // Decided once per T (AOT-safe: no MakeGenericType, only the existing typed-Type entry points).
-    private static class CanonicalNil<T>
+    /// <summary>
+    /// The canonical nil of <paramref name="type"/>, the <c>unsafe.Pointer</c> class. The unsafe module's initializer
+    /// registers it, and a null value of the type need not have run it yet.
+    /// </summary>
+    internal static object? UnsafePointerNilOf(Type type)
     {
-        internal static readonly object? Value = compute(typeof(T));
+        RuntimeHelpers.RunModuleConstructor(type.Module.ModuleHandle);
+        return UnsafePointerNil;
+    }
 
-        private static object? compute(Type type)
+    /// <summary>
+    /// The nil of a type, found here so that it is compiled once (GenericSharedCodeTests).
+    /// </summary>
+    private static class CanonicalNil
+    {
+        internal static object? compute(Type type)
         {
             if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ж<>))
                 return GoReflect.CanonicalNilPointer(type);
@@ -83,12 +93,7 @@ namespace go;
                 return GoReflect.CanonicalNilFunc(type);
 
             if (typeof(IUnsafePointer).IsAssignableFrom(type))
-            {
-                // The bridge is registered by the unsafe module's initializer, which a null value of its type need not
-                // have run yet.
-                RuntimeHelpers.RunModuleConstructor(type.Module.ModuleHandle);
-                return UnsafePointerNil;
-            }
+                return UnsafePointerNilOf(type);
 
             // A NAMED pointer type (`type P *T`) needs no arm: go2cs-gen emits it as a struct over its ж<T>, whose default
             // is already the typed nil, and a struct value is never null, so this is never read for one. (Until
@@ -97,5 +102,11 @@ namespace go;
 
             return null;
         }
+    }
+
+    // Decided once per T (AOT-safe: no MakeGenericType, only the existing typed-Type entry points).
+    private static class CanonicalNil<T>
+    {
+        internal static readonly object? Value = CanonicalNil.compute(typeof(T));
     }
 }

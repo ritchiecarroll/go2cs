@@ -89,4 +89,7 @@ func main() {
 
 	// Recovery leaves the program running normally.
 	fmt.Println("still running:", real.label())
+
+	// 10. A nil pointer to a value that may be nil itself, or of a type parameter's type (slots.go).
+	slots()
 }

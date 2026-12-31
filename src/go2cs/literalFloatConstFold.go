@@ -105,6 +105,11 @@ func (v *Visitor) foldedFloatConstComparison(expr *ast.BinaryExpr) string {
 
 	goResult := constant.BoolVal(tv.Value)
 
+	// C# has no operand to compare for a constant past float64 (constPastFloat64.go).
+	if v.usesConstPastFloat64(expr) {
+		return fmt.Sprintf("/* %s */ %t", strings.TrimSpace(v.getPrintedNode(expr)), goResult)
+	}
+
 	if isComplexType(left.Type) || isComplexType(right.Type) {
 		if v.complexConstComparisonAgrees(expr, goResult) {
 			return ""

@@ -25,8 +25,7 @@ public static readonly @string String2 = "World"u8;
 public static readonly @string String3 = "世界 \u0053\u004a3"u8;
 public static UntypedFloat Float => 3.14;
 public static UntypedFloat Float2 => 3.14e100;
-public static readonly GoBigConst GiantFloat = /* 1e309 */
-    GoBigConst.Parse("1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000");
+// const GiantFloat = 1e309; past float64: an expression that uses it is written as its value
 public static readonly @string MultiLine = """
 
         Line1 /123

@@ -10,7 +10,10 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using go.golib;
 using static go2cs.Symbols;
+using static go.golib.FieldRefBox;
+using static go.golib.PointerHelpers;
 
 namespace go;
 
@@ -115,7 +118,11 @@ internal interface IFirstFieldView
     // in the slot itself (ж.Views.cs) and matches it on this. On this interface, which only FieldRefBox implements,
     // rather than a new one: a further interface on every view lengthened what Native AOT's casts walk.
     Delegate ViewToken { get; }
+
+    // How this view, a pointer to a field of the struct `source` points to, reads the field (GoReflect.ArrayPlaces.cs), or null.
+    ArrayFieldStep? ArrayFieldStep(object source, nuint start, nuint size);
 }
+
 
 [EditorBrowsable(EditorBrowsableState.Never)] public sealed partial class FieldRefBox<T> : ж<T>, INativeRooted, IInteriorPointer, IExactOrderToken, IFirstFieldView, IReinterpretView, IPackageLevelStorage
 {
@@ -138,6 +145,10 @@ internal interface IFirstFieldView
     internal Delegate ViewToken => m_token;
 
     Delegate IFirstFieldView.ViewToken => m_token;
+
+    // Only a typed accessor's wrapper reads the field of any box of its struct (ж<T>.FieldRefWrappers).
+    ArrayFieldStep? IFirstFieldView.ArrayFieldStep(object source, nuint start, nuint size) =>
+        ReferenceEquals(m_source, source) && !ReferenceEquals(m_token, m_accessor) ? new ArrayFieldStep<T>(m_accessor, m_token, start, size) : null;
 
     // Create a new reference to a field in a heap allocated struct. fieldIdentity carries the
     // original accessor delegate when fieldRefFunc is a per-call closure wrapper (see the typed
@@ -163,7 +174,14 @@ internal interface IFirstFieldView
 
     /// <inheritdoc/>
     // A pointer variable viewed as a pointer of another type writes the store back (PointerWordViews.cs).
-    public override void OnHeaderStore() => (m_source as golib.PointerWordView)?.Commit();
+    // A field of a slice, string or interface header is the header's to commit, as the generated field setter does.
+    public override void OnHeaderStore()
+    {
+        if (m_source is golib.PointerWordView view)
+            view.Commit();
+        else
+            (m_source as IHeaderCommit)?.CommitField();
+    }
 
     // A field reference resolves through Value without a null check — the base's IsNull default
     // (m_isNull, always false for this kind) is exactly the pre-split predicate's answer.
@@ -176,14 +194,6 @@ internal interface IFirstFieldView
     public override nuint PointerOrderToken =>
         m_pointerOrderToken != 0 ? m_pointerOrderToken :
         m_pointerOrderToken = unchecked(SourceBase(m_source) + GoFieldDisplacement(m_source, m_token));
-
-    // Where this field's displacement is counted from: an element or field view's own token, which
-    // already carries its Go offset within the allocation, else the allocation's base. Option 3 gave
-    // every view the allocation's base, so &s[0].f and &s[1].f, and &o.X.f and &o.Y.f, shared a number.
-    private static nuint SourceBase(object source) =>
-        source is IInteriorPointer interior && interior.PointerOrderToken is var token and not 0 ? token :
-        source is golib.IArrayPointer { ArrayToken: var start and not 0 } ? start :
-        AllocationBase(ManagedPointerTokens.AllocationIdOf(source));
 
     internal override ulong AllocationId => ManagedPointerTokens.AllocationIdOf(m_source);
 
@@ -460,49 +470,6 @@ internal interface IFirstFieldView
             typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() == typeof(array<>) ? typeof(T).GetGenericArguments()[0] : null;
     }
 
-    // A directly declared array field's Go length (its [N]), read from the struct's Go fields: -1 when the
-    // field is promoted, not an array, or not one-dimensional, so the caller keeps its route.
-    private static nint GoArrayLengthOf(object source, Delegate fieldId) =>
-        GoArrayDimsOf(source, fieldId) is { Length: 1 } dims ? dims[0] : -1;
-
-    // The declared Go lengths of a directly declared array field, outermost first, or null.
-    private static nint[]? GoArrayDimsOf(object source, Delegate fieldId)
-    {
-        if (PointeeTypeOf(source) is not { } structType || FieldNameOf(fieldId) is not { } fieldName)
-            return null;
-
-        return s_goArrayDims.GetOrAdd((structType, fieldName), static key =>
-        {
-            GoReflect.GoFieldInfo[] fields = GoReflect.GoFields(key.Item1);
-            int index = IndexOfAccessorField(fields, fields.Length, key.Item2);
-
-            return index >= 0 && fields[index].Path.Length == 1 && fields[index].ArrayDims is { Length: > 0 } dims ? dims : null;
-        });
-    }
-
-    private static readonly ConcurrentDictionary<(Type, string), nint[]?> s_goArrayDims = new();
-
-    // A field's Go offset per accessor, memoized beside the displacement above and on the same terms: an
-    // entry records the source type it was resolved for, so it is exact on a match and re-resolved on a
-    // mismatch. Resolving reads the field's name off the delegate and slices it, which allocates; the door
-    // asks on every call. -1 is "no Go layout", and it is cached too.
-    internal static nint GoFieldOffsetOf(object source, Delegate fieldId)
-    {
-        Type sourceType = source.GetType();
-
-        if (GoBoxTables.GoOffsetsByAccessor.TryGetValue(fieldId, out GoBoxTables.FieldGoOffset? cached) && ReferenceEquals(cached.SourceType, sourceType))
-            return cached.Value;
-
-        nint offset = IsReinterpretAccessor(fieldId) ? 0 :
-            PointeeTypeOf(source) is { } structType && FieldNameOf(fieldId) is { } fieldName
-                ? s_goFieldDisplacements.GetOrAdd((structType, fieldName), static key => ResolveGoFieldOffset(key.Item1, key.Item2))
-                : -1;
-
-        GoBoxTables.GoOffsetsByAccessor.AddOrUpdate(fieldId, new GoBoxTables.FieldGoOffset(sourceType, offset));
-
-        return offset;
-    }
-
     /// <inheritdoc/>
     // A field reference's storage is its container's, recursively: `Ꮡo.of(Ꮡin).of(Ꮡv)` hangs off
     // a per-access intermediate box whose own storage is the outer allocation's.
@@ -560,8 +527,9 @@ internal interface IFirstFieldView
     // ---- the promoted-field identity arm (COORD 2026-10-12) ----
 
     // Two managed-rooted field views of ONE root allocation at ONE Go offset are one Go pointer: the same allocation
-    // (AllocationId resolves an of() chain to its root) and the same order token (allocation base plus the Go offset,
-    // composed down the chain). T is the same by construction (Equals(ж<T>)), and a pointer of another type at that
+    // (ReferentObject resolves an of() chain to its root) and the same order token (allocation base plus the Go offset,
+    // composed down the chain). The root itself is asked and not its number: the numbers start again after 2^29
+    // allocations, so two live variables can hold one (J455; GolibTests PointerNumberReuseTests). T is the same by construction (Equals(ж<T>)), and a pointer of another type at that
     // offset is another Go type, never compared equal. Both tokens must be EXACT -- every hop's offset resolved from the
     // Go layout -- since an unresolved hop falls to a hash displacement that could agree by accident. A native-rooted view
     // keeps its address comparison above. Two zero-size fields at one offset compare equal here, which Go allows: "Pointers
@@ -570,8 +538,8 @@ internal interface IFirstFieldView
     private bool SameGoAddress(FieldRefBox<T> other) =>
         NativeSlotAddress == 0 && other.NativeSlotAddress == 0 &&
         OrderTokenIsExact && other.OrderTokenIsExact &&
-        AllocationId == other.AllocationId &&
-        PointerOrderToken == other.PointerOrderToken;
+        PointerOrderToken == other.PointerOrderToken &&
+        ReferenceEquals(ReferentObject, other.ReferentObject);
 
     // Whether this view's order token is base plus Go offsets all the way down: its own field's offset resolved, and its
     // source's token exact in turn (a root box's base is; an element view's index times the Go stride is).
@@ -592,9 +560,24 @@ internal interface IFirstFieldView
     // The identity facts, computed on first use and kept in m_identityFacts (ж.cs). Each is a pure function of this view's
     // source and field, both immutable, and of its source's own facts, so a chain computes each hop once rather than
     // re-walking every hop below it on every compare. A racing first read computes the same byte twice, harmlessly.
-    private const byte FactsKnown = 1, FactNativeRooted = 2, FactExact = 4, FactManagedExact = 8, FactHeldField = 16;
+    private const byte FactsKnown = 1, FactNativeRooted = 2, FactExact = 4, FactManagedExact = 8, FactHeldField = 16, FactHeldKnown = 32;
 
     private byte IdentityFacts => m_identityFacts != 0 ? m_identityFacts : m_identityFacts = ComputeIdentityFacts();
+
+    // Whether the field's number is its place, asked where a number is made and not by a compare, which would pay for it on
+    // every new view. A racing read that loses this answer computes it again.
+    private bool IsHeldField
+    {
+        get
+        {
+            byte facts = IdentityFacts;
+
+            if ((facts & FactHeldKnown) == 0)
+                m_identityFacts = facts |= (byte)(FactHeldKnown | (NamesHeldField() ? FactHeldField : 0));
+
+            return (facts & FactHeldField) != 0;
+        }
+    }
 
     private byte ComputeIdentityFacts()
     {
@@ -623,159 +606,15 @@ internal interface IFirstFieldView
             facts |= FactManagedExact;
         }
 
-        // A field with no reference in it, of a variable or an element that holds one: its number is its place there
-        // (FieldPlaces.cs). So is that of a field of a view cut over such a field while it was held still.
-        if (exact && (nativeRooted
-                ? m_source is golib.IFieldHolder { NumberIsItsPlace: true }
-                : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && RootHoldsReferences && StorageKind is not PointerStorage.None &&
-                  m_source is not INativeIdentity { NativeIdentityOrZero: not 0 }))
-        {
-            facts |= FactHeldField;
-        }
-
         return facts;
     }
 
-    // ---- identity helpers (unchanged bodies, relocated with their sole consumer) ----
-
-    private static bool SameSource(object source1, object source2)
-    {
-        return ReferenceEquals(source1, source2) ||
-               (source1 is INilPointer && source2 is INilPointer && source1.Equals(source2));
-    }
-
-    private static int SourceIdentityHash(object source)
-    {
-        return source is INilPointer parent ? parent.GetHashCode() : RuntimeHelpers.GetHashCode(source);
-    }
-
-    // The displacement a field view adds to its source's allocation base, cached by the accessor delegate
-    // (the view's identity token). A view is cached per (box, accessor), so every FRESH box pays its
-    // view's first token, and resolving it by name costs a Type[] (PointeeTypeOf's generic-argument
-    // read) and a sliced name string (FieldNameOf) each time. The answer is a pure function of the
-    // source box's TYPE and the accessor, so an entry that records the source type it was resolved for
-    // is exact on a match and re-resolves on a mismatch -- no assumption about which boxes an accessor
-    // serves. Weak on the delegate: an accessor built per call leaves nothing behind.
-    private static nuint GoFieldDisplacement(object source, Delegate fieldId)
-    {
-        Type sourceType = source.GetType();
-
-        if (GoBoxTables.DisplacementsByAccessor.TryGetValue(fieldId, out GoBoxTables.FieldDisplacement? cached) && ReferenceEquals(cached.SourceType, sourceType))
-            return cached.Value;
-
-        nuint displacement = ResolveGoFieldDisplacement(source, fieldId);
-        GoBoxTables.DisplacementsByAccessor.AddOrUpdate(fieldId, new GoBoxTables.FieldDisplacement(sourceType, displacement));
-
-        return displacement;
-    }
-
-    private static nuint ResolveGoFieldDisplacement(object source, Delegate fieldId)
-    {
-        if (IsReinterpretAccessor(fieldId))
-            return 0;
-
-        Type? structType = PointeeTypeOf(source);
-        string? fieldName = FieldNameOf(fieldId);
-
-        if (structType is not null && fieldName is not null &&
-            s_goFieldDisplacements.GetOrAdd((structType, fieldName), static key => ResolveGoFieldOffset(key.Item1, key.Item2)) is { } offset && offset >= 0)
-        {
-            return (nuint)offset;
-        }
-
-        return unchecked((nuint)(uint)fieldId.GetHashCode());
-    }
-
-    private static readonly ConcurrentDictionary<(Type, string), nint> s_goFieldDisplacements = new();
-
-    // The field's Go offset in structType: a field of its own, else a field PROMOTED through VALUE embeds, by Go's rule --
-    // the shallowest depth that has the name wins, and it must hold exactly one (an ambiguous name selects nothing). A
-    // promotion through an embedded POINTER is not followed: it names storage in another allocation, and the converter
-    // roots those views at the pointer. Without the promoted arm, converted code's flat `&o.X` (`Ꮡo.of(Outer.ᏑX)`) had no
-    // offset and fell to a hash displacement, so its order token could not agree with the nested `&o.Inner.X`'s.
-    private static nint ResolveGoFieldOffset(Type structType, string fieldName)
-    {
-        List<(Type type, nint baseOffset)> level = [(structType, 0)];
-
-        for (int depth = 0; depth < 16 && level.Count > 0; depth++)
-        {
-            List<(Type type, nint baseOffset)> next = [];
-            nint found = -1;
-            int matches = 0;
-
-            foreach ((Type type, nint baseOffset) in level)
-            {
-                if (GoReflect.GoFieldOffsets(type) is not { } offsets)
-                    continue;
-
-                GoReflect.GoFieldInfo[] fields = GoReflect.GoFields(type);
-                int index = IndexOfAccessorField(fields, offsets.Length, fieldName);
-
-                for (int i = 0; i < fields.Length && i < offsets.Length; i++)
-                {
-                    if (i == index)
-                    {
-                        found = baseOffset + offsets[i];
-                        matches++;
-                    }
-                    else if (fields[i].Embedded && fields[i].Type.IsValueType)
-                    {
-                        next.Add((fields[i].Type, baseOffset + offsets[i]));
-                    }
-                }
-            }
-
-            if (matches > 0)
-                return matches == 1 ? found : -1;
-
-            level = next;
-        }
-
-        return -1;
-    }
-
-    // The Go field an accessor's name stands for, -1 when there is none. The accessor has the name of the C# member, which
-    // is Δ-led where the converter renamed the field (`ᏑΔT` for the field T of `Own[T any]`, `ᏑΔNode` for the field Node of
-    // Node), and also where Go's own name starts with Δ. The Go fields have their Go names, so the name as it is comes first.
-    private static int IndexOfAccessorField(GoReflect.GoFieldInfo[] fields, int count, string accessorName)
-    {
-        int index = indexOf(accessorName);
-
-        return index < 0 && accessorName.StartsWith(ShadowVarMarker, StringComparison.Ordinal) ? indexOf(accessorName[ShadowVarMarker.Length..]) : index;
-
-        int indexOf(string goName)
-        {
-            for (int i = 0; i < fields.Length && i < count; i++)
-            {
-                if (fields[i].Name == goName)
-                    return i;
-            }
-
-            return -1;
-        }
-    }
-
-    // The type a source box points AT: `ж<S>` → S — the shared base-chain walk, so it answers for
-    // every constructed box including the per-kind subclasses.
-    private static Type? PointeeTypeOf(object source)
-    {
-        return GoReflect.TryBoxPointee(source.GetType(), out Type? pointee) ? pointee : null;
-    }
-
-    // The Go field name behind an accessor delegate, in either spelling the two construction paths
-    // produce (go2cs-gen's TypeGenerator and GoReflect.buildFieldAccessor) — a contract between
-    // siblings, not a guess about arbitrary delegates.
-    private const char PointerFieldAccessorPrefix = 'Ꮡ';
-
-    internal static string? FieldNameOf(Delegate fieldId)
-    {
-        string name = fieldId.Method.Name;
-
-        if (name.StartsWith(GoReflect.FieldAccessorPrefix, StringComparison.Ordinal))
-            return name[GoReflect.FieldAccessorPrefix.Length..];
-
-        return name.Length > 1 && name[0] == PointerFieldAccessorPrefix ? name[1..] : null;
-    }
+    // A field with no reference in it, of a variable or an element that holds one: its number is its place there
+    // (FieldPlaces.cs). So is that of a field of a view cut over such a field while it was held still.
+    private bool NamesHeldField() =>
+        OrderTokenIsExact && (IsNativeRootedView
+            ? NumbersItsPlace(m_source)
+            : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && IsHeldRoot(m_source) && StorageKind is not PointerStorage.None);
 
     // A REINTERPRET view -- Reinterpret's aliasing kind, whose accessor is ж<TSource>.ReinterpretRef<T> -- is its source's
     // own storage read as another type: `(*U)(unsafe.Pointer(p))` is p's address, so the hop is Go offset 0 whatever the
@@ -789,9 +628,4 @@ internal interface IFirstFieldView
 
     // ReinterpretUnaliased's accessor refuses every read, so such a view names no array that can be asked for its start.
     private protected override bool HasNoArrayStart => m_token.Method.Name == nameof(ж<byte>.UnaliasedRef);
-
-    // ReinterpretUnaliased's refusing accessor is a reinterpret view too: same address, same root.
-    private static bool IsReinterpretAccessor(Delegate fieldId) =>
-        fieldId.Method is { Name: nameof(ж<byte>.ReinterpretRef) or nameof(ж<byte>.RootReinterpretRef) or nameof(ж<byte>.UnaliasedRef), DeclaringType: { IsGenericType: true } owner } &&
-        owner.GetGenericTypeDefinition() == typeof(ж<>);
 }

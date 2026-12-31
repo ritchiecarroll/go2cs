@@ -41,7 +41,8 @@ public class TestClassSystemNameElementTests
 
     // The production package: a struct named like System.Decimal, one named like System.Numerics.Complex, and one
     // whose name nothing in System declares; a named slice and a named map named like System.Index and System.Range;
-    // a struct named T, like a type parameter; and a generic struct named like System.Collections.Generic.List<T>.
+    // a struct named T, like a type parameter; and generic structs named like System.Collections.Generic's List<T>,
+    // Dictionary<K, V> and Stack<T>, the last with more parameters than .NET's.
     private const string Production =
         """
         namespace go;
@@ -76,6 +77,18 @@ public class TestClassSystemNameElementTests
             [GoType] public partial struct List<E>
             {
                 public E head;
+            }
+
+            [GoType] public partial struct Dictionary<K, V>
+            {
+                public K key;
+                public V value;
+            }
+
+            [GoType] public partial struct Stack<A, B>
+            {
+                public A a;
+                public B b;
             }
         }
         """;
@@ -261,19 +274,41 @@ public class TestClassSystemNameElementTests
     }
 
     [TestMethod]
-    public void KnownIssueAGenericElementNamedLikeADotNetGenericTypeIsAmbiguous()
+    public void ATestClassWrapperOverAProductionGenericNamedLikeADotNetGenericCompiles()
     {
-        // Known issue pin (docs/KnownIssues.md, "A generic element named like a .NET generic type is ambiguous"): a
-        // name followed by `<` is not looked up, so `List<nint>` stays bare and ties with System.Collections.Generic's
-        // List<T>, which the generated part imports. A cure turns this red and retires the entry.
-        (Diagnostic[] errors, _) = Run(
+        // `type lists []List[int]` in an internal test file (issue 123): the element ties with System.Collections.Generic's
+        // List<T>, which the generated part imports, and is named in full at the number of type arguments it is written
+        // with, at any depth. The test class's own Queue<T> and golib's slice<T> stay as written.
+        (Diagnostic[] errors, Dictionary<string, string> generated) = Run(
             """
+                [GoType] public partial struct Queue<E>
+                {
+                    public E head;
+                }
+
                 public partial struct lists /*[]List<nint>*/;
+
+                public partial struct nested /*[]List<Dictionary<nint, List<@string>>>*/;
+
+                public partial struct pairs /*[2]Dictionary<nint, List<nint>>*/;
+
+                public partial struct table /*map[nint, List<nint>]*/;
+
+                public partial struct deep /*[]slice<List<nint>>*/;
+
+                public partial struct stacks /*[]Stack<nint, Dictionary<nint, nint>>*/;
+
+                public partial struct queues /*[]Queue<List<nint>>*/;
+
+                internal static nint Probe(lists l, nested n, pairs p, table t, deep d, stacks s, queues q) =>
+                    l[0].head + n[0].head.key + p[1].value.head + t[1].head + d[0][0].head + s[0].b.value + q[0].head.head;
             """);
 
-        Assert.IsTrue(errors.Any(error => error.Id == "CS0104" && error.GetMessage().Contains("'List<>'", StringComparison.Ordinal)),
-            "premise moved: the generic element no longer ties with System.Collections.Generic.List<T>:\n" +
-            string.Join("\n", errors.Select(error => error.ToString())));
+        Assert.AreEqual(0, errors.Length, "the wrappers do not compile:\n" + string.Join("\n", errors.Select(error => error.ToString())));
+
+        StringAssert.Contains(Part(generated, "lists"), "ISlice<global::go.dec_package.List<nint>>,", "the element is not named in full");
+        StringAssert.Contains(Part(generated, "queues"), "ISlice<Queue<global::go.dec_package.List<nint>>>,", "the test class's own generic was respelled");
+        StringAssert.Contains(Part(generated, "deep"), "ISlice<slice<global::go.dec_package.List<nint>>>,", "golib's slice was respelled");
     }
 
     [TestMethod]

@@ -46,7 +46,7 @@ internal static /*[16]*/ array<byte> MAC⁔(/*this*/ ж<CMAC> Ꮡc, slice<byte> 
     ref var c = ref Ꮡc.DerefOrNull();
 
     fips140.RecordApproved();
-    _ = c.b; // Hoist the nil check out of the loop.
+    _ = builtin.nonnil(ref c).b; // Hoist the nil check out of the loop.
     array<byte> x = new(16); /* aes.BlockSize */
     if (len(m) == 0) {
         // Special-cased as a single empty partial final block.

@@ -346,6 +346,7 @@ internal static any mapclone(any mʗp) {
     var map_ = @unsafe.Pointer.To<maps.Map>((~e).data);
     map_ = map_.Clone(typ);
     e.Value.data = @unsafe.Pointer.FromPinnedBox(map_);
+    global::go.golib.HeaderStore.Commit(e);
     return m;
 }
 

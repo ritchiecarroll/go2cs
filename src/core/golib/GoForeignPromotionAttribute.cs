@@ -64,4 +64,10 @@ namespace go;
     /// package cannot name. The forwarder the type's own package has for it is called.
     /// </summary>
     public bool Forwarded { get; set; }
+
+    /// <summary>
+    /// Gets or sets the method's result type and then its parameter types as C# spells them, where they name the type parameters of the
+    /// generic type that has the method; null for any other method, whose signature is the interface member's.
+    /// </summary>
+    public string[]? Signature { get; set; }
 }

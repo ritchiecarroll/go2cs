@@ -90,6 +90,8 @@ func main() {
 	try("service interface", func() any { var e enabler = &service{}; return e.Enabled() })
 	try("via base", func() any { return viaBase{}.Enabled() })
 	try("via wrap", func() any { return viaWrap{}.Enabled() })
+
+	promotedMethodValues()
 }
 
 // Two pointer embeds: each method comes from the one that declares it.
@@ -124,4 +126,93 @@ func init() {
 		s := &service{Logger: &lib.Logger{}}
 		return s.Prefix() + s.MustPrefix() + s.Copy()
 	})
+}
+
+// A method of a value embed below a nil pointer: Go takes the embed's address first, and that panics, also where the method
+// never reads its receiver, returns it, or is only bound.
+type leaf struct{ n int }
+
+func (l *leaf) self() any     { return l }
+func (l *leaf) isNil() bool   { return l == nil }
+func (l *leaf) quiet() string { return "quiet" }
+func (l leaf) value() int     { return l.n }
+
+type branch struct {
+	pad int
+	leaf
+}
+type atStart struct{ leaf }
+type tree struct {
+	id int
+	*branch
+}
+type treeAtStart struct{ *atStart }
+type forest struct {
+	tree
+	name string
+}
+type grove struct{ *tree }
+type plant[T any] struct {
+	pad T
+	leaf
+}
+type garden[T any] struct{ *plant[T] }
+type park tree
+type viaLib struct {
+	id int
+	*lib.Base
+}
+
+type quieter interface{ quiet() string }
+type selfer interface{ self() any }
+
+func called(l *leaf) string { return "called" }
+
+func init() {
+	var t tree
+	var s treeAtStart
+	var f forest
+	var g garden[string]
+	var p park
+	var v viaLib
+	gr := grove{&tree{}}
+	try("tree self", func() any { return t.self() })
+	try("tree isNil", func() any { return t.isNil() })
+	try("tree quiet", func() any { return t.quiet() })
+	try("tree value", func() any { return t.value() })
+	try("tree pointer", func() any { return (&t).isNil() })
+	try("tree expr", func() any { return tree.self(t) })
+	try("tree pointer expr", func() any { return (*tree).isNil(&t) })
+	try("tree path", func() any { return t.branch.leaf.isNil() })
+	try("tree interface", func() any { var i quieter = t; return i.quiet() })
+	try("tree interface pointer", func() any { var i selfer = &t; return i.self() })
+	try("tree address", func() any { l := &t.branch.leaf; return l == nil })
+	try("tree promoted address", func() any { l := &t.leaf; return l == nil })
+	try("tree field address", func() any { n := &t.n; return n == nil })
+	try("tree argument", func() any { return called(&t.leaf) })
+	try("tree value bound", func() any { q := t.quiet; return q != nil })
+	try("tree deferred", func() any { defer fmt.Println("tree deferred before"); defer t.quiet(); return "reached" })
+	try("tree spawned", func() any { go t.quiet(); return "reached" })
+	try("start self", func() any { return s.self() })
+	try("start isNil", func() any { return s.isNil() })
+	try("start value bound", func() any { q := s.isNil; return q != nil })
+	try("forest isNil", func() any { return f.isNil() })
+	try("forest value bound", func() any { q := f.quiet; return q != nil })
+	try("grove isNil", func() any { return gr.isNil() })
+	try("grove deferred", func() any { defer gr.quiet(); return "reached" })
+	try("grove value bound", func() any { q := gr.quiet; return q != nil })
+	try("garden isNil", func() any { return g.isNil() })
+	try("garden value bound", func() any { q := g.quiet; return q != nil })
+	try("park self", func() any { return p.self() })
+	try("park expr", func() any { return park.isNil(p) })
+	try("lib enabled", func() any { return v.Enabled() })
+	try("lib log", func() any { return v.Log("abc") })
+	try("lib value bound", func() any { q := v.Enabled; return q != nil })
+
+	// The same through a pointer that is set, and a method of the pointer's own type, whose nil receiver is no error.
+	t.branch, s.atStart = &branch{leaf: leaf{4}}, &atStart{leaf{5}}
+	try("set tree", func() any { return fmt.Sprint(t.isNil(), t.quiet(), t.value(), t.self() == any(&t.leaf)) })
+	try("set start", func() any { q := s.isNil; return q() })
+	try("set deferred", func() any { defer t.quiet(); return "reached" })
+	try("own method bound", func() any { var o one; q := o.kind; return q() })
 }

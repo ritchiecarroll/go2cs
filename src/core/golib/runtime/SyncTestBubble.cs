@@ -109,7 +109,13 @@ namespace go.golib;
     private Goroutine? m_main;
     private bool m_done;
 
+    private static long s_lastId;
+
     private SyncTestBubble(Goroutine root) => m_root = root;
+
+    // Go's bubble.id: a number no other bubble ever has, which an association keeps in place of the bubble itself
+    // (SyncTestAssociations.cs).
+    internal long Id { get; } = Interlocked.Increment(ref s_lastId);
 
     /// <summary>The calling goroutine's bubble, or <c>null</c>.</summary>
     public static SyncTestBubble? Current => Goroutine.Current?.Bubble;

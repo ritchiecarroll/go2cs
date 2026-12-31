@@ -66,6 +66,54 @@ internal static T quoAny<T>(T a, T b)
     where T : /* ~int | ~int64 | ~uint8 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return quo(a, b); }
 
+internal partial struct genericTargets_c<T> /*dyn*/ {
+    internal T x;
+}
+
+internal static slice<T> genericTargets<T>(T a, T b)
+    where T : /* ~int | ~int32 | ~int64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    var xs = slice<T>([a, a, a]);
+    QuoAssign(ref xs[counted(0)], b);
+    RemAssign(ref xs[counted(1)], b);
+
+    var p = Ꮡ(xs, 2);
+    QuoAssign(ref p.ValueSlot, b);
+
+    var c = Ꮡ(new genericTargets_c<T>(a));
+    var cʗ1 = c;
+    [GoFunc("genericTargets[...].func1")] ж<genericTargets_c<T>> same() {
+        calls++;
+        return cʗ1;
+    }
+    QuoAssign(ref same().Value.x, b);
+
+    var m = new map<@string, T>{["k"] = a};
+    m.QuoAssign(key(), b);
+    xs = append(xs, (~c).x, m["k"]);
+    m.RemAssign(key(), b);
+
+    return append(xs, m["k"]);
+}
+
+internal static slice<T> genericMinusOne<T>(T a)
+    where T : /* int32 | int64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    var xs = slice<T>([a, a]);
+    QuoAssign(ref xs[counted(0)], builtin.ConvertToType<T>(-1));
+    xs[counted(1)] = default;
+
+    return xs;
+}
+
+internal static void genericMap<M, T>(M m, T b)
+    where M : /* ~map[string]T */ IMap<@string, T>, ISupportMake<M>, new()
+    where T : /* ~int64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    m.QuoAssign(key(), b);
+    m.QuoAssign(key(), b);
+}
+
 internal static @string localRem() {
     var rem = builtin.rem(i64, (int64)m1); if (rem == 0) {
         return fmt.Sprint(rem);
@@ -108,6 +156,7 @@ internal static void arm(@string @class, Func<@string> f) { GoFrame ᒐ = defaul
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
+    genericCompound();
     arm("int", [GoFunc("main.func1")] () => fmt.Sprint(quo(i, m1) == Δmath.MinInt, " ", rem(i, m1)));
     arm("int32", [GoFunc("main.func2")] () => fmt.Sprint(quo(i32, (int32)m1), " ", rem(i32, (int32)m1)));
     arm("int64", [GoFunc("main.func3")] () => fmt.Sprint(quo(i64, (int64)m1), " ", rem(i64, (int64)m1)));
@@ -170,35 +219,48 @@ internal static void main() {
     });
     arm("generic", [GoFunc("main.func17")] () => fmt.Sprint(div(i64, (int64)m1), " ", div(w, (word)(int64)m1), " ", mod(i32, (int32)m1), " ", mod(i8, (int8)m1),
             " ", quoAny(i, m1), " ", quoAny((uint8)200, (uint8)3)));
-    arm("constant -1 remainder of a nil selector", [GoFunc("main.func18")] () => {
+    arm("generic compound", [GoFunc("main.func18")] () => {
+        calls = 0;
+        var (a, b) = (genericTargets(i64, (int64)m1), genericTargets(w, (word)(int64)m1));
+        var (c, d) = (genericTargets((small)(-7), (small)2), genericTargets(i, m1));
+        return fmt.Sprint(a, " ", b, " ", c, " ", d, " calls ", calls);
+    });
+    arm("generic compound constant -1", [GoFunc("main.func19")] () => fmt.Sprint(genericMinusOne(i64), " ", genericMinusOne(i32)));
+    arm("generic compound map type", [GoFunc("main.func20")] () => {
+        calls = 0;
+        var m = new map<@string, int64>{["k"] = Δmath.MinInt64};
+        genericMap(m, (int64)m1);
+        return fmt.Sprint(m["k"], " calls ", calls);
+    });
+    arm("constant -1 remainder of a nil selector", [GoFunc("main.func21")] () => {
         ж<cell> c = default;
         var rΔ1 = c.x * 0;
         return fmt.Sprint(rΔ1);
     });
-    arm("constant -1 remainder of a promoted nil selector", [GoFunc("main.func19")] () => {
+    arm("constant -1 remainder of a promoted nil selector", [GoFunc("main.func22")] () => {
         holder h = new(nil);
         return fmt.Sprint(h.n * 0 == 0);
     });
-    arm("constant -1 of an effectful dividend", [GoFunc("main.func20")] () => {
+    arm("constant -1 of an effectful dividend", [GoFunc("main.func23")] () => {
         calls = 0;
         var sl = slice<nint>([Δmath.MinInt]);
         nint rΔ2 = ints()[counted(0)] * 0;
         nint q = unchecked(-ints()[counted(0)]);
         return fmt.Sprint(rΔ2, " ", q == Δmath.MinInt, " ", sl[0] * 0, " calls ", calls);
     });
-    arm("constant -1 remainder out of range", [GoFunc("main.func21")] () => {
+    arm("constant -1 remainder out of range", [GoFunc("main.func24")] () => {
         var sl = slice<nint>([1]);
         nint j = 3;
         return fmt.Sprint(sl[j] * 0);
     });
-    arm("compound constant -1", [GoFunc("main.func22")] () => {
+    arm("compound constant -1", [GoFunc("main.func25")] () => {
         var sl = slice<int64>([Δmath.MinInt64, 5]);
         nint j = 0;
         sl[j + 0] *= -1;
         sl[j + 1] = 0;
         return fmt.Sprint(sl[0], " ", sl[1]);
     });
-    arm("constant dividend", [GoFunc("main.func23")] () => {
+    arm("constant dividend", [GoFunc("main.func26")] () => {
         const int64 big = /* math.MaxInt64 */ 9223372036854775807;
         int64 d64 = Δmath.MinInt64;
         var b = slice<byte>("abc"u8);
@@ -206,9 +268,9 @@ internal static void main() {
             quo(d64, (int64)m1));
     });
     arm("local named rem", localRem);
-    arm("local constant or type switch named quo", [GoFunc("main.func24")] () => fmt.Sprint(localConst(i64, (int64)m1), " ", laterConst(i32, (int32)m1), " ", typeSwitch(i, m1)));
-    arm("divide by zero", [GoFunc("main.func25")] () => fmt.Sprint(quo(i64, (int64)zero)));
-    arm("remainder by zero", [GoFunc("main.func26")] () => fmt.Sprint(rem(i, zero)));
+    arm("local constant or type switch named quo", [GoFunc("main.func27")] () => fmt.Sprint(localConst(i64, (int64)m1), " ", laterConst(i32, (int32)m1), " ", typeSwitch(i, m1)));
+    arm("divide by zero", [GoFunc("main.func28")] () => fmt.Sprint(quo(i64, (int64)zero)));
+    arm("remainder by zero", [GoFunc("main.func29")] () => fmt.Sprint(rem(i, zero)));
 }
 
 } // end main_package

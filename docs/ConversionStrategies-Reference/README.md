@@ -50,6 +50,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A C type or constant is a member of its package's C pseudo-package, `<pkg>ꓸC_package`](package-conversion.md#a-c-type-or-constant-is-a-member-of-its-packages-c-pseudo-package-pkgꓸc_package)
   - [Build constraints are parsed and evaluated by `go/build/constraint`](package-conversion.md#build-constraints-are-parsed-and-evaluated-by-gobuildconstraint)
   - [Default build tags: `purego` for the standard library, `safe`, `purego` and `noasm` for modules](package-conversion.md#default-build-tags-purego-for-the-standard-library-safe-purego-and-noasm-for-modules)
+  - [Portable files of a module's package](package-conversion.md#portable-files-of-a-modules-package)
   - [An import forces the imported package's `init` to run](package-conversion.md#an-import-forces-the-imported-packages-init-to-run)
   - [A `-tests` production-reference project forces the package under test's own `init`](package-conversion.md#a--tests-production-reference-project-forces-the-package-under-tests-own-init)
   - [A NuGet-referenced standard library carries its exported metadata IN THE CONVERTER](package-conversion.md#a-nuget-referenced-standard-library-carries-its-exported-metadata-in-the-converter)
@@ -66,6 +67,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
 - **[Compiled Library versus Source Code](compiled-library-vs-source.md)**
 - **[Constant Values](constants.md)**
   - [A constant C# cannot declare `const` is a get-only PROPERTY, not a `static readonly` field](constants.md#a-constant-c-cannot-declare-const-is-a-get-only-property-not-a-static-readonly-field)
+  - [A constant past `float64` is a comment](constants.md#a-constant-past-float64-is-a-comment)
   - [A complex constant emits a complex VALUE, rendered from its two exact halves](constants.md#a-complex-constant-emits-a-complex-value-rendered-from-its-two-exact-halves)
   - [`string()` of an untyped constant reference hops through the default type](constants.md#string-of-an-untyped-constant-reference-hops-through-the-default-type)
   - [A `:=` from a named untyped constant materializes the default type](constants.md#a--from-a-named-untyped-constant-materializes-the-default-type)
@@ -78,6 +80,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
 - **[Native and Narrow Integer Types](native-and-narrow-integers.md)**
   - [Narrow arithmetic narrows itself where its consumer is not wrap-invariant](native-and-narrow-integers.md#narrow-arithmetic-narrows-itself-where-its-consumer-is-not-wrap-invariant)
   - [A signed division or remainder that can overflow calls golib's `quo` or `rem`](native-and-narrow-integers.md#a-signed-division-or-remainder-that-can-overflow-calls-golibs-quo-or-rem)
+  - [A float converted to an integer type calls golib's `trunc`](native-and-narrow-integers.md#a-float-converted-to-an-integer-type-calls-golibs-trunc)
   - [A complex128 division calls golib's `quo`, Go's runtime division](native-and-narrow-integers.md#a-complex128-division-calls-golibs-quo-gos-runtime-division)
 - **[Named Numeric Types and Constant Contexts](named-numeric-types.md)**
   - [A function-LOCAL `GoBigConst` hoists its parse to a `static readonly` field](named-numeric-types.md#a-function-local-gobigconst-hoists-its-parse-to-a-static-readonly-field)
@@ -295,6 +298,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A PARENTHESIZED func-literal callee is the bare literal](defer-panic-recover.md#a-parenthesized-func-literal-callee-is-the-bare-literal)
   - [A PARENTHESIZED method callee is the plain call](defer-panic-recover.md#a-parenthesized-method-callee-is-the-plain-call)
   - [Defer/go EAGER arguments follow the enclosing closure's capture renames](defer-panic-recover.md#defergo-eager-arguments-follow-the-enclosing-closures-capture-renames)
+  - [A call that a defer/go statement makes at once writes to the variable itself](defer-panic-recover.md#a-call-that-a-defergo-statement-makes-at-once-writes-to-the-variable-itself)
   - [A func-literal ARGUMENT inside an `if`/`for` condition hoists its captures before the statement](defer-panic-recover.md#a-func-literal-argument-inside-an-iffor-condition-hoists-its-captures-before-the-statement)
   - [A func-literal ARGUMENT inside a return expression hoists its captures before the `return`](defer-panic-recover.md#a-func-literal-argument-inside-a-return-expression-hoists-its-captures-before-the-return)
   - [A func literal inside a RANGE expression hoists its captures before the loop](defer-panic-recover.md#a-func-literal-inside-a-range-expression-hoists-its-captures-before-the-loop)
@@ -376,6 +380,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A promotion forwarder's receiver never shares a name with the method's parameters](struct-embedding.md#a-promotion-forwarders-receiver-never-shares-a-name-with-the-methods-parameters)
   - [A struct's promotion forwarders live in a class of the struct's own](struct-embedding.md#a-structs-promotion-forwarders-live-in-a-class-of-the-structs-own)
   - [A pointer method promoted through a pointer is callable on a value that is not a variable](struct-embedding.md#a-pointer-method-promoted-through-a-pointer-is-callable-on-a-value-that-is-not-a-variable)
+  - [A promoted method that a test file declares is called through the embedded fields](struct-embedding.md#a-promoted-method-that-a-test-file-declares-is-called-through-the-embedded-fields)
   - [A nil embedded pointer is holdable and assignable — only its dereference panics](struct-embedding.md#a-nil-embedded-pointer-is-holdable-and-assignable--only-its-dereference-panics)
   - [A field promoted through an embedded POINTER is rooted at the POINTED-TO allocation](struct-embedding.md#a-field-promoted-through-an-embedded-pointer-is-rooted-at-the-pointed-to-allocation)
 - **[Interfaces](interfaces.md)**
@@ -572,6 +577,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [The runtime's CPU feature flags — `cpuinit`'s copy half](manual-conversions.md#the-runtimes-cpu-feature-flags--cpuinits-copy-half)
   - [Long-path awareness is process SETUP, and golib does what Go's `osinit` does](manual-conversions.md#long-path-awareness-is-process-setup-and-golib-does-what-gos-osinit-does)
   - [Linux standard-descriptor hygiene is process SETUP too — Go's close-of-stdout must release the pipe](manual-conversions.md#linux-standard-descriptor-hygiene-is-process-setup-too--gos-close-of-stdout-must-release-the-pipe)
+  - [A child with its own terminal, user or namespaces runs a list of system calls](manual-conversions.md#a-child-with-its-own-terminal-user-or-namespaces-runs-a-list-of-system-calls)
   - [`weak.Pointer` — the CLR already has weak references, so the runtime handle becomes one](manual-conversions.md#weakpointer--the-clr-already-has-weak-references-so-the-runtime-handle-becomes-one)
   - [`unique.clone` — a raw-offset string walk the managed model cannot express, hand-owned after the `@string` window made it GC-fatal](manual-conversions.md#uniqueclone--a-raw-offset-string-walk-the-managed-model-cannot-express-hand-owned-after-the-string-window-made-it-gc-fatal)
   - [`internal/cpu.getGOAMD64level` — a BUILD constant, so the honest answer is the baseline](manual-conversions.md#internalcpugetgoamd64level--a-build-constant-so-the-honest-answer-is-the-baseline)

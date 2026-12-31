@@ -19,7 +19,7 @@ internal static partial bool apply(Func<nint> f) { return f() > 0; }
 internal static @string andGuard(ж<node> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    if (Ꮡp != nil && (p is var recvʗ1 && apply(() => recvʗ1.Val()))) {
+    if (Ꮡp != nil && (p is var recvʗ1 && apply([GoWrapper("node.Val-fm")] () => recvʗ1.Val()))) {
         return "and yes";
     }
     return "and no";
@@ -28,7 +28,7 @@ internal static @string andGuard(ж<node> Ꮡp) {
 internal static @string orGuard(ж<node> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    if (Ꮡp == nil || (p is var recvʗ1 && !apply(() => recvʗ1.Val()))) {
+    if (Ꮡp == nil || (p is var recvʗ1 && !apply([GoWrapper("node.Val-fm")] () => recvʗ1.Val()))) {
         return "or nil";
     }
     return "or set";
@@ -38,14 +38,14 @@ internal static bool nested(ж<node> Ꮡp, ж<node> Ꮡq) {
     ref var p = ref Ꮡp.DerefOrNull();
     ref var q = ref Ꮡq.DerefOrNull();
 
-    return Ꮡp != nil && (Ꮡq == nil || (q is var recvʗ1 && apply(() => recvʗ1.Val()))) && (p is var recvʗ2 && apply(() => recvʗ2.Val()));
+    return Ꮡp != nil && (Ꮡq == nil || (q is var recvʗ1 && apply([GoWrapper("node.Val-fm")] () => recvʗ1.Val()))) && (p is var recvʗ2 && apply([GoWrapper("node.Val-fm")] () => recvʗ2.Val()));
 }
 
 internal static @string caseGuard(ж<node> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     switch (ᐧ) {
-    case {} when Ꮡp != nil && (p is var recvʗ1 && apply(() => recvʗ1.Val())): {
+    case {} when Ꮡp != nil && (p is var recvʗ1 && apply([GoWrapper("node.Val-fm")] () => recvʗ1.Val())): {
         return "case yes";
     }
     default: {
@@ -56,7 +56,7 @@ internal static @string caseGuard(ж<node> Ꮡp) {
 
 internal static nint forGuard(slice<ж<node>> ps) {
     nint i = 0;
-    while (i < len(ps) && ps[i] != nil && (~ps[i] is var recvʗ1 && apply(() => recvʗ1.Val()))) {
+    while (i < len(ps) && ps[i] != nil && (~ps[i] is var recvʗ1 && apply([GoWrapper("node.Val-fm")] () => recvʗ1.Val()))) {
         i++;
     }
     return i;
@@ -64,7 +64,7 @@ internal static nint forGuard(slice<ж<node>> ps) {
 
 internal static nint clauseGuard(slice<ж<node>> ps) {
     nint n = 0;
-    for (nint i = 0; i < len(ps) && ps[i] != nil && (~ps[i] is var recvʗ1 && apply(() => recvʗ1.Val())); i++) {
+    for (nint i = 0; i < len(ps) && ps[i] != nil && (~ps[i] is var recvʗ1 && apply([GoWrapper("node.Val-fm")] () => recvʗ1.Val())); i++) {
         n++;
     }
     return n;
@@ -72,7 +72,7 @@ internal static nint clauseGuard(slice<ж<node>> ps) {
 
 internal static bool valueLocal(bool ok) {
     var n = new node(kind: 1);
-    var r = ok && (n is var nʗ1 && apply(() => nʗ1.Val()));
+    var r = ok && (n is var nʗ1 && apply([GoWrapper("node.Val-fm")] () => nʗ1.Val()));
     n.kind = 0;
     return r;
 }
@@ -82,7 +82,7 @@ internal static nint valueLoop() {
     nint c = 0;
     for (;;) {
         var nʗ1 = n;
-        if (!(apply(() => nʗ1.Val()) && c < 5)) break;
+        if (!(apply([GoWrapper("node.Val-fm")] () => nʗ1.Val()) && c < 5)) break;
         c++;
         n.kind--;
     }
@@ -100,7 +100,7 @@ internal static @string caseLabel(ж<node> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     switch (ᐧ) {
-    case {} when (p is var recvʗ1 && apply(() => recvʗ1.Val())): {
+    case {} when (p is var recvʗ1 && apply([GoWrapper("node.Val-fm")] () => recvʗ1.Val())): {
         return "label yes";
     }}
 
@@ -111,7 +111,7 @@ internal static @string caseNearMiss(ж<node> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     switch (ᐧ) {
-    case {} when (Ꮡp == nil) || ((p is var recvʗ1 && apply(() => recvʗ1.Val()))): {
+    case {} when (Ꮡp == nil) || ((p is var recvʗ1 && apply([GoWrapper("node.Val-fm")] () => recvʗ1.Val()))): {
         return "first label";
     }}
 
@@ -122,7 +122,7 @@ internal static @string caseTag(ж<node> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     switch (1) {
-    case var ᴛ when ᴛ == 0 || ᴛ == btoi(Ꮡp != nil && (p is var recvʗ1 && apply(() => recvʗ1.Val()))): {
+    case var ᴛ when ᴛ == 0 || ᴛ == btoi(Ꮡp != nil && (p is var recvʗ1 && apply([GoWrapper("node.Val-fm")] () => recvʗ1.Val()))): {
         return "tag yes";
     }}
 
@@ -133,7 +133,7 @@ internal static @string caseTagLabel(nint k, ж<node> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     switch (k) {
-    case var ᴛ when ᴛ == 0 || (p is var recvʗ1 && ᴛ == btoi(apply(() => recvʗ1.Val()))): {
+    case var ᴛ when ᴛ == 0 || (p is var recvʗ1 && ᴛ == btoi(apply([GoWrapper("node.Val-fm")] () => recvʗ1.Val()))): {
         return "tag label hit";
     }}
 
@@ -143,7 +143,7 @@ internal static @string caseTagLabel(nint k, ж<node> Ꮡp) {
 internal static nint postGuard(slice<ж<node>> ps) {
     nint n = 0;
     nint total = 0;
-    for (nint i = 0; i < len(ps); (i, n) = (i + 1, btoi(ps[i] != nil && (~ps[i] is var recvʗ1 && apply(() => recvʗ1.Val()))))) {
+    for (nint i = 0; i < len(ps); (i, n) = (i + 1, btoi(ps[i] != nil && (~ps[i] is var recvʗ1 && apply([GoWrapper("node.Val-fm")] () => recvʗ1.Val()))))) {
         total += n;
     }
     return total + n;
@@ -155,15 +155,15 @@ internal static bool set(ref holder h, ж<node> n) {
 }
 
 internal static bool leftWrites(ref holder h) {
-    return set(ref h, Ꮡ(new node(kind: 3))) && (~h.p is var recvʗ1 && apply(() => recvʗ1.Val()));
+    return set(ref h, Ꮡ(new node(kind: 3))) && (~h.p is var recvʗ1 && apply([GoWrapper("node.Val-fm")] () => recvʗ1.Val()));
 }
 
 internal static bool fieldGuard(ref holder h) {
-    return h.p != nil && (~h.p is var recvʗ1 && apply(() => recvʗ1.Val()));
+    return h.p != nil && (~h.p is var recvʗ1 && apply([GoWrapper("node.Val-fm")] () => recvʗ1.Val()));
 }
 
 internal static ж<node> pkgNil;
-internal static bool pkgLevel = pkgNil != nil && (~pkgNil is var recvʗ2 && apply(() => recvʗ2.Val()));
+internal static bool pkgLevel = pkgNil != nil && (~pkgNil is var recvʗ2 && apply([GoWrapper("node.Val-fm")] () => recvʗ2.Val()));
 
 internal static nint loopLeft(ж<node> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
@@ -171,7 +171,7 @@ internal static nint loopLeft(ж<node> Ꮡp) {
     nint n = 0;
     for (;;) {
         var recvʗ1 = p;
-        if (!(apply(() => recvʗ1.Val()) && n < 3)) break;
+        if (!(apply([GoWrapper("node.Val-fm")] () => recvʗ1.Val()) && n < 3)) break;
         n++;
         p.kind--;
     }
@@ -184,7 +184,7 @@ internal static @string /*msg*/ reached(ж<node> Ꮡp, bool ok) { @string msg = 
     defer([GoFunc("reached.func1")] () => {
         msg = fmt.Sprint(recover());
     }, ref ᒐ);
-    if (ok && (p is var recvʗ1 && apply(() => recvʗ1.Val()))) {
+    if (ok && (p is var recvʗ1 && apply([GoWrapper("node.Val-fm")] () => recvʗ1.Val()))) {
         msg = "applied"; goto ᒐdone;
     }
     msg = "skipped";

@@ -161,7 +161,7 @@ internal static slice<ж<ast.BranchStmt>> blockBranches⁔(/*this*/ ж<Checker> 
                         // ok to continue
                     } else {
                         bʗ2.insert(sΔ1);
-                        Ꮡcheck.Value.recordDef(sΔ1.Label, new LabelжObject(lbl));
+                        Ꮡcheck.recordDef(sΔ1.Label, new LabelжObject(lbl));
                     }
                     // resolve matching forward jumps and remove them from fwdJumps
                     nint i = 0;
@@ -169,7 +169,7 @@ internal static slice<ж<ast.BranchStmt>> blockBranches⁔(/*this*/ ж<Checker> 
                         if (jmp.Label.Name == name) {
                             // match
                             lbl.used = true;
-                            Ꮡcheck.Value.recordUse(jmp.Label, new LabelжObject(lbl));
+                            Ꮡcheck.recordUse(jmp.Label, new LabelжObject(lbl));
                             if (jumpsOverVarDeclʗ1(jmp)) {
                                 var evalᴛ2 = Ꮡcheck.Value.fset.Position(varDeclPos);
                                 Ꮡcheck.softErrorf(
@@ -259,9 +259,9 @@ internal static slice<ж<ast.BranchStmt>> blockBranches⁔(/*this*/ ж<Checker> 
             }}
 
             // record label use
-            var obj = all.Value.Lookup(name);
+            var obj = all.Lookup(name);
             obj._<ж<Label>>().used = true;
-            Ꮡcheck.Value.recordUse(sΔ1.Label, obj);
+            Ꮡcheck.recordUse(sΔ1.Label, obj);
             break;
         }
         case ж<ast.AssignStmt> sΔ1: {

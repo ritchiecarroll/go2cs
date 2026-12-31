@@ -24,7 +24,7 @@ internal static @string qualifiedLocations() {
 
 internal static (Δtime.Duration, float64, nint) foldedConstant() {
     var d = (Δtime.Duration)(28800000000000L);
-    return (d, d.Seconds(), (nint)((Δtime.Duration)(28800000000000L)).Seconds());
+    return (d, d.Seconds(), trunc<nint>(((Δtime.Duration)(28800000000000L)).Seconds()));
 }
 
 internal static void main() {

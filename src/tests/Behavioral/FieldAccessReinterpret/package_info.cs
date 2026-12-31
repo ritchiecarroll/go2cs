@@ -46,8 +46,11 @@ using static go.main_package;
 // same rule and seeds rather than deciding again, and refuses a production set that admits differently.
 // The section exists only while there is a record to hold.
 // <InlineArrays>
-[assembly: go.golib.GoInlineArrayKeys(1, "35df0863754b6b4d")]
+[assembly: go.golib.GoInlineArrayKeys(3, "dc28417ca6a3a8f2")]
+[assembly: go.golib.GoInlineArrayType("record")]
 [assembly: go.golib.GoInlineArrayType("reparse")]
+[assembly: go.golib.GoInlineArrayType("tail")]
+[assembly: go.golib.GoInlineArrays("wide")]
 // </InlineArrays>
 
 // <ImplicitConversions>
@@ -55,6 +58,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(outside))]
 [assembly: GoFieldAccess(typeof(reparse))]
 [assembly: GoFieldAccess(typeof(syscall_package.RawSockaddrInet4))]
 [assembly: GoFieldAccess(typeof(Δrecord))]
@@ -67,7 +71,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACNogpSCpoKCgqaUgoKUgoKCgoKClIKUgpSCgoKUlIKmgpSCgpSCgKSCgoI=", "103-109:1;104-104:1.1", "", "87=Invoke/1/1/6", "", "88:46,89:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACd2gvyClIKmgoKCppSCgpSCgoKCgoKUgpSClIKCgoKCgoKCgpSCgoKUlIKmgpSCgpSCgKSCgoI=", "128-134:1;129-129:1.1", "", "111=Invoke/1/1/6", "", "112:46,113:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -83,9 +87,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoBoxViews] [GoValueClone("Path")] internal partial struct outside {}
     internal partial struct reparse {}
     internal partial struct tail {}
-    [GoBoxViews] [GoValueClone("Path")] internal partial struct Δrecord {}
+    [GoBoxViews] internal partial struct Δrecord {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

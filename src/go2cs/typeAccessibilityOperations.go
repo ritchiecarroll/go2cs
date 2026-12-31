@@ -843,6 +843,16 @@ func collectPublicizedTypes(pkg *types.Package, fset *token.FileSet) {
 				}
 			}
 
+			// The unnamed struct of a POINTER type lifts as a public Δtype (generatedTypeScope), whatever the pointer
+			// type's own name: `type chain *struct{ Next *chain }` has a public Next.
+			if pointer, ok := obj.Type().Underlying().(*types.Pointer); ok {
+				visitTypesIn(pointer, func(t types.Type) {
+					if structType, ok := t.(*types.Struct); ok {
+						collectUnexportedNamedTypes(structType, pkg)
+					}
+				})
+			}
+
 			structType, ok := obj.Type().Underlying().(*types.Struct)
 
 			if !ok {
@@ -926,6 +936,10 @@ func collectPublicizedTypes(pkg *types.Package, fset *token.FileSet) {
 // exported one, since the generated method is public whatever the Go method's case, and the members are those of the
 // INSTANTIATED interface, so a generic embed's type arguments are substituted. The interface may be another
 // package's: its members can still name this package's types through its type arguments.
+//
+// An embedded type's exported METHODS are promoted too. go2cs-gen writes no public forwarder for one whose signature
+// names an internal type, so `type DayBuilder struct{ *builder }` had no Append in another package where
+// `func (b *builder) Append(v int) *builder` was the only thing to name builder (CS1061; J482).
 func collectPromotedMemberTypes(st *types.Struct, pkg *types.Package, visited map[*types.Struct]bool) {
 	if visited[st] {
 		return
@@ -964,6 +978,8 @@ func collectPromotedMemberTypes(st *types.Struct, pkg *types.Package, visited ma
 			continue
 		}
 
+		collectMethodSignatureUnexportedTypes(named, pkg)
+
 		embedded, ok := named.Underlying().(*types.Struct)
 
 		if !ok {
@@ -999,8 +1015,16 @@ func collectInlineConstraintLifts(typeParams *types.TypeParamList) {
 // operator interfaces (see the constraint arms in constraintOperations.go), so it exposes nothing. The
 // constraint's own type arguments are spelled inside the clause too (`Δwrap<T>`), and walk the
 // signature rule.
+//
+// A func term with an unnamed struct or interface in its signature, `[F ~func(struct{ N int }) int]`, is no clause either, and still
+// a caller's func has to be over the same C# type as the body's: the lift is public, so that the caller finds it
+// (packageDeclaredStructs).
 func collectTypeParamConstraintTypes(typeParams *types.TypeParamList, pkg *types.Package) {
 	for i := range typeParams.Len() {
+		for signature := range funcTermSignatures(typeParams.At(i)) {
+			collectSignatureLifts(signature, pkg)
+		}
+
 		named, ok := types.Unalias(typeParams.At(i).Constraint()).(*types.Named)
 
 		if !ok {
@@ -1123,6 +1147,7 @@ func cascadePublicizedMethodTypes() {
 		}
 
 		collectShapeWitnessConstraintTypes()
+		collectConstraintDemandTypes()
 
 		if len(packagePublicizedTypes) == before && len(packagePublicizedLiftedTypes) == beforeLifts {
 			break
@@ -1452,6 +1477,37 @@ func collectSignatureTypes(t types.Type, pkg *types.Package) {
 	case *types.Chan:
 		collectSignatureTypes(t.Elem(), pkg)
 	}
+}
+
+// collectSignatureLifts publicizes the unnamed structs and interfaces that a func type spells, and what they expose.
+func collectSignatureLifts(signature *types.Signature, pkg *types.Package) {
+	var walk func(t types.Type, depth int)
+
+	walk = func(t types.Type, depth int) {
+		if depth > 8 {
+			return
+		}
+
+		switch x := types.Unalias(t).(type) {
+		case *types.Struct, *types.Interface:
+			collectSignatureTypes(x, pkg)
+		case *types.Map:
+			walk(x.Key(), depth+1)
+			walk(x.Elem(), depth+1)
+		case *types.Signature:
+			for variable := range x.Params().Variables() {
+				walk(variable.Type(), depth+1)
+			}
+
+			for variable := range x.Results().Variables() {
+				walk(variable.Type(), depth+1)
+			}
+		case interface{ Elem() types.Type }:
+			walk(x.Elem(), depth+1)
+		}
+	}
+
+	walk(signature, 0)
 }
 
 // collectPublicizedLiftedType records an anonymous struct/interface type that go2cs lifts to a

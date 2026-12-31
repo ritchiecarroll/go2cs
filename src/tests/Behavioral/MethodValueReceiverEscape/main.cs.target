@@ -75,7 +75,7 @@ internal static partial nint valueReceiverCopies() {
     var c = new counter(n: 7);
     
     var cʗ1 = c;
-    var peek = () => cʗ1.peek();
+    var peek = [GoWrapper("counter.peek-fm")] () => cʗ1.peek();
     c.n = 999;
     return peek();
 }

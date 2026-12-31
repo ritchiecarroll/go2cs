@@ -8,52 +8,121 @@
   -->
 
   <!--
-    GoCopyReferencesToLibraryOutput=false: A LIBRARY'S OUTPUT HOLDS THE LIBRARY ALONE. A switch, given on the command line,
-    in the environment or in a Directory.Build.props of the tree. By default .NET copies every project that a library
-    references, and what those reference, into the library's own output. A Go module has many packages and each of them
-    reaches most of the standard library, so each package's output holds a copy of nearly all of it: a build of net/http and
-    what it references filled 5.6 GB, and 121 MB without the copies. Nearly all of them are written, compared and never read:
-    a program and a publish take each assembly from the project that builds it.
+    A LIBRARY'S OUTPUT HOLDS THE LIBRARY ALONE. By default .NET copies every project that a library references, and what
+    those reference, into the library's own output. A Go module has many packages and each of them reaches most of the
+    standard library, so each package's output held a copy of nearly all of it: a build of net/http and what it
+    references filled 5.6 GB, and 121 MB without the copies. Nearly all of them are written, compared and never read: a
+    program and a publish take each assembly from the project that builds it.
 
-    NOT THE DEFAULT, since one kind of program does need the copies: the test program of a package whose module brings
-    golang.org/x packages that the standard library also holds a copy of (golang.org/x/net beside net/http). Its project
-    names the module's package and leaves out the standard library's own (go.vendor.golang.org.x...), which only the
-    copies then bring along. Without them it ends at its start with a FileNotFoundException.
+    NOT THE DEFAULT IN 1.26.12.2, where a test project needed the copies (J475): where the module brings golang.org/x packages
+    that the standard library also holds a copy of (golang.org/x/net beside net/http), a test project that go2cs 1.26.12.2 or
+    earlier converted names the module's package and leaves out the standard library's own (go.vendor.golang.org.x...), which
+    only the copies then brought along. GoTakesWhatLibrariesReference below brings it now.
 
-    Libraries only. An executable's output is complete, as before, and so is every publish. A library that another build
-    takes FROM ITS OUTPUT FOLDER, not by a project or package reference, needs its dependencies beside it: build it without
-    the switch. So does one that a program loads by itself (EnableDynamicLoading, .NET's property for a plugin); such a
-    library keeps .NET's default under the switch too. A reference that says Private="true", .NET's word for "copy this
-    one", is copied.
+    Libraries only. An executable's output is complete, as before, and so is every publish, a library's own too. A library that another build
+    takes FROM ITS OUTPUT FOLDER, not by a project or package reference, needs its dependencies beside it: set
+    GoCopyReferencesToLibraryOutput=true for it, in the project or on the command line. So does one that a program loads
+    by itself (EnableDynamicLoading, .NET's property for a plugin); such a library keeps .NET's default without it. A
+    reference that says Private="true", .NET's word for "copy this one", is copied.
 
-    A FOLDER BUILT WITHOUT THE SWITCH holds the old copies, and no build with it renews them. Where the folder lies below
+    A FOLDER BUILT BY 1.26.12.2 OR EARLIER holds the old copies, and no build renews them. Where the folder lies below
     the project, .NET's own incremental clean removes them: it has a record of what the project's earlier builds copied there.
     It keeps no such record for a folder elsewhere, as in a tree of `go2cs -recurse` (.artifacts), and this file deletes
     nothing, since a copy beside a library may be the one that a program needs. The build warns where a copy is out of
     date: what loads the library from there by file would go on with a dependency of the past, silently.
 
-    DisableTransitiveProjectReferences=true makes a program take what it does not reference itself from beside the
-    libraries it does reference, and it is not there: the program's build names what is missing.
+    DisableTransitiveProjectReferences=true makes a project take what it does not reference itself from beside the
+    libraries it does reference, and it is not there: the project's build asks those libraries where it is built, and
+    takes it from there. A library with that property asks its own references in the same way, and hands the answer on.
 
     THREE importers: the repository's src/Directory.Build.targets (every converted project of the tree), the
     Directory.Build.targets that `go2cs -recurse` generates, and the Directory.Build.props of a deploy root (deploy-core).
-    NOT go.lib.targets: a package consumer's own C# library keeps .NET's default, and packages are not copied into a
-    library's output to begin with. The guard property keeps a second import inert.
+    With package references (`-recurse=nuget`) that generated file finds this one through go.lib.targets, which names it in
+    _GoLibOutputTargets and does NOT import it: a package consumer's own C# library keeps .NET's default. The guard
+    property keeps a second import inert.
   -->
   <PropertyGroup>
     <GoLibOutputTargetsImported>true</GoLibOutputTargetsImported>
   </PropertyGroup>
+
+  <!-- This file's part of the build-side GO2CS diagnostic registry (go.lib.targets has the other part, and the rules). -->
+  <PropertyGroup Label="Go2csDiagnosticCodes">
+    <Go2csDiagnosticOldCopies>GO2CS3006</Go2csDiagnosticOldCopies>
+  </PropertyGroup>
+
+  <!-- What the libraries that this project references did not copy beside them, where .NET would look for it. It comes from
+       where it is built: into the project's output (ReferenceCopyLocalPaths) and into the list of its assemblies that .NET
+       reads at start (ReferenceDependencyPaths and, for satellite assemblies, ReferenceSatellitePaths, for the .deps.json).
+       .NET looks there for assemblies and their satellites only, so nothing else of a package is taken from a subfolder. -->
+  <Target Name="GoTakesWhatLibrariesReference"
+          AfterTargets="ResolveAssemblyReferences"
+          Condition="'$(DisableTransitiveProjectReferences)' == 'true' and '@(ProjectReference)' != '' and '$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="@(_MSBuildProjectReferenceExistent)"
+             Targets="GoLibraryReferencesNotCopied"
+             Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration); %(_MSBuildProjectReferenceExistent.SetPlatform); %(_MSBuildProjectReferenceExistent.SetTargetFramework)"
+             RemoveProperties="%(_MSBuildProjectReferenceExistent.GlobalPropertiesToRemove)$(_GlobalPropertiesToRemoveFromProjectReferences)"
+             SkipNonexistentTargets="true"
+             BuildInParallel="$(BuildInParallel)"
+             Condition="'%(_MSBuildProjectReferenceExistent.ReferenceOutputAssembly)' != 'false'">
+      <Output TaskParameter="TargetOutputs" ItemName="_GoLibraryReference" />
+    </MSBuild>
+    <ItemGroup>
+      <_GoMissingReference Include="@(_GoLibraryReference)" Condition="'%(_GoLibraryReference.DestinationSubDirectory)' == ''"
+                           KeepDuplicates="false" KeepMetadata="DestinationSubDirectory" CopyLocal="true" />
+      <_GoMissingReference Include="@(_GoLibraryReference)"
+                           Condition="'%(_GoLibraryReference.DestinationSubDirectory)' != '' and $([System.String]::new('%(_GoLibraryReference.Filename)%(_GoLibraryReference.Extension)').EndsWith('.resources.dll'))"
+                           KeepDuplicates="false" KeepMetadata="DestinationSubDirectory;OriginalItemSpec" CopyLocal="true" />
+      <!-- By one piece of metadata, not by the three it is made of: a match on several fails where one of them is empty. -->
+      <_GoReferenceTaken Include="@(ReferenceCopyLocalPaths)" GoPlace="%(ReferenceCopyLocalPaths.DestinationSubDirectory)%(ReferenceCopyLocalPaths.Filename)%(ReferenceCopyLocalPaths.Extension)" />
+      <_GoMissingReference GoPlace="%(_GoMissingReference.DestinationSubDirectory)%(_GoMissingReference.Filename)%(_GoMissingReference.Extension)" />
+      <_GoMissingReference Remove="@(_GoReferenceTaken)" MatchOnMetadata="GoPlace" MatchOnMetadataOptions="CaseInsensitive" />
+    </ItemGroup>
+    <!-- Two libraries can hand on two versions of one assembly. .NET's own task chooses the higher; of two that are equal the
+         first stays, as in .NET. The .pdb, the .xml and the satellite assemblies beside the other one go with it. -->
+    <ResolvePackageFileConflicts ReferenceCopyLocalPaths="@(_GoMissingReference)">
+      <Output TaskParameter="ReferenceCopyLocalPathsWithoutConflicts" ItemName="_GoReferenceChosen" />
+    </ResolvePackageFileConflicts>
+    <ItemGroup>
+      <_GoReferenceChosen GoFile="%(_GoReferenceChosen.FullPath)" />
+    </ItemGroup>
+    <RemoveDuplicates Inputs="@(_GoReferenceChosen->'%(GoPlace)')">
+      <Output TaskParameter="Filtered" ItemName="_GoReferencePlace" />
+    </RemoveDuplicates>
+    <ItemGroup>
+      <_GoReferenceLost Include="%(_GoMissingReference.FullPath)" Condition="'%(_GoMissingReference.Extension)' == '.dll' and '%(_GoMissingReference.DestinationSubDirectory)' == ''" />
+      <_GoReferenceLost Remove="@(_GoReferencePlace->'%(GoFile)')" />
+      <_GoReferenceLost GoBeside="%(_GoReferenceLost.RootDir)%(_GoReferenceLost.Directory)%(_GoReferenceLost.Filename)" />
+      <_GoMissingReference GoBeside="%(_GoMissingReference.RootDir)%(_GoMissingReference.Directory)%(_GoMissingReference.Filename)" />
+      <_GoMissingReference Condition="'%(_GoMissingReference.DestinationSubDirectory)' != ''"
+                           GoBeside="$([System.IO.Path]::GetFullPath('%(_GoMissingReference.RootDir)%(_GoMissingReference.Directory)../'))$([System.IO.Path]::GetFileNameWithoutExtension('%(_GoMissingReference.Filename)'))" />
+      <_GoMissingReference Remove="@(_GoReferenceLost)" MatchOnMetadata="GoBeside" MatchOnMetadataOptions="PathLike" />
+      <ReferenceCopyLocalPaths Include="@(_GoMissingReference)" />
+      <ReferenceDependencyPaths Include="@(_GoMissingReference)" Condition="'%(Extension)' == '.dll' and '%(_GoMissingReference.DestinationSubDirectory)' == ''" />
+      <ReferenceSatellitePaths Include="@(_GoMissingReference)" Condition="'%(_GoMissingReference.DestinationSubDirectory)' != ''" />
+    </ItemGroup>
+  </Target>
 
   <!-- ReferenceCopyLocalPaths is what ResolveAssemblyReferences found to copy; every later step (the copy, the incremental
        clean, the list a referencing project asks for) reads it after this. The three properties are read here, in a target, and
        not in a PropertyGroup of this file: a deploy root imports the file from its props, before the project sets them. -->
   <Target Name="GoLibraryOutputHoldsTheLibraryAlone"
           AfterTargets="ResolveAssemblyReferences"
-          Condition="'$(OutputType)' == 'Library' and '$(GoCopyReferencesToLibraryOutput)' == 'false' and '$(EnableDynamicLoading)' != 'true'">
+          DependsOnTargets="GoTakesWhatLibrariesReference"
+          Condition="'$(OutputType)' == 'Library' and '$(GoCopyReferencesToLibraryOutput)' != 'true' and '$(EnableDynamicLoading)' != 'true'">
     <ItemGroup>
       <_GoReferenceNotCopied Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.Private)' != 'true'"
                              ReferenceTime="%(ReferenceCopyLocalPaths.ModifiedTime)" />
       <ReferenceCopyLocalPaths Remove="@(_GoReferenceNotCopied)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- A publish of the library itself is what a user hands on: it holds what the library references. .NET takes that from
+       ReferenceCopyLocalPaths, after the build has read it. -->
+  <Target Name="GoLibraryPublishHoldsItsReferences"
+          BeforeTargets="_ComputeResolvedCopyLocalPublishAssets"
+          Condition="'@(_GoReferenceNotCopied)' != ''">
+    <ItemGroup>
+      <ReferenceCopyLocalPaths Include="@(_GoReferenceNotCopied)" />
     </ItemGroup>
   </Target>
 
@@ -73,36 +142,12 @@
     <PropertyGroup Condition="'@(_GoOldCopy)' != ''">
       <_GoOldCopies>@(_GoOldCopy->'%(Filename)%(Extension)')</_GoOldCopies>
     </PropertyGroup>
-    <Warning Condition="'$(_GoOldCopies)' != ''"
+    <Warning Condition="'$(_GoOldCopies)' != ''" Code="$(Go2csDiagnosticOldCopies)"
              Text="$(_GoOutput) holds copies of other assemblies that are out of date, and no build renews them: $(_GoOldCopies.Split(';')[0]), @(_GoOldCopy->Count()) in all. Delete the folder once and build again." />
   </Target>
 
-  <!-- What a program that references this library may miss beside it. -->
+  <!-- What a project that references this library does not find beside it. -->
   <Target Name="GoLibraryReferencesNotCopied"
           DependsOnTargets="ResolveAssemblyReferences"
           Returns="@(_GoReferenceNotCopied)" />
-
-  <Target Name="GoProgramMissesLibraryReferences"
-          AfterTargets="ResolveAssemblyReferences"
-          Condition="'$(OutputType)' != 'Library' and '$(DisableTransitiveProjectReferences)' == 'true' and '@(ProjectReference)' != '' and '$(DesignTimeBuild)' != 'true'">
-    <MSBuild Projects="@(_MSBuildProjectReferenceExistent)"
-             Targets="GoLibraryReferencesNotCopied"
-             Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration); %(_MSBuildProjectReferenceExistent.SetPlatform); %(_MSBuildProjectReferenceExistent.SetTargetFramework)"
-             RemoveProperties="%(_MSBuildProjectReferenceExistent.GlobalPropertiesToRemove)$(_GlobalPropertiesToRemoveFromProjectReferences)"
-             SkipNonexistentTargets="true"
-             BuildInParallel="$(BuildInParallel)"
-             Condition="'%(_MSBuildProjectReferenceExistent.ReferenceOutputAssembly)' != 'false'">
-      <Output TaskParameter="TargetOutputs" ItemName="_GoMayMiss" />
-    </MSBuild>
-    <ItemGroup>
-      <_GoMayMissAssembly Include="@(_GoMayMiss->'%(Filename)')" Condition="'%(Extension)' == '.dll' and '%(_GoMayMiss.DestinationSubDirectory)' == ''" />
-      <_GoHasAssembly Include="@(ReferenceCopyLocalPaths->'%(Filename)')" />
-      <_GoMissingAssembly Include="@(_GoMayMissAssembly->Distinct())" Exclude="@(_GoHasAssembly)" />
-    </ItemGroup>
-    <PropertyGroup>
-      <_GoMissingAssemblies>@(_GoMissingAssembly, ', ')</_GoMissingAssemblies>
-    </PropertyGroup>
-    <Warning Condition="'$(_GoMissingAssemblies)' != ''"
-             Text="DisableTransitiveProjectReferences=true leaves out assemblies that the referenced libraries need at run time, and a converted library's output folder does not hold them: $(_GoMissingAssemblies). Remove the property, or reference these projects too." />
-  </Target>
 </Project>

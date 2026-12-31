@@ -15,6 +15,7 @@ import (
 	"go/printer"
 	"go/token"
 	"go/types"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -101,7 +102,9 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		}
 	} else {
 		v.dropLateCalleeBoxCapture(deferStmt, deferStmt.Call)
+		v.dropThunkCalleeCapture(deferStmt)
 		v.dropInterfaceGroupCapture(deferStmt, deferStmt.Call)
+		v.dropAddressedOperandCapture(deferStmt, deferStmt.Call)
 		v.prepareStmtCaptures(deferStmt)
 
 		// If call expression parameter counts match those of target function signature,
@@ -150,6 +153,11 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		// A sync/atomic call on a pointer slot's box renders its own operands, which fill the eager-argument slots in
 		// the temp-param form (slotCallEmission).
 		if paramCount > 0 && v.slotDeferredCall(deferStmt.Call) {
+			renderLambdaParams = true
+		}
+
+		// A call that keeps its pointer arguments alive keeps them in the thunk (heldByThunk).
+		if v.thunkHoldsPointers(deferStmt.Call) {
 			renderLambdaParams = true
 		}
 	}
@@ -202,6 +210,10 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	// generic type argument may be (CS9244), and a method group would take the span. Go evaluates the
 	// slice, not a copy of its elements, at the statement, which the eager slice argument is.
 	if paramCount > 0 && deferStmt.Call.Ellipsis.IsValid() {
+		renderLambdaParams = true
+	}
+
+	if paramCount > 0 && v.calleeTakesProxy(deferStmt.Call) {
 		renderLambdaParams = true
 	}
 
@@ -283,8 +295,9 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	// an element, a dereference, a package-level variable -- is read at the statement in Go: it takes the `ᴛ0` slot as
 	// a spread's func value does (`defer(ᴛ0 => ᴛ0(), getv(), ref ᒐ)` at arity zero). The method-group form, and the
 	// arity-0 trim to a group, already evaluate it at the statement; a multi-value spread's callee is
-	// spreadLateOperand's.
-	if !recvSnapshot && v.calleeIsLateValue(deferStmt.Call) {
+	// spreadLateOperand's. A local variable the statement copies is one too: the slot shows golib the function that is
+	// deferred, which a thunk that captures it (`() => hʗ1()`) hides from a `recover` further down (GoFrame.RegisteredCall).
+	if !recvSnapshot && (v.calleeIsLateValue(deferStmt.Call) || v.calleeIsCopiedValue(deferStmt.Call)) {
 		if paramCount > 0 && renderLambdaParams || paramCount == 0 && (hasResults || namedFuncType || variadicCallee) {
 			recvSnapshot, spreadCallee = true, true
 		}
@@ -451,8 +464,21 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		deferTarget = fmt.Sprintf(", ref %s, recovers: true);", v.goFrameName())
 	}
 
+	// golib compares the function that asks for the mark with the one the defer names, so a marked func value is handed to it
+	// as a delegate and not in a thunk's slot, which looks as the thunk of a named function with a func argument does.
+	directCallee := ""
+
+	if paramCount == 0 && spreadCallee && recvArg != "" && !variadicCallee && packageDeferRecoverMarks[deferStmt] {
+		directCallee = v.deferredFuncValue(deferStmt.Call.Fun, recvArg)
+
+		// The delegate of a defined func type is one of its underlying signature, so that signature's results count.
+		if signature, ok := v.getType(deferStmt.Call.Fun, true).(*types.Signature); ok && directCallee != "" {
+			hasResults = signature.Results().Len() > 0
+		}
+	}
+
 	if paramCount == 0 {
-		if (interfaceGroup || resultLiteral != nil) && hasResults {
+		if (interfaceGroup || resultLiteral != nil || directCallee != "") && hasResults {
 			result.WriteString("defer" + FuncValueMarker + "(") // golib's form for a func with a result
 		} else {
 			result.WriteString("defer(")
@@ -481,7 +507,9 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		// and let the lambda arm below wrap it.
 		variadicLit := v.variadicFuncLitCallee(deferStmt.Call) != nil
 
-		if recvArg != "" {
+		if directCallee != "" {
+			callExpr = directCallee
+		} else if recvArg != "" {
 			callExpr = fmt.Sprintf("%s%d => %s%s, %s", TempVarMarker, 0, v.thunkBodySentinel(), callExpr, recvArg)
 		} else if recvSnapshot {
 			callExpr = "() => " + v.thunkBodySentinel() + callExpr
@@ -532,6 +560,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 
 			result.WriteString(" => ")
 			result.WriteString(v.thunkBodySentinel())
+			callExpr = v.heldByThunk(callExpr)
 		} else {
 			// A matching-arity pointer-receiver method group has the same CS1113 as the
 			// nullary form (see above) — bind the BOX overload here too. A method WITH results
@@ -666,9 +695,16 @@ func (v *Visitor) goDeferValueToInterfaceArg(call *ast.CallExpr) bool {
 		callee = v.info.Uses[name.Sel]
 	}
 
-	if _, isFunc := callee.(*types.Func); !isFunc {
+	function, isFunc := callee.(*types.Func)
+
+	if !isFunc {
 		return false
 	}
+
+	// A GENERIC function's group carries its type arguments, `show<@string>`, and so one parameter list. An argument of
+	// a defined type, `type names []string` for a `[]T`, asks for `Action<names>`, which that list does not fit (CS0123,
+	// J442). C# fits a plain function's group to the parameter's own type.
+	generic := function.Signature().TypeParams().Len() > 0
 
 	sig, ok := v.getType(call.Fun, false).(*types.Signature)
 
@@ -686,6 +722,10 @@ func (v *Visitor) goDeferValueToInterfaceArg(call *ast.CallExpr) bool {
 		paramType := sig.Params().At(i).Type()
 
 		if _, isIface := paramType.Underlying().(*types.Interface); !isIface {
+			if generic && definedTypeDiffers(v.info.TypeOf(arg), paramType) {
+				return true
+			}
+
 			continue
 		}
 
@@ -709,6 +749,22 @@ func (v *Visitor) goDeferValueToInterfaceArg(call *ast.CallExpr) bool {
 			}
 		}
 
+		return true
+	}
+
+	return false
+}
+
+// definedTypeDiffers reports whether an argument and its parameter are two C# types that Go assigns to one another without a
+// conversion: one of them a defined type, over a slice, a map, an array or a struct. A func is converted to the parameter's
+// delegate where the argument is written, a channel is the same C# type under both, and a pointer keeps its own form.
+func definedTypeDiffers(argType, paramType types.Type) bool {
+	if argType == nil || types.Identical(argType, paramType) || !types.Identical(argType.Underlying(), paramType.Underlying()) {
+		return false
+	}
+
+	switch argType.Underlying().(type) {
+	case *types.Slice, *types.Map, *types.Array, *types.Struct:
 		return true
 	}
 
@@ -843,10 +899,10 @@ func (v *Visitor) boxForwardsPastHiddenEmbed(selectorExpr *ast.SelectorExpr) boo
 // walked by name, a pointer embed before the last dereferenced (crossPackagePromotionHop). An unexported embed of another
 // package, which C# keeps internal, is skipped where Go promotes the next, exported, embed onto the struct holding it
 // (nameablePromotionPath): `hʗ1.Chain.Value.Tally.Plus` over `type Chain struct{ link }`, `type link struct{ *Tally }`.
-// "" for any other selection, and where the walk still names such an embed: GO2CS2026 refuses that call.
+// Where it is not, the box is one of the struct that holds the unexported embed (lastPointerEmbedBox). "" for any other selection.
 func (v *Visitor) pointerPromotedBoxGroup(selectorExpr *ast.SelectorExpr, methodSel string) string {
 	if box := v.pointerMethodFinalBox(selectorExpr, false); box != "" {
-		return box + methodSel
+		return v.nilCheckedFinalBox(selectorExpr, box) + methodSel
 	}
 
 	return ""
@@ -867,14 +923,14 @@ func (v *Visitor) pointerPromotedBox(selectorExpr *ast.SelectorExpr) string {
 // pointerPromotedBoxFrom is pointerPromotedBox from a receiver expression already rendered as base, which a method
 // value's receiver temp renders at its hoist site.
 func (v *Visitor) pointerPromotedBoxFrom(selectorExpr *ast.SelectorExpr, base string) string {
-	return v.lastPointerEmbedBox(selectorExpr, base, pointerPromotedBoxPath(v.info.Selections[selectorExpr]))
+	return v.lastPointerEmbedBox(selectorExpr, base, pointerPromotedBoxPath(v.info.Selections[selectorExpr]), nil)
 }
 
 // lastPointerEmbedBox renders the embedded pointer that ends path, a promotion path's prefix through a pointer embed,
 // walked from the receiver expression rendered as base: each hop by name, and an exported field Go promotes past
 // another package's unexported embed in that embed's place (nameablePromotionPath). "" when the walk cannot name that
-// pointer.
-func (v *Visitor) lastPointerEmbedBox(selectorExpr *ast.SelectorExpr, base string, path []*types.Var) string {
+// pointer. below is the value embed under it on the way to the method, if any.
+func (v *Visitor) lastPointerEmbedBox(selectorExpr *ast.SelectorExpr, base string, path []*types.Var, below *types.Var) string {
 	if len(path) == 0 || base == "" {
 		return ""
 	}
@@ -882,12 +938,28 @@ func (v *Visitor) lastPointerEmbedBox(selectorExpr *ast.SelectorExpr, base strin
 	last := path[len(path)-1]
 	xType := v.info.TypeOf(selectorExpr.X)
 	walked := v.nameablePromotionPath(xType, path)
+	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
 
-	if len(walked) == 0 || walked[len(walked)-1] != last || firstForeignUnexportedHop(v.pkg, walked) >= 0 {
-		return ""
+	// Past an embed that nothing here can name, the box is one of a copy of the struct that holds it. The copy keeps the
+	// pointer, and the struct's own forwarder calls the method on it; the pointers above that one are bound below the copy.
+	if len(walked) == 0 || walked[len(walked)-1] != last {
+		hidden := v.hiddenPointerPath(xType, path)
+
+		if hidden == nil {
+			return ""
+		}
+
+		holder := boundHiddenEmbed(crossPackagePromotionHop(base, xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X), xType, walked), hidden[:len(hidden)-1], xType, path)
+
+		// Go takes the address of a value below the pointer here, and panics where that is nil.
+		if below != nil {
+			hidden = append(slices.Clone(hidden), below)
+			holder = fmt.Sprintf("builtin.nonnilEmbed(%s, %s)", holder, hiddenEmbedNames(hidden, xType, path))
+		}
+
+		return fmt.Sprintf("%s(%s)", AddressPrefix, holder)
 	}
 
-	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
 	owner := xType
 
 	if len(walked) > 1 {
@@ -914,8 +986,8 @@ func (v *Visitor) lastPointerEmbedBox(selectorExpr *ast.SelectorExpr, base strin
 // pointer embed lies above a value tail of its own package renders that walk in the call itself
 // (`Ꮡop.Value.midv.of(midv.Ꮡpoint).Show()`), whose method group binds it, so "" leaves that call as it is unless
 // allHops is set: for a method value, and for a receiver variable a later write can re-point
-// (liveReceiverRootChanges). "" for any other selection, and where the walk to the box would name another package's
-// unexported embed (GO2CS2026 refuses that binding).
+// (liveReceiverRootChanges). "" for any other selection. Where the walk to the box would name another package's
+// unexported embed, the box is one of the struct that holds that embed (lastPointerEmbedBox).
 func (v *Visitor) pointerMethodFinalBox(selectorExpr *ast.SelectorExpr, allHops bool) string {
 	return v.pointerMethodFinalBoxFrom(selectorExpr, v.convExpr(selectorExpr.X, nil), allHops)
 }
@@ -939,7 +1011,13 @@ func (v *Visitor) pointerMethodFinalBoxFrom(selectorExpr *ast.SelectorExpr, base
 	}
 
 	if lastPtr >= 0 {
-		return v.lastPointerEmbedBox(selectorExpr, base, path[:lastPtr+1])
+		box := v.lastPointerEmbedBox(selectorExpr, base, path[:lastPtr+1], path[lastPtr+1])
+
+		if box != "" && v.promotedBindCanPanic(selectorExpr) {
+			return v.valueEmbedAddress(box, path[lastPtr].Type(), path[lastPtr+1:])
+		}
+
+		return box
 	}
 
 	// No embed is a pointer: the receiver expression is, and its box is the receiver.
@@ -948,27 +1026,89 @@ func (v *Visitor) pointerMethodFinalBoxFrom(selectorExpr *ast.SelectorExpr, base
 	}
 
 	if v.exprIsDerefAliasedPointer(selectorExpr.X) {
-		if ident, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident); isIdent {
-			return v.pointerIdentBox(ident)
+		ident, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident)
+
+		if !isIdent {
+			return ""
 		}
 
-		return ""
+		base = v.pointerIdentBox(ident)
+	}
+
+	if v.promotedBindCanPanic(selectorExpr) {
+		return v.valueEmbedAddress(base, v.info.TypeOf(selectorExpr.X), path)
 	}
 
 	return base
 }
 
+// nilCheckedFinalBox is box, the pointerMethodFinalBox of a selection, where the program binds the method and does not call
+// it at once: `var recvʗ1 = t.mid.nilcheck();` for `f := t.Show` over `type top struct{ *mid }`, `type mid struct{ midv }`
+// with Show on *midv. Go's receiver is the address of the value embed below the pointer, `&t.mid.midv`, which panics there
+// when the pointer is nil. A path that ends at the pointer itself binds a nil receiver, as Go does, and needs no check. Where
+// every hop has a name the box is the embed's own address, which panics by itself (promotedBindCanPanic); the check is for a
+// path below another package's unexported embed.
+func (v *Visitor) nilCheckedFinalBox(selectorExpr *ast.SelectorExpr, box string) string {
+	if path, _ := pointerMethodValueTail(v.info.Selections[selectorExpr]); path == nil || box == "" || firstForeignUnexportedHop(v.pkg, path) < 0 {
+		return box
+	}
+
+	return box + ".nilcheck()"
+}
+
+// promotedBindCanPanic reports whether binding the POINTER method selectorExpr selects can panic because a value embed
+// lies below a pointer: `o.m` over `type outer struct{ part }` is `(&o.part).m`, which Go evaluates where the func value
+// is made, and there a nil o panics. The box of o alone would bind, and fail when the func is called. False where a hop
+// cannot be named from here (testing.T's `common`): that func value still fails at its call.
+func (v *Visitor) promotedBindCanPanic(selectorExpr *ast.SelectorExpr) bool {
+	path, lastPtr := pointerMethodValueTail(v.info.Selections[selectorExpr])
+
+	return path != nil && firstForeignUnexportedHop(v.pkg, path) < 0 &&
+		(lastPtr >= 0 || isPointer(v.info.TypeOf(selectorExpr.X)) && v.pointerCanBeNil(selectorExpr.X))
+}
+
+// valueEmbedAddress renders the box of the embed at the end of path, a chain of value embeds, from the box of the struct
+// that pointer points to: `o.of(outer.Ꮡpart)`.
+func (v *Visitor) valueEmbedAddress(box string, pointer types.Type, path []*types.Var) string {
+	owner := promotionDeref(pointer)
+
+	for _, hop := range path {
+		ownerTypeName := convertToCSTypeName(v.getAliasQualifiedTypeName(owner, false))
+		box = fmt.Sprintf("%s.of(%s.%s%s)", box, v.boxAccessorType(ownerTypeName, "", owner), AddressPrefix,
+			removeLeadingSanitizationMarker(embedHopName(hop, owner)))
+		owner = hop.Type()
+	}
+
+	return box
+}
+
 // pointerMethodFinalBoxType is the type of the box pointerMethodFinalBox renders for a selection.
-func pointerMethodFinalBoxType(sel *types.Selection, xType types.Type) types.Type {
-	if path := pointerPromotedBoxPath(sel); path != nil {
-		return path[len(path)-1].Type()
+func (v *Visitor) pointerMethodFinalBoxType(selectorExpr *ast.SelectorExpr) types.Type {
+	sel, xType := v.info.Selections[selectorExpr], v.info.TypeOf(selectorExpr.X)
+	path := pointerPromotedBoxPath(sel)
+
+	if tail, lastPtr := pointerMethodValueTail(sel); path == nil && tail != nil {
+		if v.promotedBindCanPanic(selectorExpr) {
+			return types.NewPointer(tail[len(tail)-1].Type())
+		}
+
+		if lastPtr >= 0 {
+			path = tail[:lastPtr+1]
+		}
 	}
 
-	if path, lastPtr := pointerMethodValueTail(sel); path != nil && lastPtr >= 0 {
-		return path[lastPtr].Type()
+	if path == nil {
+		return xType
 	}
 
-	return xType
+	// The struct that the walk stops at, past which lastPointerEmbedBox cannot name an embed.
+	if walked := nameablePromotionPath(v.pkg, xType, path); len(walked) == 0 {
+		return types.NewPointer(promotionDeref(xType))
+	} else if stop := walked[len(walked)-1]; stop != path[len(path)-1] {
+		return types.NewPointer(promotionDeref(stop.Type()))
+	}
+
+	return path[len(path)-1].Type()
 }
 
 // pointerMethodValueTail returns the promotion path of a POINTER-receiver method declared on a VALUE embed that the path
@@ -1664,6 +1804,188 @@ func (v *Visitor) dropLateCalleeBoxCapture(stmt ast.Stmt, call *ast.CallExpr) {
 	if box := v.addressedLateReceiverBox(call); box != nil {
 		delete(v.lambdaCapture.stmtCaptures[stmt], box)
 	}
+}
+
+// dropThunkCalleeCapture removes a deferred local func variable from the statement's capture copies when a thunk calls it: a
+// func of a defined type, one with results or a variadic one. The thunk's `ᴛ0` slot reads the variable at the statement
+// (`defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ)`), so a copy of it has no use.
+func (v *Visitor) dropThunkCalleeCapture(deferStmt *ast.DeferStmt) {
+	ident, ok := ast.Unparen(deferStmt.Call.Fun).(*ast.Ident)
+
+	if !ok || !v.calleeIsVariable(ident) {
+		return
+	}
+
+	funcType := v.info.TypeOf(ident)
+	signature, ok := funcType.Underlying().(*types.Signature)
+
+	if !ok {
+		return
+	}
+
+	_, defined := types.Unalias(funcType).(*types.Named)
+
+	if signature.Variadic() || len(deferStmt.Call.Args) == 0 && (defined || signature.Results().Len() > 0) {
+		delete(v.lambdaCapture.stmtCaptures[deferStmt], ident)
+	}
+}
+
+// deferredFuncValue is a deferred func value as the plain delegate golib's `defer` and `deferᶠ` take, or "" where its type
+// has no name in scope. One of a defined func type converts to that delegate, and a nil one stays nil.
+func (v *Visitor) deferredFuncValue(fun ast.Expr, rendered string) string {
+	funcType := v.getType(fun, false)
+
+	if funcType == nil {
+		return ""
+	}
+
+	signature, ok := funcType.Underlying().(*types.Signature)
+
+	if !ok || signatureMentionsTypeParams(signature) && !v.typeParamsDeclaredByCurrentFunc(signature) {
+		return ""
+	}
+
+	if _, defined := types.Unalias(funcType).(*types.Named); !defined {
+		return rendered
+	}
+
+	return v.nilSafeDelegateCopy(v.getCSharpTypeName(signature), rendered)
+}
+
+// calleeIsCopiedValue reports whether a deferred call's callee is a local func variable that the statement copies.
+func (v *Visitor) calleeIsCopiedValue(call *ast.CallExpr) bool {
+	ident, ok := ast.Unparen(call.Fun).(*ast.Ident)
+
+	return ok && v.multiValueSpreadArity(call) < 2 && v.calleeIsVariable(ident)
+}
+
+func (v *Visitor) calleeIsVariable(callee *ast.Ident) bool {
+	_, isVar := v.info.ObjectOf(callee).(*types.Var)
+
+	return isVar
+}
+
+// dropAddressedOperandCapture removes a variable from the statement's capture copies when a call that the statement makes
+// at once gets its address: `x` of `defer pick(&x.n)()`, `defer x.next()()`, `defer sum(x.k[:])()` and
+// `defer see(x.n)(bump(&x.n))`. Go makes a call inside the callee, and one in an argument, at the statement, and it reads a
+// callee that is a func value there (`defer x.fs[0](bump(&x.n))`). So does every form of the emission (lateFuncValue), so
+// there is nothing to capture, and the call wrote to the copy (`var xʗ1 = x; defer(pick(ref xʗ1.n), …)`), which nothing
+// reads. The receiver of the deferred call itself, `x` of `defer x.close()`, is not one of them: see
+// addressedLateReceiverBox and captureModeMethodValueReceiver. It keeps its copy beside an argument too, because the
+// emission evaluates such an argument before it makes the copy.
+func (v *Visitor) dropAddressedOperandCapture(stmt ast.Stmt, call *ast.CallExpr) {
+	captures := v.lambdaCapture.stmtCaptures[stmt]
+
+	if len(captures) == 0 {
+		return
+	}
+
+	var early []ast.Expr
+
+	if v.lateFuncValue(call.Fun) {
+		early = append(early, call.Fun)
+	} else {
+		ast.Inspect(call.Fun, func(n ast.Node) bool {
+			switch node := n.(type) {
+			case *ast.FuncLit:
+				return false
+			case *ast.CallExpr:
+				early = append(early, node)
+
+				return false
+			}
+
+			return true
+		})
+	}
+
+	if len(early) == 0 {
+		return
+	}
+
+	readLate := map[types.Object]bool{}
+
+	for ident := range captures {
+		isEarly := slices.ContainsFunc(early, func(expr ast.Expr) bool {
+			return expr.Pos() <= ident.Pos() && ident.Pos() < expr.End()
+		})
+
+		if !isEarly {
+			readLate[v.info.ObjectOf(ident)] = true
+		}
+	}
+
+	addressed := v.addressedRoots(early)
+
+	for obj := range v.addressedRoots(call.Args) {
+		if !readLate[obj] {
+			addressed[obj] = true
+		}
+	}
+
+	for ident := range captures {
+		if addressed[v.info.ObjectOf(ident)] {
+			delete(captures, ident)
+		}
+	}
+}
+
+// addressedRoots returns the variables whose own storage exprs take the address of, outside func literals: by `&x.n`, by
+// slicing an array, `x.k[:]`, and by a pointer method on a value, `x.next()`.
+func (v *Visitor) addressedRoots(exprs []ast.Expr) map[types.Object]bool {
+	addressed := map[types.Object]bool{}
+
+	addRoot := func(expr ast.Expr) {
+		if root := v.receiverStorageRoot(expr); root != nil {
+			addressed[v.info.ObjectOf(root)] = true
+		}
+	}
+
+	for _, expr := range exprs {
+		ast.Inspect(expr, func(n ast.Node) bool {
+			switch node := n.(type) {
+			case *ast.FuncLit:
+				return false
+			case *ast.UnaryExpr:
+				if node.Op == token.AND {
+					addRoot(node.X)
+				}
+			case *ast.SliceExpr:
+				if _, isArray := arrayCore(v.getType(node.X, false)); isArray {
+					addRoot(node.X)
+				}
+			case *ast.SelectorExpr:
+				if v.implicitAddressReceiver(node) {
+					addRoot(node.X)
+				}
+			}
+
+			return true
+		})
+	}
+
+	return addressed
+}
+
+// implicitAddressReceiver reports whether selector is a pointer method on an addressable value, for which Go takes the
+// value's address (`x.next()` with `func (c *cell) next()`).
+func (v *Visitor) implicitAddressReceiver(selector *ast.SelectorExpr) bool {
+	selection, ok := v.info.Selections[selector]
+
+	if !ok || selection.Kind() != types.MethodVal {
+		return false
+	}
+
+	signature, ok := selection.Obj().Type().(*types.Signature)
+
+	if !ok || signature.Recv() == nil {
+		return false
+	}
+
+	_, pointerMethod := types.Unalias(signature.Recv().Type()).(*types.Pointer)
+	_, pointerOperand := v.info.TypeOf(selector.X).Underlying().(*types.Pointer)
+
+	return pointerMethod && !pointerOperand
 }
 
 // calleeHasCaptureCopy reports whether the go or defer statement being converted copies callee into a capture variable

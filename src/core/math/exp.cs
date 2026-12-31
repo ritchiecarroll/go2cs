@@ -124,11 +124,11 @@ internal static float64 exp(float64 x) {
     nint k = default;
     switch (ᐧ) {
     case {} when x is < 0D: {
-        k = (nint)(Log2e * x - 0.5D);
+        k = builtin.trunc<nint>(Log2e * x - 0.5D);
         break;
     }
     case {} when x is > 0D: {
-        k = (nint)(Log2e * x + 0.5D);
+        k = builtin.trunc<nint>(Log2e * x + 0.5D);
         break;
     }}
     var hi = x - (float64)k * Ln2Hi;
@@ -138,15 +138,7 @@ internal static float64 exp(float64 x) {
     return expmulti(hi, lo, k);
 }
 
-// Exp2 returns 2**x, the base-2 exponential of x.
-//
-// Special cases are the same as [Exp].
-public static float64 Exp2(float64 x) {
-    if (haveArchExp2) {
-        return archExp2(x);
-    }
-    return exp2(x);
-}
+// go2cs generated this placeholder — func Exp2 is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 internal static float64 exp2(float64 x) {
     const float64 Ln2Hi = 6.93147180369123816490e-01;
@@ -172,11 +164,11 @@ internal static float64 exp2(float64 x) {
     nint k = default;
     switch (ᐧ) {
     case {} when x is > 0D: {
-        k = (nint)(x + 0.5D);
+        k = builtin.trunc<nint>(x + 0.5D);
         break;
     }
     case {} when x is < 0D: {
-        k = (nint)(x - 0.5D);
+        k = builtin.trunc<nint>(x - 0.5D);
         break;
     }}
     var t = x - (float64)k;

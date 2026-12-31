@@ -179,7 +179,8 @@ internal static partial void main() {
     var seqᴛ2 = seq2();
     var rangeᴛ2 = new golib.RangeFuncState();
     seqᴛ2([GoFunc("main-range2")] (channel<nint> pᴛ2, C pᴛ3) => {
-        (Ꮡr.ValueSlot, Ꮡw.ValueSlot) = (pᴛ2.AsRecvOnly(), ((channel<nint>)(pᴛ3)).AsSendOnly());
+        Ꮡr.ValueSlot = pᴛ2.AsRecvOnly();
+        Ꮡw.ValueSlot = ((channel<nint>)(pᴛ3)).AsSendOnly();
         rangeᴛ2.Enter();
         show(Ꮡr.ValueSlot, Ꮡw.ValueSlot);
         return rangeᴛ2.Continue();

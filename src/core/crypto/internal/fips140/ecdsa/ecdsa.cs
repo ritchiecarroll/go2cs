@@ -399,7 +399,7 @@ internal static (ж<Signature>, error) signGeneric<P>(ref Curve<P> c, ref Privat
     // FIPS 186-5, Section 6.4.1
 
     var (k, R, err) = randomPoint(ref c, [GoFunc("signGeneric[...].func1")] (slice<byte> b) => {
-        drbg.Value.Generate(b);
+        drbg.Generate(b);
         return default;
     });
     if (err != nil) {

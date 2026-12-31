@@ -53,7 +53,7 @@ internal static partial void main() {
     var recvʗ1 = ~b;
     
     var bʗ2 = b;
-    var pass = (nint p1) => recvʗ1.Pass(p1);
+    var pass = [GoWrapper("Box.Pass-fm", "MnGlyphMethodFrames/glyphlib")] (nint p1) => recvʗ1.Pass(p1);
     fmt.Println(pass(1));
     
     var expr = ((Func<glyphlib.Box, nint, @string>)(global::go.MnGlyphMethodFrames.glyphlibᴛBox.Pass));
@@ -63,7 +63,7 @@ internal static partial void main() {
 
     fmt.Println("method expression:", runtime.FuncForPC(reflect.ValueOf(((Func<glyphlib.Box, nint, @string>)(global::go.MnGlyphMethodFrames.glyphlibᴛBox.Pass))).Pointer()).Name());
     var recvʗ2 = ~b;
-    fmt.Println("method value:", runtime.FuncForPC(reflect.ValueOf((nint p1) => recvʗ2.Pass(p1)).Pointer()).Name());
+    fmt.Println("method value:", runtime.FuncForPC(reflect.ValueOf([GoWrapper("Box.Pass-fm", "MnGlyphMethodFrames/glyphlib")] (nint p1) => recvʗ2.Pass(p1)).Pointer()).Name());
 }
 
 } // end main_package

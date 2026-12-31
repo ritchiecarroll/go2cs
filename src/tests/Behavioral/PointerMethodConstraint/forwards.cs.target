@@ -4,7 +4,7 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal partial interface inlineSet_PT<T> /*dyn*/ {
+public partial interface inlineSet_PT<T> /*dyn*/ {
     //  Type constraints: *T
     // Derived operators: none
     void Set(@string _);
@@ -17,18 +17,12 @@ internal static partial void inlineSet<T, PTΔinlineSet_PT>(ж<T> p, @string s)
     PTΔinlineSet_PT.Set(p, s);
 }
 
-public partial interface InlineForward_PT<T> /*dyn*/ {
-    //  Type constraints: *T
-    // Derived operators: none
-    void Set(@string _);
-}
-
-public static T InlineForward<T, PTΔInlineForward_PT>(@string s)
-    /* where PT : InlineForward_PT<T> (erased: PT renders as ж<T>) */
-    where PTΔInlineForward_PT : struct, InlineForward_PTΔshape<ж<T>, T>
+public static T InlineForward<T, PTΔinlineSet_PT>(@string s)
+    /* where PT : inlineSet_PT<T> (erased: PT renders as ж<T>) */
+    where PTΔinlineSet_PT : struct, inlineSet_PTΔshape<ж<T>, T>
 {
     ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
-    inlineSet<T, inlineSet_PTΔshapeViaInlineForward_PT<ж<T>, T, PTΔInlineForward_PT>>(Ꮡv, s);
+    inlineSet<T, PTΔinlineSet_PT>(Ꮡv, s);
     return v.ΔCopy();
 }
 
@@ -88,7 +82,7 @@ public static partial T StampForward<T, PTΔStamper>(@string s, T o)
 }
 
 internal static void forwards() {
-    fmt.Println(InlineForward<Label, LabelжInlineForward_PTΔshape>("forward"));
+    fmt.Println(InlineForward<Label, LabelжinlineSet_PTΔshape>("forward"));
     fmt.Println(CoverForward<Tally, TallyжSetGetterΔshape>("cover"));
     fmt.Println(StampForward<Stamp, StampжStamperΔshape>("abc", new Stamp(n: 10)));
 }

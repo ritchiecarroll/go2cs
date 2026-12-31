@@ -16,4 +16,5 @@ func main() {
 	fmt.Println(one.N, name, len(list.Items), list.Items[0].N, listName)
 	fmt.Println(typed.Version())
 	fmt.Println(typed.Second())
+	fmt.Println(typed.Handled())
 }

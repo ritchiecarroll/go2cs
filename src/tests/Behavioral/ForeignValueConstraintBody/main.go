@@ -43,4 +43,6 @@ func main() {
 	next := func() string { name += "b"; return name }
 	fmt.Println(lib.Strings[lib.Namer](func() string { return name }, next, lib.Namer(next)), lib.Strings[label](next), name)
 	fmt.Println(lib.Strings[lib.Marks]([]int{1, 2}, nil), lib.Strings[lib.Pipe[string]](func(s string) string { return s }))
+
+	forms()
 }

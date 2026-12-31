@@ -39,12 +39,16 @@ public static class GoOmittedEmbed
     /// value is all zero bytes is unchanged by that: rebuilding it gives the same bytes.
     /// </para>
     /// <para>
+    /// It asks the same of a field that a type parameter's constraint makes an array (<c>[T ~[4]byte]</c>), whose
+    /// <typeparamref name="T"/> C# does not know to be a struct.
+    /// </para>
+    /// <para>
     /// The parameter stays a plain <typeparamref name="T"/>, where a nullable one would tell an omitted argument
     /// apart by type: changing a public constructor's parameter type is a binary break for every compiled caller.
     /// </para>
     /// </remarks>
     [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsDefaultValue<T>(in T value) where T : struct =>
+    public static bool IsDefaultValue<T>(in T value) =>
         MemoryMarshal.CreateReadOnlySpan(ref Unsafe.As<T, byte>(ref Unsafe.AsRef(in value)), Unsafe.SizeOf<T>()).IndexOfAnyExcept((byte)0) < 0;
 }

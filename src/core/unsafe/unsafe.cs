@@ -532,7 +532,20 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     }
 
     public static implicit operator Pointer(uintptr value) {
-        return new Pointer(value);
+        return OfElementNumber((nuint)value.Value) ?? new Pointer(value);
+    }
+
+    // The pointer of a number that reflect's Value.Pointer gave for a slice or a string, or of one stepped from it: Go allows
+    // `unsafe.Pointer(v.Pointer())` and `unsafe.Pointer(v.Pointer() + off)` in one expression. The storage is found by its
+    // number, so the slice or the string has to be in use still, as in Go. Null for every other number.
+    private static Pointer? OfElementNumber(nuint number)
+    {
+        if (!ManagedPointerTokens.IsIdentityToken(number) || ManagedPointerTokens.ElementOfWord(number, out nuint inside) is not { } element)
+            return null;
+
+        Pointer start = new((uintptr)(number - inside), element);
+
+        return inside == 0 ? start : Add(start, (nint)inside);
     }
 
     public static implicit operator uintptr(Pointer value) {
@@ -805,9 +818,26 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (atOffsetZero && SliceHeaderViews.TryMint(typeof(T), source) is ж<T> sliceHeader)
             return sliceHeader;
 
-        // The other way: a pointer to a header read as a pointer to the slice or string its words name (HeaderValues).
+        // The other way: a pointer to a header read as a pointer to the interface, or the slice or string, its words name.
+        if (!typeof(T).IsValueType && atOffsetZero && (typeof(T) == typeof(object) || typeof(T).IsInterface) && SliceHeaderViews.TryMintInterface<T>(source) is { } headerFace)
+            return headerFace;
+
         if (typeof(T).IsValueType && atOffsetZero && HeaderValueBox<T>.IsTarget && HeaderValueBox<T>.TryMint(source, SliceHeaderViews.PointeeOf(source!.GetType())) is { } headerValue)
             return headerValue;
+
+        // A pointer to a slice read as a pointer to a slice of elements of another size, `*(*[]rune)(p)` (SliceElementViewBox).
+        if (typeof(T).IsValueType && atOffsetZero && SliceElementViewBox<T>.IsTarget && SliceElementViewBox<T>.TryMint(source) is { } elements)
+            return elements;
+
+        // A pointer to a []byte variable read as a pointer to a string, `*(*string)(p)`, as the direct conversion reads it
+        // (SliceAsStringBox): the slice's data and length.
+        if (typeof(T) == typeof(@string) && atOffsetZero && BytesVariable(source!) is { } bytes)
+            return (ж<T>)(object)SliceAsStringBox<slice<byte>>.Mint(bytes);
+
+        // A pointer to a variable that holds the word of a map, a channel, a func or a one-pointer struct, read as that type:
+        // `*(*map[K]V)(unsafe.Pointer(&word))`, the word an interface's data word (GoReflect.BoxOfWordSlot).
+        if (atOffsetZero && source is ж<Pointer> && GoReflect.BoxOfWordSlot(source, typeof(T)) is ж<T> held)
+            return held;
 
         uintptr number = BaseOf(p);
 
@@ -815,6 +845,16 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             return view;
 
         return ж<T>.FromNumber(number, p.m_retainedSource);
+    }
+
+    // The variable source is, as a []byte, where it is one or is of a type defined over it (json.RawMessage).
+    private static ж<slice<byte>>? BytesVariable(IGoReflectBox source)
+    {
+        if (source is ж<slice<byte>> bytes)
+            return bytes;
+
+        return SliceHeaderViews.PointeeOf(source.GetType()) is { } type && go.GoReflect.SliceTypeUnder(type) == typeof(slice<byte>) &&
+               go.GoReflect.TryConvertPointer(source, typeof(ж<slice<byte>>), out object? view) ? view as ж<slice<byte>> : null;
     }
 
     // The same conversion for an operand that is already a number: the number conversion, unchanged.
@@ -1033,6 +1073,102 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         return ElementRef<uintptr>(p, i, length);
     }
 
+    // The doors for an unsigned bound or index. At or above 2^63 it is out of range over every array, and Go's panic
+    // names it as the number it is (golib's SliceBound).
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static slice<E> View<E>(Pointer? p, SliceBound lo, SliceBound hi, long length)
+    {
+        RequireArrayBounds(p, lo, hi, length);
+
+        return View<E>(p, (long)lo.Value, (long)hi.Value, length);
+    }
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static slice<E> View<E>(Pointer? p, SliceBound lo, SliceBound hi, SliceBound max, long length)
+    {
+        if (lo.PastInt | hi.PastInt | max.PastInt)
+        {
+            RequireArrayPointer(p);
+            throw RuntimeErrorPanic.LengthSliceBoundsOutOfRangeU(lo, hi, max, length);
+        }
+
+        return View<E>(p, (long)lo.Value, (long)hi.Value, (long)max.Value, length);
+    }
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static slice<E> View<E>(Pointer? p, SliceBound lo, long length)
+    {
+        RequireArrayBounds(p, lo, length, length);
+
+        return View<E>(p, (long)lo.Value, length);
+    }
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static nint CopyInto<E>(Pointer? p, SliceBound lo, long length, in slice<E> src)
+    {
+        RequireArrayBounds(p, lo, length, length);
+
+        return CopyInto(p, (long)lo.Value, length, src);
+    }
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static nint CopyInto(Pointer? p, SliceBound lo, long length, in @string src)
+    {
+        RequireArrayBounds(p, lo, length, length);
+
+        return CopyInto(p, (long)lo.Value, length, src);
+    }
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static nint CopyFrom<E>(in slice<E> dst, Pointer? p, SliceBound lo, long length)
+    {
+        RequireArrayBounds(p, lo, length, length);
+
+        return CopyFrom(dst, p, (long)lo.Value, length);
+    }
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static ж<E> Element<E>(Pointer? p, ulong i, long length)
+    {
+        RequireArrayIndex(p, i, length);
+
+        return Element<E>(p, (long)i, length);
+    }
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static ref E ElementRef<E>(Pointer? p, ulong i, long length)
+    {
+        RequireArrayIndex(p, i, length);
+
+        return ref ElementRef<E>(p, (long)i, length);
+    }
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static uintptr ElementValue(Pointer? p, ulong i, long length)
+    {
+        RequireArrayIndex(p, i, length);
+
+        return ElementValue(p, (long)i, length);
+    }
+
+    private static void RequireArrayBounds(Pointer? p, SliceBound lo, SliceBound hi, long length)
+    {
+        if (!(lo.PastInt | hi.PastInt))
+            return;
+
+        RequireArrayPointer(p);
+        throw RuntimeErrorPanic.LengthSliceBoundsOutOfRangeU(lo, hi, length);
+    }
+
+    private static void RequireArrayIndex(Pointer? p, ulong i, long length)
+    {
+        if (i < (ulong)length)
+            return;
+
+        RequireArrayPointer(p);
+        throw RuntimeErrorPanic.IndexOutOfRange(i, length);
+    }
+
     // The number of word i of the interface variable p points to.
     private static bool TryInterfaceWordNumber(Pointer? p, long i, out uintptr number)
     {
@@ -1062,7 +1198,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             return (array<E>)(object)new array<uintptr>([type, data]);
 
         slice<E> view = Window<E>(p!, 0, length, length, length, ViewUse.ArrayLoad);
-        array<E> value = new array<E>((int)length);
+        array<E> value = new array<E>((nint)length);
 
         copy(value[..], view);
         GC.KeepAlive(p);
@@ -1121,7 +1257,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p is null || p.IsNull)
             return ж<array<E>>.NilBoxOfDims(length);
 
-        ж<array<E>> array = ConvertedFrom<E>(p) ?? (p.m_retainedSource is ж<array<E>> source && NamesAManagedSourceByAddress(p, out _)
+        ж<array<E>> array = ConvertedFrom<E>(p) ?? (ManagedPointerTokens.IsTaggedToken((nuint)p.Value.Value) ? ArrayOnElement<E>(p, (nint)length) : null) ?? (p.m_retainedSource is ж<array<E>> source && NamesAManagedSourceByAddress(p, out _)
             ? source
             : ж<array<E>>.FromNumber(BaseOf(p), p.m_retainedSource, (nint)length, KeptArrayOpener<E>.Open, bare: p.m_retainedSource is null));
 
@@ -1147,7 +1283,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p is null || p.IsNull)
             return ж<array<E>>.NilBoxOfDims(lengths.ToArray());
 
-        ж<array<E>> array = ConvertedFrom<E>(p) ?? To<array<E>>(p);
+        ж<array<E>> array = ConvertedFrom<E>(p) ?? ArrayOnElement<E>(p, (nint)lengths[0]) ?? To<array<E>>(p);
 
         // A native box over pinned Go storage of another type. An order token refuses its reads itself.
         if (array.NativeAddress is var address and not 0 && !ManagedPointerTokens.IsTaggedToken(address))
@@ -1155,6 +1291,45 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         return array<E>.PointerOfLength(array, (nint)lengths[0], lengths[1..]);
     }
+
+    // The pointer to an array of length E that starts at the element p names, the element being one of a slice's or an array's
+    // own: `(*[2]string)(reflect.ValueOf(s).UnsafePointer())`, s a []string, whose pointer carries &s[0]. Null for any other p.
+    private static ж<array<E>>? ArrayOnElement<E>(Pointer p, nint length)
+    {
+        if (p.m_retainedSource is not ж<E> element || !element.TryGetElementStorage(out _, out _))
+            return null;
+
+        // Moved from the element it carries, by the size of an element or several: the conversion finds the other element.
+        if (!NamesAManagedSourceAtOffsetZero(p, out _))
+            element = To<E>(p);
+
+        return element.TryGetElementStorage(out _, out _) ? array<E>.AliasPointer(element, length) : null;
+    }
+
+    /// <summary>
+    /// Go's <c>(*[N]E)(p)</c> for reflect.NewAt, which knows the array type only at run time: the pointer to the array that
+    /// starts at the slice's or array's element p names, or null where p names none. A pointer <paramref name="stepped"/> from
+    /// another is converted as a program's own <c>(*[N]E)(p)</c> is. New in 1.26.12.3; for reflect alone.
+    /// </summary>
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static ж<array<E>>? ReflectArrayOnElement<E>(Pointer? p, bool stepped, params ReadOnlySpan<long> lengths)
+    {
+        if (p is null || p.IsNull)
+            return null;
+
+        if (stepped)
+            return RuntimeHelpers.IsReferenceOrContainsReferences<E>() ? ToArrayOf<E>(p, lengths) : ToArray<E>(p, lengths[0]);
+
+        return ArrayOnElement<E>(p, (nint)lengths[0]) is { } array ? array<E>.PointerOfLength(array, (nint)lengths[0], lengths[1..]) : null;
+    }
+
+    /// <summary>
+    /// The pointer reflect.NewAt found, <paramref name="box"/>, where the array type it was asked for has other lengths than the
+    /// array it points to: a window of N elements, as <c>(*[N]E)(p)</c> has. New in 1.26.12.3; for reflect alone.
+    /// </summary>
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static object ReflectArrayOfLength<E>(object box, params ReadOnlySpan<long> lengths) =>
+        box is ж<array<E>> array ? array<E>.PointerOfLength(array, (nint)lengths[0], lengths[1..]) : box;
 
     // The window door for E, or null for an E that holds a reference (whose window is not this door's to open).
     private static class KeptArrayOpener<E>
@@ -1297,6 +1472,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (count == 0)
             return new slice<E>(Array.Empty<E>());
 
+        if (GoSliceLimit.LongerThanAnySpan(count))
+            throw RuntimeErrorPanic.RuntimeRaised($"go2cs: {ViewForm<E>(lo, count, length, use)}: length {count} exceeds the maximum slice length of this runtime");
+
         fixed (E* source = &unaliased.Value)
             return new slice<E>(new ReadOnlySpan<E>(source + lo, (int)count));
     }
@@ -1317,9 +1495,6 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         // (unsafe.Slice's exemption). Its capacity is its length.
         if (GoSliceLimit.IsZeroSize<E>() && GoSliceLimit.LongerThanAnySpan(count))
             return new slice<E>((nint)count);
-
-        if (GoSliceLimit.LongerThanAnySpan(count))
-            throw RuntimeErrorPanic.RuntimeRaised($"go2cs: {ViewForm<E>(lo, count, length, use)}: length {count} exceeds the maximum slice length of this runtime");
 
         // V3 at once, and with no box: a number that carries nothing and that no Go value was ever registered at.
         if (p.m_retainedSource is null && ManagedPointerTokens.IsNeverRegistered((nuint)p.Value.Value) && !Q44RegistryCensus.Enabled)
@@ -1452,9 +1627,6 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (NativeStructMarshal.CgoValueDecodeRefusal(typeof(E)) is { } reason)
             throw new PanicException((@string)$"go2cs: {form}: {GoReflect.GoTypeName(typeof(E))} cannot be viewed in C memory: {reason}");
 
-        if (GoSliceLimit.LongerThanAnySpan(count))
-            throw RuntimeErrorPanic.RuntimeRaised($"go2cs: {form}: length {count} exceeds the maximum slice length of this runtime");
-
         nuint number = (nuint)p.Value.Value;
         object? kept = NativeDerivation.Kept(p.m_retainedSource);
 
@@ -1512,14 +1684,15 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // ORDER TOKEN: a pointee that holds a reference has no address, so its mint is the token, and token arithmetic keeps
     // the source (see Add), so only the token itself, never a sum on it, is offset 0. The same test FromNumber's
     // reinterpret step makes of a resolved token.
-    private static bool NamesAManagedSourceAtOffsetZero(Pointer p, [NotNullWhen(true)] out IGoReflectBox? source)
+    private static bool NamesAManagedSourceAtOffsetZero(Pointer p, [NotNullWhen(true)] out IGoReflectBox? source) =>
+        NamesAtOffsetZero(p.m_retainedSource, (nuint)p.Value.Value, out source);
+
+    private static bool NamesAtOffsetZero(object? carried, nuint number, [NotNullWhen(true)] out IGoReflectBox? source)
     {
-        source = p.m_retainedSource as IGoReflectBox;
+        source = carried as IGoReflectBox;
 
         if (source is not { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false })
             return false;
-
-        nuint number = (nuint)p.Value.Value;
 
         return !ManagedPointerTokens.IsTaggedToken(number) || ManagedPointerTokens.CurrentToken(source) == number || ManagedPointerTokens.IsHeldWord(source, number);
     }
@@ -1866,12 +2039,15 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                 // A NAMED map or channel type (`type Labels map[string]int`) converts to a struct over the map or channel,
                 // so its Go kind, not its C# shape, says it is one word, served as the map's or channel's is: its nil test and
                 // the reflect map pulls json-iterator hands it to. Read back as the map through a variable, it stops as an unnamed
-                // map's does. A named POINTER type is not admitted: a load projects a pointer's word from the box it holds.
+                // map's does. A named POINTER type (`type P *T`) is a struct over the pointer in the same way.
                 int kind = go.GoReflect.KindOf(x);
 
                 // A slice's or a string's FIRST word is its data pointer (2026-12-22, protobuf's `p.Apply(f).Elem().IsNil()`,
                 // asked of every repeated field): it is read, and a store that would change it is refused (StoreVariable).
                 if (kind is go.GoReflect.Map or go.GoReflect.Chan or go.GoReflect.Slice or go.GoReflect.String)
+                    return true;
+
+                if (go.GoReflect.TryNamedPointerWrapper(x, out _, out _))
                     return true;
 
                 if (!x.IsGenericType)
@@ -1936,8 +2112,27 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (variable is null && ManagedPointerTokens.CarriedAt(carried, number, out nuint within) is { } own)
             variable = PointerShapedNodeAt(own, within);
 
+        // A number further on in one of these: the view keeps the box and the place, and a load reads the number there.
+        if (variable is null && ManagedPointerTokens.IsTokenArithmetic(number))
+            variable = NumberHolderAt(number, carried);
+
         return variable is null ? null : new NativeBox<Pointer>(number, retainedSource: variable, aliasesAnOrderToken: true);
     }
+
+    private static NumberPlace? NumberHolderAt(nuint number, object? carried)
+    {
+        if (ManagedPointerTokens.CarriedAt(carried, number, out nuint within) is { } own && go.GoReflect.TryReadNumberWord(own, within, out _))
+            return new NumberPlace(own, within);
+
+        if (ManagedPointerTokens.ResolveArithmeticBase(number, out nuint offset) is not null &&
+            ManagedPointerTokens.ResolveWhere(number - offset, box => go.GoReflect.TryReadNumberWord(box, offset, out _) ? box : null) is { } holder)
+            return new NumberPlace(holder, offset);
+
+        return ElementStorages.Element(number, out nuint remainder) is { } element && go.GoReflect.TryReadNumberWord(element, remainder, out _) ? new NumberPlace(element, remainder) : null;
+    }
+
+    // What the view of a number inside a variable keeps: not the variable alone, whose own first word may be a pointer.
+    private sealed record NumberPlace(object Box, nuint Offset);
 
     // The alias box of the pointer-shaped node Go's layout puts exactly at base + offset, or null.
     private static object? PointerShapedNodeAt(object box, nuint offset) =>
@@ -1949,6 +2144,22 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     {
         variable = p is NativeBox<Pointer> { RetainedSource: { } source } && IsPointerShapedVariable(source) ? (IUntypedSlotAccess)source : null;
         return variable is not null;
+    }
+
+    // The word of a slot that nothing holds still, where the variable there holds a number and no pointer: an int field of a
+    // struct that holds a reference elsewhere, or such a struct that begins with one. Read from the variable, never at the address.
+    private static bool TryNumberWord(ж<Pointer> p, out nuint word)
+    {
+        word = 0;
+
+        if (p is not NativeBox<Pointer> { RetainedSource: { } carried } slot)
+            return false;
+
+        if (carried is NumberPlace place)
+            return go.GoReflect.TryReadNumberWord(place.Box, place.Offset, out word);
+
+        return NamesAtOffsetZero(carried, slot.NativeAddress, out IGoReflectBox? variable) &&
+               go.GoReflect.TryReadNumberWord(variable, 0, out word);
     }
 
     private static Pointer LoadVariable(IUntypedSlotAccess variable)
@@ -2005,7 +2216,13 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         // The fold's projection of `*(*unsafe.Pointer)(unsafe.Pointer(&pp))`: FromPinnedBox(pp).
         if (held is INilPointer pointer)
+        {
+            // Of a named pointer type, `type P *T`, the pointer it wraps: the wrapper is a new object each time it is boxed.
+            if (go.GoReflect.TryNamedPointerWrapper(held.GetType(), out _, out _) && go.GoReflect.TryUnwrapWrapperValue(held, out object? wrapped))
+                return OfWordValue(wrapped);
+
             return new Pointer((uintptr)pointer.StableAddress(), held);
+        }
 
         return new Pointer((uintptr)(ManagedPointerTokens.OneWordNumber(held) ?? ManagedPointerTokens.IdentityToken(held!)), held);
     }
@@ -2034,8 +2251,8 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             throw RuntimeErrorPanic.RuntimeRaised(HeaderWordStoreText);
         }
 
-        if (word != 0 && (v!.RetainedSource is { } referent && variable.TryStoreThrough(referent) ||
-                          ManagedPointerTokens.ResolveWhere(word, box => variable.TryStoreThrough(box) ? box : null) is not null))
+        if (word != 0 && (v!.RetainedSource is { } referent && TryStorePointer(variable, referent) ||
+                          ManagedPointerTokens.ResolveWhere(word, box => TryStorePointer(variable, box) ? box : null) is not null))
         {
             return;
         }
@@ -2044,8 +2261,21 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (variable.TryStoreOneWord(v?.RetainedSource, word))
             return;
 
+        // A pointer to a value of another type, read as the variable's own pointer type.
+        if (word != 0 && ((IReinterpretSource)variable).PointeeType is { IsGenericType: true } type && type.GetGenericTypeDefinition() == typeof(ж<>) &&
+            PointerWords.To(v, type) is { } converted && variable.TryStoreThrough(converted))
+        {
+            return;
+        }
+
         throw RuntimeErrorPanic.RuntimeRaised(VariableStoreText);
     }
+
+    // Stores a pointer into a pointer variable, whose type may be a named one over it (`type P *T`).
+    private static bool TryStorePointer(IUntypedSlotAccess variable, object box) =>
+        variable.TryStoreThrough(box) ||
+        go.GoReflect.TryNamedPointerWrapper(((IReinterpretSource)variable).PointeeType, out Type? held, out global::System.Reflection.ConstructorInfo? wrap) &&
+        held.IsInstanceOfType(box) && variable.TryStoreThrough(wrap.Invoke([box]));
 
     /// <summary>W1: Go's <c>*p</c> for <c>p</c> a <c>*unsafe.Pointer</c>.</summary>
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
@@ -2074,6 +2304,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             case GoPointerWords.SlotKind.Unheld:
                 if (TryPointerVariable(p!, out IUntypedSlotAccess? variable))
                     return LoadVariable(variable);
+
+                if (TryNumberWord(p!, out nuint plain))
+                    return FromWord(plain, null);
 
                 throw RuntimeErrorPanic.RuntimeRaised(GoPointerWords.UnheldText(p));
 
@@ -2559,11 +2792,11 @@ private static int SpanLength<T, TLen>(TLen len, string function) where TLen : S
 }
 
 public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.Numerics.IBinaryInteger<TLen> {
-    // Go's len is of any integer type (the `IntegerType` constraint); reduce it to int.
-    int n = SpanLength<T, TLen>(len, "unsafe.Slice");
-
-    if (n < 0)
+    // Go's len is of any integer type (the `IntegerType` constraint). One that is no Go int is refused as Go refuses it.
+    if (TLen.IsNegative(len) || len > TLen.CreateSaturating(nint.MaxValue))
         throw go.golib.RuntimeErrorPanic.ErrorString("unsafe.Slice: len out of range");
+
+    nint n = nint.CreateTruncating(len);
 
     if (ptr == nil)
     {
@@ -2575,10 +2808,18 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
         throw go.golib.RuntimeErrorPanic.ErrorString("unsafe.Slice: ptr is nil and len is not zero");
     }
 
-    // A zero-size element has no storage to span, so a length beyond any managed span is still a
-    // valid Go slice (GoSliceLimit's exemption): it is the storage-free make, never a copy of n elements.
-    if (GoSliceLimit.IsZeroSize<T>() && GoSliceLimit.LongerThanAnySpan(n))
-        return new slice<T>((nint)n);
+    if (GoSliceLimit.LongerThanAnySpan(n))
+    {
+        // A zero-size element has no storage to span: it is the storage-free make, never a copy of n elements.
+        if (GoSliceLimit.IsZeroSize<T>())
+            return new slice<T>(n);
+
+        // Go's own bound: n elements from ptr on that pass the end of the address space.
+        nuint size = (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>();
+
+        if ((nuint)n > (nuint.MaxValue - (ptr.IsNative ? ptr.NativeAddress : 0)) / size)
+            throw go.golib.RuntimeErrorPanic.ErrorString("unsafe.Slice: len out of range");
+    }
 
     // A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that
     // memory — Go's unsafe.Slice semantics exactly: writes reach the memory, element addresses
@@ -2661,25 +2902,36 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     // reach the original backing. The snapshot below silently swallowed them — crypto/subtle's
     // xorBytes rebuilds dst/x/y from `&dst[0]` and writes every XOR result through dst, so XORBytes
     // wrote NOTHING (its whole test matrix compared dst against its untouched 0xdd fill).
-    if (ElementWindow.TryGet(ptr, n, out slice<T> window))
+    //
+    // No Go array has more elements than a span, so a longer slice is one over the BYTES of one, or none (HeldSlice).
+    if (GoSliceLimit.LongerThanAnySpan(n))
+        return HeldSlice(ptr, n);
+
+    int count = (int)n;
+
+    if (ElementWindow.TryGet(ptr, count, out slice<T> window))
         return window;
 
     // The same pointer read as another element type of one size, `unsafe.Slice((*B)(unsafe.Pointer(&s[i])), n)`: the
     // window over s's array, read as B where the layout rule lets it be (ReinterpretWindow).
-    if (ReinterpretWindow.TryGet(ptr, n, out window))
+    if (ReinterpretWindow.TryGet(ptr, count, out window))
         return window;
 
     // A pointer to an ARRAY of T, read as a pointer to its first element: `unsafe.Slice((*byte)(unsafe.Pointer(&a)), 4)`
     // with a a [4]byte, a defined array, or a window on a slice. The slice is a window on the array's own storage.
-    if (ArrayWindow(ptr, n, out window))
+    if (ArrayWindow(ptr, count, out window))
         return window;
 
     // A number field of a struct that holds references, and its bytes: the object is held by a pin that does not refuse it.
-    if (FieldSlice(ptr, n, out window))
+    if (FieldSlice(ptr, count, out window))
         return window;
 
     // The bytes of a variable or an element, `unsafe.Slice((*byte)(unsafe.Pointer(&k)), 8)`: asked of k's own box.
-    if (RootSlice(ptr, n, out window))
+    if (RootSlice(ptr, count, out window))
+        return window;
+
+    // Elements that are arrays, over the storage of the array ptr points to.
+    if (ArrayElements(ptr, count, out window))
         return window;
 
     // No window on a T[] — a heap box, a struct field, or a REINTERPRETING pointer over an element neither window above
@@ -2705,10 +2957,7 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     // holds a managed value inline. `unsafe.Slice(&x, 1)` with `x := &n`, and `unsafe.Slice((**int)(unsafe
     // .Pointer(&s[0])), n)` over a []PT with `type PT *int` (COORD 165611Z and 005734Z, the reviewer's RD6),
     // are refused by name instead. A zero length is Go's empty slice, which aliases nothing.
-    //
-    // A Go ARRAY element is refused with them, though Go's [2]int holds no reference: a go2cs array is a value over
-    // storage of its own, so a slice of one array beside the variable would share its elements and not the variable
-    // (s[0][1] = 9 would reach it, s[0] = a would not). The text says so (COORD 063714Z, NIT 2).
+    // An array of no elements is refused with them.
     if (System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())
     {
         if (n == 0)
@@ -2726,6 +2975,32 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
         throw new PanicException((@string)$"go2cs: unsafe.Slice of {GoReflect.GoTypeName(typeof(T))}: ptr points into a struct that holds references, whose fields no slice can share here (a write through the slice would not reach the field)");
 
     return HeldSlice(ptr, n);
+}
+
+// unsafe.Slice whose elements are arrays, `unsafe.Slice((*[2]uintptr)(unsafe.Pointer(&words[0])), n)` or `unsafe.Slice(&a, 1)`: each
+// element is a window on the storage of the array ptr points to, and on what follows it there. A store of a whole element,
+// `s[0] = a`, a copy, an append within capacity, a clear or a swap writes into the element's storage (GoElementCopy,
+// IGoValueAssign), so it reaches that storage as in Go. False for a T that is no array, for an array of no elements, and for a
+// pointer whose array has no storage of its own: C memory, an array held inline in a struct, a number read as an array.
+private static bool ArrayElements<T>(ж<T> ptr, int n, out slice<T> window) {
+    window = default;
+
+    if (n == 0 || GoArrayShape<T>.Of is not { } shape || ptr.NativeAddress != 0)
+        return false;
+
+    if (((IGoReflectBox)ptr).ShareArrayElements() is not { Backing: not null, Length: > 0 } first)
+        return false;
+
+    if (first.Backing.Length - first.Low < (long)n * first.Length)
+        throw PastTheEnd<T>(n);
+
+    var arrays = new T[n];
+
+    for (int i = 0; i < n; i++)
+        arrays[i] = shape.FromElements(first with { Low = first.Low + i * first.Length });
+
+    window = new slice<T>(arrays);
+    return true;
 }
 
 // The window over the array of T that ptr's number names, or false. An array of strings or pointers has no address, and its
@@ -2801,13 +3076,13 @@ private static bool RootSlice<T>(ж<T> ptr, int n, out slice<T> window) {
 // is (Aliased, V2). It shares the storage, or it is refused by name. The copy this replaces lost every write through the
 // slice without a panic, and read whatever object followed when n passed the storage's end:
 // `unsafe.Slice(&m[0][0], 6)` over a [3][2]int32, whose rows Go lays end to end and go2cs keeps in separate arrays.
-private static slice<T> HeldSlice<T>(ж<T> ptr, int n) {
+private static slice<T> HeldSlice<T>(ж<T> ptr, nint n) {
     if (n == 0)
         return new slice<T>(System.Array.Empty<T>());
 
     // A zero-size element has no storage to share: the slice is its length (GoSliceLimit's exemption, at any length).
     if (GoSliceLimit.IsZeroSize<T>())
-        return new slice<T>((nint)n);
+        return new slice<T>(n);
 
     object? holder = null;
     nuint address = 0;
@@ -2896,7 +3171,7 @@ private static bool HeldAround(object? kept, nuint place, out nuint end) {
     return false;
 }
 
-private static PanicException PastTheEnd<T>(int n) =>
+private static PanicException PastTheEnd<T>(nint n) =>
     new((@string)$"go2cs: unsafe.Slice of {GoReflect.GoTypeName(typeof(T))}: length {n} passes the end of the Go array or variable ptr points into (go2cs keeps an array inside another array or a struct in storage of its own)");
 
 // Whether T is a Go pointer, ж<E>: a pure type query, decided once per T.
@@ -3125,7 +3400,7 @@ public static class ArrayPointer<T> {
             return field.Load();
 
         slice<T> window = view.slice();
-        array<T> value = new array<T>((int)window.Length);
+        array<T> value = new array<T>(window.Length);
 
         copy(value[..], window);
 

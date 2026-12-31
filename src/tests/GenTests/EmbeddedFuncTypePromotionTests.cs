@@ -40,6 +40,10 @@ public class EmbeddedFuncTypePromotionTests
             public delegate nint Handler(nint x);
 
             public static nint Serve(this Handler h, nint x) => h(x) * 10;
+
+            public delegate T Of<T>(nint x);
+
+            public static nint Serve<T>(this Of<T> h, nint x) => x;
         }
         """;
 
@@ -64,6 +68,34 @@ public class EmbeddedFuncTypePromotionTests
             {
                 /*embed*/ public fnlib_package.Handler Handler;
                 internal nint id;
+            }
+
+            [GoType] partial struct local { }
+
+            internal static nint Serve(this local l, nint x) => x;
+
+            // Go promotes neither Serve of tied and tiedOf, and Handler's of below.
+            [GoType] partial struct tied
+            {
+                internal partial ref local local { get; }
+                /*embed*/ public fnlib_package.Handler Handler;
+            }
+
+            [GoType] partial struct tiedOf
+            {
+                internal partial ref local local { get; }
+                /*embed*/ public fnlib_package.Of<nint> Of;
+            }
+
+            [GoType] partial struct wrap
+            {
+                internal partial ref local local { get; }
+            }
+
+            [GoType] partial struct below
+            {
+                internal partial ref wrap wrap { get; }
+                /*embed*/ public fnlib_package.Handler Handler;
             }
 
             // Consumers: the promoted method through the value and through the pointer, and a literal that omits the
@@ -167,5 +199,28 @@ public class EmbeddedFuncTypePromotionTests
         StringAssert.Contains(server, "Serve(this global::go.main_package.server target, nint x) => target.Handler.Serve(x);",
             "another package's func type promotes its exported method:\n" + server);
         Assert.AreEqual(0, errors.Length, "the struct must compile:\n" + string.Join("\n", errors) + "\n" + server);
+    }
+
+    // An embed of this package and another package's func type have one method, equally deep: Go promotes neither. The
+    // local embed's was promoted, with no message, as if the func type had none.
+    [TestMethod]
+    public void AnotherPackagesFuncTypeIsRankedBesideAnEmbedOfThisPackage()
+    {
+        (Dictionary<string, string> sources, Diagnostic[] errors) = Run();
+
+        foreach (string name in new[] { "tied", "tiedOf" })
+        {
+            string tied = GeneratedFor(sources, name);
+
+            Assert.IsFalse(tied.Contains(" Serve("), $"{name} promotes no Serve:\n" + tied);
+            StringAssert.Contains(tied, "'local.Serve' promotion is AMBIGUOUS with an embed of another package", $"{name} says why:\n" + tied);
+        }
+
+        string below = GeneratedFor(sources, "below");
+
+        StringAssert.Contains(below, "Serve(this global::go.main_package.below target, nint x) => target.Handler.Serve(x);",
+            "the shallower method is promoted:\n" + below);
+        Assert.IsFalse(below.Contains("target.wrap.Serve(x)"), "and the deeper one is not:\n" + below);
+        Assert.AreEqual(0, errors.Length, "the structs must compile:\n" + string.Join("\n", errors));
     }
 }

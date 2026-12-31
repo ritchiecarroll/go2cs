@@ -185,7 +185,8 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 			// A POINTER key looked up in an `any`-keyed map crosses as its BOX (see the tuple
 			// arm above and typedNilInterfaceBoxing.go).
 			contexts = v.emptyInterfacePointerContexts(mapType.Key(), indexExpr.Index, contexts)
-		} else if ptr, isPtr := types.Unalias(typeAndVal.Type).Underlying().(*types.Pointer); isPtr {
+		} else if ptr, isPtr := types.Unalias(typeAndVal.Type).Underlying().(*types.Pointer); isPtr && !typeAndVal.IsType() {
+			// (The base of `ref[int]`, with `type ref[T any] *T`, is a type, and has no value to reach through.)
 			// A NAMED pointer type (`type Features *flagSet`) indexes through its wrapper's Value the same way:
 			// Go indexes a named pointer to an array as it does the unnamed one.
 			// The deref-aliased-parameter exception applies only when the base ITSELF is the
@@ -284,6 +285,15 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 			return fmt.Sprintf("%s%s<%s>", v.convExpr(indexExpr.X, xContexts), ptrDeref, strings.Join(completed, ", "))
 		}
 
+		// `reflect.TypeFor[[]<-chan int]` as a value names the type as a call of it does (renderedTypeArgs).
+		if funIdent := getCallFunIdent(indexExpr.X); funIdent != nil && isReflectTypeForSelector(v.info, funIdent) {
+			if inst, ok := v.info.Instances[funIdent]; ok && inst.TypeArgs != nil {
+				if rendered := v.renderedTypeArgs(funIdent, inst.TypeArgs); len(rendered) == 1 && rendered[0] != v.getCSharpTypeName(inst.TypeArgs.At(0)) {
+					return fmt.Sprintf("%s%s<%s>", v.convExpr(indexExpr.X, xContexts), ptrDeref, rendered[0])
+				}
+			}
+		}
+
 		return fmt.Sprintf("%s%s<%s>", v.convExpr(indexExpr.X, xContexts), ptrDeref, v.convExpr(indexExpr.Index, contexts))
 	}
 
@@ -347,8 +357,11 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 		// index type is left alone — its own conversion surface binds the indexer (a `(nint)` cast
 		// of a named-over-uintptr would chain two user conversions, CS0030 —
 		// SparseArrayNamedIntKey's errno keys).
-		switch indexedStorageType(baseType).(type) {
-		case *types.Slice, *types.Array:
+		//
+		// A base whose type is a TYPE PARAMETER over slices, arrays or strings (`S ~[]E`) takes the same
+		// casts: golib's IArray<T> and IByteSeq<T>, which its constraint names, have the same two
+		// indexers (TypeParamWideIndex).
+		if isIndexedStorage(baseType) {
 			idxType := types.Unalias(v.getType(indexExpr.Index, false))
 
 			if basic, isBasic := idxType.(*types.Basic); isBasic {
@@ -418,8 +431,8 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 		}
 	}
 
-	// `(*p)[i]`, p a local bound by the field view, is the same element, in place.
-	if star, ok := ast.Unparen(indexExpr.X).(*ast.StarExpr); ok && ptrDeref == "" && (v.isNativeFieldArrayViewLocal(star.X) || v.isKeptArrayDoorLocal(star.X)) {
+	// `(*p)[i]`, p a local bound by the field view or a pointer to an array wider than any here, is the same element, in place.
+	if star, ok := ast.Unparen(indexExpr.X).(*ast.StarExpr); ok && ptrDeref == "" && (v.isNativeFieldArrayViewLocal(star.X) || v.isKeptArrayDoorLocal(star.X) || v.pointsToWideArray(star.X)) {
 		return fmt.Sprintf("%s.ElementRef(%s)", v.convExpr(star.X, xContexts), index)
 	}
 
@@ -478,7 +491,34 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 		return fmt.Sprintf("%s.ElementRef(%s)", baseExpr, index)
 	}
 
+	// And so does a pointer to an array wider than any here, `data *[1 << 40]byte` over a mapped file: whatever it was
+	// bound to, what it points to is native memory.
+	if ptrDeref == ".Value" && v.pointsToWideArray(indexExpr.X) {
+		return fmt.Sprintf("%s.ElementRef(%s)", baseExpr, index)
+	}
+
 	return fmt.Sprintf("%s%s[%s]", baseExpr, ptrDeref, index)
+}
+
+// pointsToWideArray reports whether expr is a pointer to an array of more elements than a .NET array can have. Go
+// programs give a mapped file such a type, with a length no file has. No Go value of it exists, so the pointer has no
+// array<T> for Value to return.
+func (v *Visitor) pointsToWideArray(expr ast.Expr) bool {
+	exprType := v.info.TypeOf(expr)
+
+	if exprType == nil {
+		return false
+	}
+
+	ptrType, isPointer := exprType.Underlying().(*types.Pointer)
+
+	if !isPointer {
+		return false
+	}
+
+	arrayType, isArray := ptrType.Elem().Underlying().(*types.Array)
+
+	return isArray && arrayType.Len() > maxManagedSliceLength
 }
 
 // isMapElementMap reports whether expr is a map that is itself another map's element, `m[a]` in `m[a][b]++`. A map is
@@ -584,8 +624,16 @@ func (v *Visitor) mapReadShapedZero(mapType *types.Map, indexExpr *ast.IndexExpr
 			return fmt.Sprintf("() => GoArrayZero.Of<%s, %s>()", v.getCSharpTypeName(elemType), companion)
 		}
 
+		if zero := v.arrayCoreZero(elemType); zero != "" {
+			return "() => " + zero
+		}
+
 		// With no companion the miss panics by name for an array type argument, unless its value is never seen.
 		return v.unsizedMapReadZero(elemType, indexExpr)
+	}
+
+	if zero := v.arrayCoreZero(elemType); zero != "" {
+		return "() => " + zero
 	}
 
 	// An element struct that holds a type parameter by value (a miss of `map[K]Cell[T]`) tests it the same way.
@@ -716,12 +764,36 @@ func (v *Visitor) derefdPointerConversion(expr ast.Expr) *ast.CallExpr {
 	return call
 }
 
-// indexedStorageType is the underlying type an index expression reads from: an array behind a pointer for `p[i]`, which
-// Go dereferences itself.
-func indexedStorageType(baseType types.Type) types.Type {
-	if pointer, ok := baseType.Underlying().(*types.Pointer); ok {
-		return pointer.Elem().Underlying()
+// isIndexedStorage reports whether an index into a value of baseType reads a position of a slice or an array, an array
+// behind a pointer for `p[i]`, which Go dereferences itself, included. A type parameter counts when every term of its type
+// set is such a type or a string: Go gives `s[i]` over it the meaning it has for each of them.
+func isIndexedStorage(baseType types.Type) bool {
+	if tp, ok := types.Unalias(baseType).(*types.TypeParam); ok {
+		terms := typeParamTermTypes(tp)
+
+		for _, term := range terms {
+			if basic, ok := term.Underlying().(*types.Basic); ok && basic.Info()&types.IsString != 0 {
+				continue
+			}
+
+			if !isIndexedStorage(term) {
+				return false
+			}
+		}
+
+		return len(terms) > 0
 	}
 
-	return baseType.Underlying()
+	underlying := baseType.Underlying()
+
+	if pointer, ok := underlying.(*types.Pointer); ok {
+		underlying = pointer.Elem().Underlying()
+	}
+
+	switch underlying.(type) {
+	case *types.Slice, *types.Array:
+		return true
+	}
+
+	return false
 }

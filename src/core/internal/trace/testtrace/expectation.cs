@@ -37,9 +37,9 @@ internal static error Check⁔(/*this*/ ref Expectation e, error err) {
     if (e.failure && err == nil) {
         return fmt.Errorf("expected error while reading the trace: want something matching %q, got none"u8, e.errorMatcher.OrTypedNil());
     }
-    if (e.failure && err != nil && !e.errorMatcher.MatchString(err.Error())) {
-        var evalᴛ1 = err.Error();
-        return fmt.Errorf("unexpected error while reading the trace: want something matching %q, got %s"u8, e.errorMatcher.OrTypedNil(), evalᴛ1);
+    if (e.failure && err != nil && ((err.Error()) is var evalᴛ1 && !e.errorMatcher.MatchString(evalᴛ1))) {
+        var evalᴛ2 = err.Error();
+        return fmt.Errorf("unexpected error while reading the trace: want something matching %q, got %s"u8, e.errorMatcher.OrTypedNil(), evalᴛ2);
     }
     return default;
 }

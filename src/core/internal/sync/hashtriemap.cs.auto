@@ -531,7 +531,7 @@ internal static (ж<indirect<K, V>> i, nuint hashShift, ж<atomic.Pointer<node<K
 internal static Action<Func<K, V, bool>> All⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> Ꮡht) {
     Ꮡht.init();
     return [GoFunc("(*HashTrieMap[...]).All.func1")] (Func<K, V, bool> yield) => {
-        Ꮡht.Value.iter(Ꮡht.of(HashTrieMap<K, V>.Ꮡroot).Load(), yield);
+        Ꮡht.iter(Ꮡht.of(HashTrieMap<K, V>.Ꮡroot).Load(), yield);
     };
 }
 
@@ -576,7 +576,8 @@ internal static void Clear⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> Ꮡht) {
 
     // It's sufficient to just drop the root on the floor, but the root
     // must always be non-nil.
-    Ꮡht.of(HashTrieMap<K, V>.Ꮡroot).Store(newIndirectNode<K, V>(nil));
+    var evalᴛ1 = newIndirectNode<K, V>(nil);
+    Ꮡht.of(HashTrieMap<K, V>.Ꮡroot).Store(evalᴛ1);
 }
 
 // 16 children. This seems to be the sweet spot for
@@ -645,7 +646,7 @@ internal static (V, bool) lookupWithValue⁔<K, V>(/*this*/ ж<entry<K, V>> Ꮡe
     ref var value = ref heap(valueʗp.ΔCopy(), out var Ꮡvalue);
 
     while (Ꮡe != nil) {
-        if (AreEqual(e.key, key) && (valEqual == nil || valEqual(@unsafe.Pointer.FromPinnedBox(Ꮡe.of(entry<K, V>.Ꮡvalue)), abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡvalue))))) {
+        if (AreEqual(e.key, key) && (valEqual == nil || ((abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡvalue))) is var evalᴛ1 && valEqual(@unsafe.Pointer.FromPinnedBox(Ꮡe.of(entry<K, V>.Ꮡvalue)), evalᴛ1)))) {
             System.GC.KeepAlive(Ꮡvalue);
             return (e.value.ΔCopy(), true);
         }
@@ -676,7 +677,8 @@ internal static (ж<entry<K, V>>, V, bool) swap⁔<K, V>(/*this*/ ж<entry<K, V>
     while (e != nil) {
         if (AreEqual((~e).key, key)) {
             var eNew = newEntryNode(key, @new);
-            eNew.of(entry<K, V>.Ꮡoverflow).Store(e.of(entry<K, V>.Ꮡoverflow).Load());
+            var evalᴛ1 = e.of(entry<K, V>.Ꮡoverflow).Load();
+            eNew.of(entry<K, V>.Ꮡoverflow).Store(evalᴛ1);
             i.Store(eNew);
             return (Ꮡhead, (~e).value.ΔCopy(), true);
         }
@@ -709,10 +711,11 @@ internal static (ж<entry<K, V>>, bool) compareAndSwap⁔<K, V>(/*this*/ ж<entr
     var i = Ꮡhead.of(entry<K, V>.Ꮡoverflow);
     var e = i.Load();
     while (e != nil) {
-        if (AreEqual((~e).key, key) && valEqual(@unsafe.Pointer.FromPinnedBox(e.of(entry<K, V>.Ꮡvalue)), abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡold)))) {
+        if (AreEqual((~e).key, key) && ((abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡold))) is var evalᴛ1 && valEqual(@unsafe.Pointer.FromPinnedBox(e.of(entry<K, V>.Ꮡvalue)), evalᴛ1))) {
             var eNew = newEntryNode(key, @new);
             System.GC.KeepAlive(Ꮡold);
-            eNew.of(entry<K, V>.Ꮡoverflow).Store(e.of(entry<K, V>.Ꮡoverflow).Load());
+            var evalᴛ2 = e.of(entry<K, V>.Ꮡoverflow).Load();
+            eNew.of(entry<K, V>.Ꮡoverflow).Store(evalᴛ2);
             i.Store(eNew);
             return (Ꮡhead, true);
         }
@@ -766,7 +769,7 @@ internal static (ж<entry<K, V>>, bool) compareAndDelete⁔<K, V>(/*this*/ ж<en
     var i = Ꮡhead.of(entry<K, V>.Ꮡoverflow);
     var e = i.Load();
     while (e != nil) {
-        if (AreEqual((~e).key, key) && valEqual(@unsafe.Pointer.FromPinnedBox(e.of(entry<K, V>.Ꮡvalue)), abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡvalue)))) {
+        if (AreEqual((~e).key, key) && ((abi.NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡvalue))) is var evalᴛ1 && valEqual(@unsafe.Pointer.FromPinnedBox(e.of(entry<K, V>.Ꮡvalue)), evalᴛ1))) {
             i.Store(e.of(entry<K, V>.Ꮡoverflow).Load());
             System.GC.KeepAlive(Ꮡvalue);
             return (Ꮡhead, true);

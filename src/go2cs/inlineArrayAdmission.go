@@ -132,6 +132,7 @@ func inlineTypeKey(t types.Type) (string, bool) {
 // inlineArrayOverride is the parsed -inline-arrays value.
 type inlineArrayOverride struct {
 	force []string            // patterns forced ON
+	wide  []string            // patterns whose automatic rule is the wide one ("+<pattern>")
 	off   []string            // patterns with auto OFF ("-<pattern>")
 	seeds map[string][]string // import path -> the type names seeded in it ("<path>#<TypeName>")
 }
@@ -142,7 +143,8 @@ func (o inlineArrayOverride) seedsFor(pkgPath string) []string {
 }
 
 // parseInlineArrayOverride parses -inline-arrays: a comma-separated list of import-path patterns, each an exact path or
-// a "/..." prefix, a leading "-" turning auto off for the pattern instead of forcing it on, or a "<path>#<TypeName>"
+// a "/..." prefix or "..." for every package, a leading "-" turning auto off for the pattern and a leading "+" selecting the wide
+// automatic rule instead of forcing it on, or a "<path>#<TypeName>"
 // seed of one type in one package (an exact path; a seed admits, so it takes no "-").
 func parseInlineArrayOverride(value string) (inlineArrayOverride, error) {
 	var override inlineArrayOverride
@@ -155,7 +157,7 @@ func parseInlineArrayOverride(value string) (inlineArrayOverride, error) {
 		}
 
 		if path, name, isSeed := strings.Cut(entry, "#"); isSeed {
-			if path == "" || strings.HasPrefix(path, "-") || strings.HasSuffix(path, "/...") || strings.ContainsAny(path, " \t") || !token.IsIdentifier(name) {
+			if path == "" || strings.HasPrefix(path, "-") || strings.HasPrefix(path, "+") || strings.HasSuffix(path, "/...") || strings.ContainsAny(path, " \t") || !token.IsIdentifier(name) {
 				return inlineArrayOverride{}, fmt.Errorf("-inline-arrays: %q is not a <import path>#<TypeName> seed", entry)
 			}
 
@@ -172,15 +174,23 @@ func parseInlineArrayOverride(value string) (inlineArrayOverride, error) {
 		}
 
 		off := strings.HasPrefix(entry, "-")
-		pattern := strings.TrimPrefix(entry, "-")
+		wide := strings.HasPrefix(entry, "+")
+		pattern := entry
+
+		if off || wide {
+			pattern = entry[1:]
+		}
 
 		if pattern == "" || strings.ContainsAny(pattern, " \t") {
 			return inlineArrayOverride{}, fmt.Errorf("-inline-arrays: %q is not an import-path pattern", entry)
 		}
 
-		if off {
+		switch {
+		case off:
 			override.off = append(override.off, pattern)
-		} else {
+		case wide:
+			override.wide = append(override.wide, pattern)
+		default:
 			override.force = append(override.force, pattern)
 		}
 	}
@@ -188,13 +198,13 @@ func parseInlineArrayOverride(value string) (inlineArrayOverride, error) {
 	return override, nil
 }
 
-// matchesImportPattern reports whether importPath matches pattern: equal, or under it for a "/..." pattern.
+// matchesImportPattern reports whether importPath matches pattern: equal, under it for a "/..." pattern, or any for "...".
 func matchesImportPattern(pattern, importPath string) bool {
 	if prefix, ok := strings.CutSuffix(pattern, "/..."); ok {
 		return importPath == prefix || strings.HasPrefix(importPath, prefix+"/")
 	}
 
-	return pattern == importPath
+	return pattern == importPath || pattern == "..."
 }
 
 func (o inlineArrayOverride) matches(patterns []string, importPath string) bool {
@@ -251,13 +261,14 @@ func computeInlineArrayAdmission(files []*ast.File, fset *token.FileSet, pkg *ty
 
 	// The first use of each struct's array fields that an inline array cannot spell (inlineArrayFaces.go).
 	faces := map[string]string{}
+	wide := options.inlineArrays.matches(options.inlineArrays.wide, pkg.Path())
 
 	for _, file := range files {
 		if strings.HasSuffix(strings.ToLower(fset.Position(file.Pos()).Filename), "_test.go") {
 			continue
 		}
 
-		collectUnspelledFaces(file, fset, info, faces)
+		collectUnspelledFaces(file, fset, info, wide, faces)
 
 		// A struct type expression that is a type spec's own body is the named type, counted once by its name.
 		specBodies := map[ast.Expr]bool{}
@@ -398,6 +409,10 @@ func computeInlineArrayAdmission(files []*ast.File, fset *token.FileSet, pkg *ty
 			a.members[seedKey] = append(a.members[seedKey], key)
 
 			if why := inlineDeclarationRule(member, pkg, spelled, sizes); why != "" && reason == "" {
+				reason = why
+			}
+
+			if why := inlineArrayEmbedded(member); why != "" && reason == "" && !a.forced {
 				reason = why
 			}
 

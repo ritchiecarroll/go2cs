@@ -90,8 +90,7 @@ internal static void definedDeferred() { GoFrame ᒐ = default; try {
     hook f = [GoFunc("definedDeferred.func1")] () => { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
-    var fʗ1 = f;
-    defer(() => fʗ1(), ref ᒐ, recovers: true);
+    defer((f is {} fnᴛ1 ? new Action(fnᴛ1) : null), ref ᒐ, recovers: true);
     throw panic("defined type deferred");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -100,7 +99,7 @@ internal static void definedFieldDeferred() { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }), out var Ꮡs);
     var sʗ1 = s;
-    defer(ᴛ0 => ᴛ0(), sʗ1.h, ref ᒐ, recovers: true);
+    defer((sʗ1.h is {} fnᴛ1 ? new Action(fnᴛ1) : null), ref ᒐ, recovers: true);
     throw panic("defined type field deferred");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -109,7 +108,7 @@ internal static void convertedDeferred() { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
     var fʗ1 = f;
-    defer(ᴛ0 => ᴛ0(), (fʗ1 is {} fnᴛ1 ? new hook(fnᴛ1) : null), ref ᒐ, recovers: true);
+    defer((((fʗ1 is {} fnᴛ1 ? new hook(fnᴛ1) : null)) is {} fnᴛ2 ? new Action(fnᴛ2) : null), ref ᒐ, recovers: true);
     throw panic("converted deferred");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -129,8 +128,7 @@ internal static void resultDeferred() { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
         return inner;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
-    var fʗ1 = f;
-    defer(() => fʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), f, ref ᒐ);
     throw panic("result deferred");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -138,8 +136,7 @@ internal static void resultReturned() { GoFrame ᒐ = default; try {
     [GoFunc("resultReturned.func1")] any f() { GoFrame ᒐ = default; try {
         return builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
-    var fʗ1 = f;
-    defer(() => fʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), f, ref ᒐ);
     throw panic("result returned");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -190,6 +187,7 @@ internal static void genericDeferred<T>(T v) { GoFrame ᒐ = default; try {
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void called⁔<T>(/*this*/ box<T> b) { GoFrame ᒐ = default; try {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
     b = b.ΔClone();
 
     var bʗ1 = b;
@@ -345,15 +343,13 @@ internal static void methodExpression() { GoFrame ᒐ = default; try {
 
 internal static void methodExpressionOfValue() { GoFrame ᒐ = default; try {
     Actionꓸꓸꓸ<target, @string, nint> f = ((Actionꓸꓸꓸ<target, @string, nint>)(main_package.val));
-    var fʗ1 = f;
-    defer((ᴛ1, ᴛ2, ᴛ3, ᴛ4) => fʗ1(ᴛ1, ᴛ2, ᴛ3, ᴛ4), new target(2), (@string)"v", 3, 4, ref ᒐ, recovers: true);
+    defer((ᴛ0, ᴛ1, ᴛ2, ᴛ3, ᴛ4) => ᴛ0(ᴛ1, ᴛ2, ᴛ3, ᴛ4), f, new target(2), (@string)"v", 3, 4, ref ᒐ, recovers: true);
     throw panic("method expression of a value");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void methodExpressionByPointer() { GoFrame ᒐ = default; try {
     Actionꓸꓸꓸ<ж<target>, @string, nint> f = ((Actionꓸꓸꓸ<ж<target>, @string, nint>)([GoWrapper("(*target).val")] (p0, p1, p2) => main_package.val(builtin.panicwrapRecv(p0, "value method main.target.val called using nil *target pointer").Value, p1, p2)));
-    var fʗ1 = f;
-    defer((ᴛ1, ᴛ2) => fʗ1(ᴛ1, ᴛ2), Ꮡ(new target(3)), (@string)"p", ref ᒐ, recovers: true);
+    defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2), f, Ꮡ(new target(3)), (@string)"p", ref ᒐ, recovers: true);
     throw panic("method expression by pointer");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -486,7 +482,11 @@ internal static void helper() { free("helper"); }
 
 internal static void helperOf(@string tag) { free(tag); }
 
-internal static void calls(this target t) { t.val("calls"); }
+internal static void calls(this target t) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
+
+    t.val("calls");
+}
 
 internal static void helperOfTwo<T>(T v, nint n) { gfree(v); }
 
@@ -561,7 +561,7 @@ internal static void main() {
         }), new("genericDeferred pointer", [GoFunc("main.func5")] () => {
         genericDeferred((ж<nint>)nil);
     }),
-        new("box int called", () => new box<nint>(1).called()), new("box pointer called", () => new box<ж<nint>>().called()),
+        new("box int called", [GoWrapper("box[...].called-fm", TypeArguments = "int")] () => new box<nint>(1).called()), new("box pointer called", [GoWrapper("box[...].called-fm", TypeArguments = "*int")] () => new box<ж<nint>>().called()),
         new("throughNamed", throughNamed), new("storedCalled", storedCalled), new("storedDeferred", storedDeferred),
         new("deferRecoverCalled", deferRecoverCalled), new("deferRecoverDeferred", deferRecoverDeferred),
         new("nested", nested), new("second", second),

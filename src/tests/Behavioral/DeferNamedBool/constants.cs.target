@@ -72,9 +72,9 @@ internal static void constants(ж<H> h, @string s) { GoFrame ᒐ = default; try 
     defer(h.two, (label)((@string)"a"), (level)(depth + 1), ref ᒐ);
     defer(h.rat, (ratio)(half), (@string)prefix, ref ᒐ);
     defer(h.rat, (ratio)(half * 2D), plainText, ref ᒐ);
-    defer(() => h.Value.many(1, prefix, (label)((@string)("b")), prefix + "c"), ref ᒐ);
+    defer(() => h.many(1, prefix, (label)((@string)("b")), prefix + "c"), ref ᒐ);
     defer(h.res, (label)(prefix), ref ᒐ);
-    defer(() => h.Value.many(1, "a"u8, (label)((@string)("b"))), ref ᒐ);
+    defer(() => h.many(1, "a"u8, (label)((@string)("b"))), ref ᒐ);
     defer(() => tail("a"u8, (label)((@string)("")), (label)((@string)("c")), (label)((@string)("d" + "e"))), ref ᒐ);
     defer(() => free(prefix), ref ᒐ);
     var iʗ1 = i;

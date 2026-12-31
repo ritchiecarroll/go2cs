@@ -106,7 +106,7 @@ internal static partial void main() {
     var count = ((Func<ж<Box>, nint>)(mainᴛBox.Count));
     
     var bʗ1 = b;
-    var scale = () => bʗ1.Scale();
+    var scale = [GoWrapper("Box.Scale-fm")] () => bʗ1.Scale();
     fmt.Println("expressions", limit(b), count(Ꮡb), scale(), Scale(1), (nint)(Limit));
 
     shadows();

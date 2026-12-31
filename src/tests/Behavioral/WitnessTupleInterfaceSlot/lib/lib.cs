@@ -61,23 +61,25 @@ partial interface Reacher {
     @string Reach();
 }
 
-public static partial @string ReachAssign<T>(Func<(T, error)> f)
-    where T : Reacher
+public static partial @string ReachAssign<T, TΔReacher>(Func<(T, error)> f)
+    where TΔReacher : struct, ReacherΔshape<T>
 {
     Reacher r = default;
     error err = default;
-    (r, err) = f();
+    var (ᴛ9, ᴛ10) = f();
+    (r, err) = (((any)(ᴛ9).OrTypedNilOf())?._<Reacher>(), ᴛ10);
     if (err != nil) {
         return "err: "u8 + err.Error();
     }
     return "assigned "u8 + r.Reach();
 }
 
-public static partial @string ReachDefine<T>(Func<(T, error)> f)
-    where T : Reacher
+public static partial @string ReachDefine<T, TΔReacher>(Func<(T, error)> f)
+    where TΔReacher : struct, ReacherΔshape<T>
 {
     Reacher r = default;
-    (r, var err) = f();
+    var (ᴛ11, ᴛ12) = f();
+    (r, var err) = (((any)(ᴛ11).OrTypedNilOf())?._<Reacher>(), ᴛ12);
     if (err != nil) {
         return "err: "u8 + err.Error();
     }
@@ -87,8 +89,8 @@ public static partial @string ReachDefine<T>(Func<(T, error)> f)
 public static partial (Reacher, error) ReachReturn<T, TΔReacher>(Func<(T, error)> f)
     where TΔReacher : struct, ReacherΔshape<T>
 {
-    var (ᴛ9, ᴛ10) = f();
-    return (((any)(ᴛ9).OrTypedNilOf())?._<Reacher>(), ᴛ10);
+    var (ᴛ13, ᴛ14) = f();
+    return (((any)(ᴛ13).OrTypedNilOf())?._<Reacher>(), ᴛ14);
 }
 
 public static partial @string ReachVar<T, TΔReacher>(Func<(T, T)> f)
@@ -104,8 +106,8 @@ public static partial @string ReachVar<T, TΔReacher>(Func<(T, T)> f)
 public static partial @string ReachArg<T, TΔReacher>(Func<(T, error)> f)
     where TΔReacher : struct, ReacherΔshape<T>
 {
-    var (ᴛ11, ᴛ12) = f();
-    return describe(((any)(ᴛ11).OrTypedNilOf())?._<Reacher>(), ᴛ12);
+    var (ᴛ15, ᴛ16) = f();
+    return describe(((any)(ᴛ15).OrTypedNilOf())?._<Reacher>(), ᴛ16);
 }
 
 internal static partial @string describe(Reacher r, error err) {
@@ -115,18 +117,19 @@ internal static partial @string describe(Reacher r, error err) {
     return "argument "u8 + r.Reach();
 }
 
-public static partial @string ReachKept<T>(Func<(T, error)> f, T t)
-    where T : Reacher
+public static partial @string ReachKept<T, TΔReacher>(Func<(T, error)> f, T t)
+    where TΔReacher : struct, ReacherΔshape<T>
 {
     t = t.ΔCopy();
 
     Reacher r = default;
     error err = default;
-    (r, err) = f();
+    var (ᴛ17, ᴛ18) = f();
+    (r, err) = (((any)(ᴛ17).OrTypedNilOf())?._<Reacher>(), ᴛ18);
     if (err != nil) {
         return "err: "u8 + err.Error();
     }
-    return "kept "u8 + t.Reach() + " "u8 + r.Reach();
+    return "kept "u8 + TΔReacher.Reach(t) + " "u8 + r.Reach();
 }
 
 public static @string Poll<T, TΔObject>(Source<T> s)
@@ -136,8 +139,8 @@ public static @string Poll<T, TΔObject>(Source<T> s)
     ref var err = ref heap<error>(out var Ꮡerr);
     var sʗ1 = s;
     [GoFunc("Poll[...].func1")] bool poll() {
-        var (ᴛ13, ᴛ14) = sʗ1.List();
-        (Ꮡlist.ValueSlot, Ꮡerr.ValueSlot) = (((any)(ᴛ13).OrTypedNilOf())?._<Object>(), ᴛ14);
+        var (ᴛ19, ᴛ20) = sʗ1.List();
+        (Ꮡlist.ValueSlot, Ꮡerr.ValueSlot) = (((any)(ᴛ19).OrTypedNilOf())?._<Object>(), ᴛ20);
         return Ꮡerr.ValueSlot == nil;
     }
     if (!poll()) {

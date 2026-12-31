@@ -1699,6 +1699,11 @@ private static readonly @string x509InternalErrorˢᵇ = "x509: internal error: 
 internal static ref readonly @string x509ProvidedPrivateKeyˢ => ref x509ProvidedPrivateKeyˢᵇ;
 private static readonly @string x509ProvidedPrivateKeyˢᵇ = "x509: provided PrivateKey doesn't match parent's PublicKey"u8;
 
+// Check that the signer's public key matches the private key, if available.
+internal partial interface CreateCertificate_privateKey /*dyn*/ {
+    bool Equal(cryptoꓸPublicKey _Δp0);
+}
+
 // CreateCertificate creates a new X.509 v3 certificate based on a template.
 // The following members of template are currently used:
 //
@@ -1852,7 +1857,7 @@ public static (slice<byte>, error) CreateCertificate(io.Reader rand, ж<Certific
             subjectKeyId = h[..20];
         }
     }
-    var (privPub, okΔ1) = key.Public()._<alreadyInChain_pubKeyEqual>(ᐧ); if (!okΔ1) {
+    var (privPub, okΔ1) = key.Public()._<CreateCertificate_privateKey>(ᐧ); if (!okΔ1) {
         return (default, errors.New(x509InternalErrorˢ));
     } else if (parent.PublicKey != nil && !privPub.Equal(parent.PublicKey)) {
         return (default, errors.New(x509ProvidedPrivateKeyˢ));

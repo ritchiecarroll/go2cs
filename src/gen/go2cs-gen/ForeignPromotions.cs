@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -51,7 +52,7 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
     // two interfaces can name one method's parameters differently.
     private readonly SortedDictionary<(string Namespace, string PackageClass), SortedDictionary<string, string>> m_accessors = [];
 
-    internal sealed record Record(ISymbol Type, string Method, string[] Path, bool PointerReceiver, bool Forwarded, SyntaxReference? Source)
+    internal sealed record Record(ISymbol Type, string Method, string[] Path, bool PointerReceiver, bool Forwarded, string[]? Signature, SyntaxReference? Source)
     {
         // A forwarder for a method with a pointer receiver has no form over the value, and every forwarder has one over
         // the box.
@@ -74,6 +75,8 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
         private readonly string? m_interface;
         private readonly string? m_openInterface;
         private readonly string m_method;
+        private readonly INamedTypeSymbol[] m_bases = [];
+        private readonly INamedTypeSymbol[] m_openBases = [];
 
         // The method of an embedded interface: its member is public in C#, and the call dispatches to the method of the
         // value the field holds, as Go's does.
@@ -82,6 +85,14 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
         {
             m_interface = GlobalQualify(declarer.ToDisplayString());
             m_openInterface = GlobalQualify(openDeclarer.ToDisplayString());
+        }
+
+        // The method of a struct that the declaring type is defined over: the value is converted to each of them in turn.
+        internal Call(Record record, Hop[] hops, Hop[] openHops, INamedTypeSymbol[] bases, INamedTypeSymbol[] openBases)
+            : this(record, hops, openHops, (string?)null)
+        {
+            m_bases = bases;
+            m_openBases = openBases;
         }
 
         internal Call(Record record, Hop[] hops, Hop[] openHops, string? accessor)
@@ -109,6 +120,9 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
         {
             string receiver = Receiver(open ? m_openHops : m_hops, m_record, value, isBox);
 
+            foreach (INamedTypeSymbol definition in open ? m_openBases : m_bases)
+                receiver = $"(({GlobalQualify(definition.ToDisplayString())}){receiver})";
+
             // The interface is named, since the field's own can have two methods of this name, each of its own package.
             if (m_interface is not null)
                 return $"(({(open ? m_openInterface : m_interface)}){receiver}).{m_method}({arguments})";
@@ -130,7 +144,11 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
 
         bool Has(string name) => attribute.NamedArguments.Any(argument => argument.Key == name && argument.Value.Value is true);
 
-        return new Record(type.OriginalDefinition, method, path.Split(['.'], StringSplitOptions.RemoveEmptyEntries), Has("PointerReceiver"), Has("Forwarded"), attribute.ApplicationSyntaxReference);
+        string[]? signature = attribute.NamedArguments.FirstOrDefault(argument => argument.Key == "Signature").Value is { Kind: TypedConstantKind.Array, IsNull: false } types
+            ? [.. types.Values.Select(value => value.Value as string ?? "")]
+            : null;
+
+        return new Record(type.OriginalDefinition, method, path.Split(['.'], StringSplitOptions.RemoveEmptyEntries), Has("PointerReceiver"), Has("Forwarded"), signature, attribute.ApplicationSyntaxReference);
     }
 
     /// <summary>
@@ -153,7 +171,7 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
                 return null;
             }
 
-            return new Call(new Record(converted.OriginalDefinition, member.Name, [], false, false, null), [], [], held, openHeld);
+            return new Call(new Record(converted.OriginalDefinition, member.Name, [], false, false, null, null), [], [], held, openHeld);
         }
 
         foreach (Record record in m_records[type.OriginalDefinition])
@@ -179,6 +197,10 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
                 continue;
             }
 
+            // A type of this package that is defined over another's struct (`type D lib.T`) converts to it, one definition at a time.
+            if (record.Forwarded && DefinedOver(declarer, member) is { } bases && DefinedOver((openHops.Length > 0 ? (INamedTypeSymbol)openHops[^1].Type : declarer.OriginalDefinition), member) is { } openBases)
+                return new Call(record with { Forwarded = false }, hops, openHops, bases, openBases);
+
             // Another package's struct that has the method from an interface below an embed this assembly cannot name
             // implements that interface.
             if (record.Forwarded && NameableInterfaceMember(declarer, member) is { } implemented &&
@@ -203,6 +225,61 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="openType"/>, a generic type over its own parameters, has a record for a method with the signature of
+    /// <paramref name="member"/>, an interface member over the same parameters.
+    /// </summary>
+    /// <remarks>
+    /// This assembly does not see the method, so its recorded signature is compared by the names of its types.
+    /// </remarks>
+    public bool Records(INamedTypeSymbol openType, IMethodSymbol member)
+    {
+        ITypeSymbol[] wanted = [member.ReturnType, .. member.Parameters.Select(parameter => parameter.Type)];
+
+        foreach (Record record in m_records[openType.OriginalDefinition])
+        {
+            if (record.Method != member.Name || Hops(openType, record.Path) is not { } hops || (hops.Length > 0 ? hops[^1].Type : openType) is not INamedTypeSymbol declarer)
+                continue;
+
+            // The public member of a struct that has the method from an interface it embeds.
+            if (declarer.GetMembers(member.Name).OfType<IMethodSymbol>().Any(method => !method.IsStatic && method.Parameters.Length == member.Parameters.Length && ImplementGenerator.SameSignature(method, member, 0)))
+                return true;
+
+            if (record.Signature is null)
+            {
+                if (!NamesTypeParameter(member))
+                    return true;
+
+                continue;
+            }
+
+            Dictionary<string, string> arguments = [];
+
+            for (int i = 0; i < declarer.TypeArguments.Length; i++)
+                arguments[declarer.OriginalDefinition.TypeParameters[i].Name] = SimpleNames(declarer.TypeArguments[i].ToDisplayString());
+
+            if (record.Signature.Select(type => Regex.Replace(SimpleNames(type), @"\w+", match => arguments.TryGetValue(match.Value, out string? argument) ? argument : match.Value))
+                .SequenceEqual(wanted.Select(type => SimpleNames(ImplementGenerator.WithoutTupleNames(type).ToDisplayString()))))
+            {
+                return true;
+            }
+        }
+
+        return false;
+
+        static string SimpleNames(string type) => Regex.Replace(type, @"global::|(?:@?\w+\.)+(?=@?\w)|[@\s]", "");
+    }
+
+    /// <summary>
+    /// Whether the signature of <paramref name="member"/> names a type parameter.
+    /// </summary>
+    public static bool NamesTypeParameter(IMethodSymbol member)
+    {
+        return names(member.ReturnType) || member.Parameters.Any(parameter => names(parameter.Type));
+
+        static bool names(ITypeSymbol type) => type is ITypeParameterSymbol || type is INamedTypeSymbol named && named.TypeArguments.Any(names);
     }
 
     /// <summary>
@@ -296,7 +373,7 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
             INamedTypeSymbol? held = closed.TypeKind == TypeKind.Interface ? InterfaceMember(closed, member) : NameableInterfaceMember(closed, member);
             INamedTypeSymbol? openHeld = open.TypeKind == TypeKind.Interface ? InterfaceMember(open, member) : NameableInterfaceMember(open, member);
 
-            return held is null || openHeld is null ? null : new Call(new Record(type.OriginalDefinition, member.Name, path, false, false, null), hops, openHops, held, openHeld);
+            return held is null || openHeld is null ? null : new Call(new Record(type.OriginalDefinition, member.Name, path, false, false, null, null), hops, openHops, held, openHeld);
         }
     }
 
@@ -410,6 +487,23 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
             SymbolEqualityComparer.Default.Equals(PackageOf(iface), PackageOf(member.ContainingType)) &&
             iface.GetMembers(member.Name).OfType<IMethodSymbol>().Any(method => !method.IsStatic) &&
             context.Compilation.IsSymbolAccessibleWithin(iface, context.Compilation.Assembly));
+
+    // The structs that type, one of this package's, is defined over, down to the one that has the method as a public member; null where
+    // there is none, or this assembly cannot name one.
+    private INamedTypeSymbol[]? DefinedOver(INamedTypeSymbol type, IMethodSymbol member)
+    {
+        List<INamedTypeSymbol> bases = [];
+
+        for (int i = 0; i < 32 && (UnderlyingStruct(type) ?? ForeignUnderlyingStruct(type)) is { } underlying && context.Compilation.IsSymbolAccessibleWithin(underlying, context.Compilation.Assembly); i++)
+        {
+            bases.Add(type = underlying);
+
+            if (ImplementsPublicly(type, member))
+                return [.. bases];
+        }
+
+        return null;
+    }
 
     // Whether type has a public method of member's name that implements an interface of member's own package.
     private static bool ImplementsPublicly(INamedTypeSymbol type, IMethodSymbol member) =>
@@ -558,6 +652,15 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
         (string type, string name)[] parameters = [.. member.Parameters.ToParameterInfos(withRefKind: true).Select(parameter => (parameter.type, parameter.name))];
 
         string returnType = GlobalQualify(member.ReturnType.ToDisplayString());
+
+        // A generic type's method is found by the signature it declares, over the type's own parameters. The call infers them from the
+        // receiver.
+        if (record.Signature is { } signatureTypes && signatureTypes.Length == parameters.Length + 1)
+        {
+            returnType = GlobalQualify(signatureTypes[0]);
+            parameters = [.. parameters.Select((parameter, index) => (GlobalQualify(signatureTypes[index + 1]), parameter.name))];
+        }
+
         string declared = string.Concat(parameters.Select(parameter => $", {parameter.type} {parameter.name}"));
         string passed = string.Concat(member.Parameters.Select(parameter => $", {CallRefKind(parameter.RefKind)}{EscapeCsKeyword(parameter.Name)}"));
         string constraints = ImplementGenerator.GetGenericConstraintClause(definition.TypeParameters);

@@ -139,7 +139,7 @@ internal static void valueHops() {
     add(10);
     bump();
     port.Value = 80;
-    var evalᴛ1 = old.Ꮡcounter.Load();
+    var evalᴛ1 = old.counter.Load();
     var evalᴛ2 = h.of(handler.Ꮡcounter).Load();
     fmt.Println("methods", evalᴛ1, old.n, old.addr.port, evalᴛ2, h.n, h.addr.port);
 

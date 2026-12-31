@@ -133,7 +133,7 @@ partial struct ringElement /*[256]fieldElement*/;
 internal static T /*s*/ polyAdd<T>(T a, T b)
     where T : /* ~[256]crypto/internal/fips140/mlkem.fieldElement */ IArray<fieldElement>, new()
 {
-    T s = builtin.GoZero<T>();
+    T s = builtin.ArrayZero<T, fieldElement>(256);
     a = a.ΔCopy();
     b = b.ΔCopy();
 
@@ -147,7 +147,7 @@ internal static T /*s*/ polyAdd<T>(T a, T b)
 internal static T /*s*/ polySub<T>(T a, T b)
     where T : /* ~[256]crypto/internal/fips140/mlkem.fieldElement */ IArray<fieldElement>, new()
 {
-    T s = builtin.GoZero<T>();
+    T s = builtin.ArrayZero<T, fieldElement>(256);
     a = a.ΔCopy();
     b = b.ΔCopy();
 
@@ -193,7 +193,7 @@ internal static (T, error) polyByteDecode<T>(slice<byte> b)
     if (len(b) != encodingSize12) {
         return (builtin.ArrayToType<T, fieldElement>(new fieldElement[]{}.array(256)), errors.New(mlkemInvalidEncodingˢ));
     }
-    T f = builtin.GoZero<T>();
+    T f = builtin.ArrayZero<T, fieldElement>(256);
     for (nint i = 0; i < n; i += 2) {
         var d = (uint32)b[0] | (uint32)b[1] << 8 | (uint32)b[2] << 16;
         const uint32 mask12 = 0b1111_1111_1111;

@@ -56,7 +56,7 @@ internal static void main() {
         var recvʗ1 = ~pʗ5;
         
         var pʗ6 = pʗ5;
-        var f = () => recvʗ1.Hello();
+        var f = [GoWrapper("T.Hello-fm")] () => recvʗ1.Hello();
         return "bound "u8 + f();
     });
     var pʗ7 = p;

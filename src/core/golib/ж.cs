@@ -9,13 +9,15 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Threading;
 using go.golib;
+using static go.golib.PointerHelpers;
 
 [assembly:InternalsVisibleTo("go.unsafe")]
 [assembly:InternalsVisibleTo("GolibTests")]
 [assembly:InternalsVisibleTo("go.runtime")] // runtime.Gosched delegates to golib's GoschedBackoff escalation
-[assembly:InternalsVisibleTo("go.internal.sync")] // for one use: the hand-owned HashTrieMap (sync.Map) takes map's own key comparer, GoEqualityComparer.ForKeys
+[assembly:InternalsVisibleTo("go.internal.sync"), InternalsVisibleTo("go.unique")] // for one use each: the hand-owned HashTrieMap (sync.Map) and unique's newCanonMap take map's own key comparer, GoEqualityComparer.ForKeys
 
 namespace go;
 
@@ -86,8 +88,10 @@ namespace go;
 
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [System.Diagnostics.DebuggerTypeProxy(typeof(ж<>.DebugView))]
-public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>, INilPointer, IUntypedSlotAccess, IGoReflectBox, IAllocationIdentity, IPrintPointer, IGoEquatable, IHeldStorage
+public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>, INilPointer, IUntypedSlotAccess, IGoReflectBox, IAllocationIdentity, IPrintPointer, IGoEquatable, IHeldStorage, INilCopy
 {
+    object INilCopy.CopyOfNil() => MemberwiseClone();
+
     // The debugger's view (DebuggerTypeProxy): the pointee, or null for the nil pointer -- reading a nil
     // box's Value would be Go's nil dereference, which a debugger must never trigger.
     internal sealed class DebugView(ж<T> value)
@@ -127,16 +131,16 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     public abstract ref T Value { get; }
 
     /// <summary>
-    /// Gets a reference to the value slot WITHOUT the nil-pointer-dereference check that
-    /// <see cref="Value"/> performs — identical to <see cref="Value"/> except it never throws.
+    /// Gets a reference to the value slot, whatever it holds: where <see cref="Value"/> also panics for a value that is
+    /// null, this panics for the nil pointer alone.
     /// </summary>
     /// <remarks>
-    /// Used only where this box is a real heap allocation (created via <c>Ꮡ</c> / <c>heap</c>)
-    /// AND its value is a <em>reference</em> type that may legitimately be null — there
-    /// <c>.Value</c> would be a read of the held value, not a dereference of this box, and must
-    /// not panic (Go: <c>*(&amp;p)</c> where <c>p</c> is a nil <c>*T</c>/slice/map yields the nil
-    /// value). Returns the <em>real</em> slot — reads and writes both persist. A genuine
-    /// nil-pointer dereference (<c>~Ꮡp</c>) still routes through the strict <see cref="Value"/>.
+    /// The converter writes it for a dereference <c>*p</c> whose value may legitimately be null: a value of a
+    /// <em>reference</em> type (a pointer, slice, map, func, channel or interface), or one of a type parameter's type.
+    /// There <c>.Value</c> would test the held value as well, and Go does not: <c>*(&amp;p)</c>, where <c>p</c> is a nil
+    /// <c>*T</c>, slice or map, yields the nil value. Returns the <em>real</em> slot — reads and writes both persist.
+    /// The nil pointer has no slot: it is one box for the whole process, so a store into its storage would be read back
+    /// through every other nil <c>*T</c>.
     /// </remarks>
     public abstract ref T ValueSlot { get; }
 
@@ -200,11 +204,6 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     /// <summary>Atomically compare-and-swaps the pointer-sized word a NATIVE-backed box aliases.</summary>
     public virtual bool CompareExchangePointerWord(nuint old, nuint @new) => throw NonNativeWordAccess();
 
-    // Callers branch on IsNative before the word ops (the documented contract); reaching a base
-    // body is a caller defect, kept loud exactly as the old wrong-kind arms were.
-    private static InvalidOperationException NonNativeWordAccess() =>
-        new("Pointer-word access is only meaningful for a NATIVE-backed pointer; callers branch on IsNative.");
-
     // ---- element machinery (ElemRefBox overrides; base defaults are the no-element answers) ----
 
     // The raw (collection, index) pair for an element reference that kept its ORIGINAL
@@ -266,16 +265,6 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     {
         return nativeFieldView(viewOf(fieldRefFunc));
     }
-
-    // A field of a struct in NATIVE memory (Go's `&p.f` with p a native pointer) is a native box at the field's GO
-    // offset, not a managed view at its CLR slot. The CLR layout of a converted struct is not always Go's: a value
-    // embed's storage is declared after the converter's fields, and an array or pointer field is a managed
-    // reference. So the slot is not where Go, or a native callee, put the field: runtime's lfstack node
-    // `&n.LFNode` read 8 bytes past the 512-aligned node and failed its tagged-pointer pack. A managed root pays
-    // one type test; a root whose field offset cannot be known keeps its view. An array field is a native window
-    // with its declared Go length (FieldRefBox.NativeFieldBox), so its elements are reached at Go's bytes too.
-    private static ж<TElem> nativeFieldView<TElem>(ж<TElem> view) =>
-        view is FieldRefBox<TElem> fieldRef && fieldRef.NativeFieldBox() is { } native ? native : view;
 
     private static class FieldRefWrappers<TElem>
     {
@@ -522,9 +511,6 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         }
     }
 
-    private static InvalidOperationException notAnArrayOrSlice() =>
-        new("Cannot get pointer to element at index, type is not an array or slice.");
-
     /// <summary>
     /// Gets a pointer to the element at <paramref name="index"/> of the array or slice this
     /// pointer references (Go's <c>&amp;p[i]</c> through a pointer-to-collection).
@@ -547,6 +533,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // box at its address, as builtin.Ꮡ answers for the window.
         if (array is slice<Telem> { IsNativeStructWindow: true } window)
             return builtin.Ꮡ(window, index);
+
+        if (index > int.MaxValue)
+            return builtin.FarElement(array, index);
 
         return new ElemRefBox<Telem>(array, (int)index);
     }
@@ -573,6 +562,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
         if (array is slice<Telem> { IsNativeStructWindow: true } window)
             return builtin.Ꮡ(window, (nint)index);
+
+        if (index > int.MaxValue)
+            return builtin.FarElement(array, (nint)index);
 
         return new ElemRefBox<Telem>(array, (int)index);
     }
@@ -709,34 +701,6 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     /// </remarks>
     public abstract nuint PointerOrderToken { get; }
 
-    // An allocation's token base: its UNIQUE allocation id (ManagedPointerTokens.NextIdentity: 29
-    // bits, never 0) lifted clear of the low 32 bits, so every base is 8-aligned and the whole low
-    // half is available to carry a within-allocation displacement -- and TAGGED non-canonical, so
-    // the value announces itself as a token.
-    //
-    // THE TAG (DESIGN-token-value-tag-refusal.md outcome B). x86-64 requires bits 63..47 of a
-    // valid user-mode address to be ALL EQUAL. Forcing bit 63 = 1 and bit 47 = 0 makes every
-    // token non-canonical, so no real address can be mistaken for a token and no token for an
-    // address -- by construction rather than by table, which is what lets the syscall trampoline
-    // refuse one from the VALUE alone (see ManagedPointerTokens.IsTaggedToken, which reads back
-    // exactly the two bits this sets -- they are declared there so mint and door cannot drift).
-    //
-    //     bit 63 | bit 62 | 61..48 id hi | bit 47 | 46..32 id lo | 31..0 displacement
-    //        1   |    0   |    14 bits   |    0   |    15 bits   |      32 bits
-    //
-    // The displacement stays 32 bits, so ElemRefBox's absolute index, FieldRefBox's offset and
-    // ManagedPointerTokens.IsTokenArithmetic's `& ~0xFFFFFFFF` are all untouched and the ordering
-    // contract is unchanged.
-    //
-    // THE ID (option 3, ruling 2026-09-30). The base was the CLR identity hash, which is not unique: two
-    // LIVE objects share one (the first pair among live boxes came after 4622 of them), and because a
-    // reference-bearing box registers its token on every uintptr conversion and the registry keeps the
-    // last writer, `(*T)(uintptr)p` of the first box's number resolved to the second -- a silent wrong
-    // object. An id names one allocation. Bit 62 is clear by construction (the 14-bit hi mask), so a
-    // base never meets ManagedPointerTokens' identity band. Ids wrap after 2^29 mints: only an
-    // allocation that stays live across that many token reads can share its id.
-    private protected static nuint AllocationBase(ulong id) => ManagedPointerTokens.AllocationBaseOf(id);
-
     // The allocation this pointer's token names. A heap box is its own allocation (StandardBox keeps
     // the id in m_id); element and field references name their storage's; any other kind asks the table.
     internal virtual ulong AllocationId => ManagedPointerTokens.IdentityOf(this);
@@ -830,11 +794,11 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // the pin answers for its own storage first. Without this arm those entries register but never resolve,
         // and the keystone tether is blind to exactly the buffer arguments (pipe2's `*[2]int32`,
         // readlinkat's `*[N]byte`) whose mid-syscall unpinning the record exists to prevent.
-        // Pin-only holds are zero-length by construction and never take this arm.
+        // Pin-only holds are zero-length by construction and never take this arm; a [0]T's, whose array has no element, does.
         // Such a pin holds the array's elements, never the slot of the array value itself, which can move: a number read
         // there (unsafe.Pointer.FromBoxObject over `&s[i]` of a [][2]int) is not the pointer Go has, and counting it pinned
         // made `p + 8` read the value's own fields.
-        if (pin.Length > 0 && pin.PinnedTarget is not null)
+        if (pin.PinnedTarget is { } target && (pin.Length > 0 || target is Array { Length: 0 }))
             return (nuint)pin.WindowPointer == address;
 
         fixed (void* ptr = &this.ValueSlot)
@@ -1033,6 +997,19 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             return true;
         }
 
+        // Any other word a T takes here is a pointer, a map, a channel or a func, and each of them is a reference. The compiler
+        // answers this for each T, and the rest is in no program for a T without one.
+        if (!RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+            return false;
+
+        // The word of every allocation of no bytes, `unsafe.Pointer(reflect.New(t).Pointer())` with t a struct{}: one number
+        // for all of them, so it names no box, and the variable takes a new one of its own type.
+        if (word == (nuint)GoZeroBase.Address && InterfaceHeaders.ZeroSizePointer(typeof(T)) is T empty)
+        {
+            ValueSlot = empty;
+            return true;
+        }
+
         if (InterfaceHeaders.OneWordValueOf(carried, word) is not { } value || InterfaceHeaders.OneWordValueAs(value, typeof(T)) is not T typed)
             return false;
 
@@ -1052,12 +1029,23 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         return true;
     }
 
+    int IUntypedSlotAccess.CopyPlainBytes(Span<byte> bytes)
+    {
+        if (IsNilPointer || RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+            return 0;
+
+        ReadOnlySpan<byte> slot = MemoryMarshal.CreateReadOnlySpan(ref Unsafe.As<T, byte>(ref ValueSlot), Unsafe.SizeOf<T>());
+        int count = Math.Min(slot.Length, bytes.Length);
+        slot[..count].CopyTo(bytes);
+        return count;
+    }
+
     // ---- reflect's object-form slot pair (GoReflect.ReadPointerSlot / WritePointerSlot; trim stage 3a) ----
     //
     // The same bodies the reflect bridge closed over T with MakeGenericMethod; as members of the box they are compiled
-    // for every ж<T> the program has, which Native AOT requires.
+    // for every ж<T> the program has, which Native AOT requires. A nil pointer reads as the zero value (GoReflect.ReadPointerSlot).
 
-    object? IGoReflectBox.ReadBoxSlot() => ValueSlot;
+    object? IGoReflectBox.ReadBoxSlot() => IsNilPointer ? default(T) : ValueSlot;
 
     // The pointee for reflect's pointer conversion between two names of one array type (GoReflect.TryConvertPointer):
     // a named array's lazily filled backing is published into this box's own storage first, through the gate the
@@ -1097,6 +1085,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         }
 
         ValueSlot = (T)value!;
+
+        // A header laid over a slice, a string or an interface, or one of its fields, or a pointer variable read as another type.
+        OnHeaderStore();
     }
 
     // Whether WriteBoxSlot stores through IGoValueAssign<T>, decided once per T (a type test, no code built).
@@ -1115,7 +1106,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (!array.IndexIsValid(index))
             throw RuntimeErrorPanic.IndexOutOfRange(index, array.Length);
 
-        return ((IGoReflectSequence)array).ReflectElementAlias((int)index);
+        return GoReflect.ElementAliasAt((IGoReflectSequence)array, index);
     }
 
     // ---- the dereference operator and equality operators ----
@@ -1128,7 +1119,18 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (value.IsNilPointer)
             throw RuntimeErrorPanic.NilPointerDereference();
 
+        // A slice variable read as a slice of elements of another size. The size test is a constant of the compiled code, so
+        // only the pointers to values as large as a slice ask.
+        if (MayBeSlice && value is SliceElementViewBox<T> elements)
+            return elements.Read();
+
         return value.ValueSlot;
+    }
+
+    private static bool MayBeSlice
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => typeof(T).IsValueType && RuntimeHelpers.IsReferenceOrContainsReferences<T>() && Unsafe.SizeOf<T>() == Unsafe.SizeOf<slice<byte>>();
     }
 
     static T IPointer<T>.operator ~(IPointer<T> value)
@@ -1136,7 +1138,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (value is INilPointer nilable ? nilable.IsNilPointer : value.IsNull)
             throw RuntimeErrorPanic.NilPointerDereference();
 
-        return value is ж<T> box ? box.ValueSlot : value.Value;
+        return value is ж<T> box ? ~box : value.Value;
     }
 
     // Go's == through an interface (builtin.AreEqual): this type's own operator, explicitly, so no member is added.
@@ -1574,18 +1576,6 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         return new NativeBox<T>((nuint)value.Value, retainedSource: NativeDerivation.KeptResolved(resolved, aliasesAnOrderToken) ?? NativeDerivation.Kept(carried), aliasesAnOrderToken: aliasesAnOrderToken);
     }
 
-    // Puts the address of the field that `value` names in its place, and in `carried` the pointer that holds the field there.
-    private static bool viewHeldField(ref uintptr value, ref object? carried, ref object? resolved)
-    {
-        if (FieldPlaces.HoldAt((nuint)value.Value, out nuint at) is not { } hold)
-            return false;
-
-        value = (uintptr)at;
-        carried = new NativeBox<byte>(at, retainedSource: hold);
-        resolved = null;
-        return true;
-    }
-
     // The element-stride step's one call shape: the element the number's stride names, then the interior walk for
     // any remainder inside that element (a field of the k-th element), or null where no element storage names it.
     private static ж<T>? resolveElementSibling(nuint number)
@@ -1673,7 +1663,10 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // managed storage, so there is nothing to pin and no copy to take.
         if (value is not null && value.NativeAddress != 0)
         {
-            PinnedRuns.RememberSource(value);
+            // C memory alone has no source to remember, and most pointers with an address are to C memory.
+            if (value is not NativeBox<T> { RetainedSource: null })
+                PinnedRuns.RememberSource(value);
+
             return value.NativeAddress;
         }
 

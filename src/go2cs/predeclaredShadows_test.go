@@ -15,6 +15,7 @@ import (
 	"go/importer"
 	"go/token"
 	"go/types"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -205,24 +206,74 @@ func TestPredeclaredShadowsAreRenamedWithTheirUses(t *testing.T) {
 	}
 }
 
-// Known issue (a field named nil, in a literal with its type left out inside another package's generic slice or map
-// type): the pass reads one directory, so the element of lib.List[rec] is not seen as a struct and its key is renamed
-// with the variable, which does not build (CS1739). The plain slice beside it is the control. A cure turns this red and
-// retires the entry.
-func TestKnownIssueForeignGenericElidedNilKeyIsRenamedPinned(t *testing.T) {
+// A field named nil, in a literal with its type left out inside another package's generic type (issue 136). The pass reads
+// the other package's declaration for it, since the same text is a struct's field in `lib.List[rec]` and a map's key in
+// `lib.Counts[rec]`. In an index or a map's key `nil` is the variable, and takes its new name: a key of type any would read Go's
+// nil there in silence.
+func TestElidedKeysInsideAnotherPackagesGenericType(t *testing.T) {
 	const source = `package m
 
-import "example.com/lib"
+import (
+	"example.com/lib"
+	. "example.com/dot"
+)
 
-type rec struct{ nil int }
+type rec struct {
+	nil int
+	lib.Base
+}
 
-func f(nil int) (lib.List[rec], lib.Dict[string, rec], []rec) {
-	return lib.List[rec]{{nil: nil}}, lib.Dict[string, rec]{"k": {nil: nil}}, []rec{{nil: nil}}
+type own[T any] lib.List[T]
+
+type box[T any] struct{ nil T }
+
+func f(nil int) []any {
+	return []any{
+		lib.List[rec]{{nil: nil}},
+		lib.List[*rec]{{nil: nil, Base: lib.Base{}}},
+		lib.Dict[string, rec]{"k": {nil: nil}},
+		lib.Dict[rec, int]{{nil: nil}: nil},
+		lib.List[lib.List[rec]]{{{nil: nil}}},
+		lib.List[[]rec]{{{nil: nil}}},
+		lib.Dict[string, map[rec]rec]{"m": {{nil: nil}: {nil: nil}}},
+		lib.List[box[int]]{{nil: nil}},
+		lib.List[struct{ nil int }]{{nil: nil}},
+		own[rec]{{nil: nil}},
+		Dots[rec]{{nil: nil}},
+		lib.List[map[int]int]{{nil: 1}},
+		lib.List[map[int]rec]{{nil: {nil: nil}}},
+		lib.Dict[int, rec]{nil: {nil: nil}},
+		lib.AnyBuckets[rec]{{nil: rec{nil: 1}}},
+		lib.Buckets[rec]{{nil: rec{nil: 1}}},
+		lib.Buckets[rec]{{nil: {nil: nil}}},
+		lib.Counts[rec]{{nil: nil}},
+		beside{{nil: {nil: nil}}},
+		lib.Rows[rec]{{nil: nil}},
+	}
 }
 `
 
+	root := t.TempDir()
+
+	for name, text := range map[string]string{
+		"go.mod":     "module example.com\n\ngo 1.23\n",
+		"m/m.go":     source,
+		"dot/dot.go": "package dot\n\ntype Dots[T any] []T\n",
+		"lib/lib.go": "package lib\n\nimport \"example.com/deep-er\"\n\ntype Base struct{ N int }\n\ntype Rows[T any] deeper.Row[T]\n",
+		"lib/list.go": "package lib\n\ntype List[T any] []T\n\ntype Dict[K comparable, V any] map[K]V\n\ntype AnyBuckets[T any] []map[any]T\n\n" +
+			"type Buckets[T any] []map[int]T\n\ntype Counts[T any] []map[int]int\n",
+		"deep-er/row.go": "package deeper\n\ntype Row[E any] []E\n",
+		// Files that this build leaves out, each with the name of a type as another kind.
+		"lib/zz_ignored.go": "//go:build ignore\n\npackage lib\n\ntype Buckets[T any] []T\n",
+		"lib/zz_plan9.go":   "package lib\n\ntype Counts[T any] []T\n",
+		"m/zz_ignored.go":   "//go:build ignore\n\npackage m\n\ntype own[T any] []map[int]T\n\ntype beside []rec\n",
+		"m/beside.go":       "package m\n\ntype beside []map[int]rec\n",
+	} {
+		writeModuleFile(t, filepath.Join(root, filepath.FromSlash(name)), text)
+	}
+
 	fset := token.NewFileSet()
-	file, err := parseFileUnparenAddressOperands(fset, "m.go", []byte(source))
+	file, err := parseFileUnparenAddressOperands(fset, filepath.Join(root, "m", "m.go"), []byte(source))
 
 	if err != nil {
 		t.Fatal(err)
@@ -235,9 +286,26 @@ func f(nil int) (lib.List[rec], lib.Dict[string, rec], []rec) {
 	}
 
 	for _, want := range []string{
-		"lib.List[rec]{{Δnil: Δnil}}",
-		`lib.Dict[string, rec]{"k": {Δnil: Δnil}}`,
-		"[]rec{{nil: Δnil}}",
+		"lib.AnyBuckets[rec]{{Δnil: rec{nil: 1}}}",
+		"lib.Buckets[rec]{{Δnil: rec{nil: 1}}}",
+		"lib.Buckets[rec]{{Δnil: {nil: Δnil}}}",
+		"lib.Counts[rec]{{Δnil: Δnil}}",
+		"beside{{Δnil: {nil: Δnil}}}",
+		"lib.Rows[rec]{{nil: Δnil}}",
+		"lib.List[rec]{{nil: Δnil}}",
+		"lib.List[*rec]{{nil: Δnil, Base: lib.Base{}}}",
+		`lib.Dict[string, rec]{"k": {nil: Δnil}}`,
+		"lib.Dict[rec, int]{{nil: Δnil}: Δnil}",
+		"lib.List[lib.List[rec]]{{{nil: Δnil}}}",
+		"lib.List[[]rec]{{{nil: Δnil}}}",
+		`lib.Dict[string, map[rec]rec]{"m": {{nil: Δnil}: {nil: Δnil}}}`,
+		"lib.List[box[int]]{{nil: Δnil}}",
+		"lib.List[struct{ nil int }]{{nil: Δnil}}",
+		"\t\town[rec]{{nil: Δnil}}",
+		"Dots[rec]{{nil: Δnil}}",
+		"lib.List[map[int]int]{{Δnil: 1}}",
+		"lib.List[map[int]rec]{{Δnil: {nil: Δnil}}}",
+		"lib.Dict[int, rec]{Δnil: {nil: Δnil}}",
 	} {
 		if !strings.Contains(got.String(), want) {
 			t.Errorf("%s is not in\n%s", want, got.String())

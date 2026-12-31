@@ -39,7 +39,7 @@ internal static void main() {
     var recvʗ1 = ~b;
     
     var bʗ1 = b;
-    var get = () => recvʗ1.get();
+    var get = [GoWrapper("box.get-fm")] () => recvʗ1.get();
     
     var bʗ2 = b;
     var bump = (nint p1) => bʗ2.bump(p1);

@@ -114,7 +114,7 @@ internal static void Encode⁔(/*this*/ ref Encoding enc, slice<byte> dst, slice
     // enc is a pointer receiver, so the use of enc.encode within the hot
     // loop below means a nil check at every operation. Lift that nil check
     // outside of the loop to speed up the encoder.
-    _ = enc.encode;
+    _ = builtin.nonnil(ref enc).encode;
 
     nint di = 0;
     nint si = 0;
@@ -302,7 +302,7 @@ internal static (nint n, bool end, error err) decode⁔(/*this*/ ref Encoding en
     bool end = default;
 
     // Lift the nil check outside of the loop.
-    _ = enc.decodeMap;
+    _ = builtin.nonnil(ref enc).decodeMap;
 
     nint dsti = 0;
     nint olen = len(src);

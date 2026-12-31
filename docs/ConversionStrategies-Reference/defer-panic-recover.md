@@ -426,9 +426,9 @@ A deferred or spawned call that **spreads** its last argument (`defer f(nums...)
 An empty variadic call is NOT such a wall: `f()` on `func f(parts ...int)` answers `parts == nil` as `true`, as in
 Go, because the empty pack's `.slice()` copies no elements and keeps Go's nil for a zero-argument call.
 <!-- src/core/golib/variadicPack.cs:118-119#b93221: a literal pack's .slice() is `pack.Elements.slice()`, the Span copy below. -->
-<!-- src/core/golib/slice.cs:2290 `if (IsNilSpan(source))`. history: this was listed here as a second wall (an
+<!-- src/core/golib/slice.cs:2325 `if (IsNilSpan(source))`. history: this was listed here as a second wall (an
      empty slice where Go passes nil); golib's Span-to-slice copy has since kept nil-ness,
-     slice.cs:2260 `NIL-NESS CROSSES THIS BOUNDARY`. -->
+     slice.cs:2295 `NIL-NESS CROSSES THIS BOUNDARY`. -->
 
 ## A SPREAD argument to a deferred or spawned call is passed as the slice and spread in the thunk
 
@@ -489,7 +489,7 @@ goǃ((ᴛ1, ᴛ2, ᴛ3) => sum(ᴛ1, ᴛ2, ᴛ3.ꓸꓸꓸ), c, (@string)"a", xs)
 defer(ᴛ1 => aʗ1.add(ᴛ1.ꓸꓸꓸ), ints, ref ᒐ);
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:117-120 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:116-119 -->
 ```csharp
 defer(ᴛ1 => ((Actionꓸꓸꓸ<nint>)([GoFunc("deferred.func1")] (params ꓸꓸꓸnint xsʗp) => {
     var xs = xsʗp.slice();
@@ -515,7 +515,7 @@ defer getf("defer spread")("defer callee call spread:", ss...)
 defer getf("defer")("defer callee call:", "a", "b", "c")
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:159-170 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:158-169 -->
 ```csharp
 var hʗ1 = h;
 defer((ᴛ0, ᴛ1) => ᴛ0.add(ᴛ1.ꓸꓸꓸ), hʗ1.@as[0], xs, ref ᒐ);
@@ -546,20 +546,20 @@ go getw("go spread")(c, ss...)
 fmt.Println("after go callee call")
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:179-181 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:178-180 -->
 ```csharp
 var asʗ1 = @as;
 goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.report(ᴛ1, ᴛ2.ꓸꓸꓸ), asʗ1[0], c, xs);
 @as[0] = new acc("as2");
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:190-191 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:189-190 -->
 ```csharp
 goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.report(ᴛ1, ᴛ2.ꓸꓸꓸ), mk("go"), c, xs);
 fmt.Println("after go call receiver");
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:194-195 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:193-194 -->
 ```csharp
 goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), getw("go spread"), c, ss);
 fmt.Println("after go callee call");
@@ -586,7 +586,7 @@ defer geth("defer").f("x", ss...)
 defer getv("defer")()
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:228-238 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:227-237 -->
 ```csharp
 var h = Ꮡ(new fns(f: shown("field before")));
 var hʗ1 = h;
@@ -601,7 +601,7 @@ defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), fsʗ1[0], (@string)"x", 
 fs[0] = shown("element after");
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:248-251 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:247-250 -->
 ```csharp
 defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), pkgf, (@string)"x", ss, ref ᒐ);
 pkgf = shown("package var after");
@@ -618,7 +618,7 @@ no slot; one it does not copy takes it: a parameter, a named result, a local tha
 an outer local deferred inside a literal, a boxed one passing its box's value (`Ꮡw.ValueSlot`), up to the sixteen
 arguments the widest form carries. `go` takes the same form:
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:262-264 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:261-263 -->
 ```csharp
 var hʗ1 = h;
 goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), hʗ1.w, c, ss);
@@ -745,7 +745,7 @@ func twoStop() (int, func(error)) { return 4, func(error) { fmt.Println("stop ca
 	defer useStop(twoStop())
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:413 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:412 -->
 ```csharp
         defer(ᴛ1 => useStop(ᴛ1.Item1, (ᴛ1.Item2 is {} fnᴛ1 ? new stopper(fnᴛ1) : null)), twoStop(), ref ᒐ);
 ```
@@ -933,6 +933,24 @@ internal static void catchError(ж<error> Ꮡerr) { GoFrame ᒐ = default; try {
   That compares the literal with the deferred call golib is running, and reads the stack for its own name and its
   caller's, only while a panic is waiting to be recovered. The caller alone does not say: in `defer func() { f() }()` the
   call of `f` ends the deferred literal, so optimized code leaves no frame for it (`RecoverThroughFuncValue`).
+- golib knows which function a defer names. A call with arguments is kept as the function beside its arguments, not as a
+  closure that calls it. A func value of a defined type or with a result goes to golib itself; where C# needs a thunk, it
+  is `ᴛ0 => ᴛ0()`, which calls its first argument, so that argument is the deferred function. A func made by
+  `reflect.MakeFunc` stands for the function it was made from (`RecoverDeferredFunction`).
+- An EXPORTED function that calls `recover()` takes no mark, because another package can defer it and does not know that
+  it recovers. It asks golib where it recovers, `recover(GoFrame.IsDeferredCall())`, which compares its name with the
+  function that was deferred, and only while a panic is waiting. Package `main` exports nothing, so its functions take the
+  mark.
+- The other way round, a package defers functions that it knows by their type alone, `defer f()` over a `func()` that it
+  was handed, and sets no mark. There a function that recovers compares its name with the deferred one too
+  (`RecoverAcrossPackages`).
+- Many calls are deferred inside a closure, `() => lib.CatchAll("a", "b")`, and a method value, `f := t.clean`, is one,
+  `() => t.clean()`. golib reads the closure's own code to learn which function it calls. A build that keeps no
+  such code (Native AOT) reads the stack instead. A method that `reflect` hands out is a function made at run time that
+  has the method's name.
+- A method that is used as a value in its own package, does not recover, and calls a function that does, takes the mark as its first line,
+  `GoFrame.TakeDeferredCall();`, so that nothing it calls finds it, in a Native AOT program too. A function with the
+  name of a recovering one (`A.handle` and `B.handle`) does the same, because golib compares names.
 - `defer recover()` counts as a call by the function that writes it. It stops the panic that function was deferred by,
   and never a panic of the function's own, which is what the common `defer recover()` at the top of a function meets.
   golib's `deferredRecover`, called at the defer, takes the panic the function may recover, by the function's own form:
@@ -941,20 +959,16 @@ internal static void catchError(ж<error> Ꮡerr) { GoFrame ᒐ = default; try {
   is never the deferred one, so there it reads `recover(calledByDefer: false)` (`DeferRecoverInDeferred`).
 
 **Stated limits.**
-- **A deferred literal with arguments is not known by name.** golib registers `defer func(g func()) { g() }(f)` through a
-  closure of its own, so in optimized code a literal `f` called as its last act recovers, where Go would read nil
+- **A function of the same name.** A deferred method `Close` that does not recover, and calls another type's exported `Close` that does,
+  cannot be told from it: that one recovers, where Go's returns nil
   ([Known issues](../KnownIssues.md#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic)).
-- **Exported functions keep `recover()`.** An EXPORTED function that calls `recover()` emits plain `recover()`. Another
-  package may defer it, and that defer site cannot know to set the mark, so the function cannot tell a deferred
-  call from a helper call. It recovers in both, a false true where Go would read nil. Package `main` exports
-  nothing and is exempt.
+- **Native AOT without a closure's code.** Optimized code leaves no stack frame for a function whose last act is a call. When a
+  function behind a closure only calls one that recovers, the stack does not show it, and the panic is recovered.
 - **Dynamic callees are matched by signature.** A defer whose callee is a func value, a func-typed field or an
   interface method is marked only when its signature matches a recovering function of the package (for an
   interface method, a recovering method of the same name). A method that a struct promotes from an embedded interface
   is an interface method too. A matched callee that does not itself recover leaves
   the mark for the first recovering function it calls, which reads it only while a panic is waiting.
-- **Unexported recoverers that escape their package are not marked.** An unexported recovering function handed
-  to another package as a func value and deferred there is not marked at that defer, so it reads nil.
 <!-- The shared-slot case above is closed: GoFrame.cs and GoFuncRoot.cs cite runtime's TestIssue43920, TestIssue43921 and TestRecoverMatching. The direct-call rule was NOT closed then: builtin.cs at 2b51b02d50 said `Known divergence, accepted: a recover() in a HELPER`. An earlier comment here implied both were resolved. Probe 2026-10-22, Go 1.26.10 on linux/amd64: `func helper() any { return recover() }` called from `defer func() { … helper() … }()` in a panicking function, under an outer deferred recover, printed `outer: boom` in Go (the helper read nil).
      CLOSED 2026-10-22 by the recover-in-helper seat (COORD ruling, Option B): the "One divergence is accepted" paragraph that stood here is replaced by the section above. Guard: src/tests/Behavioral/RecoverInHelper, Go-compared, arms 1-7 (helper reads nil; direct; defer f(&err) and the gob ref-lowered thunk; method value with and without args; defer recover(); a named recoverer called normally from the deferred literal; a func value). Red at hop tip 2b51b02d50 on arms 1, 5 and 6; green under Release, Release TC0 and Debug. Plants, each restored byte-identical: no mark (arm 3 onward panics), TakeDeferredCall always true (arms 1 and 6), recover(bool) ignoring its argument (arms 1, 5 and 6). -->
 
@@ -994,7 +1008,23 @@ with **exit code 2**. The report is the one Go prints (golib's `CrashReport`):
   positions. A frame the JIT inlined away is put back for an explicit `panic`
   ([how](../ConversionStrategies.md#a-partial-method-with-a-body-keeps-its-own-frame)). In a few shapes the
   traceback is shorter than Go's
-  ([Limitations](../Limitations.md#what-converts-but-doesnt-behave-exactly-like-go)).
+  ([Limitations](../Limitations.md#what-converts-but-doesnt-behave-exactly-like-go));
+- in a C# program that calls converted Go, the frames of the program's own C# as well, in stack order among Go's:
+  `Namespace.Type.Method(...)`, the form Go gives a frame whose arguments it cannot show, and beneath it the C#
+  file and line where the symbols have them, with no ` +0x` offset. Frames of .NET, of golib and of generated
+  code stay out, so a converted Go program's report is unchanged. Only this report prints them: `runtime.Callers`,
+  `runtime.Stack` and the fatal-error report show Go's frames alone. Under Native AOT a C# frame has its name and
+  no line.
+<!-- C# frames: src/core/runtime/managed_impl.cs `private static string? hostFrameName(System.Reflection.MethodBase method) =>`
+     and `prefix.AddRange(collectGoFrames(frames, panic, host: true));` (J564, 2026-12-28, P3). Which frames: the
+     outermost type is in no namespace go2cs writes into (`go`, `go2cs`), is not .NET's (`System`, `Microsoft`,
+     `Internal`, by namespace or by assembly), is not a top-level type the C# compiler made, and is not written by
+     go2cs-gen. Guards: GolibTests HostFramesInACrashTests; src/tests/CSharpConsumer checks 14 (a child process
+     that panics three calls deep, in a callback from strings.Map, and in a goroutine); behavioral row
+     CrashFramesAllGo (a program of Go alone: the frames are Go's and no more, under GOTRACEBACK single, none
+     and all). history: the report of an
+     index out of range in a C# method three calls deep was the panic line and `goroutine 1 [running]:` with no
+     frame beneath, in 1.26.12.2 or earlier. -->
 <!-- src/core/golib/runtime/CrashReport.cs:204 `oldest first, each after the first on a TAB, with <c> [recovered]</c>`;
      :285 `text.Append(repanicked[i] ? " [recovered, repanicked]" : " [recovered]");`. The traceback renderer is the
      converted runtime's (src/core/runtime/managed_impl.cs:235 `CrashReport.TracebackRenderer = crashTraceback;`).
@@ -1366,6 +1396,10 @@ So every untyped `nil` that converts to anything but a pointer is cast to its pa
 pointer slot keeps golib's visible `nil`. `unsafe.Pointer` is not a Go pointer type (`*T`), so it takes the cast as
 well, which is harmless: its C# type converts from `NilType` like the others.
 
+One pointer slot takes the cast too: a parameter that the callee takes by `ref` (`store[T any](p *T, x T)`), since the
+lambda reads the argument through `DerefOrNull()`, a method of the box that `NilType` does not have:
+`defer(ᴛ1 => store<nint>(ref ᴛ1.DerefOrNull(), 1), (ж<nint>)(nil), ref ᒐ)`. (Guarded by `GenericNilArguments`.)
+
 ```go
 go a.send("hello", nil)          // send(name string, payload []byte) (bool, error)
 go b.slots(nil, nil, nil, nil)   // value receiver: map, error, func, chan
@@ -1489,6 +1523,38 @@ names alias one channel object; the fix matters for ref-local-boxed value locals
 `DeferArgEnclosingCapture` behavioral test — a heap-boxed struct local passed eagerly to a deferred
 func literal, a deferred NAMED callee, and a go-statement literal, each inside an IIFE, with the
 mutations landing on the deferred copies and the source read back untouched, output-compared vs Go.)
+
+## A call that a defer/go statement makes at once writes to the variable itself
+Go makes two kinds of calls while it runs the `defer` or `go` statement: the calls in its arguments, `defer show(bump(&x.n, 7))`,
+and the calls that produce the function to run later, `defer pick(&x.n)()` and `defer s.lock()()`. C# makes them at the statement
+too, outside every lambda, so a variable that has no box is passed by `ref`, as in any other statement:
+
+<!-- source: src/tests/Behavioral/DeferGoAddressedOperand/main.cs.target:163, 190, 203, 338 -->
+```csharp
+    defer(show, bump(ref x.n, 7), ref ᒐ);
+…
+    defer(show, bump(ref b[at(1)], 7), ref ᒐ);
+…
+    defer(show, bump(ref builtin.nonnil(ref p).n, 7), ref ᒐ);
+…
+    defer(pick(ref x.n), ref ᒐ);
+```
+
+- **An argument.** The arguments are converted as if they stood in a lambda, where a `ref` to a local of the function is not
+  allowed, so an address there goes through the variable's box. That form is kept for a variable that has a box. Escape analysis
+  gives none to a local or a parameter whose address goes only to `ref` parameters, and the address was then taken of a copy,
+  `Ꮡ(x).Ꮡn`, so the write was lost without a word. For an array element and for a field of a `ref` pointer parameter it named a
+  box that does not exist (CS0103).
+- **The function to run later.** A statement copies the variables that its callee reads (`var xʗ1 = x;`), because some forms read
+  them when the function runs. Not copied is a variable that a call made at the statement gets the address of: `&x.n`, a slice of
+  an array variable, `x.k[:]`, or the receiver of a pointer method, `x.next()`. That call wrote to the copy. The call can stand
+  in the callee, `defer pick(&x.n)()`, or in an argument beside a callee that reads the variable at the statement too,
+  `defer see(x.n)(bump(&x.n, 5))` and `defer x.funcs[1](bump(&x.n, 5))`. The receiver of the deferred call itself, `x` of
+  `defer x.close()`, keeps the rules of the sections below.
+
+(Guarded by the `DeferGoAddressedOperand` behavioral test, output compared with Go: each kind of place as an argument, in the
+callee and in both, for a local, a parameter, a named result, a loop variable and a variable shared with a closure, under
+`defer` and `go`, and `defer s.lock()()` with a mutex in the struct.)
 
 ## A func-literal ARGUMENT inside an `if`/`for` condition hoists its captures before the statement
 The same capture-snapshot hazard occurs when a capturing func literal is passed as a call argument
@@ -1742,12 +1808,12 @@ when the call ran: `op.point = other` after the defer showed the new point where
 
 These are one rule: Go evaluates the method value, and so its FINAL receiver, at the `defer`, `go` or method-value
 expression, through every pointer on the selector path. A value embed below the LAST pointer lies at a fixed place in
-that pointer's pointee, so the converted call binds the last pointer's box and calls the method's promoted forwarder on
-it, which reaches the value Go's call does. Past a second pointer embed the call's own walk did not reach the value (it
+that pointer's pointee, and Go takes its address there and then, so the converted call binds the box of that embed. Past a
+second pointer embed the call's own walk did not reach the value (it
 called the outer struct's forwarder, which read every pointer when the deferred call ran), so the box is handed over
-explicitly: `defer(ᴛ0 => ᴛ0.Show(), tʗ1.ptrThenValue.Value.midv, ref ᒐ)` for `defer t.Show()` over
+explicitly: `defer(ᴛ0 => ᴛ0.Show(), tʗ1.ptrThenValue.Value.midv.of(midv.Ꮡpoint), ref ᒐ)` for `defer t.Show()` over
 `type twoPtrValue struct{ *ptrThenValue }`, and the void form with an argument binds that box's group,
-`defer(tʗ1.ptrThenValue.Value.midv.Report, (nint)77, ref ᒐ)`, which was CS1503. A method value binds the same box at
+`defer(tʗ1.ptrThenValue.Value.midv.of(midv.Ꮡpoint).Report, (nint)77, ref ᒐ)`, which was CS1503. A method value binds the same box at
 the binding: `var recvʗ1 = op.point;` and then `var f = () => recvʗ1.Get();` for `f := op.Get`, and
 `var recvʗ1 = o.point;` with `var f = recvʗ1.Get;` on a VALUE receiver variable `o`, where `Ꮡ(o).Get` read `o.point`
 at each call. A receiver variable the function re-points is read at the statement too: a parameter, receiver or named
@@ -1761,18 +1827,24 @@ exported pointer Go promotes through it, `phʗ1.Panel.Value.Frame.Say` for `defe
 below the last pointer is the forwarder's to walk, `var recvʗ1 = p.Plain;` for `bump := p.Bump` over
 `type Plain struct{ counter }`.
 
-Where the walk to the last pointer would name another package's unexported embed, which C# keeps `internal`, the
-conversion is refused by name (GO2CS2026, see
-[Known issues](../KnownIssues.md#method-value-past-unexported-embed-refused)): `defer h.Inc()` or `f := h.Inc` over
+Taking the embed's address is what panics where the pointer is nil: `f := o.m` over `type outer struct{ part }`, with `o` a
+nil `*outer`, is `var recvʗ1 = o.of(outer.Ꮡpart);` and then `var f = () => recvʗ1.m();`, and `use(o.m)` is
+`use(o.of(outer.Ꮡpart).m)`. The box of `o` itself would bind, and fail when the func is called. Where the function shows that
+the pointer is not nil (`pointerCanBeNil`) the shorter `o.m` stays, and below another package's unexported embed, as above,
+the func value of a nil pointer still panics at the call. (Guarded by the `PromotedNilEmbedded` behavioral test, binds.go.)
+
+Where the walk to the last pointer would name another package's unexported embed, which C# keeps `internal`, it stops at the struct that
+holds the embed, and a copy of that struct is bound: `defer h.Inc()` or `f := h.Inc` over
 `type h struct{ *lib.PtrIn }`, `type PtrIn struct{ *counter }`, and `defer x.Add()` over `type Row struct{ *cell }`,
-`type cell struct{ Tally }` with `Add` on `*Tally`.
+`type cell struct{ Tally }` with `Add` on `*Tally`
+([how](struct-embedding.md#a-bound-method-below-an-embed-of-another-package-is-bound-on-the-struct-that-holds-it)).
 (Guarded by the `PromotedPointerEmbedDeferGo` behavioral test: value, pointer, two-deep, mixed, foreign, renamed,
 defined-type and promoted-past-unexported outers, a value embed after the pointer, methods with results through a
 pointer, an element and two pointer embeds, a value embed below two pointers, the void form with an argument, a nil
 embed and a nil outer, deferred and spawned, method values through a pointer, of a value variable and below a pointer,
 a re-pointed parameter, and a path past another package's unexported value embed, output-compared vs Go; the emitted
-forms by `TestAPromotedPointerMethodIsBoundToItsEmbeddedPointer`; the refused forms by
-`TestMethodValuePastPointerSites`.)
+forms by `TestAPromotedPointerMethodIsBoundToItsEmbeddedPointer`; the paths past an unexported pointer by
+`BoundPastHiddenEmbed`.)
 
 The same box-method-group emission also covers a **value receiver** whose type is exactly the pointer-receiver's pointee — `defer b.deck.reset()` (runtime/pprof; also database/sql, log/slog), where `deck pcDeck` is a value FIELD reached through a nested selector and `reset` has a `*pcDeck` receiver, so Go auto-takes `&b.deck`. The original arm required the receiver be an already-pointer *ident*; the value case renders `&receiver` through the shared address machinery (the same `&ast.UnaryExpr{AND}` → `convUnaryExpr` synthesis used elsewhere) — a boxed base gives the aliasing field-ref `Ꮡb.of(profileBuilder.Ꮡdeck)`, an escaping value local gives its box `Ꮡx`, a plain value gives the `Ꮡ(value)` copy — then binds the method: `defer(Ꮡb.of(builder.Ꮡc).reset, ref ᒐ)` for `defer b.c.reset()`, the `ж<T>` overload captured at defer time and mutating the real field. (pprof's own `defer b.deck.reset()` passes the gates of the [receiver-call lowering](#a-deferred-receiver-field-call-with-no-arguments-is-lowered-into-the-frames-finally) and is emitted into the frame's `finally` instead.) <!-- src/tests/Behavioral/DeferValueFieldPtrReceiver/main.cs.target:21 `defer(Ꮡb.Ꮡc.reset, ref ᒐ);`; src/core/runtime/pprof/proto.cs:680 `finally { if (ᒐd1) Ꮡb.DerefOrNull().deck.reset(); ᒐ.Run(); }` --> Gated the same way (void result, a NAMED value type whose RecvGenerator box overload exists, matching the pointee exactly so a promoted/embedded method is excluded). (Guarded by the `DeferValueFieldPtrReceiver` behavioral test — a pointer receiver deferring `b.c.reset()` on a value field, and a pointer local deferring the same in a closure, with the reset observed through the same box after return, output-compared vs Go.)
 
@@ -1911,8 +1983,13 @@ A method promoted from an interface through two or more embeds is bound over tha
 because the member the struct itself has reads the interface only when it runs. A deferred call on an interface field of
 the receiver is not lowered into the `finally`, which would read the field at exit.
 
-A method value whose result is discarded, `_ = c.Close`, panics in Go too. C# drops a delegate nothing uses, and the
-check with it, so the receiver takes `builtin.nonnil` there as well.
+A method value of a nil interface panics in Go where it is taken, called or not. C# makes the same check when it creates the
+delegate, but drops a delegate nothing uses, and the check with it. So the receiver takes `builtin.nonnil` as well where the
+value is discarded, `_ = c.Close`, or goes to a local variable that no statement after it surely reads
+(`droppedMethodValues`): `var f = builtin.nonnil(c).Close;`. A method value promoted from an embedded interface binds over that
+interface, `var f = s.Reader.Read;`, since the member the struct itself has reads it only when it runs. Where the interface
+lies below a field that another package does not export, golib reads it: `builtin.nonnilEmbed(h, "hidden").Decode`. (Guarded by
+the `NilInterfaceMethodValue` behavioral test.)
 
 Three differences remain. Go evaluates the arguments of `defer c.Put(f())` before it finds `c` nil, so `f` runs; here the
 receiver is checked first, and `f` does not. And a method promoted through an unexported embed of another package binds

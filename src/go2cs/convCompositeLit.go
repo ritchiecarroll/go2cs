@@ -99,8 +99,11 @@ func (v *Visitor) recordStructFieldInterfaceCasts(compositeLit *ast.CompositeLit
 								implSource = types.Unalias(ptr.Elem())
 							}
 
-							if named, ok := implSource.(*types.Named); ok {
-								if _, eltIsIface := named.Underlying().(*types.Interface); !eltIsIface {
+							// A pointer to an unnamed struct has the methods of what the struct embeds.
+							_, toUnnamed := implSource.(*types.Struct)
+
+							if _, isNamed := implSource.(*types.Named); isNamed || toUnnamed {
+								if _, eltIsIface := implSource.Underlying().(*types.Interface); !eltIsIface {
 									if iface, ok := fieldType.Underlying().(*types.Interface); ok && types.Implements(eltType, iface) {
 										eltImplementsIface = true
 									}
@@ -1493,18 +1496,10 @@ func (v *Visitor) recordStructFieldFuncWraps(compositeLit *ast.CompositeLit, str
 			}
 		} else if _, isSig := types.Unalias(fieldVar.Type()).(*types.Signature); isSig && !v.typeParamsOutOfScope(fieldVar.Type()) {
 			// The MIRROR: STRUCTURAL func-type field ← value rendering as a named delegate.
-			// Same two named-rendering shapes as the call-site rule (convCallExpr): a value
-			// whose GO type is a named func type, and a `:=` local
-			// declared from a method group (typed with the matching package named delegate
-			// by visitAssignStmt's methodGroupDelegateType). Method groups and func literals
-			// themselves convert natively and are excluded by both gates.
+			// The same shape as the call-site rule (convCallExpr): a value whose Go type is a
+			// named func type. Method groups and func literals convert natively.
 			if argNamed, ok := types.Unalias(valueType).(*types.Named); ok {
 				if _, argIsSig := argNamed.Underlying().(*types.Signature); argIsSig {
-					wrapDelegate = true
-				}
-			} else if argSig, ok := types.Unalias(valueType).(*types.Signature); ok {
-				if argIdent, ok := valueExpr.(*ast.Ident); ok &&
-					v.namedFuncTypeNameForSignature(argSig) != "" && v.identDeclaredFromMethodGroup(argIdent) {
 					wrapDelegate = true
 				}
 			}
@@ -1547,7 +1542,7 @@ func (v *Visitor) recordFuncElementConversions(elts []ast.Expr, elementType type
 			continue
 		}
 
-		switch kind, _ := v.delegateWrap(elementType, elt, eltType); kind {
+		switch v.delegateWrap(elementType, elt, eltType) {
 		case delegateWrapNilSafe:
 			if context.nilSafeDelegateArgs == nil {
 				context.nilSafeDelegateArgs = make(map[int]string)
@@ -1557,7 +1552,7 @@ func (v *Visitor) recordFuncElementConversions(elts []ast.Expr, elementType type
 		case delegateWrapConstruct:
 			// A method expression, `(*Session).stdin`, renders as a cast to its unnamed signature's delegate, a
 			// delegate VALUE that reaches the defined func type only through that type's constructor, as an
-			// assignment's does (funcValueForTarget); `[]F{(*Session).stdin}` was CS0029 (golang.org/x/crypto/ssh
+			// assignment's does (funcValueForSlot); `[]F{(*Session).stdin}` was CS0029 (golang.org/x/crypto/ssh
 			// session.go). A twin's canonical delegate, `[]F{fmt.Sprintf}`, is such a value as well. A func literal or
 			// a method group still converts natively.
 			if v.isMethodExpression(elt) || v.isSStringTwinValue(elt) {
@@ -2015,6 +2010,10 @@ func (v *Visitor) markAnyFieldLits(structType *types.Struct, elts []ast.Expr, co
 				context.markAnyBoxedContainerArg(i)
 			}
 
+			if v.needsStatedType(eltType) {
+				context.markAnyBoxedStatedArg(i)
+			}
+
 			// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time.
 			if typeParam, isTypeParam := eltType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) && !v.typeIsErasedPointerCore(typeParam) {
 				context.markAnyBoxedTypeParamArg(i)
@@ -2117,6 +2116,11 @@ func (v *Visitor) markEmptyInterfaceElems(elts []ast.Expr, context *CallExprCont
 			// And the container sibling: `[]any{s}` with `var s [][2]byte`.
 			if typedNilContainerAccessorFor(eltType) != "" {
 				context.markAnyBoxedContainerArg(i)
+				marked = true
+			}
+
+			if v.needsStatedType(eltType) {
+				context.markAnyBoxedStatedArg(i)
 				marked = true
 			}
 

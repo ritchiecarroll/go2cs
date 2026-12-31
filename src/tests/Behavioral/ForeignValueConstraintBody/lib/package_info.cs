@@ -30,6 +30,8 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b537472696e67282920737472696e673b20636f6d70617261626c657d", "Same_T")]
+[assembly: GoInlineConstraintLift("Same", 0, "Same_T")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -39,18 +41,30 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Pipe<>), typeof(Stringer))]
+[assembly: GoImplement(typeof(Pipe<>), typeof(fmt_package.Stringer))]
 [assembly: GoImplement<ID, Equaler<ID>>]
 [assembly: GoImplement<ID, Keyed>]
 [assembly: GoImplement<ID, Stringer>(Pointer = true)]
 [assembly: GoImplement<ID, Stringer>]
+[assembly: GoImplement<ID, fmt_package.Stringer>]
 [assembly: GoImplement<Marks, Stringer>(Pointer = true)]
 [assembly: GoImplement<Marks, Stringer>]
+[assembly: GoImplement<Marks, fmt_package.Stringer>]
+[assembly: GoImplement<Named, Keyed>]
+[assembly: GoImplement<Named, Stringer>]
+[assembly: GoImplement<Named, fmt_package.Stringer>(Promoted = true)]
+[assembly: GoImplement<Named, fmt_package.Stringer>]
+[assembly: GoImplement<Namer, Stringer>]
+[assembly: GoImplement<Namer, fmt_package.Stringer>]
 [assembly: GoImplement<Point, Keyed>]
 [assembly: GoImplement<Point, Stringer>(Pointer = true)]
 [assembly: GoImplement<Point, Stringer>]
+[assembly: GoImplement<Point, fmt_package.Stringer>]
 [assembly: GoImplement<Reading, Keyed>]
 [assembly: GoImplement<Reading, Stringer>(Pointer = true)]
 [assembly: GoImplement<Reading, Stringer>]
+[assembly: GoImplement<Reading, fmt_package.Stringer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -64,6 +78,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("forms.go", "forms.cs", "AAkYwoKmoLTApMKCpqKCpqKUpKbApMKClMrSgoKU6NiCgqYACArA", "17-17:1;63-67:1", "", "", "", "105:45,106:9")]
 [assembly: GoPositionMap("lib.go", "lib.cs", "AA4cgoKClKaCgoKmpsKmoqKClJSCgpSmwoKCooKUlKaigoKigoKmAAcQooKigqaCgpSmwoKigqaoouzCgoKmypS42Li4uIKCgg==", "32-32:1;36-41:1")]
 // </GoSourcePositionMaps>
 
@@ -83,10 +98,13 @@ public static partial class lib_package
     // <TypeAccessibility>
     public partial interface Equaler<T> {}
     public partial interface Keyed {}
+    public partial interface Same_T {}
     public partial interface Stringer {}
+    [GoTypeArgs("T")] [GoValueClone("V")] public partial struct Box<T, TΔKeyed> {}
     public partial struct ID {}
     public partial struct K2 {}
     public partial struct Marks {}
+    public partial struct Named {}
     public partial struct Point {}
     public partial struct Reading {}
     // </TypeAccessibility>
@@ -98,6 +116,8 @@ public static partial class lib_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸslices() => builtin.initPackage(typeof(slices_package));
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 
@@ -109,10 +129,16 @@ public static partial class lib_package
     // <ShapeWitnesses>
     public interface EqualerΔshape<TΔself, T> { static abstract bool Equal(TΔself self, T p0); }
     public interface KeyedΔshape<T> { static abstract @string String(T self); }
+    public interface StringerΔshape<T> { static abstract @string String(T self); }
+    public interface fmtꓸStringerΔshape<T> { static abstract @string String(T self); }
     public readonly partial struct EqualerΔshapeDyn<TΔself, T> : EqualerΔshape<TΔself, T> { static global::System.Func<TΔself, T, bool> ᴛEqual; public static bool Equal(TΔself self, T p0) => global::go.golib.GoShapeWitness.Bind(ref ᴛEqual, typeof(TΔself), "Equal")(self, p0); }
     public readonly partial struct EqualerΔshapeOf<TΔself, T> : EqualerΔshape<TΔself, T> where TΔself : Equaler<T> { public static bool Equal(TΔself self, T p0) => self.Equal(p0); }
     public readonly partial struct KeyedΔshapeDyn<T> : KeyedΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
     public readonly partial struct KeyedΔshapeOf<T> : KeyedΔshape<T> where T : Keyed { public static @string String(T self) => self.String(); }
+    public readonly partial struct StringerΔshapeDyn<T> : StringerΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
+    public readonly partial struct StringerΔshapeOf<T> : StringerΔshape<T> where T : Stringer { public static @string String(T self) => self.String(); }
+    public readonly partial struct fmtꓸStringerΔshapeDyn<T> : fmtꓸStringerΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
+    public readonly partial struct fmtꓸStringerΔshapeOf<T> : fmtꓸStringerΔshape<T> where T : fmt_package.Stringer { public static @string String(T self) => self.String(); }
     // </ShapeWitnesses>
 }
 
@@ -123,6 +149,7 @@ public static partial class lib_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(lib_package.Box<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛBox;
 [GoMethodHost(typeof(lib_package.ID)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛID;
 [GoMethodHost(typeof(lib_package.Marks)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛMarks;
 [GoMethodHost(typeof(lib_package.Namer)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛNamer;
@@ -136,6 +163,9 @@ public static partial class lib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class libᴛBox {
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool Is<T, TΔKeyed>(this Box<T, TΔKeyed> b, T v) where TΔKeyed : struct, KeyedΔshape<T> => lib_package.Is⁔<T, TΔKeyed>(b, v);
+}
 partial class libᴛID {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Equal(this ID i, ID o) => lib_package.Equal⁔(i, o);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this ID i) => lib_package.String⁔(i);
@@ -144,10 +174,10 @@ partial class libᴛMarks {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Marks m) => lib_package.String⁔(m);
 }
 partial class libᴛNamer {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Namer n) => lib_package.String⁔(n);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string String(this Namer n) => lib_package.String⁔(n);
 }
 partial class libᴛPipe {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String<T>(this Pipe<T> p) => lib_package.String⁔<T>(p);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string String<T>(this Pipe<T> p) => lib_package.String⁔<T>(p);
 }
 partial class libᴛPoint {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Point p) => lib_package.String⁔(p);

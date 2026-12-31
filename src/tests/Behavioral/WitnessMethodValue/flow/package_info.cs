@@ -54,7 +54,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("flow.go", "flow.cs", "ABUkoqjAtqC2kMqCgpyCggAHFKKClKKCtg==")]
+[assembly: GoPositionMap("flow.go", "flow.cs", "ABUkoqjAtqC2kMqCgpyCggAHFKKClKKStg==")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessMethodValue;
@@ -94,8 +94,11 @@ public static partial class flow_package
 
     // <ShapeWitnesses>
     public interface SemilatticeΔshape<T, E> { static abstract bool ΔEquals(T self, E a, E b); static abstract E Ident(T self); static abstract E Merge(T self, E a, E b); }
+    public interface SlotΔshape<T> { static abstract (@string, nint) Log(T self, @string sep, params global::go.variadic<nint> parts); static abstract @string Name(T self); }
     public readonly partial struct SemilatticeΔshapeDyn<T, E> : SemilatticeΔshape<T, E> { static global::System.Func<T, E, E, bool> ᴛΔEquals; public static bool ΔEquals(T self, E a, E b) => global::go.golib.GoShapeWitness.Bind(ref ᴛΔEquals, typeof(T), "ΔEquals")(self, a, b); static global::System.Func<T, E> ᴛIdent; public static E Ident(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛIdent, typeof(T), "Ident")(self); static global::System.Func<T, E, E, E> ᴛMerge; public static E Merge(T self, E a, E b) => global::go.golib.GoShapeWitness.Bind(ref ᴛMerge, typeof(T), "Merge")(self, a, b); }
     public readonly partial struct SemilatticeΔshapeOf<T, E> : SemilatticeΔshape<T, E> where T : Semilattice<E> { public static bool ΔEquals(T self, E a, E b) => self.ΔEquals(a, b); public static E Ident(T self) => self.Ident(); public static E Merge(T self, E a, E b) => self.Merge(a, b); }
+    public readonly partial struct SlotΔshapeDyn<T> : SlotΔshape<T> { static global::go.Funcꓸꓸꓸ<T, @string, nint, (@string, nint)> ᴛLog; public static (@string, nint) Log(T self, @string sep, params global::go.variadic<nint> parts) => global::go.golib.GoShapeWitness.Bind(ref ᴛLog, typeof(T), "Log")(self, sep, parts); static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
+    public readonly partial struct SlotΔshapeOf<T> : SlotΔshape<T> where T : Slot { public static (@string, nint) Log(T self, @string sep, params global::go.variadic<nint> parts) => self.Log(sep, parts); public static @string Name(T self) => self.Name(); }
     // </ShapeWitnesses>
 }
 

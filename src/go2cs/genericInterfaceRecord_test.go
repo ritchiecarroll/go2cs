@@ -52,9 +52,8 @@ func widerPointer[K, V any]() (*Result[V], Swap[V, K]) { panic(0) }
 
 // The interface side of an open record, and the positions of the target's parameters it takes: none when they are the
 // target's in order, the position of each otherwise; no record for an argument that is not a bare parameter, or for a
-// target that is not open. An interface over parameters the target does not take (a function-local interface binds
-// every parameter of its function) gives no interface positions but the target's: the interface argument each target
-// parameter is, `Result[V]` as `Swap[K, V]` taking V from position 1.
+// target that is not open. An interface over parameters the target does not take, `Result[V]` as `Swap[K, V]`, has no record
+// here: its adapter is generic over more than the target's parameters (parameterizedInterfaceAdapter).
 func TestGenericInterfaceRecordNamePositions(t *testing.T) {
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, "m.go", genericInterfaceRecordSource, 0)
@@ -73,17 +72,16 @@ func TestGenericInterfaceRecordNamePositions(t *testing.T) {
 		function  string
 		record    string
 		positions []int
-		targets   []int
 		ok        bool
 	}{
-		{"inOrder", "typeof(Value<>)", nil, nil, true},
-		{"pointer", "typeof(Value<>)", nil, nil, true},
-		{"second", "typeof(Value<>)", []int{1}, nil, true},
-		{"swapped", "typeof(Swap<,>)", []int{1, 0}, nil, true},
-		{"sliced", "", nil, nil, false},
-		{"closed", "", nil, nil, false},
-		{"wider", "typeof(Swap<,>)", nil, []int{1}, true},
-		{"widerPointer", "typeof(Swap<,>)", nil, []int{0}, true},
+		{"inOrder", "typeof(Value<>)", nil, true},
+		{"pointer", "typeof(Value<>)", nil, true},
+		{"second", "typeof(Value<>)", []int{1}, true},
+		{"swapped", "typeof(Swap<,>)", []int{1, 0}, true},
+		{"sliced", "", nil, false},
+		{"closed", "", nil, false},
+		{"wider", "", nil, false},
+		{"widerPointer", "", nil, false},
 	}
 
 	for _, c := range cases {
@@ -99,20 +97,20 @@ func TestGenericInterfaceRecordNamePositions(t *testing.T) {
 			ifaceName = "Swap<V, K>"
 		}
 
-		record, positions, targets, ok := genericInterfaceRecordName(results.At(0).Type(), results.At(1).Type(), ifaceName, nil, nil)
+		record, positions, ok := genericInterfaceRecordName(results.At(0).Type(), results.At(1).Type(), ifaceName, nil, nil)
 
-		if record != c.record || !reflect.DeepEqual(positions, c.positions) || !reflect.DeepEqual(targets, c.targets) || ok != c.ok {
-			t.Errorf("%s: got (%q, %v, %v, %v), want (%q, %v, %v, %v)", c.function, record, positions, targets, ok, c.record, c.positions, c.targets, c.ok)
+		if record != c.record || !reflect.DeepEqual(positions, c.positions) || ok != c.ok {
+			t.Errorf("%s: got (%q, %v, %v), want (%q, %v, %v)", c.function, record, positions, ok, c.record, c.positions, c.ok)
 		}
 	}
 }
 
-// One record serves every instantiation of a pair, so a pair the package converts with two different choices of the
-// type's parameters records neither: `pair[A, B]` as `Named[A]` in one file and as `Named[B]` in another, and
-// `swap[K, E]` as `Pair[K, E]` and as `Pair[K, K]`. The pair used to keep one list (a choice other than in order
-// over the in-order one, and the last such choice over earlier ones), which made the other site's adapter implement
-// the wrong interface. A pair converted one way only keeps its record.
-func TestGenericInterfaceRecordWithTwoChoicesRecordsNeither(t *testing.T) {
+// One record serves every conversion of a pair, also where the interface's argument is a parameter that no method of the type
+// settles: `pair[A, B]` as `Named[A]` in one file and as `Named[B]` in another, and `swap[K, E]` as `Pair[K, E]` and as
+// `Pair[K, K]`. The adapter is generic over that parameter too, and each site names its own argument. Such a pair had no record,
+// and its two sites did not build. A constraint asks the type itself for the interface, so `swap[K, E]` under `Pair[K, E]` has a
+// record of its own beside the one of the adapter.
+func TestGenericInterfaceRecordServesTwoChoices(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	root := t.TempDir()
@@ -145,9 +143,13 @@ func KE[K, E any](k K, e E) Pair[K, E] { return swap[K, E]{k, e} }
 
 func OnlyB[A, B any](s string) Named[B] { return &only[A, B]{s} }
 
+func keyOf[K, E any, P Pair[K, E]](p P) K { return p.Key() }
+
+func ByConstraint[K, E any](k K, e E) K { return keyOf[K, E](swap[K, E]{k, e}) }
+
 func main() {
 	fmt.Println(AsA[int, string]("a").Name(), AsB[int, string]("b").Name(), KE(1, "x").Key(), KK(2, "y").Key(),
-		OnlyB[int, string]("c").Name())
+		OnlyB[int, string]("c").Name(), ByConstraint(3, "z"))
 }
 `)
 	writeModuleFile(t, filepath.Join(appDir, "other.go"), `package main
@@ -181,15 +183,25 @@ func KK[K, E any](k K, e E) Pair[K, K] { return swap[K, E]{k, e} }
 		t.Fatalf("ConvertModule: %v", err)
 	}
 
-	info := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "twochoices", PackageInfoFileName))
+	output := filepath.Join(options.go2csPath, "src", "example.com", "twochoices")
+	info := readGenerated(t, filepath.Join(output, PackageInfoFileName))
 
-	for _, unwanted := range []string{"typeof(pair<,>)", "typeof(swap<,>)"} {
-		if strings.Contains(info, unwanted) {
-			t.Errorf("package_info.cs records %s, whose two conversions need two different interface arguments", unwanted)
+	for _, want := range []string{
+		"[assembly: GoImplement(typeof(pair<,>), typeof(Named<>), Pointer = true, InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter2) })]",
+		"[assembly: GoImplement(typeof(swap<,>), typeof(Pair<,>))]",
+		"[assembly: GoImplement(typeof(swap<,>), typeof(Pair<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(go.golib.GoTypeParameter2) })]",
+		"[assembly: GoImplement(typeof(only<,>), typeof(Named<>), Pointer = true, InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter2) })]",
+	} {
+		if !strings.Contains(info, want) {
+			t.Errorf("package_info.cs is missing %s", want)
 		}
 	}
 
-	if want := "[assembly: GoImplement(typeof(only<,>), typeof(Named<>), Pointer = true, InterfaceArguments = new[] { 1 })]"; !strings.Contains(info, want) {
-		t.Errorf("package_info.cs is missing %s", want)
+	source := readGenerated(t, filepath.Join(output, "main.cs")) + readGenerated(t, filepath.Join(output, "other.cs"))
+
+	for _, want := range []string{"new pairжNamed<A, B, A>(", "new pairжNamed<A, B, B>(", "new swapᴠPair<K, E, E>(", "new swapᴠPair<K, E, K>(", "new onlyжNamed<A, B, B>("} {
+		if !strings.Contains(source, want) {
+			t.Errorf("the converted sources are missing %s", want)
+		}
 	}
 }

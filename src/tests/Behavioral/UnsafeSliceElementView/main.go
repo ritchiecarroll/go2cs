@@ -356,4 +356,5 @@ func main() {
 			fourOrRefused(func() int { return len(w.K[:]) }),
 		)
 	})
+	maps()
 }

@@ -85,7 +85,7 @@ func TestInternalTestLiftSurvivesTheVariantReset(t *testing.T) {
 
 		// seedProductionDynamicTypeLifts would run here and find nothing: production's metadata
 		// carries no record for a type an internal `_test.go` declared.
-		seedInternalTestDynamicTypeLifts()
+		seedInternalTestDynamicTypeLifts("")
 
 		if name := lookupProductionDynamicTypeName(timeInternalTestsSignature); name != "InternalTestsᴛ1" {
 			t.Errorf("after the carry the external variant resolves %q, want %q -- the reference "+
@@ -107,7 +107,7 @@ func TestProductionLiftWinsOverTheInternalTestLift(t *testing.T) {
 		packageDynamicTypeNames = map[string]string{}
 		productionDynamicTypeNames = map[string]string{timeInternalTestsSignature: "productionLiftᴛ1"}
 
-		seedInternalTestDynamicTypeLifts()
+		seedInternalTestDynamicTypeLifts("")
 
 		if name := lookupProductionDynamicTypeName(timeInternalTestsSignature); name != "productionLiftᴛ1" {
 			t.Errorf("the carry overwrote production's own lift with %q; production must win", name)
@@ -121,7 +121,7 @@ func TestProductionLiftWinsOverTheInternalTestLift(t *testing.T) {
 // productionDynamicTypeNames documents for a variant with nothing to inherit.
 func TestInternalTestLiftCarryIsInertWithoutAnInternalVariant(t *testing.T) {
 	withInternalTestLiftCarry(t, func() {
-		seedInternalTestDynamicTypeLifts()
+		seedInternalTestDynamicTypeLifts("")
 
 		if productionDynamicTypeNames != nil {
 			t.Errorf("the carry allocated a registry for a package with no internal test variant: %v",
@@ -143,7 +143,7 @@ func TestInternalTestLiftCaptureIsAdditive(t *testing.T) {
 
 		packageDynamicTypeNames = map[string]string{}
 		productionDynamicTypeNames = nil
-		seedInternalTestDynamicTypeLifts()
+		seedInternalTestDynamicTypeLifts("")
 
 		for signature, want := range map[string]string{"struct{a int}": "firstᴛ1", "struct{b int}": "secondᴛ1"} {
 			if name := lookupProductionDynamicTypeName(signature); name != want {

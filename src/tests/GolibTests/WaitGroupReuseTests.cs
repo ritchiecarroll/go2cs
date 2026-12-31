@@ -7,10 +7,10 @@
 #nullable enable
 
 using System;
-using System.Collections;
 using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using go;
 using go.golib;
@@ -22,14 +22,13 @@ namespace GolibTests;
 
 // A WaitGroup whose count is raised again before a woken waiter has returned (docs/phase4/DESIGN-waitgroup-reuse.md).
 // Go's Wait re-reads the state after its semaphore returns and panics when it is not zero: "sync: WaitGroup is reused
-// before previous Wait has returned" (sync/waitgroup.go, the read after runtime_SemacquireWaitGroup). The plain Wait
-// here slept on one event for the WaitGroup's whole life, which the Add from zero reset under the woken waiter, so the
-// waiter neither returned nor panicked.
+// before previous Wait has returned" (sync/waitgroup.go, the read after runtime_SemacquireWaitGroup).
 //
 // The reuse is a race in Go too: a woken waiter that reads the state before the new Add returns normally. So the first
-// row asks only that every waiter ENDS, and the rows that assert an outcome take the race away by holding the
-// WaitGroup's own lock across the calls (by reflection: the state is internal to go.sync). Under that hold no waiter
-// can read the state between the calls, and the lock is reentrant, so the calls run as written.
+// row asks only that every waiter ENDS. The rows that assert an outcome take the race away by writing the interleaving
+// out: with the waiters parked, they store the state word that the next Add would have left, and only then release the
+// waiters (WaitGroupWords.WakeInto). That is Go's own order, `wg.state.Store(0)` and then a runtime_Semrelease for each
+// waiter, with another goroutine's Add in between.
 //
 // These rows run with the scheduler off and read the plain Wait. The twin's rows are in WaitGroupTwinTests' child.
 [TestClass]
@@ -47,24 +46,6 @@ public class WaitGroupReuseTests
     {
         heap(new Δsync.WaitGroup(), out ж<Δsync.WaitGroup> box);
         return box;
-    }
-
-    // The WaitGroup's state object. It exists after the first Add.
-    private static object StateOf(ж<Δsync.WaitGroup> wg) =>
-        typeof(Δsync.WaitGroup).GetField("st", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(wg.Value)!;
-
-    // The lock Add, Wait and the twin take.
-    internal static object GateOf(ж<Δsync.WaitGroup> wg)
-    {
-        object state = StateOf(wg);
-        return state.GetType().GetField("Gate", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(state)!;
-    }
-
-    // The registered waiters, as a count that can be read without the lock (the cost reading waits on it).
-    private static ICollection ParkedOf(ж<Δsync.WaitGroup> wg)
-    {
-        object state = StateOf(wg);
-        return (ICollection)state.GetType().GetField("Parked", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(state)!;
     }
 
     // K goroutines in the plain Wait. Each records what its Wait threw, if anything.
@@ -180,8 +161,8 @@ public class WaitGroupReuseTests
 
     // ---- U2: the panic, exact ---------------------------------------------------------------------------------------
 
-    // K waiters parked on one count. Done and Add(1) run under one hold of the WaitGroup's lock, so every waiter reads a
-    // count of 1 after its wake. Go's `wg.state.Load() != 0` is true for each, and each panics.
+    // K waiters parked on one count, released into a count of 1. Go's `wg.state.Load() != 0` is true for each, and each
+    // panics.
     [TestMethod]
     public void EveryWaiterPanicsAsGoDoesWhenTheCountIsRaisedBeforeItsRead()
     {
@@ -190,11 +171,7 @@ public class WaitGroupReuseTests
         PlainWaiters run = new(Waiters, wg);
         run.AwaitParked(WaitReason.SyncWaitGroupWait);
 
-        lock (GateOf(wg))
-        {
-            wg.Done();
-            wg.Add(1);
-        }
+        WaitGroupWords.WakeInto(wg, Waiters, WaitGroupWords.CountOfOne);
 
         bool ended = run.AwaitEnded(RoundDeadlineMs);
         wg.Done();
@@ -205,9 +182,8 @@ public class WaitGroupReuseTests
 
     // ---- U3: no panic at zero ---------------------------------------------------------------------------------------
 
-    // The bound on U2. Done, Add(1), Done under the hold: the count went up and came back, and it is zero at every
-    // waiter's read. Go reads the state, not its history, and returns. A check that asked "was there a later Add" would
-    // panic here.
+    // The bound on U2: the count went up and came back before any waiter read it, so the state is zero at every read. Go
+    // reads the state, not its history, and returns.
     [TestMethod]
     public void NoWaiterPanicsWhenTheCountIsBackAtZeroAtItsRead()
     {
@@ -216,12 +192,7 @@ public class WaitGroupReuseTests
         PlainWaiters run = new(Waiters, wg);
         run.AwaitParked(WaitReason.SyncWaitGroupWait);
 
-        lock (GateOf(wg))
-        {
-            wg.Done();
-            wg.Add(1);
-            wg.Done();
-        }
+        WaitGroupWords.WakeInto(wg, Waiters, 0);
 
         Assert.IsTrue(run.AwaitEnded(TimeoutMs), $"{run.Ended} of {run.Count} waiters ended");
         run.AssertAllReturned();
@@ -230,9 +201,9 @@ public class WaitGroupReuseTests
     // ---- U4: the bubble flag ----------------------------------------------------------------------------------------
 
     // Go's state word holds the synctest bubble flag beside the counter and the waiter count, and the waiter's read is of
-    // the whole word. Inside a bubble, Done then Add(0) under the hold leaves the counter at zero and no waiter, and the
-    // Add(0) sets the flag again (waitgroup.go: `wg.state.Or(waitGroupBubbleFlag)` runs for every Add from a bubble). So
-    // the word is not zero and Go's waiter panics. Nothing but the flag says so here.
+    // the whole word. An Add(0) from a bubble leaves the counter at zero and no waiter, and sets the flag
+    // (waitgroup.go: `wg.state.Or(waitGroupBubbleFlag)` runs for every Add from a bubble). So the word is not zero and
+    // Go's waiter panics. Nothing but the flag says so here.
     [TestMethod]
     public void TheBubbleFlagAloneMakesTheWaiterPanicAsGoDoes()
     {
@@ -265,11 +236,7 @@ public class WaitGroupReuseTests
 
                     SyncTestBubble.Wait();      // returns once the waiter is durably blocked in Wait
 
-                    lock (GateOf(wg))
-                    {
-                        wg.Done();
-                        wg.Add(0);
-                    }
+                    WaitGroupWords.WakeInto(wg, 1, WaitGroupWords.BubbleFlag);
 
                     Assert.IsTrue(SpinWait.SpinUntil(() => Volatile.Read(ref ended) == 1, TimeoutMs), "the waiter ended");
                 });
@@ -314,153 +281,49 @@ public class WaitGroupReuseTests
 
     // ---- U9: the race lands before the waiter sleeps (G's row of 2026-11-28) -------------------------------------------
 
-    // The plain waiter spins for a short while after it has registered, outside the lock, before it sleeps on it
-    // (waitgroup.cs, Wait's comment). The rows above wait until the waiter is parked and asleep. This one lands Done and
-    // Add(1) earlier: the test thread watches, without the lock, for the waiter's park to be published, takes the
-    // WaitGroup's lock at once, reads the waiter's thread state and calls Done and Add(1) under that same hold.
-    //
-    // A waiter asleep in Monitor.Wait reads WaitSleepJoin. One that reads anything else has registered and is not asleep,
-    // and it cannot go to sleep while the test holds the lock: it leaves through the spin's exit, takes the lock after
-    // the Add, finds its generation moved and the count at 1, and never calls Monitor.Wait. Go's waiter, woken into a
-    // count of 1, panics; so must this one, in every round, whichever side of the sleep the calls landed on.
-    //
-    // The row prints how many rounds landed before the sleep beside the round count, and on a machine with more than
-    // one processor it requires at least one. Two limits, both named: a waiter that has left its spin and is blocked
-    // taking the lock the test holds reads WaitSleepJoin too, and so does one inside a Thread.Sleep(0) of its spin, so
-    // "asleep" is an upper bound and "not asleep" a lower one;
-    // and from outside the test cannot tell a spin ended by the generation it read from a spin that ran out, since both
-    // go straight to the read under the lock.
-    //
-    // The control rounds give the classifier its other answer: there the calls land only under a hold in which the
-    // waiter reads asleep. The test waits until the waiter's thread reads WaitSleepJoin with the WaitGroup's reason and
-    // then takes the lock, but that first read is not proof of the sleep: SpinWait.SpinOnce calls Thread.Sleep(0) on
-    // some of its turns, and a thread inside Sleep(0) reads WaitSleepJoin too. A waiter caught there has left Sleep(0)
-    // by the time the test holds the lock and reads not asleep (hosted windows, 2026-11-28: 19 of 20; linux/amd64 under
-    // 8 busy loops on 4 processors: about 1,900 of 2,000). So a control round that reads not asleep under its hold lets
-    // go without a call and goes round: the waiter, left alone, reaches Monitor.Wait and stays there. The row prints
-    // how many holds came early.
+    // The rows above wait until the waiter is parked. This one releases it the moment it is counted in the state word,
+    // which is before it queues on the semaphore. So the release lands on any side of the queueing, the waiter's spin and
+    // its sleep, and in every round the waiter reads a count of 1 and panics.
     [TestMethod]
-    public void AWaiterNotYetAsleepPanicsAsGoDoesWhenTheCountIsRaisedBeforeItSleeps()
+    public void AWaiterReleasedAsSoonAsItIsCountedPanicsAsGoDoes()
     {
-        const int rounds = 200, controlRounds = 20;
-        int notAsleep = 0, asleep = 0, panicked = 0;
-
-        // waitgroup.cs writes the waiter's spin count out as a number: ManualResetEventSlim's default at .NET 10 (35, or 1
-        // on one processor). Nothing else compares the two, so a runtime that moves the default fails here by name.
-        using (ManualResetEventSlim slim = new(false))
-            Assert.AreEqual(Environment.ProcessorCount == 1 ? 1 : 35, slim.SpinCount, "ManualResetEventSlim's default spin count is the count the plain Wait in waitgroup.cs spins for");
+        const int rounds = 2_000;
+        int queued = 0;
 
         for (int round = 1; round <= rounds; round++)
         {
-            if (LandBeforeTheSleep(round, waitUntilAsleep: false, out _))
-                asleep++;
-            else
-                notAsleep++;
+            ж<Δsync.WaitGroup> wg = NewWaitGroup();
+            wg.Add(1);
+            PlainWaiters run = new(1, wg);
+            long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency * TimeoutMs / 1000;
 
-            panicked++;
-        }
-
-        int controlAsleep = 0, controlEarlyHolds = 0;
-
-        for (int round = 1; round <= controlRounds; round++)
-        {
-            if (LandBeforeTheSleep(round, waitUntilAsleep: true, out int earlyHolds))
-                controlAsleep++;
-
-            controlEarlyHolds += earlyHolds;
-        }
-
-        Console.WriteLine($"WGREUSE READING before-sleep processors={Environment.ProcessorCount} rounds={rounds} not-asleep={notAsleep} asleep={asleep} panicked={panicked} control-rounds={controlRounds} control-asleep={controlAsleep} control-early-holds={controlEarlyHolds}");
-
-        Assert.AreEqual(controlRounds, controlAsleep, "every control round landed its calls under a hold in which the waiter read asleep");
-
-        if (Environment.ProcessorCount > 1)
-            Assert.IsTrue(notAsleep > 0, $"at least one of {rounds} rounds landed Done and Add before the waiter slept");
-    }
-
-    // One round on a fresh WaitGroup. Answers whether the waiter's thread read WaitSleepJoin under the hold in which
-    // Done and Add(1) ran, and fails by name unless the waiter then panicked with Go's text. A control round
-    // (waitUntilAsleep) makes the calls only under a hold in which that read says asleep, and counts in earlyHolds the
-    // holds it let go because the read said otherwise.
-    private static bool LandBeforeTheSleep(int round, bool waitUntilAsleep, out int earlyHolds)
-    {
-        string arm = waitUntilAsleep ? "control round" : "round";
-        ж<Δsync.WaitGroup> wg = NewWaitGroup();
-        wg.Add(1);
-        object gate = GateOf(wg);
-        ICollection registered = ParkedOf(wg);
-        Thread? thread = null;
-        Goroutine? goroutine = null;
-        Exception? thrown = null;
-        int ended = 0;
-
-        Goroutine.Start(() =>
-        {
-            Volatile.Write(ref goroutine, Goroutine.Current);
-            Volatile.Write(ref thread, Thread.CurrentThread);
-
-            try
-            {
-                wg.Wait();
-            }
-            catch (Exception ex)
-            {
-                thrown = ex;
-            }
-
-            Volatile.Write(ref ended, 1);
-        });
-
-        long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency * TimeoutMs / 1000;
-        bool landed = false, sawAsleep = false;
-        earlyHolds = 0;
-
-        // A round that is not a control goes through this loop once.
-        while (!landed && Stopwatch.GetTimestamp() < deadline)
-        {
-            if (waitUntilAsleep)
-            {
-                Assert.IsTrue(SpinWait.SpinUntil(() => Volatile.Read(ref goroutine) is { State: GoroutineState.Parked, Reason: WaitReason.SyncWaitGroupWait } &&
-                                                       (Volatile.Read(ref thread)!.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0, TimeoutMs),
-                    $"{arm} {round}: the waiter's thread read WaitSleepJoin in its Wait ({earlyHolds} holds came early)");
-            }
-
-            // The waiter publishes its park under the lock, just before it leaves the lock for its spin. This thread
-            // watches for that without the lock and without yielding: a thread that queued for the lock, or gave up its
-            // processor, would come back after the spin was over.
-            while (Volatile.Read(ref goroutine) is not { State: GoroutineState.Parked } && Stopwatch.GetTimestamp() < deadline)
+            while (WaitGroupWords.Waiters(wg) != 1 && Stopwatch.GetTimestamp() < deadline)
                 Thread.SpinWait(1);
 
-            lock (gate)
-            {
-                if (registered.Count != 1)
-                    break;
+            queued += RuntimeSemaphore.Waiters(WaitGroupWords.Sema(wg));
+            WaitGroupWords.WakeInto(wg, 1, WaitGroupWords.CountOfOne);
 
-                sawAsleep = (Volatile.Read(ref thread)!.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0;
-
-                if (waitUntilAsleep && !sawAsleep)
-                {
-                    earlyHolds++;       // the first read caught the waiter's spin in Sleep(0): let go and go round
-                    continue;
-                }
-
-                wg.Done();
-                wg.Add(1);
-                landed = true;
-            }
+            Assert.IsTrue(run.AwaitEnded(TimeoutMs), $"round {round}: the waiter ended");
+            run.AssertAllPanickedAsGoDoes();
         }
 
-        Assert.IsTrue(landed, waitUntilAsleep
-            ? $"{arm} {round}: the waiter registered and read asleep under a hold within {TimeoutMs} ms ({earlyHolds} holds came early)"
-            : $"{arm} {round}: the waiter registered");
+        Console.WriteLine($"WGREUSE READING as-counted rounds={rounds} already-queued={queued}");
+        Assert.IsTrue(queued < rounds, "at least one round released the waiter before it queued");
+    }
 
-        bool done = SpinWait.SpinUntil(() => Volatile.Read(ref ended) == 1, RoundDeadlineMs);
-        wg.Done();      // the count back to zero
+    // ---- U10: Add's own misuse panic ----------------------------------------------------------------------------------
 
-        Assert.IsTrue(done, $"{arm} {round}: the waiter ended (it was {(sawAsleep ? "asleep" : "not asleep")} at the Done that reached zero)");
-        Assert.IsTrue(thrown is PanicException, $"{arm} {round}: the waiter panicked ({(sawAsleep ? "asleep" : "not asleep")} at the Done): it {(thrown is null ? "returned normally" : $"threw {thrown}")}");
-        Assert.AreEqual(Reused, thrown!.Message, $"{arm} {round}: the waiter panicked with Go's text");
-        return sawAsleep;
+    // Go's Add panics when it raises a count of zero while a waiter is counted: that waiter's Wait is still on its way
+    // out. (Add's second panic with this text, after `wg.state.Load() != state`, needs another goroutine to write the word
+    // between two of Add's own instructions, so no row reaches it on purpose.)
+    [TestMethod]
+    public void AnAddFromZeroWithAWaiterCountedPanicsAsGoDoes()
+    {
+        ж<Δsync.WaitGroup> wg = NewWaitGroup();
+        WaitGroupWords.State(wg) = 1;
+
+        PanicException thrown = Assert.ThrowsException<PanicException>(() => wg.Add(1));
+        Assert.AreEqual("sync: WaitGroup misuse: Add called concurrently with Wait", thrown.Message);
     }
 
     // ---- The default-mode cost reading (G's required reading; reported, never asserted) ------------------------------
@@ -491,9 +354,7 @@ public class WaitGroupReuseTests
 
         Assert.IsFalse(GoScheduler.Enabled, "the reading is of the default mode");
 
-        // The plain Wait spins as long as this event does before it sleeps (waitgroup.cs); the line keeps the number honest.
-        using (ManualResetEventSlim slim = new(false))
-            Console.WriteLine($"WGREUSE COST processors={Environment.ProcessorCount} event-spin-count={slim.SpinCount}");
+        Console.WriteLine($"WGREUSE COST processors={Environment.ProcessorCount}");
 
         Cost("one-waiter-handoff", waiters: 1, generations: 100_000, static generations => OneWaiterHandOff(generations, 0));
         Cost("one-waiter-go", waiters: 1, generations: 100_000, OneWaiterGoShaped);
@@ -577,7 +438,6 @@ public class WaitGroupReuseTests
         ж<Δsync.WaitGroup> wg = NewWaitGroup();
         wg.Add(1);
         wg.Done();
-        ICollection parked = ParkedOf(wg);
         int kicked = 0;
 
         Thread helper = new(() =>
@@ -585,7 +445,7 @@ public class WaitGroupReuseTests
             for (int generation = 1; generation <= generations; generation++)
             {
                 int wanted = generation;
-                SpinUntil(() => Volatile.Read(ref kicked) == wanted && parked.Count == 1, "the waiter to register");
+                SpinUntil(() => Volatile.Read(ref kicked) == wanted && WaitGroupWords.Waiters(wg) == 1, "the waiter to register");
                 Hold(holdMicroseconds);
                 wg.Done();
             }
@@ -628,7 +488,6 @@ public class WaitGroupReuseTests
         ж<Δsync.WaitGroup> wg = NewWaitGroup();
         wg.Add(1);
         wg.Done();
-        ICollection parked = ParkedOf(wg);
         using SemaphoreSlim start = new(0);
         long finished = 0;
         int stop = 0, exited = 0;
@@ -667,7 +526,7 @@ public class WaitGroupReuseTests
             long target = (long)generation * waiters;
             wg.Add(1);
             start.Release(waiters);
-            SpinUntil(() => parked.Count == waiters || Volatile.Read(ref thrown) is not null, "every waiter to register");
+            SpinUntil(() => WaitGroupWords.Waiters(wg) == waiters || Volatile.Read(ref thrown) is not null, "every waiter to register");
             Hold(holdMicroseconds);
             wg.Done();
             SpinUntil(() => Interlocked.Read(ref finished) == target || Volatile.Read(ref thrown) is not null, "every waiter to return");
@@ -680,5 +539,38 @@ public class WaitGroupReuseTests
         start.Release(waiters);
         SpinUntil(() => Volatile.Read(ref exited) == waiters, "the waiters to exit");
         return ticks * (1e9 / Stopwatch.Frequency) / generations;
+    }
+}
+
+// Go's two words of a WaitGroup, read and written from outside the package: `state` (the count in the high 32 bits, the
+// bubble flag in bit 31, the number of waiters below it) and `sema`, the semaphore its waiters sleep on.
+internal static class WaitGroupWords
+{
+    internal const ulong CountOfOne = 1UL << 32;
+    internal const ulong BubbleFlag = 0x8000_0000;
+
+    private static readonly FieldRefFunc<Δsync.WaitGroup, uint> s_sema = typeof(Δsync.WaitGroup)
+        .GetMethod("Ꮡsema", BindingFlags.Static | BindingFlags.NonPublic)!
+        .CreateDelegate<FieldRefFunc<Δsync.WaitGroup, uint>>();
+
+    // Go's struct is sixteen bytes with `state` first.
+    internal static ref ulong State(ж<Δsync.WaitGroup> wg)
+    {
+        Assert.AreEqual(16, Unsafe.SizeOf<Δsync.WaitGroup>(), "a WaitGroup is Go's sixteen bytes");
+        return ref Unsafe.As<Δsync.WaitGroup, ulong>(ref wg.Value);
+    }
+
+    internal static ж<uint> Sema(ж<Δsync.WaitGroup> wg) => wg.of(s_sema);
+
+    internal static int Waiters(ж<Δsync.WaitGroup> wg) => (int)(Volatile.Read(ref State(wg)) & 0x7fff_ffff);
+
+    // What Add does to a WaitGroup whose count reached zero, with the next writer's word in place of Go's zero.
+    internal static void WakeInto(ж<Δsync.WaitGroup> wg, int waiters, ulong state)
+    {
+        Volatile.Write(ref State(wg), state);
+        ж<uint> sema = Sema(wg);
+
+        for (int i = 0; i < waiters; i++)
+            RuntimeSemaphore.Release(sema, handoff: false);
     }
 }

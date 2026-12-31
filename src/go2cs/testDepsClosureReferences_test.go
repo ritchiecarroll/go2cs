@@ -26,6 +26,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -139,6 +140,45 @@ func TestTestProjectReferencesTheDependencyClosure(t *testing.T) {
 	resetPackageState(&packages.Package{})
 }
 
+// k8s.io/api's tests (P4, 2026-12-27, J475): the module requires golang.org/x/net, and net/http imports the standard
+// library's own copy of golang.org/x/net/http2/hpack by the same path. Go links both. The closure was a set of import paths,
+// so the test project named the module's package alone, and the test program ended at its start with a
+// FileNotFoundException for go.vendor.golang.org.x.net.http2.hpack.
+func TestDependencyClosureNamesBothPackagesOfOneImportPath(t *testing.T) {
+	const hpack, idna = "golang.org/x/net/http2/hpack", "golang.org/x/net/idna"
+
+	leaf := func(path string) *packages.Package { return &packages.Package{PkgPath: path} }
+
+	// Each of the two hpacks imports something of its own, so a walk that stops at the second one shows.
+	moduleHpack := &packages.Package{PkgPath: hpack, Imports: map[string]*packages.Package{"module/only": leaf("module/only")}}
+	vendoredHpack := &packages.Package{PkgPath: "vendor/" + hpack, Imports: map[string]*packages.Package{"vendored/only": leaf("vendored/only")}}
+	http := &packages.Package{PkgPath: "net/http", Imports: map[string]*packages.Package{hpack: vendoredHpack, idna: leaf("vendor/" + idna)}}
+
+	for _, c := range []struct {
+		name    string
+		imports map[string]*packages.Package
+		want    []string
+	}{
+		{"both", map[string]*packages.Package{"net/http": http, hpack: moduleHpack},
+			[]string{hpack, idna, "module/only", "net/http", "vendor/" + hpack, "vendored/only"}},
+		{"the standard library's alone", map[string]*packages.Package{"net/http": http},
+			[]string{hpack, idna, "net/http", "vendored/only"}},
+		{"the module's alone", map[string]*packages.Package{hpack: moduleHpack}, []string{hpack, "module/only"}},
+	} {
+		if got := testDependencyClosureImports([]*packages.Package{{PkgPath: "example/p", Imports: c.imports}}, "example/p"); !slices.Equal(got, c.want) {
+			t.Errorf("%s: the closure is %v, want %v", c.name, got, c.want)
+		}
+	}
+
+	// The module's hpack under test: the test project references it by itself, and the standard library's from here.
+	http.Imports["golang.org/x/net/http/httpguts"] = leaf("vendor/golang.org/x/net/http/httpguts")
+	got := testDependencyClosureImports([]*packages.Package{{PkgPath: hpack, Imports: map[string]*packages.Package{"net/http": http}}}, hpack)
+
+	if want := []string{"golang.org/x/net/http/httpguts", idna, "net/http", "vendor/" + hpack, "vendored/only"}; !slices.Equal(got, want) {
+		t.Errorf("under test: the closure is %v, want %v", got, want)
+	}
+}
+
 // dependencyClosureContains reports whether importPath is in the union of the packages' transitive import graphs.
 func dependencyClosureContains(production, internal, external *packages.Package, importPath string) bool {
 	seen := map[string]bool{}
@@ -205,7 +245,7 @@ func TestTestHostRootsItsRuntimeUsingWhenTheClosureShadowsRoot(t *testing.T) {
 	for _, shadowed := range []bool{false, true} {
 		dir := t.TempDir()
 
-		if err := writeTestHost(dir, packageNamespace, "github.com/spf13/cobra/doc", nil, nil, nil, nil, nil, "", nil, "", shadowed); err != nil {
+		if err := writeTestHost(dir, packageNamespace, "github.com/spf13/cobra/doc", nil, nil, nil, nil, nil, "", nil, "", shadowed, nil); err != nil {
 			t.Fatal(err)
 		}
 

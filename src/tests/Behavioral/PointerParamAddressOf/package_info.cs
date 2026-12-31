@@ -44,9 +44,12 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(Node))]
+[assembly: GoFieldAccess(typeof(T))]
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
+[assembly: GoBoundedGoroutine("literals.cs", 166, 13, 0)]
+[assembly: GoBoundedGoroutine("literals.cs", 314, 5, 1)]
 [assembly: GoBoundedGoroutine("main.cs", 83, 5, 0)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -57,7 +60,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAscooKmqIKmopSCgqamooKCpqKAgJKCpqKCgoKmooCSgoKmooKSgoKUgqaigoKUpqKCgqaigICSgqqigoKoooKoooKmgpSCgoKSgoKCgpSCgoKCgqKCgoKCgoKC", "45-45:1;51-51:1;58-58:1;66-70:1;90-90:1", "", "", "", "70:50,71:9")]
+[assembly: GoPositionMap("literals.go", "literals.cs", "ABAegpSigoKUprKClKaUkICAppKCgpSmppSCkoIACRCCtIKUspaSgpSUtpKCgoKClIKUloKigoKUlrKCgoKClJaCkJKCgoKWooKCgoKClKaCgpKCgoCAgICAgJSClJaSkICAkoKClJaggICSoICSoICSgoCSlpCAgICSkICAgJKWgpKCgpSClKSCkoCSgoKogoKggICSoICAkqKQgJKUgICAkqCAkoKCoICAkqCAgJKCsICAkoI=", "52-55:1;72-77:1;81-90:2;95-99:3;103-109:4;114-114:5;121-128:6;134-141:7;137-137:7.1;145-150:8;146-146:8.1;154-154:9;155-155:10;156-156:11;158-158:12;162-162:13;163-163:14;168-177:15;179-183:16;180-180:16.1;189-189:1;190-190:2;191-194:3;192-192:3.1;195-195:4;196-196:5;199-199:6;200-200:7;202-202:8", "", "248=Invoke/1/1/4", "", "250:54,251:13,305:56,306:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAscooKmqIKmopSCgqamooKCpqKAgJKCpqKCgoKmooCSgoKmooKSgoKUgqaigoKUpqKCgqaigICSgqqigoKoooKoooKmgpSCgoKSgoKCgpSCgoKCgqKCgoKCgoKClII=", "45-45:1;51-51:1;58-58:1;66-70:1;90-90:1", "", "", "", "70:50,71:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,7 +77,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Node {}
+    internal partial struct box {}
+    [GoBoxViews] public partial struct Node {}
+    [GoBoxViews] public partial struct T {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -83,6 +89,8 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸencodingꓸjson() => builtin.initPackage(typeof(encoding.json_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     // </ImportInitializers>
 }

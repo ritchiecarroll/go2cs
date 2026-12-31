@@ -116,9 +116,7 @@ public static class StructDeclarationSyntaxExtensions
 
         // A layout twin's Go field is listed once, as the twin (below). The converter also declares a by-value property
         // under the Go name beside the twin's storage; that property IS the twin, so it is not listed a second time
-        // (a defined type over the struct forwarded it twice, CS0102). A ref-only listing never sees it.
-        Dictionary<string, (string door, string storage)>? twins = filterToRefProperties ? null : TwinFields.Of(structDeclaration, semanticModel);
-
+        // (a defined type over the struct forwarded it twice, CS0102).
         foreach (MemberDeclarationSyntax member in structDeclaration.Members)
         {
             if (member.Modifiers.Any(SyntaxKind.StaticKeyword))
@@ -131,7 +129,7 @@ public static class StructDeclarationSyntaxExtensions
                         if (filterToRefProperties && propertyDeclaration.Type.Kind() != SyntaxKind.RefType)
                             continue;
 
-                        if (twins is not null && twins.ContainsKey(propertyDeclaration.Identifier.ValueText))
+                        if (TwinFields.IsTwinProperty(propertyDeclaration))
                             continue;
 
                         TypeSyntax propertyType = propertyDeclaration.Type is RefTypeSyntax refType ? refType.Type : propertyDeclaration.Type;
@@ -393,6 +391,30 @@ public static class StructDeclarationSyntaxExtensions
     }
 
     /// <summary>
+    /// The fields with an initializer whose type is one of the struct's type parameters, or a struct over one that is lifted
+    /// out of this declaration (<c>Queue_item&lt;T&gt;</c>). The converter writes one where the constraint states an array type,
+    /// <c>[T ~[4]byte]</c>: the length of the field's zero, which the type argument alone does not carry
+    /// (src/go2cs/arrayTypeArgZero.go, arrayCoreZero). An array or a channel has rules of its own.
+    /// </summary>
+    public static HashSet<string> GetInitializedTypeParameterMembers(this StructDeclarationSyntax structDeclaration)
+    {
+        string[] typeParameters = TypeArgumentSubstitution.TypeParameters(structDeclaration);
+
+        return new HashSet<string>(structDeclaration.Members
+            .OfType<FieldDeclarationSyntax>()
+            .Where(field => field.Declaration.Type switch
+            {
+                IdentifierNameSyntax type => typeParameters.Contains(type.Identifier.Text),
+                GenericNameSyntax { Identifier.Text: not ("array" or "channel") } type => type.TypeArgumentList.Arguments
+                    .OfType<IdentifierNameSyntax>().Any(argument => typeParameters.Contains(argument.Identifier.Text)),
+                _ => false
+            })
+            .SelectMany(field => field.Declaration.Variables)
+            .Where(variable => variable.Initializer is not null)
+            .Select(variable => variable.Identifier.Text), StringComparer.Ordinal);
+    }
+
+    /// <summary>
     /// The members the converter emitted READONLY under an explicit layout: the Go ZERO-SIZE fields of the
     /// zero-size-field layout arc (src/go2cs/zeroSizeFieldLayout.go). Only that arc emits `readonly` fields
     /// under <c>[StructLayout(LayoutKind.Explicit)]</c>, and the arc is bounded to unmanaged structs, so the
@@ -599,7 +621,7 @@ public static class StructDeclarationSyntaxExtensions
                 // Only a REF-RETURNING, non-indexer property is a converted struct's member surface
                 // (the embed accessor and its promoted field accessors); a by-value property is
                 // generator scaffolding (`Value` on a wrapper) and must not be forwarded.
-                IPropertySymbol { ReturnsByRef: true, IsIndexer: false } property => property.Type,
+                IPropertySymbol { ReturnsByRef: true, IsIndexer: false } property when !TwinFields.IsTwinProperty(property) => property.Type,
                 _ => null
             };
 
@@ -1275,6 +1297,20 @@ public static class StructDeclarationSyntaxExtensions
     }
 
     /// <summary>
+    /// The names a FOREIGN struct promotes from a third package that its cross-package class forwards from a box:
+    /// authentication/v1's <c>TokenReview</c> embeds meta/v1's <c>TypeMeta</c>, whose <c>GetObjectKind</c> returns its
+    /// receiver, so <c>v1ᴛTokenReviewᴛxpkg</c> holds it for <c>ж&lt;TokenReview&gt;</c> alone. A struct here that embeds
+    /// <c>*TokenReview</c> binds it on the embedded pointer; on the value it was CS1929 (controller-runtime's
+    /// <c>unversionedTokenReview</c>).
+    /// </summary>
+    public static HashSet<string> GetForeignPromotedBoxMethodNames(INamedTypeSymbol embedType, IAssemblySymbol? current = null) =>
+        new(GoMethodHosts.CrossPackageForwarderClass(embedType)?.GetMembers().OfType<IMethodSymbol>()
+            .Where(method => method is { IsExtensionMethod: true, Parameters: [{ RefKind: RefKind.None, Type: INamedTypeSymbol { Name: "ж", TypeArguments: [ITypeSymbol boxed] } }, ..] } &&
+                             SymbolEqualityComparer.Default.Equals(boxed.OriginalDefinition, embedType.OriginalDefinition) &&
+                             ForeignExtensionBinds(method, current))
+            .Select(method => method.Name) ?? [], StringComparer.Ordinal);
+
+    /// <summary>
     /// Whether <paramref name="receiver"/> is a generic type's receiver written over the METHOD's own type parameters,
     /// for an instantiation of that type: atomic.Pointer's methods are <c>Load&lt;T&gt;(this ж&lt;Pointer&lt;T&gt;&gt;)</c>,
     /// and an embed of <c>*atomic.Pointer[int]</c> is <c>Pointer&lt;nint&gt;</c>, which exact equality never matches. Missed,
@@ -1440,7 +1476,7 @@ public static class StructDeclarationSyntaxExtensions
 
                 // An alias ANOTHER package declares is a `global using` named with the package's qualifier, `midꓸIP`
                 // for `mid.IP`, and Go names the field after the last part, `IP`.
-                string? spelled = elementName?.Identifier.Text;
+                string? spelled = elementName?.Identifier.ValueText;
 
                 if (spelled is not null && spelled.Substring(spelled.LastIndexOf(TypeAliasDot, StringComparison.Ordinal) + 1) == member.Name)
                     return true;

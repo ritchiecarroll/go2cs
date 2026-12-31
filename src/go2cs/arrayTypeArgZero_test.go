@@ -206,7 +206,7 @@ func (t *CTable[T]) OkAnd(k string, x T) bool {
 		var warnings []string
 
 		for _, line := range strings.Split(stderr, "\n") {
-			if strings.Contains(line, "GO2CS2019") {
+			if strings.Contains(line, "GO2CS2019") && !strings.Contains(line, "panics when") {
 				warnings = append(warnings, line)
 			}
 		}
@@ -347,7 +347,7 @@ func main() {
 		"var fresh = Ꮡ(f());",
 		"var readsP = @new<T>();",
 		"var apart = @new<T>();",
-		"assign(ref apart.ValueSlot, v);",
+		"assign(apart, v);",
 		"var concrete = @new<nint>();",
 		"concrete.Value = 1;",
 		"static ж<T> carried<T, Tᴀ>(T v)",

@@ -156,11 +156,11 @@ internal static UntypedFloat D => -7.05306122448979611050e-01;
 internal static UntypedFloat folded => /* 19.0 / 35.0 */ 0.5428571428571428;
 ```
 
-A beyond-float64 value still routes to the `GoBigConst` (BigInteger) overflow path unchanged. (Guarded by the `UntypedConstDefine` behavioral test — package-level and function-local high-precision consts printed and compared against Go, which fails with the truncated `0.542857` emission; `SortArrayType` additionally locks the verbatim forms `1.0f`/`3.14e100`.)
+A value past `float64` has no declaration in the C# ([below](#a-constant-past-float64-is-a-comment)). (Guarded by the `UntypedConstDefine` behavioral test — package-level and function-local high-precision consts printed and compared against Go, which fails with the truncated `0.542857` emission; `SortArrayType` additionally locks the verbatim forms `1.0f`/`3.14e100`.)
 
 **A FUNCTION-BODY float const referencing a named untyped-float const folds the same way.**<!-- 2026-07-18 --> The exact-emission above is a *declaration* rule; the identical double-rounding hazard exists for a compile-time float constant computed in a FUNCTION body that references a named untyped-float const (`math.Pi`, `math.Ln10` — each emitted as a golib `UntypedFloat` wrapper already rounded to float64). Left as runtime C# arithmetic, `float64(100000 * Pi)` becomes `(float64)(100000D * Pi)` and rounds a SECOND time — 314159.2653589793, a ULP below Go's single arbitrary-precision fold 314159.26535897935 (`math`'s `TestLargeCos` was fed a −1-ULP argument; the trig algorithm itself is bit-exact), and `1 / Ln10` in `Log(x) * (1/Ln10)` the same. `foldedNamedFloatConstLiteral` emits the Go-folded value as a `/* <expr> */ <literal>` at the RESOLVED float width, at two sites: a `float64(…)`/`float32(…)` type CONVERSION (`convCallExpr`, restricted to a *basic* float target so a named float type keeps its generated wrapper path) and a computed-const OPERAND being cast to a concrete float in a binary expression (`convBinaryExprCore`, reusing the sibling's resolved type). The width is honored exactly — a float32 target rounds the exact constant STRAIGHT to float32 (`exactFloatText`'s `constant.Float32Val`), never through a float64 intermediate, which would double-round *differently* than Go's single round-to-float32. Gated to a COMPUTED float const that references a named untyped const: a bare named-const reference already renders as a single-rounded wrapper, and a pure-literal float const (`1.5 * 2.0`, no named ref) is the next rule's case. `math`'s `TestLargeCos/Sin/Tan/Sincos` and `TestLog10` depend on it, through folding sites across the sin/tan/atan/erf/jN/lgamma/pow families; the emission is a no-op on the behavioral corpus (nothing there exercises the pattern). (Guarded by the `NamedConstFloatFold` behavioral test — a `float64(100000*myPi)` conversion, its float32 counterpart, and a `1/myLn10` typed-float64 operand, output-compared vs Go.)
 
-**A literal-only float const folds only where C#'s steps would land off Go's value.**<!-- 2026-10-04 --> A float constant built only from literals (`1 - .999`, `0.1 + 0.2`) keeps its operator form (`1D - .999D`), which C# evaluates one operation at a time, rounding after each. That agrees with Go's exact-then-rounded value for most expressions (`1.5 * 2.0`), but not when a decimal with no exact binary form makes a step round differently: `1 - .999` is 0.001 in Go and 0.0010000000000000009 in C#, which is what `internal/trace/traceviewer`'s quantile list `[]float64{0, 1 - .999, 1 - .99, 1 - .95}` computed. `foldedInexactLiteralFloatConst` (`literalFloatConstFold.go`) works out the value the emitted operator form produces (a literal parsed to the nearest double, or float for a float32 target; a pair of integer operands kept as C# integer arithmetic, so `7/2 + .5` is 3.5 as in Go; each float operation rounded) and folds the expression to Go's value, in the same `/* <expr> */ <literal>` form as the named-constant fold, only when the two differ. Go's integer operators inside such an expression (`0.1 * (1 << 3) * 0.3`) take part: a shift or a remainder is exact in C# too, and an expression with a bit operation always folds. The decision is made once, for the outermost literal expression, so `(1 - .999) * 1000` folds whole to `/* (1 - .999) * 1000 */ 1D`; an expression whose steps already give Go's value keeps its operator form and so do all the literal operations inside it. (Guarded by `literalFloatConstFold_test.go`, with `1.5 * 2.0`, `7/2 + .5` and float32 `0.1 + 0.2`, `1.5 * (1 << 3)` and `1.0 / (1 << 24)` as the controls that must not fold, and by the `LiteralFloatConstFold` behavioral test, output-compared vs Go.)
+**A literal-only float const folds only where C#'s steps would land off Go's value.**<!-- 2026-10-04 --> A float constant built only from literals (`1 - .999`, `0.1 + 0.2`) keeps its operator form (`1D - .999D`), which C# evaluates one operation at a time, rounding after each. That agrees with Go's exact-then-rounded value for most expressions (`1.5 * 2.0`), but not when a decimal with no exact binary form makes a step round differently: `1 - .999` is 0.001 in Go and 0.0010000000000000009 in C#, which is what `internal/trace/traceviewer`'s quantile list `[]float64{0, 1 - .999, 1 - .99, 1 - .95}` computed. `foldedInexactLiteralFloatConst` (`literalFloatConstFold.go`) works out the value the emitted operator form produces (a literal parsed to the nearest double, or float for a float32 target; a pair of integer operands kept as C# integer arithmetic, so `7/2 + .5` is 3.5 as in Go; each float operation rounded) and folds the expression to Go's value, in the same `/* <expr> */ <literal>` form as the named-constant fold, only when the two differ. Go's integer operators inside such an expression (`0.1 * (1 << 3) * 0.3`) take part: a shift or a remainder is exact in C# too, and an expression with a bit operation always folds. The decision is made once, for the outermost literal expression, so `(1 - .999) * 1000` folds whole to `/* (1 - .999) * 1000 */ 1D`; an expression whose steps already give Go's value keeps its operator form and so do all the literal operations inside it. A part of `complex(re, im)` folds by the same rule at the width of the part (`foldedComplexArgument`, `complexParts.go`), and there a named constant may take part too; an integer part that float32 does not hold is cast to `float64`, or C# would take the `complex64` form. (Guarded by `literalFloatConstFold_test.go`, with `1.5 * 2.0`, `7/2 + .5` and float32 `0.1 + 0.2`, `1.5 * (1 << 3)` and `1.0 / (1 << 24)` as the controls that must not fold, and by the `LiteralFloatConstFold` and `ComplexConstantParts` behavioral tests, output-compared vs Go.)
 
 **A float constant has no negative zero.** Go evaluates constants exactly, so `-0.0` is the constant 0 and `x := -0.0` gives `1/x` as +Inf. C# negates the literal at run width and keeps the sign. A unary minus whose float constant value is zero renders its operand without the minus, a literal-only expression folds when its stepped value differs from Go's by BIT PATTERN (`-0.0 * 1` steps to -0, equal to 0 as a float), and a constant declaration's source literal is kept only when it denotes the same bits (`const negz = -0.0` emits `0`):
 
@@ -214,12 +214,43 @@ t *= G + F / (s + E + D / s);
 The guards are deliberately conservative — any doubt keeps today's `Untyped*` wrapper form:
 
 - **Function-local only** (package-level constants keep the wrapper: they are visible across functions whose contexts may differ, including from other files of the package).
-- **Untyped integer/rune/float/COMPLEX**, excluding any value on the `GoBigConst` (BigInteger) path. (Untyped complex was excluded while `complex128` had no non-`const` emission; a representable complex package-level const now emits a get-only property like `uintptr`, and the wrapper it replaces is actively *wrong* for it — see *A complex constant emits a complex VALUE* below. A complex use type tightens only an untyped-COMPLEX const: the converter never *widens* an untyped integer const to `complex128` because one use happens to be complex-typed.)
+- **Untyped integer/rune/float/COMPLEX**, excluding an integer past 64 bits (`GoBigConst`, a BigInteger) and a constant past `float64`. (Untyped complex was excluded while `complex128` had no non-`const` emission; a representable complex package-level const now emits a get-only property like `uintptr`, and the wrapper it replaces is actively *wrong* for it — see *A complex constant emits a complex VALUE* below. A complex use type tightens only an untyped-COMPLEX const: the converter never *widens* an untyped integer const to `complex128` because one use happens to be complex-typed.)
 - **Every use must record a concrete numeric basic type** in go/types' `Info.Types`, and all uses must agree on ONE basic kind. go/types records the implicit-conversion target for an untyped operand (`float64` for `C + x` with `x float64`), so a use that stays untyped (another constant's initializer), resolves to a NAMED type or type parameter, or records a non-numeric type (`string(c)`) disqualifies — as do mixed concrete types (`float64` and `float32` uses of one constant).
 - **No use may participate in constant folding**: an ancestor expression carrying a folded constant value (`uint64(B1) << 32` — cbrt's B1/B2 stay `UntypedInt`) disqualifies. Go folds untyped constant expressions at arbitrary precision; re-expressing an operand at a concrete C# type could change the folded result (or re-fold it in C#'s checked int32 arithmetic).
 - The exact value is re-checked representable in the resolved type (belt-and-braces — go/types already validated each use's conversion).
 
 A tightened constant composes with the exact-float emission above (the cbrt literals round-trip to their documented bit patterns, e.g. `C` ↔ `0x3FE15F15F15F15F1`), with the `iota` initializer (a position-0 `= iota` tightened to nint emits golib's constant bare — see the bare-iota rule below; any other tightened type keeps the folded value with the `/* iota */` comment), and with a float-KIND value under an INTEGER tightened type — `const infinity = 1e6` (go/printer; `1e6` lexes as a float literal) used only in int contexts emits the integer form `const nint infinity = 1000000;`, since a C# `1e6` double literal has no implicit conversion to nint and the tightening pass guaranteed integral representability. (Guarded by the `UntypedConstDefine` behavioral test's `tightenGuards` — single-type/append/defer/shift-operand uses tighten, mixed-type/const-feeding/folding uses keep the wrapper, and the narrow byte/int16/uint16 shifted consts keep the width retype (145, not 401), all output-compared vs Go — and by `BitwiseUntypedConst`, whose local `signBit = 1 << 63` now emits `const uint64` with the `(uint64)` operand casts dropped; `ConstShadowsParam` locks the shadow-rename interplay, its folded `int64(ns)` uses staying untightened.)
+
+## A constant past `float64` is a comment
+
+Go computes with constants larger than any `float64`, and only the value that is stored has to fit its type. No C# type holds such a
+constant, and the program can use it only as an operand of a constant expression. So go2cs leaves a comment in its place, and writes
+each expression that uses it as its value, a comparison and an argument of `complex` included:
+
+```go
+const (
+	n     = 1e1300
+	d     = 1e1299
+	big   = 1e400
+	third = big / 3
+)
+
+x := n / d
+fmt.Println(third > big)
+```
+<!-- illustration: adapted from src/tests/Behavioral/ConstantsPastFloat64/main.cs.target -->
+```csharp
+// const n = 1e1300; past float64: an expression that uses it is written as its value
+// const d = 1e1299; past float64: an expression that uses it is written as its value
+// const big = 1e400; past float64: an expression that uses it is written as its value
+// const third = big / 3; past float64: an expression that uses it is written as its value
+
+float64 x = /* n / d */ 10D;
+fmt.Println(/* third > big */ false);
+```
+
+A use that stayed a name would not compile, so a missing case cannot give a wrong value. (Guarded by the `ConstantsPastFloat64`
+behavioral test.)
 
 ## A complex constant emits a complex VALUE, rendered from its two exact halves
 
@@ -393,6 +424,8 @@ The fold now covers `uint64` **and** both native-width spellings — Go `uint` r
 | `[]uint64{1 + 1<<63}` | `9223372036854775809UL` | *unchanged* |
 
 The cast is spelled `nuint` for both native-width targets rather than naming the target: it is the primitive C# native unsigned type, and it converts implicitly to golib's `uintptr` struct and to a generated wrapper over `uintptr` alike — so one spelling covers `uint`, `uintptr`, and named types over either, with no target-name synthesis. The `uint64` emission is untouched (it already had an implicit conversion from `ulong`). The `unchecked(…)` wrapper makes the constant narrowing legal without a warning; `wholeExprIsCastOfType` peels it, so enclosing paths still recognize the cast (see [Native and Narrow Integer Types](native-and-narrow-integers.md)). (Guarded by the same `ConstSubexprOverflow` behavioral test, extended with a named-`uintptr` `Word` type plus plain `uintptr`/`uint`/`uint64` elements of the beyond-int64 shape, values verified vs Go.)
+
+**A shift, quotient or remainder of a step past int32 folds under every unsigned target.**<!-- 2026-12-28 --> A sum or a product that leaves `int` is an error in C#, but a shift drops the high bits with no message: `x == 4096*15<<16` compared a `uint32` with a negative `int`, and was false for the value that Go finds equal. An expression of integer literals alone with such a step now folds to its value, `x == unchecked((uint32)(4026531840UL))`. A literal shifted by itself keeps its operators, since it carries the type (`(uint32)3 << 30`), an expression whose steps all fit in `int` keeps them (`1024 * 3 << 4`), and so does a step beside a `long` (`(4294967296L) - 2`). A right shift of such an expression by 32 or more folds too: C# takes the count modulo 32, so `65536<<7>>38` was 131072 where Go has 0. (Guarded by the same `ConstSubexprOverflow` behavioral test, `shiftedSteps`, and by `TestShiftOfAStepPastInt32Folds`.)
 
 See [Named Numeric Types and Constant Contexts](named-numeric-types.md#named-numeric-types-and-constant-contexts) for how these interact with native-int and named numeric types. See also [example](https://github.com/ritchiecarroll/go2cs/tree/master/src/archived/Examples/Manual%20Tour%20of%20Go%20Conversions/basics/numeric-constants).
 
@@ -937,6 +970,11 @@ D h = (D)(int16)((0x7F00).Rsh((uint64)40));
 
 - **A named untyped constant shifts as an `int64`.** With `const big = 1 << 62`, `var c1 int8 = big >> 60`
   is `(int8)(((int64)(big)).Rsh((uint64)60))`.
+- **A named constant that a `uint32` does not hold is shifted as it is**, and the result takes the type: with
+  `const past = 1<<40 + 5`, `var u1 uint32 = past >> 9` is `(uint32)(past >> 9)`. The cast stood on the operand
+  before, `(uint32)past >> 9`, and dropped the bits the shift was about to bring down. So is every named constant
+  that is shifted by 32 or more into a defined type over `uint32`: `var u4 M = less >> 40` is `(M)(uint32)(less >> 40)`,
+  since C# takes the count of a 32-bit shift modulo 32.<!-- 2026-12-28 -->
 - **Where C# already computes Go's value the Go text stays.** A count below the operand's width
   (`300 >> 8`, `0x100000000 >> 40`), and a 64-bit target, whose cast widens the operand before the shift:
   `var b int64 = 300 >> 40` is `((int64)300 >> 40)`.

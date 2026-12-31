@@ -677,8 +677,8 @@ is re-measured by a guard. -->
 
 ## An index-only range over a slice or array reads no element
 <!-- src/go2cs/visitRangeStmt.go:924 `} else if (isSlice || isArray) && valExpr == "_" {` and :1017
-`foreach (%s%s in range(%s(%s)))` (the length call spelled by `v.golibCall("len")`); src/core/golib/builtin.cs:2383 `public static nint len<T>(in slice<T> slice)`,
-:2393 `public static nint len<T>(in sslice<T> slice)`, :2343 `public static nint len<T>(in array<T> array)`. -->
+`foreach (%s%s in range(%s(%s)))` (the length call spelled by `v.golibCall("len")`); src/core/golib/builtin.cs:2429 `public static nint len<T>(in slice<T> slice)`,
+:2439 `public static nint len<T>(in sslice<T> slice)`, :2389 `public static nint len<T>(in array<T> array)`. -->
 Go's index-only range (`for i := range s`, `for i, _ := range s`, or `for range s`) reads the length once and
 loads no element. The converter ranges the length, `foreach (var i in range(len(s)))`, when the operand is a
 slice, an array, a named slice or array type, a type parameter whose core type is one, or a variadic parameter
@@ -759,7 +759,7 @@ src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.go:11 `for 
 `for i, x[i] = range y` assigns two targets that already exist. Go assigns them as one statement, `i, x[i] = key, value`:
 it evaluates the index before it stores `i`, so each value goes to the index the previous iteration left. A C# `foreach`
 variable is read-only, so the loop iterates two temps and the body stores them, one statement each. Where the value's
-target reads the key's, or runs a call that may, the value is stored first:
+target reads the key's, the value is stored first:
 
 ```go
 for i, a[i%3] = range []int{10, 20, 30} {
@@ -772,8 +772,34 @@ foreach (var (iᴛ1, vᴛ1) in range(slice<nint>([10, 20, 30]))) {
 ```
 
 Every other pair keeps the written order, `for k, v = range m` among them. So does a range over a function, for which the
-Go compiler itself stores the key before it evaluates the value's target (`rangeValueStoredFirst`,
-`rangeAssignOrder.go`; behavioral test `RangeAssignPairOrder`).
+Go compiler itself stores the key before it evaluates the value's target: converted to a call of its iterator, its body
+opens with one assignment for each (`rangeValueStoredFirst`, `rangeAssignOrder.go`; behavioral test
+`RangeAssignPairOrder`).
+
+## A range clause or a `select` receive whose target holds a call assigns it in the body
+
+Go evaluates such a target as an assignment's: its calls run, then its variables are read. In `for s[i][f()] = range x`,
+where `f` changes `i`, each value goes to the row `f` left. C# reads `s[i]` first. So the clause is rewritten on the
+syntax tree, before any analysis, to define variables of its own, and the body opens with the assignment, which is
+converted as any other is, its calls ahead of it:
+
+```go
+for c.s[at][f(1)] = range 3 {
+}
+```
+<!-- source: src/tests/Behavioral/RangeAssignPairOrder/targets.cs:88-91 -->
+```csharp
+foreach (var keyᴛ1 in range(3)) {
+    var evalᴛ1 = f(1);
+    c.s[at][evalᴛ1] = keyᴛ1;
+}
+```
+
+A pair is one assignment, as Go's compiler makes it, `(c.s[at][evalᴛ10], c.s[at][evalᴛ11]) = (keyᴛ9, valueᴛ2);`, and two
+over a function. A `select` case is rewritten the same way, `case s[i][f()], ok = <-ch:` to a case that receives into two
+variables and opens with their assignment. A target with no call keeps the direct form, and so does one whose only
+calls are conversions, constants, `len`, `cap`, `min` and `max` (`rangeTargetOrder.go`; behavioral test
+`RangeAssignPairOrder`, `targets.go`).
 
 ## A blank scalar range variable never emits as `_`
 A `range` with no iteration variable (or an explicit blank) over a **scalar-yield** source — a channel, an integer (Go 1.22 `for range n`), a single-value yield function in the `foreach` form, or a slice or array (whose index-only range also lowers to `range(len(x))`) — needs a C# `foreach` iteration variable, and that variable must **not** be named `_`: in a scalar `foreach` position C# declares a genuine read-only variable *named* `_` (only tuple-deconstruction `_` is a discard), which shadows the discard idiom for the entire loop body. Any Go blank assignment inside the body (`_ = f(x)` — evaluate and discard) then resolves to that variable and becomes an illegal write to a `foreach` iteration variable (**CS1656**; first hit: `encoding/binary`'s `BenchmarkSize`, `for range b.N { _ = Size(data) }`). The converter emits a marked temp instead:
@@ -791,7 +817,7 @@ foreach (var _ᴛ1 in range((~bΔ1).N)) {
 Tuple positions are unaffected — `foreach (var (_, data) in …)` keeps the true C# discard. A range-over-func loop
 converted to a call of its iterator has no `foreach` variable: its body is a lambda that takes the value as a
 parameter, `(nint _) =>`, which the body may assign.
-<!-- src/tests/Behavioral/RangeFuncFrameNames/main.go:61 `for range count(1) {` -> main.cs.target:52
+<!-- src/tests/Behavioral/RangeFuncFrameNames/main.go:62 `for range count(1) {` -> main.cs.target:52
      `seqᴛ1([GoFunc("f-range1")] (nint _) => {`; C# treats a lone `_` lambda parameter as a named parameter. -->
 Guarded by the `RangeStatements` behavioral test (blank int-range and blank channel-range, each with a body blank assignment; the compile phase is the guard — a `_`-named iteration variable is CS1656).
 
@@ -1015,14 +1041,16 @@ order of side effects, the goroutine that runs the body, and the panics for a mi
 - a loop whose range expression is a function literal, or has a type parameter's type;
 - a loop whose body returns results from a function with a result named `_`.
 
-A kept loop's body runs in the enclosing function's frame, so `runtime.Caller` inside it reports the enclosing
-function, where Go reports `<outer>-range<N>`.
+A kept loop's body runs in the enclosing method. The file's position record lists each such body's Go lines and
+name (`GoPositionMapAttribute`, `RangeBodies`), and a frame of that method on those lines takes the name, so
+`runtime.Caller` inside it reports `<outer>-range<N>` as Go does. Under Native AOT, which reads no source position, it
+reports the enclosing function.
 
 Guarded by: `RangeFuncOracle` (Go's own `rangefunc_test.go` as a program, output compared with Go),
 `RangeFuncLoweredShapes`, `RangeFuncLoweredCaptures` and `RangeFuncLoweredJumps` (behavioral, output compared
 with Go), `RangeFuncFrameNames` (behavioral, output compared with Go: the name `runtime.FuncForPC` reads in
-thirteen places, the function, its literals, nested and sibling bodies, a loop in a literal, a loop in a method,
-a loop after a kept loop and inside one, and a loop after ranges over an int, a slice and a channel),
+the function, its literals, nested and sibling bodies, a loop in a literal, a loop in a method, inside kept loops
+of each form, and a loop after ranges over an int, a slice and a channel),
 `GenericTypeInference`, `ProxyContainerForwarding` and `SelectStatement` (goldens), the converter unit test
 `TestRangeOverFuncLoweringDecision`, and GolibTests `RangeFuncStateTests` and `RuntimeErrorClassesTests`.
 
@@ -1419,7 +1447,7 @@ func keptDefer() (out []int) {
 	return
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:361-369 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:362-370 -->
 ```csharp
 internal static slice<nint> /*out*/ keptDefer() { slice<nint> @out = default; GoFrame ᒐ = default; try {
     // range over func on a coroutine: defer in body
@@ -1474,7 +1502,7 @@ The emitted form of a kept loop (`.Invoke`, the spelled-out type arguments) is i
 too, `foreach (var x in range<nint>(one, loopᴛ1))`, because C# infers none from a method group (CS0453 without them). A loop
 that assigns variables that exist (`for last = range seq`) iterates a temp and copies it in, as a loop over a slice does:
 
-<!-- source: src/tests/Behavioral/RangeFuncAssignVars/main.cs.target:36-38 -->
+<!-- source: src/tests/Behavioral/RangeFuncAssignVars/main.cs.target:37-39 -->
 ```csharp
     var loopᴛ1 = new golib.RangeFuncLoop();
     try { foreach (var iᴛ1 in range<nint>(seq, loopᴛ1)) {

@@ -36,6 +36,12 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 
 		if !v.liftedTypeExists(structType) {
 			liftedName := v.visitStructType(structType, eltType, name, nil, true, nil)
+
+			// Over the declaration's type parameters the lift takes them as its arguments: `type Pair[T any] [2]struct{ V T }`.
+			if constructed, ok := v.liftedTypeMap[eltType]; ok {
+				liftedName = constructed
+			}
+
 			csTypeName = liftedName
 			goTypeName = liftedName
 		} else if ln, ok := v.liftedTypeMap[eltType]; ok {
@@ -66,6 +72,11 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 		// An ERASED type parameter (`type ps []P` under `[P *cell]`) is not in the emitted parameter list, so its
 		// written name binds nothing: it takes the type system's rendering below, its pointer type (`[]ж<cell>`).
 		goTypeName = ident.Name
+
+		if ownName, own := predeclaredNamedType(v.info.TypeOf(arrayType.Elt), v.pkg); own {
+			goTypeName = ownName
+		}
+
 		csTypeName = convertToCSTypeName(goTypeName)
 	} else if eltType := v.info.TypeOf(arrayType.Elt); eltType != nil {
 		// Use the fully-qualified name (getFullyQualifiedTypeName) rather than the package-aliased form: the
@@ -180,7 +191,7 @@ func (v *Visitor) emitDefinedArrayType(csTypeName, goTypeName string, eltType ty
 	typeParams, constraints := v.getGenericDefinition(identType)
 	typeParams = v.liftedDeclTypeParams(identType, typeParams)
 
-	v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType))
+	v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType)+v.definedShapeAttr(identType))
 	v.writeString(target, "%s%s%s%spartial struct %s%s%s%s;", keyDimsComment(definedContainerKeyDims(identType)), namedArrayElemDimsAttr(identType), definedContainerDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 	v.writeCommentString(target, comment, commentAnchor+typeLenDeviation)
 	v.writePendingTypeComment(target, identType)
@@ -511,6 +522,10 @@ func (v *Visitor) zeroValueInitializer(t types.Type) string {
 // `default` for every other type argument.
 func (v *Visitor) typeParamZero(t types.Type) string {
 	if _, isTypeParam := types.Unalias(t).(*types.TypeParam); !isTypeParam {
+		if zero := v.arrayCoreZero(t); zero != "" {
+			return zero
+		}
+
 		// A struct that holds a type parameter by value (`var c Cell[T]`): its zero tests the parameter the same way.
 		return v.unsizedStructZero(t)
 	}
@@ -519,6 +534,11 @@ func (v *Visitor) typeParamZero(t types.Type) string {
 	// site supplied, since an array type argument's length is not in its C# type (arrayDimsCompanion.go).
 	if companion := v.arrayDimsCompanionFor(t); companion != "" {
 		return fmt.Sprintf("GoArrayZero.Of<%s, %s>()", v.getCSharpTypeName(t), companion)
+	}
+
+	// A constraint that states the array type states its length.
+	if zero := v.arrayCoreZero(t); zero != "" {
+		return zero
 	}
 
 	// No companion: builtin.GoZero<T>() panics by name when the type argument is an array, whose length nothing here
@@ -539,6 +559,10 @@ func (v *Visitor) arrayElemFactory(elemType types.Type) string {
 	// or the plain zero where it supplied none (arrayDimsCompanion.go).
 	if companion := v.arrayDimsCompanionFor(elemType); companion != "" {
 		return fmt.Sprintf("GoArrayZero.Of<%s, %s>()", v.getCSharpTypeName(elemType), companion)
+	}
+
+	if zero := v.arrayCoreZero(elemType); zero != "" {
+		return zero
 	}
 
 	// A NAMED element keeps its own zero-value handling — an array wrapper allocates its backing

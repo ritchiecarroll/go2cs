@@ -287,7 +287,7 @@ internal static partial void main() {
     fmt.Println("assert", ((any)v)._<lib.Decoder>().Decode(), ((any)(Ꮡv))._<lib.Decoder>().Decode());
     var vʗ1 = v;
     var recvʗ1 = v;
-    var f = () => recvʗ1.WNear.Near.Decode();
+    var f = [GoWrapper("near0.Decode-fm", "PromotedForeignDepth/lib")] () => recvʗ1.WNear.Near.Decode();
     var g = ((Func<ByValue, @string>)((p0) => p0.WNear.Near.Decode()));
     fmt.Println("method value", f(), "method expression", g(v));
 
@@ -385,6 +385,8 @@ internal static partial void main() {
     interfaceTies();
     definedTies();
     twoNames();
+    recorded();
+    twoPointers();
 }
 
 } // end main_package

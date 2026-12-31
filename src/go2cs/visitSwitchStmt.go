@@ -142,6 +142,38 @@ func isTerminatingStmtList(list []ast.Stmt, info *types.Info) bool {
 	return false
 }
 
+// splitLabeledFallthroughs writes a clause's last statement `next: fallthrough` as the two statements Go takes it for,
+// `next:` and `fallthrough`. Every reader of a clause looks for the fallthrough itself at the end of its body; under a label it
+// was missed, and the clause ended there without a word: github.com/jackc/pgx/v5's `sslmode=require` with a root certificate
+// goes to the next clause that way.
+func splitLabeledFallthroughs(file *ast.File) {
+	if file == nil {
+		return
+	}
+
+	ast.Inspect(file, func(n ast.Node) bool {
+		clause, ok := n.(*ast.CaseClause)
+
+		if !ok || len(clause.Body) == 0 {
+			return true
+		}
+
+		labeled, ok := clause.Body[len(clause.Body)-1].(*ast.LabeledStmt)
+
+		for ok {
+			if branch, isBranch := labeled.Stmt.(*ast.BranchStmt); isBranch && branch.Tok == token.FALLTHROUGH {
+				labeled.Stmt = &ast.EmptyStmt{Semicolon: labeled.Colon + 1, Implicit: true}
+				clause.Body = append(clause.Body, branch)
+				break
+			}
+
+			labeled, ok = labeled.Stmt.(*ast.LabeledStmt)
+		}
+
+		return true
+	})
+}
+
 // visitSwitchStmt wraps the core emission with the labeled-statement break target: a
 // LABELED switch's `break Label` statements emit `goto break_Label` (a bare C# break
 // exits only the innermost construct), so the label must be DECLARED after the switch
@@ -607,7 +639,7 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 				needAreEqualClose := false
 				ifaceLabelTag := ""
 
-				if !usePattenMatch && tag != nil && !tagNeedsAreEqual {
+				if !usePattenMatch && tag != nil {
 					ifaceLabelTag = v.switchTagForInterfaceLabel(tag, expr, exprVarName)
 				}
 
@@ -652,11 +684,11 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 						if usePattenMatch {
 							cond.WriteString(exprVarName)
 							cond.WriteString(" is ")
-						} else if tagNeedsAreEqual {
-							cond.WriteString(fmt.Sprintf("AreEqual(%s, ", exprVarName))
-							needAreEqualClose = true
 						} else if ifaceLabelTag != "" {
 							cond.WriteString(fmt.Sprintf("AreEqual(%s, ", ifaceLabelTag))
+							needAreEqualClose = true
+						} else if tagNeedsAreEqual {
+							cond.WriteString(fmt.Sprintf("AreEqual(%s, ", exprVarName))
 							needAreEqualClose = true
 						} else {
 							cond.WriteString(tagOperand)
@@ -670,11 +702,11 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 						cond.WriteString(" || ")
 
 						if tag != nil {
-							if tagNeedsAreEqual {
-								cond.WriteString(fmt.Sprintf("AreEqual(%s, ", exprVarName))
-								needAreEqualClose = true
-							} else if ifaceLabelTag != "" {
+							if ifaceLabelTag != "" {
 								cond.WriteString(fmt.Sprintf("AreEqual(%s, ", ifaceLabelTag))
+								needAreEqualClose = true
+							} else if tagNeedsAreEqual {
+								cond.WriteString(fmt.Sprintf("AreEqual(%s, ", exprVarName))
 								needAreEqualClose = true
 							} else {
 								cond.WriteString(tagOperand)
@@ -694,7 +726,15 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 				}
 
 				endPrefixOrder := v.beginPrefixSpreadOrder(expr)
-				labelExpr := v.caseLabelExpr(labelDecls, func() string { return v.convExpr(expr, []ExprContext{context}) })
+				labelContexts := []ExprContext{context}
+
+				if tag != nil && !usePattenMatch {
+					// A pointer label is the pointer, as a pointer tag is: a parameter or a receiver `a` alone renders as the
+					// struct it points to.
+					labelContexts = append(labelContexts, v.switchTagExprContexts(expr)...)
+				}
+
+				labelExpr := v.caseLabelExpr(labelDecls, func() string { return v.convExpr(expr, labelContexts) })
 				endPrefixOrder()
 				v.shortCircuitPrefix = savedShortCircuitPrefix
 
@@ -702,8 +742,14 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 					labelExpr = v.structCastOf(labelCast, expr, labelExpr)
 				}
 
-				if tagIsInterface {
+				// golib's AreEqual takes the bytes of a string label as they are, so nothing is made of them at each test.
+				if tagIsInterface && !(needAreEqualClose && rendersAsStringSpan(expr, labelExpr)) {
 					labelExpr = v.applyUntypedConstBoxCast(expr, labelExpr)
+				}
+
+				// Compared with an interface, the label takes the treatment `==` gives such an operand (convBinaryExpr).
+				if tagNeedsAreEqual && comparesAsTypedNil(v.getType(expr, false)) {
+					labelExpr = v.boxPointerIntoEmptyInterface(v.info.TypeOf(tag), expr, labelExpr)
 				}
 
 				// A CONSTANT label under a named-wrapper tag renders from its underlying-typed
@@ -720,6 +766,12 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 						labelExpr = v.castNamedUntypedStringConst(expr, labelExpr)
 					case *ast.CallExpr:
 					default:
+						// A string literal is a span of bytes, which the wrapper's own `==` takes: the comparison that
+						// `t == "get"` gets outside a switch, and no string is made at each test.
+						if rendersAsStringSpan(expr, labelExpr) {
+							break
+						}
+
 						if tv, ok := v.info.Types[expr]; ok && tv.Value != nil {
 							// getCSharpTypeName resolves lazily HERE — resolving it at switch entry
 							// registers a file-local import alias for a cross-package tag type
@@ -1835,6 +1887,13 @@ func (v *Visitor) canUsePatternMatch(caseClauseCount int, caseClause *ast.CaseCl
 				break
 			}
 
+			// The pattern reads its operand once for all the labels, `next() is > 3 or < 0`, and Go evaluates the operand of
+			// each label it tests: `case next() > 3, next() < 0:` calls next again where the first label does not hold.
+			if caseClauseCount > 1 && operandHoldsCall(v, binaryExpr.X) {
+				usePattenMatch = false
+				break
+			}
+
 			// Check if all lhs expression targets are the same
 			if i == 0 {
 				firstExpr = v.convExpr(binaryExpr.X, nil)
@@ -1977,17 +2036,14 @@ func (v *Visitor) switchTagForInterfaceLabel(tag, label ast.Expr, tagName string
 		return ""
 	}
 
-	if labelIsInterface, _ := isInterface(labelType); !labelIsInterface {
-		return ""
-	}
-
-	if tagIsInterface, _ := isInterface(tagType); tagIsInterface {
+	// A type parameter is concrete here: Go compares its value, not the constraint it is written with.
+	if !types.IsInterface(labelType) || typeIsTypeParam(labelType) || types.IsInterface(tagType) && !typeIsTypeParam(tagType) {
 		return ""
 	}
 
 	tagName = v.applyUntypedConstBoxCast(tag, tagName)
 
-	if isPointer(tagType) || chanDirCargoName(tagType) != "" {
+	if comparesAsTypedNil(tagType) {
 		tagName = v.boxPointerIntoEmptyInterface(labelType, tag, tagName)
 	}
 

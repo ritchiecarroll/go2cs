@@ -154,13 +154,13 @@ namespace go.golib;
     // The panic observer, when a HOST installed one. Read once per escaping panic and never cleared.
     private static Action<PanicException>? s_panicObserver;
 
-    private Goroutine(long id, bool isMain, System.Reflection.MethodBase? creator, int creatorILOffset, long parentId, System.Reflection.MethodBase? entry,
+    private Goroutine(long id, bool isMain, System.Reflection.MethodBase? creator, CodeOffset creatorOffset, long parentId, System.Reflection.MethodBase? entry,
         System.Reflection.MethodBase? systemBasis)
     {
         Id = id;
         IsMain = isMain;
         Creator = creator;
-        CreatorILOffset = creatorILOffset;
+        CreatorOffset = creatorOffset;
         ParentId = parentId;
         Entry = entry;
         IsSystem = !isMain && IsSystemCreator(systemBasis ?? entry ?? creator);
@@ -396,11 +396,20 @@ namespace go.golib;
     // entered directly: Go prints no creator for goroutine 1 either.
     internal System.Reflection.MethodBase? Creator { get; }
 
-    // The IL offset of the `go` statement within Creator, from the same walk (Go's gp.gopc itself,
+    // The offset of the `go` statement within Creator, from the same walk (Go's gp.gopc itself,
     // before it is resolved to a line): read from the frame the walk already holds, so it adds nothing
-    // to a `go` statement. The traceback resolves it to a file and line only when it prints
-    // (runtime's appendCreatedBy). StackFrame.OFFSET_UNKNOWN (-1) where the frame carries none.
-    internal int CreatorILOffset { get; }
+    // to a `go` statement. The traceback resolves the IL offset to a file and line only when it prints
+    // (runtime's appendCreatedBy), and prints the native one behind them, as Go prints gopc's.
+    internal CodeOffset CreatorOffset { get; }
+
+    /// <summary>
+    /// Where a call stands in its method: in the IL, and in the machine code the JIT made of it.
+    /// <see cref="Unknown"/> where the frame carries neither.
+    /// </summary>
+    internal readonly record struct CodeOffset(int IL, int Native)
+    {
+        internal static readonly CodeOffset Unknown = new(System.Diagnostics.StackFrame.OFFSET_UNKNOWN, System.Diagnostics.StackFrame.OFFSET_UNKNOWN);
+    }
 
     internal long ParentId { get; }
 
@@ -439,6 +448,101 @@ namespace go.golib;
         {
             current.ForeverWaitStack = new System.Diagnostics.StackTrace(1, fNeedFileInfo: false);
             current.ForeverWaitReason = reason;
+        }
+    }
+
+    // Where the goroutine stands while hand-written code waits for it, and Go's word for that wait: the top frame of a
+    // stack that this runtime cannot walk from another thread (WaitIn). Null at any other time.
+    internal (System.Reflection.MethodBase Function, WaitReason Reason)? WaitSite => (m_waitSite as WaitSiteRecord)?.Site;
+
+    private sealed record WaitSiteRecord((System.Reflection.MethodBase Function, WaitReason Reason) Site);
+
+    private volatile object? m_waitSite;
+
+    /// <summary>
+    /// Says where the calling goroutine stands until the returned scope is disposed: in <paramref name="function"/>, waiting on
+    /// <paramref name="reason"/>.
+    /// </summary>
+    /// <remarks>
+    /// For a wait in hand-written code that stands in for a Go function. A traceback of all goroutines prints that function and
+    /// reason for the goroutine, as Go's does: the leak checkers read <c>testing.(*T).Run</c> in <c>[chan receive]</c> to know the
+    /// goroutine of a test that waits for its subtest. It parks nothing: neither the scheduler nor the deadlock report reads it.
+    /// </remarks>
+    public static WaitScope WaitIn(System.Reflection.MethodBase function, WaitReason reason)
+    {
+        if (t_current is not { } goroutine)
+            return default;
+
+        object? previous = goroutine.m_waitSite;
+        goroutine.m_waitSite = new WaitSiteRecord((function, reason));
+
+        return new WaitScope(goroutine, previous);
+    }
+
+    /// <summary>
+    /// Restores what a matching <see cref="WaitIn"/> replaced.
+    /// </summary>
+    public readonly struct WaitScope : IDisposable
+    {
+        private readonly Goroutine? m_goroutine;
+        private readonly object? m_previous;
+
+        internal WaitScope(Goroutine goroutine, object? previous)
+        {
+            m_goroutine = goroutine;
+            m_previous = previous;
+        }
+
+        public void Dispose()
+        {
+            if (m_goroutine is not null)
+                m_goroutine.m_waitSite = m_previous;
+        }
+    }
+
+    // The function Go's traceback ends this goroutine with, which a host stands in for: testing.tRunner under a test,
+    // testing.(*M).Run under the tests of the main goroutine. Null on every other goroutine.
+    internal System.Reflection.MethodBase? RunsIn => m_runsIn;
+
+    private volatile System.Reflection.MethodBase? m_runsIn;
+
+    /// <summary>
+    /// Says, until the returned scope is disposed, that the calling goroutine runs inside <paramref name="function"/>.
+    /// </summary>
+    /// <remarks>
+    /// For a host that stands in for a Go function on a thread of its own. A traceback of all goroutines cannot walk another thread,
+    /// and Go's ends a test's goroutine with <c>testing.tRunner</c> and shows <c>testing.(*M).Run</c> beneath the tests of the main
+    /// one: leak checkers pass over the test framework's goroutines by those names. It changes no other answer of the runtime.
+    /// </remarks>
+    public static RunsInScope EnterFunction(System.Reflection.MethodBase function)
+    {
+        if (t_current is not { } goroutine)
+            return default;
+
+        System.Reflection.MethodBase? previous = goroutine.m_runsIn;
+        goroutine.m_runsIn = function;
+
+        return new RunsInScope(goroutine, previous);
+    }
+
+    /// <summary>
+    /// Restores what a matching <see cref="EnterFunction"/> replaced.
+    /// </summary>
+    public readonly struct RunsInScope : IDisposable
+    {
+        private readonly Goroutine? m_goroutine;
+        private readonly System.Reflection.MethodBase? m_previous;
+
+        internal RunsInScope(Goroutine goroutine, System.Reflection.MethodBase? previous)
+        {
+            m_goroutine = goroutine;
+            m_previous = previous;
+        }
+
+        public void Dispose()
+        {
+            if (m_goroutine is not null)
+                m_goroutine.m_runsIn = m_previous;
         }
     }
 
@@ -1262,8 +1366,8 @@ namespace go.golib;
         // Captured HERE, on the thread executing the `go` statement -- the new thread's first frame
         // is Run, which knows nothing about who asked for it. `body` IS the goroutine's start
         // function on this overload: nothing wrapped it, so its Method names the Go function.
-        (System.Reflection.MethodBase? creator, int ilOffset) = CreatorOfSite(callerFile, callerLine, GoFuncPair.Underlying(body).Method);
-        StartWithCreator(body, creator, ilOffset, GoFuncPair.Underlying(body).Method, stack: stack);
+        (System.Reflection.MethodBase? creator, CodeOffset offset) = CreatorOfSite(callerFile, callerLine, GoFuncPair.Underlying(body).Method);
+        StartWithCreator(body, creator, offset, GoFuncPair.Underlying(body).Method, stack: stack);
     }
 
     /// <summary>
@@ -1292,8 +1396,8 @@ namespace go.golib;
     /// </summary>
     public static void Start(Action body, Delegate entry, GoStack stack, string callerFile, int callerLine)
     {
-        (System.Reflection.MethodBase? creator, int ilOffset) = CreatorOfSite(callerFile, callerLine, GoFuncPair.Underlying(entry).Method);
-        StartWithCreator(body, creator, ilOffset, GoFuncPair.Underlying(entry).Method, stack: stack);
+        (System.Reflection.MethodBase? creator, CodeOffset offset) = CreatorOfSite(callerFile, callerLine, GoFuncPair.Underlying(entry).Method);
+        StartWithCreator(body, creator, offset, GoFuncPair.Underlying(entry).Method, stack: stack);
     }
 
     // The creator of a `go` statement, ONCE per site. CreatorFrame resolves a frame for every frame on the stack, so
@@ -1304,13 +1408,13 @@ namespace go.golib;
     // the launcher's caller (CallerFilePath/CallerLineNumber, which the C# compiler fills in at the `goǃ` call, so
     // converted code needs no change) plus the entry delegate's method, which keeps two `go` statements on one C#
     // line apart. A caller with no site (an empty file or a line of 0) walks every time, as before.
-    private static readonly ConcurrentDictionary<(string file, int line, System.Reflection.MethodBase? entry), (System.Reflection.MethodBase? method, int ilOffset)> s_creatorBySite = new();
+    private static readonly ConcurrentDictionary<(string file, int line, System.Reflection.MethodBase? entry), (System.Reflection.MethodBase? method, CodeOffset offset)> s_creatorBySite = new();
 
     // Counts the walks CreatorOfSite performs (GolibTests reads it: one per site, never one per `go`).
     internal static long CreatorWalks;
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private static (System.Reflection.MethodBase? method, int ilOffset) CreatorOfSite(string callerFile, int callerLine, System.Reflection.MethodBase? entry)
+    private static (System.Reflection.MethodBase? method, CodeOffset offset) CreatorOfSite(string callerFile, int callerLine, System.Reflection.MethodBase? entry)
     {
         if (callerLine <= 0 || string.IsNullOrEmpty(callerFile))
         {
@@ -1320,11 +1424,11 @@ namespace go.golib;
 
         (string, int, System.Reflection.MethodBase?) site = (callerFile, callerLine, entry);
 
-        if (s_creatorBySite.TryGetValue(site, out (System.Reflection.MethodBase? method, int ilOffset) cached))
+        if (s_creatorBySite.TryGetValue(site, out (System.Reflection.MethodBase? method, CodeOffset offset) cached))
             return cached;
 
         Interlocked.Increment(ref CreatorWalks);
-        (System.Reflection.MethodBase? method, int ilOffset) found = CreatorFrame();
+        (System.Reflection.MethodBase? method, CodeOffset offset) found = CreatorFrame();
         s_creatorBySite.TryAdd(site, found);
 
         return found;
@@ -1340,9 +1444,9 @@ namespace go.golib;
     /// a runtime function -- so classifying by it would make every guard a user goroutine.
     /// </remarks>
     internal static void StartForGuard(Action body, System.Reflection.MethodBase? creator) =>
-        StartWithCreator(body, creator, System.Diagnostics.StackFrame.OFFSET_UNKNOWN, GoFuncPair.Underlying(body).Method, systemBasis: creator);
+        StartWithCreator(body, creator, CodeOffset.Unknown, GoFuncPair.Underlying(body).Method, systemBasis: creator);
 
-    private static void StartWithCreator(Action body, System.Reflection.MethodBase? creator, int creatorILOffset, System.Reflection.MethodBase? entry,
+    private static void StartWithCreator(Action body, System.Reflection.MethodBase? creator, CodeOffset creatorOffset, System.Reflection.MethodBase? entry,
         System.Reflection.MethodBase? systemBasis = null, GoStack stack = GoStack.Default)
     {
         long parentId = t_current?.Id ?? 0;
@@ -1359,7 +1463,7 @@ namespace go.golib;
         // out of NumGoroutine, runtime.Stack(all) and the goroutine profile until that thread was
         // scheduled -- which runtime/pprof's "goroutine launches" subtest reads as a missing child.
         // The labels are this thread's AsyncLocal, the value the child's flowed context would hold.
-        Goroutine goroutine = Register(isMain: false, creator, parentId, entry, s_profileLabels.Value, creatorILOffset, systemBasis);
+        Goroutine goroutine = Register(isMain: false, creator, parentId, entry, s_profileLabels.Value, creatorOffset, systemBasis);
 
         // Go's newproc traces the create on the creating thread (ExecutionTracer, Q28).
         if (ExecutionTracer.Enabled)
@@ -1464,16 +1568,16 @@ namespace go.golib;
     // and this walk on Goroutine, and go2cs-gen's interceptor of a bounded `go` statement forwards to a
     // rung from a frame of its own (namespace go2cs.Interceptors) -- located by IDENTITY rather than by
     // a skip count, so a rung the JIT inlines (they are one-line bodies, exactly the shape it inlines
-    // eagerly) cannot shift the answer onto the wrong function. No file info: see Creator. The frame's IL offset rides along
-    // (see CreatorILOffset). A MethodBase, not a name: Creator is matched by identity and resolved to Go's
+    // eagerly) cannot shift the answer onto the wrong function. No file info: see Creator. The frame's offsets ride along
+    // (see CreatorOffset). A MethodBase, not a name: Creator is matched by identity and resolved to Go's
     // file and line through its IL offset.
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026",
         Justification = "Reads the frame method's identity and declaring type, which a running method keeps under any trim. A frame " +
-                        "without its metadata (Native AOT) is skipped. Only Creator and CreatorILOffset degrade, the traceback's 'created by' " +
+                        "without its metadata (Native AOT) is skipped. Only Creator and CreatorOffset degrade, the traceback's 'created by' " +
                         "line and gopc; IsSystem reads systemBasis ?? entry ?? creator, and Entry is the launching delegate's method. Proof: " +
                         "GolibAotProbe's recover, re-panic, recovers:true and goroutine scenarios, same stdout on JIT and TrimMode=full.")]
-    private static (System.Reflection.MethodBase? method, int ilOffset) CreatorFrame()
+    private static (System.Reflection.MethodBase? method, CodeOffset offset) CreatorFrame()
     {
         foreach (System.Diagnostics.StackFrame frame in new System.Diagnostics.StackTrace(fNeedFileInfo: false).GetFrames())
         {
@@ -1487,10 +1591,10 @@ namespace go.golib;
             if (declaring == typeof(Goroutine) || declaring == typeof(builtin) || declaring?.Namespace == InterceptorNamespace)
                 continue;
 
-            return (method, frame.GetILOffset());
+            return (method, new CodeOffset(frame.GetILOffset(), frame.GetNativeOffset()));
         }
 
-        return (null, System.Diagnostics.StackFrame.OFFSET_UNKNOWN);
+        return (null, CodeOffset.Unknown);
     }
 
     // The namespace go2cs-gen declares its interceptors in (go.lib.targets admits it as InterceptorsNamespaces).
@@ -1499,7 +1603,7 @@ namespace go.golib;
     // `labels` seeds the profile mirror INSIDE the gate's shared section, together with the insertion:
     // a goroutine a profile can see is never one whose labels it cannot (see s_profileGate).
     private static Goroutine Register(bool isMain, System.Reflection.MethodBase? creator, long parentId, System.Reflection.MethodBase? entry, object? labels,
-        int creatorILOffset = System.Diagnostics.StackFrame.OFFSET_UNKNOWN, System.Reflection.MethodBase? systemBasis = null)
+        CodeOffset? creatorOffset = null, System.Reflection.MethodBase? systemBasis = null)
     {
         s_profileGate.EnterReadLock();
 
@@ -1507,7 +1611,7 @@ namespace go.golib;
 
         try
         {
-            goroutine = new(Interlocked.Increment(ref s_nextId), isMain, creator, creatorILOffset, parentId, entry, systemBasis)
+            goroutine = new(Interlocked.Increment(ref s_nextId), isMain, creator, creatorOffset ?? CodeOffset.Unknown, parentId, entry, systemBasis)
             {
                 m_profileLabels = labels
             };
@@ -1533,7 +1637,7 @@ namespace go.golib;
     // TEST-ONLY: a multiplexed goroutine that is in no registry, for GolibTests rows that Mount it on one thread and then
     // another (MountedThreadStateTests). It counts toward nothing and no scheduler runs it.
     internal static Goroutine NewMultiplexedForTest() =>
-        new(Interlocked.Increment(ref s_nextId), isMain: false, creator: null, System.Diagnostics.StackFrame.OFFSET_UNKNOWN, parentId: 0, entry: null, systemBasis: null)
+        new(Interlocked.Increment(ref s_nextId), isMain: false, creator: null, CodeOffset.Unknown, parentId: 0, entry: null, systemBasis: null)
         {
             m_multiplexed = true
         };

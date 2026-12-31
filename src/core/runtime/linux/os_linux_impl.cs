@@ -14,6 +14,7 @@
 // PROVENANCE, part by part:
 // - ᴛInitBootstrapConstants, readTransparentHugePageSize, parseHugePageSize: INSPIRED BY src/runtime/os_linux.go, Go
 //   1.26.11, func osinit. The bootstrap constants osinit sets, in a module initializer.
+// - readAuxv: INSPIRED BY src/runtime/os_linux.go, Go 1.26.12, funcs sysargs and sysauxv. The vector's pairs.
 // - syscall_runtime_doAllThreadsSyscall and the Go* probes: original go2cs code. A refusal and test seams.
 
 // The bootstrap constants Go's linux osinit path sets and the managed runtime never reached
@@ -37,18 +38,26 @@
 //   physHugePageSize  — the sysfs file, parsed exactly as getHugePageSize parses it (leading decimal
 //                       digits; a non-power-of-two answers 0; an unreadable file answers 0). 0 is
 //                       Go's own value when the file cannot be read, and mallocinit accepts it.
+//   auxv              — the auxiliary vector, sysargs' copy of it (issue 106). getAuxv hands it to
+//                       golang.org/x/sys/unix's Auxv, and to golang.org/x/sys/cpu, whose own init asks before
+//                       that package has set getAuxvFn, in Go too, and so reads the file. Go takes the vector
+//                       from the stack, above envp; here it is the kernel's file, and where a program may not
+//                       read that (file capabilities) getauxval, tag by tag.
 // WHAT STAYS ZERO / UNTOUCHED (the rest of osinit and sysargs): ncpu is already Environment.ProcessorCount
-// in the converted runtime2.cs; startupRand (AT_RANDOM), secureMode (AT_SECURE), the auxv copy,
-// archauxv/vdsoauxv (the vDSO tables), osArchInit (a no-op on linux/amd64) and the signal-mask
-// state are not set — none of them has a reaching consumer on the rows this increment measures,
-// and each is named here so the next reader finds the boundary rather than rediscovering it.
+// in the converted runtime2.cs; startupRand (AT_RANDOM), secureMode (AT_SECURE),
+// archauxv/vdsoauxv (the vDSO tables), osArchInit (a no-op on linux/amd64) and the signal-mask state are not set —
+// none of them has a reaching consumer on the rows this increment measures, and each is named
+// here so the next reader finds the boundary rather than rediscovering it.
 //
 // The [ModuleInitializer] runs before Main and forces runtime_package's type initializer, exactly as
 // goenvs_impl.cs does for envs; the fields have no initializers of their own to overwrite.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics.X86;
 using @unsafe = go.unsafe_package;
 
 using System.Threading;
@@ -67,7 +76,45 @@ partial class runtime_package
     {
         physPageSize = (uintptr)(nuint)Environment.SystemPageSize;
         physHugePageSize = readTransparentHugePageSize();
+        auxv = readAuxv("/proc/self/auxv");
     }
+
+    // sysargs' vector: (tag, value) pairs up to AT_NULL, which is not part of it.
+    private static slice<uintptr> readAuxv(string path)
+    {
+        List<uintptr> pairs = [];
+
+        try
+        {
+            ReadOnlySpan<nuint> words = MemoryMarshal.Cast<byte, nuint>(File.ReadAllBytes(path));
+
+            for (int i = 0; i + 1 < words.Length && words[i] != 0; i += 2)
+            {
+                pairs.Add(words[i]);
+                pairs.Add(words[i + 1]);
+            }
+        }
+        catch (Exception)
+        {
+            // libc kept the vector it was started with. It answers 0 for a tag that is absent, with ENOENT. On x86-64 glibc
+            // answers AT_HWCAP with a mask of its own; the kernel's word there is the EDX of CPUID leaf 1.
+            for (nuint tag = 2; tag < 64; tag++)
+            {
+                nuint value = tag == 16 && X86Base.X64.IsSupported ? (uint)X86Base.CpuId(1, 0).Edx : libc_getauxval(tag);
+
+                if (value == 0 && Marshal.GetLastPInvokeError() != 0)
+                    continue;
+
+                pairs.Add(tag);
+                pairs.Add(value);
+            }
+        }
+
+        return new slice<uintptr>(pairs.ToArray());
+    }
+
+    [DllImport("libc", EntryPoint = "getauxval", SetLastError = true)]
+    private static extern nuint libc_getauxval(nuint type);
 
     // getHugePageSize's parse, over the file the managed host CAN read: the leading decimal digits
     // (Go stops at the first non-digit of a 20-byte read), a negative or non-power-of-two value
@@ -109,6 +156,12 @@ partial class runtime_package
     public static (nuint physPageSize, nuint physHugePageSize) GoBootstrapConstants()
     {
         return ((nuint)physPageSize, (nuint)physHugePageSize);
+    }
+
+    /// <summary>The auxiliary vector as read from <paramref name="path"/>, for the guard's arm without the file.</summary>
+    public static nuint[] GoReadAuxv(string path)
+    {
+        return Array.ConvertAll(readAuxv(path).ToArray(), word => (nuint)word);
     }
 
     /// <summary>getHugePageSize's parse over caller-supplied text, for the guard's negative arms.</summary>

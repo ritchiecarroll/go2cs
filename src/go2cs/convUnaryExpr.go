@@ -126,8 +126,14 @@ func (v *Visitor) convArrayIndex(index ast.Expr) string {
 // the class that actually DECLARES it (see boxAccessorQualifier); a nil owner keeps the production
 // class, which is what every non-test conversion resolves to anyway.
 func (v *Visitor) boxAccessorType(typeName, receiver string, owner types.Type) string {
-	// An already-qualified cross-package type (contains '.') is left alone.
-	if strings.Contains(typeName, ".") {
+	// An already-qualified cross-package type (contains '.') is left alone, but for its package's name: a package named
+	// by a C# keyword takes the `@` its using has (`using @params = ...;`), where `.of(params.ClientConfig.Ꮡfield)` was a
+	// syntax error (go-ethereum's beacon/blsync).
+	if qualifier, _, qualified := strings.Cut(typeName, "."); qualified {
+		if keywords.Contains(qualifier) {
+			return "@" + typeName
+		}
+
 		return typeName
 	}
 
@@ -690,6 +696,11 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 			unaryExpr = rebuilt
 		}
 
+		// The address of an array held inline, or of an element of one (inlineArrayEmission.go).
+		if address, ok := v.inlineArrayAddress(unaryExpr.X); ok {
+			return address
+		}
+
 		// The address of an element of `(*A)(p)`, p an unsafe.Pointer, is the element door's pointer
 		// (arrayPointerElementDoor.go).
 		if door, ok := v.arrayPointerElementAddressDoor(unaryExpr); ok {
@@ -1038,6 +1049,13 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 					// stored its receiver kept a pointer to the copy. Recurse for the base's address, which
 					// reaches the element's own aliasing form, and field-ref this level.
 					if v.valueFieldChainRootsAtIndexableElement(selectorExpr.X) {
+						// The field itself may lie behind an EMBEDDED POINTER (`&r[1].mid.n`, `mid` embedding `*Base`), and
+						// the chain under it may have no box, since the address leaves the local through that pointer. A
+						// copy of the base shares the pointer, as in the element arm above: `Ꮡ(r[1].mid).of(Mid.Ꮡn)`.
+						if selection := v.info.Selections[selectorExpr]; selection != nil && selection.Indirect() && !v.arrayOperandRoutesThroughBox(selectorExpr.X) {
+							return fmt.Sprintf("%s(%s)%s", AddressPrefix, structExpr, step)
+						}
+
 						baseAddr := v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: selectorExpr.X}, DefaultUnaryExprContext())
 						return baseAddr + step
 					}

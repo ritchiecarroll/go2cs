@@ -58,7 +58,7 @@ internal static void dwrite(@unsafe.Pointer data, uintptr len) {
         return;
     }
     if (nbuf + len <= bufSize) {
-        copy(buf.slice((nint)(nbuf)), @unsafe.Pointer.View<byte>(data, 0, (nint)(len), 4096));
+        copy(buf.slice(nbuf), @unsafe.Pointer.View<byte>(data, 0, len, 4096));
         nbuf += len;
         return;
     }
@@ -68,7 +68,7 @@ internal static void dwrite(@unsafe.Pointer data, uintptr len) {
         write(dumpfd, data, (int32)len);
         nbuf = 0;
     } else {
-        copy(buf[..], @unsafe.Pointer.View<byte>(data, 0, (nint)(len), 4096));
+        copy(buf[..], @unsafe.Pointer.View<byte>(data, 0, len, 4096));
         nbuf = len;
     }
 }
@@ -755,10 +755,10 @@ internal static bitvector makeheapobjbv(uintptr p, uintptr size) {
         if (pΔ1 == nil) {
             @throw(heapdumpOutOfMemoryˢ);
         }
-        tmpbuf = @unsafe.Pointer.View<byte>(pΔ1, 0, (nint)(n), 1073741824);
+        tmpbuf = @unsafe.Pointer.View<byte>(pΔ1, 0, n, 1073741824);
     }
     // Convert heap bitmap to pointer bitmap.
-    clear(tmpbuf.slice(0, (nint)(nptr / 8 + 1)));
+    clear(tmpbuf.slice(0, nptr / 8 + 1));
     var s = spanOf(p);
     var tp = s.typePointersOf(p, size);
     for (;;) {

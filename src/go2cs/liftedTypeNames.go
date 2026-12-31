@@ -170,6 +170,83 @@ func (v *Visitor) liftedNameFor(t types.Type) (string, bool) {
 	return name, ok
 }
 
+// nameStructsInside gives the unnamed structs inside t, an unnamed struct that takes the C# type of an equal one met before,
+// the names that the earlier one's have. liftedTypeMap is keyed by the type of ONE literal, and visitStructType does not walk
+// a literal that takes an earlier lift, so what is inside the second one was not in the map: with
+// `var a struct{ Removed struct{ Item struct{ node } } }` before it, the `Item` of
+// `var b struct{ Added struct{ Item struct{ node } } }` had no name, and `&b.Added.Item.node` wrote its Go text.
+//
+// It names what is inside such a literal and nothing else of the same text: with `var x struct{ Hz int }` and a src declared
+// below, `x == src()` compares two C# types and has to cast (TestEachNamedUnnamedStructMoveRecordsItsConversion).
+//
+// pending is set where the lift is that of a package declaration still to come: a struct inside it is then named by a marker
+// that is resolved after the files are visited, as t itself is.
+func (v *Visitor) nameStructsInside(t types.Type, pending bool) {
+	var reach func(t types.Type)
+
+	fields := func(st *types.Struct) {
+		for i := range st.NumFields() {
+			reach(st.Field(i).Type())
+		}
+	}
+
+	tuple := func(vars *types.Tuple) {
+		for i := range vars.Len() {
+			reach(vars.At(i).Type())
+		}
+	}
+
+	reach = func(t types.Type) {
+		switch t := t.(type) {
+		case *types.Struct:
+			if _, named := v.liftedTypeMap[t]; !named && !isEmptyStructType(t) {
+				name := v.liftedAnonStructNames[v.anonStructLiftKey(t)]
+
+				if name == "" {
+					name = lookupDynamicTypeName(liftSignature(t))
+				}
+
+				if name != "" {
+					v.liftedTypeMap[t] = v.liftedUseReference(name, t)
+				} else if pending {
+					v.liftedTypeMap[t] = dynamicTypeMarker(declaredAnonStructLiftKey(liftSignature(t)))
+				}
+			}
+
+			fields(t)
+		case *types.Pointer:
+			reach(t.Elem())
+		case *types.Slice:
+			reach(t.Elem())
+		case *types.Array:
+			reach(t.Elem())
+		case *types.Chan:
+			reach(t.Elem())
+		case *types.Map:
+			reach(t.Key())
+			reach(t.Elem())
+		case *types.Signature:
+			tuple(t.Params())
+			tuple(t.Results())
+		}
+	}
+
+	if st, ok := t.(*types.Struct); ok {
+		fields(st)
+	}
+}
+
+// anonStructLiftKey keys liftedAnonStructNames: the function being visited, or nothing at package level, and the struct's signature.
+func (v *Visitor) anonStructLiftKey(t types.Type) string {
+	scope := ""
+
+	if v.inFunction {
+		scope = v.currentFuncName
+	}
+
+	return scope + "\x00" + liftSignature(t)
+}
+
 // genericDeclarationName is the C# name, without its type arguments, of the generic type this package declares
 // that named instantiates. A generic type declared in a FUNCTION is lifted like every other local type
 // (`main_LS<T>`), and the lift is registered under the declaration: an instantiation is a types.Type of its own,

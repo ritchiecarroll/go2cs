@@ -31,7 +31,7 @@ internal static Func<nint> viaParam(ж<holder> h) {
 internal static Func<nint> valueThroughField(ж<holder> h) {
     return [GoFunc("valueThroughField.func1")] () => {
         var recvʗ1 = ~h.Value.attrs;
-        var f = () => recvʗ1.Val();
+        var f = [GoWrapper("node.Val-fm")] () => recvʗ1.Val();
         return f();
     };
 }
@@ -39,7 +39,7 @@ internal static Func<nint> valueThroughField(ж<holder> h) {
 internal static Func<nint> valueOnParam(ж<node> n) {
     return [GoFunc("valueOnParam.func1")] () => {
         var recvʗ1 = n.Value;
-        var f = () => recvʗ1.Val();
+        var f = [GoWrapper("node.Val-fm")] () => recvʗ1.Val();
         return f();
     };
 }
@@ -56,7 +56,7 @@ internal static Func<nint> nested(ж<holder> h) {
     return [GoFunc("nested.func1")] () => {
         [GoFunc("nested.func1.1")] nint g() {
             var recvʗ1 = ~h.Value.attrs;
-            var f = () => recvʗ1.Val();
+            var f = [GoWrapper("node.Val-fm")] () => recvʗ1.Val();
             return f();
         }
         return g();
@@ -66,7 +66,7 @@ internal static Func<nint> nested(ж<holder> h) {
 internal static Func<nint> writeAfter(ж<holder> h) {
     return [GoFunc("writeAfter.func1")] () => {
         var recvʗ1 = ~h.Value.attrs;
-        var f = () => recvʗ1.Val();
+        var f = [GoWrapper("node.Val-fm")] () => recvʗ1.Val();
         h.Value.attrs.kind = 99;
         return f();
     };
@@ -80,7 +80,7 @@ internal static Func<nint> boxedLocal() {
         var nʗ1 = Ꮡn.Value;
         var recvʗ1 = Ꮡn.Value;
         
-        var f = () => recvʗ1.Val();
+        var f = [GoWrapper("node.Val-fm")] () => recvʗ1.Val();
         Ꮡn.Value.kind = 6;
         return f() + pʗ1.kind * 0;
     };

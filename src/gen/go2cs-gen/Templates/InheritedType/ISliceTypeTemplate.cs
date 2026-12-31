@@ -38,7 +38,9 @@ internal static class ISliceTypeTemplate
 
                 {{structName}} global::go.golib.IGoByteSliceWrapper<{{structName}}>.FromBytes(slice<byte> value) => new {{structName}}(value);
 
-                byte IByteSeq<byte>.this[nint index] => m_value[index];{{(goMethods.Contains("Length") ? "\r\n\r\n        nint IByteSeq.Length => ((IArray)m_value).Length;" : "")}}
+                byte IByteSeq<byte>.this[nint index] => m_value[index];
+
+                byte IByteSeq<byte>.this[ulong index] => m_value[index];{{(goMethods.Contains("Length") ? "\r\n\r\n        nint IByteSeq.Length => ((IArray)m_value).Length;" : "")}}
 
                 global::System.ReadOnlySpan<byte> IByteSeq<byte>.{{EllipsisOperator}} => m_value.ToSpan();
 
@@ -138,6 +140,13 @@ internal static class ISliceTypeTemplate
                 // The full slice expression, `s[low:high:max]`. Without it the call bound golib's extension for any
                 // enumerable, which copies the elements: the result shared nothing with s and had lost the named type.
                 public {{structName}} slice(nint low, nint high, nint max) => new {{structName}}(m_value.slice(low, high, max));
+
+                // The same for an unsigned bound: SliceBound keeps the number Go's panic names.
+                [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public {{structName}} slice(global::go.golib.SliceBound low) => new {{structName}}(m_value.slice(low));
+
+                [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public {{structName}} slice(global::go.golib.SliceBound low, global::go.golib.SliceBound high) => new {{structName}}(m_value.slice(low, high));
+
+                [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public {{structName}} slice(global::go.golib.SliceBound low, global::go.golib.SliceBound high, global::go.golib.SliceBound max) => new {{structName}}(m_value.slice(low, high, max));
 
                 ISlice<{{targetTypeName}}> ISlice<{{targetTypeName}}>.this[global::System.Range range] => m_value[range];
 

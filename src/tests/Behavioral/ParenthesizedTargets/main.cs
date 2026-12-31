@@ -59,8 +59,7 @@ internal static void variables() {
     fmt.Println("names", a, b);
     (a, b, c) = (c, (a), b);
     fmt.Println("three", a, b, c);
-    a = b;
-    _ = c;
+    (a, _) = (b, c);
     (_, b) = pair();
     fmt.Println("blank", a, b);
     var (ᴛ1, ᴛ2) = pair();

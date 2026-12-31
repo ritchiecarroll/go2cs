@@ -107,9 +107,9 @@ partial class atomic_package
         // swapped nothing.) The structural slot (ValueSlot), as internal/runtime/atomic's casPointerLatched reads it:
         // a never-stored slot holds null, an ordinary Go nil, which `.Value` would refuse as a nil dereference.
         //
-        // ValueSlot has no nil test, and a nil *unsafe.Pointer is the process-wide ж<unsafe.Pointer>.NilBox: without the
-        // test below, CompareAndSwapPointer(nil, nil, p) would swap p into that shared slot and return true, where Go
-        // panics. casPointerLatched makes the same test through its structural read (`~ptr`).
+        // A nil *unsafe.Pointer is the process-wide ж<unsafe.Pointer>.NilBox, and Go panics for it. ValueSlot refuses that
+        // box since 2026-12-27; before, only the test below kept CompareAndSwapPointer(nil, nil, p) from swapping p into
+        // its slot. casPointerLatched makes the same test through its structural read (`~ptr`).
         //
         // One slot reached through BOTH this package and internal/runtime/atomic is not atomic across the two: that one
         // guards its pointer store and CAS with a latch (s_wideLatch), this one uses Interlocked. No caller is known to
@@ -315,7 +315,7 @@ partial class atomic_package
     }
 
     // The slot of a pointer variable, whatever it holds. `.Value` refuses a box that HOLDS nil, the ordinary start of a
-    // variable these operations fill; only a nil ADDRESS panics in Go. ValueSlot has no nil test, hence the one here: see
+    // variable these operations fill; only a nil ADDRESS panics in Go, which the test here says for a null box too: see
     // CompareAndSwapPointer.
     private static ref T pointerSlot<T>(ж<T> addr)
     {

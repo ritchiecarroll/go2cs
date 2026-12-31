@@ -132,7 +132,7 @@ partial interface held_src<T> /*dyn*/ {
     T Get();
 }
 partial interface made_R0 : held_src<nint> {}
-partial interface local_source : held_src<@string> {}
+
 
 partial struct held<T> {
     internal held_src<T> src;
@@ -192,7 +192,7 @@ internal static partial T read⁔<T>(/*this*/ held<T> h) { return read<T>(held_s
 internal static partial T readHeld<T>(held<T> h) { return read<T>(held_srcᴠread_s<T>.ᐧFrom(h.src)); }
 
 internal partial interface local_source /*dyn*/ {
-    new @string Get();
+    @string Get();
 }
 
 internal static @string local() {

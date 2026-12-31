@@ -91,24 +91,24 @@ public static partial (S, @string) Two<S>(S a, S b)
     return (b, a.String());
 }
 
-public static @string Join<S>(slice<S> ss)
-    where S : fmt.Stringer
+public static @string Join<S, SΔStringer>(slice<S> ss)
+    where SΔStringer : struct, fmtꓸStringerΔshape<S>
 {
     @string @out = "";
     foreach (var (_, s) in range(ss)) {
-        @out += s.String();
+        @out += SΔStringer.String(s);
     }
     return @out;
 }
 
-public static @string Many<S>(@string sep, params variadic<S> ssʗp)
-    where S : fmt.Stringer
+public static @string Many<S, SΔStringer>(@string sep, params variadic<S> ssʗp)
+    where SΔStringer : struct, fmtꓸStringerΔshape<S>
 {
     var ss = ssʗp.sslice();
 
     @string @out = "";
     foreach (var (_, s) in range(ss)) {
-        @out += s.String() + sep;
+        @out += SΔStringer.String(s) + sep;
     }
     return @out;
 }

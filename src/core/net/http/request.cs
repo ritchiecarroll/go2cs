@@ -607,7 +607,7 @@ internal static error /*err*/ write⁔(/*this*/ ж<Request> Ꮡr, io.Writer w, b
         if (closed) {
             return;
         }
-        var closeErr = Ꮡr.Value.closeBody(); if (closeErr != nil && Ꮡerr.ValueSlot == nil) {
+        var closeErr = Ꮡr.closeBody(); if (closeErr != nil && Ꮡerr.ValueSlot == nil) {
             Ꮡerr.ValueSlot = closeErr;
         }
     }, ref ᒐ);

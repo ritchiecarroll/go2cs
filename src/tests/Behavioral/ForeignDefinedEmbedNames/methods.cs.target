@@ -121,7 +121,7 @@ internal static void embeddedLocal() {
     }
     fmt.Println();
     var recvʗ1 = pg.Value.a12M.Value;
-    var f = () => recvʗ1.Mark();
+    var f = [GoWrapper("a12M.Mark-fm")] () => recvʗ1.Mark();
     fmt.Println(f(), ((Func<markerM, @string>)([GoWrapper("markerM.Mark")] (p0) => builtin.wrapperRecv(p0).Mark()))(a));
 }
 

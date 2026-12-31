@@ -53,7 +53,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "7v6QlA==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "7v6glA==")]
 // </GoSourcePositionMaps>
 
 namespace go.ApproxStringMethodConstraintImport;
@@ -89,6 +89,17 @@ public static partial class lib_package
 
     // <ImportInitializers>
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    public interface StringerΔshape<T> { static abstract @string String(T self); }
+    public readonly partial struct StringerΔshapeDyn<T> : StringerΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
+    public readonly partial struct StringerΔshapeOf<T> : StringerΔshape<T> where T : Stringer<T> { public static @string String(T self) => self.String(); }
+    // </ShapeWitnesses>
 }
 
 // A Go method is an extension method on its receiver type. The methods of one type are

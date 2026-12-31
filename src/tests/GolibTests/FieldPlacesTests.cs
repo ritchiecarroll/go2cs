@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using go;
 using go.golib;
@@ -59,6 +60,36 @@ public unsafe class FieldPlacesTests
         {
             GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
             GC.WaitForPendingFinalizers();
+        }
+    }
+
+    // A program compares field pointers and keys maps with them far more often than it makes a number of one, and every `&s[i].f`
+    // is a new pointer: what only a number needs to know is not worked out for a compare or a hash. It was, and comparing two
+    // such pointers took a sixth more time, using one as a map key a tenth to a sixth more.
+    [TestMethod]
+    public void ACompareDoesNotAskForTheFieldsPlace()
+    {
+        slice<state> variables = new state[] { new() { name = "a", seq = 1 }, new() { name = "b", seq = 2 } };
+        ж<uint> first = Ꮡ(variables, 0).of<uint>(state.Ꮡseq), second = Ꮡ(variables, 1).of<uint>(state.Ꮡseq);
+
+        Assert.IsTrue(first != second && first == Ꮡ(variables, 0).of<uint>(state.Ꮡseq));
+        Assert.AreEqual(first.GetHashCode(), Ꮡ(variables, 0).of<uint>(state.Ꮡseq).GetHashCode());
+        Assert.IsFalse(PlaceIsKnown(first) || PlaceIsKnown(second), "a compare worked out whether the field's number is its place");
+
+        // The number is still the place, before and after a compare, and a pointer that has it still compares.
+        nuint number = NumberOf(first);
+        Assert.IsTrue(PlaceIsKnown(first), "the test reads another fact");
+        Assert.IsTrue(ManagedPointerTokens.IsTaggedToken(number), "the field's number is no place");
+        Assert.AreEqual(number, NumberOf(Ꮡ(variables, 0).of<uint>(state.Ꮡseq)));
+        Assert.IsTrue(first != second && first == Ꮡ(variables, 0).of<uint>(state.Ꮡseq));
+        GC.KeepAlive(first);
+
+        static bool PlaceIsKnown(ж<uint> field)
+        {
+            const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic;
+            byte facts = (byte)typeof(ж<uint>).GetField("m_identityFacts", Hidden)!.GetValue(field)!;
+
+            return (facts & (byte)field.GetType().GetField("FactHeldField", Hidden)!.GetRawConstantValue()!) != 0;
         }
     }
 

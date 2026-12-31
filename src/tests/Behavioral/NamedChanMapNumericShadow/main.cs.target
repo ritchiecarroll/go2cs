@@ -75,7 +75,7 @@ partial struct point {
 }
 
 /*[3]*/ partial struct Value /*ж<array<nint>>*/;
-partial struct ValueSlot /*ж<slice<nint>>*/;
+partial struct ΔValueSlot /*ж<slice<nint>>*/;
 /*[2]*/ partial struct IsNilPointer /*ж<array<nint>>*/;
 partial struct NilInstance /*ж<@string>*/;
 partial struct of /*ж<point>*/;
@@ -105,13 +105,13 @@ internal static void main() {
     fmt.Println("Make:", cap(m), "GetEnumerator:", p.GetEnumerator());
     
     var pʗ1 = p;
-    var pc = () => pʗ1.Capacity();
+    var pc = [GoWrapper("Pipe.Capacity-fm")] () => pʗ1.Capacity();
     
     var pʗ2 = p;
-    var pl = () => pʗ2.Length();
+    var pl = [GoWrapper("Pipe.Length-fm")] () => pʗ2.Length();
     
     var pʗ3 = p;
-    var pic = () => pʗ3.IsClosed();
+    var pic = [GoWrapper("Pipe.IsClosed-fm")] () => pʗ3.IsClosed();
     fmt.Println("channel method values:", pc(), pl(), pic());
 
     p.ᐸꟷ(1);
@@ -162,10 +162,10 @@ internal static void main() {
     fmt.Println("Counts Add/Remove:", c.Add("xyz"), c.Remove("a"), len(c), c["a"]);
     
     var cʗ1 = c;
-    var cl = () => cʗ1.Length();
+    var cl = [GoWrapper("Counts.Length-fm")] () => cʗ1.Length();
     
     var cʗ2 = c;
-    var cn = () => cʗ2.IsNil();
+    var cn = [GoWrapper("Counts.IsNil-fm")] () => cʗ2.IsNil();
     fmt.Println("map method values:", cl(), cn());
     nint sum = 0;
     foreach (var (kΔ1, v) in c) {
@@ -180,7 +180,7 @@ internal static void main() {
     fmt.Println("CompareTo:", a.CompareTo(b), a < b, min(b, a), max(a, b));
     var recvʗ1 = a;
     
-    var lv = (Level p1) => recvʗ1.CompareTo(p1);
+    var lv = [GoWrapper("Level.CompareTo-fm")] (Level p1) => recvʗ1.CompareTo(p1);
     fmt.Println("numeric method value:", lv(b));
     var levels = slice<Level>([3, 1, 2]);
     slices.Sort<slice<Level>, Level>(levels);
@@ -189,7 +189,7 @@ internal static void main() {
     var g = (Gauge)1.5D;
     var recvʗ2 = g;
     
-    var gv = () => recvʗ2.Value();
+    var gv = [GoWrapper("Gauge.Value-fm")] () => recvʗ2.Value();
     fmt.Println("Gauge Value:", g.Value(), gv(), g + 1D);
 
     Name n = (Name)(@string)bobˢ;
@@ -197,7 +197,7 @@ internal static void main() {
     fmt.Println("Name:", n.Length(), n.CompareTo(o), n.GetEnumerator(), len(n), n < o, min(n, o), n + o);
     var recvʗ3 = n;
     
-    var nl = () => recvʗ3.Length();
+    var nl = [GoWrapper("Name.Length-fm")] () => recvʗ3.Length();
     fmt.Println("string method value:", nl());
     foreach (var (i, r) in n) {
         fmt.Println("range name:", i, (@string)r);
@@ -262,9 +262,9 @@ internal static void main() {
     fmt.Println("type Value:", pv.Value‿, v1, pv.Value‿[..2], /* len(pv) */ (nint)3, sum3, pv != nil);
     fmt.Println("type Value len/cap through a call:", len(through(pv), 3), cap(through(pv), 3));
     ref var sl = ref heap<slice<nint>>(slice<nint>([1, 2]), out var Ꮡsl);
-    ValueSlot ps = Ꮡsl;
-    ps.ΔValueSlot = append(ps.ΔValueSlot, (nint)3);
-    fmt.Println("type ValueSlot:", len(ps.ΔValueSlot), sl);
+    ΔValueSlot ps = Ꮡsl;
+    ps.ValueSlot = append(ps.ValueSlot, (nint)3);
+    fmt.Println("type ValueSlot:", len(ps.ValueSlot), sl);
     ref var arr = ref heap<array<nint>>(array<nint>([4, 5]), out var Ꮡarr);
     IsNilPointer pn = Ꮡarr;
     fmt.Println("type IsNilPointer:", pn.Value[1], /* len(pn) */ (nint)2, pn != nil);

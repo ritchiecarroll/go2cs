@@ -98,7 +98,7 @@ internal static int64 ticksPerSecond() {
         // See if we can use these times.
         if (nowTicks > ticks.startTicks && nowTime - ticks.startTime > minTimeForTicksPerSecond) {
             // Perform the calculation with floats. We don't want to risk overflow.
-            r = (int64)((float64)(nowTicks - ticks.startTicks) * 1e9D / (float64)(nowTime - ticks.startTime));
+            r = trunc<int64>((float64)(nowTicks - ticks.startTicks) * 1e9D / (float64)(nowTime - ticks.startTime));
             if (r == 0) {
                 // Zero is both a sentinel value and it would be bad if callers used this as
                 // a divisor. We tried out best, so just make it 1.

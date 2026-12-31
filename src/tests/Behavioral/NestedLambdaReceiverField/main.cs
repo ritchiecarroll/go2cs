@@ -33,7 +33,7 @@ internal static partial void exec(this ж<stmt> Ꮡs) {
 
     s.runWith([GoFunc("(*stmt).exec.func1")] () => {
         Ꮡs.Value.d.note(Ꮡs.OrTypedNil());
-        Ꮡs.Value.runWith([GoFunc("(*stmt).exec.func1.1")] () => {
+        Ꮡs.runWith([GoFunc("(*stmt).exec.func1.1")] () => {
             Ꮡs.Value.d.note(Ꮡs.OrTypedNil());
         });
         if (Ꮡs.Value.cg != nil) {

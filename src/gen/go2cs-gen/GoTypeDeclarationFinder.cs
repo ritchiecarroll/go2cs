@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace go2cs;
@@ -27,12 +28,21 @@ public sealed class GoTypeDeclarationFinder(string attributeFullName) : ISyntaxC
 {
     public List<(BaseTypeDeclarationSyntax targetSyntax, List<AttributeSyntax> attributes, bool byRule)> Targets = [];
 
-    public bool HasTargets => Targets.Count > 0;
+    // Every struct declared directly in a package class, whoever wrote it. A hand-written one that is no target gets
+    // nothing generated, but golib reflects over it like any other, so TypeGenerator registers it for trimming.
+    public List<TypeDeclarationSyntax> PackageStructs = [];
+
+    public bool HasTargets => Targets.Count > 0 || PackageStructs.Count > 0;
 
     public void OnVisitSyntaxNode(GeneratorSyntaxContext context)
     {
         if (context.Node is not BaseTypeDeclarationSyntax targetSyntax)
             return;
+
+        // A class that is not partial cannot be reopened: it is the user's own, with such a name by chance.
+        if (targetSyntax is StructDeclarationSyntax or RecordDeclarationSyntax { ClassOrStructKeyword.RawKind: (int)SyntaxKind.StructKeyword } &&
+            targetSyntax.IsInPackageClass() && ((ClassDeclarationSyntax)targetSyntax.Parent!).Modifiers.Any(SyntaxKind.PartialKeyword))
+            PackageStructs.Add((TypeDeclarationSyntax)targetSyntax);
 
         List<AttributeSyntax> attributes = [];
 

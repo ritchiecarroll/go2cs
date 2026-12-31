@@ -118,4 +118,6 @@ func main() {
 	deferInvoker(point{1, 2})
 	deferAny(point{13, 14})
 	goTypeParams(count(12), removeAll("gen"))
+
+	genericCallees()
 }

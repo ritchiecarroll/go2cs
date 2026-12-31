@@ -29,6 +29,12 @@ public static class GoFuncConversion
         // Over the value's own method, so that a panic's trace and runtime.FuncForPC name the Go func, and a value that pairs a
         // body with its twin keeps the pair (golib.GoFuncPair.Underlying). A method that does not bind is called through its Invoke.
         return (TTarget)(Delegate.CreateDelegate(typeof(TTarget), fn.Target, fn.Method, throwOnBindFailure: false) ??
-                         Delegate.CreateDelegate(typeof(TTarget), fn, GoReflect.DelegateInvoke(fn.GetType())!));
+                         Delegate.CreateDelegate(typeof(TTarget), fn, GoReflect.DelegateInvoke(fn.GetType())!, throwOnBindFailure: false) ??
+                         throw TwoTypes(fn.GetType(), typeof(TTarget)));
     }
+
+    // Go's one signature is two in C# where it spells an unnamed struct or interface that two packages have named each for itself.
+    private static PanicException TwoTypes(Type from, Type to) =>
+        new($"go2cs: a func of the C# type {from} cannot be used as a {to}: the two are {GoReflect.GoTypeName(to)} in Go, and two packages each have a C# type " +
+            "of their own for an unnamed struct or interface in it; give it a name, and use that in both");
 }

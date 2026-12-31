@@ -49,6 +49,7 @@ using static go.SameNamedPackageAliases.mk_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("first.go", "first.cs", "/A==")]
 [assembly: GoPositionMap("mk.go", "mk.cs", "/g==")]
 // </GoSourcePositionMaps>
 

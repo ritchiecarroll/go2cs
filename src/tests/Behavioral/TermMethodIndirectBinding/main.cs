@@ -51,14 +51,14 @@ internal static partial @string fn<T>(Func<T> f)
 { return f().String(); }
 
 internal static T ret<T>()
-    where T : numStringer<T>, new()
+    where T : /* interface{~int} */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
     T z = builtin.GoZero<T>();
     return z + builtin.ConvertToType<T>(7);
 }
 
 internal static partial @string sink<T>(Func<T, @string> f)
-    where T : numStringer<T>, new()
+    where T : /* interface{~int} */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return f(builtin.ConvertToType<T>(5)); }
 
 internal partial interface inlineSum_T<ΔT> /*dyn; operators = Sum, Arithmetic, Integer, Comparable, Ordered*/ {
@@ -195,9 +195,9 @@ internal static void main() {
     fmt.Println("inline", inlineSum(slice<oInt>([2, 4])));
     fmt.Println("forward", outer(slice<pInt>([1, 1])));
     fmt.Println("forward2", outer(slice<qInt>([3])), one((qInt)4));
-    fmt.Println("import", lib.Join(slice<rInt>([1, 2])));
-    fmt.Println("lib type", lib.Join(slice<lib.Mark>([3, 4])));
-    fmt.Println("lib unexported", lib.Total(slice<lib.Tally>([5, 6])));
+    fmt.Println("import", lib.Join<rInt, lib.ShowerΔshapeDyn<rInt>>(slice<rInt>([1, 2])));
+    fmt.Println("lib type", lib.Join<lib.Mark, lib.ShowerΔshapeOf<lib.Mark>>(slice<lib.Mark>([3, 4])));
+    fmt.Println("lib unexported", lib.Total<lib.Tally, lib.showerΔshapeOf<lib.Tally>>(slice<lib.Tally>([5, 6])));
 }
 
 } // end main_package

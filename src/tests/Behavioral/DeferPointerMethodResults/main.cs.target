@@ -138,7 +138,7 @@ internal static void valueControl(ж<acc> Ꮡa) { GoFrame ᒐ = default; try {
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void goControl(ж<acc> a, channel<bool> done) {
-    goǃ(ᴛ1 => a.Value.Send(2, ᴛ1), done);
+    goǃ(ᴛ1 => a.Send(2, ᴛ1), done);
 }
 
 internal static void main() {

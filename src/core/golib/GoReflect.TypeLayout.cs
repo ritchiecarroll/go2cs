@@ -2638,6 +2638,10 @@ public static partial class GoReflect
         return declaredMethod(element, name) ?? method;
     });
 
+    // The method a promoted method's forwarder stands for, or `method` itself. An instantiation keeps its own identity.
+    internal static MethodInfo PromotedMethod(MethodInfo method) =>
+        recordedMethod(method) is { ContainsGenericParameters: false } recorded ? recorded : method;
+
     // The method Go's selector rule finds for `name` on `element`: its own, else the shallowest of its embedded fields'.
     private static MethodInfo? declaredMethod(Type element, string name)
     {
@@ -2866,6 +2870,35 @@ public static partial class GoReflect
 
         return known;
     }
+
+    /// <summary>
+    /// Whether the func <paramref name="funcValue"/> takes or gives channels by itself and is a declared one, whose record has each
+    /// direction: a func without one has two-way channels. A func literal has no record.
+    /// </summary>
+    public static bool SaysItsChanDirs(object? funcValue)
+    {
+        if (funcValue is not Delegate func)
+            return false;
+
+        Delegate callee = GoFuncPair.Underlying(func);
+
+        return SaysItsChanDirs(s_boundMethods.TryGetValue(callee, out MethodInfo? bound) ? bound : callee.Method);
+    }
+
+    /// <summary><see cref="SaysItsChanDirs(object)"/> of a method.</summary>
+    public static bool SaysItsChanDirs(MethodInfo? method) => method is not null && s_saysChanDirs.GetOrAdd(method, static one =>
+    {
+        static bool isChannel(Type type) => type.IsGenericType && (type.GetGenericTypeDefinition() == typeof(channel<>) ||
+            type.IsAssignableTo(typeof(ITuple)) && System.Array.Exists(type.GetGenericArguments(), isChannel));
+
+        return recordedMethod(one).DeclaringType is { IsAbstract: true, IsSealed: true } or { IsInterface: true } &&
+            (isChannel(one.ReturnType) || System.Array.Exists(one.GetParameters(), static parameter => isChannel(parameter.ParameterType)));
+    });
+
+    /// <summary><see cref="SaysItsChanDirs(object)"/> of the <paramref name="index"/>'th method of <paramref name="t"/>'s method set.</summary>
+    public static bool MethodSaysItsChanDirs(Type? t, int index) => SaysItsChanDirs(MethodAt(t, index).Method);
+
+    private static readonly ConcurrentDictionary<MethodInfo, bool> s_saysChanDirs = new();
 
     /// <summary>
     /// The channel directions of the <paramref name="index"/>'th method of <paramref name="t"/>'s method

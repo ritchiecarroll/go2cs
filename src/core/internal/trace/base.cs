@@ -230,7 +230,7 @@ partial struct frequency /*num:float64*/;
 
 // mul multiplies an unprocessed to produce a time in nanoseconds.
 internal static Time mul⁔(/*this*/ frequency f, timestamp t) {
-    return (Time)(int64)((float64)t * (float64)f);
+    return (Time)trunc<int64>((float64)t * (float64)f);
 }
 
 // stringID is an index into the string table for a generation.

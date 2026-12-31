@@ -375,8 +375,8 @@ func writeProjectFile(projectFileName string, projectFileContents string, output
 	// Replace the unsafe code marker with the actual unsafe code setting
 	newContents = []byte(strings.ReplaceAll(string(newContents), UnsafeMarker, strconv.FormatBool(allowUnsafeBlocks(outputFilePath))))
 
-	// Go's `go build` names an executable after the LAST element of the main package's import path
-	// (`example.com/colordemo` → `colordemo`), not the full dotted module path. Mirror that for an
+	// Go's `go build` names an executable after the LAST element of the main package's import path that is no major
+	// version (`example.com/colordemo/v2` → `colordemo`), not the full dotted module path. Mirror that for an
 	// app's AssemblyName so the emitted exe matches `go build`'s name. LIBRARY assemblies keep the full
 	// dotted name — their DLL/NuGet PackageId identity ($(AssemblyName)) must stay unique across the
 	// package graph (e.g. github.com.fatih.color). Only the AssemblyName changes; the .csproj filename
@@ -390,10 +390,10 @@ func writeProjectFile(projectFileName string, projectFileContents string, output
 	if outputType == "Exe" {
 		fullName := declaredAssemblyName(string(newContents))
 
-		if lastSegment := executableAssemblyName(fullName); lastSegment != fullName {
+		if programName := executableAssemblyName(fullName, pkg.Path()); programName != fullName {
 			newContents = []byte(strings.ReplaceAll(string(newContents),
 				"<AssemblyName>"+fullName+"</AssemblyName>",
-				"<AssemblyName>"+lastSegment+"</AssemblyName>"))
+				"<AssemblyName>"+programName+"</AssemblyName>"))
 		}
 	}
 
@@ -671,6 +671,13 @@ func writeProjectFile(projectFileName string, projectFileContents string, output
 	}
 
 	newContents = preserveHandOwnReferences(projectFileName, newContents)
+
+	// What somebody added since the last conversion goes into the same group (userReferences.go).
+	newContents, err := carryUserReferences(projectFileName, newContents)
+
+	if err != nil {
+		return err
+	}
 
 	// Check if project file needs to be written
 	if needToWriteFile(projectFileName, newContents) {

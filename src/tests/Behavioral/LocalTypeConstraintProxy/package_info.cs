@@ -74,10 +74,10 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct @base {}
-    [GoLocalName("item")] internal partial struct first_item {}
+    [GoLocalName("item", Number = 1)] internal partial struct first_item {}
     internal partial struct node<T> {}
-    [GoLocalName("item")] internal partial struct second_item {}
-    [GoBoxViews] [GoLocalName("ranked")] internal partial struct third_ranked {}
+    [GoLocalName("item", Number = 2)] internal partial struct second_item {}
+    [GoBoxViews] [GoLocalName("ranked", Number = 3)] internal partial struct third_ranked {}
     internal partial struct val {}
     public partial interface Lesser<T> {}
     public partial interface Namer {}

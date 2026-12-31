@@ -61,6 +61,10 @@ using static go.main_package;
 [assembly: GoImplement<direct, named>(Pointer = true)]
 [assembly: GoImplement<generic<bool>, namer>(Pointer = true)]
 [assembly: GoImplement<generic<bool>, namer>]
+[assembly: GoImplement<keepByAlias, keeper>(Pointer = true)]
+[assembly: GoImplement<keepByAlias, keeper>]
+[assembly: GoImplement<keepByName, keeper>]
+[assembly: GoImplement<keepByValue, keeper>(Pointer = true)]
 [assembly: GoImplement<over, named>(Pointer = true)]
 [assembly: GoImplement<said, named>]
 // </InterfaceImplementations>
@@ -72,6 +76,8 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(AttrNode))]
 [assembly: GoFieldAccess(typeof(directAlias))]
+[assembly: GoFieldAccess(typeof(inn))]
+[assembly: GoFieldAccess(typeof(keepByValue))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -81,7 +87,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("embeds.go", "embeds.cs", "ABkkgt6CAAoSooKC6oIAQ0KCgoKClIKU5oKC8oKCgoKCgoKUgoKCgpTygoKCgoKUgoKCgoI=")]
+[assembly: GoPositionMap("embeds.go", "embeds.cs", "ABokgt6CAAoSooKC6oIAQ0KCgoKClIKU5oKC8oKCgoKCgoKUgoKCgpTygoKCgoKUgoKCgoKUAAgQoICAAA8QgoKCgoKCgoKCgoKC")]
 [assembly: GoPositionMap("main.go", "main.cs", "ABZKooKUqKKClKiWooKUppSWlqCmlpaCgqiigpSolpaUooKUqKKCgqaoooKUpoKCgqaC7oKCgKKAooCSgJKAgJKAgICSgICAkoCAgJKAgKKAkoCSgJKAkoCSgICSgJKAkoC2goKElIKCgpQAAhCCgqiWlg==", "74-74:1;111-115:1;128-132:1;143-143:1;144-144:2;145-145:3;146-146:4;147-147:5;148-148:6;149-149:7;150-150:8;151-151:9;152-152:10;153-153:11;154-154:12;155-155:13;156-156:14;157-157:15;158-158:16;159-159:17;160-160:18;188-188:1;191-191:1;194-194:1", "", "", "", "100:52,101:9,118:39,119:9")]
 // </GoSourcePositionMaps>
 
@@ -98,6 +104,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface keeper {}
     internal partial interface labeler {}
     internal partial interface named {}
     internal partial interface namer {}
@@ -118,6 +125,10 @@ public static partial class main_package
     internal partial struct empty {}
     internal partial struct generic<T> {}
     internal partial struct holder {}
+    internal partial struct inn {}
+    internal partial struct keepByAlias {}
+    internal partial struct keepByName {}
+    [GoBoxViews] internal partial struct keepByValue {}
     internal partial struct over {}
     internal partial struct said {}
     public partial struct List {}

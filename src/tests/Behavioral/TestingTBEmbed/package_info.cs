@@ -46,9 +46,15 @@ using static go.main_package;
 [assembly: GoImplement<fake, testing_package.TB>(Pointer = true)]
 [assembly: GoImplement<generic<nint>, testing_package.TB>(Pointer = true)]
 [assembly: GoImplement<generic<nint>, testing_package.TB>]
+[assembly: GoImplement<holdsT, go.TestingTBEmbed.lib_package.Reporter>(Pointer = true)]
+[assembly: GoImplement<holdsT, go.TestingTBEmbed.lib_package.Reporter>]
+[assembly: GoImplement<holdsT, testing_package.TB>(Pointer = true)]
+[assembly: GoImplement<holdsTValue, go.TestingTBEmbed.lib_package.Reporter>(Pointer = true)]
+[assembly: GoImplement<holdsTValue, testing_package.TB>(Pointer = true)]
 [assembly: GoImplement<main_v, testing_package.TB>(Promoted = true)]
+[assembly: GoImplement<overFake, go.TestingTBEmbed.lib_package.Reporter>(Pointer = true)]
+[assembly: GoImplement<overFake, go.TestingTBEmbed.lib_package.Reporter>]
 [assembly: GoImplement<overFake, testing_package.TB>(Pointer = true)]
-[assembly: GoImplement<overFake, testing_package.TB>]
 [assembly: GoImplement<testing_package.T, testing_package.TB>(Pointer = true)]
 [assembly: GoImplement<viaBoth, testing_package.TB>]
 [assembly: GoImplement<viaPointer, testingT>]
@@ -71,7 +77,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AGkgooKU2KIACBKgogDhAhyg7oKCgqaCgpSkgICk1IKCgoKCgoK0goKCgoKClIKCgoKClIKClIKCgoKCgoCSgoI=", "105-108:1;106-106:1.1", "", "559=Invoke/1/1/3", "", "560:46,561:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AGkgooKU2KIACBKgogDhAhyg7oKCgqaCgpSkgICk1IKCgoKCgoK0goKCgoKClIKCgoKClIKClIKCgoKCgoCSgoKWgoI=", "105-108:1;106-106:1.1", "", "559=Invoke/1/1/3", "", "560:46,561:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -92,6 +98,8 @@ public static partial class main_package
     internal partial struct both {}
     internal partial struct fake {}
     [GoValueClone("v")] internal partial struct generic<T> {}
+    internal partial struct holdsT {}
+    internal partial struct holdsTValue {}
     internal partial struct logger {}
     internal partial struct main_v {}
     internal partial struct overFake {}

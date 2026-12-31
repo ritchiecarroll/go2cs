@@ -135,13 +135,52 @@ internal sealed class NativeArrayBox<T> : ж<array<T>>, IGoReflectBox, INativeRo
     }
 
     /// <inheritdoc/>
-    // There is no array<T> at this address to return a ref to — see the class remarks. Refusing by
-    // name is the whole point of the kind: the alternative is the garbage reference that made the
-    // page allocator die in a prestub with an empty stderr.
-    public override ref array<T> Value => throw noMaterializableArray();
+    // No array<T> header lies at this address (see the class remarks). The one answered here is this box's own, over the
+    // memory (ArrayMemory.cs): reads and stores of elements reach it.
+    public override ref array<T> Value => ref whole();
 
     /// <inheritdoc/>
-    public override ref array<T> ValueSlot => throw noMaterializableArray();
+    public override ref array<T> ValueSlot => ref whole();
+
+    private array<T> m_whole;   // what Value hands out
+    private array<T> m_made;    // m_whole as this box made it
+    private volatile bool m_isMade;
+
+    // go2cs stores an array element by element, `p.Assign(v)`. C# code that stores a whole array through the ref replaces the
+    // header instead, and the elements it gave reach the memory at the next use of the pointer.
+    private ref array<T> whole()
+    {
+        if (!m_isMade)
+            make();
+
+        if (!m_whole.IsSameWindow(m_made))
+        {
+            array<T> stored = m_whole;
+            m_whole = m_made;
+            StoreElements(stored);
+        }
+
+        return ref m_whole;
+    }
+
+    // Goroutines that only read through one pointer may come here together.
+    private void make()
+    {
+        if (IsNilPointer)
+            throw RuntimeErrorPanic.NilPointerDereference();
+
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>() || m_length > int.MaxValue || IsWiderThanASpan)
+            throw noMaterializableArray();
+
+        lock (this)
+        {
+            if (m_isMade)
+                return;
+
+            m_whole = m_made = array<T>.OverMemory(m_nativeAddr, (int)m_length, NativeSliceAnchors<T>.OfAnchor(m_anchor));
+            m_isMade = true;
+        }
+    }
 
     private PanicException noMaterializableArray() =>
         new((@string)($"go2cs: a *[{m_length}]{GoReflect.GoTypeName(typeof(T))} over memory that does not start a Go array of its own " +
@@ -216,14 +255,15 @@ internal sealed class NativeArrayBox<T> : ж<array<T>>, IGoReflectBox, INativeRo
     internal nint Length => m_length;
 
     /// <summary>
-    /// Whether the block has more elements than one span can hold, so that no slice over the whole of it exists: Go's
-    /// <c>*[0xFFFFFFFFFFFF]byte</c> over a mapped file, whose length is a bound and not the size of the mapping.
+    /// Whether the block has more elements than one span can hold: Go's <c>*[0xFFFFFFFFFFFF]byte</c> over a mapped file,
+    /// whose length is a bound and not the size of the mapping. An element box's index is an Int32, so <c>&amp;p[i]</c> is
+    /// taken through <see cref="WideElement"/>.
     /// </summary>
     internal bool IsWiderThanASpan => GoSliceLimit.ExceedsManagedSpan<T>(m_length);
 
     /// <summary>
     /// Go's <c>&amp;p[i]</c> where <see cref="IsWiderThanASpan"/>: the element box over a window that starts at the element
-    /// and is as long as the block's rest and a span allow. The window keeps this box's root, as the view of the whole does.
+    /// and is as long as the block's rest. The window keeps this box's root, as the view of the whole does.
     /// </summary>
     internal ж<T> WideElement(nint index)
     {
@@ -231,9 +271,6 @@ internal sealed class NativeArrayBox<T> : ж<array<T>>, IGoReflectBox, INativeRo
             throw RuntimeErrorPanic.IndexOutOfRange(index, m_length);
 
         nint room = m_length - index;
-
-        if (GoSliceLimit.ExceedsManagedSpan<T>(room))
-            room = Array.MaxLength;
 
         return new ElemRefBox<T>(slice<T>.OverNativeMemory(m_nativeAddr + (nuint)index * (nuint)Unsafe.SizeOf<T>(), room, room, m_anchor), 0);
     }

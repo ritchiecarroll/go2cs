@@ -563,6 +563,18 @@ internal static void main() {
         (~@new<fake>()).TB.Name();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     fmt.Println(f.failed);
+
+    foreach (var (_, v) in range(slice<any>([Ꮡ(new testing.T()), new holdsT(Ꮡ(new testing.T())), Ꮡ(new holdsT(Ꮡ(new testing.T()))), Ꮡ(new holdsTValue()), f.OrTypedNil(), r.OrTypedNil(), new wrapped(r), (nint)1]))) {
+        var (ok, name) = lib.Asks(v);
+        fmt.Printf("%T %v %s\n"u8, v, ok, name);
+    }
+}
+
+partial struct holdsT {
+    /*embed*/ public ж<testing_package.T> T;
+}
+partial struct holdsTValue {
+    /*embed*/ public testing_package.T T;
 }
 
 partial struct wrapped {

@@ -995,7 +995,7 @@ retry:
         // See issue #57523.
         newHeapLive += (uintptr)(live - liveBasis);
     }
-    var pagesTarget = (int64)(mheap_.sweepPagesPerByte * (float64)newHeapLive) - (int64)callerSweepPages;
+    var pagesTarget = trunc<int64>(mheap_.sweepPagesPerByte * (float64)newHeapLive) - (int64)callerSweepPages;
     while (pagesTarget > (int64)(Ꮡmheap_.ᏑpagesSwept.Load() - sweptBasis)) {
         if (sweepone() == ~(uintptr)0) {
             mheap_.sweepPagesPerByte = 0D;

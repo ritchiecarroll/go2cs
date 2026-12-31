@@ -107,6 +107,10 @@ internal class InheritedTypeTemplate : TemplateBase
     // and indexing bind IArray). Null for every other inherited kind.
     public string? UnderlyingArrayElementType = null;
 
+    // The constraint clauses of a generic declaration as it writes them, on one line, for a member generic over the same
+    // parameters (PointerTypeTemplate.DerefAlias); empty where the declaration has none.
+    public string ConstraintClauses = "";
+
     // Whether that array converts to and from this type: each wrapper of the chain converts the next one.
     public bool ConvertsFromUnderlyingArray = false;
 
@@ -360,7 +364,7 @@ internal class InheritedTypeTemplate : TemplateBase
         // the converter emits `b.Value[i] = v` inside the wrapper's pointer-receiver methods, and a
         // plain by-value `m_value` would lazily allocate on the returned temp — silently dropping
         // every write on virgin storage (the pallocBits fill-loop shape).
-        _ => UnderlyingArrayElementType is null ? "m_value" : "view"
+        _ => UnderlyingArrayElementType is null ? "m_value" : "view‿"
     };
 
     private string Value => TypeClass switch
@@ -389,6 +393,11 @@ internal class InheritedTypeTemplate : TemplateBase
         // box and the nil box alike, so nil == nil), with nothing boxed.
         "Pointer" => "left.m_value == right.m_value",
         UnsafePointerTypeClass => "left.m_value == right.m_value",
+        // The values' own ==. Such a wrapper has no Equals of its own type: left.Equals(right) boxed both sides and compared
+        // by reflection for a string, bool or channel, and boxed one side for an array.
+        "Channel" => "left.m_value == right.m_value",
+        "Array" => $"left.{Value} == right.{Value}",
+        _ when TypeName is "@string" or "bool" => "left.m_value == right.m_value",
         _ => "left.Equals(right)"
     };
 
@@ -485,7 +494,8 @@ internal class InheritedTypeTemplate : TemplateBase
     // read of a named array paid it: crypto/internal/fips140/nistec's fiat `p256Mul` reads 24 limbs of
     // its [4]uint64 wrappers per multiply. Now the getter is the reference load and the null test,
     // marked AggressiveInlining, and the first touch, which allocates and publishes exactly as above,
-    // is `materializeValue`, marked NoInlining so its body never counts against a caller's budget.
+    // is `materialize‿` (U+203F, which no Go type's name can hold: CS0542), marked NoInlining so its body never counts
+    // against a caller's budget.
     // The lazy backing's constructor arguments: the length alone when `default(element)` is already
     // the element's Go zero value, and the length plus a construction lambda when it is not. golib's
     // `array<T>(nint length, Func<T> elementFactory)` overload is the same one the CONVERTER's
@@ -504,11 +514,11 @@ internal class InheritedTypeTemplate : TemplateBase
                       public {{TypeName}} {{ValueMember}}
                       {
                           [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-                          get => m_value is { } value ? value.Value : materializeValue();
+                          get => m_value is { } value ? value.Value : materialize‿();
                       }
 
                       [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-                      private {{TypeName}} materializeValue()
+                      private {{TypeName}} materialize‿()
                       {
                           {{ValueFieldType}} created = new {{ValueFieldType}}(new {{TypeName}}({{LazyBackingArguments}}));
                           return (global::System.Threading.Interlocked.CompareExchange(ref m_value, created, null) ?? created).Value;
@@ -566,7 +576,7 @@ internal class InheritedTypeTemplate : TemplateBase
                 // Handle conversions between 'array<{{UnderlyingArrayElementType}}>' and struct '{{ObjectName}}'
                 public static implicit operator {{ObjectName}}(array<{{UnderlyingArrayElementType}}> value) => new {{ObjectName}}(({{TypeName}})value);
 
-                public static implicit operator array<{{UnderlyingArrayElementType}}>({{ObjectName}} value) => (array<{{UnderlyingArrayElementType}}>)value.view;
+                public static implicit operator array<{{UnderlyingArrayElementType}}>({{ObjectName}} value) => (array<{{UnderlyingArrayElementType}}>)value.view‿;
         """;
 
     private string UnderlyingConversionOperators => TypeName is "any" or "object" || OmitUnderlyingConversionOperators ? "" :
@@ -753,6 +763,11 @@ internal class InheritedTypeTemplate : TemplateBase
                 public {{ObjectName}} slice(nint low) => new {{ObjectName}}({{Value}}.slice(low));
 
                 public {{ObjectName}} slice(nint low, nint high) => new {{ObjectName}}({{Value}}.slice(low, high));
+
+                // The same for an unsigned bound: SliceBound keeps the number Go's panic names.
+                [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public {{ObjectName}} slice(global::go.golib.SliceBound low) => new {{ObjectName}}({{Value}}.slice(low));
+
+                [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public {{ObjectName}} slice(global::go.golib.SliceBound low, global::go.golib.SliceBound high) => new {{ObjectName}}({{Value}}.slice(low, high));
 
                 {{StringClaimed("Length", $"public nint Length => {Value}.Length;", $"nint IByteSeq.Length => {Value}.Length;")}}
 
@@ -997,7 +1012,7 @@ internal class InheritedTypeTemplate : TemplateBase
             HashSet<string> referenceNames = new(StringComparer.Ordinal);
 
             IEnumerable<string> fieldRefs = ForwardedStructMembers
-                .Where(member => GetSimpleName(member.memberName) != "_" && (!member.isProperty || EmbedMembers.Contains(member.memberName)))
+                .Where(HasFieldReference)
                 .Where(member => referenceNames.Add($"{AddressPrefix}{ReferenceSuffix(member.memberName)}"))
                 .Select(member => $"\r\n        {MemberScope(member)} static ref {member.typeName} {AddressPrefix}{ReferenceSuffix(member.memberName)}(ref {ObjectName} instance) => ref {TwinFields.RefTo("instance.m_value", member.memberName, ForwardedTwins)};")
                 .ToList();
@@ -1104,12 +1119,19 @@ internal class InheritedTypeTemplate : TemplateBase
     private string TypeOpsSourceInterface => !TypeOpsSource ? "" :
         string.IsNullOrEmpty(ImplementedInterface) && !EmitsValueClone && !ZeroConstructed ? " : global::go.IGoTypeOpsSource" : ", global::go.IGoTypeOpsSource";
 
+    // Whether a forwarded member has a field-box accessor (`Ꮡfield`): a field that is not blank, or an embed. A by-value
+    // property has none. The accessors and reflect's table below ask this one question, so no arm names a missing accessor.
+    private bool HasFieldReference((string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic) member) =>
+        GetSimpleName(member.memberName) != "_" && (!member.isProperty || EmbedMembers.Contains(member.memberName));
+
     // reflect's field-box table (golib's IGoFieldBoxSource; trim stage 3d, family E) on a defined type over a STRUCT, keyed
     // by the GO field names it forwards: each answers box.of(W.Ꮡfield), the forwarded accessor above (StructTypeTemplate
     // carries the same table for a plain struct). The wrappers that forward fields are all among the ZeroConstructed ones, so the
-    // interface follows IGoZeroConstructed in the base list.
+    // interface follows IGoZeroConstructed in the base list. An EMBED is a property here and still a Go field with an accessor
+    // of its own, so it is keyed like the others: without its arm, reflect's pointer to it needs IL (J445: json over
+    // `type Alias Event`, Event embedding a struct).
     private IEnumerable<string> FieldBoxNames => ForwardedStructMembers is null ? [] : ForwardedStructMembers
-        .Where(member => GetSimpleName(member.memberName) != "_" && !member.isProperty)
+        .Where(HasFieldReference)
         .Select(member => GetUnsanitizedIdentifier(member.memberName));
 
     private bool FieldBoxTable => ZeroConstructed && FieldBoxNames.Any();
@@ -1162,7 +1184,7 @@ internal class InheritedTypeTemplate : TemplateBase
         $"\r\n\r\n    partial {ObjectKind} {ObjectName} : global::go.IGoEquatable{(StructEquality ? $", global::System.IEquatable<{ObjectName}>" : "")}\r\n    {{\r\n        bool global::go.IGoEquatable.GoEquals(object? other) => other is {ObjectName} value && this == value;\r\n    }}";
 
     // A named pointer's deref alias, an extension method of the package class (PointerTypeTemplate.DerefAlias).
-    private string PointerDerefAlias => TypeClass == "Pointer" ? PointerTypeTemplate.DerefAlias(MemberScope, ObjectName, TargetTypeName) : "";
+    private string PointerDerefAlias => TypeClass == "Pointer" ? PointerTypeTemplate.DerefAlias(MemberScope, ObjectName, TargetTypeName, ConstraintClauses) : "";
 
     public override string TemplateBody =>
         $$"""

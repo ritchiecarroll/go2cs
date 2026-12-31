@@ -110,7 +110,7 @@ internal static void close⁔(/*this*/ blockWriter b) {
     } else {
         nuint n = (nuint)b.e.buf[0];
         b.e.buf[n + 1] = 0;
-        b.e.write(b.e.buf.slice(0, (nint)(n + 2)));
+        b.e.write(b.e.buf.slice(0, n + 2));
     }
     b.e.flush();
 }

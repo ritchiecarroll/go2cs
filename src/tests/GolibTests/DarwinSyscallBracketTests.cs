@@ -185,6 +185,47 @@ public unsafe class DarwinSyscallBracketTests
             return (n, err is null ? "nil" : err.Error());
         }, bracketed: true, "syscall.Read");
 
+    // ---- a system call by its NUMBER, as Go's exported family takes it ----------------------------------------------
+
+    [TestMethod]
+    public void ASystemCallByNumber()
+    {
+        if (!OperatingSystem.IsMacOS())
+            Assert.Inconclusive("macOS's own system calls");
+
+        Assert.AreEqual((uintptr)(nuint)Environment.ProcessId, syscall.RawSyscall(20, 0, 0, 0).r1, "getpid");
+
+        byte* b = stackalloc byte[4];
+        var (r1, r2, errno) = syscall.Syscall(4, 9999, (uintptr)(nuint)b, 1);
+        Assert.AreEqual((nuint.MaxValue, (nuint)0, (nuint)9), ((nuint)r1, (nuint)r2, (nuint)(uintptr)errno), "write to a descriptor that is not open: EBADF");
+
+        // Six arguments, and a result that is an address.
+        (r1, _, errno) = syscall.Syscall6(197, 0, 16384, 3, 0x1002, unchecked((uintptr)nuint.MaxValue), 0);
+        Assert.AreEqual((nuint)0, (nuint)(uintptr)errno, "mmap");
+        *(byte*)(nuint)r1 = 7;
+        Assert.AreEqual((nuint)0, (nuint)(uintptr)syscall.Syscall(73, r1, 16384, 0).err, "munmap");
+
+        // Two results.
+        (r1, r2, errno) = syscall.RawSyscall(42, 0, 0, 0);
+        Assert.AreEqual((nuint)0, (nuint)(uintptr)errno, "pipe");
+        b[0] = 65;
+        Assert.AreEqual((nuint)1, (nuint)syscall.Syscall(4, r2, (uintptr)(nuint)b, 1).r1, "write to the pipe");
+        Assert.AreEqual((nuint)1, (nuint)syscall.Syscall(3, r1, (uintptr)(nuint)(b + 1), 1).r1, "read from the pipe");
+        Assert.AreEqual((byte)65, b[1]);
+        syscall.Syscall(6, r1, 0, 0);
+        syscall.Syscall(6, r2, 0, 0);
+    }
+
+    [TestMethod]
+    public void ForkByNumberIsRefused()
+    {
+        foreach (uintptr number in new uintptr[] { 2, 66 })
+        {
+            PanicException refusal = Assert.ThrowsException<PanicException>(() => syscall.RawSyscall(number, 0, 0, 0));
+            StringAssert.Contains(refusal.Message, "fork by its number is not supported on macOS");
+        }
+    }
+
     // The raw counterpart: RawSyscall on libc's own read blocks without entering a system call, as Go's raw form.
     // Its signal is weaker than the bracketed row's: a raw read shows nothing from outside, so the row cannot see the
     // goroutine enter read. It waits one second, then reads _Grunning at depth 0 while the goroutine is still not

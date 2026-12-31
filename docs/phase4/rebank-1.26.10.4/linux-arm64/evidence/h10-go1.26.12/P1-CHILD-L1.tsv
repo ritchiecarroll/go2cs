@@ -1,0 +1,9 @@
+shard	row	RID	verdicts	matched	disclosed	divergent	new	status	agree	absent	divergent_names	run	wall_s	cells	same_names
+P1-CHILD-L1	syscall	linux-x64	59	55	4	4	0	validated	yes	-	TestAllThreadsSyscall;TestAllThreadsSyscallBlockedSyscall;TestAllThreadsSyscallError;TestPrlimitFileLimit	52061803601	244	read	yes
+P1-CHILD-L1	syscall	linux-arm64	59	55	4	4	0	validated	yes	-	TestAllThreadsSyscall;TestAllThreadsSyscallBlockedSyscall;TestAllThreadsSyscallError;TestPrlimitFileLimit	52065955404	206	read	yes
+P1-CHILD-L1	os/exec	linux-x64	89	89	0	0	0	validated	yes	-	-	52061803601	266	read	yes
+P1-CHILD-L1	os/exec	linux-arm64	89	89	0	0	0	validated	yes	-	-	52065955404	219	read	yes
+P1-CHILD-L1	crypto/x509	linux-x64	532	532	0	0	0	validated	yes	-	-	52061803601	697	read	yes
+P1-CHILD-L1	crypto/x509	linux-arm64	532	532	0	0	0	validated	yes	-	-	52065955404	441	read	yes
+P1-CHILD-L1	os/signal	linux-x64	31	30	1	1	0	validated	yes	-	TestAllThreadsSyscallSignals	52061803601	66	read	yes
+P1-CHILD-L1	os/signal	linux-arm64	31	30	1	1	0	validated	yes	-	TestAllThreadsSyscallSignals	52065955404	57	read	yes

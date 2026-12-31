@@ -261,7 +261,9 @@ internal static partial @string cutAt<I>(@string s, ref I from, Func<nint> next)
 
 internal static ж<lexer> shared = newLexer();
 
-internal static @string packageText = shared.text.slice(shared.pos - 1, shared.scan());
+internal static nint evalᴛ1ʗ = shared.pos - 1;
+internal static nint evalᴛ2ʗ = shared.scan();
+internal static @string packageText = shared.text.slice(evalᴛ1ʗ, evalᴛ2ʗ);
 
 internal static void nested() {
     ref var l = ref heap<ж<lexer>>(newLexer(), out var Ꮡl);
@@ -309,18 +311,18 @@ internal static void nested() {
     show("a slice of a slice", l.data.slice(evalᴛ12, evalᴛ13 + 3).slice(l.pos - 3, l.scan() - 2), l.pos);
 
     l = newLexer();
-    show("both sides", l.pos > 0 && l.text.slice(l.pos - 1, l.scan()) == "abc", l.pos);
+    show("both sides", l.pos > 0 && ((l.pos - 1) is var evalᴛ14 && (l.scan()) is var evalᴛ15 && l.text.slice(evalᴛ14, evalᴛ15) == "abc"), l.pos);
 
     l = newLexer();
-    for (nint nΔ1 = 0; nΔ1 < 2 && l.text.slice(l.pos - 1, l.scan()) != "cde"; nΔ1++) {
+    for (nint nΔ1 = 0; nΔ1 < 2 && ((l.pos - 1) is var evalᴛ16 && (l.scan()) is var evalᴛ17 && l.text.slice(evalᴛ16, evalᴛ17) != "cde"); nΔ1++) {
         show("loop", nΔ1, l.pos);
     }
 
     l = newLexer();
     func([GoFunc("nested.func2")] () => { GoFrame ᒐ = default; try {
-        var evalᴛ14 = Ꮡl.ValueSlot.pos - 1;
-        var evalᴛ15 = Ꮡl.ValueSlot.scan();
-        defer(ᴛ1 => show("deferred", ᴛ1), Ꮡl.ValueSlot.text.slice(evalᴛ14, evalᴛ15), ref ᒐ);
+        var evalᴛ18 = Ꮡl.ValueSlot.pos - 1;
+        var evalᴛ19 = Ꮡl.ValueSlot.scan();
+        defer(ᴛ1 => show("deferred", ᴛ1), Ꮡl.ValueSlot.text.slice(evalᴛ18, evalᴛ19), ref ᒐ);
         Ꮡl.ValueSlot.pos = 0;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
@@ -333,18 +335,18 @@ internal static void nested() {
     var ch = new channel<nint>(1);
     ch.ᐸꟷ(4);
     l = newLexer();
-    var evalᴛ16 = l.pos;
-    var evalᴛ17 = ᐸꟷ(ch);
-    show("receive", l.text.slice(evalᴛ16, evalᴛ17));
+    var evalᴛ20 = l.pos;
+    var evalᴛ21 = ᐸꟷ(ch);
+    show("receive", l.text.slice(evalᴛ20, evalᴛ21));
 
     var words = new map<@string, @string>{};
     l = newLexer();
-    var evalᴛ18 = l.pos - 1;
-    var evalᴛ19 = l.scan();
-    var evalᴛ20 = l.text.slice(evalᴛ18, evalᴛ19);
-    var evalᴛ21 = l.pos - 1;
-    var evalᴛ22 = l.scan();
-    words[evalᴛ20] = l.text.slice(evalᴛ21, evalᴛ22);
+    var evalᴛ22 = l.pos - 1;
+    var evalᴛ23 = l.scan();
+    var evalᴛ24 = l.text.slice(evalᴛ22, evalᴛ23);
+    var evalᴛ25 = l.pos - 1;
+    var evalᴛ26 = l.scan();
+    words[evalᴛ24] = l.text.slice(evalᴛ25, evalᴛ26);
     show("map key and value", words);
     show("package variable", packageText, shared.pos);
 }

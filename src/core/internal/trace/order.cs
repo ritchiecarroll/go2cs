@@ -1094,7 +1094,8 @@ internal static (schedCtx, bool, error) advanceGCSweepActive⁔(/*this*/ ref ord
     if (!ok) {
         return (curCtx, false, fmt.Errorf("encountered GCSweepActive for unknown proc %d"u8, pid));
     }
-    var err = pState.of(trace_package.pState.ᏑrangeState).activeRange(makeRangeType(ev.typ, 0), gen == o.initialGen); if (err != nil) {
+    var evalᴛ1 = makeRangeType(ev.typ, 0);
+    var err = pState.of(trace_package.pState.ᏑrangeState).activeRange(evalᴛ1, gen == o.initialGen); if (err != nil) {
         return (curCtx, false, err);
     }
     o.queue.push(new Event(table: evt, ctx: curCtx, @base: ev.ΔClone()));
@@ -1133,7 +1134,8 @@ internal static (schedCtx, bool, error) advanceGoRangeBegin⁔(/*this*/ ref orde
         return (curCtx, false, fmt.Errorf("encountered event of type %d without known state for current goroutine %d"u8, ev.typ, curCtx.G));
     }
     {
-        var err = gState.of(trace_package.gState.ᏑrangeState).beginRange(makeRangeType(ev.typ, desc)); if (err != nil) {
+        var evalᴛ1 = makeRangeType(ev.typ, desc);
+        var err = gState.of(trace_package.gState.ᏑrangeState).beginRange(evalᴛ1); if (err != nil) {
             return (curCtx, false, err);
         }
     }
@@ -1152,7 +1154,8 @@ internal static (schedCtx, bool, error) advanceGoRangeActive⁔(/*this*/ ref ord
     if (!ok) {
         return (curCtx, false, fmt.Errorf("uninitialized goroutine %d found during %s"u8, gid, o.evName(ev.typ)));
     }
-    var err = gState.of(trace_package.gState.ᏑrangeState).activeRange(makeRangeType(ev.typ, 0), gen == o.initialGen); if (err != nil) {
+    var evalᴛ1 = makeRangeType(ev.typ, 0);
+    var err = gState.of(trace_package.gState.ᏑrangeState).activeRange(evalᴛ1, gen == o.initialGen); if (err != nil) {
         return (curCtx, false, err);
     }
     o.queue.push(new Event(table: evt, ctx: curCtx, @base: ev.ΔClone()));
@@ -1487,7 +1490,7 @@ internal static (T, bool) pop⁔<T>(/*this*/ ref queue<T> q) {
     }
     var elem = Ꮡ(q.buf, q.start % len(q.buf));
     var value = elem.ValueSlot.ΔCopy();
-    assign(ref elem.ValueSlot, @new<T>().ValueSlot); // Clear the entry before returning, so we don't hold onto old tables.
+    assign(elem, @new<T>().ValueSlot); // Clear the entry before returning, so we don't hold onto old tables.
     q.start++;
     return (value, true);
 }

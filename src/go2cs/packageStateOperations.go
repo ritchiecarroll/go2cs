@@ -57,6 +57,7 @@ func resetPackageState(pkg *packages.Package) {
 	cgoRouteVariables = nil
 	cgoRouteFuncValues = nil
 	cgoRouteExportFuncs = nil
+	cgoRouteLineComments = nil
 	cgoCheckClosures = nil
 	currentPackagePath = pkg.PkgPath
 	currentPackageIsExternalTest = isExternalTestPackage(pkg)
@@ -64,6 +65,8 @@ func resetPackageState(pkg *packages.Package) {
 	packageInfoSystemClashes = systemUsingClashes(pkg.Types)
 	packageSystemCollidingTypeNames = declaredSystemCollidingTypeNames(pkg.Types)
 	packageHiddenSystemNames = hiddenSystemNames(pkg)
+	packageProxyPairs = collectProxyPairs(pkg)
+	packageDroppedMethodValues = droppedMethodValues(pkg)
 	currentPackageGorootVendored = false
 	currentPackageOutsideGoroot = pkg.Dir != "" && !isPathUnder(pkg.Dir, filepath.Join(build.Default.GOROOT, "src"))
 	packageHoistsLiterals = false
@@ -107,7 +110,8 @@ func resetPackageState(pkg *packages.Package) {
 	closedCarrierImplementations = hashset.HashSet[string]{}
 	closedAdapterSites = map[string]string{}
 	genericInterfaceRecordArguments = map[string][]int{}
-	genericInterfaceRecordTargetArguments = map[string][]int{}
+	interfaceRecordTypeArguments = map[string][]string{}
+	structRecordTypeArguments = map[string][]string{}
 	foreignPromotionRecords = map[string][]foreignPromotionRecord{}
 	foreignPromotionWarnings = map[string]*foreignPromotionWarning{}
 	genericInterfaceRecordChoices = map[string]string{}
@@ -118,7 +122,7 @@ func resetPackageState(pkg *packages.Package) {
 	indirectImplicitConversions = make(map[string]hashset.HashSet[string])
 	conversionPackageUsings = make(map[string]string)
 	importQualifierPaths = importQualifierPathsOf(pkg)
-	importDotPaths = importDotPathsOf(pkg)
+	closurePackagePaths = closurePackagePathsOf(pkg)
 	numericConversions = make(map[string]map[string]string)
 	indirectNumericConversions = make(map[string]map[string]string)
 	nameCollisions = make(map[string]bool)
@@ -127,13 +131,16 @@ func resetPackageState(pkg *packages.Package) {
 	globalTempVarCount = make(map[string]int)
 	packageDynamicTypeNames = make(map[string]string)
 	packageLiftSpellings = typeutil.Map{}
+	packageInterfaceSpellings, packageUnitedInterfaces = typeutil.Map{}, typeutil.Map{}
 	packagePendingAnonStructLifts = make(map[string]*ast.StructType)
 	packageDeclaredAnonStructLiftNames = make(map[string]string)
 	packageGenericStructLifts = make(map[*ast.StructType]*genericStructLift)
 	packageGenericStructLiftShapes = make(map[string]*genericStructLift)
 	packageGenericStructLiftFields = make(map[*types.Var]*genericStructLift)
+	packageGenericPointerStructs = nil
 	packageConversionOnlyInterfaceLiterals = make(map[string]bool)
 	packageSharedAnonTypes = make(map[string]bool)
+	packageAssertedAnonTypes = nil
 	packagePublicMemberAnonTypes, packagePublicMemberGenericStructs = nil, nil
 	packagePublicLiftNames = make(map[string]bool)
 	importedDynamicTypeNames = make(map[string]map[string]string)
@@ -144,16 +151,20 @@ func resetPackageState(pkg *packages.Package) {
 	liftRecordsRead = make(map[string]bool)
 	packageConstraintLiftNames = make(map[string]string)
 	resetInlineConstraintState()
+	resetEqualInlineConstraints()
 	resetArrayDimsRecords()
 	packageLiftedTypeNames = hashset.HashSet[string]{}
 	productionLiftedTypeNames = nil
 	productionAliasLiftedTypes = nil
 	productionDynamicTypeNames = nil
+	productionPublicLiftSignatures = nil
 	packageHoistedConstOrdinals = nil
 	packageInlineAdmission = nil
 	packageInlineArrayRecords = nil
+	packageForeignStructs = nil
 	packageValueDecodeSites = nil
 	packageCgoStructIndexSites = nil
+	packageLocalTypeNumbers = nil
 	productionHoistedConstOrdinals = nil
 	metadataAnchorClassPrefix = ""
 	metadataAnchorLocalTypes = false
@@ -162,6 +173,7 @@ func resetPackageState(pkg *packages.Package) {
 	packageRecoverForms = make(map[*ast.CallExpr]recoverCallSite)
 	packageRecovererFlagNames = make(map[*ast.FuncDecl]string)
 	packageDeferRecoverMarks = make(map[*ast.DeferStmt]bool)
+	packageMarkClearers = make(map[*ast.FuncDecl]bool)
 	packageMovedInitVars = make(map[types.Object]int)
 	packageMovedInitMethods = make(map[int]string)
 	packageHoistedLits = make(map[*ast.BasicLit]*hoistedLiteral)
@@ -190,6 +202,7 @@ func resetPackageState(pkg *packages.Package) {
 	packageInitFunctionNames = nil
 	packageInitChainMain = false
 	packageFuncLitGoNames = map[*ast.FuncLit]string{}
+	packageKeptRangeBodies = map[*ast.RangeStmt]keptRangeBody{}
 	usesUnsafeCode = false
 	packageImportForces = hashset.HashSet[string]{}
 	packageImportInits = map[string]string{}
@@ -315,6 +328,8 @@ func outranksVendoredRemap(candidate, holder *packages.Package, importPath strin
 // map plus the two sstring maps performEscapeAnalysis and the visitors write into (a zero-valued
 // map here is a guaranteed panic on first write).
 func newFileEntry(file *ast.File, filePath string, manualConversion bool) FileEntry {
+	splitLabeledFallthroughs(file)
+
 	return FileEntry{
 		file:             file,
 		filePath:         filePath,

@@ -28,9 +28,15 @@
           Condition="'$(GoLibPackTargetsImported)' != 'true' and Exists('$(MSBuildThisFileDirectory)core/golib/buildTransitive/go.lib.pack.targets')" />
 
   <!--
-    GoCopyReferencesToLibraryOutput=false leaves a converted library's output with the library alone, without a copy of
-    everything it references: golib's go.lib.output.targets, which the -recurse output root imports too. Converted projects
-    only ($(Product) == go2cs).
+    GoTrimPackages=false keeps golib and the go.* assemblies whole in a trimmed publish. go.lib.targets gives every
+    NuGet consumer the switch; the tree imports the same file, so a behavioral program can be published both ways.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)core/golib/buildTransitive/go.lib.trim.targets"
+          Condition="'$(GoLibTrimTargetsImported)' != 'true' and Exists('$(MSBuildThisFileDirectory)core/golib/buildTransitive/go.lib.trim.targets')" />
+
+  <!--
+    A converted library's output holds the library alone, without a copy of everything it references: golib's
+    go.lib.output.targets, which the -recurse output root imports too. Converted projects only ($(Product) == go2cs).
   -->
   <Import Project="$(MSBuildThisFileDirectory)core/golib/buildTransitive/go.lib.output.targets"
           Condition="'$(GoLibOutputTargetsImported)' != 'true' and '$(Product)' == 'go2cs' and Exists('$(MSBuildThisFileDirectory)core/golib/buildTransitive/go.lib.output.targets')" />

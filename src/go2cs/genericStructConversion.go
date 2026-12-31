@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/types"
+	"slices"
 )
 
 // genericStructConversion renders an explicit conversion between two struct types where a GENERIC operand leaves C#
@@ -66,47 +67,57 @@ func (v *Visitor) genericStructConversion(callExpr *ast.CallExpr) (string, bool)
 }
 
 // structTypeParamConversion renders a conversion between a type parameter whose type set holds only struct types and
-// a named struct type, or another such parameter: `T(t)` under `[T PlainDate | RFC3339]`, both written over time.Time.
-// C# converts no struct to a type parameter, whatever its `where` clause says (CS0030), so it is structcast again.
+// a struct type, or another such parameter: `T(t)` under `[T PlainDate | RFC3339]`, both written over time.Time, and
+// `struct{ X, Y int }(v)`. C# converts no struct to a type parameter, whatever its `where` clause says (CS0030), so it is
+// structcast again.
 //
-// Two shapes keep the cast and its compile error: a struct with an unnamed struct in a field, as above, and one that
-// holds an array by value. The result would share the array with the operand, and nothing copies a value of a type
-// parameter at every place that stores it: with `t := T(x); x.A[0] = 100; return []T{t}` the write to x reached t.
+// The result shares an array with the operand, and nothing copies a value of a type parameter at every place that stores it:
+// with `t := T(x); x.A[0] = 100; return []T{t}` the write to x reached t. So a struct that may hold one is copied here.
+//
+// The identical unnamed types that two structs of a package write in their fields are one C# type. Where another package's
+// struct makes the C# fields differ, structcast compares the layouts, and refuses by name a pair that it cannot read.
 func (v *Visitor) structTypeParamConversion(target, source types.Type, arg ast.Expr) (string, bool) {
-	if target == nil || source == nil || types.Identical(target, source) {
+	if !structTypeParamConverts(target, source) {
 		return "", false
+	}
+
+	// The operand first: it names the lift of an unnamed struct type.
+	operand := v.convExpr(arg, nil)
+
+	return v.structcastOf(target, source, operand), true
+}
+
+// structcastOf is golib's structcast of a rendered operand, and the copy of a struct that may hold an array.
+func (v *Visitor) structcastOf(target, source types.Type, operand string) string {
+	converted := fmt.Sprintf("builtin.structcast<%s, %s>(%s)", v.getCSharpTypeName(source), v.getCSharpTypeName(target), operand)
+
+	if slices.ContainsFunc(typesOfTypeSet(target), structMayHoldArray) {
+		converted += ".ΔCopy()"
+	}
+
+	return converted
+}
+
+// structTypeParamConverts reports whether structTypeParamConversion renders the conversion from source to target.
+func structTypeParamConverts(target, source types.Type) bool {
+	if target == nil || source == nil || types.Identical(target, source) {
+		return false
 	}
 
 	_, targetIsParam := types.Unalias(target).(*types.TypeParam)
 	_, sourceIsParam := types.Unalias(source).(*types.TypeParam)
 
-	if !targetIsParam && !sourceIsParam || !convertsAsNamedStruct(target) || !convertsAsNamedStruct(source) {
-		return "", false
-	}
-
-	return fmt.Sprintf("builtin.structcast<%s, %s>(%s)", v.getCSharpTypeName(source), v.getCSharpTypeName(target), v.convExpr(arg, nil)), true
+	return (targetIsParam || sourceIsParam) && holdsOnlyStructs(target) && holdsOnlyStructs(source)
 }
 
-// convertsAsNamedStruct reports whether t is a named struct type, or a type parameter whose type set holds only
-// struct types, with no field of an unnamed struct or interface type (typeHoldsLiftedType) and no array held by value.
-func convertsAsNamedStruct(t types.Type) bool {
-	if named := namedStructType(t); named != nil {
-		return !typeHoldsLiftedType(named.Underlying()) && !structMayHoldArray(named)
-	}
-
-	if _, isParam := types.Unalias(t).(*types.TypeParam); !isParam {
-		return false
-	}
-
+// holdsOnlyStructs reports whether t is a struct type, or a type parameter whose type set holds only struct types.
+func holdsOnlyStructs(t types.Type) bool {
 	set := typesOfTypeSet(t)
 
-	for _, term := range set {
-		if _, isStruct := term.Underlying().(*types.Struct); !isStruct || typeHoldsLiftedType(term.Underlying()) || structMayHoldArray(term) {
-			return false
-		}
-	}
-
-	return len(set) > 0
+	return len(set) > 0 && !slices.ContainsFunc(set, func(term types.Type) bool {
+		_, isStruct := term.Underlying().(*types.Struct)
+		return !isStruct
+	})
 }
 
 // structMayHoldArray reports whether a value of the struct type t can hold an array, in a field of its own or of a struct in

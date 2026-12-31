@@ -236,6 +236,8 @@ func main() {
 	show("mid.Deep", mid.Deep{Own: mid.Own{Sealed: v}}, &mid.Deep{Own: mid.Own{Sealed: v}})
 	show("mid.Plain", mid.Plain{Sealed: v}, &mid.Plain{Sealed: v})
 	fmt.Println(mid.Seal(mid.Own{Sealed: v}), mid.Seal(overMid{mid.Own{Sealed: v}}))
+
+	twoMethods()
 }
 
 // show prints what lib and mid see in each value, converted and asserted, and what an assertion here finds.

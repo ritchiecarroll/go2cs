@@ -161,7 +161,8 @@ internal static uint64 put⁔(/*this*/ ж<traceStackTable> Ꮡt, slice<uintptr> 
     if (len(pcs) == 0) {
         return 0; // ID 0 is reserved for zero-length stacks.
     }
-    var (id, _) = Ꮡt.Ꮡtab.put(noescape(@unsafe.Pointer.FromBox(Ꮡ(pcs, 0))), (uintptr)len(pcs) * /* unsafe.Sizeof(uintptr(0)) */ (uintptr)8);
+    var evalᴛ1 = noescape(@unsafe.Pointer.FromBox(Ꮡ(pcs, 0)));
+    var (id, _) = Ꮡt.Ꮡtab.put(evalᴛ1, (uintptr)len(pcs) * /* unsafe.Sizeof(uintptr(0)) */ (uintptr)8);
     return id;
 }
 

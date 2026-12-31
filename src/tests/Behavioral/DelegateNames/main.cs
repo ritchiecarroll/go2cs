@@ -74,7 +74,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     var recvʗ1 = h;
     
     var hʗ1 = h;
-    var f = (@string p1) => recvʗ1.ΔInvoke(p1);
+    var f = [GoWrapper("Handler.Invoke-fm")] (@string p1) => recvʗ1.ΔInvoke(p1);
     fmt.Println(f("c"));
     Invoker i = new HandlerᴠInvoker(h);
     fmt.Println(i.Invoke("d"));
@@ -94,7 +94,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     var mʗ1 = m;
     var recvʗ2 = m;
     
-    var mv = (@string p1) => recvʗ2.ΔInvoke(p1);
+    var mv = [GoWrapper("Handler.Invoke-fm")] (@string p1) => recvʗ2.ΔInvoke(p1);
     fmt.Println(mv("m"));
 
     fmt.Println(new guard([GoFunc("main.func2")] () => {
@@ -117,7 +117,7 @@ internal static void main() { GoFrame ᒐ = default; try {
         b.ΔEnumerateInvocationList(), b.ΔGetObjectData(1, 2));
     
     var bʗ1 = b;
-    var target = () => bʗ1.ΔTarget();
+    var target = [GoWrapper("bits.Target-fm")] () => bʗ1.ΔTarget();
     fmt.Println(target());
     Ꮡb.Reset();
     fmt.Println(b(), b.ΔTarget());

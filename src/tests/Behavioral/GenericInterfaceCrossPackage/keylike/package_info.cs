@@ -77,4 +77,18 @@ public static partial class keylike_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    public interface DecapKeyΔshape<T, E> { static abstract slice<byte> Bytes(T self); static abstract E EncapsulationKey(T self); }
+    public interface EncapKeyΔshape<T> { static abstract slice<byte> Bytes(T self); }
+    public readonly partial struct DecapKeyΔshapeDyn<T, E> : DecapKeyΔshape<T, E> { static global::System.Func<T, slice<byte>> ᴛBytes; public static slice<byte> Bytes(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛBytes, typeof(T), "Bytes")(self); static global::System.Func<T, E> ᴛEncapsulationKey; public static E EncapsulationKey(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛEncapsulationKey, typeof(T), "EncapsulationKey")(self); }
+    public readonly partial struct DecapKeyΔshapeOf<T, E> : DecapKeyΔshape<T, E> where T : DecapKey<E> { public static slice<byte> Bytes(T self) => self.Bytes(); public static E EncapsulationKey(T self) => self.EncapsulationKey(); }
+    public readonly partial struct EncapKeyΔshapeDyn<T> : EncapKeyΔshape<T> { static global::System.Func<T, slice<byte>> ᴛBytes; public static slice<byte> Bytes(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛBytes, typeof(T), "Bytes")(self); }
+    public readonly partial struct EncapKeyΔshapeOf<T> : EncapKeyΔshape<T> where T : EncapKey { public static slice<byte> Bytes(T self) => self.Bytes(); }
+    // </ShapeWitnesses>
 }

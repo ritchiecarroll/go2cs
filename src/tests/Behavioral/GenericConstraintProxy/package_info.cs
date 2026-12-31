@@ -70,7 +70,6 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<held, go.GenericConstraintProxy.lib_package.Sealed<nint>>(Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement<held, go.GenericConstraintProxy.lib_package.Sealed<nint>>]
 [assembly: GoImplement<ints, listed<slice<nint>>>]
-[assembly: GoImplement<item, moverBy<nint>>(Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement<length, lener>]
 [assembly: GoImplement<many, into<slice<nint>>>]
 [assembly: GoImplement<marked, go.GenericConstraintProxy.lib_package.Marked>(ConstraintProxy = true)]
@@ -195,9 +194,12 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛж_boxed_string_GenericConstraintProxy_lib_package_Marked() => global::go.AdapterRegistry.Register(typeof(ж<boxed<@string>>), typeof(GenericConstraintProxy.lib_package.Marked), static value => new boxedжMarked<@string>(((ж<boxed<@string>>)value)));
     internal interface lenerΔshape<T> { static abstract nint Len(T self); }
     internal interface listedΔshape<T, E> { static abstract slice<E> Each(T self); }
+    internal interface moverByΔshape<TΔself, T> { static abstract void MoveBy(TΔself self, T p0); }
     internal readonly partial struct crateжlistedΔshape : listedΔshape<ж<crate>, slice<@string>> { public static slice<slice<@string>> Each(ж<crate> self) => self.Each(); }
+    internal readonly partial struct itemжmoverByΔshape : moverByΔshape<ж<item>, nint> { public static void MoveBy(ж<item> self, nint p0) => self.MoveBy(p0); }
     internal readonly partial struct lenerΔshapeOf<T> : lenerΔshape<T> where T : lener { public static nint Len(T self) => self.Len(); }
     internal readonly partial struct listedΔshapeOf<T, E> : listedΔshape<T, E> where T : listed<E> { public static slice<E> Each(T self) => self.Each(); }
+    internal readonly partial struct moverByΔshapeOf<TΔself, T> : moverByΔshape<TΔself, T> where TΔself : moverBy<T> { public static void MoveBy(TΔself self, T p0) => self.MoveBy(p0); }
     internal readonly partial struct nodeжLesserΔshape<T> : LesserΔshape<ж<node<T>>, ж<node<T>>> { public static bool Less(ж<node<T>> self, ж<node<T>> p0) => self.Less(p0); }
     internal readonly partial struct sizedжlenerΔshape : lenerΔshape<ж<sized>> { public static nint Len(ж<sized> self) => self.Len(); }
     public interface LesserΔshape<TΔself, T> { static abstract bool Less(TΔself self, T p0); }
@@ -221,6 +223,6 @@ public static partial class main_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class mainᴛtree {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static T min<T, TΔLesser>(this ref tree<T, TΔLesser> t, T v) where TΔLesser : struct, LesserΔshape<T, T> => main_package.min⁔<T, TΔLesser>(ref t, v);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static T min<T, TΔLesser>(this ref tree<T, TΔLesser> t, T v) where TΔLesser : struct, LesserΔshape<T, T> => main_package.min⁔<T, TΔLesser>(ref t, v);
 }
 // </MethodForwarders>

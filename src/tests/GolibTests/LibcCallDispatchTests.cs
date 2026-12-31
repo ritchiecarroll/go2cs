@@ -114,6 +114,50 @@ public class LibcCallDispatchTests
         Assert.AreEqual((nuint)EBADF, errno);
     }
 
+    [TestMethod]
+    public unsafe void ASystemCallByNumberGoesThroughLibcsSyscall()
+    {
+        bool x64 = RuntimeInformation.ProcessArchitecture == Architecture.X64;
+        nint syscall = Export("syscall");
+        byte* b = stackalloc byte[1];
+
+        nuint pid = GoLibcCall.Call(syscall, [x64 ? 39u : 172u], GoLibcErrnoRule.SystemCall, ErrnoReader, out nuint errno);
+        Assert.AreEqual(((nuint)Environment.ProcessId, (nuint)0), (pid, errno), "getpid");
+
+        nuint wrote = GoLibcCall.Call(syscall, [x64 ? 1u : 64u, 9999, (nuint)b, 1], GoLibcErrnoRule.SystemCall, ErrnoReader, out errno);
+        Assert.AreEqual((nuint.MaxValue, (nuint)EBADF), (wrote, errno), "write to a descriptor that is not open");
+
+        // mmap reads six arguments. A result whose low 32 bits are all set is an address, not a failure.
+        nuint page = GoLibcCall.Call(syscall, [x64 ? 9u : 222u, 0, 4096, 3, 0x22, nuint.MaxValue, 0], GoLibcErrnoRule.SystemCall, ErrnoReader, out errno);
+        Assert.AreEqual((nuint)0, errno, "mmap");
+        *(byte*)page = 7;
+        Assert.AreEqual((nuint)0, GoLibcCall.Call(syscall, [x64 ? 11u : 215u, page, 4096], GoLibcErrnoRule.SystemCall, ErrnoReader, out errno), "munmap");
+    }
+
+    [ThreadStatic]
+    private static nuint[]? t_seen;
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    private static nuint Seventeen(nuint a, nuint b, nuint c, nuint d, nuint e, nuint f, nuint g, nuint h,
+        nuint s0, nuint s1, nuint s2, nuint s3, nuint s4, nuint s5, nuint s6, nuint s7, nuint s8)
+    {
+        t_seen = [a, b, c, d, e, f, g, h, s0, s1, s2, s3, s4, s5, s6, s7, s8];
+        return 5;
+    }
+
+    [TestMethod]
+    public unsafe void OnAppleSiliconEveryArgumentOfASystemCallByNumberIsOnTheStackToo()
+    {
+        // Eight registers, then the stack: where Apple's variadic syscall(2) loads its arguments from.
+        nint fn = (nint)(delegate* unmanaged[Cdecl]<nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint, nuint>)&Seventeen;
+
+        Assert.AreEqual((nuint)5, GoLibcCall.CallByNumber(fn, [54, 1, 2, 3], onStack: true));
+        CollectionAssert.AreEqual(new nuint[] { 54, 1, 2, 3, 0, 0, 0, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0 }, t_seen);
+
+        GoLibcCall.CallByNumber(fn, [54, 1, 2, 3, 4, 5, 6, 7, 8, 9], onStack: true);
+        CollectionAssert.AreEqual(new nuint[] { 54, 1, 2, 3, 4, 5, 6, 7, 1, 2, 3, 4, 5, 6, 7, 8, 9 }, t_seen);
+    }
+
     // The runtime.libcCall protocol, driven through the same shape runtime/darwin/sys_darwin.cs lifts:
     //     [GoType("dyn")] internal partial struct fcntl_args { internal int32 fd, cmd, arg; internal int32 ret, errno; }
     private struct FcntlArgs

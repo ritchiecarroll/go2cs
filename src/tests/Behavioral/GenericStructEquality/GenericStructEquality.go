@@ -56,4 +56,5 @@ func main() {
 	fmt.Println(counts[box[string]{"k"}], counts[box[string]{"j"}], len(counts))
 
 	blankFields()
+	blankZeros()
 }

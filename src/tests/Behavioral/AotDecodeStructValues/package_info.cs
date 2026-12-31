@@ -55,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ADygAZSCgoIAYdgBgoKCpoKCgqaClIKCuIKCgoKCgoK4ooKCgoKCuKCkgoKClJSClIKUgpSCgoKCgoKCpoKUgoKCgoKCgqaClIKUgpSCpoKUgqaCgpSCpoKCgoKCgoKmgoKCgoKCgoKCpoKCgoKmgpSC", "200-204:1;215-222:1;226-232:1;242-242:1;254-261:2;267-274:3;287-287:4;295-302:5;305-312:6;316-324:7;327-331:8", "", "", "", "171:39,172:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ADymAZSCgoIAaegBggAMIIKCgqaCgoKmgpSCgriCgoKCgoKCuKKCgoKCgrigpIKCgpSUgpSClIKUgoKCgoKCgqaClIKCgoKCgoKmgpSClIKUgqaClIKmgoKUgqaCgoKCgoKCpoKCgoKCgoKCgqaCgoKCpoKUgqaCgoKCpoKCgoI=", "228-232:1;243-250:1;254-260:1;270-270:1;282-289:2;295-302:3;315-315:4;323-330:5;333-340:6;344-352:7;355-359:8;369-373:9;376-380:10", "", "", "", "193:39,194:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,6 +71,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoLocalName("Alias")] internal partial struct UnmarshalJSON_Alias {}
     [GoValueClone("Arr")] internal partial struct gArrayElem {}
     internal partial struct gKeyed {}
     internal partial struct gMapValue {}
@@ -85,7 +86,11 @@ public static partial class main_package
     internal partial struct jNested {}
     internal partial struct jSliceElem {}
     internal partial struct nNamed {}
+    internal partial struct stamped {}
     internal partial struct xOrder {}
+    public partial struct Event {}
+    public partial struct Meta {}
+    public partial struct Trace {}
     public partial struct celsius {}
     public partial struct gArr {}
     public partial struct gElem {}

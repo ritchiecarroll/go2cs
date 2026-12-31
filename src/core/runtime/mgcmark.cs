@@ -449,7 +449,7 @@ internal static void markrootSpans(ж<gcWork> gcw, nint shard) {
     nuint arenaPage = (nuint)((uintptr)shard * (uintptr)pagesPerSpanRoot % (uintptr)pagesPerArena);
 
     // Construct slice of bitmap which we'll iterate over.
-    var specialsbits = ha.pageSpecials.slice((nint)(arenaPage / 8));
+    var specialsbits = ha.pageSpecials.slice(arenaPage / 8);
     specialsbits = specialsbits[..(int)(pagesPerSpanRoot / 8)];
     foreach (var i in range(len(specialsbits))) {
         // Find set bits, which correspond to spans with specials.
@@ -612,10 +612,10 @@ retry:
     var assistBytesPerWork = ᏑgcController.ᏑassistBytesPerWork.Load();
     var debtBytes = -gp.gcAssistBytes;
     {
-        var scanWork = (int64)(assistWorkPerByte * (float64)debtBytes);
+        var scanWork = trunc<int64>(assistWorkPerByte * (float64)debtBytes);
         if (scanWork < gcOverAssistWork) {
             scanWork = gcOverAssistWork;
-            debtBytes = (int64)(assistBytesPerWork * (float64)scanWork);
+            debtBytes = trunc<int64>(assistBytesPerWork * (float64)scanWork);
         }
 
         // Steal as much credit as we can from the background GC's
@@ -629,7 +629,7 @@ retry:
         if (bgScanCredit > 0) {
             if (bgScanCredit < scanWork) {
                 stolen = bgScanCredit;
-                gp.gcAssistBytes += 1 + (int64)(assistBytesPerWork * (float64)stolen);
+                gp.gcAssistBytes += 1 + trunc<int64>(assistBytesPerWork * (float64)stolen);
             } else {
                 stolen = scanWork;
                 gp.gcAssistBytes += debtBytes;
@@ -805,7 +805,7 @@ internal static void gcAssistAlloc1(ж<g> Ꮡgp, int64 scanWork) {
     // round-up, to ensure this adds credit even if
     // assistBytesPerWork is very low.
     var assistBytesPerWork = ᏑgcController.ᏑassistBytesPerWork.Load();
-    gp.gcAssistBytes += 1 + (int64)(assistBytesPerWork * (float64)workDone);
+    gp.gcAssistBytes += 1 + trunc<int64>(assistBytesPerWork * (float64)workDone);
 
     // If this is the last worker and we ran out of work,
     // signal a completion point.
@@ -896,7 +896,7 @@ internal static void gcFlushBgCredit(int64 scanWork) {
     }
 
     var assistBytesPerWork = ᏑgcController.ᏑassistBytesPerWork.Load();
-    var scanBytes = (int64)((float64)scanWork * assistBytesPerWork);
+    var scanBytes = trunc<int64>((float64)scanWork * assistBytesPerWork);
 
     @lock(Ꮡwork.ᏑassistQueue.of(workType_assistQueue.Ꮡlock));
     while (!Ꮡwork.ᏑassistQueue.of(workType_assistQueue.Ꮡq).empty() && scanBytes > 0) {
@@ -930,7 +930,7 @@ internal static void gcFlushBgCredit(int64 scanWork) {
     if (scanBytes > 0) {
         // Convert from scan bytes back to work.
         var assistWorkPerByte = ᏑgcController.ᏑassistWorkPerByte.Load();
-        scanWork = (int64)((float64)scanBytes * assistWorkPerByte);
+        scanWork = trunc<int64>((float64)scanBytes * assistWorkPerByte);
         ᏑgcController.ᏑbgScanCredit.Add(scanWork);
     }
     unlock(Ꮡwork.ᏑassistQueue.of(workType_assistQueue.Ꮡlock));

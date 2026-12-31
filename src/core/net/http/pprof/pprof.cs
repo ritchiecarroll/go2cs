@@ -146,7 +146,7 @@ internal static void configureWriteDeadline(http.ResponseWriter w, ж<http.Reque
 
     var (srv, ok) = r.Context().Value(http.ServerContextKey.OrTypedNil())._<ж<http.Server>>(ᐧ);
     if (ok && srv.WriteTimeout > 0) {
-        var timeout = srv.WriteTimeout + ((time.Duration)(int64)(seconds * (float64)time.Second));
+        var timeout = srv.WriteTimeout + ((time.Duration)trunc<int64>(seconds * (float64)time.Second));
 
         var rc = http.NewResponseController(w);
         rc.SetWriteDeadline(time.Now().Add(timeout));
@@ -227,7 +227,7 @@ public static void Trace(http.ResponseWriter w, ж<http.Request> r) {
             fmt.Sprintf("Could not enable tracing: %s"u8, errΔ1));
         return;
     }
-    sleep(r, (time.Duration)(int64)(sec * (float64)time.Second));
+    sleep(r, (time.Duration)trunc<int64>(sec * (float64)time.Second));
     trace.Stop();
 }
 

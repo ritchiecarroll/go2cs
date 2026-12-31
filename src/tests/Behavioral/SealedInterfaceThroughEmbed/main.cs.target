@@ -133,6 +133,9 @@ partial struct besideInterface {
     /*embed*/ public SealedInterfaceThroughEmbed.lib_package.DecodesBelow DecodesBelow;
     /*embed*/ internal byValue byValue;
 }
+
+// Go method set entry for the promoted 'byValue.Decode()'
+[global::go.GoPromoted(Depth = 2)] internal static @string Decode(this besideInterface recvᴛ) => recvᴛ.byValue.Decode();
 partial struct twiceAgain /*twice*/;
 
 // Go method set entry for 'twiceAgain.Decode()', which twice promotes from an embedded field; twiceAgain is defined over it.
@@ -268,6 +271,7 @@ internal static partial void main() {
 
     behindField(v);
     keywordMethods();
+    unnamed(v);
 }
 
 partial struct gated<T> {

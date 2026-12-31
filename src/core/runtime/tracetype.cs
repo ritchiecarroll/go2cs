@@ -32,7 +32,8 @@ internal static uint64 put⁔(/*this*/ ж<traceTypeTable> Ꮡt, ж<abi.Type> Ꮡ
         return 0;
     }
     // Insert the pointer to the type itself.
-    var (id, _) = Ꮡt.Ꮡtab.put(noescape(@unsafe.Pointer.FromBox(Ꮡ(typ))), goarch.PtrSize);
+    var evalᴛ1 = noescape(@unsafe.Pointer.FromBox(Ꮡ(typ)));
+    var (id, _) = Ꮡt.Ꮡtab.put(evalᴛ1, goarch.PtrSize);
     System.GC.KeepAlive(Ꮡtyp);
     return id;
 }
@@ -52,7 +53,7 @@ internal static void dump⁔(/*this*/ ж<traceTypeTable> Ꮡt, uintptr gen) {
 internal static traceWriter dumpTypesRec(ж<traceMapNode> Ꮡnode, traceWriter w) {
     ref var node = ref Ꮡnode.DerefOrNull();
 
-    var typ = @unsafe.Pointer.To<abi.Type>(~Ꮡ(new @unsafe.Pointer((uintptr)Ꮡ(node.data, 0))));
+    var typ = @unsafe.Pointer.To<abi.Type>(~Ꮡ(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡ(node.data, 0))))));
     @string typName = toRType(typ).@string();
 
     // The maximum number of bytes required to hold the encoded type.

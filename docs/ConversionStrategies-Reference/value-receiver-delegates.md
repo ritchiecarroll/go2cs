@@ -48,7 +48,7 @@ Composed with the bound-value lambda this renders the full runtime `metrics.go` 
 <!-- source: src/core/runtime/metrics.cs:566-567 -->
 ```csharp
     var recvʗ1 = (read is {} fnᴛ2 ? new metricReader(fnᴛ2) : null);
-    d.compute = (ж<statAggregate> p1, ж<metricValue> p2) => recvʗ1.compute(p1, p2);
+    d.compute = [GoWrapper("metricReader.compute-fm")] (ж<statAggregate> p1, ж<metricValue> p2) => recvʗ1.compute(p1, p2);
 ```
 
 A **GENERIC defined function type** — Go 1.23 `iter`'s `type Seq2[K, V any] func(yield func(K, V) bool)` — emits a **generic delegate**: `public delegate void Seq2<K, V>(Func<K, V, bool> yield);`. Two converter details make this work: the type parameters live on the NAMED type, not the `*ast.FuncType`'s signature, so the delegate declaration derives its generic definition from the TypeSpec's defined type (as the struct/array paths do — deriving from the signature would emit a non-generic `Seq2` whose `K`/`V` are undefined, CS0246/CS0308); and a **conversion to a generic instantiation** (`Seq2Like[string, int](fn)`) peels `IndexListExpr` (multi-parameter — the single-parameter `IndexExpr` already peeled) and resolves the *instantiated* target from the Fun expression's type (the TypeName resolves to the uninstantiated generic, against which convertibility fails), then routes through the same delegate-creation form: `new Seq2Like<@string, nint>((@string k, nint v) => …)`. The instantiated-target override is gated to uninstantiated-generic named targets so pointer conversions (`(*uint64)(p)`, whose Fun type is the full `*T` with the `*` re-applied separately) are untouched. (Guarded by the `GenericTypeInstantiation` extension — a generic defined func type declared, instantiated with two type arguments, and invoked both through a generic function and directly, values vs Go.)<!-- cleared the iter package's five wave-1 errors at the time -->
@@ -181,8 +181,11 @@ var parts = new Func<@string>[]{ () => Ꮡx.Value.label(), () => Ꮡx.Value.Name
 
 // emitted — the method value binds its own copy; the closure still sees the variable
 var xʗ1 = x;
-var parts = new Func<@string>[]{ () => xʗ1.label(), () => Ꮡx.Value.Name }.slice();
+var parts = new Func<@string>[]{ [GoWrapper("frame.label-fm")] () => xʗ1.label(), () => Ꮡx.Value.Name }.slice();
 ```
+
+The lambda of a method value also carries the name of Go's wrapper, `[GoWrapper("frame.label-fm")]`; the sketches on this
+page leave it out where it says nothing about the receiver ([the names](#a-method-value-is-named-as-gos--fm-wrapper-a-method-expression-by-its-receiver-type)).
 
 Spelling the same shape `[]any{…}` would render a live receiver as the bare ref-local alias instead
 (`() => x.label()`), which a lambda cannot capture at all — **CS8175**, the loud member of the family
@@ -397,9 +400,9 @@ func viaParam(n *node) { // Val has a value receiver
 <!-- source: src/tests/Behavioral/DeferGoMethodValueArgs/main.cs.target:44-47 -->
 ```csharp
         var recvʗ1 = n;
-        goǃ((ᴛ1, ᴛ2) => goUse("go param", ᴛ1, ᴛ2), () => recvʗ1.Val(), ready);
+        goǃ((ᴛ1, ᴛ2) => goUse("go param", ᴛ1, ᴛ2), [GoWrapper("node.Val-fm")] () => recvʗ1.Val(), ready);
         var recvʗ2 = n;
-        defer(ᴛ1 => use("defer param", ᴛ1), () => recvʗ2.Val(), ref ᒐ);
+        defer(ᴛ1 => use("defer param", ᴛ1), [GoWrapper("node.Val-fm")] () => recvʗ2.Val(), ref ᒐ);
 ```
 
 Before this, a `defer` or `go` converted its call's arguments with no statement sink, so the argument arm declared
@@ -431,6 +434,7 @@ receiver when the func value ran, each for its own reason, and each now takes th
   `w := W{&C{1}}; f := w.Get; w.n = 9` printed 9. The temp walks the path explicitly. A method of an interface
   embedded behind a pointer (`psi.Get`, where `SI` embeds `G`) binds over that interface, read through the pointer
   at binding: `psi.Value.G.Get`. It did not compile before (**CS1061**).
+  From a struct value it takes the same path, `si.G.Get`, and no copy.
 - **Any receiver that is not an identifier.** The argument arm hoisted a receiver chain only when its root was a
   ref-lowered identifier, the shape that did not compile. A chain over a pointer local compiled and read late,
   and so did a call, an index, a map read, an assertion and a receive: `twice(mk().Val)` called `mk` twice and
@@ -456,13 +460,13 @@ func main() {
 <!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:163-227 -->
 ```csharp
     var recvʗ1 = n;
-    var f = () => recvʗ1.Get();
+    var f = [GoWrapper("N.Get-fm")] () => recvʗ1.Get();
     ...
     var recvʗ7 = w.C.Value;
-    var wf = () => recvʗ7.Get();
+    var wf = [GoWrapper("C.Get-fm")] () => recvʗ7.Get();
     ...
     var recvʗ9 = mk();
-    nint t1 = twice(() => recvʗ9.Val());
+    nint t1 = twice([GoWrapper("node.Val-fm")] () => recvʗ9.Val());
 ```
 
 ```go
@@ -474,7 +478,7 @@ var pkgIndex = gs[0].Val
 internal static Func<nint> pkgIndex;
 internal static void initᴛpkgIndex() {
     var recvᴛ3 = gs[0];
-    pkgIndex = () => recvᴛ3.Val();
+    pkgIndex = [GoWrapper("node.Val-fm")] () => recvᴛ3.Val();
 }
 ```
 
@@ -489,7 +493,7 @@ argument, a tuple assignment and a composite-literal field alike.
 ```csharp
     var evalᴛ1 = hl();
     var recvʗ1 = mk();
-    nint r = useL(evalᴛ1, () => recvʗ1.Val());
+    nint r = useL(evalᴛ1, [GoWrapper("node.Val-fm")] () => recvʗ1.Val());
 ```
 
 A receiver with no call of its own (a variable, a field, an element) is read as gc reads any other operand: after
@@ -510,7 +514,7 @@ result keeps its call in Go's order: `a, f := hl(), mkpn().PVal` runs `hl` first
     CI c = default;
     var evalᴛ1 = c.Inc();
     var cʗ1 = c;
-    nint a = useL(evalᴛ1, () => cʗ1.Get());
+    nint a = useL(evalᴛ1, [GoWrapper("CI.Get-fm")] () => cʗ1.Get());
 ```
 
 A method value in a switch tag copies its receiver once, ahead of the switch, as Go evaluates the tag before the
@@ -567,7 +571,7 @@ func andGuard(p *node) string { // Val has a value receiver
 internal static @string andGuard(ж<node> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    if (Ꮡp != nil && (p is var recvʗ1 && apply(() => recvʗ1.Val()))) {
+    if (Ꮡp != nil && (p is var recvʗ1 && apply([GoWrapper("node.Val-fm")] () => recvʗ1.Val()))) {
         return "and yes";
     }
     return "and no";
@@ -586,7 +590,7 @@ internal static nint loopLeft(ж<node> Ꮡp) {
     nint n = 0;
     for (;;) {
         var recvʗ1 = p;
-        if (!(apply(() => recvʗ1.Val()) && n < 3)) break;
+        if (!(apply([GoWrapper("node.Val-fm")] () => recvʗ1.Val()) && n < 3)) break;
         n++;
         p.kind--;
     }
@@ -604,7 +608,7 @@ arm. --> (Guarded by `ShortCircuitReceiverCopy`, which output-compares `&&` and 
 package-level initializer, a loop condition's left operand, and a nil receiver reached under `&&`.)
 
 ## A bare function value in `:=` takes its named delegate type, not `var`
-Go's short-declaration from a bare function value whose type is a **named** func type — text/template/parse's `state := lexText`, where `lexText` is `func(*lexer) stateFn` and `type stateFn func(*lexer) stateFn` (the classic self-referential state machine) — infers the local as the *unnamed* signature. The converter cannot emit `var state = lexText;` (a C# method group has no `var`-inferable delegate type — CS8917), and typing the local structurally as `Func<ж<lexer>, stateFn>` makes it a **distinct** C# delegate from the `stateFn` the method group produces and that each `state = state(l)` reassignment yields (CS0029). It declares the local with the matching package named delegate instead:
+Go's short-declaration from a bare function value whose type is a **named** func type — text/template/parse's `state := lexText`, where `lexText` is `func(*lexer) stateFn` and `type stateFn func(*lexer) stateFn` (the classic self-referential state machine) — infers the local as the *unnamed* signature. Declared with that type, `Func<ж<lexer>, stateFn>`, the local is a **distinct** C# delegate from the `stateFn` that each `state = state(l)` reassignment yields, and each reassignment needs a new delegate. A local that is only called, assigned, compared with `nil` or discarded cannot show which of the two types it has, so the converter declares it with the matching package named delegate:
 
 ```go
 state := lexText
@@ -620,7 +624,25 @@ while (state != nil) {
 }
 ```
 
-A `:=` from a method group whose signature matches no package named func type keeps the existing path. (Guarded by the `NamedFuncTypeStateMachine` behavioral test.)
+Any other use of the local can show its type: it is put in an interface, passed, returned, stored, or its address is taken. Such a local has Go's unnamed type, and its reassignments convert:
+
+```go
+st := lexStart
+fmt.Printf("%T %s\n", st, stateLocalName(st))
+for st != nil {
+    st = st(l)
+```
+<!-- source: src/tests/Behavioral/DefinedFuncTypeIdentity/statelocal.cs.target:47, 49-50 -->
+```csharp
+    var st = lexStart;
+    ...
+    while (st != nil) {
+        st = ((st(l)) is {} fnᴛ1 ? new Func<ж<lexer>, stateFn>(fnᴛ1) : null);
+```
+
+A `:=` from a method group whose signature matches no package named func type is `var` as well. (Guarded by the `NamedFuncTypeStateMachine` and `DefinedFuncTypeIdentity` behavioral tests.)
+<!-- R, 2026-12-26, issue 46: until then every such local took the named delegate, and `%T` and a type switch saw it.
+     stateFuncLocalType asks how the local is used. -->
 
 The named delegate is taken **only** for a signature that leads back to the type itself, as `stateFn`'s does (directly, or through another func type, as with `type ping func(*lexer) pong` and `type pong func(*lexer) ping`): one whose structural delegate would be a different C# type from the values reassigned into it. Any other signature is written structurally even when a package func type of that signature exists, **with methods or without**, and even when it names other func types (`type Middleware func(Handler) Handler` gives `Func<Handler, Handler>`), because Go gives the local the unnamed type and `%T`, a type switch and every assignment to the unnamed type see that type. With `type NF func() int` and a method on `NF`:
 
@@ -630,7 +652,7 @@ var f func() int = tg
 ```
 <!-- source: src/tests/Behavioral/DefinedFuncTypeIdentity/methodvalue.cs.target:77, 89 -->
 ```csharp
-    var tg = () => cʗ1.Get();
+    var tg = [GoWrapper("counter.Get-fm")] () => cʗ1.Get();
     ...
     Func<nint> f = tg;
 ```
@@ -722,16 +744,20 @@ Go's `main` is emitted as `main`, under its own name, and go2cs-gen generates th
 (Guarded by the `MethodValueFuncNames` behavioral test — 14 names against `go run`.)<!-- 8 of them wrong before the
 change -->
 
-A VALUE-receiver method value (`t.valueMethod`, Go `main.T.valueMethod-fm`) is the one shape whose emission holds no method to name. It is a lambda over a copy of the receiver (`() => tʗ1.valueMethod()`), so on its own it reads as its enclosing function's literal. The converter therefore **records** it, invisibly: the file's `GoPositionMap` record takes a fifth argument, `<goLine>=<pkg.Recv.Method>` per method value, beside the literal names:
+A VALUE-receiver method value (`t.valueMethod`, Go `main.T.valueMethod-fm`) is the one shape whose emission holds no method to name. It is a lambda over a copy of the receiver, one at each place it is written, where Go runs every method value of the method through one wrapper. The converter writes that wrapper's name on the lambda, with the attribute a method expression's lambda has:
 
 <!-- illustration: not converter output -->
 ```csharp
-[assembly: go.GoPositionMap("main.go", "main.cs", "AA0q…", "41-41:1", "38=main.T.valueMethod;39=main.T.valueMethod;45=main.T.valueMethod;51=main.T.walk")]
+var f = [GoWrapper("T.valueMethod-fm")] () => tʗ1.valueMethod();
+var g = [GoWrapper("Label.Text-fm", "example.com/other")] () => lʗ1.Text();                 // another package's method
+var h = [GoWrapper("cell[...].Get-fm", TypeArguments = "[3]int")] () => cʗ1.Get();          // a generic receiver
 ```
 
-The runtime names a lambda `<pkg.Recv.Method>-fm` when both facts agree: its Go line carries an entry, and its body's single call targets a method of that name. Go spells the wrapper by the method's **declaring** receiver, so a promoted `s.M` of an embedded `E` is `main.E.M-fm`, and a generic receiver is `G[...]`. The runtime compares the method name only, because a promoted method's lambda calls the embedding type's forwarder. Go also **hides** the wrapper's frame: `runtime.Callers` from inside the method shows the caller next. `Frames.Next` skips a frame that resolves to `-fm`, and the panic traceback elides it the way it elides a method-expression wrapper.
+Go spells the wrapper by the method's **declaring** receiver, so a promoted `s.M` of an embedded `E` is `main.E.M-fm`. A generic receiver is `G[...]` for every instantiation, so its type arguments go with the name, as Go writes them: C# has one type for `cell[[3]int]` and `cell[[4]int]`, and cannot name another package's unexported type. In a generic function, a method value whose receiver depends on a type parameter is an ordinary closure of that function in Go, and its lambda has no attribute.
 
-Two residuals, disclosed. A literal on the **same line** whose whole body is a call to the **same method** reads as the method value; Go names it `Outer.funcN`. And `runtime.Callers` still **counts** the wrapper's pc where Go's does not: the record needs the PDB, and a capture never reads it, so the frame is dropped at expansion, not at capture. (Guarded by the `MethodValueFmRecord` behavioral test — two method values, a same-method literal on its own line as the control, the receiver copy, and a `Callers` walk through `call(t.walk)`; 3 of its 7 lines differ on the runtime without the record.)
+The name does three things. `reflect.ValueOf(t.M).Pointer()` and `%p` give one number for every method value of a method: the lambdas have their name, package and type arguments in common, and that is their key (`ManagedPointerTokens.WrapperKey`), under the JIT and Native AOT alike. The lambda of an interface's method expression, `[GoWrapper("I.M")]`, is keyed the same way, and a method value promoted from an embedded field takes the number of the field type's method. The runtime names the function from it, with no PDB. And Go **hides** the wrapper's frame, so `runtime.Callers` and a panic's traceback pass the lambda by. (Guarded by the `FuncPointerIdentity` and `MethodValueFmRecord` behavioral tests and by `TestMethodValueLambdaCarriesTheWrappersName`.)
+
+The file's `GoPositionMap` record still takes a fifth argument, `<goLine>=<pkg.Recv.Method>` per method value. It named these lambdas before the attribute did, and the runtime reads it for a package converted by an older go2cs.
 
 **A function value written inside a multi-line statement is named by its place in the statement.** The record's line table has one entry per Go **statement**, so every lambda inside a table of rows — go-cmp's `tests := []struct{ fnc interface{}; want string }{ {func() {}, …}, {(myType{}).valueMethod, …} }` — resolves to the statement's first line, where neither the literal nor the method value is recorded, and would fall to Roslyn's ordinal (`func0` for Go's `func1`). The record still holds each one on its own line. So when a lambda's line carries no entry, the runtime takes the enclosing function's lambdas that resolve to the same statement, in C# source order, and pairs them with the literals and method values that start inside the statement's Go span, in Go line order. It names a lambda that way only when the two lists have the same count, no two items share a Go line, and a method value's lambda calls a method of the recorded name (a composite-literal receiver, `(myType{}).valueMethod`, also constructs it, so the call need not be its only one). Anything else keeps its ordinal name. Nothing in the emission or the record changes.
 
@@ -749,7 +775,7 @@ fmt.Println((func() string)(r.Name)(), (func() string)(b.Name)(), (func() string
 <!-- source: src/tests/Behavioral/WitnessMethodValue/main.cs:231-232 -->
 ```csharp
 var rʗ4 = r.ΔClone();
-fmt.Println(((Func<@string>)(() => rʗ4.Name()))(), ((Func<@string>)(b.Name))(), ((Func<@string>)(s.Name))());
+fmt.Println(((Func<@string>)([GoWrapper("row.Name-fm")] () => rʗ4.Name()))(), ((Func<@string>)(b.Name))(), ((Func<@string>)(s.Name))());
 ```
 
 A method value is never nil in Go, so `x.M != nil` is always true, but Go still evaluates `x`, and so does the

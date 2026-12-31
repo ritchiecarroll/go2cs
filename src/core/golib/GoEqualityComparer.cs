@@ -10,6 +10,7 @@ using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using go.golib;
 
 namespace go;
 
@@ -98,15 +99,25 @@ internal static partial class GoEqualityComparer
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     internal static bool RootsEqual(object? x, object? y)
     {
+        // One pointer against itself needs no unwrapping. The compare of the two references is first: it costs nothing.
+        if (ReferenceEquals(x, y) && x is INilPointer)
+            return true;
+
+        // Two values of one defined string, bool or numeric type: neither is an adapter, and the type's == is the answer.
+        if (x is not null && y is not null && x.GetType() == y.GetType() && x is IGoBasicValue and IGoEquatable basic)
+            return basic.GoEquals(y);
+
         object? left = RootOf(x);
         object? right = RootOf(y);
 
         // Unwrapping is idempotent, so handing AreEqual the roots asks it exactly the question it
-        // would have asked itself. The identity leg short-circuits the lookup for the dominant case, a
+        // would have asked itself, but for two reflect.Types, which are one key here only if they are one pointer
+        // (GoReflect.SharedTypes.cs): the map asks for an equal one by itself. The identity leg short-circuits the lookup for the dominant case, a
         // pointer key probed against itself. Pointers only: any other value may hold a NaN, and one boxed
         // NaN is not equal to itself in Go (`k := any(math.NaN()); m[k] = 1` is never found by m[k]). Asking
         // the type whether it can hold one costs what the leg saves (measured 2026-12-22: 3 to 5 ns of 15 to 25).
-        return left is INilPointer && ReferenceEquals(left, right) || builtin.AreEqual(left, right);
+        return left is INilPointer && ReferenceEquals(left, right) ||
+            (left is not null && GoReflect.IsTypePointer(left) ? left.Equals(right) : builtin.AreEqual(left, right));
     }
 
     /// <summary>
@@ -144,8 +155,82 @@ internal static partial class GoEqualityComparer
                 return go.golib.HashCode.Of(number);
         }
 
-        object? root = RootOf(value);
+        // What to do with any other value is a matter of its type, so one lookup answers it. Asked one by one, each of these
+        // interfaces that the type does not have costs a walk of all it has, and a pointer, the usual key, has none of them.
+        while (value is not null)
+        {
+            switch (s_hashKinds.GetOrAdd(value.GetType(), static t => hashKindOf(t)))
+            {
+                case HashKind.Own:
+                    // The pointer to a type by itself, as reflect.ValueOf(t) holds it. Its class is known when the first type is, so no kind says it.
+                    return GoReflect.IsTypePointer(value) && GoReflect.SharedTypeOf(value) is { } pointed ? pointed.Hash : value.GetHashCode();
+                case HashKind.Defined:
+                    return ((IGoBasicValue)value).KeyHash();
+                case HashKind.Type:
+                    // The types that == can call equal have one hash, whatever each says beyond the others (GoReflect.SharedTypes.cs).
+                    if (((go.golib.ISharedGoType)value).Shared is { } shared)
+                        return shared.Hash;
 
+                    return hashOfRoot(RootOf(value));
+                case HashKind.InterfaceAdapter:
+                    value = ((IInterfaceAdapter)value).Value;
+                    continue;
+                case HashKind.PointerAdapter:
+                    value = ((IжAdapter)value).Box;
+                    continue;
+                default:
+                    return hashOfRoot(RootOf(value));
+            }
+        }
+
+        return 0;
+    }
+
+    /// <summary>How <see cref="InterfacePartHash"/> gets the hash of a value, by the value's type.</summary>
+    private enum HashKind : byte
+    {
+        /// <summary>By its value too: an adapter over a value, a carrier of a type, or a type that Go cannot hash.</summary>
+        Ask,
+
+        /// <summary>The type's own hash.</summary>
+        Own,
+
+        /// <summary>A defined string, bool or numeric type.</summary>
+        Defined,
+
+        /// <summary>A <c>reflect.Type</c>.</summary>
+        Type,
+
+        InterfaceAdapter,
+
+        PointerAdapter
+    }
+
+    private static readonly ConcurrentDictionary<Type, HashKind> s_hashKinds = new();
+
+    private static HashKind hashKindOf(Type type)
+    {
+        if (typeof(IInterfaceAdapter).IsAssignableFrom(type))
+            return HashKind.InterfaceAdapter;
+
+        if (typeof(go.golib.ISharedGoType).IsAssignableFrom(type))
+            return HashKind.Type;
+
+        if (typeof(IжAdapter).IsAssignableFrom(type))
+            return HashKind.PointerAdapter;
+
+        if (typeof(IValueAdapter).IsAssignableFrom(type) || type == typeof(NilFuncValue) || type == typeof(go.golib.NamedTypeValue))
+            return HashKind.Ask;
+
+        if (!typeof(IConvertible).IsAssignableFrom(type) && s_unhashableTypes.GetOrAdd(type, static t => isUnhashable(t, 0)))
+            return HashKind.Ask;
+
+        return typeof(IGoBasicValue).IsAssignableFrom(type) ? HashKind.Defined : HashKind.Own;
+    }
+
+    // The hash of an unwrapped value of a kind that hashKindOf leaves open.
+    private static int hashOfRoot(object? root)
+    {
         // RootOf's own null guard (its doc comment: "keeps an adapter over a nil named-func
         // delegate in its wrapper view") means a nil-wrapped map key reaches here as the SHELL,
         // still not the null. Left unguarded, the shell's generated GetHashCode override calls
@@ -162,6 +247,10 @@ internal static partial class GoEqualityComparer
         if (root is NilFuncValue nilFunc)
             throw go.golib.RuntimeErrorPanic.ErrorString($"hash of unhashable type {GoReflect.GoTypeName(nilFunc.Type)}");
 
+        if (root is go.golib.NamedTypeValue named)
+            root = !s_unhashableTypes.GetOrAdd(named.Value.GetType(), static t => isUnhashable(t, 0)) ? named.Value :
+                throw go.golib.RuntimeErrorPanic.ErrorString($"hash of unhashable type {GoReflect.GoTypeName(named.Type)}");
+
         // Go hashes an interface key's DYNAMIC value, and a slice, map or func there is unhashable:
         // every map operation panics rather than answering (runtime.TestEmptyMapWithInterfaceKey).
         // The BCL would hash the slice/map struct's fields, or the delegate, and carry on. The type
@@ -169,7 +258,8 @@ internal static partial class GoEqualityComparer
         if (root is not (null or IConvertible or @string) && s_unhashableTypes.GetOrAdd(root.GetType(), static t => isUnhashable(t, 0)))
             throw go.golib.RuntimeErrorPanic.ErrorString($"hash of unhashable type {GoReflect.GoTypeName(root.GetType())}");
 
-        return root?.GetHashCode() ?? 0;
+        // A defined string or bool that an adapter held has the hash it has without one.
+        return root is IGoBasicValue basic ? basic.KeyHash() : root?.GetHashCode() ?? 0;
     }
 }
 
@@ -222,7 +312,8 @@ internal static partial class GoEqualityComparer
         if (typeof(T) == typeof(complex64))
             return (IEqualityComparer<T>)(object)s_complex64Keys;
 
-        return null;
+        // A defined string, bool or channel, which has no equality of its own (DefinedEquality).
+        return DefinedEquality.Applies<T>() ? new DefinedKeyComparer<T>() : null;
     }
 
     private static readonly Float64KeyComparer s_float64Keys = new();
@@ -294,14 +385,22 @@ internal static partial class GoEqualityComparer
     /// </remarks>
     public static object? RootOf(object? value)
     {
-        while (value is IInterfaceAdapter interfaceAdapter)
-            value = interfaceAdapter.Value;
+        value = OriginOf(value);
 
         if (value is IжAdapter pointerAdapter)
             value = pointerAdapter.Box;
 
         if (value is IValueAdapter { Value: not null } valueAdapter)
             value = valueAdapter.Value;
+
+        return value;
+    }
+
+    /// <summary>The interface value that <paramref name="value"/> was made from, where that was another interface value.</summary>
+    internal static object? OriginOf(object? value)
+    {
+        while (value is IInterfaceAdapter interfaceAdapter)
+            value = interfaceAdapter.Value;
 
         return value;
     }
@@ -380,6 +479,9 @@ internal static partial class GoEqualityComparer
         // A nil func, as the carrier of its type or in the adapter of an interface it implements (InterfacePartHash).
         if (root is NilFuncValue nilFunc)
             return nilFunc.Type;
+
+        if (root is go.golib.NamedTypeValue named)
+            return unhashableValueOf(named.Value, depth) is null ? null : named.Type;
 
         if (root is IValueAdapter { Value: null } && GoReflect.ValueAdapterWrappedType(root.GetType()) is { } wrapped)
             return wrapped;

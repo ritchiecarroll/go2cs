@@ -329,11 +329,15 @@ var closedAdapterOrdinals = map[string]int{}
 // argument names. Its record is written with `InterfaceArguments = new[] { … }`. Guarded by packageLock.
 var genericInterfaceRecordArguments map[string][]int
 
-// genericInterfaceRecordTargetArguments holds, for a recorded "iface|impl" definition pair whose generic interface takes
-// parameters the type does not (genericInterfaceRecordName), the position of the interface argument each of the type's
-// parameters is. Its record is written with `TargetArguments = new[] { … }`, and go2cs-gen's adapter is generic over the
-// interface's parameters. Guarded by packageLock.
-var genericInterfaceRecordTargetArguments map[string][]int
+// interfaceRecordTypeArguments holds, for a recorded "iface|impl" definition pair whose interface has parameters the type's
+// methods leave open (parameterizedInterfaceAdapter), the interface's arguments as the record spells them. Its record is
+// written with `InterfaceTypeArguments = new[] { … }`. Guarded by packageLock.
+var interfaceRecordTypeArguments map[string][]string
+
+// structRecordTypeArguments holds, for a recorded "iface|impl" pair of a generic type whose methods meet the interface at some
+// of its arguments only (parameterizedInterfaceAdapter), the type's arguments as the record spells them. Its record is
+// written with `StructTypeArguments = new[] { … }`. Guarded by packageLock.
+var structRecordTypeArguments map[string][]string
 
 // foreignPromotionRecords holds, for a type an implementation record names (foreignPromotionSource), the unexported methods
 // it meets an interface with by promotion from another package (foreignPromotionRecord.go). Reset per package.
@@ -538,6 +542,10 @@ var packageDynamicTypeNames map[string]string
 // packageLock.
 var packageLiftSpellings typeutil.Map
 
+// packageInterfaceSpellings is the *unitedInterface of every unnamed interface type a package spells, by type identity, and
+// packageUnitedInterfaces those it spells with different embeds (collectUnitedInterfaces). Written before the visits.
+var packageInterfaceSpellings, packageUnitedInterfaces typeutil.Map
+
 // packagePendingAnonStructLifts maps the signature (`types.Type.String()`) of an anonymous struct
 // nested in a package-level TYPE declaration of this conversion's visited files to the first such
 // struct expression in visit order (collectPendingPackageAnonStructLifts). A function-local lift of
@@ -554,11 +562,13 @@ var (
 // packageGenericStructLifts holds the unnamed structs that name a type parameter in this conversion's package-level
 // generic struct declarations (collectGenericStructLifts), by the expression that declares each; Shapes, the first of
 // each shape, for a struct written elsewhere; and Fields, by the declared fields, for an instantiated copy, whose fields
-// keep them as their origins. All guarded by packageLock.
+// keep them as their origins. The three are written before the visit and only read during it, so a reader needs no lock; a
+// lift's name, which the visit writes, is guarded by packageLock.
 var (
 	packageGenericStructLifts      map[*ast.StructType]*genericStructLift
 	packageGenericStructLiftShapes map[string]*genericStructLift
 	packageGenericStructLiftFields map[*types.Var]*genericStructLift
+	packageGenericPointerStructs   []*types.Struct // those of a generic pointer type, at the type arguments the package gives it
 )
 
 // packageConversionOnlyInterfaceLiterals holds the signature of every non-empty anonymous interface literal this
@@ -572,6 +582,10 @@ var packageConversionOnlyInterfaceLiterals map[string]bool
 // name one C# type. The value is true when an exported declaration names the type too, so that its one lift has to be
 // public. Guarded by packageLock.
 var packageSharedAnonTypes map[string]bool
+
+// packageAssertedAnonTypes holds the unnamed types that the package's assertions and type switches are written with,
+// `v.([]struct{ V T })` (collectSharedAnonTypes).
+var packageAssertedAnonTypes []types.Type
 
 // packagePublicMemberAnonTypes holds every anonymous struct and interface that a public member of this package names
 // (collectPublicMemberAnonTypes), under its identity: a []types.Type, since an interface that embeds another and one that writes its

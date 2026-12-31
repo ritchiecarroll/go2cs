@@ -100,12 +100,22 @@ func topInline[T interface {
 	~int
 	Less(T) bool
 }](a, b T) T {
+	if a.Less(b) {
+		return a * b
+	}
+	return a
+}
+
+func unused[T interface {
+	~int
+	Less(T) bool
+}](a, b T) T {
 	return a * b
 }
 
 func main() {
 	fmt.Println(show(Mode("a")), inline(Mode("b")), first(Ints{1}), oneSelf(Pair{}, Pair{}), namedSelf(Pair{}, Pair{}))
-	fmt.Println(top(Rank(1), Rank(2)), topInline(Rank(2), Rank(3)))
+	fmt.Println(top(Rank(1), Rank(2)), topInline(Rank(2), Rank(3)), unused(Rank(2), Rank(3)))
 }
 `)
 
@@ -152,6 +162,7 @@ func main() {
 		{"a generic named constraint over a numeric term carries the term's operators in the clause", main, "where T : lesser<T>, IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>"},
 		{"its comparison operators come with it", main, "IComparisonOperators<T, T, bool>, new()"},
 		{"the inline self-naming constraint over a numeric term carries them too", main, "where T : topInline_T<T>, IAdditionOperators<T, T, T>"},
+		{"a body that calls no method keeps the term's operators alone", main, "where T : /* interface{~int} */ IAdditionOperators<T, T, T>"},
 	} {
 		if !strings.Contains(arm.text, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)
@@ -333,13 +344,11 @@ func main() {
 	}
 }
 
-// TestForwardedInlineLiftNamingAnotherParameterPinned pins a Known issue: a type parameter forwarded from one generic
-// to another whose inline constraints both name ANOTHER type parameter. Each declaration lifts its own interface
-// (`outerK_T<K>`, `innerK_T<K>`), because a lift that captures a parameter is keyed by its declaration and never
-// shared by text, so the forwarding call `innerK<K, T>(v)` asks `T : innerK_T<K>` of a T known only as `outerK_T<K>`
-// (CS0314). A cure shares the lift when the text and the captured parameters agree by position, and turns this pin.
-// docs/KnownIssues.md, "A constraint with a method and a type term does not compile", names the shape.
-func TestForwardedInlineLiftNamingAnotherParameterPinned(t *testing.T) {
+// TestForwardedInlineLiftNamingAnotherParameter: a type parameter forwarded from one generic to another whose inline
+// constraints both name ANOTHER type parameter. The two constraints are one type in Go and share one lift
+// (equalInlineConstraints.go). With a lift for each, the forwarding call `innerK<K, T>(v)` asked `T : innerK_T<K>` of a T
+// known only as `outerK_T<K>` (CS0314). The behavioral guard is EqualInlineConstraints.
+func TestForwardedInlineLiftNamingAnotherParameter(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	root := t.TempDir()
@@ -404,7 +413,7 @@ func main() {
 		name, want string
 	}{
 		{"the callee constrains T by its own lift", "where T : innerK_T<K>, IArray<nint>, new()"},
-		{"the caller constrains T by a second lift of the same text", "where T : outerK_T<K>, IArray<nint>, new()"},
+		{"the caller constrains T by the callee's lift", "internal static K outerK<K, T>(T v)\r\n    where T : innerK_T<K>, IArray<nint>, new()"},
 		{"the caller forwards T to the callee", "return innerK<K, T>(v);"},
 	} {
 		if !strings.Contains(main, arm.want) {

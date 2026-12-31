@@ -102,6 +102,8 @@ internal static void main() {
     });
 
     fmt.Println("still running:", real.label());
+
+    slots();
 }
 
 } // end main_package

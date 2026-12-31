@@ -599,6 +599,7 @@ func (r *rangeFuncRewriter) stmt(stmt ast.Stmt, env rangeFuncEnv) []ast.Stmt {
 		}
 
 		node.Body.List = r.stmtList(node.Body.List, innerLoop)
+		r.orderRangeTargets(node)
 	case *ast.SwitchStmt:
 		r.literals(node.Init)
 		r.literals(node.Tag)
@@ -664,6 +665,7 @@ func (r *rangeFuncRewriter) clauses(body *ast.BlockStmt, env rangeFuncEnv) {
 		case *ast.CommClause:
 			r.literals(node.Comm)
 			node.Body = r.stmtList(node.Body, env)
+			r.orderReceiveTargets(node)
 		}
 	}
 }
@@ -1272,8 +1274,9 @@ func (r *rangeFuncRewriter) lower(rangeStmt *ast.RangeStmt, env rangeFuncEnv, la
 	// ended has changed x by the time it panics.
 	var body []ast.Stmt
 
-	if len(assignLhs) > 0 {
-		body = append(body, &ast.AssignStmt{Lhs: assignLhs, TokPos: rangeStmt.TokPos, Tok: token.ASSIGN, Rhs: assignRhs})
+	// Each variable takes a statement of its own, as in Go's rewrite: `for i, a[i] = range seq` stores a[i] at the new i.
+	for index, target := range assignLhs {
+		body = append(body, &ast.AssignStmt{Lhs: []ast.Expr{target}, TokPos: rangeStmt.TokPos, Tok: token.ASSIGN, Rhs: []ast.Expr{assignRhs[index]}})
 	}
 
 	body = append(body, r.rawStmt(loop.state+".Enter();", rangeStmt.Body.Lbrace))

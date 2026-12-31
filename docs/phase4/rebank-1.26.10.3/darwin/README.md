@@ -327,4 +327,19 @@ At `d347995a5c` (claude/g-nil-map-word) both mac RIDs read reflect at 451 + 15, 
 51154474300 (osx-x64 702 s, osx-arm64 262 s): the 449 + 17 of `P2-RFXbc` less
 `TestValuePointerAndUnsafePointer/channel` and `/map`. Named as a re-dispatch of that read, so it supersedes it.
 
+## syscall and os/exec after a macOS child takes every SysProcAttr field (`reread/SIG-2R2b.tsv`, COORD 2026-12-27)
+
+At `4c536b77a9` (claude/p1-i14-macos-signals) both mac RIDs read syscall at 33 of 33 and os/exec at 87 + 1, 0 undisclosed,
+0 other errors, in run 52046962039 (syscall 237 s on osx-x64 and 83 s on osx-arm64, os/exec 510 s and 258 s): the earlier
+32 + 1 less `TestExecPtrace`, and the earlier 86 + 2 less `TestCredentialNoSetGroups`. Named as a re-dispatch of `SIG-2R2`
+and `SIG-2`, so it supersedes both. The same run read os/signal at 30 and os at 3736, as banked. At `307d07b685`, after
+syscall.Syscall by number was cured, both RIDs read the two rows the same again (run 52061805952).
+
+## sync after clear(m) frees a map as one allocation (`reread/R-MAP1.tsv`, COORD 2026-12-28)
+
+At `23c4abedfd` both mac RIDs read sync at 49 matched + 8 disclosed, 0 undisclosed, 0 other errors, in run 52343386706 (646 s
+on osx-x64, 153 s on osx-arm64): the 48 + 9 of `C1-12` less `TestMapClearOneAllocation`, which now passes. The sweep word was
+DISC, since the row still banked 48 + 9. The same run read internal/sync at 106, sync/atomic at 108, unique at 27, database/sql
+at 141, net/http/httputil at 62, and runtime at 11062 on osx-x64 and 11063 on osx-arm64, all as banked.
+
 <!-- {% endraw %} -->

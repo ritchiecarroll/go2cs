@@ -170,7 +170,7 @@ internal static void gcPaceScavenger(int64 memoryLimit, uint64 heapGoal, uint64 
     // it's simpler.
 
     // We want to target retaining (100-reduceExtraPercent)% of the heap.
-    var memoryLimitGoal = (uint64)((float64)memoryLimit * /* (1 - reduceExtraPercent/100.0) */ 0.95D);
+    var memoryLimitGoal = trunc<uint64>((float64)memoryLimit * /* (1 - reduceExtraPercent/100.0) */ 0.95D);
 
     // mappedReady is comparable to memoryLimit, and represents how much total memory
     // the Go runtime has committed now (estimated).
@@ -198,7 +198,7 @@ internal static void gcPaceScavenger(int64 memoryLimit, uint64 heapGoal, uint64 
     }
     // Compute our scavenging goal.
     var goalRatio = (float64)heapGoal / (float64)lastHeapGoal;
-    var gcPercentGoal = (uint64)((float64)memstats.lastHeapInUse * goalRatio);
+    var gcPercentGoal = trunc<uint64>((float64)memstats.lastHeapInUse * goalRatio);
     // Add retainExtraPercent overhead to retainedGoal. This calculation
     // looks strange but the purpose is to arrive at an integer division
     // (e.g. if retainExtraPercent = 12.5, then we get a divisor of 8)
@@ -487,7 +487,7 @@ internal static void sleep⁔(/*this*/ ж<scavengerState> Ꮡs, float64 worked) 
 
     // sleepTime is the amount of time we're going to sleep, based on the amount
     // of time we worked, and the sleepRatio.
-    var sleepTime = (int64)(worked / s.sleepRatio);
+    var sleepTime = trunc<int64>(worked / s.sleepRatio);
 
     int64 slept = default;
     if (s.sleepStub == nil) {
@@ -523,7 +523,7 @@ internal static void sleep⁔(/*this*/ ж<scavengerState> Ꮡs, float64 worked) 
     if (s.controllerCooldown > 0) {
         // worked and slept aren't exact measures of time, but it's OK to be a bit
         // sloppy here. We're just hoping we're avoiding some transient bad behavior.
-        var t = slept + (int64)worked;
+        var t = slept + trunc<int64>(worked);
         if (t > s.controllerCooldown) {
             s.controllerCooldown = 0;
         } else {
@@ -692,7 +692,7 @@ internal static uintptr scavenge⁔(/*this*/ ж<pageAlloc> Ꮡp, uintptr nbytes,
             break;
         }
         systemstack([GoFunc("(*pageAlloc).scavenge.func1")] () => {
-            var evalᴛ1 = Ꮡp.Value.scavengeOne(ci, pageIdx, nbytes - released);
+            var evalᴛ1 = Ꮡp.scavengeOne(ci, pageIdx, nbytes - released);
             released += evalᴛ1;
         });
         if (shouldStop != nil && shouldStop()) {
@@ -1245,7 +1245,8 @@ internal static scavChunkData load⁔(/*this*/ ж<atomicScavChunkData> Ꮡsc) {
 // store packs and writes a new scavChunkData. store must be serialized
 // with other calls to store.
 internal static void store⁔(/*this*/ ж<atomicScavChunkData> Ꮡsc, scavChunkData ssc) {
-    Ꮡsc.Ꮡvalue.Store(ssc.pack());
+    var evalᴛ1 = ssc.pack();
+    Ꮡsc.Ꮡvalue.Store(evalᴛ1);
 }
 
 // scavChunkData tracks information about a palloc chunk for

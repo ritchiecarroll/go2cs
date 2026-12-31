@@ -53,7 +53,7 @@ internal static void deferredParameter(codec.Conn cʗp, ж<codec.Conn> Ꮡp) { G
     ref var c = ref heap(cʗp, out var Ꮡc);
 
     defer(Ꮡc.Close, ref ᒐ);
-    defer(Ꮡp.Close, ref ᒐ);
+    defer(Ꮡp.nilcheck().Close, ref ᒐ);
     defer(Ꮡc.Log, (@string)"parameter", ref ᒐ);
     defer(() => Ꮡp.Flush(), ref ᒐ);
     (c.N, p.N) = (40, 50);
@@ -62,7 +62,7 @@ internal static void deferredParameter(codec.Conn cʗp, ж<codec.Conn> Ꮡp) { G
 internal static void deferredReceiver(this ж<Server> Ꮡs) { GoFrame ᒐ = default; try {
     ref var s = ref Ꮡs.DerefOrNull();
 
-    defer(Ꮡs.Close, ref ᒐ);
+    defer(Ꮡs.nilcheck().Close, ref ᒐ);
     defer(Ꮡs.ᏑConn.Log, (@string)"field", ref ᒐ);
     s.N = 60;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -214,8 +214,8 @@ internal static partial void deferredStamps(Record r) { GoFrame ᒐ = default; t
     var recvʗ2 = b.R.ΔClone();
     
     var rʗ7 = r;
-    var show = () => recvʗ1.Stamp.Show();
-    var next = (nint p1) => recvʗ2.Stamp.Next(p1);
+    var show = [GoWrapper("Stamp.Show-fm", "PromotedThroughHiddenEmbed/codec")] () => recvʗ1.Stamp.Show();
+    var next = [GoWrapper("Stamp.Next-fm", "PromotedThroughHiddenEmbed/codec")] (nint p1) => recvʗ2.Stamp.Next(p1);
     (i, r.N, b.R.N, s[1].N) = (0, 300, 400, 500);
     show();
     next(6);

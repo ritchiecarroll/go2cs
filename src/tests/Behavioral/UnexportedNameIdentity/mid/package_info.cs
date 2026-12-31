@@ -49,7 +49,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoForeignPromotion(typeof(Deep), "seal", "Own.Sealed")]
 [assembly: GoForeignPromotion(typeof(Own), "seal", "Sealed")]
 [assembly: GoImplement<Both, Sealer>(Pointer = true)]
-[assembly: GoImplement<Both, Sealer>]
+[assembly: GoImplement<Both, Sealing>(Pointer = true)]
+[assembly: GoImplement<Both, Sealing>]
 [assembly: GoImplement<Both, go.UnexportedNameIdentity.lib_package.Marker>(Pointer = true)]
 [assembly: GoImplement<Both, go.UnexportedNameIdentity.lib_package.Marker>]
 [assembly: GoImplement<Both, go.UnexportedNameIdentity.lib_package.Numbered>(Pointer = true)]
@@ -57,25 +58,25 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<Both, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
 [assembly: GoImplement<Both, go.UnexportedNameIdentity.lib_package.Only>]
 [assembly: GoImplement<Both, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
-[assembly: GoImplement<Both, go.UnexportedNameIdentity.lib_package.Sealed>]
 [assembly: GoImplement<BothCounter, Sealer>(Pointer = true)]
 [assembly: GoImplement<BothCounter, Sealer>]
+[assembly: GoImplement<BothCounter, Sealing>(Pointer = true)]
 [assembly: GoImplement<BothCounter, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
 [assembly: GoImplement<BothCounter, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<Deep, Sealer>(Pointer = true)]
-[assembly: GoImplement<Deep, Sealer>]
+[assembly: GoImplement<Deep, Sealing>(Pointer = true)]
+[assembly: GoImplement<Deep, Sealing>]
 [assembly: GoImplement<Deep, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
 [assembly: GoImplement<Deep, go.UnexportedNameIdentity.lib_package.Only>]
 [assembly: GoImplement<Deep, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<Deep, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
-[assembly: GoImplement<Deep, go.UnexportedNameIdentity.lib_package.Sealed>]
 [assembly: GoImplement<Own, Sealer>(Pointer = true)]
-[assembly: GoImplement<Own, Sealer>]
+[assembly: GoImplement<Own, Sealing>(Pointer = true)]
+[assembly: GoImplement<Own, Sealing>]
 [assembly: GoImplement<Own, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
 [assembly: GoImplement<Own, go.UnexportedNameIdentity.lib_package.Only>]
 [assembly: GoImplement<Own, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<Own, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
-[assembly: GoImplement<Own, go.UnexportedNameIdentity.lib_package.Sealed>]
 [assembly: GoImplement<Plain, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
 [assembly: GoImplement<below, Sealer>]
 [assembly: GoImplement<sealing, Sealer>]
@@ -92,7 +93,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("mid.go", "mid.cs", "AA8YAAkSloKClOwAEBqWgoI=")]
+[assembly: GoPositionMap("mid.go", "mid.cs", "ABYkAAkSloKClOwAEBqWgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go.UnexportedNameIdentity;
@@ -113,6 +114,7 @@ public static partial class mid_package
     internal partial struct lower {}
     internal partial struct sealing {}
     public partial interface Sealer {}
+    public partial interface Sealing {}
     public partial struct Both {}
     public partial struct BothCounter {}
     public partial struct Deep {}

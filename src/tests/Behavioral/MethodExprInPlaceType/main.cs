@@ -42,7 +42,7 @@ partial struct outer {
     /*embed*/ internal ж<inner> inner;
 }
 
-partial interface doubler {
+public partial interface doubler {
     nint twice();
 }
 
@@ -71,20 +71,17 @@ internal static (T r, error err) get<T>(any x) { T r = builtin.GoZero<T>(); erro
 
 internal static partial R apply<A, R>(Func<A, R> f, A a) { return f(a); }
 
-internal partial interface interfaces_type /*dyn*/ {
-    nint twice();
-}
-
-internal partial interface interfaces_typeᴛ1 /*dyn*/ :
+internal partial interface interfaces_type /*dyn*/ :
     doubler
 {
+    new nint twice();
 }
 
-internal partial interface interfaces_typeᴛ2 /*dyn*/ {
+internal partial interface interfaces_typeᴛ1 /*dyn*/ {
     @string join(params ꓸꓸꓸstring ʗp);
 }
 
-internal partial interface interfaces_typeᴛ3 /*dyn*/ {
+internal partial interface interfaces_typeᴛ2 /*dyn*/ {
     @string Error();
 }
 
@@ -95,10 +92,10 @@ internal static partial void interfaces() {
     var evalᴛ2 = f(new boxжinterfaces_type(b));
     var evalᴛ3 = ((Func<interfaces_type, nint>)((p0) => builtin.wrapperRecv(p0).twice()))((num)5);
     fmt.Println(evalᴛ1, evalᴛ2, b.n, evalᴛ3);
-    var g = ((Func<interfaces_typeᴛ1, nint>)((p0) => builtin.wrapperRecv(p0).twice()));
-    fmt.Println(g((num)6), g(new boxжinterfaces_typeᴛ1(b)), apply(g, (interfaces_typeᴛ1)((num)7)));
-    fmt.Println(((Funcꓸꓸꓸ<interfaces_typeᴛ2, @string, @string>)((p0, p1) => builtin.wrapperRecv(p0).join(p1)))((num)8, "a", "b"));
-    fmt.Println(((Func<interfaces_typeᴛ3, @string>)((p0) => builtin.wrapperRecv(p0).Error()))(errorᴠinterfaces_typeᴛ3.ᐧFrom(errors.New("oops"))));
+    var g = ((Func<interfaces_type, nint>)((p0) => builtin.wrapperRecv(p0).twice()));
+    fmt.Println(g((num)6), g(new boxжinterfaces_type(b)), apply(g, (interfaces_type)((num)7)));
+    fmt.Println(((Funcꓸꓸꓸ<interfaces_typeᴛ1, @string, @string>)((p0, p1) => builtin.wrapperRecv(p0).join(p1)))((num)8, "a", "b"));
+    fmt.Println(((Func<interfaces_typeᴛ2, @string>)((p0) => builtin.wrapperRecv(p0).Error()))(errorᴠinterfaces_typeᴛ2.ᐧFrom(errors.New("oops"))));
     var fs = slice<Func<interfaces_type, nint>>([((Func<interfaces_type, nint>)((p0) => builtin.wrapperRecv(p0).twice())), f]);
     fmt.Println(fs[0]((num)1), fs[1]((num)2));
     var (ᴛ1, ᴛ2) = get<nint>(new getter<nint>(9));

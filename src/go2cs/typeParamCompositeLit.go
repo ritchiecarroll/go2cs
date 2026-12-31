@@ -11,6 +11,8 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/parser"
+	"go/token"
 	"go/types"
 	"slices"
 )
@@ -221,6 +223,9 @@ func (v *Visitor) omittedArrayZeros(core *types.Array, literal *ast.CompositeLit
 // An array literal, `A{1, 2}` with A ~[2]T, goes through golib's ArrayToType<A, T>. The core type's literal has the constraint's
 // length, also where it lists no element: an unnamed array type argument does not carry its own.
 //
+// A struct literal, `T{X: 5}` with T ~struct{ X, Y int }, is the literal of the constraint's own struct type and its conversion
+// to T (structTypeParamConversion): `builtin.structcast<f_T, T>(new f_T(X: 5))`.
+//
 // An elided literal can also be of a type parameter that stands for a pointer, `[]P{{f: 1}}` with P ~*S, which is `&S{f: 1}`:
 // the box itself where P is erased to it, `P.FromBox(Ꮡ(new S(f: 1)))` where it is not. ok is false for any other literal.
 func (v *Visitor) typeParamCompositeLit(compositeLit *ast.CompositeLit, elidedType types.Type, context KeyValueContext) (string, bool) {
@@ -281,6 +286,12 @@ func (v *Visitor) typeParamCompositeLit(compositeLit *ast.CompositeLit, elidedTy
 		rendered = fmt.Sprintf("%s.FromBox(%s)", typeName, asCore(core))
 	} else if core, erased := v.typeParamPointerCore(tp); erased {
 		rendered = asCore(core)
+	} else if structType := v.typeParamStructNode(tp, compositeLit.Pos()); structType != nil && len(compositeLit.Elts) > 0 {
+		core := v.info.TypeOf(structType)
+		coreLit := &ast.CompositeLit{Type: structType, Lbrace: compositeLit.Lbrace, Elts: compositeLit.Elts, Rbrace: compositeLit.Rbrace}
+		v.info.Types[coreLit] = types.TypeAndValue{Type: core}
+		literal := v.convCompositeLitAs(coreLit, nil, context)
+		rendered = fmt.Sprintf("builtin.structcast<%s, %s>(%s)", v.convExpr(structType, nil), typeName, literal)
 	} else {
 		return "", false
 	}
@@ -290,4 +301,48 @@ func (v *Visitor) typeParamCompositeLit(compositeLit *ast.CompositeLit, elidedTy
 	}
 
 	return rendered, true
+}
+
+// typeParamStructNode is a struct type written in this package that is the core type of tp's constraint, the first in the
+// source: for `[T ~struct{ X, Y int }]` the constraint's own. Under another package's constraint this one may write no such type,
+// and it is written here, as it reads at pos. nil where the core type is no struct, or its text means another type there.
+func (v *Visitor) typeParamStructNode(tp *types.TypeParam, pos token.Pos) *ast.StructType {
+	core, isStruct := compositeCoreType(tp).(*types.Struct)
+
+	if !isStruct {
+		return nil
+	}
+
+	var found *ast.StructType
+
+	for expr, tv := range v.info.Types {
+		structType, ok := expr.(*ast.StructType)
+
+		// By file name and line: the files are parsed side by side, so the order of their positions differs from run to run.
+		if ok && types.Identical(tv.Type, core) && (found == nil || positionLess(v.fset.Position(structType.Pos()), v.fset.Position(found.Pos()))) {
+			found = structType
+		}
+	}
+
+	if found != nil {
+		return found
+	}
+
+	// Another package by its own name, which the file may import: the identity below decides.
+	qualifier := func(pkg *types.Package) string {
+		if pkg == v.pkg {
+			return ""
+		}
+
+		return pkg.Name()
+	}
+
+	written, err := parser.ParseExprFrom(v.fset, "", types.TypeString(core, qualifier), 0)
+	structType, isStruct := written.(*ast.StructType)
+
+	if err != nil || !isStruct || types.CheckExpr(v.fset, v.pkg, pos, structType, v.info) != nil || !types.Identical(v.info.TypeOf(structType), core) {
+		return nil
+	}
+
+	return structType
 }

@@ -172,20 +172,14 @@ internal static partial (K, nint) keyOne<K, T>(T v)
     return (v.Key(), len(v));
 }
 
-partial interface holder_T<K> /*dyn*/ {
-    //  Type constraints: ~[2]int
-    // Derived operators: none
-    K Key();
-}
-
 partial struct holder<K, T>
-    where T : holder_T<K>, IArray<nint>, new()
+    where T : keyOne_T<K>, IArray<nint>, new()
 {
-    internal T v;
+    internal T v = builtin.ArrayZero<T, nint>(2);
 }
 
 internal static partial K key<K, T>(this holder<K, T> h)
-    where T : holder_T<K>, IArray<nint>, new()
+    where T : keyOne_T<K>, IArray<nint>, new()
 { return h.v.Key(); }
 
 internal static void main() {

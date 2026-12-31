@@ -23,7 +23,7 @@ internal static partial void main() { GoFrame ᒐ = default; try {
     fmt.Println(lib.Describe<fmt.Stringer>(new time_DurationᴠStringer(time.Second)), lib.Describe((own)2), lib.Describe<fmt.Stringer>(new time_WeekdayᴠStringer(time.Monday)));
     var d = lib.Pick(true, time.Second, time.Minute);
     fmt.Println(d + 1, lib.Pick(false, (own)1, (own)2));
-    fmt.Println(lib.Join<fmt.Stringer>(builtin.widen<time.Month, fmt.Stringer>(slice<time.Month>([1, 2]), elemᴛ0 => new time_MonthᴠStringer(elemᴛ0))), lib.Variadic<fmt.Stringer>(new time_DurationᴠStringer(time.Second), new time_DurationᴠStringer(time.Hour)), lib.Variadic<fmt.Stringer>(builtin.widen<time.Duration, fmt.Stringer>(slice<time.Duration>([1, 2]), elemᴛ0 => new time_DurationᴠStringer(elemᴛ0)).ꓸꓸꓸ));
+    fmt.Println(lib.Join<time.Month, lib.fmtꓸStringerΔshapeDyn<time.Month>>(slice<time.Month>([1, 2])), lib.Variadic<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second, time.Hour), lib.Variadic<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(slice<time.Duration>([1, 2]).ꓸꓸꓸ));
     var (a, b, s) = (lib.Both<fmt.Stringer>(new time_DurationᴠStringer(time.Second), new time_DurationᴠStringer(time.Hour)) switch { var ᴛr => (ᴛr.Item1._<time.Duration>(), ᴛr.Item2._<time.Duration>(), ᴛr.Item3) });
     fmt.Println(a.Seconds(), b.Hours(), s);
     fmt.Println(lib.Kind<fmt.Stringer>(new time_DurationᴠStringer(time.Second)), lib.Kind((own)1));
@@ -33,7 +33,7 @@ internal static partial void main() { GoFrame ᒐ = default; try {
     set.Add(time.Second);
     set.Add(time.Second);
     fmt.Println(set.Len());
-    fmt.Println(lib.Describe<fmt.Stringer>(new time_DurationᴠStringer(5)), lib.Variadic<fmt.Stringer>(builtin.widen<time.Duration, fmt.Stringer>(values(), elemᴛ0 => new time_DurationᴠStringer(elemᴛ0)).ꓸꓸꓸ), lib.Variadic<fmt.Stringer>());
+    fmt.Println(lib.Describe<fmt.Stringer>(new time_DurationᴠStringer(5)), lib.Variadic<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(values().ꓸꓸꓸ), lib.Variadic<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>());
     fmt.Println(deeper([GoFunc("main.func3")] (@string sΔ1) => sΔ1 + lib.Describe<fmt.Stringer>(new time_DurationᴠStringer(((time.Duration)(int64)len(sΔ1))))));
     ref var x = ref heap<time.Duration>(out var Ꮡx);
     (x, _, _) = (lib.Both<fmt.Stringer>(new time_DurationᴠStringer(time.Second), new time_DurationᴠStringer(time.Hour)) switch { var ᴛr => (ᴛr.Item1._<time.Duration>(), ᴛr.Item2._<time.Duration>(), ᴛr.Item3) });

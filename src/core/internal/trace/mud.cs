@@ -74,7 +74,7 @@ internal static void add⁔(/*this*/ ж<mud> Ꮡd, float64 l, float64 r, float64
     // Update the histogram.
     var h = Ꮡd.Ꮡhist;
     var (lbFloat, lf) = math.Modf(l * (float64)mudDegree);
-    nint lb = (nint)lbFloat;
+    nint lb = trunc<nint>(lbFloat);
     if (lb >= mudDegree) {
         (lb, lf) = (mudDegree - 1, 1D);
     }
@@ -82,7 +82,7 @@ internal static void add⁔(/*this*/ ж<mud> Ꮡd, float64 l, float64 r, float64
         h.Value[lb] += area;
     } else {
         var (rbFloat, rf) = math.Modf(r * (float64)mudDegree);
-        nint rb = (nint)rbFloat;
+        nint rb = trunc<nint>(rbFloat);
         if (rb >= mudDegree) {
             (rb, rf) = (mudDegree - 1, 1D);
         }

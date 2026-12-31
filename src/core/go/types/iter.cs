@@ -34,8 +34,8 @@ internal static iter.Seq<ж<Func>> Methods⁔(/*this*/ ж<Interface> Ꮡt) {
 // Example: for m := range t.ExplicitMethods() { ... }
 internal static iter.Seq<ж<Func>> ExplicitMethods⁔(/*this*/ ж<Interface> Ꮡt) {
     return [GoFunc("(*Interface).ExplicitMethods.func1")] (Func<ж<Func>, bool> yield) => {
-        foreach (var i in range(Ꮡt.Value.NumExplicitMethods())) {
-            if (!yield(Ꮡt.Value.ExplicitMethod(i))) {
+        foreach (var i in range(Ꮡt.NumExplicitMethods())) {
+            if (!yield(Ꮡt.ExplicitMethod(i))) {
                 break;
             }
         }
@@ -47,8 +47,8 @@ internal static iter.Seq<ж<Func>> ExplicitMethods⁔(/*this*/ ж<Interface> Ꮡ
 // Example: for e := range t.EmbeddedTypes() { ... }
 internal static iter.Seq<Type> EmbeddedTypes⁔(/*this*/ ж<Interface> Ꮡt) {
     return [GoFunc("(*Interface).EmbeddedTypes.func1")] (Func<Type, bool> yield) => {
-        foreach (var i in range(Ꮡt.Value.NumEmbeddeds())) {
-            if (!yield(Ꮡt.Value.EmbeddedType(i))) {
+        foreach (var i in range(Ꮡt.NumEmbeddeds())) {
+            if (!yield(Ꮡt.EmbeddedType(i))) {
                 break;
             }
         }
@@ -73,8 +73,8 @@ internal static iter.Seq<ж<Func>> Methods⁔(/*this*/ ж<Named> Ꮡt) {
 // Example: for child := range scope.Children() { ... }
 internal static iter.Seq<ж<Scope>> Children⁔(/*this*/ ж<Scope> Ꮡs) {
     return [GoFunc("(*Scope).Children.func1")] (Func<ж<Scope>, bool> yield) => {
-        foreach (var i in range(Ꮡs.Value.NumChildren())) {
-            if (!yield(Ꮡs.Value.Child(i))) {
+        foreach (var i in range(Ꮡs.NumChildren())) {
+            if (!yield(Ꮡs.Child(i))) {
                 break;
             }
         }
@@ -86,8 +86,8 @@ internal static iter.Seq<ж<Scope>> Children⁔(/*this*/ ж<Scope> Ꮡs) {
 // Example: for field := range s.Fields() { ... }
 internal static iter.Seq<ж<Var>> Fields⁔(/*this*/ ж<Struct> Ꮡs) {
     return [GoFunc("(*Struct).Fields.func1")] (Func<ж<Var>, bool> yield) => {
-        foreach (var i in range(Ꮡs.Value.NumFields())) {
-            if (!yield(Ꮡs.Value.Field(i))) {
+        foreach (var i in range(Ꮡs.NumFields())) {
+            if (!yield(Ꮡs.Field(i))) {
                 break;
             }
         }
@@ -100,7 +100,7 @@ internal static iter.Seq<ж<Var>> Fields⁔(/*this*/ ж<Struct> Ꮡs) {
 internal static iter.Seq<ж<Var>> Variables⁔(/*this*/ ж<Tuple> Ꮡt) {
     return [GoFunc("(*Tuple).Variables.func1")] (Func<ж<Var>, bool> yield) => {
         foreach (var i in range(Ꮡt.Len())) {
-            if (!yield(Ꮡt.Value.At(i))) {
+            if (!yield(Ꮡt.At(i))) {
                 break;
             }
         }
@@ -112,8 +112,8 @@ internal static iter.Seq<ж<Var>> Variables⁔(/*this*/ ж<Tuple> Ꮡt) {
 // Example: for method := range s.Methods() { ... }
 internal static iter.Seq<ж<Selection>> Methods⁔(/*this*/ ж<MethodSet> Ꮡs) {
     return [GoFunc("(*MethodSet).Methods.func1")] (Func<ж<Selection>, bool> yield) => {
-        foreach (var i in range(Ꮡs.Value.Len())) {
-            if (!yield(Ꮡs.Value.At(i))) {
+        foreach (var i in range(Ꮡs.Len())) {
+            if (!yield(Ꮡs.At(i))) {
                 break;
             }
         }
@@ -125,8 +125,8 @@ internal static iter.Seq<ж<Selection>> Methods⁔(/*this*/ ж<MethodSet> Ꮡs) 
 // Example: for term := range union.Terms() { ... }
 internal static iter.Seq<ж<Term>> Terms⁔(/*this*/ ж<Union> Ꮡu) {
     return [GoFunc("(*Union).Terms.func1")] (Func<ж<Term>, bool> yield) => {
-        foreach (var i in range(Ꮡu.Value.Len())) {
-            if (!yield(Ꮡu.Value.Term(i))) {
+        foreach (var i in range(Ꮡu.Len())) {
+            if (!yield(Ꮡu.Term(i))) {
                 break;
             }
         }
@@ -139,7 +139,7 @@ internal static iter.Seq<ж<Term>> Terms⁔(/*this*/ ж<Union> Ꮡu) {
 internal static iter.Seq<ж<TypeParam>> TypeParams⁔(/*this*/ ж<TypeParamList> Ꮡl) {
     return [GoFunc("(*TypeParamList).TypeParams.func1")] (Func<ж<TypeParam>, bool> yield) => {
         foreach (var i in range(Ꮡl.Len())) {
-            if (!yield(Ꮡl.Value.At(i))) {
+            if (!yield(Ꮡl.At(i))) {
                 break;
             }
         }
@@ -152,7 +152,7 @@ internal static iter.Seq<ж<TypeParam>> TypeParams⁔(/*this*/ ж<TypeParamList>
 internal static iter.Seq<Type> Types⁔(/*this*/ ж<TypeList> Ꮡl) {
     return [GoFunc("(*TypeList).Types.func1")] (Func<Type, bool> yield) => {
         foreach (var i in range(Ꮡl.Len())) {
-            if (!yield(Ꮡl.Value.At(i))) {
+            if (!yield(Ꮡl.At(i))) {
                 break;
             }
         }

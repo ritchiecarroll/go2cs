@@ -37,19 +37,15 @@ internal static nint /*n*/ total<T, TΔrow_T>(this ref row<T, TΔrow_T> r)
     return n;
 }
 
-partial interface again_T /*dyn*/ {
-    nint Len();
-}
-
-partial struct again<T, TΔagain_T>
-    where TΔagain_T : struct, again_TΔshape<T>
+partial struct again<T, TΔrow_T>
+    where TΔrow_T : struct, row_TΔshape<T>
 {
     internal T one;
 }
 
-internal static partial nint Len<T, TΔagain_T>(this again<T, TΔagain_T> a)
-    where TΔagain_T : struct, again_TΔshape<T>
-{ return TΔagain_T.Len(a.one); }
+internal static partial nint Len<T, TΔrow_T>(this again<T, TΔrow_T> a)
+    where TΔrow_T : struct, row_TΔshape<T>
+{ return TΔrow_T.Len(a.one); }
 
 partial interface steps_M<T> /*dyn*/ {
     T Move(T _);
@@ -78,10 +74,6 @@ internal static nint Move(this ref up u, nint n) {
     return n + u.by;
 }
 
-internal partial interface grow_T /*dyn*/ {
-    nint Len();
-}
-
 internal static slice<T> grow<T>(slice<T> xs, T x) {
     x = x.ΔCopy();
 
@@ -91,9 +83,9 @@ internal static slice<T> grow<T>(slice<T> xs, T x) {
 
 internal static void main() {
     fmt.Println((Ꮡ(new row<ж<sized>, sizedжrow_TΔshape>([Ꮡ(new sized(1)), Ꮡ(new sized(2))]))).total(), (Ꮡ(new row<word, row_TΔshapeOf<word>>([(@string)"a", (@string)"bcd"]))).total());
-    fmt.Println(new again<ж<sized>, sizedжagain_TΔshape>(Ꮡ(new sized(7))).Len(), new again<word, again_TΔshapeOf<word>>((@string)"xy").Len());
+    fmt.Println(new again<ж<sized>, sizedжrow_TΔshape>(Ꮡ(new sized(7))).Len(), new again<word, row_TΔshapeOf<word>>((@string)"xy").Len());
     fmt.Println((Ꮡ(new lib.Row<ж<sized>, lib.Row_TΔshapeDyn<ж<sized>>>(Items: [Ꮡ(new sized(1)), Ꮡ(new sized(2))]))).Total(), (Ꮡ(new lib.Row<word, lib.Row_TΔshapeDyn<word>>(Items: [(@string)"a", (@string)"bcd"]))).Total());
-    fmt.Println(new lib.Again<ж<sized>, lib.Again_TΔshapeDyn<ж<sized>>>(One: Ꮡ(new sized(7))).Len(), new lib.Again<word, lib.Again_TΔshapeDyn<word>>(One: (@string)"xy").Len());
+    fmt.Println(new lib.Again<ж<sized>, lib.Row_TΔshapeDyn<ж<sized>>>(One: Ꮡ(new sized(7))).Len(), new lib.Again<word, lib.Row_TΔshapeDyn<word>>(One: (@string)"xy").Len());
     var s = Ꮡ(new steps<nint, ж<up>, upжsteps_MΔshape>(Ꮡ(new up(1)), 10));
     fmt.Println(s.step(), s.step(), s.m.by);
     var xs = slice<ж<sized>>([Ꮡ(new sized(1)), Ꮡ(new sized(2))]);

@@ -163,14 +163,14 @@ public static partial @string Title<S, T>(S s)
     return fmt.Sprint(s.Name(), s.Len());
 }
 
-public static @string Index<E, K, V>(params variadic<E> esʗp)
-    where E : Keyed<K, V>
+public static @string Index<E, K, V, EΔKeyed>(params variadic<E> esʗp)
+    where EΔKeyed : struct, KeyedΔshape<E, K, V>
 {
     var es = esʗp.sslice();
 
     var m = new map<K, V>{};
     foreach (var (_, e) in range(es)) {
-        var (k, v) = e.Entry();
+        var (k, v) = EΔKeyed.Entry(e);
         m[k] = v.ΔCopy();
     }
     slice<@string> lines = default;

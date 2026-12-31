@@ -9,7 +9,10 @@
 package main
 
 import (
+	"fmt"
 	"go/build"
+	"go/types"
+	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -250,6 +253,131 @@ type Span struct{ Start struct{ Hz int } }
 			if strings.Contains(emitted, absent) {
 				t.Errorf("%s: the emitted file reads %q, in:\n%s", name, absent, emitted)
 			}
+		}
+	}
+}
+
+// A suite that is compiled together with the package under test has that package's types in its own assembly, so one of
+// the two hosts an operator, and go2cs-gen writes no function. The converter called the function all the same (CS0103;
+// issue 118). The control is the reference model, where both types are closed and the function is written.
+func TestARecompiledSuiteConvertsThePackagesStructsByACast(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: loads a module fixture through go/packages")
+	}
+
+	for _, arm := range []struct {
+		model testProjectModel
+		want  string
+	}{
+		{testProjectRecompile, "(chk.Twin)n"},
+		{testProjectReference, "chkꓸTwin(n)"},
+	} {
+		t.Run(arm.model.String(), func(t *testing.T) {
+			isolateConverterPathGlobals(t)
+
+			dir := t.TempDir()
+
+			writeModuleFiles(t, dir, map[string]string{
+				"go.mod":      "module example/chk\n\ngo 1.23\n",
+				"chk.go":      "package chk\n\ntype Named struct{ V int }\n\ntype Twin struct{ V int }\n",
+				"chk_test.go": "package chk_test\n\nimport \"example/chk\"\n\nfunc twin(n chk.Named) chk.Twin { return chk.Twin(n) }\n",
+			})
+
+			_, external := loadBothTestVariantsForDir(t, dir)
+
+			if external == nil {
+				t.Fatal("the external test variant must load")
+			}
+
+			base := Options{indentSpaces: 4, preferVarDecl: true, useChannelOperators: true}
+
+			// Each model keeps the path of the package under test where packageUnderTestPath reads it.
+			if arm.model.referencesProduction() {
+				base.testProductionPath, base.testProductionName = "example/chk", "chk"
+				base.testMetadataAnchorName = getSanitizedImport("chk_test" + PackageSuffix)
+			} else {
+				base.testPackagePath = "example/chk"
+			}
+
+			testTypeRenames = make(map[types.Object]bool)
+			t.Cleanup(func() { testTypeRenames = nil })
+
+			outputPath := t.TempDir()
+
+			if _, _, err := convertTestVariant(external, testFileEntries(external), outputPath, "go", productionSeed{}, testVariantOptions(base, arm.model, true, "")); err != nil {
+				t.Fatal(err)
+			}
+
+			if cs := readConvertedTestFile(t, outputPath, "chk_test.cs"); !strings.Contains(cs, arm.want) {
+				t.Errorf("the conversion must read %s:\n%s", arm.want, cs)
+			}
+
+			if targets := implicitConversions["chk.Named"]; !targets.Contains("chk.Twin") {
+				t.Errorf("the pair must be recorded for go2cs-gen: %v", implicitConversions)
+			}
+		})
+	}
+}
+
+// The C# type of an unnamed struct or interface that the package under test writes out lies in that package's class. An
+// external test package that is compiled together with the package's sources has a class of its own, so it names the type
+// in full (J441), in its code and not in the records, whose file opens the class. An own type is named as ever.
+func TestARecompiledSuiteNamesThePackagesUnnamedTypesInFull(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: loads a module fixture through go/packages")
+	}
+
+	isolateConverterPathGlobals(t)
+
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod": "module example/chk\n\ngo 1.23\n",
+		"chk.go": "package chk\n\ntype Lit struct{ V struct{ X int } }\n\nfunc Visit(n interface{ ID() int }) int { return n.ID() }\n",
+		"chk_test.go": "package chk_test\n\nimport \"example/chk\"\n\ntype ider int\n\nfunc (i ider) ID() int { return int(i) }\n\n" +
+			"func lit() chk.Lit { return chk.Lit{V: struct{ X int }{3}} }\n\nfunc visit() int { return chk.Visit(ider(1)) }\n\n" +
+			"func own() int { v := struct{ Y int }{4}; return v.Y }\n",
+	})
+
+	_, external := loadBothTestVariantsForDir(t, dir)
+
+	if external == nil {
+		t.Fatal("the external test variant must load")
+	}
+
+	testTypeRenames = make(map[types.Object]bool)
+	t.Cleanup(func() { testTypeRenames = nil })
+
+	outputPath := t.TempDir()
+	lift := func(signature, name string) string {
+		return fmt.Sprintf("[assembly: GoDynamicTypeLift(\"%x\", \"%s\")]\n", signature, name)
+	}
+
+	// The two records the package's own conversion publishes.
+	if err := os.WriteFile(filepath.Join(outputPath, "package_info.cs"), []byte("// <ExportedTypeAliases>\n"+
+		lift("struct{X int}", "Lit_V")+lift("interface{ID() int}", "Visit_n")+"// </ExportedTypeAliases>\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	base := Options{indentSpaces: 4, preferVarDecl: true, useChannelOperators: true, testPackagePath: "example/chk", testPackageName: "chk"}
+
+	if _, _, err := convertTestVariant(external, testFileEntries(external), outputPath, "go", productionSeed{}, testVariantOptions(base, testProjectRecompile, true, "")); err != nil {
+		t.Fatal(err)
+	}
+
+	cs := readConvertedTestFile(t, outputPath, "chk_test.cs")
+
+	if want := "global::" + packageNamespace + ".chk_package.Lit_V(3)"; !strings.Contains(cs, want) {
+		t.Errorf("the literal must name the package's type in full, %s:\n%s", want, cs)
+	}
+
+	if strings.Contains(cs, "chk_package.own") {
+		t.Errorf("a type this package writes out is its own:\n%s", cs)
+	}
+
+	for iface := range interfaceImplementations {
+		if strings.Contains(stripLocalTypeQualifier(iface, ""), "global::") {
+			t.Errorf("the record keeps a root without its class: %s", stripLocalTypeQualifier(iface, ""))
 		}
 	}
 }

@@ -206,8 +206,8 @@ public static (ж<splitter>, TraceConsumer) SplittingTraceConsumer(nint max) {
 
                 // Reached max size, commit this range and
                 // start a new range.
-                var startTime = (time.Duration)(int64)(Ꮡsizes.ValueSlot[start].Time * 1000D);
-                var endTime = (time.Duration)(int64)(ev.Time * 1000D);
+                var startTime = (time.Duration)trunc<int64>(Ꮡsizes.ValueSlot[start].Time * 1000D);
+                var endTime = (time.Duration)trunc<int64>(ev.Time * 1000D);
                 var evalᴛ1 = fmt.Sprintf("%v-%v"u8, startTime, endTime);
                 sʗ1.Ranges = append(sʗ1.Ranges, new Range(
                     Name: evalᴛ1,
@@ -227,13 +227,13 @@ public static (ж<splitter>, TraceConsumer) SplittingTraceConsumer(nint max) {
             }
 
             nint end = len(Ꮡsizes.ValueSlot) - 1; if (start < end) {
-                var evalᴛ2 = fmt.Sprintf("%v-%v"u8, (time.Duration)(int64)(Ꮡsizes.ValueSlot[start].Time * 1000D), (time.Duration)(int64)(Ꮡsizes.ValueSlot[end].Time * 1000D));
+                var evalᴛ2 = fmt.Sprintf("%v-%v"u8, (time.Duration)trunc<int64>(Ꮡsizes.ValueSlot[start].Time * 1000D), (time.Duration)trunc<int64>(Ꮡsizes.ValueSlot[end].Time * 1000D));
                 sʗ1.Ranges = append(sʗ1.Ranges, new Range(
                     Name: evalᴛ2,
                     Start: start,
                     End: end,
-                    StartTime: (int64)(Ꮡsizes.ValueSlot[start].Time * 1000D),
-                    EndTime: (int64)(Ꮡsizes.ValueSlot[end].Time * 1000D)
+                    StartTime: trunc<int64>(Ꮡsizes.ValueSlot[start].Time * 1000D),
+                    EndTime: trunc<int64>(Ꮡsizes.ValueSlot[end].Time * 1000D)
                 ));
             }
         }

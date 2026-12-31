@@ -19,7 +19,8 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
-	"regexp"
+	"iter"
+	"strings"
 
 	"golang.org/x/tools/go/packages"
 )
@@ -48,20 +49,21 @@ func typeParamFuncCore(t types.Type) *types.Signature {
 	return core
 }
 
-// liftedInFuncType matches a struct or interface written inside a func type, whose C# declaration is made where Go writes it.
-var liftedInFuncType = regexp.MustCompile(`(struct|interface)\{[^}]`)
-
-// typeParamIsFuncOnly reports whether a type parameter's constraint has type terms, all of them func types, and no methods: the
-// constraint C# spells `Delegate`. A func type over a struct or interface written in place is not one of these.
+// typeParamIsFuncOnly reports whether a type parameter's constraint has type terms, all of them func types: the constraint C#
+// spells `Delegate`. It may have methods too (interfaceTermsAreFuncs), which a shape witness calls.
 func typeParamIsFuncOnly(typeParam *types.TypeParam) bool {
-	if iface, ok := typeParam.Constraint().Underlying().(*types.Interface); !ok || iface.NumMethods() > 0 {
-		return false
-	}
+	iface, ok := typeParam.Constraint().Underlying().(*types.Interface)
 
-	terms := typeParamTermTypes(typeParam)
+	return ok && interfaceTermsAreFuncs(iface)
+}
+
+// interfaceTermsAreFuncs reports whether an interface has type terms, all of them func types (`interface{ ~func(); Name() string }`).
+// Every type argument is a delegate then, which can implement no interface: beside methods, the C# interface says the methods alone.
+func interfaceTermsAreFuncs(iface *types.Interface) bool {
+	terms := constraintTermTypes(iface)
 
 	for _, term := range terms {
-		if signature, ok := term.Underlying().(*types.Signature); !ok || liftedInFuncType.MatchString(signature.String()) {
+		if _, ok := term.Underlying().(*types.Signature); !ok {
 			return false
 		}
 	}
@@ -69,21 +71,53 @@ func typeParamIsFuncOnly(typeParam *types.TypeParam) bool {
 	return len(terms) > 0
 }
 
+// funcTermSignatures yields the signature of each func term of a type parameter's constraint.
+func funcTermSignatures(typeParam *types.TypeParam) iter.Seq[*types.Signature] {
+	return func(yield func(*types.Signature) bool) {
+		for _, term := range typeParamTermTypes(typeParam) {
+			// A defined func type spells its signature itself.
+			if signature, ok := types.Unalias(term).(*types.Signature); ok && !yield(signature) {
+				return
+			}
+		}
+	}
+}
+
+// typeParamHasFuncTerm reports whether some term of a type parameter's constraint is a func type, `[F int | func()]`. A delegate has no
+// parameterless constructor, so C# is not asked for one.
+func typeParamHasFuncTerm(typeParam *types.TypeParam) bool {
+	for _, term := range typeParamTermTypes(typeParam) {
+		if _, ok := term.Underlying().(*types.Signature); ok {
+			return true
+		}
+	}
+
+	return false
+}
+
 // funcTypeParamRewriter writes the conversions between a func-constrained type parameter and its func type into one package.
 type funcTypeParamRewriter struct {
 	info     *types.Info
 	typeExpr types.TypeAndValue // a type expression's entry, whose unexported mode a synthesized one copies
 	results  []*types.Tuple     // the results of the enclosing functions, innermost last
-	missed   []ast.Expr         // where Go converts and no expression holds the value: a call's several results, a range's own variable
 }
 
-// makeFuncTypeParamConversionsExplicit rewrites the package's syntax and returns the places it could not.
-func makeFuncTypeParamConversionsExplicit(pkg *packages.Package) []ast.Expr {
+// funcTypeParamTuples holds, for an expression of several values, the type of each that needs a conversion, by position, nil for the
+// others (convFuncTypeParamTuple). The expression itself has the converted types.
+var funcTypeParamTuples = map[ast.Expr][]types.Type{}
+
+// makeFuncTypeParamConversionsExplicit rewrites the package's syntax.
+func makeFuncTypeParamConversionsExplicit(pkg *packages.Package) {
+	if pkg.Types == nil || pkg.TypesInfo == nil {
+		return
+	}
+
 	used := false
+	funcTypeParamTuples = map[ast.Expr][]types.Type{}
 
 	for _, object := range pkg.TypesInfo.Defs {
 		if typeName, ok := object.(*types.TypeName); ok {
-			if typeParam, ok := typeName.Type().(*types.TypeParam); ok && typeParamFuncTerm(typeParam) != nil {
+			if typeParam, ok := typeName.Type().(*types.TypeParam); ok && typeParamHasFuncTerm(typeParam) {
 				used = true
 				break
 			}
@@ -91,7 +125,7 @@ func makeFuncTypeParamConversionsExplicit(pkg *packages.Package) []ast.Expr {
 	}
 
 	if !used {
-		return nil
+		return
 	}
 
 	rewriter := &funcTypeParamRewriter{info: pkg.TypesInfo}
@@ -106,8 +140,6 @@ func makeFuncTypeParamConversionsExplicit(pkg *packages.Package) []ast.Expr {
 	for _, file := range pkg.Syntax {
 		ast.Walk(rewriter, file)
 	}
-
-	return rewriter.missed
 }
 
 // Visit rewrites the node's own slots before its children are visited. A synthesized conversion has the value as its child, so a
@@ -133,9 +165,16 @@ func (r *funcTypeParamRewriter) Visit(node ast.Node) ast.Visitor {
 			node.X = r.convert(core, node.X)
 		}
 
-		if node.Tok == token.ASSIGN && node.Value != nil {
-			if t, ok := coreTypeOf(r.info.TypeOf(node.X)).(interface{ Elem() types.Type }); ok && r.converts(r.info.TypeOf(node.Value), t.Elem()) {
-				r.missed = append(r.missed, node.Value)
+		if t, ok := coreTypeOf(r.info.TypeOf(node.X)).(interface{ Elem() types.Type }); ok && node.Tok == token.ASSIGN {
+			// A channel's element is the one variable of its range, `for f = range ch`.
+			target := node.Value
+
+			if _, isChan := t.(*types.Chan); isChan {
+				target = node.Key
+			}
+
+			if target != nil && !isBlank(target) && r.converts(r.info.TypeOf(target), t.Elem()) {
+				r.rangeValue(node, target, t.Elem())
 			}
 		}
 	case *ast.ReturnStmt:
@@ -269,16 +308,71 @@ func (r *funcTypeParamRewriter) converts(target, source types.Type) bool {
 	return core != nil && types.Identical(core, target.Underlying())
 }
 
-// tuple notes a call whose results reach slots, one of which needs a conversion: there is no expression to write it on.
+// tuple converts the values of a call, or of a form that says ok, that reach slots of another type. No expression holds one of them
+// alone, so the conversions are written around the whole (convFuncTypeParamTuple), which has the slots' types from here on.
 func (r *funcTypeParamRewriter) tuple(call ast.Expr, target func(int) types.Type) {
 	results, ok := r.info.TypeOf(call).(*types.Tuple)
 
-	for i := 0; ok && i < results.Len(); i++ {
-		if r.converts(target(i), results.At(i).Type()) {
-			r.missed = append(r.missed, call)
-			return
+	if !ok {
+		return
+	}
+
+	sources := make([]types.Type, results.Len())
+	variables := make([]*types.Var, results.Len())
+	converted := false
+
+	for i := range results.Len() {
+		variables[i] = results.At(i)
+
+		if slot := target(i); r.converts(slot, variables[i].Type()) {
+			sources[i] = variables[i].Type()
+			variables[i] = types.NewVar(variables[i].Pos(), variables[i].Pkg(), variables[i].Name(), slot)
+			converted = true
 		}
 	}
+
+	if !converted {
+		return
+	}
+
+	funcTypeParamTuples[call] = sources
+	tv := r.info.Types[call]
+	tv.Type = types.NewTuple(variables...)
+	r.info.Types[call] = tv
+}
+
+// rangeValue gives a range clause that assigns an element to a variable of another type, `for i, f = range fs`, variables of its own,
+// and assigns from them where the body begins. The element goes to target.
+func (r *funcTypeParamRewriter) rangeValue(node *ast.RangeStmt, target ast.Expr, elem types.Type) {
+	assign := &ast.AssignStmt{Tok: token.ASSIGN, TokPos: node.TokPos}
+
+	own := func(expr ast.Expr, name string) ast.Expr {
+		if expr == nil || isBlank(expr) {
+			return expr
+		}
+
+		t := r.info.TypeOf(expr)
+
+		if expr == target {
+			t = elem
+		}
+
+		variable := types.NewVar(expr.Pos(), nil, name, t)
+		declared, used := &ast.Ident{NamePos: expr.Pos(), Name: name}, &ast.Ident{NamePos: expr.Pos(), Name: name}
+		r.info.Defs[declared], r.info.Uses[used] = variable, variable
+
+		tv := r.info.Types[expr]
+		tv.Type = t
+		r.info.Types[used] = tv
+
+		assign.Lhs, assign.Rhs = append(assign.Lhs, expr), append(assign.Rhs, used)
+
+		return declared
+	}
+
+	key, value := own(node.Key, "rangeKey"), own(node.Value, "rangeValue")
+	node.Key, node.Value, node.Tok = key, value, token.DEFINE
+	node.Body.List = append([]ast.Stmt{assign}, node.Body.List...)
 }
 
 // convert is the conversion `target(value)` in the source position of value.
@@ -358,4 +452,24 @@ func (v *Visitor) convFuncTypeParamConversion(call *ast.CallExpr) (string, bool)
 	}
 
 	return fmt.Sprintf("global::go.golib.GoFuncConversion.As<%s>(%s)", v.getCSharpTypeName(callee.Type), rendered), true
+}
+
+// convFuncTypeParamTuple renders an expression of several values with the conversions of those that need one:
+// `((Func<(nint, Func<nint>), (nint, F)>)(ᴛ => (ᴛ.Item1, global::go.golib.GoFuncConversion.As<F>(ᴛ.Item2))))(two())`.
+func (v *Visitor) convFuncTypeParamTuple(expr ast.Expr, sources []types.Type, contexts []ExprContext) string {
+	results := v.info.TypeOf(expr).(*types.Tuple)
+	from, to, values := make([]string, len(sources)), make([]string, len(sources)), make([]string, len(sources))
+
+	for i, source := range sources {
+		values[i] = fmt.Sprintf("%s.Item%d", TempVarMarker, i+1)
+		to[i] = v.getCSharpTypeName(results.At(i).Type())
+		from[i] = to[i]
+
+		if source != nil {
+			from[i] = v.getCSharpTypeName(source)
+			values[i] = fmt.Sprintf("global::go.golib.GoFuncConversion.As<%s>(%s)", to[i], values[i])
+		}
+	}
+
+	return fmt.Sprintf("((Func<(%s), (%s)>)(%s => (%s)))(%s)", strings.Join(from, ", "), strings.Join(to, ", "), TempVarMarker, strings.Join(values, ", "), v.convExprCore(expr, contexts))
 }

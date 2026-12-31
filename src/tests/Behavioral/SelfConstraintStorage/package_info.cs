@@ -67,7 +67,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("funcs.go", "funcs.cs", "AAgOgpTApNKClKbSgpSmoKTSgoKmptKCuoKCgpSCgICSgoCSlLKClIKCgpSigoI=", "26-26:1;45-45:1;47-47:2;50-50:3;52-52:4;56-56:5;57-57:6")]
+[assembly: GoPositionMap("funcs.go", "funcs.cs", "AAgOgpTApNKClKbSgpSmoKTSgoKmpsKCuoKCgpSCgICSgoCSlLKClIKCgpSigoI=", "26-26:1;45-45:1;47-47:2;50-50:3;52-52:4;56-56:5;57-57:6")]
 [assembly: GoPositionMap("graph.go", "graph.cs", "ABQWsqbSgoKUAAcQ2JSCgoKCgpQ=")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAQYgoKCgoI=")]
 [assembly: GoPositionMap("slices.go", "slices.cs", "6qKCooKmpqKCgsqUgoK60qKCpsqUgoKCgoKCgoCSgoKC", "52-52:1")]
@@ -162,7 +162,7 @@ public static partial class main_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class mainᴛtree {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static T min<T, TΔLesser>(this ref tree<T, TΔLesser> t, T v) where TΔLesser : struct, LesserΔshape<T, T> => main_package.min⁔<T, TΔLesser>(ref t, v);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static T min<T, TΔLesser>(this ref tree<T, TΔLesser> t, T v) where TΔLesser : struct, LesserΔshape<T, T> => main_package.min⁔<T, TΔLesser>(ref t, v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (T, T) both<T, TΔLesser>(this ref tree<T, TΔLesser> t) where TΔLesser : struct, LesserΔshape<T, T> => main_package.both⁔<T, TΔLesser>(ref t);
 }
 // </MethodForwarders>

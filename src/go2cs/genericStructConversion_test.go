@@ -18,10 +18,10 @@ import (
 
 // TestStructTypeParamConversionTakesStructcast pins a conversion between a named struct type and a type parameter whose
 // type set holds only struct types, or between two such parameters: C# has none (CS0030), so it is golib's structcast,
-// the operand's storage read as the other type. The controls keep what they had, a compile error but for the first: a
-// parameter of a numeric type set, an operand of an unnamed struct type, and a struct that holds an array, in a field of
-// its own, of a struct in it, or in one term of the type set. There the result would share the array with the operand:
-// list answered [{[100 2]}] where Go answers [{[1 2]}].
+// the operand's storage read as the other type. An operand of an unnamed struct type takes it as well. A struct that may hold
+// an array, in a field of its own, of a struct in it, or in one term of the type set, is copied there: the result shared the
+// array with the operand, and list answered [{[100 2]}] where Go answers [{[1 2]}] (row StructTypeParameterForms). The control
+// is a parameter of a numeric type set.
 func TestStructTypeParamConversionTakesStructcast(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	if testing.Short() {
@@ -85,21 +85,22 @@ func main() {
 	for _, want := range []string{
 		"return builtin.structcast<whole, T>(b);",
 		"return builtin.structcast<T, whole>(v);",
-		"return builtin.structcast<T, U>(v).ΔCopy();",
-		// The controls keep their emission.
+		"return builtin.structcast<T, U>(v);",
+		"var t = builtin.structcast<grid, T>(x).ΔCopy();",
+		"var t = builtin.structcast<cells, T>(x).ΔCopy();",
+		"return builtin.structcast<G, grid>(g).ΔCopy();",
+		"return builtin.structcast<pair<E>, P>(p).ΔCopy();",
+		"return builtin.structcast<unnamed_v, T>(v);",
+		// The control keeps its emission.
 		"return builtin.ConvertNumeric<nint, N>(n);",
-		"return (T)v;",
-		"var t = (T)x.ΔClone();",
-		"return ((grid)g).ΔClone();",
-		"return ((P)p).ΔCopy();",
 	} {
 		if !strings.Contains(mainCS, want) {
 			t.Errorf("main.cs is missing\n  %s\n%s", want, mainCS)
 		}
 	}
 
-	if got := strings.Count(mainCS, "structcast<"); got != 4 {
-		t.Errorf("main.cs has %d structcast calls, want 4: no control takes one\n%s", got, mainCS)
+	if got := strings.Count(mainCS, "structcast<"); got != 9 {
+		t.Errorf("main.cs has %d structcast calls, want 9: the control takes none\n%s", got, mainCS)
 	}
 }
 

@@ -19,7 +19,7 @@ import (
 	"testing"
 )
 
-// Guards asmForwardBodies (sqlite-cs S21): golang.org/x/sys/cpu's cpuid and xgetbv, assembly in Go, forward
+// Guards asmForwardBodies (sqlite-cs S21): golang.org/x/sys/cpu's cpuid, xgetbv and arm64 registers, assembly in Go, forward
 // to golib's GoCpu when their signatures are the table's; any other signature refuses the package
 // (GO2CS2011); and an assembly function nothing forwards keeps its stub and is named (GO2CS2012). The
 // fixtures are a module named golang.org/x/sys, so the package path is x/sys/cpu's.
@@ -30,12 +30,20 @@ func cpuid(eaxArg, ecxArg uint32) (eax, ebx, ecx, edx uint32)
 
 func xgetbv() (eax, edx uint32)
 
+func getisar0() uint64
+
+func getisar1() uint64
+
+func getpfr0() uint64
+
+func getzfr0() uint64
+
 func unlisted() uint32
 
 func Read() uint32 {
 	maxID, _, _, _ := cpuid(0, 0)
 	xcr0, _ := xgetbv()
-	return maxID + xcr0 + unlisted()
+	return maxID + xcr0 + unlisted() + uint32(getisar0()+getisar1()+getpfr0()+getzfr0())
 }
 `
 
@@ -45,6 +53,18 @@ TEXT ·cpuid(SB), NOSPLIT, $0-24
 	RET
 
 TEXT ·xgetbv(SB), NOSPLIT, $0-8
+	RET
+
+TEXT ·getisar0(SB), NOSPLIT, $0-8
+	RET
+
+TEXT ·getisar1(SB), NOSPLIT, $0-8
+	RET
+
+TEXT ·getpfr0(SB), NOSPLIT, $0-8
+	RET
+
+TEXT ·getzfr0(SB), NOSPLIT, $0-8
 	RET
 
 TEXT ·unlisted(SB), NOSPLIT, $0-4
@@ -109,8 +129,12 @@ func TestAsmForwardBodiesEmission(t *testing.T) {
 	cpuCs := strings.ReplaceAll(readGenerated(t, filepath.Join(options.go2csPath, "src", "golang.org", "x", "sys", "cpu", "cpu.cs")), "\r\n", "\n")
 
 	for name, call := range map[string]string{
-		"cpuid":  "global::go.golib.GoCpu.Cpuid(eaxArg, ecxArg)",
-		"xgetbv": "global::go.golib.GoCpu.Xgetbv()",
+		"cpuid":    "global::go.golib.GoCpu.Cpuid(eaxArg, ecxArg)",
+		"xgetbv":   "global::go.golib.GoCpu.Xgetbv()",
+		"getisar0": "global::go.golib.GoCpu.Getisar0()",
+		"getisar1": "global::go.golib.GoCpu.Getisar1()",
+		"getpfr0":  "global::go.golib.GoCpu.Getpfr0()",
+		"getzfr0":  "global::go.golib.GoCpu.Getzfr0()",
 	} {
 		if forwarder := emittedFunction(t, cpuCs, name); !strings.Contains(forwarder, call) {
 			t.Errorf("%s does not forward to %s:\n%s", name, call, forwarder)
@@ -125,9 +149,99 @@ func TestAsmForwardBodiesEmission(t *testing.T) {
 		t.Errorf("the stub left for an unlisted assembly function must be named as GO2CS2012:\n%s", stderr)
 	}
 
-	for _, name := range []string{"cpuid", "xgetbv"} {
+	for _, name := range []string{"cpuid", "xgetbv", "getisar0", "getisar1", "getpfr0", "getzfr0"} {
 		if strings.Contains(stderr, "golang.org/x/sys/cpu."+name+" has no Go body") {
 			t.Errorf("%s is forwarded, so it must not be named as a stub:\n%s", name, stderr)
+		}
+	}
+}
+
+// A module's own copy of the CPUID and XGETBV functions forwards by what its assembly is, under any name, while a body
+// that does more keeps its stub. Its portable file lacks an exported name, so the module keeps its assembly otherwise.
+func TestAsmCpuInstructionForwards(t *testing.T) {
+	out, _, stderr := convertModuleFiles(t, map[string]string{
+		"app/go.mod":       "module example.com/app\n\ngo 1.23\n",
+		"app/main.go":      "package main\n\nimport \"example.com/app/cpu\"\n\nfunc main() { println(cpu.MaxLeaf, cpu.HasAVX()) }\n",
+		"app/cpu/other.go": "//go:build !amd64\n\npackage cpu\n\nfunc HasAVX() bool { return false }\n",
+		"app/cpu/cpu_amd64.go": `package cpu
+
+var MaxLeaf, _, _, _ = readLeaf(0, 0)
+
+func HasAVX() bool { low, _ := xcr0(); return low&6 == 6 && brand() != 0 }
+
+func readLeaf(op, op2 uint32) (eax, ebx, ecx, edx uint32)
+
+func xcr0() (eax, edx uint32)
+
+func brand() uint32
+
+func swapped(ecxArg, eaxArg uint32) (eax, ebx, ecx, edx uint32)
+
+func wide() (eax, edx uint64)
+`,
+		"app/cpu/cpu_amd64.s": `#include "textflag.h"
+
+// func readLeaf(op, op2 uint32) (eax, ebx, ecx, edx uint32)
+TEXT ·readLeaf(SB), 7, $0
+	MOVL op+0(FP), AX
+	MOVL op2+4(FP), CX
+	CPUID
+	MOVL AX, eax+8(FP)
+	MOVL BX, ebx+12(FP)
+	MOVL CX, ecx+16(FP)
+	MOVL DX, edx+20(FP)
+	RET
+
+TEXT ·xcr0(SB), NOSPLIT, $0-8
+	XORL CX, CX
+	XGETBV
+	MOVL AX, eax+0(FP)
+	MOVL DX, edx+4(FP)
+	RET
+
+TEXT ·brand(SB), NOSPLIT, $0-4
+	XORL AX, AX
+	CPUID
+	MOVL BX, ret+0(FP)
+	RET
+
+TEXT ·swapped(SB), NOSPLIT, $0-24
+	MOVL ecxArg+0(FP), CX
+	MOVL eaxArg+4(FP), AX
+	CPUID
+	MOVL AX, eax+8(FP)
+	MOVL BX, ebx+12(FP)
+	MOVL CX, ecx+16(FP)
+	MOVL DX, edx+20(FP)
+	RET
+
+TEXT ·wide(SB), NOSPLIT, $0-16
+	MOVL $0, CX
+	XGETBV
+	MOVL AX, eax+0(FP)
+	MOVL DX, edx+4(FP)
+	RET
+`,
+	})
+
+	cpuCs := strings.ReplaceAll(readGenerated(t, filepath.Join(out, "src", "example.com", "app", "cpu", "cpu_amd64.cs")), "\r\n", "\n")
+
+	for function, call := range map[string]string{
+		"readLeaf": "global::go.golib.GoCpu.Cpuid(op, op2)",
+		"xcr0":     "global::go.golib.GoCpu.Xgetbv()",
+	} {
+		if forwarder := emittedFunction(t, cpuCs, function); !strings.Contains(forwarder, call) {
+			t.Errorf("%s must call %s:\n%s", function, call, forwarder)
+		}
+
+		if strings.Contains(stderr, "example.com/app/cpu."+function+" has no Go body") {
+			t.Errorf("%s is forwarded, so it must not be named as a stub:\n%s", function, stderr)
+		}
+	}
+
+	for _, function := range []string{"brand", "swapped", "wide"} {
+		if !strings.Contains(stderr, "example.com/app/cpu."+function+" has no Go body") {
+			t.Errorf("%s is not the instruction alone, so it must stay a named stub:\n%s", function, stderr)
 		}
 	}
 }

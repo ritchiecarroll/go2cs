@@ -850,8 +850,8 @@ func TestVarCommaOkDeclarationCopiesAMethodValuesReceiver(t *testing.T) {
 	cs := convertSpreadCalleeOrderFixture(t, varCommaOkFixture)
 
 	for _, want := range []string{
-		"var cʗ1 = c;\nvar (f1, ok1) = ((any)(() => cʗ1.Get()))._ᶠ<Func<nint>>(ᐧ);",
-		"var cʗ2 = c;\nvar (f2, ok3) = ((any)(() => cʗ2.Get()))._ᶠ<Func<nint>>(ᐧ);",
+		"var cʗ1 = c;\nvar (f1, ok1) = ((any)([GoWrapper(\"C.Get-fm\")] () => cʗ1.Get()))._ᶠ<Func<nint>>(ᐧ);",
+		"var cʗ2 = c;\nvar (f2, ok3) = ((any)([GoWrapper(\"C.Get-fm\")] () => cʗ2.Get()))._ᶠ<Func<nint>>(ᐧ);",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)

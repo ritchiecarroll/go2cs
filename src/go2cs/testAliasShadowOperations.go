@@ -102,6 +102,11 @@ func collectSiblingTestSignals(packageDir, packageName string, options Options) 
 		}
 
 		selected, constraintErr := buildContext.MatchFile(packageDir, entry.Name())
+
+		if portable, differs := portableTestFile(packageDir, entry.Name()); differs {
+			selected = portable
+		}
+
 		if constraintErr != nil || !selected {
 			continue
 		}

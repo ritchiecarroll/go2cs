@@ -23,7 +23,8 @@ namespace go.golib;
 /// such a field does not compile, by design.
 /// </para>
 /// <para>
-/// The converter stamps it only for a package on the -cgo route, so the converted standard library carries none.
+/// The converter stamps it for a package on the -cgo route, and off that route on a struct with a pointer field that a
+/// Windows call allocates and returns a pointer to (the converter's foreignStructs.go): its memory is laid out the same way.
 /// </para>
 /// </remarks>
 [AttributeUsage(AttributeTargets.Struct)]

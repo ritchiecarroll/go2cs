@@ -63,7 +63,9 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial struct Author {}
     public partial struct Config {}
+    public partial struct Stamped {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

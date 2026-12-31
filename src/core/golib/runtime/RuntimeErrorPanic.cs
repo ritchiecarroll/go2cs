@@ -526,6 +526,66 @@ namespace go.golib;
         return SliceBounds3(low, high, max, length, BoundsSlice3Alen);
     }
 
+    // An UNSIGNED bound at or above 2^63 (SliceBound.PastInt), the only bound whose text is not a signed number: Go's
+    // goPanicSlice…U, boundsError{x, signed: false, y, code}. Such a bound is out of range over every value, so these are
+    // called only when a check fails, and answer the first one in Go's order as SliceBounds2 and SliceBounds3 do. The
+    // partner y has passed the check before it, so it is never one of them.
+    private static PanicException SliceBoundsErrorU(SliceBound x, int64 y, byte code)
+    {
+        if (!x.PastInt)
+            return SliceBoundsError(x.Value, y, code);
+
+        uint64 bound = unchecked((uint64)x.Value);
+
+        return new PanicException(BoundsErrorValue?.Invoke(x.Value, y, false, code) ?? new runtime_package.boundsError(SliceBoundsOutOfRangeMessage + code switch
+        {
+            BoundsSliceAlen => $"[:{bound}] with length {y}",
+            BoundsSliceAcap => $"[:{bound}] with capacity {y}",
+            BoundsSliceB => $"[{bound}:{y}]",
+            BoundsSlice3Alen => $"[::{bound}] with length {y}",
+            BoundsSlice3Acap => $"[::{bound}] with capacity {y}",
+            BoundsSlice3B => $"[:{bound}:{y}]",
+            _ => $"[{bound}:{y}:]"
+        })) { RuntimeThrowText = "slice bounds out of range", FaultKind = PanicFaultKind.Bounds };
+    }
+
+    private static PanicException SliceBounds2U(SliceBound low, SliceBound high, int64 bound, byte codeA)
+    {
+        return (uint64)high.Value > (uint64)bound ? SliceBoundsErrorU(high, bound, codeA) : SliceBoundsErrorU(low, high.Value, BoundsSliceB);
+    }
+
+    private static PanicException SliceBounds3U(SliceBound low, SliceBound high, SliceBound max, int64 bound, byte codeA)
+    {
+        if ((uint64)max.Value > (uint64)bound)
+            return SliceBoundsErrorU(max, bound, codeA);
+
+        return (uint64)high.Value > (uint64)max.Value ? SliceBoundsErrorU(high, max.Value, BoundsSlice3B) : SliceBoundsErrorU(low, high.Value, BoundsSlice3C);
+    }
+
+    /// <summary>Go's panic for <c>s[low:high]</c> over a slice where a bound is an unsigned value.</summary>
+    public static PanicException SliceBoundsOutOfRangeU(SliceBound low, SliceBound high, int64 capacity)
+    {
+        return SliceBounds2U(low, high, capacity, BoundsSliceAcap);
+    }
+
+    /// <summary>Go's panic for <c>s[low:high:max]</c> over a slice where a bound is an unsigned value.</summary>
+    public static PanicException SliceBoundsOutOfRangeU(SliceBound low, SliceBound high, SliceBound max, int64 capacity)
+    {
+        return SliceBounds3U(low, high, max, capacity, BoundsSlice3Acap);
+    }
+
+    /// <summary>Go's panic for <c>a[low:high]</c> over an array or a string where a bound is an unsigned value.</summary>
+    public static PanicException LengthSliceBoundsOutOfRangeU(SliceBound low, SliceBound high, int64 length)
+    {
+        return SliceBounds2U(low, high, length, BoundsSliceAlen);
+    }
+
+    /// <summary>Go's panic for <c>a[low:high:max]</c> over an array where a bound is an unsigned value.</summary>
+    public static PanicException LengthSliceBoundsOutOfRangeU(SliceBound low, SliceBound high, SliceBound max, int64 length)
+    {
+        return SliceBounds3U(low, high, max, length, BoundsSlice3Alen);
+    }
+
     private const string ArrayConversionLengthMessage = $"{RuntimeErrorMessage}cannot convert slice with length {{0}} to array or pointer to array with length {{1}}";
 
     /// <summary>
@@ -681,14 +741,14 @@ namespace go.golib;
     }
 
     /// <summary>
-    /// A NAMED platform bound, not a Go panic: a window over native memory longer than
-    /// <see cref="Array.MaxLength"/> elements, which Go allows. A span cannot express it, so every bulk
-    /// operation over it would have narrowed the length (2^32 + k read k elements, silently).
-    /// Recoverable and named, as <see cref="MakeChanSizeBeyondManagedBuffer"/> is for a channel.
+    /// A NAMED platform bound, not a Go panic: an operation that needs a span over the whole of a slice of native memory
+    /// (a mapped file) longer than <see cref="Array.MaxLength"/> elements. Go does it; no span is that long, and a narrowed
+    /// length would do it to a part, silently (2^32 + k read k elements). Recoverable and named, as
+    /// <see cref="MakeChanSizeBeyondManagedBuffer"/> is for a channel.
     /// </summary>
     public static PanicException NativeSliceBeyondManagedSpan(nint length)
     {
-        return new PanicException($"native-backed slice: length {length} exceeds the {Array.MaxLength}-element window a managed span can address (Go allows it; a platform bound of go2cs)");
+        return new PanicException($"go2cs: a slice of {length} elements over mapped memory was given whole to an operation that takes at most {Array.MaxLength} at once (a platform bound of go2cs; Go has none): give it shorter slices of the memory, one after the other");
     }
 
     /// <summary>
@@ -931,7 +991,10 @@ namespace go.golib;
                 break;
         }
 
-        Type? concrete = target is NilFuncValue nilFunc ? nilFunc.Type : target?.GetType();
+        Type? concrete = target switch { NilFuncValue nilFunc => nilFunc.Type, NamedTypeValue named => named.Type, _ => DeclaredType.Find(target) ?? target?.GetType() };
+
+        // The Go type that the assertion names, where the managed one is only what stores it.
+        asserted = (target as NamedTypeValue)?.Refuted ?? asserted;
         string assertedName = GoReflect.GoTypeName(asserted, dims);
 
         if (asserted.IsInterface || asserted == typeof(object))

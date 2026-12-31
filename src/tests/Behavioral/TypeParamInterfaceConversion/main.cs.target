@@ -73,12 +73,8 @@ internal static partial @string show<T>(T v)
     return s.String();
 }
 
-internal partial interface join_T /*dyn*/ {
-    @string String();
-}
-
 internal static @string join<T>(slice<T> vs)
-    where T : join_T
+    where T : show_T
 {
     ref var b = ref heap(new strings.Builder(), out var Ꮡb);
     foreach (var (_, vᴛ1) in range(vs)) {
@@ -90,12 +86,8 @@ internal static @string join<T>(slice<T> vs)
     return b.String();
 }
 
-internal partial interface many_T /*dyn*/ {
-    @string String();
-}
-
 internal static slice<fmt.Stringer> many<T>(params variadic<T> vsʗp)
-    where T : many_T
+    where T : show_T
 {
     var vs = vsʗp.sslice();
 

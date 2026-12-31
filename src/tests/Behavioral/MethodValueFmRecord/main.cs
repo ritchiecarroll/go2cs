@@ -28,21 +28,21 @@ internal static void main() {
     var p = Ꮡt;
 
     var tʗ1 = t;
-    fmt.Println("method value, value receiver:        ", nameOf(() => tʗ1.valueMethod()));
+    fmt.Println("method value, value receiver:        ", nameOf([GoWrapper("T.valueMethod-fm")] () => tʗ1.valueMethod()));
     var recvʗ1 = ~p;
-    fmt.Println("method value, via pointer, value rcv:", nameOf(() => recvʗ1.valueMethod()));
+    fmt.Println("method value, via pointer, value rcv:", nameOf([GoWrapper("T.valueMethod-fm")] () => recvʗ1.valueMethod()));
 
     var literal = [GoFunc("main.func1")] () => Ꮡt.Value.valueMethod();
     fmt.Println("literal calling the same method:     ", nameOf((literal).OrTypedNilFunc()));
 
     var tʗ2 = t;
     var recvʗ2 = t;
-    var bound = () => recvʗ2.valueMethod();
+    var bound = [GoWrapper("T.valueMethod-fm")] () => recvʗ2.valueMethod();
     t.n = 2;
     fmt.Println("bound receiver is a copy:            ", bound());
 
     var tʗ3 = t;
-    call(() => tʗ3.walk());
+    call([GoWrapper("T.walk-fm")] () => tʗ3.walk());
 }
 
 internal static partial nint walk(this T t) {

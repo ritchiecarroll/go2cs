@@ -334,7 +334,7 @@ internal static slice<byte> itoa⁔(/*this*/ nat x, bool neg, nint @base) { GoFr
     // len(x) > 0
 
     // allocate buffer for conversion
-    nint i = (nint)((float64)x.bitLen() / math.Log2((float64)@base)) + 1; // off by 1 at most
+    nint i = trunc<nint>((float64)x.bitLen() / math.Log2((float64)@base)) + 1; // off by 1 at most
     if (neg) {
         i++;
     }

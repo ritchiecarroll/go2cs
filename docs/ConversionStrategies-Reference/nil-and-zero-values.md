@@ -212,7 +212,7 @@ this is the map.
 | Accessor | On nil | The Go semantics it encodes | How the converter KNOWS |
 |:--|:--|:--|:--|
 | `.Value` | **panics immediately** (Go's message, even on bind) | this access IS the deref, and Go panics here — the ordinary pointer USE site (`*p`, `~Ꮡp`, a read through the box) | the DEFAULT everywhere except a pointer's ENTRY alias; no special case applies |
-| `.ValueSlot` | **no check** — the slot as-is | a read of the HELD value, never a deref: when the pointee is itself reference-like, `*p` legally yields nil (`*(&err)` of a nil `error` panics in neither language), so `.Value`'s null check would fire SPURIOUSLY on a legally-held null. Identical to `.Value`'s slot in every non-throwing case. Also where nil is structurally impossible (a freshly `make`-allocated box, `heap(out …)`) and in the reflection bridge's field paths. | by the POINTEE'S TYPE or by CONSTRUCTION — a box-of-pointer LOCAL, a named-result box, the bridge's field walk. NOT at a pointer's entry alias (see below) |
+| `.ValueSlot` | the POINTER only — a nil pointer panics here, a nil it points to is the value read (guard: row `NilPointerToReference`) | a read of the HELD value, never a deref: when the pointee is itself reference-like, `*p` legally yields nil (`*(&err)` of a nil `error` panics in neither language), so `.Value`'s null check would fire SPURIOUSLY on a legally-held null. Identical to `.Value`'s slot in every non-throwing case. Also where nil is structurally impossible (a freshly `make`-allocated box, `heap(out …)`) and in the reflection bridge's field paths. | by the POINTEE'S TYPE or by CONSTRUCTION — a box-of-pointer LOCAL, a named-result box, the bridge's field walk. NOT at a pointer's entry alias (see below) |
 | `.DerefOrNull()` | **defers** — binds `Unsafe.NullRef<T>`, faults with Go's panic on first USE | Go defers the panic to the body's own deref point: passing a nil `*T` to a function, or calling a method through one, is legal; the body RUNS, a side effect before the deref must happen, and the panic lands where Go's would — after it, or never (delegated `checkValid`-style guards). | STRUCTURALLY — EVERY direct-ж pointer ENTRY alias, RECEIVER and PARAMETER alike, unconditionally (no analysis, because the accessor is faithful whether or not the body guards), plus the pointer-reassignment re-alias and go2cs-gen's `ReceiverMethodTemplate` bridge; see *A nil RECEIVER is nil-deferring, not nil-safe* and *A pointer PARAMETER is nil-deferring for exactly the reason a receiver is* |
 
 Why three and not one: the ENTRY alias and the USE site are different questions, and `.Value`
@@ -719,9 +719,9 @@ A name whose declaration has a different head starts a new run, so the merge nev
 a package-level `StaticBox` pair) stands alone, and a name declared over several lines, such as a lifted
 anonymous struct or a func literal with a body, is left as written. The merge reads only the text the spec itself
 wrote: the post-pass first checks that the output ahead of the spec is unchanged, and declines otherwise.
-<!-- The merge: src/go2cs/visitValueSpec.go:2179
+<!-- The merge: src/go2cs/visitValueSpec.go:2175
      `func (v *Visitor) mergeMultiNameDeclarations(guard string, starts []int, names []string, commentAt int) {`;
-     the line it accepts: src/go2cs/visitValueSpec.go:2125
+     the line it accepts: src/go2cs/visitValueSpec.go:2121
      `func parseMultiNameDeclaration(segment, indent, name string, commentAt int) multiNameDeclaration {`.
      Guard: src/tests/Behavioral/MultiNameVarSpec (Tour visual-parity item 2). -->
 

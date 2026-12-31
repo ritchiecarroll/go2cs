@@ -89,6 +89,24 @@ partial struct Type {
     // non-identity cargo as funcParamDims, keyed only by what it adds (GoSigDims.KeyTail), so a descriptor without it
     // keys exactly as before.
     [GoReflectCompanion] public GoSigDims? funcSig;
+    // exact: the descriptor lacks nothing, where one of the same C# type that generic code made can (golib's GoReflect.SharedTypes.cs).
+    // It is that of a declared func, which records the direction of each channel, and of a type that reflect built over the defined
+    // interface type of a struct's field. Exactly makes it, and synthType never does.
+    [GoReflectCompanion] public bool exact;
+}
+
+private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ж<Type>, ж<Type>> s_exactDescriptors = new();
+
+// Exactly is the descriptor that says of itself that it lacks nothing, one per descriptor. Only a type that can lack something has one.
+public static ж<Type> Exactly(ж<Type> Ꮡt) {
+    if (Ꮡt == nil || Ꮡt.Value.exact || Ꮡt.Value.sysType is not { } st || !GoReflect.IsSharedType(st)) {
+        return Ꮡt;
+    }
+    return s_exactDescriptors.GetValue(Ꮡt, static plain => {
+        Type exact = plain.Value;
+        exact.exact = true;
+        return new StandardBox<Type>(exact);
+    });
 }
 
 // synthType builds a managed-backed abi.Type from a System.Type: Kind_ classified from it (GoReflect),
@@ -190,7 +208,7 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
     (nint[]?[]? declaredParamDims, GoSigDims? declaredSig) = GoReflect.DelegateTypeDims(st);
     funcParamDims = GoSigDims.UnionDims(funcParamDims, declaredParamDims);
     funcSig = GoSigDims.Union(declaredSig, funcSig);
-    if (keyDims is not null && GoReflect.KeyType(st) is { } keyType) {
+    if (keyDims is not null && GoReflect.DescribedKeyType(st) is { } keyType) {
         keyDims = GoReflect.ElementArrayDims(keyType, keyDims);
     }
     funcParamDims = ownFuncParamDims(st, funcParamDims);
@@ -251,14 +269,29 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
     // outside golib's allocation counter and inside the CLR's, which is the meter AllocsPerRun reads.
     // This is the idiom the other ~28 GetOrAdd sites in reflect/golib/internal-abi already use.
     return s_descriptors.GetOrAdd((st, dimsKey),
-        static (_, a) => synthesizeDescriptor(a.st, a.arrayDims, a.funcParamDims, a.chanDirChain, a.keyDims, a.funcInChanDirs, a.funcOutChanDirs, a.funcSig),
+        static (_, a) => descriptorOfStatedDirections(a.st, a.arrayDims, a.funcParamDims, a.chanDirChain, a.keyDims, a.funcInChanDirs, a.funcOutChanDirs, a.funcSig) ??
+            synthesizeDescriptor(a.st, a.arrayDims, a.funcParamDims, a.chanDirChain, a.keyDims, a.funcInChanDirs, a.funcOutChanDirs, a.funcSig),
         (st, arrayDims, funcParamDims, chanDirChain, keyDims, funcInChanDirs, funcOutChanDirs, funcSig));
+}
+
+// descriptorOfStatedDirections gives a channel's direction one spelling, whichever way it arrives: in the managed type, as the element of
+// slice<RecvChanᴅ<nint>> is RecvChanᴅ<nint>, or beside it (GoReflect.ChanDirections.cs). It answers the descriptor of the second, and null for
+// what is spelled so. The table keeps the answer for the first spelling as well, so only its first use asks.
+private static ж<Type>? descriptorOfStatedDirections(System.Type st, nint[]? arrayDims, nint[]?[]? funcParamDims, GoChanDir[]? chanDirChain, nint[]? keyDims,
+    GoChanDir[]? funcInChanDirs, GoChanDir[]? funcOutChanDirs, GoSigDims? funcSig) {
+    System.Type plain = st;
+    (GoChanDir[]? ins, GoChanDir[]? outs) = (funcInChanDirs, funcOutChanDirs);
+    GoReflect.SplitChanDirections(ref plain, ref chanDirChain, ref ins, ref outs);
+    if (plain == st && normalizeFuncChanDirs(ins).AsSpan().SequenceEqual(funcInChanDirs) && normalizeFuncChanDirs(outs).AsSpan().SequenceEqual(funcOutChanDirs)) {
+        return null;
+    }
+    return synthType(plain, arrayDims, funcParamDims, chanDirChain, keyDims, ins, outs, funcSig);
 }
 
 // ownFuncParamDims cuts each parameter's dims past its first named element, as synthType cuts its own, and answers
 // null when no position keeps any: `func([]quad)` from FuncOf carries nothing, and from a value it carried [[4]].
 private static nint[]?[]? ownFuncParamDims(System.Type st, nint[]?[]? paramDims) {
-    if (paramDims is null || !GoReflect.TryFuncShape(st, out System.Type[]? ins, out _, out _)) {
+    if (paramDims is null || !GoReflect.TryDescribedFuncShape(st, out System.Type[]? ins, out _, out _)) {
         return paramDims;
     }
     nint[]?[]? cut = null;
@@ -520,6 +553,9 @@ public static ж<Type> TypeOf(any a) {
         return default!;
     }
     System.Type dyn = GoReflect.GoDynamicTypeOf(a);
+    if (a is go.golib.NamedTypeValue named) {
+        a = named.Value; // its lengths and directions are read off the value
+    }
     nint kind = GoReflect.KindOf(dyn);
     // A slice, array, channel or pointer whose element chain reaches a map with an unnamed array key carries that
     // key's lengths in its key slot, as the struct field of the type does off its record (P1-FIELD-ELEM-MAPKEY-DIMS):
@@ -532,7 +568,7 @@ public static ж<Type> TypeOf(any a) {
     // and renders the intern key for every call, 64 B for a [6]byte (reflect's TestDeepEqualAllocs,
     // twice a DeepEqual). A [4]*[4]int is NOT one-dimension: its pointer hands [4] down, and interning
     // it on [4] alone printed it as [4]*[]int.
-    if (kind == GoReflect.Array && !chainKey && a is IArray array && a is not ISlice && !GoReflect.ElementCarriesArrayDims(GoReflect.ElementType(dyn))) {
+    if (kind == GoReflect.Array && !chainKey && a is IArray array && a is not ISlice && !GoReflect.ElementCarriesArrayDims(GoReflect.DescribedElementType(dyn))) {
         return s_oneDimDescriptors.GetOrAdd((dyn, array.Length), static key => synthType(key.type, [key.length], null, null, null, null, null));
     }
     // A POINTER carries its POINTEE's dims unshifted, which is the rule Elem() already applies when
@@ -570,7 +606,8 @@ public static ж<Type> TypeOf(any a) {
     (GoChanDir[]? inDirs, GoChanDir[]? outDirs) = kind == GoReflect.Func ? GoReflect.FuncChanDirs(a) : (null, null);
     // A FUNC value's func-typed parameters' signatures, read off its target method's [GoParamSigDims] or [GoSigDims].
     GoSigDims? funcSig = kind == GoReflect.Func ? GoReflect.FuncSigDims(a) : null;
-    return synthType(dyn, dims, paramDims, chanCargo?.DirChain, keyDims, inDirs, outDirs, funcSig);
+    ж<Type> descriptor = synthType(dyn, dims, paramDims, chanCargo?.DirChain, keyDims, inDirs, outDirs, funcSig);
+    return kind == GoReflect.Func && GoReflect.SaysItsChanDirs(a) ? Exactly(descriptor) : descriptor;
 }
 
 // ==== the descriptor SPECIALIZATIONS: StructType() / ArrayType() ====
@@ -796,7 +833,7 @@ public static ж<FuncType> FuncType(this ж<Type> Ꮡt) {
 } partial class abi_package {
 
 internal static ж<FuncType> synthesizeFuncType(ж<Type> Ꮡt) {
-    if (!GoReflect.TryFuncShape(Ꮡt.Value.sysType!, out System.Type[]? ins, out System.Type[]? outs, out bool isVariadic)) {
+    if (!GoReflect.TryDescribedFuncShape(Ꮡt.Value.sysType!, out System.Type[]? ins, out System.Type[]? outs, out bool isVariadic)) {
         return default!;
     }
 
@@ -824,7 +861,7 @@ internal static slice<ж<Type>> synthesizeFuncSide(ж<FuncType> Ꮡt, bool wantI
     }
     System.Type? st = Ꮡt.Value.Type.sysType;
 
-    if (st is null || !GoReflect.TryFuncShape(st, out System.Type[]? ins, out System.Type[]? outs, out _)) {
+    if (st is null || !GoReflect.TryDescribedFuncShape(st, out System.Type[]? ins, out System.Type[]? outs, out _)) {
         return default!;
     }
     System.Type[] side = wantIns ? ins : outs;
@@ -893,7 +930,7 @@ public static ж<Type> Elem(this ж<Type> Ꮡt) {
     if (kind != Array && kind != Chan && kind != Map && kind != Pointer && kind != Slice) {
         return default!;
     }
-    System.Type? elem = GoReflect.ElementType(Ꮡt.Value.sysType);
+    System.Type? elem = GoReflect.DescribedElementType(Ꮡt.Value.sysType);
     if (elem is null) {
         return default!;
     }
@@ -918,7 +955,8 @@ public static ж<Type> Elem(this ж<Type> Ꮡt) {
     // key cargo can only be the key of the map its element chain reaches (a defined `type SM []map[[2]int]bool`
     // is stamped [2], reflect.SliceOf carries its element's). A MAP consumes them as its own key's.
     nint[]? elemKeyDims = kind == Pointer || kind == Slice || kind == Array || kind == Chan ? Ꮡt.Value.keyDims : null;
-    return synthType(elem, elemDims, null, elemChanDirChain, elemKeyDims);
+    ж<Type> part = synthType(elem, elemDims, null, elemChanDirChain, elemKeyDims);
+    return Ꮡt.Value.exact ? Exactly(part) : part;
 }
 
 // ChanDir returns the direction of t if t is a channel type, otherwise InvalidDir.
@@ -994,8 +1032,8 @@ public static ChanDir ChanDir(this ж<Type> Ꮡt) {
 // ⚠ WHAT THE PROJECTION HONORS, AND WHAT IT DOES NOT. Key and Elem are REAL -- they come from the
 // same hand-owned accessors reflect already reads, so a caller walking the map's types gets Go's
 // answer. HASHER IS A FUNCTION OF THE SEED ALONE, which is the honest maximum here and not a
-// shortcut: Go's Hasher means "the key's bytes are AT this address", and the only caller of an
-// installed hook in this corpus invokes it with a NIL pointer and discards the key
+// shortcut: Go's Hasher means "the key's bytes are AT this address", and the one caller of an
+// installed hook in this corpus (unique's map has a hash of its own, canonmap_impl.cs) invokes it with a NIL pointer and discards the key
 // (internal/sync/hashtriemap.cs:234, over noAddress at :554) because a managed address names no
 // value. That file's own taxonomy classes an address-IGNORING hook as the honorable kind (:132) and
 // states at :136-139 that every honorable hook here is a function of the seed alone -- so honoring
@@ -1115,8 +1153,8 @@ public static ж<Type> Key(this ж<Type> Ꮡt) {
     if (Ꮡt == nil || Ꮡt.Value.Kind() != Map) {
         return default!;
     }
-    System.Type? key = GoReflect.KeyType(Ꮡt.Value.sysType);
-    return key is null ? default! : synthType(key, Ꮡt.Value.keyDims);
+    System.Type? key = GoReflect.DescribedKeyType(Ꮡt.Value.sysType);
+    return key is null ? default! : Ꮡt.Value.exact ? Exactly(synthType(key, Ꮡt.Value.keyDims)) : synthType(key, Ꮡt.Value.keyDims);
 }
 
 // Len returns the length of t if t is an array type, otherwise 0 — the descriptor's carried dims,
@@ -1148,7 +1186,7 @@ public static nint Len(this ж<Type> Ꮡt) {
 
 internal static ж<ArrayType> synthesizeArrayType(ж<Type> Ꮡt) {
     System.Type at = Ꮡt.Value.sysType!;
-    System.Type? elem = GoReflect.ElementType(at);
+    System.Type? elem = GoReflect.DescribedElementType(at);
     nint[]? dims = Ꮡt.Value.arrayDims;
 
     // array<T> carries its element type but not its LENGTH — a descriptor built without dims

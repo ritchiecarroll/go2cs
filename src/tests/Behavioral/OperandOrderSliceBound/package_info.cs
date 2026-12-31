@@ -56,7 +56,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4egoKCqIKCgoKmgsqCgqagpKDEoKSCgqKUgqKUgrSCtIKylIKylILkgrSCtIKCtoKCkoKUgoCAkoKSgoKCgpSCkICSlIKQgJKUgoKigqaCgoCAkrSCkICSxoKCoqaCxLS2gtKUgpSCspSCopSCoqiCgqiCgqbokJSUlIKCgqSCgsSSgoCAgJKSgoKCgoLUgsSCtIKUgoKmgoKigpSCgICkgoKCtIKC0oKmgoKCgoI=", "90-90:1;100-100:2;104-104:3;116-116:1;120-120:2;191-191:1;215-218:2;221-221:3", "", "320=Invoke/1/1/3", "323:21")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4egoKCqIKCgoKmgsqCgqagpKDEoKSCgqKUgqKUgrSCtIKylIKylILkgrSCtIKCtoKCkoKUgoCAkoKSgoKCgpSCkICSlIKQgJKUgoKigqaCgoCAkrSCkICSxoKCoqaCxLS2gtKUgpSCspSCopSCoqiCgqiCgqbokJSUtIKCgqSCgsSSgoCAgJKSgoKCgoLUgsSCtIKUgoKmgoKigpSCgICkgoKCtIKC0oKmgoKCgoI=", "90-90:1;100-100:2;104-104:3;116-116:1;120-120:2;191-191:1;215-218:2;221-221:3", "", "322=Invoke/1/1/3", "325:21")]
 // </GoSourcePositionMaps>
 
 namespace go;

@@ -291,6 +291,10 @@ public class RecvGenerator : ISourceGenerator
             if (!modifiers.Any(SyntaxKind.ThisKeyword))
                 return;
 
+            // A Go method stands in the namespace go or below it. Elsewhere `this ref` is C# alone, unless [GoRecv] says otherwise.
+            if (!SyntaxNodeExtensions.IsGoNamespace(method.GetNamespaceName()) && !method.IsPointerSetMethod(handOwnedPackage: true))
+                return;
+
             if (modifiers.Any(SyntaxKind.RefKeyword) && method.IsPointerSetMethod(handOwnedPackage: false))
                 Methods.Add(method);
             else if (!method.IsPointerSetMethod(handOwnedPackage: false) && method.Modifiers.Any(SyntaxKind.StaticKeyword) &&

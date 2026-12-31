@@ -23,7 +23,7 @@ internal static (ж<sharedMem> mem, error err) sharedMemMapFile(ж<os.File> f, n
 
     defer([GoFunc("sharedMemMapFile.func1")] () => {
         if (Ꮡerr.ValueSlot != nil) {
-            Ꮡerr.ValueSlot = fmt.Errorf("mapping temporary file %s: %w"u8, f.Value.Name(), Ꮡerr.ValueSlot);
+            Ꮡerr.ValueSlot = fmt.Errorf("mapping temporary file %s: %w"u8, f.Name(), Ꮡerr.ValueSlot);
         }
     }, ref ᒐ);
 

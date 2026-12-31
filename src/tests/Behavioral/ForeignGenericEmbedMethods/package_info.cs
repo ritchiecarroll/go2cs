@@ -59,7 +59,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABwsgoKCkgAVAoKCgpLCgoKAkoKCgoKCgpSCgsKCgoKmgoKC4oKCpoKCsqIACgKCgoKCpoKCgrKCgoKCkoKCooKCgoKCpoCAgICA", "34-34:1", "26=ForeignGenericEmbedMethods/lib.Gen[...].Get;26=ForeignGenericEmbedMethods/lib.Gen[...].Join;26=ForeignGenericEmbedMethods/lib.Gen[...].Value;26=ForeignGenericEmbedMethods/lib.Gen[...].With;31=ForeignGenericEmbedMethods/lib.Gen[...].Get;45=ForeignGenericEmbedMethods/lib.Gen[...].Get;55=ForeignGenericEmbedMethods/lib.Two[...].At;55=ForeignGenericEmbedMethods/lib.Two[...].Len;65=ForeignGenericEmbedMethods/lib.Gen[...].Get;76=ForeignGenericEmbedMethods/lib.Gen[...].Value;84=ForeignGenericEmbedMethods/lib.Gen[...].Get", "", "72:17,73:17")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABwsgoKCkgAVAoKCgpLSgoKAkoKCgoKCgpSCgsKCgoKmgoKC4oKCpoKCsqIACgKCgoKCpoKCgrKCgoKCkoKCooKCgoKCpoCAgICA", "34-34:1", "26=ForeignGenericEmbedMethods/lib.Gen[...].Get;26=ForeignGenericEmbedMethods/lib.Gen[...].Join;26=ForeignGenericEmbedMethods/lib.Gen[...].Value;26=ForeignGenericEmbedMethods/lib.Gen[...].With;31=ForeignGenericEmbedMethods/lib.Gen[...].Get;45=ForeignGenericEmbedMethods/lib.Gen[...].Get;55=ForeignGenericEmbedMethods/lib.Two[...].At;55=ForeignGenericEmbedMethods/lib.Two[...].Len;65=ForeignGenericEmbedMethods/lib.Gen[...].Get;76=ForeignGenericEmbedMethods/lib.Gen[...].Value;84=ForeignGenericEmbedMethods/lib.Gen[...].Get", "", "73:17,74:17")]
 // </GoSourcePositionMaps>
 
 namespace go;

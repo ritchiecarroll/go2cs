@@ -14,9 +14,15 @@ partial struct Outer {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
 }
 
+// Go method set entry for the promoted 'Handle.Decode()'
+[global::go.GoPromoted(Depth = 3)] public static @string Decode(this Outer recvᴛ) => recvᴛ.Handle.Decode();
+
 partial struct PtrOuter {
     /*embed*/ public ж<PromotedThroughExportedForeignEmbed.lib_package.Handle> Handle;
 }
+
+// Go method set entry for the promoted 'Handle.Value.Decode()'
+[global::go.GoPromoted(Depth = 3)] public static @string Decode(this PtrOuter recvᴛ) => recvᴛ.Handle.Value.Decode();
 
 partial struct BoxOuter {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Box Box;
@@ -26,18 +32,33 @@ partial struct H {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Hidden Hidden;
 }
 
+// Go method set entry for the promoted 'Hidden.Name()'
+[global::go.GoPromoted(Depth = 2)] public static @string Name(this H recvᴛ) => recvᴛ.Hidden.Name();
+
 partial struct PtrH {
     /*embed*/ public ж<PromotedThroughExportedForeignEmbed.lib_package.Hidden> Hidden;
 }
+
+// Go method set entry for the promoted 'Hidden.Value.Name()'
+[global::go.GoPromoted(Depth = 2)] public static @string Name(this PtrH recvᴛ) => recvᴛ.Hidden.Value.Name();
 
 partial struct Wrap {
     /*embed*/ public Outer Outer;
 }
 
+// Go method set entry for the promoted 'Outer.Decode()'
+[global::go.GoPromoted(Depth = 4)] public static @string Decode(this Wrap recvᴛ) => recvᴛ.Outer.Decode();
+
 partial struct Both {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Hidden Hidden;
 }
+
+// Go method set entry for the promoted 'Handle.Decode()'
+[global::go.GoPromoted(Depth = 3)] public static @string Decode(this Both recvᴛ) => recvᴛ.Handle.Decode();
+
+// Go method set entry for the promoted 'Hidden.Name()'
+[global::go.GoPromoted(Depth = 2)] public static @string Name(this Both recvᴛ) => recvᴛ.Hidden.Name();
 
 partial struct X {
 }
@@ -53,9 +74,15 @@ partial struct Shallow {
     /*embed*/ public L L;
 }
 
+// Go method set entry for the promoted 'L.Decode()'
+[global::go.GoPromoted(Depth = 2)] public static @string Decode(this Shallow recvᴛ) => recvᴛ.L.Decode();
+
 partial struct W2 {
     /*embed*/ public PtrOuter PtrOuter;
 }
+
+// Go method set entry for the promoted 'PtrOuter.Decode()'
+[global::go.GoPromoted(Depth = 4)] public static @string Decode(this W2 recvᴛ) => recvᴛ.PtrOuter.Decode();
 
 partial struct Gn<T> {
     /*embed*/ public X X;
@@ -66,6 +93,9 @@ partial struct A3 {
     /*embed*/ public Gn<nint> Gn;
 }
 
+// Go method set entry for the promoted 'Gn.Decode()'
+[global::go.GoPromoted(Depth = 2)] public static @string Decode(this A3 recvᴛ) => recvᴛ.Gn.Decode();
+
 partial struct L6 {
     /*embed*/ public XA XA;
 }
@@ -75,9 +105,15 @@ partial struct A6 {
     /*embed*/ public L6 L6;
 }
 
+// Go method set entry for the promoted 'L6.Decode()'
+[global::go.GoPromoted(Depth = 2)] public static @string Decode(this A6 recvᴛ) => recvᴛ.L6.Decode();
+
 partial struct Mid9 {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
 }
+
+// Go method set entry for the promoted 'Handle.Decode()'
+[global::go.GoPromoted(Depth = 3)] public static @string Decode(this Mid9 recvᴛ) => recvᴛ.Handle.Decode();
 
 partial struct NA {
     /*embed*/ public net.netip_package.Addr Addr;
@@ -99,6 +135,9 @@ partial struct B4 {
     /*embed*/ public D D;
 }
 
+// Go method set entry for the promoted 'D.Decode()'
+[global::go.GoPromoted(Depth = 2)] public static @string Decode(this B4 recvᴛ) => recvᴛ.D.Decode();
+
 partial struct D5 /*L*/;
 
 // Go method set entry for 'D5.Decode()', which L promotes from an embedded field; D5 is defined over it.
@@ -108,6 +147,9 @@ partial struct B5 {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
     /*embed*/ public D5 D5;
 }
+
+// Go method set entry for the promoted 'D5.Decode()'
+[global::go.GoPromoted(Depth = 2)] public static @string Decode(this B5 recvᴛ) => recvᴛ.D5.Decode();
 
 partial struct AX {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
@@ -128,6 +170,9 @@ partial struct BG {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
     /*embed*/ public DG DG;
 }
+
+// Go method set entry for the promoted 'DG.Decode()'
+[global::go.GoPromoted(Depth = 2)] public static @string Decode(this BG recvᴛ) => recvᴛ.DG.Decode();
 
 partial struct DH /*global::go.PromotedThroughExportedForeignEmbed.lib_package.Handle*/;
 
@@ -218,13 +263,11 @@ internal static partial void main() {
     var ov = new Outer(lib.NewHandle("v"));
     fmt.Println(o.Value.Handle.Decode(), ov.Handle.Decode(), o.Value.Handle.N(), ov.Handle.N());
 
-    var f = o.Value.Handle.Decode;
+    var f = builtin.nonnilEmbed(o.Value.Handle, "holder", "decoderI").Decode;
     
     var ovʗ1 = ov;
-    var g = () => ovʗ1.Handle.N();
-    
-    var ovʗ2 = ov;
-    var fv = ovʗ2.Handle.Decode;
+    var g = [GoWrapper("holder.N-fm", "PromotedThroughExportedForeignEmbed/lib")] () => ovʗ1.Handle.N();
+    var fv = builtin.nonnilEmbed(ov.Handle, "holder", "decoderI").Decode;
     o.Handle = lib.NewHandle("later");
     fmt.Println(f(), g(), fv(), o.Value.Handle.Decode());
 
@@ -251,29 +294,25 @@ internal static partial void main() {
 
     var hv = new H(lib.NewHidden("hidden"));
     var hp = Ꮡ(new H(lib.NewHidden("hptr")));
-    
-    var hvʗ1 = hv;
-    var name = hvʗ1.Hidden.Name;
+    var name = builtin.nonnilEmbed(hv.Hidden, "namer").Name;
     lib.Namer hn = hv;
     lib.Namer hpn = new HжNamer(hp);
     fmt.Println(hv.Hidden.Name(), hp.Value.Hidden.Name(), name(), ((Func<H, @string>)((p0) => p0.Hidden.Name()))(hv), ((Func<ж<H>, @string>)([GoWrapper("(*H).Name")] (p0) => builtin.wrapperRecv(p0).Value.Hidden.Name()))(hp), hn.Name(), hpn.Name());
 
     lib.Decoder pd = po;
     lib.Decoder ppd = new PtrOuterжDecoder(Ꮡpo);
-    var pf = po.Handle.Value.Decode;
+    var pf = builtin.nonnilEmbed(po.Handle.Value, "holder", "decoderI").Decode;
     ref var hh = ref heap<lib.Hidden>(lib.NewHidden("ph"), out var Ꮡhh);
     ref var ph = ref heap<PtrH>(new PtrH(Ꮡhh), out var Ꮡph);
     lib.Namer phn = ph;
     lib.Namer phpn = new PtrHжNamer(Ꮡph);
-    var pn = ph.Hidden.Value.Name;
+    var pn = builtin.nonnilEmbed(ph.Hidden.Value, "namer").Name;
     fmt.Println(pd.Decode(), ppd.Decode(), pf(), ph.Hidden.Value.Name(), phn.Name(), phpn.Name(), pn());
 
     ref var w = ref heap<Wrap>(new Wrap(new Outer(lib.NewHandle("w"))), out var Ꮡw);
     lib.Decoder wd = w;
     lib.Decoder wpd = new WrapжDecoder(Ꮡw);
-    
-    var wʗ1 = w;
-    var wf = wʗ1.Outer.Handle.Decode;
+    var wf = builtin.nonnilEmbed(w.Outer.Handle, "holder", "decoderI").Decode;
     fmt.Println(w.Outer.Handle.Decode(), w.Outer.Handle.N(), wd.Decode(), wpd.Decode(), wf());
 
     ref var bo = ref heap<Both>(new Both(lib.NewHandle("both"), lib.NewHidden("both")), out var Ꮡbo);
@@ -288,14 +327,14 @@ internal static partial void main() {
     lib.Decoder shpd = new ShallowжDecoder(Ꮡsh);
     
     var shʗ1 = sh;
-    var shf = () => shʗ1.Decode();
+    var shf = [GoWrapper("X.Decode-fm")] () => shʗ1.Decode();
     fmt.Println(sh.Decode(), shd.Decode(), shpd.Decode(), shf());
 
     ref var h2 = ref heap<lib.Handle>(lib.NewHandle("w2"), out var Ꮡh2);
     ref var w2 = ref heap<W2>(new W2(new PtrOuter(Ꮡh2)), out var Ꮡw2);
     lib.Decoder w2d = w2;
     lib.Decoder w2pd = new W2жDecoder(Ꮡw2);
-    var w2f = w2.PtrOuter.Handle.Value.Decode;
+    var w2f = builtin.nonnilEmbed(w2.PtrOuter.Handle.Value, "holder", "decoderI").Decode;
     fmt.Println(w2.PtrOuter.Handle.Value.Decode(), w2d.Decode(), w2pd.Decode(), w2f());
 
     ref var a3 = ref heap<A3>(new A3(lib.NewHandle("a3"), new Gn<nint>()), out var Ꮡa3);
@@ -306,13 +345,13 @@ internal static partial void main() {
     lib.Decoder a9d = a9, a9pd = new A9жDecoder(Ꮡa9);
     
     var a3ʗ1 = a3;
-    var a3f = () => a3ʗ1.Decode();
+    var a3f = [GoWrapper("X.Decode-fm")] () => a3ʗ1.Decode();
     
     var a6ʗ1 = a6;
-    var a6f = () => a6ʗ1.Decode();
+    var a6f = [GoWrapper("X.Decode-fm")] () => a6ʗ1.Decode();
     
     var a9ʗ1 = a9;
-    var a9f = () => a9ʗ1.Decode();
+    var a9f = [GoWrapper("X.Decode-fm")] () => a9ʗ1.Decode();
     fmt.Println(a3.Decode(), a3d.Decode(), a3pd.Decode(), a3f());
     fmt.Println(a6.Decode(), a6d.Decode(), a6pd.Decode(), a6f());
     fmt.Println(a9.Decode(), a9d.Decode(), a9pd.Decode(), a9f());
@@ -328,13 +367,13 @@ internal static partial void main() {
     lib.Decoder axd = ax, axpd = new AXжDecoder(Ꮡax);
     
     var b4ʗ1 = b4;
-    var b4f = () => b4ʗ1.Decode();
+    var b4f = [GoWrapper("X.Decode-fm")] () => b4ʗ1.Decode();
     
     var b5ʗ1 = b5;
-    var b5f = () => b5ʗ1.Decode();
+    var b5f = [GoWrapper("X.Decode-fm")] () => b5ʗ1.Decode();
     
     var axʗ1 = ax;
-    var axf = () => axʗ1.Decode();
+    var axf = [GoWrapper("X.Decode-fm")] () => axʗ1.Decode();
     fmt.Println(b4.Decode(), b4d.Decode(), b4pd.Decode(), b4f());
     fmt.Println(b5.Decode(), b5d.Decode(), b5pd.Decode(), b5f());
     fmt.Println(ax.Decode(), axd.Decode(), axpd.Decode(), axf());
@@ -343,9 +382,7 @@ internal static partial void main() {
     fmt.Println(nb.Addr.String(), nbs.String(), nbp.String(), nb.Decode());
     ref var bg = ref heap<BG>(new BG(lib.NewHandle("bg"), (DG)lib.NewGen<nint>("dg")), out var Ꮡbg);
     lib.Decoder bgd = bg, bgpd = new BGжDecoder(Ꮡbg);
-    
-    var bgʗ1 = bg;
-    var bgf = () => bgʗ1.DG.Decode();
+    var bgf = builtin.nonnilEmbed((lib.Gen<nint>)(bg.DG), "decoderI").Decode;
     fmt.Println(bg.DG.Decode(), bgd.Decode(), bgpd.Decode(), bgf(), bg.DG.Decode());
 
     ref var dirD = ref heap<DirD>(new DirD(new lib.Direct(), new D(new Gn<nint>())), out var ᏑdirD);
@@ -380,6 +417,8 @@ internal static partial void main() {
     fmt.Println("outer", ou.NBox.Name(), oun.Name(), oub.Bump(), ou.NBox.S);
 
     fmt.Println("MX", ((Func<D, @string>)(main_package.Decode))(new D(new Gn<nint>())), ((Func<ж<D>, @string>)([GoWrapper("(*D).Decode")] (p0) => main_package.Decode(builtin.wrapperRecv(p0).Value)))(Ꮡ(new D(new Gn<nint>()))), ((Func<DG, @string>)(main_package.Decode))((DG)lib.NewGen<nint>("mx")), ((Func<D5, @string>)(main_package.Decode))(new D5(new L())), ((Func<DH, @string>)(main_package.Decode))((DH)lib.NewHandle("mh")));
+
+    chains();
 }
 
 } // end main_package

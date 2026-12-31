@@ -51,9 +51,14 @@ Several Go semantics cannot be written directly in C#, so the converter emits co
   [Pointers](pointers.md#a-field-reached-through-a-pointer-reinterpreted-from-unsafepointer-reads-at-its-go-offset--the-field-property).
 * **`EscapeRegistryGenerator`** — registers, per package class, golib's operations for every closed container the
   compilation converts to an interface or reaches from a value it converts, so `reflect` reaches a container's
-  operations through a registry rather than through code on the generic container. The same walk registers the
+  operations through a registry rather than through code on the generic container. Beside each it names the
+  types a library builds from it with `reflect.SliceOf`, `ArrayOf` and `MapOf`: from `[]T` or `[N]T` the array and the
+  slice, from `map[K]V` the types `[]K`, `[]V` and `map[K]struct{}`; only Native AOT runs that part. The same walk registers the
   variadic func signatures that can reach `reflect`, whose `Call` and `MakeFunc` trampolines golib keeps
   ([Manually-Converted Declarations](manual-conversions.md#variadic-call-and-makefunc-under-native-aot)).
+* **`FuncMethodSourceGenerator`** — writes the `IGoMethodSource` of a generic func type with Go methods as a class beside
+  its delegate, which can carry no table itself. `EscapeRegistryGenerator` registers it for each instantiation that a
+  package converts to an interface ([Interfaces](interfaces.md#every-eligible-interface-carries-runtime-duck-typing-shells--the-sole-resolver-of-a-structural-assert)).
 * **`NativeArrayOpenerGenerator`** — registers golib's native array openers for exactly the element types the
   compilation spells where code reaches a native array by an element type it holds only at run time: a foreign
   `*[N]*E` and the window over a native struct's `[N]X` field. An element nothing registered is a Go panic that
@@ -443,10 +448,24 @@ binds whatever the file's usings are. When the compilation can see golib's publi
 `System.Security.DynamicSecurityMethodAttribute` (every converted project can), the same attribute list also
 carries `global::System.Security.DynamicSecurityMethod`:
 `[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining), global::System.Security.DynamicSecurityMethod]`.
-For that attribute the C# compiler sets `RequireSecObject`, and the CLR then never tail-calls into the method, so
+For that attribute the C# compiler sets `RequireSecObject`, and the CLR then neither tail-calls into the method nor inlines a function that calls it, so
 `runtime.Caller` sees the caller's frame as well as the method's own (`NoInliningPartials.CallerFrameMarkAvailable`,
 `CallerFrameAttribute`). A default parameter value would have to move to the declaring part
 (CS1066 on the implementing one); the converter writes none on a carrier.
+
+**What stands between the caller and a marked method takes the marks on.** The CLR asks the method it sees called. A Go
+method is called through its one-line forwarder in `package_info.cs`, so the converter writes a marked method's forwarder with both marks:
+
+<!-- source: src/core/log/package_info.cs:126 -->
+```csharp
+[MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Println(this ж<Logger> Ꮡl, params ꓸꓸꓸany vʗp) => log_package.Println⁔(Ꮡl, vʗp);
+```
+
+Any other method's forwarder keeps `AggressiveInlining` and no second mark. go2cs-gen does the same for what it mints in front of a marked method: the `ж<T>`
+overload, the forwarder of a method promoted from an embedded field, and the interceptor of a call with string literals. It knows the method by `NoInlining`, since
+no Roslyn symbol shows the flag of the other mark. Without this, `log.Lshortfile` named the line that called the function that logs, once .NET
+had optimized the program ([issue 232](https://github.com/ritchiecarroll/go2cs/issues/232)). Guards: `TestTheForwarderOfACallerReportingMethodIsMarked`; GenTests'
+`…IsMarked` tests; GolibTests' `MarkedCalleeKeepsItsCallerFromBeingInlined`.
 
 **Readers of the mark.** `RecvGenerator` makes a pointer-receiver method's `ж<T>` overload no-inline when
 the method is, and `StrGenerator` does the same for an `sstring` twin's `@string` forwarder
@@ -534,6 +553,21 @@ JIT inlined it into its caller, and the reported line moved one frame out. `call
   or without this arm, and need not be the same wrong line both ways. The fixture pins them as they are:
   `NewStored` and `Passed` marked, `Log`, `emit` and `Local` not (`callDepthWindow_test.go`).
 
+**A counted frame reached through a function value or an interface.** A count can skip a function that no direct call
+leads from. apimachinery's `utilruntime.HandleErrorWithLogger` calls `handleError`, which runs each function of the list
+`ErrorHandlers`; `logError`, one of them, calls `WithCallDepth(3)` and so counts itself, `handleError` and
+`HandleErrorWithLogger`. The last is small, the JIT inlined it, and the log line named the caller's caller. So, outside
+the standard library, the search for the callers within a depth also follows two kinds of call (`withDynamicCallers`):
+
+* a call through a function value leads to every function or method of the package that is used as a value of the same
+  signature;
+* a call through an interface method leads to every method of the package that implements it.
+
+A func literal is a function here as well: a value of its signature, or the callee of the function that calls it in
+place, and the caller of what its body calls. This serves a constant skip of `runtime.Caller` and `runtime.Callers`, a
+skip a parameter carries, a skip held in a variable, whose depth is unknown, so every small function on the way keeps its
+frame, and `WithCallDepth`. It can name a function the call never reaches; that function's callers then only keep a frame.
+
 **This keys one named API**: `Logger.WithCallDepth` of the package `github.com/go-logr/logr`, by import path and
 method name, in the way `callsTestingDecorator` keys `testing`'s decorators. logr is the logging interface the
 Kubernetes client closure uses. A method of the same name in any other package selects nothing. Census over the
@@ -561,7 +595,9 @@ resolve one; its `expr` arm, a method expression inside a branch, named the line
 was skipped. Converter unit tests `callDepthWindow_test.go` pin the selection, its exclusion from the standard
 library, the import-path key, and the cap on a cycling chain. Their branch arms (each call inside an `if`, so no
 thin-forwarder rule marks the function) pin the imported carrier, the constant's value, the depth reaching a caller,
-the carrier chain, the func-literal boundary and the method-expression receiver.
+the carrier chain, the func-literal boundary and the method-expression receiver. The row's `report`,
+`dispatch`, `literal` and `locate` lines, and `TestRuntimeCallerWindowFollowsDynamicCalls`, pin the counts through a function value and through
+an interface.
 
 ## Run-time registrations wait for the first lookup that misses
 
@@ -571,7 +607,7 @@ Some generated code must also be found at run time, through a lookup in a golib 
 |---|---|---|---|
 | `ImplementGenerator` | the pointer adapters a type assertion or type switch uses to wrap a box | `AdapterRegistry` | `Adapters` |
 | `TypeGenerator` | the factories that build a struct's Go zero value | `GoZeroFactory<T>` | `ZeroFactories` |
-| `EscapeRegistryGenerator` | the escaping containers' operations, and the variadic trampolines | `GoTypeOps`, `GoReflect` | `EscapeRegistry` |
+| `EscapeRegistryGenerator` | the escaping containers' operations, the variadic trampolines, and the method sources of generic func types | `GoTypeOps`, `GoReflect`, `GoFuncMethodSources` | `EscapeRegistry` |
 | `NativeArrayOpenerGenerator` | the native array openers | `NativeArrayOpeners` | `NativeArrayOpeners` |
 
 None of them fills its registry while the program starts. For each registry it fills, a package class gets one
@@ -616,9 +652,9 @@ both, a foreign value's adapter registered by a third assembly runs, and a regis
 run.
 <!-- The queueing initializer: src/gen/go2cs-gen/DeferredRegistration.cs:22
      (`public static string Initializer(string registry, string name)`). Its callers:
-     src/gen/go2cs-gen/ImplementGenerator.cs:2579 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
-     src/gen/go2cs-gen/TypeGenerator.cs:956 (`DeferredRegistration.Initializer("ZeroFactories", "GoZeroFactories")`),
-     src/gen/go2cs-gen/EscapeRegistryGenerator.cs:407 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
+     src/gen/go2cs-gen/ImplementGenerator.cs:2694 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
+     src/gen/go2cs-gen/TypeGenerator.cs:983 (`DeferredRegistration.Initializer("ZeroFactories", "GoZeroFactories")`),
+     src/gen/go2cs-gen/EscapeRegistryGenerator.cs:504 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
      src/gen/go2cs-gen/NativeArrayOpenerGenerator.cs:221
      (`DeferredRegistration.Initializer("NativeArrayOpeners", "NativeArrayOpeners")`),
      src/gen/go2cs-gen/FieldAccessGenerator.cs:310 (`DeferredRegistration.Initializer("SliceHeaderViews", "SliceHeaderViews")`).
@@ -629,12 +665,12 @@ run.
      (`internal bool RunFor(Type first, Type? second = null)`); Native AOT :52 (`Native AOT is unchanged`). Each
      consumer runs the registrations that can name its key on a miss, then looks again:
      src/core/golib/AdapterRegistry.cs:179 (`GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType)`),
-     src/core/golib/builtin.cs:1809 (`GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T))`),
-     src/core/golib/GoTypeOps.cs:342 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
+     src/core/golib/builtin.cs:1849 (`GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T))`),
+     src/core/golib/GoTypeOps.cs:356 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
      src/core/golib/GoReflect.VariadicRegistry.cs:51 (`GoDeferredRegistrations.EscapeRegistry.RunFor(familyType)`),
      src/core/golib/NativeArrayOpeners.cs:57 (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`), :67
      (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`),
-     src/core/golib/ж.SliceHeaderBox.cs:536 (`GoDeferredRegistrations.SliceHeaderViews.RunFor(target)`). The key rule (G, 2026-11-29, instrument 2 of
+     src/core/golib/ж.SliceHeaderBox.cs:538 (`GoDeferredRegistrations.SliceHeaderViews.RunFor(target)`). The key rule (G, 2026-11-29, instrument 2 of
      docs/phase4/DESIGN-type-registry-reach.md: checkdemo-min 3,712 -> 3,580 ms, A/A -0.5%, 20 rotated rounds) is
      in the comment of GoDeferredRegistrations.cs. Guard: src/tests/GolibTests/DeferredRegistrationTests.cs:212
      (`public void ARegistrationQueuedAfterARunIsRunByTheNextMiss()`). The startup measurement is in the comment of
@@ -659,7 +695,7 @@ internal test file's class (`<pkg>_internal_test_package`) reads its production 
 package_test_info.cs's `global using static <pkg>_package`, and a dot import adds one of its own. That using sits
 at the same level as the converted project's `global using System;` and `global using System.Numerics;`, so a Go
 type named like one of their types (`Decimal`, `Complex`, `Attribute`, `Stack`) would be ambiguous at every
-mention. The generator looks each bare, non-generic name up at the type's declaration and, when it resolves to a
+mention. The generator looks each bare name up at the type's declaration and, when it resolves to a
 type nested in another package class, spells that type in full: `global::go.convertedtestharness_package.Decimal`,
 the type the bare name meant in the declaring file. Builtins (`@string`, `nint`) and aliases are nested in no
 package class and keep their spelling, and so does the declaration's own type parameter (`Stack<T> /*[]T*/` over a
@@ -673,10 +709,10 @@ test project reaches as an assembly: `partial struct myIndex /*global::go.dec_pa
 wrapper over a production struct forwards its fields. A hand-written bare comment (`/*Index*/`) over such a type
 takes the plain arm instead and is neither.
 
-A generic name from another class (`Box<T>`) is not respelled, and one named like a generic type of
-System.Collections.Generic or System.Numerics (`List[T]`, `Stack[T]`, `Queue[T]`, `Vector[T]`) still ties with it
-as an element (CS0104); only its type arguments are spelled in full. See the Known issue
-[a generic element named like a .NET generic type is ambiguous](../KnownIssues.md#generic-element-named-like-a-net-generic-type).
+A generic name is looked up at the number of type arguments it is written with, at any depth, so one named like a
+generic type of System.Collections.Generic or System.Numerics (`List[T]`, `Stack[T]`, `Queue[T]`, `Vector[T]`) is
+spelled in full too: `[]List<nint>` is `global::go.dec_package.List<nint>`. golib's own (`slice<T>`, `map<K, V>`) are
+nested in no package class and keep their spelling.
 
 The rule keys on where a name binds, not on a list of System names, so a type a later .NET release adds to one of
 those namespaces is covered without a change.

@@ -230,13 +230,23 @@ namespace go;
 
         // And of a slice or a string, which is a struct holding one: whatever words are there, a header's (HeaderValueBox
         // reads the ones a Go variable holds) or any other value's, the read took one of them for the reference.
-        if (s_isSliceOrString && address != null)
+        // An array<E> is one too. The pointer to a Go array over memory is NativeArrayBox where the elements are bytes, so this is an
+        // array of arrays, or of another type that holds a reference: `h.M[2][1]`, with `M [3][4]int32` in a struct over bytes that
+        // keeps golib's arrays. The read took the matrix's bytes for the header of its array, and the process ended with an access
+        // violation, which nothing recovers.
+        if ((s_isSliceOrString || s_isGolibArray) && address != null)
             throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), ManagedReferenceReason);
 
         // Nor is a map or a channel in an unsafe.Pointer variable, `*(*map[K]V)(noescape(unsafe.Pointer(&p)))`: the reference
         // there is an unsafe.Pointer's (GoHeapNumbers), and the read took that object for the map.
         if (s_isMapOrChannel && GoHeapNumbers.IsUnsafePointer((nuint)address))
             throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), "the variable at this number is an unsafe.Pointer, a managed reference");
+
+        // Nor in any other bytes: a map field of a struct laid over a buffer, reached through its address (`p := &h.M`, `len(*p)`).
+        // The word there named no golib map, and its first use was an access violation. A word of zero is Go's nil, which a program
+        // reads and stores as it does in a variable; a map stored there leaves a word that the next read refuses.
+        if (s_isMapOrChannel && address != null && Unsafe.ReadUnaligned<nuint>(address) != 0)
+            throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), ManagedReferenceReason);
 
         // The dereference census (NativeBoxDereferenceCensus): a T that holds a reference and was not refused above, and
         // a box derived from storage that cannot be pinned. Counted after the refusals, so no refused read is counted.
@@ -295,6 +305,8 @@ namespace go;
 
     private static readonly bool s_isSliceOrString = HeaderValues.IsTarget(typeof(T));
 
+    private static readonly bool s_isGolibArray = typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() == typeof(array<>);
+
     private static readonly bool s_isMapOrChannel = typeof(T).IsValueType && GoReflect.KindOf(typeof(T)) is GoReflect.Map or GoReflect.Chan;
 
     private const string ManagedReferenceReason = "a managed reference where Go stores words";
@@ -302,10 +314,58 @@ namespace go;
     private static readonly NativeBoxDereferenceCensus.Pointee? s_census = NativeBoxDereferenceCensus.Pointee.Of<T>();
 
     /// <inheritdoc/>
-    public override unsafe ref T Value => ref Unsafe.AsRef<T>(ValueAddress());
+    public override unsafe ref T Value => ref s_isNamedArrayShaped ? ref NamedArray() : ref s_isWideNil ? ref WideNil() : ref Unsafe.AsRef<T>(ValueAddress());
 
     /// <inheritdoc/>
-    public override unsafe ref T ValueSlot => ref Unsafe.AsRef<T>(ValueAddress());
+    public override unsafe ref T ValueSlot => ref s_isNamedArrayShaped ? ref NamedArray() : ref s_isWideNil ? ref WideNil() : ref Unsafe.AsRef<T>(ValueAddress());
+
+    // A nil channel in memory. golib's channel is wider than Go's one word, so a T read there took what lies behind the word for a
+    // reference too, and `*pc = nil` wrote zeros over it: the field after the channel. The word is zero here (ValueAddress), so a nil of
+    // golib's own answers, and a store of nil has nothing to write. A channel that a program stores has no place in the memory: every
+    // read of such a nil after it is refused, since none can be told from the one that was stored to.
+    private unsafe ref T WideNil()
+    {
+        void* address = ValueAddress();
+
+        if (address == null)
+            return ref Unsafe.AsRef<T>(address);
+
+        if (!System.Collections.Generic.EqualityComparer<T>.Default.Equals(s_wideNil, default!))
+            throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), "a channel was stored in memory that cannot hold a managed reference");
+
+        return ref s_wideNil;
+    }
+
+    private static T s_wideNil = default!;
+
+    private static readonly bool s_isWideNil = s_isMapOrChannel && Unsafe.SizeOf<T>() > sizeof(ulong);
+
+    /// <summary>
+    /// The elements of a defined array type over this memory (<c>p := (*addr)(unsafe.Pointer(&amp;b[4]))</c>), as a window: they
+    /// have no .NET array that the element door (<c>&amp;p[i]</c>, and reflection's <c>Index</c>) could publish.
+    /// </summary>
+    internal override IArray? TryGetNativeArrayView(Type elementType) =>
+        s_isNamedArrayShaped && !IsNilPointer && GoArrayShape<T>.Of is { } shape && shape.Element == elementType ? shape.Window(ref NamedArray()) : null;
+
+    // The value handed out by a pointer to a type defined over an array. Beside the box, which nearly never is one.
+    private sealed class NamedArrayValue(T made)
+    {
+        internal readonly T Made = made;
+        internal T Value = made;
+    }
+
+    // A type defined over an array is a C# struct that refers to its elements, and no such struct lies at the address. The one
+    // answered is over the memory there (ArrayMemory.cs), so its elements are the memory's.
+    private unsafe ref T NamedArray()
+    {
+        if (GoArrayShape<T>.Of is not { FitsMemory: true, DeclaredLength: >= 0 } shape || m_aliasesAnOrderToken || DereferenceableAddress() == null)
+            return ref Unsafe.AsRef<T>(ValueAddress());
+
+        NamedArrayValue named = (NamedArrayValue)GoBoxTables.NamedArrayValues.GetValue(this, static box => new NamedArrayValue(GoArrayShape<T>.Of!.OverMemory(((NativeBox<T>)box).m_nativeAddr, box)));
+        shape.Settle(ref named.Value, named.Made);
+
+        return ref named.Value;
+    }
 
     // B2's value decode (COORD ruling 2026-11-15; ж<T>.GoValue): a Go struct that holds a managed reference, read as a
     // VALUE, is decoded out of the bytes at Go's own field offsets into a fresh T (NativeStructMarshal.DecodeValue), which
@@ -374,14 +434,14 @@ namespace go;
         if (!HasProvenFields || (nuint)offset >= (nuint)ProvenFields.At.Length || !ReferenceEquals(ProvenFields.At[offset], fieldRefFunc))
         {
             nint slot = offset;
-            offset = FieldRefBox<TF>.GoFieldOffsetOf(this, fieldRefFunc);
+            offset = FieldRefBox.GoFieldOffsetOf(this, fieldRefFunc);
 
             if (offset < 0)
                 return ref fieldRefFunc(ref Value);
 
             if (NativeFieldLayout<TF>.Mismatch is { } reason)
                 throw reason.Length == 0
-                    ? RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), $"field {FieldRefBox<TF>.FieldNameOf(fieldRefFunc)} is a managed reference where Go stores the value inline")
+                    ? RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), $"field {FieldRefBox.FieldNameOf(fieldRefFunc)} is a managed reference where Go stores the value inline")
                     : RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(TF), reason);
 
             if (HasProvenFields && slot == offset && (nuint)slot < (nuint)ProvenFields.At.Length)

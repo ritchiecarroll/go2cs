@@ -13,7 +13,7 @@ public static @string String(this Counter c) {
 internal static partial void main() {
     Counter c = 5;
     var recvʗ1 = c;
-    var f = () => recvʗ1.String();
+    var f = [GoWrapper("Counter.String-fm")] () => recvʗ1.String();
     fmt.Println(f());
 }
 

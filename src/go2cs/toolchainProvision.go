@@ -229,8 +229,29 @@ func (p *toolchainProvisioner) checkRelease(root string) error {
 	return nil
 }
 
+// goBesidePath is go2cs's own go command where the user's PATH has none, so that a message can name one that runs.
+var goBesidePath string
+
+// goCommandForUser is how the user calls go in a terminal: by its name, or, with no Go installed, by the path of go2cs's own.
+func goCommandForUser() string {
+	switch {
+	case goBesidePath == "":
+		return "go"
+	case !strings.ContainsAny(goBesidePath, " '&()"):
+		return goBesidePath
+	case runtime.GOOS == "windows":
+		return `& "` + goBesidePath + `"` // PowerShell
+	default:
+		return `"` + goBesidePath + `"`
+	}
+}
+
 // export makes root the toolchain of this process and every child it starts.
 func (p *toolchainProvisioner) export(root string) error {
+	if _, err := exec.LookPath("go"); err != nil {
+		goBesidePath = filepath.Join(root, "bin", "go"+exeSuffix(p.goos))
+	}
+
 	path := filepath.Join(root, "bin")
 
 	if existing := p.getenv("PATH"); existing != "" {

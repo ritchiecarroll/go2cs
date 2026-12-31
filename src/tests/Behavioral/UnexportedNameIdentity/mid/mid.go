@@ -6,6 +6,12 @@ import "UnexportedNameIdentity/lib"
 // Sealer asks for this package's seal.
 type Sealer interface{ seal() string }
 
+// Sealing has lib's seal and this package's.
+type Sealing interface {
+	lib.Sealed
+	Sealer
+}
+
 // Own has lib's seal from the interface it embeds, and its own.
 type Own struct{ lib.Sealed }
 

@@ -889,7 +889,7 @@ func fnIncBuf(h uintptr, b *byte, a []int) int {
 		")]++;",
 		"System.GC.KeepAlive(ᴋ0);",
 	}, ""},
-	// In a for statement's post clause it has none after it to hold the pointer alive.
+	// In a for statement's post clause it leaves the header for the end of the body, which holds the pointer alive.
 	{"fnpostbuf.go", `
 func fnPostBuf(h uintptr, b *byte, a []int) int {
 	for i := 0; i < 2; a[first(syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0))]++ {
@@ -897,7 +897,14 @@ func fnPostBuf(h uintptr, b *byte, a []int) int {
 	}
 	return a[0]
 }
-`, "which has no statement to follow it", nil, ""},
+`, "", []string{
+		"i++;",
+		"var ᴋ0 = false ? b : default;",
+		"= syscall.SyscallN(procWriteFile.Addr(), h, (uintptr)(ᴋ0 = b), 1, 0, 0);",
+		")]++;",
+		"System.GC.KeepAlive(ᴋ0);",
+		"return a[0];",
+	}, ""},
 	// The sink is the declaration's own: a function literal in its initializer does not reach it, so a case label
 	// inside the literal still stops.
 	{"fnvarlit.go", `
@@ -968,7 +975,7 @@ func incRead(h syscall.Handle, ov *syscall.Overlapped, a []int) int {
 	return a[0]
 }
 `, "overlapped I/O call, ReadFile: its OVERLAPPED must be read before the call, and here it is read at the argument (after && or ||, in a loop condition or inside another expression", nil, ""},
-	// A for INIT clause has no statement after it either; the stop renders the note it would have run.
+	// A for INIT clause has no statement after it that runs once; the stop renders the note it would have run.
 	{"forinit.go", `
 func forInit(h syscall.Handle) int {
 	n := 0

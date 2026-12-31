@@ -191,7 +191,9 @@ func TestRecurseLinknameRuntimeBridges(t *testing.T) {
 			"//go:linkname mallocgc runtime.mallocgc\nfunc mallocgc(size uintptr, typ unsafe.Pointer, needzero bool) unsafe.Pointer\n\n"+
 			"//go:linkname mallocTyped runtime.mallocgc\nfunc mallocTyped(size uintptr, typ *rtype, needzero bool) unsafe.Pointer\n\n"+
 			"//go:linkname throw runtime.throw\nfunc throw(s string)\n\n"+
-			"func main() {\n\t_ = nanos()\n\t_ = memhash(nil, 0, 0)\n\t_ = mallocgc(0, nil, false)\n\t_ = mallocTyped(0, nil, false)\n\tthrow(\"\")\n}\n")
+			"//go:linkname typehash runtime.typehash\nfunc typehash(t uintptr, p unsafe.Pointer, h uintptr) uintptr\n\n"+
+			"//go:linkname auxv runtime.getAuxv\nfunc auxv() []uintptr\n\n"+
+			"func main() {\n\t_ = typehash(0, nil, 0)\n\t_ = nanos()\n\t_ = auxv()\n\t_ = memhash(nil, 0, 0)\n\t_ = mallocgc(0, nil, false)\n\t_ = mallocTyped(0, nil, false)\n\tthrow(\"\")\n}\n")
 
 	goRoot := build.Default.GOROOT
 	if goRoot == "" {
@@ -222,9 +224,11 @@ func TestRecurseLinknameRuntimeBridges(t *testing.T) {
 
 	for _, call := range []string{
 		"go.runtime_package.GoLinknameNanotime()",
+		"go.runtime_package.GoLinknameGetAuxv()",
 		"go.runtime_package.GoLinknameMemhash(p, (uintptr)h, (uintptr)s)",
 		"go.runtime_package.GoLinknameMallocgc((uintptr)size, typ, needzero)",
 		"go.runtime_package.GoLinknameThrow(s)",
+		"go.runtime_package.GoLinknameTypehash((uintptr)t, p, (uintptr)h)",
 	} {
 		if got := strings.Count(mainCs, call); got != 1 {
 			t.Errorf("want exactly one forward %s, got %d:\n%s", call, got, mainCs)
@@ -392,6 +396,53 @@ func TestRecurseLinknameMapBridgeShapes(t *testing.T) {
 		if !regexp.MustCompile(partial).MatchString(mainCs) {
 			t.Errorf("a pull of another shape is not left the bodyless partial (%s):\n%s", partial, mainCs)
 		}
+	}
+}
+
+// TestRecurseLinknameAuxiliaryVector holds the forward of golang.org/x/sys's pull of runtime.getAuxv (cpu/runtime_auxv_go121.go and
+// unix/auxv.go, both of this shape): it was a throwing stub, so unix.Auxv ended every converted program that called it.
+func TestRecurseLinknameAuxiliaryVector(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real -recurse converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/lnauxv\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"),
+		"package main\n\nimport _ \"unsafe\"\n\n"+
+			"//go:linkname runtime_getAuxv runtime.getAuxv\nfunc runtime_getAuxv() []uintptr\n\n"+
+			"func main() {\n\t_ = runtime_getAuxv()\n}\n")
+
+	goRoot := build.Default.GOROOT
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      "linux/amd64",
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "lnauxv", "main.cs"))
+
+	if want := "return go.runtime_package.GoLinknameGetAuxv();"; strings.Count(mainCs, want) != 1 {
+		t.Errorf("want one forward %q:\n%s", want, mainCs)
 	}
 }
 

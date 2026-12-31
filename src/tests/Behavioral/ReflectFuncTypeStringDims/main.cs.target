@@ -86,12 +86,12 @@ internal static void main() {
     var sʗ1 = s;
     lenOrRefusal("method value In(0)", 2, [GoFunc("main.func2")] () => {
         var sʗ2 = sʗ1;
-        return reflect.TypeOf((array<nint> p1) => sʗ2.M(p1)).In(0).Len();
+        return reflect.TypeOf([GoWrapper("S.M-fm")] (array<nint> p1) => sʗ2.M(p1)).In(0).Len();
     });
     var sʗ3 = s;
     lenOrRefusal("method value Out(0)", 3, [GoFunc("main.func3")] () => {
         var sʗ4 = sʗ3;
-        return reflect.TypeOf((array<nint> p1) => sʗ4.M(p1)).Out(0).Len();
+        return reflect.TypeOf([GoWrapper("S.M-fm")] (array<nint> p1) => sʗ4.M(p1)).Out(0).Len();
     });
     lenOrRefusal("slice position Elem()", 2, [GoFunc("main.func4")] () => reflect.TypeOf(elems).In(0).Elem().Len());
     lenOrRefusal("map position Elem()", 2, [GoFunc("main.func5")] () => reflect.TypeOf(elems).In(1).Elem().Len());

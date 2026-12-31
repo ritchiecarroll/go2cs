@@ -9,10 +9,12 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"strings"
 )
 
@@ -34,6 +36,11 @@ import (
 // type parameter). It is left out where an array can be among the lift's type arguments (arrayTypeArgumentsReach): C# writes
 // [2]int and [3]int as one type, and two functions' lifts, unlike one, never took the first for the second.
 //
+// The unnamed struct of a generic POINTER type, `type Pair[K comparable, V any] *struct{ Key K; Val V }`, is recorded as a
+// field's is. A value of such a type is made from the struct written out, `Pair[int, string](&struct{ Key int; Val string }{…})`,
+// so a struct written with no type parameter that is identical to one that a pointer type of this package has at some type
+// arguments names the lift too (collectGenericPointerStructs).
+//
 // The lifts are collected before any file is visited, so a function above the declaration, or in an earlier file,
 // names one through the deferred marker a non-generic declaration's lift takes (collectPendingPackageAnonStructLifts).
 
@@ -43,17 +50,23 @@ type genericStructLift struct {
 	structType *types.Struct
 	shape      string
 	params     []*types.TypeParam // in order of appearance: the order the lift declares them in
-	key        string             // names the lift in its deferred marker; no Go type's text, so it matches no signature
+	key        string             // names the lift in its deferred marker (genericStructLiftKey); it matches no signature
 	name       string             // the C# name the visit gave it, without its type parameters
 }
 
-// collectGenericStructLifts records the unnamed structs the package-level generic STRUCT declarations of the visited
-// files lift. A struct inside a func signature, an interface or a type-argument list lifts by other routes, and a
-// defined map or slice over one is refused by name, so neither is recorded.
+// genericStructLiftKey returns the struct's Go text, which a refusal shows (liftSignatureText), and its place, which makes it
+// this lift's own.
+func genericStructLiftKey(structType *types.Struct, node *ast.StructType) string {
+	return fmt.Sprintf("%s%sgeneric %d", liftText(structType), localTypeMark, node.Pos())
+}
+
+// collectGenericStructLifts records the unnamed structs the package-level generic declarations of the visited files lift. A
+// struct inside a func signature or an interface lifts by other routes and is not recorded.
 func collectGenericStructLifts(files []FileEntry, info *types.Info) {
 	lifts := map[*ast.StructType]*genericStructLift{}
 	shapes := map[string]*genericStructLift{}
 	fields := map[*types.Var]*genericStructLift{}
+	pointers := map[*types.Var]bool{}
 
 	for _, entry := range files {
 		if entry.manualConversion || entry.file == nil {
@@ -74,13 +87,9 @@ func collectGenericStructLifts(files []FileEntry, info *types.Info) {
 					continue
 				}
 
-				if _, isStruct := typeSpec.Type.(*ast.StructType); !isStruct {
-					continue
-				}
-
 				ast.Inspect(typeSpec.Type, func(node ast.Node) bool {
 					switch node := node.(type) {
-					case *ast.FuncType, *ast.InterfaceType, *ast.IndexExpr, *ast.IndexListExpr:
+					case *ast.FuncType, *ast.InterfaceType:
 						return false
 					case *ast.StructType:
 						if node == typeSpec.Type {
@@ -99,7 +108,7 @@ func collectGenericStructLifts(files []FileEntry, info *types.Info) {
 							return true
 						}
 
-						key := fmt.Sprintf("generic %s %d", typeSpec.Name.Name, node.Pos())
+						key := genericStructLiftKey(structType, node)
 						lift := &genericStructLift{node: node, structType: structType, shape: shape, params: params, key: key}
 						lifts[node] = lift
 
@@ -109,6 +118,10 @@ func collectGenericStructLifts(files []FileEntry, info *types.Info) {
 
 						for i := range structType.NumFields() {
 							fields[structType.Field(i)] = lift
+						}
+
+						if _, isPointer := ast.Unparen(typeSpec.Type).(*ast.StarExpr); isPointer {
+							pointers[structType.Field(0)] = true
 						}
 					}
 
@@ -146,7 +159,7 @@ func collectGenericStructLifts(files []FileEntry, info *types.Info) {
 			return
 		}
 
-		lift := &genericStructLift{node: node, structType: structType, shape: shape, params: params, key: fmt.Sprintf("generic assertion %d", node.Pos())}
+		lift := &genericStructLift{node: node, structType: structType, shape: shape, params: params, key: genericStructLiftKey(structType, node)}
 		lifts[node], shapes[shape] = lift, lift
 	}
 
@@ -177,7 +190,45 @@ func collectGenericStructLifts(files []FileEntry, info *types.Info) {
 
 	packageLock.Lock()
 	packageGenericStructLifts, packageGenericStructLiftShapes, packageGenericStructLiftFields = lifts, shapes, fields
+	packageGenericPointerStructs = collectGenericPointerStructs(info, pointers)
 	packageLock.Unlock()
+}
+
+// collectGenericPointerStructs answers the unnamed structs that the generic pointer types of this package have where the
+// package writes or infers their type arguments, each without a type parameter. pointers holds the first declared field of
+// every struct such a type lifts.
+func collectGenericPointerStructs(info *types.Info, pointers map[*types.Var]bool) []*types.Struct {
+	if len(pointers) == 0 {
+		return nil
+	}
+
+	var structs []*types.Struct
+	seen := map[types.Type]bool{}
+
+	for _, value := range info.Types {
+		visitTypesIn(value.Type, func(t types.Type) {
+			named, ok := t.(*types.Named)
+
+			if !ok || seen[named] || named.TypeArgs().Len() == 0 || mentionsTypeParam(named, map[types.Type]bool{}) {
+				return
+			}
+
+			seen[named] = true
+
+			visitTypesIn(named.Underlying(), func(t types.Type) {
+				if structType, ok := t.(*types.Struct); ok && structType.NumFields() > 0 && pointers[structType.Field(0).Origin()] {
+					structs = append(structs, structType)
+				}
+			})
+		})
+	}
+
+	// The map has no order: of two identical ones the first declared answers.
+	slices.SortStableFunc(structs, func(a, b *types.Struct) int {
+		return cmp.Compare(a.Field(0).Origin().Pos(), b.Field(0).Origin().Pos())
+	})
+
+	return structs
 }
 
 // isProgramWithoutArrayTypeArguments reports whether the conversion is of a main package, whose every instantiation is in its
@@ -372,15 +423,13 @@ func genericStructShape(structType *types.Struct) (string, []*types.TypeParam) {
 }
 
 // genericStructLiftOf returns the lift an unnamed struct type names and the lift's type arguments, or nil.
+// It takes no lock, since some of its callers hold packageLock: the three maps are complete before the visit.
 func genericStructLiftOf(structType *types.Struct) (*genericStructLift, []types.Type) {
 	if structType.NumFields() == 0 {
 		return nil, nil
 	}
 
-	packageLock.Lock()
 	lift := packageGenericStructLiftFields[structType.Field(0).Origin()]
-	any := len(packageGenericStructLifts) > 0
-	packageLock.Unlock()
 
 	if lift != nil {
 		args := make([]types.Type, len(lift.params))
@@ -392,19 +441,23 @@ func genericStructLiftOf(structType *types.Struct) (*genericStructLift, []types.
 		return lift, args
 	}
 
-	if !any {
+	if len(packageGenericStructLifts) == 0 {
 		return nil, nil
 	}
 
 	shape, params := genericStructShape(structType)
 
 	if len(params) == 0 {
+		for _, instance := range packageGenericPointerStructs {
+			if instance != structType && types.Identical(instance, structType) {
+				return genericStructLiftOf(instance)
+			}
+		}
+
 		return nil, nil
 	}
 
-	packageLock.Lock()
 	lift = packageGenericStructLiftShapes[shape]
-	packageLock.Unlock()
 
 	if lift == nil {
 		return nil, nil
@@ -568,6 +621,22 @@ func genericStructLiftDeclaration(structType *ast.StructType) *genericStructLift
 	defer packageLock.Unlock()
 
 	return packageGenericStructLifts[structType]
+}
+
+// genericStructLiftParamNames returns the names of the type parameters that the declarations of one shape bind. It takes
+// no lock, as genericStructLiftOf.
+func genericStructLiftParamNames(shape string) []string {
+	var names []string
+
+	for _, lift := range packageGenericStructLifts {
+		if lift.shape == shape {
+			for _, param := range lift.params {
+				names = append(names, param.Obj().Name())
+			}
+		}
+	}
+
+	return names
 }
 
 // reusableGenericStructLift returns the name of an earlier declaration's lift of the same shape, which is the same Go

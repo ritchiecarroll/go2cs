@@ -68,6 +68,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoFieldAccess(typeof(Cond))]
 [assembly: GoFieldAccess(typeof(Map))]
 [assembly: GoFieldAccess(typeof(RWMutex))]
+[assembly: GoFieldAccess(typeof(WaitGroup))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -80,7 +81,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("sync/cond.go", "cond.cs", "ACxgkgACJAARAoKCgoIAAhTygq7CggAROJI=")]
 [assembly: GoPositionMap("sync/map.go", "map.cs", "ACtesqiSqJKssqqiqqKqoqyyAAIQ0gACHAALAg==")]
 [assembly: GoPositionMap("sync/runtime.go", "runtime.cs", "AAkc5gACFAAIAgABEgAIBqampqaSgoKmgg==")]
-[assembly: GoPositionMap("sync/rwmutex.go", "rwmutex.cs", "ADGGAQASAoKClJSUgoIAAxLSgoKUgoKCgpSUgoKClAAEEsKCgoKUlJSC+IKCgqaUvtKCgqaUlIKUgoKCAAMS8oKClIKClJSCgoKUlIKCgpQABhIACAKCgoK4goKCpoKmgoIAAxgACAKCqqLKgg==")]
+[assembly: GoPositionMap("sync/rwmutex.go", "rwmutex.cs", "ADGGAQAUAoKClJSUgoIAAxLygoKUgoKCgpSUgoKClAAEEuKCgoKUlJSC+KKCgqaUvtKCgqaUlIKUgoKCAAMS8oKClIKClJSCgoKUlIKCgpQABhIACAKCgoK4goKCpoKmgoIAAxgACgKCqqLKgg==")]
+[assembly: GoPositionMap("sync/waitgroup.go", "waitgroup.cs", "AESaAQARAoKUlIKUgqbYtIKClMiClJSCgriUgpSClILugqaCppSClAABFgAJAqiygpSCgoKClIKClKaCpqaCypSCgoKUppSCpoKCgoKUgpQABCoAEAKCgoIAChbKlII=", "238-259:1;239-257:1.1", "", "", "", "255:57,256:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -104,6 +106,7 @@ public static partial class sync_package
     [GoBoxViews] public partial struct Cond {}
     [GoBoxViews] public partial struct Map {}
     [GoBoxViews] public partial struct RWMutex {}
+    [GoBoxViews] public partial struct WaitGroup {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -173,6 +176,12 @@ partial class syncᴛRWMutex {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool TryLock(this ж<RWMutex> Ꮡrw) => sync_package.TryLock⁔(Ꮡrw);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Unlock(this ж<RWMutex> Ꮡrw) => sync_package.Unlock⁔(Ꮡrw);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Locker RLocker(this ж<RWMutex> Ꮡrw) => sync_package.RLocker⁔(Ꮡrw);
+}
+partial class syncᴛWaitGroup {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add(this ж<WaitGroup> Ꮡwg, nint delta) => sync_package.Add⁔(Ꮡwg, delta);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Done(this ж<WaitGroup> Ꮡwg) => sync_package.Done⁔(Ꮡwg);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Wait(this ж<WaitGroup> Ꮡwg) => sync_package.Wait⁔(Ꮡwg);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Go(this ж<WaitGroup> Ꮡwg, Action f) => sync_package.Go⁔(Ꮡwg, f);
 }
 partial class syncᴛnoCopy {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Lock(this ref noCopy _) => sync_package.Lock⁔(ref _);

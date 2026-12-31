@@ -560,21 +560,19 @@ func foreignUnexportedMethodText(methods []foreignUnexportedPromotion, source, t
 // foreignUnexportedPromotion is one unexported method of an interface that a type satisfies only through a method of
 // another package.
 type foreignUnexportedPromotion struct {
-	promoted           *types.Func
-	path               []int      // the embeds from the source type to the type whose method the adapter calls
-	forwarded          bool       // whether that type has the method by promotion itself, through its package's forwarder
-	unreachable        *types.Var // the first field on the way the converting package cannot name, or nil
-	namesTypeParameter bool       // whether the called method's signature names a type parameter of its generic type
+	promoted    *types.Func
+	path        []int            // the embeds from the source type to the type whose method the adapter calls
+	forwarded   bool             // whether that type has the method by promotion itself, through its package's forwarder
+	unreachable *types.Var       // the first field on the way the converting package cannot name, or nil
+	open        *types.Signature // the called method's signature where it names a type parameter of its generic type, over the parameters that type declares
+	signature   string           // open as C# text (spellOpenSignatures)
 }
 
 // reason is why no adapter in current can call the method, or "" when one can.
 func (promotion foreignUnexportedPromotion) reason(current *types.Package) string {
-	switch {
-	case promotion.unreachable != nil:
+	if promotion.unreachable != nil {
 		return fmt.Sprintf("The adapter reaches that method through the embedded field %s, which is unexported in package %s and so cannot be reached from %s",
 			promotion.unreachable.Name(), promotion.unreachable.Pkg().Path(), current.Path())
-	case promotion.namesTypeParameter:
-		return "The adapter names that method by its signature, which is written over the type parameters of the generic type that declares it, where the interface's is written over their arguments"
 	}
 
 	return ""
@@ -768,13 +766,26 @@ func unexportedMethodsOfOthers(source, target types.Type, current *types.Package
 			// right only where it can reach every field on it.
 			promotion := foreignUnexportedPromotion{promoted: promoted, path: path, unreachable: unreachable}
 
-			if holder, reached := unreachableFieldHolder(source, path, current); holder != nil && !sameAssembly(holder.Obj().Pkg(), current) && holderPromotes(holder, promoted) {
-				// The type that holds the field has the method in its own package's assembly, as below. One of this package's,
-				// declared over such a type (`type D lib.Outer`), has none.
-				promotion.path = path[:reached]
-				promotion.forwarded = true
-				promotion.unreachable = nil
-				promotion.namesTypeParameter = mentionsTypeParam(promoted.Origin().Type(), map[types.Type]bool{})
+			if holder, reached := unreachableFieldHolder(source, path, current); holder != nil {
+				// One of this package's, declared over such a type (`type D lib.Outer`), converts to it.
+				if sameAssembly(holder.Obj().Pkg(), current) {
+					if holder = definedTypeDeclaringStruct(holder.Origin(), nil); holder != nil && !holder.Obj().Exported() {
+						holder = nil
+					}
+				}
+
+				// The type that holds the field has the method in its own package's assembly, as below.
+				if holder != nil && !sameAssembly(holder.Obj().Pkg(), current) {
+					if member := holderImplements(holder, promoted); member || holderPromotes(holder, promoted) {
+						promotion.path = path[:reached]
+						promotion.forwarded = true
+						promotion.unreachable = nil
+
+						if forwarded, ok := lookupMethod(types.NewPointer(selfInstantiatedType(holder.Origin())), promoted); ok && !member {
+							promotion.open = openMethodSignature(forwarded)
+						}
+					}
+				}
 			}
 
 			if unreachable != nil || embeddedInterfaceMethodNeedsRecord(source, promoted, current) {
@@ -813,7 +824,7 @@ func unexportedMethodsOfOthers(source, target types.Type, current *types.Package
 			}
 		}
 
-		promotion.namesTypeParameter = mentionsTypeParam(called.Type(), map[types.Type]bool{})
+		promotion.open = openMethodSignature(called)
 		promotions = append(promotions, promotion)
 
 		// A rival: a method of the same bare name in source's own package, which the adapter would bind instead.
@@ -893,6 +904,63 @@ func holderPromotes(holder *types.Named, method *types.Func) bool {
 	return slices.ContainsFunc(deepPromotedInterfaces(selfInstantiatedType(holder.Origin()), holder.Obj().Pkg()), func(deep deepPromoted) bool {
 		return deep.member || slices.ContainsFunc(deep.methods, func(promoted *types.Func) bool { return promoted.Id() == method.Id() })
 	})
+}
+
+// openMethodSignature is the signature of method where it names a type parameter, over the parameters that the declaring type gives its
+// own names (`func (b Box[X]) g() X` of `type Box[E any]`: g() E); nil for any other.
+func openMethodSignature(method *types.Func) *types.Signature {
+	signature := method.Signature()
+
+	if !mentionsTypeParam(signature, map[types.Type]bool{}) {
+		return nil
+	}
+
+	names := map[*types.TypeParam]types.Type{}
+
+	if named := namedOrPointerNamed(signature.Recv().Type()); named != nil && signature.RecvTypeParams().Len() == named.Origin().TypeParams().Len() {
+		for i := range signature.RecvTypeParams().Len() {
+			names[signature.RecvTypeParams().At(i)] = named.Origin().TypeParams().At(i)
+		}
+	}
+
+	substituted := func(tuple *types.Tuple) *types.Tuple {
+		variables := make([]*types.Var, 0, tuple.Len())
+
+		for variable := range tuple.Variables() {
+			variables = append(variables, types.NewVar(variable.Pos(), variable.Pkg(), variable.Name(), substituteTypeParams(variable.Type(), names)))
+		}
+
+		return types.NewTuple(variables...)
+	}
+
+	return types.NewSignatureType(nil, nil, nil, substituted(signature.Params()), substituted(signature.Results()), signature.Variadic())
+}
+
+// holderImplements reports whether holder has method, one of an interface that it embeds itself, as a public C# member: go2cs-gen writes
+// one for each method of an embedded interface that a value of holder implements.
+func holderImplements(holder *types.Named, method *types.Func) bool {
+	source := selfInstantiatedType(holder.Origin())
+	structType, ok := source.Underlying().(*types.Struct)
+
+	if !ok {
+		return false
+	}
+
+	for field := range structType.Fields() {
+		iface, isInterface := field.Type().Underlying().(*types.Interface)
+
+		if !field.Embedded() || !isInterface || !types.Implements(source, iface) {
+			continue
+		}
+
+		for declared := range iface.Methods() {
+			if declared.Id() == method.Id() {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // lookupMethod is the method t has for promoted's name in promoted's package.

@@ -1515,7 +1515,7 @@ internal static void gcMarkTermination(worldStop stw) {
     // worldsema another cycle could start and smash the stats
     // we're trying to print.
     if (debug.gctrace > 0) {
-        nint util = (nint)(memstats.gc_cpu_fraction * 100D);
+        nint util = trunc<nint>(memstats.gc_cpu_fraction * 100D);
 
         array<byte> sbuf = new(24);
         printlock();

@@ -15,7 +15,7 @@ namespace GolibTests;
 
 /// <summary>
 /// <c>deferᶠ(c.Close, ref ᒐ)</c>: a deferred method group with a result, which the frame keeps as a
-/// <see cref="GoFrame"/> <c>DiscardingCall</c> beside the <see cref="Action"/>s of the other rungs.
+/// <see cref="GoFrame"/> <c>DiscardingCall</c>, as it keeps the calls with arguments.
 /// </summary>
 [TestClass]
 public class DeferredResultCallTests

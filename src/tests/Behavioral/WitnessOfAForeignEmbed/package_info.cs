@@ -36,10 +36,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<fail, failure>(Pointer = true)]
 [assembly: GoImplement<user, entity>(Pointer = true)]
 [assembly: GoImplement<user, go.WitnessOfAForeignEmbed.lib_package.Entity>(Pointer = true)]
-[assembly: GoImplement<user, person>(Pointer = true)]
 [assembly: GoImplement<val, entity>]
 [assembly: GoImplement<val, go.WitnessOfAForeignEmbed.lib_package.Entity>]
 // </InterfaceImplementations>
@@ -59,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0egriC2IKCgu6CgpaggpD+oAAUIJTCgpSUkJLAosKClJTCgpSUopSQgpCUgoKCgoKmgoKCgoKCooKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0egriC2IKCgu6CgpaggpD+sAAUIJTCgpSUkJLAosKClJTCgpSUopSQgpCUgoKCgoKmgoKCgoKCooKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -106,14 +104,24 @@ public static partial class main_package
     // <ShapeWitnesses>
     internal interface bothΔshape<T> : fmtꓸStringerΔshape<T> { static abstract nint ID(T self); static abstract @string Show(T self); }
     internal interface entityΔshape<T> : fmtꓸStringerΔshape<T> { static abstract nint ID(T self); }
+    internal interface failureΔshape<T> : errorΔshape<T> { static abstract nint Code(T self); }
+    internal interface namedΔshape<T> { static abstract @string Name(T self); }
+    internal interface personΔshape<T> : namedΔshape<T> { static abstract nint ID(T self); }
     internal readonly partial struct bothΔshapeOf<T> : bothΔshape<T> where T : both { public static nint ID(T self) => self.ID(); public static @string Show(T self) => self.Show(); public static @string String(T self) => self.String(); }
     internal readonly partial struct entityΔshapeOf<T> : entityΔshape<T> where T : entity { public static nint ID(T self) => self.ID(); public static @string String(T self) => self.String(); }
+    internal readonly partial struct failureΔshapeOf<T> : failureΔshape<T> where T : failure { public static nint Code(T self) => self.Code(); public static @string Error(T self) => self.Error(); }
+    internal readonly partial struct failжfailureΔshape : failureΔshape<ж<fail>> { public static nint Code(ж<fail> self) => self.Code(); public static @string Error(ж<fail> self) => self.Error(); }
     internal readonly partial struct itemжbothΔshape : bothΔshape<ж<item>> { public static nint ID(ж<item> self) => self.ID(); public static @string Show(ж<item> self) => self.Show(); public static @string String(ж<item> self) => self.String(); }
     internal readonly partial struct itemжdeepꓸTitledΔshape : deepꓸTitledΔshape<ж<item>> { public static @string String(ж<item> self) => self.String(); public static @string Title(ж<item> self) => self.Title(); }
+    internal readonly partial struct namedΔshapeOf<T> : namedΔshape<T> where T : named { public static @string Name(T self) => self.Name(); }
+    internal readonly partial struct personΔshapeOf<T> : personΔshape<T> where T : person { public static nint ID(T self) => self.ID(); public static @string Name(T self) => self.Name(); }
     internal readonly partial struct userжentityΔshape : entityΔshape<ж<user>> { public static nint ID(ж<user> self) => self.ID(); public static @string String(ж<user> self) => self.String(); }
+    internal readonly partial struct userжpersonΔshape : personΔshape<ж<user>> { public static nint ID(ж<user> self) => self.ID(); public static @string Name(ж<user> self) => self.Name(); }
     public interface deepꓸTitledΔshape<T> : fmtꓸStringerΔshape<T> { static abstract @string Title(T self); }
+    public interface errorΔshape<T> { static abstract @string Error(T self); }
     public interface fmtꓸStringerΔshape<T> { static abstract @string String(T self); }
     public readonly partial struct deepꓸTitledΔshapeOf<T> : deepꓸTitledΔshape<T> where T : WitnessOfAForeignEmbed.deep_package.Titled { public static @string String(T self) => self.String(); public static @string Title(T self) => self.Title(); }
+    public readonly partial struct errorΔshapeOf<T> : errorΔshape<T> where T : error { public static @string Error(T self) => self.Error(); }
     public readonly partial struct fmtꓸStringerΔshapeOf<T> : fmtꓸStringerΔshape<T> where T : fmt_package.Stringer { public static @string String(T self) => self.String(); }
     // </ShapeWitnesses>
 }

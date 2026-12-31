@@ -509,7 +509,7 @@ internal static nat /*r*/ rem⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat u, nat v)
     if (alias(z, u)) {
         z = default;
     }
-    defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
+    defer(Ꮡstk.restore, Ꮡstk.save(), ref ᒐ);
     var q = stk.nat(max(1, len(u) - (len(v) - 1)));
     (_, r) = q.div(Ꮡstk, z, u, v);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
@@ -615,7 +615,7 @@ internal static (nat q, nat r) divLarge⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat
     // vIn is treated as a read-only input (it may be in use by another
     // goroutine), so we must make a copy.
     // uIn is copied to u.
-    defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
+    defer(Ꮡstk.restore, Ꮡstk.save(), ref ᒐ);
     nuint shift = nlz(vIn[n - 1]);
     var v = stk.nat(n);
     u = u.make(len(uIn) + 1);
@@ -660,7 +660,7 @@ internal static void divBasic⁔(/*this*/ nat q, ж<stack> Ꮡstk, nat u, nat v)
     nint n = len(v);
     nint m = len(u) - n;
 
-    defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
+    defer(Ꮡstk.restore, Ꮡstk.save(), ref ᒐ);
     var qhatv = stk.nat(n + 1);
 
     // Set up for divWW below, precomputing reciprocal argument.
@@ -795,7 +795,7 @@ internal static void divRecursiveStep⁔(/*this*/ nat z, ж<stack> Ꮡstk, nat u
     nint B = n / 2;
 
     // Allocate a nat for qhat below.
-    defer(Ꮡstk.restore, Ꮡstk.Value.save(), ref ᒐ);
+    defer(Ꮡstk.restore, Ꮡstk.save(), ref ᒐ);
     var qhat0 = stk.nat(B + 1);
 
     // Compute each wide digit of the quotient.

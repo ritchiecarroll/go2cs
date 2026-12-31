@@ -43,7 +43,8 @@ internal static void main() {
     ch.ᐸꟷ(42);
     var chᴛ1 = ch;
     switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
-    case 0 when chᴛ1.ꟷᐳ(out a[idxDefault(0)]): {
+    case 0 when chᴛ1.ꟷᐳ(out var valueᴛ1): {
+        a[idxDefault(0)] = valueᴛ1;
         fmt.Println("outer fired: a[0] =", a[0], "len(ch) =", len(ch));
         break;
     }}
@@ -52,7 +53,8 @@ internal static void main() {
     innerCh.ᐸꟷ(7);
     var chᴛ2 = ch;
     switch (select(ᐸꟷ(chᴛ2, ꓸꓸꓸ))) {
-    case 0 when chᴛ2.ꟷᐳ(out a[idxDefault(1)]): {
+    case 0 when chᴛ2.ꟷᐳ(out var valueᴛ2): {
+        a[idxDefault(1)] = valueᴛ2;
         fmt.Println("outer fired: a[1] =", a[1], "len(ch) =", len(ch));
         break;
     }}
@@ -61,7 +63,8 @@ internal static void main() {
     ch.ᐸꟷ(45);
     var chᴛ3 = ch;
     switch (select(ᐸꟷ(chᴛ3, ꓸꓸꓸ))) {
-    case 0 when chᴛ3.ꟷᐳ(out a[idxDefault(2)]): {
+    case 0 when chᴛ3.ꟷᐳ(out var valueᴛ3): {
+        a[idxDefault(2)] = valueᴛ3;
         var evalᴛ1 = len(ch);
         var evalᴛ2 = ᐸꟷ(ch);
         fmt.Println("outer fired: a[2] =", a[2], "len(ch) =", evalᴛ1, "next =", evalᴛ2);
@@ -71,7 +74,8 @@ internal static void main() {
     ch.ᐸꟷ(46);
     var chᴛ4 = ch;
     switch (select(ᐸꟷ(chᴛ4, ꓸꓸꓸ))) {
-    case 0 when chᴛ4.ꟷᐳ(out a[idxBlocking(3)]): {
+    case 0 when chᴛ4.ꟷᐳ(out var valueᴛ4): {
+        a[idxBlocking(3)] = valueᴛ4;
         fmt.Println("outer fired: a[3] =", a[3], "len(ch) =", len(ch));
         break;
     }}
@@ -79,7 +83,8 @@ internal static void main() {
     ch.ᐸꟷ(47);
     var chᴛ5 = ch;
     switch (builtin.trySelect(ᐸꟷ(chᴛ5, ꓸꓸꓸ))) {
-    case 0 when chᴛ5.ꟷᐳ(out a[idxDefault(0)]): {
+    case 0 when chᴛ5.ꟷᐳ(out var valueᴛ5): {
+        a[idxDefault(0)] = valueᴛ5;
         fmt.Println("outer default-form fired: a[0] =", a[0], "len(ch) =", len(ch));
         break;
     }

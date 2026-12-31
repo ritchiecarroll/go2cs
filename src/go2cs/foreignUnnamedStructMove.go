@@ -29,6 +29,10 @@ import (
 //
 // A named type of this package, or an unnamed type that this package lifts itself, hosts an operator and stays with
 // recordNamedUnnamedStructMoves.
+//
+// A type parameter over a struct, `func f[T ~struct{ X, Y int }]() T { return struct{ X, Y int }{1, 2} }`, moves to and from
+// the unnamed type as well, and hosts no operator. Such a move is the written conversion's structcast
+// (genericStructConversion.go).
 
 // foreignStructMove is one such pair: what a value of the type source is moved to.
 type foreignStructMove struct {
@@ -54,10 +58,22 @@ func (v *Visitor) foreignUnnamedStructPair(target, source types.Type) bool {
 		v.importedStructLift(unnamed) != ""
 }
 
+// typeParamStructMove reports whether a value moves between a type parameter over a struct and an unnamed struct type.
+func typeParamStructMove(target, source types.Type) bool {
+	if !structTypeParamConverts(target, source) {
+		return false
+	}
+
+	_, toUnnamed := types.Unalias(target).(*types.Struct)
+	_, fromUnnamed := types.Unalias(source).(*types.Struct)
+
+	return toUnnamed || fromUnnamed
+}
+
 // markForeignStructMove records an expression that Go assigns to a slot of the type target across such a pair. The slots
 // are those of markSliceIntoTypeParamSlots.
 func (v *Visitor) markForeignStructMove(target types.Type, expr ast.Expr) {
-	if source := v.info.TypeOf(expr); v.foreignUnnamedStructPair(target, source) {
+	if source := v.info.TypeOf(expr); v.foreignUnnamedStructPair(target, source) || typeParamStructMove(target, source) {
 		if v.foreignStructMoveSlots == nil {
 			v.foreignStructMoveSlots = map[ast.Expr]foreignStructMove{}
 		}
@@ -93,6 +109,10 @@ func (v *Visitor) foreignStructMoveSlot(expr ast.Expr, contexts []ExprContext) (
 
 // foreignStructMoveCall calls the function go2cs-gen writes for the pair, and records the pair for it.
 func (v *Visitor) foreignStructMoveCall(target, source types.Type, operand string) (string, bool) {
+	if typeParamStructMove(target, source) {
+		return v.structcastOf(target, source, operand), true
+	}
+
 	if !v.foreignUnnamedStructPair(target, source) {
 		return "", false
 	}

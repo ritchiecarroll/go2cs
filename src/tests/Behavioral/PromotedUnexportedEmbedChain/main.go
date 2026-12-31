@@ -83,4 +83,39 @@ func main() {
 	pe := &ev
 	ev.Add("x")
 	fmt.Println("escaped:", pe.Count(), pe.Last())
+
+	pointers()
 }
+
+// pointers calls through an unexported POINTER embed of lib's, on values Go can address and on values it cannot: a
+// call's result, a map's element, a composite literal.
+func pointers() {
+	album := lib.NewAlbum()
+	album.Add("p1")
+	same := album
+	same.Add("p2")
+	ptr := &same
+	ptr.Add("p3")
+	fmt.Println("album:", album.Count(), album.Last(), ptr.Last())
+
+	shelf := lib.NewShelf()
+	shelf.Add("g1")
+	fmt.Println("shelf:", shelf.Count(), lib.NewShelf().Count())
+
+	albums := map[string]lib.Album{"a": album}
+	albums["a"].Add("m1")
+	fmt.Println("map:", albums["a"].Count(), album.Last())
+
+	gauges := map[string]lib.Gauge{"g": lib.NewGauge()}
+	gauges["g"].Read()
+	fmt.Println("gauge:", gauges["g"].Read(), lib.NewGauge().Read())
+
+	own := box{album}
+	own.Add("o1")
+	fmt.Println("box:", own.Count(), album.Last())
+
+	defer func() { fmt.Println("empty:", recover() != nil) }()
+	lib.Album{}.Add("none")
+}
+
+type box struct{ lib.Album }

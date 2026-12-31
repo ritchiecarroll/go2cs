@@ -307,7 +307,8 @@
 
   <!--
     THE BUILD-SIDE GO2CS DIAGNOSTIC REGISTRY. A GO2CS code in the range 3000-3999 is raised in the C# build by
-    go2cs's MSBuild targets, and this file is the only targets file that raises one. Each code is ONE property in
+    go2cs's MSBuild targets: this file, and go.lib.output.targets, which has a block of its own because a build of
+    local references imports it without this one. No other targets file raises one. Each code is ONE property in
     the block below, named Go2csDiagnostic<Name> and holding the code, and the task that raises it names the
     property: <Error Code="$(Go2csDiagnostic<Name>)" ... /> or <Warning Code="$(Go2csDiagnostic<Name>)" ... />.
     The other two sides keep their own registries: go2cs-gen's 0001-0999 in GeneratorDiagnostics.cs, the
@@ -523,6 +524,16 @@
        IlcFoldIdenticalMethodBodies itself (see the file). The output root of a `go2cs -recurse` conversion in
        local-reference mode imports the same file. -->
   <Import Project="$(MSBuildThisFileDirectory)go.lib.aot.targets" Condition="'$(GoLibAotTargetsImported)' != 'true'" />
+
+  <!-- A LIBRARY'S OUTPUT HOLDS THE LIBRARY ALONE (see the file). Named here and not imported: a consumer's own C# library
+       keeps .NET's default. The output root of a `go2cs -recurse=nuget` conversion imports it for the tree it holds. -->
+  <PropertyGroup>
+    <_GoLibOutputTargets>$(MSBuildThisFileDirectory)go.lib.output.targets</_GoLibOutputTargets>
+  </PropertyGroup>
+
+  <!-- TRIMMING: GoTrimPackages=false keeps golib and the go.* assemblies whole in a trimmed or Native AOT publish (see
+       the file). The output root of a `go2cs -recurse` conversion in local-reference mode imports the same file. -->
+  <Import Project="$(MSBuildThisFileDirectory)go.lib.trim.targets" Condition="'$(GoLibTrimTargetsImported)' != 'true'" />
 
   <!--
     GO INTERNAL PACKAGES. Go lets only code at or below an internal or vendored package's root import it; .NET has no

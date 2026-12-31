@@ -112,6 +112,19 @@ namespace go;
 /// closure's chain and still refuse a thunk's. A file without the list (an older artifact, or no symbol file to
 /// read a lambda's position from) keeps the refusal.
 /// </para>
+/// <para>
+/// <paramref name="lineComments"/> is the LINE-COMMENT list, emitted only when a <c>//line</c> or <c>/*line*/</c> comment
+/// of the Go file names a file or goes back in the file, so that Go can report one line for two places of it. The Go lines
+/// of every other half are then the record's own, one for each place, and this half turns one into what Go reports.
+/// Its first line has one <c>&lt;recordLine&gt;=&lt;file&gt;:&lt;goLine&gt;</c> entry for each stretch between two such comments,
+/// comma-joined, in ascending order: from <c>recordLine</c> on, Go reports <c>file</c> and the lines from <c>goLine</c> up.
+/// The file is 0 for <paramref name="goFile"/> and otherwise the number of one of the lines that follow the first, each
+/// a name as the comment has it, which is how Go reports it: a relative one stays relative, and an empty one is <c>??</c>.
+/// </para>
+/// <para>
+/// <paramref name="rangeBodies"/> is the list of range-over-func loop bodies kept as a <c>foreach</c> (<see cref="RangeBodies"/>),
+/// in the record's own lines.
+/// </para>
 /// </remarks>
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
 [EditorBrowsable(EditorBrowsableState.Never)] public sealed class GoPositionMapAttribute : Attribute
@@ -146,9 +159,28 @@ namespace go;
     }
 
     /// <summary>
-    /// Initializes a record carrying a deferred-closure list.
+    /// Initializes a record carrying a deferred-closure list and no line-comment list. Kept as its own constructor for
+    /// the same reason as the five-argument one.
     /// </summary>
     public GoPositionMapAttribute(string goFile, string csFile, string table, string funcLits, string methodValues, string calls, string thunks, string closures)
+        : this(goFile, csFile, table, funcLits, methodValues, calls, thunks, closures, "")
+    {
+    }
+
+    /// <summary>
+    /// Initializes a record carrying a line-comment list.
+    /// </summary>
+    public GoPositionMapAttribute(string goFile, string csFile, string table, string funcLits, string methodValues, string calls, string thunks, string closures,
+        string lineComments)
+        : this(goFile, csFile, table, funcLits, methodValues, calls, thunks, closures, lineComments, "")
+    {
+    }
+
+    /// <summary>
+    /// Initializes a record carrying the bodies of kept range-over-func loops.
+    /// </summary>
+    public GoPositionMapAttribute(string goFile, string csFile, string table, string funcLits, string methodValues, string calls, string thunks, string closures,
+        string lineComments, string rangeBodies)
     {
         GoFile = goFile;
         CsFile = csFile;
@@ -158,6 +190,8 @@ namespace go;
         Calls = calls;
         Thunks = thunks;
         Closures = closures;
+        LineComments = lineComments;
+        RangeBodies = rangeBodies;
     }
 
     /// <summary>
@@ -202,4 +236,18 @@ namespace go;
     /// Gets the encoded deferred-closure list, or an empty string when the file defers no Go func literal.
     /// </summary>
     public string Closures { get; }
+
+    /// <summary>
+    /// Gets the encoded line-comment list, or an empty string when the other halves have the lines that Go reports.
+    /// </summary>
+    public string LineComments { get; }
+
+    /// <summary>
+    /// Gets the list of range-over-func loop bodies the conversion kept as a <c>foreach</c>, or an empty string. Such
+    /// a body has no function of its own: it runs in the method that holds the loop, and Go names it
+    /// <c>Outer-rangeN</c>. One <c>&lt;startLine&gt;-&lt;endLine&gt;:&lt;name&gt;[:&lt;holder&gt;]</c> entry per loop,
+    /// semicolon-joined, in Go line space; the holder is the Go name of the function literal whose method the body is
+    /// part of, and is left out for a declared function's own.
+    /// </summary>
+    public string RangeBodies { get; }
 }

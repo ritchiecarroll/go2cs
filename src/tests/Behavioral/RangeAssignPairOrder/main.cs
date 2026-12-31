@@ -73,6 +73,7 @@ internal static void main() {
 
     }
     fmt.Println(j, bs);
+    targetsWithCalls();
 }
 
 partial struct node {
@@ -89,56 +90,54 @@ internal static void init() {
     nint i = 2;
     var xs = new slice<nint>(3);
     [GoFunc("init.0.func1")] nint at() => i;
-    foreach (var (iᴛ1, vᴛ1) in range(slice<nint>([7, 8, 9]))) {
-        xs[at()] = vᴛ1;
-        i = iᴛ1;
-
+    foreach (var (keyᴛ1, valueᴛ1) in range(slice<nint>([7, 8, 9]))) {
+        (i, xs[at()]) = (keyᴛ1, valueᴛ1);
     }
     fmt.Println(i, xs);
     var b = Ꮡ(new box(i: 1, xs: new slice<nint>(3)));
-    foreach (var (iᴛ2, vᴛ2) in range(slice<nint>([4, 5, 6]))) {
-        b.xs[b.i] = vᴛ2;
-        b.i = iᴛ2;
+    foreach (var (iᴛ1, vᴛ1) in range(slice<nint>([4, 5, 6]))) {
+        b.xs[b.i] = vᴛ1;
+        b.i = iᴛ1;
 
     }
     fmt.Println(b.i, b.xs);
     var p = Ꮡ(new node(n: 1));
     var first = p;
     var q = Ꮡ(new node(n: 2));
-    foreach (var (kᴛ1, vᴛ3) in new map<ж<node>, nint>{[q] = 9}) {
-        p.n = vᴛ3;
+    foreach (var (kᴛ1, vᴛ2) in new map<ж<node>, nint>{[q] = 9}) {
+        p.n = vᴛ2;
         p = kᴛ1;
 
     }
     fmt.Println(first.n, q.n, p == q);
     array<nint> k = new(2);
-    foreach (var (kᴛ2, vᴛ4) in GoReflect.WithMapKeyDims(new map<array<nint>, nint>{[array<nint>([1, 2])] = 5}, 2)) {
+    foreach (var (kᴛ2, vᴛ3) in GoReflect.WithMapKeyDims(new map<array<nint>, nint>{[array<nint>([1, 2])] = 5}, 2)) {
         k.Assign(kᴛ2);
-        k[0] = vᴛ4;
+        k[0] = vᴛ3;
 
     }
     fmt.Println(k);
-    foreach (var (iᴛ3, vᴛ5) in range(slice<nint>([40]))) {
-        i = iᴛ3;
-        i = vᴛ5;
+    foreach (var (iᴛ2, vᴛ4) in range(slice<nint>([40]))) {
+        i = iᴛ2;
+        i = vᴛ4;
 
     }
     fmt.Println(i);
     var grid = slice<slice<nint>>([new slice<nint>(2), new slice<nint>(2)]);
     var idx = slice<nint>([1, 0]);
     i = 0;
-    foreach (var (iᴛ4, vᴛ6) in range(slice<nint>([3, 4]))) {
-        grid[idx[i]][i] = vᴛ6;
-        i = iᴛ4;
+    foreach (var (iᴛ3, vᴛ5) in range(slice<nint>([3, 4]))) {
+        grid[idx[i]][i] = vᴛ5;
+        i = iᴛ3;
 
     }
     fmt.Println(i, grid);
     slice<Func<nint>> fs = default;
     i = 1;
     var ys = new slice<nint>(2);
-    foreach (var (iᴛ5, vᴛ7) in range(slice<nint>([1, 2]))) {
-        ys[i] = vᴛ7;
-        i = iᴛ5;
+    foreach (var (iᴛ4, vᴛ6) in range(slice<nint>([1, 2]))) {
+        ys[i] = vᴛ6;
+        i = iᴛ4;
 
         fs = append(fs, [GoFunc("init.0.func2")] () => i);
         if (ys[0] == 1) {

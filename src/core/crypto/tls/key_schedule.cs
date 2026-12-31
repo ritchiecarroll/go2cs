@@ -31,7 +31,7 @@ internal static slice<byte> nextTrafficSecret⁔(/*this*/ ж<cipherSuiteTLS13> �
 
     var evalᴛ1 = c.hash.Size();
     var recvʗ1 = c.hash;
-    return tls13.ExpandLabel<hash.Hash>(() => recvʗ1.New(), trafficSecret, trafficUpdˢ, default, evalᴛ1);
+    return tls13.ExpandLabel<hash.Hash>([GoWrapper("Hash.New-fm", "crypto")] () => recvʗ1.New(), trafficSecret, trafficUpdˢ, default, evalᴛ1);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -45,9 +45,9 @@ internal static (slice<byte> key, slice<byte> iv) trafficKey⁔(/*this*/ ж<ciph
     ref var c = ref Ꮡc.DerefOrNull();
 
     var recvʗ1 = c.hash;
-    key = tls13.ExpandLabel<hash.Hash>(() => recvʗ1.New(), trafficSecret, keyˢ, default, c.keyLen);
+    key = tls13.ExpandLabel<hash.Hash>([GoWrapper("Hash.New-fm", "crypto")] () => recvʗ1.New(), trafficSecret, keyˢ, default, c.keyLen);
     var recvʗ2 = c.hash;
-    iv = tls13.ExpandLabel<hash.Hash>(() => recvʗ2.New(), trafficSecret, "iv", default, aeadNonceLength);
+    iv = tls13.ExpandLabel<hash.Hash>([GoWrapper("Hash.New-fm", "crypto")] () => recvʗ2.New(), trafficSecret, "iv", default, aeadNonceLength);
     return (key, iv);
 }
 
@@ -63,9 +63,9 @@ internal static slice<byte> finishedHash⁔(/*this*/ ж<cipherSuiteTLS13> Ꮡc, 
 
     var evalᴛ1 = c.hash.Size();
     var recvʗ1 = c.hash;
-    var finishedKey = tls13.ExpandLabel<hash.Hash>(() => recvʗ1.New(), baseKey, finishedˢ, default, evalᴛ1);
+    var finishedKey = tls13.ExpandLabel<hash.Hash>([GoWrapper("Hash.New-fm", "crypto")] () => recvʗ1.New(), baseKey, finishedˢ, default, evalᴛ1);
     var recvʗ2 = c.hash;
-    var verifyData = hmac.New(() => recvʗ2.New(), finishedKey);
+    var verifyData = hmac.New([GoWrapper("Hash.New-fm", "crypto")] () => recvʗ2.New(), finishedKey);
     verifyData.Write(transcript.Sum(default));
     return verifyData.Sum(default);
 }

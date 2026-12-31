@@ -60,8 +60,8 @@ internal static void values() { GoFrame ᒐ = default; try {
     var recvʗ1 = l;
     
     var lʗ1 = l;
-    var g = () => recvʗ1.Get();
-    var recvʗ2 = (Ꮡl);
+    var g = [GoWrapper("inner.Get-fm")] () => recvʗ1.Get();
+    var recvʗ2 = (Ꮡl).of(values_local.Ꮡinner);
     var h = (nint p1) => recvʗ2.Set(p1);
     var evalᴛ1 = g();
     fmt.Println(l.v, evalᴛ1);
@@ -69,12 +69,13 @@ internal static void values() { GoFrame ᒐ = default; try {
     fmt.Println(l.Get(), g());
     apply(Ꮡl.Set, 6);
     var p = Ꮡl;
+    var recvʗ3 = p.of(values_local.Ꮡinner);
     
     var pʗ1 = p;
-    var k = (nint p1) => pʗ1.Set(p1);
+    var k = (nint p1) => recvʗ3.Set(p1);
     k(7);
-    var recvʗ3 = p.Value.inner;
-    var m = () => recvʗ3.Get();
+    var recvʗ4 = p.Value.inner;
+    var m = [GoWrapper("inner.Get-fm")] () => recvʗ4.Get();
     var evalᴛ2 = m();
     fmt.Println(l.v, evalᴛ2);
     
@@ -87,7 +88,7 @@ internal static void values() { GoFrame ᒐ = default; try {
         fmt.Println("deferred", Ꮡl.Value.v);
     }, ref ᒐ);
     defer(Ꮡl.Set, (nint)9, ref ᒐ);
-    var fs = slice<Action<nint>>([Ꮡl.Set, p.Set]);
+    var fs = slice<Action<nint>>([Ꮡl.Set, p.of(values_local.Ꮡinner).Set]);
     fs[1](10);
     fmt.Println(l.v);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }

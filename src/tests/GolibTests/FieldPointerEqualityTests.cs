@@ -84,7 +84,7 @@ public class FieldPointerEqualityTests
     {
         ж<Renamed<@string>> r = Ꮡ(new Renamed<@string>());
 
-        Assert.AreEqual((nint)8, FieldRefBox<@string>.GoFieldOffsetOf(r, (FieldRefFunc<Renamed<@string>, @string>)Renamed<@string>.ᏑΔT), "ΔT is Go's T, after an int");
+        Assert.AreEqual((nint)8, go.golib.FieldRefBox.GoFieldOffsetOf(r, (FieldRefFunc<Renamed<@string>, @string>)Renamed<@string>.ᏑΔT), "ΔT is Go's T, after an int");
     }
 
     [TestMethod]

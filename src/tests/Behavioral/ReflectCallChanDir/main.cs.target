@@ -28,7 +28,7 @@ partial struct Named /*chan nint*/;
 
 partial struct NamedR /*<-chan nint*/;
 
-public delegate @string RF(/*<-*/channel<nint> _);
+[GoDescriptorType(Self = typeof(Func<global::go.golib.RecvChanᴅ<nint>, @string>))] public delegate @string RF(/*<-*/channel<nint> _);
 
 internal static @string kind(any c) { return fmt.Sprintf("%T"u8, c); }
 
@@ -94,25 +94,25 @@ internal static void main() {
 
     i = t;
     var iv = reflect.ValueOf(Ꮡi).Elem();
-    var evalᴛ1 = reflect.ValueOf(recv);
-    var evalᴛ2 = reflect.ValueOf(send);
+    var evalᴛ1 = reflect.ValueOf(global::go.golib.DeclaredType.Of<Func</*<-*/channel<nint>, @string>>(recv, typeof(Func<global::go.golib.RecvChanᴅ<nint>, @string>)));
+    var evalᴛ2 = reflect.ValueOf(global::go.golib.DeclaredType.Of<Func<channel/*<-*/<nint>, @string>>(send, typeof(Func<global::go.golib.SendChanᴅ<nint>, @string>)));
     var evalᴛ3 = reflect.ValueOf(both);
-    var evalᴛ4 = reflect.ValueOf([GoFunc("main.func1")] @string (/*<-*/channel<nint> cΔ1) => kind(cΔ1.AsRecvOnly()));
-    var evalᴛ5 = reflect.ValueOf([GoFunc("main.func2")] @string (channel/*<-*/<nint> cΔ2) => kind(cΔ2.AsSendOnly()));
+    var evalᴛ4 = reflect.ValueOf(global::go.golib.DeclaredType.Of<Func</*<-*/channel<nint>, @string>>([GoFunc("main.func1")] @string (/*<-*/channel<nint> cΔ1) => kind(cΔ1.AsRecvOnly()), typeof(Func<global::go.golib.RecvChanᴅ<nint>, @string>)));
+    var evalᴛ5 = reflect.ValueOf(global::go.golib.DeclaredType.Of<Func<channel/*<-*/<nint>, @string>>([GoFunc("main.func2")] @string (channel/*<-*/<nint> cΔ2) => kind(cΔ2.AsSendOnly()), typeof(Func<global::go.golib.SendChanᴅ<nint>, @string>)));
     var evalᴛ6 = reflect.ValueOf([GoFunc("main.func3")] @string (channel<nint> cΔ3) => kind(cΔ3));
     var tʗ1 = t;
-    var evalᴛ7 = reflect.ValueOf((/*<-*/channel<nint> p1) => tʗ1.Recv(p1));
+    var evalᴛ7 = reflect.ValueOf(global::go.golib.DeclaredType.Of<Func</*<-*/channel<nint>, @string>>([GoWrapper("T.Recv-fm")] (/*<-*/channel<nint> p1) => tʗ1.Recv(p1), typeof(Func<global::go.golib.RecvChanᴅ<nint>, @string>)));
     var tʗ2 = t;
-    var evalᴛ8 = reflect.ValueOf((channel/*<-*/<nint> p1) => tʗ2.Send(p1));
+    var evalᴛ8 = reflect.ValueOf(global::go.golib.DeclaredType.Of<Func<channel/*<-*/<nint>, @string>>([GoWrapper("T.Send-fm")] (channel/*<-*/<nint> p1) => tʗ2.Send(p1), typeof(Func<global::go.golib.SendChanᴅ<nint>, @string>)));
         var tʗ3 = t;
     var callees = slice<main_callees>([
         new("func", false, array<reflect.Value>([evalᴛ1, evalᴛ2, evalᴛ3])),
         new("literal", true, array<reflect.Value>([evalᴛ4, evalᴛ5, evalᴛ6])),
-        new("method value", true, array<reflect.Value>([evalᴛ7, evalᴛ8, reflect.ValueOf((channel<nint> p1) => tʗ3.Both(p1))])),
+        new("method value", true, array<reflect.Value>([evalᴛ7, evalᴛ8, reflect.ValueOf([GoWrapper("T.Both-fm")] (channel<nint> p1) => tʗ3.Both(p1))])),
         new("method", false, array<reflect.Value>([reflect.ValueOf(t).MethodByName("Recv"), reflect.ValueOf(t).MethodByName("Send"), reflect.ValueOf(t).MethodByName("Both")])),
         new("promoted", false, array<reflect.Value>([reflect.ValueOf(new E(t)).MethodByName("Recv"), reflect.ValueOf(new E(t)).MethodByName("Send"), reflect.ValueOf(new E(t)).MethodByName("Both")])),
         new("interface", false, array<reflect.Value>([iv.MethodByName("Recv"), iv.MethodByName("Send"), iv.MethodByName("Both")])),
-        new("interface value", true, array<reflect.Value>([reflect.ValueOf(i.Recv), reflect.ValueOf(i.Send), reflect.ValueOf(i.Both)]))
+        new("interface value", true, array<reflect.Value>([reflect.ValueOf(global::go.golib.DeclaredType.Of<Func</*<-*/channel<nint>, @string>>(i.Recv, typeof(Func<global::go.golib.RecvChanᴅ<nint>, @string>))), reflect.ValueOf(global::go.golib.DeclaredType.Of<Func<channel/*<-*/<nint>, @string>>(i.Send, typeof(Func<global::go.golib.SendChanᴅ<nint>, @string>))), reflect.ValueOf(i.Both)]))
     ]);
     foreach (var (_, vᴛ1) in range(callees)) {
         ref var f = ref heap(new main_callees(), out var Ꮡf);
@@ -140,9 +140,9 @@ internal static void main() {
         var xʗ1 = x;
         @try("RF of "u8 + a.n + ":"u8, [GoFunc("main.func5")] () => reflect.ValueOf(new RF(recv)).Call(xʗ1)[0]);
         var aʗ2 = a;
-        @try("fixed of "u8 + a.n + ":"u8, [GoFunc("main.func6")] () => reflect.ValueOf(((Funcꓸꓸꓸ</*<-*/channel<nint>, nint, @string>)(@fixed))).Call(slice<reflect.Value>([aʗ2.v, reflect.ValueOf((nint)3)]))[0]);
+        @try("fixed of "u8 + a.n + ":"u8, [GoFunc("main.func6")] () => reflect.ValueOf(global::go.golib.DeclaredType.Of<Funcꓸꓸꓸ</*<-*/channel<nint>, nint, @string>>(@fixed, typeof(Funcꓸꓸꓸ<global::go.golib.RecvChanᴅ<nint>, nint, @string>))).Call(slice<reflect.Value>([aʗ2.v, reflect.ValueOf((nint)3)]))[0]);
         var aʗ3 = a;
-        @try("CallSlice of "u8 + a.n + ":"u8, [GoFunc("main.func7")] () => reflect.ValueOf(((Funcꓸꓸꓸ</*<-*/channel<nint>, nint, @string>)(@fixed))).CallSlice(slice<reflect.Value>([aʗ3.v, reflect.ValueOf(slice<nint>([3, 4]))]))[0]);
+        @try("CallSlice of "u8 + a.n + ":"u8, [GoFunc("main.func7")] () => reflect.ValueOf(global::go.golib.DeclaredType.Of<Funcꓸꓸꓸ</*<-*/channel<nint>, nint, @string>>(@fixed, typeof(Funcꓸꓸꓸ<global::go.golib.RecvChanᴅ<nint>, nint, @string>))).CallSlice(slice<reflect.Value>([aʗ3.v, reflect.ValueOf(slice<nint>([3, 4]))]))[0]);
         var aʗ4 = a;
         var tʗ4 = t;
         @try("Method.Func of "u8 + a.n + ":"u8, [GoFunc("main.func8")] () => {
@@ -151,7 +151,7 @@ internal static void main() {
         });
         var aʗ5 = a;
         var tʗ5 = t;
-        @try("expression of "u8 + a.n + ":"u8, [GoFunc("main.func9")] () => reflect.ValueOf(((Func<T, /*<-*/channel<nint>, @string>)(main_package.Recv))).Call(slice<reflect.Value>([reflect.ValueOf(tʗ5), aʗ5.v]))[0]);
+        @try("expression of "u8 + a.n + ":"u8, [GoFunc("main.func9")] () => reflect.ValueOf(global::go.golib.DeclaredType.Of<Func<T, /*<-*/channel<nint>, @string>>(((Func<T, /*<-*/channel<nint>, @string>)(main_package.Recv)), typeof(Func<T, global::go.golib.RecvChanᴅ<nint>, @string>))).Call(slice<reflect.Value>([reflect.ValueOf(tʗ5), aʗ5.v]))[0]);
 
         if (a.n == "<-chan"u8 || a.n == "chan<-"u8 || a.n == "nil <-chan"u8) {
             var xʗ2 = x;
@@ -165,41 +165,41 @@ internal static void main() {
         var xʗ3 = x;
         @try("NamedR of "u8 + a.n + ":"u8, [GoFunc("main.func11")] () => reflect.ValueOf(namedR).Call(xʗ3)[0]);
         var aʗ6 = a;
-        @try("variadic of "u8 + a.n + ":"u8, [GoFunc("main.func12")] () => reflect.ValueOf(((Funcꓸꓸꓸ<nint, /*<-*/channel<nint>, @string>)(many))).Call(slice<reflect.Value>([reflect.ValueOf((nint)7), aʗ6.v, aʗ6.v]))[0]);
+        @try("variadic of "u8 + a.n + ":"u8, [GoFunc("main.func12")] () => reflect.ValueOf(global::go.golib.DeclaredType.Of<Funcꓸꓸꓸ<nint, /*<-*/channel<nint>, @string>>(many, typeof(Funcꓸꓸꓸ<nint, global::go.golib.RecvChanᴅ<nint>, @string>))).Call(slice<reflect.Value>([reflect.ValueOf((nint)7), aʗ6.v, aʗ6.v]))[0]);
         var xʗ4 = x;
         @try("MakeFunc of "u8 + a.n + ":"u8, [GoFunc("main.func13")] () => {
-            var f = reflect.MakeFunc(reflect.TypeOf(recv), [GoFunc("main.func13.1")] (slice<reflect.Value> @in) => slice<reflect.Value>([reflect.ValueOf(fmt.Sprint("made ", @in[0].Cap()))]));
+            var f = reflect.MakeFunc(reflect.TypeOf(global::go.golib.DeclaredType.Of<Func</*<-*/channel<nint>, @string>>(recv, typeof(Func<global::go.golib.RecvChanᴅ<nint>, @string>))), [GoFunc("main.func13.1")] (slice<reflect.Value> @in) => slice<reflect.Value>([reflect.ValueOf(fmt.Sprint("made ", @in[0].Cap()))]));
             return f.Call(xʗ4)[0];
         });
         var xʗ5 = x;
         @try("MakeFunc result "u8 + a.n + ":"u8, [GoFunc("main.func14")] () => {
             var xʗ6 = xʗ5;
-            return reflect.MakeFunc(reflect.TypeOf(give), [GoFunc("main.func14.1")] (slice<reflect.Value> _Δp0) => xʗ6).Call(default)[0].Cap();
+            return reflect.MakeFunc(reflect.TypeOf(global::go.golib.DeclaredType.Of<Func</*<-*/channel<nint>>>(give, typeof(Func<global::go.golib.RecvChanᴅ<nint>>))), [GoFunc("main.func14.1")] (slice<reflect.Value> _Δp0) => xʗ6).Call(default)[0].Cap();
         });
         var m = new map<@string, /*<-*/channel<nint>>{};
         var aʗ7 = a;
         var mʗ1 = m;
         @try("SetMapIndex of "u8 + a.n + ":"u8, [GoFunc("main.func15")] () => {
-            reflect.ValueOf(mʗ1).SetMapIndex(reflect.ValueOf("k"), aʗ7.v);
+            reflect.ValueOf(global::go.golib.DeclaredType.Of(mʗ1, typeof(map<@string, global::go.golib.RecvChanᴅ<nint>>))).SetMapIndex(reflect.ValueOf("k"), aʗ7.v);
             return cap(mʗ1["k"]);
         });
         var s = slice</*<-*/channel<nint>>([default]);
         var aʗ8 = a;
         var sʗ1 = s;
         @try("Append of "u8 + a.n + ":"u8, [GoFunc("main.func16")] () => {
-            var sΔ1 = reflect.Append(reflect.ValueOf(sʗ1), aʗ8.v);
+            var sΔ1 = reflect.Append(reflect.ValueOf(global::go.golib.DeclaredType.Of(sʗ1, typeof(slice<global::go.golib.RecvChanᴅ<nint>>))), aʗ8.v);
             return fmt.Sprint(sΔ1.Len(), sΔ1.Index(1).Cap());
         });
         var aʗ9 = a;
         var sʗ2 = s;
         @try("Set of an element, "u8 + a.n + ":"u8, [GoFunc("main.func17")] () => {
-            reflect.ValueOf(sʗ2).Index(0).Set(aʗ9.v);
+            reflect.ValueOf(global::go.golib.DeclaredType.Of(sʗ2, typeof(slice<global::go.golib.RecvChanᴅ<nint>>))).Index(0).Set(aʗ9.v);
             return cap(sʗ2[0]);
         });
         ref var r = ref heap<array</*<-*/channel<nint>>>(new /*<-*/channel<nint>[]{}.array(2), out var Ꮡr);
         var aʗ10 = a;
         @try("Set of an array's, "u8 + a.n + ":"u8, [GoFunc("main.func18")] () => {
-            reflect.ValueOf(Ꮡr).Elem().Index(1).Set(aʗ10.v);
+            reflect.ValueOf(global::go.golib.DeclaredType.Of(Ꮡr, typeof(ж<array<global::go.golib.RecvChanᴅ<nint>>>))).Elem().Index(1).Set(aʗ10.v);
             return cap(Ꮡr.Value[1]);
         });
         var cc = new channel</*<-*/channel<nint>>(1, ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null));
@@ -233,9 +233,9 @@ internal static void main() {
         });
     }
     var argsʗ1 = args;
-    @try("two", [GoFunc("main.func22")] () => reflect.ValueOf(two).Call([argsʗ1[1].v, argsʗ1[0].v])[0]);
+    @try("two", [GoFunc("main.func22")] () => reflect.ValueOf(global::go.golib.DeclaredType.Of<Func<channel/*<-*/<nint>, /*<-*/channel<nint>, @string>>(two, typeof(Func<global::go.golib.SendChanᴅ<nint>, global::go.golib.RecvChanᴅ<nint>, @string>))).Call([argsʗ1[1].v, argsʗ1[0].v])[0]);
     var argsʗ2 = args;
-    @try("two swapped", [GoFunc("main.func23")] () => reflect.ValueOf(two).Call([argsʗ2[0].v, argsʗ2[1].v])[0]);
+    @try("two swapped", [GoFunc("main.func23")] () => reflect.ValueOf(global::go.golib.DeclaredType.Of<Func<channel/*<-*/<nint>, /*<-*/channel<nint>, @string>>(two, typeof(Func<global::go.golib.SendChanᴅ<nint>, global::go.golib.RecvChanᴅ<nint>, @string>))).Call([argsʗ2[0].v, argsʗ2[1].v])[0]);
     types();
 }
 

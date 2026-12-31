@@ -246,7 +246,7 @@ internal static void ServeHTTP⁔(/*this*/ ж<Handler> Ꮡh, http.ResponseWriter
 
     [GoFunc("(*Handler).ServeHTTP.func1")] void internalError(error errΔ3) {
         rw.WriteHeader(http.StatusInternalServerError);
-        Ꮡh.Value.printf("CGI error: %v", errΔ3);
+        Ꮡh.printf("CGI error: %v", errΔ3);
     }
 
     var cmd = Ꮡ(new exec.Cmd(

@@ -227,15 +227,16 @@ const (
 	// conversion is refused instead, naming the cycle and the field that closes it (structLoadCycleRefusal.go).
 	diagnosticStructLoadCycleRefused = "GO2CS2021"
 
-	// diagnosticGenericNamedPointerRefused: a generic named pointer type (`type G[T any] *T`), or a defined type over an
-	// instantiation of one. Its pointer struct takes no type parameters, so the package would not compile; the
-	// conversion is refused, naming the declaration (genericNamedPointerRefusal.go).
+	// diagnosticGenericNamedPointerRefused: RETIRED, no longer reported. It refused a generic named pointer type
+	// (`type G[T any] *T`) and a defined type over an instantiation of one, which now convert
+	// (namedPointerGenericDefinition, visitTypeSpec.go). The code stays registered so its number is not given to another
+	// refusal.
 	diagnosticGenericNamedPointerRefused = "GO2CS2022"
 
-	// diagnosticDefinedOverAliasTargetRefused: a defined type over an alias of a func, pointer or struct literal type
-	// that no declaration of the converting package spells: another package's alias, one reached through a dot import
-	// or an alias of such an alias, or an instantiated generic alias. The emitters for those kinds read the literal's
-	// syntax (definedOverAliasTargetRefusal.go).
+	// diagnosticDefinedOverAliasTargetRefused: a defined type over another package's alias of a func or struct literal
+	// type with a name that package does not export, reached directly, through a dot import or an alias of such an
+	// alias, or by an instantiated generic alias. The emitters for those kinds read the literal's syntax, which the
+	// converting package cannot write then (definedOverAliasTargetRefusal.go).
 	diagnosticDefinedOverAliasTargetRefused = "GO2CS2023"
 
 	// diagnosticGenericDefinedInterfaceRefused: a defined type over a NAMED interface whose `using` alias would need type
@@ -243,15 +244,14 @@ const (
 	// over an interface instantiated with that function's type parameters (genericDefinedInterfaceRefusal.go).
 	diagnosticGenericDefinedInterfaceRefused = "GO2CS2024"
 
-	// diagnosticFuncTypeParamRefused: a type parameter whose constraint names a func type (`[F ~func() bool]`,
-	// `interface{ func(int) }`, a union with a func term). No C# constraint makes a type parameter callable, so the
-	// generic declaration would not compile; the conversion is refused, naming the declaration and its type parameter
-	// (funcTypeParamRefusal.go).
+	// diagnosticFuncTypeParamRefused: RETIRED, no longer reported. It refused a type parameter whose constraint names a func type
+	// beside a method or another type, which now converts (funcTypeParams.go). The code stays registered so its number is not
+	// given to another refusal.
 	diagnosticFuncTypeParamRefused = "GO2CS2025"
 
-	// diagnosticMethodValuePastPointerRefused: a method value, or a deferred or spawned call, of a value method promoted
-	// through a pointer embed past another package's UNEXPORTED embed. Go binds a copy of the value the method is declared
-	// on, and the converted code cannot name the unexported embed to take it (methodValuePastPointerRefusal.go).
+	// diagnosticMethodValuePastPointerRefused: RETIRED, no longer reported. It refused a method value, or a deferred or
+	// spawned call, of a method promoted through a pointer embed past another package's UNEXPORTED embed, which now
+	// converts (boundHiddenEmbed). The code stays registered so its number is not given to another refusal.
 	diagnosticMethodValuePastPointerRefused = "GO2CS2026"
 
 	// diagnosticUnsafeSlotWriteRefused: a write through `(*unsafe.Pointer)(unsafe.Pointer(p))` whose converted conversion
@@ -274,6 +274,10 @@ const (
 	// unexported method the adapter this package gets cannot call, for one of GO2CS2016's reasons, so a call through the
 	// conversion does nothing and answers a zero value (foreignPromotionRecord.go, warnForeignPromotionStub).
 	diagnosticForeignPromotionStub = "GO2CS2030"
+
+	// diagnosticUnsupportedPackageRefused: a package of a module that converts and cannot run, named with the way out
+	// (unsupportedModule.go, unsupportedPackages).
+	diagnosticUnsupportedPackageRefused = "GO2CS2031"
 )
 
 // diagnosticPositionPattern splits "file:line[:col]". The file part is matched lazily up to the LAST

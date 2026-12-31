@@ -80,6 +80,19 @@ public static class GoTwin
     /// <summary>The <see cref="channel{T}"/> a <see cref="GoChanCell"/> stores, by reference.</summary>
     public static ref channel<T> Chan<T>(ref GoChanCell cell) => ref Unsafe.As<GoChanCell, channel<T>>(ref cell);
 
+    /// <summary>
+    /// The generic struct that a field stores over a stand-in, by reference: a <c>Wrap&lt;A&gt;</c> kept as a
+    /// <c>Wrap&lt;EmptyStruct&gt;</c>, where <c>A</c> reaches itself through the field. The struct holds nothing of its type
+    /// argument by value there, or <c>A</c> would hold itself, so the two have one layout.
+    /// </summary>
+    /// <typeparam name="TCell">The stored struct.</typeparam>
+    /// <typeparam name="T">The same generic struct at the Go type's arguments.</typeparam>
+    /// <param name="cell">The storage.</param>
+    public static ref T Shape<TCell, T>(ref TCell cell) where TCell : struct where T : struct => ref Unsafe.As<TCell, T>(ref cell);
+
+    /// <summary>The storage holding <paramref name="value"/>: such a field's initializer.</summary>
+    public static TCell ShapeCell<TCell, T>(T value) where TCell : struct where T : struct => Unsafe.As<T, TCell>(ref value);
+
     // The cell holding a value: a twin field's initializer (an array's `new(N)`, a channel's direction stamp).
 
     /// <summary>The <see cref="GoSliceCell"/> holding <paramref name="value"/>.</summary>
@@ -107,6 +120,8 @@ public static class GoTwin
         GoArrayCell => RuntimeHelpers.Box(ref Unsafe.As<GoArrayCell, byte>(ref Unsafe.Unbox<GoArrayCell>(cell)), logical.TypeHandle)!,
         GoMapCell => RuntimeHelpers.Box(ref Unsafe.As<GoMapCell, byte>(ref Unsafe.Unbox<GoMapCell>(cell)), logical.TypeHandle)!,
         GoChanCell => RuntimeHelpers.Box(ref Unsafe.As<GoChanCell, byte>(ref Unsafe.Unbox<GoChanCell>(cell)), logical.TypeHandle)!,
+        // A generic struct over a stand-in (Shape): the same generic type at the Go type's arguments.
+        ValueType when IsShapeOf(cell.GetType(), logical) => RuntimeHelpers.Box(ref Unsafe.As<RawBox>(cell).Data, logical.TypeHandle)!,
         _ => throw new ArgumentException($"go2cs: {cell.GetType().FullName} is not a layout twin", nameof(cell))
     };
 
@@ -116,6 +131,9 @@ public static class GoTwin
         ref byte data = ref Unsafe.As<RawBox>(value).Data;
         return RuntimeHelpers.Box(ref data, cell.TypeHandle)!;
     }
+
+    private static bool IsShapeOf(Type cell, Type logical) =>
+        cell.IsGenericType && logical.IsGenericType && cell.GetGenericTypeDefinition() == logical.GetGenericTypeDefinition();
 
     // The first field of every boxed value starts right after the object header: a boxed struct's bytes.
     private sealed class RawBox

@@ -31,8 +31,8 @@ using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b4c656e282920696e747d", "Row_T")]
-[assembly: GoInlineConstraintLift("Again", 0, "Again_T")]
-[assembly: GoInlineConstraintLift("Grow", 0, "Grow_T")]
+[assembly: GoInlineConstraintLift("Again", 0, "Row_T")]
+[assembly: GoInlineConstraintLift("Grow", 0, "Row_T")]
 [assembly: GoInlineConstraintLift("Row", 0, "Row_T")]
 // </ExportedTypeAliases>
 
@@ -43,7 +43,6 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement(typeof(Again<,>), typeof(Again_T))]
 [assembly: GoImplement(typeof(Again<,>), typeof(Row_T))]
 // </InterfaceImplementations>
 
@@ -58,7 +57,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AA4MwoKUAAwKkNSiguqQ")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA4MwoKUAAgKkJSiguqQ")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessConstraintForms;
@@ -75,11 +74,9 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial interface Again_T {}
-    public partial interface Grow_T {}
     public partial interface Row_T {}
     public partial interface Stringish {}
-    [GoTypeArgs("T")] [GoValueClone("One")] public partial struct Again<T, TΔAgain_T> {}
+    [GoTypeArgs("T")] [GoValueClone("One")] public partial struct Again<T, TΔRow_T> {}
     [GoTypeArgs("T")] public partial struct Row<T, TΔRow_T> {}
     // </TypeAccessibility>
 
@@ -98,10 +95,7 @@ public static partial class lib_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
-    public interface Again_TΔshape<T> { static abstract nint Len(T self); }
     public interface Row_TΔshape<T> { static abstract nint Len(T self); }
-    public readonly partial struct Again_TΔshapeDyn<T> : Again_TΔshape<T> { static global::System.Func<T, nint> ᴛLen; public static nint Len(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛLen, typeof(T), "Len")(self); }
-    public readonly partial struct Again_TΔshapeOf<T> : Again_TΔshape<T> where T : Again_T { public static nint Len(T self) => self.Len(); }
     public readonly partial struct Row_TΔshapeDyn<T> : Row_TΔshape<T> { static global::System.Func<T, nint> ᴛLen; public static nint Len(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛLen, typeof(T), "Len")(self); }
     public readonly partial struct Row_TΔshapeOf<T> : Row_TΔshape<T> where T : Row_T { public static nint Len(T self) => self.Len(); }
     // </ShapeWitnesses>
@@ -124,7 +118,7 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛAgain {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Len<T, TΔAgain_T>(this Again<T, TΔAgain_T> a) where TΔAgain_T : struct, Again_TΔshape<T> => lib_package.Len⁔<T, TΔAgain_T>(a);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Len<T, TΔRow_T>(this Again<T, TΔRow_T> a) where TΔRow_T : struct, Row_TΔshape<T> => lib_package.Len⁔<T, TΔRow_T>(a);
 }
 partial class libᴛRow {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint /*n*/ Total<T, TΔRow_T>(this ref Row<T, TΔRow_T> r) where TΔRow_T : struct, Row_TΔshape<T> => lib_package.Total⁔<T, TΔRow_T>(ref r);

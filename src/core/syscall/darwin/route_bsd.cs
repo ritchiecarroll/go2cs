@@ -196,7 +196,7 @@ public static (slice<byte>, error) RouteRIB(nint facility, nint param) {
             return (default, err);
         }
     }
-    return (tab.slice(0, (nint)(n)), default);
+    return (tab.slice(0, n), default);
 }
 
 // RoutingMessage represents a routing message.

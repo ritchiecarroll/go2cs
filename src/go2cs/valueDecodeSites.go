@@ -39,7 +39,7 @@ func collectValueDecodeSites(files []*ast.File, info *types.Info, admission *inl
 	}
 
 	// On the -cgo route a marked C struct is a site whatever the admission decided (valueDecodeSite).
-	if len(blocked) == 0 && !cgoRouteActive {
+	if len(blocked) == 0 && !cgoRouteActive && len(packageForeignStructs) == 0 {
 		return nil
 	}
 
@@ -92,7 +92,7 @@ func valueDecodeSite(stack []ast.Node, info *types.Info, blocked map[string]stri
 		return false
 	}
 
-	if key, ok := inlineTypeKey(pointer.Elem()); !(ok && blocked[key] != "") && cgoStructMarker(pointer.Elem()) == "" {
+	if key, ok := inlineTypeKey(pointer.Elem()); !(ok && blocked[key] != "") && cgoStructMarker(pointer.Elem()) == "" && !isForeignStruct(pointer.Elem()) {
 		return false
 	}
 

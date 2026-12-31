@@ -207,4 +207,6 @@ func main() {
 	pa := &arr
 	arr[pick(&mf["a"].f.S)].Inc()
 	fmt.Println("index hop", mf["a"].f.n, pa[1].n)
+
+	elementChains()
 }

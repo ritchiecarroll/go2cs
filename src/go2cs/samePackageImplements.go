@@ -200,7 +200,7 @@ func recordSamePackageImplements(fset *token.FileSet, packageTypes *types.Packag
 				continue
 			}
 
-			if types.Implements(target, iface) && generatorCanForwardMethodSet(target, iface, packageTypes) {
+			if types.Satisfies(target, iface) && generatorCanForwardMethodSet(target, iface, packageTypes) {
 				visitor.convertToInterfaceType(ifaceNamed, target, "")
 			}
 
@@ -211,7 +211,7 @@ func recordSamePackageImplements(fset *token.FileSet, packageTypes *types.Packag
 			// distinct C# identities. Without the pointer record a consumer's `var i Iface = &t` has
 			// nothing to reference and mints a local adapter — the very second identity this file
 			// exists to eliminate.
-			if !types.Implements(pointerTarget, iface) {
+			if !types.Satisfies(pointerTarget, iface) {
 				continue
 			}
 
@@ -325,7 +325,7 @@ func recordSamePackageGenericImplements(visitor *Visitor, targets, genericTarget
 	record := func(target, iface *types.Named) {
 		methods, ok := iface.Underlying().(*types.Interface)
 
-		if ok && types.Implements(target, methods) && generatorCanForwardMethodSet(target, methods, packageTypes) {
+		if ok && types.Satisfies(target, methods) && generatorCanForwardMethodSet(target, methods, packageTypes) {
 			visitor.convertToInterfaceType(iface, target, "")
 		}
 	}

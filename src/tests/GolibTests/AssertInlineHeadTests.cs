@@ -42,6 +42,14 @@ internal sealed class inlineHeadInterfaceAdapter(object inner) : IInlineHeadProb
     public nint Probe() => -1;
 }
 
+// An interface value of a type that its package cannot give the interface to: a wrapper over a copy.
+internal sealed class inlineHeadValueAdapter(object value) : IInlineHeadProbe, IValueAdapter
+{
+    public object? Value => value;
+
+    public nint Probe() => 0;
+}
+
 // A pointer-sourced interface value (`var p Probe = &t`), as AdapterImplTemplate emits it.
 internal sealed class inlineHeadTargetжIInlineHeadProbe(ж<inlineHeadTarget> box) : IInlineHeadProbe, IжAdapter
 {
@@ -163,6 +171,76 @@ public class AssertInlineHeadTests
         Assert.IsTrue(probeOk, "*T's method set is the same for a nil *T");
         Assert.AreSame(typedNil, ((IжAdapter)probe!).Box);
         Assert.AreEqual((nint)(-1), probe!.Probe());
+    }
+
+    // `x.(*T)`, `x.([]T)` and `x.(T)` in generic code pass no lengths, `x._<slice<T>>(ᐧ, [])`: the head answers those too, and
+    // a container that does not match is a miss before the body's tiers. An adapter, a typed nil and a raw string are not.
+    [TestMethod]
+    public void TheFormsOfGenericCodeAnswerAsThePlainOnes()
+    {
+        ж<inlineHeadTarget> box = new StandardBox<inlineHeadTarget>(new inlineHeadTarget { Field = 3 });
+        object adapter = new inlineHeadTargetжIInlineHeadProbe(box);
+        object wrapped = new inlineHeadInterfaceAdapter(new slice<nint>([1, 2]));
+        object typedNil = global::go.ж<inlineHeadTarget>.NilBox;
+        object raw = "go";
+
+        Assert.AreSame(box, adapter._<ж<inlineHeadTarget>>(ᐧ, []).Item1);
+        Assert.IsTrue(adapter._<ж<inlineHeadTarget>>(out ж<inlineHeadTarget> unwrapped, []));
+        Assert.AreSame(box, unwrapped);
+        Assert.AreSame(box, adapter._<ж<inlineHeadTarget>>([]));
+        Assert.AreEqual((nint)2, len(wrapped._<slice<nint>>(ᐧ, []).Item1));
+        Assert.AreSame(typedNil, typedNil._<ж<inlineHeadTarget>>(ᐧ, []).Item1);
+        Assert.AreEqual("go", raw._<@string>(ᐧ, []).Item1.ToString());
+        Assert.IsTrue(box is object pointer && pointer._<IInlineHeadProbe>(ᐧ, []).Item2);
+
+        foreach (object other in new object[] { new slice<@string>(["a"]), new map<nint, nint>(), new channel<nint>(1), new array<nint>(2), box, (nint)9, raw, typedNil })
+        {
+            Assert.IsFalse(other._<slice<nint>>(ᐧ, []).Item2);
+            Assert.IsFalse(other._<map<@string, nint>>(ᐧ, []).Item2);
+            Assert.IsFalse(other._<channel<@string>>(ᐧ, []).Item2);
+            Assert.IsFalse(other._<ж<nint>>(out _, []));
+            Assert.ThrowsException<PanicException>(() => other._<slice<nint>>([]));
+        }
+    }
+
+    // A value of a type parameter that is a number, a string or a struct, which a generic type switch asks for first: every value of
+    // another type misses, and what stands for one of it does not.
+    [TestMethod]
+    public void AValueTypeTakesItselfAndWhatStandsForIt()
+    {
+        inlineHeadTarget held = new() { Field = 3 };
+        ж<inlineHeadTarget> box = new StandardBox<inlineHeadTarget>(held);
+
+        object?[] values =
+        [
+            null, (nint)9, (@string)"go", 1.5D, true, held, box, new slice<nint>([1]), new map<nint, nint>(), new inlineHeadInner(),
+            new inlineHeadTargetжIInlineHeadProbe(box), global::go.ж<inlineHeadTarget>.NilBox, ((Action?)null).OrTypedNilFunc()
+        ];
+
+        for (int i = 0; i < values.Length; i++)
+        {
+            Assert.AreEqual(i == 1, values[i]._<nint>(out nint number, []), $"int, value {i}");
+            Assert.AreEqual(i == 1 ? 9 : 0, number);
+            Assert.AreEqual(i == 2, values[i]._<@string>(out @string text, []), $"string, value {i}");
+            Assert.AreEqual(i == 2 ? "go" : "", text.ToString());
+            Assert.AreEqual(i == 3, values[i]._<double>(out _, []), $"float64, value {i}");
+            Assert.AreEqual(i == 5, values[i]._<inlineHeadTarget>(out inlineHeadTarget value, []), $"struct, value {i}");
+            Assert.AreEqual((nint)(i == 5 ? 3 : 0), value.Field);
+            Assert.AreEqual(i > 0, values[i]._<object>(out _, []), $"any, value {i}");
+        }
+
+        object number9 = new inlineHeadValueAdapter((nint)9), twice = new inlineHeadInterfaceAdapter(new inlineHeadValueAdapter(held));
+
+        Assert.IsTrue(number9._<nint>(out nint nine, []) && nine == 9, "an int in a wrapper");
+        Assert.IsFalse(number9._<@string>(out _, []));
+        Assert.IsTrue(twice._<inlineHeadTarget>(out inlineHeadTarget inner, []) && inner.Field == 3, "a struct in two");
+        Assert.IsTrue(new inlineHeadInterfaceAdapter((nint)4)._<nint>(out nint four, []) && four == 4, "an int behind an interface");
+        Assert.IsTrue("raw"._<@string>(out @string raw, []) && raw == "raw"u8, "a C# string");
+
+        // The assertion by a Type asks the body alone, with no head before it.
+        Assert.IsTrue(TryTypeAssert((nint)9, typeof(nint), out object? same) && same is nint and 9);
+        Assert.IsTrue(TryTypeAssert((@string)"go", typeof(object), out _));
+        Assert.IsFalse(TryTypeAssert((nint)9, typeof(@string), out _));
     }
 
     [TestMethod]

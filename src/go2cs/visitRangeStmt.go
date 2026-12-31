@@ -618,7 +618,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 				keyType = v.getCSharpTypeName(v.getExprType(rangeStmt.Key)) + " "
 			}
 
-			context.innerPrefix = fmt.Sprintf("%s%s%s = %s;", v.newline, v.indent(v.indentLevel+1), keyExpr, v.rangedFuncValue(rangeStmt, rangeStmt.Key, iterExpr))
+			context.innerPrefix = v.rangeAssignVar(rangeStmt, rangeStmt.Key, keyExpr, iterExpr, "")
 
 			return iterExpr
 		}
@@ -951,7 +951,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 				decl = "nint "
 			}
 
-			context.innerPrefix = fmt.Sprintf("%s%s%s = %s;", v.newline, v.indent(v.indentLevel+1), keyExpr, iterExpr)
+			context.innerPrefix = v.rangeAssignVar(rangeStmt, rangeStmt.Key, keyExpr, iterExpr, "")
 		default:
 			iterExpr = scalarIterExpr()
 
@@ -1287,6 +1287,10 @@ func isYieldFunc(t types.Type) int {
 // (valueAssignMethod; DESIGN-array-reassign-in-place.md §8 C5), so a slice or a pointer taken from it before the loop
 // sees each element, as in Go; any other variable is stored, with the clone suffix the caller computed.
 func (v *Visitor) rangeAssignVar(rangeStmt *ast.RangeStmt, goExpr ast.Expr, rendered, temp, cloneSuffix string) string {
+	if store, isHeader := v.headerStoreValue(goExpr, rangedType(rangeStmt, goExpr, v.info.TypeOf(rangeStmt.X)), temp); isHeader {
+		return v.newline + v.indent(v.indentLevel+1) + store
+	}
+
 	if method := v.valueAssignMethodAt(goExpr); method != "" && !v.selectMapElementTarget(goExpr) {
 		return fmt.Sprintf("%s%s%s;", v.newline, v.indent(v.indentLevel+1), v.valueAssignCall(method, v.valueAssignTarget(goExpr, v.info.TypeOf(goExpr), rendered), temp))
 	}
@@ -1296,7 +1300,7 @@ func (v *Visitor) rangeAssignVar(rangeStmt *ast.RangeStmt, goExpr ast.Expr, rend
 		temp, cloneSuffix = temp+cloneSuffix, ""
 	}
 
-	return fmt.Sprintf("%s%s%s = %s%s;", v.newline, v.indent(v.indentLevel+1), rendered, v.rangedFuncValue(rangeStmt, goExpr, temp), cloneSuffix)
+	return fmt.Sprintf("%s%s%s = %s%s;%s", v.newline, v.indent(v.indentLevel+1), rendered, v.rangedFuncValue(rangeStmt, goExpr, temp), cloneSuffix, v.headerFieldCommitAfter(goExpr))
 }
 
 // rangedFuncValue is the iteration temporary temp as the clause's variable goExpr takes it, the clause's key or its value:

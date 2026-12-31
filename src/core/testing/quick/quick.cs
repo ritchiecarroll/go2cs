@@ -266,7 +266,7 @@ internal static nint /*maxCount*/ getMaxCount⁔(/*this*/ ref Config c) {
     maxCount = c.MaxCount;
     if (maxCount == 0) {
         if (c.MaxCountScale != 0D) {
-            maxCount = (nint)(c.MaxCountScale * (float64)(defaultMaxCount.Value));
+            maxCount = trunc<nint>(c.MaxCountScale * (float64)(defaultMaxCount.Value));
         } else {
             maxCount = defaultMaxCount.Value;
         }

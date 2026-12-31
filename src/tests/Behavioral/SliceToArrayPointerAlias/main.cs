@@ -115,7 +115,7 @@ internal static void reads(@string name, slice<byte> b) {
     nint i = 3;
     fmt.Println(name, "index", array<byte>.Read(b, 8)[0], array<byte>.Read(b, 8)[i], array<byte>.Read(b, 8)[i + 1], ((tag)array<byte>.Read(b, 2))[1]);
     var recvʗ1 = ((tag)array<byte>.Read(b[2..], 2)).Clone();
-    var first = () => recvʗ1.first();
+    var first = [GoWrapper("tag.first-fm")] () => recvʗ1.first();
     fmt.Println(name, "method", ((tag)array<byte>.Read(b, 2)).first(), ((tag)array<byte>.Read(b[1..], 2)).first(), first());
     fmt.Println(name, "own copy", ((tag)array<byte>.Read(b, 2)).scribble(), ((tag)array<byte>.Read(b, 2)).scribble(), array<tag>.Read(GoReflect.WithElemDims(new tag[]{(tag)new array<byte>(b, 2)}.slice(), 2), 1)[0].scribble(), b[0]);
     nint big = 0;
@@ -297,10 +297,12 @@ internal static partial void main() {
 
     fmt.Println("array length:", /* len(p) */ (nint)4, len(p.Value));
     fmt.Println("package:", packageFirst(), packageArray.Clone());
+
+    reflected();
 }
 
 internal static tag recvᴛ1ʗ = ((tag)array<byte>.Read(slice<byte>([42, 43]), 2)).Clone();
-internal static Func<byte> packageFirst = () => recvᴛ1ʗ.first();
+internal static Func<byte> packageFirst = [GoWrapper("tag.first-fm")] () => recvᴛ1ʗ.first();
 
 internal static array<byte> packageArray = new array<byte>(slice<byte>([44, 45]), 2);
 

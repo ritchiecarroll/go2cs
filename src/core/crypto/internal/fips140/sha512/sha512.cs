@@ -318,11 +318,11 @@ internal static /*[64]*/ array<byte> checkSum⁔(/*this*/ ж<Digest> Ꮡd) {
 
     // Length in bits.
     len <<= 3;
-    var padlen = tmp.slice(0, (nint)(t + 16));
+    var padlen = tmp.slice(0, t + 16);
     // Upper 64 bits are always zero, because len variable has type uint64,
     // and tmp is already zeroed at that index, so we can skip updating it.
     // byteorder.BEPutUint64(padlen[t+0:], 0)
-    byteorder.BEPutUint64(padlen.slice((nint)(t + 8)), len);
+    byteorder.BEPutUint64(padlen.slice(t + 8), len);
     Ꮡd.Write(padlen);
 
     if (d.nx != 0) {

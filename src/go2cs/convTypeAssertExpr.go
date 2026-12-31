@@ -11,6 +11,7 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/token"
 	"go/types"
 	"strings"
 
@@ -105,9 +106,20 @@ func (v *Visitor) convTypeAssertExpr(typeAssertExpr *ast.TypeAssertExpr) string 
 	}
 
 	receiver := v.convExpr(typeAssertExpr.X, nil)
+	statement, undecided := v.assertedGoType(v.getExprType(typeAssertExpr.Type), exprType)
+
+	if statement != "" {
+		receiver += "." + statement
+	}
 
 	if targetType := v.getExprType(typeAssertExpr.Type); isFuncAssertTarget(targetType) {
-		return v.funcAssertExpr(receiver, typeExpr, exprType, safeAssertDescriminator, assertedSigArg(targetType))
+		sigArg := assertedSigArg(targetType)
+
+		if undecided && sigArg == "" {
+			sigArg = `""`
+		}
+
+		return v.funcAssertExpr(receiver, typeExpr, exprType, safeAssertDescriminator, sigArg)
 	}
 
 	// Before the lengths: an unnamed channel type states its direction, and its element's lengths with it.
@@ -116,7 +128,13 @@ func (v *Visitor) convTypeAssertExpr(typeAssertExpr *ast.TypeAssertExpr) string 
 	}
 
 	// The asserted type's array lengths, which its C# type does not carry (assertedArrayDims.go).
-	if dimsArgs := v.assertedDimsArgs(v.getExprType(typeAssertExpr.Type)); dimsArgs != "" {
+	dimsArgs := v.assertedDimsArgs(v.getExprType(typeAssertExpr.Type))
+
+	if undecided && dimsArgs == "" {
+		dimsArgs = "[]"
+	}
+
+	if dimsArgs != "" {
 		if safeAssertDescriminator != "" {
 			return fmt.Sprintf("%s._<%s>(%s, %s)", receiver, typeExpr, safeAssertDescriminator, dimsArgs)
 		}
@@ -144,6 +162,228 @@ func (v *Visitor) convTypeAssertExpr(typeAssertExpr *ast.TypeAssertExpr) string 
 	}
 
 	return fmt.Sprintf("%s._<%s>()", receiver, typeExpr)
+}
+
+// assertedGoType says how an assertion to t from a value of the interface type source tells golib which Go type it names,
+// where the C# type does not: `type Any interface{}` is emitted as `object`, so x.([]Any) and x.([]any) are one C# type, and
+// a value that reflect built is of one or the other (golib's NamedTypeValue). A type that names such an interface is stated,
+// `x.AsGoType(typeof(slice<Anyᴅ>))._<slice<Any>>(ᐧ)`. In generic code the type argument decides, which the C# type does not
+// carry: undecided, and golib refuses such a value by name. With neither, the C# type says it all.
+//
+// A function that reads reflect.TypeFor[T]() has the name of T in a companion parameter (descriptorCompanion.go), so there
+// x.(*T) is `x.IfGoType(typeof(ж<Tᴺ>))._<ж<T>>([])`. That says yes and never no: for T = []Any the companion is slice<object>,
+// which does not name Any, so a value of another type stays undecided.
+//
+// Only an empty interface holds a value of an unnamed type, which has no methods.
+func (v *Visitor) assertedGoType(t types.Type, source types.Type) (statement string, undecided bool) {
+	if isIface, isEmpty := isInterface(source); isIface && !isEmpty {
+		return "", false
+	}
+
+	if t == nil || !isUnnamedComposite(t) && !admitsUnnamedComposite(t) {
+		return "", false
+	}
+
+	if admitsUnnamedComposite(t) {
+		return "", true
+	}
+
+	if holdsInner(t, isTypeParamType) {
+		if holdsInner(t, v.hasDescriptorCompanion) {
+			statement = fmt.Sprintf("IfGoType(typeof(%s))", v.carrierTypeName(t))
+		}
+
+		return statement, true
+	}
+
+	// The forms that state lengths or directions are golib's undecided ones, so there an interface of any kind is stated.
+	// A channel is the exception, for the text's sake: `x.(chan error)` stays as Go has it, and refuses.
+	if !v.needsStatedType(t) {
+		sized := assertedSigArg(t) != "" || chanAssertArgs(t) == "" && v.assertedDimsArgs(t) != ""
+
+		if !(sized && (holdsInner(t, isInterfaceType) || holdsChanBelow(t))) && !(chanAssertArgs(t) != "" && (holdsInner(t, isInterfaceType) || holdsChanBelow(t))) {
+			return "", false
+		}
+	}
+
+	return fmt.Sprintf("AsGoType(typeof(%s))", v.carrierTypeName(t)), false
+}
+
+// hasDescriptorCompanion reports whether t is a type parameter of the function being written whose Go name it is given.
+func (v *Visitor) hasDescriptorCompanion(t types.Type) bool {
+	param, ok := types.Unalias(t).(*types.TypeParam)
+	return ok && v.currentFuncCompanionNames[param] != ""
+}
+
+// carrierTypeName renders t with the descriptor carrier of each defined interface type in it, slice<Anyᴅ> for []Any, with that of each
+// channel with a direction, slice<RecvChanᴅ<nint>> for []<-chan int, and the companion of each type parameter that has one, slice<Tᴺ> for
+// []T. The carrier is no Go type, so a placeholder of the package under conversion stands for it while t is rendered.
+func (v *Visitor) carrierTypeName(t types.Type) string {
+	return v.carrierTypeNameBy(t, v.getCSharpTypeName)
+}
+
+// recordCarrierTypeName is carrierTypeName for a record in package_info.cs, where a converted file's import aliases do not exist: a type of
+// another package is named by its package class, slice<SendChanᴅ<os_package.Signal>> for []chan<- os.Signal (shapeWitnessDeclType).
+func (v *Visitor) recordCarrierTypeName(t types.Type) string {
+	return v.carrierTypeNameBy(t, v.shapeWitnessDeclType)
+}
+
+// carrierTypeNameBy is carrierTypeName with spell for the types that need no carrier.
+func (v *Visitor) carrierTypeNameBy(t types.Type, spell func(types.Type) string) string {
+	var placeholders []string
+
+	named := substituteInner(t, func(inner types.Type) types.Type {
+		carrier := v.innerCarrierBy(inner, spell)
+
+		if v.hasDescriptorCompanion(inner) {
+			carrier = v.currentFuncCompanionNames[types.Unalias(inner).(*types.TypeParam)]
+		}
+
+		if carrier == "" {
+			return nil
+		}
+
+		placeholder := fmt.Sprintf("carrier%dᴅ", len(placeholders)/2)
+		placeholders = append(placeholders, placeholder, carrier)
+
+		return types.NewNamed(types.NewTypeName(token.NoPos, v.pkg, placeholder, nil), types.NewStruct(nil, nil), nil)
+	})
+
+	return strings.NewReplacer(placeholders...).Replace(spell(named))
+}
+
+// innerCarrier is the descriptor carrier that stands for t inside another type, or "" where t is named by its own C# type.
+func (v *Visitor) innerCarrier(t types.Type) string {
+	return v.innerCarrierBy(t, v.getCSharpTypeName)
+}
+
+// innerCarrierBy is innerCarrier with spell for the types that need no carrier.
+func (v *Visitor) innerCarrierBy(t types.Type, spell func(types.Type) string) string {
+	if carrier := v.descriptorCarrierFor(types.Unalias(t)); carrier != "" {
+		return carrier
+	}
+
+	channel, isChan := types.Unalias(t).(*types.Chan)
+
+	if !isChan || channel.Dir() == types.SendRecv {
+		return ""
+	}
+
+	elem := v.innerCarrierBy(channel.Elem(), spell)
+
+	if elem == "" {
+		elem = v.carrierTypeNameBy(channel.Elem(), spell)
+	}
+
+	name := "RecvChanᴅ"
+
+	if channel.Dir() == types.SendOnly {
+		name = "SendChanᴅ"
+	}
+
+	return fmt.Sprintf("global::go.golib.%s<%s>", name, elem)
+}
+
+// substituteInner rebuilds the unnamed type t with replace's answer for each type inside that it has one for.
+func substituteInner(t types.Type, replace func(types.Type) types.Type) types.Type {
+	inner := func(elem types.Type) types.Type {
+		if replaced := replace(elem); replaced != nil {
+			return replaced
+		}
+
+		return substituteInner(elem, replace)
+	}
+
+	tuple := func(vars *types.Tuple) *types.Tuple {
+		var replaced []*types.Var
+
+		for i := range vars.Len() {
+			replaced = append(replaced, types.NewVar(vars.At(i).Pos(), vars.At(i).Pkg(), vars.At(i).Name(), inner(vars.At(i).Type())))
+		}
+
+		return types.NewTuple(replaced...)
+	}
+
+	switch shape := types.Unalias(t).(type) {
+	case *types.Slice:
+		return types.NewSlice(inner(shape.Elem()))
+	case *types.Array:
+		return types.NewArray(inner(shape.Elem()), shape.Len())
+	case *types.Pointer:
+		return types.NewPointer(inner(shape.Elem()))
+	case *types.Chan:
+		return types.NewChan(shape.Dir(), inner(shape.Elem()))
+	case *types.Map:
+		return types.NewMap(inner(shape.Key()), inner(shape.Elem()))
+	case *types.Signature:
+		return types.NewSignatureType(nil, nil, nil, tuple(shape.Params()), tuple(shape.Results()), shape.Variadic())
+	}
+
+	return t
+}
+
+// holdsInner reports whether is holds for a type inside the unnamed type t.
+func holdsInner(t types.Type, is func(types.Type) bool) bool {
+	found := false
+
+	substituteInner(t, func(inner types.Type) types.Type {
+		found = found || is(inner)
+		return nil
+	})
+
+	return found
+}
+
+// isUnnamedComposite reports whether t is an unnamed type built from others, the kinds namesInterfaceCarrier reads.
+func isUnnamedComposite(t types.Type) bool {
+	switch types.Unalias(t).(type) {
+	case *types.Slice, *types.Array, *types.Pointer, *types.Chan, *types.Map, *types.Signature:
+		return true
+	}
+
+	return false
+}
+
+func isTypeParamType(t types.Type) bool {
+	_, ok := types.Unalias(t).(*types.TypeParam)
+	return ok
+}
+
+// admitsUnnamedComposite reports whether t is a type parameter whose constraint an unnamed composite type satisfies: one
+// without methods, and whose terms, if it lists any, are not all basic types.
+func admitsUnnamedComposite(t types.Type) bool {
+	param, ok := types.Unalias(t).(*types.TypeParam)
+
+	if !ok {
+		return false
+	}
+
+	constraint, ok := param.Constraint().Underlying().(*types.Interface)
+
+	if !ok || constraint.NumMethods() > 0 {
+		return false
+	}
+
+	for i := range constraint.NumEmbeddeds() {
+		union, isUnion := constraint.EmbeddedType(i).(*types.Union)
+
+		if !isUnion {
+			continue
+		}
+
+		basic := true
+
+		for j := range union.Len() {
+			_, isBasic := union.Term(j).Type().Underlying().(*types.Basic)
+			basic = basic && isBasic
+		}
+
+		if basic {
+			return false
+		}
+	}
+
+	return true
 }
 
 // isFuncAssertTarget reports whether an asserted type is a Go func type, named or not: one whose C# form is a

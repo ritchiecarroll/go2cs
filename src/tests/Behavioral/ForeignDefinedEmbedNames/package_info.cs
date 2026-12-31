@@ -121,7 +121,7 @@ using static go.main_package;
 [assembly: GoPositionMap("local.go", "local.cs", "ABAWAAkQ/LiCgoKCgoKCgoKCkoKCgoKCgoKCgoKSgoKCgoI=")]
 [assembly: GoPositionMap("main.go", "main.cs", "AD1gACAmgoKCgoKCpoKCgoKCgoKSgoKCgpKCgoKCgoKSgoKCgoKCgoKkgoKCgoKCooKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgrKCgoKCgoKCgoKCgoKCgoKCgpSC")]
 [assembly: GoPositionMap("methods.go", "methods.cs", "AA8SADE2ABAQgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoLCgoKCgoKClIKS", "", "80=main.a12M.Mark")]
-[assembly: GoPositionMap("own.go", "own.cs", "ACw+AAgKAAkMlIKCgqKCsoKCkoKCgoKCgoKSlIKCgoKCgoKCgoKCgoKCgpSCgoKigoKCgoKCgoKCgoKCgoKUgoKCooKCgqLSgoKCgoKCgoI=", "", "49=ForeignDefinedEmbedNames/own.B19.Tag;60=ForeignDefinedEmbedNames/own.b20.Tag")]
+[assembly: GoPositionMap("own.go", "own.cs", "ACw+AAgKAAkMlIKCgqKCsoKCkoKCgoKCgoKSlIKCgoKCgoKCgoKCgoKCgpSCgoKygoKCgoKCgoKCgoKCgoKUgoKCooKCgrLSgoKCgoKCgoI=", "", "49=ForeignDefinedEmbedNames/own.B19.Tag;60=ForeignDefinedEmbedNames/own.b20.Tag")]
 [assembly: GoPositionMap("pointers.go", "pointers.cs", "AGiOAYKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgpSCgoKCgoKSgoKCgoKCgoKCgoKCgg==")]
 // </GoSourcePositionMaps>
 
@@ -267,12 +267,12 @@ public static partial class main_package
     [GoBoxViews] public partial struct M13 {}
     [GoBoxViews] public partial struct M23 {}
     [GoBoxViews] [GoValueClone("v")] public partial struct M33<T> {}
-    public partial struct M40 {}
+    [GoBoxViews] public partial struct M40 {}
     public partial struct M41 {}
     public partial struct M42 {}
     public partial struct M43 {}
     public partial struct S {}
-    public partial struct T {}
+    [GoBoxViews] public partial struct T {}
     public partial struct U {}
     public partial struct V {}
     public partial struct XPP {}

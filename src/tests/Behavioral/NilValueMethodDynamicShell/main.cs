@@ -100,6 +100,45 @@ partial interface eventer {
 
 internal static partial @string callEvent(eventer e) { return e.@event(); }
 
+partial struct fault {
+    internal @string why;
+}
+
+internal static @string Error(this fault f) { return "fault "u8 + f.why; }
+
+partial struct faultOuter {
+    /*embed*/ internal fault fault;
+}
+
+partial struct code /*num:nint*/;
+
+internal static @string Error(this code c) { return fmt.Sprint("code ", (nint)c); }
+
+partial struct quiet {
+    internal @string why;
+}
+
+internal static @string Error(this ж<quiet> Ꮡq) {
+    ref var q = ref Ꮡq.DerefOrNull();
+
+    if (Ꮡq == nil) {
+        return "quiet nil";
+    }
+    return "quiet "u8 + q.why;
+}
+
+internal static partial @string viaError(any v) {
+    switch (v.type()) {
+    case {} Δx when Δx._<error>(out var x): {
+        return x.Error();
+    }}
+    return "not an error";
+}
+
+internal static partial @string callError(error e) { return e.Error(); }
+
+internal static partial @string viaErrorAssert(any v) { return callError(v._<error>()); }
+
 internal static void main() {
     ж<point> np = default;
     ж<outer> no = default;
@@ -148,6 +187,30 @@ internal static void main() {
     var nkʗ1 = nk;
     @try("keyword-named declared, nil", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func20")] () => callEvent(new Kжeventer(nkʗ1)));
     @try("keyword-named declared, non-nil", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func21")] () => callEvent(new Kжeventer(Ꮡ(new K(10)))));
+
+    ж<fault> nf = default;
+    ж<faultOuter> nfo = default;
+    ж<code> ncode = default;
+    ж<quiet> nq = default;
+    ref var seven = ref heap<code>((code)7, out var Ꮡseven);
+
+    var nfʗ1 = nf;
+    @try("error declared, nil, type switch", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func22")] () => viaError(nfʗ1.OrTypedNil()));
+    var nfʗ2 = nf;
+    @try("error declared, nil, assertion", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func23")] () => viaErrorAssert(nfʗ2.OrTypedNil()));
+    @try("error declared, non-nil", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func24")] () => viaError(Ꮡ(new fault("a"))));
+    @try("error declared, value", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func25")] () => viaError(new fault("b")));
+    var nfoʗ1 = nfo;
+    @try("error promoted, nil", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func26")] () => viaError(nfoʗ1.OrTypedNil()));
+    @try("error promoted, non-nil", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func27")] () => viaError(Ꮡ(new faultOuter(new fault("c")))));
+    var ncodeʗ1 = ncode;
+    @try("error of a number, nil", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func28")] () => viaError(ncodeʗ1.OrTypedNil()));
+    @try("error of a number, non-nil", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func29")] () => viaError(Ꮡseven));
+    var nqʗ1 = nq;
+    @try("error with a pointer receiver, nil", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func30")] () => viaError(nqʗ1.OrTypedNil()));
+    @try("error with a pointer receiver, non-nil", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func31")] () => viaErrorAssert(Ꮡ(new quiet("d"))));
+
+    genericCalls();
 }
 
 } // end main_package

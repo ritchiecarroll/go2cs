@@ -723,13 +723,13 @@ internal static (ж<NumberNode>, error) newNumber⁔(/*this*/ ж<Tree> Ꮡt, Pos
             n.IsFloat = true;
             n.Float64 = f;
             // If a floating-point extraction succeeded, extract the int if needed.
-            if (!n.IsInt && (float64)(int64)f == f) {
+            if (!n.IsInt && (float64)trunc<int64>(f) == f) {
                 n.IsInt = true;
-                n.Int64 = (int64)f;
+                n.Int64 = trunc<int64>(f);
             }
-            if (!n.IsUint && (float64)(uint64)f == f) {
+            if (!n.IsUint && (float64)trunc<uint64>(f) == f) {
                 n.IsUint = true;
-                n.Uint64 = (uint64)f;
+                n.Uint64 = trunc<uint64>(f);
             }
         }
     }
@@ -745,13 +745,13 @@ internal static void simplifyComplex⁔(/*this*/ ref NumberNode n) {
     n.IsFloat = imag(n.Complex128) == 0D;
     if (n.IsFloat) {
         n.Float64 = real(n.Complex128);
-        n.IsInt = (float64)(int64)n.Float64 == n.Float64;
+        n.IsInt = (float64)trunc<int64>(n.Float64) == n.Float64;
         if (n.IsInt) {
-            n.Int64 = (int64)n.Float64;
+            n.Int64 = trunc<int64>(n.Float64);
         }
-        n.IsUint = (float64)(uint64)n.Float64 == n.Float64;
+        n.IsUint = (float64)trunc<uint64>(n.Float64) == n.Float64;
         if (n.IsUint) {
-            n.Uint64 = (uint64)n.Float64;
+            n.Uint64 = trunc<uint64>(n.Float64);
         }
     }
 }

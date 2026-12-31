@@ -25,6 +25,7 @@ namespace go.golib;
 /// (<see cref="GoReflect.GeneratedMethodSet"/> over <see cref="GoTypeOps.Uninitialized"/>), as AdapterBinder reaches it.
 /// An interface type argument has no generated method set: its arm is the interface's own method, bound as an open
 /// delegate through the method's metadata, so a call dispatches on the value's dynamic type.
+/// A method that an embedded interface promotes has no arm either, and is bound from the method table reflect reads.
 /// A type with no arm for the method panics with a Go runtime error naming the type and the method, at every call that
 /// finds no arm, and binds nothing wrong.
 /// </remarks>
@@ -67,6 +68,11 @@ public static class GoShapeWitness
         bool pointer = type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ж<>);
         Type element = pointer ? type.GetGenericArguments()[0] : type;
         Delegate? arm = GoReflect.GeneratedMethodSet(element)?.ᴛMethod(method, pointer, false, null);
+
+        // A method that an embedded INTERFACE promotes (`type e struct{ fmt.Stringer }`) has no arm: the method table that
+        // reflect reads holds it. TDelegate is named in compiled code, so Native AOT has it too.
+        if (arm is not TDelegate)
+            arm = GoReflect.GoMethodFuncNamed(type, method) ?? arm;
 
         if (arm is not TDelegate typed)
         {

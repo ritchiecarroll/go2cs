@@ -49,6 +49,14 @@ func (bigError) Error() string { return "too big" }
 
 var errBig error = bigError{}
 
+// Selfer is satisfied through a promoted method that returns its receiver.
+type Selfer interface {
+	Self() Counter
+}
+
+// Self returns its receiver, so it needs the T that the caller holds.
+func (t *T) Self() Counter { return t }
+
 // Tagger is satisfied two embeds deep: an outer struct embeds V, and V embeds Inner.
 type Tagger interface {
 	Tag() string

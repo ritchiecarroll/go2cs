@@ -46,7 +46,7 @@ internal static partial void main() {
     M mm = default;
     var mt = reflect.ValueOf(mm).Method(0).Type();
     var mmʗ1 = mm;
-    show("method value Type/TypeOf", mt, reflect.TypeOf((nint p1) => mmʗ1.Do(p1)));
+    show("method value Type/TypeOf", mt, reflect.TypeOf([GoWrapper("M.Do-fm")] (nint p1) => mmʗ1.Do(p1)));
     show("method value Type/TypeFor", mt, reflect.TypeFor<Func<nint, @string>>());
 
     fmt.Println("error DeepEqual TypeOf/TypeFor", reflect.DeepEqual(Ꮡ(new typeError(reflect.TypeOf(s))), Ꮡ(new typeError(reflect.TypeFor<T>()))));

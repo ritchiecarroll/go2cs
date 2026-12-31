@@ -38,6 +38,22 @@ using static go.main_package;
 // <InterfaceImplementations>
 // </InterfaceImplementations>
 
+// The struct types whose arrays this package holds inline (the go.arrays family), as the converter
+// admitted them: a `GoInlineArrayType` record per named type, a `GoInlineArrayKeys` record with the
+// count and a digest of every admitted type (anonymous ones included), a `GoInlineArrayAnonymous`
+// record per admitted anonymous type, a `GoInlineArraySeed` record per -inline-arrays seed, and a
+// `GoInlineArrays` record naming the rule when it is not the default. A -tests conversion applies the
+// same rule and seeds rather than deciding again, and refuses a production set that admits differently.
+// The section exists only while there is a record to hold.
+// <InlineArrays>
+[assembly: go.golib.GoInlineArrayKeys(4, "18450e9cfa28a999")]
+[assembly: go.golib.GoInlineArrayType("Grid23")]
+[assembly: go.golib.GoInlineArrayType("Grid24")]
+[assembly: go.golib.GoInlineArrayType("Key3")]
+[assembly: go.golib.GoInlineArrayType("Key4")]
+[assembly: go.golib.GoInlineArrays("wide")]
+// </InlineArrays>
+
 // <ImplicitConversions>
 // </ImplicitConversions>
 
@@ -45,7 +61,10 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(ConfigA))]
 [assembly: GoFieldAccess(typeof(EnvB))]
+[assembly: GoFieldAccess(typeof(Grid24))]
 [assembly: GoFieldAccess(typeof(Key4))]
+[assembly: GoFieldAccess(typeof(LimitsA))]
+[assembly: GoFieldAccess(typeof(LimitsB))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -55,7 +74,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AGrAAYKCgqaClJaCgoKCgoK4gpSmgoKCpoKCgoKUgoKClIKCgpSCgoKCgoKUgoKCgoKUgoKCgoKUgoKCgpSCgoKClIKCgoKClIKCgoKClIKCgoKUgoKCgoKCgpSCgoKCgpSUgoKCgoKCgoKClIKCgoKSgrSCgoKCggAIBIKCgpSCgoKCgpSCgoKCgoKClIKUgoKCgpSCgoKCgoKUgoKCgoKUgoKCgpSCgoKCgoKClIKCgoKCgpSCgoKClIKCgoKUgoKCgoKClIKCgoIACQaClKSAooCApoKCgoKC", "97-101:1;110-117:1;131-135:1;136-140:2;141-145:3;146-153:4;154-160:5;161-167:6;168-173:7;174-179:8;180-186:9;187-193:10;194-199:11;200-208:12;209-217:13;218-228:14;229-236:15;233-233:15.1;237-243:16;244-248:17;249-255:18;256-267:19;268-273:20;274-281:21;282-288:22;289-294:23;295-303:24;304-311:25;312-317:26;318-323:27;324-331:28;332-347:29;337-337:29.1;338-343:29.2;344-344:29.3;345-345:29.4;348-358:30;354-354:30.1;355-355:30.2;356-356:30.3", "", "356=fourOrRefused/1/4/1,fourOrRefused/2/4/2,fourOrRefused/3/4/8,fourOrRefused/4/4/9;386=fourOrRefused/1/2/1,wantOrRefused/1/1/2,fourOrRefused/2/2/3", "", "108:39,109:9,120:49,121:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AG3AAYKCgqaClJaCgoKCgoK4gpSmgoKCpoKCgoKUgoKClIKCgpSCgoKCgoKUgoKCgoKUgoKCgoKUgoKCgpSCgoKClIKCgoKClIKCgoKClIKCgoKUgoKCgoKCgpSCgoKCgpSUgoKCgoKCgoKClIKCgoKSgrSCgoKCggAIBIKCgpSCgoKCgpSCgoKCgoKClIKUgoKCgpSCgoKCgoKUgoKCgoKUgoKCgpSCgoKCgoKClIKCgoKCgpSCgoKClIKCgoKUgoKCgoKClIKCgoIACQaClKSAooCApoKCgoKCAAkM", "97-101:1;110-117:1;131-135:1;136-140:2;141-145:3;146-153:4;154-160:5;161-167:6;168-173:7;174-179:8;180-186:9;187-193:10;194-199:11;200-208:12;209-217:13;218-228:14;229-236:15;233-233:15.1;237-243:16;244-248:17;249-255:18;256-267:19;268-273:20;274-281:21;282-288:22;289-294:23;295-303:24;304-311:25;312-317:26;318-323:27;324-331:28;332-347:29;337-337:29.1;338-343:29.2;344-344:29.3;345-345:29.4;348-358:30;354-354:30.1;355-355:30.2;356-356:30.3", "", "359=fourOrRefused/1/4/1,fourOrRefused/2/4/2,fourOrRefused/3/4/8,fourOrRefused/4/4/9;389=fourOrRefused/1/2/1,wantOrRefused/1/1/2,fourOrRefused/2/2/3", "", "111:39,112:9,123:49,124:9")]
+[assembly: GoPositionMap("maps.go", "maps.cs", "ADtugoKCgoKCgoKClIKCgoKCpKaCgoKmgpSCgoKCgoKCgriUgoKCgoKClIKCgoKCgoKCgpSCgoKCgoKUgoKCgoKCgoKUgoKCgoKUgoKCgoIADAaCgoKCgpSCgoKCgpSCsoKCgoKWgoKCpoKCgpQ=", "56-65:1;66-84:2;85-98:3;99-106:4;107-117:5;118-125:6;126-135:7;136-142:8;143-150:9;151-157:10;158-164:11;165-172:12;174-185:13;175-179:13.1", "", "154=DeepEqual/1/2/1,DeepEqual/2/2/1;192=Invoke/1/1/11", "", "193:47,194:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,21 +95,34 @@ public static partial class main_package
     [GoValueClone("Pair")] public partial struct ConfigB {}
     public partial struct EnvA {}
     public partial struct EnvB {}
-    [GoValueClone("K")] public partial struct Grid23 {}
-    [GoBoxViews] [GoValueClone("K")] public partial struct Grid24 {}
+    public partial struct EnvsB {}
+    public partial struct Grid23 {}
+    [GoBoxViews] public partial struct Grid24 {}
     [GoValueClone("K")] public partial struct Grid32 {}
     [GoBoxViews] [GoValueClone("K")] public partial struct Grid42 {}
     public partial struct HeadA {}
     public partial struct HeadB {}
-    [GoValueClone("K")] public partial struct Key3 {}
-    [GoBoxViews] [GoValueClone("K")] public partial struct Key4 {}
+    public partial struct Key3 {}
+    [GoBoxViews] public partial struct Key4 {}
     [GoValueClone("K")] public partial struct KeyA {}
     [GoValueClone("K")] public partial struct KeyB {}
+    [GoBoxViews] public partial struct LimitsA {}
+    public partial struct LimitsB {}
+    public partial struct ListA {}
+    public partial struct ListB {}
+    public partial struct NameA {}
+    public partial struct NameB {}
     public partial struct NumA {}
     public partial struct NumB {}
     public partial struct PadA {}
     public partial struct PadB {}
+    public partial struct PairKeyA {}
+    public partial struct PairKeyB {}
+    public partial struct Quantity {}
+    public partial struct SignedA {}
+    public partial struct SignedB {}
     public partial struct Str {}
+    public partial struct Strs {}
     public partial struct SwapA {}
     public partial struct SwapB {}
     public partial struct TreeA {}

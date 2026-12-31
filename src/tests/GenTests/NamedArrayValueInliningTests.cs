@@ -21,7 +21,7 @@ namespace go2cs.Tests;
 /// <summary>
 /// P-256 R2 (COORD ruling 2026-10-22): a named ARRAY wrapper's <c>Value</c> getter is the warm path alone
 /// (the published holder's load and a null test) marked AggressiveInlining, and the first touch, which
-/// allocates the lazy backing and publishes it by CAS, is the out-of-line <c>materializeValue</c>, marked
+/// allocates the lazy backing and publishes it by CAS, is the out-of-line <c>materialize‿</c>, marked
 /// NoInlining. The wrapper's <c>int</c>/<c>nint</c> element indexers inline with it. With the allocation in
 /// the getter's body the JIT kept <c>get_Value</c> as a call on every element read: fiat's <c>p256Mul</c>
 /// reads 24 limbs of its <c>[4]uint64</c> wrappers per multiply. The split must keep the door-2 publish
@@ -152,7 +152,7 @@ public class NamedArrayValueInliningTests
         Assert.IsTrue(Marked(get, AggressiveInlining), "Value's getter is not AggressiveInlining:\n" + value);
         Assert.IsFalse(get.ToString().Contains("new ", StringComparison.Ordinal), "Value's getter still allocates in its own body:\n" + value);
         Assert.IsFalse(get.ToString().Contains("CompareExchange", StringComparison.Ordinal), "Value's getter still publishes in its own body:\n" + value);
-        StringAssert.Contains(get.ToString(), "materializeValue()", "Value's getter does not reach the out-of-line first touch:\n" + value);
+        StringAssert.Contains(get.ToString(), "materialize‿()", "Value's getter does not reach the out-of-line first touch:\n" + value);
     }
 
     [TestMethod]
@@ -160,11 +160,11 @@ public class NamedArrayValueInliningTests
     {
         (string generated, _) = Run();
 
-        MethodDeclarationSyntax materialize = Wrapper(generated).OfType<MethodDeclarationSyntax>().Single(method => method.Identifier.Text == "materializeValue");
+        MethodDeclarationSyntax materialize = Wrapper(generated).OfType<MethodDeclarationSyntax>().Single(method => method.Identifier.Text == "materialize‿");
 
-        Assert.IsTrue(materialize.Modifiers.Any(SyntaxKind.PrivateKeyword), "materializeValue is not private:\n" + materialize);
+        Assert.IsTrue(materialize.Modifiers.Any(SyntaxKind.PrivateKeyword), "materialize‿ is not private:\n" + materialize);
         Assert.IsTrue(materialize.AttributeLists.SelectMany(list => list.Attributes).Any(attribute => attribute.ToString().Contains(NoInlining, StringComparison.Ordinal)),
-            "materializeValue is not NoInlining, so its allocation can count against every caller's budget:\n" + materialize);
+            "materialize‿ is not NoInlining, so its allocation can count against every caller's budget:\n" + materialize);
         StringAssert.Contains(materialize.ToString(), "global::System.Threading.Interlocked.CompareExchange(ref m_value, created, null) ?? created",
             "the first touch no longer publishes by CAS, which reopens door 2:\n" + materialize);
     }

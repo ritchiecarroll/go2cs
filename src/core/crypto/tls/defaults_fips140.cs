@@ -67,7 +67,8 @@ internal static bool isCertificateAllowedFIPS(ref Δx509.Certificate c) {
         return k.N.BitLen() >= 2048;
     }
     case ж<ecdsa.PublicKey> k: {
-        return AreEqual(k.Curve, elliptic.P256()) || AreEqual(k.Curve, elliptic.P384()) || AreEqual(k.Curve, elliptic.P521());
+        var evalᴛ1 = elliptic.P256();
+        return AreEqual(k.Curve, evalᴛ1) || ((elliptic.P384()) is var evalᴛ2 && AreEqual(k.Curve, evalᴛ2)) || ((elliptic.P521()) is var evalᴛ3 && AreEqual(k.Curve, evalᴛ3));
     }
     case ed25519.PublicKey k: {
         return true;

@@ -29,15 +29,15 @@ import (
 // So the load and the store are calls, and the calls decide by the box (unsafe.Pointer.LoadWord / StoreWord).
 //
 // SCOPE: exactly the dereference of an expression whose type is *unsafe.Pointer. A named pointer type, a pointer to a
-// named type whose underlying type is unsafe.Pointer, and every other pointee keep their emission. A tuple assignment
-// target (`*p, x = a, b`) keeps `.Value`: the door is a statement, and a tuple element is not one.
+// named type whose underlying type is unsafe.Pointer, and every other pointee keep their emission. A tuple assignment's
+// target (`*p, x = a, b`) takes its value in a temporary, and the door follows the statement (visitAssignStmt.go).
 //
 // A PROVABLY MANAGED SLOT keeps its emission too (unsafePointerWordSlotIsManaged): a slot the converter itself allocated
 // in managed memory, which no native box can be. Over it the doors would take their `.Value` arm anyway, so the call
 // buys no behavior and costs the Go-like shape. Two shapes, and only these:
 //
 //	(a) the reinterpret CARRYING arm, `(*unsafe.Pointer)(unsafe.Pointer(p))` of a Go pointer p whose pointee is not
-//	    unsafe.Pointer (and its deref at more than one level), which reinterpretManagedEmission renders as a fresh
+//	    unsafe.Pointer, read where it stands (and its deref at more than one level), which reinterpretManagedEmission renders as a fresh
 //	    `Ꮡ(<rvalue>)` box: `new Pointer(..)`, `OfFunc(f)`, `FromPinnedBox(..)`;
 //	(b) `&x`, through the identity round trip `(*unsafe.Pointer)(unsafe.Pointer(&x))`, where x is a LOCAL variable or a
 //	    PARAMETER: its box is the converter's `heap(..)`.
@@ -139,8 +139,14 @@ func (v *Visitor) unsafePointerManagedSlotShape(operand ast.Expr) byte {
 	if isCall && len(call.Args) == 1 {
 		// The carrying arm's own test, asked of the function that makes it (never re-derived here), so the two cannot
 		// drift: a source it declines is rendered by another route, which is not a fresh box.
-		if _, isWordTarget := unsafePointerTargetLevels(v.info.TypeOf(call)); isWordTarget {
+		// A conversion of one level that is written through names the variable instead (slotConversionIsReadInPlace).
+		if levels, isWordTarget := unsafePointerTargetLevels(v.info.TypeOf(call)); isWordTarget && (levels > 1 || v.slotConversionIsReadInPlace(call)) {
+			// Two levels over a pointer variable name the word its pointer points at.
 			if src, _, _ := v.pointerReinterpretManagedSource(call, call.Args[0]); src != nil {
+				if srcPtr, isPtr := types.Unalias(v.info.TypeOf(src)).(*types.Pointer); stripped && levels == 2 && isPtr && slotHoldsPointer(srcPtr) {
+					return 0
+				}
+
 				return 'a'
 			}
 		}

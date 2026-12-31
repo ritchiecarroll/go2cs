@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using go.golib;
+using static go.golib.ArrayHelpers;
 
 namespace go;
 
@@ -45,6 +46,21 @@ namespace go;
 
     new ref T this[nint index] { get; }
 
+    // An UNSIGNED index into a value whose type is a type parameter, Go's `s[i]` over `S ~[]E` with a uint64 i: C#
+    // finds no conversion from ulong to the nint above (CS1503). Every slice, array and named wrapper has this indexer
+    // publicly, checking the full value, and it implements this member with no box. The default body is for a wrapper
+    // that go2cs-gen wrote before the member existed: without one the type would not load under this golib (CP0006).
+    ref T this[ulong index]
+    {
+        get
+        {
+            if (index >= (ulong)Length)
+                throw RuntimeErrorPanic.IndexOutOfRange(index, Length);
+
+            return ref this[(nint)index];
+        }
+    }
+
     Span<T> ꓸꓸꓸ { get; }
 
     Span<T> ToSpan();
@@ -66,7 +82,7 @@ namespace go;
     object IGoReflectSequence.ReflectWindow(nint low, nint high, nint max) => this switch
     {
         slice<T> s => s.Reslice(low, high, max),
-        array<T> a => new slice<T>((T[])a, low, high, max),
+        array<T> a => a[..].Reslice(low, high, max),
         ISlice<T> view => new slice<T>(view).Reslice(low, high, max),
         _ => throw new PanicException($"go2cs: SliceWindow: unsupported container {GetType()}")
     };
@@ -141,7 +157,7 @@ internal static class GoArrayElement<T>
 [Serializable]
 [System.Diagnostics.DebuggerDisplay("len = {Length}")]
 [System.Diagnostics.DebuggerTypeProxy(typeof(array<>.DebugView))]
-public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquatable<IArray>, IGoZeroShaped, IGoEquatable, IGoValueAssign<array<T>>, IUnsizedArray, IGoArrayStorage<array<T>, T>
+public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquatable<IArray>, IEquatable<array<T>>, IGoZeroShaped, IGoEquatable, IGoValueAssign<array<T>>, IUnsizedArray, IGoArrayStorage<array<T>, T>
 {
     // A default array (no constructor ran) has no backing at all, where every array the conversion builds has one,
     // even an empty [0]T. Reflection reads that as "no length was recorded" rather than as length 0.
@@ -244,7 +260,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
         // Go's `[N]T(s)` copies the elements: one that owns array storage is copied on its own, so the array and the
         // slice share no inner array.
-        m_array = AllocationCounter.CopyOf<T>(source.ToSpan()[..(int)length]);
+        m_array = AllocationCounter.CopyOf<T>(source.SpanOf(length));
         GoElementCopy.CloneElements<T>(m_array);
         m_length = (int)length;
     }
@@ -296,7 +312,10 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         checkArrayConversionLength(source.Length, length);
 
         // A nil/zero slice with length 0 has no backing to window — the empty array is the whole
-        // of what the conversion can address. A native-backed slice has none either (ArrayWindows.cs).
+        // of what the conversion can address. A native-backed slice has none either: the array is over its memory.
+        if (source.IsNativeBacked && length > 0 && !RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+            return OverMemory(source.NativeElementAddress(0), (int)length, NativeSliceAnchors<T>.Of(source));
+
         return source.m_array is null || source.IsNativeBacked && NativeSliceArrays.RefuseUnlessEmpty(source, length)
             ? new array<T>([], 0, 0)
             : new array<T>(source.m_array, (int)source.Low, (int)length);
@@ -468,30 +487,10 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         nint window = Math.Min(length, available);
 
         return window == array.Length ? p : new StandardBox<array<T>>(new array<T>(backing, (int)low, (int)window));
-
-        static nint product(nint[] dims)
-        {
-            nint count = 1;
-
-            foreach (nint dim in dims)
-                count *= dim;
-
-            return count;
-        }
     }
 
     private static nuint nativeElementAddress(ж<T> element) =>
         element.NativeAddress is var address and not 0 ? address : element is ElemRefBox<T> run ? run.NativeElementAddress : 0;
-
-    private static void checkArrayConversionLength(nint sourceLength, nint length)
-    {
-        // A PANIC, not an IndexOutOfRangeException: Go's `[N]T(s)` on a short slice is a
-        // recoverable runtime panic, and only a PanicException is both visible to `recover()` and
-        // excluded from a host containment policy (see the note on slice<T>'s windowing ctors).
-        // The message text is unchanged — it was already Go's.
-        if (sourceLength < length)
-            throw RuntimeErrorPanic.ArrayConversionLength(sourceLength, length);
-    }
 
     public array(Span<T> source)
     {
@@ -523,7 +522,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     // For an ALIAS window it is likewise the raw storage — the identity every address question is
     // asked about — so a consumer walking elements through it must add Low (ж<T>.CanonicalElement
     // does; everything else in the corpus holds a full-window array, where Low is 0).
-    public T[] Source => m_array;
+    public T[] Source => m_low < 0 ? throw NoBacking() : m_array;
 
     /// <summary>
     /// Gets the offset of this array's first element inside <see cref="Source"/> — nonzero only for
@@ -537,7 +536,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     // true zero `[N]T` has N zeroed elements, but the declared length only exists where a
     // constructor or field initializer ran; empty is the closest zero-value behavior a bare
     // `default` can have, and any index into it panics Go-style rather than crashing the host.)
-    private T[] Backing => m_array ?? [];
+    private T[] Backing => m_low < 0 ? throw NoBacking() : m_array ?? [];
 
     public Span<T> ꓸꓸꓸ => ToSpan(); // Spread operator
 
@@ -552,10 +551,10 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
-            if (index < 0 || index >= m_length)
+            if ((uint)index >= (uint)m_length)
                 throw RuntimeErrorPanic.IndexOutOfRange(index, m_length);
 
-            return ref Backing[m_low + index];
+            return ref ElementAt(m_array, m_low, index);
         }
     }
 
@@ -564,10 +563,10 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
-            if (index < 0 || index >= m_length)
+            if ((nuint)index >= (uint)m_length)
                 throw RuntimeErrorPanic.IndexOutOfRange(index, m_length);
 
-            return ref Backing[m_low + (int)index];
+            return ref ElementAt(m_array, m_low, (int)index);
         }
     }
 
@@ -583,7 +582,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
             if (index >= (ulong)m_length)
                 throw RuntimeErrorPanic.IndexOutOfRange(index, m_length);
 
-            return ref Backing[m_low + (int)index];
+            return ref ElementAt(m_array, m_low, (int)index);
         }
     }
 
@@ -607,7 +606,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         // has cap 4. Identical to the previous unbounded form for every full-window array (there
         // the array IS the backing); it is an Alias window that would otherwise report the rest of
         // the slice it aliases as spare capacity.
-        return new slice<T>(Backing, m_low + start, m_low + start + length, m_low + m_length);
+        return new slice<T>(m_array, m_low, start, length, m_length);
     }
 
     public slice<T> Slice(nint start, nint length)
@@ -617,6 +616,9 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
     public int IndexOf(in T item)
     {
+        if (m_low < 0)
+            return Array.IndexOf(ToArray(), item);
+
         int index = Array.IndexOf(Backing, item, m_low, m_length);
         return index >= 0 ? index - m_low : -1;
     }
@@ -633,6 +635,9 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     {
         get
         {
+            if (m_low < 0)
+                return ToArray();
+
             T[] backing = Backing;
             return m_low == 0 && m_length == backing.Length ? backing : AllocationCounter.CopyOf<T>(backing.AsSpan(m_low, m_length));
         }
@@ -650,7 +655,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
     public Span<T> ToSpan()
     {
-        return new Span<T>(Backing, m_low, m_length);
+        return SpanOf(m_array, m_low, m_length);
     }
 
     // Whether a by-value copy of this array must RE-COPY each element, decided once per T. An
@@ -780,7 +785,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         if (!builtin.ZeroIsDefault<T>())
         {
             for (int i = 0; i < m_length; i++)
-                zero.m_array[i] = builtin.GoZero(Backing[m_low + i]);
+                zero.m_array[i] = builtin.GoZero(this[i]);
         }
 
         return zero;
@@ -869,22 +874,21 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     [Serializable]
     [EditorBrowsable(EditorBrowsableState.Never)] public struct RangeEnumerator : IEnumerator<(nint, T)>
     {
-        private readonly T[] m_backing;
-        private readonly nint m_low;
+        private readonly T[]? m_backing;
+        private readonly nint m_low; // of a memory window, the complement of its address (RangeElement)
         private readonly nint m_length;
         private nint m_current;
 
         internal RangeEnumerator(array<T> array)
         {
-            // Backing, not m_array: `default(array<T>)` ran no constructor, so its backing is null and
-            // its length is 0 — the same null-safe empty view every other read takes.
-            m_backing = array.Backing;
-            m_low = array.m_low;
+            // `default(array<T>)` ran no constructor: its backing is null and its length is 0.
+            m_backing = array.m_array;
+            m_low = array.IsMemoryWindow ? ~(nint)array.MemoryAddress : array.m_low;
             m_length = array.m_length;
             m_current = -1;
         }
 
-        public readonly (nint, T) Current => (m_current, m_backing[m_low + m_current]);
+        public readonly (nint, T) Current => (m_current, RangeElement(m_backing, m_low, m_current));
 
         readonly object? IEnumerator.Current => Current;
 
@@ -958,13 +962,13 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)] public readonly struct RangeSnapshot
     {
-        private readonly T[] m_backing;
+        private readonly T[]? m_backing;
         private readonly int m_low;
         private readonly int m_length;
 
         internal RangeSnapshot(array<T> array)
         {
-            m_backing = array.Backing;
+            m_backing = array.m_array;
             m_low = array.m_low;
             m_length = array.m_length;
         }
@@ -992,7 +996,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         private readonly nint m_length;
         private nint m_current;
 
-        internal SnapshotEnumerator(T[] backing, int low, int length)
+        internal SnapshotEnumerator(T[]? backing, int low, int length)
         {
             m_length = length;
             m_current = -1;
@@ -1007,7 +1011,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
             T[] buffer = ArrayPool<T>.Shared.Rent(length);
 
-            new ReadOnlySpan<T>(backing, low, length).CopyTo(buffer);
+            ((ReadOnlySpan<T>)SpanOf(backing, low, length)).CopyTo(buffer);
 
             // The same deep element copy Clone takes, for the same reason and under the same
             // per-T decision: a nested array element is a struct over shared backing, so a shallow
@@ -1114,7 +1118,21 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
     public bool Equals(array<T> other)
     {
-        return ArrayElementEquality<T>.Equal(ToSpan(), other.ToSpan());
+        // Two lengths come from generic code only: apart, so that this stays small enough to inline.
+        return m_length == other.m_length ? ArrayElementEquality<T>.Equal(ToSpan(), other.ToSpan()) : EqualsUnsizedZero(m_array, m_low, m_length, other.m_array, other.m_low, other.m_length);
+    }
+
+    // Go compares two arrays of one type, so of one length. Where just one side is empty, it is the zero value of a type
+    // argument whose length generic code does not have (`x == A{}`, `o == Option[T]{}`), and the other side has it: that
+    // one is compared with the zero of its own shape, by Go's == (-0.0 is one).
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool EqualsUnsizedZero(T[]? array, int low, int length, T[]? other, int otherLow, int otherLength)
+    {
+        if (length != 0 && otherLength != 0)
+            return false;
+
+        array<T> sized = length == 0 ? new array<T>(other!, otherLow, otherLength) : new array<T>(array!, low, length);
+        return ArrayElementEquality<T>.Equal(sized.ToSpan(), ((array<T>)((IGoZeroShaped)sized).GoZeroLike()).ToSpan());
     }
 
     // The comparand's own elements: Source is the RAW backing, which for an Alias window is wider
@@ -1163,8 +1181,9 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     }
 
     // array<T> to array<T> comparisons
-    // Go's == through an interface (builtin.AreEqual): this type's own operator, explicitly, so no member is added.
-    bool IGoEquatable.GoEquals(object? other) => other is array<T> value && this == value;
+    // Go's == through an interface (builtin.AreEqual): this type's own operator, explicitly, so no member is added. Two dynamic
+    // types can differ in the length alone, [0]int and [2]int, and are not equal then.
+    bool IGoEquatable.GoEquals(object? other) => other is array<T> value && m_length == value.m_length && this == value;
 
     public static bool operator ==(array<T> a, array<T> b)
     {
@@ -1236,7 +1255,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         return Clone();
     }
 
-    Array IArray.Source => m_array;
+    Array IArray.Source => Source;
 
     object? IArray.this[nint index]
     {
@@ -1461,6 +1480,10 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         }
 
         p.Value.Assign(source);
+
+        // The two words of an interface, `*(*[2]unsafe.Pointer)(unsafe.Pointer(&i)) = words`, are committed to it (InterfaceWordsBox).
+        if (!typeof(T).IsValueType)
+            p.OnHeaderStore();
     }
 
     // array initializer from C# array

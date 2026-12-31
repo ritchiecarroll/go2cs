@@ -1068,7 +1068,7 @@ public static partial class builtin
             // (Go permits overlap in copy) transfers correctly.
             if (src is ISlice<T1> same)
             {
-                GoElementCopy.CopyInto<T1>(same.ToSpan()[..(int)min], dst.ToSpan()[..(int)min]);
+                CopyElements<T1>(same, dst, min);
             }
             else
             {
@@ -1091,7 +1091,7 @@ public static partial class builtin
         nint min = Min(dst.Length, src.Length);
 
         if (min > 0 && !ZeroSizeCopy<T, T>())
-            GoElementCopy.CopyInto<T>(src.ToSpan()[..(int)min], dst.ToSpan()[..(int)min]);
+            GoElementCopy.CopyInto<T>(src.ToSpan()[..(int)min], dst.SpanOf(min));
 
         return min;
     }
@@ -1104,7 +1104,7 @@ public static partial class builtin
         nint min = Min(dst.Length, src.Length);
 
         if (min > 0 && !ZeroSizeCopy<T, T>())
-            GoElementCopy.CopyInto<T>(src.ToSpan()[..(int)min], dst.ToSpan()[..(int)min]);
+            GoElementCopy.CopyInto<T>(src.ToSpan()[..(int)min], SpanOf(dst, min));
 
         return min;
     }
@@ -1152,9 +1152,16 @@ public static partial class builtin
                 if (dst.IsNativeStructWindow)
                     throw go.slice<T1>.StructWindowRefusal("copy into");
 
-                Span<T2> source = src.IsNativeStructWindow ? src.NativeStructValues() : src.ToSpan();
+                // More elements than a span holds: both sides are native windows, which alone are that long.
+                if (GoSliceLimit.LongerThanAnySpan(min) && !src.IsNativeStructWindow)
+                {
+                    go.slice<T1>.MoveNative(dst, Unsafe.As<slice<T2>, slice<T1>>(ref Unsafe.AsRef(in src)), min);
+                    return min;
+                }
 
-                GoElementCopy.CopyInto<T1>(Unsafe.As<Span<T2>, Span<T1>>(ref source)[..(int)min], dst.ToSpan()[..(int)min]);
+                Span<T2> source = src.IsNativeStructWindow ? src.NativeStructValues().AsSpan(0, (int)min) : src.SpanOf(min);
+
+                GoElementCopy.CopyInto<T1>(Unsafe.As<Span<T2>, Span<T1>>(ref source), dst.SpanOf(min));
             }
             else if (typeof(T1).IsAssignableFrom(typeof(T2)))
             {
@@ -1166,10 +1173,10 @@ public static partial class builtin
                     // object, and the spans read/write the mapping itself (slice.ToSpan is the
                     // design's discriminant-once point). The generic parameters are unconstrained,
                     // which is what rules out the single AsBytes block copy here.
-                    Span<T2> source = src.ToSpan();
-                    Span<T1> destination = dst.ToSpan();
+                    Span<T2> source = src.SpanOf(min);
+                    Span<T1> destination = dst.SpanOf(min);
 
-                    for (int i = 0; i < (int)min; i++)
+                    for (int i = 0; i < source.Length; i++)
                         destination[i] = Unsafe.As<T2, T1>(ref source[i]);
                 }
                 else
@@ -1267,7 +1274,7 @@ public static partial class builtin
         nint min = Min(dst.Length, (nint)src.Length);
 
         if (min > 0)
-            src.Bytes[..(int)min].CopyTo(dst.ToSpan());
+            src.Bytes[..(int)min].CopyTo(dst.SpanOf(min));
 
         return min;
     }
@@ -1293,7 +1300,7 @@ public static partial class builtin
         {
             if (src is ISlice<T1> same)
             {
-                GoElementCopy.CopyInto<T1>(same.ToSpan()[..(int)min], dst.ToSpan()[..(int)min]);
+                CopyElements<T1>(same, dst, min);
             }
             else
             {
@@ -1337,6 +1344,32 @@ public static partial class builtin
         return GoZeroSizeFacts<T1>.IsZeroSize && GoZeroSizeFacts<T2>.IsZeroSize;
     }
 
+    // The slice<T> a view longer than any span is over: a native window (a mapped file), under its own name or a defined
+    // type's. False for every other view, whose length a span has.
+    private static bool LongWindow<T>(IArray<T> view, out slice<T> window)
+    {
+        bool isLong = GoSliceLimit.LongerThanAnySpan(view.Length);
+        window = isLong ? new slice<T>((ISlice<T>)view) : default;
+        return isLong;
+    }
+
+    // The span over the first `count` elements of a view, which may be longer than a span itself.
+    internal static Span<T> SpanOf<T>(IArray<T> view, nint count) =>
+        LongWindow(view, out slice<T> window) ? window.SpanOf(count) : view.ToSpan()[..(int)count];
+
+    // copy's transfer between two views of one element type.
+    internal static void CopyElements<T>(IArray<T> src, IArray<T> dst, nint count)
+    {
+        if (GoSliceLimit.LongerThanAnySpan(count))
+            go.slice<T>.MoveNative(new slice<T>((ISlice<T>)dst), new slice<T>((ISlice<T>)src), count);
+        else
+            GoElementCopy.CopyInto<T>(SpanOf(src, count), SpanOf(dst, count));
+    }
+
+    // &x[i] past the Int32 index an element box has: only a native window is that long, and its elements have addresses.
+    internal static ж<T> FarElement<T>(IArray<T> view, nint index) =>
+        Ꮡ(new slice<T>((ISlice<T>)view), index);
+
     private static T ConvertElement<T>(object element)
     {
         object converted = TypeExtensions.ConvertToType((IConvertible)element);
@@ -1358,7 +1391,7 @@ public static partial class builtin
         nint min = Min(dst.Length, (nint)src.Length);
 
         if (min > 0)
-            src.Bytes[..(int)min].CopyTo(dst.ToSpan());
+            src.Bytes[..(int)min].CopyTo(SpanOf(dst, min));
 
         return min;
     }
@@ -1421,7 +1454,10 @@ public static partial class builtin
         if (GoZeroSizeFacts<T>.IsZeroSize)
             return;
 
-        clear(slice.ToSpan());
+        if (LongWindow(slice, out slice<T> window))
+            window.ClearNative(0);
+        else
+            clear(slice.ToSpan());
     }
 
     /// <summary>
@@ -1454,7 +1490,7 @@ public static partial class builtin
     {
         slice<T> window = new(s);
 
-        return S.Wrap(window.Reslice(low, window.Length, window.Capacity));
+        return S.Wrap(window.Reslice(low, window.Length));
     }
 
     /// <summary>
@@ -1472,7 +1508,7 @@ public static partial class builtin
 
         // Reslice, not the `slice()` extension: the extension carries golib's own -1 defaulting
         // convention, which would re-open the collision this overload pair closes.
-        return S.Wrap(window.Reslice(low, high, window.Capacity));
+        return S.Wrap(window.Reslice(low, high));
     }
 
     /// <summary>
@@ -1542,12 +1578,13 @@ public static partial class builtin
     /// <summary>
     /// <c>make([]T, n)</c> written as the operand of an append spread: <c>append(x, make([]T, n)...)</c>
     /// is emitted <c>appendꓸꓸꓸ(x, makeꓸꓸꓸ&lt;T&gt;(n))</c> -- the spread glyph rides on make as it rides on
-    /// append -- and allocates at most once, as in Go (REC-C §B). The length is validated exactly as
-    /// the slice constructor validates a make's, so a bad length panics with Go's own message.
+    /// append -- and allocates at most once, as in Go (REC-C §B). A negative length panics with Go's own message
+    /// (extendslice). Any other is a matter of the growth, since no make is allocated: a mapped file has room for more
+    /// elements than a .NET array can have.
     /// </summary>
     public static ZeroElements<T> makeꓸꓸꓸ<T>(nint length)
     {
-        if (length < 0 || (!GoZeroSizeFacts<T>.IsZeroSize && length > Array.MaxLength))
+        if (length < 0)
             throw RuntimeErrorPanic.MakeSliceLenOutOfRange();
 
         return new ZeroElements<T>(length);
@@ -1604,7 +1641,10 @@ public static partial class builtin
         if (slice.IsNativeStructWindow)
             throw go.slice<T>.StructWindowRefusal("clear");
 
-        clear(slice.ToSpan());
+        if (GoSliceLimit.LongerThanAnySpan(slice.Length))
+            slice.ClearNative(0);
+        else
+            clear(slice.ToSpan());
     }
 
     /// <summary>
@@ -1700,7 +1740,7 @@ public static partial class builtin
     /// </para>
     /// </remarks>
     public static T GoZero<T>() =>
-        typeof(T).IsValueType && UnsizedZero<T>.IsArray && !ShortArrayZeroAllowed ? throw UnsizedZero<T>.Refusal() : GoZeroUnchecked<T>();
+        typeof(T).IsValueType && UnsizedZero<T>.IsArray && !ShortArrayZeroAllowed ? throw UnsizedZeroRefusal() : GoZeroUnchecked<T>();
 
     /// <summary>
     /// Whether the zero of a type parameter whose type argument is an array is a length-0 array instead of a refusal: what
@@ -1774,13 +1814,8 @@ public static partial class builtin
         internal static void Check()
         {
             if (typeof(T).IsValueType && IsArray && !ShortArrayZeroAllowed)
-                throw Refusal();
+                throw UnsizedZeroRefusal();
         }
-
-        internal static PanicException Refusal() => panic(
-            "go2cs: the zero value of a type parameter whose type argument is an array has no length in C#: an " +
-            "array-dims companion reaches only an unexported generic function, not a method of a generic type or a " +
-            "struct holding the parameter (see Known issues)");
     }
 
     /// <summary>
@@ -1792,7 +1827,12 @@ public static partial class builtin
         typeof(T).IsValueType && RuntimeHelpers.IsReferenceOrContainsReferences<T>() && UnsizedZero<T>.IsArray;
 
     /// <summary>The panic <see cref="GoZero{T}()"/> raises for a bare array <typeparamref name="T"/>.</summary>
-    internal static PanicException UnsizedZeroRefusal<T>() => UnsizedZero<T>.Refusal();
+    internal static PanicException UnsizedZeroRefusal<T>() => UnsizedZeroRefusal();
+
+    private static PanicException UnsizedZeroRefusal() => panic(
+        "go2cs: the zero value of a type parameter whose type argument is an array has no length in C#: " +
+        "give the array a name (type cell [2]int), or put it in a struct, and use that type as the type " +
+        "argument (see Known issues)");
 
     // Whether zero is GoZero<T>() for a bare array T, so that calling it panics: a map that knows the length does not ask it.
     internal static bool UnsizedZeroRefuses<T>(Func<T> zero) => UnsizedZero<T>.IsArray && zero == RefusingZero<T>.Factory;
@@ -2210,6 +2250,30 @@ public static partial class builtin
     }
 
     /// <summary>
+    /// The walk of <see cref="OrderedFacts{T}"/>, here so that it is compiled once (GenericSharedCodeTests).
+    /// </summary>
+    private static class OrderedFacts
+    {
+        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = GoTypeRegistry.RegisteredTypeJustification)]
+        internal static int Classify(Type type)
+        {
+            if (type == typeof(double))
+                return 8;
+
+            if (type == typeof(float))
+                return 4;
+
+            if (!type.IsValueType || type.IsPrimitive || type.IsEnum)
+                return 0;
+
+            // A generated numeric wrapper carries exactly one instance field, its underlying value.
+            FieldInfo[] fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+            return fields.Length == 1 ? Classify(fields[0].FieldType) : 0;
+        }
+    }
+
+    /// <summary>
     /// The per-<typeparamref name="T"/> facts Go's <c>min</c>/<c>max</c> need about an ORDERED type:
     /// whether its value set contains a NaN, and how to recognize one.
     /// </summary>
@@ -2248,7 +2312,7 @@ public static partial class builtin
         // Reporting "not floating" there costs Go's NaN rule for a type nothing emits; reporting a
         // wrong NaN would corrupt every comparison it touched.
         private static readonly int s_floatWidth =
-            Classify(typeof(T)) is int width && width != 0 && Unsafe.SizeOf<T>() == width ? width : 0;
+            OrderedFacts.Classify(typeof(T)) is int width && width != 0 && Unsafe.SizeOf<T>() == width ? width : 0;
 
         internal static readonly bool IsFloating = s_floatWidth != 0;
 
@@ -2274,24 +2338,6 @@ public static partial class builtin
                 4 => float.IsNegative(Unsafe.As<T, float>(ref Unsafe.AsRef(in value))),
                 _ => false
             };
-        }
-
-        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = GoTypeRegistry.RegisteredTypeJustification)]
-        private static int Classify(Type type)
-        {
-            if (type == typeof(double))
-                return 8;
-
-            if (type == typeof(float))
-                return 4;
-
-            if (!type.IsValueType || type.IsPrimitive || type.IsEnum)
-                return 0;
-
-            // A generated numeric wrapper carries exactly one instance field, its underlying value.
-            FieldInfo[] fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-
-            return fields.Length == 1 ? Classify(fields[0].FieldType) : 0;
         }
     }
 
@@ -2594,10 +2640,30 @@ public static partial class builtin
     /// <returns>New object.</returns>
     /// <remarks>The type's own <c>Make</c> answers every call, <c>make(M)</c> and <c>make(S, 0)</c> included.
     /// <c>new T()</c> on a defined map or slice type is its zero value, nil, and Go's <c>make</c> never returns nil.
+    /// A <paramref name="p2"/> of -1 stands for no capacity. A call that gives one binds to the overload below; only a
+    /// package built against an earlier golib still gives one here.
     /// </remarks>
+    [OverloadResolutionPriority(-1)]
     public static T make<T>(nint p1 = 0, nint p2 = -1) where T : ISupportMake<T>, new()
     {
         return T.Make(p1, p2);
+    }
+
+    /// <summary>
+    /// Allocates and initializes a new object with a given capacity, <c>make(S, n, c)</c>.
+    /// </summary>
+    /// <param name="p1">Length.</param>
+    /// <param name="p2">Capacity, by reference only to make this another signature than the overload above.</param>
+    /// <typeparam name="T">Type of object.</typeparam>
+    /// <returns>New object.</returns>
+    /// <remarks>
+    /// The type's <c>Make</c> reads a capacity of -1 as none given, so a given -1 is passed on as -2: Go panics with
+    /// <c>makeslice: cap out of range</c> for every negative capacity alike.
+    /// </remarks>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static T make<T>(nint p1, in nint p2) where T : ISupportMake<T>, new()
+    {
+        return T.Make(p1, p2 == -1 ? -2 : p2);
     }
 
     /// <summary>
@@ -2656,11 +2722,19 @@ public static partial class builtin
     /// method was not inlined the JIT reported that local live for the caller's whole frame, keeping every
     /// reference the value held alive after the box dropped it (the dump of crypto/internal/fips140cache's hung
     /// TestCache showed one at [rsp+0x288]). The parameter is cleared for the case where this method IS inlined:
-    /// it is then a slot of the caller's frame, and the box constructor below takes it <c>in</c>. Guarded by
-    /// GolibTests' AddressOfRvalueRootingTests; heap carries the same rule for the same reason.
+    /// it is then a slot of the caller's frame. Where the caller's copy is passed by its address (Windows), the JIT drops that
+    /// clearing, so BoxAndClear does both. Guarded by AddressOfRvalueRootingTests; heap has the same rule for the same reason.
     /// </remarks>
     public static ж<T> Ꮡ<T>(T target)
     {
+        // the caller's copy is cleared through its address, and an array over memory is asked for there too
+        if (BoxShape<T>.PassedByReference)
+            return BoxAndClear(ref target);
+
+        // `(*[N]T)(s)`, s a slice of memory that is no T[]: the array is that memory, and so is the pointer (ArrayMemory.cs)
+        if (go.ж<T>.IsArrayPointee && GoArrayShape<T>.Of?.PointerToMemory(ref target) is { } memory)
+            return memory;
+
         // a consumer type's box carries the field-view slot (ж.Views.cs)
         ж<T> box = BoxShape<T>.Slotted ? new SlottedStandardBox<T>(target) : new StandardBox<T>(target);
 
@@ -2744,6 +2818,9 @@ public static partial class builtin
                 return NativeSliceAnchors<T>.SourceAt(root, address) ?? new NativeBox<T>(address, retainedSource: root);
             }
         }
+
+        if (index > int.MaxValue)
+            return FarElement(target, index);
 
         // The caller's boxing temp, exactly as in the int overload above.
         AllocationCounter.Count();
@@ -3252,7 +3329,7 @@ public static partial class builtin
     /// </remarks>
     public static ref T heap<T>(T target, out ж<T> pointer)
     {
-        pointer = Ꮡ(target);
+        pointer = BoxShape<T>.PassedByReference ? BoxAndClear(ref target) : Ꮡ(target);
         // The box holds the value now; drop the parameter's own copy, which an inlined call leaves in the caller's
         // frame as an address-taken slot (see remarks).
         target = default!;
@@ -3648,15 +3725,18 @@ public static partial class builtin
     /// <typeparam name="T">Desired type for <paramref name="target"/>.</typeparam>
     /// <param name="target">Source value to type assert.</param>
     /// <returns><paramref name="target"/> value cast as <typeparamref name="T"/>, if successful.</returns>
+    [OverloadResolutionPriority(1), EditorBrowsable(EditorBrowsableState.Never)]
     public static T _<[DynamicallyAccessedMembers(
         DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
-    )] T>(this object target)
+    )] T>(this object target, StatedType _ = default)
     {
-        if (AssertHit(target, out T hit))
+        if (ExactHit(target, out T hit))
             return hit;
+
+        target = NamedTypeValue.Stated<T>(target)!;
 
         if (TryTypeAssert(target, out T value))
             return value;
@@ -3691,6 +3771,28 @@ public static partial class builtin
     //    even when the adapter implements T itself.
     // `any` (object) is neither, so it always takes the body, which unwraps an interface adapter to its value.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool ExactHit<T>(object? target, out T value)
+    {
+        if (!AssertHit(target, out value))
+            return false;
+
+        // The assertions of code converted now name one Go type. A value whose own is stated beside it, a []<-chan int asserted to
+        // []chan int, is no hit though it is a T (DeclaredType). Until a program states one, this is the test of one static, and the rest
+        // stays out of the code that inlines this.
+        return !GoReflect.CarriersInUse || !IsOtherType(target, ref value);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool IsOtherType<T>(object? target, ref T value)
+    {
+        if (!DeclaredType.IsOther<T>(target))
+            return false;
+
+        value = default!;
+        return true;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool AssertHit<T>(object? target, out T value)
     {
         if (!typeof(T).IsInterface)
@@ -3701,7 +3803,7 @@ public static partial class builtin
                 return true;
             }
         }
-        else if (target is not null and not IGoAdapter and not NilFuncValue)
+        else if (target is not null and not IGoAdapter and not NilFuncValue and not NamedTypeValue)
         {
             if (target is T direct)
             {
@@ -3740,6 +3842,20 @@ public static partial class builtin
         DynamicallyAccessedMemberTypes.NonPublicFields
     )] T>(object? target, out T value)
     {
+        // An int or a string is what it is: no wrapper, and never turned into another type that is no interface. It is
+        // answered before the probe below, which looks through every interface of such a value before it says no.
+        if (target is nint or @string && !AssertFacts<T>.IsInterface)
+        {
+            if (target is T same)
+            {
+                value = same;
+                return true;
+            }
+
+            value = default!;
+            return false;
+        }
+
         // One IGoAdapter probe gates BOTH adapter tiers — this unwrap loop and the IжAdapter match
         // below — so an ordinary Go value settles "not a wrapper" with a single failing interface
         // test instead of one per kind (see IGoAdapter). Re-read after each unwrap, since what an
@@ -3757,6 +3873,15 @@ public static partial class builtin
 
         // A nil interface asserts as a failure, never a match (Go: 'v, ok := nil.(T)' is ok=false)
         if (target is null)
+        {
+            value = default!;
+            return false;
+        }
+
+        // A slice, a map, a channel, an array, a pointer or a declared struct has one C# type, so a value that is neither of that
+        // type nor a wrapper is no such value: the common miss of a type switch, answered before the questions below, none of
+        // which it meets.
+        if (!isAdapter && AssertFacts<T>.HasOneForm && target is not T and not NamedTypeValue and not string)
         {
             value = default!;
             return false;
@@ -3808,6 +3933,25 @@ public static partial class builtin
 
             if (AssertFacts<T>.IsInterface && TryAdaptNilFunc<T>(nilFunc.Type, out value))
                 return true;
+
+            value = default!;
+
+            if (GoReflect.IsBuiltOverCarrier(nilFunc.Type) && GoReflect.StoredTypeOf(nilFunc.Type) == typeOfT)
+                return nilFunc.Declared || !GoReflect.NamesInterface(nilFunc.Type) ? true : throw NamedTypeValue.Undecided(nilFunc.Type, typeOfT);
+
+            return false;
+        }
+
+        // A value of a type that reflect built over a defined interface type. No such type has a name or a method, so
+        // the one type that it can be asserted to is its own, and that is not told from the type that stores it.
+        if (target is NamedTypeValue named)
+        {
+            // The assertion, or the type switch, has found the type already.
+            if (!ReferenceEquals(NamedTypeValue.Taken(named), named))
+                return TryTypeAssert(named.Value, out value);
+
+            if (named.Refuted is null && named.Value is T || named.IsUndecided(typeOfT))
+                throw named.Undecided();
 
             value = default!;
             return false;
@@ -3989,7 +4133,13 @@ public static partial class builtin
         internal static readonly bool IsInterface = typeof(T).IsInterface;
         internal static readonly bool IsValueType = typeof(T).IsValueType;
         internal static readonly bool IsDynamic = typeof(T).IsDynamicType();
+
+        // A value of this Go type is of this one C# type, or in a wrapper. An anonymous struct is lifted more than once.
+        internal static readonly bool HasOneForm = IsValueType && !IsDynamic || typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() is var shape &&
+            (shape == typeof(slice<>) || shape == typeof(map<,>) || shape == typeof(array<>) || shape == typeof(channel<>) || shape == typeof(ж<>));
     }
+
+    private static bool TakesOneArgument(ConstructorInfo constructor) => constructor.GetParameters().Length == 1;
 
     // Wraps the box a constraint proxy T is over (`plainжnamerᴾ`, go2cs-gen's ConstraintProxyImplTemplate) in a T; null where
     // T is no proxy, or its constructor was trimmed (Native AOT): the assertion is then a miss. The proxy is the only adapter
@@ -4005,7 +4155,7 @@ public static partial class builtin
             if (typeof(T).IsInterface || typeof(T).IsValueType || !typeof(IжAdapter).IsAssignableFrom(typeof(T)))
                 return null;
 
-            ConstructorInfo? constructor = typeof(T).GetConstructors().FirstOrDefault(each => each.GetParameters().Length == 1);
+            ConstructorInfo? constructor = typeof(T).GetConstructors().FirstOrDefault(TakesOneArgument);
 
             if (constructor is null)
                 return null;
@@ -4123,18 +4273,19 @@ public static partial class builtin
     /// <param name="target">Source value to type assert.</param>
     /// <param name="_">Overload discriminator for different return type, <see cref="ꟷ"/>.</param>
     /// <returns>Tuple of <paramref name="target"/> value cast as <typeparamref name="T"/> and success boolean.</returns>
+    [OverloadResolutionPriority(1), EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static (T?, bool) _<[DynamicallyAccessedMembers(
         DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
-    )] T>(this object target, bool _)
+    )] T>(this object target, bool _, StatedType __ = default)
     {
-        if (AssertHit(target, out T hit))
+        if (ExactHit(target, out T hit))
             return (hit, true);
 
-        return TryTypeAssert(target, out T? value) ? (value, true) : (GoZeroUnchecked<T>(), false);
+        return TryTypeAssert(NamedTypeValue.Stated<T>(target), out T? value) ? (value, true) : (GoZeroUnchecked<T>(), false);
     }
 
     /// <summary>
@@ -4144,15 +4295,16 @@ public static partial class builtin
     /// <param name="target">Source value to type assert.</param>
     /// <param name="value">Value cast as <typeparamref name="T"/>, if successful; otherwise <c>default</c>.</param>
     /// <returns><c>true</c> if type assertion was successful; otherwise, <c>false</c>.</returns>
+    [OverloadResolutionPriority(1), EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool _<[DynamicallyAccessedMembers(
         DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
-    )] T>(this object target, out T? value)
+    )] T>(this object target, out T? value, StatedType _ = default)
     {
-        if (AssertHit(target, out value) || TryTypeAssert(target, out value))
+        if (ExactHit(target, out value) || TryTypeAssert(NamedTypeValue.Stated<T>(target), out value))
             return true;
 
         value = GoZeroUnchecked<T>();
@@ -4169,13 +4321,24 @@ public static partial class builtin
     /// the value it returns is what the emitted C# <c>case</c> patterns match against, so it must
     /// surface the Go DYNAMIC value, not the C#-only wrapper classes the runtime uses to carry it.
     /// </remarks>
-    public static object type(this object target)
+    public static object type(this object target) => SwitchValue(target);
+
+    private static object SwitchValue(object target)
     {
+        // The commonest values are no adapter, and an exact type is one compare to test. The probe below
+        // looks through every interface of such a value before it says no, and nint and @string have many.
+        if (target is nint or @string)
+            return target;
+
         // Both adapter tiers below are gated on ONE IGoAdapter probe: an ordinary Go value is
         // neither kind, and settling that with a single failing interface test rather than one per
         // kind is what keeps a type switch off the ~3 ns-per-probe cost (see IGoAdapter).
         if (target is IGoAdapter)
         {
+            // The commonest adapter first: a pointer's, as nearly every error is one.
+            if (target is IжAdapter { Box: { } box })
+                return box;
+
             // Go interface-to-interface assignment preserves the original dynamic value — unwrap the
             // generated interface adapters so case patterns see that value (mirrors the type-assert
             // machinery in _<T>).
@@ -4195,6 +4358,20 @@ public static partial class builtin
 
         // Infer common go type as needed
         return target is string str ? new @string(str) : target;
+    }
+
+    /// <summary>
+    /// The operand of a type switch in code converted now, <see cref="type(object)"/> with the Go type that is stated beside a value
+    /// (<see cref="DeclaredType"/>): <c>case slice&lt;channel&lt;nint&gt;&gt;</c> is <c>[]chan int</c> alone, and no <c>[]&lt;-chan int</c>.
+    /// </summary>
+    /// <param name="target">Target value.</param>
+    /// <param name="_">Stands for code that a go2cs that states its types converted.</param>
+    [OverloadResolutionPriority(1), EditorBrowsable(EditorBrowsableState.Never)]
+    public static object type(this object target, StatedType _ = default)
+    {
+        object operand = SwitchValue(target);
+
+        return GoReflect.CarriersInUse ? NamedTypeValue.SwitchOperand(operand) : operand;
     }
 
     /// <summary>
@@ -4305,7 +4482,7 @@ public static partial class builtin
     /// </remarks>
     [EditorBrowsable(EditorBrowsableState.Never)] public static array<T> array<T>(nint length, T[] source)
     {
-        return source.array((int)length);
+        return source.array(checked((int)length));
     }
 
     /// <summary>
@@ -4620,9 +4797,82 @@ public static partial class builtin
             return EqualityComparer<T>.Default.Equals(left!, right!);
         }
 
+        if (DefinedEquality.Applies<T>())
+            return DefinedEquality.Equal(left!, right!);
+
         return default(T) is null ?
             AreEqual(left, (object?)right) :
             EqualityComparer<T>.Default.Equals(left!, right!);
+    }
+
+    /// <summary>
+    /// Compares an interface value with a Go pointer, as Go does: the pointer is converted to an interface first.
+    /// </summary>
+    /// <param name="left">Interface value.</param>
+    /// <param name="right">Pointer.</param>
+    /// <returns><c>true</c> if <paramref name="left"/> holds this pointer; otherwise, <c>false</c>.</returns>
+    /// <remarks>
+    /// A nil pointer in an interface is not the nil interface, so <c>i == p</c> is false for a nil <c>i</c> and a nil
+    /// <c>p</c>, and true where <c>i</c> holds a nil pointer of the same type. As a bare <c>null</c> the pointer
+    /// has lost its type and the object overload answers both the wrong way around.
+    /// </remarks>
+    public static bool AreEqual<T>(object? left, ж<T>? right)
+    {
+        // Pointers of two types are never equal, nil or not. A box of another type needs none of the overload's probes.
+        // A value is no box: the first test spares it the search of its interfaces.
+        if (left is not ValueType)
+        {
+            if (left is IжAdapter adapter)
+                left = adapter.Box;
+
+            if (left is null || left is not ж<T> && left is IPointerBoxType)
+                return false;
+        }
+
+        return AreEqual(left, (object)right.OrTypedNil());
+    }
+
+    /// <inheritdoc cref="AreEqual{T}(object?, ж{T}?)"/>
+    public static bool AreEqual<T>(ж<T>? left, object? right)
+    {
+        return AreEqual(right, left);
+    }
+
+    /// <summary>
+    /// Compares two Go pointers: of one type as pointers, of two types as the interfaces that hold them.
+    /// </summary>
+    /// <param name="left">Left pointer.</param>
+    /// <param name="right">Right pointer.</param>
+    /// <returns><c>true</c> if both are one pointer; otherwise, <c>false</c>.</returns>
+    /// <remarks>
+    /// Go code never needs it. Without it C# code that compares pointers of two types is ambiguous between the two
+    /// overloads above.
+    /// </remarks>
+    public static bool AreEqual<TLeft, TRight>(ж<TLeft>? left, ж<TRight>? right)
+    {
+        return typeof(TLeft) == typeof(TRight) ?
+            AreEqual<ж<TLeft>>(left, (ж<TLeft>?)(object?)right) :
+            AreEqual((object)left.OrTypedNil(), (object)right.OrTypedNil());
+    }
+
+    /// <summary>
+    /// Compares an interface value with a string literal, as <c>case "get":</c> does in a switch over an interface.
+    /// </summary>
+    /// <param name="left">The interface value.</param>
+    /// <param name="right">The literal's bytes.</param>
+    /// <returns><c>true</c> if <paramref name="left"/> holds a Go <c>string</c> of these bytes; otherwise, <c>false</c>.</returns>
+    /// <remarks>
+    /// A string or another plain value is answered here, and nothing is allocated for the literal. What may only carry the value,
+    /// which is a class, takes the whole comparison. The priority leaves every other argument to the overloads below: a
+    /// <c>default</c>, which is how <c>case nil:</c> is written, and an array of bytes convert to both.
+    /// </remarks>
+    [OverloadResolutionPriority(-1)]
+    [EditorBrowsable(EditorBrowsableState.Never)] public static bool AreEqual(object? left, ReadOnlySpan<byte> right)
+    {
+        if (left is @string text)
+            return text == right;
+
+        return left is not (null or ValueType or IPointerStorageKind) && AreEqual(left, (object)new @string(right));
     }
 
     public static bool AreEqual(object? left, object? right)
@@ -4641,7 +4891,13 @@ public static partial class builtin
         // pointer) by POINTER IDENTITY. Unwrap both sides so the comparison below sees the
         // boxes themselves (ж<T>.Equals is identity-based).
         if (left is IжAdapter leftAdapter)
+        {
+            // Two reflect.Types of one C# type can be equal though they are two pointers (GoReflect.SharedTypes.cs).
+            if (GoReflect.CarriersInUse && left is ISharedGoType leftGoType && right is ISharedGoType rightGoType)
+                return GoReflect.AreEqualTypes(leftGoType, rightGoType);
+
             left = leftAdapter.Box;
+        }
 
         if (right is IжAdapter rightAdapter)
             right = rightAdapter.Box;
@@ -4674,6 +4930,32 @@ public static partial class builtin
         // comparability gate as any other func value: Go panics comparing two of one func type, nil or not.
         Type leftType = equalityDynamicType(left), rightType = equalityDynamicType(right);
 
+        // Two values whose Go types are stated beside or around them compare by those. One that is stated beside it (DeclaredType) meets
+        // one that says nothing as it did before it had a name: that one may come from generic code, or from an earlier package.
+        if (GoReflect.CarriersInUse && ((left as NamedTypeValue)?.Type ?? DeclaredType.Find(left)) is { } leftStated &&
+            ((right as NamedTypeValue)?.Type ?? DeclaredType.Find(right)) is { } rightStated)
+        {
+            if (leftStated != rightStated)
+                return false;
+
+            left = (left as NamedTypeValue)?.Value ?? left;
+            right = (right as NamedTypeValue)?.Value ?? right;
+            leftType = equalityDynamicType(left);
+            rightType = equalityDynamicType(right);
+
+            if (!isComparableType(leftType))
+                throw RuntimeErrorPanic.ComparingUncomparableType(uncomparableTypeName(leftStated, left));
+        }
+
+        // A value of a type that reflect built over a defined interface type (NamedTypeValue), against one of the type that
+        // stores it, which the program may have declared under either name: the assertion's refusal holds here too.
+        if (leftType != rightType && (left as NamedTypeValue ?? right as NamedTypeValue) is { } named)
+        {
+            object other = ReferenceEquals(named, left) ? right : left;
+
+            return other is not NamedTypeValue && GoReflect.StoredTypeOf(named.Type) == GoReflect.GoDynamicTypeOf(other) ? throw named.Undecided() : false;
+        }
+
         // Two lifts of one anonymous struct type are one Go type (GoReflect.AnonymousStructs.cs), as the assertion has it.
         bool twoLifts = leftType != rightType;
 
@@ -4696,7 +4978,10 @@ public static partial class builtin
         // found none. The converter emits AreEqual only for a comparison Go's own type checker
         // admitted, so a panic raised here is a panic Go raises too.
         if (!isComparableType(leftType))
-            throw RuntimeErrorPanic.ComparingUncomparableType(uncomparableTypeName(leftType, left));
+            throw RuntimeErrorPanic.ComparingUncomparableType(uncomparableTypeName(leftType, left is NamedTypeValue uncomparable ? uncomparable.Value : left));
+
+        if (left is NamedTypeValue leftNamed && right is NamedTypeValue rightNamed)
+            return AreEqual(leftNamed.Value, rightNamed.Value);
 
         if (twoLifts)
             return GoReflect.AnonymousStructsEqual(left, right);
@@ -4710,7 +4995,7 @@ public static partial class builtin
         // poller's retry loops; this path allocates nothing and needs no run-time code, so Native AOT has it.
         // Object.Equals is NOT used: a named float's generated Equals is NaN-equal where its `==` is not.
         if (left is IGoEquatable equatable)
-            return equatable.GoEquals(right);
+            return GoReflect.CarriersInUse && GoReflect.IsTypePointer(left) ? GoReflect.AreEqualTypePointers(left, right) : equatable.GoEquals(right);
 
         switch (left)
         {
@@ -4799,6 +5084,7 @@ public static partial class builtin
     private static Type equalityDynamicType(object value) => value switch
     {
         NilFuncValue nilFunc => nilFunc.Type,
+        NamedTypeValue named => named.Type,
         IValueAdapter { Value: null } shell => GoReflect.ValueAdapterWrappedType(shell.GetType()) ?? shell.GetType(),
         _ => value.GetType()
     };
@@ -4908,6 +5194,7 @@ public static partial class builtin
             // A typed nil func in interface space (the carrier, or a shell or adapter over a null
             // func) names the func type it carries, never the carrier class or "nil".
             _ when GoReflect.NilFuncOf(value) is { } nilFunc => GetGoTypeName(nilFunc.Type),
+            NamedTypeValue named => GetGoTypeName(named.Type),
             // A generated pointer-sourced interface adapter stands in for the *T it wraps —
             // Go's dynamic type is the pointer, never the adapter class.
             IжAdapter adapter => GetGoTypeName(adapter.Box),
@@ -4915,7 +5202,7 @@ public static partial class builtin
             IValueAdapter adapter => GetGoTypeName(adapter.Value),
             // An interface-to-interface adapter preserves the original dynamic value.
             IInterfaceAdapter adapter => GetGoTypeName(adapter.Value),
-            _ => GetGoTypeName(value?.GetType())
+            _ => GetGoTypeName(DeclaredType.Find(value) ?? value?.GetType())
         };
     }
 
@@ -5019,19 +5306,22 @@ public static partial class builtin
     /// Go prints "io.Reader is *os.File, not *bytes.Buffer". A generated overload on each interface, and golib's own for
     /// <c>error</c>, supply the source here, leaving the call site as <c>x._&lt;T&gt;()</c>.
     /// </remarks>
+    [OverloadResolutionPriority(1), EditorBrowsable(EditorBrowsableState.Never)]
     public static T _<TSource, [DynamicallyAccessedMembers(
         DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
-    )] T>(this TSource target)
+    )] T>(this TSource target, StatedType _ = default)
     {
-        if (AssertHit((object?)target, out T hit))
+        if (ExactHit((object?)target, out T hit))
             return hit;
 
-        if (TryTypeAssert((object?)target, out T value))
+        object? operand = NamedTypeValue.Stated<T>(target);
+
+        if (TryTypeAssert(operand, out T value))
             return value;
 
-        throw RuntimeErrorPanic.TypeAssertion(typeof(TSource), target, typeof(T));
+        throw RuntimeErrorPanic.TypeAssertion(typeof(TSource), operand, typeof(T));
     }
 }

@@ -30,6 +30,12 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoTypeAlias("MarkerAlias", "go.DotImportRenamedType.renamedlib_package.Marker")]
+[assembly: GoTypeAlias("Names", "go.slice<go.@string>")]
+[assembly: GoTypeAlias("PlainAlias", "go.DotImportRenamedType.renamedlib_package.Plain")]
+[assembly: GoTypeAlias("PlainRef", "go.ж<go.DotImportRenamedType.renamedlib_package.Plain>")]
+[assembly: GoTypeAlias("Speaker", "go.fmt_package.Stringer")]
+[assembly: GoTypeAlias("Transform", "System.Func<nint, nint>")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -52,6 +58,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("aliases.go", "aliases.cs", "ABEqgqiC")]
 [assembly: GoPositionMap("renamedlib.go", "renamedlib.cs", "AAsuggAHFoKoggAGFIKogqiC")]
 // </GoSourcePositionMaps>
 
@@ -69,6 +76,7 @@ public static partial class renamedlib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct voice {}
     public partial struct Detail {}
     public partial struct Marker {}
     public partial struct Plain {}
@@ -94,6 +102,7 @@ public static partial class renamedlib_package
 // <MethodHolders>
 [GoMethodHost(typeof(renamedlib_package.Detail)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class renamedlibᴛDetail;
 [GoMethodHost(typeof(renamedlib_package.Marker)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class renamedlibᴛMarker;
+[GoMethodHost(typeof(renamedlib_package.voice)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class renamedlibᴛvoice;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -107,5 +116,8 @@ partial class renamedlibᴛDetail {
 partial class renamedlibᴛMarker {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Marker(this Marker m) => renamedlib_package.Marker⁔(m);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Detail Detail(this Marker m) => renamedlib_package.Detail⁔(m);
+}
+partial class renamedlibᴛvoice {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this voice v) => renamedlib_package.String⁔(v);
 }
 // </MethodForwarders>

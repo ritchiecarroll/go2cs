@@ -148,8 +148,8 @@ func (v *Visitor) foreignConstraintProxy(interfaceOrigin, elemNamed *types.Named
 	// production assembly's (packageInfoWriter), since binding again binds the same methods.
 	packageLock.Lock()
 	constraintProxies[constraintProxyBindKey+elementFullName+"|"+interfaceFullName] = [3]string{elementFullName, interfaceFullName, placeholder}
-	v.recordProxyPromotions(elementFullName, elemNamed, interfaceOrigin)
 	packageLock.Unlock()
+	v.recordProxyPromotions(elementFullName, elemNamed, interfaceOrigin)
 
 	// A type alias names one closed type, and no alias names the generic proxy: qualify it by its package class instead.
 	if aliasQualifier {

@@ -96,8 +96,8 @@ public static partial class main_package
     public partial struct Send {}
     public partial struct Tally {}
     public partial struct Value {}
-    public partial struct ValueSlot {}
     public partial struct Wire {}
+    public partial struct ΔValueSlot {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

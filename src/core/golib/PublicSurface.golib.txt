@@ -111,6 +111,7 @@ go.GoChanDir
 go.GoChanDirAttribute
 go.GoCopyBoundAttribute
 go.GoDefaultGodebugAttribute
+go.GoDefaultGorootAttribute
 go.GoDeferredRegistrations
 go.GoDescriptorTypeAttribute
 go.GoDynamicTypeLiftAttribute
@@ -294,9 +295,12 @@ appendꓸꓸꓸ
 AreEqual
 array
 ArrayToType
+ArrayZero
+AsGoType
 assign
 bitcast
 BoolToType
+boundEmbed
 ByteSeqToType
 cap
 ChanToType
@@ -326,6 +330,7 @@ goǃ
 heap
 i
 imag
+IfGoType
 Implements
 initLibrary
 initPackage
@@ -355,6 +360,7 @@ nil
 NilPanicValue
 NilSafeDelegateConversion
 nonnil
+nonnilEmbed
 panic
 panicwrapRecv
 print
@@ -380,6 +386,7 @@ subslice3
 swap
 tmpstring
 ToUTF8Bytes
+trunc
 trySelect
 TryTypeAssert
 type
@@ -387,6 +394,7 @@ TypeImplements
 TypeToBool
 widen
 widenResult
+widenVariadicResult
 wrapperRecv
 zero
 ж
@@ -552,7 +560,10 @@ go.builtin :: method static System.Action<T1, T2, T3> func<T1, T2, T3>(System.Ac
 go.builtin :: method static System.Action<T1, T2> func<T1, T2>(System.Action<T1, T2>)
 go.builtin :: method static System.Action<T1> func<T1>(System.Action<T1>)
 go.builtin :: method static System.Boolean AreEqual(System.Object, System.Object)
+go.builtin :: method static System.Boolean AreEqual<T>(System.Object, go.ж<T>)
 go.builtin :: method static System.Boolean AreEqual<T>(T, T)
+go.builtin :: method static System.Boolean AreEqual<T>(go.ж<T>, System.Object)
+go.builtin :: method static System.Boolean AreEqual<TLeft, TRight>(go.ж<TLeft>, go.ж<TRight>)
 go.builtin :: method static System.Boolean Implements<TInterface>(System.Object)
 go.builtin :: method static System.Boolean TryTypeAssert(System.Object, System.Type, out System.Object)
 go.builtin :: method static System.Boolean TypeImplements<TInterface>(System.Type)
@@ -661,6 +672,8 @@ go.builtin :: method static System.ValueTuple<T, System.Boolean> ᐸꟷ<T>(go.ch
 go.builtin :: method static System.Void QuoAssign(ref System.Int32, System.Int32)
 go.builtin :: method static System.Void QuoAssign(ref System.Int64, System.Int64)
 go.builtin :: method static System.Void QuoAssign(ref System.IntPtr, System.IntPtr)
+# The type parameter's QuoAssign and RemAssign (builtin.GenericDivisionAssign.cs, 2026-12-27) are emitted-code API: hidden,
+# tier 2, so they have no line here.
 go.builtin :: method static System.Void QuoAssign<TKey>(go.IMap<TKey, System.Int32>, TKey, System.Int32)
 go.builtin :: method static System.Void QuoAssign<TKey>(go.IMap<TKey, System.Int64>, TKey, System.Int64)
 go.builtin :: method static System.Void QuoAssign<TKey>(go.IMap<TKey, System.IntPtr>, TKey, System.IntPtr)
@@ -670,6 +683,7 @@ go.builtin :: method static System.Void RemAssign(ref System.IntPtr, System.IntP
 go.builtin :: method static System.Void RemAssign<TKey>(go.IMap<TKey, System.Int32>, TKey, System.Int32)
 go.builtin :: method static System.Void RemAssign<TKey>(go.IMap<TKey, System.Int64>, TKey, System.Int64)
 go.builtin :: method static System.Void RemAssign<TKey>(go.IMap<TKey, System.IntPtr>, TKey, System.IntPtr)
+go.builtin :: method static System.Void assign<T>(go.ж<T>, in T)
 go.builtin :: method static System.Void assign<T>(ref T, in T)
 go.builtin :: method static System.Void clear<T>(System.Span<T>)
 go.builtin :: method static System.Void clear<T>(go.ISlice<T>)
@@ -784,6 +798,7 @@ go.builtin :: method static System.Void goǃ<T>(System.Action<T>, T, go.GoStack,
 go.builtin :: method static System.Void initPackage(System.Type)
 go.builtin :: method static System.Void print(params System.Object[])
 go.builtin :: method static System.Void println(params System.Object[])
+go.builtin :: method static System.Void swap<T>(go.ж<T>, go.ж<T>)
 go.builtin :: method static System.Void swap<T>(ref T, ref T)
 go.builtin :: method static T ConvertToType<T>(System.Double)
 go.builtin :: method static T ConvertToType<T>(System.Int64)
@@ -793,6 +808,8 @@ go.builtin :: method static T GoZero<T>(T)
 go.builtin :: method static T _<T>(System.Object)
 go.builtin :: method static T _<TSource, T>(TSource)
 go.builtin :: method static T make<T>(System.IntPtr = 0, System.IntPtr = -1)
+# go.builtin.make<T>(nint, in nint), which a make with a given capacity binds to since 2026-12-27, is emitted-code API as the
+# two slice constructors below are: hidden, tier 2, so it has no line here.
 go.builtin :: method static T makeǃ<T>(System.IntPtr = 0, System.IntPtr = -1)
 go.builtin :: method static T max<T>(T, T)
 go.builtin :: method static T max<T>(T, params System.ReadOnlySpan<T>)
@@ -800,6 +817,9 @@ go.builtin :: method static T min<T>(T, T)
 go.builtin :: method static T min<T>(T, params System.ReadOnlySpan<T>)
 go.builtin :: method static T quo<T>(T, T)
 go.builtin :: method static T rem<T>(T, T)
+# trunc: added 2026-12-27 on the ruling of 2026-12-27T01:11Z: Go's conversion of a float to an integer type, written
+# by the converter as quo and rem are, and listed as they are.
+go.builtin :: method static T trunc<T>(System.Double)
 go.builtin :: method static T wrapperRecv<T>(T)
 go.builtin :: method static T ж<T>(in go.ж<T>)
 go.builtin :: method static T ᐸꟷ<T>(go.channel<T>)

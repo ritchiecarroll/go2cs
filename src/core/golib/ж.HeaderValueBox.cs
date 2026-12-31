@@ -260,22 +260,25 @@ internal static class HeaderValues
             if (cap < len)
                 throw refusal($"its capacity, {cap}, is less than its length, {len}");
 
+            // A length that fits under a capacity that does not: the slice gets the capacity that is there, so cap() says that
+            // number and not the header's. Go checks neither, and reading the elements is right there (gjson.GetBytes writes the
+            // length of one string as the capacity of another); what lies past the memory is nobody's to use.
             switch (kind)
             {
-                case HeaderData.Kind.Nil when cap == 0:
+                case HeaderData.Kind.Nil when len == 0:
                     return nil;
 
-                case HeaderData.Kind.ZeroBase when cap == 0:
+                case HeaderData.Kind.ZeroBase when len == 0:
                     return nil.ReflectRebase(((IElementRun)nil.ReflectElementZero()).RunBacking!, 0, 0, 0)!;
 
                 case HeaderData.Kind.Native:
                     return nil.ReflectOverNativeMemory(address, len, cap, NativeDerivation.Kept(kept));
 
                 case HeaderData.Kind.Run when nil.ReflectRebase(backing!, 0, 0, 0) is not null:
-                    if (cap > backing!.Length - index)
-                        throw refusal($"its capacity, {cap}, passes the end of the array its Data points into");
+                    if (len > backing!.Length - index)
+                        throw refusal($"its length, {len}, passes the end of the array its Data points into");
 
-                    return nil.ReflectRebase(backing, index, index + len, index + cap)!;
+                    return nil.ReflectRebase(backing, index, index + len, index + nint.Min(cap, backing.Length - index))!;
 
                 // Another element type, `h.Len *= 4` over an []int32 read as a []byte, or a number between two elements: the
                 // array's memory, viewed in place and held still by the element box the slice keeps. An array of references has
@@ -284,10 +287,12 @@ internal static class HeaderValues
                     long stride = RuntimeHelpers.SizeOf(run.GetType().GetElementType()!.TypeHandle);
                     nuint at = dataWord is DataWord.Number or DataWord.Words || kept is PinnedRuns.HeldRun ? number : start;
 
-                    if (cap > ((long)start + (run.Length - element.RunIndex) * stride - (long)at) / RuntimeHelpers.SizeOf(sliceType.GetGenericArguments()[0].TypeHandle))
-                        throw refusal($"its capacity, {cap}, passes the end of the array its Data points into");
+                    long there = ((long)start + (run.Length - element.RunIndex) * stride - (long)at) / RuntimeHelpers.SizeOf(sliceType.GetGenericArguments()[0].TypeHandle);
 
-                    return nil.ReflectOverNativeMemory(at, len, cap, kept);
+                    if (len > there)
+                        throw refusal($"its length, {len}, passes the end of the array its Data points into");
+
+                    return nil.ReflectOverNativeMemory(at, len, (nint)long.Min(cap, there), kept);
 
                 default:
                     throw refusal(unreadable());
@@ -321,6 +326,16 @@ internal interface IHeaderView
 {
     /// <summary>The variable's box.</summary>
     IGoReflectBox Variable { get; }
+
+    /// <summary>The pointer to the variable's own word where the header's field <paramref name="field"/> is one, or null.</summary>
+    object? WordAt(Delegate field) => null;
+}
+
+/// <summary>A header box over a slice, a string or an interface variable, for a pointer to one of the header's fields.</summary>
+internal interface IHeaderCommit
+{
+    /// <summary>Commits the header after a store to one of its fields (<see cref="ж{T}.OnHeaderFieldStore"/>).</summary>
+    void CommitField();
 }
 
 /// <summary>
@@ -328,7 +343,7 @@ internal interface IHeaderView
 /// converted at once or carried as an <c>unsafe.Pointer</c> first: it follows the header, so a word stored in it later is seen
 /// in the next read. A slice or string stored through this pointer stays with the pointer, and the header does not show it.
 /// </summary>
-internal sealed class HeaderValueBox<TDst> : ж<TDst>, IGoReflectBox, IPointerNumberForwarder, IReinterpretView
+internal sealed class HeaderValueBox<TDst> : HeaderViewBox<TDst>, IGoReflectBox, IPointerNumberForwarder, IReinterpretView
 {
     /// <summary>Whether <typeparamref name="TDst"/> is a slice or a string.</summary>
     internal static readonly bool IsTarget = HeaderValues.IsTarget(typeof(TDst));
@@ -349,7 +364,6 @@ internal sealed class HeaderValueBox<TDst> : ж<TDst>, IGoReflectBox, IPointerNu
 
     private readonly IGoReflectBox m_source;
     private readonly Type m_header;
-    private TDst m_value = default!;
     private HeaderValues.Words m_words;   // the words m_value was built from
     private object? m_kept;               // the box behind their Data
     private bool m_built;
@@ -360,29 +374,23 @@ internal sealed class HeaderValueBox<TDst> : ж<TDst>, IGoReflectBox, IPointerNu
         AllocationCounter.Count();
     }
 
-    public override ref TDst Value
+    private HeaderValues.Words WordsNow => HeaderValues.WordsOf(m_source.ReadBoxSlot()!);
+
+    protected override bool IsCurrent() => WordsNow == m_words;
+
+    protected override void Build()
     {
-        get
-        {
-            HeaderValues.Words words = HeaderValues.WordsOf(m_source.ReadBoxSlot()!);
+        HeaderValues.Words words = WordsNow;
 
-            if (!m_built || words != m_words)
-            {
-                // The same number names what it named before; a new one is asked for, of the header it was read from first.
-                object? kept = m_built && words.Number == m_words.Number ? m_kept : null;
+        // The same number names what it named before; a new one is asked for, of the header it was read from first.
+        object? kept = m_built && words.Number == m_words.Number ? m_kept : null;
 
-                if (kept is null)
-                    (m_source as IHeaderDataCarrier)?.HeaderDataWord(out kept);
+        if (kept is null)
+            (m_source as IHeaderDataCarrier)?.HeaderDataWord(out kept);
 
-                m_value = (TDst)HeaderValues.Build(m_header, words, typeof(TDst), ref kept);
-                (m_words, m_kept, m_built) = (words, kept, true);
-            }
-
-            return ref m_value;
-        }
+        m_value = (TDst)HeaderValues.Build(m_header, words, typeof(TDst), ref kept);
+        (m_words, m_kept, m_built) = (words, kept, true);
     }
-
-    public override ref TDst ValueSlot => ref Value;
 
     public override bool IsNull => false;
 

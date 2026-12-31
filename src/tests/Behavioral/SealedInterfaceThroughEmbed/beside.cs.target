@@ -26,6 +26,9 @@ partial struct ownField {
 partial struct ownUnnamed {
     /*embed*/ public SealedInterfaceThroughEmbed.lib_package.UnnamedBox UnnamedBox;
 }
+
+// Go method set entry for the promoted 'UnnamedBox.Decode()'
+[global::go.GoPromoted(Depth = 3)] internal static @string Decode(this ownUnnamed recvᴛ) => recvᴛ.UnnamedBox.Decode();
 partial struct ownBelow {
     /*embed*/ internal ownHidden ownHidden;
 }

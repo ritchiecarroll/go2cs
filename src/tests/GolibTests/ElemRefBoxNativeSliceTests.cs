@@ -147,4 +147,34 @@ public class ElemRefBoxNativeSliceTests
         p.Value = new Elem { A = 0x99, B = 0xAA };
         Assert.AreEqual(0x99UL, managed[2].A, "the write reached the managed backing");
     }
+
+    private struct HoldsAPointer
+    {
+        public ж<ushort> Name;
+    }
+
+    /// <summary>
+    /// A C structure's list of no elements, whose pointer is not nil (issue 107): there is no memory to alias, so a T that
+    /// holds a managed reference is admitted, empty and not nil. One with an element, or with room for one, stays refused.
+    /// </summary>
+    [TestMethod]
+    public void AnEmptyListOfAReferenceBearingElementIsEmptyAndNotNil()
+    {
+        nuint addr = AllocBlock(0);
+
+        try
+        {
+            global::go.slice<HoldsAPointer> empty = global::go.slice<HoldsAPointer>.OverNativeMemory(addr, 0);
+
+            Assert.IsFalse(((ISlice)empty).IsNil, "Go's slice over an address is not nil");
+            Assert.AreEqual((nint)0, empty.Length);
+            Assert.AreEqual((nint)0, empty.Capacity);
+            Assert.ThrowsException<PanicException>(() => global::go.slice<HoldsAPointer>.OverNativeMemory(addr, 1));
+            Assert.ThrowsException<PanicException>(() => global::go.slice<HoldsAPointer>.OverNativeMemory(addr, 0, 1));
+        }
+        finally
+        {
+            Marshal.FreeHGlobal((nint)addr);
+        }
+    }
 }

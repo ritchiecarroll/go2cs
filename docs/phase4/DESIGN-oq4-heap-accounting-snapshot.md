@@ -224,3 +224,28 @@ the footprint is 0 and CNR is owed only if a registry row moves.
    stop-the-world callers, or name another exclusion?
 
 -- C1, 2026-09-28
+
+## 8. Built 2026-12-28 (J534, R), in another place than §4.1
+
+**§4.1 cannot stand: filling Go's own structures turns `TestReadMemStats` red.** §6 counts on that test to stay green, but
+`ReadMemStatsSlow` compares `readmemstats_m` (which reads the filled structures) with a count over `mheap_.allspans`, and
+there are no spans. Today both sides are 0. With the structures filled, `Alloc` is the live heap on one side and 0 on the
+other. (Read from export_test.go, not run.)
+
+So the reading goes one level up, into the `statAggregate` that each `metrics.Read` builds, and Go's structures stay at zero:
+
+- **Values.** `runtime.ManagedHeap` is one reading for `ReadMemStats` and `metrics.Read`. No store is shared, so §4.4's
+  semaphore and §3's six equalities are not needed.
+- **Q3 (clamps):** the committed bytes are raised to the live ones; the bytes in use are the live ones, as `HeapInuse` is.
+- **Q4 (pauses):** P-a, with the CLR's own durations: every full collection seen gives its two published pauses to
+  `stwTotalTimeGC`, and the pair around `runtime.GC`'s collection no longer adds a third.
+- **Q5 (goal):** `/gc/heap/goal:bytes` reports `MemStats.NextGC`, the CLR's heap size.
+- **Q2 (counts):** object counts stay 0 beside real bytes.
+
+**Cost of one `metrics.Read`, before and after** (R's laptop under load, windows/amd64): the 23 metrics Prometheus reads,
+22.7 µs before and 22.6 to 23.6 µs after, 19,560 bytes both; one memory metric 10.4 and 10.4 to 12.3 µs, 3,545 bytes both. No
+collection is started. `/sched/threads/total:threads` costs the count of the threads as well: about 18 µs on Linux, some
+milliseconds on Windows.
+
+**What stays open:** `ReadMetricsSlow` still reads Go's structures on both of its sides, so `TestReadMetrics`' line "live bytes
+is 0" stays. Its disclosure names filling the accounting as the way out, and that way costs `TestReadMemStats`.

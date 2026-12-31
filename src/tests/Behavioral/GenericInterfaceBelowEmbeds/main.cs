@@ -94,15 +94,15 @@ partial struct @fixed {
     /*embed*/ internal middle<@string> middle;
 }
 
-partial struct partial<T> {
+partial struct Δpartial<T> {
     /*embed*/ internal middle<T> middle;
 }
 
 // Go method set entry for the promoted 'Getter.Set()' - selected through an interface embedded
-// below a struct embed of partial; the struct or a shallower embed supplies its other methods.
-[global::go.GoPromoted(Depth = 3)] internal static void Set<T>(this partial<T> recvᴛ, T v) => recvᴛ.Getter.Set(v);
+// below a struct embed of Δpartial; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 3)] internal static void Set<T>(this Δpartial<T> recvᴛ, T v) => recvᴛ.Getter.Set(v);
 
-internal static T Get<T>(this partial<T> p) {
+internal static T Get<T>(this Δpartial<T> p) {
     T z = builtin.GoZero<T>();
     return z;
 }
@@ -133,7 +133,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     fmt.Println(use<nint>(s, 10), s.Name());
     var f = new @fixed(new middle<@string>(@base: new @base<@string>(Getter: new cellжGetter<@string>(Ꮡ(new cell<@string>("a"))), Namer: new tag("f"))));
     fmt.Println(use<@string>(f, (@string)"b"), f.Name(), ((Getter<@string>)f).Get());
-    var q = new partial<nint>(m);
+    var q = new Δpartial<nint>(m);
     fmt.Println(use<nint>(q, 11), m.Get(), q.Name());
     var (ᴛ1, ᴛ2) = inside((@string)"x");
     fmt.Println(ᴛ1, ᴛ2);

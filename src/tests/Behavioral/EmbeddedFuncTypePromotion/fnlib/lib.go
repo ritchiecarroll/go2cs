@@ -11,3 +11,19 @@ func (h Handler) Twice(x int) int { return h(h(x)) }
 type Server interface {
 	Serve(x int) int
 }
+
+// Named, NamedOf and NamedMap have one method of the same name.
+type Named func() int
+
+func (n Named) Name() string { return "Named" }
+
+type NamedOf[T any] func() T
+
+func (n NamedOf[T]) Name() string { return "NamedOf" }
+
+type NamedMap map[string]int
+
+func (n NamedMap) Name() string { return "NamedMap" }
+
+// Deep promotes Named's method one level up.
+type Deep struct{ Named }

@@ -47,6 +47,8 @@ import (
 	"go/ast"
 	"go/types"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/ritchiecarroll/hashset"
 )
@@ -245,7 +247,7 @@ func (v *Visitor) walkTypePackages(t types.Type, seen map[types.Type]bool, add f
 // signatureReachesNamedFuncType reports whether any param/result of sig is (or, through
 // pointer/slice/array/map/chan wrappers, contains) the named func type target, either directly or
 // through the signature of another named func type it names: `type stateFn func(*lexer) stateFn`
-// reaches stateFn, and so do `type A func() B` with `type B func() A`. namedFuncTypeNameForSignature
+// reaches stateFn, and so do `type A func() B` with `type B func() A`. namedFuncTypeForSignature
 // uses it: a local declared from a method group needs target's named delegate only where target's
 // own signature leads back to target, so that the values reassigned into the local are target's.
 // A signature that names some OTHER func type (`type Middleware func(Handler) Handler`) is written
@@ -571,6 +573,8 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 			// short, slash-free package-qualified names, so the header survives. getSanitizedIdentifier,
 			// not the raw name, for the same reason the non-generic arm above takes it — a same-
 			// package generic type can collision-rename too (PARKED, see that arm's note).
+			args = append(v.localGenericOuterParams(named), args...)
+
 			return fmt.Sprintf("%s[%s]", v.genericDeclarationName(named), strings.Join(args, ", "))
 		}
 	}
@@ -693,14 +697,17 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 		}
 	}
 
+	if name, ok := predeclaredNamedType(t, v.pkg); ok {
+		return name
+	}
+
 	typeName := strings.ReplaceAll(t.String(), "..", "")
-	packagePathPrefix := v.pkg.Path() + "."
 
 	// Remove the current package's path prefix from the type name. Use ReplaceAll, not a
 	// single replace: a composite type (e.g. map[K]V) can name two current-package types, and
 	// stripping only the first leaves a self-qualified one (which then also trips the slash
 	// handling below for slash-bearing package paths like internal/platform → CS0246).
-	typeName = strings.ReplaceAll(typeName, packagePathPrefix, "")
+	typeName = replacePackagePathQualifier(typeName, v.pkg.Path(), "")
 
 	// A FOREIGN named type's t.String() carries its full import-PATH qualifier; reduce it to the
 	// package NAME here, because the generic last-segment slash-strip below assumes the path's
@@ -803,7 +810,8 @@ func foreignAnonAliasTarget(t types.Type, current *types.Package) (string, bool)
 }
 
 // typeReachesAnonymousComposite reports whether t reaches a non-empty anonymous struct or interface through a pointer,
-// slice, array, map or channel. A named type ends the walk: its own declaration carries whatever it reaches.
+// slice, array, map or channel, a func type's parameters and results, or a type argument. A named type ends the walk
+// otherwise: its own declaration carries whatever it reaches.
 func typeReachesAnonymousComposite(t types.Type) bool {
 	switch typ := types.Unalias(t).(type) {
 	case *types.Struct:
@@ -820,6 +828,20 @@ func typeReachesAnonymousComposite(t types.Type) bool {
 		return typeReachesAnonymousComposite(typ.Key()) || typeReachesAnonymousComposite(typ.Elem())
 	case *types.Chan:
 		return typeReachesAnonymousComposite(typ.Elem())
+	case *types.Signature:
+		for _, tuple := range []*types.Tuple{typ.Params(), typ.Results()} {
+			for i := range tuple.Len() {
+				if typeReachesAnonymousComposite(tuple.At(i).Type()) {
+					return true
+				}
+			}
+		}
+	case *types.Named:
+		for i := range typ.TypeArgs().Len() {
+			if typeReachesAnonymousComposite(typ.TypeArgs().At(i)) {
+				return true
+			}
+		}
 	}
 
 	return false
@@ -1012,8 +1034,11 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		// three dots away, and hclog's `type ExcludeFuncs []func(level Level, msg string, args ...interface{}) bool`
 		// marked its element `Func<Level, @string, .interface{}, bool>`, which does not parse.
 		//
+		// So is one that writes an anonymous struct or interface, whose Go text is never C#: `type Fns []func(struct{ F int })
+		// int` marked its element `Func<struct{F int}, nint>`.
+		//
 		// And every func type a shape witness declares (inShapeWitnessDecl).
-		if v.inShapeWitnessDecl || spellsVariadicFunc(composite) {
+		if v.inShapeWitnessDecl || typeReachesAnonymousComposite(composite) || spellsVariadicFunc(composite) {
 			return signatureText(composite, func(element types.Type) string { return v.getFullyQualifiedTypeName(element, isUnderlying) })
 		}
 	}
@@ -1108,6 +1133,8 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 			// A shape-witness CARRIER names its witnesses here too (shapeWitness.go), spelled as this function qualifies.
 			args = append(args, v.shapeWitnessInstanceArgs(named.Origin().Obj(), typeArgs, shapeWitnessGoQualified)...)
 
+			args = append(v.localGenericOuterParams(named), args...)
+
 			return qualifier + v.genericDeclarationName(named) + "[" + strings.Join(args, ", ") + "]"
 		}
 
@@ -1154,8 +1181,11 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		}
 	}
 
+	if name, ok := predeclaredNamedType(t, v.pkg); ok {
+		return name
+	}
+
 	typeName := strings.ReplaceAll(t.String(), "..", "")
-	packagePathPrefix := v.pkg.Path() + "."
 
 	// Remove the current package's path prefix from the type name (ReplaceAll so a composite
 	// type naming two current-package types doesn't keep a self-qualified one — see getAliasQualifiedTypeName).
@@ -1171,7 +1201,7 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		packagePathReplacement = strings.TrimSuffix(qualifier, "/") + "."
 	}
 
-	typeName = strings.ReplaceAll(typeName, packagePathPrefix, packagePathReplacement)
+	typeName = replacePackagePathQualifier(typeName, v.pkg.Path(), packagePathReplacement)
 
 	// Another package's alias carries its import PATH; reduce it to the package NAME before the strip below, which
 	// would keep the path's last segment (`lib.Tdb` for modernc.org/sqlite/lib's `package sqlite3`, sqlite-cs S19;
@@ -1463,7 +1493,34 @@ func getAliasedTypeName(typeName string) string {
 		}
 	}
 
-	return typeName
+	return foreignRenamedTypeName(typeName)
+}
+
+// foreignRenamedTypeName gives typeName, `lib.not<nint>`, the name the declaring package writes where that package renames the
+// type for C# and publishes no alias of it: an UNEXPORTED type named by a contextual keyword (csReservedTypeNames) or a word the
+// emitter writes itself (emitterSpelledTypeNames), which another package reaches through an exported alias (`type Not[T any] =
+// not[T]`) or a result, `lib.Δnot<nint>`. An exported type is never so named.
+func foreignRenamedTypeName(typeName string) string {
+	head := typeName
+
+	if start := genericArgumentListStart(typeName); start >= 0 {
+		head = typeName[:start]
+	}
+
+	dot := strings.LastIndex(head, ".")
+
+	if dot < 0 || head[:dot] == RootNamespace {
+		return typeName
+	}
+
+	// A name that came through its package's import path has the '@' of a namespace element by now (`lib_package.@not`).
+	member := strings.TrimPrefix(head[dot+1:], "@")
+
+	if !csReservedTypeNames.Contains(member) && !emitterSpelledTypeNames[member] {
+		return typeName
+	}
+
+	return typeName[:dot+1] + ShadowVarMarker + strings.TrimPrefix(typeName[dot+1:], "@")
 }
 
 // explicitAliasRenamedTypeMember returns the C# member name a published TYPE alias entry gives the
@@ -1662,7 +1719,8 @@ func (v *Visitor) wrapperValueMember(t types.Type) string {
 // at -- as t declares it. A named POINTER type is go2cs-gen's wrapper struct rather than the box, and when the type's own
 // name is that member, the wrapper declares it as NamedWrapperValue (Value) or Δ + the member (the rest), since a C#
 // member may not share its type's name (CS0542; behavioral NamedChanMapNumericShadow). go2cs-gen's
-// Common.PointerWrapperMember decides the same from the declared C# name, and the collision-renamed carve-out matches
+// Common.PointerWrapperMember decides the same from the declared C# name, so a type whose name is reserved (ValueSlot,
+// declared ΔValueSlot) leaves the member its name, and the collision-renamed carve-out matches
 // wrapperValueMember's; keep the two in sync. Every other operand -- a ж<T> box, a named pointer named otherwise --
 // keeps the member's own name, so their emission is unchanged by construction.
 func (v *Visitor) pointerWrapperMember(t types.Type, member string) string {
@@ -1676,7 +1734,7 @@ func (v *Visitor) pointerWrapperMember(t types.Type, member string) string {
 		return member
 	}
 
-	if named.Obj().Pkg() == v.pkg && nameCollisions[member] {
+	if reserved.Contains(member) || named.Obj().Pkg() == v.pkg && nameCollisions[member] {
 		return member
 	}
 
@@ -1785,28 +1843,98 @@ func (v *Visitor) foreignAliasedTypeName(t types.Type) (string, bool) {
 	return getAliasedTypeName(plainKey), true
 }
 
-// namedFuncTypeNameForSignature returns the C# delegate name of a package-level named func type whose
-// underlying signature is identical to sig, or "" if none exists. Go's `:=` on a bare function value
-// (`state := lexText`, where `lexText` returns the named func type `stateFn`) infers the variable's
-// type as the UNNAMED signature `func(*lexer) stateFn`, not the named `stateFn` — so naming the local
-// structurally emits a `Func<…>` delegate that is a DISTINCT C# type from the `stateFn` delegate the
-// function group actually produces and that later `state = state(l)` assignments yield (CS0029, no
-// implicit conversion between two delegate types). Recovering the named delegate lets the local take
-// the single interconvertible delegate type (the classic self-referential state-machine func type).
-func (v *Visitor) namedFuncTypeNameForSignature(sig *types.Signature) string {
+// stateFuncLocalType returns the named func type that a `:=` local declared from a bare function or method reference
+// takes in C#, or nil where the local keeps the unnamed type Go gives it. The classic state machine, `state :=
+// lexText` and then `state = state(l)` with `type stateFn func(*lexer) stateFn`, reassigns the local values of the
+// named type, and C# converts one delegate type to another only through a new delegate. A local that is only called,
+// assigned and compared with nil cannot show which of the two types it has, so it is declared `stateFn state` and the
+// loop reads as Go's does. Any other use, `any(state)` above all, can show it, and that local takes Go's type.
+func (v *Visitor) stateFuncLocalType(ident *ast.Ident, sig *types.Signature) *types.Named {
+	obj := v.info.Defs[ident]
+	named := v.namedFuncTypeForSignature(sig)
+
+	if obj == nil || named == nil || !v.onlyCalledAndAssigned(obj) {
+		return nil
+	}
+
+	if v.stateFuncLocals == nil {
+		v.stateFuncLocals = make(map[types.Object]*types.Named)
+	}
+
+	v.stateFuncLocals[obj] = named
+
+	return named
+}
+
+// onlyCalledAndAssigned reports whether each use of a func variable calls it, assigns it, compares it with nil or
+// discards it (`_ = state`).
+func (v *Visitor) onlyCalledAndAssigned(obj types.Object) bool {
+	allowed := map[*ast.Ident]bool{}
+	result := true
+
+	allow := func(exprs ...ast.Expr) {
+		for _, expr := range exprs {
+			if ident, ok := ast.Unparen(expr).(*ast.Ident); ok {
+				allowed[ident] = true
+			}
+		}
+	}
+
+	// A node is visited before the identifiers in it.
+	ast.Inspect(v.astFile, func(node ast.Node) bool {
+		switch n := node.(type) {
+		case *ast.CallExpr:
+			allow(n.Fun)
+		case *ast.AssignStmt:
+			allow(n.Lhs...)
+
+			for i, lhs := range n.Lhs {
+				if isBlank(lhs) && len(n.Lhs) == len(n.Rhs) {
+					allow(n.Rhs[i])
+				}
+			}
+		case *ast.BinaryExpr:
+			allow(n.X, n.Y)
+		case *ast.Ident:
+			if v.info.Uses[n] == obj && !allowed[n] {
+				result = false
+			}
+		}
+
+		return result
+	})
+
+	return result
+}
+
+// assignedType is the Go type whose C# type an assignment's left side has: its own, or the named func type of a local
+// that stateFuncLocalType declared.
+func (v *Visitor) assignedType(lhs ast.Expr) types.Type {
+	if ident, ok := ast.Unparen(lhs).(*ast.Ident); ok {
+		if named := v.stateFuncLocals[v.info.ObjectOf(ident)]; named != nil {
+			return named
+		}
+	}
+
+	return v.info.TypeOf(lhs)
+}
+
+// namedFuncTypeForSignature returns the package-level named func type whose underlying signature is identical to sig
+// and leads back to the type itself, or nil if there is none.
+func (v *Visitor) namedFuncTypeForSignature(sig *types.Signature) *types.Named {
 	if sig == nil || v.pkg == nil {
-		return ""
+		return nil
 	}
 
 	// A generic signature (type params or receiver) is never a plain named func type match.
 	if sig.TypeParams() != nil || sig.RecvTypeParams() != nil || sig.Recv() != nil {
-		return ""
+		return nil
 	}
 
 	scope := v.pkg.Scope()
 
 	if scope == nil {
-		return ""
+		return nil
 	}
 
 	for _, name := range scope.Names() {
@@ -1850,11 +1978,11 @@ func (v *Visitor) namedFuncTypeNameForSignature(sig *types.Signature) string {
 		}
 
 		if types.Identical(underlyingSig, sig) {
-			return getSanitizedIdentifier(named.Obj().Name())
+			return named
 		}
 	}
 
-	return ""
+	return nil
 }
 
 // exprIsMethodGroup reports whether expr is a bare reference to a function or method value (a C#
@@ -1905,10 +2033,12 @@ func (v *Visitor) exprIsMethodGroup(expr ast.Expr) bool {
 // A package named func type whose underlying signature matches is preferred over the structural
 // `Func<…>`/`Action<…>` render, so the reader sees the Go type's own name; for a discard either is
 // sound, since nothing downstream observes the value. This is the discard analogue of the `:=`
-// path's namedFuncTypeNameForSignature branch, which faces the same typeless RHS one statement
+// path's stateFuncLocalType branch, which faces the same typeless RHS one statement
 // form over — but there the type must be DECLARED, and here it must not be (see visitAssignStmt's
 // isDiscarded).
 func (v *Visitor) discardTargetTypeName(expr ast.Expr) string {
+	expr = ast.Unparen(expr)
+
 	switch expr.(type) {
 	case *ast.Ident, *ast.SelectorExpr, *ast.IndexExpr, *ast.IndexListExpr:
 		// A bare func/method reference, or an explicit instantiation of a generic one
@@ -1930,8 +2060,8 @@ func (v *Visitor) discardTargetTypeName(expr ast.Expr) string {
 		return ""
 	}
 
-	if namedType := v.namedFuncTypeNameForSignature(sig); namedType != "" {
-		return namedType
+	if named := v.namedFuncTypeForSignature(sig); named != nil {
+		return getSanitizedIdentifier(named.Obj().Name())
 	}
 
 	return v.iifeDelegateType(sig)
@@ -2356,6 +2486,8 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 				base = getCollisionAvoidanceIdentifier(base)
 			}
 
+			base = foreignPredeclaredTypeName(base)
+
 			// A generic type of the package that the current method's holder cannot name bare
 			// (holderHiddenTypes) is named through its declaring class, as the leaf below names a
 			// type without arguments.
@@ -2396,6 +2528,8 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 	if declared {
 		builtinSpelling = ""
 	}
+
+	typeName = foreignPredeclaredTypeName(typeName)
 
 	switch builtinSpelling {
 	case "int":
@@ -2456,6 +2590,11 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 			if hidden := holderHiddenTypeName(typeName); hidden != "" {
 				return RootNamespace + "." + hidden
 			}
+		}
+
+		// A bare predeclared name is Go's type, whatever the package declares (predeclaredTypeNames).
+		if !declared && predeclaredTypeNames[typeName] && nameCollisions[typeName] {
+			return fmt.Sprintf("%s.%s", RootNamespace, getCoreSanitizedIdentifier(typeName))
 		}
 
 		// A generic name reaches here with its arguments already rendered, and a directional channel argument
@@ -2604,4 +2743,48 @@ func resolveImplicitConvTypeName(name string) (string, bool) {
 	}
 
 	return name, true
+}
+
+// replacePackagePathQualifier replaces the qualifier a package's import path puts on a type name (`path.`), only
+// where the path begins there. A bare strings.ReplaceAll also cut the end of a longer path: in module `tp`,
+// `net/http.Request` became `net/htRequest` (CS0426), and in module `ast`, `go/ast.Node` became `go/Node`.
+func replacePackagePathQualifier(typeName, pkgPath, replacement string) string {
+	qualifier := pkgPath + "."
+
+	var out strings.Builder
+	written := 0
+
+	for from := 0; ; {
+		index := strings.Index(typeName[from:], qualifier)
+
+		if index == -1 {
+			out.WriteString(typeName[written:])
+			return out.String()
+		}
+
+		index += from
+
+		if endsInsideImportPath(typeName[:index]) {
+			from = index + 1
+			continue
+		}
+
+		out.WriteString(typeName[written:index])
+		out.WriteString(replacement)
+
+		written = index + len(qualifier)
+		from = written
+	}
+}
+
+// endsInsideImportPath reports whether text stops part way through an import path, so that what follows it is the
+// tail of that path. A path's own '.' and '~' follow a name; the '.' a variadic's "..." leaves here does not.
+func endsInsideImportPath(text string) bool {
+	last, size := utf8.DecodeLastRuneInString(text)
+
+	if last == '.' || last == '~' {
+		last, _ = utf8.DecodeLastRuneInString(text[:len(text)-size])
+	}
+
+	return unicode.IsLetter(last) || unicode.IsDigit(last) || strings.ContainsRune("_-+/", last)
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"EmbeddedGenericPromotion/lib"
@@ -157,4 +158,30 @@ func genericStructs() {
 
 	_, ok = any(kinds[*Pod]{lib.NewKinds(&Pod{Name: "p"})}).(KindLister)
 	fmt.Println(ok)
+
+	counted := indexes{&base[string, lib.Indexer[int]]{}}
+	for _, h := range []hitter{counted, &counted} {
+		h.Hit()
+		fmt.Println(h.Hits(), counted.count.Load())
+	}
+}
+
+// indexes reaches hits through a pointer to a generic struct, whose type argument is another package's.
+type hits struct{ count atomic.Int64 }
+
+func (h *hits) Hit()        { h.count.Add(1) }
+func (h *hits) Hits() int64 { return h.count.Load() }
+
+type base[K comparable, V any] struct {
+	hits
+	m map[K]V
+}
+
+type indexes struct {
+	*base[string, lib.Indexer[int]]
+}
+
+type hitter interface {
+	Hit()
+	Hits() int64
 }

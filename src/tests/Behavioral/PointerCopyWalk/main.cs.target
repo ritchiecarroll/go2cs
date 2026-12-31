@@ -53,7 +53,7 @@ internal static (nint, nint) ends(ж<node> Ꮡa, ж<node> Ꮡb) {
     ref var a = ref Ꮡa.DerefOrNull();
     ref var b = ref Ꮡb.DerefOrNull();
 
-    _ = a.val + b.val;
+    _ = builtin.nonnil(ref a).val + builtin.nonnil(ref b).val;
     ж<node> r = Ꮡa;
     ж<node> x = Ꮡa, y = Ꮡb;
     while (r.next != nil) {

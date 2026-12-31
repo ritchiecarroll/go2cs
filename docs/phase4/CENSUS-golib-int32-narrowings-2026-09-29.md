@@ -144,3 +144,11 @@ The red is `2a7cdce672` and the fix `517de66688`.
 GolibTests, and a refusal folded in without its red would be unmeasured.
 
 **S3 (`unsafe.Add` over `ж<T>`): routed to P1**, beside S1 and S2.
+
+**Amended 2026-12-27 (P2, issue 99): the ceiling on a native window is gone.** `slice<T>`'s native constructor takes any length
+that Go does. A span of the whole window exists up to `Array.MaxLength`; past it, `copy`, `append` in place, `clear`, `range`, the
+search functions of `internal/bytealg`, CRC-32, `XORBytes`, `memequal` and `memclr` go in pieces or take the address, and
+`SpanLength` refuses by name (`NativeSliceBeyondManagedSpan`), with what the program can do. `unsafe.Slice` no longer reduces its
+length to an int. The casts from 64 to 32 bits were read again for it: 184 in golib and 57 in the hand-owned files. Two were
+silent past Int32, `makeslice`'s variadic form and the array load, and both are cured. The largest pointer-to-array idiom is no
+longer `1 << 30`: bbolt's is `0xFFFFFFFFFFFF`, and `p[i]` over such a pointer takes `ElementRef`.

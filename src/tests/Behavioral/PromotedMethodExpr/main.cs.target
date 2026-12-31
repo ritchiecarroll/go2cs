@@ -78,7 +78,7 @@ internal static void main() {
     fmt.Println("(*outer).Get:", getp(Ꮡo));
     
     var oʗ1 = o;
-    var gv = () => oʗ1.Get();
+    var gv = [GoWrapper("inner.Get-fm")] () => oʗ1.Get();
     fmt.Println("o.Get:", gv());
 
     fmt.Println("(*outer).Add is one func:", pc(((Func<ж<outer>, nint, nint>)(mainᴛouterᴛpkg.Add))) == pc(((Func<ж<outer>, nint, nint>)(mainᴛouterᴛpkg.Add))),
@@ -97,7 +97,7 @@ internal static void main() {
     var say = ((Func<own, @string, @string>)(main_package.Say));
     fmt.Println("own.Say:", say(new own("!"), "hi"));
     
-    var sv = (@string p1) => new own("?").Say(p1);
+    var sv = [GoWrapper("own.Say-fm")] (@string p1) => new own("?").Say(p1);
     fmt.Println("own{}.Say:", sv("why"));
 
     fmt.Println("as value:", strings.ToUpper(fmt.Sprint(func([GoFunc("main.func1")] nint (Func<ж<myType>, slice<byte>, (nint, error)> f) => {

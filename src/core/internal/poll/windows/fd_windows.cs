@@ -428,7 +428,7 @@ internal static void addOffset⁔(/*this*/ ref FD fd, nint off) {
 internal static bool pollable⁔(/*this*/ ж<FD> Ꮡfd) {
     ref var fd = ref Ꮡfd.DerefOrNull();
 
-    return fd.pd.pollable() && !Ꮡfd.Ꮡdisassociated.Load();
+    return fd.pd.pollable() && !Ꮡfd.disassociated.Load();
 }
 
 // fileKind describes the kind of file.
@@ -603,7 +603,7 @@ internal static (nint, error) Read⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf) { 
         (n, err) = Ꮡfd.execIO('r', [GoFunc("(*FD).Read.func1")] (ж<operation> o) => {
             ref var qty = ref heap(new uint32(), out var Ꮡqty);
             error errΔ5 = default;
-            var evalᴛ1 = Ꮡfd.Value.overlapped(o);
+            var evalᴛ1 = Ꮡfd.overlapped(o);
             errΔ5 = Δsyscall.ReadFile(Ꮡfd.Value.Sysfd, bufʗ1, Ꮡqty, evalᴛ1);
             return (Ꮡqty.Value, errΔ5);
         });
@@ -922,7 +922,7 @@ internal static (nint, error) Write⁔(/*this*/ ж<FD> Ꮡfd, slice<byte> buf) {
             (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).Write.func1")] (ж<operation> o) => {
                 ref var qty = ref heap(new uint32(), out var Ꮡqty);
                 error errΔ3 = default;
-                var evalᴛ1 = Ꮡfd.Value.overlapped(o);
+                var evalᴛ1 = Ꮡfd.overlapped(o);
                 errΔ3 = Δsyscall.WriteFile(Ꮡfd.Value.Sysfd, bʗ1, Ꮡqty, evalᴛ1);
                 return (Ꮡqty.Value, errΔ3);
             });

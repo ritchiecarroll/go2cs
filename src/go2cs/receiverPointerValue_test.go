@@ -41,6 +41,10 @@ func (c *ctr) holdDeclaration() { var i incr = c; _ = i }
 func (c *ctr) holdReAddressed() *ctr { return &*c }
 func (c *ctr) holdReAddressedParens(f func(*ctr)) { f((&(*(c)))) }
 
+func (c *ctr) holdSwitchLabel(i incr) int { switch i { case nil, c: return 1 }; return 0 }
+func (c *ctr) holdSwitchLabelAny(i any) int { switch i { case (c): return 1 }; return 0 }
+func (c *ctr) holdSwitchTag(i *ctr) int { switch c { case i: return 1 }; return 0 }
+
 func (c *ctr) notSliceShadow() []incr { { c := &ctr{}; return []incr{c} } }
 func (c *ctr) notIndexShadow(m map[incr]int) int { { c := &ctr{}; return m[c] } }
 func (c *ctr) notKeyShadow() map[incr]int { { c := &ctr{}; return map[incr]int{c: 1} } }
@@ -48,6 +52,8 @@ func (c *ctr) notAssignShadow() { { c := &ctr{}; d := c; _ = d } }
 func (c *ctr) notSliceIndex(s []int) int { { c := 0; return s[c] } }
 func (c *ctr) notReAddressedShadow() *ctr { { c := &ctr{}; return &*c } }
 func (c *ctr) notReAddressedField() *int { return &(*c).n }
+func (c *ctr) notSwitchField(k int) int { switch k { case c.n: return 1 }; switch { case c.n == 1: return 1 }; return 0 }
+func (c *ctr) notSwitchShadow(i incr) int { { c := &ctr{}; switch i { case c: return 1 } }; return 0 }
 func (c *ctr) notFieldKey(m map[int]int) int { return m[c.n] }
 `
 
@@ -85,7 +91,7 @@ func TestReceiverUsedAsPointerValue(t *testing.T) {
 		}
 	}
 
-	if checked != 22 {
-		t.Fatalf("checked %d methods, want 22", checked)
+	if checked != 27 {
+		t.Fatalf("checked %d methods, want 27", checked)
 	}
 }

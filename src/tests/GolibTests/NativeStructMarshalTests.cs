@@ -399,6 +399,71 @@ public unsafe class NativeStructMarshalTests
     }
 
     [TestMethod]
+    public void AWholeArrayOfBuffersCrossesAsItsElementsDo()
+    {
+        // readv(fd, &iov, 2) for `iov [2]Iovec` (J439): the kernel got the token of the array value, and answered EFAULT.
+        slice<byte> head = new slice<byte>(4), body = new slice<byte>(8);
+        ref array<Iovec> iov = ref heap(new array<Iovec>(2), out ж<array<Iovec>> box);
+        iov[0].Base = new ElemRefBox<byte>(head, 0);
+        iov[0].Len = 4;
+        iov[1].Base = new ElemRefBox<byte>(body, 0);
+        iov[1].Len = 8;
+
+        uintptr token = box;
+        Assert.IsTrue(ManagedPointerTokens.IsTaggedToken((nuint)token), "precondition: an array of structs with pointers answers a token");
+
+        // The same array through its second element, beside it: one copy.
+        ж<Iovec> second = new ElemRefBox<Iovec>(iov, 1);
+
+        NativeStructMarshal.Call(new uintptr(19), new uintptr(5), token, new uintptr(2), second, Zero, Zero, (num, a1, a2, a3, a4, a5, a6) =>
+        {
+            Assert.IsFalse(ManagedPointerTokens.IsTaggedToken((nuint)a2), "the kernel received an address, not the token");
+
+            nuint* v = (nuint*)(nuint)a2;
+            Assert.AreEqual((nuint)4, v[1]);
+            Assert.AreEqual((nuint)8, v[3], "the second buffer follows the first at 16");
+            Assert.AreEqual((nuint)a2 + 16, (nuint)a4, "an element of the array is an element of its copy");
+
+            *(byte*)v[0] = (byte)'h';
+            ((byte*)v[2])[7] = (byte)'b';
+            v[3] = 6;
+            return (new uintptr(12), Zero, Zero);
+        });
+
+        Assert.AreEqual((byte)'h', head[0]);
+        Assert.AreEqual((byte)'b', body[7]);
+        Assert.AreEqual(6ul, box.Value[1].Len, "what the kernel wrote lands in the array");
+        Assert.AreEqual(4ul, iov[0].Len);
+    }
+
+    [TestMethod]
+    public void AWholeArrayOfRecordsCrossesAsItsElementsDo()
+    {
+        // Records without a pointer take the flat form, and a record the kernel left alone is not written back.
+        ref array<Stamped> records = ref heap(new array<Stamped>(3), out ж<array<Stamped>> box);
+
+        for (nint i = 0; i < 3; i++)
+            records[i] = new Stamped { When = { Sec = i } };
+
+        slice<Stamped> view = new slice<Stamped>(records, 0, 3);
+
+        NativeStructMarshal.Call(Zero, new uintptr(3), box, new uintptr(120), Zero, Zero, Zero, (num, a1, a2, a3, a4, a5, a6) =>
+        {
+            long* p = (long*)(nuint)a2;
+            Assert.AreEqual(1L, p[5], "the second record's When.Sec at 40");
+            Assert.AreEqual(2L, p[10]);
+
+            view[2].When.Nsec = 99;
+            p[5 + 2] = 7;
+            return (new uintptr(80), Zero, Zero);
+        });
+
+        Assert.AreEqual(7L, view[1].Unused[0], "decoded into the array a slice shares");
+        Assert.AreEqual(99L, view[2].When.Nsec, "a write made during the call is kept");
+        Assert.AreEqual(0L, view[0].Unused[0]);
+    }
+
+    [TestMethod]
     public void AnElementAnotherGoroutineWritesDuringTheCallKeepsItsValue()
     {
         // readv(fd, &shared[0], 1) while another reader fills shared[1]: the copy reaches the end of the slice, and what

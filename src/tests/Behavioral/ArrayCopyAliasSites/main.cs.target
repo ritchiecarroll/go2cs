@@ -138,7 +138,7 @@ internal static partial void methodValues() {
     var recvʗ1 = a.ΔClone();
     
     var aʗ1 = a;
-    var f = () => recvʗ1.First();
+    var f = [GoWrapper("A.First-fm")] () => recvʗ1.First();
     a.Arr[0] = 10;
     fmt.Println("method value:", f(), a.First());
 
@@ -146,7 +146,7 @@ internal static partial void methodValues() {
     var recvʗ2 = b.ΔClone();
     
     var bʗ1 = b;
-    var g = () => recvʗ2.First();
+    var g = [GoWrapper("A.First-fm")] () => recvʗ2.First();
     b.Arr[0] = 10;
     fmt.Println("promoted method value:", g(), b.First());
 
@@ -154,7 +154,7 @@ internal static partial void methodValues() {
     var recvʗ3 = (~pa).ΔClone();
     
     var paʗ1 = pa;
-    var h = () => recvʗ3.First();
+    var h = [GoWrapper("A.First-fm")] () => recvʗ3.First();
     pa.Arr[0] = 10;
     fmt.Println("method value through pointer:", h(), pa.First());
 
@@ -162,7 +162,7 @@ internal static partial void methodValues() {
     var recvʗ4 = na.Clone();
     
     var naʗ1 = na;
-    var fa = () => recvʗ4.First();
+    var fa = [GoWrapper("NA.First-fm")] () => recvʗ4.First();
     na[0] = 9;
     fmt.Println("named-array method value:", fa(), na.First());
 

@@ -162,15 +162,13 @@ internal static (ж<Conn>, error) dial(context.Context ctx, ж<net.Dialer> Ꮡne
     if (netDialer.Timeout != 0) {
         context.CancelFunc cancel = default;
         (ctx, cancel) = context.WithTimeout(ctx, netDialer.Timeout);
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
+        defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
     }
 
     if (!netDialer.Deadline.IsZero()) {
         context.CancelFunc cancel = default;
         (ctx, cancel) = context.WithDeadline(ctx, netDialer.Deadline);
-        var cancelʗ2 = cancel;
-        defer(() => cancelʗ2(), ref ᒐ);
+        defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
     }
 
     var (rawConn, err) = ᏑnetDialer.DialContext(ctx, network, addr);

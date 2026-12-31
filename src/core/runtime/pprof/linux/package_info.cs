@@ -179,7 +179,7 @@ public static partial class pprof_package
 partial class pprofᴛProfile {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Profile p) => pprof_package.Name⁔(ref p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Count(this ж<Profile> Ꮡp) => pprof_package.Count⁔(Ꮡp);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add(this ж<Profile> Ꮡp, any value, nint skip) => pprof_package.Add⁔(Ꮡp, value, skip);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Add(this ж<Profile> Ꮡp, any value, nint skip) => pprof_package.Add⁔(Ꮡp, value, skip);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Remove(this ж<Profile> Ꮡp, any value) => pprof_package.Remove⁔(Ꮡp, value);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error WriteTo(this ж<Profile> Ꮡp, io.Writer w, nint debug) => pprof_package.WriteTo⁔(Ꮡp, w, debug);
 }

@@ -36,9 +36,9 @@ var importQualifierPaths map[string]map[string]bool
 
 var ambiguousPackageQualifiers map[string]bool
 
-// importDotPaths holds the package paths some file of the converted package dot-imports (importDotPathsOf), set by
-// resetPackageState.
-var importDotPaths map[string]bool
+// closurePackagePaths holds, for each package name, the paths of the packages of that name which the converted package
+// imports, directly or through others (closurePackagePathsOf), set by resetPackageState.
+var closurePackagePaths map[string]map[string]bool
 
 // importQualifierPathsOf answers, for each qualifier the package's files bind, as Go spells it, the package paths
 // they bind it to.
@@ -74,29 +74,35 @@ func importQualifierPathsOf(pkg *packages.Package) map[string]map[string]bool {
 	return paths
 }
 
-// importDotPathsOf answers the package paths the package's files dot-import.
-func importDotPathsOf(pkg *packages.Package) map[string]bool {
-	if pkg == nil || pkg.TypesInfo == nil {
+// closurePackagePathsOf answers, for each package name, the paths of the packages of that name in pkg's import closure.
+func closurePackagePathsOf(pkg *packages.Package) map[string]map[string]bool {
+	if pkg == nil || pkg.Types == nil {
 		return nil
 	}
 
-	var paths map[string]bool
+	paths, seen := map[string]map[string]bool{}, map[*types.Package]bool{pkg.Types: true}
 
-	for _, file := range pkg.Syntax {
-		for _, spec := range file.Imports {
-			if spec.Name == nil || spec.Name.Name != "." {
+	var walk func(imports []*types.Package)
+
+	walk = func(imports []*types.Package) {
+		for _, imported := range imports {
+			if seen[imported] {
 				continue
 			}
 
-			if pkgName := pkg.TypesInfo.PkgNameOf(spec); pkgName != nil {
-				if paths == nil {
-					paths = map[string]bool{}
-				}
+			seen[imported] = true
 
-				paths[pkgName.Imported().Path()] = true
+			if paths[imported.Name()] == nil {
+				paths[imported.Name()] = map[string]bool{}
 			}
+
+			paths[imported.Name()][imported.Path()] = true
+
+			walk(imported.Imports())
 		}
 	}
+
+	walk(pkg.Types.Imports())
 
 	return paths
 }
@@ -241,7 +247,8 @@ func (v *Visitor) fileBindsQualifierElsewhere(qualifier string, pkg *types.Packa
 
 // qualifierNamesOtherPackage reports whether qualifier, the name this file's records would spell pkg's types through,
 // is bound to a different package: by an import of another file of the converted package, while no file binds pkg to
-// that name (importQualifierPaths), or by a second package this file reaches without importing (claimSuppliedAlias).
+// that name (importQualifierPaths), or by a second package this file reaches without importing (claimSuppliedAlias), or can
+// be, by a second package of pkg's name that any file reaches (closurePackagePaths).
 // package_info.cs binds the name to that other package. grpc's test/balancer_test.go embeds balancer.ClientConn, whose
 // MetricsRecorder method returns a type of experimental/stats, which no file of the suite imports, while four files
 // import google.golang.org/grpc/stats: the forwarder's `stats.MetricsRecorder` named the wrong class (CS0426).
@@ -264,13 +271,7 @@ func (v *Visitor) qualifierNamesOtherPackage(qualifier string, pkg *types.Packag
 		return true
 	}
 
-	// A package some file dot-imports keeps the using its records declare (go/types dot-imports
-	// internal/types/errors, and one file of it imports errors).
-	if importDotPaths[pkg.Path()] {
-		return false
-	}
-
-	// So does a package some file binds to this name: where another file binds the name to another package the
+	// A package some file binds to this name keeps it: where another file binds the name to another package the
 	// qualifier is ambiguous, and spelled through its namespace as such.
 	otherwise := false
 
@@ -286,7 +287,11 @@ func (v *Visitor) qualifierNamesOtherPackage(qualifier string, pkg *types.Packag
 		otherwise = otherwise || len(paths) > 0
 	}
 
-	return otherwise
+	// No file does: the package is imported under another name or by a dot, or its types come through another package.
+	// Any second package of its name in the closure can come the same way, in a file that does not know of this one
+	// (issue 135): `type A2 = two.Fixed` in one file, a conversion of a one/stats type in a second, and a method that
+	// takes an A2 in a third, where each of the last two said `stats`.
+	return otherwise || len(closurePackagePaths[pkg.Name()]) > 1
 }
 
 // packageInfoQualifier answers the qualifier a record in package_info.cs spells pkg's types through, as this file
@@ -304,7 +309,7 @@ func (v *Visitor) packageInfoQualifier(pkg *types.Package) string {
 // given types name (through every wrapper, signature and type argument) through that type's own namespace, as this
 // file binds it. Text naming no such type is returned unchanged.
 func (v *Visitor) spellAmbiguousQualifiers(text string, ts ...types.Type) string {
-	if len(importQualifierPaths) == 0 {
+	if len(importQualifierPaths) == 0 && len(closurePackagePaths) == 0 {
 		return text
 	}
 

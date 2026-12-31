@@ -318,12 +318,12 @@ internal static error validateStackStrings(ж<dataTable<stackID, stack>> Ꮡstac
                 Ꮡerr.ValueSlot = fmt.Errorf("found unknown pc %x for stack %d"u8, pc, id);
                 return false;
             }
-            (_, ok) = strings.Value.get(frame.funcID);
+            (_, ok) = strings.get(frame.funcID);
             if (!ok) {
                 Ꮡerr.ValueSlot = fmt.Errorf("found invalid func string ID %d for stack %d"u8, frame.funcID, id);
                 return false;
             }
-            (_, ok) = strings.Value.get(frame.fileID);
+            (_, ok) = strings.get(frame.fileID);
             if (!ok) {
                 Ꮡerr.ValueSlot = fmt.Errorf("found invalid file string ID %d for stack %d"u8, frame.fileID, id);
                 return false;

@@ -16,8 +16,8 @@ namespace GolibTests;
 
 /// <summary>
 /// Guards the mechanism that keeps a Go caller's frame against the CLR's implicit tail calls: a method carrying golib's
-/// <c>[System.Security.DynamicSecurityMethod]</c> is never implicitly tail-called, so the method that called it stays on
-/// the stack for <c>runtime.Caller</c>, <c>t.Helper</c> and log's <c>Lshortfile</c> to see.
+/// <c>[System.Security.DynamicSecurityMethod]</c> is never implicitly tail-called, and a method that calls it is never
+/// inlined, so the method that called it stays on the stack for <c>runtime.Caller</c>, <c>t.Helper</c> and log's <c>Lshortfile</c> to see.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -84,6 +84,32 @@ public class TailCallFrameGuardTests
             "the optimized lambda's tail call into a [DynamicSecurityMethod] method ERASED the lambda's frame: this .NET no " +
             "longer honors RequireSecObject in canTailCall, and every converted caller line that rests on it can move " +
             "(golib's DynamicSecurityMethodAttribute)");
+    }
+
+    // `func plain(n int) int { log.Println("x"); return n + 1 }`: the call is not the last thing the function does, so there is
+    // no tail call, and the function is small enough for its caller to take it in.
+    private static string s_seen = "";
+
+    private static int GoesOnAfterUnmarked(int n) { s_seen = Unmarked(1, 2); return n + 1; }
+    private static int GoesOnAfterMarked(int n) { s_seen = Marked(1, 2); return n + 1; }
+
+    [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+    private static string FrameAround(bool marked)
+    {
+        int n = marked ? GoesOnAfterMarked(1) : GoesOnAfterUnmarked(1);
+        return n == 2 ? s_seen : "<wrong result>";
+    }
+
+    // The second half of the mark: .NET does not inline a method that calls a marked one. The control's caller is inlined.
+    [TestMethod]
+    public void MarkedCalleeKeepsItsCallerFromBeingInlined()
+    {
+        RequireOptimizedCode();
+
+        Assert.AreNotEqual(nameof(GoesOnAfterUnmarked), FrameAround(marked: false),
+            "the caller of an UNMARKED method kept its frame: .NET no longer inlines this shape, so the guard is vacuous until the probe is re-derived");
+        Assert.AreEqual(nameof(GoesOnAfterMarked), FrameAround(marked: true),
+            "the caller of a [DynamicSecurityMethod] method was INLINED: log's Lshortfile would name the line that called the function that logs (J542)");
     }
 
     // A //go:noinline Go method in the suffix form (GlyphProbe.cs: the NoInlining body `Walk⁔` and its AggressiveInlining,

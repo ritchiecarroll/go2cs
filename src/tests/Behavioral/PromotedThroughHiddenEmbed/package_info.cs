@@ -69,7 +69,7 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("aliased.go", "aliased.cs", "ABgugICApAAGFKKCgoKmgoKCpoKCgoCSgoKCgoKClKKCgoKCgoKgkoKCgpKSgoKCgpSCgoKUgoKCgoKCgoKogoKCgpCSgpKCgoKCgoKCgoKCgoKClIKCgoKCgg==", "51-51:1;67-67:1;79-81:2;100-100:1;109-112:2", "", "94=Invoke/1/1/2;127=Invoke/1/1/3", "61:17,63:17,87:31,104:15", "56:51,57:9,78:57,79:9,115:46,116:9")]
 [assembly: GoPositionMap("deferred.go", "deferred.cs", "AB4+goKCgoKCgoKClIKCgoKCgoKUsoKCgoKClKKCgoKUgoKCgpKSgpaCgoKCkpKCgoKClIKCgoKCgpSCgoKClIKCgoKCgoKmgoKCgoKCgoKCkoKSgqaCgoKCsoKCgoKCkoLmgoiCgpKCAAoUooKCgpKSkpKSkpKSkpKCgoKSgpKC0oKCgpSCgoKCgoKCgoKCgoKCgg==", "103-107:1;172-176:1", "182=PromotedThroughHiddenEmbed/codec.Stamp.Next;182=PromotedThroughHiddenEmbed/codec.Stamp.Show", "111=Invoke/1/1/4;198=Invoke/1/1/4", "35:17,37:17,38:17,47:17,58:17,77:17,88:17,90:17,99:17,113:21,126:15,132:25,165:17,185:17,187:17,189:27,191:23,193:17,195:23,197:23,201:21,203:21,208:21,211:21")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAgcgoKUqIKogoKCgoKiqIKCgoKClLaYgoKCkoCCpIKigIKkgoKAgqQACAyCgoKCkoKCpoKCgoKCgoKCkpKSgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgcgoKUqIKogoKCgoKCqIKCgoKClLaYgoKCkoCCpIKCgIKkgoKAgqQACAyCgoKCkoKCpoKCgoKCgoKCkpKSgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;

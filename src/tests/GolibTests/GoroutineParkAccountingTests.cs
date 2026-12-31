@@ -310,7 +310,7 @@ public class GoroutineParkAccountingTests
     }
 
     [TestMethod]
-    public void StackNamesTheCurrentGoroutineRunningAndNeverFabricatesForeignFrames()
+    public void StackNamesTheCurrentGoroutineRunningAndOnlyKnownFramesForEachOther()
     {
         string dump = WholeProcessDump();
 
@@ -322,14 +322,18 @@ public class GoroutineParkAccountingTests
         Assert.IsTrue(First(dump).EndsWith("[running]:", StringComparison.Ordinal),
             $"the calling goroutine must be running; got: {First(dump)}");
 
-        // Every other block carries the placeholder, not frames. This is the assertion that keeps the
-        // Stage-A honesty property mechanical: the moment someone synthesizes plausible-looking frames
-        // for a stack that was never walked, this fails.
+        // Every other block carries ONE frame here, the function the goroutine started in: no goroutine of this suite
+        // waits in a hand-written wait that names itself (Goroutine.WaitIn). The dump ends by saying that these stacks
+        // are partial. The moment someone writes more frames for a stack that was never walked, this fails.
+        string foreign = dump.IndexOf("\n\n", StringComparison.Ordinal) is >= 0 and var rest ? dump[rest..] : "";
         int others = CountGoroutineHeaders(dump) - 1;
-        int placeholders = CountOccurrences(dump, "[stack unavailable:");
+        int frames = CountOccurrences(foreign, "(...)\n\t");
 
-        Assert.AreEqual(others, placeholders,
-            $"{others} foreign goroutine block(s) but {placeholders} placeholder(s) — a block gained frames from somewhere");
+        Assert.AreEqual(others, frames,
+            $"{others} foreign goroutine block(s) but {frames} frame(s) — each block has exactly one:\n{dump}");
+
+        Assert.AreEqual(others > 0, dump.EndsWith("not the calls in progress)]\n", StringComparison.Ordinal),
+            "a dump with partial stacks must end by saying so");
 
         // all: false is unchanged by any of this: one block, the caller's own.
         Assert.AreEqual(1, CountGoroutineHeaders(Dump(all: false)));

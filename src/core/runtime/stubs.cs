@@ -191,8 +191,7 @@ internal static partial bool memequal(@unsafe.Pointer a, @unsafe.Pointer b, uint
 //go:linkname noescape
 //go:nosplit
 internal static @unsafe.Pointer noescape(@unsafe.Pointer p) {
-    var x = (uintptr)p;
-    return (@unsafe.Pointer)((uintptr)(x ^ 0));
+    return p;
 }
 
 // noEscapePtr hides a pointer from escape analysis. See noescape.
@@ -200,8 +199,7 @@ internal static @unsafe.Pointer noescape(@unsafe.Pointer p) {
 //
 //go:nosplit
 internal static ж<T> noEscapePtr<T>(ж<T> p) {
-    var x = (uintptr)p;
-    return @unsafe.Pointer.To<T>((@unsafe.Pointer)((uintptr)(x ^ 0)));
+    return p;
 }
 
 // Not all cgocallback frames are actually cgocallback,

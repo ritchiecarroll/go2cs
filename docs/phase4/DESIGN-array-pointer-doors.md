@@ -2961,3 +2961,8 @@ repetitions, linux, an idle box). The same function body, called three ways:
 A reached parameter costs about 1.7x the ref-lowered form in C#, because each element goes through the box's
 `ElementRef` rather than a `ref` local. Only a parameter a view reaches pays it, and such a parameter could not run
 at all before the cut. Go and C# print the same final state.
+
+**Amended 2026-12-27 (P2, issue 99).** A view past the span limit is no longer refused over native memory: the door cuts a window
+of its full length, `slice<T>.OverNativeMemory` takes it, and the converter's warning at conversion time is gone. A pointer to a
+Go array cannot have that many elements behind it, and is still refused by name. An element of such an array, `p[i]` or `(*p)[i]`,
+takes the pointer's `ElementRef`, because no `array<T>` of that length exists.

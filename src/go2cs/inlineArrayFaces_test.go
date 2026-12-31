@@ -21,9 +21,9 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// facesFixture converts ten named structs whole (twelve types with the two anonymous element structs); one uses its
-// array fields only through spelled faces, eight each through one unspelled face, and one through a face only its
-// _test.go file uses.
+// facesFixture converts fifteen named structs whole (seventeen types with the two anonymous element structs); eleven use their
+// array fields only through spelled faces, two each through one unspelled face, one embeds an array, and one has a face that
+// only its _test.go file uses.
 const facesFixture = `package lib
 
 import (
@@ -42,6 +42,21 @@ type Sliced struct{ A [4]int32 }
 
 type Addressed struct{ A [4]int32 }
 
+type ID [4]int32
+
+type NamedAddr struct{ A ID }
+
+func (i ID) First() int32   { return i[0] }
+func (i *ID) Set(v int32)   { i[0] = v }
+func pair() (ID, bool)      { return ID{}, true }
+
+type NamedUses struct{ A, B ID }
+
+type Embeds struct {
+	N int32
+	ID
+}
+
 type ElemAddr struct{ A [4]int32 }
 
 type BelowAddr struct{ A [2]struct{ G, K int32 } }
@@ -49,6 +64,10 @@ type BelowAddr struct{ A [2]struct{ G, K int32 } }
 type NestedAddr struct{ M [2][3]int32 }
 
 type NestedStored struct{ M [2][3]int32 }
+
+type NestedWhole struct{ M [2][3]int32 }
+
+type NestedSliced struct{ M [2][3]int32 }
 
 type Passed struct{ A [4]int32 }
 
@@ -62,6 +81,8 @@ func use(p unsafe.Pointer) {
 	s := (*Spelled)(p)
 	s.A[1] = 2
 	s.A[0] += 1
+	var boxed any = s.D[1]
+	_ = boxed
 	s.C[1].G = 4
 	fmt.Println(s.D[1])
 	_ = len(s.D[0])
@@ -78,6 +99,17 @@ func use(p unsafe.Pointer) {
 	ad := (*Addressed)(p)
 	_ = &ad.A
 
+	nm := (*NamedAddr)(p)
+	_ = &nm.A
+
+	nu := (*NamedUses)(p)
+	nu.A = nu.B
+	nu.B.Set(nu.A.First())
+	copied := nu.A
+	nu.B = copied
+
+	_ = (*Embeds)(p)
+
 	ea := (*ElemAddr)(p)
 	_ = &ea.A[2]
 
@@ -86,10 +118,18 @@ func use(p unsafe.Pointer) {
 
 	na := (*NestedAddr)(p)
 	_ = &na.M[1][2]
+	_ = &na.M[1]
+	_ = na.M[0][1:]
 
 	ns := (*NestedStored)(p)
-	var boxed any = ns.M[1]
-	_ = boxed
+	var boxedWhole any = ns.M
+	_ = boxedWhole
+	whole := ns.M
+	ns.M = whole
+	_ = ns.M == whole
+
+	_ = &(*NestedWhole)(p).M
+	_ = (*NestedSliced)(p).M[:]
 
 	pa := (*Passed)(p)
 	_ = take(pa.A)
@@ -102,25 +142,20 @@ func use(p unsafe.Pointer) {
 }
 `
 
-// The automatic rule keeps out exactly the types whose array fields the package's non-test files use through an
+// The wide automatic rule keeps out exactly the types whose array fields the package's non-test files use through an
 // unspelled face, each with a GO2CS2009 warning naming the face and the site; forced mode does not consult faces.
 func TestInlineArrayAdmissionKeepsOutAnUnspelledFace(t *testing.T) {
-	testFile := [2]string{"lib_test.go", "package lib\n\nfunc probe(x *TestOnly) []int32 { return x.A[:] }\n"}
-	a, _ := admitFixture(t, "", Options{}, [2]string{"lib.go", facesFixture}, testFile)
+	testFile := [2]string{"lib_test.go", "package lib\n\nfunc probe(x *TestOnly) *[4]int32 { return &x.A }\n"}
+	a, _ := admitFixture(t, "", Options{inlineArrays: inlineArrayOverride{wide: []string{"example.com/lib"}}}, [2]string{"lib.go", facesFixture}, testFile)
 
-	if got := admittedKeys(a); got != "anon:struct{G int32} example.com/lib.Spelled example.com/lib.TestOnly" {
-		t.Fatalf("admitted %q, want Spelled (with its element struct) and TestOnly", got)
+	if got := admittedKeys(a); got != "anon:struct{G int32; K int32} anon:struct{G int32} example.com/lib.Addressed example.com/lib.BelowAddr example.com/lib.ElemAddr example.com/lib.NamedAddr example.com/lib.NamedUses example.com/lib.NestedAddr example.com/lib.NestedStored example.com/lib.Passed example.com/lib.Sliced example.com/lib.Spelled example.com/lib.Stored example.com/lib.TestOnly" {
+		t.Fatalf("admitted %q, want the eleven spelled types (Spelled and BelowAddr with their element structs) and TestOnly", got)
 	}
 
 	want := map[string]string{
-		"Sliced":       "field A is sliced (x.f[:]) at lib.go:",
-		"Addressed":    "field A is its address (&x.f) at lib.go:",
-		"ElemAddr":     "field A is an element's address (&x.f[i]) at lib.go:",
-		"BelowAddr":    "field A is an address below an element (&x.f[i].g, &x.f[i][j]) at lib.go:",
-		"NestedAddr":   "field M is an address below an element (&x.f[i].g, &x.f[i][j]) at lib.go:",
-		"NestedStored": "field M is a whole value (copied, stored, compared or returned) at lib.go:",
-		"Passed":       "field A is a whole value passed as an argument at lib.go:",
-		"Stored":       "field A is a whole value (copied, stored, compared or returned) at lib.go:",
+		"Embeds":       "field ID is an embedded array",
+		"NestedWhole":  "field M is an array of arrays, its address (&x.f) at lib.go:",
+		"NestedSliced": "field M is an array of arrays, sliced (x.f[:]) at lib.go:",
 	}
 
 	if len(a.warnings) != len(want) {
@@ -137,8 +172,30 @@ func TestInlineArrayAdmissionKeepsOutAnUnspelledFace(t *testing.T) {
 
 	forced, _ := admitFixture(t, "", Options{inlineArrays: inlineArrayOverride{force: []string{"example.com/lib"}}}, [2]string{"lib.go", facesFixture}, testFile)
 
-	if len(forced.keyOrder) != 12 || len(forced.warnings) != 0 {
+	if len(forced.keyOrder) != 17 || len(forced.warnings) != 0 {
 		t.Fatalf("forced mode consulted faces: admitted %q, warnings %v", admittedKeys(forced), forced.warnings)
+	}
+}
+
+// By default the rule is the one of 1.26.12.2: a use of the whole array as a value, its address and a slice keep the type out too.
+// An array passed whole as an interface argument is spelled there, and one stored into an interface variable is not.
+func TestInlineArrayAdmissionIsNarrowByDefault(t *testing.T) {
+	const store = "\tvar boxed any = s.D[1]\n\t_ = boxed\n"
+
+	if strings.Count(facesFixture, store) != 1 {
+		t.Fatal("the fixture no longer stores s.D[1] into an interface variable")
+	}
+
+	a, _ := admitFixture(t, "", Options{}, [2]string{"lib.go", facesFixture})
+
+	if got := admittedKeys(a); got != "example.com/lib.TestOnly" {
+		t.Errorf("admitted %q, want TestOnly alone", got)
+	}
+
+	a, _ = admitFixture(t, "", Options{}, [2]string{"lib.go", strings.Replace(facesFixture, store, "", 1)})
+
+	if got := admittedKeys(a); got != "anon:struct{G int32} example.com/lib.Spelled example.com/lib.TestOnly" {
+		t.Errorf("without the store admitted %q, want Spelled with its element struct, and TestOnly", got)
 	}
 }
 

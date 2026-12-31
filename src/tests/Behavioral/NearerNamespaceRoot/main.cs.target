@@ -16,6 +16,8 @@ internal static partial void main() {
     fmt.Println(ᴛ1, ᴛ2);
     var (ᴛ3, ᴛ4, ᴛ5) = typed.Second();
     fmt.Println(ᴛ3, ᴛ4, ᴛ5);
+    var (ᴛ6, ᴛ7, ᴛ8, ᴛ9) = typed.Handled();
+    fmt.Println(ᴛ6, ᴛ7, ᴛ8, ᴛ9);
 }
 
 } // end main_package

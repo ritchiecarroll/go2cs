@@ -92,4 +92,18 @@ public static partial class builtin
                 SizeElements(element, dims, level + 1);
         }
     }
+
+    /// <summary>
+    /// Go's zero value of a type parameter whose constraint states an array type, <c>var a A</c> with <c>A ~[4]byte</c>:
+    /// <paramref name="length"/> zeroed elements.
+    /// </summary>
+    /// <remarks>
+    /// The C# type of an unnamed array has no length, so <see cref="GoZero{T}()"/> refuses its zero; here the converter
+    /// states the constraint's. A defined array type knows its own, and its zero is what GoZero gives. The test folds away
+    /// per closed <typeparamref name="A"/>. Converted code calls it; a program written in C# has no use for it.
+    /// </remarks>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static A ArrayZero<A, T>(nint length, System.Func<T>? elementFactory = null) where A : IArray<T>, new() =>
+        typeof(A) != typeof(array<T>) ? GoZeroUnchecked<A>() :
+        (A)(object)(elementFactory is null ? new array<T>(length) : new array<T>(length, elementFactory));
 }

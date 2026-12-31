@@ -84,7 +84,7 @@ the converting toolchain's minor with a float, for example `1.26.*`, so the next
 that minor. A project that references a module's own package (`nugetgo.*`) names its release exactly instead
 ([why](ConvertingAModule.md#mapping-modules-to-nuget-packages)). A later release can need the project converted again, as 1.26.12.1 does for everything converted before it
 ([Known issues](KnownIssues.md#a-project-converted-with-an-earlier-release-takes-newer-go-packages)). To stay on the
-release you converted with, set `GoStdLibVersion` yourself, for example `dotnet build -p:GoStdLibVersion=1.26.12.2`.
+release you converted with, set `GoStdLibVersion` yourself, for example `dotnet build -p:GoStdLibVersion=1.26.12.3`.
 <!-- 2026-12-26 (COORD, on i9's reading of the published packages): the text said "without a reconversion". -->
 
 If you convert and publish a module of your own, its nuget.org page is covered in
@@ -262,7 +262,7 @@ keeps its name beside `Time`'s `Second()` method.
 
 A Go interface is a C# interface, so a C# class can implement one and hand it to Go:
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:324-334 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:344-354 -->
 ```csharp
 sealed class CollectingWriter : io.Writer
 {
@@ -298,7 +298,7 @@ interface in another place, the build stops with [`GO2CS0023`](DiagnosticCodes.m
 too; for one without fields, or a type with a definition, `GO2CS0023` is a warning.
 
 ```xml
-<PackageReference Include="go.gen" Version="1.26.12.2" PrivateAssets="all" />
+<PackageReference Include="go.gen" Version="1.26.12.3" PrivateAssets="all" />
 ```
 
 This program needs `go.errors` and `go.gen`, and prints `True boom`:
@@ -424,8 +424,8 @@ shortest exact text.
 `fmt.Sprintf("%v", x)` gives the Go text of any value as an `@string`. Converted Go code's `print` and `println`
 print a named value's underlying value and a pointer's address, as in Go, never its `String()`. That holds for a
 type-parameter value in generic code too.
-<!-- A pointer: src/core/golib/builtin.cs:3598 (`IPrintPointer pointer => GoPrintText.NilText(arg) ?? pointer.PrintPointer(),`).
-     Every other value: src/core/golib/builtin.cs:3599 (`_ => GoPrintText.NilText(arg) ?? GoPrintText.Text(arg) ?? arg.ToString()`).
+<!-- A pointer: src/core/golib/builtin.cs:3675 (`IPrintPointer pointer => GoPrintText.NilText(arg) ?? pointer.PrintPointer(),`).
+     Every other value: src/core/golib/builtin.cs:3676 (`_ => GoPrintText.NilText(arg) ?? GoPrintText.Text(arg) ?? arg.ToString()`).
      The run-time unwrap of a named basic type:
      src/core/golib/GoPrintText.cs:31 (`GoReflect.TryUnwrapWrapperValue(value, out object? underlying)`).
      Guard:
@@ -564,11 +564,51 @@ catch (PanicException panic)
 
 Here `panic.Message` starts `uuid: Parse(not-a-uuid)`.
 
+A panic that nothing catches ends the program as Go ends it: exit code 2, and Go's report on standard error. The
+report names your own C# methods in stack order, innermost first, among any Go functions on the stack, each with its
+file and line:
+
+<!-- source: src/tests/CSharpConsumer/Program.cs:373, 375, 377-381 -->
+```csharp
+static nint CrashOuter() => CrashMiddle() + 1;
+…
+static nint CrashMiddle() => CrashDeep() + 1;
+…
+static nint CrashDeep()
+{
+    slice<nint> one = new nint[] { 7 };
+    return one[3];                      // Go: panic: runtime error: index out of range [3] with length 1
+}
+```
+
+```text
+panic: runtime error: index out of range [3] with length 1
+
+goroutine 1 [running]:
+Program.CrashDeep(...)
+	/work/consumer/Program.cs:380
+Program.CrashMiddle(...)
+	/work/consumer/Program.cs:375
+Program.CrashOuter(...)
+	/work/consumer/Program.cs:373
+…
+```
+
+A Go function prints as Go names it (`strings.Map()`, with its Go file and line), a lambda with the name the C#
+compiler gave it, and a namespace stands before the type. The lines come from the program's `.pdb`; without it, and
+in a Native AOT build, a C# method prints with its name alone. A method the JIT inlined has no frame, as in a .NET
+stack trace. Frames of .NET and of go2cs's own runtime are left out.
+<!-- 2026-12-28 (P3, J564), go1.26.12, linux/amd64, Release, at claude/c1-next-union-rehearsal c182781ef0 with this
+     change: src/tests/CSharpConsumer run with `index`, `callback` and `goroutine` printed the reports its checks 14
+     read, exit 2 each; the report above is the first, its path shortened. In 1.26.12.2 or earlier the same program
+     printed the panic line and `goroutine 1 [running]:` with no frame. Code: src/core/runtime/managed_impl.cs
+     `hostFrameName`. -->
+
 The other way round, a C# exception thrown from C# code that Go calls (a C# `String()` method that `fmt` calls,
 say) reaches your C# caller unchanged. Go's deferred calls still run on the way out, and Go's `recover()` does not
 catch it, so Go code cannot swallow it:
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:337-340 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:357-360 -->
 ```csharp
 sealed class NotReady : fmt.Stringer
 {

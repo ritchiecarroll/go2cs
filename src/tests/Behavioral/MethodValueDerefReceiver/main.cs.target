@@ -55,7 +55,7 @@ internal static partial Action<nint> value(this ж<plain> Ꮡp, nint v) {
 
 internal static Func<nint> valueGet(this ref plain p) {
     var recvʗ1 = (p);
-    return () => recvʗ1.Get();
+    return [GoWrapper("plain.Get-fm")] () => recvʗ1.Get();
 }
 
 internal static partial void valueKeep(this ж<plain> Ꮡp, nint v) {
@@ -80,7 +80,7 @@ internal static void promotedCall(this ref plain p, nint v) { (p).SetW(v); }
 
 internal static Func<nint> promotedGet(this ref plain p) {
     var recvʗ1 = (p);
-    return () => recvʗ1.GetW();
+    return [GoWrapper("inner.GetW-fm")] () => recvʗ1.GetW();
 }
 
 internal static partial void field(this ж<plain> Ꮡp, nint v) {
@@ -88,7 +88,11 @@ internal static partial void field(this ж<plain> Ꮡp, nint v) {
     f(v);
 }
 
-internal static int32 atomicCall(this ж<plain> Ꮡp) { return Ꮡp.Ꮡn.Add(1); }
+internal static int32 atomicCall(this ж<plain> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    return p.n.Add(1);
+}
 
 internal static partial int32 atomicValue(this ж<plain> Ꮡp) {
     var f = Ꮡp.Ꮡn.Add;
@@ -178,7 +182,7 @@ internal static nint Len(this list l) { return len(l); }
 
 internal static partial nint length(this ref list l) {
     var recvʗ1 = (l);
-    var f = () => recvʗ1.Len();
+    var f = [GoWrapper("list.Len-fm")] () => recvʗ1.Len();
     l = default;
     return f();
 }
@@ -231,7 +235,7 @@ internal static void main() {
     p.field(11);
     var evalᴛ1 = p.atomicCall();
     var evalᴛ2 = p.atomicValue();
-    var evalᴛ3 = p.Ꮡn.Load();
+    var evalᴛ3 = p.n.Load();
     fmt.Println(p.@in.w, evalᴛ1, evalᴛ2, evalᴛ3);
     p.passed(12);
     fmt.Println(p.v);

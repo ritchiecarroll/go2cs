@@ -6,4 +6,6 @@ partial class LinknameVarPullLib_package {
 
 public static @string secret = "pulled across the linkname";
 
+public static UntypedInt Limit => 16;
+
 } // end LinknameVarPullLib_package

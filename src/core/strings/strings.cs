@@ -783,21 +783,21 @@ public static @string ToTitle(@string s) { return Map(Δunicode.ToTitle, s); }
 // upper case using the case mapping specified by c.
 public static @string ToUpperSpecial(Δunicode.SpecialCase c, @string s) {
     var cʗ1 = c;
-    return Map((rune p1) => cʗ1.ToUpper(p1), s);
+    return Map([GoWrapper("SpecialCase.ToUpper-fm", "unicode")] (rune p1) => cʗ1.ToUpper(p1), s);
 }
 
 // ToLowerSpecial returns a copy of the string s with all Unicode letters mapped to their
 // lower case using the case mapping specified by c.
 public static @string ToLowerSpecial(Δunicode.SpecialCase c, @string s) {
     var cʗ1 = c;
-    return Map((rune p1) => cʗ1.ToLower(p1), s);
+    return Map([GoWrapper("SpecialCase.ToLower-fm", "unicode")] (rune p1) => cʗ1.ToLower(p1), s);
 }
 
 // ToTitleSpecial returns a copy of the string s with all Unicode letters mapped to their
 // Unicode title case, giving priority to the special casing rules.
 public static @string ToTitleSpecial(Δunicode.SpecialCase c, @string s) {
     var cʗ1 = c;
-    return Map((rune p1) => cʗ1.ToTitle(p1), s);
+    return Map([GoWrapper("SpecialCase.ToTitle-fm", "unicode")] (rune p1) => cʗ1.ToTitle(p1), s);
 }
 
 // ToValidUTF8 returns a copy of the string s with each run of invalid UTF-8 byte sequences

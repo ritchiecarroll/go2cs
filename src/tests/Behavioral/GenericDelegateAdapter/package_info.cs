@@ -32,8 +32,10 @@ using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b416e7928737472696e672c20616e79292047656e6572696344656c6567617465416461707465722e4669656c647d", "Any_c")]
+[assembly: GoDynamicTypeLift("696e746572666163657b476574282920696e747d", "atRunTime_type")]
 [assembly: GoDynamicTypeLift("696e746572666163657b476574282920737472696e677d", "main_get")]
 [assembly: GoDynamicTypeLift("696e746572666163657b4e657874282920696e747d", "main_next")]
+[assembly: GoDynamicTypeLift("696e746572666163657b4e657874282920737472696e677d", "atRunTime_typeᴛ1")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -69,7 +71,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABAmgoLsgoKCgoKU6tiCgpS0tLS0pOyigqYACRCigoKUypSWggAIEgAJBIKCgqaCgoKUgpSClIKCgpaCgpSCgoKUgoCAkoKUgg==", "130-130:1;136-136:2;140-140:3")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEogoLsgoKCgoKU6tiCgpS0tLS0pOyigqYACRCigoKUypSWggAIEgAJBIKCgqaCgoKUgpSClIKCgpaCgpSCgoKUgoCAkoKUgpSoAAkGggAHEIKUgpSClIKUgg==", "131-131:1;137-137:2;141-141:3;153-153:1;154-154:2;156-156:3;158-158:4")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -89,6 +91,8 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface Any_c {}
+    internal partial interface atRunTime_type {}
+    internal partial interface atRunTime_typeᴛ1 {}
     internal partial interface handler {}
     internal partial interface main_get {}
     internal partial interface main_next {}
@@ -108,6 +112,7 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸGenericDelegateAdapterꓸfnlib() => builtin.initPackage(typeof(GenericDelegateAdapter.fnlib_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrconv() => builtin.initPackage(typeof(strconv_package));
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }
@@ -130,12 +135,12 @@ public static partial class main_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class mainᴛanyFieldC {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Field Any<T>(this anyFieldC<T> f, @string key, any val) => main_package.Any⁔<T>(f, key, val);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static Field Any<T>(this anyFieldC<T> f, @string key, any val) => main_package.Any⁔<T>(f, key, val);
 }
 partial class mainᴛordFieldC {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Field Any<T>(this ordFieldC<T> f, @string key, any val) where T : /* cmp.Ordered */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new() => main_package.Any⁔<T>(f, key, val);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static Field Any<T>(this ordFieldC<T> f, @string key, any val) where T : /* cmp.Ordered */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new() => main_package.Any⁔<T>(f, key, val);
 }
 partial class mainᴛstringerFieldC {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Field Any<T>(this stringerFieldC<T> f, @string key, any val) where T : stringer => main_package.Any⁔<T>(f, key, val);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static Field Any<T>(this stringerFieldC<T> f, @string key, any val) where T : stringer => main_package.Any⁔<T>(f, key, val);
 }
 // </MethodForwarders>

@@ -655,16 +655,16 @@ internal static (ж<ast.BlockStmt>, slice<ж<ast.CommentGroup>>) stripOutputComm
 
     // Do nothing if there is no "Output:" or "Unordered output:" comment.
     var (i, last) = lastComment(Ꮡbody, comments);
-    if (last == nil || !outputPrefix.MatchString(last.Text())) {
+    if (last == nil || ((last.Text()) is var evalᴛ1 && !outputPrefix.MatchString(evalᴛ1))) {
         return (Ꮡbody, comments);
     }
 
     // Copy body and comments, as the originals may be used elsewhere.
-    var evalᴛ1 = last.Pos();
+    var evalᴛ2 = last.Pos();
     var newBody = Ꮡ(new ast.BlockStmt(
         Lbrace: body.Lbrace,
         List: body.List,
-        Rbrace: evalᴛ1
+        Rbrace: evalᴛ2
     ));
     var newComments = new slice<ж<ast.CommentGroup>>(len(comments) - 1);
     copy(newComments, comments.slice(0, i));

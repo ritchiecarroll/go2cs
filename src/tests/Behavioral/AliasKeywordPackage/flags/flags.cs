@@ -4,7 +4,7 @@ namespace go.AliasKeywordPackage;
 
 using @checked = go.AliasKeywordPackage.checked_package;
 using @internal = go.AliasKeywordPackage.internal_package;
-using partial = go.AliasKeywordPackage.partial_package;
+using @partial = go.AliasKeywordPackage.partial_package;
 using @record = go.AliasKeywordPackage.record_package;
 using @union = go.AliasKeywordPackage.union_package;
 using @lock = go.AliasKeywordPackage.tokens_package;
@@ -27,6 +27,6 @@ internal static @union.Set Union⁔(/*this*/ Bools b, @union.Set s) { return (@u
 
 internal static @record.Entry Record⁔(/*this*/ Bools b, @record.Entry e) { return e * ((@record.Entry)(nint)b); }
 
-internal static partial.Part Partial⁔(/*this*/ Bools b, partial.Part p) { return p - ((partial.Part)(nint)b); }
+internal static @partial.Part Partial⁔(/*this*/ Bools b, @partial.Part p) { return p - ((@partial.Part)(nint)b); }
 
 } // end flags_package

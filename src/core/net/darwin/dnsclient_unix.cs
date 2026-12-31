@@ -195,8 +195,7 @@ internal static (dnsmessage.Parser, dnsmessage.Header, error) exchange⁔(/*this
     }
     foreach (var (_, network) in range(networks)) {
         var (ctxΔ1, cancel) = context.WithDeadline(ctx, time.Now().Add(timeout));
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
+        defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
 
         var (c, errΔ1) = Ꮡr.dial(ctxΔ1, network, server);
         if (errΔ1 != nil) {
@@ -404,7 +403,8 @@ internal static void init⁔(/*this*/ ж<resolverConfig> Ꮡconf) {
 
     // Set dnsConfig and lastChecked so we don't parse
     // resolv.conf twice the first time.
-    Ꮡconf.ᏑdnsConfig.Store(dnsReadConfig(etcResolvConfˢ));
+    var evalᴛ1 = dnsReadConfig(etcResolvConfˢ);
+    Ꮡconf.ᏑdnsConfig.Store(evalᴛ1);
     conf.lastChecked = time.Now();
 
     // Prepare ch so that only one update of resolverConfig may

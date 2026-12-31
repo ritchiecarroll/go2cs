@@ -28,8 +28,10 @@ public static partial class builtin
     /// <typeparam name="T">The delegate the Go func type converts to.</typeparam>
     /// <param name="target">Source value to type assert.</param>
     /// <returns><paramref name="target"/> as <typeparamref name="T"/>, if successful.</returns>
-    [EditorBrowsable(EditorBrowsableState.Never)] public static T _ᶠ<T>(this object target) where T : Delegate
+    [OverloadResolutionPriority(1), EditorBrowsable(EditorBrowsableState.Never)] public static T _ᶠ<T>(this object target, StatedType _ = default) where T : Delegate
     {
+        target = NamedTypeValue.Stated<T>(target)!;
+
         if (TryFuncAssert(target, out T? value))
             return value!;
 
@@ -48,12 +50,14 @@ public static partial class builtin
     /// <typeparam name="T">The delegate the Go func type converts to.</typeparam>
     /// <param name="target">Source value to type assert.</param>
     /// <returns><paramref name="target"/> as <typeparamref name="T"/>, if successful.</returns>
-    [EditorBrowsable(EditorBrowsableState.Never)] public static T _ᶠ<TSource, T>(this TSource target) where T : Delegate
+    [OverloadResolutionPriority(1), EditorBrowsable(EditorBrowsableState.Never)] public static T _ᶠ<TSource, T>(this TSource target, StatedType _ = default) where T : Delegate
     {
-        if (TryFuncAssert(target, out T? value))
+        object? operand = NamedTypeValue.Stated<T>(target);
+
+        if (TryFuncAssert(operand, out T? value))
             return value!;
 
-        throw RuntimeErrorPanic.TypeAssertion(typeof(TSource), target, typeof(T));
+        throw RuntimeErrorPanic.TypeAssertion(typeof(TSource), operand, typeof(T));
     }
 
     /// <summary>
@@ -63,8 +67,8 @@ public static partial class builtin
     /// <param name="target">Source value to type assert.</param>
     /// <param name="_">Overload discriminator for different return type, <see cref="ꟷ"/>.</param>
     /// <returns>Tuple of <paramref name="target"/> as <typeparamref name="T"/> and success boolean.</returns>
-    [EditorBrowsable(EditorBrowsableState.Never)] public static (T?, bool) _ᶠ<T>(this object target, bool _) where T : Delegate =>
-        TryFuncAssert(target, out T? value) ? (value, true) : (null, false);
+    [OverloadResolutionPriority(1), EditorBrowsable(EditorBrowsableState.Never)] public static (T?, bool) _ᶠ<T>(this object target, bool _, StatedType __ = default) where T : Delegate =>
+        TryFuncAssert(NamedTypeValue.Stated<T>(target), out T? value) ? (value, true) : (null, false);
 
     /// <summary>
     /// Attempts type assert of <paramref name="target"/> as the func type <typeparamref name="T"/>.
@@ -73,8 +77,8 @@ public static partial class builtin
     /// <param name="target">Source value to type assert.</param>
     /// <param name="value">Value as <typeparamref name="T"/>, if successful; otherwise <c>null</c>, Go's nil func.</param>
     /// <returns><c>true</c> if type assertion was successful; otherwise, <c>false</c>.</returns>
-    [EditorBrowsable(EditorBrowsableState.Never)] public static bool _ᶠ<T>(this object target, out T? value) where T : Delegate =>
-        TryFuncAssert(target, out value);
+    [OverloadResolutionPriority(1), EditorBrowsable(EditorBrowsableState.Never)] public static bool _ᶠ<T>(this object target, out T? value, StatedType _ = default) where T : Delegate =>
+        TryFuncAssert(NamedTypeValue.Stated<T>(target), out value);
 
     // A func type with a fixed-size array in its signature states the lengths, in GoSigDims' text: `func([3]int)` and
     // `func([4]int)` are one delegate type. A func value records its own on its target method (GoReflect.FuncParamDims);
@@ -130,7 +134,7 @@ public static partial class builtin
 
     private static bool TryFuncAssert<T>(object? target, string sig, out T? value) where T : Delegate
     {
-        if (TryFuncAssert(target, out value) && (value is null || GoReflect.AssertedSigAgrees(value, GoSigDims.Parse(sig))))
+        if (TryFuncAssert(target, out value) && (value is null || sig.Length == 0 || GoReflect.AssertedSigAgrees(value, GoSigDims.Parse(sig))))
             return true;
 
         value = null;
@@ -138,13 +142,14 @@ public static partial class builtin
     }
 
     private static PanicException FuncAssertion(Type source, object? target, Type asserted, string sig) =>
-        RuntimeErrorPanic.TypeAssertion(source, target, asserted, null, null, GoSigDims.Parse(sig));
+        RuntimeErrorPanic.TypeAssertion(source, target, asserted, null, null, sig.Length == 0 ? null : GoSigDims.Parse(sig));
 
     // TryTypeAssert's tiers for a delegate T, in its order, with the ones a delegate cannot reach left out: the Go
     // string arm (T is never @string), the interface tiers (T is never an interface) and the dynamic-struct copy (T is
     // never a value type). A success may carry null: Go's typed nil func, asserted to its own type.
     private static bool TryFuncAssert<T>(object? target, out T? value) where T : Delegate
     {
+        target = NamedTypeValue.Taken(target);
         bool isAdapter = target is IGoAdapter;
 
         // The Go dynamic value, never the wrapper; a shell over a null func stands for the typed nil func it was built from.
@@ -180,7 +185,18 @@ public static partial class builtin
         if (target is NilFuncValue nilFunc)
         {
             value = null;
+
+            if (GoReflect.IsBuiltOverCarrier(nilFunc.Type) && GoReflect.StoredTypeOf(nilFunc.Type) == typeof(T))
+                return nilFunc.Declared || !GoReflect.NamesInterface(nilFunc.Type) ? true : throw NamedTypeValue.Undecided(nilFunc.Type, typeof(T));
+
             return nilFunc.Type == typeof(T);
+        }
+
+        // A func of a type that reflect built over a defined interface type (TryTypeAssert).
+        if (target is NamedTypeValue named)
+        {
+            value = null;
+            return named.IsUndecided(typeof(T)) ? throw named.Undecided() : false;
         }
 
         // An interface value made from a pointer or from a value this assembly cannot partial unwraps to its dynamic value.

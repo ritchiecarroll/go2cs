@@ -12,6 +12,8 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+
+	"golang.org/x/tools/go/packages"
 )
 
 // parseFileUnparenAddressOperands is the loader's ParseFile for every load whose syntax is converted. It parses
@@ -34,6 +36,19 @@ import (
 // every selection, not only a pointer method's, since the parser knows no types: the standard library writes
 // no parenthesized selector or index base at all (four targets), so only a source that does reads differently.
 func parseFileUnparenAddressOperands(fset *token.FileSet, filename string, src []byte) (*ast.File, error) {
+	return parseConvertedFile(fset, filename, src, &declarationReader{load: &packages.Config{}})
+}
+
+// parseFor is that ParseFile for the load load describes: what the parse reads beside the file, it reads for the same build.
+func parseFor(load *packages.Config) func(*token.FileSet, string, []byte) (*ast.File, error) {
+	reader := &declarationReader{load: load}
+
+	return func(fset *token.FileSet, filename string, src []byte) (*ast.File, error) {
+		return parseConvertedFile(fset, filename, src, reader)
+	}
+}
+
+func parseConvertedFile(fset *token.FileSet, filename string, src []byte, reader *declarationReader) (*ast.File, error) {
 	// The loader's default mode (golang.org/x/tools/go/packages, loader.parseFile).
 	const mode = parser.AllErrors | parser.ParseComments
 
@@ -42,7 +57,7 @@ func parseFileUnparenAddressOperands(fset *token.FileSet, filename string, src [
 	if file != nil {
 		unparenAddressOperands(file)
 		nameBlankTypeParams(file)
-		namePredeclaredShadows(file, filename)
+		namePredeclaredShadows(file, filename, reader)
 	}
 
 	return file, err

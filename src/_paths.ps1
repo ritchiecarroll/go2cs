@@ -92,7 +92,8 @@ $HostGoarch =
 #
 # The binding is DERIVED from $HostGoos rather than scoped to a literal, so it covers every
 # non-Windows flavor the corpus carries and cannot go stale one host at a time. Windows is excluded
-# by the value, not by a platform test: 'windows' IS the csproj default, so the one host that
+# by the value, not by a platform test: 'windows' IS the csproj default (a build that names nothing takes the
+# host's own target since issue 140, src/core/GoHostTarget.props, so this pin and a bare build agree), so the one host that
 # already binds the right flavor gets no variable at all and its behavior is untouched by
 # construction. A $null $HostGoos (a host this file cannot name) is excluded the same way.
 #

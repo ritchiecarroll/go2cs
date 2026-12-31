@@ -34,7 +34,7 @@ internal static partial void elemShape() {
     d.tag = "t";
     
     var dʗ1 = d;
-    var f = () => dʗ1.Elem();
+    var f = [GoWrapper("elemInner.Elem-fm")] () => dʗ1.Elem();
     elemer x = d;
     fmt.Println(d.Elem().v, f().v, x.Elem().v, ((Func<elemDefined, Elem>)(mainᴛelemDefined.Elem))(d).v, d.tag);
 }

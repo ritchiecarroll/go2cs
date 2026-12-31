@@ -537,8 +537,8 @@ internal static (undecodedString u, slice<byte> remain, error err) readString⁔
         return (u, p, errNeedMore);
     }
     u.isHuff = isHuff;
-    u.b = p.slice(0, (nint)(strLen));
-    return (u, p.slice((nint)(strLen)), default);
+    u.b = p.slice(0, strLen);
+    return (u, p.slice(strLen), default);
 }
 
 partial struct undecodedString {

@@ -13,6 +13,9 @@ package main
 //
 // time.Time, nilvaluelib.T and nilvaluelib.FG[int] are types of ANOTHER package, so their adapter is built from the
 // referenced assembly's metadata; K's value method is named event, a C# keyword, and Go's text names it event.
+//
+// fault, faultOuter, code and quiet reach the predeclared error by an assertion: error's shell is golib's own. quiet's
+// Error has a pointer receiver, so its nil pointer is a legal receiver.
 
 import (
 	"fmt"
@@ -101,6 +104,40 @@ type eventer interface{ event() string }
 //go:noinline
 func callEvent(e eventer) string { return e.event() }
 
+type fault struct{ why string }
+
+func (f fault) Error() string { return "fault " + f.why }
+
+// faultOuter promotes Error from fault.
+type faultOuter struct{ fault }
+
+type code int
+
+func (c code) Error() string { return fmt.Sprint("code ", int(c)) }
+
+type quiet struct{ why string }
+
+func (q *quiet) Error() string {
+	if q == nil {
+		return "quiet nil"
+	}
+	return "quiet " + q.why
+}
+
+//go:noinline
+func viaError(v any) string {
+	switch x := v.(type) {
+	case error:
+		return x.Error()
+	}
+	return "not an error"
+}
+
+//go:noinline
+func callError(e error) string { return e.Error() }
+
+func viaErrorAssert(v any) string { return callError(v.(error)) }
+
 func main() {
 	var np *point
 	var no *outer
@@ -138,4 +175,23 @@ func main() {
 	try("sibling package generic declared, non-nil", func() string { return callShow(lib.NewFG(9)) })
 	try("keyword-named declared, nil", func() string { return callEvent(nk) })
 	try("keyword-named declared, non-nil", func() string { return callEvent(&K{10}) })
+
+	var nf *fault
+	var nfo *faultOuter
+	var ncode *code
+	var nq *quiet
+	seven := code(7)
+
+	try("error declared, nil, type switch", func() string { return viaError(nf) })
+	try("error declared, nil, assertion", func() string { return viaErrorAssert(nf) })
+	try("error declared, non-nil", func() string { return viaError(&fault{"a"}) })
+	try("error declared, value", func() string { return viaError(fault{"b"}) })
+	try("error promoted, nil", func() string { return viaError(nfo) })
+	try("error promoted, non-nil", func() string { return viaError(&faultOuter{fault{"c"}}) })
+	try("error of a number, nil", func() string { return viaError(ncode) })
+	try("error of a number, non-nil", func() string { return viaError(&seven) })
+	try("error with a pointer receiver, nil", func() string { return viaError(nq) })
+	try("error with a pointer receiver, non-nil", func() string { return viaErrorAssert(&quiet{"d"}) })
+
+	genericCalls()
 }

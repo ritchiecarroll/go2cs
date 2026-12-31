@@ -246,8 +246,8 @@ internal static (slice<byte>, error) decodeField(ref buffer b, slice<byte> data)
         if (n > (uint64)len(data)) {
             return (default, errors.New(tooMuchDataˢ));
         }
-        b.data = data.slice(0, (nint)(n));
-        data = data.slice((nint)(n));
+        b.data = data.slice(0, n);
+        data = data.slice(n);
         break;
     }
     case 5: {

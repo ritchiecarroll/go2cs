@@ -19,7 +19,8 @@ partial struct pkgBuilder {
 }
 
 internal static void error⁔(/*this*/ ref pkgBuilder p, token.Pos pos, @string msg) {
-    p.errors.Add(p.fset.Position(pos), msg);
+    var evalᴛ1 = p.fset.Position(pos);
+    p.errors.Add(evalᴛ1, msg);
 }
 
 internal static void errorf⁔(/*this*/ ref pkgBuilder p, token.Pos pos, @string format, params ꓸꓸꓸany argsʗp) {

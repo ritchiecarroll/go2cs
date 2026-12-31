@@ -15,9 +15,9 @@
 //	lib.Describe<fmt.Stringer>(new time_DurationᴠStringer(time.Second))
 //
 // golib reads through the value adapter wherever the value's own type is asked for (%T, a type switch, ==, a map key), so
-// the body answers as it does in Go while it only passes S values on. A body that can tell the two apart (a map[S]bool
-// it prints, a []S it clears) leaves such a call as it was (foreignValueBodyAgrees); one that makes a zero S or asserts to
-// S already takes a shape witness (shapeWitness.go).
+// the body answers as it does in Go while it only passes S values on. A function that can tell the two apart (it takes a
+// func(S), makes a zero S, gives a []S to slices.Contains) takes a shape witness in its own package, from its own source
+// (foreignValueBodyAgrees, foreignValuePositionConverts; shapeWitness.go), and the call names one.
 
 package main
 
@@ -120,7 +120,7 @@ func foreignValueWrapped(typeArg types.Type, wrapped, name string) bool {
 
 // foreignValuePositionConverts reports whether every place the signature names the type parameter is one whose value
 // converts by itself: a direct parameter or result, a variadic ...S, or a plain []S parameter, which projects
-// element by element. A []S the callee may write or keep already took a witness from its own source (shapeWitnessSliceKept).
+// element by element. A []S whose S has a method the callee calls took a witness from its own source (shapeWitnessAliasingReach).
 func foreignValuePositionConverts(signature *types.Signature, typeParam *types.TypeParam) bool {
 	for i := range signature.Params().Len() {
 		if t := signature.Params().At(i).Type(); types.Unalias(t) != types.Type(typeParam) && !typeParamIsSliceParameter(t, typeParam) && typeMentionsTypeParam(t, typeParam, map[types.Type]bool{}) {
@@ -147,7 +147,7 @@ func foreignValuePositionConverts(signature *types.Signature, typeParam *types.T
 // parameter only where no zero value and no type identity of it comes from the name (foreignValueNameAgrees), converts no
 // container of it to an interface, does not read its memory through package unsafe, and hands it on only to generics that
 // agree too.
-func (v *Visitor) foreignValueBodyAgrees(fn *types.Func, index int, constraint *types.Named, seen map[methodSetNeedKey]bool) bool {
+func (v *Visitor) foreignValueBodyAgrees(fn *types.Func, index int, constraint types.Type, seen map[methodSetNeedKey]bool) bool {
 	key := methodSetNeedKey{fn: fn, index: index}
 
 	if seen[key] {
@@ -240,7 +240,7 @@ func foreignValueNamedResults(signature *types.Signature, typeParam *types.TypeP
 
 // foreignValueInstanceAgrees reports whether a generic the body names at the type parameter answers the same for the
 // interface: a function whose own body agrees, and whose constraint the interface meets.
-func (v *Visitor) foreignValueInstanceAgrees(info *types.Info, ident *ast.Ident, instance types.Instance, typeParam *types.TypeParam, constraint *types.Named, seen map[methodSetNeedKey]bool) bool {
+func (v *Visitor) foreignValueInstanceAgrees(info *types.Info, ident *ast.Ident, instance types.Instance, typeParam *types.TypeParam, constraint types.Type, seen map[methodSetNeedKey]bool) bool {
 	for i := range instance.TypeArgs.Len() {
 		arg := instance.TypeArgs.At(i)
 

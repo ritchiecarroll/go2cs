@@ -21,6 +21,7 @@
 using System;
 using System.Runtime.CompilerServices;
 using go.golib;
+using static go.golib.StackAppendHelpers;
 
 namespace go;
 
@@ -58,9 +59,6 @@ namespace go;
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)] public struct stackAppend<T>
 {
-    // The bytes Go reserves: the default of base.Debug.VariableMakeThreshold (cmd/compile/internal/base/flag.go).
-    private const nuint StoreBytes = 32;
-
     internal bool used;
 
     // The buffer a moving variable took, which move2heap moves its slice out of and an append that grows inside it
@@ -107,9 +105,6 @@ namespace go;
 
         return dims is not null && GoReflect.TryGoSizeOf(typeof(T), dims, out nuint size) ? CapacityFor(size) : 0;
     }
-
-    private static nint CapacityFor(nuint size) =>
-        size == 0 || size > StoreBytes ? 0 : (nint)(StoreBytes / size);
 
     // The dims an unnamed array element is sized by (GoGrowthFacts.ValueDims), off the first of the elements.
     internal static nint[]? Dims(ReadOnlySpan<T> elems) =>

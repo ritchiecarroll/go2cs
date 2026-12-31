@@ -27,7 +27,7 @@ namespace go;
 /// the setter is refused on the next access (StringHeaderBox's limit L1).
 /// </para>
 /// </remarks>
-internal sealed class SliceStringHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarrier
+internal sealed class SliceStringHeaderBox<T, TDst> : HeaderViewBox<TDst>, IHeaderDataCarrier
 {
     /// <summary>Whether the pair (<typeparamref name="T"/>, <typeparamref name="TDst"/>) is a slice read through a string header.</summary>
     internal static readonly bool Applies =
@@ -39,32 +39,18 @@ internal sealed class SliceStringHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarri
     }
 
     private readonly ж<T> m_source;
-    private TDst m_value = default!;
     private TDst m_handedOut = default!;
     private bool m_materialized;
     private object? m_element;           // the element-0 box the Data word was minted from
     private object? m_pointer;           // the pointer object over m_element (the unsafe.Pointer shape)
     private nuint m_number;              // the number shape's Data word for m_element
-    private object? m_elementBacking;    // the slice words m_element was minted for
-    private nint m_elementLow = -1;
-    private bool m_elementZeroCapacity;
+    private (object? backing, nint low, nint len, nint cap) m_over;   // the slice's words when the header was built
 
     private SliceStringHeaderBox(ж<T> source)
     {
         m_source = source;
         AllocationCounter.Count();
     }
-
-    public override ref TDst Value
-    {
-        get
-        {
-            Materialize();
-            return ref m_value;
-        }
-    }
-
-    public override ref TDst ValueSlot => ref Value;
 
     public override bool IsNull => false;
 
@@ -93,6 +79,7 @@ internal sealed class SliceStringHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarri
     public override void OnHeaderStore()
     {
         m_materialized = false;
+        Stale();
 
         throw new PanicException($"slice header not committed: a {typeof(TDst).Name} built over a {GoReflect.GoTypeName(typeof(T))} reads the slice's data pointer and length and is read-only here; a store through it would move the slice's words with its capacity left behind (see SliceStringHeaderBox)");
     }
@@ -114,12 +101,22 @@ internal sealed class SliceStringHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarri
         return number;
     }
 
-    private void Materialize()
+    private (object? backing, nint low, nint len, nint cap) Words => ((IGoReflectSlice)(object)m_source.Value!).ReflectDescribe();
+
+    protected override bool IsCurrent() => Words == m_over && EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut);
+
+    protected override void HandedOut()
+    {
+        if (StringHeaderBox<TDst>.DataIsNumber)
+            HeaderNumberHold.Hold(m_element);
+    }
+
+    protected override void Build()
     {
         if (m_materialized && !EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut))
             throw new PanicException($"slice header written through a reinterpretation: a {typeof(TDst).Name} built over a {GoReflect.GoTypeName(typeof(T))} was assigned through the header without its generated setter, and the header is read-only (see SliceStringHeaderBox)");
 
-        (object? backing, nint low, nint len, nint cap) = ((IGoReflectSlice)(object)m_source.Value!).ReflectDescribe();
+        (object? backing, nint low, nint len, nint cap) = Words;
         FieldInfo[] fields = StringHeaderBox<TDst>.Fields!;
         object boxed = default(TDst)!;
 
@@ -129,15 +126,10 @@ internal sealed class SliceStringHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarri
             m_element = null;
             m_pointer = null;
             m_number = 0;
-            m_elementBacking = null;
-            m_elementLow = -1;
         }
-        else if (m_element is null || !ReferenceEquals(backing, m_elementBacking) || low != m_elementLow || (cap == 0) != m_elementZeroCapacity)
+        else if (m_element is null || !ReferenceEquals(backing, m_over.backing) || low != m_over.low || (cap == 0) != (m_over.cap == 0))
         {
             m_element = ((IGoReflectSlice)(object)m_source.Value!).ReflectElementZero();
-            m_elementBacking = backing;
-            m_elementLow = low;
-            m_elementZeroCapacity = cap == 0;
 
             if (StringHeaderBox<TDst>.DataIsNumber)
             {
@@ -152,10 +144,7 @@ internal sealed class SliceStringHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarri
         }
 
         if (StringHeaderBox<TDst>.DataIsNumber)
-        {
             fields[0].SetValue(boxed, (uintptr)m_number);
-            HeaderNumberHold.Hold(m_element);
-        }
         else
             fields[0].SetValue(boxed, backing is null ? StringHeaderBox<TDst>.FromBoxMethod!.Invoke(null, [null]) : m_pointer);
 
@@ -164,6 +153,7 @@ internal sealed class SliceStringHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarri
         m_value = (TDst)boxed;
         m_handedOut = m_value;
         m_materialized = true;
+        m_over = (backing, low, len, cap);
     }
 }
 
@@ -179,7 +169,7 @@ internal sealed class SliceStringHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarri
 /// served: a slice of wider elements read as a string reads Len ELEMENTS' worth of the first bytes in Go, which no site
 /// does, and keeps the address route's refusal.
 /// </remarks>
-internal sealed class SliceAsStringBox<T> : ж<@string>
+internal sealed class SliceAsStringBox<T> : HeaderViewBox<@string>
 {
     /// <summary>Whether <typeparamref name="T"/> is <c>[]byte</c>, the one slice this view serves.</summary>
     internal static readonly bool Applies = typeof(T) == typeof(slice<byte>);
@@ -190,7 +180,6 @@ internal sealed class SliceAsStringBox<T> : ж<@string>
     }
 
     private readonly ж<slice<byte>> m_source;
-    private @string m_value;
     private @string m_handedOut;
     private bool m_materialized;
 
@@ -198,23 +187,23 @@ internal sealed class SliceAsStringBox<T> : ж<@string>
     {
         m_source = source;
         AllocationCounter.Count();
+
+        // Conversion of a nil pointer reads nothing; its first read panics as Go's does.
+        if (!source.IsNull)
+            BuildFirst();
     }
 
-    public override ref @string Value
+    protected override bool IsCurrent() => m_value.SameWindowAs(m_handedOut) && @string.AliasOf(m_source.Value).SameWindowAs(m_handedOut);
+
+    protected override void Build()
     {
-        get
-        {
-            if (m_materialized && !m_value.SameWindowAs(m_handedOut))
-                throw new PanicException("string written through a reinterpretation: a string read over a []byte was assigned, and the view is read-only (see SliceAsStringBox)");
+        if (m_materialized && !m_value.SameWindowAs(m_handedOut))
+            throw new PanicException("string written through a reinterpretation: a string read over a []byte was assigned, and the view is read-only (see SliceAsStringBox)");
 
-            m_value = @string.AliasOf(m_source.Value);
-            m_handedOut = m_value;
-            m_materialized = true;
-            return ref m_value;
-        }
+        m_value = @string.AliasOf(m_source.Value);
+        m_handedOut = m_value;
+        m_materialized = true;
     }
-
-    public override ref @string ValueSlot => ref Value;
 
     public override bool IsNull => false;
 

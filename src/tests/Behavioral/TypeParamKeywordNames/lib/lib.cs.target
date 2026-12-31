@@ -26,7 +26,7 @@ internal static ж<Stream<Δin, Δout>> Push⁔<Δin, Δout>(/*this*/ ж<Stream<
 internal static slice<Δout> All⁔<Δin, Δout>(/*this*/ ref Stream<Δin, Δout> s) {
     slice<Δout> r = default;
     foreach (var (_, @in) in range(s.@in)) {
-        s.Last = s.Map(@in);
+        assign(ref s.Last, s.Map(@in));
         r = append(r, s.Last.ΔCopy());
     }
     return r;

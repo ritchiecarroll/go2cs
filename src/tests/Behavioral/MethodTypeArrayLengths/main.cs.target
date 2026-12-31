@@ -76,12 +76,11 @@ partial struct Box<T> {
     internal T last;
 }
 
-public static error Keep<T>(this ref Box<T> b, /*[2]*/ array<T> args, ж<T> Ꮡreply) {
+public static error Keep<T>(this ref Box<T> b, /*[2]*/ array<T> args, ж<T> reply) {
     args = args.Clone();
-    ref var reply = ref Ꮡreply.DerefOrNull();
 
     assign(ref b.last, args[1]);
-    assign(ref reply, b.last);
+    assign(reply, b.last);
     return default;
 }
 
@@ -156,8 +155,8 @@ internal static void main() {
     fmt.Printf("%T %T %T %T\n"u8, ((Func<ж<Arith>, array<nint>, ж<nint>, error>)(main_package.Sum)), ((Func<ж<Svc>, ж<array<array<nint>>>, ж<array<nint>>, error>)([GoWrapper("(*Svc).Grid")] (p0, p1, p2) => builtin.wrapperRecv(p0).of(Svc.ᏑFar).Grid(p1, p2))), ((Func<Svc, array<nint>, ж<nint>, error>)(mainᴛSvcᴛpkg.Last)), ((Func<Summer, array<nint>, ж<nint>, error>)([GoWrapper("Summer.Sum")] (p0, p1, p2) => builtin.wrapperRecv(p0).Sum(p1, p2))));
 
     any x = ((Func<ж<Arith>, ж<array<nint>>, ж<array<nint>>, error>)(main_package.Swap));
-    var (_, ok) = x._ᶠ<Func<ж<Arith>, ж<array<nint>>, ж<array<nint>>, error>>(ᐧ, "func(,[2],[2])");
-    var (_, other) = x._ᶠ<Func<ж<Arith>, ж<array<nint>>, ж<array<nint>>, error>>(ᐧ, "func(,[3],[2])");
+    var (_, ok) = x.AsGoType(typeof(Func<ж<Arith>, ж<array<nint>>, ж<array<nint>>, error>))._ᶠ<Func<ж<Arith>, ж<array<nint>>, ж<array<nint>>, error>>(ᐧ, "func(,[2],[2])");
+    var (_, other) = x.AsGoType(typeof(Func<ж<Arith>, ж<array<nint>>, ж<array<nint>>, error>))._ᶠ<Func<ж<Arith>, ж<array<nint>>, ж<array<nint>>, error>>(ᐧ, "func(,[3],[2])");
     fmt.Println(ok, other);
 
     var apply = reflect.TypeOf(Ꮡ(new Fn())).Method(0);

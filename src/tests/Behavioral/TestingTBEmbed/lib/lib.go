@@ -16,3 +16,16 @@ func (r *Recorder) Count() int                        { return r.count }
 
 // Run takes any TB and hands it on.
 func Run(t testing.TB, name string) string { t.Helper(); return t.Name() + "/" + name }
+
+// Reporter embeds TB, and with it TB's unexported method.
+type Reporter interface{ testing.TB }
+
+// Asks says whether v is a Reporter, by comma-ok and by a type switch.
+func Asks(v any) (bool, string) {
+	_, ok := v.(Reporter)
+	switch v.(type) {
+	case Reporter:
+		return ok, "Reporter"
+	}
+	return ok, "neither"
+}

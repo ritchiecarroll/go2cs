@@ -32,7 +32,7 @@ using System.Runtime.CompilerServices;
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b537472696e67282920737472696e673b207e696e74207c207e696e7436347d", "Number_S")]
 [assembly: GoDynamicTypeLift("696e746572666163657b537472696e67282920737472696e677d", "Written_S")]
-[assembly: GoInlineConstraintLift("Nil", 1, "Nil_PT")]
+[assembly: GoInlineConstraintLift("Nil", 1, "Pointer_PT")]
 [assembly: GoInlineConstraintLift("Number", 0, "Number_S")]
 [assembly: GoInlineConstraintLift("Pointer", 1, "Pointer_PT")]
 [assembly: GoInlineConstraintLift("Pointers", 1, "Pointers_PT")]
@@ -59,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("hand.go", "hand.cs", "AB0myAAJBqgACAbIlIKmlOaQlMCkwAAIBKimkJSQ2O6QlJAABxDApsA=")]
+[assembly: GoPositionMap("hand.go", "hand.cs", "AB0myKaoAAgG6JSCppTmkJTQpMAACAS4pqCUkNjukJSQAAcQwKbA")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignValueTypeConstraint.lib;
@@ -76,8 +76,7 @@ public static partial class hand_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("renamed")] internal partial interface renamedᴅ {}
-    public partial interface Nil_PT<T> {}
+    [GoLocalName("renamed", Stored = typeof(go.fmt_package.Stringer))] internal partial interface renamedᴅ {}
     public partial interface Number_S<ΔT> {}
     public partial interface Pointer_PT<T> {}
     public partial interface Pointers_PT<T> {}
@@ -107,7 +106,13 @@ public static partial class hand_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
+    public interface Number_SΔshape<T> { static abstract @string String(T self); }
+    public interface Pointers_PTΔshape<TΔself, T> { static abstract @string String(TΔself self); }
     public interface stringishΔshape<T> { static abstract @string String(T self); }
+    public readonly partial struct Number_SΔshapeDyn<T> : Number_SΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
+    public readonly partial struct Number_SΔshapeOf<T> : Number_SΔshape<T> where T : Number_S<T> { public static @string String(T self) => self.String(); }
+    public readonly partial struct Pointers_PTΔshapeDyn<TΔself, T> : Pointers_PTΔshape<TΔself, T> { static global::System.Func<TΔself, @string> ᴛString; public static @string String(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(TΔself), "String")(self); }
+    public readonly partial struct Pointers_PTΔshapeOf<TΔself, T> : Pointers_PTΔshape<TΔself, T> where TΔself : Pointers_PT<T> { public static @string String(TΔself self) => self.String(); }
     public readonly partial struct stringishΔshapeDyn<T> : stringishΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
     public readonly partial struct stringishΔshapeOf<T> : stringishΔshape<T> where T : stringish { public static @string String(T self) => self.String(); }
     // </ShapeWitnesses>
@@ -129,6 +134,6 @@ public static partial class hand_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class handᴛHolder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name<S>(this Holder<S> h) => hand_package.Name⁔<S>(h);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Name<S>(this Holder<S> h) => hand_package.Name⁔<S>(h);
 }
 // </MethodForwarders>

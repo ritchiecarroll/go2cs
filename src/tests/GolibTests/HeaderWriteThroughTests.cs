@@ -122,6 +122,33 @@ public class HeaderWriteThroughTests
         CollectionAssert.AreEqual("0123456789"u8.ToArray(), alias.ToArray(), "Len, Data, Cap");
     }
 
+    // A capacity past the memory: the variable shows the elements, with the capacity that is there, and the header keeps its
+    // own number, which may belong to a Data that is stored after it.
+    [TestMethod]
+    public void ACapacityPastTheMemoryShowsTheElements()
+    {
+        slice<byte> five = new("hello"u8.ToArray());
+        slice<byte> hundred = new(new byte[100]);
+        ref slice<byte> alias = ref heap(default(slice<byte>), out ж<slice<byte>> Ꮡalias);
+        ж<SliceHeader> hdr = Ꮡalias.Reinterpret<slice<byte>, SliceHeader>();
+
+        hdr.Value.Data = @unsafe.Pointer.FromPinnedBox(Ꮡ(five, 0));
+        hdr.OnHeaderStore();
+        hdr.Value.Len = 5;
+        hdr.OnHeaderStore();
+        hdr.Value.Cap = 60;
+        hdr.OnHeaderStore();
+
+        CollectionAssert.AreEqual("hello"u8.ToArray(), alias.ToArray());
+        Assert.AreEqual((nint)5, cap(alias));
+        Assert.AreEqual((nint)60, hdr.Value.Cap, "the header's own word");
+
+        hdr.Value.Data = @unsafe.Pointer.FromPinnedBox(Ꮡ(hundred, 0));
+        hdr.OnHeaderStore();
+        Assert.AreEqual((nint)60, cap(alias), "the Data stored last has room for it");
+        Assert.AreEqual((nint)5, len(alias));
+    }
+
     [TestMethod]
     public void AVariableAssignedUnderAHeldHeaderShowsItsOwnNumber()
     {

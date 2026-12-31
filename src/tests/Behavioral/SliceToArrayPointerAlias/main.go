@@ -281,6 +281,9 @@ func main() {
 	// 8. len/cap of an aliasing array pointer report the ARRAY's length, not the slice's.
 	fmt.Println("array length:", len(p), len(*p))
 	fmt.Println("package:", packageFirst(), packageArray)
+
+	// 9. handed to reflect
+	reflected()
 }
 
 // packageFirst is a method value bound where no statement runs: it copies its receiver there too.

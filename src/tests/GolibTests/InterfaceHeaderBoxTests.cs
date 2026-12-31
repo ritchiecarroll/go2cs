@@ -26,7 +26,8 @@ namespace GolibTests;
 /// word identity across value and pointer kinds and nil; a pointer round trips to the same box and a value to a copy;
 /// a whole store commits; a field store is refused by name on the next access (L1); an unminted word and a value that
 /// does not implement the interface are refused by name; a store of one word at a time commits when the two name a value,
-/// through one view or two; only the two-unsafe.Pointer shape is admitted, and over a non-empty interface the itab shape.
+/// through one view or two; only the two-unsafe.Pointer shape is admitted, over a non-empty interface the itab shape,
+/// and over <c>any</c> the shape whose Type word is a uintptr.
 /// </remarks>
 [TestClass]
 public class InterfaceHeaderBoxTests
@@ -74,11 +75,18 @@ public class InterfaceHeaderBoxTests
         public Padded() { }
     }
 
-    // Go's own typed shape (abi.EmptyInterface): not admitted.
+    // A type word as a pointer to another type (goccy/go-json's emptyInterface).
     public struct TypedFirst
     {
         public ж<long> Type;
         public @unsafe.Pointer Data;
+    }
+
+    // xsync's iface: the Type word as a number.
+    public struct NumberFirst
+    {
+        public uintptr typ;
+        public @unsafe.Pointer word;
     }
 
     // reflect2's iface: a pointer to an itab, whose second word is the type, then the Data word.
@@ -134,6 +142,48 @@ public class InterfaceHeaderBoxTests
     }
 
     private static nuint Number(@unsafe.Pointer word) => word.IsNull ? 0 : word.Value.Value;
+
+    [TestMethod]
+    public void ATypeWordDeclaredUintptrIsTheWordsNumber()
+    {
+        ref object a = ref builtin.heap<object>((nint)5, out ж<object> Ꮡa);
+        ref object b = ref builtin.heap<object>((@string)"text", out ж<object> Ꮡb);
+        ж<NumberFirst> number = Ꮡa.Reinterpret<object, NumberFirst>();
+
+        Assert.AreEqual((uintptr)Ꮡa.Reinterpret<object, Eface>().Value.rtype, number.Value.typ, "the number is the pointer word's");
+        Assert.AreNotEqual(number.Value.typ, Ꮡb.Reinterpret<object, NumberFirst>().Value.typ, "another type has another number");
+
+        HeaderStore.Store(number, Ꮡb.Reinterpret<object, NumberFirst>().Value);
+        Assert.AreEqual((@string)"text", a, "a whole store commits");
+
+        HeaderStore.Store(number, new NumberFirst());
+        Assert.IsNull(a, "two zero words are the nil interface");
+        Assert.AreEqual(default(uintptr), number.Value.typ, "whose Type word is 0");
+    }
+
+    [TestMethod]
+    public void ANumberThatNamesNoTypeIsRefusedByName()
+    {
+        ref object a = ref builtin.heap<object>((nint)5, out ж<object> Ꮡa);
+        ж<NumberFirst> number = Ꮡa.Reinterpret<object, NumberFirst>();
+        NumberFirst words = number.Value;
+        words.typ = (uintptr)(nuint)12345;
+
+        PanicException refused = Assert.ThrowsException<PanicException>(() => HeaderStore.Store(number, words));
+
+        StringAssert.Contains(refused.Message, "not a type descriptor");
+        Assert.AreEqual((nint)5, a, "the interface keeps its value");
+    }
+
+    // Whether a variable of the type face reads as the header H.
+    private static bool ReadsAs<H>(Type face) => HeaderShape<H>.Of is { } shape && shape.AppliesTo(face);
+
+    [TestMethod]
+    public void ANumberFirstHeaderIsOfAnyAlone()
+    {
+        Assert.IsTrue(ReadsAs<NumberFirst>(typeof(object)));
+        Assert.IsFalse(ReadsAs<NumberFirst>(typeof(error)), "Go's first word there is an itab's address");
+    }
 
     [TestMethod]
     public void TheTypeWordIsOnePerDynamicType()
@@ -302,15 +352,60 @@ public class InterfaceHeaderBoxTests
     [TestMethod]
     public void OnlyTheTwoPointerShapeIsAdmitted()
     {
-        Assert.IsTrue(InterfaceHeaderBox<Eface>.AppliesTo(typeof(object)));
-        Assert.IsTrue(InterfaceHeaderBox<Eface>.AppliesTo(typeof(IMarker)));
-        Assert.IsTrue(InterfaceHeaderBox<IfaceHeader>.AppliesTo(typeof(object)), "an empty blank array takes no storage");
-        Assert.IsFalse(InterfaceHeaderBox<Padded>.Applies, "a blank that takes storage moves the words");
-        Assert.IsFalse(InterfaceHeaderBox<TypedFirst>.Applies, "Go's typed first word is not this shape");
-        Assert.IsFalse(InterfaceHeaderBox<Eface>.AppliesTo(typeof(long)), "the source must be an interface");
-        Assert.IsTrue(InterfaceHeaderBox<Iface>.AppliesTo(typeof(IMarker)), "an itab is a non-empty interface's first word");
-        Assert.IsFalse(InterfaceHeaderBox<Iface>.AppliesTo(typeof(object)), "and not any's, which is the type itself");
-        Assert.IsFalse(InterfaceHeaderBox<LongIface>.Applies, "an itab of another layout");
+        Assert.IsTrue(ReadsAs<Eface>(typeof(object)));
+        Assert.IsTrue(ReadsAs<Eface>(typeof(IMarker)));
+        Assert.IsTrue(ReadsAs<IfaceHeader>(typeof(object)), "an empty blank array takes no storage");
+        Assert.IsNull(HeaderShape<Padded>.Of, "a blank that takes storage moves the words");
+        Assert.IsTrue(ReadsAs<TypedFirst>(typeof(object)), "any's first word is a pointer to a type");
+        Assert.IsTrue(ReadsAs<TypedFirst>(typeof(IMarker)), "go-json reads a reflect.Type's data word through it");
+        Assert.IsFalse(ReadsAs<Eface>(typeof(long)), "the source must be an interface");
+        Assert.IsTrue(ReadsAs<Iface>(typeof(IMarker)), "an itab is a non-empty interface's first word");
+        Assert.IsFalse(ReadsAs<Iface>(typeof(object)), "and not any's, which is the type itself");
+    }
+
+    [TestMethod]
+    public void AnItabOfAnotherLayoutIsRefusedByNameWhereItIsRead()
+    {
+        Marked marked = new(5);
+        builtin.heap((IMarker?)marked, out ж<IMarker?> y);
+        LongIface header = y.Reinterpret<IMarker?, LongIface>().Value;
+
+        Assert.AreEqual(Number(Header(marked).data) != 0, Number(header.data) != 0);
+        PanicException panic = Assert.ThrowsException<PanicException>(() => header.itab.Value.rtype);
+        StringAssert.Contains(panic.Message, "LongItab");
+    }
+
+    [TestMethod]
+    public void AHeaderReadsAsTheInterfaceItNames()
+    {
+        builtin.heap(Header(7L), out ж<Eface> h);
+        ж<object?> face = h.Reinterpret<Eface, object?>();
+        Assert.AreEqual(7L, face.Value);
+
+        h.ValueSlot = Header(9L);
+        Assert.AreEqual(9L, face.Value, "the pointer follows the header");
+
+        h.ValueSlot = default;
+        Assert.IsNull(face.Value, "a zero header is a nil interface");
+
+        HeaderStore.Into(face).Value = 11L;
+        builtin.heap((object?)null, out ж<object?> y);
+        HeaderStore.Store(y.Reinterpret<object?, Eface>(), h.ValueSlot);
+        Assert.AreEqual(11L, y.ValueSlot, "a store writes both words");
+    }
+
+    [TestMethod]
+    public void ATypeWordIsOnePointerOfTheDeclaredType()
+    {
+        static ж<long> word(object? value)
+        {
+            builtin.heap(value, out ж<object?> y);
+            return y.Reinterpret<object?, TypedFirst>().Value.Type;
+        }
+
+        Assert.AreEqual(word(3L), word(4L));
+        Assert.AreNotEqual(word(3L), word(3.5));
+        Assert.IsNull(word(null));
     }
 
     [TestMethod]

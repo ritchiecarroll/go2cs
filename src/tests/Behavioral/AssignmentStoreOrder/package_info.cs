@@ -39,6 +39,9 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<code, error>]
+[assembly: GoImplement<fault, error>(Pointer = true)]
+[assembly: GoImplement<strings_package.Reader, io_package.Reader>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -49,6 +52,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoFieldAccess(typeof(inner))]
 [assembly: GoFieldAccess(typeof(node))]
 [assembly: GoFieldAccess(typeof(outer))]
+[assembly: GoFieldAccess(typeof(shelf))]
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
@@ -62,7 +66,8 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEcgICkgICmgoKAgJKCgoKCgoKSgoKmgoKCgoKCpoKCgICSgoKCgpKCgoKSgoKmgoKCgoKCgICSgoKCgICSgoKCgoKUlIKCgoKCkoKQkoKmgoCSgJKAkoKCtoKCgoKCgICSgoKCkoLKgICkgoKAgJKCpqKClKiCgoKCgoKCkqiCgJKAkoKCpqKCgpLWgoKAgJKCgqKCgoKSgoKCgoKCgraCgoKAgJKCkqKUlIKCgoKUkpSCqKKCgraCkoCSgoKClIKSgoK8goKSgoKSgJKCgoIABxKCgoKCgoKCgoKCgpKSkpKCgoKCgoKCgoKCpu6AgAAHEIKCgoKCgoKCgpKSkoKCopKSkqiCgoKSgpKCkoKCkqbSgoKCkpKSkpKmwoKSkqaCgoKCgpKCgpKCkoKCgoKCgoKCgoI=", "21-21:1;45-45:1;62-62:1;66-66:2;70-70:3;74-79:4;80-80:5;83-83:6;84-84:7;87-87:8;93-93:1;94-94:2;95-95:3;103-103:1;106-106:2;147-147:1;148-148:2;156-156:1;163-163:1;167-167:2;171-171:3;175-175:4;178-178:5;184-184:1;186-189:2;194-200:3;207-207:1;213-219:1;214-214:1.1;221-225:2;222-222:2.1;232-232:1;235-239:2;236-236:2.1;367-367:1;367-367:2", "", "252=Invoke/1/1/3;296=Invoke/1/1/4;310=Invoke/1/1/4", "", "121:47,122:9,127:47,128:9,196:52,197:9,312:54,313:13")]
+[assembly: GoPositionMap("blank.go", "blank.cs", "ABQugICigICigICigICAooKSgICioKKAgOjYAAcQgoKCgoKCgoKCgoKCgoKCgoKigoKCgoKCgoKCgoKCgoKC5oKCgqKCgoLSgqKCgoKCgoKCgoKCgoKCgoKCgoKCooKCgqKiguaCgoKCgoKCgoKCgoLCgoKCgoKSgoKCgoKCgoKCgoKCgqKCgoKCgoKigpKogrKCgoKCgoKCgoKCgoKCgoKCgoKCkJKCgpTSgoKSgpKmgpKClIKUpLSAkoKSpoKCgoKCgpKC", "87-87:1;88-88:2;136-136:1;189-189:1;215-215:1;227-227:1", "90=main.shelf.plus;134=main.shelf.plus", "", "", "259:47,260:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEcgICkgICmgoKAgJKCgoKCgoKSgoKmgoKCgoKCpoKCgICSgoKCgpKCgoKSgoKmgoKCgoKCgICSgoKCgICSgoKCgoKUlIKCgoKCkoKQkoKmgoCSgJKAkoKCtoKCgoKCgICSgoKCgoLKgICkgoKAgJKCpqKClKiCgoKCgoKCkqiCgJKAkoKCpqKCgpLWgoKAgJKCgqKCgoKSgoKCgoKCgraCgoKAgJKCkqKUlIKCgoKUkpSCqKKCgraCkoCSgoKClIKSgoK8goKSgoKSgJKCgoIABxKCgoKCgoKCgoKCgpKSkpKCgoKCgoKCgoKCpu6AgAAHEIKCgoKCgoKCgpKSkoKCopKSkqiCgoKSgpKCkoKCkqbSgoKCkpKSkpKmwoKSkqaCgoKCgpKCgpKCkoKCgoKCgoKCgoKC", "21-21:1;45-45:1;62-62:1;66-66:2;70-70:3;74-79:4;80-80:5;83-83:6;84-84:7;87-87:8;93-93:1;94-94:2;95-95:3;103-103:1;106-106:2;147-147:1;148-148:2;156-156:1;163-163:1;167-167:2;171-171:3;175-175:4;178-178:5;184-184:1;186-189:2;194-200:3;207-207:1;213-219:1;214-214:1.1;221-225:2;222-222:2.1;232-232:1;235-239:2;236-236:2.1;367-367:1;367-367:2", "", "251=Invoke/1/1/3;295=Invoke/1/1/4;309=Invoke/1/1/4", "", "121:47,122:9,127:47,128:9,195:52,196:9,311:54,312:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -80,11 +85,16 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct blankValue__ {}
+    internal partial struct code {}
     internal partial struct counter {}
+    internal partial struct fault {}
     [GoBoxViews] [GoValueClone("tags")] internal partial struct inner {}
+    internal partial struct label {}
     [GoBoxViews] internal partial struct node {}
     [GoBoxViews] [GoValueClone("@in", "all")] internal partial struct outer {}
     internal partial struct point {}
+    [GoBoxViews] [GoValueClone("a")] internal partial struct shelf {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -94,7 +104,9 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }

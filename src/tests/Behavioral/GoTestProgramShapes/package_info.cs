@@ -85,7 +85,7 @@ public static partial class main_package
     internal partial struct generic<T> {}
     internal partial struct holder {}
     internal partial struct ints {}
-    [GoLocalName("ptr")] internal partial struct localPointer_ptr {}
+    [GoLocalName("ptr")] internal partial struct localPointer_ptr<T> {}
     internal partial struct main_x {}
     internal partial struct main_xᴛ1 {}
     [GoValueClone("f")] internal partial struct main_xᴛ2 {}

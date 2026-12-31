@@ -162,7 +162,7 @@ internal static (nint pid, Errno err) forkAndExecInChild(ж<byte> argv0, slice<�
                 err2 = errΔ1._<Errno>();
             }
         }
-        var ᴋ0 = @unsafe.Pointer.FromBox(Ꮡerr2);
+        var ᴋ0 = Ꮡerr2;
                 RawSyscall(SYS_WRITE, (uintptr)mapPipe[1], (uintptr)ᴋ0, /* unsafe.Sizeof(err2) */ (uintptr)8);
         System.GC.KeepAlive(ᴋ0);
         Close(mapPipe[1]);
@@ -371,7 +371,7 @@ internal static partial (uintptr pid, int32 pidfd, Errno err1, /*[2]*/ array<nin
         (_, _, err1) = RawSyscall(SYS_CLOSE, (uintptr)mapPipe[1], 0, 0); if (err1 != 0) {
             goto childerror;
         }
-        var ᴋ1 = @unsafe.Pointer.FromBox(Ꮡerr2);
+        var ᴋ1 = Ꮡerr2;
                 (c, _, err1) = RawSyscall(SYS_READ, (uintptr)mapPipe[0], (uintptr)ᴋ1, /* unsafe.Sizeof(err2) */ (uintptr)8);
         System.GC.KeepAlive(ᴋ1);
         if (err1 != 0) {
@@ -714,15 +714,15 @@ internal static partial (uintptr pid, int32 pidfd, Errno err1, /*[2]*/ array<nin
 
     // Time to exec.
     var ᴋ19 = argv0;
-    var ᴋ20 = @unsafe.Pointer.FromBox(Ꮡ(argv, 0));
-    var ᴋ21 = @unsafe.Pointer.FromBox(Ꮡ(envv, 0));
+    var ᴋ20 = Ꮡ(argv, 0);
+    var ᴋ21 = Ꮡ(envv, 0);
         (_, _, err1) = RawSyscall(SYS_EXECVE, (uintptr)ᴋ19, (uintptr)ᴋ20, (uintptr)ᴋ21);
     System.GC.KeepAlive(ᴋ19);
     System.GC.KeepAlive(ᴋ20);
     System.GC.KeepAlive(ᴋ21);
 
 childerror:
-    var ᴋ22 = @unsafe.Pointer.FromBox(Ꮡerr1);
+    var ᴋ22 = Ꮡerr1;
         RawSyscall(SYS_WRITE, (uintptr)pipe, (uintptr)ᴋ22, /* unsafe.Sizeof(err1) */ (uintptr)8);
     System.GC.KeepAlive(ᴋ22);
     // send error code on pipe

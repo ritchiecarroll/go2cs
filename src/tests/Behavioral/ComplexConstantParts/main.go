@@ -43,4 +43,6 @@ func main() {
 	show(real(v))
 	v64 := complex64(v)
 	show(real(v64))
+
+	writtenParts()
 }

@@ -315,7 +315,10 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		if definedOverInterface && !v.inFunction {
 			carrierAccess := getGoAccess(typeSpec.Name.Name)
 			carrierName := aliasName + DescriptorCarrierSuffix
-			localNameAttr := fmt.Sprintf("[GoLocalName(\"%s\")] ", typeSpec.Name.Name)
+			// Stored is the type a variable of this one is emitted with, the alias's own target. The carrier has no
+			// members, so without it reflection cannot tell `type Any interface{}`, which every value fits, from
+			// `type Reader io.Reader`, and a slot it makes for either refuses every value.
+			localNameAttr := fmt.Sprintf("[GoLocalName(\"%s\", Stored = typeof(%s))] ", typeSpec.Name.Name, globalQualifyEveryRooted(typeName))
 
 			if v.typeAccessibilityAbsorbs(carrierName) {
 				v.recordTypeAccessibility("interface", carrierName, "", carrierAccess+" ", localNameAttr)
@@ -469,6 +472,26 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		}
 	}
 
+	// A struct inside a FUNC type of a defined slice, array, map, channel or pointer, `type Fns []func(struct{ F int }) int`
+	// (see liftFuncTypeAnonStructs). One over a type parameter, `type G[T any] []func(struct{ V T })`, has no lift that names
+	// it: it stays a marker that nothing resolves, and the conversion refuses it by name.
+	switch typeSpec.Type.(type) {
+	case *ast.ArrayType, *ast.MapType, *ast.ChanType, *ast.StarExpr:
+		if v.inFunction {
+			v.indentLevel++
+		}
+
+		for _, structType := range funcTypeAnonStructs(typeSpec.Type) {
+			if !literalMentionsTypeParam(v.getType(structType, false)) {
+				v.liftFuncTypeAnonStruct(structType, name, nil)
+			}
+		}
+
+		if v.inFunction {
+			v.indentLevel--
+		}
+	}
+
 	switch typeSpecType := typeSpec.Type.(type) {
 	case *ast.ArrayType:
 		v.visitArrayType(typeSpecType, identType, name, typeSpec.Comment)
@@ -522,8 +545,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 
 			// Over another package's named POINTER type (`type B lib.P`, with `type P *T` in lib) the defined type is
 			// a pointer type too, and takes the same-package arm's form (visitIdent): a pointer struct over the
-			// underlying pointer, never a struct wrapping lib.P's wrapper. A generic named pointer was refused before
-			// this (genericNamedPointerRefusal.go).
+			// underlying pointer, never a struct wrapping lib.P's wrapper.
 			if pointer, ok := rhsType.Underlying().(*types.Pointer); ok {
 				access := v.consumePendingTypeAccess()
 				name, target, finish := v.liftLocalTypeDecl(name, identType)
@@ -537,10 +559,11 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 				v.writePendingTypeDoc(target)
 
 				localName, localNameRecord := v.recordedLocalName(identType, getSanitizedIdentifier(name))
-				v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), "", access, localNameRecord)
+				typeParams, constraints := v.namedPointerGenericDefinition(identType)
+				v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType)+v.definedShapeAttr(identType))
 
 				goTypeAttr, goTypeComment := goTypeMarker(rootGoTypeDescriptor(pointerTypeName))
-				v.writeString(target, "%s%s%s%spartial struct %s%s;", localName, goTypeAttr, overNamedDimsComment(identType), access, getSanitizedIdentifier(name), goTypeComment)
+				v.writeString(target, "%s%s%s%spartial struct %s%s%s%s;", localName, goTypeAttr, overNamedDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 				v.writePendingTypeComment(target, identType)
 				target.WriteString(v.newline)
 				usesUnsafeCode = true
@@ -586,7 +609,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			// visitMapType); the GoType string names the instantiation in those parameters' terms.
 			typeParams, constraints := v.getGenericDefinition(identType)
 			typeParams = v.liftedDeclTypeParams(identType, typeParams)
-			inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType)+wrapperValueCloneAttr(rhsType)+v.tiedPromotionAttrs(identType))
+			inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType)+v.definedShapeAttr(identType)+wrapperValueCloneAttr(rhsType)+v.tiedPromotionAttrs(identType))
 
 			// cmd/cgo writes a C struct no preamble defines as a type over runtime/cgo's Incomplete (cmd/cgo gcc.go,
 			// `incomplete`), a zero-size type Go only ever holds by pointer. A converted package does not reference
@@ -635,7 +658,8 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			v.writePendingTypeDoc(target)
 
 			localName, localNameRecord := v.recordedLocalName(identType, getSanitizedIdentifier(name))
-			v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), "", access, localNameRecord)
+			typeParams, constraints := v.namedPointerGenericDefinition(identType)
+			v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType)+v.definedShapeAttr(identType))
 			// A defined POINTER-TO-ARRAY type carries the array's dims on the wrapper as TYPE-level descriptor
 			// cargo (increment E3 follow-up 7g): `[GoType("ж<array<byte>>")]` spells the pointee's managed type
 			// and nothing of its length, so a nil and a live value of `type P *[0]byte` synthesized two
@@ -650,7 +674,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			}
 
 			goTypeAttr, goTypeComment := goTypeMarker(rootGoTypeDescriptor(pointerTypeName))
-			v.writeString(target, "%s%s%s%spartial struct %s%s;", localName, goTypeAttr, dimsAttr, access, getSanitizedIdentifier(name), goTypeComment)
+			v.writeString(target, "%s%s%s%spartial struct %s%s%s%s;", localName, goTypeAttr, dimsAttr, access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 			v.writePendingTypeComment(target, identType)
 			target.WriteString(v.newline)
 			usesUnsafeCode = true
@@ -718,8 +742,13 @@ func (v *Visitor) liftLocalTypeDecl(name string, identType types.Type) (liftedNa
 	// resolves through liftedTypeMap and must name a bound type (`localSlice_ts<T>` for `type ts []T`), while the
 	// declaration keeps the bare name and writes the parameters itself (liftedDeclTypeParams). A local type that
 	// references none of the enclosing parameters registers the bare name, exactly as before.
+	// A generic one registers its bare name too: each use writes the arguments (localGenericOuterParams).
 	if identType != nil {
-		v.liftedTypeMap[identType] = name + liftedTypeParamList(v.localTypeUsedTypeParams(identType))
+		v.liftedTypeMap[identType] = name
+
+		if !declaresTypeParams(identType) {
+			v.liftedTypeMap[identType] = name + liftedTypeParamList(v.localTypeUsedTypeParams(identType))
+		}
 	}
 
 	return name, target, func() {
@@ -739,11 +768,21 @@ func (v *Visitor) liftLocalTypeDecl(name string, identType types.Type) (liftedNa
 // unbound T (CS0246). Constraints stay empty, as for a lifted struct: the enclosing function's clause governs. At
 // package scope, or over a local type that references none, it is typeParams unchanged.
 func (v *Visitor) liftedDeclTypeParams(identType types.Type, typeParams string) string {
-	if typeParams != "" || !v.inFunction || identType == nil {
+	if typeParams != "" || !v.inFunction || identType == nil || declaresTypeParams(identType) {
 		return typeParams
 	}
 
 	return liftedTypeParamList(v.localTypeUsedTypeParams(identType))
+}
+
+// namedPointerGenericDefinition is the type-parameter list and the constraint clauses the declaration of a defined
+// POINTER type writes, as the array, slice and map shells do: its own (`type ref[T any] *T` is `partial struct ref<T>
+// /*ж<T>*/`), or, for a type a generic function declares, the function's (liftedDeclTypeParams). A type with neither
+// gets "" for both.
+func (v *Visitor) namedPointerGenericDefinition(identType types.Type) (typeParams string, constraints string) {
+	typeParams, constraints = v.getGenericDefinition(identType)
+
+	return v.liftedDeclTypeParams(identType, typeParams), constraints
 }
 
 // liftLocalTypeDeclName is the NAMING half of liftLocalTypeDecl: it prefixes a function-local type
@@ -807,7 +846,7 @@ func (v *Visitor) localNameAttrFor(identType types.Type) string {
 	}
 
 	if named, ok := identType.(*types.Named); ok {
-		return fmt.Sprintf("[GoLocalName(\"%s\")] ", named.Obj().Name())
+		return v.goLocalNameStamp(named)
 	}
 
 	return ""
@@ -1104,7 +1143,8 @@ func (v *Visitor) descriptorCarrierFor(t types.Type) string {
 
 	obj := named.Obj()
 
-	if obj == nil || obj.Pkg() == nil || obj.IsAlias() {
+	// One declared in a function has no carrier, and one of the same name at package level is another type's.
+	if obj == nil || obj.Pkg() == nil || obj.IsAlias() || obj.Parent() != obj.Pkg().Scope() {
 		return ""
 	}
 
@@ -1142,6 +1182,38 @@ func (v *Visitor) descriptorCarrierFor(t types.Type) string {
 	qualified := getSanitizedImport(packageClassPath(obj.Pkg().Path(), obj.Pkg().Name())+PackageSuffix) + "." + aliasName + DescriptorCarrierSuffix
 
 	return globalQualifyRooted(RootNamespace + "." + convertToCSTypeName(qualified))
+}
+
+// namesInterfaceCarrier reports whether t is an unnamed type built over a type that has a descriptor carrier: []Any,
+// map[string]Any and *Any for `type Any interface{}`. The carrier's own type is not one: a value is never of it.
+func (v *Visitor) namesInterfaceCarrier(t types.Type) bool {
+	inner := func(elem types.Type) bool {
+		elem = types.Unalias(elem)
+		return v.descriptorCarrierFor(elem) != "" || v.namesInterfaceCarrier(elem)
+	}
+
+	switch shape := types.Unalias(t).(type) {
+	case *types.Slice:
+		return inner(shape.Elem())
+	case *types.Array:
+		return inner(shape.Elem())
+	case *types.Pointer:
+		return inner(shape.Elem())
+	case *types.Chan:
+		return inner(shape.Elem())
+	case *types.Map:
+		return inner(shape.Key()) || inner(shape.Elem())
+	case *types.Signature:
+		for _, tuple := range []*types.Tuple{shape.Params(), shape.Results()} {
+			for i := range tuple.Len() {
+				if inner(tuple.At(i).Type()) {
+					return true
+				}
+			}
+		}
+	}
+
+	return false
 }
 
 // descriptorCarrierPackage resolves the loaded handle whose SYNTAX the predicate above reads - the

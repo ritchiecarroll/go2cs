@@ -28,6 +28,7 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b4465636f6465282920737472696e677d", "ranked_type")]
+[assembly: GoDynamicTypeLift("696e746572666163657b4c6162656c282920737472696e677d", "twoPointers_type")]
 [assembly: GoDynamicTypeLift("696e746572666163657b4f6e6c79282920737472696e677d", "tied_type")]
 // </ExportedTypeAliases>
 
@@ -38,6 +39,9 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoForeignPromotion(typeof(stamped), "seal", "Stamp")]
+[assembly: GoForeignPromotion(typeof(stampedPointer), "seal", "Stamp")]
+[assembly: GoForeignPromotion(typeof(waxed), "seal", "Wax", PointerReceiver = true)]
 [assembly: GoImplement(typeof(GIfaceNearer<>), typeof(go.PromotedForeignDepth.lib_package.Decoder), Promoted = true)]
 [assembly: GoImplement(typeof(GenericOverFar<>), typeof(go.PromotedForeignDepth.lib_package.Decoder))]
 [assembly: GoImplement(typeof(GenericOverFar<>), typeof(go.PromotedForeignDepth.lib_package.Decoder), Pointer = true)]
@@ -84,6 +88,12 @@ using static go.main_package;
 [assembly: GoImplement<TieDeclared, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<WIface, go.PromotedForeignDepth.lib_package.Decoder>(Promoted = true)]
 [assembly: GoImplement<WWIface, go.PromotedForeignDepth.lib_package.Decoder>(Promoted = true)]
+[assembly: GoImplement<bothPointers, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<bothPointers, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<caseBelow, go.PromotedForeignDepth.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<caseBelowPointer, go.PromotedForeignDepth.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<deeperPointer, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<deeperPointer, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<go.PromotedForeignDepth.lib2_package.Third, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<go.PromotedForeignDepth.lib2_package.Third, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdBox, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
@@ -99,8 +109,27 @@ using static go.main_package;
 [assembly: GoImplement<impl, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<main_anon, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<main_local, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<nearerPointer, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<nearerPointer, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<nearerValue, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<nearerValue, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<pointersFirst, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<pointersFirst, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<stamped, go.PromotedForeignDepth.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<stamped, go.PromotedForeignDepth.lib_package.Sealed>]
+[assembly: GoImplement<stampedPointer, go.PromotedForeignDepth.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<stampedPointer, go.PromotedForeignDepth.lib_package.Sealed>]
+[assembly: GoImplement<throughPointer, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<throughPointer, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<toldBelow, go.PromotedForeignDepth.lib_package.Teller>(Promoted = true)]
 [assembly: GoImplement<toldBelow, go.PromotedForeignDepth.lib_package.Teller>]
+[assembly: GoImplement<twoCases, go.PromotedForeignDepth.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<twoCases, go.PromotedForeignDepth.lib_package.Sealed>]
+[assembly: GoImplement<valueFirst, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<valueFirst, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<waxed, go.PromotedForeignDepth.lib_package.Sealed>(ConstraintProxy = true)]
+[assembly: GoImplement<waxed, go.PromotedForeignDepth.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<waxed, go.PromotedForeignDepth.lib_package.Sealed>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -116,9 +145,11 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("definedtie.go", "definedtie.cs", "ADx+gtiCAENmgoKCgoKClIKUAAkGgoKCgoKCgoKCgoKCgoKCgoKCgoKClIKCgoKCgoQ=")]
 [assembly: GoPositionMap("generic.go", "generic.cs", "ADZ2goKSpoKCgoKCgoKCgoKCgoKCgoKCgoI=")]
-[assembly: GoPositionMap("ifacetie.go", "ifacetie.cs", "ABcwgIAAIkYAChCCgoKCgpS0goKC5KaCgoKCgoKCgoKCgoKCgoKCgoKi")]
-[assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACPAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoKUgoKC", "", "259=PromotedForeignDepth/lib.near0.Decode")]
+[assembly: GoPositionMap("ifacetie.go", "ifacetie.cs", "ABcwgIAAIkYAChCCgoKCgpS0goKC5KaCgoKCgoKCgoKCgoKCgoKCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACPAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoKUgoKCgoI=", "", "259=PromotedForeignDepth/lib.near0.Decode")]
+[assembly: GoPositionMap("ranked.go", "ranked.cs", "AC9MgoKCgoKUgsKC")]
 [assembly: GoPositionMap("twonames.go", "twonames.cs", "AEVOgoKUgoKClAAIBIKmgoI=")]
+[assembly: GoPositionMap("twopointers.go", "twopointers.cs", "AA0gADNUgoKCgoKysrKUgqaUgoKCgoKm")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -137,6 +168,7 @@ public static partial class main_package
     internal partial interface keeper {}
     internal partial interface ranked_type {}
     internal partial interface tied_type {}
+    internal partial interface twoPointers_type {}
     internal partial struct below {}
     internal partial struct besideAgain {}
     internal partial struct besideGeneric {}
@@ -146,10 +178,14 @@ public static partial class main_package
     internal partial struct besidePointers {}
     internal partial struct besideTie {}
     internal partial struct both {}
+    internal partial struct bothPointers {}
     internal partial struct byAlias {}
     internal partial struct byAliasBelow {}
     internal partial struct byAliasPointer {}
     internal partial struct byDefinition {}
+    internal partial struct caseBelow {}
+    internal partial struct caseBelowPointer {}
+    internal partial struct deeperPointer {}
     [GoAmbiguousPromotion("Decode", 1)] [GoAmbiguousPromotion("secret", 1)] internal partial struct definedBoth {}
     [GoAmbiguousPromotion("Decode", 1)] internal partial struct definedLib {}
     internal partial struct definedOwn {}
@@ -160,7 +196,10 @@ public static partial class main_package
     internal partial struct fieldTieBelow {}
     internal partial struct hidden {}
     internal partial struct hiddenFieldTie {}
+    internal partial struct holdsDirect {}
+    internal partial struct holdsHolder {}
     internal partial struct holdsOwn {}
+    internal partial struct holdsPointer {}
     internal partial struct impl {}
     internal partial struct localLib {}
     internal partial struct localOne {}
@@ -169,11 +208,21 @@ public static partial class main_package
     [GoLocalName("local")] internal partial struct main_local {}
     internal partial struct methodWins {}
     internal partial struct mine {}
+    internal partial struct naming {}
+    internal partial struct nearerPointer {}
+    internal partial struct nearerValue {}
     internal partial struct onlyOwn {}
     internal partial struct own {}
+    internal partial struct pointersFirst {}
     internal partial struct shallower {}
+    internal partial struct stamped {}
+    internal partial struct stampedPointer {}
+    internal partial struct throughPointer {}
     internal partial struct toldBelow {}
+    internal partial struct twoCases {}
     internal partial struct under {}
+    internal partial struct valueFirst {}
+    internal partial struct waxed {}
     public partial struct BoxOverGenericBox {}
     public partial struct BoxOverLocal {}
     public partial struct BoxOverValue {}
@@ -259,5 +308,6 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }

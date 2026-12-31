@@ -53,9 +53,9 @@ internal static void main() {
     fmt.Println(zi.Interface()._<lib.Ord<ж<elem.Node>, lib.Ord_TΔshapeDyn<ж<elem.Node>, ж<elem.Node>>>>().Below(Ꮡ(new elem.Node(K: 1))), zi.Field(0).Type(), zi.Field(0).Elem().Field(0).Int());
 
     var one = [GoFunc("main.func1")] () => Ꮡ(new mnode(1));
-    fmt.Println(new lib.Make2<lib.жLesser<mnode>>(New: () => one()).Below(Ꮡ(new mnode(0))), new lib.Make<lib.жMake_T<mnode>>(New: () => one()).Below(Ꮡ(new mnode(4))));
+    fmt.Println(new lib.Make2<lib.жLesser<mnode>>(New: () => one()).Below(Ꮡ(new mnode(0))), new lib.Make<lib.жOrd_T<mnode>>(New: () => one()).Below(Ꮡ(new mnode(4))));
     var node = [GoFunc("main.func2")] () => Ꮡ(new elem.Node(K: 1));
-    fmt.Println(new lib.Make2<lib.жLesser<elem.Node>>(New: () => node()).Below(Ꮡ(new elem.Node(K: 0))), new lib.Make<lib.жMake_T<elem.Node>>(New: () => node()).Below(Ꮡ(new elem.Node(K: 4))));
+    fmt.Println(new lib.Make2<lib.жLesser<elem.Node>>(New: () => node()).Below(Ꮡ(new elem.Node(K: 0))), new lib.Make<lib.жOrd_T<elem.Node>>(New: () => node()).Below(Ꮡ(new elem.Node(K: 4))));
 
     var m = b1.Maker(2);
     any am = m;
@@ -64,8 +64,8 @@ internal static void main() {
     fmt.Printf("%T\n"u8, m);
     var mi = b1.MakerInline(2);
     any ami = mi;
-    var (xmi, okmi) = ami._<lib.Make<lib.жMake_T<elem.Node>>>(ᐧ);
-    fmt.Println(okmi, xmi.Below(Ꮡ(new elem.Node(K: 1))), AreEqual(reflect.TypeOf(mi), reflect.TypeOf(new lib.Make<lib.жMake_T<elem.Node>>())));
+    var (xmi, okmi) = ami._<lib.Make<lib.жOrd_T<elem.Node>>>(ᐧ);
+    fmt.Println(okmi, xmi.Below(Ꮡ(new elem.Node(K: 1))), AreEqual(reflect.TypeOf(mi), reflect.TypeOf(new lib.Make<lib.жOrd_T<elem.Node>>())));
 }
 
 } // end main_package

@@ -214,9 +214,9 @@ is a golib slice-model capability rather than a per-GOOS hand-own (`src/core/gol
      Mprotect(b[:pagesize],
      PROT_NONE) and Munmap(b) answered `invalid argument` (the kernel was handed a managed element address); writes
      landed
-     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2583
+     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2824
      (`A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that`); the door:
-     src/core/golib/slice.cs:411 (`The single creation door for a native-backed slice`). -->
+     src/core/golib/slice.cs:422 (`The single creation door for a native-backed slice`). -->
 
 ## The CryptoAPI chain seam — when a native record must be READ as a struct and HANDED BACK as a pointer
 
@@ -673,14 +673,14 @@ Guards: the behavioral test `ReflectVariadicCall`; GolibTests' `GoReflectBridgeC
 <!-- golib: src/core/golib/GoReflect.VariadicRegistry.cs:26-28 (`go2cs-gen calls one of these for every variadic signature that can`),
      :49-53 (`GoDeferredRegistrations.EscapeRegistry.RunFor(familyType)`), :82-83
      (`if (!golib.TypeExtensions.IsDynamicCodeSupported && System.Array.Exists(typeArguments, static argument => argument.IsValueType))`),
-     :100 (`go2cs: reflect cannot call or make the variadic func`). go2cs-gen: src/gen/go2cs-gen/EscapeRegistryGenerator.cs:428
-     (`internal static string? VariadicRegistration(Compilation? compilation, INamedTypeSymbol? package, ITypeSymbol type)`),
+     :100 (`go2cs: reflect cannot call or make the variadic func`). go2cs-gen: src/gen/go2cs-gen/EscapeRegistryGenerator.cs:547
+     (`internal static string? VariadicRegistration(Compilation compilation, INamedTypeSymbol package, ITypeSymbol type)`),
      src/gen/go2cs-gen/MethodSet.cs:482 (`private static string? Registration(Compilation compilation, IReadOnlyList<string> parameters, string variadic, string returns)`),
      :443 (`Registration(compilation, [receiverType, .. shape.Parameters], shape.Variadic, shape.Returns)`), :137-138
      (`body.Append(register);`). Guards: src/tests/GolibTests/GoReflectBridgeClosureTests.cs:173
      (`public void ARegisteredVariadicSignatureIsServedByItsCompiledTrampolines()`), :209
      (`public void AnUnregisteredValueTypeVariadicIsRefusedByNameWithoutDynamicCode()`);
-     src/tests/GenTests/EscapeRegistryGeneratorTests.cs:126 (`public void EveryEscapingVariadicFuncSignatureIsRegistered()`);
+     src/tests/GenTests/EscapeRegistryGeneratorTests.cs:373 (`public void EveryEscapingVariadicFuncSignatureIsRegistered()`);
      src/tests/GenTests/GoMethodSetTests.cs:340 (`public void AVariadicArmRegistersItsSignatures()`);
      src/tests/GolibTests/DeferredRegistrationTests.cs:178 (`public void TheFirstVariadicMissRunsTheQueuedEscapeRegistry()`). -->
 
@@ -847,7 +847,7 @@ field is an embed to `reflect`* below).
 <!-- history: Anonymous first waited on field ORDER, because go2cs-gen declared the promoted-embed backing box
      after the declared fields, so struct{X; y; Inner; inner; Ptr} walked as X, y, Ptr, Inner, inner; GoFields'
      reorder by the all-fields constructor and the Anonymous projection landed together. The converter has since
-     declared embeds in place (src/go2cs/visitStructType.go:1238 `// declaration order, marked like every other embed:`). -->
+     declared embeds in place (src/go2cs/visitStructType.go:1280 `// declaration order, marked like every other embed:`). -->
 
 Guard: `tests/Behavioral/ReflectUnexportedFieldFlags`, byte-identical to `go run` — the indexed
 walk's `IsExported`/`PkgPath`/`Tag`, `FieldByName` carrying the same flags (including the blank
@@ -1289,7 +1289,7 @@ borrow expressions; each word-size function is a single expression with no `Uint
 behavioral test, whose output matches Go over the edge cases and a 100,000-value sweep.
 <!-- src/core/math/bits/bits_impl.cs:159 `public static (uint64 hi, uint64 lo) Mul64(uint64 x, uint64 y)`,
      :129 `public static (uint64 sum, uint64 carryOut) Add64(uint64 x, uint64 y, uint64 carry)`,
-     :70-71 (`MEASURED (linux/amd64, min over seven`); src/go2cs/manualTypeOperations.go:2933 (`"math/bits": {`);
+     :70-71 (`MEASURED (linux/amd64, min over seven`); src/go2cs/manualTypeOperations.go:2970 (`"math/bits": {`);
      src/tests/Behavioral/MathBitsLeaves/main.go:37 (`for i := 0; i < 100000; i++ {`); commit d89ec81a23. -->
 
 ## A cross-package `//go:linkname` PULL emits a forwarder, not a throwing stub
@@ -1392,14 +1392,19 @@ Guarded by the behavioral `ReflectTypedmemmovePull`, `ReflectMapLinknamePull` an
 `MapLinknameForwardTests`, and the converter's `linknameForward_test.go`.
 
 **The runtime functions that modules pull take the same bridges.** Go keeps `runtime.memhash`, `strhash`, `nanotime`,
-`cputicks`, `memclrNoHeapPointers`, `memmove`, `mallocgc` and `throw` linkable because published modules pull them, and
-names some of those modules in its own comments: ristretto, badger's cache, hashes every key with `memhash`;
-go-ethereum's clock is `nanotime`; pebble takes the buffer of every write batch from `mallocgc`. Each bridge is a public
+`cputicks`, `memclrNoHeapPointers`, `memmove`, `mallocgc`, `throw` and `getAuxv` linkable because published modules pull
+them, and names some of those modules in its own comments: ristretto, badger's cache, hashes every key with `memhash`;
+go-ethereum's clock is `nanotime`; pebble takes the buffer of every write batch from `mallocgc`; `Auxv` of
+`golang.org/x/sys/unix` is `getAuxv`, the auxiliary vector, which is empty outside Linux. Each bridge is a public
 `runtime.GoLinkname…` function in `core/runtime/linkname_impl.cs` that calls the runtime's own function, which keeps its
 Go access. `mallocgc` answers the request those modules make, bytes with no type, with the address of a new byte slice's
-first element, so the slice taken over the address is that slice's storage; a request with a type panics by name:
+first element, so the slice taken over the address is that slice's storage; a request with a type panics by name.
+`typehash`, which `xsync` hashes the keys of its `MapOf` with, takes the number of a Type word
+([the header whose first word is a `uintptr`](pointers.md#an-interfaces-type-data-header-read-through-unsafe--efaceunsafepointeri)),
+finds the type and the value the two words name, and hashes the value as golib's `map` hashes a key of that type: equal
+keys have equal hashes, and a type Go cannot hash panics with Go's text. An example of a bridge:
 
-<!-- source: src/tests/Behavioral/RuntimeLinknamePull/main.cs:73-80 -->
+<!-- source: src/tests/Behavioral/RuntimeLinknamePull/main.cs:188-195 -->
 ```csharp
 /*linkname*/ internal static partial @unsafe.Pointer mallocgc(uintptr size, @unsafe.Pointer typ, bool needzero) {
     return go.runtime_package.GoLinknameMallocgc((uintptr)size, typ, needzero);
@@ -1414,7 +1419,7 @@ public static slice<byte> New(nint len, nint cap) {
 `internal/poll`, which pulls `runtime.nanotime` too, has a body of its own for it and keeps that
 (`linknameForwardOwnBodies`). The other runtime functions a module may pull, such as `growslice`, `newarray`,
 `typedmemmove` and the `mapassign_fast` family, are not forwarded and stay stubs. Guarded by the behavioral
-`RuntimeLinknamePull`.
+`RuntimeLinknamePull` and `RuntimeAuxv`, and for `unix.Auxv` itself by the program `src/tests/PackageTests/XSysCpuStart`.
 
 **A pure-JMP ASSEMBLY TRAMPOLINE takes the same forwarder** (`asmTrampolines.go`).<!-- 2026-09-24 --> A bodyless
 function whose platform-selected `.s` block holds ONE instruction, a jump to a Go function, is Go's own
@@ -1471,18 +1476,30 @@ takes the linkname forwarder above, a body calling `global::go.golib.GoCpu.Cpuid
 
 **The signature is checked.** A listed function declared with another signature refuses its package
 (`GO2CS2011`) before any file is written: the body would answer another question. The table keys on the
-module path alone, so the standard library's vendored copy (`vendor/golang.org/x/sys/cpu`) is untouched.
+module path alone, so the standard library's vendored copy (`vendor/golang.org/x/sys/cpu`) is not forwarded: its companion
+`arm64/cpu_gc_arm64_impl.cs` answers for it, and its x86 pair keeps its stubs.
+
+**Some modules carry a copy of the two functions under names of their own** (wazero, gmsm, decred's blake256).
+Default tags leave most of these files out; with `-module-safe-tag=false` or with `-tags` of your own they are converted. A
+function of a module whose whole assembly body is x/sys/cpu's `cpuid` or `xgetbv`, instruction for instruction with only the
+argument names free, takes the same forwarder (`asmCpuInstructionBlocks`). A body that does anything else, or declares other
+types, keeps its stub, and a module that has the function in Go for other processors
+[converts from those files](package-conversion.md#portable-files-of-a-modules-package).
 
 **A stub that stays is named.** Any bodyless function of a module outside GOROOT that nothing forwards
 (assembly, or a `//go:linkname` pull go2cs does not forward) keeps its throwing stub, and the conversion
 reports it as `GO2CS2012`, a warning naming the function. A program that never calls it is unaffected.
-x/sys/cpu's four arm64 ID-register reads (`getisar0`, `getisar1`, `getpfr0`, `getzfr0`) stay such stubs on
-purpose: x/sys/cpu reads them only on freebsd, which go2cs does not target, so no body for them could be
-run on any target to check it.
+
+**The arm64 ID registers are synthesised too.** x/sys/cpu reads four of them (`getisar0`, `getisar1`, `getpfr0`,
+`getzfr0`) on linux/arm64 when it cannot read `/proc/self/auxv`, as in a program with file capabilities. `GoCpu` builds
+each register from the kernel's own feature bits, which libc's `getauxval` still has, with the value in each field that
+the Arm architecture gives the feature. The standard library's vendored copy and `internal/cpu` call the same bodies from
+hand-written companions.<!-- 2026-12-28 (R, issue 106): this page said that x/sys/cpu reads them only on freebsd; doinit in
+cpu_linux_arm64.go reads them on linux as well. -->
 
 **Guarded by:**
 - the converter's `TestAsmForwardBodiesEmission` (both forwards, the stub kept, the warning naming only the
-  stub) and `TestAsmForwardSignatureIsRefusedBySite`;
+  stub), `TestAsmForwardSignatureIsRefusedBySite` and `TestAsmCpuInstructionForwards`;
 - GolibTests' `GoCpuTests` (the CPUID leaves against `X86Base.CpuId`, the synthesised XCR0 bit by bit).
 
 ## A cross-package `//go:linkname` PUSH resolves per recorded disposition — forwarder or announced panic
@@ -1647,7 +1664,7 @@ alias: the fabricated slice read garbage `@string` names. The deployed corpus ro
 of through it — `runtime/metrics/sample.cs` is hand-owned and its `Read` marshals names in and computed
 `(kind, scalar, pointer)` out through the public `runtime.readMetricsManaged` shim (`managed_impl.cs`, the
 `registerPoolCleanup` pattern), preserving the batch semantics while the metrics table and every compute
-closure stay auto-converted — so the `runtime_readMetrics` row exists for a conversion into a root WITHOUT
+closure stay auto-converted (the heap's numbers are the reading `ReadMemStats` takes, see *The GC measurement surface* below) — so the `runtime_readMetrics` row exists for a conversion into a root WITHOUT
 the hand-own, where the bodyless declaration reappears and must announce the wall rather than fabricate past
 it. `runtime/metrics` validates in full on this arrangement.
 
@@ -1949,12 +1966,12 @@ member for member:
 
 | Go member | Managed mechanism | Semantic note |
 |:--|:--|:--|
-| `NewHashTrieMap[K, V]()` | `Ꮡ(new HashTrieMap<K, V>(store: new mapStore<K, V>()))` | the store is a CLASS, so a by-value copy of the struct shares one map — exactly what Go's `root *indirect[K,V]` pointer gives |
+| the fields of `HashTrieMap[K, V]` | Go's six; the store is in the node that `root` points to | a by-value copy of the struct shares one map, as Go's `root *indirect[K,V]` pointer gives. The first use sets `inited`, `keyHash`, `valEqual` and `seed`, as in Go. Go's two functions take addresses, so the ones here fail by name if anything calls them |
 | `(*HashTrieMap).Load(key)` | `TryGetValue`; miss returns `(*new(V), false)` as `@new<V>().ValueSlot` | `this ref`, so the RecvGenerator still mints the `ж<…>` overload `unique` binds |
 | `(*HashTrieMap).LoadOrStore(key, value)` | `TryGetValue` → `TryAdd` retry loop | exactly one caller of a racing set observes `loaded == false`; `GetOrAdd` is a single call but cannot report WHICH outcome occurred, and `unique.Make` depends on that answer |
 | `(*HashTrieMap).CompareAndDelete(key, old)` | `ContainsKey` gate → `TryRemove(KeyValuePair)` | the pair overload is an atomic compare-and-remove on the cell just compared; the gate reproduces Go's order (a missing key returns false *without* comparing values) |
 | `(*HashTrieMap).All()` | closure over the store's enumerator | ConcurrentDictionary's enumeration is **weakly consistent** — never throws on concurrent mutation, visits each live key once, promises no order — which is Go's documented contract verbatim, and is what lets `unique`'s cleanup pass `CompareAndDelete` while it walks |
-| zero `HashTrieMap` | `storeOf` lazily installs the store (`Interlocked.CompareExchange`) | Go 1.23's zero value is unusable (nil `root`/`keyHash`); nothing depends on that panic, and the same `gateOf` idiom `sync.Mutex` uses removes a whole class of null dereference |
+| zero `HashTrieMap` | `storeOf` lazily installs the store in `root` (`Interlocked.CompareExchange`) | Go 1.23's zero value is unusable (nil `root`/`keyHash`); nothing depends on that panic, and the same `gateOf` idiom `sync.Mutex` uses removes a whole class of null dereference |
 | `keyHash` + `keyEqual` | `GoEqualityComparer.ForKeys<K>()`, the comparer behind golib's `map`; `EqualityComparer<K>.Default` for a K it leaves alone | an interface K (`sync.Map`'s `any`) compares the dynamic value under its adapter, panics for an unhashable one and never finds a NaN; the default is verified to BE Go's `==` for every concrete key shape the corpus interns, see below |
 | `valEqual` | `valuesEqual`: `builtin.AreEqual` for an INTERFACE `V`, else `V`'s key comparer | Go's value comparison answers false for two dynamic types and panics for two values of one uncomparable type (`V comparable` admits `any` since Go 1.20, moving the check to run time); `AreEqual` is golib's one definition of that relation |
 
@@ -1984,6 +2001,8 @@ shape the converted corpus actually interns the two agree:
   fell back to ValueType.Equals and ValueType.GetHashCode. -->
 * **`@string`** compares and hashes by CONTENT, as Go's string `==` does — verified with two keys built
   from distinct backing storage.
+* **A defined string, bool or channel** (`type K string`), and a channel, take golib's comparer for them
+  (`DefinedEquality`): .NET's default answers the same, by reflection.
 
 **Two further walls sit BEHIND this one**, both uncovered by making `unique` reachable for the first time
 and both outside this file:
@@ -2156,6 +2175,22 @@ The .NET runtime breaks the invariant before user code runs: at startup on Linux
 `golib/builtin.LinuxStdDescriptors.cs` therefore closes the duplicates from `InitializeGoLib`, first thing, Linux-gated: every fd above 2 whose `/proc/self/fd` target equals that of fd 0, 1 or 2 **and** which carries `FD_CLOEXEC`. Both conditions are load-bearing — an inherited descriptor can never carry `FD_CLOEXEC` (it would not have survived the exec), so a deliberately passed `ExtraFiles` duplicate of a standard stream is untouchable by construction; and at module-initialization time no managed user code has run, so every close-on-exec alias is the runtime's own. The timing is the safety contract: `System.Console` creates its *own* on-demand duplicates when first touched (sweeping after that point kills a live `SafeFileHandle` — measured as `ConsolePal` "Bad file descriptor"), and a full-lifecycle strace shows the runtime never operates on the startup duplicates again, so closing them at managed dawn orphans nothing.
 
 Guarded by the `StdoutCloseEofBarrier` behavioral test, deliberately deadlock-shaped rather than timed: the child closes stdout and then blocks on stdin until the parent — who must first see the EOF — writes the release byte. A regression deadlocks both sides into the harness run-timeout instead of flaking on a threshold. The residual is documented in the golib file: `println` routes through `Console.Error`, whose on-demand duplicate of fd 2 would hold a *stderr* pipe the same way; no measured row needs stderr-close EOF propagation yet.
+
+## A child with its own terminal, user or namespaces runs a list of system calls
+
+`syscall`'s Linux `forkExec` starts a child with `posix_spawn` (`syscall/linux/exec_unix.cs`), and `posix_spawn` has no form of most `SysProcAttr` fields: a controlling terminal, a credential, a root folder, namespaces with their ID maps, a cgroup, ptrace, a parent death signal. Go's child sets them itself, in Go code between `clone` and `execve`. No managed code can run there: the child has one thread of the CLR, whose locks and collector belong to the parent.
+
+Everything Go's child does in that window is a system call. So for a command that sets one of these fields, `syscall/linux/exec_child_linux_impl.cs` has the *parent* write the calls down before the child exists, in native memory, following Go's `forkAndExecInChild1` line for line; a routine of about fifty machine instructions then makes them one after the other. The first is `clone`, the last is `execve`. The routine touches nothing but the list: no stack, no libc, no managed memory. So it runs in a child that shares its parent's memory (`CLONE_VFORK|CLONE_VM`), as Go's does, and Go's own errno comes back through the same pipe. The bytes are there for amd64 and arm64, each beside the assembler text it was made from. On a system that grants a program no executable memory, `Start` answers an error that says so and that is `errors.ErrUnsupported`.
+
+A command that sets none of these fields still starts through `posix_spawn`. One start is an exception: the program ignores a signal that this process has a handler for, one that drops it. `posix_spawn` can set a signal to its default and to nothing else, so the list sets it to ignored. Without executable memory `posix_spawn` starts that child too, and this process ignores the signal for the length of the call, because a child inherits an ignored signal. The runtime's signal lock is held for that time, and while the program's signals are compared with Go's: two starts at once would otherwise take each other's ignore for the program's own, or end it too early.
+
+The child's list sets every signal, not only those that have a handler when the list is written: another goroutine, or the CLR, may install one before `clone`, and a handler must not run in the child. Last it restores the signal mask that the starting thread had, as Go's child does; `posix_spawn` gets the same mask. `syscall.Exec` runs while the rest of the program goes on, so until `execve` a signal that only the CLR ignores, SIGPIPE above all, has a handler that does nothing, never its default: a write to a closed pipe in that moment would end the program.
+
+The kernel sends the parent death signal when the *thread* that started the child ends. Go never ends an idle thread; golib does, after ten seconds, and then such a child would die while its parent is well. `GoroutineThreadState.KeepThread` keeps the thread of such a start. A goroutine that ends locked to its thread still ends it, and the child, as in Go.
+
+Guarded by the `ChildProcessAttributes` behavioral test (about thirty settings, each read back from inside the child, and the errors of those that must fail), `GoroutinePoolTests.KeptThread_OutlivesTheIdleTimeout`, and the suites of `syscall`, `os/exec` and `crypto/x509`.
+
+macOS does the same for its five fields, `Chroot`, `Credential`, `Ptrace`, `Setctty` and `Noctty` (`syscall/darwin/exec_child_darwin_impl.cs`), with one difference: its system calls have no stable numbers, so the list holds the addresses of libSystem's functions, `fork` first, as Go's own child calls them. Guarded by the `UnixChildAttributes` behavioral test, which runs on both systems.
 
 <a id="internalweakpointer--the-clr-already-has-weak-references-so-the-runtime-handle-becomes-one"></a>
 
@@ -3835,8 +3870,8 @@ MINI-BRIDGE* above; `GoStructLayoutTests.FieldOrder_IsGoDeclarationOrder_NotMeta
      encoding/json's dominance rules are decided by DEPTH and tag, never by declaration order, and its one
      order-sensitive test (TestMarshalEmbeds) declares its single plain field first. The section then named
      declaration-order cargo as the remedy; the constructor reorder landed instead, and the converter later declared
-     embeds in place (src/go2cs/visitStructType.go:1238 `// declaration order, marked like every other embed:`). The
-     legacy property shape: src/core/golib/GoReflect.FieldAccess.cs:564 (`An embed is emitted by the converter as a partial PROPERTY`). -->
+     embeds in place (src/go2cs/visitStructType.go:1280 `// declaration order, marked like every other embed:`). The
+     legacy property shape: src/core/golib/GoReflect.FieldAccess.cs:586 (`An embed is emitted by the converter as a partial PROPERTY`). -->
 
 ## An UNNAMED func type renders STRUCTURALLY, exactly as an unnamed struct does
 
@@ -4159,7 +4194,7 @@ everything below them stays auto-converted and simply becomes unreachable.
 | `SetDefaultGOMAXPROCS()` | Go's body over the remembered value: it sets `defaultGOMAXPROCS(0)`, the CPUs the process may run on, which on linux is lowered to the cgroup's CPU limit (rounded up, at least 2; the cgroup is opened at start-up, after `parsedebugvars`, as `schedinit`'s `defaultGOMAXPROCSInit` does). `GOMAXPROCS(n)` marks the setting custom, as Go's does, and this clears the mark | none in the value. Go's automatic update runs as Go's does: the managed sysmon tick re-reads `defaultGOMAXPROCS(0)` at most once a second while the setting is not custom, and a changed value is set with the world stopped, so the process follows a change of its CPU affinity or its cgroup's CPU limit (`GODEBUG=updatemaxprocs=0` turns it off; `GOMAXPROCS(n)` waits for a read in flight, and always wins). One difference in cost: Go's sysmon parks while every P is idle, so an idle Go program runs no check, while the managed tick keeps checking, about 0.1 ms of CPU a second once warm on a linux box (2026-11-18). The converted body set `newprocs` for a `startTheWorldWithSema` that never runs, so before 2026-11-17 the call changed nothing, and before 2026-11-18 the value followed a change only when the program called this |
 | `GC()` | blocking compacting collect → `WaitForPendingFinalizers` → collect → **`GcPauseRecorder.Drain()`** | none observable; the second pass reclaims what finalizers released, which is the state a completed Go cycle leaves. The drain is what makes `NumGC` current on return |
 | `Stack(buf, all)` | a Go-shaped traceback rendered from the managed stack into `buf`; `all` enumerates every live goroutine | see *`runtime.Stack` renders a GO-shaped traceback* and *`runtime.Stack(all: true)`* below |
-| `ReadMemStats(m)` | `GC.GetTotalMemory`/`GetTotalAllocatedBytes` + one `GcPauseRecorder` snapshot | allocator-internal fields (`Mallocs`/`Frees`/`HeapObjects`/`BySize`) and `GCCPUFraction` stay **zero** rather than invented; the pause history, `LastGC`, `PauseTotalNs`, `NumGC`, `NumForcedGC` and `HeapReleased` are **real** (see below) |
+| `ReadMemStats(m)` | `GC.GetTotalMemory`/`GetTotalAllocatedBytes` + one `GcPauseRecorder` snapshot | allocator-internal fields (`Mallocs`/`Frees`/`HeapObjects`/`BySize`) and `GCCPUFraction` stay **zero** rather than invented; the pause history, `LastGC`, `PauseTotalNs`, `NumGC`, `NumForcedGC` and `HeapReleased` are **real** (see below). `runtime/metrics.Read` reports the same reading |
 | `LockOSThread`/`UnlockOSThread` | Go's bodies: a lock count, the nesting overflow panic, and a goroutine that exits locked retires its thread | with the default threads a goroutine already *is* a managed thread, so the pin itself holds unconditionally; under async twins a locked goroutine also takes its thread out of the shared pool until it unlocks |
 
 `Stack` had one divergence that looked like a bug: Go keeps the panicking frames alive until the
@@ -4434,6 +4469,16 @@ and one recorder supplies the missing half:
 * **`HeapReleased = max(0, committedHighWater − currentCommitted)`** over `TotalCommittedBytes`. A
   *cumulative* decrease would be monotone; Go documents the field as a current quantity that falls
   when the heap reacquires, and the monotone form drifts upward with every release cycle;<!-- measured about 33.6 MB per cycle; platform not recorded -->
+* **`Sys` and `HeapSys` are the committed bytes and the released ones**, and `HeapIdle` is what of them
+  holds no object, as in Go, where released memory is still the heap's. So `HeapIdle >= HeapReleased` holds;<!-- since 2026-12-28; before, HeapSys was the committed bytes alone and the relation could fail after a large release -->
+* **`StackSys`, `MSpanSys`, `MCacheSys`, `BuckHashSys`, `GCSys` and `OtherSys` are Go's own counters** of what the converted
+  runtime took from the system beside the heap, such as the tracer's buffers, and `Sys` is their sum with `HeapSys`, as Go
+  documents it. In most programs they are 0;<!-- 2026-12-28 (J534): metrics.Read always read these counters and ReadMemStats did not, so the two disagreed once another test in the same process had used the permanent allocator (hosted golib run, 34,076,160 B) -->
+* **`runtime/metrics.Read` takes the same reading** (`runtime`'s `ManagedHeap`), so a metrics client and
+  `ReadMemStats` cannot disagree. Go's compute functions stay as converted: the reader puts the reading into the
+  `statAggregate` they work from. `/gc/pauses:seconds` holds the pauses whose sum is `PauseTotalNs`, two for each
+  collection as in Go; the CLR gives the second as 0 where a blocking collection needed only one. What .NET does not
+  measure stays 0 there too: the numbers of objects, and the stack, span and cache memory in use;<!-- 2026-12-28, ⟨OQ-4⟩ of the design: its consumer is Prometheus' client. Go's own structures (consistentHeapStats, gcController) are not filled, since readmemstats_m reads them and TestReadMemStats compares it with a count over Go's spans, of which there are none -->
 * **`ReadMemStats` is allocation-free**, and that is a precondition rather than a nicety:
   `net/textproto`'s validated `TestReadMIMEHeaderAllocations` brackets each header read between two
   `ReadMemStats` calls. `GC.GetGCMemoryInfo()` allocates a `GCMemoryInfoData` box per call<!-- 288 B
@@ -4446,7 +4491,14 @@ and one recorder supplies the missing half:
   of the collection itself.<!-- against a 1.25-1.64 ms collection; platform not recorded -->
 
 Guarded by `GolibTests.GcPauseHistorySurfaceTests` (the two surfaces held against each other,
-`HeapReleased` across a `FreeOSMemory`, `NumForcedGC`, and the refused-fields-stay-zero rule).
+`HeapReleased` across a `FreeOSMemory`, `NumForcedGC`, and the refused-fields-stay-zero rule),
+`GolibTests.RuntimeMetricsHeapTests`, and the behavioral test `RuntimeMetricsMemory`, which holds `metrics.Read`
+against `ReadMemStats` beside Go.
+
+`/sched/threads/total:threads` and `runtime.ThreadCreateProfile` count the threads of the process: the CLR's, with
+its collector's and its compiler's, where Go counts the threads its runtime made. Each asks the system on every call,
+which takes microseconds on Linux and some milliseconds on Windows. The records of `ThreadCreateProfile` have empty
+stacks.
 
 ## `iter.Pull`'s coro — a symmetric handoff between two threads, and the goroutine count that had never been wired
 
@@ -4473,16 +4525,21 @@ callocs `mutex{sync.Mutex; cnt, id int32; recursive bool}` and reaches it only t
 same way. The hand-owned `Mutex` held a `SemaphoreSlim` reference, so the native read was refused
 ("field Mutex is a managed reference"), and no mutex of either library could be taken.
 
-`src/core/sync/mutex.cs` now declares Go's two words and nothing else:
+`src/core/sync/mutex.cs` declares Go's fields and nothing else. The two words are in `mu`, as in Go since 1.24:
 
 <!-- attribute-shown: a hand-written file keeps the attribute -->
 <!-- illustration: not converter output -->
 ```csharp
-[GoType] partial struct Mutex {
-    internal int32 state;
-    internal uint32 sema;
+[GoType] [StructLayout(LayoutKind.Explicit, Size = 8)] partial struct Mutex {
+    [FieldOffset(0)] internal readonly noCopy _;
+    [FieldOffset(0)] internal isync.Mutex mu;
 }
 ```
+
+`mu` is the converted `Mutex` of `internal/sync`. Its own methods are never called: the lock reads and writes its two
+words, `state` and `sema`, through .NET's `UnsafeAccessor`, which reaches another assembly's internal field at no
+cost.<!-- 2026-12-28 (R, issue 65): the struct held the two words itself, so a print and reflect showed one level less than
+Go. -->
 
 * **`state` is the lock.** 0 unlocked, 1 locked, 2 locked and a waiter may be blocked. `Lock` takes
   0 -> 1 with one compare-and-swap, which is Go's fast path. A contended `Lock` swaps in 2 and blocks
@@ -4665,9 +4722,14 @@ three pieces are replaced:
 
 | Go mechanism | Managed realization | Divergence |
 |---|---|---|
-| `[P]poolLocal` block + `indexLocal` pointer arithmetic | a `poolLocal[]` held directly, one heap object per shard | the cache-line pad against false sharing is gone — separate objects, nothing to pad |
+| `[P]poolLocal` block + `indexLocal` pointer arithmetic | a `poolLocal[]` in the object that `Pool.local` points to, one heap object per shard | the cache-line pad against false sharing is gone — separate objects, nothing to pad |
 | `procPin()` → P id, preemption off | **thread-affine** index: a thread draws a sticky id once, in arrival order, folded into the current `GOMAXPROCS`; `procUnpin` has nothing to undo | threads outnumber shards, so two threads CAN share one shard — the one thing a real pin rules out. Closed on Pool's side: the private slot is claimed/taken with a single `Interlocked` step, and the shard's shared-chain HEAD (single-producer by contract) is serialized by a per-shard producer gate. Stealing (`popTail`) stays lock-free, as designed |
 | `poolCleanup` at the start of every GC cycle, world stopped | registered with the runtime exactly as Go registers it (`runtime_registerPoolCleanup` → `runtime.GC()` invokes the hook, mirroring `gcStart` → `clearpools`) | narrower trigger: **requested** collections age the pool, automatic CLR collections do not, so a program that never calls `runtime.GC()` retains its cached items longer than Go's would. And the swap runs on the caller's thread, not under STW, so a `Put` racing it can land in a shard that just became a victim and age one cycle early. Both sit inside Pool's contract — *any item may be removed at any time* — so they cost a cache hit, never correctness |
+
+A `Pool` has Go's six fields. `local` points to one object for the life of the pool, which holds the shards of this cycle and
+of the last one. `localSize`, `victim` and `victimSize` are set where Go sets them, except that a collection does not
+clear them: a pool that a collection emptied shows its old values until its next use.<!-- 2026-12-28 (R, issue 65): until then
+the struct was {state, New}. -->
 
 The registration path is worth noting because it is a **general** cross-assembly constraint, not a Pool
 detail: sync reaches the runtime through `//go:linkname runtime_registerPoolCleanup`, whose target
@@ -4783,7 +4845,9 @@ frames itself, in Go's shape (`<pkg>.<Func>()` then a tab-indented `<file>:<line
 `go.<a>.<b>_package` → `<a>/<b>` (Go names a package by its import path, which the namespace mirrors)
 and a closure's `<Outer>b__N` on its display class → `Outer.funcN`, Go's own spelling for a function
 literal. A frame that is **not** converted Go code — golib, the BCL, the test host — keeps its .NET
-name rather than being given an invented Go one, and Go's `+0x<offset>` PC deltas are omitted.
+name rather than being given an invented Go one. Go ends each position with the call's offset in its
+function's machine code (`main.go:28 +0x1d`), and so does `Stack`: the offset is the one into the code the
+.NET JIT compiler made, so the number is not Go's. As in Go, an inlined frame has none.
 
 **Frames that already unwound.** Go keeps a panicking goroutine's frames physically on the stack until
 the panic completes, so a `debug.Stack()` inside a deferred function shows the panic site; a CLR
@@ -4816,7 +4880,7 @@ levels. Anything the IL cannot prove keeps the frames the trace has, and an impl
 nil dereference) inside an inlinee is not covered, since a statement cannot say which instruction faulted. Nothing
 is emitted for this and nothing runs off the panic path. Guarded by GolibTests' `PanicFramesInlinedPanicTests`,
 including the controls where the IL names no single callee.
-<!-- src/core/runtime/managed_impl.cs:5935 (`INLINED PANIC SITES`), :5943 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
+<!-- src/core/runtime/managed_impl.cs:6587 (`INLINED PANIC SITES`), :6595 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
      src/tests/GolibTests/PanicFramesInlinedPanicTests.cs:14 (`AN EXPLICIT PANIC RAISED INSIDE A GO FUNCTION THE JIT INLINED`). -->
 
 ## `runtime.Stack(all: true)` enumerates every goroutine, and each one names the wait it is parked on
@@ -4866,13 +4930,27 @@ dump can print. Adopted sites and the reason each names:
 **What the dump renders.** The calling goroutine first, with real frames, exactly as before; then one
 blank-line-separated block per other live goroutine, in goid order, each with a truthful header — the
 id golib's registry minted and the reason its park recorded. Where Go prints the other goroutine's
-frames, go2cs prints ONE line, `[stack unavailable: go2cs does not capture another goroutine's
-frames]`, deliberately shaped so nothing could mistake it for a frame (no tab-indented position line,
-no package-qualified name). **The CLR has no supported cross-thread stack walk** — `Thread.Suspend` is
-gone, and ClrMD or EventPipe would mean a process snapshot per call inside what is typically a spin
-loop — so the honest answer is a sentence, and fabricating plausible frames for a stack that was never
-walked is the one thing a traceback must never do. Capturing a goroutine's OWN stack at park time is
-Stage B of the scheduler design, held behind the synthetic-PC registry that would symbolize it.
+frames, go2cs prints what the registry knows to be on that stack, in Go's form,
+`main.(*worker).loop(...)` over its position. **The CLR has no supported cross-thread stack walk** —
+`Thread.Suspend` is gone, and ClrMD or EventPipe would mean a process snapshot per call inside what is
+typically a spin loop — so the calls in progress are missing, and the dump ends with a paragraph that
+says so: `[go2cs: every stack after the first is partial (it shows the functions known to be on it, not
+the calls in progress)]`. The frames are, in this order:
+
+- the function a hand-written wait stands in, where that wait says which one it is
+  (`Goroutine.WaitIn`): a subtest that waits in `t.Parallel` shows `testing.(*T).Parallel`, as in Go;
+- the function the goroutine started in (`Goroutine.Entry`), which is the last frame of Go's own
+  traceback. The converter starts some goroutines in a method of its own, `go f(x, 2)` in a lambda
+  that holds the arguments, `go i.M()` in the class that answers for the interface: `startedFunction`
+  follows the one call at the end of such a method to the function the statement names;
+- `main.main` for the main goroutine, and Go's own name for code outside Go's text,
+  `runtime._ExternalCode`, for a thread that a host entered.
+
+Until 2026-12-26 there was one sentence in square brackets instead, `[stack unavailable: ...]`, and a
+program that takes a dump apart, as `go.uber.org/goleak` does, stopped on it. (Guarded by the
+`GoroutineDumpParses` behavioral test, which has goleak's parser.) Capturing a goroutine's OWN stack at
+park time is Stage B of the scheduler design, held behind the synthetic-PC registry that would
+symbolize it.
 
 Three further limits are stated rather than approximated: `running` covers Go's `_Grunnable` as well
 as `_Grunning` (there is no P and no run queue, so a thread waiting for a core is indistinguishable
@@ -5223,6 +5301,23 @@ satisfies it. Without it, `log`'s `Lshortfile` prefix reads `log_test.cs:67: hel
 where Go produces `log_test.go:63: …`; that is not a disclosure candidate, because unlike
 `alloc-profile` or `codegen-liveness` it was satisfiable at a layer go2cs owns.
 
+**A `//line` or `/*line*/` comment gives the file and the line, as in Go.** goyacc and other generators write them, so that
+an error names the grammar and not the generated parser. Such a comment can name another file or a smaller line, and then two
+places of one Go file have one line. The record of such a file therefore has the lines of the file as it stands on disk, plus
+one for each such comment above the place, and its ninth argument says what Go reports for them. For a file `main.go` with
+`//line gram.y:10` on its line 5 and `/*line :3:1*/` in the middle of its line 8:
+
+<!-- illustration: not converter output -->
+```csharp
+[assembly: go.GoPositionMap("main.go", "main.cs", "AA0q…", "", "", "11=at/1/1/1", "", "", "1=0:1,7=1:10,10=1:3\ngram.y")]
+```
+
+From line 7 of the record on, Go reports file 1, `gram.y`, from its line 10 up; from line 10 on, `gram.y` from line 3 up. File
+0 is `main.go` itself. The name is reported as the comment has it, so `gram.y` stays without a folder, and a comment without
+a name, `//line :7`, gives `??`. A file whose comments name no file and never go back, such as every file without one, has
+the lines Go reports in its record and no ninth argument. In a file that imports `"C"`, the comments that cmd/cgo writes to
+name the file itself do not count. (`lineCommentPositions.go`; guarded by the `LineComments` behavioral test.)
+
 A hand-owned (`[module: GoManualConversion]`) file is not converter output, so it gets no generated record and its
 frames report their `.cs` positions. The one exception is a goroutine's creator: each hand-owned file that starts a
 goroutine with `goǃ(` carries one hand-kept `GoPositionMap` record that maps each such line to the Go line of the `go`
@@ -5230,8 +5325,7 @@ statement it replaces, and maps no other line, so a traceback's `created by` lin
 The guard `TestHandOwnedGoStatementsMapToGo` checks every tracked hand-owned file under `src/core` against the pinned
 GOROOT: one record per file, each `goǃ(` line mapped to a Go `go` statement, and every other line left unmapped.
 <!-- src/go2cs/internal/repoguard/handOwnedGoStatementPositions_test.go:283 `func TestHandOwnedGoStatementsMapToGo(t *testing.T) {`;
-     examples: src/core/sync/waitgroup.cs:40 (`[assembly: go.GoPositionMap("sync/waitgroup.go", "waitgroup.cs", "AMQC3AMAANsD")]`),
-     src/core/net/windows/lookup_windows.cs:64 (`[assembly: go.GoPositionMap("net/lookup_windows.go", "lookup_windows.cs",`). -->
+     example: src/core/net/windows/lookup_windows.cs:64 (`[assembly: go.GoPositionMap("net/lookup_windows.go", "lookup_windows.cs",`). -->
 
 **The path is SPELLED Go's way, whichever file it names.** Which source a frame's path points
 at and how that path is written are separate questions, and only the first is deferred. Go records
@@ -5392,8 +5486,7 @@ package). The `-tests` host publishes that way, so the copy runs, the 27
 change. They are in `crypto/tls` (`TestBogoSuite`: BoringSSL's runner spawns the host once per case
 inside Go's own 10-minute test-binary wall, and the run is bound by throughput rather than
 start-up), `os` (`TestRemoveAllNoFcntl`, linux: a CLR-hosted child's own start-up `fcntl` calls
-exceed the test's budget), `os/exec` (`TestCredentialNoSetGroups`) and `syscall` (`TestExecPtrace`),
-where `posix_spawn` cannot express the credential or ptrace step, and `syscall` again
+exceed the test's budget), and `syscall`
 (`TestPrlimitFileLimit`, linux: the managed runtime's open-descriptor floor, which no named change
 lowers). The roster's `host-limit` class lists each with its measurement and what retires it.
 
@@ -5542,8 +5635,11 @@ same module initializer copies it once at start-up from the `GO2CS_DEFAULT_GOROO
 variable (`goenvs_impl.cs`), and the `-tests` pipeline sets that variable, beside `GOROOT` itself, to the
 GOROOT it converted from (`testConversion.go`). It is deliberately not the `GOROOT` variable: Go's own
 tests run children with `GOROOT=` (runtime/debug's `TestStack`) and expect `runtime.GOROOT()` to fall
-back to the link-time root, and an ambient `GOROOT` can name an unrelated Go install. Outside the
-pipeline, with the variable unset, `defaultGOROOT` stays `""` — exactly Go's own `-trimpath` case,
+back to the link-time root, and an ambient `GOROOT` can name an unrelated Go install. A program
+converted with `-trimpath=false` records the GOROOT of its conversion itself, as an untrimmed
+`go build` does (`[assembly: go.GoDefaultGoroot("…")]`, stamped through its project file by
+`defaultGorootStamp.go`), and that value comes before the variable, which a program started by a test
+host inherits. With neither, `defaultGOROOT` stays `""` — exactly Go's own `-trimpath` case,
 which `testenv.findGOROOT` handles by walking up from the working directory for `GOROOT/src/go.mod`
 and, failing that, **skipping** the test. Fabricating a value at runtime (probing `PATH` for the Go
 installation) would invent behavior Go does not have, so nothing does.
@@ -5599,20 +5695,20 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4457-4479 -->
+<!-- source: src/core/reflect/value_impl.cs:4710-4732 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
         throw panic("reflect: negative length passed to ArrayOf");
     }
-    System.Type? st = sysTypeOfReflectType(elem);
+    System.Type? st = elementSysTypeOf(elem);
     …
     nint[]? elemDims = arrayDimsOfReflectType(elem);
     nint[] dims = new nint[1 + (elemDims is null ? 0 : elemDims.Length)];
     dims[0] = length;
     elemDims?.CopyTo(dims, 1);
     …
-    return toType(abi.synthType(typeof(array<>).MakeGenericType(st), dims));
+    return builtOver(abi.synthType(typeof(array<>).MakeGenericType(st), dims), elem);
 }
 ```
 
@@ -5628,10 +5724,10 @@ through unshifted. So `[n][3]byte` and `[n]*[3]int` are both spelled `[n, 3]`, a
 takes back its own share. Repeated composition is therefore free, which is the shape `gob`'s
 depth-limit test builds 101 deep.
 
-What an array has **no slot** to hand down is a channel's DIRECTION or a map KEY's dims:
-`abi.Type.Elem` descends those through a POINTER only, so `[n]chan<- T` describes `[n]chan T` here.
-That is the cargo model's shape rather than this function's — a DECLARED `[n]chan<- T` reads back
-exactly the same way — so it is recorded, not worked around (the inverse-atomic rule).
+What an array has **no slot** to hand down is a map KEY's dims: `abi.Type.Elem` descends those through a POINTER only. A channel's
+direction goes into the managed type instead: `elementSysTypeOf` names a `chan<- T` element `SendChanᴅ<T>`, as the converter does for a
+declared `[n]chan<- T`, and `abi.synthType` takes it out again where the channel is the type itself
+([maps and channels](maps-and-channels.md#a-channels-direction-decides-an-assertion-a-type-switch-and-interface-equality)).
 
 Guarded by the **`ReflectArrayOf`** behavioral test, whose every row is that identity claim. The
 registry entry is `manualConversionFuncs["reflect"]["ArrayOf"]` (`manualTypeOperations.go`), which is
@@ -5740,7 +5836,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4915 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:5168 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->
@@ -5897,6 +5993,20 @@ arithmetic at every boundary fiat's input contract admits, and Go's own output f
 `crypto/elliptic` operations. P-384's fiat multiply has the same shape off the start-up path and is not
 displaced.
 
+**The same rule covers the word loops that Go writes in assembly.** RSA spends its time in
+`crypto/internal/fips140/bigmod`'s `Nat.montgomeryMul`, and `math/big` in six functions over slices of words: `addVV`,
+`subVV`, `lshVU`, `rshVU`, `mulAddVWW` and `addMulVVWW`. go2cs converts Go's portable versions of them, which give the
+right numbers, but each word passes through a slice index, a generated struct and a tuple. `bigmod/nat_impl.cs` and
+`math/big/arith_decl_impl.cs` hold the same loops over spans. `montgomeryMul` is constant time as in Go: its loops run
+over the public size of the modulus, and the last subtraction is chosen by a mask.
+<!-- MEASURED linux-x64, Release, .NET 10.0.16, 4 cores, against go1.26.12 (assembly), 2026-12-28, beside the same tree with
+     issue 168's rows by ref (nat_noasm.cs) but without nat_impl.cs, best of 12 rounds, 3 runs each in turn: a signature with 2048,
+     3072 and 4096 bits 3.6-3.9, 11.0-11.5 and 23.8-24.0 ms before, 3.4-3.5, 9.0-9.6 and 18.9-19.3 after, Go 0.95, 2.95 and 6.0;
+     a verification 0.11, 0.52 and 0.85 before, 0.09, 0.19 and 0.32 after, Go 0.03, 0.24 and 0.44. math/big: product of 4,000 bits 13.95
+     to 5.8 us (Go 1.4), sum of 60,000 bits 2.77 to 1.14 us, shift 2.1 to 0.54 us, decimal text 2,131 to 998 us. -->
+Guards: GolibTests `BigmodDifferentialTests` against .NET's `BigInteger`, the `RsaDeterministicBytes` and
+`BigIntWordLoops` behavioral tests, and a source pin for each function.
+
 Guarded by: `TestHandOwnedReimplementationsMatchPinnedGoSource` and its positive control
 `TestHandOwnSourcePinScannerFires` (repoguard), GolibTests `P521FieldDifferentialTests`, the `P521CurveBytes`
 behavioral test, and `TestManualConversionRegistrationsHaveBodies`.
@@ -5913,13 +6023,24 @@ Go writes a few functions of `math` in assembly. go2cs calls Go's portable versi
 the last bit for many arguments. `math/exp_asm_impl.cs` is a port of the assembly, instruction for instruction. Like the
 assembly it uses a fused multiply-add where the processor has AVX and FMA and separate operations where it does not, which
 differ in the last bit too, so a program reads what Go gives on the same machine. `Pow`, `Sinh`, `Cosh`, `Tanh`, `Erf` and
-`Gamma` are built on `Exp`, and follow. On arm64 the portable version stays: Go's assembly there fuses its operations, and so
-does Go's compiler, which .NET does not. (Guarded by the `MathExpBits` behavioral test, which compares the bits on amd64.)
+`Gamma` are built on `Exp`, and follow. (Guarded by the `MathExpBits` behavioral test, which compares the bits on amd64.)
 
 `Log` is one algorithm in both, with the same bits, except for a denormal: `log_amd64.s` reads its exponent from the bits and
 gives another number (`Log(5e-324)` is -709.09; the portable version gives -744.44). `math/amd64/log_asm_impl.cs` is a port
 of the assembly, so a program reads what Go gives. `Log2` and `Log1p` don't call it with a denormal; `Pow` and `Lgamma` do.
 (Guarded by the `MathLogBits` behavioral test.)
+
+## `math.Exp`, `Exp2`, `Log` and `Hypot` have Go's bits on arm64
+
+On arm64 Go computes these four with fused multiply-adds, which round `x*y + z` once: `Exp` and `Exp2` in assembly, `Log` and
+`Hypot` because Go's compiler fuses there. .NET never fuses by itself, so the converted functions gave another last digit:
+`Hypot(2, 5)` was `5.385164807134505` where Go prints `5.385164807134504`. `math/fused_impl.cs` writes the same fused
+operations with `Math.FusedMultiplyAdd`.
+
+The choice is made by the process and not by the build, because Windows on Arm64 runs the windows/amd64 build of the
+packages. So `Log`, `Exp2` and `Hypot` themselves are hand-owned (`manualConversionFuncs`), and on amd64 they call what Go
+calls there. Go's compiler fuses in other functions of `math` as well; those keep two roundings
+([limits](../Limitations.md)). (Guarded by the `MathFusedBits` behavioral test, which compares the bits on every architecture.)
 
 ---
 

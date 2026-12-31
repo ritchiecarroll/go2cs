@@ -64,7 +64,7 @@ internal static (slice<_C_int> mib, error err) nametomib(@string name) {
     err = sysctl([0, 3], p, Ꮡn, Ꮡ(bytes, 0), (uintptr)len(name)); if (err != nil) {
         return (default, err);
     }
-    return (buf.slice(0, (nint)(n / siz)), default);
+    return (buf.slice(0, n / siz), default);
 }
 
 internal static (uint64, bool) direntIno(slice<byte> buf) {

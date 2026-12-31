@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Reflection;
 using go.golib;
 
@@ -79,6 +80,103 @@ public static partial class GoReflect
             value = GoTwin.Unbox(value, field.FieldType);
 
         field.SetValue(target, value);
+    }
+
+    /// <summary>Whether the walk from a struct, or a pointer to one, down its embedded fields ends at nil or passes a nil pointer.</summary>
+    internal static bool HoldsNilEmbed<T>(T source, string[] embeds)
+    {
+        object? value = source;
+
+        foreach ((FieldInfo? field, bool isTwin) in EmbedPath<T>.Of(embeds))
+        {
+            if (value is null or INilPointer { IsNilPointer: true })
+                return true;
+
+            if (value is INilPointer && ReadPointerSlot(value) is { } pointee)
+                value = pointee;
+
+            if (field is null)
+                return false;
+
+            value = isTwin ? GetGoFieldValue(field, value) : field.GetValue(value);
+        }
+
+        return value is null;
+    }
+
+    /// <summary>
+    /// The type a path goes on from, here so that it is compiled once (GenericSharedCodeTests).
+    /// </summary>
+    private static class EmbedPath
+    {
+        internal static Type Pointee(Type type) =>
+            TryBoxPointee(type, out Type? pointee) ? pointee : type;
+    }
+
+    /// <summary>
+    /// A copy of a struct whose pointers down its embedded fields point at copies, so that no later write reaches what lies at the
+    /// end. Panics where one of them, or an interface at the end, is nil.
+    /// </summary>
+    internal static T BindEmbed<T>(T source, string[] embeds)
+    {
+        return (T)bind(source, EmbedPath<T>.Of(embeds));
+
+        static object bind(object? value, ReadOnlySpan<(FieldInfo? Field, bool IsTwin)> path)
+        {
+            if (value is null or INilPointer { IsNilPointer: true })
+                throw RuntimeErrorPanic.NilPointerDereference();
+
+            if (value is INilPointer && ReadPointerSlot(value) is { } pointee)
+                return NewPointerBox(pointee.GetType(), bind(pointee, path));
+
+            if (path.IsEmpty)
+                return value is IGoValueClone clone ? clone.Clone() : value;
+
+            FieldInfo field = path[0].Field ?? throw new InvalidOperationException($"an embedded field of {value.GetType()} was removed by trimming: its method cannot be bound");
+
+            // value is a box of its own: the caller's copy, or the one that was read from a pointer or a field.
+            SetGoFieldValue(field, value, bind(GetGoFieldValue(field, value), path[1..]));
+
+            return value;
+        }
+    }
+
+    // The fields of such a walk, found by name once for each struct type and list of embeds: a type has few of them, and the
+    // converter writes the names as literals, so the list is found by reference. A field that trimming removed ends the path
+    // with null.
+    private static class EmbedPath<T>
+    {
+        private static (string[] Embeds, (FieldInfo? Field, bool IsTwin)[] Fields)[] s_paths = [];
+
+        internal static (FieldInfo? Field, bool IsTwin)[] Of(string[] embeds)
+        {
+            foreach ((string[] known, (FieldInfo?, bool)[] fields) in s_paths)
+            {
+                if (known.AsSpan().SequenceEqual(embeds))
+                    return fields;
+            }
+
+            List<(FieldInfo?, bool)> path = [];
+            Type type = EmbedPath.Pointee(typeof(T));
+
+            foreach (string embed in embeds)
+            {
+                FieldInfo? field = GoFieldNamed(type, embed);
+                path.Add((field, field is not null && TwinFieldOf(field) is not null));
+
+                if (field is null)
+                    break;
+
+                type = EmbedPath.Pointee(GoFieldTypeOf(field));
+            }
+
+            (FieldInfo?, bool)[] found = [.. path];
+
+            // Two threads may each add a path, and one of them be lost: the next call finds it again.
+            s_paths = [.. s_paths, (embeds, found)];
+
+            return found;
+        }
     }
 
     /// <summary>The instance field of <paramref name="type"/> holding the Go field <paramref name="goName"/>, twin or not.</summary>

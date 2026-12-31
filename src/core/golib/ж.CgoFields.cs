@@ -70,8 +70,8 @@ public abstract partial class ж<T>
         if (NativeAddress == 0)
             throw RuntimeErrorPanic.NilPointerDereference();
 
-        if (FieldRefBox<TF>.GoFieldOffsetOf(this, fieldRefFunc) < 0)
-            throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), $"field {FieldRefBox<TF>.FieldNameOf(fieldRefFunc)} has no known Go offset");
+        if (FieldRefBox.GoFieldOffsetOf(this, fieldRefFunc) < 0)
+            throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), $"field {FieldRefBox.FieldNameOf(fieldRefFunc)} has no known Go offset");
     }
 
     // The field's word slot over a native receiver: a native box at the field's Go offset. CgoPointerWords reads and
@@ -82,7 +82,7 @@ public abstract partial class ж<T>
 
         return of(fieldRefFunc) is NativeBox<ж<U>> slot
             ? slot
-            : throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), $"field {FieldRefBox<ж<U>>.FieldNameOf(fieldRefFunc)} has no known Go offset");
+            : throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), $"field {FieldRefBox.FieldNameOf(fieldRefFunc)} has no known Go offset");
     }
 
     // The read over a native receiver (CgoPointerWords.ReadWord).

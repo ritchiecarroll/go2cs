@@ -29,7 +29,7 @@ internal static @string kinds(any x) {
     case (rune)'a': {
         return "rune";
     }
-    case var ᴛ when AreEqual(ᴛ, (@string)("a"u8)): {
+    case var ᴛ when AreEqual(ᴛ, "a"u8): {
         return "string";
     }
     case var ᴛ when AreEqual(ᴛ, 1D + 2D.i()): {
@@ -107,10 +107,10 @@ internal static @string multi(any x) {
     case (nint)10 or (nint)11 or (nint)12: {
         return "10-12";
     }
-    case var ᴛ when AreEqual(ᴛ, (nint)20) || AreEqual(ᴛ, (@string)("twenty"u8)) || AreEqual(ᴛ, 20.5D) || AreEqual(ᴛ, false): {
+    case var ᴛ when AreEqual(ᴛ, (nint)20) || AreEqual(ᴛ, "twenty"u8) || AreEqual(ᴛ, 20.5D) || AreEqual(ᴛ, false): {
         return "mixed";
     }
-    case var ᴛ when AreEqual(ᴛ, (@string)("x"u8)) || AreEqual(ᴛ, (@string)("y"u8)): {
+    case var ᴛ when AreEqual(ᴛ, "x"u8) || AreEqual(ᴛ, "y"u8): {
         return "x|y";
     }}
 
@@ -125,7 +125,7 @@ internal static @string defaultFirst(any x) {
     case (nint)1: {
         return "one";
     }
-    case var ᴛ when AreEqual(ᴛ, (@string)("a"u8)): {
+    case var ᴛ when AreEqual(ᴛ, "a"u8): {
         return "a";
     }}
 
@@ -139,7 +139,7 @@ internal static @string defaultMiddle(any x) {
     default: {
         return "default";
     }
-    case var ᴛ when AreEqual(ᴛ, (@string)("a"u8)): {
+    case var ᴛ when AreEqual(ᴛ, "a"u8): {
         return "a";
     }}
 
@@ -150,7 +150,7 @@ internal static @string defaultLast(any x) {
     case (nint)1: {
         return "one";
     }
-    case var ᴛ when AreEqual(ᴛ, (@string)("a"u8)): {
+    case var ᴛ when AreEqual(ᴛ, "a"u8): {
         return "a";
     }
     default: {
@@ -166,7 +166,7 @@ internal static @string fall(any x) {
         @out += "one,"u8;
         fallthrough = true;
     }
-    if (fallthrough || !matchᴛ1 && AreEqual(x, (@string)("a"u8))) { matchᴛ1 = true;
+    if (fallthrough || !matchᴛ1 && AreEqual(x, "a"u8)) { matchᴛ1 = true;
         @out += "a,"u8;
         fallthrough = true;
     }
@@ -188,7 +188,7 @@ internal static @string call(any x) {
     case (nint)1: {
         return "one";
     }
-    case var ᴛ when AreEqual(ᴛ, (@string)("a"u8)): {
+    case var ᴛ when AreEqual(ᴛ, "a"u8): {
         return "a";
     }
     case var ᴛ when AreEqual(ᴛ, (nint)(1 + 1)): {
@@ -502,7 +502,7 @@ partial interface number {
 
 partial struct real /*num:float64*/;
 
-internal static nint sign(this real f) { return (nint)f; }
+internal static nint sign(this real f) { return trunc<nint>(f); }
 
 partial struct count /*num:nint*/;
 

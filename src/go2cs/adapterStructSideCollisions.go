@@ -53,6 +53,7 @@ func adapterQualifierSegments(spelling string) []string {
 		spelling = spelling[:idx]
 	}
 
+	spelling = strings.TrimPrefix(spelling, "global::")
 	dot := strings.LastIndex(spelling, ".")
 
 	if dot < 0 {
@@ -89,7 +90,7 @@ func adapterRecordSpelling(pairs [][2]string, side int, spelling string) string 
 	rooted := RootNamespace + "." + spelling
 
 	for _, pair := range pairs {
-		if pair[side] == rooted {
+		if stripAdapterInterfaceTypeArgs(pair[side]) == stripAdapterInterfaceTypeArgs(rooted) {
 			return rooted
 		}
 	}

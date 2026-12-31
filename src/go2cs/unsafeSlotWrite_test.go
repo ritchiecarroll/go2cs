@@ -29,7 +29,7 @@ func writeUnsafeSlotWriteModule(t *testing.T, body string) string {
 // TestUnsafeSlotWriteRefusedThroughTheCommandLine: a write the cure does not take is refused by name at the conversion,
 // not converted into a write that lands in a box over a copy, and the run exits non-zero.
 func TestUnsafeSlotWriteRefusedThroughTheCommandLine(t *testing.T) {
-	dir := writeUnsafeSlotWriteModule(t, "type s struct{ p *int }\n\nfunc main() {\n\tvar v s\n\tx := 1\n\t*(*unsafe.Pointer)(unsafe.Pointer(&v)) = unsafe.Pointer(&x)\n}")
+	dir := writeUnsafeSlotWriteModule(t, "type s struct{ s string }\n\nfunc main() {\n\tvar v s\n\tx := 1\n\t*(*unsafe.Pointer)(unsafe.Pointer(&v)) = unsafe.Pointer(&x)\n}")
 
 	stderr, err := runConverterOnFixture(t, dir, "CGO_ENABLED=0")
 
@@ -43,9 +43,8 @@ func TestUnsafeSlotWriteRefusedThroughTheCommandLine(t *testing.T) {
 
 	requireStderrLine(t, stderr, dir, "main.go", "(17,2): error GO2CS2027: a store through (*unsafe.Pointer)(unsafe.Pointer(&v)) is not converted: "+
 		"the converted conversion is a box over a copy of the word &v points at, so the write would be lost. go2cs writes such a slot when it "+
-		"holds an unnamed pointer *T, in a single assignment or an atomic StorePointer, SwapPointer or CompareAndSwapPointer, and in a single "+
-		"assignment when it holds a uintptr, or a map or a channel stored nil or the word of another variable of its type; write the slot "+
-		"through its own type instead (docs/KnownIssues.md#unsafe-pointer-slot-write)")
+		"holds one word: an unnamed pointer *T, a map, a channel, a func or an integer of a pointer's size, or a struct or an array that begins with a pointer, a map, a channel or a "+
+		"func; write the slot through its own type instead (docs/KnownIssues.md#unsafe-pointer-slot-write)")
 }
 
 // TestUnsafeSlotWriteSites: each write through the carrying form the cure does not take is refused, and each shape the
@@ -57,12 +56,13 @@ func TestUnsafeSlotWriteSites(t *testing.T) {
 		refused int
 	}{
 		// Refused: a slot of a kind no form writes.
-		{"store into a struct", `type s struct{ p *int }; func main() { var v s; x := 1; *(*unsafe.Pointer)(unsafe.Pointer(&v)) = unsafe.Pointer(&x) }`, 1},
-		{"store into an int64", `func set(x int64, w unsafe.Pointer) { *(*unsafe.Pointer)(unsafe.Pointer(&x)) = w }; func main() { set(0, nil) }`, 1},
+		{"store into a struct", `type s struct{ s string }; func main() { var v s; x := 1; *(*unsafe.Pointer)(unsafe.Pointer(&v)) = unsafe.Pointer(&x) }`, 1},
 		{"store into a string", `func set(x string, w unsafe.Pointer) { *(*unsafe.Pointer)(unsafe.Pointer(&x)) = w }; func main() { set("", nil) }`, 1},
+		{"store into an array of strings", `func main() { var v [2]string; *(*unsafe.Pointer)(unsafe.Pointer(&v)) = nil }`, 1},
+		{"store into a struct that begins with an integer", `type s struct{ n int; p *int }; func main() { var v s; *(*unsafe.Pointer)(unsafe.Pointer(&v)) = nil }`, 1},
 		{"store into a slice", `func set(x []int, w unsafe.Pointer) { *(*unsafe.Pointer)(unsafe.Pointer(&x)) = w }; func main() { set(nil, nil) }`, 1},
-		{"StorePointer into a struct", `type s struct{ p *int }; func main() { var v s; atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&v)), nil) }`, 1},
-		{"CompareAndSwapPointer into a struct", `type s struct{ p *int }; func main() { var v s; atomic.CompareAndSwapPointer((*unsafe.Pointer)(unsafe.Pointer(&v)), nil, nil) }`, 1},
+		{"StorePointer into a struct", `type s struct{ s string }; func main() { var v s; atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&v)), nil) }`, 1},
+		{"CompareAndSwapPointer into a struct", `type s struct{ s string }; func main() { var v s; atomic.CompareAndSwapPointer((*unsafe.Pointer)(unsafe.Pointer(&v)), nil, nil) }`, 1},
 
 		// Refused: a named pointer type is a C# struct over the box, which neither a store nor the overloads take.
 		{"store into a named pointer type", `type P *int; func main() { var q P; x := 1; *(*unsafe.Pointer)(unsafe.Pointer(&q)) = unsafe.Pointer(&x) }`, 1},
@@ -71,15 +71,8 @@ func TestUnsafeSlotWriteSites(t *testing.T) {
 		{"SwapPointer into a named pointer type", `type P *int; func main() { var q P; atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&q)), nil) }`, 1},
 		{"CompareAndSwapPointer into a named pointer type", `type P *int; func main() { var q P; atomic.CompareAndSwapPointer((*unsafe.Pointer)(unsafe.Pointer(&q)), nil, nil) }`, 1},
 
-		// Refused: an atomic write into a word that is no pointer, and a map or a channel stored any other word.
-		{"StorePointer into a uintptr", `func main() { var u uintptr; atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&u)), nil) }`, 1},
-		{"StorePointer into a map", `func main() { var m map[string]int; atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&m)), nil); _ = m }`, 1},
-		{"store of any word into a map", `func set(m map[string]int, w unsafe.Pointer) { *(*unsafe.Pointer)(unsafe.Pointer(&m)) = w }; func main() { set(nil, nil) }`, 1},
-		{"store of another type's word into a chan", `func set(c chan int, d chan string) { *(*unsafe.Pointer)(unsafe.Pointer(&c)) = *(*unsafe.Pointer)(unsafe.Pointer(&d)) }; func main() { set(nil, nil) }`, 1},
-
-		// Refused: a store that is not a single plain assignment, or is below the conversion's first level.
-		{"tuple store", `func main() { var ip, jp *int; x := 1; *(*unsafe.Pointer)(unsafe.Pointer(&ip)), jp = unsafe.Pointer(&x), nil; _ = jp }`, 1},
-		{"two refused stores", `func main() { var x, y int64; *(*unsafe.Pointer)(unsafe.Pointer(&x)) = nil; *(*unsafe.Pointer)(unsafe.Pointer(&y)) = nil }`, 2},
+		// Refused: a store below the conversion's first level.
+		{"two refused stores", `func main() { var x, y string; *(*unsafe.Pointer)(unsafe.Pointer(&x)) = nil; *(*unsafe.Pointer)(unsafe.Pointer(&y)) = nil }`, 2},
 		{"store of a two-level conversion's first word", `func set(x *int, w *unsafe.Pointer) { *(**unsafe.Pointer)(unsafe.Pointer(&x)) = w }; func main() { set(nil, nil) }`, 1},
 		{"read below the first level", `func get(f func()) unsafe.Pointer { return **(**unsafe.Pointer)(unsafe.Pointer(&f)) }; func main() { get(nil) }`, 0},
 		{"store below the first level", `func set(f func(), w unsafe.Pointer) { **(**unsafe.Pointer)(unsafe.Pointer(&f)) = w }; func main() { set(nil, nil) }`, 1},
@@ -103,6 +96,21 @@ func TestUnsafeSlotWriteSites(t *testing.T) {
 		{"store of nil into a map", `func set(m map[string]int) { *(*unsafe.Pointer)(unsafe.Pointer(&m)) = nil }; func main() { set(nil) }`, 0},
 		{"store of another map's word", `func set(m, o map[string]int) { *(*unsafe.Pointer)(unsafe.Pointer(&m)) = *(*unsafe.Pointer)(unsafe.Pointer(&o)) }; func main() { set(nil, nil) }`, 0},
 		{"store of another chan's word", `func set(c, d chan int) { *(*unsafe.Pointer)(unsafe.Pointer(&c)) = *(*unsafe.Pointer)(unsafe.Pointer(&d)) }; func main() { set(nil, nil) }`, 0},
+
+		// Converts: every other write into a variable of one word, through golib's pointer to the variable.
+		{"store into an int64", `func set(x int64, w unsafe.Pointer) { *(*unsafe.Pointer)(unsafe.Pointer(&x)) = w }; func main() { set(0, nil) }`, 0},
+		{"StorePointer into a uintptr", `func main() { var u uintptr; atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&u)), nil) }`, 0},
+		{"StorePointer into a map", `func main() { var m map[string]int; atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&m)), nil); _ = m }`, 0},
+		{"store of any word into a map", `func set(m map[string]int, w unsafe.Pointer) { *(*unsafe.Pointer)(unsafe.Pointer(&m)) = w }; func main() { set(nil, nil) }`, 0},
+		{"store of another type's word into a chan", `func set(c chan int, d chan string) { *(*unsafe.Pointer)(unsafe.Pointer(&c)) = *(*unsafe.Pointer)(unsafe.Pointer(&d)) }; func main() { set(nil, nil) }`, 0},
+		{"store into a struct that begins with a pointer", `type s struct{ p *int }; func main() { var v s; x := 1; *(*unsafe.Pointer)(unsafe.Pointer(&v)) = unsafe.Pointer(&x) }`, 0},
+		{"StorePointer into a struct that begins with a pointer", `type s struct{ p *int }; func main() { var v s; atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&v)), nil) }`, 0},
+		{"CompareAndSwapPointer into a struct that begins with a pointer", `type s struct{ p *int }; func main() { var v s; atomic.CompareAndSwapPointer((*unsafe.Pointer)(unsafe.Pointer(&v)), nil, nil) }`, 0},
+		{"tuple store into a struct that begins with a pointer", `type s struct{ p *int }; func main() { var v s; var jp *int; *(*unsafe.Pointer)(unsafe.Pointer(&v)), jp = nil, nil; _ = jp }`, 0},
+		{"store into an array of maps", `func main() { var v [2]map[string]int; *(*unsafe.Pointer)(unsafe.Pointer(&v)) = nil }`, 0},
+		{"tuple store", `func main() { var ip, jp *int; x := 1; *(*unsafe.Pointer)(unsafe.Pointer(&ip)), jp = unsafe.Pointer(&x), nil; _ = jp }`, 0},
+		{"store into the word an unsafe.Pointer points at", `func set(p, w unsafe.Pointer) { **(**unsafe.Pointer)(unsafe.Pointer(&p)) = w }; func main() { var up unsafe.Pointer; set(unsafe.Pointer(&up), nil) }`, 0},
+		{"tuple store into a struct", `type s struct{ s string }; func main() { var v s; var jp *int; *(*unsafe.Pointer)(unsafe.Pointer(&v)), jp = nil, nil; _ = jp }`, 1},
 
 		// Converts: reads, the alias of an unsafe.Pointer slot, and a defined type over unsafe.Pointer.
 		{"LoadPointer from a struct", `type s struct{ p *int }; func main() { var v s; _ = atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&v))) }`, 0},

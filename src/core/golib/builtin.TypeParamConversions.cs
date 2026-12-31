@@ -303,6 +303,45 @@ public static partial class builtin
         kind == typeof(float) ? (object)(float)value :
         throw new PanicException($"go2cs: ConvertToType: no float conversion to a wrapper over {kind}");
 
+    /// <summary>
+    /// Go's conversion of a float to an integer type, <c>int64(f)</c>, written <c>trunc&lt;int64&gt;(f)</c>: the fraction
+    /// is discarded. Out of range and for NaN it is the value gc gives on this architecture, as
+    /// <see cref="ConvertToType{T}(double)"/> describes, where a C# cast saturates.
+    /// </summary>
+    /// <remarks>
+    /// The processor's own conversion instruction is the one gc uses, so this is no slower than the cast, which adds the
+    /// saturation. A float32 argument widens to double exactly and converts the same.
+    /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static T trunc<T>(double value) where T : unmanaged
+    {
+        if (typeof(T) == typeof(nint)) return Unsafe.BitCast<nint, T>((nint)double.ConvertToIntegerNative<long>(value));
+        if (typeof(T) == typeof(long)) return Unsafe.BitCast<long, T>(double.ConvertToIntegerNative<long>(value));
+        if (typeof(T) == typeof(int)) return Unsafe.BitCast<int, T>(double.ConvertToIntegerNative<int>(value));
+        if (typeof(T) == typeof(short)) return Unsafe.BitCast<short, T>(unchecked((short)double.ConvertToIntegerNative<int>(value)));
+        if (typeof(T) == typeof(sbyte)) return Unsafe.BitCast<sbyte, T>(unchecked((sbyte)double.ConvertToIntegerNative<int>(value)));
+        if (typeof(T) == typeof(nuint)) return Unsafe.BitCast<nuint, T>((nuint)TruncUInt64(value));
+        if (typeof(T) == typeof(ulong)) return Unsafe.BitCast<ulong, T>(TruncUInt64(value));
+        if (typeof(T) == typeof(uint)) return Unsafe.BitCast<uint, T>(unchecked((uint)double.ConvertToIntegerNative<long>(value)));
+        if (typeof(T) == typeof(ushort)) return Unsafe.BitCast<ushort, T>(unchecked((ushort)double.ConvertToIntegerNative<int>(value)));
+        if (typeof(T) == typeof(byte)) return Unsafe.BitCast<byte, T>(unchecked((byte)double.ConvertToIntegerNative<int>(value)));
+        if (typeof(T) == typeof(uintptr)) return Unsafe.BitCast<uintptr, T>(new uintptr((nuint)TruncUInt64(value)));
+
+        throw new PanicException($"go2cs: trunc: {typeof(T)} is not an integer type");
+    }
+
+    // FloatToUInt64 on this architecture: gc's split at 2^63, or arm64's FCVTZU.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ulong TruncUInt64(double value)
+    {
+        if (s_floatConversionSaturates)
+            return double.ConvertToIntegerNative<ulong>(value);
+
+        return value < 9223372036854775808.0
+            ? unchecked((ulong)double.ConvertToIntegerNative<long>(value))
+            : unchecked((ulong)double.ConvertToIntegerNative<long>(value - 9223372036854775808.0)) | 0x8000000000000000UL;
+    }
+
     public static ulong ConvertToUInt64<T>(T value) where T : new()
     {
         if (typeof(T) == typeof(nint)) return unchecked((ulong)(nint)(object)value!);

@@ -2,19 +2,15 @@ namespace go;
 
 partial class main_package {
 
-public partial interface Ord_T<T> /*dyn*/ {
-    bool Less(T _);
-}
-
-partial struct Ord<T, TΔOrd_T>
-    where TΔOrd_T : struct, Ord_TΔshape<T, T>
+partial struct Ord<T, TΔMin_T>
+    where TΔMin_T : struct, Min_TΔshape<T, T>
 {
     internal T v;
 }
 
-public static partial bool Below<T, TΔOrd_T>(this Ord<T, TΔOrd_T> o, T t)
-    where TΔOrd_T : struct, Ord_TΔshape<T, T>
-{ return TΔOrd_T.Less(o.v, t); }
+public static partial bool Below<T, TΔMin_T>(this Ord<T, TΔMin_T> o, T t)
+    where TΔMin_T : struct, Min_TΔshape<T, T>
+{ return TΔMin_T.Less(o.v, t); }
 
 partial interface Lesser<T> {
     bool Less(T _);

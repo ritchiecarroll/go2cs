@@ -11,16 +11,17 @@ using go.golib;
 
 partial class main_package {
 
-partial struct tail {
-    public uint16 A, B;
+[global::go.golib.GoInlineLayout(Size = 4, Align = 2), StructLayout(LayoutKind.Explicit, Size = 4)] partial struct tail {
+    [FieldOffset(0)] public uint16 A;
+    [FieldOffset(2)] public uint16 B;
 }
 
-partial struct Δrecord {
-    public uint32 Kind;
-    public uint16 Length;
-    public uint16 Off;
-    public array<uint16> Path = new(4);
-    /*embed*/ internal tail tail;
+[global::go.golib.GoInlineLayout(Size = 20, Align = 4), StructLayout(LayoutKind.Explicit, Size = 20)] partial struct Δrecord {
+    [FieldOffset(0)] public uint32 Kind;
+    [FieldOffset(4)] public uint16 Length;
+    [FieldOffset(6)] public uint16 Off;
+    [FieldOffset(8)] public array4<uint16> Path;
+    [FieldOffset(16)] /*embed*/ internal tail tail;
 }
 
 [global::go.golib.GoInlineLayout(Size = 16, Align = 4), StructLayout(LayoutKind.Explicit, Size = 16)] partial struct reparse {
@@ -29,6 +30,18 @@ partial struct Δrecord {
     [FieldOffset(6)] public uint16 Reserved;
     [FieldOffset(8)] public uint32 Flags;
     [FieldOffset(12)] public array1<uint16> Path;
+}
+
+partial struct outside {
+    public uint32 Kind;
+    public array<uint16> Path = new(4);
+}
+
+internal static void last(this ref outside o, slice<array<uint16>> paths) {
+    foreach (var (_, vᴛ1) in range(paths)) {
+        o.Path.Assign(vᴛ1);
+
+    }
 }
 
 internal static slice<byte> sink;
@@ -56,15 +69,26 @@ internal static void main() {
     rec.Length = 0x0506;
     rec.Off = 7;
     rec.Off += 1;
-    rec.of(main_package.Δrecord.ᏑPath).ElementRef(1) = 0x0a0b;
-    nint n = copy(rec.of(main_package.Δrecord.ᏑPath).slice(2), slice<uint16>([0x0c0d]));
+    rec.Path[1] = 0x0a0b;
+    nint n = copy(ref rec.Path, 2, 4, slice<uint16>([0x0c0d]));
     rec.tail.B = 0x1112;
 
     var p = rec.ᏑLength;
     p.Value += 1;
 
     fmt.Println("bytes:", blob[..20]);
-    fmt.Println("fields:", rec.Kind == 0x01020304, rec.Length, rec.Off, rec.of(main_package.Δrecord.ᏑPath).ElementRef(1), rec.of(main_package.Δrecord.ᏑPath).ElementRef(2), rec.tail.B, n);
+    fmt.Println("fields:", rec.Kind == 0x01020304, rec.Length, rec.Off, rec.Path[1], rec.Path[2], rec.tail.B, n);
+
+    var other = new slice<byte>(12);
+    var @out = Ꮡ(other, 0).Reinterpret<byte, outside>();
+    var whole = @out.ᏑPath;
+    @out.Kind = 0x01020304;
+    @out.of(outside.ᏑPath).ElementRef(1) = 0x0a0b;
+    nint m = copy(@out.of(outside.ᏑPath).slice(2), slice<uint16>([0x0c0d]));
+    fmt.Println("array outside:", other, @out.of(outside.ᏑPath).ElementRef(1), @out.of(outside.ᏑPath).ElementRef(2), m, whole == @out.ᏑPath);
+    var last = new outside();
+    last.last(GoReflect.WithElemDims(new array<uint16>[]{array<uint16>(4, [1]), array<uint16>(4, [2, 3])}.slice(), 4));
+    fmt.Println("array ranged:", last.Path);
 
     var raw = new slice<byte>(16);
     var sa = Ꮡ(raw, 0).Reinterpret<byte, syscall.RawSockaddrInet4>();

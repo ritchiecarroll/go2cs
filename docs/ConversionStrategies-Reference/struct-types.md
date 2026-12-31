@@ -16,7 +16,7 @@ The generator also chooses the access modifier from the Go name (exported → `p
 
 The synthesized value-equality body compares the struct's fields against a parameter named `other` (`public bool Equals(Person other) => this.Name == other.Name && this.Age == other.Age;`). Each comparison's **left operand is qualified with `this.`** so a Go field whose name happens to collide with the parameter — a field literally named `other` — still binds field-to-field. Without the qualification a `type holder struct { mark int; other int }` would emit `other == other.other`, where the left `other` resolves to the *parameter* (a `holder`) rather than the field (an `int`), failing to compile with CS0019 (`==` cannot be applied to `holder` and `int`). `GetHashCode`/`ToString` reference the same field names but have no colliding parameter, so they need no qualification. (Guarded by the `StructFieldNamedOther` behavioral test.)
 
-**A blank field is left out of equality and of the hash**, as Go's `==` leaves it out: for `type T struct{ a int; _ int; b int }`, `T{1, 7, 2} == T{1, 8, 2}` is true and the two are one map key. Go also never stores the value a composite literal passes for a blank field, only evaluates it, so the generated constructor keeps the parameter and leaves the field at its Go zero, and `fmt.Println(T{1, 7, 2})` prints `{1 0 2}`. (Guarded by the `GenericStructEquality` and `BlankFieldValue` behavioral tests: `==`, a comparison through `any`, map keys, and nested, generic and anonymous structs.) A Go field may itself be named `__`, an ordinary field. The converter spells a struct's second blank field that way too, so it stamps the ordinary one, `[GoName("__")] internal nint __;`, and the generator takes only an unstamped all-underscore name for a blank one. <!-- 2026-12-21, lane R (COORD 231603Z, C3's find): StructTypeTemplate's ComparedMembers and GenerateConstructor. A struct whose blank field is not comparable stays not comparable, and comparing two through `any` still panics as Go does. -->
+**A blank field is left out of equality and of the hash**, as Go's `==` leaves it out: for `type T struct{ a int; _ int; b int }`, `T{1, 7, 2} == T{1, 8, 2}` is true and the two are one map key. Go also never stores the value a composite literal passes for a blank field, only evaluates it, so the generated constructor keeps the parameter and leaves the field at its Go zero, and `fmt.Println(T{1, 7, 2})` prints `{1 0 2}`. A variable of a struct whose only arrays are blank, `type T struct{ a int; _ [2]int }`, is declared `T x = default;`, with no constructor call, since converted code never reads the field; `fmt` and `reflect.DeepEqual` read it through `reflect`, and golib builds the array's zero there, so `x` prints `{0 [0 0]}` (`blankzero.go` of `GenericStructEquality`). (Guarded by the `GenericStructEquality` and `BlankFieldValue` behavioral tests: `==`, a comparison through `any`, map keys, and nested, generic and anonymous structs.) A Go field may itself be named `__`, an ordinary field. The converter spells a struct's second blank field that way too, so it stamps the ordinary one, `[GoName("__")] internal nint __;`, and the generator takes only an unstamped all-underscore name for a blank one. <!-- 2026-12-21, lane R (COORD 231603Z, C3's find): StructTypeTemplate's ComparedMembers and GenerateConstructor. A struct whose blank field is not comparable stays not comparable, and comparing two through `any` still panics as Go does. -->
 
 A combined Go field declaration — `x, y int` — emits a single combined C# line (`internal nint x, y;`) so the output mirrors the Go source's line grouping. The combined form is only used when every name in the group shares the same emitted type and access modifier and none needs per-name special handling; otherwise the converter falls back to one line per name. The fallback applies when any of these hold: a blank field `_` (renamed per occurrence — `_`, `__`, …), a name equal to the enclosing struct type (renamed with the `Δ` collision marker), a per-field array initializer (` = new(N)`), or a mix of exported and unexported names in the same group (`X, y int` → `public nint X;` / `internal nint y;`). Field comments and tags attach to the whole Go field, so they never diverge within a group.
 
@@ -447,19 +447,48 @@ partial struct Tᴛ2 /*dyn*/ {
 partial struct T /*[]map<Tᴛ2, Tᴛ1>*/;
 ```
 
-**A literal that names a type parameter is not lifted.** A lift is a non-generic C# type, so
-`type G[T any] map[string]struct{ V T }`, or `type L map[string]struct{ V T }` inside a generic
-function, keeps the literal as Go text, and the conversion refuses it by name as an unresolved dynamic
-type rather than emit a type over an unbound `T`. **A func-typed component is not walked**: no lift is
-made for the anonymous struct in `type FN map[string]func(int) struct{ Y int }`, which is refused the
-same way. Both are listed in [Known issues](../KnownIssues.md#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused).
+**A literal that names a type parameter lifts to a generic struct**, which the declaration names with its own parameters.
+Two declarations that write one struct share one lift, as they share one Go type:
+
+<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/generic_containers.go:5-11 -->
+```go
+type G[T any] map[string]struct{ V T }
+
+type GS[T any] []map[string]struct{ V T }
+
+type GL[T any] []struct{ V T }
+
+type GA[T any] [2]struct{ W T }
+```
+
+<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/generic_containers.cs.target:7-21 -->
+```csharp
+partial struct Gᴛ1<T> /*dyn*/ {
+    public T ΔV;
+}
+
+partial struct G<T> /*map[@string, Gᴛ1<T>]*/;
+
+partial struct GS<T> /*[]map<@string, Gᴛ1<T>>*/;
+
+partial struct GL<T> /*[]Gᴛ1<T>*/;
+
+partial struct GAᴛ1<T> /*dyn*/ {
+    public T W;
+}
+
+partial struct GA<T> /*[2]GAᴛ1<T>*/;
+```
+
+The literal stays refused where the package asserts to a type with an unnamed type of the same members (see
+[Known issues](../KnownIssues.md#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused)).
 
 Guarded by: `NamedMapAnonElement` (a value, a key, both, a pointer value, an interface value, a
 function above the map and a function-local map; a slice of maps with a function above it, an array of
 pointers, a slice of slices and a slice of maps of an interface; a map and a slice of maps whose
 nested key and value are both anonymous structs; each read back and output-compared with Go), the
-converter test `TestNamedMapAndConversionOnlyInterfaceLiteralsLift`, and the refusal pins
-`TestKnownIssueDefinedComponentLiftRefusalsPinned` and `TestKnownIssueGenericLocalComponentEmissionPinned`.
+converter test `TestNamedMapAndConversionOnlyInterfaceLiteralsLift`, `UnnamedTypesInTypes` (the generic declarations, at
+package level and in a function), and the refusal pin `TestKnownIssueAssertedUnnamedTypesAreRefusedPinned`.
 <!-- 2026-12-15, P6 item D. Red at 6d105ec583: the guard project fails conversion with 7 unresolved dynamic types; a
      19-shape probe read rc 1 on every map shape. Census, both shapes, std (with tests) and 42 atlas module roots on
      linux/windows/darwin: 0 defined-map sites, so the stdlib -stdlib and -tests footprint is predicted 0.
@@ -519,6 +548,31 @@ partial struct holder {
     var fv = two<nint, slice<ж<main_typeᴛ1>>>;
 ```
 
+A defined slice, array, map, channel or pointer over a func type is such a site too, and the struct takes the type's name. So is
+a local func variable whose address is taken, whose box type spells the func type:
+
+<!-- source: src/tests/Behavioral/FuncTypeInDefinedType/lib/lib.go:3-4 -->
+```go
+type Hooks []func(struct{ ID int }) string
+type Table map[string]func(string) (struct{ Name string }, error)
+```
+<!-- source: src/tests/Behavioral/FuncTypeInDefinedType/lib/lib.cs:5-14 -->
+```csharp
+public partial struct Hooksᴛ1 /*dyn*/ {
+    public nint ID;
+}
+
+partial struct Hooks /*[]Func<Hooksᴛ1, @string>*/;
+public partial struct Tableᴛ1 /*dyn*/ {
+    public @string Name;
+}
+
+partial struct Table /*map[@string, Func<@string, (Tableᴛ1, error)>]*/;
+```
+
+A struct over a type parameter of the declaration, `type G[T any] []func(struct{ V T }) T`, is refused by name (see
+[Known issues](../KnownIssues.md#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused)).
+
 A multi-name spec (`var lf, lg func(struct{ D int }) int`) has each name's signature walked in step with the
 spec's, the same per-name aliasing the composed shapes already had. This only widens what lifts: a struct that
 lifted before keeps its name. The guard's two controls show this: a func literal's own struct parameter stays
@@ -526,13 +580,56 @@ lifted before keeps its name. The guard's two controls show this: a func literal
 
 Guarded by: the `NestedAnonStructLift` behavioral test, which covers each shape above plus an alias, a global, a
 two-name local, a declared parameter and result, and an uncalled instantiation assigned to a declared func var. Every
-value is passed through its declared type, and the output is compared against Go. <!-- Measured 2026-12-19, lane C1,
+value is passed through its declared type, and the output is compared against Go. The defined types and the address: `FuncTypeInDefinedType`. <!-- Measured 2026-12-19, lane C1,
 branch claude/c1-nested-lift at base 2fee9c02ae. The base converter refused ten structs in the guard. A go/parser
 census over GOROOT/src at go1.26.12 (6,510 files) found 9 FuncType-nested structs, all a FuncDecl's or FuncLit's own
 signature (which already lifted), and no uncalled instantiation with a struct type argument. Over the behavioral tree
 (1,795 files) it found 7 index hits, all in type positions that already lifted. Corpus population 0; the five-target
 two-seeded std footprint and CNR are recorded in the seat post. Red-first: with the walker returning nil, the guard's
 conversion refuses again, naming struct{B int}, struct{A int} and struct{C int} first. -->
+
+## An unnamed type that no site lifts is declared at the end of its file
+
+Each site above lifts the unnamed structs of the type it writes, and none looks everywhere: a type argument in a field,
+`Rows []Box[struct{ N int }]`, and the second struct of a map, `map[struct{ A int }]struct{ B string }`, are written with a
+deferred marker that no lift answers. After every file of the package is visited, the converter reads the markers that are
+left, finds where the package writes each type first, and declares it at the end of that file's class. The name follows the
+declaration that holds the type: the field (`Page_Index`), the variable, or the function (`packages_type`).
+
+<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/lib/lib.go:8-12 -->
+```go
+type Page struct {
+	Rows  []Box[struct{ N int }]
+	Index map[struct{ A int }]struct{ B string }
+	Two   func(struct{ X int }, struct{ Y []struct{ Z int } }) (struct{ P int }, struct{ Q int })
+}
+```
+
+<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/packages.go:68 -->
+```go
+	z := map[struct{ L local }]struct{ M local }{{local{1}}: {local{2}}}
+```
+
+<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/packages.cs.target:108 -->
+```csharp
+    var z = new map<packages_typeᴛ5, packages_z>{[new(new packages_local(1))] = new(new packages_local(2))};
+```
+
+<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/packages.cs.target:118-120 -->
+```csharp
+partial struct packages_typeᴛ5 /*dyn*/ {
+    public packages_local L;
+}
+```
+
+A type over a generic function's type parameter is declared by that function instead, where the marker would be written, as
+its own locals are. A package that asserts to a type with an unnamed type of the same members keeps the refusal: the two would
+be different C# types, and the assertion would answer false where Go answers true.
+
+Guarded by: the `UnnamedTypesInTypes` behavioral test (fields, parameters, results, literals, `make`, `new`, assertions, two
+packages, aliases, generic declarations and functions) and `TestKnownIssueAssertedUnnamedTypesAreRefusedPinned`.
+<!-- 2026-12-27, P2 (issue 174, J395 and J398). The converter of base 0975e76144 refuses the row: 7 types in lib, 34 in
+     main. -->
 
 ## A global addressed only by the package's own `_test.go` is still heap-boxed
 A Go pointer to a package-level var aliases that var's real storage, which in C# means the global
@@ -1122,9 +1219,18 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
 - **A named type written in a generic function prints with its type arguments.** Go makes a type for each
   instantiation, and `%T` of `type item struct{ V T }` in `one[T any]` is `main.item[int]`. The lift is
   `one_item<T>`, stamped `[GoLocalName("item")]`, and golib writes the name from the stamp and the arguments from the
-  C# type. The lift binds every parameter of the function, mentioned or not, except for a pointer type and a type with
-  type parameters of its own ([KnownIssues.md](../KnownIssues.md#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type)).
+  C# type. The lift binds every parameter of the function, mentioned or not.
   (Guarded by `GenericLocalTypeNames` and `GenericFuncLocalIdentity`.)
+- **A local type with parameters of its own lists the function's first.** `type box[K any] struct{ k K }` in `boxOf[T any]`
+  is `boxOf_box<T, K>`, and `box[int]{1}` is `new boxOf_box<T, nint>(1)`. Go writes the two groups with a semicolon between
+  them, `main.box[string;int]`, so the stamp says how many come from the function: `[GoLocalName("box", Enclosing = 1)]`.
+  An interface, `type getter[E any]`, lists them too, `boxOf_getter<T, E>`; a type converted to it takes the adapter of
+  [a type that leaves an interface's parameter open](generic-constraints.md).
+  (Guarded by `LocalGenericTypeIdentity` and `ParameterizedInterfaceAdapters`.)
+- **A local type in a type argument prints with Go's number.** `%T` of `G[loc]{}` is `main.G[main.loc·1]`: Go numbers the
+  defined types of the package's function bodies in file order, and writes the number only inside a type argument. The
+  converter stamps it, `[GoLocalName("loc", Number = 1)]`, on the types the package uses as a type argument.
+  (Guarded by `LocalGenericTypeIdentity`.)
 - **A lifted local NAMED type carries its original Go name** via the golib `[GoLocalName]`
   attribute — a SEPARATE attribute, never a definition-comment token (the TypeGenerator
   matches that slot by exact string and throws on unknown forms). The reflection bridge's
@@ -2157,8 +2263,32 @@ harness expresses; the `core/path/filepath` and io/ioutil builds exercise it.)
 **A lift is found by type identity, not by spelling.** A lifted literal is registered under the text of its Go type, and Go writes one
 type in several ways: `struct{ V any }` and `struct{ V interface{} }`, `byte` and `uint8`, an alias and its type. `liftSignature`
 (`dynamicTypeOperations.go`) gives every spelling the text the package asked about first, by `types.Identical`, so all of them reach
-one lift; `package_info.cs` publishes the lift under each text. An interface literal that embeds an interface and one that writes
-its methods out are one Go type too, but keep a lift each, since the first has the interface as its C# base. (Guarded by `LiteralTypeSpellings`, values vs Go.)
+one lift; `package_info.cs` publishes the lift under each text. A type written with an alias that a function declares is keyed by
+that declaration too: `type C = int32` in one block and `type C = uint32` in the next write `struct{ C }` for two types.
+
+An interface literal that embeds an interface and one that writes its methods out are one Go type too. The lift has an embedded
+interface as its C# base, so a package that writes both declares one lift with the bases of both (`collectUnitedInterfaces`,
+`unitedInterfaceLifts.go`), before it converts the first file:
+
+```go
+type mover interface{ M(any) }
+
+func take(ms []interface{ M(any) }) []interface{ mover } { return ms }
+```
+
+<!-- illustration: the lift of the Go lines above; the row's own program is LiteralTypeSpellings/embeds.go -->
+```csharp
+internal partial interface take_R0 /*dyn*/ :
+    mover
+{
+}
+
+internal static slice<take_R0> take(slice<take_R0> ms) { return ms; }
+```
+
+A method that the spelling writes out and a base has too is declared `new`. An embedded interface that a function declares can't be a
+base of a lift at package level, so that spelling keeps a lift of its own. (Guarded by `LiteralTypeSpellings`, values vs Go, and
+`TestAnInterfaceSpelledWithDifferentEmbedsHasOneLift`.)
 
 **A func type renders structurally in EVERY type-name path — the signature never stringifies.**
 `getAliasQualifiedTypeName` now carries a `*types.Signature` arm (`signatureTypeName`, beside `iifeDelegateType`)
@@ -2482,7 +2612,7 @@ without a cast. Neutering the cast prints `no match` on all four and leaves the 
 
 An argument for an `any` parameter takes the same cast: `kind(sum)` converts to
 `kind(((Funcꓸꓸꓸ<nint, nint>)(sum)))`, so a type switch inside `kind` finds `func(...int) int`. A method value
-converted straight to `any` is parenthesized, `((any)((nint p1) => t.M(p1)))`, because a C# cast in front of a bare
+converted straight to `any` is parenthesized, `((any)([GoWrapper("T.M-fm")] (nint p1) => t.M(p1)))`, because a C# cast in front of a bare
 lambda reads only its parameter list. (Guarded by `FuncValueTypes`.)
 
 **A variadic METHOD VALUE keeps its variadic tail too.**
@@ -2514,7 +2644,7 @@ which is exactly the `slices` `TestGrow`/`TestConcat` error set.)
 
 A VALUE receiver's method value renders its lambda in one more place: a return, an argument, a struct field, or a map
 or slice element. That lambda takes its parameters from the same routine (`methodValueLambdaParams`), so its tail is
-variadic too: `return (params ꓸꓸꓸnint p1) => t.V(p1);`. (Guarded by `FuncValueTypes`.)
+variadic too: `return [GoWrapper("T.V-fm")] (params ꓸꓸꓸnint p1) => t.V(p1);`. (Guarded by `FuncValueTypes`.)
 
 A/B footprint: this is the half of the arc that moves anything outside its own guard, and it moves
 two lines. Re-converting the behavioral tests changes `DeferCallOrder` and `GoCallVariations`, both
@@ -2991,7 +3121,7 @@ As plain C# structs, `Messages` holds a `slice<Message>` while `Message` is bein
 refuses that: a value type may not reach itself through another value type and a generic struct, whatever the generic
 struct holds (dotnet/runtime#130068; a struct reaching only itself, `struct{ kids []S }`, loads). go2cs chooses the
 fields that close such cycles, each a field of a named, non-generic struct whose type is a slice, array, map or
-channel, and stores each as golib's non-generic LAYOUT TWIN of its type (`GoSliceCell`, `GoArrayCell`, `GoMapCell`,
+channel, a blank one too, and stores each as golib's non-generic LAYOUT TWIN of its type (`GoSliceCell`, `GoArrayCell`, `GoMapCell`,
 `GoChanCell`: the generic struct's own fields, in its own order, so the two layouts are one), reached under the field's
 C# name as a get/set property:
 
@@ -3037,12 +3167,31 @@ writes it as the field it replaces. golib's readers of a wrapper's value find th
 named map needs no twin: a cycle through it returns through its value, so go2cs-gen already holds that map by
 reference. A named array's wrapper always holds its value in a class, so it is no by-value link at all.
 
-What no twin can cure stays refused at conversion (`GO2CS2021`, see
-[Known issues](../KnownIssues.md#struct-load-cycle-refused)): a field whose type is a generic type of the package's own
-(`kids Wrap[A]`), since .NET refuses the field's declared instantiation itself, and a blank field (`_ []A`), which go2cs
-never stores apart. (Guarded by the
-`StructLoadCycleFieldTwins` and `NamedWrapperLoadCycle` behavioral tests, Output compared with Go,
-`TestStructTwinFieldsChosen` and `TestNamedWrapperTwinEmission`.)
+A field whose type is a generic type of Go's own, `type Wrap[T any]` as `kids Wrap[A]`, is stored as the same type over a type
+outside the cycle, and read as what it is:
+
+<!-- source: src/tests/Behavioral/StructLoadCycleGeneric/main.cs.target:25-31 -->
+```csharp
+partial struct B {
+    [global::go.golib.GoTwinField(typeof(Wrap<A>), "kids")] internal Wrap<EmptyStruct> ᵂkids;
+    [global::System.Diagnostics.CodeAnalysis.UnscopedRef] internal readonly ref Wrap<A> kids => ref global::go.golib.GoTwin.Shape<Wrap<EmptyStruct>, Wrap<A>>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂkids));
+    [global::go.golib.GoTwinField(typeof(List<A>), "List")] internal List<EmptyStruct> ᵂList;
+    [global::System.Diagnostics.CodeAnalysis.UnscopedRef] public readonly ref List<A> List => ref global::go.golib.GoTwin.Shape<List<EmptyStruct>, List<A>>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂList));
+    internal @string s;
+}
+```
+
+.NET refuses the declared type `Wrap<A>` itself, whatever `Wrap` stores, and `Wrap<EmptyStruct>` names no type of the cycle. The two
+have one layout, since `Wrap` cannot hold an `A` by value there: `A` would hold itself, and Go refuses that. Where a constraint has
+methods, its interface stands in for the argument (`Con<Namer>` for a `Con<A>`), and of several arguments only those in the cycle are
+replaced. This property returns a reference, because Go writes into such a field and calls pointer methods on it
+(`b.kids.items = append(…)`); Go refuses both on a struct that a call returned, so no converted code writes to a temporary copy.
+
+What neither can cure stays refused at conversion (`GO2CS2021`, see
+[Known issues](../KnownIssues.md#struct-load-cycle-refused)): an embedded field of a generic type, and a type argument for which no
+type stands in, as with `[S ~[]E, E any]`. (Guarded by the `StructLoadCycleFieldTwins`, `NamedWrapperLoadCycle` and
+`StructLoadCycleGeneric` behavioral tests, Output compared with Go, `TestStructLoadCycleRefused`, `TestStructTwinFieldsChosen`,
+`TestNamedWrapperTwinEmission`, and golib's `ShapeIsTheGenericStructOverAStandIn`.)
 <!-- 2026-12-06 (G, O2a of W9, claude/g-clr-struct-twin-fields). The value-property choice was probed: an instance
      [UnscopedRef] ref property compiled a write, a ref local and a ref-receiver call on a struct a call returned (the
      plain field: CS1612 each); a C# 14 extension property with a ref receiver refused all three (CS1510) but also

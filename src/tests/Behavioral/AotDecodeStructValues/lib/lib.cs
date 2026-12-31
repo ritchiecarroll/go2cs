@@ -10,4 +10,13 @@ partial struct Config {
     public map<@string, deep.Item> Items;
 }
 
+partial struct Author {
+    public @string By;
+}
+
+partial struct Stamped {
+    /*embed*/ public Author Author;
+    public @string Title;
+}
+
 } // end lib_package

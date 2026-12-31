@@ -195,7 +195,7 @@ internal static void Unlock⁔(/*this*/ ж<Mutex> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     if (race.Enabled) {
-        _ = m.state;
+        _ = builtin.nonnil(ref m).state;
         race.Release(@unsafe.Pointer.FromPinnedBox(Ꮡm));
     }
 

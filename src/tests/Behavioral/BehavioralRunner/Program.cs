@@ -173,14 +173,14 @@ namespace BehavioralRunner
         // is a stale COMPARISON, and only a stale RECORD is unrecoverable.
         private static bool s_forceTranspile;
 
-        // The refusal text for a non-windows start with no corpus flavour bound, or null when the start is bound (or the
-        // host is windows, whose default flavour IS the host's). Kept a pure function of its two inputs so the reason
+        // The refusal text for a non-windows start without src/_paths.ps1's pins, or null when the start has them (or the
+        // host is windows, which needs none). Kept a pure function of its two inputs so the reason
         // names the entry point the same way wherever it fires.
         internal static string? UnboundNonWindowsStart(bool hostIsWindows, string? goTargetOS) =>
             hostIsWindows || !string.IsNullOrWhiteSpace(goTargetOS)
                 ? null
-                : $"BehavioralRunner: refusing to start on a {PlatformExclusive.HostGoos} host with GoTargetOS unset -- it would build " +
-                  "the windows flavour of the corpus and every program would fail GoHostOfRecord. Run the suite through " +
+                : $"BehavioralRunner: refusing to start on a {PlatformExclusive.HostGoos} host with GoTargetOS unset -- the pins " +
+                  "every instrument of this repository runs under are missing. Run the suite through " +
                   "src/tests/Behavioral/run-behavioral.ps1, which binds GoTargetOS, GoTargetArch and GO2CSPATH for the host " +
                   "(src/_paths.ps1), or set GoTargetOS yourself.";
 
@@ -255,10 +255,11 @@ namespace BehavioralRunner
 
             // ----- refuse an unbound non-windows start -----
             // On a non-windows host the corpus flavour is chosen by GoTargetOS, which src/_paths.ps1 pins from the host
-            // when run-behavioral.ps1 dot-sources it. This runner reads none of those pins, so started directly with
-            // GoTargetOS unset it builds the WINDOWS flavour (the L3 csproj default), GoHostOfRecord refuses every
-            // program at run time, and the run reads as a mass Output failure (TRAIN L's template; lane H's WSL
-            // T27 probe, 0 pass / 99 fail of 102). REFUSE, not warn: a warning scrolls past in a 99-of-102 run
+            // when run-behavioral.ps1 dot-sources it. This runner sets none of those pins. Started directly with
+            // GoTargetOS unset it built the WINDOWS flavour until issue 140 (the L3 csproj default), GoHostOfRecord refused
+            // every program at run time, and the run read as a mass Output failure (TRAIN L's template; lane H's WSL
+            // T27 probe, 0 pass / 99 fail of 102). A plain build takes the host's flavour now, but GO2CSPATH and
+            // GoTargetArch are still the wrapper's to pin. REFUSE, not warn: a warning scrolls past in a 99-of-102 run
             // (COORD ruling, 2026-12-11; docs/phase4/PROPOSAL-runner-nonwindows-target.md). An explicit
             // GoTargetOS, windows included, is the operator's choice and is honoured.
             if (UnboundNonWindowsStart(OperatingSystem.IsWindows(), Environment.GetEnvironmentVariable("GoTargetOS")) is { } refusal)
@@ -551,7 +552,7 @@ namespace BehavioralRunner
 
                 bool ok = true, hitTimeout = false, hitBestEffort = false;
 
-                // A project's go2cs.options (extra converter arguments; only -warn=<codes> and -stack-append=on) is read here as it is
+                // A project's go2cs.options (extra converter arguments; only -warn=<codes>, -stack-append=on and -inline-arrays=+...) is read here as it is
                 // at the other three converter call sites (TestBehavioralHarnessReadsConverterOptions).
                 (string options, string? optionsError) = BehavioralPackages.ConverterOptions(projPath);
 
@@ -1276,7 +1277,7 @@ namespace BehavioralRunner
                     string side = TimedOut(cs) && TimedOut(go) ? "both" : TimedOut(cs) ? "C#" : "Go";
 
                     results[p].Phases[Phase.Output] = Status.Timeout;
-                    results[p].Messages.Add($"run NOT MEASURED: timed out after {Seconds(s_runTimeoutMs)} ({side} side); raise --run-timeout");
+                    results[p].Messages.Add($"run NOT MEASURED: timed out after {Seconds(s_runTimeoutMs)} ({side} side); raise --run-timeout. {HowFar("C#", cs)}; {HowFar("Go", go)}");
                     timeouts++;
                     continue;
                 }
@@ -1329,7 +1330,7 @@ namespace BehavioralRunner
                 else if (!string.Equals(cs.StdOut, go.StdOut, StringComparison.Ordinal))
                 {
                     results[p].Phases[Phase.Output] = Status.Fail;
-                    results[p].Messages.Add("stdout mismatch C# vs Go");
+                    results[p].Messages.Add($"stdout mismatch C# vs Go, first at {FirstDifference(cs.StdOut, go.StdOut)}");
                     failed++;
                 }
                 else if (!string.Equals(FirstLine(cs.StdErr), FirstLine(go.StdErr), StringComparison.Ordinal))
@@ -2017,6 +2018,32 @@ namespace BehavioralRunner
             int index = text.IndexOf('\n');
 
             return (index < 0 ? text : text[..index]).TrimEnd('\r');
+        }
+
+        // How far a run came, for one that did not end: its last line of output names the place where it waits.
+        private static string HowFar(string side, ProcResult run)
+        {
+            string[] lines = run.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            string last = lines.Length == 0 ? "no output" : $"{lines.Length} lines, the last \"{Truncate(lines[^1].TrimEnd('\r'))}\"";
+
+            return TimedOut(run)
+                ? $"{side} did not end: {last}"
+                : $"{side} ended with exit code {run.ExitCode}: {last}, stderr \"{Truncate(StdErrSummary(run.StdErr))}\"";
+        }
+
+        // The first line that differs, from both sides: a run whose output varies cannot be asked again for what it printed.
+        private static string FirstDifference(string cs, string go)
+        {
+            string[] csLines = cs.Split('\n'), goLines = go.Split('\n');
+            int line = 0;
+
+            while (line < csLines.Length && line < goLines.Length && csLines[line] == goLines[line])
+                line++;
+
+            string csLine = line < csLines.Length ? Truncate(csLines[line]) : "(no line)";
+            string goLine = line < goLines.Length ? Truncate(goLines[line]) : "(no line)";
+
+            return $"line {line + 1}: C# \"{csLine}\", Go \"{goLine}\"";
         }
 
         /// <summary>

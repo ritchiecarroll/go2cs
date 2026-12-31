@@ -180,8 +180,7 @@ internal static error /*err*/ CoordinateFuzzing⁔(/*this*/ TestDeps _, time.Dur
     // In either case, we'll stop worker processes gracefully and save
     // crashers and interesting values.
     var (ctx, cancel) = signal.NotifyContext(context.Background(), os.Interrupt);
-    var cancelʗ1 = cancel;
-    defer(() => cancelʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
     err = fuzz.CoordinateFuzzing(ctx, new fuzz.CoordinateFuzzingOpts(
         Log: new os.FileжWriter(os.Stderr),
         Timeout: timeout,
@@ -207,8 +206,7 @@ internal static error RunFuzzWorker⁔(/*this*/ TestDeps _, Func<fuzzꓸCorpusEn
     // If only the coordinator process is interrupted, it tells each worker
     // process to stop by closing its "fuzz_in" pipe.
     var (ctx, cancel) = signal.NotifyContext(context.Background(), os.Interrupt);
-    var cancelʗ1 = cancel;
-    defer(() => cancelʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
     var err = fuzz.RunFuzzWorker(ctx, fn);
     if (AreEqual(err, ctx.Err())) {
         return default;

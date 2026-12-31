@@ -33,17 +33,17 @@ internal static void methodValues() {
     ref var t = ref heap<T>(new T(1), out var Ꮡt);
     
     var tʗ1 = t;
-    var f = (nint p1) => tʗ1.M(p1);
+    var f = [GoWrapper("T.M-fm")] (nint p1) => tʗ1.M(p1);
     var (g, ok) = ((any)(f).OrTypedNilFunc())._ᶠ<Action<nint>>(ᐧ);
     fmt.Println(ok);
     g(1);
     var tʗ2 = t;
-    ((any)((nint p1) => tʗ2.M(p1)))._ᶠ<Action<nint>>()(2);
+    ((any)([GoWrapper("T.M-fm")] (nint p1) => tʗ2.M(p1)))._ᶠ<Action<nint>>()(2);
     var tʗ3 = t;
-    (var h, ok) = ((any)((nint p1) => tʗ3.M(p1)))._ᶠ<Action<nint>>(ᐧ);
+    (var h, ok) = ((any)([GoWrapper("T.M-fm")] (nint p1) => tʗ3.M(p1)))._ᶠ<Action<nint>>(ᐧ);
     fmt.Println(ok, h != nil);
     var tʗ4 = t;
-    (_, ok) = ((any)((nint p1) => tʗ4.M(p1)))._ᶠ<Action<@string>>(ᐧ);
+    (_, ok) = ((any)([GoWrapper("T.M-fm")] (nint p1) => tʗ4.M(p1)))._ᶠ<Action<@string>>(ᐧ);
     fmt.Println(ok);
     var p = ((any)Ꮡt.P)._ᶠ<Func<nint, nint>>();
     fmt.Println(p(4), t.n);
@@ -53,7 +53,7 @@ internal static void methodValues() {
     ((any)((Func<ж<T>, nint, nint>)(main_package.P)))._ᶠ<Func<ж<T>, nint, nint>>()(Ꮡt, 5);
     fmt.Println(t.n);
     var tʗ5 = t;
-    switch (((any)((nint p1) => tʗ5.M(p1))).type()) {
+    switch (((any)([GoWrapper("T.M-fm")] (nint p1) => tʗ5.M(p1))).type()) {
     case {} Δm when Δm._ᶠ<Action<@string>>(out var m): {
         fmt.Println("string");
         break;
@@ -63,7 +63,7 @@ internal static void methodValues() {
         break;
     }}
     var tʗ6 = t;
-    (var v, ok) = ((any)((Funcꓸꓸꓸ<nint, @string>)((params ꓸꓸꓸnint p1) => tʗ6.V(p1))))._ᶠ<Funcꓸꓸꓸ<nint, @string>>(ᐧ);
+    (var v, ok) = ((any)((Funcꓸꓸꓸ<nint, @string>)([GoWrapper("T.V-fm")] (params ꓸꓸꓸnint p1) => tʗ6.V(p1))))._ᶠ<Funcꓸꓸꓸ<nint, @string>>(ᐧ);
     fmt.Println(ok);
     if (ok) {
         fmt.Println(v(1, 2));
@@ -101,38 +101,38 @@ partial struct Slot {
 
 internal static Funcꓸꓸꓸ<nint, @string> give(Tail t) {
     var tʗ1 = t;
-    return (params ꓸꓸꓸnint p1) => tʗ1.V(p1);
+    return [GoWrapper("Tail.V-fm")] (params ꓸꓸꓸnint p1) => tʗ1.V(p1);
 }
 
 internal static partial void variadicMethodValues() {
     ref var t = ref heap<Tail>(new Tail(1), out var Ꮡt);
     
     var tʗ1 = t;
-    Funcꓸꓸꓸ<nint, @string> f = (params ꓸꓸꓸnint p1) => tʗ1.V(p1);
+    Funcꓸꓸꓸ<nint, @string> f = [GoWrapper("Tail.V-fm")] (params ꓸꓸꓸnint p1) => tʗ1.V(p1);
     fmt.Println(f(1, 2), f(), f(slice<nint>([3]).ꓸꓸꓸ));
 
     var tʗ2 = t;
-    Funcꓸꓸꓸ<nint, @string> g = (params ꓸꓸꓸnint p1) => tʗ2.V(p1);
+    Funcꓸꓸꓸ<nint, @string> g = [GoWrapper("Tail.V-fm")] (params ꓸꓸꓸnint p1) => tʗ2.V(p1);
     t.n = 5;
     var evalᴛ1 = g(1);
     var tʗ3 = t;
-    var evalᴛ2 = use((params ꓸꓸꓸnint p1) => tʗ3.V(p1));
+    var evalᴛ2 = use([GoWrapper("Tail.V-fm")] (params ꓸꓸꓸnint p1) => tʗ3.V(p1));
     var tʗ4 = t;
-    fmt.Println(evalᴛ1, evalᴛ2, new Slot((params ꓸꓸꓸnint p1) => tʗ4.V(p1)).f(4), give(t)(5, 6));
+    fmt.Println(evalᴛ1, evalᴛ2, new Slot([GoWrapper("Tail.V-fm")] (params ꓸꓸꓸnint p1) => tʗ4.V(p1)).f(4), give(t)(5, 6));
     
     var tʗ5 = t;
-    Funcꓸꓸꓸ<@string, any, @string> w = (@string p1, params ꓸꓸꓸany p2) => tʗ5.W(p1, p2);
+    Funcꓸꓸꓸ<@string, any, @string> w = [GoWrapper("Tail.W-fm")] (@string p1, params ꓸꓸꓸany p2) => tʗ5.W(p1, p2);
     fmt.Println(w("a", (nint)1, (@string)"b"), w("c"));
     Funcꓸꓸꓸ<nint, nint> p = Ꮡt.P;
     fmt.Println(p(1, 2), t.n);
     var tʗ6 = t;
-        g = (params ꓸꓸꓸnint p1) => tʗ6.V(p1);
+        g = [GoWrapper("Tail.V-fm")] (params ꓸꓸꓸnint p1) => tʗ6.V(p1);
     fmt.Println(g(1, 1));
     var tʗ7 = t;
-    var m = new map<@string, Funcꓸꓸꓸ<nint, @string>>{["v"] = (params ꓸꓸꓸnint p1) => tʗ7.V(p1)};
+    var m = new map<@string, Funcꓸꓸꓸ<nint, @string>>{["v"] = [GoWrapper("Tail.V-fm")] (params ꓸꓸꓸnint p1) => tʗ7.V(p1)};
     fmt.Println(m["v"](2));
     var tʗ8 = t;
-    var fs = slice<Funcꓸꓸꓸ<nint, @string>>([(params ꓸꓸꓸnint p1) => tʗ8.V(p1), (params ꓸꓸꓸnint p1) => new Tail(9).V(p1)]);
+    var fs = new Funcꓸꓸꓸ<nint, @string>[]{[GoWrapper("Tail.V-fm")] (params ꓸꓸꓸnint p1) => tʗ8.V(p1), [GoWrapper("Tail.V-fm")] (params ꓸꓸꓸnint p1) => new Tail(9).V(p1)}.slice();
     fmt.Println(fs[0](), fs[1](1));
 }
 
@@ -202,28 +202,28 @@ internal static void every(params ꓸꓸꓸany vsʗp) {
 internal static any routes() { GoFrame ᒐ = default; try {
     ref var h = ref heap<holder>(new holder(2), out var Ꮡh);
     var hʗ1 = h;
-    every(((Funcꓸꓸꓸ<nint, nint>)(sum)), ((Funcꓸꓸꓸ<@string, nint, nint>)(lead)), ((Funcꓸꓸꓸ<any, @string>)(fmt.Sprint)), ((Funcꓸꓸꓸ<nint, nint>)((params ꓸꓸꓸnint p1) => hʗ1.join(p1))), ((Funcꓸꓸꓸ<nint, nint>)([GoFunc("routes.func1")] nint (params ꓸꓸꓸnint xsʗp) => {
+    every(((Funcꓸꓸꓸ<nint, nint>)(sum)), ((Funcꓸꓸꓸ<@string, nint, nint>)(lead)), ((Funcꓸꓸꓸ<any, @string>)(fmt.Sprint)), ((Funcꓸꓸꓸ<nint, nint>)([GoWrapper("holder.join-fm")] (params ꓸꓸꓸnint p1) => hʗ1.join(p1))), ((Funcꓸꓸꓸ<nint, nint>)([GoFunc("routes.func1")] nint (params ꓸꓸꓸnint xsʗp) => {
         var xs = xsʗp.sslice();
         return 0;
     })), (Fn)(new Fn(sum)));
     var hʗ2 = h;
-    var all = append(slice<any>([(Funcꓸꓸꓸ<nint, nint>)(sum)]), (any)((Funcꓸꓸꓸ<nint, nint>)(sum)), (any)((Funcꓸꓸꓸ<nint, nint>)((params ꓸꓸꓸnint p1) => hʗ2.join(p1))), (any)(sliced));
+    var all = append(slice<any>([(Funcꓸꓸꓸ<nint, nint>)(sum)]), (any)((Funcꓸꓸꓸ<nint, nint>)(sum)), (any)((Funcꓸꓸꓸ<nint, nint>)([GoWrapper("holder.join-fm")] (params ꓸꓸꓸnint p1) => hʗ2.join(p1))), (any)(sliced));
     every(all.ꓸꓸꓸ);
     var m = new map<@string, any>{["a"] = ((Funcꓸꓸꓸ<nint, nint>)(sum))};
     var hʗ3 = h;
-        m["b"] = ((Funcꓸꓸꓸ<nint, nint>)((params ꓸꓸꓸnint p1) => hʗ3.join(p1)));
+        m["b"] = ((Funcꓸꓸꓸ<nint, nint>)([GoWrapper("holder.join-fm")] (params ꓸꓸꓸnint p1) => hʗ3.join(p1)));
     every(m["a"], m["b"]);
     var c = new channel<any>(1);
     c.ᐸꟷ(((Funcꓸꓸꓸ<nint, nint>)(sum)));
     every(ᐸꟷ(c));
     var hʗ4 = h;
-    defer((ᴛ1, ᴛ2) => every(ᴛ1, ᴛ2), ((Funcꓸꓸꓸ<nint, nint>)(sum)), ((Funcꓸꓸꓸ<nint, nint>)((params ꓸꓸꓸnint p1) => hʗ4.join(p1))), ref ᒐ);
+    defer((ᴛ1, ᴛ2) => every(ᴛ1, ᴛ2), ((Funcꓸꓸꓸ<nint, nint>)(sum)), ((Funcꓸꓸꓸ<nint, nint>)([GoWrapper("holder.join-fm")] (params ꓸꓸꓸnint p1) => hʗ4.join(p1))), ref ᒐ);
     defer([GoFunc("routes.func2")] (any vΔ1) => {
         fmt.Println("deferred", kind(vΔ1));
     }, ((Funcꓸꓸꓸ<nint, nint>)(sum)), ref ᒐ);
 
     var hʗ5 = h;
-    any v = ((Funcꓸꓸꓸ<nint, nint>)((params ꓸꓸꓸnint p1) => hʗ5.join(p1)));
+    any v = ((Funcꓸꓸꓸ<nint, nint>)([GoWrapper("holder.join-fm")] (params ꓸꓸꓸnint p1) => hʗ5.join(p1)));
     every(v);
     return ((Funcꓸꓸꓸ<nint, nint>)(sum));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }

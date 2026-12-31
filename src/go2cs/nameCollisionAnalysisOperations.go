@@ -11,6 +11,8 @@ package main
 import (
 	"go/ast"
 	"go/token"
+	"go/types"
+	"strings"
 
 	"golang.org/x/tools/go/packages"
 )
@@ -34,6 +36,54 @@ import (
 // name-identity problem).
 var emitterSpelledTypeNames = map[string]bool{
 	"any": true, "rune": true, "nint": true, "nuint": true,
+}
+
+// predeclaredTypeNames are the other predeclared types C# has under Go's own name, golib's or a global using. A package's
+// `type string []byte` or `type error interface{ Fail() string }` is Δ-renamed as those above are: beside it a literal's
+// `@string` and the package's own were one spelling (CS0030, CS0539, CS0104). A type becomes C# from its text, where a
+// bare `error` is Go's: the package's own is written with its Δ from the start (predeclaredNamedType).
+var predeclaredTypeNames = map[string]bool{
+	"string": true, "error": true, "bool": true, "byte": true, "uintptr": true,
+	"int8": true, "int16": true, "int32": true, "int64": true, "uint8": true, "uint16": true, "uint32": true, "uint64": true,
+	"float32": true, "float64": true, "complex64": true, "complex128": true,
+}
+
+// foreignPredeclaredTypeName renames the last part of `lib.error` or `lib_package.error`, a type of another package: every
+// package that declares one renames it.
+func foreignPredeclaredTypeName(typeName string) string {
+	dot := strings.LastIndexByte(typeName, '.')
+
+	if dot < 0 || typeName[:dot] == RootNamespace || !predeclaredTypeNames[strings.TrimPrefix(typeName[dot+1:], "@")] {
+		return typeName
+	}
+
+	return typeName[:dot+1] + getCollisionAvoidanceIdentifier(strings.TrimPrefix(typeName[dot+1:], "@"))
+}
+
+// predeclaredNamedType answers the C# name of a type or alias of pkg that has a predeclared type's name (predeclaredTypeNames).
+func predeclaredNamedType(t types.Type, pkg *types.Package) (string, bool) {
+	var object *types.TypeName
+
+	switch declared := t.(type) {
+	case *types.Named:
+		if declared.TypeArgs().Len() == 0 {
+			object = declared.Obj()
+		}
+	case *types.Alias:
+		if declared.TypeArgs().Len() == 0 {
+			object = declared.Obj()
+		}
+	}
+
+	if object == nil || pkg == nil || object.Pkg() != pkg || object.Parent() != pkg.Scope() {
+		return "", false
+	}
+
+	if name := object.Name(); predeclaredTypeNames[name] && nameCollisions[name] {
+		return getCollisionAvoidanceIdentifier(name), true
+	}
+
+	return "", false
 }
 
 func performNameCollisionAnalysis(pkg *packages.Package) {
@@ -90,6 +140,9 @@ func packageNameCollisions(pkg *packages.Package) map[string]bool {
 						if typeSpec, ok := spec.(*ast.TypeSpec); ok {
 							if !typeSpec.Assign.IsValid() {
 								namedElementNames[typeSpec.Name.Name] = true
+							} else if predeclaredTypeNames[typeSpec.Name.Name] {
+								// The project has a `global using int64 = …;` of its own (CS1537), or golib the type.
+								collisions[typeSpec.Name.Name] = true
 							} else if frameworkRootNamespaces.Contains(typeSpec.Name.Name) {
 								// An alias is a `global using System = …;`, and C# refuses every use of one
 								// named like a namespace at the root (CS0576). A defined type is a member of
@@ -112,7 +165,7 @@ func packageNameCollisions(pkg *packages.Package) map[string]bool {
 	// string-based `reserved` set: that would corrupt the emitter's legitimate spellings in
 	// every OTHER package (see the comment on that set).
 	for name, isType := range namedElementNames {
-		if isType && emitterSpelledTypeNames[name] {
+		if isType && (emitterSpelledTypeNames[name] || predeclaredTypeNames[name]) {
 			collisions[name] = true
 		}
 	}

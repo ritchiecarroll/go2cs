@@ -347,7 +347,7 @@ internal static void walk⁔(/*this*/ ж<state> Ꮡs, reflect.Value dot, parse.N
 internal static void walkIfOrWith⁔(/*this*/ ж<state> Ꮡs, parse.NodeType typ, reflect.Value dot, ж<parse.PipeNode> pipe, ж<parse.ListNode> list, ж<parse.ListNode> elseList) { GoFrame ᒐ = default; try {
     ref var s = ref Ꮡs.DerefOrNull();
 
-    defer(Ꮡs.pop, Ꮡs.Value.mark(), ref ᒐ);
+    defer(Ꮡs.pop, Ꮡs.mark(), ref ᒐ);
     var val = s.evalPipeline(dot, pipe);
     var (truth, ok) = isTrue(indirectInterface(val));
     if (!ok) {
@@ -428,7 +428,7 @@ internal static void walkRange⁔(/*this*/ ж<state> Ꮡs, reflect.Value dot, ж
             throw panic(rΔ1);
         }
     }, ref ᒐ);
-    defer(Ꮡs.pop, Ꮡs.Value.mark(), ref ᒐ);
+    defer(Ꮡs.pop, Ꮡs.mark(), ref ᒐ);
     var (val, _) = indirect(s.evalPipeline(dot, r.Pipe));
     // mark top of stack before any variables in the body are pushed.
     nint mark = s.mark();
@@ -438,23 +438,23 @@ internal static void walkRange⁔(/*this*/ ж<state> Ꮡs, reflect.Value dot, ж
                 // With two variables, index comes first.
                 // With one, we use the element.
                 if (len(Ꮡr.Value.Pipe.Decl) > 1) {
-                    Ꮡs.Value.setVar(Ꮡr.Value.Pipe.Decl[0].Ident[0], index);
+                    Ꮡs.setVar(Ꮡr.Value.Pipe.Decl[0].Ident[0], index);
                 } else {
-                    Ꮡs.Value.setVar(Ꮡr.Value.Pipe.Decl[0].Ident[0], elem);
+                    Ꮡs.setVar(Ꮡr.Value.Pipe.Decl[0].Ident[0], elem);
                 }
             } else {
                 // Set top var (lexically the second if there
                 // are two) to the element.
-                Ꮡs.Value.setTopVar(1, elem);
+                Ꮡs.setTopVar(1, elem);
             }
         }
         if (len(Ꮡr.Value.Pipe.Decl) > 1) {
             if (Ꮡr.Value.Pipe.IsAssign) {
-                Ꮡs.Value.setVar(Ꮡr.Value.Pipe.Decl[1].Ident[0], elem);
+                Ꮡs.setVar(Ꮡr.Value.Pipe.Decl[1].Ident[0], elem);
             } else {
                 // Set next var (lexically the first if there
                 // are two) to the index.
-                Ꮡs.Value.setTopVar(2, index);
+                Ꮡs.setTopVar(2, index);
             }
         }
         defer(Ꮡs.pop, mark, ref ᒐ);

@@ -141,7 +141,7 @@ func main() {
 		{"a named string", "sink = ns.slice(0, j);"},
 		{"a string literal", `sink = (@string)"abc"u8.slice(0, j);`},
 		{"a constant low beside a variable high", "sink = s.slice(1, j);"},
-		{"a uint64 bound takes (nint)", "sink = s.slice(0, (nint)(u));"},
+		{"a uint64 bound stays as it is: golib names it in the panic", "sink = s.slice(0, u);"},
 		{"an int64 bound takes (nint)", "sink = s.slice((nint)(w));"},
 		{"a named constant past int32", "sink = s.slice(0, big);"},
 		{"a bare literal past int32", "sink = s.slice(unchecked((nint)4294967301L));"},

@@ -50,7 +50,7 @@ partial interface Pair<K, V> {
 
 internal static Option<T> find<T>(T v, bool ok) {
     if (ok) {
-        return new Some<T>(v.ΔCopy());
+        return new SomeᴠOption<T, T>(new Some<T>(v.ΔCopy()));
     }
     return new NoneᴠOption<T>(new None());
 }
@@ -166,7 +166,7 @@ internal static void main() {
     fmt.Println(x.o.Name(), x);
 
     var m = new map<Option<nint>, @string>{[find<nint>(0, false)] = "none", [find<nint>(5, true)] = "five"};
-    fmt.Println(m[new None()], m[new Some<nint>(5)], len(m));
+    fmt.Println(m[new None()], m[new SomeᴠOption<nint, nint>(new Some<nint>(5))], len(m));
 }
 
 } // end main_package

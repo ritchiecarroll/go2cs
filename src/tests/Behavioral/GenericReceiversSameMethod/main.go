@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"reflect"
 	"sync"
+
+	"go2cs/GenericReceiversSameMethod/lib"
 )
 
 type one[V any] struct {
@@ -279,4 +281,17 @@ func main() {
 	fmt.Println(reflect.TypeOf((*Two[int]).Box), reflect.TypeOf((*One[int]).Ref))
 	r2 := box.Func.Call([]reflect.Value{reflect.ValueOf(new(Two[int])), reflect.ValueOf(c), reflect.ValueOf([3]int{29, 30, 31}), reflect.ValueOf(func([5]int) {})})
 	fmt.Println(r2[0])
+
+	for _, s := range []lib.Set[string]{lib.Safe("a", "b"), lib.Unsafe("c")} {
+		for v := range s.Iter() {
+			fmt.Print(v, " ")
+		}
+
+		fmt.Println(s.Pair([2]string{"x", "y"}))
+		methods(s)
+	}
+
+	for _, f := range lib.Exprs[int]() {
+		fmt.Println(reflect.TypeOf(f))
+	}
 }

@@ -91,14 +91,14 @@ public static (Pair<K, E>, bool) Collect<K, E, EΔerror>(map<K, E> m, K k)
     return (new Pair<K, E>(k.ΔCopy(), e.ΔCopy()), ok);
 }
 
-public static error Join<E>(params variadic<E> esʗp)
-    where E : error
+public static error Join<E, EΔerror>(params variadic<E> esʗp)
+    where EΔerror : struct, errorΔshape<E>
 {
     var es = esʗp.sslice();
 
     slice<error> all = default;
     foreach (var (_, e) in range(es)) {
-        all = append(all, (error)(e.ΔCopy()));
+        all = append(all, (error)(((any)(e.ΔCopy()).OrTypedNilOf())?._<error>()));
     }
     return errors.Join(all.ꓸꓸꓸ);
 }

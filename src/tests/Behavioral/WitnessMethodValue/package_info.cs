@@ -36,9 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<box, go.WitnessMethodValue.flow_package.Slot>(Pointer = true)]
 [assembly: GoImplement<box, slot>(Pointer = true)]
-[assembly: GoImplement<row, go.WitnessMethodValue.flow_package.Slot>]
 [assembly: GoImplement<row, slot>]
 // </InterfaceImplementations>
 

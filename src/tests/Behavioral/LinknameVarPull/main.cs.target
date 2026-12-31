@@ -8,8 +8,16 @@ partial class main_package {
 
 internal static @string secret { get => go.LinknameVarPullLib_package.secret; set => go.LinknameVarPullLib_package.secret = value; }
 
+internal static nint limit;
+
+internal static nint brute;
+
 internal static void main() {
     fmt.Println(secret);
+
+    fmt.Println(limit, brute);
+    (limit, brute) = (3, limit + 4);
+    fmt.Println(limit, brute);
 }
 
 } // end main_package

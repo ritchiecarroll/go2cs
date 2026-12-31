@@ -519,7 +519,7 @@ partial struct tholder<B>
     where B : /* ~[3]int */ IArray<nint>, new()
 {
     internal nint n;
-    internal B row;
+    internal B row = builtin.ArrayZero<B, nint>(3);
 }
 
 internal static @string holderWhole<B>(tholder<B> h, tholder<B> k, nint v)
@@ -603,7 +603,7 @@ internal static void setAt<B>(this ж<tholder<B>> Ꮡh, nint i, nint v)
 partial struct towner<A>
     where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
 {
-    internal A arr;
+    internal A arr = builtin.ArrayZero<A, outer>(2, () => new(nil));
 }
 
 internal static void leafAt<A>(this ж<towner<A>> Ꮡo, nint i, nint v)

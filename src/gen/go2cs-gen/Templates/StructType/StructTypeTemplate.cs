@@ -321,7 +321,7 @@ internal class StructTypeTemplate : TemplateBase
                         continue;
 
                     string blankAccessor = $"goref_{csName}";
-                    string blankTarget = ReadOnlyZeroSizeMembers.Contains(memberName) ? ZeroSizeSlotRef(typeName) : $"ref (({PointerPrefix}<{StructName}>)box).ValueSlot.{memberName}";
+                    string blankTarget = ReadOnlyZeroSizeMembers.Contains(memberName) ? ZeroSizeSlotRef(typeName) : $"ref {TwinFields.RefTo($"(({PointerPrefix}<{StructName}>)box).ValueSlot", memberName, OwnTwins)}";
 
                     accessors.Append($"\r\n{TypeElemIndent}private static ref {typeName} {blankAccessor}(object box) => {blankTarget};");
                     arms.Append($"\r\n{TypeElemIndent}    {SymbolDisplay.FormatLiteral(csName, true)} => (({PointerPrefix}<{StructName}>)parentBox).of({blankAccessor}),");
@@ -847,7 +847,7 @@ internal class StructTypeTemplate : TemplateBase
             return TwinFields.Of(declaration, compilation.GetSemanticModel(declaration.SyntaxTree));
 
         return Context.Compilation.FindTypeSymbol(structTypeName) is { } symbol ?
-            TwinFields.Of(symbol) :
+            TwinFields.Of(symbol, Context.Compilation) :
             new Dictionary<string, (string door, string storage)>();
     }
 
@@ -1061,7 +1061,19 @@ internal class StructTypeTemplate : TemplateBase
             // accessor scope introduces.
             foreach (IFieldSymbol fieldSymbol in typeSymbol.GetMembers().OfType<IFieldSymbol>())
             {
-                if (fieldSymbol.IsStatic || fieldSymbol.IsImplicitlyDeclared || !PromotesFromMetadata(fieldSymbol, embedGoPackage))
+                if (fieldSymbol.IsStatic || fieldSymbol.IsImplicitlyDeclared)
+                    continue;
+
+                // A layout twin is the Go field it stores, reached through its struct's accessor (TwinFields.Of).
+                if (TwinFields.TryGet(fieldSymbol, out ITypeSymbol? twinType, out string twinGoName, out string twinMember))
+                {
+                    if (char.IsUpper(twinGoName[0]) || PromotesFromMetadata(fieldSymbol, embedGoPackage))
+                        yield return (twinType!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), EscapeCsKeyword(twinMember), null, 0, false);
+
+                    continue;
+                }
+
+                if (!PromotesFromMetadata(fieldSymbol, embedGoPackage))
                     continue;
 
                 if (GetSimpleName(fieldSymbol.Name) == "_")
@@ -1086,7 +1098,7 @@ internal class StructTypeTemplate : TemplateBase
             // from its GeneratorArgs. Ranked beside ObjectMeta's, that one tied it and neither was promoted (CS1929).
             foreach (IPropertySymbol property in typeSymbol.GetMembers().OfType<IPropertySymbol>())
             {
-                if (property.IsStatic || !property.ReturnsByRef || !PromotesFromMetadata(property, embedGoPackage))
+                if (property.IsStatic || !property.ReturnsByRef || TwinFields.IsTwinProperty(property) || !PromotesFromMetadata(property, embedGoPackage))
                     continue;
 
                 if (property.IsIndexer || GetSimpleName(property.Name) == "_")
@@ -1118,7 +1130,10 @@ internal class StructTypeTemplate : TemplateBase
     // from two) or tied nothing it should have tied (CrossDeclaredWinners). The box shim of a method that is a box
     // primary (its body takes the address of the receiver's field) says it too, since it has no by-value or `this ref`
     // forwarder beside it: unsaid, the ranking left the method out, and any deeper one took the name.
-    private static string PromotedMark(int depth) => $"[global::go.GoPromoted(Depth = {depth})] ";
+    private static string PromotedMark(int depth, MethodInfo method) => $"[global::go.GoPromoted(Depth = {depth})] {CallerFrameMark(method)}";
+
+    // The marks a forwarder of a method that keeps its caller's frame takes on (MethodInfo.KeepsCallerFrame).
+    private static string CallerFrameMark(MethodInfo method) => method.KeepsCallerFrame ? $"{NoInliningPartials.AttributeFor(callerFrame: true)} " : "";
 
     // ---------------------------------------------------------------------------------------------
     // Methods promoted through an embed of the struct's OWN package.
@@ -1773,7 +1788,7 @@ internal class StructTypeTemplate : TemplateBase
                     string shimReceiver = ReceiverName(method.Parameters);
 
                     m_promotedForwarders++;
-                    result.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(promotedMethodNames[method.Name])}{shimScope} static {returnType} {method.Name}{methodTypeParams}(this {PointerPrefix}<{QualifiedStructName}> {AddressPrefix}{shimReceiver}");
+                    result.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(promotedMethodNames[method.Name], method)}{shimScope} static {returnType} {method.Name}{methodTypeParams}(this {PointerPrefix}<{QualifiedStructName}> {AddressPrefix}{shimReceiver}");
 
                     if (method.Parameters.Length > 1)
                     {
@@ -1816,7 +1831,7 @@ internal class StructTypeTemplate : TemplateBase
                 string receiver = ReceiverName(method.Parameters);
 
                 m_promotedForwarders++;
-                result.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(promotedMethodNames[method.Name])}{goRecv}{methodScope} static {returnType} {method.Name}{methodTypeParams}(this {recvMod}{QualifiedStructName} {receiver}");
+                result.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(promotedMethodNames[method.Name], method)}{goRecv}{methodScope} static {returnType} {method.Name}{methodTypeParams}(this {recvMod}{QualifiedStructName} {receiver}");
 
                 if (method.Parameters.Length > 1)
                 {
@@ -1838,7 +1853,7 @@ internal class StructTypeTemplate : TemplateBase
                 result.Append(");");
 
                 // Add pointer extension method
-                result.Append($"\r\n    {GoNameStamp(method)}{methodScope} static {returnType} {method.Name}{methodTypeParams}(this {PointerPrefix}<{QualifiedStructName}> {AddressPrefix}{receiver}");
+                result.Append($"\r\n    {GoNameStamp(method)}{CallerFrameMark(method)}{methodScope} static {returnType} {method.Name}{methodTypeParams}(this {PointerPrefix}<{QualifiedStructName}> {AddressPrefix}{receiver}");
 
                 if (method.Parameters.Length > 1)
                 {
@@ -2477,7 +2492,7 @@ internal class StructTypeTemplate : TemplateBase
             if (member.IsStatic || member.IsImplicitlyDeclared)
                 continue;
 
-            if (member is IPropertySymbol { ReturnsByRef: true, IsIndexer: false } property)
+            if (member is IPropertySymbol { ReturnsByRef: true, IsIndexer: false } property && !TwinFields.IsTwinProperty(property))
             {
                 if (PromotesFromMetadata(property, package))
                     accessors.Add(FieldKey(property.Name));
@@ -2489,11 +2504,12 @@ internal class StructTypeTemplate : TemplateBase
                 continue;
 
             bool legacyInline = fieldSymbol.Name.StartsWith("ʗ", StringComparison.Ordinal);
-            string name = FieldKey(legacyInline ? fieldSymbol.Name[1..] : fieldSymbol.Name);
+            (string ownName, bool? twinExported) = TwinFields.NameOf(fieldSymbol);
+            string name = FieldKey(legacyInline ? fieldSymbol.Name[1..] : ownName);
 
             held.Add(name);
 
-            if (legacyInline || RanksFromMetadata(fieldSymbol, package))
+            if (legacyInline || twinExported == true || RanksFromMetadata(fieldSymbol, package))
                 RecordField(name, depth);
 
             if (!legacyInline && !MemberMarkers.IsGoEmbedded(fieldSymbol))
@@ -2551,7 +2567,7 @@ internal class StructTypeTemplate : TemplateBase
 
                     bool legacyInline = field.Name.StartsWith("ʗ", StringComparison.Ordinal);
 
-                    if (FieldKey(legacyInline ? field.Name[1..] : field.Name) == key)
+                    if (FieldKey(legacyInline ? field.Name[1..] : TwinFields.NameOf(field).name) == key)
                         return below;
 
                     if (!legacyInline && !MemberMarkers.IsGoEmbedded(field))
@@ -2740,7 +2756,8 @@ internal class StructTypeTemplate : TemplateBase
             return;
         }
 
-        if (Context.FindUnderlyingStructSymbol(typeName) is not { ContainingType: INamedTypeSymbol packageClass } embed)
+        // A defined func type is a delegate: its methods sit in its package's classes as a struct's do.
+        if ((Context.FindUnderlyingStructSymbol(typeName) ?? Context.FindEmbeddedDelegateSymbol(typeName)) is not { ContainingType: INamedTypeSymbol packageClass } embed)
             return;
 
         if (GetGoPackageIdentity(packageClass) is not { } embedPackage || embedPackage == EnclosingGoPackageIdentity)
@@ -2775,6 +2792,10 @@ internal class StructTypeTemplate : TemplateBase
             if (GetScope(GetSimpleName(name)) == "public")
                 record(name, depth + below, 2);
         }
+
+        // A delegate embeds nothing, and its own instance members (Invoke) are .NET's.
+        if (embed.TypeKind == TypeKind.Delegate)
+            return;
 
         RankForeignInterfaces(embed, depth + 1, new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default), interfaceMethods);
 
@@ -3145,7 +3166,7 @@ internal class StructTypeTemplate : TemplateBase
             // through the DIRECT embed's box-field accessor exactly as the same-package path emits it.
             // It has no value twin to say its depth, so it carries the mark itself.
             string embedBox = GetUnsanitizedIdentifier(promotedMemberName);
-            m_xpkg.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(method.GoDepth)}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {PointerPrefix}<{qualified}> {AddressPrefix}{receiver}{sep}{typedParams}){structConstraints} => {AddressPrefix}{receiver}.of({qualified}.{AddressPrefix}{embedBox}).{method.Name}({args});");
+            m_xpkg.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(method.GoDepth, method)}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {PointerPrefix}<{qualified}> {AddressPrefix}{receiver}{sep}{typedParams}){structConstraints} => {AddressPrefix}{receiver}.of({qualified}.{AddressPrefix}{embedBox}).{method.Name}({args});");
             return;
         }
 
@@ -3161,9 +3182,10 @@ internal class StructTypeTemplate : TemplateBase
         //     shell with no help;
         //   - value hops only leave it in the POINTER set alone. The value form mirrors its
         //     source's `this ref` and says so with [GoRecv], which keeps it out of the value set.
-        // A value-receiver method is forwarded by value either way.
+        // A value-receiver method is forwarded by value either way. So is one that the embed has through a pointer of its own,
+        // `[GoCopyBound] this ref J` over `J struct{ *Ptr }`: it is in J's value set, and so in this struct's.
         bool pointerReceiver = !method.IsBoxRecv && (method.IsRefRecv || method.IsGoRecv);
-        bool pointerSetOnly = pointerReceiver && !method.PathHasPointer;
+        bool pointerSetOnly = pointerReceiver && method.IsGoRecv && !method.PathHasPointer;
 
         if (pointerReceiver && method.IsRefRecv && method.GoDepth == 1)
             embedAccess = PointerReceiverHop(promotedStructType, promotedMemberName);
@@ -3172,8 +3194,8 @@ internal class StructTypeTemplate : TemplateBase
         string goRecv = pointerSetOnly ? "[global::go.GoRecv] " : "";
         string embedReceiver = EmbedReceiver(method, qualified, receiver, promotedMemberName, embedAccess);
 
-        m_xpkg.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(method.GoDepth)}{goRecv}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {recvMod}{qualified} {receiver}{sep}{typedParams}){structConstraints} => {embedReceiver}.{method.Name}({args});");
-        m_xpkg.Append($"\r\n    {GoNameStamp(method)}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {PointerPrefix}<{qualified}> {AddressPrefix}{receiver}{sep}{typedParams}){structConstraints}");
+        m_xpkg.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(method.GoDepth, method)}{goRecv}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {recvMod}{qualified} {receiver}{sep}{typedParams}){structConstraints} => {embedReceiver}.{method.Name}({args});");
+        m_xpkg.Append($"\r\n    {GoNameStamp(method)}{CallerFrameMark(method)}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {PointerPrefix}<{qualified}> {AddressPrefix}{receiver}{sep}{typedParams}){structConstraints}");
         m_xpkg.Append($"\r\n    {{\r\n        ref var {receiver} = ref {AddressPrefix}{receiver}.Value;\r\n        {ret}{embedReceiver}.{method.Name}({args});\r\n    }}");
     }
 
@@ -3583,6 +3605,14 @@ internal class StructTypeTemplate : TemplateBase
     private void AppendZeroValueInitializers(StringBuilder result) =>
         AppendZeroValueInitializers(result, StructMembers);
 
+    // golib's nil as the constructors name it. A member named nil, the struct's own or a promoted one, hides that name in them,
+    // as the constructor's parameter of the name does: `rec{nil: 3}` built its embed by `new Base(nil)`, a Base{3}.
+    private string NilArgument => m_nilArgument ??=
+        StructMembers.Any(member => member.memberName == "nil" ||
+            member.isPromotedStruct && GetPromotedStructMembers(member.typeName).Any(promoted => promoted.memberName == "nil")) ? "global::go.builtin.nil" : "nil";
+
+    private string? m_nilArgument;
+
     private void AppendZeroValueInitializers(StringBuilder result, IEnumerable<(string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, bool isPublic)> structMembers)
     {
         foreach ((string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, _) in structMembers)
@@ -3595,12 +3625,12 @@ internal class StructTypeTemplate : TemplateBase
                 result.Append($"{TypeElemIndent}    ");
                 // A keyword-named embed composes a legacy backing field from the UNESCAPED member name
                 // ('@' is only valid leading an identifier - 'Ꮡʗ@base' is CS1002).
-                result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");
+                result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}({NilArgument});\r\n");
                 continue;
             }
 
             // `v T` of `Box[T]`, or `b Box[S]`: `default` unless the type argument holds an array (golib's GoTypeArgZero).
-            if (!IsBlankMember(memberName) && TypeArgMayNeedConstruction(typeName, isReferenceType))
+            if (!IsBlankMember(memberName) && !InitializedTypeParameterMembers.Contains(memberName) && TypeArgMayNeedConstruction(typeName, isReferenceType))
             {
                 result.Append($"{TypeElemIndent}    this.{memberName} = global::go.golib.GoTypeArgZero.Of<{typeName}>();\r\n");
                 continue;
@@ -3610,7 +3640,7 @@ internal class StructTypeTemplate : TemplateBase
                 continue;
 
             result.Append($"{TypeElemIndent}    ");
-            result.Append($"this.{memberName} = new {typeName}(nil);\r\n");
+            result.Append($"this.{memberName} = new {typeName}({NilArgument});\r\n");
         }
     }
 
@@ -3900,8 +3930,8 @@ internal class StructTypeTemplate : TemplateBase
             // is told apart by its bits: a constructed value of such a type holds the array's backing, never all zero
             // (GoOmittedEmbed.IsDefaultValue). An embed whose Go zero is all zero bytes rebuilds to the same bytes.
             string memberValue = isPromotedStruct && IsDelegateEmbed(typeName) ? memberName :
-                isPromotedStruct && isReferenceType ? $"{memberName} ?? new {PointerConstructedTypeName(typeName)}(nil)" :
-                isPromotedStruct ? $"global::go.golib.GoOmittedEmbed.IsDefaultValue({memberName}) ? new {PointerConstructedTypeName(typeName)}(nil) : {memberName}" :
+                isPromotedStruct && isReferenceType ? $"{memberName} ?? new {PointerConstructedTypeName(typeName)}({NilArgument})" :
+                isPromotedStruct ? $"global::go.golib.GoOmittedEmbed.IsDefaultValue({memberName}) ? new {PointerConstructedTypeName(typeName)}({NilArgument}) : {memberName}" :
                 memberName;
 
             // A fixed-size array member (`[N]T` → golib array<T>) carries a `= new(N)` field
@@ -3933,10 +3963,10 @@ internal class StructTypeTemplate : TemplateBase
                 $"{EmbedStorage(memberName)} = {memberValue};" :
                 IsFixedArrayMember(typeName, isReferenceType) ?
                     $"if ({memberName}.Source is not null)\r\n{TypeElemIndent}        this.{memberName} = {memberName};" :
-                    ChanDirInitializerMembers.Contains(memberName) ?
-                        $"if ({memberName} != nil)\r\n{TypeElemIndent}        this.{memberName} = {memberName};" :
+                    KeepsStartValue(memberName) ?
+                        $"if ({IsGivenArgument(memberName)})\r\n{TypeElemIndent}        this.{memberName} = {memberName};" :
                         IsNeedyValueStructMember(typeName, isReferenceType, isPromotedStruct) ?
-                            $"this.{memberName} = {memberName} ?? new {typeName}(nil);" :
+                            $"this.{memberName} = {memberName} ?? new {typeName}({NilArgument});" :
                             $"this.{memberName} = {memberName};").Append("\r\n");
         }
 
@@ -4049,4 +4079,17 @@ internal class StructTypeTemplate : TemplateBase
         $"global::go.golib.HashCode.Combine({string.Join(", ", parts)})" :
         CombineNested([.. parts.Select((part, index) => (part, index)).GroupBy(item => item.index / 8)
             .Select(group => CombineNested([.. group.Select(item => item.part)]))]);
+
+    // The fields holding a type parameter by value that the converter gave a start value (see GetInitializedTypeParameterMembers):
+    // the constraint states an array type, `[T ~[4]byte]`, whose length the type argument alone does not carry.
+    public HashSet<string> InitializedTypeParameterMembers = [];
+
+    // Whether an omitted argument leaves the member's field initializer standing.
+    private bool KeepsStartValue(string memberName) =>
+        ChanDirInitializerMembers.Contains(memberName) || InitializedTypeParameterMembers.Contains(memberName);
+
+    // The test that a constructor's argument for such a member was given. A value over an array holds the array's storage, so its
+    // bits are never all zero.
+    private string IsGivenArgument(string memberName) => InitializedTypeParameterMembers.Contains(memberName) ?
+        $"!global::go.golib.GoOmittedEmbed.IsDefaultValue({memberName})" : $"{memberName} != {NilArgument}";
 }

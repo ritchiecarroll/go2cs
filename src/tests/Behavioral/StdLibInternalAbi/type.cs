@@ -139,7 +139,7 @@ internal static bool IsDirectIface⁔(/*this*/ ref Type t) {
 }
 
 internal static slice<byte> GcSlice⁔(/*this*/ ref Type t, uintptr begin, uintptr end) {
-    return @unsafe.Slice(t.GCData, (nint)end).slice((nint)(begin));
+    return @unsafe.Slice(t.GCData, (nint)end).slice(begin);
 }
 
 partial struct Method {

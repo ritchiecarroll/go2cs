@@ -72,9 +72,7 @@ public sealed partial class TwinGenerator
 
         internal int WeakSites, CutSites;
 
-        // The suffix that ends a Go method's BODY in its package class (the converter's GlyphMethodSuffix, U+2054): the
-        // body is a plain static `<Name>⁔(/*this*/ recv, …)` and the Go-named extension method is a forwarder to it.
-        private const string MethodBodySuffix = "\u2054";
+        private const string MethodBodySuffix = GeneratedPartials.MethodBodySuffix;
 
         // `<receiver type>.<member>` for a Go method (an extension method's receiver, through a box), else
         // `<containing type>.<member>`: the key GoTwinsWeak, GoTwinsCut and the stdlib table are written in. A method

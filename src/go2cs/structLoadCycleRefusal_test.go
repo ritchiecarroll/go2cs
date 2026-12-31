@@ -27,17 +27,27 @@ func TestStructLoadCycleRefused(t *testing.T) {
 		body  string
 		names []string // the cycle's types and its closing field; nil when the package is admitted
 	}{
-		// Refused: the closing field's declared type is a generic type of the package's own, whose instantiation the loader
-		// refuses whatever it stores, so no layout twin cures it (O2c). The diagnostic names the hop.
-		{"through the package's own generic struct", `type Wrap[T any] struct{ items []T }; type A struct{ b B }; type B struct{ kids Wrap[A] }`,
-			[]string{"A", "B", "B.kids", "Wrap[A], a generic type the package declares", "(O2c)"}},
-		{"through the package's own generic slice", `type List[T any] []T; type A struct{ b B }; type B struct{ kids List[A] }`,
-			[]string{"A", "B", "B.kids", "List[A], a generic type the package declares"}},
+		// Refused: the closing field's declared type is a generic type, whose instantiation the loader refuses whatever it
+		// stores, and it cannot be stored over a stand-in (structStandIn.go): it is embedded, or a constraint asks for more
+		// than a stand-in has. The diagnostic names the hop.
+		{"through an embedded generic struct", `type Wrap[T any] struct{ items []T }; type A struct{ b B }; type B struct{ Wrap[A] }`,
+			[]string{"A", "B", "B.Wrap", "Wrap[A], a generic type", "this one is embedded", "Give the field a name"}},
+		{"through a parameter that a constraint names", `type Pair[S ~[]E, E any] struct{ s S }; type Q []A; type A struct{ b B }; type B struct{ kids Pair[Q, A] }`,
+			[]string{"A", "B", "B.kids", "Pair[Q, A], a generic type", "admit none"}},
+		{"through a constraint over the parameter itself", `type Self[T any] interface{ Less(T) bool }; type Set[T Self[T]] struct{ s []T }; ` +
+			`type A struct{ b B }; type B struct{ kids Set[A] }; func (A) Less(A) bool { return false }`,
+			[]string{"A", "B", "B.kids", "Set[A], a generic type", "admit none"}},
 
-		// Refused: a blank field is never stored as a twin (structFieldTwin), so the cycle it closes stays one the loader
-		// refuses at first load; counting it as a twin turned this refusal into that run-time failure.
-		{"through a blank field", `type Node struct{ k Kids }; type Kids struct{ _ []Node; n int }`,
-			[]string{"Kids", "Node", "Kids._"}},
+		// Admitted: a field of a generic type is stored as that type over a stand-in.
+		{"through the package's own generic struct", `type Wrap[T any] struct{ items []T }; type A struct{ b B }; type B struct{ kids Wrap[A] }`, nil},
+		{"through the package's own generic slice", `type List[T any] []T; type A struct{ b B }; type B struct{ kids List[A] }`, nil},
+		{"through a constraint with a method", `type N interface{ Name() string }; type Set[T N] struct{ s []T }; ` +
+			`type A struct{ b B }; type B struct{ kids Set[A] }; func (A) Name() string { return "" }`, nil},
+		{"through two arguments, one held by value", `type P[K, V any] struct{ k K; v []V }; type A struct{ b B }; type B struct{ kids P[[]A, A] }`, nil},
+
+		// Admitted: a blank field is stored as a twin like any other.
+		{"through a blank field", `type Node struct{ k Kids }; type Kids struct{ _ []Node; n int }`, nil},
+		{"through two blank fields", `type W[T any] struct{ s []T }; type Node struct{ k Kids }; type Kids struct{ _ []Node; n int; _ W[Node] }`, nil},
 
 		// Admitted: a value closing the cycle is stored as a layout twin (TestStructTwinFieldsChosen names which): a field
 		// of a struct, generic or anonymous too (O2a, O2b), or a named slice or channel type's own value (O2b).
@@ -78,26 +88,23 @@ func TestStructLoadCycleRefused(t *testing.T) {
 		{"one generic struct nested in its own instantiation", `type Expected[T any] struct{ Value T }; type D struct{ x int }; ` +
 			`type C struct{ E Expected[D] }; type F struct{ M Expected[C] }`, nil},
 
-		// Refused: a true cycle through those instantiations still closes (measured: TypeLoadException): F reaches itself
-		// through Expected[C] and C's Expected[[]F], however many unrelated Expected instantiations sit beside it. Either
-		// link closes it; the diagnostic names the first in source order, C.Back at column 90 (positionLess), where the
-		// lexical compare of position spellings named F.M at column 127.
+		// Admitted over stand-ins: true cycles through those instantiations (measured: TypeLoadException before).
 		{"a true cycle beside unrelated instantiations", `type Expected[T any] struct{ Null bool; Value T }; ` +
-			`type C struct{ E Expected[[]string]; Back Expected[[]F] }; type F struct{ M Expected[C] }`,
-			[]string{"C and F", "C.Back", "Expected[[]F], a generic type the package declares"}},
+			`type C struct{ E Expected[[]string]; Back Expected[[]F] }; type F struct{ M Expected[C] }`, nil},
 		{"through the package's own generic struct over a slice", `type Expected[T any] struct{ Null bool; Value T }; ` +
-			`type A struct{ b B }; type B struct{ kids Expected[[]A] }`,
-			[]string{"A", "B", "B.kids", "Expected[[]A], a generic type the package declares"}},
+			`type A struct{ b B }; type B struct{ kids Expected[[]A] }`, nil},
 
-		// Refused: a cycle of generic types only, decided by namedKey's identity branch (A[T] inside B[T] is A itself),
-		// at the types' own parameters and at a concrete argument (measured: TypeLoadException at A[int] each). Roots A
-		// and B find it through different members; it is one diagnostic, naming the members and not the hop E.
+		// Admitted over stand-ins: a cycle of generic types only, decided by namedKey's identity branch (A[T] inside B[T] is A
+		// itself), at the types' own parameters and at a concrete argument (measured: TypeLoadException at A[int] before).
 		{"generic types only, at their own parameters", `type E[T any] struct{ v []T }; type A[T any] struct{ b B[T] }; ` +
-			`type B[T any] struct{ a E[A[T]] }`,
-			[]string{"the types A and B reach", "B.a (E[A[T]])", "E[A[T]], a generic type the package declares"}},
+			`type B[T any] struct{ a E[A[T]] }`, nil},
 		{"generic types only, at a concrete argument", `type E[T any] struct{ v []T }; type A[T any] struct{ b B[T] }; ` +
-			`type B[T any] struct{ a E[A[int]] }; type U struct{ x A[int] }`,
-			[]string{"the types A and B reach", "B.a (E[A[int]])", "E[A[int]], a generic type the package declares"}},
+			`type B[T any] struct{ a E[A[int]] }; type U struct{ x A[int] }`, nil},
+
+		// Refused: a cycle of generic types only is one diagnostic, naming the members and not the hop E, though roots A and B
+		// find it through different members.
+		{"generic types only, embedded", `type E[T any] struct{ v []T }; type A[T any] struct{ b B[T] }; type B[T any] struct{ E[A[T]] }`,
+			[]string{"the types A and B reach", "B.E (E[A[T]])", "E[A[T]], a generic type"}},
 	}
 
 	for _, c := range cases {
@@ -166,7 +173,9 @@ func TestStructTwinFieldsChosen(t *testing.T) {
 		{"named slice of a named slice", `type Node struct{ kids Kids }; type Kids Nodes; type Nodes []Node`, []string{"Kids."}},
 		{"generic outer types", `type GA[T any] struct{ b GB[T] }; type GB[T any] struct{ list []GA[T] }`, []string{"GB.list"}},
 		{"anonymous owner", `type A struct{ s struct{ list []B } }; type B struct{ a A }`, []string{"struct struct{list []example/twins.B}.list"}},
-		{"through the package's own generic struct", `type Wrap[T any] struct{ items []T }; type A struct{ b B }; type B struct{ kids Wrap[A] }`, nil},
+		{"through the package's own generic struct", `type Wrap[T any] struct{ items []T }; type A struct{ b B }; type B struct{ kids Wrap[A] }`, []string{"B.kids"}},
+		{"through an embedded generic struct", `type Wrap[T any] struct{ items []T }; type A struct{ b B }; type B struct{ Wrap[A] }`, nil},
+		{"through a blank field", `type Node struct{ k Kids }; type Kids struct{ n int; _ []Node }`, []string{"Kids._#1"}},
 		{"named array", `type A struct{ b Arr }; type Arr [2][]A`, nil},
 		{"direct", `type S struct{ kids []S }`, nil},
 		{"through a pointer", `type A struct{ b *B }; type B struct{ list []A }`, nil},
@@ -206,11 +215,11 @@ func TestStructTwinFieldsChosen(t *testing.T) {
 func TestStructLoadCycleNamesTheFirstEdge(t *testing.T) {
 	for _, c := range []struct{ name, source string }{
 		{"lines 8 and 10",
-			"package main\n\ntype Wrap[T any] struct{ items []T }\n\ntype A struct{ b B }\n\ntype B struct {\n\tk1 Wrap[A]\n\t//\n" +
-				"\tk2 Wrap[A]\n}\n\nfunc main() {}\n"},
+			"package main\n\ntype Wrap[T S[T]] struct{ items []T }\n\ntype A struct{ b B }\n\ntype B struct {\n\tk1 Wrap[A]\n\t//\n" +
+				"\tk2 Wrap[A]\n}\n\ntype S[T any] interface{ L(T) }\n\nfunc (A) L(A) {}\n\nfunc main() {}\n"},
 		{"columns either side of 100",
-			"package main\n\ntype Wrap[T any] struct{ items []T }; type A struct{ b B }; " +
-				"type B struct{ k1 Wrap[A]; padding1, padding2 int; k2 Wrap[A] }\n\nfunc main() {}\n"},
+			"package main\n\ntype Wrap[T S[T]] struct{ items []T }; type A struct{ b B }; " +
+				"type B struct{ k1 Wrap[A]; padding1, padding2 int; k2 Wrap[A] }\n\ntype S[T any] interface{ L(T) }\n\nfunc (A) L(A) {}\n\nfunc main() {}\n"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			dir := t.TempDir()

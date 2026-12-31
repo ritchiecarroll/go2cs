@@ -143,17 +143,18 @@ public class NativeRootFieldDirectTests
         }
     }
 
-    // ---- identity arms: each keeps today's route ----
-
     [TestMethod]
-    public void ANilNativeRootKeepsTodaysView()
+    public void ANilNativeRootHasNoFieldView()
     {
         ж<NativeRootProbe> nilRoot = new NativeBox<NativeRootProbe>(0);
 
-        ж<uint16> field = nilRoot.of(ᏑPort);
+        PanicException panic = Assert.ThrowsException<PanicException>(() => nilRoot.of(ᏑPort), "a nil root has no field: Go panics at &p.f");
 
-        Assert.IsInstanceOfType(field, typeof(FieldRefBox<uint16>), "a nil root has no address to answer from, so it keeps the view");
+        StringAssert.Contains(panic.Message, "nil pointer dereference");
+        Assert.ThrowsException<PanicException>(() => nilRoot.of(PortWithoutAGoName), "and so does a field with no known Go layout");
     }
+
+    // ---- identity arms: each keeps today's route ----
 
     [TestMethod]
     public void AFieldWithoutAKnownGoLayoutKeepsTodaysCachedView()

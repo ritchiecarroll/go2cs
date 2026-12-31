@@ -573,7 +573,7 @@ internal static error AddFS⁔(/*this*/ ж<Writer> Ꮡw, fs.FS fsys) {
             h.Name += "/"u8;
         }
         h.Method = Deflate;
-        (var fw, err) = Ꮡw.Value.CreateHeader(h);
+        (var fw, err) = Ꮡw.CreateHeader(h);
         if (err != nil) {
             return err;
         }

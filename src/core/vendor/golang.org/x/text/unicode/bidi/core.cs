@@ -829,7 +829,7 @@ internal static slice<ж<isolatingRunSequence>> determineIsolatingRunSequences�
 
                 nint last = currentRunSequence[len(currentRunSequence) - 1];
                 Class lastT = p.initialTypes[last];
-                if (lastT.@in(LRI, RLI, FSI) && p.matchingPDI[last] != p.Len()) {
+                if (lastT.@in(LRI, RLI, FSI) && ((p.Len()) is var evalᴛ1 && p.matchingPDI[last] != evalᴛ1)) {
                     run = levelRuns[runForCharacter[p.matchingPDI[last]]];
                 } else {
                     break;

@@ -575,7 +575,7 @@ func TestInitScopeKeepsTheBlockForEachRefusal(t *testing.T) {
     {
         var t = (new T()); if (t.M() > 0) {
             var tʗ1 = t;
-            return () => tʗ1.M();
+            return [GoWrapper("T.M-fm")] () => tʗ1.M();
         }
     }
     return default;

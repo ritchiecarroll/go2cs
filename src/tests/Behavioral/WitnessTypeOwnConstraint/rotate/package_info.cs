@@ -32,7 +32,7 @@ using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b5769746e657373547970654f776e436f6e73747261696e742f6170692e48616e646c65723b205769746e657373547970654f776e436f6e73747261696e742f6170692e4f75747075747465727d", "Rotating_H")]
-[assembly: GoInlineConstraintLift("NewRotating", 0, "NewRotating_H")]
+[assembly: GoInlineConstraintLift("NewRotating", 0, "Rotating_H")]
 [assembly: GoInlineConstraintLift("Rotating", 0, "Rotating_H")]
 // </ExportedTypeAliases>
 
@@ -44,7 +44,7 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<Rotating<go.WitnessTypeOwnConstraint.api_package.HandlerOutputter, Rotating_HΔshapeDyn<go.WitnessTypeOwnConstraint.api_package.HandlerOutputter>>, go.WitnessTypeOwnConstraint.api_package.Handler>(Pointer = true)]
-[assembly: GoImplement<go.WitnessTypeOwnConstraint.api_package.HandlerOutputter, NewRotating_H>]
+[assembly: GoImplement<go.WitnessTypeOwnConstraint.api_package.HandlerOutputter, Rotating_H>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -58,7 +58,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("rotate.go", "rotate.cs", "ABoeuIKCppCUoICkkLiCgpSCppSCpg==", "33-47:1")]
+[assembly: GoPositionMap("rotate.go", "rotate.cs", "ABQeqIKCppCUoICkkLiCgpSCppSCpg==", "33-47:1")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessTypeOwnConstraint;
@@ -76,7 +76,6 @@ public static partial class rotate_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial interface NewRotating_H {}
     public partial interface Rotating_H {}
     [GoTypeArgs("H")] [GoValueClone("handler")] public partial struct Rotating<H, HΔRotating_H> {}
     // </TypeAccessibility>
@@ -97,10 +96,7 @@ public static partial class rotate_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
-    public interface NewRotating_HΔshape<T> { static abstract error Handle(T self, @string s); static abstract void Output(T self, nint n); }
     public interface Rotating_HΔshape<T> { static abstract error Handle(T self, @string s); static abstract void Output(T self, nint n); }
-    public readonly partial struct NewRotating_HΔshapeDyn<T> : NewRotating_HΔshape<T> { static global::System.Func<T, @string, error> ᴛHandle; public static error Handle(T self, @string s) => global::go.golib.GoShapeWitness.Bind(ref ᴛHandle, typeof(T), "Handle")(self, s); static global::System.Action<T, nint> ᴛOutput; public static void Output(T self, nint n) => global::go.golib.GoShapeWitness.Bind(ref ᴛOutput, typeof(T), "Output")(self, n); }
-    public readonly partial struct NewRotating_HΔshapeOf<T> : NewRotating_HΔshape<T> where T : NewRotating_H { public static error Handle(T self, @string s) => self.Handle(s); public static void Output(T self, nint n) => self.Output(n); }
     public readonly partial struct Rotating_HΔshapeDyn<T> : Rotating_HΔshape<T> { static global::System.Func<T, @string, error> ᴛHandle; public static error Handle(T self, @string s) => global::go.golib.GoShapeWitness.Bind(ref ᴛHandle, typeof(T), "Handle")(self, s); static global::System.Action<T, nint> ᴛOutput; public static void Output(T self, nint n) => global::go.golib.GoShapeWitness.Bind(ref ᴛOutput, typeof(T), "Output")(self, n); }
     public readonly partial struct Rotating_HΔshapeOf<T> : Rotating_HΔshape<T> where T : Rotating_H { public static error Handle(T self, @string s) => self.Handle(s); public static void Output(T self, nint n) => self.Output(n); }
     // </ShapeWitnesses>
@@ -122,8 +118,8 @@ public static partial class rotate_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class rotateᴛRotating {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Handle<H, HΔRotating_H>(this ref Rotating<H, HΔRotating_H> r, @string s) where HΔRotating_H : struct, Rotating_HΔshape<H> => rotate_package.Handle⁔<H, HΔRotating_H>(ref r, s);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void reopen<H, HΔRotating_H>(this ref Rotating<H, HΔRotating_H> r) where HΔRotating_H : struct, Rotating_HΔshape<H> => rotate_package.reopen⁔<H, HΔRotating_H>(ref r);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static error Handle<H, HΔRotating_H>(this ref Rotating<H, HΔRotating_H> r, @string s) where HΔRotating_H : struct, Rotating_HΔshape<H> => rotate_package.Handle⁔<H, HΔRotating_H>(ref r, s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void reopen<H, HΔRotating_H>(this ref Rotating<H, HΔRotating_H> r) where HΔRotating_H : struct, Rotating_HΔshape<H> => rotate_package.reopen⁔<H, HΔRotating_H>(ref r);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static H Inner<H, HΔRotating_H>(this ref Rotating<H, HΔRotating_H> r) where HΔRotating_H : struct, Rotating_HΔshape<H> => rotate_package.Inner⁔<H, HΔRotating_H>(ref r);
 }
 // </MethodForwarders>

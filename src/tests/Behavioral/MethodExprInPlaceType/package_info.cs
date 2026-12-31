@@ -27,9 +27,9 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoDynamicTypeLift("696e746572666163657b4572726f72282920737472696e677d", "interfaces_typeᴛ3")]
-[assembly: GoDynamicTypeLift("696e746572666163657b676f3263732f4d6574686f6445787072496e506c616365547970652e646f75626c65727d", "interfaces_typeᴛ1")]
-[assembly: GoDynamicTypeLift("696e746572666163657b6a6f696e282e2e2e737472696e672920737472696e677d", "interfaces_typeᴛ2")]
+[assembly: GoDynamicTypeLift("696e746572666163657b4572726f72282920737472696e677d", "interfaces_typeᴛ2")]
+[assembly: GoDynamicTypeLift("696e746572666163657b676f3263732f4d6574686f6445787072496e506c616365547970652e646f75626c65727d", "interfaces_type")]
+[assembly: GoDynamicTypeLift("696e746572666163657b6a6f696e282e2e2e737472696e672920737472696e677d", "interfaces_typeᴛ1")]
 [assembly: GoDynamicTypeLift("696e746572666163657b7477696365282920696e747d", "interfaces_type")]
 [assembly: GoDynamicTypeLift("7374727563747b676f3263732f4d6574686f6445787072496e506c616365547970652e646f75626c65727d", "structs_typeᴛ2")]
 [assembly: GoDynamicTypeLift("7374727563747b676f3263732f4d6574686f6445787072496e506c616365547970652e6f757465727d", "structs_i")]
@@ -44,11 +44,9 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<box, interfaces_type>(Pointer = true)]
-[assembly: GoImplement<box, interfaces_typeᴛ1>(Pointer = true)]
-[assembly: GoImplement<error, interfaces_typeᴛ3>]
+[assembly: GoImplement<error, interfaces_typeᴛ2>]
 [assembly: GoImplement<num, interfaces_type>]
 [assembly: GoImplement<num, interfaces_typeᴛ1>]
-[assembly: GoImplement<num, interfaces_typeᴛ2>]
 [assembly: GoImplement<structs_typeᴛ2, doubler>(Promoted = true)]
 // </InterfaceImplementations>
 
@@ -67,7 +65,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwakoCAoqDogIDoAA0Q1IKCgqaCgpSmABIEgoKCsoKCgoKCgpKSggAaBoKCgoKCooKCgoKCgoKCgoKCgqaCgg==", "34-38:1", "", "", "", "60:44,61:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwakoCAoqDogIDoAA0Q1IKCgqaCgpSmAA8EgoKCsoKCgoKCgpKSggAaBoKCgoKCooKCgoKCgoKCgoKCgqaCgg==", "34-38:1", "", "", "", "60:44,61:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -83,12 +81,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial interface doubler {}
     internal partial interface get_type<T> {}
     internal partial interface interfaces_type {}
     internal partial interface interfaces_typeᴛ1 {}
     internal partial interface interfaces_typeᴛ2 {}
-    internal partial interface interfaces_typeᴛ3 {}
     internal partial struct box {}
     [GoValueClone("v")] internal partial struct getter<T> {}
     internal partial struct inner {}
@@ -100,6 +96,7 @@ public static partial class main_package
     internal partial struct structs_type {}
     internal partial struct structs_typeᴛ1 {}
     internal partial struct structs_typeᴛ2 {}
+    public partial interface doubler {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

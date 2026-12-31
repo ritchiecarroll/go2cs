@@ -43,6 +43,12 @@ internal static @string Error⁔(/*this*/ bigError _) { return "too big"; }
 
 internal static error errBig = new bigError();
 
+partial interface Selfer {
+    Counter Self();
+}
+
+internal static Counter Self⁔(/*this*/ ж<T> Ꮡt) { return new TжCounter(Ꮡt); }
+
 partial interface Tagger {
     @string Tag();
 }

@@ -21,7 +21,7 @@ namespace go.golib;
 // 1. ASLEEP IS AN ALLOW-LIST (IsAsleepWait): a wait reason joins only where every wake of it calls
 //    Goroutine.Ready BEFORE it signals, so "parked and not readied" is exact. Census 2026-11-30 at
 //    4e3850f0b8: channel send and receive (channel.cs Waiter.Wake), select (the claimant's Wake),
-//    WaitGroup.Wait (sync/waitgroup.cs), Cond.Wait (sync/runtime_impl.cs notifyList), the RWMutex
+//    WaitGroup.Wait (RuntimeSemaphore), Cond.Wait (sync/runtime_impl.cs notifyList), the RWMutex
 //    reader and writer waits (sync's runtime_SemacquireRWMutex[R] park on RuntimeSemaphore, whose Release
 //    readies), and the three waits nothing ends (a nil-channel receive or send, `select {}`). Left out, so
 //    a goroutine in one reads as running and the result is a missed report, never a false one:

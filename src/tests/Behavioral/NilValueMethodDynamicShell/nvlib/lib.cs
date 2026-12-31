@@ -30,4 +30,25 @@ internal static @string Show⁔<E>(/*this*/ FG<E> f) {
 
 public static ж<FG<E>> NewFG<E>(E v) { return Ꮡ(new FG<E>(v.ΔCopy())); }
 
+partial struct P {
+    internal nint n;
+}
+
+internal static @string Show⁔(/*this*/ ж<P> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    if (Ꮡp == nil) {
+        return "P nil";
+    }
+    return fmt.Sprint("P ", p.n);
+}
+
+partial interface Shower {
+    @string Show();
+}
+
+public static partial @string ShowAny<S>(S s)
+    where S : Shower
+{ return s.Show(); }
+
 } // end nilvaluelib_package

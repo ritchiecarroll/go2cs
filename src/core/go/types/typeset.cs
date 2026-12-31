@@ -266,8 +266,8 @@ internal static ж<_TypeSet> computeInterfaceTypeSet(ж<Checker> Ꮡcheck, token
                 if (Ꮡcheck != nil) {
                     var mposʗ2 = mposʗ1;
                     var otherʗ1 = other;
-                    Ꮡcheck.Value.later([GoFunc("computeInterfaceTypeSet.func2.1")] () => {
-                        if (posΔ1.IsValid() && !Ꮡcheck.Value.allowVersion(go1_14) || !Identical(m.typ, otherʗ1.Type())) {
+                    Ꮡcheck.later([GoFunc("computeInterfaceTypeSet.func2.1")] () => {
+                        if (posΔ1.IsValid() && !Ꮡcheck.allowVersion(go1_14) || ((otherʗ1.Type()) is var evalᴛ2 && !Identical(m.typ, evalᴛ2))) {
                             var err = Ꮡcheck.newError(DuplicateDecl);
                             err.addf((atPos)(nint)posΔ1, "duplicate method %s", m.name);
                             err.addf((atPos)(nint)mposʗ2[otherʗ1._<ж<Func>>()], "other declaration of method %s", m.name);

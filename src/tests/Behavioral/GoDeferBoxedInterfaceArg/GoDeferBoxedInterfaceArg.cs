@@ -137,6 +137,8 @@ internal static void main() {
     deferInvoker(new point(1, 2));
     deferAny(new point(13, 14));
     goTypeParams((count)12, (removeAll)(@string)genˢ);
+
+    genericCallees();
 }
 
 } // end main_package

@@ -11,6 +11,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using go.golib;
+using static go.golib.PointerHelpers;
 
 namespace go;
 
@@ -87,9 +88,14 @@ namespace go;
                 m_index = FastIndex(shared.m_array, shared.Low + index);
                 break;
 
-            case array<T> arr when arr.Source is not null:
+            case array<T> { IsMemoryWindow: false, Source: not null } arr:
                 m_backing = arr.Source;
                 m_index = arr.Low + index;
+                break;
+
+            case IArray<T> { IsMemoryWindow: true } memory:
+                m_foreign = memory[..];
+                m_index = index;
                 break;
 
             default:
@@ -167,7 +173,7 @@ namespace go;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static ж<T> OfArrayElement(array<T> array, int index)
     {
-        T[]? backing = array.Source;
+        T[]? backing = array.IsMemoryWindow ? null : array.Source;
 
         // outside the scope the call site keeps the inlined fresh box it had before the table existed
         if (!BoxShape<T>.Slotted || backing is null)
@@ -195,7 +201,12 @@ namespace go;
 
     internal ElemRefBox(array<T> array, int index)
     {
-        if (array.Source is not null)
+        if (array.IsMemoryWindow)
+        {
+            m_foreign = array[..];
+            m_index = index;
+        }
+        else if (array.Source is not null)
         {
             m_backing = array.Source;
             m_index = array.Low + index;
@@ -592,7 +603,7 @@ namespace go;
             // slice-to-array-POINTER conversion (`(*[N]T)(s)`, array<T>.Alias) makes it a WINDOW,
             // and an element pointer taken through that window must name the same absolute
             // element as one taken through the slice it aliases.
-            case array<T> arr when arr.Source is not null:
+            case array<T> { IsMemoryWindow: false, Source: not null } arr:
                 return (arr.Source, arr.Low + index);
 
             // Words in foreign native memory (NativePointerWords) have no managed storage at all: the element's
@@ -602,6 +613,9 @@ namespace go;
 
             // A DEFINED array type over a window (`(*A)(s[1:])`) hands back the whole backing too, so its element is
             // at the window's own offset, as the array<T> arm above says.
+            case IArray<T> { IsMemoryWindow: true } memory:
+                return (memory[..], index);
+
             default:
                 return array.Source is { } backing ? (backing, array.WindowLow + index) : (array, index);
         }

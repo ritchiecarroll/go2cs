@@ -22,43 +22,43 @@ public static partial T Pick<T>(T a, T b)
     return b;
 }
 
-public static @string Names<T>(params variadic<T> xsʗp)
-    where T : Namer
+public static @string Names<T, TΔNamer>(params variadic<T> xsʗp)
+    where TΔNamer : struct, NamerΔshape<T>
 {
     var xs = xsʗp.sslice();
 
     @string s = "";
     foreach (var (_, x) in range(xs)) {
-        s += x.Name() + ";"u8;
+        s += TΔNamer.Name(x) + ";"u8;
     }
     return s;
 }
 
-public static @string Mix<T>(T first, params variadic<T> restʗp)
-    where T : Namer
+public static @string Mix<T, TΔNamer>(T first, params variadic<T> restʗp)
+    where TΔNamer : struct, NamerΔshape<T>
 {
     var rest = restʗp.sslice();
 
-    @string s = first.Name();
+    @string s = TΔNamer.Name(first);
     foreach (var (_, x) in range(rest)) {
-        s += "+"u8 + x.Name();
+        s += "+"u8 + TΔNamer.Name(x);
     }
     return s;
 }
 
-public static @string Walk<N>(slice<N> ns)
-    where N : Namer
+public static @string Walk<N, NΔNamer>(slice<N> ns)
+    where NΔNamer : struct, NamerΔshape<N>
 {
     @string s = "";
     foreach (var (_, n) in range(ns)) {
-        s += n.Name();
+        s += NΔNamer.Name(n);
     }
     return s;
 }
 
-public static partial @string Make<H>(Func<H> mk)
-    where H : Namer
-{ return mk().Name(); }
+public static partial @string Make<H, HΔNamer>(Func<H> mk)
+    where HΔNamer : struct, NamerΔshape<H>
+{ return HΔNamer.Name(mk()); }
 
 public static @string Mk() { return "mk"; }
 

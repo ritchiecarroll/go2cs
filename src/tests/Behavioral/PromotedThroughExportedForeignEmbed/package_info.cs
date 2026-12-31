@@ -91,6 +91,7 @@ using static go.main_package;
 [assembly: GoImplement<YD5, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
 [assembly: GoImplement<YG, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<YG, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
+[assembly: GoImplement<go.PromotedThroughExportedForeignEmbed.lib_package.DayBuilder, counter>]
 [assembly: GoImplement<outer, Bumper>(Pointer = true)]
 [assembly: GoImplement<outer, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>]
 // </InterfaceImplementations>
@@ -110,7 +111,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACxMAHjcAQAgOJQADhaCgoKU4oKUgoKUgpSCgpSCloKigpiCgqKCgpaCgoKCgoKCgpSCgoKilIKCgoKClIKCgqKUgoKCgoKUgoKCgoKCAAgCgoKUgoKCgoKCgoKCAAgCgoKCgoKCgoKilIKCgoKCgoKCgoKClIKCgoKCgoKCgoKClIKCgpY=", "", "194=PromotedThroughExportedForeignEmbed/lib.holder.N;254=main.X.Decode;270=main.X.Decode;284=main.X.Decode")]
+[assembly: GoPositionMap("chain.go", "chain.cs", "ABAcgoKCgoKUgoKClJSCgoKCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AEFMAJAB3AEAIDiUAA4WgoKClMKClIKClIKUgoKUgpaCooKYgoKCgoKWgoKCgoKCgoKUgoKCgpSCgoKCgpSCgoKilIKCgoKClIKCgoKCggAIAoKClIKCgoKCgoKCggAIAoKCgoKCgoKCgpSCgoKCgoKCgoKCgpSCgoKCgoKCgoKCgpSCgoKWlA==", "", "194=PromotedThroughExportedForeignEmbed/lib.holder.N;254=main.X.Decode;270=main.X.Decode;284=main.X.Decode")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -126,9 +128,11 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface counter {}
     internal partial struct deep {}
     internal partial struct mid {}
     internal partial struct outer {}
+    internal partial struct week {}
     public partial interface Bumper {}
     public partial struct A3 {}
     public partial struct A6 {}

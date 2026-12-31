@@ -72,9 +72,11 @@ public class TrimStage3c2bTests
         Assert.AreSame(GoTypeOps<ж<int>>.Instance, GoTypeOps.Of(typeof(ж<int>)));
         Assert.AreSame(GoTypeOps<@string>.Instance, GoTypeOps.Of(typeof(@string)));
         Assert.AreSame(GoTypeOps<error>.Instance, GoTypeOps.Of(typeof(error)));
+        Assert.AreSame(GoTypeOps<EmptyStruct>.Instance, GoTypeOps.Of(typeof(EmptyStruct)));
 
         // A builtin has no face of its own: the table, not a source, answers it.
         Assert.IsNull(GoTypeOps.FromSource(typeof(int)));
+        Assert.IsNull(GoTypeOps.FromSource(typeof(EmptyStruct)));
     }
 
     [TestMethod]

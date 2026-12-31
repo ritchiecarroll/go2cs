@@ -16,6 +16,9 @@
 //	15    json inside generic code (the decoded type is a type parameter at the call)
 //	16-17 json and gob: map values of named non-struct types (a number, a string, a slice),
 //	      which the converter also emits as C# structs
+//	18    json into a type defined over a struct with embeds: `type Alias Event` inside Event's own
+//	      UnmarshalJSON, the usual way to decode the fields without calling the method again
+//	19    the same over a struct of another package
 package main
 
 import (
@@ -180,6 +183,31 @@ type nNamed struct {
 	Tags  map[string]tags
 }
 
+// ---- a defined type over a struct with embeds ----
+
+// Event's own UnmarshalJSON decodes into a type defined over it, which has the fields and not the
+// method. Its embeds are fields of that type too, and the decoder takes a pointer to each.
+type Meta struct {
+	Source string
+}
+
+type Trace struct {
+	ID int
+}
+
+type Event struct {
+	Meta
+	*Trace
+	Name string `json:"name"`
+}
+
+func (e *Event) UnmarshalJSON(b []byte) error {
+	type Alias Event
+	return json.Unmarshal(b, (*Alias)(e))
+}
+
+type stamped lib.Stamped
+
 // ---- generic decode ----
 
 type genInner struct {
@@ -336,5 +364,19 @@ func main() {
 	if want("17") {
 		gobRoundTrip("17 gob named map values",
 			nNamed{Temp: map[string]celsius{"t": 21.5}, Label: map[string]label{"l": "x"}, Tags: map[string]tags{"g": {"a", "b"}}}, plus[nNamed])
+	}
+	if want("18") {
+		run("18 json defined type with embeds", func() {
+			e := Event{Trace: &Trace{}}
+			check("18 unmarshal", json.Unmarshal([]byte(`{"Source":"s","ID":7,"name":"n"}`), &e))
+			fmt.Println("18 json defined type with embeds decoded:", e.Source, e.ID, e.Name)
+		})
+	}
+	if want("19") {
+		run("19 json defined type over another package's struct", func() {
+			var v lib.Stamped
+			check("19 unmarshal", json.Unmarshal([]byte(`{"By":"b","Title":"t"}`), (*stamped)(&v)))
+			fmt.Println("19 json defined type over another package's struct decoded:", v.By, v.Title)
+		})
 	}
 }

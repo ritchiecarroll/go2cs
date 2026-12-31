@@ -20,13 +20,11 @@ internal static partial void main() { GoFrame ᒐ = default; try {
     defer(() => fmt.Println("Third"), ref ᒐ);
 
     Funcꓸꓸꓸ<any, (nint, error)> f1 = fmt.Println;
-    var f1ʗ1 = f1;
-    defer(ᴛ1 => f1ʗ1(ᴛ1), (@string)"Fourth", ref ᒐ);
+    defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1), f1, (@string)"Fourth", ref ᒐ);
 
     var msgs = new channel<@string>(2);
     var cancel = makeStop("stopped", msgs.AsSendOnly());
-    var cancelʗ1 = cancel;
-    defer(() => cancelʗ1(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
     var msgsʗ1 = msgs;
     goǃ(ᴛ0 => ᴛ0(), makeStop("go-stopped", msgsʗ1.AsSendOnly()));
     fmt.Println(ᐸꟷ(msgs));

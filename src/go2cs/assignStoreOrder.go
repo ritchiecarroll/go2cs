@@ -21,23 +21,28 @@ import (
 
 // defineStoresEarly reports whether writing a mixed `:=` (or an `=` with a blank target) as one statement per target
 // lets a right-hand side see an earlier target's store: a later right-hand side names the target, holds a call or a
-// receive while something other than this statement can reach the target (varIsShared), or reads through a pointer or a
-// slice while one can lead to the target (varAddressTaken).
+// receive or can panic while something other than this statement can reach the target (varIsShared), or reads through a
+// pointer or a slice while one can lead to the target (varAddressTaken). An element, a field or a dereference, which only
+// an `=` with a blank target has here, is in reach of other code.
 func (v *Visitor) defineStoresEarly(lhsExprs, rhsExprs []ast.Expr) bool {
 	if v.lhsReusedInLaterRhs(lhsExprs, rhsExprs) {
 		return true
 	}
 
 	for i, lhs := range lhsExprs {
+		later := rhsExprs[min(i+1, len(rhsExprs)):]
+		canSeeOrStop := slices.ContainsFunc(later, v.runsOtherCode) || slices.ContainsFunc(later, v.readMayPanic)
 		ident, isIdent := ast.Unparen(lhs).(*ast.Ident)
+
+		if !isIdent && canSeeOrStop {
+			return true
+		}
 
 		if !isIdent || ident.Name == "_" || !v.isReassignment(ident) {
 			continue
 		}
 
-		later := rhsExprs[min(i+1, len(rhsExprs)):]
-
-		if slices.ContainsFunc(later, v.runsOtherCode) && v.varIsShared(v.info.ObjectOf(ident)) ||
+		if canSeeOrStop && v.varIsShared(v.info.ObjectOf(ident)) ||
 			slices.ContainsFunc(later, v.readsThroughPointer) && v.varAddressTaken(v.info.ObjectOf(ident)) {
 			return true
 		}
@@ -247,4 +252,18 @@ func (v *Visitor) variableHolding(expr ast.Expr) ast.Expr {
 			return expr
 		}
 	}
+}
+
+// assignSeparator is what follows one target of an assignment that is written as one statement per target. The clauses
+// of a C# for hold a list of expressions, `for (n = 2, _ = k; …)`, and no semicolon of their own.
+func (v *Visitor) assignSeparator(format FormattingContext, last bool) string {
+	if !format.includeSemiColon && (last || format.forInit || v.inForPost) {
+		if last {
+			return ""
+		}
+
+		return ", "
+	}
+
+	return ";"
 }

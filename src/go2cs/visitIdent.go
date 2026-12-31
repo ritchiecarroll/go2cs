@@ -107,8 +107,9 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 
 	if strings.HasPrefix(name, PointerPrefix) || definedOverNamedPointer {
 		// Handle pointer types
-		v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), "", access, localNameRecord)
-		v.writeString(target, "%s%spartial struct %s%s;", overNamedDimsComment(identType), access, getSanitizedIdentifier(name), goTypeComment)
+		typeParams, constraints := v.namedPointerGenericDefinition(identType)
+		v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType)+v.definedShapeAttr(identType))
+		v.writeString(target, "%s%spartial struct %s%s%s%s;", overNamedDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 		usesUnsafeCode = true
 	} else {
 		// A defined type over a struct that carries fixed-size ARRAY fields inherits the by-value
@@ -122,7 +123,7 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 		// `ID<T>` (CS0308).
 		typeParams, constraints := v.getGenericDefinition(identType)
 		typeParams = v.liftedDeclTypeParams(identType, typeParams)
-		inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+wrapperValueCloneAttr(identType)+v.tiedPromotionAttrs(identType))
+		inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.definedShapeAttr(identType)+wrapperValueCloneAttr(identType)+v.tiedPromotionAttrs(identType))
 
 		v.writeString(target, "%s%s%spartial struct %s%s%s%s;", inlineAttrs, overNamedDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 	}
@@ -174,6 +175,8 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 		return nil
 	}
 
+	declared := map[*types.TypeParam]bool{}
+
 	used := map[string]bool{}
 
 	var mentioned []string
@@ -188,6 +191,11 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 
 		switch shape := current.(type) {
 		case *types.TypeParam:
+			// A generic local type declares this one itself (`type box[K any] struct{ k K }`).
+			if declared[shape] {
+				return
+			}
+
 			// An ERASED parameter is not in the emitted generic parameter list: it renders as its pointer type, so a
 			// local type over it binds what that pointer type mentions (`struct{ p P }` under `[P *T, T any]` binds
 			// T, under `[P *cell]` nothing).
@@ -236,9 +244,15 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 			// (`main.plain[int,string]` for `type plain struct{ n int }` in `func f[K comparable, V any]`): each
 			// instantiation is a type of its own, so two lifts that bound only the parameters the type uses were one
 			// C# type where Go has two. An erased parameter binds what its pointer type mentions.
-			if shape.TypeArgs().Len() == 0 && functionLocalNamed(shape) {
-				for _, typeParam := range localTypeEnclosingParams(shape) {
+			if functionLocalNamed(shape) {
+				for _, typeParam := range localTypeEnclosingParams(shape.Origin()) {
 					walk(typeParam, depth+1)
+				}
+
+				if shape.Origin() == shape {
+					for i := range shape.TypeParams().Len() {
+						declared[shape.TypeParams().At(i)] = true
+					}
 				}
 			}
 

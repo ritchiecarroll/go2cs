@@ -52,39 +52,29 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<@in, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Promoted = true)]
 [assembly: GoImplement<@in, go.ConstraintStructEmbeddedInterface.lib_package.Logger>]
 [assembly: GoImplement<@is, @lock>(ConstraintProxy = true)]
-[assembly: GoImplement<@is, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Pointer = true)]
 [assembly: GoImplement<@is, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Promoted = true)]
 [assembly: GoImplement<@is, go.ConstraintStructEmbeddedInterface.lib_package.Logger>]
 [assembly: GoImplement<@is, go.ConstraintStructEmbeddedInterface.lib_package.Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<@out, @lock>(ConstraintProxy = true)]
 [assembly: GoImplement<@out, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Promoted = true)]
 [assembly: GoImplement<@out, go.ConstraintStructEmbeddedInterface.lib_package.Logger>]
-[assembly: GoImplement<@params, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Pointer = true)]
 [assembly: GoImplement<@params, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Promoted = true)]
 [assembly: GoImplement<@params, go.ConstraintStructEmbeddedInterface.lib_package.Logger>]
 [assembly: GoImplement<@params, go.ConstraintStructEmbeddedInterface.lib_package.Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<Namer, go.ConstraintStructEmbeddedInterface.lib_package.Namer>(Promoted = true)]
 [assembly: GoImplement<Namer, go.ConstraintStructEmbeddedInterface.lib_package.Namer>]
-[assembly: GoImplement<a1, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Pointer = true)]
 [assembly: GoImplement<a1, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Promoted = true)]
 [assembly: GoImplement<a1, go.ConstraintStructEmbeddedInterface.lib_package.Logger>]
-[assembly: GoImplement<a1, go.ConstraintStructEmbeddedInterface.lib_package.Namer>(ConstraintProxy = true)]
-[assembly: GoImplement<a2, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Pointer = true)]
 [assembly: GoImplement<a2, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Promoted = true)]
 [assembly: GoImplement<a2, go.ConstraintStructEmbeddedInterface.lib_package.Logger>]
-[assembly: GoImplement<a3, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Pointer = true)]
 [assembly: GoImplement<a3, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Promoted = true)]
 [assembly: GoImplement<a3, go.ConstraintStructEmbeddedInterface.lib_package.Logger>]
-[assembly: GoImplement<a4, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Pointer = true)]
 [assembly: GoImplement<a4, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Promoted = true)]
 [assembly: GoImplement<a4, go.ConstraintStructEmbeddedInterface.lib_package.Logger>]
-[assembly: GoImplement<a5, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Pointer = true)]
 [assembly: GoImplement<a5, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Promoted = true)]
 [assembly: GoImplement<a5, go.ConstraintStructEmbeddedInterface.lib_package.Logger>]
-[assembly: GoImplement<a6, go.ConstraintStructEmbeddedInterface.lib_package.Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<a6, go.ConstraintStructEmbeddedInterface.lib_package.Namer>]
 [assembly: GoImplement<a8, go.ConstraintStructEmbeddedInterface.lib_package.Logger>]
-[assembly: GoImplement<a8, go.ConstraintStructEmbeddedInterface.lib_package.Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<bytes_package.Buffer, io_package.ReadWriter>(Pointer = true)]
 [assembly: GoImplement<deep, go.ConstraintStructEmbeddedInterface.lib_package.Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<deep, go.ConstraintStructEmbeddedInterface.lib_package.Setter>(ConstraintProxy = true)]
@@ -97,9 +87,6 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<embS, go.ConstraintStructEmbeddedInterface.lib_package.Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<embS, go.ConstraintStructEmbeddedInterface.lib_package.Setter>(ConstraintProxy = true)]
 [assembly: GoImplement<embS, go.ConstraintStructEmbeddedInterface.lib_package.Setter>(Promoted = true)]
-[assembly: GoImplement<g1<@string>, go.ConstraintStructEmbeddedInterface.lib_package.Logger>]
-[assembly: GoImplement<g1<nint>, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Pointer = true)]
-[assembly: GoImplement<g2<nint>, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Pointer = true)]
 [assembly: GoImplement<g2<nint>, go.ConstraintStructEmbeddedInterface.lib_package.Namer>]
 [assembly: GoImplement<go.ConstraintStructEmbeddedInterface.lib_package.Deep, go.ConstraintStructEmbeddedInterface.lib_package.Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<go.ConstraintStructEmbeddedInterface.lib_package.Log, @lock>(ConstraintProxy = true)]
@@ -108,21 +95,17 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<go.ConstraintStructEmbeddedInterface.lib_package.Named, go.ConstraintStructEmbeddedInterface.lib_package.Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<go.ConstraintStructEmbeddedInterface.lib_package.Ptr, go.ConstraintStructEmbeddedInterface.lib_package.Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<kv, go.ConstraintStructEmbeddedInterface.lib_package.Pair<nint>>(Pointer = true)]
-[assembly: GoImplement<nested, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Pointer = true)]
 [assembly: GoImplement<over, go.ConstraintStructEmbeddedInterface.lib_package.Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<over, go.ConstraintStructEmbeddedInterface.lib_package.Setter>(ConstraintProxy = true)]
 [assembly: GoImplement<over, go.ConstraintStructEmbeddedInterface.lib_package.Setter>(Pointer = true)]
 [assembly: GoImplement<own, go.ConstraintStructEmbeddedInterface.lib_package.Logger>(Pointer = true)]
-[assembly: GoImplement<p1, go.ConstraintStructEmbeddedInterface.lib_package.Pair<nint>>(Pointer = true)]
 [assembly: GoImplement<p1, go.ConstraintStructEmbeddedInterface.lib_package.Pair<nint>>(Promoted = true)]
 [assembly: GoImplement<p1, go.ConstraintStructEmbeddedInterface.lib_package.Pair<nint>>]
-[assembly: GoImplement<p2<nint>, go.ConstraintStructEmbeddedInterface.lib_package.Pair<nint>>(Pointer = true)]
 [assembly: GoImplement<p2<nint>, go.ConstraintStructEmbeddedInterface.lib_package.Pair<nint>>]
-[assembly: GoImplement<rd, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<rd, io_package.Reader>(Promoted = true)]
 [assembly: GoImplement<rd, io_package.Reader>]
 [assembly: GoImplement<rw, io_package.ReadWriter>(Promoted = true)]
-[assembly: GoImplement<rw, io_package.Reader>(Pointer = true)]
+[assembly: GoImplement<rw, io_package.Reader>]
 [assembly: GoImplement<str, fmt_package.Stringer>]
 [assembly: GoImplement<strings_package.Reader, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<two, fmt_package.Stringer>(Promoted = true)]
@@ -153,7 +136,7 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("main.go", "main.cs", "ACM6gIAADhyUkJTAgKSQlJTAgKSCgoKmpoKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "56-60:1;82-82:1;83-83:2", "", "", "", "84:39,85:9")]
 [assembly: GoPositionMap("pairs.go", "pairs.cs", "AAsWwoIACAqiooKCggAJDNKilAAkNJCUgoKSgoKCgpSSgoKCgoKClJKCgpSSgoKCgoKClIKUgJKAkoA=", "62-62:1;63-69:2;70-78:3;79-83:4;84-92:5;93-95:6;96-96:7;97-97:8;98-98:9")]
-[assembly: GoPositionMap("witness.go", "witness.cs", "AAwW0oKUpqKigoKCgrjSopSmwqKCgpTqkoCAgABkUAARCIKCgqaCmIKCgoCAkpCAkpCAkpCAkpCAkpCSkpSQgJKQkoCSgJKClICSkICSgJKAkoCSgg==", "92-96:1;103-103:1;105-105:2;106-106:3;107-107:4;108-108:5;109-109:6;110-110:7;111-113:8;114-114:9;115-115:10;116-116:11;117-117:12;118-120:13;121-121:14;122-122:15;123-123:16;124-124:17;125-125:18", "", "", "", "197:43,198:9")]
+[assembly: GoPositionMap("witness.go", "witness.cs", "AAwW0oKUpqKigoKCgrjSopSmwqKCgpTqkoCAgABnUAARCIKCgqaCmIKCgoCAkpCAkpCAkpCAkpCAkpCSkpSQgJKQkoCSgJKClICSkICSgJKAkoCSgg==", "92-96:1;103-103:1;105-105:2;106-106:3;107-107:4;108-108:5;109-109:6;110-110:7;111-113:8;114-114:9;115-115:10;116-116:11;117-117:12;118-120:13;121-121:14;122-122:15;123-123:16;124-124:17;125-125:18", "", "", "", "200:43,201:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -233,14 +216,23 @@ public static partial class main_package
     internal readonly partial struct @isжlibꓸLoggerΔshape : libꓸLoggerΔshape<ж<@is>> { public static @string Logf(ж<@is> self, @string f, params global::go.variadic<any> a) => self.Value.@in.Logged.Logger.Logf(f, a); public static (nint, error) Move(ж<@is> self, nint dx, nint dy, ж<slice<nint>> into) => self.Value.@in.Logged.Logger.Move(dx, dy, into); public static @string Name(ж<@is> self) => self.Value.@in.Logged.Logger.Name(); public static void Reset(ж<@is> self) => self.Value.@in.Logged.Logger.Reset(); }
     internal readonly partial struct @paramsжlibꓸLoggerΔshape : libꓸLoggerΔshape<ж<@params>> { public static @string Logf(ж<@params> self, @string f, params global::go.variadic<any> a) => self.Value.@out.Value.Logger.Logf(f, a); public static (nint, error) Move(ж<@params> self, nint dx, nint dy, ж<slice<nint>> into) => self.Value.@out.Value.Logger.Move(dx, dy, into); public static @string Name(ж<@params> self) => self.Value.@out.Value.Logger.Name(); public static void Reset(ж<@params> self) => self.Value.@out.Value.Logger.Reset(); }
     internal readonly partial struct a1жlibꓸLoggerΔshape : libꓸLoggerΔshape<ж<a1>> { public static @string Logf(ж<a1> self, @string f, params global::go.variadic<any> a) => self.Value.Logger.Logf(f, a); public static (nint, error) Move(ж<a1> self, nint dx, nint dy, ж<slice<nint>> into) => self.Value.Logger.Move(dx, dy, into); public static @string Name(ж<a1> self) => self.Value.Logger.Name(); public static void Reset(ж<a1> self) => self.Value.Logger.Reset(); }
+    internal readonly partial struct a2жlibꓸLoggerΔshape : libꓸLoggerΔshape<ж<a2>> { public static @string Logf(ж<a2> self, @string f, params global::go.variadic<any> a) => self.Value.a1.Logger.Logf(f, a); public static (nint, error) Move(ж<a2> self, nint dx, nint dy, ж<slice<nint>> into) => self.Value.a1.Logger.Move(dx, dy, into); public static @string Name(ж<a2> self) => self.Value.a1.Logger.Name(); public static void Reset(ж<a2> self) => self.Value.a1.Logger.Reset(); }
     internal readonly partial struct a3жlibꓸLoggerΔshape : libꓸLoggerΔshape<ж<a3>> { public static @string Logf(ж<a3> self, @string f, params global::go.variadic<any> a) => self.Value.a2.Value.a1.Logger.Logf(f, a); public static (nint, error) Move(ж<a3> self, nint dx, nint dy, ж<slice<nint>> into) => self.Value.a2.Value.a1.Logger.Move(dx, dy, into); public static @string Name(ж<a3> self) => self.Value.a2.Value.a1.Logger.Name(); public static void Reset(ж<a3> self) => self.Value.a2.Value.a1.Logger.Reset(); }
+    internal readonly partial struct a4жlibꓸLoggerΔshape : libꓸLoggerΔshape<ж<a4>> { public static @string Logf(ж<a4> self, @string f, params global::go.variadic<any> a) => self.Value.Logged.Logger.Logf(f, a); public static (nint, error) Move(ж<a4> self, nint dx, nint dy, ж<slice<nint>> into) => self.Value.Logged.Logger.Move(dx, dy, into); public static @string Name(ж<a4> self) => self.Value.Logged.Logger.Name(); public static void Reset(ж<a4> self) => self.Value.Logged.Logger.Reset(); }
     internal readonly partial struct a5жlibꓸLoggerΔshape : libꓸLoggerΔshape<ж<a5>> { public static @string Logf(ж<a5> self, @string f, params global::go.variadic<any> a) => self.Value.Logged.Value.Logger.Logf(f, a); public static (nint, error) Move(ж<a5> self, nint dx, nint dy, ж<slice<nint>> into) => self.Value.Logged.Value.Logger.Move(dx, dy, into); public static @string Name(ж<a5> self) => self.Value.Logged.Value.Logger.Name(); public static void Reset(ж<a5> self) => self.Value.Logged.Value.Logger.Reset(); }
+    internal readonly partial struct g1жlibꓸLoggerΔshape<T> : libꓸLoggerΔshape<ж<g1<T>>> { public static @string Logf(ж<g1<T>> self, @string f, params global::go.variadic<any> a) => self.Value.Logger.Logf(f, a); public static (nint, error) Move(ж<g1<T>> self, nint dx, nint dy, ж<slice<nint>> into) => self.Value.Logger.Move(dx, dy, into); public static @string Name(ж<g1<T>> self) => self.Value.Logger.Name(); public static void Reset(ж<g1<T>> self) => self.Value.Logger.Reset(); }
     internal readonly partial struct g2жlibꓸLoggerΔshape<T> : libꓸLoggerΔshape<ж<g2<T>>> { public static @string Logf(ж<g2<T>> self, @string f, params global::go.variadic<any> a) => self.Value.g1.Logger.Logf(f, a); public static (nint, error) Move(ж<g2<T>> self, nint dx, nint dy, ж<slice<nint>> into) => self.Value.g1.Logger.Move(dx, dy, into); public static @string Name(ж<g2<T>> self) => self.Value.g1.Logger.Name(); public static void Reset(ж<g2<T>> self) => self.Value.g1.Logger.Reset(); }
+    internal readonly partial struct nestedжlibꓸLoggerΔshape : libꓸLoggerΔshape<ж<nested>> { public static @string Logf(ж<nested> self, @string f, params global::go.variadic<any> a) => self.Value.own.Logger.Logf(f, a); public static (nint, error) Move(ж<nested> self, nint dx, nint dy, ж<slice<nint>> into) => self.Value.own.Logger.Move(dx, dy, into); public static @string Name(ж<nested> self) => self.Name(); public static void Reset(ж<nested> self) => self.Value.own.Logger.Reset(); }
+    internal readonly partial struct ownжlibꓸLoggerΔshape : libꓸLoggerΔshape<ж<own>> { public static @string Logf(ж<own> self, @string f, params global::go.variadic<any> a) => self.Value.Logger.Logf(f, a); public static (nint, error) Move(ж<own> self, nint dx, nint dy, ж<slice<nint>> into) => self.Value.Logger.Move(dx, dy, into); public static @string Name(ж<own> self) => self.Name(); public static void Reset(ж<own> self) => self.Value.Logger.Reset(); }
     internal readonly partial struct p1жlibꓸPairΔshape : libꓸPairΔshape<ж<p1>, nint> { public static nint Key(ж<p1> self) => self.Value.Pair.Key(); public static nint Put(ж<p1> self, nint p0) => self.Value.Pair.Put(p0); }
     internal readonly partial struct p2жlibꓸPairΔshape<A> : libꓸPairΔshape<ж<p2<A>>, A> { public static A Key(ж<p2<A>> self) => self.Value.Pair.Key(); public static A Put(ж<p2<A>> self, A p0) => self.Value.Pair.Put(p0); }
+    internal readonly partial struct rdжioꓸReaderΔshape : ioꓸReaderΔshape<ж<rd>> { public static (nint, error) Read(ж<rd> self, slice<byte> p) => self.Value.Reader.Read(p); }
+    internal readonly partial struct rwжioꓸReaderΔshape : ioꓸReaderΔshape<ж<rw>> { public static (nint, error) Read(ж<rw> self, slice<byte> p) => self.Value.ReadWriter.Read(p); }
     internal readonly partial struct viaAliasжlibꓸLoggerΔshape : libꓸLoggerΔshape<ж<viaAlias>> { public static @string Logf(ж<viaAlias> self, @string f, params global::go.variadic<any> a) => self.Value.alias.Logf(f, a); public static (nint, error) Move(ж<viaAlias> self, nint dx, nint dy, ж<slice<nint>> into) => self.Value.alias.Move(dx, dy, into); public static @string Name(ж<viaAlias> self) => self.Value.alias.Name(); public static void Reset(ж<viaAlias> self) => self.Value.alias.Reset(); }
+    public interface ioꓸReaderΔshape<T> { static abstract (nint, error) Read(T self, slice<byte> p); }
     public interface libꓸLoggerΔshape<T> { static abstract @string Logf(T self, @string f, params global::go.variadic<any> a); static abstract (nint, error) Move(T self, nint dx, nint dy, ж<slice<nint>> into); static abstract @string Name(T self); static abstract void Reset(T self); }
     public interface libꓸPairΔshape<T, A> { static abstract A Key(T self); static abstract A Put(T self, A p0); }
+    public readonly partial struct ioꓸReaderΔshapeOf<T> : ioꓸReaderΔshape<T> where T : io_package.Reader { public static (nint, error) Read(T self, slice<byte> p) => self.Read(p); }
     public readonly partial struct libꓸLoggedжlibꓸLoggerΔshape : libꓸLoggerΔshape<ж<global::go.ConstraintStructEmbeddedInterface.lib_package.Logged>> { public static @string Logf(ж<global::go.ConstraintStructEmbeddedInterface.lib_package.Logged> self, @string f, params global::go.variadic<any> a) => self.Value.Logger.Logf(f, a); public static (nint, error) Move(ж<global::go.ConstraintStructEmbeddedInterface.lib_package.Logged> self, nint dx, nint dy, ж<slice<nint>> into) => self.Value.Logger.Move(dx, dy, into); public static @string Name(ж<global::go.ConstraintStructEmbeddedInterface.lib_package.Logged> self) => self.Value.Logger.Name(); public static void Reset(ж<global::go.ConstraintStructEmbeddedInterface.lib_package.Logged> self) => self.Value.Logger.Reset(); }
     public readonly partial struct libꓸLoggerΔshapeOf<T> : libꓸLoggerΔshape<T> where T : ConstraintStructEmbeddedInterface.lib_package.Logger { public static @string Logf(T self, @string f, params global::go.variadic<any> a) => self.Logf(f, a); public static (nint, error) Move(T self, nint dx, nint dy, ж<slice<nint>> into) => self.Move(dx, dy, into); public static @string Name(T self) => self.Name(); public static void Reset(T self) => self.Reset(); }
     public readonly partial struct libꓸPairΔshapeOf<T, A> : libꓸPairΔshape<T, A> where T : ConstraintStructEmbeddedInterface.lib_package.Pair<A> { public static A Key(T self) => self.Key(); public static A Put(T self, A p0) => self.Put(p0); }

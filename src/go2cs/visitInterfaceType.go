@@ -65,7 +65,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 	// type, since a lift has no *types.Object) and must emit `public`, exactly as the struct twin does
 	// (liftedIsPublicized in visitStructType). Unconsulted, the lift fell to the function-local
 	// `internal` below and was less accessible than the public method taking it (CS0051).
-	if access == "" && lifted && (sharedAnonTypeIsPublic(v.info.TypeOf(interfaceType)) || isPublicizedLiftedType(identType) || isPublicizedLiftedType(v.info.TypeOf(interfaceType))) {
+	if access == "" && lifted && (sharedAnonTypeIsPublic(v.info.TypeOf(interfaceType)) || isPublicizedLiftedType(identType) || isPublicizedLiftedType(v.info.TypeOf(interfaceType)) || constraintLift && equalInlineConstraintIsPublic(identType)) {
 		access = "public "
 	}
 
@@ -107,9 +107,11 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 
 					// Check if the return type is an anonymous interface
 					if interfaceType, exprType := v.extractInterfaceType(resultField.Type); interfaceType != nil && !v.liftedTypeExists(interfaceType) {
-						v.indentLevel += indentOffset
+						// The declaration of an interface begins with its indent, which a package level one has none of to give up.
+						savedIndentLevel := v.indentLevel
+						v.indentLevel = max(savedIndentLevel+indentOffset, 0)
 						v.visitInterfaceType(interfaceType, exprType, fieldName, resultField.Comment, true, target)
-						v.indentLevel -= indentOffset
+						v.indentLevel = savedIndentLevel
 					}
 				}
 			}
@@ -127,9 +129,10 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 
 						// Check if the parameter type is an anonymous interface
 						if interfaceType, exprType := v.extractInterfaceType(paramField.Type); interfaceType != nil && !v.liftedTypeExists(interfaceType) {
-							v.indentLevel += indentOffset
+							savedIndentLevel := v.indentLevel
+							v.indentLevel = max(savedIndentLevel+indentOffset, 0)
 							v.visitInterfaceType(interfaceType, exprType, fmt.Sprintf("%s_%s", name, paramName.Name), paramField.Comment, true, target)
-							v.indentLevel -= indentOffset
+							v.indentLevel = savedIndentLevel
 						}
 					}
 				}
@@ -221,11 +224,14 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		// own `-tests`, both false, 0 in the five reflect-importer canaries' `-tests`.)
 		// A lift that closes over type parameters is never reused or registered by signature: its
 		// signature text names `T`/`V`, which mean something different in every generic declaration.
-		// The same holds for a generic interface declared in a function, whose parameters are its own.
-		if signatureType := v.getType(interfaceType, false); signatureType != nil && len(capturedTypeParams) == 0 && !declaresTypeParams(identType) && !witnessLift {
+		// Nor does `type near interface{ N() }` in a function reuse the lift of `interface{ N() }`, or lend it its own: a
+		// declared type is identical to no other.
+		_, declared := identType.(*types.Named)
+
+		if signatureType := v.getType(interfaceType, false); signatureType != nil && len(capturedTypeParams) == 0 && !declared && !witnessLift {
 			signature := liftSignature(signatureType)
 			existing := lookupDynamicTypeName(signature)
-			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing) || noPublicMemberNames(signatureType))
+			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing) || v.liftMayBeInternal(name, signatureType))
 
 			// The PRODUCTION-registry arm carries an accessibility question the same-pass arm above
 			// cannot have: its candidate may live in ANOTHER assembly, and this arm emits no
@@ -243,7 +249,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 			if existing == "" {
 				existing = lookupProductionDynamicTypeName(signature)
 				admissible = productionLiftReuseReachable(existing, v.options) &&
-					(v.inFunction || !liftNameNeedsPublicType(name))
+					(v.inFunction || !liftNameNeedsPublicType(name) || v.productionLiftFitsLiteral(name, signature, signatureType))
 			}
 
 			// An IMPORTED package's public lift of an identical interface (importedIdenticalInterfaceLift), the twin of
@@ -285,7 +291,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		// (crypto/x509's `permitted` and `excluded`): reuse the first lift, never across declarations.
 		capturedKey := ""
 
-		if len(capturedTypeParams) > 0 {
+		if len(capturedTypeParams) > 0 && !declaresTypeParams(identType) {
 			capturedKey = capturedLiftKey(capturedTypeParams, v.getType(interfaceType, false))
 
 			if existing, ok := v.capturedLiftNames[capturedKey]; ok {
@@ -313,7 +319,8 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 			v.capturedLiftNames[capturedKey] = interfaceTypeName
 		}
 
-		if len(capturedTypeParams) > 0 {
+		// A generic one keeps its bare name here: each use writes the arguments (localGenericOuterParams).
+		if len(capturedTypeParams) > 0 && !declaresTypeParams(identType) {
 			liftedReference += liftedTypeParamList(capturedTypeParamNames(capturedTypeParams))
 			v.registerCapturedInterfaceLift(v.getType(interfaceType, false), interfaceTypeName, access)
 		}
@@ -337,7 +344,10 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		}
 
 		if t := v.getType(interfaceType, false); t != nil && shared {
-			registerDynamicTypeName(liftSignature(t), interfaceTypeName)
+			if !declared {
+				registerDynamicTypeName(liftSignature(t), interfaceTypeName)
+			}
+
 			access = publicMemberLiftAccess(t, interfaceTypeName, access)
 			recordLiftDeclaredPublic(interfaceTypeName, access)
 		}
@@ -385,6 +395,11 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		}
 	}
 
+	demandedBases := slices.DeleteFunc(v.demandedConstraintBases(interfaceType, identType), func(demand constraintDemand) bool {
+		_, canonical := v.demandedBaseNames(demand)
+		return slices.Contains(canonicalStructuralBases, canonical)
+	})
+
 	result := &strings.Builder{}
 	inheritedInterfaces := []string{}
 	canonicalInheritedInterfaces := []string{}
@@ -429,6 +444,23 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		baseSupplied[name] = true
 	}
 
+	// An unnamed interface the package spells with other embeds too has those as its bases (unitedInterfaceLifts.go).
+	var united *unitedInterface
+
+	if lifted && len(capturedTypeParams) == 0 {
+		if iface, ok := v.getType(interfaceType, false).(*types.Interface); ok && spellsNamedEmbeds(iface) {
+			united = unitedInterfaceOf(iface)
+		}
+	}
+
+	demandedMembers := map[string]bool{}
+
+	for _, base := range demandedBases {
+		for method := range base.base.Underlying().(*types.Interface).Methods() {
+			demandedMembers[method.Name()] = true
+		}
+	}
+
 	for _, method := range interfaceType.Methods.List {
 		if len(method.Names) == 1 {
 			// A declared member covered by a structural base is inherited, not re-declared —
@@ -471,7 +503,9 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 			// the marker resolves to `new ` exactly then, and to nothing everywhere else.
 			memberModifier := ""
 
-			if lifted && len(capturedTypeParams) == 0 {
+			if demandedMembers[goMethodName] || united != nil && united.supplies(goMethodName) {
+				memberModifier = "new "
+			} else if lifted && len(capturedTypeParams) == 0 {
 				memberModifier = dynamicNewMarker(interfaceTypeName)
 			} else if !lifted && baseSupplied[goMethodName] {
 				memberModifier = "new "
@@ -504,7 +538,13 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 
 				// If type constraint constains any methods, add it to the inherited interfaces
 				if methodCount > 0 {
-					inheritedInterfaces = append(inheritedInterfaces, fmt.Sprintf("%s<%s>", v.convExpr(method.Type, nil), TypeT))
+					implementer := fmt.Sprintf("<%s>", TypeT)
+
+					if embed, ok := v.getType(method.Type, false).Underlying().(*types.Interface); ok && interfaceTermsAreFuncs(embed) {
+						implementer = ""
+					}
+
+					inheritedInterfaces = append(inheritedInterfaces, v.convExpr(method.Type, nil)+implementer)
 				}
 			} else {
 				// Go's built-in `comparable` is not a C# base. It admits every ==-able type, a set no
@@ -594,6 +634,21 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 	// A member a declared embed and a structural base supply through different C# declarations is the same ambiguity
 	// (getStructuralInterfaceBases), re-declared the same way unless the interface already declares it.
 	v.writeStructuralSplitMethods(result, interfaceType, structuralSplit, innerIndent)
+	v.writeDemandedMethods(result, interfaceType, demandedBases, structuralSplit, innerIndent)
+
+	if united != nil {
+		iface := v.getType(interfaceType, false).(*types.Interface)
+		own, _ := namedEmbedsOf(iface)
+
+		for _, embed := range united.embeds {
+			if !holdsType(own, embed) {
+				inheritedInterfaces = append(inheritedInterfaces, v.getCSharpTypeName(embed))
+				canonicalInheritedInterfaces = append(canonicalInheritedInterfaces, convertToCSTypeName(v.getFullyQualifiedTypeName(embed, false)))
+			}
+		}
+
+		v.writeUnitedMethods(result, iface, united, innerIndent)
+	}
 
 	v.indentLevel--
 	result.WriteString(v.indent(v.indentLevel))
@@ -607,6 +662,13 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		}
 	}
 
+	for _, base := range demandedBases {
+		if name, canonical := v.demandedBaseNames(base); !slices.Contains(inheritedInterfaces, name) {
+			inheritedInterfaces = append(inheritedInterfaces, name)
+			canonicalInheritedInterfaces = append(canonicalInheritedInterfaces, canonical)
+		}
+	}
+
 	inheritedResult := ""
 
 	// The CRTP `<ΔT>` marker list serves Go's ARITY-0 constraint interfaces (`Ordered`,
@@ -616,7 +678,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 	// comment follows it (go2cs-gen reads the comment after the list's `>`).
 	crtpTypeParams := ""
 
-	if len(typeConstraints) > 0 && genericTypeParams == "" {
+	if iface, ok := v.info.TypeOf(interfaceType).(*types.Interface); len(typeConstraints) > 0 && genericTypeParams == "" && !(ok && iface.NumMethods() > 0 && interfaceTermsAreFuncs(iface)) {
 		crtpTypeParams = fmt.Sprintf("<%s>", TypeT)
 	}
 
@@ -696,7 +758,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 
 	if lifted && v.inFunction {
 		if named, ok := identType.(*types.Named); ok {
-			localNameAttr = fmt.Sprintf("[GoLocalName(\"%s\")] ", named.Obj().Name())
+			localNameAttr = v.goLocalNameStamp(named)
 		}
 	} else if !v.inFunction {
 		// A package-level interface whose Go name starts with Δ keeps it in a [GoName] stamp (localNameAttrFor).
@@ -1076,8 +1138,8 @@ func (v *Visitor) embeddedInterfaceMethodNames(interfaceType *ast.InterfaceType)
 // reaches through two or more DISTINCT declaring interfaces and does not declare itself (see the call site). The
 // spelling is the one go/types gives the merged method. The predicate is overlappingInterfaceMethodOwner's, so a
 // call site is cast exactly where its receiver's interface redeclares: one declaring interface reached by two embed
-// paths is no overlap, and neither is a method the interface declares itself. An interface that is not a method
-// set (a constraint) is no value type and keeps its own machinery.
+// paths is no overlap, and neither is a method the interface declares itself. A constraint with types beside its methods
+// (`interface{ *T; one; two }`) is asked for them through a type parameter, and is as ambiguous.
 func (v *Visitor) writeMergedEmbeddedMethods(result *strings.Builder, interfaceType *ast.InterfaceType, indent string) {
 	ifaceType := v.getType(interfaceType, false)
 
@@ -1087,7 +1149,7 @@ func (v *Visitor) writeMergedEmbeddedMethods(result *strings.Builder, interfaceT
 
 	iface, isInterface := ifaceType.Underlying().(*types.Interface)
 
-	if !isInterface || !iface.IsMethodSet() {
+	if !isInterface {
 		return
 	}
 
@@ -1108,6 +1170,12 @@ func (v *Visitor) writeMergedEmbeddedMethods(result *strings.Builder, interfaceT
 			continue
 		}
 
+		// lib's seal and this package's are two methods of one name, and C# has one member of it (CS0111): this package's,
+		// the only one it can call. The other package's stays the member of the interface that declares it.
+		if method.Pkg() != v.pkg && hasMethodOfSameName(iface, method) {
+			continue
+		}
+
 		if v.options.includeComments {
 			names := make([]string, len(declarers))
 
@@ -1123,6 +1191,17 @@ func (v *Visitor) writeMergedEmbeddedMethods(result *strings.Builder, interfaceT
 
 		result.WriteString(fmt.Sprintf("%s%s%snew %s %s(%s);%s", indent, goNameAttr(method.Name(), getSanitizedFunctionName(method.Name())), returnSigDimsAttribute(signature), v.generateResultSignature(signature), getSanitizedFunctionName(method.Name()), parameterSignature, v.newline))
 	}
+}
+
+// hasMethodOfSameName reports whether iface has another method of method's name: an unexported one of another package.
+func hasMethodOfSameName(iface *types.Interface, method *types.Func) bool {
+	for i := 0; i < iface.NumMethods(); i++ {
+		if other := iface.Method(i); other.Name() == method.Name() && other.Id() != method.Id() {
+			return true
+		}
+	}
+
+	return false
 }
 
 // writeStructuralSplitMethods redeclares, as `new` members, each member of split the interface neither declares itself

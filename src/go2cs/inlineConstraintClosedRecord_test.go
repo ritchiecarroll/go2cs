@@ -111,7 +111,7 @@ func (n *node) Less(o *node) bool { return n.k < o.k }
 		{"value record", info, "[assembly: GoImplement<age, Ord_T<age>>]"},
 		{"pointer proxy record", info, "[assembly: GoImplement<node, Ord_T<node>>(ConstraintProxy = true)]"},
 		{"pointer proxy at the instantiation", use, "new Ord<nodeжOrd_T>("},
-		{"a type that holds its parameter keeps the box", use, "new Held<ж<node>, nodeжHeld_TΔshape>("},
+		{"a type that holds its parameter keeps the box", use, "new Held<ж<node>, nodeжOrd_TΔshape>("},
 		{"control: named value record", info, "[assembly: GoImplement<age, Lesser<age>>]"},
 		{"control: named proxy at the instantiation", use, "new Ord2<nodeжLesser>("},
 	} {

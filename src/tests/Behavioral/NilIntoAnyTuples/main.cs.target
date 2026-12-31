@@ -103,7 +103,8 @@ internal static void more() {
     // for k, v = range pairs
     var rangeᴛ1 = new golib.RangeFuncState();
     pairs([GoFunc("more-range1")] (nint pᴛ1, ж<T> pᴛ2) => {
-        (Ꮡk.ValueSlot, Ꮡv.ValueSlot) = (pᴛ1, pᴛ2.OrTypedNil());
+        Ꮡk.ValueSlot = pᴛ1;
+        Ꮡv.ValueSlot = pᴛ2.OrTypedNil();
         rangeᴛ1.Enter();
         fmt.Println("rangefunc", Ꮡk.ValueSlot, Ꮡv.ValueSlot == nil);
         return rangeᴛ1.Continue();

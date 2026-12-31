@@ -36,7 +36,6 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<pod, go.WitnessTupleInterfaceSlot.lib_package.Reacher>(ConstraintProxy = true)]
 [assembly: GoImplement<pod, go.WitnessTupleInterfaceSlot.lib_package.Reacher>(Pointer = true)]
 // </InterfaceImplementations>
 

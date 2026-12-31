@@ -358,9 +358,9 @@ internal static void collectObjects⁔(/*this*/ ж<Checker> Ꮡcheck) {
                 var pkgName = NewPkgName(dΔ1.spec.Pos(), pkgʗ1, name, imp);
                 if (dΔ1.spec.Name != nil) {
                     // in a dot-import, the dot represents the package
-                    Ꮡcheck.Value.recordDef(dΔ1.spec.Name, new PkgNameжObject(pkgName));
+                    Ꮡcheck.recordDef(dΔ1.spec.Name, new PkgNameжObject(pkgName));
                 } else {
-                    Ꮡcheck.Value.recordImplicit(new ast.ImportSpecжNode(dΔ1.spec), new PkgNameжObject(pkgName));
+                    Ꮡcheck.recordImplicit(new ast.ImportSpecжNode(dΔ1.spec), new PkgNameжObject(pkgName));
                 }
 
                 if (imp.fake) {
@@ -489,7 +489,7 @@ internal static void collectObjects⁔(/*this*/ ж<Checker> Ꮡcheck) {
                     if (name == "init"u8) {
                         // don't declare init functions in the package scope - they are invisible
                         obj.parent = pkgʗ1.scope;
-                        Ꮡcheck.Value.recordDef(dΔ1.decl.Name, new FuncжObject(obj));
+                        Ꮡcheck.recordDef(dΔ1.decl.Name, new FuncжObject(obj));
                         if (dΔ1.decl.Body == nil) {
                             Ꮡcheck.softErrorf(new Funcжpositioner(obj), MissingInitBody, "func init must have a body");
                         }
@@ -511,7 +511,7 @@ internal static void collectObjects⁔(/*this*/ ж<Checker> Ꮡcheck) {
                     var (recv, _) = @base._<ж<ast.Ident>>(ᐧ); if (recv != nil && name != "_"u8) {
                         Ꮡmethods.ValueSlot = append(Ꮡmethods.ValueSlot, new collectObjects_methodInfo(obj, ptr, recv));
                     }
-                    Ꮡcheck.Value.recordDef(dΔ1.decl.Name, new FuncжObject(obj));
+                    Ꮡcheck.recordDef(dΔ1.decl.Name, new FuncжObject(obj));
                 }
                 _ = dΔ1.decl.Type.TypeParams.NumFields() != 0 && !hasTParamError && Ꮡcheck.verifyVersionf(new ast_Fieldжpositioner(dΔ1.decl.Type.TypeParams.List[0]), go1_18, "type parameter");
                 var info = Ꮡ(new declInfo(@file: fileScopeʗ1, version: Ꮡcheck.Value.version, fdecl: dΔ1.decl));

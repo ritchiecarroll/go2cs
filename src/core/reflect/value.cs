@@ -2317,12 +2317,12 @@ internal static Value cvtUint(Value v, Type t) {
 
 // convertOp: floatXX -> intXX
 internal static Value cvtFloatInt(Value v, Type t) {
-    return makeInt(v.flag.ro(), (uint64)(int64)v.Float(), t);
+    return makeInt(v.flag.ro(), (uint64)trunc<int64>(v.Float()), t);
 }
 
 // convertOp: floatXX -> uintXX
 internal static Value cvtFloatUint(Value v, Type t) {
-    return makeInt(v.flag.ro(), (uint64)v.Float(), t);
+    return makeInt(v.flag.ro(), trunc<uint64>(v.Float()), t);
 }
 
 // convertOp: intXX -> floatXX

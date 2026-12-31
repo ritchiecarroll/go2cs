@@ -241,7 +241,10 @@ func TestStructTwinFieldsResetFollowsEachLoad(t *testing.T) {
 					lastLoad = max(lastLoad, call.Pos())
 				}
 			case *ast.Ident:
-				if callee.Name == "resetStructTwinFields" {
+				switch callee.Name {
+				case "loadPackages", "loadPackagesOf": // packages.Load with the run's portable packages in it
+					lastLoad = max(lastLoad, call.Pos())
+				case "resetStructTwinFields":
 					lastReset = max(lastReset, call.Pos())
 				}
 			}
@@ -250,7 +253,7 @@ func TestStructTwinFieldsResetFollowsEachLoad(t *testing.T) {
 		})
 
 		if lastLoad == token.NoPos {
-			t.Errorf("%s: %s calls no packages.Load; move this check to the function that loads", source, function)
+			t.Errorf("%s: %s calls no packages.Load or loadPackages; move this check to the function that loads", source, function)
 		} else if lastReset < lastLoad {
 			t.Errorf("%s: %s does not call resetStructTwinFields after its last packages.Load, so structTwinFieldsCache "+
 				"keeps an earlier load's packages", source, function)

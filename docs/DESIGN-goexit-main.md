@@ -41,8 +41,8 @@ frames run their deferred calls during the unwind, and the goroutine root swallo
 goroutine, `runtime.Goexit` throws `NotSupportedException` naming the Goexit design record, and the program exits 2
 with that message instead of Go's.
 
-<!-- src/core/runtime/managed_impl.cs:1956 (`if (!Goroutine.OnGoroutine)`), :1967 (`throw new GoexitException();`).
-The goroutine root: src/core/golib/runtime/Goroutine.cs:565 (`public static bool OnGoroutine => t_current is { IsMain: false };`). -->
+<!-- src/core/runtime/managed_impl.cs:2090 (`if (!Goroutine.OnGoroutine)`), :2101 (`throw new GoexitException();`).
+The goroutine root: src/core/golib/runtime/Goroutine.cs:669 (`public static bool OnGoroutine => t_current is { IsMain: false };`). -->
 
 ## Why the goroutine shape does not carry over
 
@@ -87,11 +87,11 @@ The design uses those frames as the chain of catch points:
 `os.Exit` and a panic on another goroutine keep their existing paths: both end the process from their own thread
 while the main thread is parked.
 
-<!-- The filter: src/core/golib/GoFrame.cs:904 (`public static bool IsPanic(Exception ex, [NotNullWhen(true)] out PanicException? panic)`),
-:924 (`if (ex is not GoexitException)`). A Goexit raised INSIDE a deferred call is already caught there:
-:406 (`catch (GoexitException goexit)`). The registry and the detector: src/core/golib/runtime/Goroutine.cs:1541
-(`private static void Unregister(Goroutine goroutine)`), :1128 (`internal static bool AllGoroutinesForeverBlocked()`),
-:1194 (`internal static bool IsProvableDeadlock(`). The backstop: src/core/golib/runtime/MainExit.cs:148
+<!-- The filter: src/core/golib/GoFrame.cs:1007 (`public static bool IsPanic(Exception ex, [NotNullWhen(true)] out PanicException? panic)`),
+:1027 (`if (ex is not GoexitException)`). A Goexit raised INSIDE a deferred call is already caught there:
+:410 (`catch (GoexitException goexit)`). The registry and the detector: src/core/golib/runtime/Goroutine.cs:1645
+(`private static void Unregister(Goroutine goroutine)`), :1232 (`internal static bool AllGoroutinesForeverBlocked()`),
+:1298 (`internal static bool IsProvableDeadlock(`). The backstop: src/core/golib/runtime/MainExit.cs:148
 (`internal static void InstallBackstop(UnhandledExceptionEventHandler backstop) =>`). The deadlock text:
 src/core/golib/runtime/FatalError.cs:16 (`return "all goroutines are asleep - deadlock!";`). -->
 

@@ -5,6 +5,7 @@
 // that can be found in the LICENSE file.
 
 using System;
+using go.golib;
 
 namespace go;
 
@@ -29,6 +30,19 @@ namespace go;
     // Read-only element access (Go's s[i]). A ref-returning indexer (e.g. slice<T>'s) satisfies
     // this through an explicit implementation that reads the element by value.
     T this[nint index] { get; }
+
+    // The same read at an UNSIGNED index, checked at its full value (Go's s[i] with a uint64 i; C# has no conversion
+    // from ulong to nint, CS1503). It has a default body for the reason TryGetSlice below has one.
+    T this[ulong index]
+    {
+        get
+        {
+            if (index >= (ulong)Length)
+                throw RuntimeErrorPanic.IndexOutOfRange(index, Length);
+
+            return this[(nint)index];
+        }
+    }
 
     // Spread source (Go's s...). A `string | []byte`-constrained body may spread the value into a
     // variadic — `append(dst, src[lo:hi]...)` in encoding/json's generic appendString — where the
@@ -104,6 +118,24 @@ namespace go;
     TSelf slice(nint low);
 
     TSelf slice(nint low, nint high);
+
+    // The pair for an unsigned bound. A bound no value has panics as the type's own slice does: with the capacity for
+    // a []byte, with the length for a string.
+    TSelf slice(SliceBound low)
+    {
+        if (low.PastInt)
+            throw RuntimeErrorPanic.LengthSliceBoundsOutOfRangeU(low, Length, Length);
+
+        return slice(low.Value);
+    }
+
+    TSelf slice(SliceBound low, SliceBound high)
+    {
+        if (low.PastInt | high.PastInt)
+            throw this is ISlice bytes ? RuntimeErrorPanic.SliceBoundsOutOfRangeU(low, high, bytes.Capacity) : RuntimeErrorPanic.LengthSliceBoundsOutOfRangeU(low, high, Length);
+
+        return slice(low.Value, high.Value);
+    }
 }
 
 // The `[]byte(s)` and `string(s)` CONVERSIONS of a union-constrained value, which the converter

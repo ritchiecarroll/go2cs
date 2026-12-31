@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("IotaEnum.go", "IotaEnum.cs", "ADNugoKUpgAtZIKCAAcQooKmgoKClKaUgqailIKkgqQADh6igpQACRSigpQADDiCqoKUlKSkpoKCgoKCgoI=")]
+[assembly: GoPositionMap("IotaEnum.go", "IotaEnum.cs", "ADNugoKUpgAtZIQABxCigqaCgoKUppSCpqKUgqSCpAAOHqKClAAJFKKClAAMOIKqgpSUpKSmgoKCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;

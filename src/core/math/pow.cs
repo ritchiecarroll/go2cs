@@ -16,7 +16,7 @@ internal static bool isOddInt(float64 x) {
     }
 
     var (xi, xf) = Modf(x);
-    return xf == 0D && ((int64)xi & 1) == 1;
+    return xf == 0D && (builtin.trunc<int64>(xi) & 1) == 1;
 }
 
 // Special cases taken from FreeBSD's /usr/src/lib/msun/src/e_pow.c
@@ -150,7 +150,7 @@ internal static float64 pow(float64 x, float64 y) {
     // of x according to bits of yi.
     // accumulate powers of two into exp.
     var (x1, xe) = Frexp(x);
-    for (var i = (int64)yi; i != 0; i >>= 1) {
+    for (var i = builtin.trunc<int64>(yi); i != 0; i >>= 1) {
         if (xe < -1 << 12 || 1 << 12 < xe) {
             // catch xe before it overflows the left shift below
             // Since i !=0 it has at least one bit still set, so ae will accumulate xe

@@ -10,7 +10,9 @@ import "fmt"
 // `fixed`, `lock`, `short`); a contextual keyword was not, and a Go type named `file` that
 // implements an interface by value failed CS9056 in the generated `partial struct file`.
 // The other contextual keywords C# bans as type names (`extension`, `record`, `closed`,
-// `union`, `safe`) never reach go2cs-gen bare: the converter Δ-renames a type so declared.
+// `union`, `safe`), and four it reads as something else in a pattern or at the start of a local
+// function (`not`, `from`, `partial`, `where`: patterns.go), never reach go2cs-gen bare: the
+// converter Δ-renames a type so declared.
 
 type sizer interface {
 	size() int
@@ -127,4 +129,6 @@ func main() {
 	fs := Files{{n: 1}, {n: 2}}
 	fs[1].n = 20
 	fmt.Println("Files:", fs[1].size(), len(fs))
+
+	patterns()
 }

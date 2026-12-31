@@ -65,7 +65,7 @@ internal static void work(@string s, nint n, flag t) { GoFrame ᒐ = default; tr
     var xʗ2 = x;
     
     var xʗ1 = x;
-    var fn = (flag p1) => xʗ2.set(p1);
+    var fn = [GoWrapper("sw.set-fm")] (flag p1) => xʗ2.set(p1);
     var g = Ꮡ(new gate());
     var gʗ1 = g;
     defer(gʗ1.set, (flag)(false), ref ᒐ);

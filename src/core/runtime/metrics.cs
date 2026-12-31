@@ -564,7 +564,7 @@ internal static void godebug_registerMetric(@string name, Func<uint64> read) {
         @throw("runtime: unexpected metric registration for "u8 + name);
     }
     var recvʗ1 = (read is {} fnᴛ2 ? new metricReader(fnᴛ2) : null);
-    d.compute = (ж<statAggregate> p1, ж<metricValue> p2) => recvʗ1.compute(p1, p2);
+    d.compute = [GoWrapper("metricReader.compute-fm")] (ж<statAggregate> p1, ж<metricValue> p2) => recvʗ1.compute(p1, p2);
     metrics[name] = d.ΔClone();
     metricsUnlock();
 }

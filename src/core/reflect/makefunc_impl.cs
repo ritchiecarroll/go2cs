@@ -94,6 +94,9 @@ public static Value MakeFunc(Type typ, Func<slice<Value>, slice<Value>> fn) {
     // largest single mismatch family in reflect's suite (measured 2026-08-31). The subtests report
     // as EMPTY rather than failed, because the parent throws before any of them produces a verdict,
     // which is why the family reads as absent rather than broken.
+    //
+    // The delegate is of the type that stores a value of typ; ins and outs keep the names typ has (func(main.Any) main.Any).
+    st = GoReflect.StoredTypeOf(st);
     System.Type returnType = st.GetMethod("Invoke")!.ReturnType;
     nint[]?[]? paramDims = Ꮡt.Value.funcParamDims;
     GoChanDir[]? inDirs = Ꮡt.Value.funcInChanDirs;
@@ -143,7 +146,7 @@ public static Value MakeFunc(Type typ, Func<slice<Value>, slice<Value>> fn) {
     catch (NotSupportedException) {
         throw panic($"go2cs: reflect cannot make the func {typ.String()}: no compiled code constructs this func type and this runtime cannot create it");
     }
-    Delegate del = GoReflect.MakeGoFuncDelegate(st, invoke);
+    Delegate del = GoReflect.MakeGoFuncDelegate(st, invoke, fn);
     // The returned Value rides typ's OWN descriptor box (not a fresh synthType), so the dims cargo
     // survives and Type() interns back to the caller's wrapper — `MakeFunc(t, fn).Type() == t`.
     var v = new Value(Ꮡt, default!, ((flag)(uintptr)(nuint)Func));
@@ -227,7 +230,7 @@ private static object? marshalMakeFuncResult(Value result, System.Type want, GoC
     }
     if (!marshalIntoSlot(result, want, out object? marshalled, wantDir)) {
         throw panic("reflect.MakeFunc: value of type " + sourceTypeName(result) +
-                    " is not assignable to type " + GoReflect.GoTypeName(want));
+                    " is not assignable to type " + GoReflect.GoTypeName(want, null, wantDir));
     }
     return marshalled;
 }

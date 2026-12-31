@@ -84,7 +84,7 @@ partial class runtime_package
         }
 
         envs = snapshot;
-        defaultGOROOT = Environment.GetEnvironmentVariable(GoDefaultGorootVariable) ?? "";
+        defaultGOROOT = GoLinkTimeRoot(GoDefaultGorootAttribute.EntryValue, Environment.GetEnvironmentVariable(GoDefaultGorootVariable));
         s_linkTimeModuleCache = Environment.GetEnvironmentVariable(GoDefaultModuleCacheVariable) ?? "";
 
         // cmd/link's -X=runtime.buildVersion=...: the release whose library this is. The assembly's version states it, which
@@ -148,10 +148,11 @@ partial class runtime_package
     /// <remarks>
     /// There is no linker here, so the -tests pipeline hands the host the GOROOT it converted from
     /// through this variable, and the module initializer above copies it into defaultGOROOT once, as
-    /// the link would have. It is deliberately NOT the GOROOT variable: Go's own tests run children
+    /// the link would have. A program converted with -trimpath=false carries its own instead
+    /// (<see cref="GoDefaultGorootAttribute"/>), which comes first. It is deliberately NOT the GOROOT variable: Go's own tests run children
     /// with <c>GOROOT=</c> (runtime/debug's TestStack) and expect runtime.GOROOT() to fall back to the
-    /// link-time root, and an ambient GOROOT can name an unrelated Go install. Unset (a program run
-    /// outside the pipeline, like a Go binary built with -trimpath), defaultGOROOT stays empty.
+    /// link-time root, and an ambient GOROOT can name an unrelated Go install. With neither (a program converted
+    /// by default, like a Go binary built with -trimpath), defaultGOROOT stays empty.
     /// </remarks>
     public const string GoDefaultGorootVariable = "GO2CS_DEFAULT_GOROOT";
 
@@ -197,6 +198,11 @@ partial class runtime_package
     public static int GoDebugProfStackDepth => debug.profstackdepth;
 
     public static int GoDebugCgoCheck => debug.cgocheck;
+
+    // The link-time root of a program: the one its own assembly records, or else the one the -tests pipeline
+    // handed it. The recorded one comes first because a program started by a test host inherits the host's
+    // variable, and Go's linker gave the program its own value.
+    public static string GoLinkTimeRoot(string recorded, string? handed) => recorded != "" ? recorded : handed ?? "";
 
     // Sets the link-time root the module initializer copied from GoDefaultGorootVariable, and returns the
     // previous value for the caller to restore: a process started with the variable set, without starting

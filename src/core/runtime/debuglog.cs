@@ -453,7 +453,7 @@ internal static void bytes⁔(/*this*/ ref debugLogWriter l, slice<byte> x) {
     var pos = l.write;
     l.write += (uint64)len(x);
     while (len(x) > 0) {
-        nint n = copy(l.data.b.slice((nint)(pos % (uint64)len(l.data.b))), x);
+        nint n = copy(l.data.b.slice(pos % (uint64)len(l.data.b)), x);
         pos += (uint64)n;
         x = x.slice(n);
     }

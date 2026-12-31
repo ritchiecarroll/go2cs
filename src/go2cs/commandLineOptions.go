@@ -46,6 +46,8 @@ type Options struct {
 	mainModuleDir       string   // -recurse: DIRECTORY of the app (main) module; the context a module-cache package is loaded from (see processConversion)
 	packageImportPath   string   // -recurse: import path of the ONE package being converted right now; set per package by convertAll, not from the command line
 	moduleOnly          bool     // -recurse=module: convert the input module's OWN packages only; the third-party closure is referenced (into pkg\) but not converted
+	modulePortable      []string // -module-portable: the modules and packages that convert from their portable Go files (portableList.go)
+	noPortableList      bool     // -module-safe-tag=false: the files a plain go build selects, so only -module-portable chooses others
 	nugetRefs           bool     // -recurse=nuget: reference the published go2cs NuGet packages (go.<pkg>/go.lib/go.gen) instead of local $(go2csPath) project references
 	targetPlatform      string   // the ONE os/arch a conversion emits for; every pass reads this
 	targetPlatforms     []string // -platforms: the full requested list (len 1 for every ordinary run); targetPlatform is its first entry
@@ -65,6 +67,10 @@ type Options struct {
 	parseCgoTargets     bool
 	showParseTree       bool
 	debugMode           bool
+
+	// -recurse: the module's loaded closure, which each package of the run converts from; nil where each takes a load of
+	// its own (closureLoad.go). Set by the module converter, not from the command line.
+	closure closureLoad
 
 	// -tests conversion options (dispatch is wired in a later stage; until then these are set only
 	// by the test-conversion entry points and unit tests — the flag surface stays default-off)
@@ -108,10 +114,13 @@ type Options struct {
 	// testHostCompiledFirst reports that the test host carries testHostImportInits, so the test project compiles it
 	// ahead of every other file.
 	testHostCompiledFirst bool
-	// testProductionExe reports that the package under test builds an executable (getAssemblyOutputType), whose
-	// assembly is named after its last import-path segment, so its test assembly follows that name (testAssemblyName).
+	// testExternalSources names the external test package's C# files when writeTestExternalVars wrote a file the test
+	// project must compile just before them; nil otherwise.
+	testExternalSources map[string]bool
+	// testProgramPath is the import path of the package under test when that is a program (programImportPath): its
+	// assembly has the name `go build` gives it, and its test assembly follows that name (testAssemblyName).
 	// DERIVED in processTestConversion; the zero value is a library, every package that is not a program.
-	testProductionExe bool
+	testProgramPath string
 	// testProductionInternalsVisible reports whether the COMPILATION this variant emits into may
 	// name production's INTERNAL declarations. It is a property of the test ASSEMBLY, not of the Go
 	// variant, and testVariantOptions — the one place that knows the model AND the variant — is what
@@ -528,10 +537,10 @@ func resolveGo2CSPath(options *Options, outputAnchor string, selfLocate bool) {
 	go2csRootWarned = true
 
 	// %s, not %q: on Windows %q escapes every separator in the path it is telling the reader to fix.
-	showWarning("go2cs runtime root \"%s\" is not a converted go2cs tree — no %s under it.\n"+
-		"         Imported-type-alias metadata cannot be read from it, so emitted package_info.cs\n"+
-		"         <ImportedTypeAliases> blocks will be empty and $(go2csPath)core project references\n"+
-		"         may not resolve. Pass -go2cspath <root>, set GO2CSPATH, or stage a root with deploy-core.",
+	showWarning("what this conversion writes cannot build here. It refers to a converted standard library under\n"+
+		"         \"%s\", and there is none (no %s).\n"+
+		"         To take the standard library from NuGet: go2cs -recurse=nuget <input> <output>\n"+
+		"         To use one of your own: name its folder with -go2cspath, or in GO2CSPATH.",
 		options.go2csPath, filepath.Join("core", "golib", "golib.csproj"))
 }
 

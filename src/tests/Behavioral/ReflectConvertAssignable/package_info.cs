@@ -93,7 +93,6 @@ public static partial class main_package
     internal partial interface givesFour {}
     internal partial interface givesReceiver {}
     internal partial interface givesThree {}
-    internal partial interface holder_E {}
     internal partial interface interfaces_type {}
     internal partial interface interfaces_typeᴛ1 {}
     internal partial interface interfaces_typeᴛ2 {}
@@ -144,6 +143,7 @@ public static partial class main_package
     internal partial struct overOneInt {}
     internal partial struct speaker {}
     public partial interface alsoZeroer {}
+    public partial interface holder_E {}
     public partial interface zeroStringer {}
     public partial interface zeroer {}
     // </TypeAccessibility>

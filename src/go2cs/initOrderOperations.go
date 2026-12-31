@@ -17,7 +17,6 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
-	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -455,16 +454,18 @@ func constEmittedAsInitializedField(c *types.Const) bool {
 		return false
 	}
 
+	// It has no declaration in the C# at all (constPastFloat64.go).
+	if isConstPastFloat64(c.Val()) {
+		return false
+	}
+
 	switch c.Val().Kind() {
 	case constant.String:
 		// @string (and every [GoType("@string")] wrapper) is a struct holding a u8 literal, so a
 		// string const is a `static readonly` field at package scope regardless of its Go type.
 		return true
 	case constant.Complex:
-		// A complex const beyond its declared width falls to GoBigConst; a representable one is a
-		// property. Distinguishing the two here would mean re-deriving exactComplexConstString's
-		// per-width test, so take the safe side — package-level complex consts are vanishingly rare
-		// and the only cost is a redundant relocation.
+		// A property. The relocation is redundant, and package-level complex consts are vanishingly rare.
 		return true
 	case constant.Int:
 		// GoBigConst.Parse is reached only when the value fits NEITHER int64 nor uint64; everything
@@ -476,12 +477,6 @@ func constEmittedAsInitializedField(c *types.Const) bool {
 		_, exact := constant.Uint64Val(c.Val())
 
 		return !exact
-	case constant.Float:
-		// Likewise: only a magnitude outside float64 (the `strconv.ParseFloat` failure the emission
-		// tests) escapes to GoBigConst. Float64Val saturates to ±Inf there.
-		value, _ := constant.Float64Val(c.Val())
-
-		return math.IsInf(value, 0)
 	}
 
 	return false

@@ -105,7 +105,13 @@ public static partial class lib_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
+    public interface Count_TΔshape<T> { static abstract nint Len(T self); }
+    public interface MoverΔshape<TΔself, T> { static abstract T Move(TΔself self, T p0); }
     public interface NamerΔshape<T> { static abstract @string Name(T self); }
+    public readonly partial struct Count_TΔshapeDyn<T> : Count_TΔshape<T> { static global::System.Func<T, nint> ᴛLen; public static nint Len(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛLen, typeof(T), "Len")(self); }
+    public readonly partial struct Count_TΔshapeOf<T> : Count_TΔshape<T> where T : Count_T { public static nint Len(T self) => self.Len(); }
+    public readonly partial struct MoverΔshapeDyn<TΔself, T> : MoverΔshape<TΔself, T> { static global::System.Func<TΔself, T, T> ᴛMove; public static T Move(TΔself self, T p0) => global::go.golib.GoShapeWitness.Bind(ref ᴛMove, typeof(TΔself), "Move")(self, p0); }
+    public readonly partial struct MoverΔshapeOf<TΔself, T> : MoverΔshape<TΔself, T> where TΔself : Mover<T> { public static T Move(TΔself self, T p0) => self.Move(p0); }
     public readonly partial struct NamerΔshapeDyn<T> : NamerΔshape<T> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
     public readonly partial struct NamerΔshapeOf<T> : NamerΔshape<T> where T : Namer { public static @string Name(T self) => self.Name(); }
     // </ShapeWitnesses>

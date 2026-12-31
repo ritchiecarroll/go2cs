@@ -15,6 +15,7 @@ import (
 	"go/token"
 	"go/types"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"golang.org/x/tools/go/packages"
@@ -26,13 +27,13 @@ import (
 // this table lists hold real machine code, which golib answers with a managed body: x/sys/cpu's
 // cpuid and xgetbv, whose init runs in every program importing x/sys/cpu (modernc.org/libc does on
 // windows and darwin), so the throwing stub killed that init (sqlite-cs S21,
-// docs/phase4/DESIGN-sqlite-cs-funcptr.md sections 2.3 and 3.7).
+// docs/phase4/DESIGN-sqlite-cs-funcptr.md sections 2.3 and 3.7), and its four arm64 ID-register reads, which the
+// same init makes on linux/arm64 where it cannot read /proc/self/auxv (issue 106).
 //
 // A row names the package, the function and the Go signature its golib body implements. A listed
 // function whose declared signature differs refuses its package (GO2CS2011, refuseAsmForwardSignatures)
 // rather than forward a call golib's body does not answer. Rows are added only for a body that runs on
-// a host go2cs targets: x/sys/cpu's four arm64 ID-register reads, which it reads only on freebsd, keep
-// their stubs, and the conversion names each stub it leaves (GO2CS2012).
+// a host go2cs targets, and the conversion names each stub it leaves (GO2CS2012).
 
 // SAME-PACKAGE SIBLINGS. Some assembly has its exact answer in Go in the same package, under another name, and is
 // unreachable through any tag: zeebo/xxh3's accum_stubs_arm64.go is gated on the architecture alone and sets
@@ -67,8 +68,44 @@ var asmForwardBodies = map[string]asmForwardBody{
 		alias:     "global::go.golib.GoCpu",
 		member:    "Xgetbv",
 	},
+	"golang.org/x/sys/cpu.getisar0":        {signature: "func() uint64", alias: "global::go.golib.GoCpu", member: "Getisar0"},
+	"golang.org/x/sys/cpu.getisar1":        {signature: "func() uint64", alias: "global::go.golib.GoCpu", member: "Getisar1"},
+	"golang.org/x/sys/cpu.getpfr0":         {signature: "func() uint64", alias: "global::go.golib.GoCpu", member: "Getpfr0"},
+	"golang.org/x/sys/cpu.getzfr0":         {signature: "func() uint64", alias: "global::go.golib.GoCpu", member: "Getzfr0"},
 	"github.com/zeebo/xxh3.accumNEON":      {sibling: "accumScalar"},
 	"github.com/zeebo/xxh3.accumBlockNEON": {sibling: "accumBlockScalar"},
+}
+
+// asmCpuInstructionBlocks are the two instructions many modules wrap in a function of their own, copied from
+// internal/cpu: the whole body, by its text, whatever the function and its arguments are called. A body that does
+// anything more keeps its stub. The rows are x/sys/cpu's.
+var asmCpuInstructionBlocks = []struct {
+	body *regexp.Regexp
+	row  string
+}{
+	{regexp.MustCompile(`^MOVL \w+\+0\(FP\), AX\nMOVL \w+\+4\(FP\), CX\nCPUID\n` +
+		`MOVL AX, \w+\+8\(FP\)\nMOVL BX, \w+\+12\(FP\)\nMOVL CX, \w+\+16\(FP\)\nMOVL DX, \w+\+20\(FP\)\nRET$`), "golang.org/x/sys/cpu.cpuid"},
+	{regexp.MustCompile(`^(?:MOVL \$0, CX|XORL CX, CX)\nXGETBV\nMOVL AX, \w+\+0\(FP\)\nMOVL DX, \w+\+4\(FP\)\nRET$`), "golang.org/x/sys/cpu.xgetbv"},
+}
+
+// asmCpuInstructionRow answers the golib body for a function of the package at dir whose assembly is one of
+// asmCpuInstructionBlocks.
+func asmCpuInstructionRow(dir string, name string, options Options) (asmForwardBody, bool) {
+	for _, source := range selectedAsmSources(dir, options.targetPlatform, options.buildTags) {
+		for _, block := range asmBlocks(source) {
+			if block.name != name {
+				continue
+			}
+
+			for _, known := range asmCpuInstructionBlocks {
+				if known.body.MatchString(strings.Join(block.instructions, "\n")) {
+					return asmForwardBodies[known.row], true
+				}
+			}
+		}
+	}
+
+	return asmForwardBody{}, false
 }
 
 // asmForwardSignatureOf spells a signature by its types alone, as asmForwardBodies' rows do.
@@ -143,6 +180,13 @@ func (v *Visitor) funcAsmBodyForward(funcDecl *ast.FuncDecl) (alias string, targ
 	}
 
 	row, listed, matches := asmForwardRowOf(funcDecl, currentPackagePath, v.info)
+
+	if !listed && funcDecl.Recv == nil {
+		if row, listed = asmCpuInstructionRow(packageSourceDir, funcDecl.Name.Name, v.options); listed {
+			funcObj, ok := v.info.Defs[funcDecl.Name].(*types.Func)
+			matches = ok && asmForwardSignatureOf(funcObj.Type().(*types.Signature)) == row.signature
+		}
+	}
 
 	if !listed || !matches {
 		return "", "", false
@@ -290,6 +334,8 @@ func (v *Visitor) reportAsmStub(funcDecl *ast.FuncDecl) {
 	if funcDecl.Recv != nil && len(funcDecl.Recv.List) == 1 {
 		name = types.ExprString(funcDecl.Recv.List[0].Type) + "." + name
 	}
+
+	recordAsmStub(currentPackagePath, name)
 
 	reportWarningDiagnostic(v.fset.Position(funcDecl.Pos()).String(), diagnosticAsmStubUnforwarded, fmt.Sprintf(
 		"%s.%s has no Go body (assembly, or a linkname go2cs does not forward): it converts to a stub that throws NotImplementedException when called",

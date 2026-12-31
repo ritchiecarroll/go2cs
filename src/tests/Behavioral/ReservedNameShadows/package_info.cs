@@ -30,6 +30,7 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b4f7254797065644e696c282920737472696e677d", "pointerExtensions_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -39,10 +40,27 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<entry, goValuer>(ConstraintProxy = true)]
+[assembly: GoImplement<entry, goValuer>(Pointer = true)]
+[assembly: GoImplement<entry, goValuer>]
+[assembly: GoImplement<plain, peer<plain>>(ConstraintProxy = true)]
+[assembly: GoImplement<plain, valuer>(Pointer = true)]
+[assembly: GoImplement<plain, valuer>]
+[assembly: GoImplement<plained, valuer>]
+[assembly: GoImplement<slot, peer<slot>>(ConstraintProxy = true)]
+[assembly: GoImplement<slot, valuer>(Pointer = true)]
+[assembly: GoImplement<slotted, valuer>(Pointer = true)]
+[assembly: GoImplement<slotted, valuer>]
+[assembly: GoImplement<table, goValuer>(ConstraintProxy = true)]
+[assembly: GoImplement<table, goValuer>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(holder))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -52,7 +70,8 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACtegoKAku6UgoKogoKogoKCgoKCqIKCgoKCgqiCgoKClMyygoKm1oKCgoKCgoKCgoKCgoKCgoI=", "49-49:1;126-126:1;126-126:2", "", "", "", "46:58,47:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACtegoKAku6UgoKogoKogoKCgoKCqIKCgoKCgqiCgoKClMyygoKm1oKCgoKCgoKCgoKCgoKCgoKC", "49-49:1;126-126:1;126-126:2", "", "", "", "46:58,47:9")]
+[assembly: GoPositionMap("pointermembers.go", "pointermembers.cs", "AAoWlJSUlIKClKaCgqaUptyU7rygpKDIAA4YooKUpqKCpuqCgJKmgoKCgoKEopSClIKUgqaClIKmgpSAkpSQAAYQlJTQ6pSUlJTUgoKUkKSCgoKUgJKClJCUgoKCgoKUgpSCgsSCkoSikpSClIKmgqaUgpSQkpI=", "76-78:1;83-86:1;93-93:1;98-98:1;110-110:2;127-127:3;161-161:1;168-168:2;189-189:1;212-212:2", "", "87=Invoke/1/1/2;96=Invoke/1/1/3;97=ExchangePointerWord/1/1/1,CompareExchangePointerWord/1/1/1,OnHeaderStore/1/1/1", "", "145:60,146:9,204:53,205:9,259:62,260:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,9 +89,19 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface goValuer {}
+    internal partial interface peer<T> {}
+    internal partial interface pointerExtensions_type {}
+    internal partial interface valuer {}
     internal partial struct @required {}
     internal partial struct @scoped {}
     internal partial struct box {}
+    internal partial struct entry {}
+    internal partial struct holder {}
+    internal partial struct plained {}
+    internal partial struct reached {}
+    internal partial struct slotted {}
+    internal partial struct table {}
     internal partial struct Δany {}
     internal partial struct Δbuiltin {}
     internal partial struct Δnint {}
@@ -91,6 +120,21 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    internal interface valuerΔshape<T> { static abstract @string Value(T self); }
+    internal readonly partial struct plainedжvaluerΔshape : valuerΔshape<ж<plained>> { public static @string Value(ж<plained> self) => (~self).Value(); }
+    internal readonly partial struct plainжvaluerΔshape : valuerΔshape<ж<plain>> { public static @string Value(ж<plain> self) => (~global::go.GoReflect.ValueMethodRecv(self, "Value")).Value(); }
+    internal readonly partial struct plainᴠvaluerΔshape : valuerΔshape<plain> { public static @string Value(plain self) => self.Value(); }
+    internal readonly partial struct slottedжvaluerΔshape : valuerΔshape<ж<slotted>> { public static @string Value(ж<slotted> self) => self.ΔValue(); }
+    internal readonly partial struct slotжvaluerΔshape : valuerΔshape<ж<slot>> { public static @string Value(ж<slot> self) => self.ΔValue(); }
+    internal readonly partial struct valuerΔshapeOf<T> : valuerΔshape<T> where T : valuer { public static @string Value(T self) => self.Value(); }
+    // </ShapeWitnesses>
 }
 
 // A Go method is an extension method on its receiver type. The methods of one type are
@@ -101,6 +145,7 @@ public static partial class main_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(main_package.box)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛbox;
+[GoMethodHost(typeof(main_package.table)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛtable;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -110,5 +155,15 @@ public static partial class main_package
 // <MethodForwarders>
 partial class mainᴛbox {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint len(this ref box b) => main_package.len⁔(ref b);
+}
+partial class mainᴛtable {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string ΔGoValue(this ref table t) => main_package.ΔGoValue⁔(ref t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool ΔIsPinnedAt(this ref table t, uintptr address) => main_package.ΔIsPinnedAt⁔(ref t, address);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool ΔIsOrderTokenAt(this ref table t, uintptr address) => main_package.ΔIsOrderTokenAt⁔(ref t, address);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static uintptr ΔReadPointerWord(this ref table t) => main_package.ΔReadPointerWord⁔(ref t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static uintptr ΔExchangePointerWord(this ref table t, uintptr word) => main_package.ΔExchangePointerWord⁔(ref t, word);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool ΔCompareExchangePointerWord(this ref table t, uintptr old, uintptr word) => main_package.ΔCompareExchangePointerWord⁔(ref t, old, word);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string ΔOnHeaderStore(this ref table t) => main_package.ΔOnHeaderStore⁔(ref t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void nested(this ж<table> Ꮡt) => main_package.nested⁔(Ꮡt);
 }
 // </MethodForwarders>

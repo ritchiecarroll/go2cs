@@ -156,7 +156,8 @@ internal static bool authPolicyAllowsPublicKey(cryptoꓸPublicKey pub) {
             return true;
         }
         case ж<ecdsa.PublicKey> pubΔ2: {
-            return AreEqual(pubΔ2.Curve, elliptic.P384()) || AreEqual(pubΔ2.Curve, elliptic.P521());
+            var evalᴛ1 = elliptic.P384();
+            return AreEqual(pubΔ2.Curve, evalᴛ1) || ((elliptic.P521()) is var evalᴛ2 && AreEqual(pubΔ2.Curve, evalᴛ2));
         }}
         return false;
     }

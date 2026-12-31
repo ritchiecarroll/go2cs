@@ -32,8 +32,9 @@ import (
 //   - the converter: the const block in src/go2cs/diagnosticOutput.go, codes 1000-2999 (1xxx a package that did
 //     not load cleanly, 2xxx an input the converter refuses);
 //   - the build: the Go2csDiagnosticCodes property block in src/core/golib/buildTransitive/go.lib.targets, codes
-//     3000-3999 (raised in the C# build by go2cs's MSBuild targets). Each code is a property the raising Error or
-//     Warning task names as its Code, and no other .targets or .props file raises a GO2CS code.
+//     3000-3999 (raised in the C# build by go2cs's MSBuild targets), and the ones in go.lib.output.targets and
+//     go.lib.aot.targets beside it, which a build of local references imports without the first. Each code is a property the raising Error or
+//     Warning task of its file names as its Code, and no other .targets or .props file raises a GO2CS code.
 //
 // docs/DiagnosticCodes.md holds the one table that documents every code. Before this guard the generator codes
 // were declared in three files (two descriptors inline beside their single use) and only the converter's codes
@@ -41,7 +42,7 @@ import (
 //
 // The test fails BY NAME on each class: a code used but registered on no side; a DiagnosticDescriptor constructed
 // outside GeneratorDiagnostics.cs; a GO2CS code raised or named by a .targets/.props file other than
-// go.lib.targets; a code registered twice (within a side or across sides); a code registered outside its side's
+// those three; a code registered twice (within a side or across sides); a code registered outside its side's
 // range; a build-side code no Error or Warning task raises; a registered code with no table row; a table row for
 // a code nobody registered; and a row whose side or severity disagrees with the registry. "Used" covers tracked
 // src/ files and the user-facing docs (docs/*.md except the PLAN-* records, and docs/ConversionStrategies-
@@ -62,6 +63,8 @@ const (
 	converterRegistryPath = "src/go2cs/diagnosticOutput.go"
 	generatorRegistryPath = "src/gen/go2cs-gen/GeneratorDiagnostics.cs"
 	buildRegistryPath     = "src/core/golib/buildTransitive/go.lib.targets"
+	outputRegistryPath    = "src/core/golib/buildTransitive/go.lib.output.targets"
+	aotRegistryPath       = "src/core/golib/buildTransitive/go.lib.aot.targets"
 	diagnosticCodesDoc    = "docs/DiagnosticCodes.md"
 
 	converterSide = "converter"
@@ -161,7 +164,7 @@ func diagnosticCodeRegistryProblems(s diagnosticCodeSnapshot) []string {
 		}
 
 		if r.side == buildSide && r.severity == "" {
-			problems = append(problems, fmt.Sprintf("%s: %s is registered but no Error or Warning task in %s raises it", r.where, r.code, buildRegistryPath))
+			problems = append(problems, fmt.Sprintf("%s: %s is registered but no Error or Warning task of its file raises it", r.where, r.code))
 		}
 
 		bySide[r.side][r.code] = r
@@ -172,7 +175,7 @@ func diagnosticCodeRegistryProblems(s diagnosticCodeSnapshot) []string {
 	}
 
 	for _, where := range s.buildOutside {
-		problems = append(problems, fmt.Sprintf("%s: raises or names a GO2CS build code outside %s, the only targets file that raises one", where, buildRegistryPath))
+		problems = append(problems, fmt.Sprintf("%s: raises or names a GO2CS build code outside %s, %s and %s, the only targets files that raise one", where, buildRegistryPath, outputRegistryPath, aotRegistryPath))
 	}
 
 	for _, use := range s.uses {
@@ -407,15 +410,15 @@ func generatorRegistry(t *testing.T, root string) []registeredCode {
 	return codes
 }
 
-// buildRegistry reads the Go2csDiagnosticCodes property block: each property holding a code is one registration,
+// buildRegistry reads the Go2csDiagnosticCodes property block of the targets file at path: each property holding a code is one registration,
 // and its severity is the task (Error or Warning) whose Code names the property, "" when none does.
-func buildRegistry(t *testing.T, root string) []registeredCode {
+func buildRegistry(t *testing.T, root, path string) []registeredCode {
 	t.Helper()
 
-	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(buildRegistryPath)))
+	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
 
 	if err != nil {
-		t.Fatalf("read %s: %v", buildRegistryPath, err)
+		t.Fatalf("read %s: %v", path, err)
 	}
 
 	content := string(data)
@@ -423,7 +426,7 @@ func buildRegistry(t *testing.T, root string) []registeredCode {
 
 	// A reader that cannot find the block would read an empty registry and pass.
 	if len(blocks) != 1 {
-		t.Fatalf("%s holds %d Go2csDiagnosticCodes property blocks; the registry is exactly one", buildRegistryPath, len(blocks))
+		t.Fatalf("%s holds %d Go2csDiagnosticCodes property blocks; the registry is exactly one", path, len(blocks))
 	}
 
 	block := content[blocks[0][2]:blocks[0][3]]
@@ -440,7 +443,7 @@ func buildRegistry(t *testing.T, root string) []registeredCode {
 			severity = match[1]
 		}
 
-		codes = append(codes, registeredCode{block[at[4]:at[5]], buildSide, severity, fmt.Sprintf("%s:%d", buildRegistryPath, line)})
+		codes = append(codes, registeredCode{block[at[4]:at[5]], buildSide, severity, fmt.Sprintf("%s:%d", path, line)})
 	}
 
 	return codes
@@ -471,7 +474,9 @@ func diagnosticCodeTreeSnapshot(t *testing.T, root string) (diagnosticCodeSnapsh
 	snapshot := diagnosticCodeSnapshot{}
 	snapshot.registered = append(snapshot.registered, converterRegistry(t, root)...)
 	snapshot.registered = append(snapshot.registered, generatorRegistry(t, root)...)
-	snapshot.registered = append(snapshot.registered, buildRegistry(t, root)...)
+	snapshot.registered = append(snapshot.registered, buildRegistry(t, root, buildRegistryPath)...)
+	snapshot.registered = append(snapshot.registered, buildRegistry(t, root, outputRegistryPath)...)
+	snapshot.registered = append(snapshot.registered, buildRegistry(t, root, aotRegistryPath)...)
 	sources, pages := 0, 0
 
 	for _, rel := range gitTrackedFiles(t, root) {
@@ -492,7 +497,7 @@ func diagnosticCodeTreeSnapshot(t *testing.T, root string) (diagnosticCodeSnapsh
 			continue // a tracked file deleted in the working tree is not this guard's question
 		}
 
-		msbuildFile := (ext == ".targets" || ext == ".props") && rel != buildRegistryPath
+		msbuildFile := (ext == ".targets" || ext == ".props") && rel != buildRegistryPath && rel != outputRegistryPath && rel != aotRegistryPath
 
 		for i, line := range strings.Split(string(data), "\n") {
 			where := fmt.Sprintf("%s:%d", rel, i+1)

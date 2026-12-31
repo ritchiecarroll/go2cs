@@ -54,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAcQgoKSgICi2IKCgsqiggAHEoKilIKUgqKApKKApKKApKaCopSilKKUlIKCspSilKKUopSUgqKUopSUgoKilKKUkJKUloKAkqKAkoKmpoKCgoKCgoI=", "44-44:1;47-47:2;50-50:3;100-100:1;107-107:1;109-109:2", "69=main.counter.up;72=main.counter.up", "", "47:21,81:27,86:21,91:21,101:21,106:21,111:27,116:21,124:21,129:21,138:21,143:21,149:21", "56:50,57:13,63:50,64:13,70:50,71:13,154:41,155:9,160:45,161:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAcQgoKSgICi2IKCgsqiggAHEoKilIKUgqKApKKApKKApKaCopSilKKUlIKCspSilKKUopSUgqKUopSUgoKilKKUkJKUloKAkqKAkoKmpoKCgoKCgoI=", "44-44:1;47-47:2;50-50:3;100-100:1;107-107:1;109-109:2", "69=main.counter.up;72=main.counter.up", "", "47:21,81:27,86:21,91:21,101:21,106:21,111:27,116:21,124:21,129:21,138:21,143:21,149:21", "56:50,57:13,63:50,64:13,70:50,71:13,154:41,155:9,160:45,161:13", "", "37-37:byName-range1;44-44:noVariable-range1;47-47:noVariable-range2;50-50:noVariable-range3;57-57:byPair-range1;60-60:byPair-range2;63-63:byPair-range3;70-70:byMethod-range1;73-73:byMethod-range2;76-76:byMethod-range3;79-79:byMethod-range4;85-85:byInstance-range1;88-88:byInstance-range2;95-95:byValue-range1;98-98:byValue-range2;101-101:byValue-range3;109-112:early-range1")]
 // </GoSourcePositionMaps>
 
 namespace go;

@@ -219,20 +219,20 @@ internal static void main() {
         }
     });
     @do("ok map cond", [GoFunc("main.func21")] () => {
-        var (v, ok) = m[x, ꟷ]; if (ok && v + x + b() > 0) {
+        var (v, ok) = m[x, ꟷ]; if (ok && ((b()) is var evalᴛ23 && v + x + evalᴛ23 > 0)) {
             fmt.Println(v, ok, x);
         }
     });
     @do("ok map assign", [GoFunc("main.func22")] () => {
         bool ok = default;
-        var evalᴛ23 = b();
-        (s[1], ok) = m[x + evalᴛ23, ꟷ];
+        var evalᴛ24 = b();
+        (s[1], ok) = m[x + evalᴛ24, ꟷ];
         fmt.Println(s, ok);
     });
     @do("ok recv", [GoFunc("main.func23")] () => {
         ch.ᐸꟷ(4);
-        var evalᴛ24 = b();
-        var (v, ok) = ᐸꟷ(pick(x, evalᴛ24), ꟷ);
+        var evalᴛ25 = b();
+        var (v, ok) = ᐸꟷ(pick(x, evalᴛ25), ꟷ);
         fmt.Println(v, ok);
     });
     @do("ok assert", [GoFunc("main.func24")] () => {
@@ -240,17 +240,17 @@ internal static void main() {
         fmt.Println(v, ok);
     });
     @do("ok assert call", [GoFunc("main.func25")] () => {
-        var evalᴛ25 = b();
-        var (v, ok) = idx(x, evalᴛ25)._<nint>(ᐧ);
+        var evalᴛ26 = b();
+        var (v, ok) = idx(x, evalᴛ26)._<nint>(ᐧ);
         fmt.Println(v, ok);
     });
     @do("stores", [GoFunc("main.func26")] () => {
-        var evalᴛ26 = say("a");
-        var evalᴛ27 = say("bb");
-        var evalᴛ28 = b();
+        var evalᴛ27 = say("a");
+        var evalᴛ28 = say("bb");
+        var evalᴛ29 = b();
 
-        var (ᴛ15, ᴛ16) = two(x, evalᴛ28);
-        (s[evalᴛ26], s[evalᴛ27]) = (ᴛ15, ᴛ16);
+        var (ᴛ15, ᴛ16) = two(x, evalᴛ29);
+        (s[evalᴛ27], s[evalᴛ28]) = (ᴛ15, ᴛ16);
         fmt.Println(s);
     });
     @do("store reads", [GoFunc("main.func27")] () => {
@@ -260,9 +260,9 @@ internal static void main() {
             k++;
             return k;
         }
-        var evalᴛ29 = f();
+        var evalᴛ30 = f();
 
-        var (ᴛ17, ᴛ18) = two(k, evalᴛ29);
+        var (ᴛ17, ᴛ18) = two(k, evalᴛ30);
         (q[k], q[k + 1]) = (ᴛ17, ᴛ18);
         fmt.Println(q, k);
     });
@@ -271,8 +271,8 @@ internal static void main() {
             fmt.Println(recover() != nil, x);
         }, ref ᒐ);
         ж<node> e = default;
-        var evalᴛ30 = b();
-        var (v, w) = two(e.n, evalᴛ30);
+        var evalᴛ31 = b();
+        var (v, w) = two(e.n, evalᴛ31);
         fmt.Println(v, w);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     @do("closure", [GoFunc("main.func29")] () => {
@@ -281,46 +281,46 @@ internal static void main() {
             k = 5;
             return k;
         }
-        var evalᴛ31 = f();
-        var (v, w) = two(k, evalᴛ31);
+        var evalᴛ32 = f();
+        var (v, w) = two(k, evalᴛ32);
         var fʗ1 = f;
         [GoFunc("main.func29.2")] (nint, nint) g() {
-            var evalᴛ32 = fʗ1();
-            return two(k, evalᴛ32);
+            var evalᴛ33 = fʗ1();
+            return two(k, evalᴛ33);
         }
         fmt.Println(v, w);
         var (ᴛ19, ᴛ20) = g();
         fmt.Println(ᴛ19, ᴛ20);
     });
     @do("var", [GoFunc("main.func30")] () => {
-        var evalᴛ33 = b();
-
-        var (v, w) = two(x, evalᴛ33);
         var evalᴛ34 = b();
-        var evalᴛ35 = b();
 
-        var (y, ok) = m[x + evalᴛ34 - evalᴛ35, ꟷ];
+        var (v, w) = two(x, evalᴛ34);
+        var evalᴛ35 = b();
+        var evalᴛ36 = b();
+
+        var (y, ok) = m[x + evalᴛ35 - evalᴛ36, ꟷ];
         fmt.Println(v, w, y, ok);
     });
     @do("func literal argument", [GoFunc("main.func31")] () => {
-        var evalᴛ36 = b();
+        var evalᴛ37 = b();
         var (v, w) = func([GoFunc("main.func31.1")] (nint, nint) (nint a, nint c) => {
             return (a, c);
-        })(x, evalᴛ36);
+        })(x, evalᴛ37);
         fmt.Println(v, w);
     });
     @do("generic", [GoFunc("main.func32")] () => {
-        var evalᴛ37 = b();
-        var (v, w) = gen(x, evalᴛ37);
         var evalᴛ38 = b();
-        var (y, z) = gen<nint, any>(x, evalᴛ38);
+        var (v, w) = gen(x, evalᴛ38);
+        var evalᴛ39 = b();
+        var (y, z) = gen<nint, any>(x, evalᴛ39);
         fmt.Println(v, w, y, z);
     });
     @do("label loop", [GoFunc("main.func33")] () => {
 outer:
         foreach (var k in range(3)) {
-            var evalᴛ39 = b();
-            var (v, w) = two(k + x, evalᴛ39);
+            var evalᴛ40 = b();
+            var (v, w) = two(k + x, evalᴛ40);
             if (v > 20) {
                 goto break_outer;
             }
@@ -332,8 +332,8 @@ break_outer:;
     });
     @do("select", [GoFunc("main.func34")] () => {
         ch.ᐸꟷ(1);
-        var evalᴛ40 = b();
-        var selᴛ1 = pick(x, evalᴛ40);
+        var evalᴛ41 = b();
+        var selᴛ1 = pick(x, evalᴛ41);
         switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ))) {
         case 0 when selᴛ1.ꟷᐳ(out var v, out var ok): {
             fmt.Println(v, ok);

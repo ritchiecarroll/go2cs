@@ -444,28 +444,28 @@ public static (ж<File>, error) NewFile(io.ReaderAt r) {
         case var ᴛ when ᴛ == ELFCLASS32: {
             Prog32 ph = default;
             p.ProgHeader = new ProgHeader(
-                Type: ((ProgType)(nint)bo.Uint32(phdata.slice((nint)(off + /* unsafe.Offsetof(ph.Type) */ (uintptr)0)))),
-                Flags: ((ProgFlag)bo.Uint32(phdata.slice((nint)(off + /* unsafe.Offsetof(ph.Flags) */ (uintptr)24)))),
-                Off: (uint64)bo.Uint32(phdata.slice((nint)(off + /* unsafe.Offsetof(ph.Off) */ (uintptr)4))),
-                Vaddr: (uint64)bo.Uint32(phdata.slice((nint)(off + /* unsafe.Offsetof(ph.Vaddr) */ (uintptr)8))),
-                Paddr: (uint64)bo.Uint32(phdata.slice((nint)(off + /* unsafe.Offsetof(ph.Paddr) */ (uintptr)12))),
-                Filesz: (uint64)bo.Uint32(phdata.slice((nint)(off + /* unsafe.Offsetof(ph.Filesz) */ (uintptr)16))),
-                Memsz: (uint64)bo.Uint32(phdata.slice((nint)(off + /* unsafe.Offsetof(ph.Memsz) */ (uintptr)20))),
-                Align: (uint64)bo.Uint32(phdata.slice((nint)(off + /* unsafe.Offsetof(ph.Align) */ (uintptr)28)))
+                Type: ((ProgType)(nint)bo.Uint32(phdata.slice(off + /* unsafe.Offsetof(ph.Type) */ (uintptr)0))),
+                Flags: ((ProgFlag)bo.Uint32(phdata.slice(off + /* unsafe.Offsetof(ph.Flags) */ (uintptr)24))),
+                Off: (uint64)bo.Uint32(phdata.slice(off + /* unsafe.Offsetof(ph.Off) */ (uintptr)4)),
+                Vaddr: (uint64)bo.Uint32(phdata.slice(off + /* unsafe.Offsetof(ph.Vaddr) */ (uintptr)8)),
+                Paddr: (uint64)bo.Uint32(phdata.slice(off + /* unsafe.Offsetof(ph.Paddr) */ (uintptr)12)),
+                Filesz: (uint64)bo.Uint32(phdata.slice(off + /* unsafe.Offsetof(ph.Filesz) */ (uintptr)16)),
+                Memsz: (uint64)bo.Uint32(phdata.slice(off + /* unsafe.Offsetof(ph.Memsz) */ (uintptr)20)),
+                Align: (uint64)bo.Uint32(phdata.slice(off + /* unsafe.Offsetof(ph.Align) */ (uintptr)28))
             );
             break;
         }
         case var ᴛ when ᴛ == ELFCLASS64: {
             Prog64 ph = default;
             p.ProgHeader = new ProgHeader(
-                Type: ((ProgType)(nint)bo.Uint32(phdata.slice((nint)(off + /* unsafe.Offsetof(ph.Type) */ (uintptr)0)))),
-                Flags: ((ProgFlag)bo.Uint32(phdata.slice((nint)(off + /* unsafe.Offsetof(ph.Flags) */ (uintptr)4)))),
-                Off: bo.Uint64(phdata.slice((nint)(off + /* unsafe.Offsetof(ph.Off) */ (uintptr)8))),
-                Vaddr: bo.Uint64(phdata.slice((nint)(off + /* unsafe.Offsetof(ph.Vaddr) */ (uintptr)16))),
-                Paddr: bo.Uint64(phdata.slice((nint)(off + /* unsafe.Offsetof(ph.Paddr) */ (uintptr)24))),
-                Filesz: bo.Uint64(phdata.slice((nint)(off + /* unsafe.Offsetof(ph.Filesz) */ (uintptr)32))),
-                Memsz: bo.Uint64(phdata.slice((nint)(off + /* unsafe.Offsetof(ph.Memsz) */ (uintptr)40))),
-                Align: bo.Uint64(phdata.slice((nint)(off + /* unsafe.Offsetof(ph.Align) */ (uintptr)48)))
+                Type: ((ProgType)(nint)bo.Uint32(phdata.slice(off + /* unsafe.Offsetof(ph.Type) */ (uintptr)0))),
+                Flags: ((ProgFlag)bo.Uint32(phdata.slice(off + /* unsafe.Offsetof(ph.Flags) */ (uintptr)4))),
+                Off: bo.Uint64(phdata.slice(off + /* unsafe.Offsetof(ph.Off) */ (uintptr)8)),
+                Vaddr: bo.Uint64(phdata.slice(off + /* unsafe.Offsetof(ph.Vaddr) */ (uintptr)16)),
+                Paddr: bo.Uint64(phdata.slice(off + /* unsafe.Offsetof(ph.Paddr) */ (uintptr)24)),
+                Filesz: bo.Uint64(phdata.slice(off + /* unsafe.Offsetof(ph.Filesz) */ (uintptr)32)),
+                Memsz: bo.Uint64(phdata.slice(off + /* unsafe.Offsetof(ph.Memsz) */ (uintptr)40)),
+                Align: bo.Uint64(phdata.slice(off + /* unsafe.Offsetof(ph.Align) */ (uintptr)48))
             );
             break;
         }}
@@ -553,33 +553,33 @@ public static (ж<File>, error) NewFile(io.ReaderAt r) {
         switch (f.Class) {
         case var ᴛ when ᴛ == ELFCLASS32: {
             Section32 sh = default;
-            names = append(namesᴷ, names, bo.Uint32(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Name) */ (uintptr)0))));
+            names = append(namesᴷ, names, bo.Uint32(shdata.slice(off + /* unsafe.Offsetof(sh.Name) */ (uintptr)0)));
             s.SectionHeader = new SectionHeader(
-                Type: ((SectionType)bo.Uint32(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Type) */ (uintptr)4)))),
-                Flags: ((SectionFlag)bo.Uint32(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Flags) */ (uintptr)8)))),
-                Addr: (uint64)bo.Uint32(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Addr) */ (uintptr)12))),
-                Offset: (uint64)bo.Uint32(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Off) */ (uintptr)16))),
-                FileSize: (uint64)bo.Uint32(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Size) */ (uintptr)20))),
-                Link: bo.Uint32(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Link) */ (uintptr)24))),
-                Info: bo.Uint32(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Info) */ (uintptr)28))),
-                Addralign: (uint64)bo.Uint32(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Addralign) */ (uintptr)32))),
-                Entsize: (uint64)bo.Uint32(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Entsize) */ (uintptr)36)))
+                Type: ((SectionType)bo.Uint32(shdata.slice(off + /* unsafe.Offsetof(sh.Type) */ (uintptr)4))),
+                Flags: ((SectionFlag)bo.Uint32(shdata.slice(off + /* unsafe.Offsetof(sh.Flags) */ (uintptr)8))),
+                Addr: (uint64)bo.Uint32(shdata.slice(off + /* unsafe.Offsetof(sh.Addr) */ (uintptr)12)),
+                Offset: (uint64)bo.Uint32(shdata.slice(off + /* unsafe.Offsetof(sh.Off) */ (uintptr)16)),
+                FileSize: (uint64)bo.Uint32(shdata.slice(off + /* unsafe.Offsetof(sh.Size) */ (uintptr)20)),
+                Link: bo.Uint32(shdata.slice(off + /* unsafe.Offsetof(sh.Link) */ (uintptr)24)),
+                Info: bo.Uint32(shdata.slice(off + /* unsafe.Offsetof(sh.Info) */ (uintptr)28)),
+                Addralign: (uint64)bo.Uint32(shdata.slice(off + /* unsafe.Offsetof(sh.Addralign) */ (uintptr)32)),
+                Entsize: (uint64)bo.Uint32(shdata.slice(off + /* unsafe.Offsetof(sh.Entsize) */ (uintptr)36))
             );
             break;
         }
         case var ᴛ when ᴛ == ELFCLASS64: {
             Section64 sh = default;
-            names = append(names, bo.Uint32(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Name) */ (uintptr)0))));
+            names = append(names, bo.Uint32(shdata.slice(off + /* unsafe.Offsetof(sh.Name) */ (uintptr)0)));
             s.SectionHeader = new SectionHeader(
-                Type: ((SectionType)bo.Uint32(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Type) */ (uintptr)4)))),
-                Flags: ((SectionFlag)(uint32)bo.Uint64(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Flags) */ (uintptr)8)))),
-                Offset: bo.Uint64(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Off) */ (uintptr)24))),
-                FileSize: bo.Uint64(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Size) */ (uintptr)32))),
-                Addr: bo.Uint64(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Addr) */ (uintptr)16))),
-                Link: bo.Uint32(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Link) */ (uintptr)40))),
-                Info: bo.Uint32(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Info) */ (uintptr)44))),
-                Addralign: bo.Uint64(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Addralign) */ (uintptr)48))),
-                Entsize: bo.Uint64(shdata.slice((nint)(off + /* unsafe.Offsetof(sh.Entsize) */ (uintptr)56)))
+                Type: ((SectionType)bo.Uint32(shdata.slice(off + /* unsafe.Offsetof(sh.Type) */ (uintptr)4))),
+                Flags: ((SectionFlag)(uint32)bo.Uint64(shdata.slice(off + /* unsafe.Offsetof(sh.Flags) */ (uintptr)8))),
+                Offset: bo.Uint64(shdata.slice(off + /* unsafe.Offsetof(sh.Off) */ (uintptr)24)),
+                FileSize: bo.Uint64(shdata.slice(off + /* unsafe.Offsetof(sh.Size) */ (uintptr)32)),
+                Addr: bo.Uint64(shdata.slice(off + /* unsafe.Offsetof(sh.Addr) */ (uintptr)16)),
+                Link: bo.Uint32(shdata.slice(off + /* unsafe.Offsetof(sh.Link) */ (uintptr)40)),
+                Info: bo.Uint32(shdata.slice(off + /* unsafe.Offsetof(sh.Info) */ (uintptr)44)),
+                Addralign: bo.Uint64(shdata.slice(off + /* unsafe.Offsetof(sh.Addralign) */ (uintptr)48)),
+                Entsize: bo.Uint64(shdata.slice(off + /* unsafe.Offsetof(sh.Entsize) */ (uintptr)56))
             );
             break;
         }}
@@ -1420,7 +1420,7 @@ internal static (ж<dwarf.Data>, error) DWARF⁔(/*this*/ ж<File> Ꮡf) {
             if (errΔ2 != nil) {
                 return (default, errΔ2);
             }
-            errΔ2 = Ꮡf.Value.applyRelocations(b, rd);
+            errΔ2 = Ꮡf.applyRelocations(b, rd);
             if (errΔ2 != nil) {
                 return (default, errΔ2);
             }
@@ -2001,7 +2001,7 @@ internal static void putUint(binary.ByteOrder byteOrder, slice<byte> Δslice, ui
         return;
     }
 
-    var s = Δslice.slice((nint)(start), (nint)(start + length));
+    var s = Δslice.slice(start, start + length);
 
     switch (length) {
     case 4: {

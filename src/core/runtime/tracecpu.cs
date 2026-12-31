@@ -156,14 +156,14 @@ internal static bool traceReadCPU(uintptr gen) {
         }
         var goid = data[3];
         var mpid = data[4];
-        var stk = data.slice(5, (nint)(recordLen));
+        var stk = data.slice(5, recordLen);
 
         // Overflow records always have their headers contain
         // all zeroes.
         var isOverflowRecord = len(stk) == 1 && data[2] == 0 && data[3] == 0 && data[4] == 0;
 
         // Move the data iterator forward.
-        data = data.slice((nint)(recordLen));
+        data = data.slice(recordLen);
         // No support here for reporting goroutine tags at the moment; if
         // that information is to be part of the execution trace, we'd
         // probably want to see when the tags are applied and when they

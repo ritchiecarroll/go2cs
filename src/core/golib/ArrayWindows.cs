@@ -18,6 +18,9 @@ public partial interface IArray
     // into an address or an element identity adds this. Answered by IArray<T> below; an implementer of the bare
     // interface is a full-window array.
     internal nint WindowLow => 0;
+
+    // Whether the elements lie in memory that is no T[] (ArrayMemory.cs), so that Source has nothing to answer.
+    internal bool IsMemoryWindow => false;
 }
 
 public partial interface IArray<T>
@@ -29,6 +32,8 @@ public partial interface IArray<T>
     //
     // An EMPTY window at the backing's end, `(*[0]T)(s[len(s):])`, answers 0 too: Go's zero-capacity re-slice keeps the
     // operand's pointer, and one past the end is the address of whatever object comes next.
+    bool IArray.IsMemoryWindow => this is array<T> array ? array.IsMemoryWindow : this is golib.IGoArrayStorage { Shape: golib.GoArrayShape shape } && shape.IsMemoryWindow(this);
+
     nint IArray.WindowLow
     {
         get

@@ -196,7 +196,7 @@ internal static void main() {
     fmt.Printf("%T %T %T\n"u8, b.OrTypedNil(), b.Value, evalᴛ1.OrTypedNil());
     var (p, ok) = lib.Collect<nint, ж<APIError>, lib.errorΔshapeDyn<ж<APIError>>>(new map<nint, ж<APIError>>{[1] = a}, 1);
     fmt.Println(p.Err == a, p.Key, ok);
-    fmt.Println(lib.Join<APIErrorжerrorᴾ>(a, es[1]), "/", lib.Join<APIErrorжerrorᴾ>(builtin.widen<ж<APIError>, APIErrorжerrorᴾ>(es, elemᴛ0 => new APIErrorжerrorᴾ(elemᴛ0)).ꓸꓸꓸ), "/", lib.Join((Code)1, (Code)2), "/", lib.Join<APIErrorжerrorᴾ>() == nil);
+    fmt.Println(lib.Join<ж<APIError>, lib.errorΔshapeDyn<ж<APIError>>>(a, es[1]), "/", lib.Join<ж<APIError>, lib.errorΔshapeDyn<ж<APIError>>>(es.ꓸꓸꓸ), "/", lib.Join<Code, lib.errorΔshapeDyn<Code>>((Code)1, (Code)2), "/", lib.Join<ж<APIError>, lib.errorΔshapeDyn<ж<APIError>>>() == nil);
     var grown = lib.Fill(es, a);
     fmt.Println(len(grown), es[0] == a, grown[2] == a);
     (var got, ok) = lib.As<ж<APIError>>(fmt.Errorf("w: %w"u8, a.OrTypedNil()));

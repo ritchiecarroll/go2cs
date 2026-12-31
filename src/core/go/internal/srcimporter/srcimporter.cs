@@ -204,7 +204,7 @@ internal static partial (slice<ж<ast.File>>, error) parseFiles⁔(/*this*/ ж<I
             }
             (filesʗ1[iΔ1], errorsʗ1[iΔ1]) = parser.ParseFile(Ꮡp.Value.fset, filepath, src, parser.SkipObjectResolution);
             src.Close(); // ignore Close error - parsing may have succeeded which is all we need
-        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i, Ꮡp.Value.joinPath(dir, filename));
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i, Ꮡp.joinPath(dir, filename));
     }
     Ꮡwg.Wait();
 

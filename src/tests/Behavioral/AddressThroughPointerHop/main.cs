@@ -238,6 +238,8 @@ internal static void main() {
     var pa = Ꮡarr;
     Ꮡarr.at<Emb>(pick(mf["a"].Ꮡf.ᏑS)).of(Emb.ᏑS).Inc();
     fmt.Println("index hop", mf["a"].f.n, pa.Value[1].n);
+
+    elementChains();
 }
 
 } // end main_package

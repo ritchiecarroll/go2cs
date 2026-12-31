@@ -3098,7 +3098,7 @@ func (v *Visitor) varIsDerefdPointerParam(varObj types.Object) bool {
 		return false
 	}
 
-	if _, isVar := varObj.(*types.Var); !isVar || v.pointerParamIsBoxedLocal(varObj) {
+	if _, isVar := varObj.(*types.Var); !isVar || v.pointerParamIsLocal(varObj) {
 		return false
 	}
 
@@ -3194,21 +3194,26 @@ func (v *Visitor) methodValueBindsReceiverAddress(sel *ast.SelectorExpr) bool {
 // methodValueTakesNoReceiverSnapshot reports a method value whose receiver the assignment path must not snapshot: one
 // that binds the receiver's address (methodValueBindsReceiverAddress), or a method promoted through a pointer, whose
 // emission copies the embed itself (pointerPromotedValuePath) or binds over the embedded interface
-// (pointerPromotedInterfacePath), or one through a witnessed type parameter, or a receiver the assignment arm copies
+// (promotedInterfacePath), or one through a witnessed type parameter, or a receiver the assignment arm copies
 // into its own temp. A snapshot of the outer receiver would be declared and never read.
 func (v *Visitor) methodValueTakesNoReceiverSnapshot(sel *ast.SelectorExpr) bool {
 	if v.methodValueBindsReceiverAddress(sel) {
 		return true
 	}
 
-	// A method value through a witnessed type parameter saves its own receiver (shapeWitnessBoundReceiver).
+	// A method value through a witnessed type parameter saves its own receiver (shapeWitnessBoundReceiver), and so does one of
+	// an interface method over a constraint proxy (proxiedInterfaceMethodValue).
 	if v.shapeWitnessReceiverCall(sel.X) != "" {
+		return true
+	}
+
+	if _, proxied := v.interfaceMethodTakesProxy(sel); proxied {
 		return true
 	}
 
 	selection := v.info.Selections[sel]
 
-	if pointerPromotedValuePath(selection) != nil || v.pointerPromotedInterfacePath(selection) != nil {
+	if pointerPromotedValuePath(selection) != nil || promotedInterfacePath(selection) != nil {
 		return true
 	}
 

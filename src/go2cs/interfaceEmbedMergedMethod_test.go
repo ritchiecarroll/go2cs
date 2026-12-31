@@ -14,7 +14,7 @@
 // generated adapter that forwards to a value of the derived interface, a call on a type parameter it constrains
 // and a method value are not, and neither is hand-written C#. So the derived interface redeclares the merged
 // method once, `new`, which hides both inherited members. The controls: a method one embed declares, a diamond
-// through ONE shared declaring interface, a method the interface declares itself, and a constraint interface.
+// through ONE shared declaring interface, and a method the interface declares itself.
 
 package main
 
@@ -184,9 +184,10 @@ func main() {
 		// a method the interface declares itself is written once, where Go declares it, and takes `new`
 		// because the embedded bases also supply it: without it the declaration hides them silently (CS0108)
 		{"own", []string{"    new @string Name(Path p);\n"}, map[string]int{"Name(": 1, "new ": 1}},
-		// the controls: one declarer reached by two paths, a constraint
+		// a constraint with types beside the two: a call through its type parameter found both (CS0121)
+		{"constraint", []string{"    new @string Name(Path p);\n"}, map[string]int{"new ": 1, "Name(": 1}},
+		// the control: one declarer reached by two paths
 		{"shared", nil, map[string]int{"new ": 0, "ID(": 0}},
-		{"constraint", nil, map[string]int{"new ": 0, "Name(": 0}},
 	} {
 		got := body(check.iface)
 

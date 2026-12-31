@@ -113,7 +113,39 @@ public class HeaderValueTests
         Assert.AreEqual("hello", ((@string)bytes).ToString());
         Assert.AreEqual(5, (int)cap(bytes));
         Assert.IsTrue(At(new StringAndCap("", 0)).Reinterpret<StringAndCap, slice<byte>>().Value == nil);
-        StringAssert.Contains(Refusal(() => _ = At(new StringAndCap(s, 9)).Reinterpret<StringAndCap, slice<byte>>().Value), "passes the end");
+
+        // A capacity past the string's bytes is cut to them.
+        bytes = At(new StringAndCap(s, 9)).Reinterpret<StringAndCap, slice<byte>>().Value;
+        Assert.AreEqual("hello", ((@string)bytes).ToString());
+        Assert.AreEqual(5, (int)cap(bytes));
+    }
+
+    // gjson.GetBytes gives the unescaped copy of a string the capacity of the escaped text. Go reads the elements and never
+    // looks at that number. The slice gets the capacity its memory has, so an append past it leaves that memory alone.
+    [TestMethod]
+    public void ACapacityPastTheMemoryIsCutToIt()
+    {
+        slice<byte> b = new("hello"u8.ToArray());
+        @unsafe.Pointer data = @unsafe.Pointer.FromBox(Ꮡ(b, 1));
+        slice<byte> bytes = At(new PointerSlice(data, 3, 9)).Reinterpret<PointerSlice, slice<byte>>().Value;
+
+        Assert.AreEqual("ell", ((@string)bytes).ToString());
+        Assert.AreEqual(4, (int)cap(bytes));
+        bytes[0] = (byte)'E';
+        Assert.AreEqual((byte)'E', b[1], "the slice shares the array");
+        _ = append(append(bytes, (byte)'x'), (byte)'y');
+        Assert.AreEqual("hEllx", ((@string)b).ToString(), "the first append had room, the second has not");
+
+        // Another element type: the array's memory, viewed in place.
+        slice<int> numbers = new([1, 2, 258]);
+        slice<byte> view = At(new PointerSlice(@unsafe.Pointer.FromBox(Ꮡ(numbers, 1)), 4, 64)).Reinterpret<PointerSlice, slice<byte>>().Value;
+        Assert.AreEqual(8, (int)cap(view));
+        Assert.AreEqual((byte)2, view[0]);
+        StringAssert.Contains(Refusal(() => _ = At(new PointerSlice(@unsafe.Pointer.FromBox(Ꮡ(numbers, 1)), 9, 64)).Reinterpret<PointerSlice, slice<byte>>().Value), "its length, 9, passes the end");
+
+        Assert.IsTrue(At(new PointerSlice(null!, 0, 4)).Reinterpret<PointerSlice, slice<byte>>().Value == nil);
+        StringAssert.Contains(Refusal(() => _ = At(new PointerSlice(data, 5, 9)).Reinterpret<PointerSlice, slice<byte>>().Value), "its length, 5, passes the end");
+        StringAssert.Contains(Refusal(() => _ = At(new PointerSlice(data, 3, 2)).Reinterpret<PointerSlice, slice<byte>>().Value), "less than its length");
     }
 
     // An ordinary struct of a string and an int, `type Inner struct{ S string; K int }`, is not a header where the pointer is to
@@ -267,7 +299,8 @@ public class HeaderValueTests
         CollectionAssert.AreEqual(new byte[] { 0, 2, 1, 0, 0 }, middle.ToSpan().ToArray());
         middle[1] = 3;
         Assert.AreEqual(259, v[2]);
-        StringAssert.Contains(Refusal(() => _ = At(new NumberSlice(NumberOf(b, 0) + 6, 3, 6)).Reinterpret<NumberSlice, slice<byte>>().Value), "passes the end");
+        Assert.AreEqual(5, (int)cap(At(new NumberSlice(NumberOf(b, 0) + 6, 3, 6)).Reinterpret<NumberSlice, slice<byte>>().Value));
+        StringAssert.Contains(Refusal(() => _ = At(new NumberSlice(NumberOf(b, 0) + 6, 6, 6)).Reinterpret<NumberSlice, slice<byte>>().Value), "passes the end");
 
         // As an unsafe.Pointer, and out of a struct variable.
         Assert.AreEqual("world", At(new PointerString(new @unsafe.Pointer((uintptr)(NumberOf(b, 0) + 6)), 5)).Reinterpret<PointerString, @string>().Value.ToString().ToLowerInvariant());

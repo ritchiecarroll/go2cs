@@ -32,6 +32,7 @@ var byRefReceiverHelpers = map[string]struct {
 }{
 	"golib/builtin.cs\tToUTF8Bytes": {1, "span receiver (ReadOnlySpan<rune> is a ref struct, never a Go dynamic type)"},
 	"golib/slice.cs\tslice":         {4, "golib slicing helper (`in slice<T>`; the name is unexported, so no method table lists it)"},
+	"golib/SliceBound.cs\tslice":    {3, "the same helper, for a bound of an unsigned integer type"},
 }
 
 // The declaration test reads PAST any parenthesis before the receiver: a tuple return type

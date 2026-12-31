@@ -43,6 +43,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(iface))]
 [assembly: GoFieldAccess(typeof(reflect_package.StringHeader))]
 [assembly: GoFieldAccess(typeof(stringStruct))]
 
@@ -54,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAkgtgAIEraigqaigqiigpSCqLa2goKUgqjatoKCqIKCqLSCgoKClIKUgpSCgpSUgoKClIKCgpSClIKCgoKUgoKUgoKUgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAkitgAIEraigqaigqiigpSCqAAIFLSClIKSgoKmooKiABAkooLmgoKCgoKCgpKSkpSytoKClICSgsaCAAgCgpSClIKSkqi2goKUgqjatoKCqIKCqNqCgoKCgoKCgpSCgoKClIKCgoKCpoKCgoKUgpSClIKClJSCgoKUgoKClIKUlIKCgoKUgoKUgoKUgpSC", "68-72:1;76-78:2;103-103:1;104-104:2;105-105:3;106-106:4;107-107:5;108-108:6;109-109:7;110-110:8;113-113:9;120-120:10", "", "", "", "137:47,138:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,7 +71,13 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct flag {}
+    internal partial struct handle {}
+    internal partial struct held {}
+    internal partial struct iface {}
+    internal partial struct pair {}
     internal partial struct stringStruct {}
+    internal partial struct typeHashes_type {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

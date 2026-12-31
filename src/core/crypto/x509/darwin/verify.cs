@@ -144,7 +144,7 @@ internal static @string Error⁔(/*this*/ HostnameError h) {
     var c = h.Certificate;
     nint maxNamesIncluded = 100;
 
-    if (!c.hasSANExtension() && matchHostnames(c.Subject.CommonName, splitHostname(h.Host))) {
+    if (!c.hasSANExtension() && ((splitHostname(h.Host)) is var evalᴛ1 && matchHostnames(c.Subject.CommonName, evalᴛ1))) {
         return x509CertificateReliesOnˢ;
     }
 
@@ -795,7 +795,7 @@ internal static (slice<slice<ж<Certificate>>> chains, error err) buildChains⁔
             return;
         }
 
-        var errΔ1 = Ꮡc.Value.CheckSignatureFrom(candidate.cert); if (errΔ1 != nil) {
+        var errΔ1 = Ꮡc.CheckSignatureFrom(candidate.cert); if (errΔ1 != nil) {
             if (ᏑhintErr.ValueSlot == nil) {
                 ᏑhintErr.ValueSlot = errΔ1;
                 ᏑhintCert.ValueSlot = candidate.cert;

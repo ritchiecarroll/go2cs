@@ -80,6 +80,11 @@ type CallExprContext struct {
 	// value reaches an unnamed array has no backing or store to carry the lengths, so it crosses as the interned box
 	// that carries them (typedNilInterfaceBoxing.go's container arm, typedNilContainerAccessorFor).
 	anyBoxedContainerArgs map[int]bool
+	// castArgToNamedAny marks an argument that castArgToType casts to a defined empty interface, `type Any interface{}`: its name says
+	// nothing about a constant, which takes Go's default type there as in an `any`.
+	castArgToNamedAny map[int]bool
+	// anyBoxedStatedArgs marks the values, at the same slots, whose Go type their C# type does not say (statedForInterface).
+	anyBoxedStatedArgs map[int]bool
 	// anyBoxedTypeParamArgs is the TYPE-PARAMETER sibling of the three maps above, at the same slots: inside a generic
 	// body a value of type E may be a nil pointer, func or unsafe.Pointer at run time, so it takes golib's
 	// OrTypedNilOf, which decides per type argument (typedNilInterfaceBoxing.go, applyTypedNilTypeParamBox).
@@ -163,8 +168,10 @@ type CallExprContext struct {
 	// each of that literal's own parameters must be DECLARED as (keyed by the literal's parameter
 	// index). The sibling above serves a method-group argument at the same delegate position; this
 	// serves the literal, which renders its own parameter list and so needs the proxy applied one
-	// position further in. See constraintProxyLitParamTypes.
+	// position further in. See constraintProxyLitTypes.
 	proxyLitParamTypes map[int]map[int]string
+	// proxyLitResultTypes is the same for the literal's results.
+	proxyLitResultTypes map[int]map[int]string
 	// cloneArrayArg appends the strongly-typed `.Clone()` to the indexed element — a POSITIONAL
 	// composite-literal element that reads an ARRAY value out of existing storage (Go copies the
 	// array into the composite's slot; the emitted struct copy would alias its backing — see
@@ -222,6 +229,15 @@ func (c *CallExprContext) markAnyBoxedUnsafePointerArg(i int) {
 	}
 
 	c.anyBoxedUnsafePointerArgs[i] = true
+}
+
+// markAnyBoxedStatedArg marks slot i for statedForInterface (see anyBoxedStatedArgs), creating the map on first use.
+func (c *CallExprContext) markAnyBoxedStatedArg(i int) {
+	if c.anyBoxedStatedArgs == nil {
+		c.anyBoxedStatedArgs = make(map[int]bool)
+	}
+
+	c.anyBoxedStatedArgs[i] = true
 }
 
 // markAnyBoxedContainerArg marks slot i for the typed-nil boundary's container arm (see anyBoxedContainerArgs),
@@ -393,8 +409,10 @@ type LambdaContext struct {
 	// type that parameter must be DECLARED as — set for a func LITERAL argument of a generic call
 	// whose type argument resolved to a proxy. convFuncLit declares those parameters at the proxy
 	// under synthesized names and opens the body with the natural-typed alias. See
-	// constraintProxyLitParamTypes.
+	// constraintProxyLitTypes.
 	proxyParamTypes map[int]string
+	// proxyResultTypes names, by result index, the constraint proxy a result type the literal states must be.
+	proxyResultTypes map[int]string
 }
 
 func DefaultLambdaContext() LambdaContext {
@@ -594,6 +612,11 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 		return narrowed
 	}
 
+	// Several values, one of which moves between a type parameter and its func type (makeFuncTypeParamConversionsExplicit).
+	if sources := funcTypeParamTuples[expr]; sources != nil {
+		return v.convFuncTypeParamTuple(expr, sources, contexts)
+	}
+
 	// A slice filling a slot of a type parameter with that core type is wrapped in it (markSliceIntoTypeParamSlots).
 	if wrapped, marked := v.sliceIntoTypeParamSlot(expr, contexts); marked {
 		return wrapped
@@ -609,9 +632,14 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 		return name
 	}
 
+	// A value of a defined array type stored into an inline array goes in as the array it is defined over (inlineArrayNamed.go).
+	if stored, marked := v.inlineArrayStoredValue(expr, contexts); marked {
+		return stored
+	}
+
 	// An array field another package lays out inline, read as a value: its array<T> copy (inlineArrayValueRead.go).
 	if array, isValue := v.inlineArrayValueRead(expr); isValue {
-		return inlineArrayBoxCopy(v.convExprCore(expr, contexts), array)
+		return v.inlineArrayBoxCopy(v.convExprCore(expr, contexts), v.info.TypeOf(expr), array)
 	}
 
 	// Go gives an untyped constant the type of the numeric TYPE PARAMETER it meets -- `return 1` in a func
@@ -1086,6 +1114,12 @@ func (v *Visitor) convExprCore(expr ast.Expr, contexts []ExprContext) string {
 	case *ast.SelectorExpr:
 		context := getExprContext[LambdaContext](contexts)
 		rendered := v.convSelectorExpr(exprType, context)
+
+		// A method value that C# may drop with its nil check: of a variable (droppedMethodValues.go), or one that nothing takes
+		// (markDiscardedValue).
+		if packageDroppedMethodValues[exprType] || v.discardedMethodValues[exprType] {
+			rendered = v.nonNilMethodValue(exprType, rendered)
+		}
 
 		// A package-qualified BigInteger-backed const (`math.MaxUint64 * 2`-class) takes the
 		// same concrete-context cast as the bare-ident form above.

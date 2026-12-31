@@ -38,7 +38,7 @@ internal static void main() {
     var t6 = reflect.FuncOf([f64T], slice<reflect.Type>([reflect.ArrayOf(2, intT), boolT, errT]), false);
     var intTʗ1 = intT;
     call("6 array bool error:", t6, [GoFunc("main.func1")] (slice<reflect.Value> a) => {
-        nint n = (nint)a[0].Float();
+        nint n = trunc<nint>(a[0].Float());
         var arr = reflect.New(reflect.ArrayOf(2, intTʗ1)).Elem();
         arr.Index(0).SetInt((int64)n);
         arr.Index(1).SetInt((int64)(n * 2));

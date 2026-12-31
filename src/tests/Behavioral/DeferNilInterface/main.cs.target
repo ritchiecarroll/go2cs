@@ -254,7 +254,7 @@ internal static void main() {
             var (c, _) = open(name);
             
             var cʗ6 = c;
-            var f = cʗ6.Close;
+            var f = builtin.nonnil(cʗ6).Close;
             fmt.Println("  bound", f != nil);
         });
         run("discarded method value", [GoFunc("main.func24")] () => {

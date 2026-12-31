@@ -958,6 +958,9 @@
   <Folder Name="/regexp/syntax/" Id="fa38e9ff-7a0d-51fc-8630-040e7ac5c422">
     <Project Path="core/regexp/syntax/regexp.syntax.csproj" />
   </Folder>
+  <Folder Name="/runtime/cgo/" Id="3427690e-f4a9-5c8b-879f-ec7d5e605b23">
+    <Project Path="core/runtime/cgo/runtime.cgo.csproj" />
+  </Folder>
   <Folder Name="/runtime/coverage/" Id="54b916ac-5dcd-5d98-ac94-19480b18eab9">
     <Project Path="core/runtime/coverage/runtime.coverage.csproj" />
   </Folder>

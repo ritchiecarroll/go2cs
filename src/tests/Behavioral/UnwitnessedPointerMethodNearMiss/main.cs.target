@@ -65,16 +65,9 @@ public static partial @string Describe<S, NΔDescribe_N>(ж<S> n)
     return fmt.Sprint(isLit, " ", NΔDescribe_N.Pos(n));
 }
 
-public partial interface Pointee_N<S> /*dyn*/ :
-    Node
-{
-    //  Type constraints: *S
-    // Derived operators: none
-}
-
-public static S Pointee<S, NΔPointee_N>(ж<S> n)
-    /* where N : Pointee_N<S> (erased: N renders as ж<S>) */
-    where NΔPointee_N : struct, Pointee_NΔshape<ж<S>, S>
+public static S Pointee<S, NΔDescribe_N>(ж<S> n)
+    /* where N : Describe_N<S> (erased: N renders as ж<S>) */
+    where NΔDescribe_N : struct, Describe_NΔshape<ж<S>, S>
 {
     return deref<S>(ref (n).DerefOrNull());
 }
@@ -91,7 +84,7 @@ internal static partial void main() {
     fmt.Println("forward", Forward<Lit, LitжBumperΔshape>(l), l.v);
     fmt.Println("describe", Describe<Lit, LitжDescribe_NΔshape>(l));
 
-    fmt.Println("pointee", Pointee<Lit, LitжPointee_NΔshape>(l).v, deref(ref (l).DerefOrNull()).v);
+    fmt.Println("pointee", Pointee<Lit, LitжDescribe_NΔshape>(l).v, deref(ref (l).DerefOrNull()).v);
     var (_, isLit) = Methodless<Lit>(l)._<ж<Lit>>(ᐧ);
     fmt.Println("methodless", isLit);
 

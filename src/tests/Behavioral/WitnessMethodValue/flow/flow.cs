@@ -62,8 +62,8 @@ partial interface Slot {
     (@string, nint) Log(@string sep, params ꓸꓸꓸnint partsʗp);
 }
 
-public static (slice<Func<@string>>, map<nint, Funcꓸꓸꓸ<@string, nint, (@string, nint)>>) Names<T>(slice<T> slots)
-    where T : Slot
+public static (slice<Func<@string>>, map<nint, Funcꓸꓸꓸ<@string, nint, (@string, nint)>>) Names<T, TΔSlot>(slice<T> slots)
+    where TΔSlot : struct, SlotΔshape<T>
 {
     slice<Func<@string>> names = default;
     var logs = new map<nint, Funcꓸꓸꓸ<@string, nint, (@string, nint)>>{};
@@ -71,9 +71,10 @@ public static (slice<Func<@string>>, map<nint, Funcꓸꓸꓸ<@string, nint, (@st
     foreach (var (i, vᴛ1) in range(slots)) {
         var slot = vᴛ1.ΔCopy();
 
-        names = append(names, slot.ΔCopy().Name);
-        var slotsʗ1 = slots;
-                logs[i] = slotsʗ1[i].ΔCopy().Log;
+        var slotʗ1 = slot.ΔReceiver();
+        names = append(names, () => TΔSlot.Name(slotʗ1));
+        var recvʗ1 = slots[i].ΔReceiver();
+        logs[i] = (@string p1, params ꓸꓸꓸnint p2) => TΔSlot.Log(recvʗ1, p1, p2);
     }
 
     return (names, logs);

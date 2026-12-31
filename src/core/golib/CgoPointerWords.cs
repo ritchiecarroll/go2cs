@@ -86,22 +86,36 @@ internal static class CgoPointerWords
         if (GoPointerWords.NamesGoMemory(word))
             throw RuntimeErrorPanic.RuntimeRaised(overGoMemory ? LoadOverGoText : LoadFromCText);
 
-        if (typeof(IUnsafePointer).IsAssignableFrom(fieldType))
-        {
-            if (UnsafePointerOfWord is null)
-                System.Runtime.CompilerServices.RuntimeHelpers.RunModuleConstructor(fieldType.Module.ModuleHandle);
-
-            return UnsafePointerOfWord is { } make ? make(word) : throw RuntimeErrorPanic.RuntimeRaised($"cgo struct field load: {fieldType.Name} {NoWordImageText}");
-        }
-
-        // A defined unsafe.Pointer field takes its wrapper over the same pointer.
-        if (GoReflect.TryUnsafePointerWrapper(fieldType, out System.Reflection.ConstructorInfo? wrap))
-            return wrap.Invoke([DecodeWord(wrap.GetParameters()[0].ParameterType, at, overGoMemory)]);
+        if (UnsafePointerOf(fieldType, word) is { } pointer)
+            return pointer;
 
         if (fieldType.IsGenericType && fieldType.GetGenericTypeDefinition() == typeof(ж<>))
             return GoTypeOps.Of(fieldType.GetGenericArguments()[0]).NewNativeBox(word);
 
         throw RuntimeErrorPanic.RuntimeRaised($"cgo struct field load: {fieldType.Name} {NoWordImageText}");
+    }
+
+    // The number of an unsafe.Pointer, or of the one a defined type's wrapper holds.
+    internal static nuint NumberOf(object? pointer) => pointer switch
+    {
+        null => 0,
+        IUnsafePointer word => word.WordNumber,
+        _ => GoReflect.TryUnwrapWrapperValue(pointer, out object? held) ? NumberOf(held) : 0
+    };
+
+    // The unsafe.Pointer over a number, or a defined type's wrapper over that pointer; null for every other type.
+    internal static object? UnsafePointerOf(System.Type type, nuint word)
+    {
+        if (GoReflect.TryUnsafePointerWrapper(type, out System.Reflection.ConstructorInfo? wrap))
+            return wrap.Invoke([UnsafePointerOf(wrap.GetParameters()[0].ParameterType, word)]);
+
+        if (!typeof(IUnsafePointer).IsAssignableFrom(type))
+            return null;
+
+        if (UnsafePointerOfWord is null)
+            System.Runtime.CompilerServices.RuntimeHelpers.RunModuleConstructor(type.Module.ModuleHandle);
+
+        return UnsafePointerOfWord is { } make ? make(word) : throw RuntimeErrorPanic.RuntimeRaised($"{type.Name}: the unsafe package is not loaded");
     }
 
     // The store: 0 for nil, the address of a pointer to C memory alone, and a Go pointer refused. C memory alone is

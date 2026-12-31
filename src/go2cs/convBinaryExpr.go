@@ -647,9 +647,9 @@ func (v *Visitor) isUntypedNamedIntegerConstRef(expr ast.Expr) bool {
 }
 
 // isBigIntegerBackedConstRef reports whether the expression references an untyped numeric constant
-// whose value does not fit int64/uint64 (or float64) and is therefore emitted as `GoBigConst`
-// (= System.Numerics.BigInteger). Such a constant has no implicit operator with the built-in
-// numeric types, so it must be cast even in comparisons.
+// that no C# number holds: an integer past 64 bits, which is a `GoBigConst` (= System.Numerics.BigInteger)
+// with no implicit operator for the built-in numeric types, so it is cast even in comparisons, or a
+// constant past float64, which is not declared at all (constPastFloat64.go).
 func (v *Visitor) isBigIntegerBackedConstRef(expr ast.Expr) bool {
 	if !v.isUntypedNamedConstRef(expr) {
 		return false
@@ -833,27 +833,19 @@ func (v *Visitor) compoundShiftForm(assignStmt *ast.AssignStmt) signedCompoundFo
 	_, typeParam := types.Unalias(v.info.TypeOf(lhs)).(*types.TypeParam)
 	readTwice := isSideEffectFreeLvalue(lhs)
 
-	if index, ok := ast.Unparen(lhs).(*ast.IndexExpr); ok {
-		if containerType := v.info.TypeOf(index.X); containerType != nil {
-			if _, isMap := containerType.Underlying().(*types.Map); isMap {
-				if readTwice {
-					return signedCompoundForm{operator: fmt.Sprintf(" = %s.%s(", v.convExpr(lhs, nil), method), close: true}
-				}
-
-				return signedCompoundForm{
-					target:   v.convExpr(index.X, nil),
-					operator: fmt.Sprintf(".%sAssign(%s, ", method, v.convExpr(index.Index, nil)),
-					close:    true,
-				}
-			}
-		}
-	}
+	index, isMap := v.mapElementTarget(lhs)
 
 	switch {
-	case typeParam && readTwice:
+	case (isMap || typeParam) && readTwice:
 		return signedCompoundForm{operator: fmt.Sprintf(" = %s.%s(", v.convExpr(lhs, nil), method), close: true}
+	case isMap:
+		return signedCompoundForm{
+			target:   v.convExpr(index.X, nil),
+			operator: fmt.Sprintf(".%sAssign(%s, ", method, v.convExpr(index.Index, nil)),
+			close:    true,
+		}
 	case typeParam:
-		return signedCompoundForm{target: fmt.Sprintf("GoShift.%sAssign(ref %s", method, v.convExpr(lhs, nil)), operator: ", ", close: true}
+		return signedCompoundForm{target: fmt.Sprintf("GoShift.%sAssign(ref %s", method, v.compoundRefTarget(lhs)), operator: ", ", close: true}
 	}
 
 	return signedCompoundForm{operator: "." + method + "Assign(", close: true}
@@ -1569,6 +1561,23 @@ func (v *Visitor) constShiftOperandOutsideType(binaryExpr *ast.BinaryExpr, leftO
 	return constShiftReceiverAtOwnWidth(leftOperand, val)
 }
 
+// constShiftLosesBitsInType reports a constant shift that has another value when its operand is cast to the shift's type first: the
+// type does not hold the operand, `var v uint32 = big >> 9` with `const big = 1<<40 + 5`, which was 0, or it is a uint32 and the
+// count is 32 or more, which C# takes modulo 32: with `type mode uint32` and `const small = 300`, `var m mode = small >> 40` was 1.
+func (v *Visitor) constShiftLosesBitsInType(binaryExpr *ast.BinaryExpr, leftOperand string, basic *types.Basic) bool {
+	if _, outside := v.constShiftOperandOutsideType(binaryExpr, leftOperand, basic); outside {
+		return true
+	}
+
+	if tv, ok := v.info.Types[binaryExpr]; !ok || tv.Value == nil || binaryExpr.Op != token.SHR || basic.Kind() != types.Uint32 {
+		return false
+	}
+
+	count, ok := v.constIntShiftValue(binaryExpr.Y)
+
+	return ok && count >= 32
+}
+
 // integerLiteralOperand matches a rendered integer literal that C# reads at a width holding its value: a
 // plain one (`300`, `0x12345678`), or one past int32 as the literal path writes it
 // (`unchecked((nint)0x4000000000000000L)`, and `unchecked((nint)(-9223372036854775808L))` for the int64
@@ -1981,7 +1990,8 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 		// the value lies past uint32: `var h uint64 = 0xffffffff * 0xffffffff` and
 		// `var sum uint64 = 4000000000 + 4000000000` emitted `uint` arithmetic that overflows (CS0220).
 		// See uintLiteralArithmeticOverflowsUint32.
-		smallLiteralOverflow := v.smallLiteralArithmeticOverflowsInt32(expr, val) || v.uintLiteralArithmeticOverflowsUint32(expr, val)
+		smallLiteralOverflow := v.smallLiteralArithmeticOverflowsInt32(expr, val) || v.uintLiteralArithmeticOverflowsUint32(expr, val) ||
+			v.literalStepLosesBitsInInt32(expr)
 
 		targetIsPlainBasic := false
 
@@ -2015,7 +2025,7 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 			// bare `unchecked((uint32)(69206016UL))`, losing the FileMode). Measured, reverted, and
 			// narrowed to the shape that actually fails — the coordinator's "stop rather than widen
 			// silently" clause, applied to my own fix.
-			if !v.constExprOperandExceeds(expr, math.MaxUint32) && !smallLiteralOverflow {
+			if !v.constExprOperandExceeds(expr, math.MaxUint32) && !smallLiteralOverflow && !v.constExprHasMaskedShift(expr) {
 				return ""
 			}
 
@@ -2051,7 +2061,7 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 			return ""
 		}
 
-		if !unrepresentable && !v.constExprHasBeyondInt64UntypedOperatorSubexpr(expr) && !smallLiteralOverflow {
+		if !unrepresentable && !v.constExprHasBeyondInt64UntypedOperatorSubexpr(expr) && !smallLiteralOverflow && !v.constExprHasMaskedShift(expr) {
 			return ""
 		}
 
@@ -2312,6 +2322,75 @@ func (v *Visitor) uintLiteralArithmeticOverflowsUint32(expr ast.Expr, val consta
 	return rendersIn32Bits(root, false) && hasUintLiteral
 }
 
+// literalStepLosesBitsInInt32 reports whether a constant expression of integer literals has a step past int32 that C#
+// computes in `int` although the value belongs to an unsigned type. In `4096*15<<16` the product is an `int`, so C# shifts it as
+// one and drops the high bits with no error: the constant is negative, and a uint32 compared with it is never equal to it. In
+// `7%0xff<<30`, `(8<<10)<<26` and `0x7fffffff*(8<<9)` it is the same. A literal shifted by itself is no such step, since it carries
+// the type (`(uint32)3 << 30`), nor is a step beside an operand that is a `long` already (`1<<40 - 1`), and an expression of `+`,
+// `-` and `*` alone is one for the two predicates above.
+func (v *Visitor) literalStepLosesBitsInInt32(expr ast.Expr) bool {
+	if !constExprIsIntLiteralArithmetic(expr) || isBitwiseExpr(expr) {
+		return false
+	}
+
+	shifts, loses := false, false
+
+	v.literalsAreWide(expr, func(step *ast.BinaryExpr, wide bool) {
+		switch step.Op {
+		case token.ADD, token.SUB, token.MUL:
+		default:
+			shifts = true
+		}
+
+		loses = loses || !wide && v.constValueExceeds(step, math.MaxInt32)
+	})
+
+	return shifts && loses
+}
+
+// constValueExceeds reports whether a constant is greater than limit, or less than an int32 holds.
+func (v *Visitor) constValueExceeds(expr ast.Expr, limit int64) bool {
+	tv, ok := v.info.Types[expr]
+
+	if !ok || tv.Value == nil {
+		return false
+	}
+
+	i, exact := constant.Int64Val(constant.ToInt(tv.Value))
+
+	return !exact || i < math.MinInt32 || i > limit
+}
+
+// literalsAreWide reports whether C# computes arithmetic of integer literals in 64 bits, or in the type that a literal shifted
+// left carries, and calls visit with each step and whether its operands are so. A shift has the width of what it shifts.
+func (v *Visitor) literalsAreWide(expr ast.Expr, visit func(step *ast.BinaryExpr, wide bool)) bool {
+	expr = ast.Unparen(expr)
+
+	if sign, isUnary := expr.(*ast.UnaryExpr); isUnary {
+		return v.literalsAreWide(sign.X, visit)
+	}
+
+	step, isBinary := expr.(*ast.BinaryExpr)
+
+	if !isBinary {
+		return v.constValueExceeds(expr, math.MaxUint32)
+	}
+
+	wide := v.literalsAreWide(step.X, visit)
+
+	if step.Op != token.SHL && step.Op != token.SHR && v.literalsAreWide(step.Y, visit) {
+		wide = true
+	}
+
+	if _, ofLiteral := ast.Unparen(step.X).(*ast.BasicLit); step.Op == token.SHL && ofLiteral && v.constValueExceeds(step, math.MaxInt32) {
+		wide = true
+	}
+
+	visit(step, wide)
+
+	return wide
+}
+
 // uncheckedIfBeyond32Bit renders a folded constant's narrowing cast to a native-width C# target
 // (`nint`/`nuint`), adding an `unchecked` wrapper when the folded value falls OUTSIDE that
 // target's 32-bit range. Only then is the conversion CS8778 ("constant value may overflow at
@@ -2407,16 +2486,29 @@ func (v *Visitor) constExprHasUnrenderableLiteralStep(expr ast.Expr) bool {
 		(!v.containsUntypedNamedConstRef(expr) || v.rendersInt32ConstShift(expr)) || v.constExprHasMaskedShift(expr)
 }
 
-// constExprHasMaskedShift reports whether a constant expression holds a right shift around a named constant whose count
-// is 32 or more: it runs in C#'s `int`, which takes the count modulo 32, so `1<<b30 >> b32` was 1073741824, not 0.
+// constExprHasMaskedShift reports whether a constant expression holds a right shift, around a named constant or of literals
+// alone, whose count is 32 or more: it runs in C#'s `int`, which takes the count modulo 32, so `1<<b30 >> b32` was 1073741824,
+// not 0, and `65536<<7 >> 38` was 131072. Literals that C# computes as a `long` take a count to 63, and a literal shifted by itself has golib's Rsh.
 func (v *Visitor) constExprHasMaskedShift(expr ast.Expr) bool {
 	found := false
 
 	ast.Inspect(expr, func(n ast.Node) bool {
 		shift, ok := n.(*ast.BinaryExpr)
 
-		if found || !ok || shift.Op != token.SHR || !v.rendersInt32ConstShift(shift) {
+		if found || !ok || shift.Op != token.SHR {
 			return !found
+		}
+
+		masked := uint64(32)
+
+		if !v.rendersInt32ConstShift(shift) {
+			if !constExprIsIntLiteralArithmetic(shift) || isSignedLiteral(shift.X) {
+				return true
+			}
+
+			if v.literalsAreWide(shift.X, func(*ast.BinaryExpr, bool) {}) {
+				masked = 64
+			}
 		}
 
 		count, value := v.info.Types[shift.Y].Value, v.info.Types[shift].Value
@@ -2426,12 +2518,25 @@ func (v *Visitor) constExprHasMaskedShift(expr ast.Expr) bool {
 		}
 
 		bits, exact := constant.Uint64Val(constant.ToInt(count))
-		found = !exact || bits >= 32
+		found = !exact || bits >= masked
 
 		return !found
 	})
 
 	return found
+}
+
+// isSignedLiteral reports whether an expression is a literal, with a sign or none.
+func isSignedLiteral(expr ast.Expr) bool {
+	expr = ast.Unparen(expr)
+
+	if sign, isUnary := expr.(*ast.UnaryExpr); isUnary {
+		return isSignedLiteral(sign.X)
+	}
+
+	_, isLiteral := expr.(*ast.BasicLit)
+
+	return isLiteral
 }
 
 // constExprHasBeyondInt64UntypedOperatorSubexpr reports whether any PROPER subexpression of the
@@ -3498,6 +3603,8 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 
 	if isElementAddressCompare {
 		leftOperand = elementLeft
+	} else if binaryExpr.Op == token.LAND || binaryExpr.Op == token.LOR {
+		leftOperand = v.convShortCircuitLeft(binaryExpr.X, []ExprContext{identContext, basicLitContext})
 	} else {
 		leftOperand = v.convBinaryOperand(binaryExpr.X, []ExprContext{identContext, basicLitContext})
 	}
@@ -3669,10 +3776,11 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 				// compared the interface's typed nil box with a C# null and answered false where Go answers true
 				// (NamedPointerNilInterface's `x==p` for a named pointer and `z==up` for a *T). A non-nil pointer is
 				// unchanged by the boundary treatment, so box identity still decides.
-				// A directional channel crosses with its direction for the same reason (typedNilContainerAccessorFor).
-				if lhsIsInterface && (rhsIsPointer || chanDirCargoName(rhsType) != "") {
+				// A directional channel crosses with its direction for the same reason (typedNilContainerAccessorFor), and a
+				// value of a type parameter as the nil of its type argument.
+				if lhsIsInterface && comparesAsTypedNil(rhsType) {
 					rightOperand = v.boxPointerIntoEmptyInterface(lhsType, binaryExpr.Y, rightOperand)
-				} else if rhsIsInterface && (lhsIsPointer || chanDirCargoName(lhsType) != "") {
+				} else if rhsIsInterface && comparesAsTypedNil(lhsType) {
 					leftOperand = v.boxPointerIntoEmptyInterface(rhsType, binaryExpr.X, leftOperand)
 				}
 
@@ -3800,6 +3908,14 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 							// that reaches it is masked there as well: a named type's `300 >> 40`, which
 							// no guard above takes. The guard shifts the literal, and the result is typed.
 							shiftExpr = fmt.Sprintf("(%s)(%s.Rsh(%s))", underlyingCS, receiver, v.shiftCountUint64Operand(binaryExpr.Y, rawCount))
+
+							if isNamed {
+								shiftExpr = fmt.Sprintf("(%s)%s", resolvedCS, shiftExpr)
+							}
+						} else if isWideShiftType(underlyingCS) && v.constShiftLosesBitsInType(binaryExpr, leftOperand, basic) {
+							// The cast of the left operand below would drop bits that the shift moves into the type, or mask the count.
+							// The constant is shifted as it is, `(uint32)(big >> 9)`, and the result takes the type.
+							shiftExpr = fmt.Sprintf("(%s)%s", underlyingCS, shiftExpr)
 
 							if isNamed {
 								shiftExpr = fmt.Sprintf("(%s)%s", resolvedCS, shiftExpr)

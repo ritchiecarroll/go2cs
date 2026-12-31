@@ -119,7 +119,7 @@ public static (ж<ExperimentFlags>, error) ParseGOEXPERIMENT(@string goos, @stri
             var field = rv.Field(i);
             var evalᴛ1 = strings.ToLower(rt.Field(i).Name);
             var fieldʗ1 = field;
-                        names[evalᴛ1] = (bool p1) => fieldʗ1.SetBool(p1);
+                        names[evalᴛ1] = [GoWrapper("Value.SetBool-fm", "reflect")] (bool p1) => fieldʗ1.SetBool(p1);
         }
 
         // "regabi" is an alias for all working regabi

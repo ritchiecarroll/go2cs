@@ -76,6 +76,59 @@ public class GoStructSynthesisTests
         Assert.AreEqual(2, (int)GoReflect.GoFields(two)[0].ArrayDims![0]);
     }
 
+    /// <summary>
+    /// A minted struct that holds an array is copied as a declared one is (J440): a clone has an array of its own, an
+    /// assignment lands in the array the variable has, and a zero value has its arrays whole, inside a struct field too.
+    /// </summary>
+    [TestMethod]
+    public void AStructWithAnArrayCopiesItAsADeclaredOneDoes()
+    {
+        Type inner = GoStructSynthesis.SynthesizeStructType([Field("In", typeof(array<long>), dims: [2], dimsKey: "2")], "");
+        Type outer = GoStructSynthesis.SynthesizeStructType([Field("Arr", typeof(array<long>), dims: [3], dimsKey: "3"), Field("S", inner), Field("N", typeof(long))], "");
+
+        object value = Activator.CreateInstance(outer)!;
+        FieldInfo arr = outer.GetField("Arr")!, s = outer.GetField("S")!, n = outer.GetField("N")!, inArr = inner.GetField("In")!;
+
+        Assert.AreEqual((nint)3, ((array<long>)arr.GetValue(value)!).Length);
+        Assert.AreEqual((nint)2, ((array<long>)inArr.GetValue(s.GetValue(value))!).Length, "a struct field's array in a zero value");
+        Assert.IsInstanceOfType(value, typeof(IGoZeroConstructed));
+
+        ((array<long>)arr.GetValue(value)!)[0] = 1;
+        ((array<long>)inArr.GetValue(s.GetValue(value))!)[1] = 2;
+        n.SetValue(value, 3L);
+
+        object clone = ((IGoValueClone)value).Clone();
+        ((array<long>)arr.GetValue(value)!)[0] = 10;
+        ((array<long>)inArr.GetValue(s.GetValue(value))!)[1] = 20;
+
+        Assert.AreSame(outer, clone.GetType());
+        Assert.AreEqual(1L, ((array<long>)arr.GetValue(clone)!)[0]);
+        Assert.AreEqual(2L, ((array<long>)inArr.GetValue(s.GetValue(clone))!)[1]);
+        Assert.AreEqual(3L, n.GetValue(clone));
+
+        // The assignment, through the interface that golib asks an element for.
+        array<long> held = (array<long>)arr.GetValue(clone)!;
+        Type assign = typeof(go.golib.IGoValueAssign<>).MakeGenericType(outer);
+        object assigned = assign.GetMethod("AssignedFrom")!.Invoke(clone, [value])!;
+
+        Assert.AreEqual(10L, held[0], "the store goes into the array that the variable has");
+        Assert.AreEqual(10L, ((array<long>)arr.GetValue(assigned)!)[0]);
+        Assert.AreEqual(20L, ((array<long>)inArr.GetValue(s.GetValue(assigned))!)[1]);
+        ((array<long>)arr.GetValue(value)!)[0] = 11;
+        Assert.AreEqual(10L, held[0], "and takes a copy, not the source's array");
+    }
+
+    /// <summary>A minted struct without an array is copied by C# alone, and says so to golib's per-type tests.</summary>
+    [TestMethod]
+    public void AStructWithoutAnArrayCarriesNoCopy()
+    {
+        Type plain = GoStructSynthesis.SynthesizeStructType([Field("NoArr", typeof(slice<long>)), Field("Str", typeof(@string))], "");
+
+        Assert.IsFalse(typeof(IGoValueClone).IsAssignableFrom(plain));
+        Assert.IsFalse(typeof(IGoZeroConstructed).IsAssignableFrom(plain));
+        Assert.AreEqual(0, plain.GetInterfaces().Length);
+    }
+
     [TestMethod]
     public void AShapeKeySeparatesTagsNamesAndOrder()
     {

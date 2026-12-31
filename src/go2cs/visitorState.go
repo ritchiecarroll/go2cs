@@ -85,6 +85,15 @@ type FileEntry struct {
 	cgoBindings bool
 }
 
+// outputStem is the name of the file's converted C#, with no extension.
+func (entry FileEntry) outputStem() string {
+	if entry.outputBase != "" {
+		return entry.outputBase
+	}
+
+	return goFileOutputStem(entry.filePath)
+}
+
 // CapturedVarInfo tracks information about captured variables
 type CapturedVarInfo struct {
 	origIdent *ast.Ident // Original identifier
@@ -153,6 +162,13 @@ type Visitor struct {
 	// each with the array type the go.arrays member is named after.
 	inlineArrayLiterals map[*ast.CompositeLit]*types.Array
 
+	// inlineArrayStoredValues marks the values of a defined array type that an inline array takes (inlineArrayNamed.go).
+	inlineArrayStoredValues map[ast.Expr]bool
+
+	// inlineArrayFieldAddressOf is the inline array whose field address convUnaryExpr is asked for, without the
+	// pointer to its elements it adds elsewhere (inlineArrayFieldAddress).
+	inlineArrayFieldAddressOf ast.Expr
+
 	// The slices of copy's arguments that take the Go-image view, marked before the call's arguments convert
 	// (goImageCopyView.go).
 	goImageCopySlices map[*ast.SliceExpr]bool
@@ -175,6 +191,9 @@ type Visitor struct {
 	// right-hand side there renders through the assignment arm, whose receiver copies differ from the value-argument
 	// arm's (methodValueReceiverSources).
 	operandOrderAssigns bool
+
+	// plansWithinHoists is what each hoist of the statement being ordered moves inside it, while orderWithinHoists runs.
+	plansWithinHoists map[ast.Expr][]ast.Expr
 
 	// The types the operands of the next beginOperandOrder are converted to, one for each, or nil: an assignment's left
 	// sides, a function's results, a channel's element (operandCopies.go). The plan takes and clears it.
@@ -204,6 +223,14 @@ type Visitor struct {
 	// must record nothing. Its options are zero and it has no lifted names, so a record or an imported-package cache
 	// it filled would be keyed or answered wrongly for the conversion that follows.
 	routeProbe bool
+
+	// recordingConstraint is set while convertToInterfaceType records a type argument against its constraint
+	// (recordConstraintImplementation), where no value is converted.
+	recordingConstraint bool
+
+	// convertingToConstraint is set while convertToInterfaceType is asked for the constraint of a type parameter: the value
+	// passes unchanged, and only a record under which the type itself implements the interface serves it.
+	convertingToConstraint bool
 
 	// qualifiedProxies is set while a name that has to hold outside the file is rendered: a constraint proxy in it is
 	// qualified by its package class rather than by the file's own using directive (qualifiedConstraintProxyArg).
@@ -252,6 +279,25 @@ type Visitor struct {
 	// the box ahead of the statement, and everywhere else it takes the box at the argument (convSyscallFunnelCall).
 	syscallFunnelRootCalls map[*ast.CallExpr]bool
 
+	// heldPointerCall is the call convUintptrEscapesCall is converting, and heldPointerArgs its pointer arguments not yet
+	// converted, true where the box is taken ahead of the statement. heldPointerIndent is the indent of the names.
+	heldPointerCall   *ast.CallExpr
+	heldPointerArgs   map[ast.Expr]bool
+	heldPointerIndent int
+
+	// heldPointerInExpression is set where no statement can keep the call's pointers, and heldPointerTaken names those
+	// that the call's expression keeps instead.
+	heldPointerInExpression bool
+	heldPointerInThunk      bool
+	heldPointerTaken        []string
+
+	// thunkKeepAlive names the boxes that the thunk of the deferred or spawned call being converted keeps (heldByThunk).
+	thunkKeepAlive []string
+
+	// keepsNothing is set in a return that no keep-alive can precede (visitReturnStmt). There convUintptrEscapesCall
+	// keeps the pointers in the expression.
+	keepsNothing bool
+
 	// syscallKeepAliveAheadDecls counts the keep-alive temps convSyscallFunnelCall declared with their box read ahead of
 	// the statement, so visitForStmt can tell whether a loop condition that did not spill declared one. A function
 	// literal's body restores it (convFuncLit): its temps live in the literal.
@@ -297,7 +343,7 @@ type Visitor struct {
 	// import aliases are not in scope: getFullyQualifiedTypeName then renders a func or map type element by element.
 	inShapeWitnessDecl bool
 
-	// shapeWitnessAliasPackages are the packages of the aliases a shape witness is spelling the target of, the innermost
+	// shapeWitnessAliasPackages are the packages of the aliases and methods a shape witness is spelling the types of, the innermost
 	// last, and shapeWitnessLiftOwners the import paths of the packages whose lifts it named (shapeWitnessLift).
 	shapeWitnessAliasPackages []*types.Package
 	shapeWitnessLiftOwners    []string
@@ -458,6 +504,10 @@ type Visitor struct {
 	// FuncDecl variables
 	inFunction      bool
 	currentFuncDecl *ast.FuncDecl
+
+	// The `:=` locals declared with a named func type in place of Go's unnamed one (stateFuncLocalType).
+	stateFuncLocals map[types.Object]*types.Named
+
 	// currentCgoLift is the //go:cgo_unsafe_args block lift of the declaration being emitted, or nil
 	// (cgoUnsafeArgsLift.go): the block-prefix assembly renders its construction line and convCallExpr
 	// renders its `unsafe.Pointer(&first)` as the block's pinned box.
@@ -614,7 +664,7 @@ type Visitor struct {
 	funcLitHeapBoxParamNames hashset.HashSet[string]
 	// funcLitProxyParamTypes maps a function literal parameter's Go name to the CONSTRAINT-PROXY
 	// C# type it must be DECLARED as — for a literal passed to a generic call whose type argument
-	// resolved to a proxy (see constraintProxyLitParamTypes). Set transiently by convFuncLit around
+	// resolved to a proxy (see constraintProxyLitTypes). Set transiently by convFuncLit around
 	// exactly the signature-generation call, like funcLitHeapBoxParamNames beside it, and nil
 	// otherwise: the parameter then arrives under a synthesized name at the proxy type and the
 	// body prologue re-declares the Go name at its natural type. Same incoming-name-plus-prologue
@@ -695,6 +745,9 @@ type Visitor struct {
 	// the position map can record the source identity Go itself would have baked for the same build
 	// (goSourceIdentity). Mirrors the file entry, which the driver does not hand back to the writer.
 	sourceFilePath string
+	// lineComments are the file's spans between line comments, once lineCommentsRead (lineCommentSpans).
+	lineComments     []lineCommentSpan
+	lineCommentsRead bool
 	// cgoBindings mirrors the file entry's: this tree is cmd/cgo's types file, which no Go source of the package wrote.
 	cgoBindings bool
 	// namedReturnDeferMode is set when the current function has named return values AND uses
@@ -753,6 +806,10 @@ type Visitor struct {
 	// assigns: they keep their box, take no entry alias, and every value read renders `Ꮡp.Value`
 	// (see closureRepointedPointerParams).
 	closureRepointedParams map[types.Object]bool
+
+	// literalPointerParamCache keeps the answers of literalPointerParamIsBoxedLocal.
+	literalPointerParamCache map[types.Object]bool
+
 	// addressTakenPointerParamsSet memoizes addressTakenPointerParams for addressTakenPointerParamsDecl: the current
 	// declaration's pointer parameters whose own address is taken, declared as heap-boxed locals
 	// (see pointerParamIsBoxedLocal).
@@ -882,6 +939,7 @@ type Visitor struct {
 	sstringHoistsByStmt     map[ast.Stmt][]sstringHoist   // Per-func: hoisted sstring temp decls to inject before a top-level body statement (its anchor)
 	suppressSStringHoist    bool                          // Transient: while rendering a hoisted temp's OWN initializer, ignore sstringHoistedConvExprs so the real `((sstring)x)` view is emitted
 	deadUnsafePointerBoxes  map[*ast.CallExpr]bool        // `unsafe.Pointer(x)` conversions whose wrapper object an enclosing `uintptr(…)` reads straight back — emitted without it (see markDeadUnsafePointerBox)
+	systemCallPointers      map[*ast.CallExpr]bool        // `unsafe.Pointer(x)` conversions in a system call's arguments (see markSystemCallPointers)
 	carriedPointerCasts     map[*ast.CallExpr]bool        // `unsafe.Pointer(x)` conversions handed to golib as a POINTER: unsafe.Add's first argument and the P of an arithmetic form (see pointerArithmetic.go)
 	pointerArithmeticBase   *ast.CallExpr                 // the `uintptr(P)` leaf of the arithmetic form being rendered; it renders as pointerArithmeticSentinel
 	identNames              map[*ast.Ident]string         // Local identifiers to adjusted names map
@@ -971,6 +1029,12 @@ type Visitor struct {
 	// zeroSizeFieldStoreTarget, which cuts the field off that rendering to reach its struct; the field property
 	// route (fieldPropertySelector) leaves it to the box form, whose base is that struct.
 	zeroSizeStorePlain *ast.SelectorExpr
+
+	// discardedDereferences holds the current function's pointer names that are dereferenced for a value nothing takes
+	// (discardedDereference.go).
+	discardedDereferences map[*ast.Ident]bool
+	// discardedMethodValues holds the interface method values that go to a local variable nothing reads.
+	discardedMethodValues map[*ast.SelectorExpr]bool
 	// fieldAddressFused is the field selection `p.arr` whose address convUnaryExpr is rendering for an element
 	// address to fuse with, `&p.arr[i]` as `p.at(T.Ꮡarr, i)`: the address property route (fieldAddressProperty)
 	// leaves it to the accessor's view, whose accessor the fusion takes.

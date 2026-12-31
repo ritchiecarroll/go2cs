@@ -45,7 +45,8 @@ type foreignPromotionRecord struct {
 	method          string
 	path            string // joined by dots, and empty for a method of the type's own
 	pointerReceiver bool
-	forwarded       bool // whether that type has the method by promotion itself, so its package's forwarder is called
+	forwarded       bool   // whether that type has the method by promotion itself, so its package's forwarder is called
+	signature       string // the C# types of a signature that names that type's own parameters, each quoted; else empty
 }
 
 // recordForeignPromotions keeps the promotions of source, the type an implementation record names implementation. Called
@@ -58,7 +59,7 @@ func (v *Visitor) recordForeignPromotions(implementation string, source types.Ty
 	key := foreignPromotionSource(implementation)
 
 	for _, promotion := range promotions {
-		if promotion.unreachable != nil || promotion.namesTypeParameter {
+		if promotion.unreachable != nil {
 			v.warnForeignPromotionStub(key, source, promotion)
 			continue
 		}
@@ -70,6 +71,7 @@ func (v *Visitor) recordForeignPromotions(implementation string, source types.Ty
 			path:            strings.Join(embedPathNames(source, promotion.path), "."),
 			pointerReceiver: pointerReceiver && !promotion.forwarded,
 			forwarded:       promotion.forwarded,
+			signature:       promotion.signature,
 		}
 
 		if !slices.Contains(foreignPromotionRecords[key], record) {
@@ -81,7 +83,7 @@ func (v *Visitor) recordForeignPromotions(implementation string, source types.Ty
 // recordPromotedInterfaceMethods keeps the unexported methods declared, the struct the record of an embedded interface
 // names implementation, has from that interface beside another package's of the same name.
 func (v *Visitor) recordPromotedInterfaceMethods(implementation string, declared, embedded types.Type) {
-	promotions := foreignUnexportedPromotions(selfInstantiatedType(declared), embedded, v.pkg)
+	promotions := v.spellOpenSignatures(foreignUnexportedPromotions(selfInstantiatedType(declared), embedded, v.pkg))
 
 	packageLock.Lock()
 	defer packageLock.Unlock()
@@ -90,9 +92,14 @@ func (v *Visitor) recordPromotedInterfaceMethods(implementation string, declared
 }
 
 // recordProxyPromotions keeps the unexported methods a pointer to element meets constraint with, for the constraint proxy
-// whose record names element. Called under packageLock.
+// whose record names element.
 func (v *Visitor) recordProxyPromotions(element string, elemNamed, constraint *types.Named) {
-	v.recordForeignPromotions(element, types.NewPointer(elemNamed), proxyUnexportedMethods(elemNamed, constraint, v.pkg))
+	promotions := v.spellOpenSignatures(proxyUnexportedMethods(elemNamed, constraint, v.pkg))
+
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	v.recordForeignPromotions(element, types.NewPointer(elemNamed), promotions)
 }
 
 // proxyUnexportedMethods is each unexported method of constraint that a pointer to elemNamed meets with a method of a
@@ -166,7 +173,11 @@ func foreignPromotionSource(implementation string) string {
 
 	depth, commas := 0, 0
 
-	for _, r := range strings.TrimSuffix(arguments, ">") {
+	for i, r := range strings.TrimSuffix(arguments, ">") {
+		if opensChannelArrow(arguments, i) {
+			continue
+		}
+
 		switch r {
 		case '<', '(', '[':
 			depth++
@@ -208,6 +219,53 @@ func embedPathNames(source types.Type, path []int) []string {
 	return names
 }
 
+// spellOpenSignatures gives each promotion whose signature is open its C# text. It takes packageLock, as the naming of a type does, so
+// it runs ahead of recordForeignPromotions.
+func (v *Visitor) spellOpenSignatures(promotions []foreignUnexportedPromotion) []foreignUnexportedPromotion {
+	for i := range promotions {
+		promotions[i].signature = v.openSignatureText(promotions[i].open)
+	}
+
+	return promotions
+}
+
+// openSignatureText is the C# type of the result of an open signature and of each parameter, quoted and joined by commas; "" for nil.
+func (v *Visitor) openSignatureText(open *types.Signature) string {
+	if open == nil {
+		return ""
+	}
+
+	spell := func(t types.Type) string {
+		return convertToCSTypeName(v.getFullyQualifiedTypeName(t, false))
+	}
+
+	var results []string
+
+	for result := range open.Results().Variables() {
+		results = append(results, spell(result.Type()))
+	}
+
+	texts := []string{"void"}
+
+	if len(results) == 1 {
+		texts[0] = results[0]
+	} else if len(results) > 1 {
+		texts[0] = "(" + strings.Join(results, ", ") + ")"
+	}
+
+	for i := range open.Params().Len() {
+		param := open.Params().At(i).Type()
+
+		if tail, isSlice := param.(*types.Slice); isSlice && open.Variadic() && i == open.Params().Len()-1 {
+			texts = append(texts, fmt.Sprintf("%s.variadic<%s>", RootNamespace, spell(tail.Elem())))
+		} else {
+			texts = append(texts, spell(param))
+		}
+	}
+
+	return `"` + strings.Join(texts, `", "`) + `"`
+}
+
 // line is the record's assembly attribute, for the type the typeof argument implementation names.
 func (record foreignPromotionRecord) line(implementation string) string {
 	line := fmt.Sprintf("[assembly: GoForeignPromotion(%s, \"%s\"", implementation, record.method)
@@ -222,6 +280,10 @@ func (record foreignPromotionRecord) line(implementation string) string {
 
 	if record.forwarded {
 		line += ", Forwarded = true"
+	}
+
+	if record.signature != "" {
+		line += fmt.Sprintf(", Signature = new[] { %s }", record.signature)
 	}
 
 	return line + ")]"

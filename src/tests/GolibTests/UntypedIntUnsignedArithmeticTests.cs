@@ -4,6 +4,7 @@
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
 
+using System.Linq;
 using System.Numerics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
@@ -144,5 +145,53 @@ public class UntypedIntUnsignedArithmeticTests
         Assert.AreEqual("-15", Text((UntypedInt)(-5) * 3));
         Assert.AreEqual("40", Text((UntypedInt)5 << 3));
         Assert.AreEqual("-9223372036854775808", Text((UntypedInt)(-9223372036854775807L) - 1));
+    }
+
+    // Every operator has a direct way for operands and results that int64 holds and another for the rest, so the values
+    // stand on both sides of each border. The expected numbers come from BigInteger.
+    [TestMethod]
+    public void EveryOperatorAgreesWithBigIntegerOnBothSidesOfEachBorder()
+    {
+        long[] signed = [0, 1, -1, 2, -2, 3, 7, 10, 63, 64, -64, int.MaxValue, int.MinValue, int.MaxValue + 1L, int.MinValue - 1L, 1L << 40, 3037000500, -3037000500, long.MaxValue, long.MaxValue - 1, long.MinValue, long.MinValue + 1];
+        ulong[] unsigned = [0, 1, 2, 64, long.MaxValue, 1UL << 63, 0xc6a4a7935bd1e995, ulong.MaxValue - 1, ulong.MaxValue];
+        (UntypedInt value, BigInteger number)[] all = [.. signed.Select(v => (new UntypedInt(v), new BigInteger(v))), .. unsigned.Select(v => (new UntypedInt(v), new BigInteger(v)))];
+
+        foreach ((UntypedInt a, BigInteger x) in all)
+        {
+            Check(-a, -x, $"-({x})");
+            Check(~a, -x - 1, $"~({x})");
+
+            foreach (int count in (int[])[0, 1, 2, 31, 32, 33, 62, 63, 64, 100, 127, 128, 200])
+            {
+                Check(a << count, count >= 64 ? 0 : x << count, $"{x} << {count}");
+                Check(a >> count, x >> count, $"{x} >> {count}");
+            }
+
+            foreach ((UntypedInt b, BigInteger y) in all)
+            {
+                Check(a + b, x + y, $"{x} + {y}");
+                Check(a - b, x - y, $"{x} - {y}");
+                Check(a & b, x & y, $"{x} & {y}");
+                Check(a | b, x | y, $"{x} | {y}");
+                Check(a ^ b, x ^ y, $"{x} ^ {y}");
+
+                // Int128 holds a product up to 127 bits; past it only the low 64 are kept, as they are here
+                Check(a * b, x * y, $"{x} * {y}");
+
+                if (y.IsZero)
+                    continue;
+
+                Check(a / b, BigInteger.Divide(x, y), $"{x} / {y}");
+                Check(a % b, BigInteger.Remainder(x, y), $"{x} % {y}");
+            }
+        }
+
+        static void Check(UntypedInt actual, BigInteger expected, string text)
+        {
+            if (expected < long.MinValue || expected > ulong.MaxValue)
+                expected = (long)(ulong)(expected & ulong.MaxValue);
+
+            Assert.AreEqual(expected.ToString(), actual.ToString(), text);
+        }
     }
 }

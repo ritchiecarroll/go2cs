@@ -36,7 +36,6 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<item, go.VariadicConstraintProxy.lib_package.Namer>(ConstraintProxy = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

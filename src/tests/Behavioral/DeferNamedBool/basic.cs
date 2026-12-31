@@ -88,9 +88,9 @@ internal static void pushAll(ж<stack> s, nint n) { GoFrame ᒐ = default; try {
     defer(s.complex, (complex128)(/* scaleBy + 1 */ 2.5D + 0D.i()), ref ᒐ);
     defer(s.complex, 1D + 2D.i(), ref ᒐ);
     defer(s.wide, (int64)8589934593L, (uint8)(200 + 55), ref ᒐ);
-    defer(() => s.Value.many(1 + 2, 3 + 4, depthLimit + 1), ref ᒐ);
-    defer(() => s.Value.boxed((nint)(depthLimit + 1)), ref ᒐ);
-    defer(() => s.Value.boxed((@string)("a" + "b")), ref ᒐ);
+    defer(() => s.many(1 + 2, 3 + 4, depthLimit + 1), ref ᒐ);
+    defer(() => s.boxed((nint)(depthLimit + 1)), ref ᒐ);
+    defer(() => s.boxed((@string)("a" + "b")), ref ᒐ);
     var pʗ1 = p;
     defer(pʗ1.push, (nint)(5 << 1), ref ᒐ);
     var pʗ2 = p;

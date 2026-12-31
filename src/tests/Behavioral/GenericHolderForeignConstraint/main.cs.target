@@ -31,6 +31,7 @@ internal static void main() {
 
     var named = iterators.NewWindow<@string, @string>((@string)"k", helloˢ);
     fmt.Println("named window:", named.Key(), named.Len());
+    readers();
 }
 
 } // end main_package

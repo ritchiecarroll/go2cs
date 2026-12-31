@@ -102,3 +102,49 @@ func main() {
 		t.Log(cs)
 	}
 }
+
+// A constant expression written as a part of complex(re, im) has Go's value: it folds where C#'s steps miss it, and an
+// integer that float32 does not hold is cast, so that C# does not take the complex64 form. Where the form Go wrote is
+// right, it stays. The behavioral program ComplexConstantParts runs the shapes.
+func TestConstantExpressionInComplexIsGosValue(t *testing.T) {
+	dir := convertKnownIssueFixture(t, "example.com/complexarg", map[string]string{"main.go": `package main
+
+const tenth = 0.1
+const point = 0.1 + 0.2i
+
+type wide complex128
+
+func parts(x float64) {
+	var a complex128 = complex(0.1+0.2, 1-.999)
+	var b complex64 = complex(0.1*8*0.3, 0)
+	var c complex128 = complex(0.1*(6&^2), 0.0*-8)
+	var d complex128 = complex((1<<24+1)<<0, (1<<24+1)<<0)
+	var e complex128 = complex(tenth*3, tenth+x)
+	var f wide = complex(0.1+0.2, 7)
+	var k complex128 = complex(1.5*2, 1<<3)
+	var l complex128 = complex(real(point), tenth)
+	var m complex64 = complex((1<<24+1)<<0, 1<<3)
+	_, _, _, _, _, _, _, _, _ = a, b, c, d, e, f, k, l, m
+}
+
+func main() { parts(1) }
+`})
+
+	mainCs := readGenerated(t, filepath.Join(dir, "main.cs"))
+
+	for _, want := range []string{
+		"complex128 a = complex(/* 0.1 + 0.2 */ 0.3D, /* 1 - .999 */ 0.001D);",
+		"complex64 b = complex(/* 0.1 * 8 * 0.3 */ 0.24F, 0F);",
+		"complex128 c = complex(/* 0.1 * (6 &^ 2) */ 0.4D, /* 0.0 * -8 */ 0D);",
+		"complex128 d = complex((float64)(((1 << 24) + 1) << 0), (float64)(((1 << 24) + 1) << 0));",
+		"complex128 e = complex(/* tenth * 3 */ 0.3D, ",
+		"wide f = complex(/* 0.1 + 0.2 */ 0.3D, 7D);",
+		// Controls: C# has Go's value in the form Go wrote.
+		"complex128 k = complex(1.5D * 2D, 1 << 3);",
+		"complex128 l = complex((float64)(real((complex128)point)), (float64)(tenth));",
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("missing %q in:\n%s", want, mainCs)
+		}
+	}
+}

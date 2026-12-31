@@ -297,12 +297,16 @@ func (v *Visitor) liftComposedAnonTypes(typeExpr ast.Expr) {
 func collectSharedAnonTypes(files []FileEntry, info *types.Info, pkg *types.Package) {
 	shared := map[string]bool{}
 
-	record := func(typeExpr ast.Expr) {
+	record := func(typeExpr ast.Expr, besides ...ast.Expr) {
 		if tv, ok := info.Types[typeExpr]; !ok || !tv.IsType() {
 			return
 		}
 
 		literals := composedAnonTypes(typeExpr)
+
+		// An unnamed type that is a whole type argument, `Box[struct{ N int }]`, or beside another one in a map: the
+		// literal that a function writes for it is the same type.
+		literals = append(literals, besides...)
 
 		// An assertion to a struct literal itself carries its fields across (GoReflect.CopyAnonymousStruct), which it
 		// cannot do for a slice or a pointer over a type that has another lift: the types inside the fields are shared.
@@ -343,6 +347,50 @@ func collectSharedAnonTypes(files []FileEntry, info *types.Info, pkg *types.Pack
 		}
 	}
 
+	// The unnamed types of a func that a map, slice, array or channel holds, `type FN map[string]func(int) struct{ Y int }`:
+	// the func literal that goes into it writes them again.
+	recordFuncElement := func(element ast.Expr) {
+		if funcType, isFunc := ast.Unparen(element).(*ast.FuncType); isFunc {
+			record(funcType)
+		}
+	}
+
+	// The unnamed types of a func type in a constraint, `[F ~func(struct{ N int }) int]`: the func literal that is passed for F writes
+	// them again. Nothing else lifts the constraint's own.
+	var recordFuncTerm func(term ast.Expr)
+
+	recordFuncTerm = func(term ast.Expr) {
+		switch term := ast.Unparen(term).(type) {
+		case *ast.FuncType:
+			record(term)
+		case *ast.UnaryExpr:
+			recordFuncTerm(term.X)
+		case *ast.BinaryExpr:
+			recordFuncTerm(term.X)
+			recordFuncTerm(term.Y)
+		}
+	}
+
+	recordFuncTerms := func(fields *ast.FieldList) {
+		if fields == nil {
+			return
+		}
+
+		for _, field := range fields.List {
+			recordFuncTerm(field.Type)
+		}
+	}
+
+	var asserted []types.Type
+
+	assert := func(typeExpr ast.Expr) {
+		record(typeExpr)
+
+		for _, literal := range composedAnonTypes(typeExpr) {
+			asserted = append(asserted, info.TypeOf(literal))
+		}
+	}
+
 	for _, entry := range files {
 		if entry.file == nil {
 			continue
@@ -352,22 +400,42 @@ func collectSharedAnonTypes(files []FileEntry, info *types.Info, pkg *types.Pack
 			switch node := node.(type) {
 			case *ast.TypeAssertExpr:
 				if node.Type != nil {
-					record(node.Type)
+					assert(node.Type)
+				}
+			case *ast.FuncDecl:
+				recordFuncTerms(node.Type.TypeParams)
+			case *ast.TypeSpec:
+				recordFuncTerms(node.TypeParams)
+			case *ast.InterfaceType:
+				for _, element := range node.Methods.List {
+					if len(element.Names) == 0 {
+						recordFuncTerm(element.Type)
+					}
 				}
 			case *ast.TypeSwitchStmt:
 				for _, stmt := range node.Body.List {
 					if clause, ok := stmt.(*ast.CaseClause); ok {
 						for _, caseType := range clause.List {
-							record(caseType)
+							assert(caseType)
 						}
 					}
 				}
 			case *ast.IndexExpr:
-				record(node.Index)
+				record(node.Index, node.Index)
 			case *ast.IndexListExpr:
 				for _, index := range node.Indices {
-					record(index)
+					record(index, index)
 				}
+			case *ast.MapType:
+				if literals := composedAnonTypes(node); len(literals) > 1 {
+					record(node)
+				}
+
+				recordFuncElement(node.Value)
+			case *ast.ArrayType:
+				recordFuncElement(node.Elt)
+			case *ast.ChanType:
+				recordFuncElement(node.Value)
 			}
 
 			return true
@@ -395,6 +463,7 @@ func collectSharedAnonTypes(files []FileEntry, info *types.Info, pkg *types.Pack
 
 	packageLock.Lock()
 	packageSharedAnonTypes = shared
+	packageAssertedAnonTypes = asserted
 	packageLock.Unlock()
 }
 
@@ -474,6 +543,15 @@ func publicizeSharedAnonTypes(t types.Type, pkg *types.Package, shared map[strin
 // (publicMemberLiftAccess). It runs after collectPublicizedTypes, which knows the unexported types that are public. A
 // `_test.go` file's declarations are left out: production is converted without them.
 func collectPublicMemberAnonTypes(pkg *types.Package, fset *token.FileSet) {
+	public, generic := publicMemberAnonTypes(pkg, func(obj types.Object) bool { return !isTestFileObject(fset, obj) })
+
+	packageLock.Lock()
+	packagePublicMemberAnonTypes, packagePublicMemberGenericStructs = public, generic
+	packageLock.Unlock()
+}
+
+// publicMemberAnonTypes returns the types collectPublicMemberAnonTypes records, for the declarations that include takes.
+func publicMemberAnonTypes(pkg *types.Package, include func(types.Object) bool) (*typeutil.Map, map[string]bool) {
 	public := new(typeutil.Map)
 	generic := map[string]bool{}
 	seen := map[types.Type]bool{}
@@ -582,14 +660,12 @@ func collectPublicMemberAnonTypes(pkg *types.Package, fset *token.FileSet) {
 	for _, name := range pkg.Scope().Names() {
 		obj := pkg.Scope().Lookup(name)
 
-		if (obj.Exported() || packagePublicizedTypes[obj]) && !isTestFileObject(fset, obj) {
+		if (obj.Exported() || packagePublicizedTypes[obj]) && include(obj) {
 			visit(obj.Type())
 		}
 	}
 
-	packageLock.Lock()
-	packagePublicMemberAnonTypes, packagePublicMemberGenericStructs = public, generic
-	packageLock.Unlock()
+	return public, generic
 }
 
 // publicMemberLiftAccess returns the access of the lift liftName, which declares the anonymous type t for the whole
@@ -691,8 +767,21 @@ func erasedTypeParamsIn(t types.Type) []*types.TypeParam {
 	return found
 }
 
-// visitTypesIn calls found with every type written in t, t itself included, once each and without its alias. A named
-// type is visited with its type arguments and not entered.
+// localAliasesIn returns the aliases declared in a function that t is written with, in the order it is written with them.
+func localAliasesIn(t types.Type) []*types.Alias {
+	var found []*types.Alias
+
+	visitTypesIn(t, func(t types.Type) {
+		if alias, ok := t.(*types.Alias); ok && alias.Obj().Pkg() != nil && alias.Obj().Parent() != alias.Obj().Pkg().Scope() {
+			found = append(found, alias)
+		}
+	})
+
+	return found
+}
+
+// visitTypesIn calls found with every type written in t, t itself included, once each: an alias, then the type it stands
+// for. A named type is visited with its type arguments and not entered.
 func visitTypesIn(t types.Type, found func(t types.Type)) {
 	seen := map[types.Type]bool{}
 
@@ -704,6 +793,10 @@ func visitTypesIn(t types.Type, found func(t types.Type)) {
 		}
 
 		seen[t] = true
+
+		if alias, ok := t.(*types.Alias); ok {
+			found(alias)
+		}
 
 		found(types.Unalias(t))
 
@@ -951,19 +1044,26 @@ func funcTypeAnonStructs(typeExpr ast.Expr) []*ast.StructType {
 // spells the same struct in its own signature, name the same C# type.
 func (v *Visitor) liftFuncTypeAnonStructs(typeExpr ast.Expr, name string, target *strings.Builder) (lifted bool) {
 	for _, structType := range funcTypeAnonStructs(typeExpr) {
-		if v.liftedTypeExists(structType) {
-			continue
+		if v.liftFuncTypeAnonStruct(structType, name, target) {
+			lifted = true
 		}
-
-		lifted = true
-
-		savedBoundary := v.liftAtCallBoundary
-		v.liftAtCallBoundary = true
-		v.visitStructType(structType, v.getType(structType, false), name, nil, true, target)
-		v.liftAtCallBoundary = savedBoundary
 	}
 
 	return lifted
+}
+
+// liftFuncTypeAnonStruct lifts and publishes one struct that funcTypeAnonStructs found, and reports whether it had no lift yet.
+func (v *Visitor) liftFuncTypeAnonStruct(structType *ast.StructType, name string, target *strings.Builder) bool {
+	if v.liftedTypeExists(structType) {
+		return false
+	}
+
+	savedBoundary := v.liftAtCallBoundary
+	v.liftAtCallBoundary = true
+	v.visitStructType(structType, v.getType(structType, false), name, nil, true, target)
+	v.liftAtCallBoundary = savedBoundary
+
+	return true
 }
 
 // liftCallTypeOperandAnonStructs lifts and publishes every anonymous struct inside a func type that a call writes in a

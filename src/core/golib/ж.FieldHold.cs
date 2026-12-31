@@ -8,6 +8,7 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using go.golib;
+using static go.golib.FieldRefBox;
 
 namespace go;
 
@@ -52,7 +53,7 @@ public sealed partial class FieldRefBox<T>
 
     private protected override object? FieldSource => m_source;
 
-    private protected override bool NumberIsItsPlace => (IdentityFacts & FactHeldField) != 0;
+    private protected override bool NumberIsItsPlace => IsHeldField;
 
     private protected override nuint registerPlace() => IsNativeRootedView
         ? unchecked(((INilPointer)m_source).Number() + (nuint)GoFieldOffsetOf(m_source, m_token))
@@ -95,11 +96,5 @@ public sealed partial class FieldRefBox<T>
         };
 
         return inside ? pin.HoldOn(pointer, target, address, start, end) : null;
-
-        static bool Inside(IFieldHolder variable, nuint start, nuint end)
-        {
-            variable.Slot(out nuint first, out nuint last);
-            return start >= first && end <= last;
-        }
     }
 }

@@ -219,7 +219,7 @@ internal static partial void main() {
     w.iwrite(s.ꓸꓸꓸ);
     fmt.Println("interface:", s, kept[2]);
 
-    Actionꓸꓸꓸ<nint> mv = (params ꓸꓸꓸnint p1) => new T().mwrite(p1);
+    Actionꓸꓸꓸ<nint> mv = [GoWrapper("T.mwrite-fm")] (params ꓸꓸꓸnint p1) => new T().mwrite(p1);
     s = [1, 2, 3];
     mv(s.ꓸꓸꓸ);
     fmt.Println("method value:", s);

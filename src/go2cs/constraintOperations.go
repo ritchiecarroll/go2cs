@@ -9,6 +9,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"go/ast"
 	"go/token"
@@ -412,9 +413,9 @@ func (v *Visitor) exprIsTypeConstraint(expr ast.Expr) (bool, int) {
 
 	case *ast.ArrayType, *ast.MapType, *ast.ChanType, *ast.FuncType, *ast.StructType:
 		// Any other type literal that stands alone (`interface{ []byte }`, no tilde and no union) is a term as well.
-		// It was emitted as a base of the interface, `slice<byte>` (CS0527). An array still is, and a struct that holds one: a
-		// type parameter with such an argument has zero values of length 0 in some forms, with no message (Known issues).
-		return !typeNeedsValueClone(v.info.TypeOf(expr)), 0
+		// It was emitted as a base of the interface, `slice<byte>` (CS0527). The zero of a type parameter over an array takes its
+		// length from the constraint (arrayCoreZero).
+		return true, 0
 
 	case *ast.StarExpr:
 		// A pointer type literal (`interface{ *T }`) is a type-set term, not an embeddable
@@ -543,12 +544,11 @@ func (v *Visitor) getConstraintTypeSetFromExpr(expr ast.Expr) hashset.HashSet[Co
 				typ := typeName.Type()
 				underlying := typ.Underlying()
 
-				// Check if it's a composite type
-				switch underlying.(type) {
-				case *types.Pointer, *types.Array, *types.Chan, *types.Struct:
-					// Composite types are valid constraints
-					results = append(results, typ)
-				default:
+				// Another package's constraint holds the terms of its type set, as one of this package does: `cmp.Ordered`
+				// beside a method gave the constraint no operator (CS0019, CS0314).
+				if iface, isIface := underlying.(*types.Interface); isIface && !iface.IsMethodSet() && !isPredeclaredComparable(typ) {
+					results = append(results, v.getConstraintsFromType(typ)...)
+				} else {
 					results = append(results, typ)
 				}
 			}
@@ -1210,6 +1210,12 @@ func (v *Visitor) renderedTypeArgs(funIdent *ast.Ident, typeArgs *types.TypeList
 			continue
 		}
 
+		// reflect.TypeFor reads nothing but the name of its type argument.
+		if isReflectTypeForSelector(v.info, funIdent) {
+			names = append(names, v.namingTypeArg(typeArgs.At(i)))
+			continue
+		}
+
 		names = append(names, v.getCSharpTypeName(typeArgs.At(i)))
 	}
 
@@ -1240,12 +1246,7 @@ func (v *Visitor) renderedTypeArgs(funIdent *ast.Ident, typeArgs *types.TypeList
 
 			typeArg := typeArgs.At(index)
 
-			if carrier := v.descriptorCarrierFor(typeArg); carrier != "" {
-				names = append(names, carrier)
-				continue
-			}
-
-			names = append(names, v.getCSharpTypeName(typeArg))
+			names = append(names, v.namingTypeArg(typeArg))
 		}
 
 		// THE ARRAY-DIMS COMPANION'S SUPPLY: one argument per carrying type parameter, after the
@@ -1485,7 +1486,23 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					v.newline, v.indent(v.indentLevel), typeParamNames[i], v.erasedConstraintName(typeParam, genericOwner(named, signature, typeParams), i), v.erasedConstraintName(typeParam, genericOwner(named, signature, typeParams), i)))
 			}
 
-			continue
+			// The witness calls the constraint's methods. A type term beside them (`interface{ ~int64; String() string }`)
+			// gives T the operators and the surface it gives without them, and the clause of the term alone says so.
+			terms := constraintWithoutMethods(typeParam.Constraint().Underlying().(*types.Interface))
+
+			if terms == nil || erasedParams[i] {
+				continue
+			}
+
+			typeParam = types.NewTypeParam(types.NewTypeName(typeParam.Obj().Pos(), typeParam.Obj().Pkg(), typeParam.Obj().Name(), nil), terms)
+		} else if iface, ok := typeParam.Constraint().Underlying().(*types.Interface); ok {
+			// A body that uses no method of such a constraint needs the term's clause alone, as it needs none for a constraint
+			// of methods (methodSetConstraintNeeded): a type of another package has the operators and not the interface.
+			if fn := v.currentGenericFunc(signature); fn != nil && !v.methodSetConstraintNeeded(fn, i) {
+				if terms := constraintWithoutMethods(iface); terms != nil {
+					typeParam = types.NewTypeParam(types.NewTypeName(typeParam.Obj().Pos(), typeParam.Obj().Pkg(), typeParam.Obj().Name(), nil), terms)
+				}
+			}
 		}
 
 		// A single non-tilde pointer term (`[P *T]`) has a singleton type set — P is
@@ -1696,11 +1713,11 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 						// spelling of it. The warning has been right at every one of these sites
 						// and the emission ignored it.
 						continue
-					} else if !isMethodSetWithPointerNamedUnion(iface) && (iface.NumMethods() == 0 || isGenericConstraintInstance(constraint)) && v.constraintTypeSetIsInexpressible(constraint) {
-						// METHOD-FREE, or generic. A non-generic union beside methods (`~struct{ n int } |
-						// ~[2]int; Name() string`) has the interface itself to say, and the method arm says it
-						// (`where T : named<T>, new()`); this arm's `/* named */ new()` left `v.Name()` unbound
-						// (CS1929). A generic one (`valuePoint[P]`) has no such spelling and stays here.
+					} else if iface.NumMethods() == 0 && v.constraintTypeSetIsInexpressible(constraint) {
+						// METHOD-FREE. A union beside methods (`~struct{ n int } | ~[2]int; Name() string`) has the
+						// interface itself to say, and the method arm says it: `where T : named<T>, new()`, and
+						// `where T : Num<T>, new()` for a generic one (arrow-go's `decimal.Num[T]`). This arm's
+						// `/* named */ new()` left `v.Name()` unbound (CS1929).
 						// A union whose terms are all COMPOSITE Go types — runtime/pprof's
 						// `[T runtime.StackRecord | runtime.MemProfileRecord |
 						// runtime.BlockProfileRecord]`. Every earlier arm in this chain has been
@@ -1727,12 +1744,30 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 						// An INLINE union is spelled the same way, terms by package NAME: Go's own spelling,
 						// and the ratchet's term grammar, which go/types' import-path form (`crypto/x509.
 						// parsedURI`, crypto/x509's checkConstraints) fails, gating a legitimate union.
+						if named != nil && !v.interfaceNeedsConstructible(named, i) {
+							// An interface constructs nothing, and `new()` on its own parameter is one that every
+							// interface built on it must repeat: `add_T<T> : Num<T>` over `Num[T Kinds]` does not (CS0310).
+							union := constraintName
+
+							if text, ok := constraintUnionText(constraint, v.pkg); ok {
+								union = fmt.Sprintf("%s = %s", constraintName, text)
+							}
+
+							constraintNames = append(constraintNames, fmt.Sprintf("%s%s    /* where %s : %s (not a C# clause) */", v.newline, v.indent(v.indentLevel), typeParamNames[i], union))
+							continue
+						}
+
 						if union, ok := constraintUnionText(constraint, v.pkg); ok {
 							if _, isNamed := types.Unalias(constraint).(*types.Named); isNamed {
 								originalConstraint = fmt.Sprintf("/* %s = %s */", constraintName, union)
 							} else {
 								originalConstraint = fmt.Sprintf("/* %s */", union)
 							}
+						}
+
+						if typeParamHasFuncTerm(typeParam) {
+							constraintNames = append(constraintNames, fmt.Sprintf("%s%s    /* where %s : %s */", v.newline, v.indent(v.indentLevel), typeParamNames[i], strings.Trim(originalConstraint, "/* ")))
+							continue
 						}
 
 						constraintNames = append(constraintNames, fmt.Sprintf("%s%s    where %s : %s new()", v.newline, v.indent(v.indentLevel), typeParamNames[i], originalConstraint))
@@ -1944,6 +1979,11 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 		return "", strings.Join(constraintNames, "")
 	}
 
+	// A type declared in a generic function lists that function's parameters first (`f_box<T, K>`), as its uses name them.
+	if named != nil {
+		emittedNames = append(v.localGenericOuterParams(named), emittedNames...)
+	}
+
 	return fmt.Sprintf("<%s>", strings.Join(emittedNames, ", ")), strings.Join(constraintNames, "")
 }
 
@@ -2002,7 +2042,7 @@ func (v *Visitor) recordValueConstraintImplementation(typeParam *types.TypeParam
 		}
 	}
 
-	if !types.Implements(typeArg, iface) {
+	if !types.Satisfies(typeArg, iface) {
 		return
 	}
 
@@ -2010,7 +2050,7 @@ func (v *Visitor) recordValueConstraintImplementation(typeParam *types.TypeParam
 		return
 	}
 
-	v.convertToInterfaceType(constraint, typeArg, "")
+	v.recordConstraintImplementation(constraint, typeArg)
 }
 
 // liftedConstraintName names an anonymous inline constraint by the interface liftTypeParamConstraints
@@ -2025,8 +2065,19 @@ func (v *Visitor) recordValueConstraintImplementation(typeParam *types.TypeParam
 // its arguments are composed HERE from the same walk over this copy: a receiver may rename them
 // (`func (b *Box[U]) …`), and its constraint then names U where the declaration named T.
 func (v *Visitor) liftedConstraintName(iface *types.Interface, owner *types.Named, index int) string {
-	captured := liftCapturedTypeParams(iface)
-	name, ok := v.liftedNameFor(iface)
+	lifted := inlineConstraintLifted(iface)
+
+	// A receiver's copy of its type's constraint is known by the type.
+	if lifted == iface && owner != nil {
+		lifted = cmp.Or(equalInlineConstraintOwners[constraintLiftKey(owner, index)], iface)
+	}
+
+	captured := inlineConstraintLiftArgs(iface, lifted)
+	name, ok := equalInlineConstraintLift(iface)
+
+	if !ok {
+		name, ok = v.liftedNameFor(iface)
+	}
 
 	if !ok && len(captured) > 0 && owner != nil {
 		key := constraintLiftKey(owner, index)
@@ -2356,7 +2407,13 @@ func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg typ
 		return
 	}
 
-	if iface, ok := closed.Underlying().(*types.Interface); !ok || !types.Implements(typeArg, iface) {
+	if iface, ok := closed.Underlying().(*types.Interface); !ok || !types.Satisfies(typeArg, iface) {
+		return
+	}
+
+	// A generic of this package asks no struct to implement the constraint beyond its first choice: it takes a witness for
+	// it, or has no clause where its body calls no method (shapeWitnessBeyondFirstChoice).
+	if typeParam.Obj().Pkg() == v.pkg && shapeWitnessBeyondFirstChoice(typeArg, closed) {
 		return
 	}
 
@@ -2373,7 +2430,7 @@ func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg typ
 	}
 
 	v.closedConstraintsRecorded[key] = true
-	v.convertToInterfaceType(closed, typeArg, "")
+	v.recordConstraintImplementation(closed, typeArg)
 }
 
 // constraintNamedTypeParams lists the type parameters typeParam's constraint names: those an inline
@@ -2605,8 +2662,8 @@ func (v *Visitor) constraintProxyFor(typeParam *types.TypeParam, typeArg types.T
 
 	packageLock.Lock()
 	constraintProxies[elementFullName+"|"+interfaceFullName] = [3]string{elementFullName, interfaceFullName, placeholder}
-	v.recordProxyPromotions(elementFullName, elemNamed, interfaceOrigin)
 	packageLock.Unlock()
+	v.recordProxyPromotions(elementFullName, elemNamed, interfaceOrigin)
 
 	return proxyName, true
 }
@@ -2661,7 +2718,9 @@ func (v *Visitor) namedHasConstraintProxy(named *types.Named) bool {
 // assertion or a conversion). Gated to the proxy case, as the composite-literal re-render is, so nothing else changes.
 func (v *Visitor) proxiedTypeInstantiation(instantiation ast.Expr) (string, bool) {
 	if tv, ok := v.info.Types[instantiation]; ok && tv.IsType() {
-		if named, ok := types.Unalias(tv.Type).(*types.Named); ok && v.namedRendersResolved(named) {
+		// `box[int]` of a type declared in a generic function takes the function's arguments as well, which no index
+		// expression writes.
+		if named, ok := types.Unalias(tv.Type).(*types.Named); ok && (v.namedRendersResolved(named) || len(v.localGenericOuterParams(named)) > 0) {
 			return convertToCSTypeName(v.getAliasQualifiedTypeName(named, false)), true
 		}
 	}
@@ -2893,7 +2952,7 @@ func (v *Visitor) funcResultProjectionLocal(funIdent *ast.Ident, typeArgs *types
 
 	iface, ok := checkConstraint.Underlying().(*types.Interface)
 
-	if !ok || !types.Implements(arg, iface) || interfaceNominallyDerives(arg, checkConstraint) {
+	if !ok || !types.Satisfies(arg, iface) || interfaceNominallyDerives(arg, checkConstraint) {
 		return nil, nil, nil, false
 	}
 
@@ -2904,8 +2963,8 @@ func (v *Visitor) funcResultProjectionLocal(funIdent *ast.Ident, typeArgs *types
 	return arg, constraint, checkConstraint, true
 }
 
-// reachedAsFuncResultOnly is the reach of the delegate projection: every parameter of sig that mentions typeParam is exactly
-// `func() H`, at least one does, and no result mentions it.
+// reachedAsFuncResultOnly is the reach of the delegate projection: every parameter of sig that mentions typeParam is a
+// func that returns it (funcReturnsTypeParam), at least one does, and no result mentions it.
 func reachedAsFuncResultOnly(sig *types.Signature, typeParam *types.TypeParam) bool {
 	reached := false
 
@@ -2920,7 +2979,7 @@ func reachedAsFuncResultOnly(sig *types.Signature, typeParam *types.TypeParam) b
 			return false
 		}
 
-		if _, ok := funcResultPositionOf(paramType, typeParam); !ok {
+		if !funcReturnsTypeParam(paramType, typeParam) {
 			return false
 		}
 
@@ -3050,12 +3109,15 @@ func (v *Visitor) funcResultProjectionArgChecked(funIdent *ast.Ident, typeArgs *
 		return nil, nil, nil, false
 	}
 
-	// Which of the call's type parameters this func parameter projects through. The shape check
-	// lives in funcResultPositionOf, which accepts the Go constructor idiom `func(args…) (T, error)`
-	// and still refuses the two shapes that cannot be wrapped.
+	// Which of the call's type parameters this func parameter projects through (funcReturnsTypeParam). With two of them,
+	// `func() (A, B)`, the first one that projects answers here, and funcResultTupleWidening converts both.
 	for k := range typeParams.Len() {
-		if _, ok := funcResultPositionOf(paramSig, typeParams.At(k)); ok {
-			return v.funcResultProjectionChecked(funIdent, typeArgs, k)
+		if !funcReturnsTypeParam(paramSig, typeParams.At(k)) {
+			continue
+		}
+
+		if arg, constraint, checkConstraint, ok := v.funcResultProjectionChecked(funIdent, typeArgs, k); ok {
+			return arg, constraint, checkConstraint, true
 		}
 	}
 
@@ -3063,10 +3125,10 @@ func (v *Visitor) funcResultProjectionArgChecked(funIdent *ast.Ident, typeArgs *
 }
 
 // funcResultWidening is the argument a func-typed parameter `i` takes where its result projects through the pointer
-// adapter (funcResultProjectionArgChecked): `source`, the caller's delegate, widened per invocation. paramType is the
-// parameter's type, source the argument's rendering. A call passes its argument marker; a func value
-// (nonSelfConstraintProxyFuncValue.go) passes its lambda parameter, so the two make the same conversion.
-func (v *Visitor) funcResultWidening(funIdent *ast.Ident, typeArgs *types.TypeList, i int, paramType types.Type, source string) (string, bool) {
+// adapter (funcResultProjectionArgChecked): `source`, the caller's delegate, widened per invocation. source is the
+// argument's rendering. A call passes its argument marker; a func value (nonSelfConstraintProxyFuncValue.go) passes its
+// lambda parameter, so the two make the same conversion.
+func (v *Visitor) funcResultWidening(funIdent *ast.Ident, typeArgs *types.TypeList, i int, source string) (string, bool) {
 	ptr, constraint, checkConstraint, ok := v.funcResultProjectionArgChecked(funIdent, typeArgs, i)
 
 	if !ok {
@@ -3080,30 +3142,96 @@ func (v *Visitor) funcResultWidening(funIdent *ast.Ident, typeArgs *types.TypeLi
 		return "", false
 	}
 
-	// The Go CONSTRUCTOR idiom — `func(A) (T, error)` — takes golib's three-argument widen, so the first result is
-	// projected and the error passes through untouched. The niladic `Func<T>` overload cannot express that delegate
-	// position, and emitting it anyway is what produced crypto/mlkem's CS1526: the lambda matched no overload and the
-	// `new` expression was left without an argument list.
-	paramSig, isFunc := paramType.Underlying().(*types.Signature)
+	// The func's own parameter and result types, with the call's type arguments in them.
+	paramSig, isFunc := v.instantiatedFuncParameter(funIdent, i)
 
-	if isFunc && paramSig.Params().Len() == 1 && paramSig.Results().Len() == 2 {
-		return fmt.Sprintf("builtin.widen<%s, %s, %s>(%s, %s => %s)",
-			v.getCSharpTypeName(paramSig.Params().At(0).Type()),
-			v.getCSharpTypeName(ptr), v.getCSharpTypeName(constraint),
-			source, elemVar, wrapped), true
+	if !isFunc {
+		return "", false
 	}
 
-	if isFunc && paramSig.Params().Len() == 0 && paramSig.Results().Len() == 2 {
-		// The NILADIC constructor: `func() (T, error)`. It takes its own helper rather than an overload of `widen`,
-		// because `Func<T>` with `T=(X, error)` and `Func<(T, error)>` with `T=X` are the same closed type — mlkem
-		// reaches this position through `generateKey func() (D, error)` and it was CS0407 ×8 while only the
-		// one-argument form existed.
-		return fmt.Sprintf("builtin.widenResult<%s, %s>(%s, %s => %s)",
-			v.getCSharpTypeName(ptr), v.getCSharpTypeName(constraint), source, elemVar, wrapped), true
+	ptrName, constraintName := v.getCSharpTypeName(ptr), v.getCSharpTypeName(constraint)
+	params, results := paramSig.Params(), paramSig.Results()
+
+	// The Go CONSTRUCTOR idiom, `func() (T, error)` and `func(A) (T, error)`, has helpers of its own that pass the error
+	// through. The niladic one is no overload of `widen`: `Func<T>` with `T=(X, error)` and `Func<(T, error)>` with `T=X`
+	// are the same closed type (crypto/mlkem's `generateKey func() (D, error)`, CS0407).
+	if results.Len() == 2 && types.Identical(results.At(1).Type(), types.Universe.Lookup("error").Type()) && !paramSig.Variadic() {
+		switch params.Len() {
+		case 0:
+			return fmt.Sprintf("builtin.widenResult<%s, %s>(%s, %s => %s)", ptrName, constraintName, source, elemVar, wrapped), true
+		case 1:
+			return fmt.Sprintf("builtin.widen<%s, %s, %s>(%s, %s => %s)", v.getCSharpTypeName(params.At(0).Type()),
+				ptrName, constraintName, source, elemVar, wrapped), true
+		}
 	}
 
-	return fmt.Sprintf("builtin.widen<%s, %s>(%s, %s => %s)",
-		v.getCSharpTypeName(ptr), v.getCSharpTypeName(constraint), source, elemVar, wrapped), true
+	// Every other func converts its whole result, a tuple where there are several, through golib's helper for its number
+	// of parameters.
+	typeArgNames := make([]string, 0, params.Len()+2)
+
+	for p := range params.Len() {
+		paramType := params.At(p).Type()
+
+		if paramSig.Variadic() && p == params.Len()-1 {
+			paramType = paramType.Underlying().(*types.Slice).Elem()
+		}
+
+		typeArgNames = append(typeArgNames, v.getCSharpTypeName(paramType))
+	}
+
+	if results.Len() > 1 {
+		ptrName, constraintName, wrapped = v.funcResultTupleWidening(funIdent, typeArgs, i, results, elemVar)
+	}
+
+	helper := "widenResult"
+
+	if paramSig.Variadic() {
+		helper = "widenVariadicResult"
+	} else if params.Len() == 0 {
+		helper = "widen"
+	}
+
+	return fmt.Sprintf("builtin.%s<%s>(%s, %s => %s)", helper, strings.Join(append(typeArgNames, ptrName, constraintName), ", "),
+		source, elemVar, wrapped), true
+}
+
+// funcResultTupleWidening gives, for a func parameter with several results, the C# type of its results before and after the
+// conversion and the conversion of the tuple `tuple`. Each result that is a projected type parameter goes through its
+// adapter, the others pass through.
+func (v *Visitor) funcResultTupleWidening(funIdent *ast.Ident, typeArgs *types.TypeList, i int, results *types.Tuple, tuple string) (from, to, conversion string) {
+	declared := v.info.ObjectOf(funIdent).(*types.Func).Type().(*types.Signature).Params().At(i).Type().Underlying().(*types.Signature).Results()
+	fromNames, toNames, items := make([]string, results.Len()), make([]string, results.Len()), make([]string, results.Len())
+
+	for r := range results.Len() {
+		fromNames[r] = v.getCSharpTypeName(results.At(r).Type())
+		toNames[r], items[r] = fromNames[r], fmt.Sprintf("%s.Item%d", tuple, r+1)
+
+		typeParam, isTypeParam := types.Unalias(declared.At(r).Type()).(*types.TypeParam)
+
+		if !isTypeParam {
+			continue
+		}
+
+		if ptr, constraint, checkConstraint, ok := v.funcResultProjectionChecked(funIdent, typeArgs, typeParam.Index()); ok {
+			toNames[r] = v.getCSharpTypeName(constraint)
+			items[r] = v.convertToProjectedInterfaceType(constraint, checkConstraint, ptr, items[r])
+		}
+	}
+
+	return "(" + strings.Join(fromNames, ", ") + ")", "(" + strings.Join(toNames, ", ") + ")", "(" + strings.Join(items, ", ") + ")"
+}
+
+// instantiatedFuncParameter is the signature of the func that parameter `i` of a generic function takes at this call.
+func (v *Visitor) instantiatedFuncParameter(funIdent *ast.Ident, i int) (*types.Signature, bool) {
+	instance, ok := v.info.Instances[funIdent].Type.(*types.Signature)
+
+	if !ok || i >= instance.Params().Len() {
+		return nil, false
+	}
+
+	signature, ok := instance.Params().At(i).Type().Underlying().(*types.Signature)
+
+	return signature, ok
 }
 
 // funcResultProjection is funcResultProjectionChecked with the CHECKED constraint dropped — the form
@@ -3128,89 +3256,32 @@ func (v *Visitor) funcResultProjectionArg(funIdent *ast.Ident, typeArgs *types.T
 	return arg, constraint, ok
 }
 
-// funcResultProjectionResultIndex reports which RESULT of argument `i`'s func parameter carries the
-// projected type parameter. The emission needs it to convert that one result and pass the others
-// through: `func() H` is index 0, and the Go constructor idiom `func(args…) (H, error)` is also 0
-// with an `error` beside it — but the index is READ rather than assumed, because nothing in the
-// shape requires the type parameter to come first.
-func (v *Visitor) funcResultProjectionResultIndex(funIdent *ast.Ident, i int) (int, bool) {
-	typeParams := v.signatureTypeParams(funIdent)
-
-	if typeParams == nil {
-		return 0, false
-	}
-
-	sig, ok := v.info.ObjectOf(funIdent).(*types.Func).Type().(*types.Signature)
-
-	if !ok || i >= sig.Params().Len() {
-		return 0, false
-	}
-
-	paramSig, ok := sig.Params().At(i).Type().Underlying().(*types.Signature)
-
-	if !ok {
-		return 0, false
-	}
-
-	for k := range typeParams.Len() {
-		if position, ok := funcResultPositionOf(paramSig, typeParams.At(k)); ok {
-			return position, true
-		}
-	}
-
-	return 0, false
-}
-
-// funcResultPositionOf reports the INDEX of the result that IS `tp`, and whether exactly one result
-// is. It replaced isFuncResultOf, which required `func() tp` exactly — niladic, one result.
+// funcReturnsTypeParam reports whether `typ` is a func type of which a result IS `tp`, whatever the func's parameters and
+// its other results are: `func() T`, the constructor idiom `func(args…) (T, error)`, `func() (T, T)`.
 //
-// ⚠ Neither of those requirements bears on whether the RESULT projects, and together they refused the
-// Go CONSTRUCTOR idiom: crypto/mlkem reaches its type parameter through
-// `newEncapsulationKey func([]byte) (E, error)` and was refused on both clauses, so its four call
-// sites emitted an explicit type-argument list naming the boxes — CS0311 ×4, measured live at the
-// version tip. The parameter list is the caller's business; a trailing `error` is the idiom and
-// mentions no type parameter.
-//
-// The POSITION is returned rather than assumed to be 0, because the emission has to convert that one
-// result and pass the others through untouched.
-//
-// Two shapes are still refused, and both for a reason rather than a definition:
-//
-//	TWO results ARE tp    `func() (H, H)` — which one the adapter should wrap is not recoverable.
-//	a result MENTIONS tp  `func() ([]H, error)` — a slice of the box is not the box, and the
-//	                      element projection is a different mechanism with its own wrapping.
-func funcResultPositionOf(typ types.Type, tp *types.TypeParam) (int, bool) {
+// A result that only MENTIONS tp is refused, `func() ([]T, error)`: a slice of the box is not the box, and the element
+// projection is a different mechanism with its own wrapping. So is a parameter that mentions it, `func(T) T`: the callee
+// passes the interface there, and the caller's func takes the box.
+func funcReturnsTypeParam(typ types.Type, tp *types.TypeParam) bool {
 	sig, ok := typ.Underlying().(*types.Signature)
 
-	if !ok || sig.Results().Len() == 0 {
-		return 0, false
+	if !ok || typeMentionsTypeParam(sig.Params(), tp, map[types.Type]bool{}) {
+		return false
 	}
 
-	position := -1
+	found := false
 
 	for r := range sig.Results().Len() {
 		resultType := sig.Results().At(r).Type()
 
 		if result, isParam := types.Unalias(resultType).(*types.TypeParam); isParam && result == tp {
-			if position >= 0 {
-				return 0, false
-			}
-
-			position = r
-
-			continue
-		}
-
-		if typeMentionsTypeParam(resultType, tp, map[types.Type]bool{}) {
-			return 0, false
+			found = true
+		} else if typeMentionsTypeParam(resultType, tp, map[types.Type]bool{}) {
+			return false
 		}
 	}
 
-	if position < 0 {
-		return 0, false
-	}
-
-	return position, true
+	return found
 }
 
 // funcResultProjectableArg reports whether a type argument is a kind funcResultProjection can carry:
@@ -3397,7 +3468,7 @@ func (v *Visitor) callTypeArgProxy(funIdent *ast.Ident, typeParams *types.TypePa
 	return v.nonSelfConstraintProxyFor(funIdent, typeParams, typeArgs, p)
 }
 
-// constraintProxyLitParamTypes reports, for a FUNC-LITERAL argument at position `i` of a generic
+// constraintProxyLitTypes reports, for a FUNC-LITERAL argument at position `i` of a generic
 // FUNCTION call, the constraint-proxy C# type each of the literal's own parameters must be DECLARED
 // as — keyed by parameter index, empty when none.
 //
@@ -3426,29 +3497,32 @@ func (v *Visitor) callTypeArgProxy(funIdent *ast.Ident, typeParams *types.TypePa
 // no single assignment that could stand in the prologue, and a wrong guess would trade a clear
 // CS1678 for a wrong one. Such a shape does not occur in the corpus or in net/http; when one appears
 // it needs its own decision, not an extension of this one.
-func (v *Visitor) constraintProxyLitParamTypes(funIdent *ast.Ident, typeArgs *types.TypeList, i int) map[int]string {
+//
+// A RESULT that is the proxied type parameter (`func(T) T`, `func(T) (T, error)`) answers in results: a literal that
+// states its result type states the proxy there (CS8934), and its return statements convert.
+func (v *Visitor) constraintProxyLitTypes(funIdent *ast.Ident, typeArgs *types.TypeList, i int) (params, results map[int]string) {
 	typeParams := v.signatureTypeParams(funIdent)
 
 	if typeParams == nil || typeArgs == nil {
-		return nil
+		return nil, nil
 	}
 
 	funcObj, ok := v.info.ObjectOf(funIdent).(*types.Func)
 
 	if !ok {
-		return nil
+		return nil, nil
 	}
 
 	sig, ok := funcObj.Type().(*types.Signature)
 
 	if !ok || sig.Params() == nil || i >= sig.Params().Len() {
-		return nil
+		return nil, nil
 	}
 
 	paramSig, ok := sig.Params().At(i).Type().Underlying().(*types.Signature)
 
-	if !ok || paramSig.Params() == nil {
-		return nil
+	if !ok {
+		return nil, nil
 	}
 
 	proxyOf := map[*types.TypeParam]string{}
@@ -3460,24 +3534,44 @@ func (v *Visitor) constraintProxyLitParamTypes(funIdent *ast.Ident, typeArgs *ty
 	}
 
 	if len(proxyOf) == 0 {
-		return nil
+		return nil, nil
 	}
 
-	proxied := map[int]string{}
+	proxied := func(tuple *types.Tuple) map[int]string {
+		names := map[int]string{}
 
-	for p := range paramSig.Params().Len() {
-		if typeParam, ok := types.Unalias(paramSig.Params().At(p).Type()).(*types.TypeParam); ok {
-			if proxyName, ok := proxyOf[typeParam]; ok {
-				proxied[p] = proxyName
+		for p := range tuple.Len() {
+			if typeParam, ok := types.Unalias(tuple.At(p).Type()).(*types.TypeParam); ok {
+				if proxyName, ok := proxyOf[typeParam]; ok {
+					names[p] = proxyName
+				}
 			}
+		}
+
+		return names
+	}
+
+	return proxied(paramSig.Params()), proxied(paramSig.Results())
+}
+
+// proxiedResultSignature is the C# result type a func literal states where the results in proxied, by index, are constraint
+// proxies (constraintProxyLitTypes).
+func (v *Visitor) proxiedResultSignature(results *types.Tuple, proxied map[int]string) string {
+	names := make([]string, results.Len())
+
+	for r := range results.Len() {
+		if proxyName, ok := proxied[r]; ok {
+			names[r] = proxyName
+		} else {
+			names[r] = v.getCSharpTypeName(results.At(r).Type())
 		}
 	}
 
-	if len(proxied) == 0 {
-		return nil
+	if len(names) == 1 {
+		return names[0]
 	}
 
-	return proxied
+	return "(" + strings.Join(names, ", ") + ")"
 }
 
 // writtenInstantiationNeedsConstraint reports whether a call whose callee WRITES its type arguments, `lib.Walk[*item](xs)`,
@@ -3561,12 +3655,75 @@ func isPredeclaredError(t types.Type) bool {
 	return ok && named.Obj().Pkg() == nil && named.Obj().Name() == "error"
 }
 
-// isGenericConstraintInstance reports whether a constraint names an instantiated generic
-// interface (`valuePoint[P]`). The method arm spells a constraint as `Name<T>`, which has no
-// form for such an instance, so the composite-union arm keeps it.
-func isGenericConstraintInstance(constraint types.Type) bool {
-	named, ok := types.Unalias(constraint).(*types.Named)
-	return ok && (named.TypeArgs().Len() > 0 || named.TypeParams().Len() > 0)
+// interfaceNeedsConstructible reports whether the declaration of a generic type needs `new()` on its index'th
+// parameter, whose constraint is a union of value types C# has no word for. A struct's or a func type's does, as
+// before. An interface's does only where it gives the parameter to a type whose own declaration has the clause, in a
+// method's signature or as an interface it embeds.
+func (v *Visitor) interfaceNeedsConstructible(named *types.Named, index int) bool {
+	return namedNeedsConstructible(named.Origin(), index, map[*types.Named]bool{})
+}
+
+func namedNeedsConstructible(named *types.Named, index int, seen map[*types.Named]bool) bool {
+	iface, ok := named.Underlying().(*types.Interface)
+
+	if !ok {
+		return true
+	}
+
+	if seen[named] {
+		return false
+	}
+
+	seen[named] = true
+	typeParam := named.TypeParams().At(index)
+	var needs func(typ types.Type) bool
+
+	needs = func(typ types.Type) bool {
+		switch t := types.Unalias(typ).(type) {
+		case *types.Named:
+			for i := range t.TypeArgs().Len() {
+				arg := t.TypeArgs().At(i)
+
+				if arg == types.Type(typeParam) && namedNeedsConstructible(t.Origin(), i, seen) || needs(arg) {
+					return true
+				}
+			}
+		case *types.Pointer:
+			return needs(t.Elem())
+		case *types.Slice:
+			return needs(t.Elem())
+		case *types.Array:
+			return needs(t.Elem())
+		case *types.Chan:
+			return needs(t.Elem())
+		case *types.Map:
+			return needs(t.Key()) || needs(t.Elem())
+		case *types.Signature:
+			for _, tuple := range []*types.Tuple{t.Params(), t.Results()} {
+				for i := range tuple.Len() {
+					if needs(tuple.At(i).Type()) {
+						return true
+					}
+				}
+			}
+		}
+
+		return false
+	}
+
+	for i := range iface.NumExplicitMethods() {
+		if needs(iface.ExplicitMethod(i).Type()) {
+			return true
+		}
+	}
+
+	for i := range iface.NumEmbeddeds() {
+		if needs(iface.EmbeddedType(i)) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // isMethodSetWithPointerNamedUnion reports whether iface is a method set PLUS embedded unions whose
@@ -3582,9 +3739,16 @@ func isGenericConstraintInstance(constraint types.Type) bool {
 //
 // Deliberately narrow: an approximate term (`~*T`), a non-pointer term, a pointer to an unnamed type,
 // or any embedded interface keeps the method-set refusal.
+//
+// Func types beside the methods are such terms too (interfaceTermsAreFuncs): C# says `Delegate` for them on the type parameter, and
+// the interface says the methods.
 func isMethodSetWithPointerNamedUnion(iface *types.Interface) bool {
 	if iface == nil || iface.NumMethods() == 0 || iface.NumEmbeddeds() == 0 {
 		return false
+	}
+
+	if interfaceTermsAreFuncs(iface) {
+		return true
 	}
 
 	for i := range iface.NumEmbeddeds() {
@@ -3614,6 +3778,43 @@ func isMethodSetWithPointerNamedUnion(iface *types.Interface) bool {
 	}
 
 	return true
+}
+
+// constraintWithoutMethods is what the type terms of iface, a constraint that has methods beside them, say alone:
+// `interface{ ~int64 }` for `interface{ ~int64; String() string }`, and Kinds for `interface{ Num[T]; Kinds }`. It is nil for
+// a constraint with no type term, `comparable` included, and for one with a pointer term.
+func constraintWithoutMethods(iface *types.Interface) types.Type {
+	if iface.NumMethods() == 0 || interfaceHasPointerTerm(iface, 0) {
+		return nil
+	}
+
+	var terms []types.Type
+
+	for embedded := range iface.EmbeddedTypes() {
+		inner, ok := embedded.Underlying().(*types.Interface)
+
+		switch {
+		case isPredeclaredComparable(embedded):
+		case !ok:
+			terms = append(terms, embedded)
+		case inner.NumMethods() > 0:
+			if without := constraintWithoutMethods(inner); without != nil {
+				terms = append(terms, without)
+			}
+		case !isMethodSetBeyondComparable(inner):
+			terms = append(terms, embedded)
+		}
+	}
+
+	if len(terms) == 0 {
+		return nil
+	}
+
+	if _, ok := terms[0].Underlying().(*types.Interface); ok && len(terms) == 1 {
+		return terms[0]
+	}
+
+	return types.NewInterfaceType(nil, terms).Complete()
 }
 
 // isMethodSetBeyondComparable reports whether iface is a pure METHOD SET once an embedded

@@ -8,6 +8,7 @@ using System;
 using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
+using @unsafe = go.unsafe_package;
 
 namespace GolibTests;
 
@@ -85,6 +86,29 @@ public unsafe class NativeStructMarshalDeepTests
     {
         public uint Len;
         public ж<byte> Data;
+    }
+
+    // The same with the pointer untyped, and two such pointers in an array.
+    public struct Raw
+    {
+        public uint Len;
+        public @unsafe.Pointer Data;
+    }
+
+    public struct RawPair
+    {
+        public array<@unsafe.Pointer> Data;
+
+        public RawPair() => Data = new array<@unsafe.Pointer>(2);
+    }
+
+    // A number beside a string: it has no copy, and its own memory is what the callee gets.
+    public struct Labeled
+    {
+        public @string Name;
+        public uint Word;
+
+        internal static ref uint ᏑWord(ref Labeled instance) => ref instance.Word;
     }
 
     // Two pointer fields that may name the same pointee.
@@ -499,6 +523,113 @@ public unsafe class NativeStructMarshalDeepTests
     }
 
     [TestMethod]
+    public void AnUnsafePointerFieldCrossesAsAnUnsafePointerArgumentDoes()
+    {
+        // Three kinds of pointee: one with no address (copied), a plain buffer (its own address), a number beside a string.
+        heap(new ProtoInfo(), out ж<ProtoInfo> info);
+        info.Value.Version = 3;
+        byte[] storage = new byte[16];
+        heap(new Labeled { Name = "label", Word = 11 }, out ж<Labeled> labeled);
+        ж<uint> word = labeled.of(Labeled.ᏑWord);
+
+        slice<Raw> list = new slice<Raw>(4);
+        list[0].Data = @unsafe.Pointer.FromPinnedBox(info);
+        list[1].Data = @unsafe.Pointer.FromPinnedBox((ж<byte>)new ElemRefBox<byte>(storage.slice(), 0));
+        list[2].Data = @unsafe.Pointer.FromPinnedBox(word);
+        @unsafe.Pointer[] given = [list[0].Data, list[1].Data, list[2].Data];
+
+        Probe probe = new()
+        {
+            Body = args =>
+            {
+                byte* run = (byte*)args[0];
+                byte* copied = *(byte**)(run + 8);
+                Assert.AreEqual(3, *(int*)(copied + 36), "the copy has the value's fields");
+                *(uint*)copied = 8;
+                (*(byte**)(run + 16 + 8))[15] = 7;
+                Assert.AreEqual(11u, **(uint**)(run + 32 + 8));
+                **(uint**)(run + 32 + 8) = 12;
+                Assert.AreEqual((nuint)0, *(nuint*)(run + 48 + 8), "nil is 0");
+                return 0;
+            }
+        };
+
+        call(probe, token(new ElemRefBox<Raw>(list, 0)));
+
+        Assert.AreEqual(8u, info.Value.Flags, "the copy came back");
+        Assert.AreEqual((byte)7, storage[15]);
+        Assert.AreEqual(12u, labeled.Value.Word);
+
+        for (int i = 0; i < given.Length; i++)
+            Assert.AreSame(given[i], list[i].Data, "a word the callee left alone keeps the caller's pointer");
+    }
+
+    [TestMethod]
+    public void AnUnsafePointerFieldTakesTheAddressTheCalleeWrote()
+    {
+        heap(new ProtoInfo(), out ж<ProtoInfo> info);
+        heap(new RawPair(), out ж<RawPair> pair);
+        pair.Value.Data[0] = @unsafe.Pointer.FromPinnedBox(info);
+        slice<Raw> list = new slice<Raw>(2);
+        list[1].Data = @unsafe.Pointer.FromPinnedBox(info);
+
+        Probe probe = new()
+        {
+            Body = args =>
+            {
+                nuint* words = (nuint*)args[0];
+                byte* run = (byte*)args[1];
+                *(nuint*)(run + 8) = 0x7000_1000;
+                *(nuint*)(run + 16 + 8) = 0;
+                words[1] = words[0];
+                return 0;
+            }
+        };
+
+        call(probe, token(pair), token(new ElemRefBox<Raw>(list, 0)));
+
+        Assert.AreEqual((nuint)0x7000_1000, ((uintptr)list[0].Data).Value);
+        Assert.IsTrue(list[1].Data is null || list[1].Data.IsNilPointer);
+        Assert.IsTrue(pair.Value.Data[1] == pair.Value.Data[0], "a copy's address is the pointer to what was copied");
+    }
+
+    [TestMethod]
+    public void AnUnsafePointerFieldOverAValueWithNoImageIsRefusedByName()
+    {
+        heap(new Named(), out ж<Named> named);
+        heap(new Raw { Data = @unsafe.Pointer.FromPinnedBox(named) }, out ж<Raw> raw);
+        Probe probe = new() { Body = _ => 0 };
+
+        PanicException refused = Assert.ThrowsException<PanicException>(() => call(probe, token(raw)));
+
+        StringAssert.Contains(refused.Message, "an unsafe.Pointer field points to a Go Named whose field Name");
+        Assert.IsFalse(probe.Invoked);
+    }
+
+    [TestMethod]
+    public void APointerToAnArrayCrossesAsItsRunOfElements()
+    {
+        heap(new Trustee { Form = 5 }, out ж<Trustee> trustee);
+        heap(new array<Pair>(3), out ж<array<Pair>> pairs);
+        pairs.Value[2].B = trustee;
+
+        Probe probe = new()
+        {
+            Body = args =>
+            {
+                nuint* words = (nuint*)args[0];
+                Assert.AreEqual((nuint)0, words[0]);
+                Assert.AreEqual(5, *(int*)(words[5] + 12), "the third element's second pointer");
+                *(int*)(words[5] + 8) = 6;
+                return 0;
+            }
+        };
+
+        call(probe, token(pairs));
+        Assert.AreEqual(6, trustee.Value.Operation);
+    }
+
+    [TestMethod]
     public void AFieldWithNoNativeImageIsRefusedByName()
     {
         heap(new Named(), out ж<Named> named);
@@ -555,6 +686,7 @@ public unsafe class NativeStructMarshalDeepTests
     {
         Assert.IsNull(NativeStructMarshal.DeepRefusal(typeof(ExplicitAccess)), "a pointer field is carried");
         Assert.IsNull(NativeStructMarshal.DeepRefusal(typeof(ProtoInfo)), "nested arrays are carried");
+        Assert.IsNull(NativeStructMarshal.DeepRefusal(typeof(RawPair)), "an unsafe.Pointer is carried, in an array too");
         Assert.AreEqual("Name", NativeStructMarshal.DeepRefusal(typeof(Named)));
         Assert.AreEqual("Items", NativeStructMarshal.DeepRefusal(typeof(Listed)));
     }

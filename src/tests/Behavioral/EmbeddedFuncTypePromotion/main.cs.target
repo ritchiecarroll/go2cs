@@ -152,6 +152,7 @@ internal static void main() {
     fmt.Println(ppp.Ping(), "|", ppp.Process("y"));
 
     generics();
+    ties();
 }
 
 } // end main_package

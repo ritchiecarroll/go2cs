@@ -1,0 +1,5 @@
+shard	row	RID	verdicts	matched	disclosed	divergent	new	status	agree	win_expected	win_disclosed	darwin_seg	win_differs	run	wall_s	cells	absent
+SIG-2R2b	syscall	osx-arm64	33	33	0	0	0	validated	yes	66	0	32/1	yes	52046962039	83	read	-
+SIG-2R2b	syscall	osx-x64	33	33	0	0	0	validated	yes	66	0	32/1	yes	52046962039	237	read	-
+SIG-2R2b	os/exec	osx-arm64	88	87	1	1	0	validated	yes	117	0	86/2	yes	52046962039	258	read	-
+SIG-2R2b	os/exec	osx-x64	88	87	1	1	0	validated	yes	117	0	86/2	yes	52046962039	510	read	-

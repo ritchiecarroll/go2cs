@@ -1139,7 +1139,7 @@ internal static (Type, ж<typeError>) sliceElem(ж<operand> Ꮡx) {
         rangeᴛ1.Enter();
         var (s, _) = u._<ж<Slice>>(ᐧ);
         if (s == nil) {
-            if (Ꮡx.Value.isNil()) {
+            if (Ꮡx.isNil()) {
                 // Printing x in this case would just print "nil".
                 // Special case this so we can emphasize "untyped".
                 (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, typeErrorf("argument must be a slice; have untyped nil"));

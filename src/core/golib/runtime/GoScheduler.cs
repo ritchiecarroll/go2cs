@@ -755,17 +755,24 @@ public static class GoScheduler
     // change it.
     internal static bool RequeuesOnCommit(GoParkSlot slot) => slot.IsYield;
 
-    // Records the park of the goroutine mounted on this carrier. The carrier commits it after the unmount.
-    internal static void ParkPending(GoParkSlot slot, object continuation)
+    /// <summary>
+    /// Throws when a park by the calling goroutine would be refused now: it is not on a carrier, or this step has already
+    /// recorded a park. A twin whose wait is counted before it parks asks this first, while there is nothing to undo.
+    /// </summary>
+    public static void RequireParkable()
     {
-        Carrier? carrier = t_carrier;
-
-        if (carrier?.Mounted is null)
+        if (t_carrier is not { Mounted: not null } carrier)
             throw new InvalidOperationException("golib: a goroutine twin parked off its carrier");
 
         if (carrier.PendingSlot is not null)
             throw new InvalidOperationException("golib: a goroutine twin parked twice in one step");
+    }
 
+    // Records the park of the goroutine mounted on this carrier. The carrier commits it after the unmount.
+    internal static void ParkPending(GoParkSlot slot, object continuation)
+    {
+        RequireParkable();
+        Carrier carrier = t_carrier!;
         carrier.PendingSlot = slot;
         carrier.PendingContinuation = continuation;
     }
@@ -1356,7 +1363,7 @@ public static class GoScheduler
                     Interlocked.Increment(ref s_runNextSteps);
                     item = new Item(next, next.TakeReadyStep());
                 }
-                else if (stepped && Volatile.Read(ref s_surplus) > 0 && RetireSurplus())
+                else if (stepped && Volatile.Read(ref s_surplus) > 0 && !GoroutineThreadPool.t_keepThread && RetireSurplus())
                 {
                     return;
                 }
@@ -1395,6 +1402,9 @@ public static class GoScheduler
                     // A surplus carrier (one added for a hand-off or an injection) retires when idle. Surplus is read
                     // on the UNBLOCKED count (DESIGN-mn-pin.md 10.1): pinned carriers stay in s_carriers, and counting
                     // them would let every shared carrier retire under K >= P pinned and parked.
+                    if (GoroutineThreadPool.t_keepThread)
+                        continue;
+
                     lock (s_carriersLock)
                     {
                         if ((s_retireRaw ? s_carriers.Count : SharedUnblocked()) > s_procs)

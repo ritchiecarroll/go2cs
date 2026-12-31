@@ -220,7 +220,7 @@ internal static partial void main() {
     var recvʗ1 = o;
     
     var oʗ1 = o;
-    var bound = () => recvʗ1.seal();
+    var bound = [GoWrapper("own.seal-fm")] () => recvʗ1.seal();
     fmt.Println(o.seal(), (Ꮡo).seal(), bound(), ((Func<own, @string>)(main_package.seal))(o), ((sealer)o).seal(), ((sealer)new ownжsealer(Ꮡo)).seal());
     ref var p = ref heap<ownPointer>(new ownPointer(v), out var Ꮡp);
     show("ownPointer", p, new ownPointerжSealed(Ꮡp));
@@ -235,7 +235,7 @@ internal static partial void main() {
     show("genericPointer", new genericPointer<nint>(Ꮡo, 2), new genericPointerжSealed<nint>(Ꮡ(new genericPointer<nint>(Ꮡo, 2))));
     show("genericDeep", new genericDeep<@string>(new generic<@string>(v)), new genericDeepжSealed<@string>(Ꮡ(new genericDeep<@string>(new generic<@string>(v)))));
     show("genericBeside", new genericBeside<@string, nint>(Sealed: v), new genericBesideжSealed<@string, nint>(Ꮡ(new genericBeside<@string, nint>(Sealed: v))));
-    show("genericInterfaces", new genericInterfaces<nint>(new mid.Own(Sealed: v), v, 3), new genericInterfacesжSealed<nint>(Ꮡ(new genericInterfaces<nint>(new mid.Own(Sealed: v), v, 3))));
+    show("genericInterfaces", new genericInterfaces<nint>(new mid_OwnᴠSealer(new mid.Own(Sealed: v)), v, 3), new genericInterfacesжSealed<nint>(Ꮡ(new genericInterfaces<nint>(new mid_OwnᴠSealer(new mid.Own(Sealed: v)), v, 3))));
     var shared = Ꮡ(new genericBeside<nint, bool>(Sealed: new lib.CounterжSealed(Ꮡ(new lib.Counter()))));
     fmt.Println(AreEqual(((any)shared.OrTypedNil())._<lib.Sealed>(), ((lib.Sealed)new genericBesideжSealed<nint, bool>(shared))), lib.Ask(shared.OrTypedNil()), shared.Sealed._<lib.Sealed, ж<lib.Counter>>().N);
     show("renamed", (renamed)o, new renamedжSealed(pointer((renamed)o)));
@@ -265,7 +265,7 @@ internal static partial void main() {
     ref var g = ref heap<besideGeneric>(new besideGeneric(new of<nint>(), v), out var Ꮡg);
     show("besideGeneric", g, new besideGenericжSealed(Ꮡg));
     fmt.Println(g.seal(), ((sealer)g).seal(), ((sealer)new besideGenericжsealer(Ꮡg)).seal());
-    ref var i = ref heap<interfaces>(new interfaces(new mid.Own(Sealed: v), v), out var Ꮡi);
+    ref var i = ref heap<interfaces>(new interfaces(new mid_OwnᴠSealer(new mid.Own(Sealed: v)), v), out var Ꮡi);
     fmt.Println("interfaces:", mid.Seal(i), mid.Seal(new interfacesжSealer(Ꮡi)), lib.SealOnly(i), lib.SealOnly(new interfacesжOnly(Ꮡi)));
 
     ref var h = ref heap<half>(new half(new inner(v)), out var Ꮡh);
@@ -290,7 +290,9 @@ internal static partial void main() {
     show("mid.Own", new mid.Own(Sealed: v), new mid.OwnжSealed(Ꮡ(new mid.Own(Sealed: v))));
     show("mid.Deep", new mid.Deep(Own: new mid.Own(Sealed: v)), new mid.DeepжSealed(Ꮡ(new mid.Deep(Own: new mid.Own(Sealed: v)))));
     show("mid.Plain", new mid.Plain(Sealed: v), new mid_PlainжSealed(Ꮡ(new mid.Plain(Sealed: v))));
-    fmt.Println(mid.Seal(new mid.Own(Sealed: v)), mid.Seal(new overMid(new mid.Own(Sealed: v))));
+    fmt.Println(mid.Seal(new mid_OwnᴠSealer(new mid.Own(Sealed: v))), mid.Seal(new overMid(new mid.Own(Sealed: v))));
+
+    twoMethods();
 }
 
 internal static void show(@string name, params ꓸꓸꓸlibꓸSealed valuesʗp) {

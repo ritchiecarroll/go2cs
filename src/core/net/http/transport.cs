@@ -381,6 +381,7 @@ internal static ж<godebug.Setting> http2client = godebug.New("http2client");
 // onceSetNextProtoDefaults initializes TLSNextProto.
 // It must be called via t.nextProtoOnce.Do.
 internal static void onceSetNextProtoDefaults⁔(/*this*/ ж<Transport> Ꮡt) {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
     ref var t = ref Ꮡt.DerefOrNull();
 
     t.tlsNextProtoWasNil = (t.TLSNextProto == nil);
@@ -394,7 +395,7 @@ internal static void onceSetNextProtoDefaults⁔(/*this*/ ж<Transport> Ꮡt) {
     // get at its http2.Transport value (via the "https"
     // altproto map) so we can call CloseIdleConnections on it if
     // requested. (Issue 22891)
-    var (altProto, _) = Ꮡt.ᏑaltProto.Load()._<map<@string, RoundTripper>>(ᐧ);
+    var (altProto, _) = Ꮡt.altProto.Load()._<map<@string, RoundTripper>>(ᐧ);
     var rv = reflect.ValueOf(altProto[httpsˢ]); if (rv.IsValid() && rv.Type().Kind() == reflect.Struct && rv.Type().NumField() == 1) {
         var v = rv.Field(0); if (v.CanInterface()) {
             var (h2i, ok) = v.Interface()._<h2Transport>(ᐧ); if (ok) {
@@ -563,7 +564,7 @@ internal static RoundTripper alternateRoundTripper⁔(/*this*/ ж<Transport> Ꮡ
     if (!t.useRegisteredProtocol(Ꮡreq)) {
         return default;
     }
-    var (altProto, _) = Ꮡt.ᏑaltProto.Load()._<map<@string, RoundTripper>>(ᐧ);
+    var (altProto, _) = Ꮡt.altProto.Load()._<map<@string, RoundTripper>>(ᐧ);
     return altProto[req.URL.Scheme];
 }
 
@@ -743,7 +744,7 @@ internal static partial (ж<Response>, error err) roundTrip⁔(/*this*/ ж<Trans
                 }
             }
             {
-                var (b, ok) = req.Body._<ж<readTrackingBody>>(ᐧ); if (ok && !b.ᏑdidClose.Load()) {
+                var (b, ok) = req.Body._<ж<readTrackingBody>>(ᐧ); if (ok && !b.didClose.Load()) {
                     // Issue 49621: Close the request body if pconn.roundTrip
                     // didn't do so already. This can happen if the pconn
                     // write loop exits without reading the write request.
@@ -791,7 +792,7 @@ internal static (nint, error) Read⁔(/*this*/ ref readTrackingBody r, slice<byt
 internal static error Close⁔(/*this*/ ж<readTrackingBody> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
-    if (!Ꮡr.ᏑdidClose.CompareAndSwap(false, true)) {
+    if (!Ꮡr.didClose.CompareAndSwap(false, true)) {
         return default;
     }
     return r.ReadCloser.Close();
@@ -820,10 +821,10 @@ internal static (ж<Request> rewound, error err) rewindBody(ж<Request> Ꮡreq) 
     error err = default;
     ref var req = ref Ꮡreq.DerefOrNull();
 
-    if (req.Body == nil || AreEqual(req.Body, NoBody) || (!req.Body._<ж<readTrackingBody>>().didRead && !req.Body._<ж<readTrackingBody>>().ᏑdidClose.Load())) {
+    if (req.Body == nil || AreEqual(req.Body, NoBody) || (!req.Body._<ж<readTrackingBody>>().didRead && !req.Body._<ж<readTrackingBody>>().didClose.Load())) {
         return (Ꮡreq, default); // nothing to rewind
     }
-    if (!req.Body._<ж<readTrackingBody>>().ᏑdidClose.Load()) {
+    if (!req.Body._<ж<readTrackingBody>>().didClose.Load()) {
         req.closeBody();
     }
     if (req.GetBody == nil) {
@@ -908,7 +909,7 @@ internal static void RegisterProtocol⁔(/*this*/ ж<Transport> Ꮡt, @string sc
 
     t.altMu.Lock();
     /* defer t.altMu.Unlock() */ ᒐd1 = true;
-    var (oldMap, _) = Ꮡt.ᏑaltProto.Load()._<map<@string, RoundTripper>>(ᐧ);
+    var (oldMap, _) = Ꮡt.altProto.Load()._<map<@string, RoundTripper>>(ᐧ);
     var (_, exists) = oldMap[scheme, ꟷ]; if (exists) {
         throw panic("protocol " + scheme + " already registered");
     }
@@ -917,7 +918,7 @@ internal static void RegisterProtocol⁔(/*this*/ ж<Transport> Ꮡt, @string sc
         newMap = new map<@string, RoundTripper>();
     }
     newMap[scheme] = rt;
-    Ꮡt.ᏑaltProto.Store(newMap);
+    Ꮡt.altProto.Store(newMap);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡt.DerefOrNull().altMu.Unlock(); ᒐ.Run(); } }
 
 // CloseIdleConnections closes any connections which were previously
@@ -2029,8 +2030,7 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
         // and leak a goroutine if the connection stops replying after
         // the TCP connect.
         var (connectCtx, cancel) = testHookProxyConnectTimeout(ctx, (time.Duration)(60000000000L));
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ, recovers: true);
+        defer((cancel is {} fnᴛ1 ? new Action(fnᴛ1) : null), ref ᒐ, recovers: true);
 
         var didReadResponse = new channel<EmptyStruct>(0); // closed after CONNECT write+read is done or fails
         ref var resp = ref heap<ж<Response>>(out var Ꮡresp);
@@ -2047,7 +2047,7 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
             }
             // Okay to use and discard buffered reader here, because
             // TLS server will not speak until spoken to.
-            var br = bufio.NewReader(new io.LimitedReaderжReader(Ꮡ(new io.LimitedReader(R: net_ConnᴠReader.ᐧFrom(connʗ1), N: Ꮡt.Value.maxHeaderResponseSize()))));
+            var br = bufio.NewReader(new io.LimitedReaderжReader(Ꮡ(new io.LimitedReader(R: net_ConnᴠReader.ᐧFrom(connʗ1), N: Ꮡt.maxHeaderResponseSize()))));
             (Ꮡresp.ValueSlot, ᏑerrΔ10.ValueSlot) = ReadResponse(br, connectReqʗ1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         var selᴛ105 = connectCtx.Done();
@@ -2098,7 +2098,7 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
         var unencryptedHTTP2 = pconn.tlsState == nil && t.Protocols != nil && t.Protocols.UnencryptedHTTP2() && !t.Protocols.HTTP1();
 
         if (isClientConn && (unencryptedHTTP2 || (pconn.tlsState != nil && pconn.tlsState.NegotiatedProtocol == "h2"u8))) {
-            var (altProto, _) = Ꮡt.ᏑaltProto.Load()._<map<@string, RoundTripper>>(ᐧ);
+            var (altProto, _) = Ꮡt.altProto.Load()._<map<@string, RoundTripper>>(ᐧ);
             var (h2, ok) = altProto[httpsˢ]._<newClientConner>(ᐧ);
             if (!ok) {
                 (pconn, err) = (default, errors.New(httpHttp2Implementationˢ)); goto ᒐdone;
@@ -2375,6 +2375,7 @@ internal static void cancelRequest⁔(/*this*/ ж<persistConn> Ꮡpc, error err)
 // This is what's called by the persistConn's idleTimer, and is run in its
 // own goroutine.
 internal static void closeConnIfStillIdle⁔(/*this*/ ж<persistConn> Ꮡpc) { GoFrame ᒐ = default; try {
+    GoFrame.TakeDeferredCall(); // Go: a recover further down is not the deferred call's
     ref var pc = ref Ꮡpc.DerefOrNull();
 
     var t = pc.t;
@@ -3138,7 +3139,7 @@ internal static (ж<Response> resp, error err) roundTrip⁔(/*this*/ ж<persistC
             throw panic(fmt.Sprintf("internal error: exactly one of res or err should be set; nil=%v"u8, re.res == nil));
         }
         if (debugRoundTrip) {
-            Ꮡreq.Value.logf("resc recv: %p, %T/%#v", re.res.OrTypedNil(), re.err, re.err);
+            Ꮡreq.logf("resc recv: %p, %T/%#v", re.res.OrTypedNil(), re.err, re.err);
         }
         if (re.err != nil) {
             return (default, Ꮡpc.mapRoundTripError(Ꮡreq, startBytesWritten, re.err));

@@ -9,6 +9,13 @@ partial interface Sealer {
     @string seal();
 }
 
+partial interface Sealing :
+    lib.Sealed,
+    Sealer
+{
+    new @string seal();
+}
+
 partial struct Own {
     /*embed*/ public go.UnexportedNameIdentity.lib_package.Sealed Sealed;
 }

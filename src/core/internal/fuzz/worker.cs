@@ -971,7 +971,7 @@ internal static (bool success, error retErr) minimizeInput⁔(/*this*/ ж<worker
         }}
         copy(bPtrʗ1.ValueSlot, candidate);
         bPtrʗ1.ValueSlot = (bPtrʗ1.ValueSlot).slice(0, len(candidate));
-        Ꮡmem.Value.setValueLen(len(candidate));
+        Ꮡmem.setValueLen(len(candidate));
         countʗ2.Value++;
         var (_, err) = Ꮡws.Value.fuzzFn(new CorpusEntry(Values: valsʗ1));
         if (err != nil) {

@@ -313,7 +313,7 @@ internal static bool /*result*/ nify⁔(/*this*/ ж<unifier> Ꮡu, Type xʗp, Ty
     }
     defer([GoFunc("(*unifier).nify.func1")] () => {
         if (traceInference && !result) {
-            Ꮡu.Value.tracef("%s ≢ %s", Ꮡx.ValueSlot, Ꮡy.ValueSlot);
+            Ꮡu.tracef("%s ≢ %s", Ꮡx.ValueSlot, Ꮡy.ValueSlot);
         }
         Ꮡu.Value.depth--;
     }, ref ᒐ);

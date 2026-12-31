@@ -496,7 +496,7 @@ internal static Type /*res*/ instantiatedType⁔(/*this*/ ж<Checker> Ꮡcheck, 
         defer([GoFunc("(*Checker).instantiatedType.func1")] () => {
             Ꮡcheck.Value.indent--;
             // Don't format the underlying here. It will always be nil.
-            Ꮡcheck.trace(Ꮡix.Value.Pos(), "=> %s", res);
+            Ꮡcheck.trace(Ꮡix.Pos(), "=> %s", res);
         }, ref ᒐ);
     }
 
@@ -537,21 +537,21 @@ internal static Type /*res*/ instantiatedType⁔(/*this*/ ж<Checker> Ꮡcheck, 
         // This is an instance from the source, not from recursive substitution,
         // and so it must be resolved during type-checking so that we can report
         // errors.
-        Ꮡcheck.Value.recordInstance(Ꮡix.Value.orig, targsʗ1, instʗ1);
+        Ꮡcheck.recordInstance(Ꮡix.Value.orig, targsʗ1, instʗ1);
 
         @string name = instʗ1._<genericType, instantiatedType_type>().Obj().name;
         var tparams = instʗ1.TypeParams().list();
-        if (Ꮡcheck.validateTArgLen(Ꮡix.Value.Pos(), name, len(tparams), len(targsʗ1))) {
+        if (Ꮡcheck.validateTArgLen(Ꮡix.Pos(), name, len(tparams), len(targsʗ1))) {
             // check type constraints
-            var (i, err) = Ꮡcheck.verify(Ꮡix.Value.Pos(), instʗ1.TypeParams().list(), targsʗ1, Ꮡcheck.Value.context()); if (err != nil) {
+            var (i, err) = Ꮡcheck.verify(Ꮡix.Pos(), instʗ1.TypeParams().list(), targsʗ1, Ꮡcheck.context()); if (err != nil) {
                 // best position for error reporting
-                token.Pos pos = Ꮡix.Value.Pos();
+                token.Pos pos = Ꮡix.Pos();
                 if (i < len(Ꮡix.Value.indices)) {
                     pos = Ꮡix.Value.indices[i].Pos();
                 }
                 Ꮡcheck.softErrorf((atPos)(nint)pos, InvalidTypeArg, "%v", err);
             } else {
-                var evalᴛ1 = Ꮡix.Value.Pos();
+                var evalᴛ1 = Ꮡix.Pos();
                 Ꮡcheck.Ꮡmono.recordInstance(Ꮡcheck.Value.pkg, evalᴛ1, tparams, targsʗ1, Ꮡix.Value.indices);
             }
         }

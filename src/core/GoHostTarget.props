@@ -1,0 +1,36 @@
+<Project>
+
+  <!-- The target a build of the converted standard library takes when nobody names one: this machine's own, as a build of
+       any other .NET project does (issue 140). GoHostTarget is the target of platformUniverse (src/go2cs/platformLattice.go)
+       that serves the machine, corpusFlavourOf restated: its own where the library is laid out for it, else the first one of
+       its operating system, and windows/amd64 on a system the library has none for. TestHostTargetPropsMirrorTheConverter holds the
+       two equal.
+
+       Three build files import it: src/Directory.Build.props, src/core/Directory.Build.props (a deployed root has only
+       that one), and the Directory.Build.props go2cs writes for a converted tree. The tree has named its own target by
+       then and reads GoHostTarget alone: it hands its target to the library only where that differs from it, since MSBuild
+       takes a project with and without a global property for two, and built each library twice into one folder.
+
+       On Windows nothing is set, so everything there is as it was: each project's own default is windows/amd64. -->
+  <PropertyGroup Condition="'$(GoHostTarget)' == ''">
+    <_GoHostArchitecture>$([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture)</_GoHostArchitecture>
+    <GoHostTarget>windows/amd64</GoHostTarget>
+    <GoHostTarget Condition="$([MSBuild]::IsOSPlatform('Linux'))">linux/amd64</GoHostTarget>
+    <GoHostTarget Condition="$([MSBuild]::IsOSPlatform('Linux')) and '$(_GoHostArchitecture)' == 'Arm64'">linux/arm64</GoHostTarget>
+    <GoHostTarget Condition="$([MSBuild]::IsOSPlatform('OSX'))">darwin/amd64</GoHostTarget>
+    <GoHostTarget Condition="$([MSBuild]::IsOSPlatform('OSX')) and '$(_GoHostArchitecture)' == 'Arm64'">darwin/arm64</GoHostTarget>
+  </PropertyGroup>
+
+  <!-- What somebody named wins, on the command line, in the environment or in a file above, and this machine fills in the
+       rest where it can: an architecture alone is one of this machine's system, and this machine's system alone has this
+       machine's architecture. Another operating system alone keeps its default, amd64. A converted tree relies on it: it
+       names nothing to the library where its own target is GoHostTarget, also when the environment has named half of that. -->
+  <PropertyGroup Condition="'$(GoTargetOS)' == '' and '$(GoHostTarget)' != 'windows/amd64'">
+    <GoTargetOS>$(GoHostTarget.Split('/')[0])</GoTargetOS>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GoTargetArch)' == '' and '$(GoHostTarget)' != 'windows/amd64' and $(GoHostTarget.StartsWith('$(GoTargetOS)/'))">
+    <GoTargetArch>$(GoHostTarget.Split('/')[1])</GoTargetArch>
+  </PropertyGroup>
+
+</Project>

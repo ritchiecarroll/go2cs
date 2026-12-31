@@ -18,14 +18,7 @@ partial struct Rotating<H, HΔRotating_H>
     internal nint n;
 }
 
-public partial interface NewRotating_H /*dyn*/ :
-    api.Handler,
-    api.Outputter
-{
-}
-
-public static (ж<Rotating<H, HΔRotating_H>>, error) NewRotating<H, HΔNewRotating_H, HΔRotating_H>(H handler, nint n)
-    where HΔNewRotating_H : struct, NewRotating_HΔshape<H>
+public static (ж<Rotating<H, HΔRotating_H>>, error) NewRotating<H, HΔRotating_H>(H handler, nint n)
     where HΔRotating_H : struct, Rotating_HΔshape<H>
 {
     var r = Ꮡ(new Rotating<H, HΔRotating_H>(handler: handler.ΔCopy(), n: n));
@@ -58,7 +51,7 @@ public static Wrap Pipe(nint n) {
             return next;
         }
 
-        var (r, err) = NewRotating<api.HandlerOutputter, NewRotating_HΔshapeDyn<api.HandlerOutputter>, Rotating_HΔshapeDyn<api.HandlerOutputter>>(h, n);
+        var (r, err) = NewRotating<api.HandlerOutputter, Rotating_HΔshapeDyn<api.HandlerOutputter>>(h, n);
 
         if (err != nil) {
             return next;

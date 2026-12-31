@@ -68,6 +68,7 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	} else {
 		v.dropLateCalleeBoxCapture(goStmt, goStmt.Call)
 		v.dropInterfaceGroupCapture(goStmt, goStmt.Call)
+		v.dropAddressedOperandCapture(goStmt, goStmt.Call)
 		v.prepareStmtCaptures(goStmt)
 
 		// If call expression parameter counts match those of target function signature,
@@ -185,6 +186,11 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 		renderLambdaParams = true
 	}
 
+	// A call that keeps its pointer arguments alive keeps them in the thunk (heldByThunk).
+	if v.thunkHoldsPointers(goStmt.Call) {
+		renderLambdaParams = true
+	}
+
 	// A MULTI-VALUE call as the SOLE argument (`go f(g())`) always takes the temp-parameter form —
 	// exact mirror of the arm in visitDeferStmt. Go evaluates `g()` on the CURRENT goroutine at the
 	// `go` statement and only `f` runs on the new one, so the whole tuple is the eager argument and
@@ -198,6 +204,10 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	// generic type argument may be (CS9244), and a method group would take the span. Go evaluates the
 	// slice, not a copy of its elements, at the statement, which the eager slice argument is.
 	if paramCount > 0 && goStmt.Call.Ellipsis.IsValid() {
+		renderLambdaParams = true
+	}
+
+	if paramCount > 0 && v.calleeTakesProxy(goStmt.Call) {
 		renderLambdaParams = true
 	}
 
@@ -371,7 +381,7 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	recorded := bounded && v.boundedGoRecordable()
 
 	if recorded {
-		result.WriteString(boundedGoSentinel())
+		result.WriteString(v.boundedGoSentinel(goStmt.Call))
 	}
 
 	// The following is basically "go!". We use the unicode bang-type character
@@ -454,6 +464,7 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 
 			result.WriteString(" => ")
 			result.WriteString(v.thunkBodySentinel())
+			callExpr = v.heldByThunk(callExpr)
 		} else {
 			// A matching-arity pointer-receiver method group has the same CS1113 as the
 			// nullary form — the deref-alias render is a struct VALUE against the [GoRecv]

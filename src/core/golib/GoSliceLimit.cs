@@ -11,11 +11,10 @@ using System;
 namespace go;
 
 /// <summary>
-/// The ONE definition of the longest slice this runtime can span, shared by every door that turns a Go
-/// length into a managed window: the native-backed slice window (<c>slice&lt;T&gt;.OverNativeMemory</c>)
-/// and <c>unsafe.Slice</c> / <c>unsafe.String</c>. A slice here is built over CLR arrays and spans, so
-/// no non-zero-size slice is longer than <see cref="Array.MaxLength"/>; a zero-size element never spans
-/// its storage and keeps Go's own length rules (its representation limit stays Int32, the length field).
+/// The ONE definition of the most elements this runtime can span. A slice over a CLR array is never longer than
+/// <see cref="Array.MaxLength"/>, and neither is a string. A slice over native memory (a mapped file) can be: its length is
+/// 64 bits wide, and an operation that needs a span over more elements than this at once is refused by name where it asks
+/// for the span (<c>slice&lt;T&gt;.SpanOf</c>). A zero-size element never spans its storage and keeps Go's own length rules.
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)] public static class GoSliceLimit
 {

@@ -83,7 +83,7 @@ internal static partial void viaValue(ж<outer> Ꮡo) {
     ref var o = ref Ꮡo.DerefOrNull();
 
     var recvʗ1 = o.mid.inner;
-    var fv = () => recvʗ1.ValStack();
+    var fv = [GoWrapper("inner.ValStack-fm")] () => recvʗ1.ValStack();
     fmt.Println("method value stack:", fv());
 }
 

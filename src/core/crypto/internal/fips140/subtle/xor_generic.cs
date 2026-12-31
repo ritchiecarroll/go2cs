@@ -66,9 +66,9 @@ internal static void xorBytes(ж<byte> Ꮡdstb, ж<byte> Ꮡxb, ж<byte> Ꮡyb, 
             return;
         }
         nint done = (nint)(n & ~(nint)(nint)(wordSize - 1));
-        dst = dst[(int)(done)..];
-        x = x[(int)(done)..];
-        y = y[(int)(done)..];
+        dst = dst.slice(done);
+        x = x.slice(done);
+        y = y.slice(done);
     }
     xorLoop(dst, x, y);
 }
@@ -79,6 +79,18 @@ internal static void xorBytes(ж<byte> Ꮡdstb, ж<byte> Ꮡxb, ж<byte> Ꮡyb, 
 // whose unaligned word loads fault, which the CLR's targets do not (and on the arch this file is
 // built for, supportsUnaligned is already the constant true).
 internal static void xorWords(slice<byte> dst, slice<byte> x, slice<byte> y) {
+    // One span holds at most Int32.MaxValue bytes; a longer slice, over mapped memory, goes in pieces.
+    const int Piece = 1 << 30;
+
+    while (len(dst) > Piece) {
+        xorWords(dst.slice(0, Piece), x, y);
+        dst = dst.slice(Piece);
+        x = x.slice(Piece);
+        y = y.slice(Piece);
+    }
+
+    x = x.slice(0, len(dst));
+    y = y.slice(0, len(dst));
     Span<uint64> dstWords = MemoryMarshal.Cast<byte, uint64>(dst.ToSpan());
     Span<uint64> xWords = MemoryMarshal.Cast<byte, uint64>(x.ToSpan());
     Span<uint64> yWords = MemoryMarshal.Cast<byte, uint64>(y.ToSpan());
@@ -99,9 +111,9 @@ internal static bool aligned(ж<byte> Ꮡdst, ж<byte> Ꮡx, ж<byte> Ꮡy) {
 internal static void xorLoop<T>(slice<T> dst, slice<T> x, slice<T> y)
     where T : /* byte | uintptr */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
-    x = x[..(int)(len(dst))];
+    x = x.slice(0, len(dst));
     // remove bounds check in loop
-    y = y[..(int)(len(dst))];
+    y = y.slice(0, len(dst));
     // remove bounds check in loop
     foreach (var i in range(len(dst))) {
         dst[i] = (T)(x[i] ^ y[i]);

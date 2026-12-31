@@ -82,7 +82,8 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("generic.go", "generic.cs", "AAgQlKCmACU8lKKCAAcQABgklJSCgpSCgoKClIKUgoKClIKCgpSCgoK0goKUgg==", "78-78:1;79-79:2;85-85:3;85-85:4;92-92:5")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAoYlJagAA0clO6CgpKmAAkS2gAdLIKClIKUgpSCloKClIKUgpSClIKUgpSClIKWgoKClIKCgoKCgoKWgpKCgoKU", "83-83:1;109-109:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoYlJagAA0clO6CgpKmAAkS2gAdLIKClIKUgpSCloKClIKUgpSClIKUgpSClIKWgoKClIKCgoKCgoKWgpKCgoKUgg==", "83-83:1;109-109:2")]
+[assembly: GoPositionMap("tie.go", "tie.cs", "AAsWAFGUAdiCgoKClKqCgoKCgoKCgoKCgoKCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -107,20 +108,39 @@ public static partial class main_package
     internal partial interface putter<T> {}
     internal partial interface runner<T> {}
     internal partial interface setter<T> {}
+    internal partial interface tieNamer {}
     internal partial struct baseClient {}
+    internal partial struct both {}
+    internal partial struct both2 {}
+    internal partial struct bothG {}
+    internal partial struct bothMap {}
     internal partial struct byPointer<T> {}
     [GoBoxViews] [GoValueClone("v")] internal partial struct cell<T> {}
     [GoBoxViews] [GoValueClone("cell", "key")] internal partial struct cellHolder<K, V> {}
     internal partial struct cellPointer<T> {}
     internal partial struct deep<T> {}
+    internal partial struct deepTie {}
+    internal partial struct fieldDeeper {}
+    internal partial struct fieldTie {}
+    internal partial struct funcFirst {}
+    internal partial struct hasName {}
     internal partial struct holder<T> {}
     internal partial struct hooks {}
+    internal partial struct inner {}
     [GoValueClone("key")] internal partial struct keyed<K, V> {}
+    internal partial struct local {}
+    internal partial struct localFirst {}
+    internal partial struct one {}
+    internal partial struct own {}
     [GoValueClone("key", "val")] internal partial struct pair<K, V> {}
     [GoValueClone("pair")] internal partial struct pairHolder<X, Y> {}
+    internal partial struct ptrTie {}
     internal partial struct redisClient {}
     internal partial struct server {}
     [GoBoxViews] internal partial struct typeDecoder {}
+    internal partial struct under {}
+    internal partial struct wrapFunc {}
+    internal partial struct wrapLocal {}
     public partial interface Decoder {}
     public partial interface Pinger {}
     public partial struct Client {}

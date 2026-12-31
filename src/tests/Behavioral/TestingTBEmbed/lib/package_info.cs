@@ -56,7 +56,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AGYWlKCAooKWgIA=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AGYWlKCAooKWgID8goKUpA==")]
 // </GoSourcePositionMaps>
 
 namespace go.TestingTBEmbed;
@@ -77,6 +77,7 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial interface Reporter {}
     public partial struct Recorder {}
     // </TypeAccessibility>
 
@@ -129,7 +130,7 @@ partial class libᴛRecorder {
     [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Skipf(this Recorder recvᴛ, @string format, params ꓸꓸꓸany argsʗp) => lib_package.Skipf⁔(recvᴛ, format, argsʗp);
     [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Skipped(this Recorder recvᴛ) => lib_package.Skipped⁔(recvᴛ);
     [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string TempDir(this Recorder recvᴛ) => lib_package.TempDir⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Errorf(this ref Recorder r, @string format, params ꓸꓸꓸany argsʗp) => lib_package.Errorf⁔(ref r, format, argsʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Errorf(this ref Recorder r, @string format, params ꓸꓸꓸany argsʗp) => lib_package.Errorf⁔(ref r, format, argsʗp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Recorder r) => lib_package.Name⁔(ref r);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Count(this ref Recorder r) => lib_package.Count⁔(ref r);
 }

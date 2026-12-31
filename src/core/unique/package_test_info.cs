@@ -59,7 +59,7 @@ public static partial class unique_internal_test_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("testEface")] partial interface testEfaceᴅ {}
+    [GoLocalName("testEface", Stored = typeof(object))] partial interface testEfaceᴅ {}
     [GoValueClone("arr")] partial struct testNestedHandle {}
     [GoValueClone("s")] partial struct testStringStructArrayStruct {}
     // </TypeAccessibility>

@@ -6,6 +6,7 @@
 
 using System;
 using System.ComponentModel;
+using System.Runtime.CompilerServices;
 
 namespace go.golib;
 
@@ -59,11 +60,18 @@ public static class GoArrayStorage
     public static T FromElements<T, E>(array<E> elements) where T : struct, IGoArrayStorage<T, E> => T.FromElements(elements);
 }
 
+/// <summary>What is asked of an array whose type is known only as an interface.</summary>
+internal abstract class GoArrayShape
+{
+    // Whether value, of this shape's type, has its elements in memory of another kind (ArrayMemory.cs).
+    internal abstract bool IsMemoryWindow(object value);
+}
+
 /// <summary>
 /// The same operations with the element type hidden, so a pointer conversion that knows only the two array types can
 /// pass one's elements to the other. <see cref="Of"/> is null for a type that is not an array.
 /// </summary>
-internal abstract class GoArrayShape<T>
+internal abstract class GoArrayShape<T> : GoArrayShape
 {
     internal static readonly GoArrayShape<T>? Of = default(T) is IGoArrayStorage storage ? (GoArrayShape<T>)storage.Shape : null;
 
@@ -75,6 +83,30 @@ internal abstract class GoArrayShape<T>
     internal abstract SharedElements Share(ref T value);
 
     internal abstract T FromElements(in SharedElements elements);
+
+    // Whether an element is bytes, so that memory of another kind can hold the array (ArrayMemory.cs).
+    internal abstract bool FitsMemory { get; }
+
+    // A value over the DeclaredLength elements at address, which root keeps where it is.
+    internal abstract T OverMemory(nuint address, object? root);
+
+    // The pointer to value's elements where they lie in memory of another kind, else null.
+    internal abstract ж<T>? PointerToMemory(ref T value);
+
+    /// <summary>
+    /// The Go value of an array held inline, from <paramref name="copy"/>, a boxed golib array of its elements that names none
+    /// of the defined types in it (<see cref="GoInlineArrayNamedAttribute"/>).
+    /// </summary>
+    internal abstract T Named(object copy);
+
+    /// <summary>The pointer to this type from <paramref name="pointer"/>, a pointer to golib's array of the same elements.</summary>
+    internal abstract ж<T> NamedPointer(object pointer);
+
+    /// <summary>A slice of all the elements of <paramref name="value"/>, which shares them.</summary>
+    internal abstract IArray Window(ref T value);
+
+    // Puts back made, a value over memory, where value has been replaced whole: the elements it was given go to the memory.
+    internal abstract void Settle(ref T value, in T made);
 }
 
 // An array<E>'s own three fields, with E known only to the two shapes that write and read it.
@@ -88,9 +120,66 @@ internal sealed class GoArrayShape<T, E> : GoArrayShape<T> where T : struct, IGo
 
     internal override nint DeclaredLength { get; } = measureLength();
 
+    internal override bool IsMemoryWindow(object value)
+    {
+        T held = (T)value;
+        return T.ElementsOf(ref held).IsMemoryWindow;
+    }
+
     internal override SharedElements Share(ref T value) => T.ElementsOf(ref value).Share();
 
     internal override T FromElements(in SharedElements elements) => T.FromElements(array<E>.OverShared(elements));
+
+    internal override bool FitsMemory => !RuntimeHelpers.IsReferenceOrContainsReferences<E>();
+
+    internal override T OverMemory(nuint address, object? root) => T.FromElements(array<E>.OverMemory(address, (int)DeclaredLength, root));
+
+    internal override ж<T>? PointerToMemory(ref T value)
+    {
+        array<E> elements = T.ElementsOf(ref value);
+
+        if (!elements.IsMemoryWindow)
+            return null;
+
+        return typeof(T) == typeof(array<E>)
+            ? (ж<T>)(object)builtin.NativeArrayPointer<E>(elements.MemoryAddress, elements.Length, elements.MemoryRoot)
+            : new NativeBox<T>(elements.MemoryAddress, retainedSource: elements.MemoryRoot);
+    }
+
+    internal override T Named(object copy)
+    {
+        if (copy is array<E> elements)
+            return T.FromElements(elements);
+
+        // The elements are arrays that have names of their own, or hold ones that do.
+        IArray source = (IArray)copy;
+        E[] named = AllocationCounter.NewArray<E>(source.Length);
+
+        for (int i = 0; i < named.Length; i++)
+            named[i] = GoArrayShape<E>.Of!.Named(source[i]!);
+
+        return T.FromElements(new array<E>(named));
+    }
+
+    internal override ж<T> NamedPointer(object pointer) => ((ж<array<E>>)pointer).Reinterpret<array<E>, T>();
+
+    internal override IArray Window(ref T value)
+    {
+        array<E> elements = T.ElementsOf(ref value);
+        return (IArray)((IGoReflectSequence)elements).ReflectWindow(0, elements.Length);
+    }
+
+    internal override void Settle(ref T value, in T made)
+    {
+        T memory = made;
+        array<E> given = T.ElementsOf(ref value), own = T.ElementsOf(ref memory);
+
+        if (given.IsSameWindow(own))
+            return;
+
+        value = made;
+        given.ToSpan().CopyTo(own.ToSpan());
+    }
 
     private static nint measureLength()
     {

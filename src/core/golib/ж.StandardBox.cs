@@ -10,6 +10,7 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using go.golib;
+using static go.golib.PointerHelpers;
 
 namespace go;
 
@@ -129,8 +130,9 @@ namespace go;
     }
 
     /// <inheritdoc/>
+    // The pinnable slot is asked first: a pointer to a number pays nothing for the nil pointer's test.
     public override ref T ValueSlot =>
-        ref m_slot is null ? ref m_val! : ref MemoryMarshal.GetArrayDataReference(m_slot);
+        ref m_slot is not null ? ref MemoryMarshal.GetArrayDataReference(m_slot) : ref m_isNull ? ref nilPointerSlot() : ref m_val!;
 
     // The value-peeking IsNull, standard-kind only (see the base's doc): a real heap box whose
     // reference-typed value is null answers nil for DEREFERENCE guards. s_valueCanBeNull folds at
@@ -250,6 +252,9 @@ namespace go;
 
     // FieldInfo access for the contracts IL builder (ж.Contracts.cs) — the fields the split moved
     // here from the old single-class box; the builder targets THIS type now.
+
+    // ValueSlot of the nil pointer, which has none. Kept out of the property so that the property stays small.
+    private static ref T nilPointerSlot() => throw RuntimeErrorPanic.NilPointerDereference();
 }
 
 /// <summary>
@@ -287,7 +292,7 @@ internal sealed class HandleBox<T> : StandardBox<T>
 /// <para>
 /// Measured against Go 1.26's runtime, five questions branch on heap-ness. Only one is observable here:
 /// synctest's association (<c>getOrSetBubbleSpecial</c>, runtime/synctest.go, answers Unbubbled for a
-/// package variable), which <c>sync.WaitGroup</c> reads. The other four come out as Go's without asking,
+/// package variable; <c>SyncTestAssociations</c>). The other four come out as Go's without asking,
 /// because a static box is rooted for the life of the process: a cleanup (<c>AddCleanup</c>) or finalizer
 /// (<c>SetFinalizer</c>) on a global never runs, a weak pointer to one never clears (<c>weak.Make</c>'s
 /// immortal handle), and pinning one has nothing to hold (<c>Pinner</c>).

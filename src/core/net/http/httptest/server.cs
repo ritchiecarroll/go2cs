@@ -404,7 +404,7 @@ internal static void wrap⁔(/*this*/ ж<Server> Ꮡs) {
                 // the default transport that lost the race (and
                 // thus this connection is now idle and will
                 // never be used).
-                Ꮡs.Value.closeConn(c);
+                Ꮡs.closeConn(c);
             }
             break;
         }
@@ -429,7 +429,7 @@ internal static void wrap⁔(/*this*/ ж<Server> Ꮡs) {
                 }
             }
             if (Ꮡs.Value.closed) {
-                Ꮡs.Value.closeConn(c);
+                Ꮡs.closeConn(c);
             }
             break;
         }

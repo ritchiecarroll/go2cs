@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using go.golib;
+using static go.golib.StringHeaderBox;
 
 namespace go;
 
@@ -19,7 +20,7 @@ namespace go;
 /// <remarks>
 /// <para>
 /// <see cref="@string"/> is a (backing, offset, length) window, not Go's two words, so the address route refused the pair
-/// ("its CLR layout is not its Go layout"). This box MATERIALIZES the header from the live string on every access:
+/// ("its CLR layout is not its Go layout"). This box MATERIALIZES the header from the live string, anew when it changed (HeaderViewBox):
 /// <c>Data</c> is the element-0 box of the string's own byte window, wrapped by <c>unsafe.Pointer.FromBoxObject</c>,
 /// exactly what <c>unsafe.StringData</c> names; <c>Len</c> is the string's length. An empty string's Data is nil, as
 /// <c>unsafe.StringData</c> answers for it.
@@ -41,7 +42,7 @@ namespace go;
 /// same two words with Len read and written as Go's uint (see <c>s_lenIsUnsigned</c>; C45).
 /// </para>
 /// </remarks>
-internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHeaderView
+internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCarrier, IHeaderView, IHeaderCommit
 {
     private static readonly FieldInfo[]? s_fields;      // [0] pointer, [1] len — declaration order
     private static readonly MethodInfo? s_fromBox;      // <pointer type>.FromBoxObject(object box) → pointer object
@@ -134,7 +135,8 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHea
     private readonly ж<@string> m_source;
 
     IGoReflectBox IHeaderView.Variable => m_source;
-    private TDst m_value = default!;
+
+    void IHeaderCommit.CommitField() => OnHeaderFieldStore();
     private TDst m_handedOut = default!;
     private bool m_materialized;
     private @string m_pointerFor;        // the string the cached pointer was minted for
@@ -150,17 +152,6 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHea
         m_source = source;
         AllocationCounter.Count();
     }
-
-    public override ref TDst Value
-    {
-        get
-        {
-            Materialize();
-            return ref m_value;
-        }
-    }
-
-    public override ref TDst ValueSlot => ref Value;
 
     public override bool IsNull => false;
 
@@ -193,6 +184,8 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHea
     /// </summary>
     public override void OnHeaderStore()
     {
+        Stale();
+
         object boxed = m_value!;
         object? data = s_fields![0].GetValue(boxed);
         object lenWord = s_fields[1].GetValue(boxed)!;
@@ -229,7 +222,7 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHea
         }
         else
         {
-            kind = HeaderData.Resolve(data, out backing, out index, out address);
+            kind = HeaderData.Resolve(data, out backing, out index, out address, out _);
         }
 
         @string? rebuilt = null;
@@ -255,7 +248,7 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHea
                 {
                     unsafe
                     {
-                        rebuilt = new @string(new ReadOnlySpan<byte>((void*)address, (int)len));
+                        rebuilt = new @string(new ReadOnlySpan<byte>((void*)address, checked((int)len)));
                     }
                 }
                 break;
@@ -404,6 +397,7 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHea
 
         // The other view starts again from the variable, or takes the words back.
         (box.m_pointer, box.m_mintNumber, box.m_wordFromStore, box.m_held, box.m_materialized) = (null, 0, false, false, false);
+        box.Stale();
     }
 
     private void RefuseLostStore()
@@ -412,7 +406,22 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHea
             throw new PanicException($"string header written through a reinterpretation: a {typeof(TDst).Name} built over a string was assigned through the header without its generated setter, so the write landed on a detached copy and was never committed to the string (a store through &hdr.field or a ref to the field; see StringHeaderBox, limit L1)");
     }
 
-    private void Materialize()
+    // A number the program did not store is derived again: (L) and QW-9 validate the copy it names on each read (R-a).
+    protected override bool IsCurrent()
+    {
+        @string source = m_source.Value;
+
+        return SameWindow(source, m_held ? m_heldOver : m_pointerFor) && !HeaderPending.HoldsOther(this) && EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut) &&
+               (!s_dataIsNumber || m_held || m_wordFromStore || NumberFor(source, out _) == m_number);
+    }
+
+    protected override void HandedOut()
+    {
+        if (s_dataIsNumber && !m_held)
+            HeaderNumberHold.Hold(m_pointer);
+    }
+
+    protected override void Build()
     {
         RefuseLostStore();
 
@@ -470,14 +479,5 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHea
         m_value = (TDst)boxed;
         m_handedOut = m_value;
         m_materialized = true;
-
-        if (s_dataIsNumber)
-            HeaderNumberHold.Hold(m_pointer);
-    }
-
-    // The same window over the same backing: Go's two words, compared as words rather than as bytes.
-    private static bool SameWindow(@string left, @string right)
-    {
-        return left.SameWindowAs(right);
     }
 }

@@ -80,7 +80,7 @@ internal static bool isgoexception(ref windows.ExceptionRecord info, ж<windows.
     // Only handle exception if executing instructions in Go binary
     // (not Windows library code).
     // TODO(mwhudson): needs to loop to support shared libs
-    if (r.PC() < firstmoduledata.text || firstmoduledata.etext < r.PC()) {
+    if (r.PC() < firstmoduledata.text || ((r.PC()) is var evalᴛ1 && firstmoduledata.etext < evalᴛ1)) {
         return false;
     }
 
@@ -379,7 +379,7 @@ internal static int32 lastcontinuehandler(ж<windows.ExceptionRecord> Ꮡinfo, �
     // arm64 and it's an illegal instruction and this is coming from
     // non-Go code, then assume it's this runtime probing happen, and
     // pass that onward to SEH.
-    if (GOARCH == "arm64"u8 && info.ExceptionCode == windows.EXCEPTION_ILLEGAL_INSTRUCTION && (r.PC() < firstmoduledata.text || firstmoduledata.etext < r.PC())) {
+    if (GOARCH == "arm64"u8 && info.ExceptionCode == windows.EXCEPTION_ILLEGAL_INSTRUCTION && (r.PC() < firstmoduledata.text || ((r.PC()) is var evalᴛ1 && firstmoduledata.etext < evalᴛ1))) {
         return windows.EXCEPTION_CONTINUE_SEARCH;
     }
 

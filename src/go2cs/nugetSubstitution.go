@@ -131,7 +131,7 @@ func closeNuGetSubstitutions(substitutions map[string]*nugetSubstitution, module
 // in the output root's go2cs.nuget.lock. A mapped module that is not applied keeps its name-level lock line
 // with '-' in both package fields, so the next run selects again. It returns the substitutions by module
 // path and the warnings for the report; its error is an integrity failure (a locked hash that moved).
-func substituteNuGetMappings(decisions []nugetMapDecision, modules map[string]thirdPartyModule, outRoot string, refresh bool) (map[string]*nugetSubstitution, []string, error) {
+func substituteNuGetMappings(decisions []nugetMapDecision, modules map[string]thirdPartyModule, outRoot string, refresh, debug bool) (map[string]*nugetSubstitution, []string, error) {
 	// No decision at all: mapping is off (-nuget-map off), or the closure has no third-party module. Nothing
 	// to select, and nothing of this run's to record -- under off, the lock is not even read.
 	if len(decisions) == 0 {
@@ -146,6 +146,7 @@ func substituteNuGetMappings(decisions []nugetMapDecision, modules map[string]th
 
 	substitutions := make(map[string]*nugetSubstitution)
 	reasons := make(map[string]string)
+	builtFor := make(map[string]string)
 	var warnings []string
 
 	for _, decision := range decisions {
@@ -168,6 +169,13 @@ func substituteNuGetMappings(decisions []nugetMapDecision, modules map[string]th
 
 		if choice.packageVersion == "" {
 			reasons[decision.module] = "no published version of " + decision.nugetID + " qualifies -- " + strings.Join(notes, "; ")
+
+			// Nothing is wrong with a package of another release, so it takes a line of the report and no warning.
+			if choice.builtFor != "" && !debug {
+				builtFor[decision.module] = choice.builtFor
+				continue
+			}
+
 			warnings = append(warnings, fmt.Sprintf("%s maps to %s, but %s, so it converts locally", decision.module, decision.nugetID, reasons[decision.module]))
 			continue
 		}
@@ -195,7 +203,7 @@ func substituteNuGetMappings(decisions []nugetMapDecision, modules map[string]th
 		}
 
 		if reason, ok := reasons[decision.module]; ok {
-			decision.note = reason
+			decision.note, decision.builtFor = reason, builtFor[decision.module]
 
 			if entry, locked := lock[decision.module]; locked {
 				entry.packageVersion, entry.contentHash = "-", "-"

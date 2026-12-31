@@ -34,6 +34,7 @@ type promotedInterfaceForwarder struct {
 	valueReceiver bool
 	promotedFrom  string // a [GoPromotedFrom] attribute naming the method's interface, or ""
 	deep          bool   // reached through an interface embedded below a struct embed (deepPromotedInterfaces)
+	unwritten     bool   // a method of a struct embed that go2cs-gen does not forward (unwrittenPromotions)
 }
 
 func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Type, name string, doc *ast.CommentGroup, lifted bool, target *strings.Builder) (structTypeName string) {
@@ -131,13 +132,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		}
 
 		if isAnonStruct && structSignatureType != nil && genericLift == nil {
-			liftScope := ""
-
-			if v.inFunction {
-				liftScope = v.currentFuncName
-			}
-
-			anonLiftKey = liftScope + "\x00" + liftSignature(structSignatureType)
+			anonLiftKey = v.anonStructLiftKey(structSignatureType)
 
 			if existing, ok := v.liftedAnonStructNames[anonLiftKey]; ok {
 				// A lift out of a generic function is used by its CONSTRUCTED spelling, as the minting site
@@ -152,6 +147,8 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 				}
 
 				v.liftedTypeMap[structSignatureType] = existing
+				// What is inside this literal is not visited: it takes its names here.
+				v.nameStructsInside(structSignatureType, false)
 
 				return existing
 			}
@@ -206,7 +203,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// This disjunct never admits a candidate with no record (declared internal, or not yet seen).
 		if anonLiftKey != "" {
 			existing := lookupDynamicTypeName(liftSignature(structSignatureType))
-			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing) || noPublicMemberNames(structSignatureType))
+			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing) || v.liftMayBeInternal(name, structSignatureType))
 
 			// The literal of a package variable's value, `&struct{ N int }{1}`, has no name for that rule to read. A type
 			// that an assertion names too (collectSharedAnonTypes) is public already where an exported declaration needs it.
@@ -236,7 +233,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			if existing == "" {
 				existing = lookupProductionDynamicTypeName(liftSignature(structSignatureType))
 				admissible = productionLiftReuseReachable(existing, v.options) &&
-					(v.inFunction || !liftNameNeedsPublicType(name))
+					(v.inFunction || !liftNameNeedsPublicType(name) || v.productionLiftFitsLiteral(name, liftSignature(structSignatureType), structSignatureType))
 			}
 
 			// An IMPORTED package's public lift of an identical struct (importedStructLift): Go calls the
@@ -268,6 +265,8 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 					v.liftedTypeMap[structSignatureType] = marker
 					v.liftedAnonStructNames[anonLiftKey] = marker
+					// What is inside this literal is not visited: it takes its names here.
+					v.nameStructsInside(structSignatureType, true)
 
 					return marker
 				}
@@ -283,6 +282,8 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 				v.liftedTypeMap[structSignatureType] = existing
 				v.liftedAnonStructNames[anonLiftKey] = existing
+				// What is inside this literal is not visited: it takes its names here.
+				v.nameStructsInside(structSignatureType, false)
 
 				return existing
 			}
@@ -308,7 +309,13 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// while the DECLARATION below keeps the bare identifier and carries the parameter list
 		// separately. The two spellings are the same type; only the declaration may write the
 		// parameters as a binding. See localTypeUsedTypeParams for the used-only scoping.
-		liftedUseName := structTypeName + liftedTypeParamList(v.localTypeUsedTypeParams(identType))
+		//
+		// A generic one registers its bare name: each use writes the arguments (localGenericOuterParams).
+		liftedUseName := structTypeName
+
+		if !declaresTypeParams(identType) {
+			liftedUseName += liftedTypeParamList(v.localTypeUsedTypeParams(identType))
+		}
 
 		if genericLift != nil {
 			recordGenericStructLift(genericLift, getSanitizedIdentifier(structTypeName))
@@ -417,7 +424,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 	if lifted && v.inFunction {
 		if named, ok := identType.(*types.Named); ok {
-			localNameAttr = fmt.Sprintf("[GoLocalName(\"%s\")] ", named.Obj().Name())
+			localNameAttr = v.goLocalNameStamp(named)
 		}
 	} else if cgoEmittingPseudoPackage || !v.inFunction {
 		// A C struct, declared under its C name in the pseudo-package, keeps its Go name the same way
@@ -473,9 +480,9 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		valueCloneAttr = fmt.Sprintf("[GoValueClone(%s)] ", strings.Join(quotedFields, ", "))
 	}
 
-	// A struct cmd/cgo declared for a C struct with a pointer field carries the cgo marker (cgoStructMarker): go2cs-gen
+	// A struct with a pointer field that C or a system call lays out carries the cgo marker (foreignLayoutMarker): go2cs-gen
 	// gives those fields GET/SET properties over the C word. Movable like the clone stamp, so it joins it below.
-	valueCloneAttr += cgoStructMarker(declaredStructType)
+	valueCloneAttr += foreignLayoutMarker(declaredStructType)
 
 	// Both stamps are MOVABLE: their consumers read them off the TYPE (go2cs-gen resolves the
 	// symbol's declarations, golib's reflection bridge reads the runtime Type), and C# unions the
@@ -566,7 +573,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// field keeps the [GoDescriptorType] attribute a hand-written field uses.
 		var embedCarrier string
 
-		if carrier := v.descriptorCarrierFor(v.getType(field.Type, false)); carrier != "" {
+		if carrier := v.fieldCarrier(v.getType(field.Type, false)); carrier != "" {
 			switch {
 			case recordAbsorbs && len(field.Names) == 0:
 				embedCarrier = carrier
@@ -657,6 +664,40 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			v.indentLevel -= indentOffset
 
 			if liftedUnderFunc && structPrefix != nil {
+				structPrefix.WriteString(v.newline)
+			}
+		}
+
+		// The other literals of a type that names several, `m map[struct{ K T }]struct{ V T }`, and those of an embedded
+		// one, `Box[struct{ V T }]`, where they are over the struct's own type parameters: only its declaration can name
+		// those. liftUnplacedAnonTypes declares the rest.
+		for _, literal := range composedAnonTypes(field.Type) {
+			literalType := v.getType(literal, false)
+
+			if v.liftedTypeExists(literal) || !mentionsTypeParam(literalType, map[types.Type]bool{}) || assertedUnnamed(literalType) {
+				continue
+			}
+
+			liftName := fmt.Sprintf("%s_%s", structTypeName, declaredFieldName(field))
+			prefixLen := 0
+
+			if structPrefix != nil {
+				prefixLen = structPrefix.Len()
+			}
+
+			v.indentLevel += indentOffset
+
+			switch literal := literal.(type) {
+			case *ast.StructType:
+				v.visitStructType(literal, literalType, liftName, field.Comment, true, structPrefix)
+			case *ast.InterfaceType:
+				v.visitInterfaceType(literal, literalType, liftName, field.Comment, true, structPrefix)
+			}
+
+			v.indentLevel -= indentOffset
+
+			// One that takes an earlier declaration's lift (reusableGenericStructLift) writes nothing.
+			if structPrefix != nil && structPrefix.Len() > prefixLen {
 				structPrefix.WriteString(v.newline)
 			}
 		}
@@ -777,7 +818,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					}
 				}
 
-				fieldInitializer = fmt.Sprintf(" = new(%s)", v.arrayZeroValueArgs(lengthExpr, fieldType))
+				fieldInitializer = fmt.Sprintf(" = new(%s)", v.pastFieldNil(declaredStructType, v.arrayZeroValueArgs(lengthExpr, fieldType)))
 			}
 		} else if _, isAlias := fieldType.(*types.Alias); isAlias {
 			// The same field spelled through an ALIAS of an unnamed array (`FP TBF_key` with `type TBF_key =
@@ -786,7 +827,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			// golib measured the field's dims as [0] (B2's probe: a decoded TBF_ctx with an empty FP). The length is
 			// the alias's constant. A DEFINED array type is a go2cs-gen wrapper holding its own length: not this.
 			if array, ok := types.Unalias(fieldType).(*types.Array); ok {
-				fieldInitializer = fmt.Sprintf(" = new(%s)", v.arrayZeroValueArgs(fmt.Sprintf("%d", array.Len()), fieldType))
+				fieldInitializer = fmt.Sprintf(" = new(%s)", v.pastFieldNil(declaredStructType, v.arrayZeroValueArgs(fmt.Sprintf("%d", array.Len()), fieldType)))
 			}
 		}
 
@@ -795,8 +836,8 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// GoReflect.FieldChanDir reads it back off a cached zero instance. This is the position
 		// reflectlite's `struct{ x chan<- string }` row reads through Field(0).Type(): there is no
 		// channel VALUE to measure and no attribute to consult, only the zero the field declares.
-		if chanInitializer := v.chanDirNilValue(fieldType); chanInitializer != "" {
-			fieldInitializer = " = " + chanInitializer
+		if startValue := v.fieldStartValue(fieldType, lifted); startValue != "" {
+			fieldInitializer = " = " + startValue
 		}
 
 		// An array field of a struct admitted to inline arrays (the layout arc's inline mode, zeroSizeFieldLayout.go):
@@ -807,7 +848,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		if hasZeroSizeLayout && zeroSizeLayout.inline {
 			if array, ok := fieldType.Underlying().(*types.Array); ok {
 				fieldInitializer = ""
-				v.addRequiredUsing("go.golib")
+				v.addRequiredUsing(globalQualifyRooted("go.golib"))
 
 				if array.Len() == 0 {
 					// The attribute names the Go field's type. For a [0][N]T, the element [N]T is named as the go.arrays
@@ -823,14 +864,15 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 					if inner, ok := types.Unalias(array.Elem()).(*types.Array); ok && inner.Len() > 0 {
 						goType = fmt.Sprintf("array<%s>", v.inlineArrayTypeName(inner))
-						v.addRequiredUsing("go.arrays")
+						v.addRequiredUsing(globalQualifyRooted("go.arrays"))
 					}
 
 					carrierAttr = fmt.Sprintf("[GoAlignmentCarrier(typeof(%s))] ", goType)
 					csDisplayTypeName = v.alignmentCarrierType(array.Elem())
 				} else {
 					csDisplayTypeName = v.inlineArrayTypeName(array)
-					v.addRequiredUsing("go.arrays")
+					carrierAttr = v.inlineArrayNameAttribute(fieldType)
+					v.addRequiredUsing(globalQualifyRooted("go.arrays"))
 				}
 
 				displayLenDeviation = token.Pos(len(csDisplayTypeName) - len(goDisplayTypeName))
@@ -1267,7 +1309,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 					// A [GoName] stamp is per field, and one attribute list covers every name of a combined line.
 					if fieldName == "_" || structFieldDeclCollides(ident.Name, declaredStructType, structTypeName) || fieldGoNameAttr(ident.Name, fieldName) != "" || getGoAccess(ident.Name) != groupAccess ||
-						v.structFieldTwin(declaredStructType, ident.Name) {
+						v.structFieldTwin(declaredStructType, ident) {
 						canCombine = false
 						break
 					}
@@ -1335,8 +1377,8 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					layoutFieldIndex++
 
 					// A field closing a struct cycle .NET cannot load is stored as its layout twin (structTwinEmission.go).
-					if v.structFieldTwin(declaredStructType, ident.Name) {
-						v.writeTwinField(target, fieldType, csDisplayTypeName, ident.Name, fieldName, fieldDimsComment, fieldInitializer, tagComment)
+					if v.structFieldTwin(declaredStructType, ident) {
+						v.writeTwinField(target, declaredStructType, fieldType, ident, csDisplayTypeName, fieldName, fieldDimsComment, fieldInitializer, tagComment)
 					} else {
 						v.writeString(target, "%s%s%s %s%s%s %s%s;%s", offsetAttr, carrierAttr+fieldGoNameAttr(ident.Name, fieldName), getGoAccess(ident.Name), readOnly, fieldDimsComment, csDisplayTypeName, fieldName, fieldInitializer, tagComment)
 					}
@@ -1417,6 +1459,21 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					deep:          true,
 				})
 			}
+		}
+
+		for _, promotion := range unwrittenPromotions(selfInstantiatedType(declaredStructType), v.pkg) {
+			if slices.ContainsFunc(v.promotedInterfaceForwarders[forwarderMark:], func(fwd promotedInterfaceForwarder) bool { return fwd.method.Name() == promotion.method.Name() }) {
+				continue
+			}
+
+			v.promotedInterfaceForwarders = append(v.promotedInterfaceForwarders, promotedInterfaceForwarder{
+				structName:    structTypeName,
+				structAccess:  forwardedStructAccess(access, declaredStructType, structTypeName),
+				embedName:     embedPathAccess([]*types.Var{promotion.embed}, declaredStructType, structTypeName),
+				method:        promotion.method,
+				valueReceiver: promotion.valueReceiver,
+				unwritten:     true,
+			})
 		}
 	}
 
@@ -1544,7 +1601,7 @@ func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {
 // the caller's earlier structHasPromotedEmbeds check — this predicate still recurses for it so a
 // NESTED field whose own type carries a promoted embed (or array) also constructs.
 func (v *Visitor) structZeroValueNeedsConstruction(t types.Type) bool {
-	return v.structZeroValueNeedsConstructionRec(t, map[*types.Struct]bool{})
+	return startsFromArrayCore(t) || v.structZeroValueNeedsConstructionRec(t, map[*types.Struct]bool{})
 }
 
 func (v *Visitor) structZeroValueNeedsConstructionRec(t types.Type, seen map[*types.Struct]bool) bool {
@@ -1668,7 +1725,9 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 
 		target.WriteString(v.newline)
 
-		if fwd.deep {
+		if fwd.unwritten {
+			v.writeStringLn(target, "// Go method set entry for the promoted '%s.%s()'", fwd.embedName, methodName)
+		} else if fwd.deep {
 			v.writeStringLn(target, "// Go method set entry for the promoted '%s.%s()' - selected through an interface embedded", fwd.embedName, methodName)
 			v.writeStringLn(target, "// below a struct embed of %s; the struct or a shallower embed supplies its other methods.", fwd.structName)
 		} else {
@@ -1693,7 +1752,7 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 
 		if holder != "" {
 			v.writeStringLn(target, "internal static %s %s%s(/*this*/ %s%s)%s => recvᴛ.%s.%s(%s);", resultType, suffixBodyName(methodName), typeParams, receiverParameter, params, constraints, fwd.embedName, methodName, args)
-			v.recordForwarderAttributed(receiver.Obj().Pos(), holder, access, false, resultType, methodName, fwd.method.Name(), typeParams, "this "+receiverParameter+params, constraints, fwd.method.Type().(*types.Signature), receiver.TypeParams(), fwd.promotedFrom)
+			v.recordForwarderAttributed(receiver.Obj().Pos(), holder, access, false, resultType, methodName, fwd.method.Name(), typeParams, "this "+receiverParameter+params, constraints, fwd.method.Type().(*types.Signature), receiver.TypeParams(), fwd.promotedFrom, false)
 		} else {
 			v.writeStringLn(target, "%s%s%s static %s %s%s(this %s%s)%s => recvᴛ.%s.%s(%s);", fwd.promotedFrom, goNameAttr(fwd.method.Name(), methodName), access, resultType, methodName, typeParams, receiverParameter, params, constraints, fwd.embedName, methodName, args)
 		}
@@ -1735,7 +1794,7 @@ type deepPromoted struct {
 // neither the record nor a forwarder can name a type internal to that package's assembly (CS0122). The exported
 // struct above the hidden embed promotes those methods with members go2cs-gen writes in its own package, and a call
 // stops there (hiddenEmbedPromotion.go): `type Outer struct{ lib.Handle }` over lib's `Handle{ holder }`,
-// `holder{ decoderI }`. An exported interface below a hidden embed is still returned: the struct reaches it through
+// `holder{ decoderI }`. The struct's own forwarder, which calls that member, is unwrittenPromotions'. An exported interface below a hidden embed is still returned: the struct reaches it through
 // the promoted field accessor go2cs-gen declares on it, as it does lib's `Box{ mid }`, `mid{ Namer }`.
 //
 // The record and the forwarders reach the interface as a member of the struct by the field's name, so the name has to
@@ -2083,6 +2142,34 @@ func pastHiddenEmbeds(path []*types.Var, from *types.Package) []*types.Var {
 	}
 
 	return append(slices.Clone(path[:hidden]), field)
+}
+
+// declaredFieldName returns the name of a declared field, an embedded one's being that of its type.
+func declaredFieldName(field *ast.Field) string {
+	if len(field.Names) > 0 {
+		return field.Names[0].Name
+	}
+
+	expr := field.Type
+
+	for {
+		switch typed := expr.(type) {
+		case *ast.StarExpr:
+			expr = typed.X
+		case *ast.ParenExpr:
+			expr = typed.X
+		case *ast.IndexExpr:
+			expr = typed.X
+		case *ast.IndexListExpr:
+			expr = typed.X
+		case *ast.SelectorExpr:
+			return typed.Sel.Name
+		case *ast.Ident:
+			return typed.Name
+		default:
+			return "field"
+		}
+	}
 }
 
 // embedPathAccess spells the value that a promoted forwarder of structType calls a method on, path being the embeds that lead

@@ -87,6 +87,86 @@ func use() {
 	}
 }
 
+// TestShapeWitnessSelectsForeignTerms: a generic whose constraint has methods, and whose type set names a type of a package
+// other than the interface's, takes a witness where the package calls it with such a type or exports it, however the
+// constraint spells the methods. One whose terms the interface's own package declares, or that belong to no package, keeps
+// its nominal clause.
+func TestShapeWitnessSelectsForeignTerms(t *testing.T) {
+	const fixture = `package terms
+
+import (
+	"io/fs"
+	"time"
+)
+
+type own int64
+
+func (o own) String() string { return "own" }
+
+type types interface{ own | time.Duration }
+
+type shower interface{ String() string }
+
+type both interface {
+	types
+	String() string
+}
+
+type rounder[T types] interface{ Round(T) T }
+
+func inPlace[T interface { time.Duration | ~int32; String() string }](v T) string { return v.String() }
+
+func named[T both](v T) string { return v.String() }
+
+func embedded[T interface { types; shower }](v T) string { return v.String() }
+
+func self[T interface { time.Duration; rounder[T] }](v T) T { return v.Round(v) }
+
+func theirs[T interface { fs.FileMode; IsDir() bool }](v T) bool { return v.IsDir() }
+
+func ownTerm[T interface { own; String() string }](v T) string { return v.String() }
+
+func tilde[T interface { ~int64; String() string }](v T) string { return v.String() }
+
+func termsAlone[T types](v T) T { return v }
+
+func onlyOwn[T both](v T) string { return v.String() }
+
+func Exported[T both](v T) string { return v.String() }
+
+func use() {
+	inPlace(time.Second)
+	named(time.Second)
+	embedded(time.Second)
+	self(time.Second)
+	theirs(fs.ModeDir)
+	ownTerm(own(1))
+	tilde(own(1))
+	termsAlone(time.Second)
+	onlyOwn(own(1))
+}
+`
+
+	if refusal := prepareShapeWitness(loadShapeWitnessFixture(t, "terms", fixture)); refusal != nil {
+		t.Fatalf("refused %d site(s):\n%s", len(refusal.sites), refusal.Error())
+	}
+
+	selected := map[string]bool{}
+
+	for object := range shapeWitnessDecls {
+		selected[object.Name()] = true
+	}
+
+	for name, want := range map[string]bool{
+		"inPlace": true, "named": true, "embedded": true, "self": true, "theirs": true, "Exported": true,
+		"ownTerm": false, "tilde": false, "termsAlone": false, "onlyOwn": false,
+	} {
+		if selected[name] != want {
+			t.Errorf("%s takes a witness: %v, want %v", name, selected[name], want)
+		}
+	}
+}
+
 const foreignValueConstraintLib = `package lib
 
 import "fmt"
@@ -245,9 +325,9 @@ func main() {
 	for _, want := range []string{
 		"lib.Describe<fmt.Stringer>(new time_DurationᴠStringer(time.Second))",
 		"lib.Describe((own)1)",
-		"lib.Join<fmt.Stringer>(builtin.widen<time.Month, fmt.Stringer>(slice<time.Month>([1]), elemᴛ0 => new time_MonthᴠStringer(elemᴛ0)))",
+		"lib.Join<time.Month, lib.fmtꓸStringerΔshapeDyn<time.Month>>(slice<time.Month>([1]))",
 		"lib.Pick<fmt.Stringer>(new time_DurationᴠStringer(time.Second), new time_DurationᴠStringer(time.Hour))._<time.Duration>()",
-		"lib.Strings<fmt.Stringer>(new time_DurationᴠStringer(time.Second))",
+		"lib.Strings<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
 		"lib.Count<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second)",
 		"lib.Count<own, lib.KeyedΔshapeDyn<own>>((own)1)",
 		"lib.Makes<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
@@ -397,9 +477,9 @@ func main() { _ = reads }
 	}
 }
 
-// foreignValueOpenBodies holds the bodies the Known issues entry names: the interface would not answer as the value does
-// there, and the function takes no witness.
-const foreignValueOpenBodies = `package lib
+// foreignValueKeyedBodies holds bodies in which the interface would not answer as the value does, so each function takes a
+// witness.
+const foreignValueKeyedBodies = `package lib
 
 import (
 	"slices"
@@ -424,18 +504,16 @@ func Is[K Keyed](k K, v any) string {
 func Blank[K Keyed](k K) bool { return k == util.Zero[K]() || k.String() == "" }
 `
 
-// TestForeignValueConstraintOpenShapes pins docs/KnownIssues.md, "A few calls that give another package's generic a
-// value type do not build". The callee's signature puts its type parameter inside a func type, or its body is one of
-// foreignValueOpenBodies, so the interface would not answer as the value does: the call keeps the source's type argument,
-// which C# rejects (CS0315). A type term admits no interface. When one of these changes, retire its line there. A callee that observes a zero value of its type parameter
-// or asserts to it takes a shape witness, and so does one whose signature puts it inside a map, whose constraint names it,
-// or whose body makes a slice, a map or a channel of it or shows a type that holds it, itself or through another generic
-// (shapeWitness.go): the call names that package's dynamic witness, which builds. A func type has no method set for that
-// one, so a call gives it a pair of its own package. The generic as a value makes the call the interface takes.
-func TestForeignValueConstraintOpenShapes(t *testing.T) {
+// TestForeignValueConstraintWitness pins the calls that give another package's generic a value of a type with no C# interface
+// over the constraint, where the generic would tell that value from the interface: its signature puts the type parameter
+// inside a func type or a map, its constraint names it or has a type term beside its methods, or its body observes a zero
+// value, asserts to it, makes a container of it, or is one of foreignValueKeyedBodies. Such a generic takes a shape witness
+// (shapeWitness.go), and the call names that package's dynamic one. A func type has no method set for that one, so a call
+// gives it a pair of its own package. The generic as a value makes the call the interface takes.
+func TestForeignValueConstraintWitness(t *testing.T) {
 	dir := convertKnownIssueModule(t, "fvo", map[string]string{
 		"lib/lib.go":   strings.ReplaceAll(foreignValueConstraintLib, "example.com/fvc", "example.com/fvo"),
-		"lib/open.go":  foreignValueOpenBodies,
+		"lib/open.go":  foreignValueKeyedBodies,
 		"util/util.go": "package util\n\nfunc Zero[T any]() T { var z T; return z }\n",
 		"main.go": `package main
 
@@ -492,16 +570,16 @@ func main() {
 		"lib.Cleared<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
 		"lib.Capped<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
 		"lib.Unset<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
-		"lib.Hides<name, nameᴠlibꓸfmtꓸStringerΔshape>(",
-		"lib.Gives(",
-		"lib.Has(slice<time.Duration>([1]), time.Second)", "lib.At(slice<time.Duration>([1]), time.Second)",
-		"lib.Expr(time.Second)", "lib.Is(time.Second, (nint)1)", "lib.Blank(time.Second)",
+		"lib.Hides<name, lib.fmtꓸStringerΔshapeDyn<name>>(",
+		"lib.Gives<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(",
+		"lib.Has<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(slice<time.Duration>([1]), time.Second)", "lib.At<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(slice<time.Duration>([1]), time.Second)",
+		"lib.Expr<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second)", "lib.Is<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second, (nint)1)", "lib.Blank<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second)",
 		"lib.Printed<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second)",
-		"lib.IndexEq<lib.ID, lib.EqualerΔshapeOf<lib.ID, lib.ID>>(slice<lib.ID>([1, 2]), (lib.ID)2)", "lib.Tag((time.Duration)3)",
+		"lib.IndexEq<lib.ID, lib.EqualerΔshapeOf<lib.ID, lib.ID>>(slice<lib.ID>([1, 2]), (lib.ID)2)", "lib.Tag<time.Duration, lib.StringerIntΔshapeDyn<time.Duration>>((time.Duration)3)",
 		"(time.Duration ᴛ0) => lib.Describe<fmt.Stringer>(new time_DurationᴠStringer(ᴛ0)));",
 	} {
 		if !strings.Contains(emitted, want) {
-			t.Errorf("the emission lacks %s; if this call now converts, retire its line in docs/KnownIssues.md:\n%s", want, emitted)
+			t.Errorf("the emission lacks %s:\n%s", want, emitted)
 		}
 	}
 }

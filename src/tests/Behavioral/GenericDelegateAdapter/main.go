@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"GenericDelegateAdapter/fnlib"
@@ -139,4 +140,36 @@ func main() {
 
 	var get interface{ Get() string } = fnlib.Getter[string](func() string { return "got" })
 	fmt.Println(get.Get())
+
+	atRunTime()
+}
+
+// boxed hands its caller's instantiation of another package's func type to an interface.
+func boxed[T any](f func(T) string) any { return fnlib.Handler[T](f) }
+
+// atRunTime asks a func type for its methods through any: only the type itself can say which it has.
+func atRunTime() {
+	for _, v := range []any{
+		fnlib.Handler[float64](func(f float64) string { return fmt.Sprint("float ", f) }),
+		boxed(func(b byte) string { return fmt.Sprint("byte ", b) }),
+		&[]fnlib.Handler[bool]{strconv.FormatBool}[0],
+		fnlib.Getter[int](func() int { return 7 }),
+		ordFieldC[int](Int),
+		counter[string](func() string { return "next" }),
+	} {
+		if h, ok := v.(handler); ok {
+			fmt.Println("handler", h.Handle(1.5), h.Handle(byte(3)), h.Handle(true))
+		}
+		if g, ok := v.(interface{ Get() int }); ok {
+			fmt.Println("getter", g.Get())
+		}
+		if a, ok := v.(AnyField); ok {
+			fmt.Println("field", a.Any("k", 5))
+		}
+		if n, ok := v.(interface{ Next() string }); ok {
+			fmt.Println("counter", n.Next())
+		}
+		_, ok := v.(fmt.Stringer)
+		fmt.Printf("%T %v\n", v, ok)
+	}
 }

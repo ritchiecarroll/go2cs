@@ -134,4 +134,16 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸstrconv() => builtin.initPackage(typeof(strconv_package));
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    internal readonly partial struct noteжMessagerΔshape : MessagerΔshape<ж<note>> { public static @string Message(ж<note> self) => self.Message(); }
+    public interface MessagerΔshape<T> { static abstract @string Message(T self); }
+    public readonly partial struct MessagerΔshapeDyn<T> : MessagerΔshape<T> { static global::System.Func<T, @string> ᴛMessage; public static @string Message(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛMessage, typeof(T), "Message")(self); }
+    public readonly partial struct MessagerΔshapeOf<T> : MessagerΔshape<T> where T : Messager { public static @string Message(T self) => self.Message(); }
+    // </ShapeWitnesses>
 }

@@ -216,7 +216,7 @@ internal static (slice<byte>, error) GetPackagePayload⁔(/*this*/ ref CoverageM
     }
 
     if (r.fileView != nil) {
-        return (r.fileView.slice((nint)(off), (nint)(off + len)), default);
+        return (r.fileView.slice(off, off + len), default);
     }
 
     var payload = payloadbuf[..0];

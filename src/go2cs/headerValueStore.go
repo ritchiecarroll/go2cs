@@ -26,6 +26,32 @@ import (
 // the same package that takes it stores through it, since such a pointer is mostly read. The function may be a literal, a
 // method value, or the value of a variable of the file. A header that is a view of a slice or string variable commits the
 // store, so a pointer whose header is not seen is not warned about.
+//
+// An INTERFACE read out of a header, `*(*any)(unsafe.Pointer(&h))` (golib's InterfaceValueBox), is the same: it follows h,
+// and one stored through a pointer kept in a variable is warned about. The direct store, `*(*any)(unsafe.Pointer(&h)) = v`,
+// is written to the header (interfaceIntoHeader).
+
+// interfaceIntoHeader renders the assignment target `*(*I)(unsafe.Pointer(&h))`, I an interface and h an interface header
+// the program built, through golib's InterfaceSlot, which writes the words of the interface it is given to h.
+func (v *Visitor) interfaceIntoHeader(star *ast.StarExpr) (string, bool) {
+	if !v.storesIntoHeader(star) {
+		return "", false
+	}
+
+	return fmt.Sprintf("%s.Into(%s).Value", headerStoreClass, v.convExpr(star.X, nil)), true
+}
+
+func (v *Visitor) storesIntoHeader(star *ast.StarExpr) bool {
+	cast, isCast := ast.Unparen(star.X).(*ast.CallExpr)
+
+	if !isCast || len(cast.Args) != 1 || !v.callExprIsTypeConversion(cast) || !types.IsInterface(v.info.TypeOf(star)) {
+		return false
+	}
+
+	addressed, variables := newPointerFlow(cast, v.info).origin(cast)
+
+	return len(addressed) == 1 && len(variables) == 0 && isInterfaceHeaderStruct(v.info.TypeOf(addressed[0]))
+}
 
 // pointerFlow follows a pointer expression back, through conversions and variables, to what it is the address of. It
 // knows the values given to variables within one node: a file, or a function's declaration.
@@ -108,13 +134,13 @@ func (f *pointerFlow) origin(pointer ast.Expr) (addressed []ast.Expr, variables 
 	return addressed, variables
 }
 
-// headerValuePointee answers T where t is a *T and T a slice or a string, and nil otherwise.
+// headerValuePointee answers T where t is a *T and T a slice, a string or an interface, and nil otherwise.
 func headerValuePointee(t types.Type) types.Type {
 	if t == nil {
 		return nil
 	}
 
-	if ptr, isPointer := t.Underlying().(*types.Pointer); isPointer && isSliceOrString(ptr.Elem()) {
+	if ptr, isPointer := t.Underlying().(*types.Pointer); isPointer && isHeaderValue(ptr.Elem()) {
 		return ptr.Elem()
 	}
 
@@ -130,7 +156,7 @@ func (f *pointerFlow) headerValueStores(node ast.Node, visit func(pointer ast.Ex
 				continue
 			}
 
-			if star, isStar := ast.Unparen(target).(*ast.StarExpr); isStar && isSliceOrString(f.info.TypeOf(star)) {
+			if star, isStar := ast.Unparen(target).(*ast.StarExpr); isStar && isHeaderValue(f.info.TypeOf(star)) {
 				visit(star.X, f.info.TypeOf(star), target)
 			}
 		}
@@ -385,13 +411,15 @@ func (v *Visitor) reportLostHeaderValueStores(file *ast.File) {
 
 	warn := func(position ast.Expr, what string, header ast.Expr) {
 		reportWarningDiagnostic(v.fset.Position(position.Pos()).String(), diagnosticHeaderStoreLost, fmt.Sprintf(
-			"a store %s does not reach the header it points to, %s: the converted pointer reads the slice or string the "+
+			"a store %s does not reach the header it points to, %s: the converted pointer reads the slice, string or interface the "+
 				"header's words name, and keeps one stored through it to itself. Store the header's own fields instead. A read, and "+
 				"a store to an element, are not affected", what, types.ExprString(header)))
 	}
 
 	flow.headerValueStores(file, func(pointer ast.Expr, value types.Type, target ast.Expr) {
 		if header := headerOf(pointer, value); header == nil {
+			return
+		} else if star, isStar := ast.Unparen(target).(*ast.StarExpr); isStar && v.storesIntoHeader(star) {
 			return
 		} else if target != nil {
 			warn(target, "to "+types.ExprString(target), header)
@@ -400,11 +428,11 @@ func (v *Visitor) reportLostHeaderValueStores(file *ast.File) {
 		}
 	})
 
-	anySlice := types.NewSlice(types.Typ[types.Byte])
+	anySlice, anyFace := types.NewSlice(types.Typ[types.Byte]), types.Universe.Lookup("any").Type()
 	warned := map[ast.Expr]bool{}
 
 	flow.headerArguments(file, nil, func(argument ast.Expr) bool {
-		return headerOf(argument, anySlice) != nil
+		return headerOf(argument, anySlice) != nil || headerOf(argument, anyFace) != nil
 	}, func(argument ast.Expr, value types.Type) {
 		if header := headerOf(argument, value); header != nil && !warned[argument] {
 			warned[argument] = true
@@ -413,9 +441,15 @@ func (v *Visitor) reportLostHeaderValueStores(file *ast.File) {
 	})
 }
 
-func isSliceOrString(t types.Type) bool {
+// isHeaderValue reports whether t is a type golib builds from a header's words: a slice, a string or an interface.
+func isHeaderValue(t types.Type) bool {
 	if t == nil {
 		return false
+	}
+
+	if types.IsInterface(t) {
+		_, isTypeParam := types.Unalias(t).(*types.TypeParam)
+		return !isTypeParam
 	}
 
 	if _, isSlice := t.Underlying().(*types.Slice); isSlice {
@@ -429,10 +463,14 @@ func isSliceOrString(t types.Type) bool {
 
 // isHeaderMemoryOf reports whether golib reads a slice or string of type value out of a header of type t (HeaderValues):
 // a uintptr, an unsafe.Pointer or a pointer and one or two integers of a word; a string and an integer, for a slice only;
-// or an array of uintptr.
+// or an array of uintptr. An interface is read out of the two words of isInterfaceHeaderStruct.
 func isHeaderMemoryOf(t types.Type, value types.Type) bool {
 	if t == nil {
 		return false
+	}
+
+	if types.IsInterface(value) {
+		return isInterfaceHeaderStruct(t)
 	}
 
 	isWord := func(t types.Type, kinds ...types.BasicKind) bool {

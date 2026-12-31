@@ -67,7 +67,7 @@ func (v *Visitor) recordImplementerConstraintInstances(file *ast.File) {
 				continue
 			}
 
-			v.convertToInterfaceType(constraint, typeArg, "")
+			v.recordConstraintImplementation(constraint, typeArg)
 		}
 	}
 }
@@ -89,7 +89,7 @@ func recordSamePackageImplementerConstraints(visitor *Visitor, targets, constrai
 				continue
 			}
 
-			visitor.convertToInterfaceType(constraint, target, "")
+			visitor.recordConstraintImplementation(constraint, target)
 		}
 	}
 }

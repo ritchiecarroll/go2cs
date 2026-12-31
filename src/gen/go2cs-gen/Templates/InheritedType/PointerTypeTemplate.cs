@@ -23,13 +23,22 @@ internal static class PointerTypeTemplate
     // the wrapper's conversion operator (TS row C18). Go's `f(p)` with a nil p enters f and panics at its first
     // dereference, after any side effect f performs first: a nil wrapper holds a null box, and the box's own
     // DerefOrNull answers a null box with a null ref, which faults only where it is read.
-    public static string DerefAlias(string scope, string className, string targetTypeName) =>
-        $$"""
+    //
+    // The alias of a GENERIC pointer type (`type ref[T any] *T`, `partial struct ref<T>`) is generic over the type's
+    // own parameters, under the constraint clauses the declaration gives them, which `this ref<T>` has to meet.
+    public static string DerefAlias(string scope, string className, string targetTypeName, string constraintClauses)
+    {
+        int angle = className.IndexOf('<');
+        string typeParameters = angle < 0 ? "" : className[angle..];
+        string constraints = constraintClauses.Length == 0 ? "" : $" {constraintClauses}";
+
+        return $$"""
 
 
             [{{GeneratedCodeAttribute}}, {{HiddenAttribute}}, global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-            {{scope}} static ref {{targetTypeName}} DerefOrNull(this {{className}} ʗp) => ref (({{PointerPrefix}}<{{targetTypeName}}>)ʗp).DerefOrNull();
+            {{scope}} static ref {{targetTypeName}} DerefOrNull{{typeParameters}}(this {{className}} ʗp){{constraints}} => ref (({{PointerPrefix}}<{{targetTypeName}}>)ʗp).DerefOrNull();
         """;
+    }
 
     // A member the wrapper's own type NAME claims (CS0542) is spelled through Common.PointerWrapperMember, and the
     // interface members among them (IPointer<T>.Value / IsNull, INilPointer.IsNilPointer) are then implemented explicitly.

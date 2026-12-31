@@ -92,22 +92,24 @@ internal static void main() {
 
     fmt.Println(boxRefCapturedValueNamedAfterType());
 
-    ref var bm = ref heap<boxMembers>(new boxMembers(ReinterpretUnaliased: 4, IsOrderTokenAt: 5), out var Ꮡbm);
+    ref var bm = ref heap<boxMembers>(new boxMembers(ΔReinterpretUnaliased: 4, ΔIsOrderTokenAt: 5, Value: 6), out var Ꮡbm);
     nint got = bumpBoxMembers(Ꮡbm);
-    fmt.Println(got, bm.ReinterpretUnaliased, bm.IsOrderTokenAt);
+    fmt.Println(got, bm.ΔReinterpretUnaliased, bm.ΔIsOrderTokenAt, bm.Value);
 }
 
 partial struct boxMembers {
-    public nint ReinterpretUnaliased;
-    public nint IsOrderTokenAt;
+    public nint ΔReinterpretUnaliased;
+    public nint ΔIsOrderTokenAt;
+    public nint Value;
     internal @string label;
 }
 
 internal static partial nint bumpBoxMembers(ж<boxMembers> p) {
     var q = p;
-    q.of(boxMembers.ᏑReinterpretUnaliased).Value += 10;
-    q.of(boxMembers.ᏑIsOrderTokenAt).Value *= 3;
-    return q.of(boxMembers.ᏑReinterpretUnaliased).Value * 100 + q.of(boxMembers.ᏑIsOrderTokenAt).Value;
+    q.ΔReinterpretUnaliased += 10;
+    q.ΔIsOrderTokenAt *= 3;
+    q.of(boxMembers.ᏑValue).Value += 7;
+    return q.ΔReinterpretUnaliased * 100 + q.ΔIsOrderTokenAt + q.of(boxMembers.ᏑValue).Value;
 }
 
 } // end main_package

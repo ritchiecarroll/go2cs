@@ -103,8 +103,7 @@ public static TFlag TFlagRegularMemory => /* 1 << 3 */ 8;
 public static TFlag TFlagUnrolledBitmap => /* 1 << 4 */ 16;
 
 public static @unsafe.Pointer NoEscape(@unsafe.Pointer p) {
-    var x = (uintptr)p;
-    return (@unsafe.Pointer)((uintptr)(x ^ 0));
+    return p;
 }
 
 partial struct EmptyInterface {

@@ -267,7 +267,11 @@ private static class canon<T>
 // reports an existing record (it frees its own special and re-reads).
 private static handle<T> canonicalHandle<T>(ж<T> Ꮡptr) {
     ConcurrentDictionary<ж<T>, handle<T>> handles =
-        canon<T>.perAllocation.GetValue(Ꮡptr.ReferentObject, static _ => new ConcurrentDictionary<ж<T>, handle<T>>());
+        canon<T>.perAllocation.GetValue(Ꮡptr.ReferentObject, _ => {
+            // A slice of an array in the object, or a pointer into one, keeps the object, as in Go.
+            global::go.golib.ArrayOwners.Tie(Ꮡptr);
+            return new ConcurrentDictionary<ж<T>, handle<T>>();
+        });
 
     return handles.GetOrAdd(Ꮡptr, static ptr => new handle<T>(ptr));
 }

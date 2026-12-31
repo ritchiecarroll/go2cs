@@ -260,9 +260,15 @@ public static class Common
     };
 
     /// <summary>
-    /// Gets whether every C# delegate has a member named <paramref name="name"/>.
+    /// Gets whether C# finds a member named <paramref name="name"/> on every delegate, or on golib's pointer to one, so
+    /// that a func type's Go method of that name is declared with <see cref="ShadowVarMarker"/>.
     /// </summary>
-    public static bool IsDelegateMemberName(string name) => s_delegateMemberNames.Contains(name);
+    /// <remarks>
+    /// The pointer has one, <c>ж&lt;T&gt;.Value</c>: C# calls a property whose type is a delegate, so <c>p.Value()</c> ran the
+    /// func. The converter marks such a method only where its receiver is the pointer, and a caller here asks for the
+    /// marked method and the plain one alike.
+    /// </remarks>
+    public static bool IsDelegateMemberName(string name) => name == "Value" || s_delegateMemberNames.Contains(name);
 
     // A generated reference that BEGINS with the root namespace must be global::-qualified:
     // inside a package whose namespace nests a same-named segment (go/build/constraint →
@@ -603,7 +609,7 @@ public static class Common
             return false;
         }
 
-        if (typeDeclaration.Parent is not ClassDeclarationSyntax packageClass || !packageClass.Identifier.Text.EndsWith(PackageSuffix, StringComparison.Ordinal))
+        if (typeDeclaration.Parent is not ClassDeclarationSyntax packageClass || !packageClass.IsPackageClass())
             return false;
 
         if (typeDeclaration.Identifier.Text.EndsWith(DescriptorCarrierSuffix, StringComparison.Ordinal) ||
@@ -698,10 +704,39 @@ public static class Common
 
     /// <summary>
     /// Determines if <paramref name="syntaxTree"/> is a file the converter wrote as Go source: not a
-    /// hand-written companion, not a whole-file hand conversion, not a metadata file and not generated
-    /// output. A tree with no file path (an in-memory test source) counts as converted.
+    /// hand-written companion, not a whole-file hand conversion, not a metadata file, not generated
+    /// output, and not a C# file of the user's own (<see cref="IsUserSourceFile"/>). A tree with no file path (an in-memory test
+    /// source) counts as converted.
     /// </summary>
-    public static bool IsConvertedSourceFile(SyntaxTree syntaxTree)
+    public static bool IsConvertedSourceFile(SyntaxTree syntaxTree) => IsUnmarkedSourceFile(syntaxTree) && DeclaresPackageClass(syntaxTree);
+
+    /// <summary>
+    /// Determines if <paramref name="syntaxTree"/> is a C# file that a person added beside the converted ones: nothing marks
+    /// it as go2cs's, and it declares no package class, which every converted file does. Its C# is checked as in any
+    /// project; only what it passes into Go is go2cs's concern (<see cref="IsGoMember"/>).
+    /// </summary>
+    public static bool IsUserSourceFile(SyntaxTree syntaxTree) => IsUnmarkedSourceFile(syntaxTree) && !DeclaresPackageClass(syntaxTree);
+
+    private static bool DeclaresPackageClass(SyntaxTree syntaxTree) =>
+        string.IsNullOrEmpty(syntaxTree.FilePath) || syntaxTree.GetRoot()
+            .DescendantNodes(static node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
+            .OfType<ClassDeclarationSyntax>().Any(static declaration => declaration.IsPackageClass());
+
+    /// <summary>
+    /// Determines if <paramref name="symbol"/> is golib's or a converted package's: it stands in the namespace <c>go</c> or below it.
+    /// </summary>
+    public static bool IsGoMember(ISymbol symbol)
+    {
+        INamespaceSymbol? space = symbol.ContainingNamespace;
+
+        while (space is { ContainingNamespace: { IsGlobalNamespace: false } outer })
+            space = outer;
+
+        return space?.Name == "go";
+    }
+
+    // A file that neither its name nor a marker in it sets apart from the converter's own.
+    private static bool IsUnmarkedSourceFile(SyntaxTree syntaxTree)
     {
         string fileName = Path.GetFileName(syntaxTree.FilePath ?? string.Empty);
 
@@ -967,6 +1002,10 @@ public static class Common
         // C# rejects conflicting accessibility (CS0262).
         if (identifier.StartsWith(ShadowVarMarker, StringComparison.Ordinal))
             identifier = identifier.Substring(ShadowVarMarker.Length);
+
+        // TypeGenerator asks with the type parameters, `Δtype<K, V>`, which are no part of the name a lift is told by.
+        if (identifier.IndexOf('<') is var typeParameters and >= 0)
+            identifier = identifier.Substring(0, typeParameters);
 
         if (identifier.Length == 0)
             return "internal";

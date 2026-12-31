@@ -240,17 +240,15 @@ func (v *Visitor) isIntegerKindConstExpr(expr ast.Expr) bool {
 // complex(…)`) and from Go's default type (complex128) otherwise — exactly the resolution order
 // that decides a bare literal's F/D suffix.
 func (v *Visitor) complexCallElementType(callExpr *ast.CallExpr) *types.Basic {
-	basic, ok := v.info.TypeOf(callExpr).(*types.Basic)
+	basic, ok := v.info.TypeOf(callExpr).Underlying().(*types.Basic)
 
 	if !ok {
 		return nil
 	}
 
 	if basic.Info()&types.IsUntyped != 0 {
-		if context, ok := v.untypedConstContexts[callExpr]; ok {
-			if contextBasic, ok := context.(*types.Basic); ok {
-				basic = contextBasic
-			}
+		if context := v.untypedConstContext(callExpr); context != nil {
+			basic = context
 		} else if defaulted, ok := types.Default(basic).(*types.Basic); ok {
 			basic = defaulted
 		}

@@ -111,10 +111,10 @@ internal static void nativeMemory() {
 
     uint64 wide = 3;
     uintptr off = 2;
-    @unsafe.Pointer.ElementRef<int32>(ptr(p), (nint)(wide), 4) = -1;
+    @unsafe.Pointer.ElementRef<int32>(ptr(p), wide, 4) = -1;
     var evalᴛ7 = ptr(p);
     var evalᴛ8 = peek(p + 12, 4);
-    fmt.Println("wide index              :", @unsafe.Pointer.ElementRef<int32>(evalᴛ7, (nint)(off + 1), 4), evalᴛ8);
+    fmt.Println("wide index              :", @unsafe.Pointer.ElementRef<int32>(evalᴛ7, off + 1, 4), evalᴛ8);
 
     p = native("");
     var e = @unsafe.Pointer.Element<int32>(ptr(p), 2, 4);

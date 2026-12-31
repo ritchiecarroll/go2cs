@@ -30,6 +30,9 @@ public partial struct holder {
     /*embed*/ public global::go.go.dtpmlib_package.Holder Holder;
 }
 
+// Go method set entry for the promoted 'Holder.Hid()'
+[global::go.GoPromoted(Depth = 2)] internal static @string Hid(this holder recvᴛ) => recvᴛ.Holder.Hid();
+
 partial struct DHolder /*holder*/;
 
 // Go method set entry for 'DHolder.Hid()', which holder promotes from an embedded field; DHolder is defined over it.
@@ -39,6 +42,9 @@ public partial struct pointerHolder {
     /*embed*/ public ж<global::go.go.dtpmlib_package.Holder> Holder;
     internal nint n;
 }
+
+// Go method set entry for the promoted 'Holder.Value.Hid()'
+[global::go.GoPromoted(Depth = 2)] internal static @string Hid(this pointerHolder recvᴛ) => recvᴛ.Holder.Value.Hid();
 
 partial struct DPointerHolder /*pointerHolder*/;
 
@@ -62,6 +68,9 @@ public partial struct wrapped {
     /*embed*/ public global::go.go.dtpmlib_package.Wrapped Wrapped;
 }
 
+// Go method set entry for the promoted 'Wrapped.Hid()'
+[global::go.GoPromoted(Depth = 3)] internal static @string Hid(this wrapped recvᴛ) => recvᴛ.Wrapped.Hid();
+
 partial struct DWrapped /*wrapped*/;
 
 // Go method set entry for 'DWrapped.Hid()', which wrapped promotes from an embedded field; DWrapped is defined over it.
@@ -79,6 +88,9 @@ partial struct DShown /*shown*/;
 public partial struct twice {
     /*embed*/ internal holder holder;
 }
+
+// Go method set entry for the promoted 'holder.Hid()'
+[global::go.GoPromoted(Depth = 3)] internal static @string Hid(this twice recvᴛ) => recvᴛ.holder.Hid();
 
 partial struct DTwice /*twice*/;
 
@@ -144,7 +156,7 @@ internal static void hiddenInterfaces() {
     }
     fmt.Println(err);
 
-    var value = a.Holder.Hid;
+    var value = builtin.nonnilEmbed(a.Holder, "hidden").Hid;
     var expression = ((Func<DTwice, @string>)(main_package.Hid));
     fmt.Println(value(), expression(f));
 }
@@ -196,6 +208,7 @@ internal static void main() {
 
     hiddenInterfaces();
     genericEmbeds();
+    embeddedExpressions();
 }
 
 } // end main_package

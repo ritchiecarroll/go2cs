@@ -59,7 +59,7 @@ internal static partial void main() {
     fmt.Println((@string)(slice<byte>)i.Clone());
     
     var vʗ1 = v;
-    var f = () => vʗ1.Clone();
+    var f = [GoWrapper("V.Clone-fm")] () => vʗ1.Clone();
     fmt.Println((@string)(slice<byte>)f());
 
     var w = new W(new nint[]{1, 2}.slice());

@@ -168,6 +168,23 @@ The marker is deliberately SEPARATE from the const `ᐧ` switch governor: that c
 ## No constant pattern against a named-numeric wrapper
 A constant expression whose CONTEXTUAL type is a wrapper struct -- golib `uintptr` or any `/*num:...*/` named numeric (time's `Duration`) -- can never be a C# constant, so no constant/relational pattern can compare against it: `d is >= 0` types the literal 0 as Duration (CS9135). The lowering keeps the plain operator form (`d >= 0`, the wrapper's operators). Guarded by `ExprSwitch` (the `pace` switch).
 
+## A clause that compares one call several times keeps one comparison for each label
+
+A clause of a tagless switch whose labels compare one operand with constants becomes a single pattern, `x is > 3 or < 0`,
+and a pattern reads its operand once. Go evaluates the operand again for each label that it tests, so an operand that
+calls something, or receives from a channel, keeps the comparisons apart:
+
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/main.go:133 -->
+```go
+case next() > 3, next() < 0, next() == 3:
+```
+<!-- source: src/tests/Behavioral/CaseAndPackageOperandOrder/main.cs.target:219 -->
+```csharp
+case {} when (next() > 3) || (next() < 0) || (next() == 3): {
+```
+
+Guarded by `CaseAndPackageOperandOrder`, whose `next` counts its calls.
+
 ## A complex or `uintptr` label compares with `==`, never as a constant pattern
 
 C# has no constant of a struct type, and three Go basic types are structs in C#: `uintptr` (golib) and the
@@ -300,6 +317,20 @@ The same cast applies to an ALL-literal switch over a named type, which would ot
 ambiguous bare `==` form. (Guarded by `NamedNumericSwitchLiteral`
 — a mixed named-const + literal switch including a multi-label clause, and an all-literal switch,
 output-compared vs Go.)
+
+A **string literal** needs no cast: it renders as a `"…"u8` span, and the wrapper of a defined string type has an `==` of its own
+for one, the same that `v == "get"` takes outside a switch. The cast would make a string at every test. A label
+whose type matters keeps it: a conversion, a constant that is not a plain literal, a literal with bytes that are no UTF-8.
+
+<!-- source: src/tests/Behavioral/SwitchStringLabels/main.cs.target:29-33 -->
+```csharp
+    switch (ᐧ) {
+    case {} when v == "get"u8 || v == "head"u8: {
+        return "read";
+    }
+    case {} when v == ""u8: {
+```
+(Guarded by `SwitchStringLabels`: every kind of string label under a defined string type and under an interface, output-compared vs Go.)
 <!-- at landing: full-stdlib footprint 12 files: socks_bundle, archive/zip, encoding/xml, go/printer, go/types,
 internal/poll and the syscall zsyscall shims. -->
 
@@ -312,10 +343,11 @@ converted to its default type, and the comparison then needs the same dynamic ty
 A label renders as C# writes the constant, which is not always that type. A small integer literal is a C#
 `int` (`System.Int32`), a named untyped constant is a golib `UntypedInt` or `UntypedFloat` wrapper, and a
 string literal is a `"…"u8` span. Rendered bare, `case 1:` is an Int32 constant pattern: a boxed Go `int`
-(a `nint`) never matches it, and a boxed `int32` does. A wrapper label matches no dynamic value at all,
-and a span cannot be passed to `AreEqual` (CS1503).
+(a `nint`) never matches it, and a boxed `int32` does. A wrapper label matches no dynamic value at all.
+Only the span is right as it stands: golib's `AreEqual(object, ReadOnlySpan<byte>)` asks whether the interface holds
+a `string` of those bytes, and makes no string to ask it.
 
-Each such label takes the cast the interface `==` takes (`untypedConstBoxCast`, the rule in
+Each other label takes the cast the interface `==` takes (`untypedConstBoxCast`, the rule in
 [empty-interface](empty-interface.md)), in the constant switch, in the guarded pattern switch and in the
 fallthrough chain:
 
@@ -331,7 +363,7 @@ fallthrough chain:
     case (rune)'a': {
         return "rune";
     }
-    case var ᴛ when AreEqual(ᴛ, (@string)("a"u8)): {
+    case var ᴛ when AreEqual(ᴛ, "a"u8): {
         return "string";
     }
 ```
@@ -852,6 +884,32 @@ A named complex constant is cast beside a `complex128` too, `x == (complex128)a`
 declare an `==` and convert to each other, so C# cannot choose between the two (CS9342).
 
 Guarded by: `NamedConstComparedType` (output compared with Go).
+
+## A label that is a pointer is compared as the pointer
+A pointer parameter and a receiver render as the struct they point to, `ref var a = ref Ꮡa…`, and the box beside it is the
+pointer. A label takes the box, as the tag does (`switchTagExprContexts`), in every form of the switch. A label compared
+with an interface then takes what an operand of `==` takes (`boxPointerIntoEmptyInterface`), so a nil pointer is not
+taken for a nil interface:
+
+<!-- source: src/tests/Behavioral/AnyFromInterfacePointerCompare/switchlabels.cs.target:169-179 -->
+```csharp
+internal static @string labelReceiver(this ж<sq> Ꮡs, shape o) {
+    switch (o) {
+    case var ᴛ when AreEqual(ᴛ, Ꮡs): {
+        return "receiver";
+    }
+    case var ᴛ when AreEqual(ᴛ, default): {
+        return "nil interface";
+    }}
+
+    return "other";
+}
+```
+
+A method whose receiver is a tag or a label takes its box, `this ж<T> Ꮡs`, as one that compares the receiver with `==`
+does (`bodyUsesReceiverAsPointerValue`).
+
+Guarded by: `AnyFromInterfacePointerCompare`, `switchlabels.go` (output compared with Go).
 
 ---
 

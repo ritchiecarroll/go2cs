@@ -7,6 +7,8 @@
 ?AGoHogIsSampledAsItsSyntheticPCAndThinnedToTheRate  # MAY SKIP: hog as leaf is under the floor of 20 in most runs here (0 of 191 when the list was taken, skipped) and at or over it in run 51355865286 (passed), as on osx-arm64. The test skips itself below the floor and passes above it. On macOS the CLR's SampleProfiler attributes a call-free loop's samples to its caller, about 80%: a disclosed fidelity gap (BOARD), not an exclusion.
 ABoxDerivedFromStorageThatCannotBePinnedIsItsOwnClassWhateverThePointee  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.
 ABoxedReferenceRvalueIsCollectedOnceTheBoxIsCleared  # measures the caller-spill condition, Ꮡ NOT inlined at full optimization: run GolibTests -c Release with DOTNET_JitNoInline=1 (in a small frame Ꮡ inlines, and...
+ACapNotReachedSaysNothing  # the cap on memory mappings is Linux's; golib checks nothing elsewhere
+ACapReachedEndsTheProgramWithGosReport  # the cap on memory mappings is Linux's; golib checks nothing elsewhere
 ACensusPathWithoutPidIsMadePerProcess_BecauseASharedPathDESTROYSBlocks  # NOT MEASURED: the Q44 census is off. Set GO2CS_Q44_CENSUS to run this control; a green here with the instrument off would be a lie about a counter nothing dr...
 AFoldedReferenceInitIsCollectedOnceTheLocalIsCleared  # measures fips140cache's condition, heap NOT inlined at full optimization: run GolibTests -c Release with DOTNET_JitNoInline=1 (in a small frame heap inlines,...
 AFoldedStructInitDropsAFieldOnceTheFieldIsCleared  # measures fips140cache's condition, heap NOT inlined at full optimization: run GolibTests -c Release with DOTNET_JitNoInline=1 (in a small frame heap inlines,...
@@ -30,7 +32,7 @@ AStructThatHoldsAReferenceAndWasNotRefusedIsB2b  # NOT MEASURED: the native-box 
 AThreadsSamplesAddUpToTheCpuTimeItUsed  # the per-thread on-CPU reading here is linux's /proc/thread-self/schedstat
 ATimedOutChildIsDescribedWithItsParkedFrameBeforeItIsKilled  # the parked-frame assertion is measured on Linux only
 AToolchainChildThatSetsItsOwnGodebugKeepsTheJunctionSetting  # the junction fallback exists only on Windows
-AValueKindPointeeThatHoldsAReferenceIsB2a  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.
+AValueKindPointeeThatHoldsAReferenceIsRefusedAndNotCounted  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.
 AdjacentRangesCoalesceIntoOne  # the memory primitives are the linux flavour's
 AnAssemblyFirstBoundUnderAnAnonymousTokenLoadsOnceTheClosureIsPreloaded  # anonymous-token impersonation is a Windows capability
 AnEmptySetClonesEmpty  # the memory primitives are the linux flavour's

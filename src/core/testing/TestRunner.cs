@@ -462,6 +462,8 @@ public sealed partial class TestRunner
 
     private static void WaitForSerialBoundary(TestExecution execution, Action<TestExecution> onParallel)
     {
+        using Goroutine.WaitScope inRun = TestExecution.WaitInRun();
+
         Task completed = Task.WhenAny(execution.Completion, execution.ParallelReached).GetAwaiter().GetResult();
         if (completed == execution.ParallelReached && !execution.Completion.IsCompleted)
             onParallel(execution);
@@ -503,6 +505,7 @@ public sealed partial class TestRunner
             return;
         }
 
+        using Goroutine.WaitScope inRun = TestExecution.WaitInRun();
         Task<Task> boundary = Task.WhenAny(execution.Completion, execution.ParallelReached);
 
         if (!WaitBounded(execution, boundary))

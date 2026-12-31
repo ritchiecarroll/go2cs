@@ -403,9 +403,9 @@ Read:
             var dst = b.overflowBuf;
             dst[0] = (uint64)(2 + b.hdrsize + 1);
             dst[1] = time;
-            clear(dst.slice(2, (nint)(2 + b.hdrsize)));
+            clear(dst.slice(2, 2 + b.hdrsize));
             dst[2 + b.hdrsize] = (uint64)count;
-            return (dst.slice(0, (nint)(2 + b.hdrsize + 1)), overflowTag[..1], false);
+            return (dst.slice(0, 2 + b.hdrsize + 1), overflowTag[..1], false);
         }
         if (Ꮡb.Ꮡeof.Load() > 0) {
             // No data, no overflow, EOF set: done.

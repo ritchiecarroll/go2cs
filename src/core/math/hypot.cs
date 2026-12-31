@@ -8,22 +8,7 @@ partial class math_package {
 /*
 	Hypot -- sqrt(p*p + q*q), but overflows only if the result does.
 */
-
-// Hypot returns [Sqrt](p*p + q*q), taking care to avoid
-// unnecessary overflow and underflow.
-//
-// Special cases are:
-//
-//	Hypot(±Inf, q) = +Inf
-//	Hypot(p, ±Inf) = +Inf
-//	Hypot(NaN, q) = NaN
-//	Hypot(p, NaN) = NaN
-public static float64 Hypot(float64 p, float64 q) {
-    if (haveArchHypot) {
-        return archHypot(p, q);
-    }
-    return hypot(p, q);
-}
+// go2cs generated this placeholder — func Hypot is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 internal static float64 hypot(float64 p, float64 q) {
     (p, q) = (Abs(p), Abs(q));

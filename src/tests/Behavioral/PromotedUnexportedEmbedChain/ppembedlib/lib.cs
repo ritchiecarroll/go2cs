@@ -66,4 +66,40 @@ public static ж<Link> NewLink(@string dest) {
     return l;
 }
 
+partial struct album {
+    /*embed*/ public BaseNode BaseNode;
+}
+
+partial struct Album {
+    /*embed*/ internal ж<album> album;
+}
+
+public static Album NewAlbum() { return new Album(Ꮡ(new album())); }
+
+partial struct shelf<T> {
+    /*embed*/ public BaseNode BaseNode;
+    internal T last;
+}
+
+partial struct Shelf {
+    /*embed*/ internal ж<shelf<nint>> shelf;
+}
+
+public static Shelf NewShelf() { return new Shelf(Ꮡ(new shelf<nint>())); }
+
+partial struct gauge {
+    internal nint reads;
+}
+
+internal static nint Read⁔(/*this*/ ref gauge g) {
+    g.reads++;
+    return g.reads;
+}
+
+partial struct Gauge {
+    /*embed*/ internal ж<gauge> gauge;
+}
+
+public static Gauge NewGauge() { return new Gauge(Ꮡ(new gauge())); }
+
 } // end ppembedlib_package

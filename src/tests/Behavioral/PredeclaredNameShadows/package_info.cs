@@ -14,6 +14,9 @@
 
 using go;
 using static go.main_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -36,12 +39,19 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Own<text>, fmt_package.Stringer>]
+[assembly: GoImplement<ints, Vec<ints, nint>>]
 [assembly: GoImplement<mixed, mixer>]
+[assembly: GoImplement<text, fmt_package.Stringer>]
 [assembly: GoImplement<世界, 話す>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(nilInt))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -52,13 +62,17 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("caseless.go", "caseless.cs", "AAwagoKU/LgAChKUupSCgoKCgoKCgoKCguqCgoIABxSCgoKCgoKmooKCgoK4goKCpg==", "93-97:1", "", "", "", "98:42,99:9")]
+[assembly: GoPositionMap("foreignkeys.go", "foreignkeys.cs", "ABMogoKCgoKCgoKCgqiCgoKClIKCgoL8ADRkgoKCgoKCgoI=")]
 [assembly: GoPositionMap("guards.go", "guards.cs", "6oKUpLS4gpS0uIK0pJSmgoKCggAKDpSClKS0grSUpoKUxJSmgqSCgpSmgoI=", "84-84:1")]
 [assembly: GoPositionMap("main.go", "main.cs", "AA0ggoKCgg==")]
-[assembly: GoPositionMap("nils.go", "nils.cs", "AAgKgoKCpqCkooKUpoKCpoKCgpSAgqSAgICSgpSmgoKCgu6CgoKCggAPJoKCgoKCgoKChJbogqiCgoKmgpKCkpKCkpKCgg==", "33-33:1")]
-[assembly: GoPositionMap("typeparams.go", "typeparams.cs", "6rCioKKw+NKClAAHEJTugqaWlKKCgoKmoJSCkoKSgoKCgoKC", "42-42:1")]
+[assembly: GoPositionMap("nils.go", "nils.cs", "AAgKgoKCpqCkooKUpoKCpoKCgpSAgqSAgICSgpSmgoKCgu6CgoKCggAPJoKCgoKCgoKChJbogqiCgoKmgpKCkpKCkpKCgoKCgg==", "33-33:1")]
+[assembly: GoPositionMap("ownname.go", "ownname.cs", "ABUulLKCgoKCgoKUpqD+oKS4oLj4kLiClJCUoMiUgoLCgoKCkoKCgoKCkg==", "30-30:1;83-83:1")]
+[assembly: GoPositionMap("typeparams.go", "typeparams.cs", "6rCioKKw+NKClAAHEJTugqaWlKKCgoKmoJSCkoKSgoKCgoKCgg==", "42-42:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.main_package;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
@@ -77,8 +91,12 @@ public static partial class main_package
     internal partial struct elsewhere {}
     internal partial struct elsewhereList<T> {}
     internal partial struct elsewheres {}
+    internal partial struct fieldKey {}
+    internal partial struct fieldRec {}
+    internal partial struct fieldText {}
     [GoLocalName("localList")] internal partial struct genericKeys_localList<T> {}
     [GoValueClone("v")] internal partial struct holder<Δstring> {}
+    internal partial struct ints {}
     internal partial struct keyed {}
     internal partial struct keyedList<T> {}
     internal partial struct keyedMap<K, V> {}
@@ -87,10 +105,27 @@ public static partial class main_package
     [GoLocalName("nil")] internal partial struct localType_nil {}
     internal partial struct mixed {}
     internal partial struct name {}
+    [GoValueClone("h")] internal partial struct nilArray {}
+    [GoValueClone("h")] internal partial struct nilArrayBelow {}
+    internal partial struct nilBase {}
+    [GoValueClone("nil")] internal partial struct nilGeneric<T> {}
+    [GoValueClone("arr")] internal partial struct nilHold {}
+    [GoValueClone("h")] internal partial struct nilInt {}
+    [GoValueClone("Value")] internal partial struct nilNamed {}
+    internal partial struct nilPromoted {}
+    internal partial struct nilPtr {}
+    [GoValueClone("nilHold")] internal partial struct nilText {}
+    internal partial struct ownRows<T> {}
     [GoValueClone("error", "b")] internal partial struct pair<Δerror, Δnil> {}
+    internal partial struct text {}
     [GoValueClone("v")] internal partial struct 箱<T> {}
+    public partial interface Vec<Vecᴛ, E> {}
     public partial interface 話す {}
+    [GoValueClone("v")] public partial struct Box<Boxᴛ> {}
+    [GoValueClone("Head")] public partial struct Chain<Chainᴛ, Next> {}
+    public partial struct Map<Mapᴛ> {}
     public partial struct Outer {}
+    [GoValueClone("Inner")] public partial struct Own<Ownᴛ> {}
     public partial struct 世界 {}
     public partial struct 数 {}
     // </TypeAccessibility>
@@ -112,5 +147,27 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(main_package.ints)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛints;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class mainᴛints {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Size(this ints x) => main_package.Size⁔(x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool Same(this ints x, ints y) => main_package.Same⁔(x, y);
+}
+// </MethodForwarders>

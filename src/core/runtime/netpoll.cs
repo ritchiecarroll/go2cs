@@ -756,7 +756,9 @@ internal static any /*i*/ makeArg⁔(/*this*/ ж<pollDesc> Ꮡpd) {
 
     var x = Ꮡi.Reinterpret<any, eface>();
     x.of(eface.Ꮡ_type).Value = pdType;
+    global::go.golib.HeaderStore.Commit(x);
     x.of(eface.Ꮡdata).Value = @unsafe.Pointer.FromBox(Ꮡpd.Ꮡself);
+    global::go.golib.HeaderStore.Commit(x);
     return i;
 }
 
