@@ -69,6 +69,14 @@ try {
     Check 'one system''s processors have a folder each, and windows, which has one, its own' ((@($joined.Files.Keys | Where-Object { $_ -like '*const.cs' } | Sort-Object) -join ' ') -ceq 'darwin-amd64/const.cs darwin-arm64/const.cs linux-amd64/const.cs linux-arm64/const.cs windows/const.cs') (@($joined.Files.Keys) -join ' ')
     Check 'the project looks into both kinds of folder' ((& $textOf $joined 'm.csproj').Contains('$(GoTargetOS)-$(GoTargetArch)/const.cs') -and (& $textOf $joined 'm.csproj').Contains('$(GoTargetOS)/const.cs')) (& $textOf $joined 'm.csproj')
 
+    Write-Host 'a command whose build information names another module on one system'
+    $command = { param($f, $modules) (& $project "d-$f" 'go.lib').Replace('</Project>', "  <ItemGroup>`n    <AssemblyAttribute Include=`"go.GoBuildInfoAttribute`">`n      <_Parameter1>path&#9;example.com/m/cmd&#10;$modules</_Parameter1>`n    </AssemblyAttribute>`n  </ItemGroup>`n</Project>") }
+    $joined = Join-NugetgoFlavorTrees -Folders (Trees { param($f) @{ 'main.cs' = 'm'; 'cmd.csproj' = (& $command $f $(if ($f -like 'windows*') { 'dep&#9;a&#10;' } else { 'dep&#9;a&#10;dep&#9;unix&#10;' })) } })
+    $text = & $textOf $joined 'cmd.csproj'; $says = @([regex]::Matches($text, "<_Parameter1 Condition=`"'\`$\(GoTargetOS\)' == '(\w+)'`">([^<]*)<") | ForEach-Object { "$($_.Groups[1].Value) $($_.Groups[2].Value.Contains('unix'))" })
+    Check 'each system has its own, in the one attribute' (($says -join ', ') -ceq 'windows False, linux True, darwin True' -and -not $text.Contains('<_Parameter1>') -and [bool]([xml]$text).Project) "$($says -join ', ') | $text"
+    $joined = Join-NugetgoFlavorTrees -Folders (Trees { param($f) @{ 'main.cs' = 'm'; 'cmd.csproj' = (& $command $f 'dep&#9;a&#10;') } })
+    Check 'and the same everywhere stays one line' ((& $textOf $joined 'cmd.csproj') -ceq (& $command $all[0] 'dep&#9;a&#10;')) (& $textOf $joined 'cmd.csproj')
+
     Write-Host 'what stays as it was'
     $trees = Trees { param($f) @{ 'a.cs' = 'a'; 'm.csproj' = (& $project $f 'go.lib') } }
     $joined = Join-NugetgoFlavorTrees -Folders $trees

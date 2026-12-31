@@ -89,9 +89,9 @@ function Split-FlavorLines([string]$Name, $Texts, [string]$Varying) {
 function Join-NugetgoProject {
     param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)]$Texts, $Files)
     $flavors = @($Texts.Keys)
-    $lines = Split-FlavorLines $Name $Texts '^\s*<((Package|Project)Reference Include=|GoInputDigest>)'
+    $lines = Split-FlavorLines $Name $Texts '^\s*<((Package|Project)Reference Include=|GoInputDigest>|_Parameter1>path&#9;)'
     $text = [string]$Texts[$flavors[0]]; $newline = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
-    $out = [System.Collections.Generic.List[string]]::new(); $digests = $false; $placed = $false
+    $out = [System.Collections.Generic.List[string]]::new(); $digests = $information = $false; $placed = $false
     foreach ($line in $text -split "`r?`n") {
         if ($line -match '^(?<in>\s*)<GoInputDigest>') {
             # Each target's own conversion has its own digest: the project names the one of the target it is built for.
@@ -100,6 +100,16 @@ function Join-NugetgoProject {
                     foreach ($key in Get-NugetgoFlavorKeys $lines[$each].ToArray() $flavors) { $out.Add($each.Replace('<GoInputDigest>', "<GoInputDigest Condition=`"$(Get-KeyCondition $key)`">")) }
                 }
                 $digests = $true
+            }
+            continue
+        }
+        if ($line -match '^\s*<_Parameter1>path&#9;' -and $lines[$line].Count -ne $flavors.Count) {
+            # The build information of a command lists the modules it is linked from, and one system can need another module.
+            if (-not $information) {
+                foreach ($each in @($lines.Keys | Where-Object { $_ -match '^\s*<_Parameter1>path&#9;' })) {
+                    foreach ($key in Get-NugetgoFlavorKeys $lines[$each].ToArray() $flavors) { $out.Add($each.Replace('<_Parameter1>', "<_Parameter1 Condition=`"$(Get-KeyCondition $key)`">")) }
+                }
+                $information = $true
             }
             continue
         }
