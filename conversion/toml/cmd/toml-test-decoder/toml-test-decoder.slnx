@@ -1,0 +1,13 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="../../github.com.BurntSushi.toml.csproj" />
+    <Project Path="../../internal/github.com.BurntSushi.toml.internal.csproj" />
+    <Project Path="../../internal/tag/github.com.BurntSushi.toml.internal.tag.csproj" />
+    <Project Path="toml-test-decoder.csproj" DefaultStartup="true" />
+  </Folder>
+</Solution>
