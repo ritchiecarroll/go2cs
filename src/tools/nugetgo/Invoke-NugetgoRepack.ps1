@@ -56,7 +56,8 @@
 .PARAMETER Validated
     The -Work folder of an earlier run of this module with -Packs none, whose validation (1.2) is taken instead of a new one. Section 1
     reads the converter and T alone, so it can be done when the release's tool is public and before every go.* package is listed. The
-    earlier run must have passed at this T, with this converter (its section1.json says so); 1.3 and 1.5 are read again here.
+    earlier run must have passed for the same module files, at this T, with this converter and these options (its section1.json says so), and a
+    release pack also asks that the converter is the published tool. Anything else stops the run. 1.3 and 1.5 are read again here.
 .PARAMETER TestTimeout
     Passed to -tests as -test-timeout when given; state it beside the proof.
 .PARAMETER FloorGB
@@ -205,15 +206,14 @@ Say "tools    go $goVer, dotnet $dotnetVer, pwsh $($PSVersionTable.PSVersion)"
 $SRC = (go mod download -json $Module | ConvertFrom-Json).Dir
 if (-not $SRC -or -not (Test-Path -LiteralPath $SRC)) { Refuse "go mod download $Module gave no module directory" }
 Say "SRC      the module cache directory of $Module"
-# What a validation is of. The input digest binds a package's sources, options, target and converter, and not the tree the converted
-# tests ran on, so a run that takes an earlier validation holds T and G as well.
-$stamp = [ordered]@{ Module = $Module; Release = $Release; Platform = $Platform; T = $tHead; G = (Get-FileHash -Algorithm SHA256 -LiteralPath $G).Hash.ToLowerInvariant(); TestTimeout = "$TestTimeout" }
+# What a validation is of (NugetgoValidationBinding.psm1). An earlier one is taken only when all of it is the same; anything else stops here.
+$source = go mod download -json $Module | ConvertFrom-Json
+$stamp = New-NugetgoValidationStamp -Module $Module -ModuleSum $source.Sum -ToolCommit $tHead -Converter $G -ConverterVersion $gVersion -Release $Release -Platform $Platform -TestTimeout "$TestTimeout"
 if ($Validated) {
     if ($noGoTests) { Refuse "-Validated: $Module has no Go tests" }
-    $before = Join-Path $Validated 'section1.json'
-    if (-not (Test-Path -LiteralPath $before -PathType Leaf)) { Refuse "-Validated $Validated has no section1.json: it is not a run with -Packs none that passed" }
-    $was = Get-Content -Raw -LiteralPath $before | ConvertFrom-Json
-    foreach ($key in $stamp.Keys) { if ("$($was.$key)" -cne "$($stamp[$key])") { Refuse "-Validated: that run's $key is $($was.$key), and this one's $($stamp[$key])" } }
+    $reasons = @(Test-NugetgoValidationStamp -File (Join-Path $Validated 'section1.json') -Now $stamp)
+    if ($Packs -contains 'release') { $reasons += @(Test-NugetgoPublishedConverter -ConverterVersion $gVersion -Tree $T) }
+    if ($reasons.Count) { Refuse "-Validated ${Validated}: $($reasons -join '; ')" }
 }
 $disclosures = @('-module-disclosures', (Join-Path $T 'src/tests/ModuleDisclosures'))
 # RaisedRequirement: the module is converted, tested and packed from a copy with these requirements raised. The copy is in
