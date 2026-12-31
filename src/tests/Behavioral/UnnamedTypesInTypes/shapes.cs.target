@@ -28,16 +28,16 @@ partial struct D14 {
 
 
 partial struct D15 {
-    public map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m> F;
+    public map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1> F;
 }
 
-partial struct D16 /*map[global::go.UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m]*/;
+partial struct D16 /*map[global::go.UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1]*/;
 
 partial struct D17 {
-    /*embed*/ public Two<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m> Two;
+    /*embed*/ public Two<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1> Two;
 }
 
-internal static partial void f18(map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m> m) { show(m); }
+internal static partial void f18(map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1> m) { show(m); }
 
 internal static partial void f19(Box<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1> m) { show(m); }
 
@@ -51,7 +51,7 @@ internal static f20_m /*m*/ f20() {
     return m;
 }
 
-internal static map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m> g21;
+internal static map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1> g21;
 
 
 partial struct g22ᴛ1 /*dyn*/ {
@@ -60,7 +60,7 @@ partial struct g22ᴛ1 /*dyn*/ {
 internal static g22ᴛ1 g22 = new(nil);
 
 partial interface I23 {
-    void M(map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m> _);
+    void M(map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1> _);
 }
 
 internal static partial void show(any v) {
@@ -88,7 +88,7 @@ internal partial struct shapes_vᴛ3 /*dyn*/ {
 }
 
 internal partial struct shapes_vᴛ4 /*dyn*/ {
-    public Two<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m> F;
+    public Two<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1> F;
 }
 
 internal partial struct shapes_vᴛ5 /*dyn*/ {
@@ -96,7 +96,7 @@ internal partial struct shapes_vᴛ5 /*dyn*/ {
 }
 
 internal partial struct shapes_vᴛ6 /*dyn*/ {
-    /*embed*/ public ж<Box<map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m>>> Box;
+    /*embed*/ public ж<Box<map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1>>> Box;
 }
 
 internal partial struct shapes_vᴛ7 /*dyn*/ {
@@ -104,7 +104,7 @@ internal partial struct shapes_vᴛ7 /*dyn*/ {
 }
 
 internal partial struct shapes_vᴛ8 /*dyn*/ {
-    public Action<map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m>> F;
+    public Action<map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1>> F;
 }
 
 internal partial struct shapes_vᴛ9 /*dyn*/ {
@@ -122,11 +122,11 @@ internal static void shapes() {
     show(new shapes_vᴛ3());
     show(new shapes_vᴛ4());
     show(new map<D13ᴛ1, shapes_vᴛ5>{});
-    show(new map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m>{});
-    show(new map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, ж<members_m>>{});
-    show(slice<map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m>>([]));
+    show(new map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1>{});
+    show(new map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, ж<lookupᴛ1>>{});
+    show(slice<map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1>>([]));
     {
-        map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m> m = default;
+        map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1> m = default;
         show(m);
     }
     {
@@ -134,13 +134,13 @@ internal static void shapes() {
         show(m);
     }
     {
-        var m = new map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m>();
+        var m = new map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1>();
         show(m);
     }
     show(new D13());
     show(new D14());
     show(new D15());
-    show(new D16(new map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m>{}));
+    show(new D16(new map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1>{}));
     show(new D17());
     f18(default);
     f19(new Box<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1>());
@@ -152,12 +152,12 @@ internal static void shapes() {
         show(i);
     }
     show(@new<shapes_v>().Value);
-    show(@new<map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m>>());
+    show(@new<map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1>>());
     show(new shapes_vᴛ6());
     show(new shapes_vᴛ7());
     show(new shapes_vᴛ8());
     show(new shapes_vᴛ9());
-    show(new map<shapes_vᴛ10, members_m>{});
+    show(new map<shapes_vᴛ10, lookupᴛ1>{});
 }
 
 public partial struct D13ᴛ1 /*dyn*/ {
