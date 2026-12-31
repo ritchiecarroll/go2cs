@@ -73,6 +73,8 @@ type event struct {
 	Error       string `json:"error,omitempty"`
 	Millis      int64  `json:"millis,omitempty"`
 	PeakMB      int64  `json:"peakMB,omitempty"`
+	Command     string `json:"command,omitempty"` // what was run, without the server's folders
+	Inputs      string `json:"inputs,omitempty"`  // what the C# compiler was given
 	CSharp      string `json:"csharp,omitempty"`
 	PackageInfo string `json:"packageInfo,omitempty"`
 	Project     string `json:"project,omitempty"`

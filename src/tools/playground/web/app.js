@@ -174,7 +174,7 @@
     case "gobuild":
       if (!event.ok) {
         stages.go = tagged("failed", outputStderr, event.text, event.millis);
-        stages.go.segments.unshift({ kind: outputSystem, text: missingPackages(event.text) });
+        stages.go.segments.unshift({ kind: outputSystem, text: missingPackages(event.text) }, commandOf(event));
         goStatus.textContent = "Go does not build this program";
         stages.transpile = tagged("skipped", outputSystem, "Not converted: the Go program does not build.");
         stages.build = tagged("skipped", outputSystem, "Nothing to build.");
@@ -185,6 +185,7 @@
       break;
     case "converted":
       stages.transpile = tagged(event.ok ? "passed" : "failed", event.ok ? outputStdout : outputStderr, event.text || "", event.millis);
+      stages.transpile.segments.unshift(commandOf(event));
       if (event.ok) {
         $("#code-view code").innerHTML = highlightCSharp(event.csharp);
         $("#package-info-view code").innerHTML = highlightCSharp(event.packageInfo || "");
@@ -201,7 +202,8 @@
       break;
     case "built":
       stages.build = tagged(event.ok ? "passed" : "failed", event.ok ? outputStdout : outputStderr,
-        event.ok ? `Build succeeded${twins.checked ? ", with async twins" : ""}.` : event.text, event.millis);
+        event.ok ? builtText(event) : event.text, event.millis);
+      stages.build.segments.unshift(commandOf(event), { kind: outputStdout, text: event.inputs ? `  ${event.inputs}\n` : "" });
       drawGenerated(event.generated || []);
       if (!event.ok && twins.checked) {
         stages.build.segments.push({ kind: outputSystem, text: "\n\nAsync twins are experimental, and not every program builds with them. Untick Async twins to run this one." });
@@ -232,6 +234,21 @@
     }
     }
     render();
+  }
+
+  // The command behind an output, as a terminal would show it. A server older than this page does not say it.
+  function commandOf(event) {
+    return { kind: outputSystem, text: event.command ? `$ ${event.command}\n` : "" };
+  }
+
+  // The C# compiler prints warnings and errors, and nothing if there are none.
+  function builtText(event) {
+    const files = event.generated?.length || 0;
+    const printed = event.text ? `${event.text}\n` : "";
+    const warnings = new Set(printed.match(/^.*\bwarning [A-Z]+\d+: .*$/gm)).size;
+    return (files ? `  ${files} file${files === 1 ? "" : "s"} from go2cs's source generators (Generated Code)\n` : "") +
+      `${printed}\nBuild succeeded${twins.checked ? ", with async twins" : ""}.\n    ${warnings} Warning(s)\n    0 Error(s)\n\n` +
+      "To save time, the playground calls the C# compiler directly. On your computer, run dotnet build in the project's folder.";
   }
 
   // Go names the folder of a standard package it does not have, or has only as an experiment, and says no more.

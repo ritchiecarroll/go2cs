@@ -290,17 +290,19 @@ func (s *server) build(ctx context.Context, dir, source string, send func(event)
 	step := func(in *group, at, program string, args ...string) (string, int64, bool) {
 		start := time.Now()
 		text, ok := s.contained(ctx, in, at, program, args...)
-		for _, path := range []string{src + "/", s.image + "/", s.work + "/"} {
+		for _, path := range []string{src + "/", s.image + "/"} {
 			text = strings.ReplaceAll(text, path, "")
 		}
+		text = strings.ReplaceAll(strings.ReplaceAll(text, src, "."), s.work+"/", "")
 		return strings.TrimSpace(text), time.Since(start).Milliseconds(), ok
 	}
 
 	conversion := make(chan event, 1)
 	project := filepath.Join(src, "cs", "src", "example.com", "play")
 	go func() {
-		text, millis, ok := step(building, src, filepath.Join(s.image, "tool", "go2cs"), "-recurse=nuget", "-comments", ".", "cs")
-		e := event{Type: "converted", OK: ok, Text: text, Millis: millis}
+		command := []string{filepath.Join(s.image, "tool", "go2cs"), "-recurse=nuget", "-comments", ".", "cs"}
+		text, millis, ok := step(building, src, command[0], command[1:]...)
+		e := event{Type: "converted", OK: ok, Text: text, Millis: millis, Command: s.commandLine(command)}
 		if ok {
 			e.CSharp, e.PackageInfo, e.Project = readText(project, "main.cs"), readText(project, "package_info.cs"), readText(project, "*.csproj")
 			e.OK = e.CSharp != ""
@@ -308,11 +310,13 @@ func (s *server) build(ctx context.Context, dir, source string, send func(event)
 		conversion <- e
 	}()
 	goProgram := filepath.Join(dir, "goprogram")
-	text, millis, ok := step(building, src, s.goExe, "build", "-trimpath", "-o", goProgram, "main.go")
+	command := []string{s.goExe, "build", "-trimpath", "-o", goProgram, "main.go"}
+	text, millis, ok := step(building, src, command[0], command[1:]...)
 	if info, err := os.Stat(goProgram); ok && (err != nil || info.Size() > maxProgram) {
 		text, ok = "The built program is larger than 50 MB.", false
 	}
-	send(event{Type: "gobuild", OK: ok, Text: strings.TrimPrefix(text, "# command-line-arguments\n"), Millis: millis})
+	send(event{Type: "gobuild", OK: ok, Text: strings.TrimPrefix(text, "# command-line-arguments\n"), Millis: millis,
+		Command: s.commandLine(command)})
 	if !ok {
 		// Go's own message is the one to read. What does not build as Go is not converted.
 		building.kill()
@@ -326,6 +330,17 @@ func (s *server) build(ctx context.Context, dir, source string, send func(event)
 	}
 
 	return s.compile(ctx, project, dir, false, send)
+}
+
+// commandLine is how a command reads on the page: of the server's own folders only the last name stays.
+func (s *server) commandLine(command []string) string {
+	words := slices.Clone(command)
+	for i, word := range words {
+		if strings.HasPrefix(word, s.image+"/") || strings.HasPrefix(word, s.work+"/") {
+			words[i] = filepath.Base(word)
+		}
+	}
+	return strings.Join(words, " ")
 }
 
 func trouble(err error, dir string, send func(event)) bool {
@@ -366,12 +381,14 @@ const maxGenerated = 512 << 10 // what the page is sent of the generated code
 func (s *server) compile(ctx context.Context, project, dir string, twins bool, send func(event)) bool {
 	generated := filepath.Join(project, "generated")
 	os.RemoveAll(generated)
-	if err := errors.Join(os.Mkdir(generated, 0o755), s.writeCompilerInput(project, twins)); err != nil {
+	inputs, err := s.writeCompilerInput(project, twins)
+	if err = errors.Join(err, os.Mkdir(generated, 0o755)); err != nil {
 		return trouble(err, dir, send)
 	}
+	command := []string{filepath.Join(s.image, "dotnet/dotnet"), s.compiler, "/noconfig", "/nologo",
+		"/shared:go2cs-playground", "/keepalive:86400", "@play.rsp"}
 	start := time.Now()
-	text, ok := s.contained(ctx, s.compileGroup, project, filepath.Join(s.image, "dotnet/dotnet"), s.compiler, "/noconfig", "/nologo",
-		"/shared:go2cs-playground", "/keepalive:86400", "@play.rsp")
+	text, ok := s.contained(ctx, s.compileGroup, project, command[0], command[1:]...)
 	if ctx.Err() != nil {
 		// The compiler was killed with its group. A process started in a group that was once killed dies at
 		// once, so the next compiler needs a new one.
@@ -381,7 +398,8 @@ func (s *server) compile(ctx context.Context, project, dir string, twins bool, s
 			return trouble(err, dir, send)
 		}
 	}
-	e := event{Type: "built", OK: ok, Text: strings.TrimSpace(strings.ReplaceAll(text, project+"/", "")), Millis: time.Since(start).Milliseconds()}
+	e := event{Type: "built", OK: ok, Text: strings.TrimSpace(strings.ReplaceAll(text, project+"/", "")), Millis: time.Since(start).Milliseconds(),
+		Command: s.commandLine(command), Inputs: inputs}
 	if ok {
 		if err := os.Rename(filepath.Join(project, "play.dll"), filepath.Join(dir, "play.dll")); err != nil {
 			return trouble(err, dir, send)
@@ -526,7 +544,8 @@ func (s *server) readCompilerOptions() error {
 // writeCompilerInput writes what MSBuild would make of the project: the global usings, and a command line with
 // the packages the program needs and no others. A package too many is not harmless: with go/ast referenced, a
 // namespace go.go exists, and in the program's own namespace go.example.com it hides go.image.
-func (s *server) writeCompilerInput(project string, twins bool) error {
+// It returns what the compiler is given, in words.
+func (s *server) writeCompilerInput(project string, twins bool) (string, error) {
 	var p struct {
 		Usings []struct {
 			Include string `xml:",attr"`
@@ -538,7 +557,7 @@ func (s *server) writeCompilerInput(project string, twins bool) error {
 		} `xml:"ItemGroup>PackageReference"`
 	}
 	if err := xml.Unmarshal([]byte(readText(project, "*.csproj")), &p); err != nil {
-		return err
+		return "", err
 	}
 	var usings strings.Builder
 	for _, u := range p.Usings {
@@ -561,7 +580,7 @@ func (s *server) writeCompilerInput(project string, twins bool) error {
 		}
 		options = append(options, "/main:go.GoTwinEntry")
 	}
-	seen := map[string]bool{}
+	seen, packages := map[string]bool{}, 0
 	var need func(name string)
 	need = func(name string) {
 		name = strings.ToLower(name)
@@ -571,6 +590,7 @@ func (s *server) writeCompilerInput(project string, twins bool) error {
 		seen[name] = true
 		if option := s.references[name]; option != "" {
 			options = append(options, option)
+			packages++
 		}
 		for _, other := range s.needs[name] {
 			need(other)
@@ -582,15 +602,17 @@ func (s *server) writeCompilerInput(project string, twins bool) error {
 	// package_info.cs comes first, as in the project: the order of the module initializers depends on it.
 	files, err := filepath.Glob(filepath.Join(project, "*.cs"))
 	if err != nil {
-		return err
+		return "", err
 	}
-	options = append(options, "package_info.cs")
+	sources := []string{"package_info.cs"}
 	for _, file := range files {
 		if name := filepath.Base(file); name != "package_info.cs" && name != "Usings.g.cs" {
-			options = append(options, name)
+			sources = append(sources, name)
 		}
 	}
-	options = append(options, "Usings.g.cs")
-	return errors.Join(os.WriteFile(filepath.Join(project, "Usings.g.cs"), []byte(usings.String()), 0o644),
+	sources = append(sources, "Usings.g.cs")
+	options = append(options, sources...)
+	inputs := fmt.Sprintf("%s and %d go.* packages", strings.Join(sources, ", "), packages)
+	return inputs, errors.Join(os.WriteFile(filepath.Join(project, "Usings.g.cs"), []byte(usings.String()), 0o644),
 		os.WriteFile(filepath.Join(project, "play.rsp"), []byte(strings.Join(options, "\n")), 0o644))
 }
