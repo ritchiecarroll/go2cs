@@ -152,9 +152,6 @@ internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCa
     /// <summary>The header is the string variable seen through another type, so it orders and compares as that variable's box.</summary>
     public override nuint PointerOrderToken => m_source.PointerOrderToken;
 
-    /// <inheritdoc/>
-    public override object ReferentObject => m_source.ReferentObject;
-
     internal override ulong AllocationId => m_source.AllocationId;
 
     public override bool Equals(ж<TDst>? other)

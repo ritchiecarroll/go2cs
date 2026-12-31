@@ -23,7 +23,7 @@ namespace go;
 //
 // VALUE-LEVEL reflection has one form for a Go array, golib's array<T>. A read of an inline field copies the member into
 // one, as Go copies an array value; its address is a *[N]T over the member's own bytes (GoInlineArrayDoor). The address of
-// an array of arrays is a pointer to an array<array<T>> made for it, whose rows are windows on the member's bytes.
+// an array of arrays is refused by name: no array<array<T>> lies there.
 //
 // THE GATE, InlineLayoutMismatch, proves a holder's CLR layout IS its Go layout, at every level, from four checks:
 // Go's offsets are known; every CLR field offset equals Go's; the CLR size equals Go's; the CLR alignment equals Go's.

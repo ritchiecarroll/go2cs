@@ -1139,7 +1139,7 @@ witness declares `static abstract go.WitnessFuncMapTypes.geom_package.Pointᴛ1 
 package's alias of the same struct (`alt.Same`), name the one lift that the first package published, which go2cs reads from
 the lift and alias records in the `package_info.cs` of the packages the program imports. An `unsafe.Pointer` in a signature is
 `unsafe_package.Pointer` in the witness, for the same reason. An unnamed struct that the interface writes out itself has the
-name that the package of the interface gave it (release after 1.26.12.2; before it a [known issue](../KnownIssues.md#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package)).
+name that the package of the interface gave it (from go2cs 1.26.12.3; before it a [known issue](../KnownIssues.md#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package)).
 
 Guarded by the `WitnessFuncMapTypes` behavioral test (packages `geom`, `alt`, `store` and `loc`; a value, a pointer and the
 interface as the type argument, values against Go).
@@ -3641,7 +3641,7 @@ forwarder throw the same refusal. The interface's own package still compiles: wi
 default the refusal is fatal to the conversion; `-warn GO2CS2002` downgrades it to a warning, and each refused site
 then panics with the refusal text when it is reached. The converted standard library reaches no refused shape.
 <!-- census of 2026-10-19 (Go 1.24 corpus): 6 self-referential interfaces in std, 12 in the behavioral tree, 0 sharing
-shapes. src/go2cs/conversionDriver.go:428 `return refusePackage(options, diagnosticProxyRefused, refusal)`, fatal outside -recurse: src/go2cs/recurseRefusal.go:44 `log.Fatalf("Refusing to convert: %s\n", err)`. -->
+shapes. src/go2cs/conversionDriver.go:430 `return refusePackage(options, diagnosticProxyRefused, refusal)`, fatal outside -recurse: src/go2cs/recurseRefusal.go:44 `log.Fatalf("Refusing to convert: %s\n", err)`. -->
 
 (Guarded by the converter's `constraintProxyForwarding_test.go`,
 GenTests `ProxyContainerForwardingTests`, which executes both proxy kinds, and behavioral

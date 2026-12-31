@@ -157,7 +157,7 @@ package variable nothing writes), an `.editorconfig` beside that `.csproj` turns
 A `Package license is unspecified` warning (go2cs 1.26.12.2 and earlier) matters only if you publish that converted module as
 a NuGet package. Later releases warn when you make the package, with `dotnet pack`.
 
-On Linux, converting `golang.org/x/sys/unix` prints one `warning GO2CS2009` line and one `unsafe.Sizeof`
+On Linux, converting `golang.org/x/sys/unix` prints a run of `warning GO2CS2009` lines and one `unsafe.Sizeof`
 warning; on Windows, `golang.org/x/sys/windows` prints a run of `warning GO2CS2009` lines and three `unsafe.Sizeof`
 warnings. They are expected: the program still builds and runs as Go's does
 ([diagnostic codes](DiagnosticCodes.md)).
@@ -233,7 +233,7 @@ assembly — `colordemo.exe` on Windows, `./colordemo` on Linux — and runs the
 
 To ship the app, `dotnet publish -c Release -r <runtime>` produces a self-contained, ReadyToRun-compiled
 program ([Tuning converted code](Tuning.md#choosing-a-deployment) compares it with the JIT and Native AOT). A converted project trims in partial mode: unused code is removed from the .NET framework
-and, from the release after 1.26.12.2, from golib and the `go.*` packages. The converted module and the app itself are
+and, from go2cs 1.26.12.3, from golib and the `go.*` packages. The converted module and the app itself are
 kept whole ([what a trimmed publish removes](Tuning.md#what-a-trimmed-publish-removes)). A project may set its own
 `TrimMode`. The publish prints IL2104 trim warnings, and the program still runs
 ([Limitations](Limitations.md#what-works-but-costs-you-something) says what they mean). If you add C# code of your own that
@@ -418,7 +418,7 @@ go2cs -tests -recurse -test-action all -go2cspath path/to/go2cs/src path/to/modu
 - **It needs a go2cs clone of the converter's own release.** The generated projects reference the converted standard
   library on disk, so `-go2cspath` names the `src` folder of a go2cs clone, as an absolute path (or set `GO2CSPATH`).
   A clone of another release is refused. `go2cs -version` prints the release, and its tag is `nuget-` and that
-  version: `git clone --branch nuget-1.26.12.2 https://github.com/ritchiecarroll/go2cs.git`.
+  version: `git clone --branch nuget-1.26.12.3 https://github.com/ritchiecarroll/go2cs.git`.
 - **The first run takes several minutes**, because it builds the part of the standard library the module uses.
 - **The output root sits outside the module's own source tree.**
 - **The Go release must match.** A module that needs a newer Go than the converted standard library is refused,
@@ -553,8 +553,8 @@ reaches most of the standard library, so those copies filled gigabytes that no p
 - go2cs 1.26.12.2 and earlier left the copies in every library's folder. A build does not renew them, and where one is out
   of date it warns and names the folder: delete it once, or the whole `.artifacts` folder, and build again.
 
-With `-recurse=nuget` this holds from the release after 1.26.12.2, for a tree that a go2cs of that release or later converted
-and that takes that release's `go.*` packages. There the copies are the module's other packages and the symbol files of every
+With `-recurse=nuget` this holds from go2cs 1.26.12.3 on, for a tree that this go2cs or a later one converted and that takes
+`go.*` packages of 1.26.12.3 or later. There the copies are the module's other packages and the symbol files of every
 `go.*` package.
 <!-- src/core/golib/buildTransitive/go.lib.output.targets. .NET's default filled 9 GB beside 175 MB for a build of most of the
      standard library (P1, 2026-12-26, linux-x64). In 1.26.12.2 the copies stayed the default, since k8s.io/api's test program

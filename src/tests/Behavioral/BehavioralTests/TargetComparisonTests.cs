@@ -301,9 +301,6 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckArraySliceKeepsItsObject() => CheckTarget("ArraySliceKeepsItsObject");
 
     [TestMethod]
-    public void CheckArrayViewBesideReferences() => CheckTarget("ArrayViewBesideReferences");
-
-    [TestMethod]
     public void CheckAssertExactType() => CheckTarget("AssertExactType");
 
     [TestMethod]
@@ -2165,9 +2162,6 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckInitStatementScope() => CheckTarget("InitStatementScope");
-
-    [TestMethod]
-    public void CheckInlineArrayElementFields() => CheckTarget("InlineArrayElementFields");
 
     [TestMethod]
     public void CheckInlineArrayFields() => CheckTarget("InlineArrayFields");
@@ -4057,9 +4051,6 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
 
     [TestMethod]
-    public void CheckReflectInlineArrayMatrix() => CheckTarget("ReflectInlineArrayMatrix");
-
-    [TestMethod]
     public void CheckReflectNeighbourTypes() => CheckTarget("ReflectNeighbourTypes");
 
     [TestMethod]
@@ -5516,9 +5507,6 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWaitGroupValue() => CheckTarget("WaitGroupValue");
-
-    [TestMethod]
-    public void CheckWeakPointersOfConvertedPointers() => CheckTarget("WeakPointersOfConvertedPointers");
 
     [TestMethod]
     public void CheckWholeValueAndItsParts() => CheckTarget("WholeValueAndItsParts");

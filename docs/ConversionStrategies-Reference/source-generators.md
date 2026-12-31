@@ -652,7 +652,7 @@ both, a foreign value's adapter registered by a third assembly runs, and a regis
 run.
 <!-- The queueing initializer: src/gen/go2cs-gen/DeferredRegistration.cs:22
      (`public static string Initializer(string registry, string name)`). Its callers:
-     src/gen/go2cs-gen/ImplementGenerator.cs:2678 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
+     src/gen/go2cs-gen/ImplementGenerator.cs:2694 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
      src/gen/go2cs-gen/TypeGenerator.cs:983 (`DeferredRegistration.Initializer("ZeroFactories", "GoZeroFactories")`),
      src/gen/go2cs-gen/EscapeRegistryGenerator.cs:504 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
      src/gen/go2cs-gen/NativeArrayOpenerGenerator.cs:221
@@ -666,7 +666,7 @@ run.
      consumer runs the registrations that can name its key on a miss, then looks again:
      src/core/golib/AdapterRegistry.cs:179 (`GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType)`),
      src/core/golib/builtin.cs:1849 (`GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T))`),
-     src/core/golib/GoTypeOps.cs:356 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
+     src/core/golib/GoTypeOps.cs:371 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
      src/core/golib/GoReflect.VariadicRegistry.cs:51 (`GoDeferredRegistrations.EscapeRegistry.RunFor(familyType)`),
      src/core/golib/NativeArrayOpeners.cs:57 (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`), :67
      (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`),

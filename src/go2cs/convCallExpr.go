@@ -1283,11 +1283,6 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			pointerName := v.unsafePointerConversionName(callExpr.Fun)
 			targetTypeName = pointerName
 
-			// Go's unsafe RULE 5 over a reflect.Value's address methods (reflectAddressPointer.go).
-			if emission, ok := v.reflectAddressPointerEmission(arg); ok {
-				return emission
-			}
-
 			// Go's unsafe RULE 6 on a reflect header's Data field: `unsafe.Pointer(h.Data)` in ONE expression, with h a
 			// *reflect.StringHeader or *reflect.SliceHeader (spelled `h.Data`, `(*h).Data`, or the inline conversion's
 			// `.Data`). Go's pointer keeps what the header describes alive, and the number the field holds keeps nothing,

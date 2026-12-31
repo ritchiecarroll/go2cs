@@ -90,13 +90,12 @@ public class SliceNumberGivenBackTests
     }
 
     [TestMethod]
-    public void APointerValueCarriesItsBox()
+    public void APointerValueHasTheNumberOfItsUnsafePointer()
     {
         ж<@string> p = Ꮡ((@string)"a");
         @unsafe.Pointer word = reflect.ValueOf(p).UnsafePointer();
 
-        Assert.AreSame(p, word.RetainedSource);
-        Assert.AreEqual((uintptr)@unsafe.Pointer.FromPinnedBox(p), (uintptr)word, "under the number unsafe.Pointer(p) has");
+        Assert.AreEqual((uintptr)@unsafe.Pointer.FromPinnedBox(p), (uintptr)word);
     }
 
     private static ж<T> Ꮡs<T>(slice<T> s, nint index) => builtin.Ꮡ(s, index);

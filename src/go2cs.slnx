@@ -314,7 +314,6 @@
     <Project Path="tests/Behavioral/ArrayPointerInt64Index/ArrayPointerInt64Index.csproj" />
     <Project Path="tests/Behavioral/ArrayPointerShorterView/ArrayPointerShorterView.csproj" />
     <Project Path="tests/Behavioral/ArraySliceKeepsItsObject/ArraySliceKeepsItsObject.csproj" />
-    <Project Path="tests/Behavioral/ArrayViewBesideReferences/ArrayViewBesideReferences.csproj" />
     <Project Path="tests/Behavioral/AssertExactType/AssertExactType.csproj" />
     <Project Path="tests/Behavioral/AssertKeptMembers/AssertKeptMembers.csproj" />
     <Project Path="tests/Behavioral/AtomicValueTypedNilFunc/AtomicValueTypedNilFunc.csproj" />
@@ -626,7 +625,6 @@
     <Project Path="tests/Behavioral/InferredInterfaceArgument/InferredInterfaceArgument.csproj" />
     <Project Path="tests/Behavioral/InferredInterfaceArgument/seq/InferredInterfaceArgument.seq.csproj" />
     <Project Path="tests/Behavioral/IncDecIndexOrder/IncDecIndexOrder.csproj" />
-    <Project Path="tests/Behavioral/InlineArrayElementFields/InlineArrayElementFields.csproj" />
     <Project Path="tests/Behavioral/InlineArrayMatrix/InlineArrayMatrix.csproj" />
     <Project Path="tests/Behavioral/InlineArrayNamedTypes/InlineArrayNamedTypes.csproj" />
     <Project Path="tests/Behavioral/InlineArrayNamedTypes/wire/InlineArrayNamedTypes.wire.csproj" />
@@ -974,7 +972,6 @@
     <Project Path="tests/Behavioral/ReflectDefinedInterfaceType/ReflectDefinedInterfaceType.csproj" />
     <Project Path="tests/Behavioral/ReflectDefinedInterfaceType/lib/ReflectDefinedInterfaceType.lib.csproj" />
     <Project Path="tests/Behavioral/ReflectFieldByNameFunc/ReflectFieldByNameFunc.csproj" />
-    <Project Path="tests/Behavioral/ReflectInlineArrayMatrix/ReflectInlineArrayMatrix.csproj" />
     <Project Path="tests/Behavioral/ReflectStructOfArrays/ReflectStructOfArrays.csproj" />
     <Project Path="tests/Behavioral/ReflectStructOfUnexported/ReflectStructOfUnexported.csproj" />
     <Project Path="tests/Behavioral/ReflectStructOfUnexported/other/ReflectStructOfUnexported.other.csproj" />
@@ -2753,7 +2750,6 @@
     <Project Path="tests/Behavioral/VersionedImportSiblings/ylib3/ylib.v3.csproj" />
     <Project Path="tests/Behavioral/WaitGroupReuse/WaitGroupReuse.csproj" />
     <Project Path="tests/Behavioral/WaitGroupValue/WaitGroupValue.csproj" />
-    <Project Path="tests/Behavioral/WeakPointersOfConvertedPointers/WeakPointersOfConvertedPointers.csproj" />
     <Project Path="tests/Behavioral/WholeValueAndItsParts/WholeValueAndItsParts.csproj" />
     <Project Path="tests/Behavioral/WideConstMaskInt/WideConstMaskInt.csproj" />
     <Project Path="tests/Behavioral/WindowsCallbackInInit/WindowsCallbackInInit.csproj" />

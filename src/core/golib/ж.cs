@@ -471,11 +471,6 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
                 if (value is not IArray view || !check.Accepts(view))
                     throw notAnArrayOrSlice();
 
-                // A window on memory that is no T[], a row of an array of arrays held inline in its struct (GoInlineArrayDoor.WindowOver),
-                // has its storage: there is none to publish.
-                if (view.IsMemoryWindow)
-                    return view;
-
                 // Materializes the lazy backing on the boxed copy, and hands back the RAW backing
                 // reference — the identity token the fast path compares against. (Only the lazy
                 // wrappers reach here; everything whose Source is defined to copy was excluded by
@@ -542,7 +537,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (index > int.MaxValue)
             return builtin.FarElement(array, index);
 
-        return ж<Telem>.IsArrayPointee ? ж<Telem>.PlaceInMemory(new ElemRefBox<Telem>(array, (int)index)) : new ElemRefBox<Telem>(array, (int)index);
+        return new ElemRefBox<Telem>(array, (int)index);
     }
 
     /// <summary>
@@ -571,7 +566,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (index > int.MaxValue)
             return builtin.FarElement(array, (nint)index);
 
-        return ж<Telem>.IsArrayPointee ? ж<Telem>.PlaceInMemory(new ElemRefBox<Telem>(array, (int)index)) : new ElemRefBox<Telem>(array, (int)index);
+        return new ElemRefBox<Telem>(array, (int)index);
     }
 
     /// <summary>
@@ -939,10 +934,6 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // box's own storage. Any other T has no lazy backing and pins what it was given.
     private unsafe void* pinnedArrayData(IArray arr)
     {
-        // Such a window lies where its root holds it.
-        if (arr.IsMemoryWindow && GoArrayShape<T>.Of?.PointerToMemory(ref ValueSlot) is { NativeAddress: var address and not 0 })
-            return (void*)address;
-
         if (m_pin is null)
         {
             if (s_publishArrayBacking)
@@ -1078,13 +1069,6 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // The deep funnel's pointer-field word (NativeStructMarshal.CallDeep): the same conversion a syscall argument takes.
     nuint IGoReflectBox.NativeArgumentAddress() => MemoryAddress(this);
 
-    object IGoReflectBox.InMemory() => IsArrayPointee ? PlaceInMemory(this) : this;
-
-    // The pointer to an array that is a window on memory, a row of an array of arrays held inline in its struct, is the pointer to that memory,
-    // as `&x.m[1]` makes it from the struct. For an array pointee.
-    internal static ж<T> PlaceInMemory(ж<T> pointer) =>
-        !pointer.IsNilPointer && GoArrayShape<T>.Of?.PointerToMemory(ref pointer.ValueSlot) is { } memory ? memory : pointer;
-
     void IGoReflectBox.WriteBoxSlot(object? value)
     {
         if (IsNilPointer)
@@ -1122,9 +1106,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (!array.IndexIsValid(index))
             throw RuntimeErrorPanic.IndexOutOfRange(index, array.Length);
 
-        object element = GoReflect.ElementAliasAt((IGoReflectSequence)array, index);
-
-        return element is IGoReflectBox box ? box.InMemory() : element;
+        return GoReflect.ElementAliasAt((IGoReflectSequence)array, index);
     }
 
     // ---- the dereference operator and equality operators ----
@@ -1274,10 +1256,6 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // the value, and a window over its old address would read and write whatever is there now.
     internal static unsafe ж<T> FromNumber(uintptr value, object? carried, nint arrayLength, Func<nuint, nint, object?, object?, ж<T>?>? arrayOpener, bool bare = false)
     {
-        // Moved out of the array it was made from, into the field, the row or the element beside it.
-        if (carried is NativeBox<byte> moved && moved.IsOutside<T>((nuint)value.Value) && resolveBeside(moved, (nuint)value.Value) is { } beside)
-            return beside;
-
         // A pointer to MANAGED storage has no address to have been converted from: what a
         // reflect projection handed out was an order token (see ManagedPointerTokens). Recover
         // the box that token named, so the result aliases the very storage the reflect Value
@@ -1449,14 +1427,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             if (resolveCarried(carried, (nuint)value.Value) is { } own)
                 return own;
 
-            heldField = viewHeldField(ref value, ref carried, ref resolved);
-
-            // Nobody did arithmetic where the number is that of a live pointer to a field or an element, `(*byte)(unsafe.Pointer(&t.m))`
-            // over a struct m that holds a string. Such a pointer has a place but no bytes to read, as one to t has (arm 2a).
-            if (!heldField && (carried ?? resolved) is INilPointer { IsNilPointer: false } place && place.PointerOrderToken == (nuint)value.Value)
-                return new NativeBox<T>((nuint)value.Value, retainedSource: place, aliasesAnOrderToken: true);
-
-            if (!heldField)
+            if (!(heldField = viewHeldField(ref value, ref carried, ref resolved)))
                 throw RuntimeErrorPanic.UnsafePointerArithmeticWithoutAddress();
         }
 
@@ -1615,7 +1586,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // What the pointer CARRIED is kept here and only here, and only where the resolve kept nothing: a number that
         // missed the registry (an interior address of Go memory: only a box's own address is registered) used to
         // mint a box with no source and no pin under a pointer still in use.
-        if (resolved is null && carried is NativeBox<byte> mover && mover.Onward<T>((nuint)value.Value) is { } onward)
+        if (resolved is null && carried is NativeBox<byte> moved && moved.Onward<T>((nuint)value.Value) is { } onward)
             return onward;
 
         return new NativeBox<T>((nuint)value.Value, retainedSource: NativeDerivation.KeptResolved(resolved, aliasesAnOrderToken) ?? NativeDerivation.Kept(carried), aliasesAnOrderToken: aliasesAnOrderToken);
@@ -1650,17 +1621,6 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
     private static ж<T>? resolveCarried(object? carried, nuint number) =>
         ManagedPointerTokens.CarriedAt(carried, number, out nuint offset) is { } root ? root as ж<T> is { } itself && offset == 0 ? itself : resolveInterior(root, offset, fromArm3: true) : null;
-
-    // `(*Mid)(unsafe.Add(unsafe.Pointer(&o.Rows), 48))` is &o.Tail[1] where Tail lies after Rows. Rows has storage of its own, and
-    // the address is past its end, but the pointer to the field knows the variable that the field is in: the pointer is the one
-    // that the same move from &o answers. An element knows its array alone, so a move from &o.Rows[0] finds nothing here.
-    private static ж<T>? resolveBeside(NativeBox<byte> moved, nuint address)
-    {
-        if (!DerivedPlaces.TryNumber(moved, address, out INilPointer source, out nuint number))
-            return null;
-
-        return resolveCarried(source, number) ?? (ManagedPointerTokens.IsTaggedToken(number) ? resolveElementSibling(number) : null);
-    }
 
     private static ж<T>? resolveInterior(object baseBox, nuint offset, bool fromArm3)
     {
@@ -1906,10 +1866,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     [MethodImpl(MethodImplOptions.NoInlining)]
     private bool nativeIdentityEquals(ж<T> other, nuint address, nuint otherAddress, out bool equal)
     {
-        equal = address == otherAddress ||
-            (address == 0 ? DerivedPlaces.IsPlaceOf(other, otherAddress, this) :
-             otherAddress == 0 ? DerivedPlaces.IsPlaceOf(this, address, other) : DerivedPlaces.IsOnePlace(this, address, other, otherAddress));
-
+        equal = address == otherAddress || (address == 0 ? DerivedPlaces.IsPlaceOf(other, otherAddress, this) : otherAddress == 0 && DerivedPlaces.IsPlaceOf(this, address, other));
         return true;
     }
 }

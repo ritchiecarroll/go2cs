@@ -11,7 +11,7 @@ convert, what behaves differently from Go, and what costs more than in Go. For s
      nothing still true and user-facing was dropped. Figures that no standing process re-measures are stated in words;
      each comment keeps the measured numbers. The pre-tightening text is this file at master 091935257c. -->
 
-This page describes go2cs 1.26.12.2, the current release. Where an earlier release differs, it says so.
+This page describes go2cs 1.26.12.3, the current release. Where an earlier release differs, it says so.
 <!-- 2026-12-04 (G), the .5 release day pass (claude/g-dot5-release-docs on master b84fd81611, COORD dispatch
      20261204T074925Z item 4): every "on the master branch" that describes what 1.26.11.2 ships is restated for that
      release, in the present tense; each "In go2cs 1.26.11.1" contrast is kept. -->
@@ -1077,7 +1077,7 @@ verdict, by full test name. That leaves some things out:
 * **Tests only.** Examples, benchmarks and fuzz targets never run, and there is no race detector. A program that calls
   `testing.Main`, runs the result of `testing.MainStart`, gives `testing.RunExamples` a list, or gives
   `testing.RunBenchmarks` one with `-test.bench` set, panics with a text that says so.
-  <!-- src/go2cs/testConversion.go:4611 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+  <!-- src/go2cs/testConversion.go:4674 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
        Example- and Benchmark-only test files are left out of the compile set, :881
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.

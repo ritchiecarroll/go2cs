@@ -107,12 +107,12 @@ internal interface ISliceBacking
 
         // Go's Value.Grow reaches growslice here (reflect_growslice asks for the old length plus extra), so the
         // capacity is append's own, and the malloc is charged as growslice's is.
-        // An unnamed array element is sized by value: an element of the slice, else the length the slice
-        // recorded at its creation (a slice that has neither grows unrounded, and is recorded as such).
+        // An unnamed array element is sized by value: an element, else the length recorded at the slice's creation (with neither: unrounded).
+        slice<T> kept = s.slice(0, s.Capacity); // what lies between the length and the capacity is kept too (append drops it): SetLen shows it
         nint[]? elemDims = null;
 
         if (GoGrowthFacts<T>.SizedByValue)
-            elemDims = length > 0 ? GoGrowthFacts<T>.ValueDims(s[0]) : GoReflect.SliceElemArrayDims(s);
+            elemDims = kept.Length > 0 ? GoGrowthFacts<T>.ValueDims(kept[0]) : GoReflect.SliceElemArrayDims(s);
 
         nint capacity = slice<T>.GrowCapacity(s, length + extra, elemDims);
         T[] backing = AllocationCounter.NewArray<T>(capacity);
@@ -121,7 +121,7 @@ internal interface ISliceBacking
         // chunk, where a per-element ref indexer walk is orders of magnitude slower than the memmove a Span copy is. An
         // element that owns array storage is then copied on its own (GoElementCopy.CloneInto), so the old backing and the
         // new one share no inner array.
-        GoElementCopy.CloneInto<T>(s.ToSpan(), backing.AsSpan(0, (int)length));
+        GoElementCopy.CloneInto<T>(kept.IsNativeStructWindow ? kept.NativeStructValues() : kept.ToSpan(), backing.AsSpan(0, (int)kept.Length));
 
         // The new tail is Go's zero value of the element, which for an unnamed array is an array OF ITS LENGTH:
         // default(array<E>) has length 0, and SetLen or extendSlice exposes the tail. encoding/gob's decodeArrayHelper
@@ -130,7 +130,7 @@ internal interface ISliceBacking
         // keeps the record too, for a slice grown from empty, which has no element to observe.
         if (elemDims is { Length: > 0 })
         {
-            for (nint i = length; i < capacity; i++)
+            for (nint i = kept.Length; i < capacity; i++)
                 backing[i] = (T)GoReflect.MakeSizedArray(typeof(T), elemDims, 0);
 
             return GoReflect.WithElemDims(new slice<T>(backing, 0, length), elemDims);

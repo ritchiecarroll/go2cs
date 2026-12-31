@@ -57,7 +57,7 @@ func main() {
 `,
 	})
 
-	output, exit := runCLIExit(t, module, "-go2cspath", t.TempDir(), ".", out)
+	output, exit := runCLIExit(t, module, "-inline-arrays=+...", "-go2cspath", t.TempDir(), ".", out)
 
 	if exit != 0 || strings.Contains(output, "GO2CS2009:") {
 		t.Fatalf("exit %d:\n%s", exit, output)

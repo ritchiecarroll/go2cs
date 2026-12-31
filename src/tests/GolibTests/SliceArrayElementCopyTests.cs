@@ -117,6 +117,22 @@ public class SliceArrayElementCopyTests
         AssertPairs(appended, "append(nil, pack...)");
     }
 
+    // Go's reflect_growslice keeps what lies between the length and the capacity, which append drops.
+    [TestMethod]
+    public void ReflectGrowKeepsTheSpareElements()
+    {
+        var grown = (slice<int>)GoReflect.GrowSlice(new slice<int>([1, 2, 3])[..1], typeof(int), 5)!;
+        CollectionAssert.AreEqual(new[] { 1, 2, 3, 0, 0, 0 }, grown[..6].ToSpan().ToArray());
+
+        slice<array<nint>> rows = new([new array<nint>([1, 2]), new array<nint>([3, 4])]);
+        var grownRows = (slice<array<nint>>)GoReflect.GrowSlice(rows[..0], typeof(array<nint>), 3)!;
+        Assert.AreEqual((nint)4, grownRows[..3][1][1]);
+        Assert.AreEqual((nint)2, grownRows[..3][2].Length);
+
+        rows[1][1] = 40;
+        Assert.AreEqual((nint)4, grownRows[..3][1][1], "the grown slice has elements of its own");
+    }
+
     [TestMethod]
     public void ReflectGrowCopiesTheMovedElements()
     {

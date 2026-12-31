@@ -100,10 +100,6 @@ internal sealed class FuncViewBox<TDst> : ж<TDst>, IReinterpretView, IPointerNu
 
     public override object ReferentObject => ((INilPointer)m_source).ReferentObject;
 
-    private protected override object? ViewSource => m_source;
-
-    private protected override object CopyOver(object? source, nuint address) => new FuncViewBox<TDst>((IReinterpretSource)source!);
-
     // Its number is the variable's.
     nuint IPointerNumberForwarder.ForwardedNumber() => ((INilPointer)m_source).StableAddress();
 

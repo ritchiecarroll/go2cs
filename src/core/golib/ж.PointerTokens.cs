@@ -694,8 +694,8 @@ namespace go;
         if (!IsTaggedToken(number) || carried is not INilPointer { IsNilPointer: false } pointer)
             return null;
 
-        // The whole object where it is a box. An element's is an array, and the element itself is asked, for a field too.
-        object root = pointer.ReferentObject is IGoReflectBox whole ? whole : NativeDerivation.OutermostSource(carried);
+        // The whole object where it is a box; an element's is an array, and the element itself is asked.
+        object root = pointer.ReferentObject is IGoReflectBox whole ? whole : carried;
         nuint token = CurrentToken(root);
 
         if (token == 0 || token >> 32 != number >> 32 || number < token)

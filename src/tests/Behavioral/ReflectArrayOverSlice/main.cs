@@ -28,7 +28,7 @@ internal static void number<T, Tᴺ>(@string name, slice<T> s, T w) {
     var sʗ1 = s;
     @try(name + " number"u8, [GoFunc("number[...].func1")] () => {
         var t = reflect.TypeFor<Tᴺ>();
-        var p = reflect.NewAt(t, reflect.ValueOf(sʗ1).PointerPointer());
+        var p = reflect.NewAt(t, (@unsafe.Pointer)reflect.ValueOf(sʗ1).Pointer());
         fmt.Println(p.Elem().Interface());
         p.Elem().Set(reflect.ValueOf((w.ΔCopy()).OrTypedNilOf()));
         var evalᴛ1 = p.Interface();
@@ -36,7 +36,7 @@ internal static void number<T, Tᴺ>(@string name, slice<T> s, T w) {
     });
     var sʗ2 = s;
     @try(name + " number, direct"u8, [GoFunc("number[...].func2")] () => {
-        var p = @unsafe.Pointer.To<T>(reflect.ValueOf(sʗ2).PointerPointer());
+        var p = @unsafe.Pointer.To<T>((@unsafe.Pointer)reflect.ValueOf(sʗ2).Pointer());
         fmt.Println((p.ValueSlot.ΔCopy()).OrTypedNilOf(), p == Ꮡ(sʗ2, 0));
     });
     var sʗ3 = s;
@@ -46,12 +46,12 @@ internal static void number<T, Tᴺ>(@string name, slice<T> s, T w) {
     });
     var sʗ4 = s;
     @try(name + " pointer's number"u8, [GoFunc("number[...].func4")] () => {
-        var p = reflect.NewAt(reflect.TypeFor<Tᴺ>(), reflect.ValueOf(Ꮡ(sʗ4, 1)).PointerPointer());
+        var p = reflect.NewAt(reflect.TypeFor<Tᴺ>(), (@unsafe.Pointer)reflect.ValueOf(Ꮡ(sʗ4, 1)).Pointer());
         fmt.Println(p.Elem().Interface());
     });
     var sʗ5 = s;
     @try(name + " UnsafeAddr"u8, [GoFunc("number[...].func5")] () => {
-        var p = reflect.NewAt(reflect.TypeFor<Tᴺ>(), reflect.ValueOf(sʗ5).Index(1).UnsafeAddrPointer());
+        var p = reflect.NewAt(reflect.TypeFor<Tᴺ>(), (@unsafe.Pointer)reflect.ValueOf(sʗ5).Index(1).UnsafeAddr());
         fmt.Println(p.Elem().Interface());
     });
 }
@@ -66,28 +66,16 @@ internal static void views(@string name, any s, reflect.Type t, any w) {
         fmt.Println(s);
     });
     var vʗ2 = v;
-    @try(name + " element"u8, [GoFunc("views.func2")] () => {
-        var a = reflect.NewAt(t, vʗ2.Index(1).Addr().UnsafePointer()).Elem();
-        fmt.Println(a.Interface(), a.Len());
-        a.Index(1).Set(reflect.ValueOf(w));
-        fmt.Println(s);
-    });
-    var vʗ3 = v;
-    @try(name + " convert"u8, [GoFunc("views.func3")] () => {
-        var a = vʗ3.Slice(0, 2).Convert(reflect.PointerTo(t)).Elem();
+    @try(name + " convert"u8, [GoFunc("views.func2")] () => {
+        var a = vʗ2.Slice(0, 2).Convert(reflect.PointerTo(t)).Elem();
         a.Index(0).Set(reflect.ValueOf(w));
         fmt.Println(s, a.Interface());
     });
-    var vʗ4 = v;
-    @try(name + " array of the slice"u8, [GoFunc("views.func4")] () => {
-        var a = vʗ4.Slice(1, 3).Convert(t);
+    var vʗ3 = v;
+    @try(name + " array of the slice"u8, [GoFunc("views.func3")] () => {
+        var a = vʗ3.Slice(1, 3).Convert(t);
         fmt.Println(a.Interface());
     });
-}
-
-internal partial struct main_h /*dyn*/ {
-    public nint N;
-    public array<@string> A = new(3);
 }
 
 internal static void main() {
@@ -98,7 +86,7 @@ internal static void main() {
     number<S, S>("struct", slice<S>([new(1, "a"), new(2, "b"), new(3, "c")]), new S(9, "z"));
     @try("string's bytes", [GoFunc("main.func1")] () => {
         @string s = "hello";
-        var p = reflect.NewAt(reflect.TypeFor<byte>(), reflect.ValueOf(s).PointerPointer());
+        var p = reflect.NewAt(reflect.TypeFor<byte>(), (@unsafe.Pointer)reflect.ValueOf(s).Pointer());
         fmt.Println(p.Elem().Interface());
     });
     views("int", slice<nint>([1, 2, 3]), reflect.TypeOf(new nint[]{}.array(2)), (nint)9);
@@ -145,11 +133,6 @@ internal static void main() {
         fmt.Println(Ꮡb.Value);
     });
     @try("named", [GoFunc("main.func7")] () => {
-        var s = slice<@string>(["a", "b", "c"]);
-        var v = reflect.NewAt(reflect.TypeOf(new pair(new @string[2].array())), reflect.ValueOf(s).Index(1).Addr().UnsafePointer());
-        var p = v.Interface()._<ж<pair>>();
-        p.Value[1] = "q";
-        fmt.Println(s, v.Type(), p.Value.Clone());
         var n = slice<nint>([1, 2, 3]);
         var m = reflect.NewAt(reflect.TypeOf(new ints(new nint[2].array())), reflect.ValueOf(n).UnsafePointer()).Interface()._<ж<ints>>();
         m.Value[1] = 7;
@@ -187,7 +170,7 @@ internal static void main() {
     });
     @try("number", [GoFunc("main.func10")] () => {
         var s = slice<@string>(["a", "b", "c", "d"]);
-        var a = @unsafe.Pointer.ToArrayOf<@string>(reflect.ValueOf(s).PointerPointer(), 2);
+        var a = @unsafe.Pointer.ToArrayOf<@string>((@unsafe.Pointer)reflect.ValueOf(s).Pointer(), 2);
         a.Value[1] = "q";
         var v = reflect.NewAt(reflect.TypeOf(new @string[]{}.array(2)), (@unsafe.Pointer)(reflect.ValueOf(s).Pointer() + 2 * /* unsafe.Sizeof(s[0]) */ (uintptr)16)).Elem();
         v.Index(1).SetString("r");
@@ -196,11 +179,11 @@ internal static void main() {
         var n = slice<int32>([1, 2, 3, 4]);
         var b = @unsafe.Pointer.ToArray<int32>((@unsafe.Pointer)(reflect.ValueOf(n).Pointer() + 4), 2);
         b.ElementRef(1) = 9;
-        v = reflect.NewAt(reflect.TypeOf(new int32[]{}.array(2)), reflect.ValueOf(n).PointerPointer()).Elem();
+        v = reflect.NewAt(reflect.TypeOf(new int32[]{}.array(2)), (@unsafe.Pointer)reflect.ValueOf(n).Pointer()).Elem();
         v.Index(0).SetInt(8);
         var evalᴛ4 = v.Interface();
         fmt.Println(n, b.Value.Clone(), evalᴛ4);
-        var c = @unsafe.Pointer.View<int32>(reflect.ValueOf(n).PointerPointer(), 0, 4, 4, 1048576);
+        var c = @unsafe.Pointer.View<int32>((@unsafe.Pointer)reflect.ValueOf(n).Pointer(), 0, 4, 4, 1048576);
         c[3] = 5;
         fmt.Println(n, c);
     });
@@ -209,14 +192,7 @@ internal static void main() {
         fmt.Println(reflect.NewAt(reflect.TypeOf(new @string[]{}.array()), reflect.ValueOf(s).UnsafePointer()).Elem().Len());
         fmt.Println(reflect.NewAt(reflect.TypeOf(new @string[]{}.array(2)), nil).IsNil());
     });
-    @try("field", [GoFunc("main.func12")] () => {
-        ref var h = ref heap<main_h>(new main_h(1, array<@string>(["a", "b", "c"])), out var Ꮡh);
-        @unsafe.Pointer p = reflect.ValueOf(Ꮡh).Elem().Field(1).Index(1).Addr().UnsafePointer();
-        var v = reflect.NewAt(reflect.TypeOf(new @string[]{}.array(2)), p).Elem();
-        v.Index(1).SetString("z");
-        var evalᴛ5 = v.Interface();
-        fmt.Println(Ꮡh.Value.ΔClone(), evalᴛ5);
-    });
+    @try("laid", laid);
 }
 
 partial struct pair /*[2]@string*/;

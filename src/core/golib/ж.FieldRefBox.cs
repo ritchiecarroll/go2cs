@@ -126,7 +126,7 @@ internal interface IFirstFieldView
 
 [EditorBrowsable(EditorBrowsableState.Never)] public sealed partial class FieldRefBox<T> : ж<T>, INativeRooted, IInteriorPointer, IExactOrderToken, IFirstFieldView, IReinterpretView, IPackageLevelStorage
 {
-    private object m_source; // one for the pointer's life: only CopyOver writes it, to a copy that nobody has yet
+    private readonly object m_source;
     private readonly FieldRefFunc<T> m_accessor;
     private readonly Delegate m_token;
 
@@ -338,18 +338,7 @@ internal interface IFirstFieldView
     // Consistent with Equals on both arms: a native-rooted reference hashes by the address it compares
     // by (NativeBox hashes the same number), every other one by its source identity.
     public override int GetHashCode() =>
-        NativeSlotAddress is var address and not 0 ? golib.DerivedPlaces.HashOf(this, address) : IsArrayPointee && TryArrayHash(out int hash) ? hash :
-        !IsManagedExact && NativeDerivation.ViewUnder(this) is { } view && !TargetsSharedZeroSizeSlot ? inlineElementHash(view) : SourceIdentityHash(m_source);
-
-    // A field of an element of an array held inline, `&h.rows[1].n`, hashes by its own address, as the moved pointer does that equals it.
-    // Its element's hash is the hash of the place where the element starts: over a []byte, that of another byte.
-    private unsafe int inlineElementHash(INativeIdentity view)
-    {
-        nuint address = (nuint)Unsafe.AsPointer(ref ValueSlot);
-        int hash = golib.DerivedPlaces.HashOf(view, address);
-        GC.KeepAlive(this);
-        return hash;
-    }
+        NativeSlotAddress is var address and not 0 ? golib.DerivedPlaces.HashOf(this, address) : IsArrayPointee && TryArrayHash(out int hash) ? hash : SourceIdentityHash(m_source);
 
     /// <inheritdoc/>
     bool INativeRooted.IsNativeRooted => IsNativeRootedView;
@@ -534,13 +523,6 @@ internal interface IFirstFieldView
     // allocation of its own. The chain is finite — each `of` wraps a strictly outer pointer.
     public override object ReferentObject =>
         m_source is INilPointer parent ? parent.ReferentObject : m_source;
-
-    private protected override object CopyOver(object? source, nuint address)
-    {
-        FieldRefBox<T> copy = (FieldRefBox<T>)base.CopyOver(source, address);
-        (copy.m_source, copy.m_views) = (source!, null);
-        return copy;
-    }
 
     // ---- the promoted-field identity arm (COORD 2026-10-12) ----
 

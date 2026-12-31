@@ -136,7 +136,7 @@ public class InlineArrayReflectionTests
     }
 
     [TestMethod]
-    public void AnArrayOfArraysIsReadWholeAndWrittenInPlace()
+    public void AnArrayOfArraysIsReadWholeAndItsAddressIsRefused()
     {
         Grid value = default;
         value.M[1] = new array3<int>(3, 4, 5);
@@ -146,32 +146,8 @@ public class InlineArrayReflectionTests
         Assert.AreEqual("[[0 0 0] [3 4 5]]", (string)go.fmt_package.Sprintf("%v", m.Interface()));
         Assert.AreEqual(4L, (long)m.Index(1).Index(1).Int());
 
-        // Through a pointer to the struct: each row is a window on its place there.
-        StandardBox<Grid> box = new(value);
-        m = reflect.ValueOf(box).Elem().Field(0);
-
-        m.Index(1).Index(2).SetInt(60);
-        Assert.AreEqual(60, box.Value.M[1][2]);
-
-        box.Value.M[0][0] = 70;
-        Compact();
-        Assert.AreEqual(70L, m.Index(0).Index(0).Int());
-
-        // A whole row, and the whole array, go into the struct; what was taken from it before sees them.
-        reflect.Value row = m.Index(0);
-        m.Index(0).Set(m.Index(1));
-        Assert.AreEqual(60, box.Value.M[0][2]);
-        Assert.AreEqual(60L, row.Index(2).Int());
-
-        m.SetZero();
-        Assert.AreEqual(0, box.Value.M[1][2]);
-        Assert.AreEqual(0L, row.Index(2).Int());
-
-        static void Compact()
-        {
-            GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
-            GC.WaitForPendingFinalizers();
-        }
+        PanicException refused = Assert.ThrowsException<PanicException>(() => reflect.ValueOf(new StandardBox<Grid>(value)).Elem().Field(0));
+        StringAssert.Contains(refused.Message, "its elements are arrays held there too");
     }
 
     [TestMethod]

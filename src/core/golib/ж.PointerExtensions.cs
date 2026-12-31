@@ -433,8 +433,7 @@ namespace go;
         if (box.TryPinnedReinterpret<TDst>() is { } pinned)
             return pinned;
 
-        // An element of a view that was cut over a Go value is an address, and only the view says whose: the pointer keeps it.
-        ж<TDst> derived = ж<TDst>.FromNumber((uintptr)box, box.NativeIdentity != 0 ? NativeDerivation.Kept(box) : null);
+        ж<TDst> derived = (ж<TDst>)(uintptr)box;
 
         // THE UNPINNABLE CLASS — remember the source, because nothing else can recover it.
         //

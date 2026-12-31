@@ -175,11 +175,11 @@ var x = /* -0.0 */ 0.0D;
 
 Arithmetic on typed constants follows the same rule: `float32(0) * -1.5` is 0 in Go, and the C# product would be -0. `foldedSignedZeroConst` (`literalFloatConstFold.go`) writes the zero where a product or a quotient has one negative operand, and where a type rounds a negative constant to zero, whether the constant is converted (`float32(tiny)`) or named in a slot of that type (`var f float32 = tiny`), with `const tiny = -1e-60`. The same operations on variables keep the sign, as in Go.
 
-<!-- source: src/tests/Behavioral/LiteralFloatConstFold/LiteralFloatConstFold.go:52 -->
+<!-- source: src/tests/Behavioral/LiteralFloatConstFold/LiteralFloatConstFold.go:53 -->
 ```go
 product, quotient := float32(0)*-1.5, float64(0)/-2
 ```
-<!-- source: src/tests/Behavioral/LiteralFloatConstFold/LiteralFloatConstFold.cs.target:45 -->
+<!-- source: src/tests/Behavioral/LiteralFloatConstFold/LiteralFloatConstFold.cs.target:46 -->
 ```csharp
 var (product, quotient) = (/* float32(0) * -1.5 */ 0F, /* float64(0) / -2 */ 0D);
 ```
@@ -1039,7 +1039,7 @@ C# `int` arithmetic, which the C# compiler refuses when it overflows. The rule t
     uint32 b = unchecked((uint32)(4294901760UL));
     uint64 c = 1000000000000UL;
     nuint d = unchecked((nuint)(123456789000UL));
-    uintptr e = (nuint)(4000000000UL);
+    uintptr e = (nuint)(/* 2e9 + 2e9 */ 4000000000UL);
 ```
 
 A product that stays within `int32` keeps its operators (`var a uint64 = 3.0 + 4` is `uint64 a = 3 + 4;`), and a
