@@ -8,7 +8,7 @@ their full text.
 
 ---
 
-## January 2, 2027 — Modules convert faster, log lines name the right place, and many more programs match Go
+## December 31, 2026 — Modules convert faster, log lines name the right place, and many more programs match Go
 
 <!-- The date is the publish day; another day changes it here, in the README block, in news/release-1-26-12-3.md and in the link to this
      heading's anchor. The walkthrough program's size is as on the page. 2026-12-28 (P1; COORD's order

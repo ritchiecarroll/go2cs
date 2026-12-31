@@ -2,8 +2,8 @@
 
 ![go2cs](../images/go2cs-small.png)
 
-> The page of the January 2, 2027 announcement in the
-> [go2cs News Archive](../NEWS.md#january-2-2027--modules-convert-faster-log-lines-name-the-right-place-and-many-more-programs-match-go).
+> The page of the December 31, 2026 announcement in the
+> [go2cs News Archive](../NEWS.md#december-31-2026--modules-convert-faster-log-lines-name-the-right-place-and-many-more-programs-match-go).
 
 <!-- The date stands here, in NEWS.md (the heading), in README.md, and in the link to that heading's anchor.
      2026-12-28 (P1; COORD's order 20261228T230106Z): written from C1's notes of the union (claude/c1-next-union-notes), the
