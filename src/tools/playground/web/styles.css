@@ -163,7 +163,7 @@ button {
 }
 
 .page-end {
-  display: none; /* the header has the link; on a phone it has no room for it */
+  display: none; /* the header has these links; on a phone it has no room for them */
 }
 
 .header-link[hidden] {
@@ -1036,6 +1036,12 @@ html[data-theme="light"] .output-tabs .go-actions .go-run.kill {
 
 /* On a phone all four tabs and the Async twins box have to fit in one row. */
 @container pane (max-width: 420px) {
+  .sync-run span {
+    width: 54px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
   #source-tabs button {
     padding: 0 4px;
     font-size: 12px;
@@ -1069,12 +1075,26 @@ html[data-theme="light"] .output-tabs .go-actions .go-run.kill {
     display: none;
   }
 
+  .brand {
+    flex: none;
+  }
+
+  .brand strong {
+    width: min-content;
+    line-height: 1.1;
+    white-space: normal;
+  }
+
   .page-end {
-    display: block;
+    display: flex;
+    justify-content: center;
+    gap: 28px;
     padding: 14px;
-    color: var(--muted);
     font-size: 14px;
-    text-align: center;
+  }
+
+  .page-end a {
+    color: var(--muted);
   }
 
   .workspace {

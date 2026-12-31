@@ -83,7 +83,7 @@
         <div class="actions">
           <label class="sync-run" title="Run .NET whenever the Go program runs">
             <input id="sync-run" type="checkbox" checked>
-            <span>Run with Go</span>
+            <span>Run when Go runs</span>
           </label>
           <button id="convert-button" class="button secondary" type="button" disabled>Convert</button>
           <button id="run-button" class="button primary" type="button" disabled>Run</button>
@@ -130,7 +130,10 @@
       </section>
     </section>
   </main>
-  <a class="page-end" href="about.html" target="_blank">About this playground</a>
+  <footer class="page-end">
+    <a href="https://go2cs.net/#try-it-in-ten-minutes" target="_blank" rel="noopener noreferrer">Install go2cs</a>
+    <a href="about.html" target="_blank">About this playground</a>
+  </footer>
 
   <div id="tip" class="tip" role="tooltip" hidden><span id="tip-text"></span> <a id="tip-link" target="_blank" rel="noopener noreferrer"></a></div>
   <div id="twins-hint" class="tip twins-hint" role="status" hidden>

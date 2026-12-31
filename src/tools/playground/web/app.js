@@ -34,14 +34,18 @@
     busy: "The playground is busy. Try again in a moment."
   };
   const noServer = "The playground does not answer. The examples still run.";
+  const sourceChanged = "Go source changed";
+  const outdated = "The Go program has changed. Press Convert, or Run on the Go side.";
 
   let example = null;        // the example on show: { name, title, source, prepare, run }
   let prepared = "";         // the source the .NET side was made from, once it is built
   let shown = "";            // the source the C# on show belongs to
+  let statusBefore = "";     // what the C# side's status said before the source changed
   let converting = null;     // { controller } of a Convert under way
   let running = null;        // { controller, sides } of a run under way
   let activeOutput = "transpile";
   let awake = false;
+  let closed = "";           // why the server takes no program, once it has said so or did not answer
   let generatedScroll = 0;   // where the tree of generated files was left
 
   const stages = {
@@ -142,9 +146,13 @@
     if (example && editor.value === example.source) {
       showExample();
     } else if (stale()) {
-      conversionStatus.textContent = "Go source changed -- convert to refresh";
+      if (conversionStatus.textContent !== sourceChanged) statusBefore = conversionStatus.textContent;
+      conversionStatus.textContent = sourceChanged;
+    } else if (conversionStatus.textContent === sourceChanged) {
+      conversionStatus.textContent = statusBefore;
     }
     updateButtons();
+    render();
   }
 
   // The server may be asleep, and the first change to a program says that it will be needed soon.
@@ -163,6 +171,8 @@
   }
 
   function setConnection(state, text) {
+    if (state) closed = state === "offline" && text !== refusals.busy ? text : "";
+    render();
     $("#connection-dot").className = state;
     $("#connection-label").textContent = text;
   }
@@ -254,6 +264,11 @@
   // Go names the folder of a standard package it does not have, or has only as an experiment, and says no more.
   // The reason goes above Go's own words, which can be long.
   function missingPackages(text) {
+    const others = [...(text || "").matchAll(/no required module provides package ([^\s;]+)/g)];
+    if (others.length) {
+      const names = [...new Set(others.map(match => match[1]))].join(", ");
+      return `The playground has Go's standard library only, not ${names}.\n\n`;
+    }
     const missing = [...(text || "").matchAll(/(?:exclude all Go files in |is not in std \()\S*\/go(\d+\.\d+)[^/\s]*\/src\/([^\s)]+)/g)];
     if (!missing.length) return "";
     const names = [...new Set(missing.map(match => match[2]))].join(", ");
@@ -311,6 +326,8 @@
 
   // Asks the server and hands on its events. A record starts with "saved": its programs play back.
   async function ask(path, source, controller) {
+    const wasClosed = closed;
+    closed = "";
     const query = new URLSearchParams(twins.checked ? { twins: "1" } : {});
     if (running?.sides.length === 1) query.set("side", running.sides[0]);
     const response = await fetch(`${server}${path}?${query}`, { method: "POST", body: source, signal: controller.signal });
@@ -331,6 +348,10 @@
         else receive(event);
       }
       if (done) break;
+    }
+    if (wasClosed && !closed) {
+      awake = false;
+      wake();
     }
     if (saved) await play(run, controller);
   }
@@ -434,6 +455,10 @@
     running = converting = null;
     work?.controller.abort();
     if (work) shown = prepared = "\0";
+    if (stages.go.status === "running") {
+      stages.go.status = "killed";
+      goStatus.textContent = "Go process killed";
+    }
   }
 
   async function formatSource() {
@@ -490,6 +515,16 @@
     conversionStatus.textContent = "Running .NET...";
   }
 
+  // What a side shows while the program is not the one its output belongs to: first that it has changed, or that
+  // the server takes no program, and then the old output, without its mark.
+  function asShown(stage) {
+    if (!shown || !stale() || running || converting || (stage === stages.go && !closed)) return stage;
+    const text = closed ? `${closed} Press Reset for this example's own program.` : outdated;
+    const done = !["idle", "running"].includes(stage.status) && stage.segments.at(-1)?.text.trim() !== closed;
+    const old = done ? [{ kind: outputSystem, text: "\n\n" }, ...stage.segments] : [];
+    return { status: "idle", segments: [{ kind: outputSystem, text }, ...old], millis: stage.millis };
+  }
+
   let drawing = 0;
   function render() {
     if (!drawing) drawing = requestAnimationFrame(draw);
@@ -498,10 +533,10 @@
   function draw() {
     drawing = 0;
     for (const button of outputTabs.querySelectorAll("[data-output]")) {
-      button.className = stages[button.dataset.output].status;
+      button.className = asShown(stages[button.dataset.output]).status;
       button.setAttribute("aria-selected", String(button.dataset.output === activeOutput));
     }
-    goTab.className = stages.go.status;
+    goTab.className = asShown(stages.go).status;
     drawStage(stages.go, $("#go-output"), $("#go-timing"), $("#go-scroll"));
     drawStage(stages[activeOutput], $("#output-view"), $("#output-timing"), $("#output-scroll"));
   }
@@ -511,19 +546,21 @@
   const inView = new Map();
   function drawStage(stage, view, timing, scroll) {
     const atEnd = scroll.scrollTop > 0 && scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 4;
-    view.replaceChildren(...stage.segments.map((segment, i) => {
+    const now = asShown(stage);
+    view.replaceChildren(...now.segments.map((segment, i) => {
       const span = document.createElement("span");
       span.className = `output-${segment.kind}`;
-      const open = stage.status === "running" && i === stage.segments.length - 1;
+      const open = now.status === "running" && i === now.segments.length - 1;
       if (segment.kind === outputStdout) appendProgramOutput(span, segment.text, open);
       else span.textContent = segment.text;
       return span;
     }));
     timing.textContent = stage.millis ? seconds(stage) : "";
     explainTiming(timing, stage);
-    if (inView.get(scroll) !== stage) scroll.scrollTo(0, 0);
+    const first = now === stage ? stage : stage.segments;   // that the program has changed is said in the first line
+    if (inView.get(scroll) !== first) scroll.scrollTo(0, 0);
     else if (atEnd) scroll.scrollTop = scroll.scrollHeight;
-    inView.set(scroll, stage);
+    inView.set(scroll, first);
   }
 
   const seconds = stage => `${(stage.millis / 1000).toFixed(2)}s`;
@@ -960,7 +997,7 @@
     }
   });
 
-  // The theme and Run with Go are remembered where the browser allows it.
+  // The theme and Run when Go runs are remembered where the browser allows it.
   const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* for this page only */ } };
   const recall = key => { try { return localStorage.getItem(key); } catch { return null; } };
   syncRun.checked = recall("go2cs-run-with-go") !== "false";
