@@ -689,15 +689,31 @@ button {
   padding: 0 10px;
   display: flex;
   align-items: center;
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 /* A run's time has a note, which hovering, focusing or tapping it shows. */
 .output-timing.explained {
   cursor: help;
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
+  text-decoration: underline dotted 1.5px var(--go);
+  text-underline-offset: 4px;
+}
+
+/* The faster of the two runs. */
+.output-timing.faster::before {
+  content: "";
+  width: 10px;
+  height: 15px;
+  margin-right: 5px;
+  background: var(--amber);
+  clip-path: polygon(65% 0, 0 58%, 42% 58%, 30% 100%, 100% 38%, 56% 38%);
+}
+
+html[data-theme="light"] .output-timing.faster::before {
+  background: #d98a00;
 }
 
 .output-timing.explained:focus-visible {
@@ -705,7 +721,8 @@ button {
   outline-offset: -2px;
 }
 
-.timing-tip {
+/* The note of a time or of the Async twins box, and the hint that points to that box. */
+.tip {
   position: fixed;
   z-index: 10;
   width: max-content;
@@ -723,8 +740,39 @@ button {
   pointer-events: none;
 }
 
-.timing-tip[hidden] {
+.tip[hidden],
+.tip a[hidden] {
   display: none;
+}
+
+/* The pointer may go from the box to the link. */
+.tip.with-link {
+  pointer-events: auto;
+}
+
+.tip a {
+  color: var(--go);
+  white-space: nowrap;
+}
+
+html[data-theme="light"] .tip a {
+  color: var(--go-dark);
+}
+
+.twins-hint {
+  max-width: min(330px, calc(100vw - 16px));
+  white-space: normal;
+  border-color: var(--cs-light);
+}
+
+.twins-hint svg {
+  position: absolute;
+  bottom: 100%;
+  fill: none;
+  stroke: var(--cs-light);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .output-scroll {
@@ -983,6 +1031,24 @@ html[data-theme="light"] .output-tabs .go-actions .go-run.kill {
 
   .twins {
     padding: 0 6px;
+  }
+}
+
+/* On a phone all four tabs and the Async twins box have to fit in one row. */
+@container pane (max-width: 420px) {
+  #source-tabs button {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+
+  .twins {
+    padding: 0 4px;
+    gap: 4px;
+    font-size: 12px;
+  }
+
+  .twins label {
+    gap: 4px;
   }
 }
 

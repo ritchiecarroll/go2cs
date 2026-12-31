@@ -100,6 +100,7 @@
     $("#editor").scrollTo(0, 0);
     selectSourceView("code");
     showExample();
+    offerTwins();
   }
 
   // An example has one file for each way its goroutines can run.
@@ -498,10 +499,13 @@
 
   const seconds = stage => `${(stage.millis / 1000).toFixed(2)}s`;
 
-  // ---- What the time of a run means, on hover, focus or a tap ---------------------------------------------------
+  // ---- Notes on hover, focus or a tap: what a run's time means, and what async twins are -------------------------
 
-  const tip = $("#timing-tip");
+  const tip = $("#tip");
+  const tipLink = $("#tip-link");
+  const twinsBox = $("#twins-box");
   let tipFor = null;
+  let tipLeaves = 0;
 
   const aboutTiming = {
     go: "Go is usually faster than the converted C#. Much of Go's runtime and core library is emulated in C#, and for now matching Go's behavior has priority over speed.",
@@ -512,52 +516,129 @@
   function explainTiming(timing, stage) {
     const explained = stage.millis > 0 && stage === stages[timing.dataset.side];
     timing.classList.toggle("explained", explained);
+    timing.classList.toggle("faster", explained && faster() === timing.dataset.side);
     if (explained) {
       timing.tabIndex = 0;
-      timing.setAttribute("aria-describedby", tip.id);
+      timing.setAttribute("aria-describedby", "tip-text");
     } else {
       timing.removeAttribute("tabindex");
       timing.removeAttribute("aria-describedby");
       if (tipFor === timing) hideTip();
     }
-    if (tipFor === timing) showTip(timing);
+    if (tipFor === timing) showTimingTip(timing);
   }
 
   // Compares the two times as the page shows them, and only if both programs ran to their end.
-  function csharpWasFaster() {
+  function faster() {
     const { go, cs } = stages;
-    return go.status === "passed" && cs.status === "passed" && go.millis > 0 && cs.millis > 0 &&
-      parseFloat(seconds(cs)) < parseFloat(seconds(go));
+    if (go.status !== "passed" || cs.status !== "passed" || !go.millis || !cs.millis) return "";
+    const lead = parseFloat(seconds(cs)) - parseFloat(seconds(go));
+    return lead > 0 ? "go" : lead < 0 ? "cs" : "";
   }
 
-  function showTip(timing) {
+  function showTimingTip(timing) {
     if (!timing.classList.contains("explained")) return;
-    tipFor = timing;
-    tip.textContent = aboutTiming[timing.dataset.side] + (csharpWasFaster() ? "\n\nFor this particular program, C# happens to be faster." : "");
+    showTip(timing, aboutTiming[timing.dataset.side] + (faster() === "cs" ? "\n\nFor this particular program, C# happens to be faster." : ""));
+  }
+
+  function showTwinsTip() {
+    hideHint();
+    const about = twinsBox.querySelector("a");
+    showTip(twinsBox, $("#twins-about").textContent, { text: "Read about async twins", href: about.href });
+  }
+
+  // A time's note is above it. One with a link is below, where the box has room.
+  function showTip(anchor, text, link) {
+    clearTimeout(tipLeaves);
+    tipFor = anchor;
+    $("#tip-text").textContent = text;
+    tip.classList.toggle("with-link", Boolean(link));
+    tipLink.hidden = !link;
+    if (link) {
+      tipLink.textContent = link.text;
+      tipLink.href = link.href;
+    }
     tip.hidden = false;
-    // Above the time, and inside the window.
-    const at = timing.getBoundingClientRect();
-    const left = at.left + at.width / 2 - tip.offsetWidth / 2;
-    tip.style.left = `${Math.max(8, Math.min(left, document.documentElement.clientWidth - tip.offsetWidth - 8))}px`;
-    tip.style.top = `${Math.max(8, at.top - tip.offsetHeight - 8)}px`;
+    const at = anchor.getBoundingClientRect();
+    placeInWindow(tip, at.left + at.width / 2 - tip.offsetWidth / 2, link ? at.bottom + 8 : at.top - tip.offsetHeight - 8);
+  }
+
+  function placeInWindow(box, left, top) {
+    box.style.left = `${Math.max(8, Math.min(left, document.documentElement.clientWidth - box.offsetWidth - 8))}px`;
+    box.style.top = `${Math.max(8, top)}px`;
   }
 
   function hideTip() {
+    clearTimeout(tipLeaves);
     tipFor = null;
     tip.hidden = true;
   }
 
+  // A mouse that leaves has a moment to reach the note, which may have a link.
+  function leaveTip(event) {
+    if (event.pointerType !== "mouse") return;
+    if (!tip.classList.contains("with-link")) return hideTip();
+    clearTimeout(tipLeaves);
+    tipLeaves = setTimeout(hideTip, 300);
+  }
+
   for (const timing of document.querySelectorAll(".output-timing")) {
-    timing.addEventListener("pointerenter", () => showTip(timing));
-    timing.addEventListener("pointerleave", event => { if (event.pointerType === "mouse") hideTip(); });
-    timing.addEventListener("click", () => showTip(timing));
-    timing.addEventListener("focus", () => showTip(timing));
+    timing.addEventListener("pointerenter", () => showTimingTip(timing));
+    timing.addEventListener("pointerleave", leaveTip);
+    timing.addEventListener("click", () => showTimingTip(timing));
+    timing.addEventListener("focus", () => showTimingTip(timing));
     timing.addEventListener("blur", hideTip);
   }
-  document.addEventListener("pointerdown", event => { if (!event.target.closest(".output-timing")) hideTip(); });
+  twinsBox.addEventListener("pointerenter", showTwinsTip);
+  twinsBox.addEventListener("pointerleave", leaveTip);
+  twinsBox.addEventListener("focusin", event => { if (event.target.matches(":focus-visible")) showTwinsTip(); });
+  twinsBox.addEventListener("focusout", event => { if (!tip.contains(event.relatedTarget)) hideTip(); });
+  tip.addEventListener("pointerenter", () => clearTimeout(tipLeaves));
+  tip.addEventListener("pointerleave", leaveTip);
+  document.addEventListener("pointerdown", event => { if (!event.target.closest(".output-timing, #twins-box, #tip")) hideTip(); });
   document.addEventListener("keydown", event => { if (event.key === "Escape") hideTip(); });
   window.addEventListener("resize", hideTip);
   window.addEventListener("scroll", hideTip);
+
+  // ---- A hint for the examples that async twins make faster ------------------------------------------------------
+
+  const hint = $("#twins-hint");
+  const hints = { pi: "This program starts 5,000 goroutines. Tick Async twins to run its C# much faster." };
+  let hintEnds = 0;
+  // On a phone the box may be further down the page, so the hint waits until it can be seen.
+  const boxSeen = new IntersectionObserver(entries => { if (entries.at(-1).isIntersecting) showHint(); }, { threshold: 1 });
+
+  function offerTwins() {
+    hideHint();
+    if (hints[example.name] && !twins.checked) boxSeen.observe(twins);
+  }
+
+  function showHint() {
+    boxSeen.disconnect();
+    hint.querySelector("span").textContent = hints[example.name];
+    hint.hidden = false;
+    placeHint();
+    hintEnds = setTimeout(hideHint, 5000);
+  }
+
+  // The arrow ends at the box, and leaves the hint near its middle.
+  function placeHint() {
+    if (hint.hidden) return;
+    const arrow = hint.querySelector("svg");
+    const at = twins.getBoundingClientRect();
+    const end = at.left + at.width / 2;
+    placeInWindow(hint, end - hint.offsetWidth / 2 - 30, at.bottom + 42);
+    arrow.style.left = `${end - 35 - hint.getBoundingClientRect().left}px`;
+  }
+
+  function hideHint() {
+    clearTimeout(hintEnds);
+    boxSeen.disconnect();
+    hint.hidden = true;
+  }
+
+  window.addEventListener("resize", placeHint);
+  window.addEventListener("scroll", placeHint);
 
   // golang.org/x/tour/pic writes a picture as a single base64 PNG line prefixed
   // with IMAGE:, which the Tour renders as a picture rather than as text.
@@ -865,6 +946,7 @@
   twins.checked = recall("go2cs-async-twins") === "true";
   twins.addEventListener("change", () => {
     remember("go2cs-async-twins", String(twins.checked));
+    hideHint();
     switchTwins();
   });
 

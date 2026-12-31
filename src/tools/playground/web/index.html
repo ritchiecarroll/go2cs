@@ -94,9 +94,9 @@
         <button role="tab" type="button" data-view="package-info" aria-selected="false">Package Info</button>
         <button role="tab" type="button" data-view="project" aria-selected="false">Project</button>
         <button role="tab" type="button" data-view="generated" aria-selected="false" title="The code go2cs-gen's source generators wrote for this conversion">Generated Code</button>
-        <span class="twins">
-          <label title="Goroutines share a few threads instead of having one each. Experimental; it pays when thousands of them wait.">
-            <input id="twins" type="checkbox">
+        <span class="twins" id="twins-box">
+          <label>
+            <input id="twins" type="checkbox" aria-describedby="twins-about">
             <span>Async twins</span>
           </label>
           <a href="https://go2cs.net/AsyncTwins.html" target="_blank" rel="noopener noreferrer" aria-label="About async twins">?</a>
@@ -132,7 +132,12 @@
   </main>
   <a class="page-end" href="about.html" target="_blank">About this playground</a>
 
-  <div id="timing-tip" class="timing-tip" role="tooltip" hidden></div>
+  <div id="tip" class="tip" role="tooltip" hidden><span id="tip-text"></span> <a id="tip-link" target="_blank" rel="noopener noreferrer"></a></div>
+  <div id="twins-hint" class="tip twins-hint" role="status" hidden>
+    <svg width="44" height="40" viewBox="0 0 44 40" aria-hidden="true"><path d="M4 38C24 39 36 27 35 5M27 13 35 4l7 10"/></svg>
+    <span></span>
+  </div>
+  <span id="twins-about" hidden>Goroutines share a few threads instead of having one each. This is experimental. It helps when thousands of them wait at the same time.</span>
   <script src="app.js"></script>
 </body>
 </html>
