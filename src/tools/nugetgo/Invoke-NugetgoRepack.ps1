@@ -413,7 +413,7 @@ try {
     if ($Packs -contains 'release') {
         $releaseKit = Join-Path $kitDir 'release'
         $folderArgs = @('-Module', $Module, '-Package', @(Get-ChildItem -LiteralPath $releaseKit -Filter '*.nupkg')[0].FullName, '-RecurseRoot', $PR,
-            '-Folder', (Join-Path $Work 'kit/conversion'), '-Commit', $tHead, '-SdkVersion', $dotnetVer)
+            '-Flavors', (Join-Path $Work 'scratch-release/flavors'), '-Folder', (Join-Path $Work 'kit/conversion'), '-Commit', $tHead, '-SdkVersion', $dotnetVer)
         if ($ExampleRun) { $folderArgs += @('-ExampleRun', $ExampleRun) }
         & $pwsh -NoProfile -NonInteractive -File (Join-Path $T 'src/tools/nugetgo/New-NugetgoConversionRepository.ps1') @folderArgs | ForEach-Object { Say "conversion  $_" }
         if ($LASTEXITCODE) { Refuse "the conversion repository's folder is not complete" }

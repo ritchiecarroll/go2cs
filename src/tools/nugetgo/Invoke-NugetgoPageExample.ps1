@@ -33,13 +33,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'NugetgoPages.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'NugetgoLayout.psm1') -Force
 $text = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $Page).Path)
 $example = Get-NugetgoPageExample $text
 if ($example.Reasons.Count) { Write-Host "REFUSED: ${Page}: $($example.Reasons -join '; ')"; exit 1 }
 
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $packagesBefore = $env:NUGET_PACKAGES
-$work = Join-Path ([System.IO.Path]::GetTempPath()) ('nugetgo-example-' + [guid]::NewGuid().ToString('N'))
+$work = Join-Path (Get-NugetgoRealTempPath) ('nugetgo-example-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force $work | Out-Null
 $server = $null
 try {
