@@ -20,7 +20,7 @@ Functions written in assembly and parts of cgo do not convert, and some modules 
 
 ### The go2cs Playground
 
-Write some Go, read the C# it becomes, and run both side by side: https://play.go2cs.net
+Write some Go, read the C# it becomes, and run both side by side: [play.go2cs.net](https://play.go2cs.net)
 
 ## What runs with it
 
