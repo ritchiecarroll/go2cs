@@ -448,3 +448,4 @@ On COORD's word: claude/c1-candidate-1-26-12-3 moved 34c27ccd34 -> 6fe93a6590 (f
 
 ## 2026-12-31 21:20Z
 1.26.12.3 is on master (f23b0523c3), tag nuget-1.26.12.3. Issue list done: 6 opened again, 22 closed by hand, comments on 155 188 234. Waiting for COORD: 46 47 48 49 56 58 89 92 133 (merge did not close them), a text for 208, start of J625. Script relissues.py.
+208 commented. gqk.sh pins 1.26.12.2 now (the packages float to 1.26.*).
