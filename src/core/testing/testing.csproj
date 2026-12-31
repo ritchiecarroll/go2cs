@@ -7,7 +7,7 @@
     <Product>go2cs</Product>
     <Authors>$(Product) Authors</Authors>
     <Company>The $(Authors)</Company>
-    <Copyright>Copyright © 2018-2026 $(Company)</Copyright>
+    <Copyright>Copyright © 2018-2027 $(Company)</Copyright>
     <RepositoryUrl>https://github.com/ritchiecarroll/go2cs</RepositoryUrl>
     <!-- Hand-owned, but Go-SHAPED: this host declares the same lower-cased type names, Go zero
          values and nil-able references the converted corpus does, so it carries the same suppression

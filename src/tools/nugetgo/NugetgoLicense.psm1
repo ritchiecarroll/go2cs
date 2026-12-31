@@ -154,7 +154,7 @@ function Resolve-NugetgoCopyright {
 }
 
 # The last line of every packed third-party assembly's copyright: the go2cs-written scaffolding the conversion adds.
-$script:NugetgoScaffoldingCopyright = 'go2cs scaffolding: Copyright (c) 2018-2026 The go2cs Authors'
+$script:NugetgoScaffoldingCopyright = 'go2cs scaffolding: Copyright (c) 2018-2027 The go2cs Authors'
 $script:Go2csHolder = 'The go2cs Authors'
 
 # Returns @{ Copyright; Skip; Reason }: the copyright attribute a packed library assembly carries (owner ruling

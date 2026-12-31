@@ -53,7 +53,7 @@ var metadataDerivations = map[string]string{
 	"AssemblyTitle":  "$(Description)",
 	"Authors":        "$(Product) Authors",
 	"Company":        "The $(Authors)",
-	"Copyright":      "Copyright © 2018-2026 $(Company)",
+	"Copyright":      "Copyright © 2018-2027 $(Company)",
 	"RepositoryUrl":  "https://github.com/ritchiecarroll/go2cs",
 	"RepositoryType": "git",
 }

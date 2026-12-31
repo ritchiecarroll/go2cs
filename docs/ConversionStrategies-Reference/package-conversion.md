@@ -1037,7 +1037,7 @@ projects prefix `Description` with prose of their own, their nuget.org copy, and
 <AssemblyTitle>$(Description)</AssemblyTitle>
 <Authors>$(Product) Authors</Authors>
 <Company>The $(Authors)</Company>
-<Copyright>Copyright © 2018-2026 $(Company)</Copyright>
+<Copyright>Copyright © 2018-2027 $(Company)</Copyright>
 <RepositoryUrl>https://github.com/ritchiecarroll/go2cs</RepositoryUrl>
 <RepositoryType>git</RepositoryType>
 <ApplicationIcon>go2cs.ico</ApplicationIcon>

@@ -8,7 +8,7 @@
     <version>$version$</version>
     <title>go2cs converter</title>
     <authors>go2cs Authors</authors>
-    <copyright>Copyright © 2018-2026 The go2cs Authors</copyright>
+    <copyright>Copyright © 2018-2027 The go2cs Authors</copyright>
     <description>Converts Go source code into C# that reads like the Go it came from. Install with dotnet tool install -g go2cs; the first conversion downloads the Go release go2cs converts with.</description>
     <license type="expression">AGPL-3.0-only</license>
     <projectUrl>https://github.com/ritchiecarroll/go2cs</projectUrl>
