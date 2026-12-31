@@ -445,3 +445,6 @@ Each ends with exit 0 and converts all its packages, with both. Versions: client
 
 ## 2026-12-31 02:41Z
 On COORD's word: claude/c1-candidate-1-26-12-3 moved 34c27ccd34 -> 6fe93a6590 (fast-forward, read back). P5: 100 modules beside 1.26.12.2, nothing worse. Nothing more goes on the branch unless COORD names it. Next: the issue list, on COORD's word on Saturday January 2 that the release commit is on master; then J625, J619, J620.
+
+## 2026-12-31 21:20Z
+1.26.12.3 is on master (f23b0523c3), tag nuget-1.26.12.3. Issue list done: 6 opened again, 22 closed by hand, comments on 155 188 234. Waiting for COORD: 46 47 48 49 56 58 89 92 133 (merge did not close them), a text for 208, start of J625. Script relissues.py.
