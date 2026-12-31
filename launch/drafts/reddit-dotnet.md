@@ -22,6 +22,8 @@ The usual ways out are a second process, a native wrapper, or a rewrite that you
 turns Go source into C# that reads like the Go it came from and behaves the same. Goroutines, channels, `select` and `defer` included. No
 native code, no second process: you reference it, step through it in the debugger, and fix a bug in it on a Tuesday afternoon.
 
+**See it right now, in your browser:** https://play.go2cs.net. Pick an example or type your own Go, read the C# beside it, and run both.
+
 This is C# that I wrote by hand, calling Kubernetes' own Go client:
 
 ```csharp
@@ -93,3 +95,5 @@ https://github.com/ritchiecarroll/go2cs · https://go2cs.net
 3. **`uuid` is left out on purpose:** .NET has `Guid`, and that would be the first comment.
 4. **Headings** inside a Reddit post can look heavy. "Play with it" and "What to expect" may become bold lines.
 5. **`fzf` and `gron`** are likely first tries. Read Known issues for both on the day.
+6. **The playground** must run 1.26.12.3 before the post, and we decide whether to raise its limit for the first days. The recorded examples
+   always run.

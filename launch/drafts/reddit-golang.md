@@ -21,6 +21,8 @@ Others:
 I started this in May 2018, on nights and weekends: a converter that turns Go source into C# that still reads like the Go it came from, and
 behaves the same. I work in C#, and Go kept showing up. The easiest way for me to learn something new is to wire it into code I already have.
 
+The quickest way to see it, with nothing to install: https://play.go2cs.net. Write some Go, read the C# it becomes, and run both side by side.
+
 It took two tries. The first converter read Go through an ANTLR grammar. It got surprisingly far, but a grammar only knows what Go code looks
 like, and a faithful conversion needs to know what it means. So in January 2025 I did what every developer dreads and started over, in Go this
 time, on `go/ast` and `go/types`. Turns out nobody understands Go quite like Go does.
@@ -75,7 +77,9 @@ https://github.com/ritchiecarroll/go2cs
    end feels led there.
 3. **"With the existential crisis"** is a small joke on your own page. Keep it only if you like it.
 4. **"I'd love to try it"** is a promise. Somebody will name a corner; the lanes can answer such a program within the hour.
-5. **What is left out on purpose:** stars, counts of commits, NuGet, the license, and any word like "revolutionary".
+5. **The playground link** is the third thing a reader meets. The page takes one file and the standard library only. Before the post: the
+   playground runs 1.26.12.3, and we decide whether to raise its limit for the first days. The recorded examples always run.
+6. **What is left out on purpose:** stars, counts of commits, NuGet, the license, and any word like "revolutionary".
 
 ## If it is removed, or goes badly
 
