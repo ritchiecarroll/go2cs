@@ -2421,7 +2421,7 @@ internal static uint32 lowestSetBit(uint32 x) {
 ```
 
 Here `((uint32)0 - x)` is the negation. Both operands of `&` are `uint32`, so the `&` has no cast.
-<!-- unsigned negation: src/go2cs/convUnaryExpr.go:1786-1792#05e413; golden
+<!-- unsigned negation: src/go2cs/convUnaryExpr.go:1785-1791#05e413; golden
      src/tests/Behavioral/ShiftPrecedenceUnsigned/main.cs.target:19
      `fmt.Println(z & ((uint64)0 - z));` for Go `fmt.Println(z & -z)` (main.go:29#bb0128).
      C# spec: unary minus on uint converts to long, on byte/ushort promotes to int, on ulong/nuint
@@ -10816,7 +10816,7 @@ declares an unnamed struct with the same fields, as Go does, and otherwise emits
 receives such a type treats it like a converted one. Emitting a type needs the JIT: a Native AOT program cannot
 generate code at run time ([FAQ: Native AOT](FAQ.md#does-it-work-with-native-aot)).
 <!-- StructOf: src/core/golib/GoStructSynthesis.cs:417#d2751c (module.DefineType ... typeof(ValueType)). The program's own type:
-     src/core/reflect/value_impl.cs:5186 `SynthesizeStructType(synth, pkgpath, programStructOfShape)` (2026-12-09, R-STRUCTOF-EQ). The AOT boundary for StructOf and FuncOf: docs/PLAN-golib-full-trim.md:183#a8550b, :407#f87543 (class E). -->
+     src/core/reflect/value_impl.cs:5192 `SynthesizeStructType(synth, pkgpath, programStructOfShape)` (2026-12-09, R-STRUCTOF-EQ). The AOT boundary for StructOf and FuncOf: docs/PLAN-golib-full-trim.md:183#a8550b, :407#f87543 (class E). -->
 
 **`Call` and `MakeFunc` on a variadic func also work under Native AOT.** A converted Go variadic takes its
 tail as a C# `Span<T>`, so `reflect` reaches it through a typed trampoline closed over the func's signature.
