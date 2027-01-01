@@ -51,7 +51,7 @@ internal interface INativeArrayStore<T>
     void StoreElements(in array<T> source);
 }
 
-internal sealed class NativeArrayBox<T> : ж<array<T>>, IGoReflectBox, INativeRooted, INativeViewAnchor, INativeArrayStore<T>, IConvertedPointer
+internal sealed class NativeArrayBox<T> : ж<array<T>>, IGoReflectBox, INativeRooted, INativeViewAnchor, INativeArrayStore<T>
 {
     // The base of the element block — never managed storage this box owns.
     private readonly nuint m_nativeAddr;
@@ -308,13 +308,6 @@ internal sealed class NativeArrayBox<T> : ж<array<T>>, IGoReflectBox, INativeRo
     /// <inheritdoc/>
     // Two boxes over one address are the same Go pointer, as for every native-backed kind.
     public override nuint PointerOrderToken => IsNilPointer ? 0 : m_nativeAddr;
-
-    /// <inheritdoc/>
-    public override object ReferentObject => ((IConvertedPointer)this).ConvertedFrom is { } source ? source.ReferentObject : this;
-
-    INilPointer? IConvertedPointer.ConvertedFrom => m_anchor is null ? null : NativeDerivation.SourceOf(this);
-
-    private protected override object CopyOver(object? source, nuint address) => Over(address, m_length, source);
 
     /// <inheritdoc/>
     public override bool Equals(ж<array<T>>? other)

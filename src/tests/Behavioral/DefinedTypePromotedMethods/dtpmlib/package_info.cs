@@ -63,7 +63,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAsWgoKmlAAGEAAJDIKCpgAHEJTY2AAJDAANEMjYlAAhLto=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAsWgoKmlAAGEAAJDIKCpgAHEJTY2AAJDAANEMjYlAAhLtrckoCAABIUgg==")]
 // </GoSourcePositionMaps>
 
 namespace go.go;
@@ -92,15 +92,22 @@ public static partial class dtpmlib_package
     internal partial struct shown {}
     public partial interface Labeler {}
     [GoValueClone("val")] public partial struct Cell<T> {}
+    public partial struct CellPanel {}
     public partial struct D {}
+    public partial struct Dial {}
     public partial struct Failure {}
+    [GoValueClone("Knob")] public partial struct GenericPanel<T> {}
+    public partial struct HiddenPanel {}
     public partial struct Holder {}
+    [GoValueClone("Val")] public partial struct Knob<T> {}
     public partial struct Outer {}
     public partial struct OverCell {}
     public partial struct OverDeep {}
     public partial struct OverGetter {}
     public partial struct OverHidden {}
     public partial struct OverPointer {}
+    public partial struct Panel {}
+    public partial struct PanelPointer {}
     public partial struct Shown {}
     public partial struct Wrapped {}
     // </TypeAccessibility>
@@ -125,6 +132,8 @@ public static partial class dtpmlib_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(dtpmlib_package.D)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class dtpmlibᴛD;
+[GoMethodHost(typeof(dtpmlib_package.Dial)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class dtpmlibᴛDial;
+[GoMethodHost(typeof(dtpmlib_package.Knob<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class dtpmlibᴛKnob;
 [GoMethodHost(typeof(dtpmlib_package.Outer)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class dtpmlibᴛOuter;
 [GoMethodHost(typeof(dtpmlib_package.cell<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class dtpmlibᴛcell;
 [GoMethodHost(typeof(dtpmlib_package.inner)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class dtpmlibᴛinner;
@@ -143,6 +152,14 @@ partial class dtpmlibᴛD {
     [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Count(this D recvᴛ) => dtpmlib_package.Count⁔(recvᴛ);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void BumpTwice(this ref D d, @string s) => dtpmlib_package.BumpTwice⁔(ref d, s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref D d) => dtpmlib_package.Name⁔(ref d);
+}
+partial class dtpmlibᴛDial {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Read(this Dial d, nint step) => dtpmlib_package.Read⁔(d, step);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Turn(this ref Dial d, nint by) => dtpmlib_package.Turn⁔(ref d, by);
+}
+partial class dtpmlibᴛKnob {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static T Held<T>(this Knob<T> k) => dtpmlib_package.Held⁔<T>(k);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Hold<T>(this ref Knob<T> k, T v) => dtpmlib_package.Hold⁔<T>(ref k, v);
 }
 partial class dtpmlibᴛOuter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Own(this ref Outer o) => dtpmlib_package.Own⁔(ref o);

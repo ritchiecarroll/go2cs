@@ -162,10 +162,10 @@ partial class libᴛBase {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void mark(this ref Base b, @string note) => lib_package.mark⁔(ref b, note);
 }
 partial class libᴛDeck {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (E, E) Seal<E, S, SΔSealed>(this Deck<E, S, SΔSealed> d, E v) where SΔSealed : struct, SealedΔshape<S, E> => lib_package.Seal⁔<E, S, SΔSealed>(d, v);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static (E, E) Seal<E, S, SΔSealed>(this Deck<E, S, SΔSealed> d, E v) where SΔSealed : struct, SealedΔshape<S, E> => lib_package.Seal⁔<E, S, SΔSealed>(d, v);
 }
 partial class libᴛHolder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Bump<T, TΔMarked>(this Holder<T, TΔMarked> h) where TΔMarked : struct, MarkedΔshape<T> => lib_package.Bump⁔<T, TΔMarked>(h);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Bump<T, TΔMarked>(this Holder<T, TΔMarked> h) where TΔMarked : struct, MarkedΔshape<T> => lib_package.Bump⁔<T, TΔMarked>(h);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Twice<T, TΔMarked>(this ж<Holder<T, TΔMarked>> Ꮡh) where TΔMarked : struct, MarkedΔshape<T> => lib_package.Twice⁔<T, TΔMarked>(Ꮡh);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Action<@string> Mark<T, TΔMarked>(this Holder<T, TΔMarked> h) where TΔMarked : struct, MarkedΔshape<T> => lib_package.Mark⁔<T, TΔMarked>(h);
 }

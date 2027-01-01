@@ -119,6 +119,10 @@ namespace go.golib;
     private static readonly ulong[] s_pauseNs = new ulong[RingLength];
     private static readonly ulong[] s_pauseEndUnixNs = new ulong[RingLength];
 
+    // The part of s_pauseNs that is the collection's SECOND pause: a background gen2 stops the program
+    // twice, and a blocking one publishes 0 here. runtime/metrics' pause histograms need the two apart.
+    private static readonly ulong[] s_secondPauseNs = new ulong[RingLength];
+
     // Guards the six pieces of state §3.2 names: the two ring arrays, observed, lastGcEndUnixNs,
     // pauseTotalNs — plus the committed high-water mark of §4.1, sampled at the same points.
     private static readonly object s_lock = new();
@@ -130,6 +134,7 @@ namespace go.golib;
 
     private static long s_committed;            // latest TotalCommittedBytes reading
     private static long s_heapSize;             // latest HeapSizeBytes reading (Go's NextGC)
+    private static long s_live;                 // what the last collection left alive (Go's heapMarked)
     private static long s_committedHighWater;   // §4.1's running maximum
     private static bool s_hasCommittedSample;
 
@@ -209,13 +214,19 @@ namespace go.golib;
         if (!TryReadGen2Info(out GCMemoryInfo info))
             return;
 
-        ulong pause = 0;
+        ulong pause = 0, secondPause = 0;
 
         // A background gen2 reports two entries; the ring's single number is their sum. For a
         // blocking collection PauseDurations.Length is still 2 with the second entry zero, so
         // summing is right in both cases and costs nothing.
-        foreach (TimeSpan duration in info.PauseDurations)
-            pause += (ulong)(duration.Ticks * 100L);
+        for (int i = 0; i < info.PauseDurations.Length; i++)
+        {
+            ulong duration = (ulong)(info.PauseDurations[i].Ticks * 100L);
+            pause += duration;
+
+            if (i > 0)
+                secondPause += duration;
+        }
 
         ulong endUnixNs = (ulong)((DateTime.UtcNow - DateTime.UnixEpoch).Ticks * 100L);
 
@@ -228,6 +239,7 @@ namespace go.golib;
 
             // Step 3 — Go's ordering: write the slot, THEN advance the counter.
             s_pauseNs[observed % RingLength] = pause;
+            s_secondPauseNs[observed % RingLength] = secondPause;
             s_pauseEndUnixNs[observed % RingLength] = endUnixNs;
             s_lastGcEndUnixNs = endUnixNs;
             s_pauseTotalNs += pause;
@@ -235,7 +247,7 @@ namespace go.golib;
 
             // Inside the same hold, so a reader that sees this collection's ring entry also sees the
             // committed figure that belongs to it. SampleCommitted takes no lock of its own.
-            SampleCommitted(info.TotalCommittedBytes, info.HeapSizeBytes);
+            SampleCommitted(info.TotalCommittedBytes, info.HeapSizeBytes, info.HeapSizeBytes - info.FragmentedBytes);
         }
     }
 
@@ -276,8 +288,18 @@ namespace go.golib;
     /// a program that never calls <c>ReadMemStats</c> still tracks it through the recorder, and a
     /// program that calls <c>ReadMemStats</c> in a tight loop pays one comparison.
     /// </remarks>
-    public static void SampleCommitted(long committedBytes, long heapSizeBytes)
+    public static void SampleCommitted(long committedBytes, long heapSizeBytes) =>
+        SampleCommitted(committedBytes, heapSizeBytes, heapSizeBytes);
+
+    /// <summary>
+    /// Records a committed-bytes reading together with the bytes that collection left alive, which is
+    /// what Go's <c>/gc/heap/live:bytes</c> reports: "heap memory occupied by live objects that were
+    /// marked by the previous GC".
+    /// </summary>
+    public static void SampleCommitted(long committedBytes, long heapSizeBytes, long liveBytes)
     {
+        Interlocked.Exchange(ref s_live, Math.Max(0, liveBytes));
+
         if (committedBytes < 0)
             committedBytes = 0;
 
@@ -325,6 +347,49 @@ namespace go.golib;
             CopyRing(s_pauseEndUnixNs, pauseEnd);
 
             return SnapshotLocked();
+        }
+    }
+
+    /// <summary>
+    /// The scalars alone, from the same lock hold <see cref="ReadInto"/> takes them under, for a reader
+    /// that has no use for the ring (<c>runtime/metrics.Read</c>). Allocates nothing.
+    /// </summary>
+    public static GcPauseSnapshot Read()
+    {
+        lock (s_lock)
+            return SnapshotLocked();
+    }
+
+    /// <summary>
+    /// Hands over the pauses of the collections observed since <paramref name="cycle"/>, two a
+    /// collection, oldest first, and moves <paramref name="cycle"/> past them. Returns how many values
+    /// it wrote to <paramref name="destination"/>, which has room for the whole ring.
+    /// </summary>
+    /// <remarks>
+    /// Two a collection because that is what both sides have: Go stops the world twice in a cycle, and
+    /// the CLR publishes two pause durations for every collection, the second one 0 where a blocking
+    /// collection did all of its work in the first. A caller that comes less often than every
+    /// <see cref="RingLength"/> collections finds the older ones gone, so it has to come more often
+    /// (runtime's sysmon tick does, 10 times a second).
+    /// </remarks>
+    public static int ReadPausesSince(ref long cycle, Span<ulong> destination)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, 2 * RingLength);
+
+        lock (s_lock)
+        {
+            int count = 0;
+
+            for (long i = Math.Max(cycle, s_observed - RingLength); i < s_observed; i++)
+            {
+                ulong second = s_secondPauseNs[i % RingLength];
+                destination[count++] = s_pauseNs[i % RingLength] - second;
+                destination[count++] = second;
+            }
+
+            cycle = s_observed;
+
+            return count;
         }
     }
 
@@ -388,11 +453,10 @@ namespace go.golib;
         //     HeapReleased is fresh exactly when a collection has just run — which is the case at
         //     every point TestFreeOSMemory reads it, since FreeOSMemory collects and then drains this
         //     recorder. Elsewhere it is as stale as the last observed gen2 collection.
-        //   - HeapIdle >= HeapReleased, an invariant MemStats' own doc comments assert, can be false
-        //     here: HeapIdle is instantaneous (committed - live) while HeapReleased is a difference
-        //     against a historical high-water mark, so after a large release the second can exceed
-        //     the first. Clamping is REFUSED — it would make a measured number smaller to satisfy a
-        //     relation the managed model does not have.
+        //   - It is memory BESIDE the committed bytes, not a part of them. Go counts released memory in
+        //     HeapSys and in HeapIdle (it is still reserved for the heap), so ReadMemStats adds it there,
+        //     and HeapIdle >= HeapReleased, which MemStats' own doc comments assert, holds with no
+        //     number clamped (2026-12-28; HeapSys was the committed bytes alone before).
         ulong heapReleased = highWater > committed ? (ulong)(highWater - committed) : 0;
 
         if (Volatile.Read(ref s_enabled))
@@ -405,7 +469,8 @@ namespace go.golib;
                 committedBytes: (ulong)committed,
                 heapSizeBytes: (ulong)Interlocked.Read(ref s_heapSize),
                 heapReleased: heapReleased,
-                numForcedGC: (uint)Volatile.Read(ref s_numForcedGC));
+                numForcedGC: (uint)Volatile.Read(ref s_numForcedGC),
+                liveBytes: (ulong)Interlocked.Read(ref s_live));
         }
 
         // GO2CS_GC_PAUSE_HISTORY=0 — the pre-recorder answers, verbatim. NumGC stays the real gen2
@@ -421,7 +486,8 @@ namespace go.golib;
             committedBytes: (ulong)committed,
             heapSizeBytes: (ulong)Interlocked.Read(ref s_heapSize),
             heapReleased: heapReleased,
-            numForcedGC: (uint)Volatile.Read(ref s_numForcedGC));
+            numForcedGC: (uint)Volatile.Read(ref s_numForcedGC),
+            liveBytes: (ulong)Interlocked.Read(ref s_live));
     }
 
     private static void CopyRing(ulong[] source, array<uint64> destination)
@@ -502,7 +568,7 @@ namespace go.golib;
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)] public readonly struct GcPauseSnapshot
 {
-    internal GcPauseSnapshot(ulong numGC, int ringCount, ulong lastGcEndUnixNs, ulong pauseTotalNs, ulong committedBytes, ulong heapSizeBytes, ulong heapReleased, uint numForcedGC)
+    internal GcPauseSnapshot(ulong numGC, int ringCount, ulong lastGcEndUnixNs, ulong pauseTotalNs, ulong committedBytes, ulong heapSizeBytes, ulong heapReleased, uint numForcedGC, ulong liveBytes)
     {
         NumGC = numGC;
         RingCount = ringCount;
@@ -512,6 +578,7 @@ namespace go.golib;
         HeapSizeBytes = heapSizeBytes;
         HeapReleased = heapReleased;
         NumForcedGC = numForcedGC;
+        LiveBytes = liveBytes;
     }
 
     /// <summary>Completed GC cycles — gen2 collections, per §2's one definition.</summary>
@@ -537,4 +604,7 @@ namespace go.golib;
 
     /// <summary>GC cycles the program forced through <c>runtime.GC()</c>/<c>debug.FreeOSMemory()</c>.</summary>
     public uint NumForcedGC { get; }
+
+    /// <summary>The bytes the sampled collection left alive — Go's <c>/gc/heap/live:bytes</c>.</summary>
+    public ulong LiveBytes { get; }
 }

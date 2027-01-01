@@ -279,7 +279,9 @@ func splitImplementRecordTypes(inner string) (structRef string, interfaceRef str
 	for i, r := range inner {
 		switch r {
 		case '<':
-			depth++
+			if !opensChannelArrow(inner, i) {
+				depth++
+			}
 		case '>':
 			depth--
 		case ',':

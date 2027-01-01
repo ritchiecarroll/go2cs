@@ -230,7 +230,7 @@ private static object? marshalMakeFuncResult(Value result, System.Type want, GoC
     }
     if (!marshalIntoSlot(result, want, out object? marshalled, wantDir)) {
         throw panic("reflect.MakeFunc: value of type " + sourceTypeName(result) +
-                    " is not assignable to type " + GoReflect.GoTypeName(want));
+                    " is not assignable to type " + GoReflect.GoTypeName(want, null, wantDir));
     }
     return marshalled;
 }

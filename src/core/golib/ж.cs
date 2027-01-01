@@ -88,8 +88,10 @@ namespace go;
 
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [System.Diagnostics.DebuggerTypeProxy(typeof(ж<>.DebugView))]
-public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>, INilPointer, IUntypedSlotAccess, IGoReflectBox, IAllocationIdentity, IPrintPointer, IGoEquatable, IHeldStorage
+public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>, INilPointer, IUntypedSlotAccess, IGoReflectBox, IAllocationIdentity, IPrintPointer, IGoEquatable, IHeldStorage, INilCopy
 {
+    object INilCopy.CopyOfNil() => MemberwiseClone();
+
     // The debugger's view (DebuggerTypeProxy): the pointee, or null for the nil pointer -- reading a nil
     // box's Value would be Go's nil dereference, which a debugger must never trigger.
     internal sealed class DebugView(ж<T> value)
@@ -995,6 +997,11 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             return true;
         }
 
+        // Any other word a T takes here is a pointer, a map, a channel or a func, and each of them is a reference. The compiler
+        // answers this for each T, and the rest is in no program for a T without one.
+        if (!RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+            return false;
+
         // The word of every allocation of no bytes, `unsafe.Pointer(reflect.New(t).Pointer())` with t a struct{}: one number
         // for all of them, so it names no box, and the variable takes a new one of its own type.
         if (word == (nuint)GoZeroBase.Address && InterfaceHeaders.ZeroSizePointer(typeof(T)) is T empty)
@@ -1420,14 +1427,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             if (resolveCarried(carried, (nuint)value.Value) is { } own)
                 return own;
 
-            heldField = viewHeldField(ref value, ref carried, ref resolved);
-
-            // Nobody did arithmetic where the number is that of a live pointer to a field or an element, `(*byte)(unsafe.Pointer(&t.m))`
-            // over a struct m that holds a string. Such a pointer has a place but no bytes to read, as one to t has (arm 2a).
-            if (!heldField && (carried ?? resolved) is INilPointer { IsNilPointer: false } place && place.PointerOrderToken == (nuint)value.Value)
-                return new NativeBox<T>((nuint)value.Value, retainedSource: place, aliasesAnOrderToken: true);
-
-            if (!heldField)
+            if (!(heldField = viewHeldField(ref value, ref carried, ref resolved)))
                 throw RuntimeErrorPanic.UnsafePointerArithmeticWithoutAddress();
         }
 
@@ -1848,10 +1848,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     [MethodImpl(MethodImplOptions.NoInlining)]
     private bool nativeIdentityEquals(ж<T> other, nuint address, nuint otherAddress, out bool equal)
     {
-        equal = address == otherAddress ||
-            (address == 0 ? DerivedPlaces.IsPlaceOf(other, otherAddress, this) :
-             otherAddress == 0 ? DerivedPlaces.IsPlaceOf(this, address, other) : DerivedPlaces.IsOnePlace(this, address, other, otherAddress));
-
+        equal = address == otherAddress || (address == 0 ? DerivedPlaces.IsPlaceOf(other, otherAddress, this) : otherAddress == 0 && DerivedPlaces.IsPlaceOf(this, address, other));
         return true;
     }
 }

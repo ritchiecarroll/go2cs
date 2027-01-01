@@ -112,7 +112,7 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛConv {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static B Text<A, B>(this Conv<A, B> f) => lib_package.Text⁔<A, B>(f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static B Text<A, B>(this Conv<A, B> f) => lib_package.Text⁔<A, B>(f);
 }
 partial class libᴛDuo {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static A First<A, B>(this Duo<A, B> d) => lib_package.First⁔<A, B>(d);

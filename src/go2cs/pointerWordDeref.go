@@ -32,18 +32,14 @@ import (
 // A deref that is written to, `*(**T)(unsafe.Pointer(&p)) = q`, or whose address is taken, is the variable p and stays.
 // A tree a test variant shares with its production package is rewritten once; the rewrite is idempotent.
 func normalizePointerWordDerefsInLoad(loaded []*packages.Package) {
-	packages.Visit(loaded, nil, func(pkg *packages.Package) {
-		if pkg.TypesInfo == nil {
-			return
-		}
-
-		for _, file := range pkg.Syntax {
-			normalizePointerWordDerefs(file, pkg.TypesInfo)
-		}
-	})
+	visitUnsafePointerFiles(loaded, normalizePointerWordDerefs)
 }
 
 func normalizePointerWordDerefs(file *ast.File, info *types.Info) {
+	if !derefsPointerToPointer(file) {
+		return
+	}
+
 	places := map[ast.Expr]bool{}
 
 	astutil.Apply(file, func(cursor *astutil.Cursor) bool {
@@ -67,6 +63,24 @@ func normalizePointerWordDerefs(file *ast.File, info *types.Info) {
 
 		return true
 	}, nil)
+}
+
+// derefsPointerToPointer reports whether file has a deref of a conversion to a pointer to a pointer, `*(**T)(x)`, at all: astutil.Apply is a
+// costly way to find out that it has not.
+func derefsPointerToPointer(file *ast.File) (found bool) {
+	ast.Inspect(file, func(node ast.Node) bool {
+		if deref, ok := node.(*ast.StarExpr); ok && !found {
+			if conversion, ok := ast.Unparen(deref.X).(*ast.CallExpr); ok {
+				if pointer, ok := ast.Unparen(conversion.Fun).(*ast.StarExpr); ok {
+					_, found = ast.Unparen(pointer.X).(*ast.StarExpr)
+				}
+			}
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 // pointerWordConversion returns the conversion `(*T)(p)` that deref, `*(**T)(unsafe.Pointer(&p))`, is, or nil when it

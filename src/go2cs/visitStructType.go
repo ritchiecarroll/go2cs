@@ -203,7 +203,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// This disjunct never admits a candidate with no record (declared internal, or not yet seen).
 		if anonLiftKey != "" {
 			existing := lookupDynamicTypeName(liftSignature(structSignatureType))
-			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing) || noPublicMemberNames(structSignatureType))
+			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing) || v.liftMayBeInternal(name, structSignatureType))
 
 			// The literal of a package variable's value, `&struct{ N int }{1}`, has no name for that rule to read. A type
 			// that an assertion names too (collectSharedAnonTypes) is public already where an exported declaration needs it.
@@ -233,7 +233,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			if existing == "" {
 				existing = lookupProductionDynamicTypeName(liftSignature(structSignatureType))
 				admissible = productionLiftReuseReachable(existing, v.options) &&
-					(v.inFunction || !liftNameNeedsPublicType(name))
+					(v.inFunction || !liftNameNeedsPublicType(name) || v.productionLiftFitsLiteral(name, liftSignature(structSignatureType), structSignatureType))
 			}
 
 			// An IMPORTED package's public lift of an identical struct (importedStructLift): Go calls the
@@ -573,7 +573,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// field keeps the [GoDescriptorType] attribute a hand-written field uses.
 		var embedCarrier string
 
-		if carrier := v.descriptorCarrierFor(v.getType(field.Type, false)); carrier != "" {
+		if carrier := v.fieldCarrier(v.getType(field.Type, false)); carrier != "" {
 			switch {
 			case recordAbsorbs && len(field.Names) == 0:
 				embedCarrier = carrier
@@ -871,6 +871,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					csDisplayTypeName = v.alignmentCarrierType(array.Elem())
 				} else {
 					csDisplayTypeName = v.inlineArrayTypeName(array)
+					carrierAttr = v.inlineArrayNameAttribute(fieldType)
 					v.addRequiredUsing(globalQualifyRooted("go.arrays"))
 				}
 
@@ -1751,7 +1752,7 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 
 		if holder != "" {
 			v.writeStringLn(target, "internal static %s %s%s(/*this*/ %s%s)%s => recvᴛ.%s.%s(%s);", resultType, suffixBodyName(methodName), typeParams, receiverParameter, params, constraints, fwd.embedName, methodName, args)
-			v.recordForwarderAttributed(receiver.Obj().Pos(), holder, access, false, resultType, methodName, fwd.method.Name(), typeParams, "this "+receiverParameter+params, constraints, fwd.method.Type().(*types.Signature), receiver.TypeParams(), fwd.promotedFrom)
+			v.recordForwarderAttributed(receiver.Obj().Pos(), holder, access, false, resultType, methodName, fwd.method.Name(), typeParams, "this "+receiverParameter+params, constraints, fwd.method.Type().(*types.Signature), receiver.TypeParams(), fwd.promotedFrom, false)
 		} else {
 			v.writeStringLn(target, "%s%s%s static %s %s%s(this %s%s)%s => recvᴛ.%s.%s(%s);", fwd.promotedFrom, goNameAttr(fwd.method.Name(), methodName), access, resultType, methodName, typeParams, receiverParameter, params, constraints, fwd.embedName, methodName, args)
 		}

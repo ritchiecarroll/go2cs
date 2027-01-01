@@ -215,10 +215,6 @@ internal sealed class ReinterpretedArrayBox<E> : ж<array<E>>, IGoReflectBox, IP
     /// <inheritdoc/>
     public override object ReferentObject => ((INilPointer)m_field).ReferentObject;
 
-    private protected override object? ViewSource => m_field;
-
-    private protected override object CopyOver(object? source, nuint address) => new ReinterpretedArrayBox<E>((IReinterpretSource)source!, m_length);
-
     /// <inheritdoc/>
     // Two views are one Go pointer exactly when their fields' pointers are: the field pointer's own rule (two
     // pointers to one field of one allocation are equal, to two fields or two allocations are not).

@@ -610,12 +610,12 @@ type Page struct {
 	z := map[struct{ L local }]struct{ M local }{{local{1}}: {local{2}}}
 ```
 
-<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/packages.cs.target:112 -->
+<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/packages.cs.target:108 -->
 ```csharp
     var z = new map<packages_typeᴛ5, packages_z>{[new(new packages_local(1))] = new(new packages_local(2))};
 ```
 
-<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/packages.cs.target:122-124 -->
+<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/packages.cs.target:118-120 -->
 ```csharp
 partial struct packages_typeᴛ5 /*dyn*/ {
     public packages_local L;

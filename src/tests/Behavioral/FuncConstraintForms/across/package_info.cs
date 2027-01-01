@@ -108,19 +108,14 @@ public static partial class across_package
     internal interface bothΔshape<T> { static abstract @string Name(T self); static abstract void Reset2(T self); }
     internal interface comparable2Δshape<T> { static abstract @string Mark(T self); }
     internal interface local_FΔshape<T> : comparable2Δshape<T> {  }
-    internal readonly partial struct B2ᴠbothΔshape : bothΔshape<B2> { public static @string Name(B2 self) => self.Name(); public static void Reset2(B2 self) => self.Reset2(); }
-    internal readonly partial struct Mᴠlocal_FΔshape : local_FΔshape<M> { public static @string Mark(M self) => self.Mark(); }
+    internal readonly partial struct bothΔshapeDyn<T> : bothΔshape<T> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); static global::System.Action<T> ᴛReset2; public static void Reset2(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛReset2, typeof(T), "Reset2")(self); }
     internal readonly partial struct bothΔshapeOf<T> : bothΔshape<T> where T : both { public static @string Name(T self) => self.Name(); public static void Reset2(T self) => self.Reset2(); }
     internal readonly partial struct comparable2ΔshapeOf<T> : comparable2Δshape<T> where T : comparable2 { public static @string Mark(T self) => self.Mark(); }
+    internal readonly partial struct local_FΔshapeDyn<T> : local_FΔshape<T> { static global::System.Func<T, @string> ᴛMark; public static @string Mark(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛMark, typeof(T), "Mark")(self); }
     internal readonly partial struct local_FΔshapeOf<T> : local_FΔshape<T> where T : local_F { public static @string Mark(T self) => self.Mark(); }
     public interface HandlerΔshape<T> { static abstract @string Name(T self); }
-    public readonly partial struct B2ᴠlibꓸHandlerΔshape : go.FuncConstraintForms.across.lib_package.HandlerΔshape<B2> { public static @string Name(B2 self) => self.Name(); }
-    public readonly partial struct GᴠlibꓸHandlerΔshape : go.FuncConstraintForms.across.lib_package.HandlerΔshape<G> { public static @string Name(G self) => self.Name(); }
     public readonly partial struct HandlerΔshapeDyn<T> : HandlerΔshape<T> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
     public readonly partial struct HandlerΔshapeOf<T> : HandlerΔshape<T> where T : Handler { public static @string Name(T self) => self.Name(); }
-    public readonly partial struct HᴠHandlerΔshape : HandlerΔshape<H> { public static @string Name(H self) => self.Name(); }
-    public readonly partial struct HᴠlibꓸHandlerΔshape : go.FuncConstraintForms.across.lib_package.HandlerΔshape<H> { public static @string Name(H self) => self.Name(); }
-    public readonly partial struct WithᴠlibꓸOptΔshape<T> : go.FuncConstraintForms.across.lib_package.OptΔshape<With, T> { public static @string String(With self) => self.String(); }
     // </ShapeWitnesses>
 }
 

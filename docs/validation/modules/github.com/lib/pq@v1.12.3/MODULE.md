@@ -7,12 +7,12 @@ Both sides of every reading were built with `-tags purego,safe,noasm`; the conve
 
 | Package | Matched | Disclosed | Input digest | Proof |
 |:--|--:|--:|:--|:--|
-| `github.com/lib/pq` | 821 | 1 | `sha256-c934e93da094fb0119a54d986d6820fe4ca59784a96ec94a8cbcc9372df9f724` | [index.md](index.md) |
-| `github.com/lib/pq/hstore` | 6 | 0 | `sha256-fed0a70b25c862436f6a19a196e9b0d96780ce2d7aef370e2c6eb30ffc382d69` | [hstore.md](hstore.md) |
-| `github.com/lib/pq/internal/pqsql` | 24 | 0 | `sha256-ac1f92531277597fdcad459c9be6ce240fa6a28070e6d2c3fef7060eca5962d5` | [internal/pqsql.md](internal/pqsql.md) |
-| `github.com/lib/pq/internal/pqtest` | 2 | 0 | `sha256-04efecc3b8b11e4050b880891586cca24655a90caa05cdd4d2f3c72e1e584384` | [internal/pqtest.md](internal/pqtest.md) |
-| `github.com/lib/pq/internal/pqtime` | 64 | 0 | `sha256-f276b7df0cc50f6960e7b31c19986249b45e45d17dd099bcd7c48c2e25ec2113` | [internal/pqtime.md](internal/pqtime.md) |
-| `github.com/lib/pq/internal/pqutil` | 18 | 0 | `sha256-0e74da6a7013463128d9a76058260c10c210934055161280087b35f5f8c12ab9` | [internal/pqutil.md](internal/pqutil.md) |
+| `github.com/lib/pq` | 821 | 1 | `sha256-c13138ada0d2332c34ba06347d9d4194a5fe2eecf254b6e748df0554593058f1` | [index.md](index.md) |
+| `github.com/lib/pq/hstore` | 6 | 0 | `sha256-3d5fb7ca7095865caa5dcd5d130db0043b26d1c843b654ba5dd3c643b5e2d2fe` | [hstore.md](hstore.md) |
+| `github.com/lib/pq/internal/pqsql` | 24 | 0 | `sha256-188ff46eccc952ed1a10aa70f5569d3a1e71b5a1c1ffd6ac96a3f8eced794355` | [internal/pqsql.md](internal/pqsql.md) |
+| `github.com/lib/pq/internal/pqtest` | 2 | 0 | `sha256-2466c472e4b91aab1fc1f8f6be5b4e14c6f98a92d542853fcc7a04aece760751` | [internal/pqtest.md](internal/pqtest.md) |
+| `github.com/lib/pq/internal/pqtime` | 64 | 0 | `sha256-9bed1c438f0129514139275ac41a9f06e7bfa26b731ae4025d7647f9b6d11979` | [internal/pqtime.md](internal/pqtime.md) |
+| `github.com/lib/pq/internal/pqutil` | 18 | 0 | `sha256-3eb59c7f9908b80070e2abf74298a76c0ed57e97400420e26c75748471a4edff` | [internal/pqutil.md](internal/pqutil.md) |
 
 **Total: 935 matched · 1 disclosed** across 6 package(s).
 

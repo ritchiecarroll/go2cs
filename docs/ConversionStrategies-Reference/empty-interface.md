@@ -13,25 +13,42 @@ descriptor carrier stamped `[GoLocalName]`, declared on the package's accessibil
 `package_info.cs`, keeps that name for reflection. Its `Stored` names the type a variable is emitted with, `object` here, and reflection
 stores a value and reads the method set by that one.
 
+A type that the program writes with `I` inside, `[]I` or `map[string]I`, is `slice<object>` or `map<@string, object>` in C#, as `[]any` is. So
+the converter states it with the carrier where a value of it goes into an `any`:
+
+<!-- source: src/tests/Behavioral/SliceOfDefinedInterface/SliceOfDefinedInterface.cs.target:101 -->
+```csharp
+any x = global::go.golib.DeclaredType.Of(a, typeof(slice<Anyᴅ>));
+```
+
+The value stays the plain `slice<object>`, and golib finds its type by the reference (`DeclaredType`), so whatever looks for a slice in an
+interface finds one. `%T`, `reflect.TypeOf`, `==`, assertions and type switches ask for the type. A type argument that `reflect.TypeFor`
+reads, the record of a struct field and that of a defined type, `type Args []I`, name it too. What a generic function converts to `any` has no
+type stated ([Known issues](../KnownIssues.md#generic-code-loses-the-direction-of-a-channel-inside-a-type)). So a `reflect.Type` without the
+name can be the one with it, and golib's `==` calls the two equal, but not two that have different names (`GoReflect.SharedTypes.cs`). A map
+asks the same: it takes the entry of the type itself, and without one that of a type it is equal to. A type that lacks nothing says so (`abi.Exactly`): that of a declared func, and
+that of a struct's field, with what `reflect` builds over it. (Guarded by the `TypesOfGenericCode` behavioral test.)
+
 A type that reflection builds over the carrier, `reflect.SliceOf(field.Type)`, keeps the name as well: it is `[]main.I`, and
-not `[]interface {}`. Its value is the `slice<object>` that any `[]I` is, so in an interface golib's `NamedTypeValue` holds the
-two together, and `%T`, `reflect.TypeOf` and `==` read the type there. `x.([]I)` and `x.([]any)` name one C# type, so an
-assertion to a type with the carrier inside states it, and golib compares that with the value's:
+not `[]interface {}`. There golib's `NamedTypeValue` holds the value and the type together, because no code had such a value before.
+`x.([]I)` and `x.([]any)` name one C# type, so an assertion to a type with the carrier inside states it, and golib compares that with the
+value's:
 
 | Go | emitted | on a value that reflection built |
 |---|---|---|
 | `x.([]I)`, `case []I:` | `x.AsGoType(typeof(slice<Iᴅ>))._<slice<I>>(ᐧ)` | answered as in Go |
-| `x.([]any)`, `case []any:` | `x._<slice<any>>(ᐧ)`, as before | answered as in Go |
+| `x.([]any)`, `case []any:` | `x._<slice<any>>(ᐧ)` and `case slice<any>:`, as before | answered as in Go |
 | `x.(T)` and `x.([]T)` in generic code | `x._<T>(ᐧ, [])`, since `T` may be either | panics, and names the type |
 | `x.([]T)` in a function that calls `reflect.TypeFor[T]()` | `x.IfGoType(typeof(slice<Tᴺ>))._<slice<T>>(ᐧ, [])` | true where it is that type; panics where it may not be |
-| `x.(chan any)` | `x._ᶜʰ<channel<any>>(ᐧ, GoChanDir.Both)`, as before | panics, and names the type |
+| `x.(chan any)` | `x.AsGoType(typeof(channel<any>))._ᶜʰ<channel<any>>(ᐧ, GoChanDir.Both)` | answered as in Go |
 
 A function that calls `reflect.TypeFor[T]()` is given the name of `T` in the type parameter `Tᴺ`, `Iᴅ` for `I`. For `T = []I` it
 is given `slice<I>`, which does not name `I`, so there a value of another type is not answered with false.
 
-Every other value is asserted as before. A package that go2cs 1.26.12.1 or an earlier release converted, and that was compiled
-then, writes the second form for `x.([]I)` too. It binds golib's overloads without the last, defaulted parameter, and they
-panic as generic code does.
+On a value of the program's own the first two answer as in Go too, and generic code by the C# type. A `[]any` asserted to `[]I` succeeds, since
+it may come from generic code. Every other value is asserted as before. A package that go2cs 1.26.12.2 or an earlier release converted, and that was compiled
+then, binds golib's overloads without the last, defaulted parameter: on a value that reflection built they panic as generic code does, and on
+the program's own they answer by the C# type, as they did.
 
 <!-- source: src/tests/Behavioral/NamedEmptyInterface/main.go:9, 13, 17 -->
 ```go

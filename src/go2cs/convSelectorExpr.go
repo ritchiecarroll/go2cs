@@ -644,6 +644,13 @@ func crossPackageValuePromotion(sel *types.Selection, from *types.Package) []*ty
 			return nil
 		}
 
+		// An embed that is a defined type over another package's struct (`type S struct{ Local }` over `type Local lib.Outer`)
+		// has the entries of that struct's promotions itself (definedTypePromotedForwarders.go). S has none, so a method
+		// EXPRESSION on it, `S.Get`, walks to the embed; samePackagePromotion turns this path down as well.
+		if sel.Kind() == types.MethodExpr && len(path) > 0 && ownerNamed != nil && ownerNamed.Obj().Pkg() != field.Pkg() {
+			crosses = true
+		}
+
 		if !field.Exported() && field.Pkg() != nil && field.Pkg() != from {
 			break
 		}
@@ -1911,6 +1918,11 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		}
 	}
 
+	// A pointer-receiver method of an inline array's defined type is called on, or bound to, the array's address.
+	if address := v.inlineArrayPointerReceiver(selectorExpr); address != "" {
+		return fmt.Sprintf("%s.%s", address, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+	}
+
 	// A Go METHOD EXPRESSION — `(*timers).run`, the unbound method as a func value whose first
 	// parameter is the receiver (runtime time.go's `abi.FuncPCABIInternal((*timers).run)`) —
 	// selects a method off a TYPE. Emitting the selector naively renders the type in value
@@ -2928,8 +2940,10 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								}
 
 								// If the field belongs to the struct, automatically dereference the pointer
-								if context.isAssignment {
-									// Left-hand side of assignment cannot use pointer dereference operator
+								if context.isAssignment || inlineArrayHeld(ptrType.Elem()) {
+									// Left-hand side of assignment cannot use pointer dereference operator. Nor can a struct
+									// that holds its arrays inline: the operator reads a copy, arrays and all, and a store
+									// into one, `u.A[i][j] = x`, was made to that copy.
 									return fmt.Sprintf("%s.Value.%s", v.convExpr(selectorExpr.X, xContexts), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 								} else if foreignStructFieldCopies(ptrType.Elem(), obj.Type()) {
 									return fmt.Sprintf("%s.GoValue().%s", v.convExpr(selectorExpr.X, xContexts), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))

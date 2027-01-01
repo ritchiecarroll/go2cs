@@ -50,17 +50,15 @@ using static go.main_package;
 // The section exists only while there is a record to hold.
 // <InlineArrays>
 [assembly: go.golib.GoInlineArrayAnonymous("d343968732f0f6de")]
-[assembly: go.golib.GoInlineArrayKeys(11, "ca488d2cb2c6e3f2")]
-[assembly: go.golib.GoInlineArrayType("book")]
+[assembly: go.golib.GoInlineArrayKeys(8, "ef51cd2614d1e21b")]
 [assembly: go.golib.GoInlineArrayType("cell")]
 [assembly: go.golib.GoInlineArrayType("frame")]
 [assembly: go.golib.GoInlineArrayType("grid")]
 [assembly: go.golib.GoInlineArrayType("house")]
 [assembly: go.golib.GoInlineArrayType("packet")]
-[assembly: go.golib.GoInlineArrayType("sheet")]
-[assembly: go.golib.GoInlineArrayType("square")]
 [assembly: go.golib.GoInlineArrayType("stair")]
 [assembly: go.golib.GoInlineArrayType("step")]
+[assembly: go.golib.GoInlineArrays("wide")]
 // </InlineArrays>
 
 // <ImplicitConversions>
@@ -68,7 +66,6 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
-[assembly: GoFieldAccess(typeof(book))]
 [assembly: GoFieldAccess(typeof(cell))]
 [assembly: GoFieldAccess(typeof(frame))]
 [assembly: GoFieldAccess(typeof(framed))]
@@ -82,8 +79,6 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(house))]
 [assembly: GoFieldAccess(typeof(owner))]
 [assembly: GoFieldAccess(typeof(packet))]
-[assembly: GoFieldAccess(typeof(sheet))]
-[assembly: GoFieldAccess(typeof(square))]
 [assembly: GoFieldAccess(typeof(stair))]
 [assembly: GoFieldAccess(typeof(step))]
 
@@ -96,8 +91,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("distances.go", "distances.cs", "AB42loKClIKCppSCgpSClIKC")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABkwgtqigpSmlKKCpoKUgoKCgpSCgpSCgpSCgoKCgqSCgoKigqaCgpSCpoKClIKCgqaCgoKCgoKkgoKC1IKClIKCqIKUgoKClIKCgpSCgpSCgoKCgoIABxSCgpSCgpSCgoKCgoKCxIKCgoKCgpSClIIADBKClIKmgoKCgoKCgsaCgoKCgoKCgoKCgoKUgoKCgoKCpJSCgoKUgoKCgoKClIKUooCSgoI=", "245-249:1;246-246:1.1", "", "267=Invoke/1/1/4", "", "270:46,271:13")]
-[assembly: GoPositionMap("places.go", "places.cs", "AB86ggAJFIKCAAkUgoKCgoKCgoKUgpSCpriigpSCgoKCgoKClKaCgoKCgvyigpSCgpSmgoKCpoKCgoKCgoKCgpSCgpSCgpSCgoKqgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgpQ=", "119-119:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABkwgtqigpSmlKKCpoKUgoKCgpSCgpSCgpSCgoKCgqSCgoKigqaCgpSCpoKClIKCgqaCgoKCgoKkgoKC1IKClIKCqIKUgoKClIKCgpSCgpSCgoKCgoIABxSCgpSCgpSCgoKCgoKCxIKCgoKCgpSClIIADBKClIKmgoKCgoKCgsaCgoKCgoKCgoKCgpSCgoKCgoKklIKCgpSCgoKCgoKUgpSigJKCgg==", "244-248:1;245-245:1.1", "", "266=Invoke/1/1/4", "", "269:46,270:13")]
 [assembly: GoPositionMap("pointers.go", "pointers.cs", "ABQmlJSigqbagpSCgoKCkoKUgoKCgpSCgoKClIKCgoKUgoKC1IKClIKC")]
 [assembly: GoPositionMap("steps.go", "steps.cs", "ABcslKLCgoKCgoKCpoKCgoKCgoKCgoKCgg==")]
 // </GoSourcePositionMaps>
@@ -115,7 +109,6 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct book {}
     internal partial struct capture {}
     [GoBoxViews] internal partial struct frame {}
     [GoBoxViews] internal partial struct framed {}
@@ -123,13 +116,10 @@ public static partial class main_package
     internal partial struct grid_E {}
     [GoBoxViews] internal partial struct house {}
     [GoBoxViews] internal partial struct owner {}
-    internal partial struct spot {}
     [GoBoxViews] internal partial struct stair {}
     [GoBoxViews] internal partial struct step {}
     [GoBoxViews] public partial struct cell {}
     [GoBoxViews] public partial struct packet {}
-    [GoBoxViews] public partial struct sheet {}
-    [GoBoxViews] public partial struct square {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

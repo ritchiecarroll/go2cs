@@ -7,7 +7,7 @@ Both sides of every reading were built with `-tags purego,safe,noasm`; the conve
 
 | Package | Matched | Disclosed | Input digest | Proof |
 |:--|--:|--:|:--|:--|
-| `github.com/gorilla/websocket` | 60 | 0 | `sha256-8921726c564cb87b42813584fdce5563348bcd4b20f55c34115dbc56d3c942ff` | [index.md](index.md) |
+| `github.com/gorilla/websocket` | 60 | 0 | `sha256-9ce0a74bc4038a21a4670234fd233115af859cbebd5d264223ecf0a76286bfca` | [index.md](index.md) |
 
 **Total: 60 matched · 0 disclosed** across 1 package(s).
 

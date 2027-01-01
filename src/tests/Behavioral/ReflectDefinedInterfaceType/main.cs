@@ -198,7 +198,7 @@ internal static partial void kinds() {
     fmt.Println(kind<Any, Anyᴅ>(reflect.New(at).Interface()), kind<Any, Anyᴅ>(reflect.MakeSlice(reflect.SliceOf(at), 2, 2).Interface()),
         kind<Any, Anyᴅ>(reflect.MakeMap(reflect.MapOf(reflect.TypeFor<@string>(), at)).Interface()),
         kind<Any, Anyᴅ>(reflect.Zero(reflect.FuncOf([at], [at], false)).Interface()),
-        kind<nint, nint>(reflect.New(at).Interface()), kind<nint, nint>(@new<nint>()), kind<Rd2, Rd2ᴅ>(slice<Rd2>([default])));
+        kind<nint, nint>(reflect.New(at).Interface()), kind<nint, nint>(@new<nint>()), kind<Rd2, Rd2ᴅ>(global::go.golib.DeclaredType.Of(slice<Rd2>([default]), typeof(slice<Rd2ᴅ>))));
 }
 
 internal static void fill() {

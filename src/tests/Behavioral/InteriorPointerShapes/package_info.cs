@@ -38,24 +38,11 @@ using static go.main_package;
 // <InterfaceImplementations>
 // </InterfaceImplementations>
 
-// The struct types whose arrays this package holds inline (the go.arrays family), as the converter
-// admitted them: a `GoInlineArrayType` record per named type, a `GoInlineArrayKeys` record with the
-// count and a digest of every admitted type (anonymous ones included), a `GoInlineArrayAnonymous`
-// record per admitted anonymous type, a `GoInlineArraySeed` record per -inline-arrays seed, and a
-// `GoInlineArrays` record naming the rule when it is not the default. A -tests conversion applies the
-// same rule and seeds rather than deciding again, and refuses a production set that admits differently.
-// The section exists only while there is a record to hold.
-// <InlineArrays>
-[assembly: go.golib.GoInlineArrayKeys(1, "b02df09a57e1ae69")]
-[assembly: go.golib.GoInlineArrayType("holder")]
-// </InlineArrays>
-
 // <ImplicitConversions>
 // </ImplicitConversions>
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
-[assembly: GoFieldAccess(typeof(holder))]
 [assembly: GoFieldAccess(typeof(pt))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -66,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABs2pJSgpIIACBSCgqiCgsqCgoKCpoKmhIKCkoKCgqaCloKWgpaCloKWgoKCgpaCgoKWgoKCgoKWgoKCgpaCgoKCloKCgoI=", "73-80:1;74-78:1.1", "", "77=Invoke/1/1/7", "", "78:46,79:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABg2pJSgpIIACBSCgqiCgsqCgoKCpoKmhIKCkoKCgqaCloKWgpaCloKWgoKCgpaCgoKWgoKCgoKWgoKCgpaCgoKCloKCgoI=", "73-80:1;74-78:1.1", "", "74=Invoke/1/1/7", "", "75:46,76:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -82,7 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct holder {}
+    [GoBoxViews] [GoValueClone("arr")] internal partial struct holder {}
     internal partial struct methods {}
     internal partial struct mixed {}
     internal partial struct pt {}

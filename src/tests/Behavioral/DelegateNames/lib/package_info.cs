@@ -103,7 +103,7 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛHandler {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string ΔInvoke(this Handler h, @string s) => lib_package.ΔInvoke⁔(h, s);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string ΔTarget(this Handler h) => lib_package.ΔTarget⁔(h);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string ΔInvoke(this Handler h, @string s) => lib_package.ΔInvoke⁔(h, s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string ΔTarget(this Handler h) => lib_package.ΔTarget⁔(h);
 }
 // </MethodForwarders>

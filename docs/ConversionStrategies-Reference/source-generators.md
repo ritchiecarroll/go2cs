@@ -448,10 +448,24 @@ binds whatever the file's usings are. When the compilation can see golib's publi
 `System.Security.DynamicSecurityMethodAttribute` (every converted project can), the same attribute list also
 carries `global::System.Security.DynamicSecurityMethod`:
 `[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining), global::System.Security.DynamicSecurityMethod]`.
-For that attribute the C# compiler sets `RequireSecObject`, and the CLR then never tail-calls into the method, so
+For that attribute the C# compiler sets `RequireSecObject`, and the CLR then neither tail-calls into the method nor inlines a function that calls it, so
 `runtime.Caller` sees the caller's frame as well as the method's own (`NoInliningPartials.CallerFrameMarkAvailable`,
 `CallerFrameAttribute`). A default parameter value would have to move to the declaring part
 (CS1066 on the implementing one); the converter writes none on a carrier.
+
+**What stands between the caller and a marked method takes the marks on.** The CLR asks the method it sees called. A Go
+method is called through its one-line forwarder in `package_info.cs`, so the converter writes a marked method's forwarder with both marks:
+
+<!-- source: src/core/log/package_info.cs:126 -->
+```csharp
+[MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Println(this ж<Logger> Ꮡl, params ꓸꓸꓸany vʗp) => log_package.Println⁔(Ꮡl, vʗp);
+```
+
+Any other method's forwarder keeps `AggressiveInlining` and no second mark. go2cs-gen does the same for what it mints in front of a marked method: the `ж<T>`
+overload, the forwarder of a method promoted from an embedded field, and the interceptor of a call with string literals. It knows the method by `NoInlining`, since
+no Roslyn symbol shows the flag of the other mark. Without this, `log.Lshortfile` named the line that called the function that logs, once .NET
+had optimized the program ([issue 232](https://github.com/ritchiecarroll/go2cs/issues/232)). Guards: `TestTheForwarderOfACallerReportingMethodIsMarked`; GenTests'
+`…IsMarked` tests; GolibTests' `MarkedCalleeKeepsItsCallerFromBeingInlined`.
 
 **Readers of the mark.** `RecvGenerator` makes a pointer-receiver method's `ж<T>` overload no-inline when
 the method is, and `StrGenerator` does the same for an `sstring` twin's `@string` forwarder
@@ -638,9 +652,9 @@ both, a foreign value's adapter registered by a third assembly runs, and a regis
 run.
 <!-- The queueing initializer: src/gen/go2cs-gen/DeferredRegistration.cs:22
      (`public static string Initializer(string registry, string name)`). Its callers:
-     src/gen/go2cs-gen/ImplementGenerator.cs:2655 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
-     src/gen/go2cs-gen/TypeGenerator.cs:956 (`DeferredRegistration.Initializer("ZeroFactories", "GoZeroFactories")`),
-     src/gen/go2cs-gen/EscapeRegistryGenerator.cs:457 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
+     src/gen/go2cs-gen/ImplementGenerator.cs:2694 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
+     src/gen/go2cs-gen/TypeGenerator.cs:983 (`DeferredRegistration.Initializer("ZeroFactories", "GoZeroFactories")`),
+     src/gen/go2cs-gen/EscapeRegistryGenerator.cs:504 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
      src/gen/go2cs-gen/NativeArrayOpenerGenerator.cs:221
      (`DeferredRegistration.Initializer("NativeArrayOpeners", "NativeArrayOpeners")`),
      src/gen/go2cs-gen/FieldAccessGenerator.cs:310 (`DeferredRegistration.Initializer("SliceHeaderViews", "SliceHeaderViews")`).
@@ -651,12 +665,12 @@ run.
      (`internal bool RunFor(Type first, Type? second = null)`); Native AOT :52 (`Native AOT is unchanged`). Each
      consumer runs the registrations that can name its key on a miss, then looks again:
      src/core/golib/AdapterRegistry.cs:179 (`GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType)`),
-     src/core/golib/builtin.cs:1809 (`GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T))`),
-     src/core/golib/GoTypeOps.cs:352 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
+     src/core/golib/builtin.cs:1849 (`GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T))`),
+     src/core/golib/GoTypeOps.cs:356 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
      src/core/golib/GoReflect.VariadicRegistry.cs:51 (`GoDeferredRegistrations.EscapeRegistry.RunFor(familyType)`),
      src/core/golib/NativeArrayOpeners.cs:57 (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`), :67
      (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`),
-     src/core/golib/ж.SliceHeaderBox.cs:536 (`GoDeferredRegistrations.SliceHeaderViews.RunFor(target)`). The key rule (G, 2026-11-29, instrument 2 of
+     src/core/golib/ж.SliceHeaderBox.cs:538 (`GoDeferredRegistrations.SliceHeaderViews.RunFor(target)`). The key rule (G, 2026-11-29, instrument 2 of
      docs/phase4/DESIGN-type-registry-reach.md: checkdemo-min 3,712 -> 3,580 ms, A/A -0.5%, 20 rotated rounds) is
      in the comment of GoDeferredRegistrations.cs. Guard: src/tests/GolibTests/DeferredRegistrationTests.cs:212
      (`public void ARegistrationQueuedAfterARunIsRunByTheNextMiss()`). The startup measurement is in the comment of

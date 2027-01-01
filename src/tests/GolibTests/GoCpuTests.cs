@@ -8,8 +8,8 @@ using go.golib;
 namespace GolibTests;
 
 /// <summary>
-/// golib's managed bodies for golang.org/x/sys/cpu's x86 assembly (sqlite-cs S21): <c>cpuid</c> reads the
-/// processor through <see cref="X86Base.CpuId"/>, and <c>xgetbv</c> SYNTHESISES XCR0 from what .NET reports
+/// golib's managed bodies for golang.org/x/sys/cpu's assembly (sqlite-cs S21; the arm64 registers,
+/// issue 106): <c>cpuid</c> reads the processor through <see cref="X86Base.CpuId"/>, and <c>xgetbv</c> SYNTHESISES XCR0 from what .NET reports
 /// the OS enables, since .NET has no XGETBV.
 /// </summary>
 [TestClass]
@@ -75,6 +75,54 @@ public class GoCpuTests
         Assert.AreEqual(0b111u, GoCpu.SynthesizedXcr0(true, true, true, false), "SSE and AVX state");
         Assert.AreEqual(0b1110_0111u, GoCpu.SynthesizedXcr0(true, true, true, true), "AVX-512's three states, opmask, ZMM_Hi256, Hi16_ZMM");
         Assert.AreEqual(0b11u, GoCpu.SynthesizedXcr0(true, true, false, true), "AVX-512 state is never set without AVX's");
+    }
+
+    // Each kernel bit in the field, and with the value, that Go's parseARM64SystemRegisters reads for the feature
+    // that doinit takes from the bit (golang.org/x/sys/cpu, cpu_linux_arm64.go and cpu_arm64.go).
+    [TestMethod]
+    public void TheSynthesisedArm64RegistersHoldTheKernelsBits()
+    {
+        Assert.AreEqual(0ul, GoCpu.SynthesizedIsar0(0));
+        Assert.AreEqual(0ul, GoCpu.SynthesizedIsar1(0, 0));
+        Assert.AreEqual(0ul, GoCpu.SynthesizedZfr0(0));
+        Assert.AreEqual(0xFF_0000ul, GoCpu.SynthesizedPfr0(0), "15 is the value for no floating point and no SIMD");
+
+        (int bit, int shift, ulong value)[] isar0 =
+        [
+            (3, 4, 1), (4, 4, 2), (5, 8, 1), (6, 12, 1), (21, 12, 2), (7, 16, 1), (8, 20, 2), (12, 28, 1),
+            (17, 32, 1), (18, 36, 1), (19, 40, 1), (20, 44, 1), (23, 48, 1)
+        ];
+
+        foreach ((int bit, int shift, ulong value) in isar0)
+            Assert.AreEqual(value << shift, GoCpu.SynthesizedIsar0((nuint)1 << bit), $"ISAR0, bit {bit}");
+
+        foreach ((int bit, int shift) in new[] { (16, 0), (13, 12), (14, 16), (15, 20) })
+            Assert.AreEqual(1ul << shift, GoCpu.SynthesizedIsar1((nuint)1 << bit, 0), $"ISAR1, bit {bit}");
+
+        Assert.AreEqual(1ul << 52, GoCpu.SynthesizedIsar1(0, (nuint)1 << 13), "I8MM");
+        Assert.AreEqual(1ul, GoCpu.SynthesizedZfr0((nuint)1 << 1), "SVE2");
+
+        Assert.AreEqual(0ul, GoCpu.SynthesizedPfr0(0b11), "floating point and SIMD, no half precision");
+        Assert.AreEqual(1ul << 16 | 1ul << 20, GoCpu.SynthesizedPfr0(0b110_0000_0011), "with half precision");
+        Assert.AreEqual(1ul << 32 | 1ul << 48, GoCpu.SynthesizedPfr0(0b11 | (nuint)1 << 22 | (nuint)1 << 24), "SVE and DIT");
+    }
+
+    [TestMethod]
+    public void TheArm64RegistersAreReadWhereTheKernelAnswers()
+    {
+        if (OperatingSystem.IsLinux() && RuntimeInformation.ProcessArchitecture == Architecture.Arm64)
+        {
+            Assert.AreEqual(0ul, GoCpu.Getpfr0() >> 16 & 0xE, "every linux/arm64 processor has floating point");
+            Assert.AreEqual(System.Runtime.Intrinsics.Arm.Aes.IsSupported, (GoCpu.Getisar0() >> 4 & 0xF) != 0, "AES");
+            Assert.AreEqual(System.Runtime.Intrinsics.Arm.Crc32.IsSupported, (GoCpu.Getisar0() >> 16 & 0xF) != 0, "CRC32");
+            Assert.AreEqual(System.Runtime.Intrinsics.Arm.Dp.IsSupported, (GoCpu.Getisar0() >> 44 & 0xF) != 0, "dot product");
+            _ = GoCpu.Getisar1();
+            _ = GoCpu.Getzfr0();
+            return;
+        }
+
+        Assert.ThrowsException<PlatformNotSupportedException>(() => GoCpu.Getisar0());
+        Assert.ThrowsException<PlatformNotSupportedException>(() => GoCpu.Getpfr0());
     }
 
     [TestMethod]

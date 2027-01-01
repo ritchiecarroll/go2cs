@@ -7,6 +7,7 @@
 using System;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using static go2cs.Symbols;
 
@@ -47,4 +48,18 @@ public static class SyntaxNodeExtensions
     public static bool IsInPackageClass(this BaseTypeDeclarationSyntax declaration) =>
         declaration.Parent is ClassDeclarationSyntax { Parent: BaseNamespaceDeclarationSyntax } packageClass &&
         packageClass.Identifier.Text.EndsWith(PackageSuffix, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Tells whether the class is a Go package's: partial, named <c>*_package</c>, in the namespace <c>go</c> or below it, as the
+    /// converter writes each one. A class of the user's own that has such a name by chance is not (issue J569).
+    /// </summary>
+    public static bool IsPackageClass(this ClassDeclarationSyntax declaration) =>
+        declaration.Identifier.Text.EndsWith(PackageSuffix, StringComparison.Ordinal) &&
+        declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && IsGoNamespace(declaration.GetNamespaceName());
+
+    /// <summary>
+    /// Tells whether a namespace is <c>go</c> or lies below it, where golib and every converted package stand.
+    /// </summary>
+    public static bool IsGoNamespace(string namespaceName) =>
+        namespaceName == "go" || namespaceName.StartsWith("go.", StringComparison.Ordinal);
 }

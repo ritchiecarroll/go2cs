@@ -664,6 +664,20 @@ Assert-Equal 'family: a banked verdict missing beside a full family is refused' 
 Assert-Equal 'family: exact names and families together (floor + 1 + 3)' $true `
     (Test-HostConditionalDelta -Expected 4 -Disclosed 0 -Conditional @('TestX') -Families $famFamilies -Got 8 `
         -Comparison (New-FamilyComparison ($famOneGo + @{ TestX = 'pass' }) ($famOneGo + @{ TestX = 'pass' })) -BankedNames $famBanked).Accepted
+# A test withdrawn from both sides (host-fatal) stands in the record's disclosed list and in no count: neither the
+# roster's disclosed column nor the proof page's table holds it (runtime: 63 banked, 68 in the record, five withdrawn).
+$famWithdrawn = New-FamilyComparison $famAllGo $famAllGo
+$famWithdrawn | Add-Member -NotePropertyName disclosed -NotePropertyValue @('TestHang (host-fatal): withdrawn from both sides')
+Assert-Equal 'family: a withdrawn test does not move the disclosed count' $true `
+    (Test-HostConditionalDelta -Expected 4 -Disclosed 0 -Conditional @() -Families $famFamilies -Got 9 -Comparison $famWithdrawn -BankedNames $famBanked).Accepted
+$famDisclosedNew = New-FamilyComparison $famAllGo $famAllGo
+$famDisclosedNew | Add-Member -NotePropertyName disclosed -NotePropertyValue @('TestHang (deferred): a disclosure that is not banked')
+Assert-Equal 'family: a disclosure of another class is still a moved count' $false `
+    (Test-HostConditionalDelta -Expected 4 -Disclosed 0 -Conditional @() -Families $famFamilies -Got 9 -Comparison $famDisclosedNew -BankedNames $famBanked).Accepted
+$famFatalRan = New-FamilyComparison $famAllGo $famAllGo
+$famFatalRan | Add-Member -NotePropertyName disclosed -NotePropertyValue @('TestA (host-fatal): it has a verdict, so it was not withdrawn')
+Assert-Equal 'family: a host-fatal entry whose test ran is still a moved count' $false `
+    (Test-HostConditionalDelta -Expected 4 -Disclosed 0 -Conditional @() -Families $famFamilies -Got 9 -Comparison $famFatalRan -BankedNames $famBanked).Accepted
 # The OS-annotated path: no committed page for this OS, so the floor's name set is the live record outside the families.
 Assert-Equal 'family: an OS-annotated row derives its floor from the live record, accepted' $true `
     (Test-HostConditionalDelta -Expected 4 -Disclosed 0 -Conditional @() -Families $famFamilies -Got 9 -Comparison $famAll -BankedNames $null).Accepted

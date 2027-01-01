@@ -118,8 +118,8 @@ public static partial class template_test_package
 // <MethodForwarders>
 partial class template_testᴛtestCase {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<global::go.html.template_package.Template> lookup(this ref testCase c, @string name) => template_test_package.lookup⁔(ref c, name);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void mustParse(this ref testCase c, ж<global::go.html.template_package.Template> Ꮡt, @string text) => template_test_package.mustParse⁔(ref c, Ꮡt, text);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void mustNotParse(this ref testCase c, ж<global::go.html.template_package.Template> Ꮡt, @string text) => template_test_package.mustNotParse⁔(ref c, Ꮡt, text);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void mustParse(this ref testCase c, ж<global::go.html.template_package.Template> Ꮡt, @string text) => template_test_package.mustParse⁔(ref c, Ꮡt, text);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void mustNotParse(this ref testCase c, ж<global::go.html.template_package.Template> Ꮡt, @string text) => template_test_package.mustNotParse⁔(ref c, Ꮡt, text);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void mustExecute(this ref testCase c, ж<global::go.html.template_package.Template> Ꮡt, any val, @string want) => template_test_package.mustExecute⁔(ref c, Ꮡt, val, want);
 }
 // </MethodForwarders>

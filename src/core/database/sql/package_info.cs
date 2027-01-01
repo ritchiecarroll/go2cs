@@ -167,7 +167,7 @@ public static partial class sql_package
     public partial struct Out {}
     public partial struct RawBytes {}
     public partial struct Row {}
-    [GoBoxViews] public partial struct Rows {}
+    [GoBoxViews] [GoMemberRecord("lastcols", GoMemberFact.Descriptor, typeof(slice<go.database.sql.driver_package.Valueᴅ>))] public partial struct Rows {}
     [GoBoxViews] public partial struct Stmt {}
     [GoBoxViews] public partial struct Tx {}
     public partial struct TxOptions {}
@@ -275,7 +275,7 @@ partial class sqlᴛDB {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void SetMaxOpenConns(this ж<DB> Ꮡdb, nint n) => sql_package.SetMaxOpenConns⁔(Ꮡdb, n);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void SetConnMaxLifetime(this ж<DB> Ꮡdb, time.Duration d) => sql_package.SetConnMaxLifetime⁔(Ꮡdb, d);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void SetConnMaxIdleTime(this ж<DB> Ꮡdb, time.Duration d) => sql_package.SetConnMaxIdleTime⁔(Ꮡdb, d);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void startCleanerLocked(this ж<DB> Ꮡdb) => sql_package.startCleanerLocked⁔(Ꮡdb);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void startCleanerLocked(this ж<DB> Ꮡdb) => sql_package.startCleanerLocked⁔(Ꮡdb);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void connectionCleaner(this ж<DB> Ꮡdb, time.Duration d) => sql_package.connectionCleaner⁔(Ꮡdb, d);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (time.Duration, slice<ж<driverConn>>) connectionCleanerRunLocked(this ref DB db, time.Duration d) => sql_package.connectionCleanerRunLocked⁔(ref db, d);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static DBStats Stats(this ж<DB> Ꮡdb) => sql_package.Stats⁔(Ꮡdb);
@@ -304,7 +304,7 @@ partial class sqlᴛDB {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<Tx>, error) BeginTx(this ж<DB> Ꮡdb, context.Context ctx, ж<TxOptions> Ꮡopts) => sql_package.BeginTx⁔(Ꮡdb, ctx, Ꮡopts);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<Tx>, error) Begin(this ж<DB> Ꮡdb) => sql_package.Begin⁔(Ꮡdb);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<Tx> tx, error err) begin(this ж<DB> Ꮡdb, context.Context ctx, ж<TxOptions> Ꮡopts, connReuseStrategy strategy) => sql_package.begin⁔(Ꮡdb, ctx, Ꮡopts, strategy);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<Tx> tx, error err) beginDC(this ж<DB> Ꮡdb, context.Context ctxʗp, ж<driverConn> Ꮡdc, Action<error> release, ж<TxOptions> Ꮡopts) => sql_package.beginDC⁔(Ꮡdb, ctxʗp, Ꮡdc, release, Ꮡopts);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (ж<Tx> tx, error err) beginDC(this ж<DB> Ꮡdb, context.Context ctxʗp, ж<driverConn> Ꮡdc, Action<error> release, ж<TxOptions> Ꮡopts) => sql_package.beginDC⁔(Ꮡdb, ctxʗp, Ꮡdc, release, Ꮡopts);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static driver.Driver Driver(this ref DB db) => sql_package.Driver⁔(ref db);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<Conn>, error) Conn(this ж<DB> Ꮡdb, context.Context ctx) => sql_package.Conn⁔(Ꮡdb, ctx);
 }
@@ -353,7 +353,7 @@ partial class sqlᴛRow {
 }
 partial class sqlᴛRows {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error lasterrOrErrLocked(this ref Rows rs, error err) => sql_package.lasterrOrErrLocked⁔(ref rs, err);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void initContextClose(this ж<Rows> Ꮡrs, context.Context ctx, context.Context txctx) => sql_package.initContextClose⁔(Ꮡrs, ctx, txctx);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void initContextClose(this ж<Rows> Ꮡrs, context.Context ctx, context.Context txctx) => sql_package.initContextClose⁔(Ꮡrs, ctx, txctx);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void awaitDone(this ж<Rows> Ꮡrs, context.Context ctx, context.Context txctx, context.Context closectx) => sql_package.awaitDone⁔(Ꮡrs, ctx, txctx, closectx);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Next(this ж<Rows> Ꮡrs) => sql_package.Next⁔(Ꮡrs);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (bool doClose, bool ok) nextLocked(this ж<Rows> Ꮡrs) => sql_package.nextLocked⁔(Ꮡrs);

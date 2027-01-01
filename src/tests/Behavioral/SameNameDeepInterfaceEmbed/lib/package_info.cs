@@ -123,8 +123,8 @@ partial class libᴛExtra {
 partial class libᴛPacketConn {
     [global::go.GoPromoted(Depth = 2)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string LocalAddr(this PacketConn recvᴛ) => lib_package.LocalAddr⁔(recvᴛ);
     [global::go.GoPromoted(Depth = 2)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint, @string, error) ReadFrom(this PacketConn recvᴛ, slice<byte> b) => lib_package.ReadFrom⁔(recvᴛ, b);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Close(this ж<PacketConn> Ꮡc) => lib_package.Close⁔(Ꮡc);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Network(this ж<PacketConn> Ꮡc) => lib_package.Network⁔(Ꮡc);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static error Close(this ж<PacketConn> Ꮡc) => lib_package.Close⁔(Ꮡc);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Network(this ж<PacketConn> Ꮡc) => lib_package.Network⁔(Ꮡc);
 }
 partial class libᴛgenericOpt {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint TTL(this ref genericOpt o) => lib_package.TTL⁔(ref o);

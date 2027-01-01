@@ -105,4 +105,14 @@ public class ConstraintProxyScopeTests
     {
         StringAssert.Contains(GeneratedProxy("hiddenPointжPoint"), "internal sealed class hiddenPointжPoint");
     }
+
+    [TestMethod]
+    public void AModuleInitializerRegistersTheProxyForTrimming()
+    {
+        string proxy = GeneratedProxy("PublicPointжPoint");
+        int registration = proxy.IndexOf("[global::System.Runtime.CompilerServices.ModuleInitializer]", System.StringComparison.Ordinal);
+
+        Assert.IsTrue(registration > 0, "golib builds a proxy by reflection where only a type argument names it");
+        StringAssert.Contains(proxy[registration..], "DynamicallyAccessedMemberTypes.PublicConstructors, typeof(PublicPointжPoint))]");
+    }
 }

@@ -90,7 +90,7 @@ public static class vshell_package
         public nint Count() => 0;
     }
 
-    // The object shell as go2cs-gen writes it for this interface.
+    // The object shell as go2cs-gen wrote it for this interface through 1.26.12.2, which compiled libraries have (GoInterfaceShellAttribute.BindsAtCall).
     public sealed class ΔLogᴛObj : ILog, IInterfaceAdapter
     {
         private readonly object m_target;

@@ -672,6 +672,13 @@ func writeProjectFile(projectFileName string, projectFileContents string, output
 
 	newContents = preserveHandOwnReferences(projectFileName, newContents)
 
+	// What somebody added since the last conversion goes into the same group (userReferences.go).
+	newContents, err := carryUserReferences(projectFileName, newContents)
+
+	if err != nil {
+		return err
+	}
+
 	// Check if project file needs to be written
 	if needToWriteFile(projectFileName, newContents) {
 		// Write project file atomically

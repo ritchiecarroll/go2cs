@@ -164,7 +164,7 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛBox {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Is<T, TΔKeyed>(this Box<T, TΔKeyed> b, T v) where TΔKeyed : struct, KeyedΔshape<T> => lib_package.Is⁔<T, TΔKeyed>(b, v);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool Is<T, TΔKeyed>(this Box<T, TΔKeyed> b, T v) where TΔKeyed : struct, KeyedΔshape<T> => lib_package.Is⁔<T, TΔKeyed>(b, v);
 }
 partial class libᴛID {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Equal(this ID i, ID o) => lib_package.Equal⁔(i, o);
@@ -174,10 +174,10 @@ partial class libᴛMarks {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Marks m) => lib_package.String⁔(m);
 }
 partial class libᴛNamer {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Namer n) => lib_package.String⁔(n);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string String(this Namer n) => lib_package.String⁔(n);
 }
 partial class libᴛPipe {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String<T>(this Pipe<T> p) => lib_package.String⁔<T>(p);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string String<T>(this Pipe<T> p) => lib_package.String⁔<T>(p);
 }
 partial class libᴛPoint {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Point p) => lib_package.String⁔(p);

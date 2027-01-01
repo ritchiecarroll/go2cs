@@ -90,7 +90,7 @@ func TestSection11AttributesLeftConvertedCode(t *testing.T) {
 				code, _, _ := strings.Cut(line, "//")
 
 				for _, moved := range section11Attributes {
-					if strings.Contains(code, moved.attribute) && !(moved.attribute == "[GoLocalName(" && isLocalNameDelegateLine(code)) {
+					if strings.Contains(code, moved.attribute) && !((moved.attribute == "[GoLocalName(" || moved.attribute == "[GoDescriptorType(") && isDelegateLine(code)) {
 						sites = append(sites, rel+":"+strconv.Itoa(index+1)+": "+moved.attribute+" ("+moved.row+")")
 					}
 				}
@@ -119,22 +119,25 @@ func TestSection11AttributesLeftConvertedCode(t *testing.T) {
 	t.Logf("read %d files: %d site(s) of %d moved attribute(s)", scanned, len(sites), len(section11Attributes))
 }
 
-// isLocalNameDelegateLine reports whether code is a delegate declaration that opens with its [GoLocalName] stamp: a
-// lifted function-local func type (visitFuncType.go). A delegate cannot be partial, so no accessibility record can
-// carry the stamp, and it stays on the declaration, before the result's array lengths when it has any. Any other
-// attribute on that line is still guarded.
-func isLocalNameDelegateLine(code string) bool {
-	trimmed := strings.TrimSpace(code)
+// isDelegateLine reports whether a converted line declares a func type, a C# delegate: it has no accessibility record, for C# has no
+// partial delegate. So its Go name (a lifted function-local func type) and its descriptor type (one that names more than its C# form does) stay
+// on the declaration, before the result's array lengths when it has any. Any other attribute of the list is still guarded there.
+func isDelegateLine(code string) bool {
+	rest := strings.TrimSpace(code)
 
-	if !strings.HasPrefix(trimmed, "[GoLocalName(") {
+	if !strings.HasPrefix(rest, "[") {
 		return false
 	}
 
-	_, rest, found := strings.Cut(trimmed, ")] ")
+	for strings.HasPrefix(rest, "[") {
+		_, after, found := strings.Cut(rest, "] ")
 
-	if strings.HasPrefix(rest, "[return: GoSigDims(") {
-		_, rest, found = strings.Cut(rest, ")] ")
+		if !found {
+			return false
+		}
+
+		rest = after
 	}
 
-	return found && (strings.HasPrefix(rest, "public delegate ") || strings.HasPrefix(rest, "internal delegate "))
+	return strings.HasPrefix(rest, "public delegate ") || strings.HasPrefix(rest, "internal delegate ")
 }

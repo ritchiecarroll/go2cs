@@ -122,15 +122,15 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛMake {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Below<T>(this Make<T> m, T t) where T : Ord_T<T> => lib_package.Below⁔<T>(m, t);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool Below<T>(this Make<T> m, T t) where T : Ord_T<T> => lib_package.Below⁔<T>(m, t);
 }
 partial class libᴛMake2 {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Below<T>(this Make2<T> m, T t) where T : Lesser<T> => lib_package.Below⁔<T>(m, t);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool Below<T>(this Make2<T> m, T t) where T : Lesser<T> => lib_package.Below⁔<T>(m, t);
 }
 partial class libᴛOrd {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Below<T, TΔOrd_T>(this Ord<T, TΔOrd_T> o, T t) where TΔOrd_T : struct, Ord_TΔshape<T, T> => lib_package.Below⁔<T, TΔOrd_T>(o, t);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool Below<T, TΔOrd_T>(this Ord<T, TΔOrd_T> o, T t) where TΔOrd_T : struct, Ord_TΔshape<T, T> => lib_package.Below⁔<T, TΔOrd_T>(o, t);
 }
 partial class libᴛOrd2 {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Below<T, TΔLesser>(this Ord2<T, TΔLesser> o, T t) where TΔLesser : struct, LesserΔshape<T, T> => lib_package.Below⁔<T, TΔLesser>(o, t);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool Below<T, TΔLesser>(this Ord2<T, TΔLesser> o, T t) where TΔLesser : struct, LesserΔshape<T, T> => lib_package.Below⁔<T, TΔLesser>(o, t);
 }
 // </MethodForwarders>

@@ -375,11 +375,11 @@ public class CrashReportTests
 
             // The header Go writes above a traceback, and the blank line above it — composed from
             // the SAME appendGoFrames debug.Stack() uses, so a frame here is spelled exactly as
-            // runtime/debug's banked TestStack requires. The Go frame that raised the panic prints;
-            // this test method is a host frame, which Go's traceback has no place for.
+            // runtime/debug's banked TestStack requires. The Go frame that raised the panic prints, and
+            // beneath it this test method, which is the C# that called it (J564, HostFramesInACrashTests).
             StringAssert.StartsWith(report, "panic: oops\n\ngoroutine 1 [running]:\n");
             StringAssert.Contains(report, "tracebackprobe.Raise()\n");
-            Assert.IsFalse(report.Contains(nameof(TheConvertedRuntimeRegistersTheTracebackRenderer)), report);
+            StringAssert.Contains(report, $"GolibTests.CrashReportTests.{nameof(TheConvertedRuntimeRegistersTheTracebackRenderer)}(...)\n\t");
         }
     }
 
@@ -481,8 +481,10 @@ public class CrashReportTests
 
         Assert.AreEqual("goroutine 1 [running]:", lines[0], traceback);
 
+        // Go's frames: the C# of this class that called the probe prints beneath them (J564), and is not what
+        // these guards compare.
         return Array.ConvertAll(
-            Array.FindAll(lines[1..], line => !line.StartsWith('\t')),
+            Array.FindAll(lines[1..], line => !line.StartsWith('\t') && !line.StartsWith("GolibTests.", StringComparison.Ordinal)),
             line => line[..line.IndexOf('(')]);
     }
 }

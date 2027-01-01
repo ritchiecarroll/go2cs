@@ -193,7 +193,6 @@ public static partial class main_package
     public interface apiꓸMarkerΔshape<T, U> { static abstract @string Name(T self); }
     public interface fmtꓸStringerΔshape<T> { static abstract @string String(T self); }
     public readonly partial struct GenᴠMarkerΔshape<U, UΔMarker> : MarkerΔshape<Gen<U>, UΔMarker> { public static @string Name(Gen<U> self) => self.Name(); }
-    public readonly partial struct GenᴠlibꓸMarkerΔshape<U, UΔMarker> : UnnamedConstraintParameter.lib_package.MarkerΔshape<Gen<U>, UΔMarker> { public static @string Name(Gen<U> self) => self.Name(); }
     public readonly partial struct GetSaidᴠKeyΔshape<K> : KeyΔshape<GetSaid, K, nint> { public static @string Get(GetSaid self, nint p0) => self.Get(p0); }
     public readonly partial struct KeyΔshapeOf<T, K, V> : KeyΔshape<T, K, V> where T : Key<K, V> { public static @string Get(T self, V p0) => self.Get(p0); }
     public readonly partial struct MarkerΔshapeDyn<T, U> : MarkerΔshape<T, U> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
@@ -202,10 +201,6 @@ public static partial class main_package
     public readonly partial struct MixedΔshapeOf<T, U> : MixedΔshape<T, U> where T : Mixed<U> { public static @string Name(T self) => self.Name(); }
     public readonly partial struct SaidᴠMarkerΔshape<U> : MarkerΔshape<Said, U> { public static @string Name(Said self) => self.Name(); }
     public readonly partial struct SaidᴠapiꓸMarkerΔshape<U> : apiꓸMarkerΔshape<Said, U> { public static @string Name(Said self) => self.Name(); }
-    public readonly partial struct SaidᴠlibꓸMarkerΔshape<U> : UnnamedConstraintParameter.lib_package.MarkerΔshape<Said, U> { public static @string Name(Said self) => self.Name(); }
-    public readonly partial struct SaidᴠoverꓸapiꓸFreeΔshape<U> : global::go.UnnamedConstraintParameter.over_package.apiꓸFreeΔshape<Said, U> { public static @string Name(Said self) => self.Name(); }
-    public readonly partial struct SaidᴠoverꓸapiꓸMarkerΔshape<U> : global::go.UnnamedConstraintParameter.over_package.apiꓸMarkerΔshape<Said, U> { public static @string Name(Said self) => self.Name(); }
-    public readonly partial struct SaidᴠoverꓸapiꓸNumΔshape<U> : global::go.UnnamedConstraintParameter.over_package.apiꓸNumΔshape<Said, U> { public static @string Name(Said self) => self.Name(); }
     public readonly partial struct SameΔshapeDyn<TΔself, T> : SameΔshape<TΔself, T> { static global::System.Func<TΔself, @string> ᴛName; public static @string Name(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(TΔself), "Name")(self); }
     public readonly partial struct SameΔshapeOf<TΔself, T> : SameΔshape<TΔself, T> where TΔself : Same<T> { public static @string Name(TΔself self) => self.Name(); }
     public readonly partial struct StringishΔshapeOf<T, E> : StringishΔshape<T, E> where T : Stringish<E> { public static @string String(T self) => self.String(); }

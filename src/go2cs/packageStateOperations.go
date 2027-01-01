@@ -157,6 +157,7 @@ func resetPackageState(pkg *packages.Package) {
 	productionLiftedTypeNames = nil
 	productionAliasLiftedTypes = nil
 	productionDynamicTypeNames = nil
+	productionPublicLiftSignatures = nil
 	packageHoistedConstOrdinals = nil
 	packageInlineAdmission = nil
 	packageInlineArrayRecords = nil
@@ -327,6 +328,8 @@ func outranksVendoredRemap(candidate, holder *packages.Package, importPath strin
 // map plus the two sstring maps performEscapeAnalysis and the visitors write into (a zero-valued
 // map here is a guaranteed panic on first write).
 func newFileEntry(file *ast.File, filePath string, manualConversion bool) FileEntry {
+	splitLabeledFallthroughs(file)
+
 	return FileEntry{
 		file:             file,
 		filePath:         filePath,

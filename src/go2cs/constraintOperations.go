@@ -1210,6 +1210,12 @@ func (v *Visitor) renderedTypeArgs(funIdent *ast.Ident, typeArgs *types.TypeList
 			continue
 		}
 
+		// reflect.TypeFor reads nothing but the name of its type argument.
+		if isReflectTypeForSelector(v.info, funIdent) {
+			names = append(names, v.namingTypeArg(typeArgs.At(i)))
+			continue
+		}
+
 		names = append(names, v.getCSharpTypeName(typeArgs.At(i)))
 	}
 
@@ -1240,12 +1246,7 @@ func (v *Visitor) renderedTypeArgs(funIdent *ast.Ident, typeArgs *types.TypeList
 
 			typeArg := typeArgs.At(index)
 
-			if carrier := v.descriptorCarrierFor(typeArg); carrier != "" {
-				names = append(names, carrier)
-				continue
-			}
-
-			names = append(names, v.getCSharpTypeName(typeArg))
+			names = append(names, v.namingTypeArg(typeArg))
 		}
 
 		// THE ARRAY-DIMS COMPANION'S SUPPLY: one argument per carrying type parameter, after the

@@ -149,7 +149,6 @@ var nativeMints = map[string]interiorMintRow{
 	mintGolib + "slice.cs|OverNativeStructMemory": {1, "carries: its caller's anchor, forwarded to OverNativeMemory for an element that holds no reference; " +
 		"the native struct window itself is the slice constructor with the same anchor (array-pointer doors, 23.8)"},
 	mintGolib + "slice.cs|ReflectOverNativeMemory":          {4, "carries: the anchor for the root its caller passes (NativeSliceAnchors.For). One site mints. The other three only name the member: the three-argument member go.lib 1.26.10.3 published, kept for the binary-compat guard and forwarding to the rooted one, and the interface's default body (its declaration and its call, on one line)"},
-	mintGolib + "ж.ElemRefBox.cs|CopyOver":                  {1, "carries: the source its caller gives, the box a kept pointer was made from; a weak pointer's copy of a box (KeptPointers.cs)"},
 	mintGolib + "ж.ElemRefBox.cs|TryPinnedReinterpret":      {1, "carries: its pin and the element reference"},
 	mintGolib + "ж.FieldRefBox.cs|NativeFieldAt":            {2, "carries: NativeDerivation.Kept of the struct it is a field of. The second site is a field of an ORDER-TOKEN view with no field of its type at that Go offset: it carries the same and aliasesAnOrderToken, so a read refuses by name (fold 2, COORD 005734Z NIT 3a)"},
 	mintGolib + "ж.FieldRefBox.cs|NativeArrayWindowAt":      {1, "carries: NativeDerivation.Kept of the struct it is a field of"},
@@ -162,7 +161,6 @@ var nativeMints = map[string]interiorMintRow{
 	mintGolib + "ж.NativeArrayBox.cs|ReadBoxSlot":           {1, "carries: the box's own anchor; a native struct window over the box's own address, decoded by value at once (reflect's *p)"},
 	mintGolib + "ж.NativeArrayBox.cs|TryGetNativeArrayView": {2, "carries: the box's own anchor, on both arms (a native struct window, and the native span)"},
 	mintGolib + "ж.NativeArrayBox.cs|WideElement":           {1, "carries: the box's own anchor; a window of the same native block that starts at the element, for an array longer than a span (&p[i] of bbolt's *[1<<48]byte)"},
-	mintGolib + "ж.NativeBox.cs|CopyOver":                   {1, "carries: the source its caller gives, as in ElemRefBox.CopyOver"},
 	mintGolib + "ж.NativeBox.cs|Onward":                     {1, "carries: the source this box carries, with the extent of its memory; null for a box with a pin, a token or no source"},
 	mintGolib + "ж.NativeDerivation.cs|Moved":               {1, "carries: NativeDerivation.Kept of what the pointer carried"},
 	mintGolib + "ж.NativePointerArrayBox.cs|Over":           {1, "C memory: the foreign pointer-array box itself"},
@@ -173,7 +171,7 @@ var nativeMints = map[string]interiorMintRow{
 		"opaque box does not hold the box that owns the pin (read 2026-11-14, not changed: its callers are windows call sites that hand the pointer to " +
 		"a kernel-facing field, and whether each holds its box across the use is not read)"},
 	mintGolib + "ж.ShadowArrayBox.cs|Over":          {1, "C memory or the runtime's own OS memory: the shadow box itself; see builtin.NativeArrayPointer"},
-	mintGolib + "ж.cs|FromNumber":                   {3, "one carries: the box an exact address resolved to, else NativeDerivation.Kept of what the pointer carried (design 4.1); one carries the live pointer whose order token the number is; one, the early exit, has nothing to carry: a user address that came with no source and resolved to nothing"},
+	mintGolib + "ж.cs|FromNumber":                   {2, "one carries: the box an exact address resolved to, else NativeDerivation.Kept of what the pointer carried (design 4.1); one, the early exit, has nothing to carry: a user address that came with no source and resolved to nothing"},
 	mintGolib + "ж.PointerHelpers.cs|viewHeldField": {1, "carries: the FieldHold on the number field the number names, whose own address the box is cut at"},
 	mintUnsafe + "unsafe.cs|Add":                    {1, "carries: NativeDerivation.Kept of the typed pointer it moves"},
 	mintUnsafe + "unsafe.cs|Slice":                  {4, "carries: the anchor for NativeDerivation.Kept of the pointer, on both arms (a marked C struct's native struct window over C memory, and the native span). The third site is ONE element no slice or array holds, a variable or a field held still by the uintptr conversion's pin: its anchor is the pointer itself, so the slice keeps it and its element is it (NativeSliceAnchors.SourceAt; COORD 063714Z SF1, NOTE 4). The fourth has nothing to carry: C memory alone, a pointer with no source and no pin over elements that hold no reference"},
@@ -247,8 +245,6 @@ var pointerMints = map[string]interiorMintRow{
 	mintUnsafe + "unsafe.cs|FromBoxObject": {3, "the three answers of FromBox, through the box's untyped face"},
 	mintUnsafe + "unsafe.cs|FromFirstElement": {1, "token: the number of a slice or a string (ElementWord), over the box of its first element, which is carried; " +
 		"BaseOf asks that box for the address. A native element and the zerobase go to FromBoxObject"},
-	mintUnsafe + "unsafe.cs|FromReflectPointer": {1, "YES or token: a pointer value's own number (ManagedPointerTokens.PointerNumber: the pinned address " +
-		"or the order token, what unsafe.Pointer(p) has), over its box, which is carried"},
 	mintUnsafe + "unsafe.cs|FromInterfaceWord": {2, "a word of an interface value: the type descriptor's or a held pointer's StableAddress, YES (FromPinnedBox's " +
 		"answer, with the box carried); a held map's, channel's or func's one word, token (MapOrChanNumber's identity token, or the " +
 		"GoFuncCookie), with the box that holds the value carried. An unsafe.Pointer is its own word, and no mint. Any other " +

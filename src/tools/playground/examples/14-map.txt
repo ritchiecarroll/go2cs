@@ -1,0 +1,36 @@
+// Title: Busy Map
+// Two million entries go into a map, are looked up,
+// and half of them are deleted again. Three times.
+package main
+
+import "fmt"
+
+const size = 2_000_000
+
+func churn() (found, left int) {
+	m := make(map[int]int)
+
+	// The multiplication scatters the keys.
+	for i := 0; i < size; i++ {
+		m[i*2654435761%size] = i
+	}
+
+	for i := 0; i < size; i++ {
+		if _, ok := m[i]; ok {
+			found++
+		}
+	}
+
+	for i := 0; i < size; i += 2 {
+		delete(m, i)
+	}
+
+	return found, len(m)
+}
+
+func main() {
+	for round := 1; round <= 3; round++ {
+		found, left := churn()
+		fmt.Printf("round %d: found %d, left %d\n", round, found, left)
+	}
+}

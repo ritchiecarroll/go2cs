@@ -30,11 +30,10 @@ namespace GolibTests;
 /// arc set out to change.
 /// </para>
 /// <para>
-/// Only the ZEROED buffer is exercised. On filled data the same route materializes a managed
-/// reference out of the data bytes and dereferencing it is an access violation that takes the test
-/// host down rather than failing a test (the measurement is already recorded in the design's §1.1
-/// table); a zeroed buffer reads a null backing, which is contained — and is exactly what the live
-/// consumer met.
+/// Until 2026-12-28 (J530) only the ZEROED buffer could be exercised: it read a null backing, a length of 0, which is what the
+/// live consumer met. On filled data the same route materialized a managed reference out of the data bytes, and dereferencing
+/// it was an access violation that takes the test host down (the design's §1.1 table). The read is refused by name now,
+/// whatever the bytes are.
 /// </para>
 /// </remarks>
 [TestClass]
@@ -56,14 +55,15 @@ public class ArrayShapeReinterpretTests
         // route, and taking them directly keeps this test inside golib.
         ж<array<array<uint32>>> view = (ж<array<array<uint32>>>)(uintptr)pointer;
 
-        Assert.AreNotEqual(Rows, (int)view.Value.Length,
+        // The bytes hold no managed array, zeroed or filled, and the read says so.
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => view.Value.Length).Message, "a managed reference where Go stores words",
             "the raw-address route reconstructed a nested array shape — if that is real, the " +
             "native-array-view arc has landed and this witness needs re-reading, not deleting");
 
-        // The specific value the live consumer met: a null backing read out of the zeroed buffer,
-        // i.e. a LENGTH-ZERO array whose first index panics where Go reads a zero.
-        Assert.AreEqual(0, (int)view.Value.Length,
-            "the zeroed-buffer reading changed shape — re-measure the seam before trusting anything downstream");
+        for (int i = 0; i < BufferWords; i++)
+            buf[i] = ((uint64)(i + 2) << 32) + (uint64)(i + 1);
+
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => view.Value[0]).Message, "a managed reference where Go stores words");
     }
 
     [TestMethod]

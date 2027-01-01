@@ -18,6 +18,8 @@ internal static partial void main() {
 
     var b2 = lib.MkBox2(7);
     fmt.Println(b2.Q.X, b2.Q.Y);
+
+    inLiterals();
 }
 
 } // end main_package

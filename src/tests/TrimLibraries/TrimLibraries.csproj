@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A C# program that uses converted Go beside common .NET libraries that work by reflection. run-trim-libraries.ps1
+       publishes it trimmed and compares every line with the untrimmed build. It is in no solution: it restores packages
+       from nuget.org that nothing else here needs. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion Condition="'$(LangVersion)'==''">14</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <!-- What a converted project's own file sets, but for ReadyToRun: it runs after the trim and would hide what the trim
+         took out of a file. PublishTrimmed cannot come from the command line: there it reaches the netstandard2.0
+         generator project and fails it (NETSDK1124). -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS8981</NoWarn>
+    <go2csPath Condition="'$(go2csPath)'==''">$(MSBuildThisFileDirectory)../../</go2csPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="YamlDotNet" Version="16.3.0" />
+    <PackageReference Include="Dapper" Version="2.1.66" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
+    <None Include="names.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(go2csPath)core/strings/strings.csproj" />
+    <ProjectReference Include="$(go2csPath)core/encoding/json/encoding.json.csproj" />
+    <ProjectReference Include="$(go2csPath)core/go/token/go.token.csproj" />
+    <ProjectReference Include="$(go2csPath)core/image/image.csproj" />
+    <ProjectReference Include="$(go2csPath)core/net/url/net.url.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -48,7 +48,7 @@ func main() {
 	var u uint = 1<<63 + 5
 	var p uintptr = 1<<63 + 7
 	var i idx = 1<<63 + 5
-	var n int64 = -3
+	var n int64 = -3 // the bounds below 0 come from it: Go on arm64 names a constant one by a wrong number
 	var i8 int8 = -1
 	s := make([]int, 3)
 	a := [4]int{}
@@ -103,12 +103,12 @@ func main() {
 	try("arr3 ok", func() { x := arr3(nn, 1, 2); fmt.Println(x, cap(x)) })
 	try("arr defined", func() { fmt.Println(arrOf(nn, 1, 3)) })
 	try("arr defined lo", func() { arrOf(nn, i, 3) })
-	try("arr defined hi", func() { arrOf(nn, 1, -3) })
+	try("arr defined hi", func() { arrOf(nn, 1, off(n)) })
 	try("arr integers", func() { fmt.Println(arrInt(nn, 1, 2, idx(3)), arrInt(nn, 0, 0, off(0))) })
 	try("arr integer lo", func() { arrInt(nn, n, 2, i) })
 	try("arr of a type parameter", func() { arrInt(nn, 1, 2, i) })
-	try("arr of a signed type parameter", func() { arrInt(nn, 1, 2, off(-7)) })
-	try("gen int", func() { _ = gen(s, -4) })
+	try("arr of a signed type parameter", func() { arrInt(nn, 1, 2, off(n)-4) })
+	try("gen int", func() { _ = gen(s, int(n)-1) })
 	try("gen idx", func() { _ = gen(s, i) })
 	three := [3]int{1, 2, 3}
 	try("ptr", func() { _ = ptr(&three, u) })
@@ -132,7 +132,7 @@ func main() {
 		var w uint32 = 2
 		fmt.Println(s[b:w:u-1<<63-2], s[b:i-1<<63-3], s[n+3:u-1<<63-4])
 	})
-	try("minus", func() { var k uint64; _ = s[:k-1] })
+	try("minus", func() { _ = s[:uint64(len(s))-4] })
 	defer func() { fmt.Println(recover().(error).Error()) }()
 	_ = str[1:k()]
 }

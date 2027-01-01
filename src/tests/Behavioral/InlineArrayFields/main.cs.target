@@ -133,6 +133,45 @@ internal static void main() {
     }}
 
     foreignReads();
+    throughUnnamed();
+}
+
+[global::go.golib.GoInlineLayout(Size = 20, Align = 2), StructLayout(LayoutKind.Explicit, Size = 20)] partial struct Frame_T /*dyn*/ {
+    [FieldOffset(0)] public array2<uint16> A;
+    [FieldOffset(4)] public array2<Point> B;
+    [FieldOffset(12)] public array2<array2<uint16>> C;
+}
+
+[global::go.golib.GoInlineLayout(Size = 12, Align = 4), StructLayout(LayoutKind.Explicit, Size = 12)] partial struct Frame_R /*dyn*/ {
+    [FieldOffset(0)] public array3<int32> K;
+}
+
+[global::go.golib.GoInlineLayout(Size = 36, Align = 4), StructLayout(LayoutKind.Explicit, Size = 36)] partial struct Frame {
+    [FieldOffset(0)] public int16 N;
+    [FieldOffset(2)] public Frame_T T;
+    [FieldOffset(24)] public Frame_R R;
+}
+
+[global::go.golib.GoInlineLayout(Size = 4, Align = 2), StructLayout(LayoutKind.Explicit, Size = 4)] partial struct Point {
+    [FieldOffset(0)] public uint16 X;
+    [FieldOffset(2)] public uint16 Y;
+}
+
+internal static void throughUnnamed() {
+    var f = Ꮡ(new Frame());
+    fmt.Print(~f.Reinterpret<Frame, int16>(), " ");
+    var (u, r) = (f.ᏑT, f.ᏑR);
+    u.Value.A[1] = 2;
+    u.Value.A[1]++;
+    u.Value.B[1].Y = 5;
+    u.Value.B[1].Y++;
+    u.Value.B[0].X = 7;
+    u.Value.C[1][0] = 8;
+    u.Value.C[1][0] <<= 1;
+    foreach (var i in range(/* r.K */ 3)) {
+        r.Value.K[i] = (int32)i + 1;
+    }
+    fmt.Println(f.T.A[0], f.T.A[1], f.T.B[0].X, f.T.B[1].Y, f.T.C[1][0], f.R.K[2], u.Value.B[1].Y, u.Value.C[1][0]);
 }
 
 } // end main_package

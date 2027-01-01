@@ -790,9 +790,9 @@ public static void TestAddMulVVWSized(ж<testing.T> t) {
     // a number of architectures. Test that they match the generic
     // implementation.
     var tests = slice<TestAddMulVVWSized_tests>([
-        new(1024, addMulVVW1024),
-        new(1536, addMulVVW1536),
-        new(2048, addMulVVW2048)
+        new(1024, (ж<nuint> ᴛ0, ж<nuint> ᴛ1, nuint ᴛ2) => addMulVVW1024(ref ᴛ0.DerefOrNull(), ref ᴛ1.DerefOrNull(), ᴛ2)),
+        new(1536, (ж<nuint> ᴛ0, ж<nuint> ᴛ1, nuint ᴛ2) => addMulVVW1536(ref ᴛ0.DerefOrNull(), ref ᴛ1.DerefOrNull(), ᴛ2)),
+        new(2048, (ж<nuint> ᴛ0, ж<nuint> ᴛ1, nuint ᴛ2) => addMulVVW2048(ref ᴛ0.DerefOrNull(), ref ᴛ1.DerefOrNull(), ᴛ2))
     ]);
     foreach (var (_, vᴛ1) in range(tests)) {
         ref var test = ref heap(new TestAddMulVVWSized_tests(), out var Ꮡtest);

@@ -145,7 +145,7 @@ public static partial class httputil_internal_test_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class httputil_internal_testᴛRoundTripperFunc {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<http.Response>, error) RoundTrip(this RoundTripperFunc fn, ж<http.Request> Ꮡreq) => httputil_internal_test_package.RoundTrip⁔(fn, Ꮡreq);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static (ж<http.Response>, error) RoundTrip(this RoundTripperFunc fn, ж<http.Request> Ꮡreq) => httputil_internal_test_package.RoundTrip⁔(fn, Ꮡreq);
 }
 partial class httputil_internal_testᴛbufferPool {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<byte> Get(this bufferPool bp) => httputil_internal_test_package.Get⁔(bp);
@@ -166,7 +166,7 @@ partial class httputil_internal_testᴛmockFlusher {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Flush(this ref mockFlusher m) => httputil_internal_test_package.Flush⁔(ref m);
 }
 partial class httputil_internal_testᴛroundTripperFunc {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<http.Response>, error) RoundTrip(this roundTripperFunc fn, ж<http.Request> Ꮡreq) => httputil_internal_test_package.RoundTrip⁔(fn, Ꮡreq);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (ж<http.Response>, error) RoundTrip(this roundTripperFunc fn, ж<http.Request> Ꮡreq) => httputil_internal_test_package.RoundTrip⁔(fn, Ꮡreq);
 }
 partial class httputil_internal_testᴛstaticResponseRoundTripper {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<http.Response>, error) RoundTrip(this staticResponseRoundTripper rt, ж<http.Request> _) => httputil_internal_test_package.RoundTrip⁔(rt, _);

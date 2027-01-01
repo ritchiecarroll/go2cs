@@ -160,46 +160,37 @@ partial class runtime_package
     /// </summary>
     /// <remarks>
     /// posix_spawn can set a signal to its default in the child and to nothing else, and a child inherits SIG_IGN only from the
-    /// kernel's disposition of its parent. So the signals the program ignores and the bridge swallows in a handler are SIG_IGN for
-    /// the time of the call. One that arrives then is dropped, as the handler would have dropped it. SIGUSR1 is left as it is: the
-    /// CLR suspends its threads by it. The lock keeps a Notify of another goroutine out until the handlers are back.
+    /// kernel's disposition of its parent. So a signal that the program ignores and the bridge swallows in a handler becomes the
+    /// kernel's to ignore, as Go's own Ignore makes it, and stays so until a Notify. It does not go back after the call: macOS stores a new
+    /// disposition without the lock that a delivery holds, and a delivery that finds SIG_IGN in the handler's place jumps to address
+    /// 1. One change for an Ignore is what Go risks too; one for every child is not. SIGUSR1 is left as it is: the CLR suspends its
+    /// threads by it. The lock keeps a Notify of another goroutine out until the child has started.
     /// </remarks>
     public static int signal_spawn(Func<uint, int> start)
     {
         lock (s_sigPosixLock)
         {
             uint onlyIgnoredHere = 0;
-            List<(int sig, (ulong handler, uint32 mask, int32 flags) action)> displaced = new();
 
-            try
+            for (int sig = 1; sig <= 31; sig++)
             {
-                for (int sig = 1; sig <= 31; sig++)
+                if (sig is 9 or 17)
+                    continue;       // SIGKILL and SIGSTOP have one disposition
+
+                bool ignored = GoSigactionQuery(sig).handler == 1;
+                bool held = signal_heldIgnored((uint32)sig);
+
+                if (ignored && !held)
                 {
-                    if (sig is 9 or 17)
-                        continue;       // SIGKILL and SIGSTOP have one disposition
-
-                    var action = GoSigactionQuery(sig);
-                    bool ignored = action.handler == 1;
-                    bool held = signal_heldIgnored((uint32)sig);
-
-                    if (ignored && !held)
-                    {
-                        onlyIgnoredHere |= 1u << sig;
-                    }
-                    else if (held && !ignored && sig != sigUSR1)
-                    {
-                        displaced.Add((sig, action));
-                        sys_signal(sig, SIG_IGN);
-                    }
+                    onlyIgnoredHere |= 1u << sig;
                 }
+                else if (held && !ignored && sig != sigUSR1)
+                {
+                    ignoreAtKernel((uint32)sig);
+                }
+            }
 
-                return start(onlyIgnoredHere);
-            }
-            finally
-            {
-                foreach (var (sig, action) in displaced)
-                    GoSigactionInstall(sig, action.handler, action.mask, action.flags);
-            }
+            return start(onlyIgnoredHere);
         }
     }
 
@@ -247,7 +238,8 @@ partial class runtime_package
             (ulong handler, uint32 mask, int32 flags) action;
             try
             {
-                action = GoSigactionQuery(donor);
+                // Of a donor that the program ignores, .NET's handler is the one ignoreAtKernel put away.
+                action = ((s_kernelIgnoredMask >> donor) & 1) != 0 ? s_displacedActions[donor] : GoSigactionQuery(donor);
             }
             catch
             {
@@ -487,6 +479,8 @@ partial class runtime_package
         }
         s_sigPosixRegs[key] = PosixSignalRegistration.Create(ps, ctx =>
         {
+            setSignalMask(SIG_SETMASK_MASK, s_startSignalMask);
+
             if (s == sigABRT)
             {
                 rearmAbort();
@@ -536,6 +530,28 @@ partial class runtime_package
             if (((s_kernelIgnoredMask >> sigABRT) & 1) == 0)
                 armSignal(sigABRT);
         }
+    }
+
+    // The registrations at start-up run with the signals blocked, so that .NET's signal thread, which starts with the first
+    // and takes the mask of its creator, is never interrupted while its own pipe is full: linux/signal_posix_impl.cs says why.
+    // Left open: the signals of a fault in the thread's own code (4, 5, 7, 8, 10, 11, 12), and SIGUSR1 (30), by which the CLR
+    // stops a thread on macOS.
+    private const uint SignalsOfAThreadsOwn = 1u << 3 | 1u << 4 | 1u << 6 | 1u << 7 | 1u << 9 | 1u << 10 | 1u << 11 | 1u << 29;
+    private const int SIG_BLOCK_MASK = 1;
+    private const int SIG_SETMASK_MASK = 3;
+
+    // Returns its error number, not errno; sigset_t is 32 bits.
+    [DllImport("libc", EntryPoint = "pthread_sigmask")]
+    private static extern unsafe int sys_pthread_sigmask(int how, uint* set, uint* old);
+
+    // The mask the process started with: a thread that .NET's signal thread starts, to hand a signal over, takes this one again.
+    private static uint s_startSignalMask;
+
+    private static unsafe uint setSignalMask(int how, uint mask)
+    {
+        uint old = 0;
+        sys_pthread_sigmask(how, &mask, &old);
+        return old;
     }
 
     // Seeds runtime.sig.ignored with the dispositions this process INHERITED, the way Go's initsig
@@ -606,6 +622,8 @@ partial class runtime_package
             Console.Error.WriteLine("[go2cs] darwin signal bridge: inherited handlers on {" + caught + "}; inherited SIG_IGN mask 0x" + s_inheritedIgnoredMask.ToString("x"));
         }
 
+        s_startSignalMask = setSignalMask(SIG_BLOCK_MASK, ~SignalsOfAThreadsOwn);
+
         lock (s_sigPosixLock)
         {
             // SIGCHLD is deliberately ABSENT from the eager set, for the linux bridge's measured
@@ -628,6 +646,8 @@ partial class runtime_package
             // goroutines. .NET installed nothing (sigNetDecidesAtStartup).
             armSignal(sigQUIT);
         }
+
+        setSignalMask(SIG_SETMASK_MASK, s_startSignalMask);
     }
 
     // sigenable enables the Go signal handler to catch the signal sig.
@@ -760,15 +780,16 @@ partial class runtime_package
     // ignoreAtKernel (called under s_sigPosixLock) installs SIG_IGN for sig as the KERNEL
     // disposition, saving what it displaces ONCE — Go's setsig(sig, _SIG_IGN) with the fwdSig
     // discipline the restore needs. Idempotent: a second Ignore keeps the first save, which is the
-    // disposition that predates both.
+    // disposition that predates both, unless something has put a handler in the place of our SIG_IGN since.
     private static void ignoreAtKernel(uint32 sig)
     {
         uint bit = 1u << (int)sig;
-        if ((s_kernelIgnoredMask & bit) != 0)
+        var action = GoSigactionQuery((int)sig);
+        if (action.handler == 1 && (s_kernelIgnoredMask & bit) != 0)
         {
             return;
         }
-        s_displacedActions[(int)sig] = GoSigactionQuery((int)sig);
+        s_displacedActions[(int)sig] = action;
         sys_signal((int)sig, SIG_IGN);
         s_kernelIgnoredMask |= bit;
     }

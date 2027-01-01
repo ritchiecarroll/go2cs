@@ -126,7 +126,7 @@ internal interface IFirstFieldView
 
 [EditorBrowsable(EditorBrowsableState.Never)] public sealed partial class FieldRefBox<T> : ж<T>, INativeRooted, IInteriorPointer, IExactOrderToken, IFirstFieldView, IReinterpretView, IPackageLevelStorage
 {
-    private object m_source; // one for the pointer's life: only CopyOver writes it, to a copy that nobody has yet
+    private readonly object m_source;
     private readonly FieldRefFunc<T> m_accessor;
     private readonly Delegate m_token;
 
@@ -524,13 +524,6 @@ internal interface IFirstFieldView
     public override object ReferentObject =>
         m_source is INilPointer parent ? parent.ReferentObject : m_source;
 
-    private protected override object CopyOver(object? source, nuint address)
-    {
-        FieldRefBox<T> copy = (FieldRefBox<T>)base.CopyOver(source, address);
-        (copy.m_source, copy.m_views) = (source!, null);
-        return copy;
-    }
-
     // ---- the promoted-field identity arm (COORD 2026-10-12) ----
 
     // Two managed-rooted field views of ONE root allocation at ONE Go offset are one Go pointer: the same allocation
@@ -620,9 +613,8 @@ internal interface IFirstFieldView
     // (FieldPlaces.cs). So is that of a field of a view cut over such a field while it was held still.
     private bool NamesHeldField() =>
         OrderTokenIsExact && (IsNativeRootedView
-            ? m_source is golib.IFieldHolder { NumberIsItsPlace: true }
-            : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && RootHoldsReferences && StorageKind is not PointerStorage.None &&
-              m_source is not INativeIdentity { NativeIdentityOrZero: not 0 });
+            ? NumbersItsPlace(m_source)
+            : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && IsHeldRoot(m_source) && StorageKind is not PointerStorage.None);
 
     // A REINTERPRET view -- Reinterpret's aliasing kind, whose accessor is ж<TSource>.ReinterpretRef<T> -- is its source's
     // own storage read as another type: `(*U)(unsafe.Pointer(p))` is p's address, so the hop is Go offset 0 whatever the

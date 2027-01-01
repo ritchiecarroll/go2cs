@@ -176,6 +176,6 @@ partial class traceᴛtraceMultiplexer {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error addedSubscriber(this ж<traceMultiplexer> Ꮡt) => trace_package.addedSubscriber⁔(Ꮡt);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void removingSubscriber(this ж<traceMultiplexer> Ꮡt) => trace_package.removingSubscriber⁔(Ꮡt);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void removedSubscriber(this ref traceMultiplexer t) => trace_package.removedSubscriber⁔(ref t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error startLocked(this ж<traceMultiplexer> Ꮡt) => trace_package.startLocked⁔(Ꮡt);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static error startLocked(this ж<traceMultiplexer> Ꮡt) => trace_package.startLocked⁔(Ꮡt);
 }
 // </MethodForwarders>

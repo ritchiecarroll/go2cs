@@ -1849,7 +1849,8 @@ public class ImplementGenerator : ISourceGenerator
                     {
                         string simpleName = method.ForwardMemberName(GetSimpleName(method.Name));
 
-                        if (forwardReceivers.ContainsKey(simpleName))
+                        // The converter's record says which one Go calls (ForeignPromotions).
+                        if (forwardReceivers.ContainsKey(simpleName) || method.ForeignPromotion is not null)
                             continue;
 
                         string? foreignPath = ForeignInstanceMemberPath(walkType, GetSimpleName(method.Name).TrimStart('@'), syntaxContext.SemanticModel.Compilation.Assembly, out string? rival);
@@ -2176,6 +2177,11 @@ public class ImplementGenerator : ISourceGenerator
                     ImplementsFormattable = implementsFormattable,
                     UsingStatements = WithEmbedNamespaces(usingStatements, structType, packageNamespace)
                 };
+
+                // The package's own C# may add a part to its adapter, as reflect does to rtypeжType. It needs the keyword
+                // without the twins too (CS0260).
+                if (adapterTemplate.PartialKeyword.Length == 0 && DeclaresPart(context.Compilation, adapterTemplate))
+                    adapterTemplate.PartialKeyword = "partial ";
 
                 string adapterSource = adapterTemplate.Generate();
 
@@ -2648,6 +2654,17 @@ public class ImplementGenerator : ISourceGenerator
         }
     }
 
+    /// <summary>
+    /// Whether the package's own C# declares a type with the adapter's name, which can only be another part of it.
+    /// </summary>
+    private static bool DeclaresPart(Compilation compilation, AdapterImplTemplate adapter)
+    {
+        string packageClass = $"{adapter.PackageNamespace.Replace("@", "")}.{adapter.PackageName}{PackageSuffix}";
+        int arity = adapter.TypeParameters.Length == 0 ? 0 : adapter.TypeParameters.Split(',').Length;
+
+        return compilation.Assembly.GetTypeByMetadataName(packageClass)?.GetTypeMembers(adapter.AdapterName, arity).Length > 0;
+    }
+
     // The registrations of a package class's pointer adapters (each adapter's own ᴛRegisterAdapter), called from ONE
     // method its module initializer defers to golib's first adapter lookup that misses (DeferredRegistration), where a
     // module initializer per adapter compiled each one at startup.
@@ -2926,11 +2943,11 @@ public class ImplementGenerator : ISourceGenerator
         return $"{container.Substring(0, container.Length - PackageSuffix.Length)}_";
     }
 
-    // The receiver a pointer adapter passes to a value method its struct declares: golib's ValueMethodRecv returns the
+    // The receiver a pointer adapter or a constraint proxy passes to a value method its type declares: golib's ValueMethodRecv returns the
     // box, and raises Go's panicwrap text, "value method pkg.T.M called using nil *T pointer", for a nil one. The name
     // is the metadata one, without a C# keyword's `@`, which is how golib finds the method's Go name.
-    private static string ValueMethodRecvCall(string methodName) =>
-        $"global::go.GoReflect.ValueMethodRecv(m_box, \"{GetUnsanitizedIdentifier(methodName)}\")";
+    private static string ValueMethodRecvCall(string methodName, string box = "m_box") =>
+        $"global::go.GoReflect.ValueMethodRecv({box}, \"{GetUnsanitizedIdentifier(methodName)}\")";
 
     /// <summary>
     /// Decides whether a foreign package-class extension's FIRST parameter names the struct under
@@ -3367,7 +3384,8 @@ public class ImplementGenerator : ISourceGenerator
 
     // What a constraint proxy's forwarder calls member on: the box, whose extension methods are the element's Go methods,
     // or the interface value the element embeds where Go promotes member from there (`type embI struct{ namer }`), which
-    // the box has no method for. The pointer adapter goes to the same field.
+    // the box has no method for. The pointer adapter goes to the same field. A value method the element declares takes the
+    // box golib's ValueMethodRecv has checked, as in that adapter: a nil one raises the text of Go's (*T).M wrapper.
     private static string ProxyReceiver(Compilation compilation, ITypeSymbol elementType, IMethodSymbol member, string box)
     {
         if (elementType is not INamedTypeSymbol element)
@@ -3385,7 +3403,10 @@ public class ImplementGenerator : ISourceGenerator
                 path = null;
         }
 
-        return path is null ? box : $"{box}.Value.{path}";
+        if (path is not null)
+            return $"{box}.Value.{path}";
+
+        return GoMethodHosts.DeclaresValueMethod(element, member.Name) ? ValueMethodRecvCall(member.Name, box) : box;
     }
 
     // The interface of a constraint-proxy record with each of golib's placeholder types (`GoTypeParameter0`, which a typeof
@@ -4187,7 +4208,8 @@ public class ImplementGenerator : ISourceGenerator
         {
             string name = GetSimpleName(method.Name).TrimStart('@');
 
-            if (paths.ContainsKey(name))
+            // The converter's record says which one Go calls (ForeignPromotions).
+            if (paths.ContainsKey(name) || method.ForeignPromotion is not null)
                 continue;
 
             string? path = ForeignInstanceMemberPath(structType, name, current, out string? rival);

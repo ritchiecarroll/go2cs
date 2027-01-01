@@ -192,4 +192,6 @@ func main() {
 	try("error of a number, non-nil", func() string { return viaError(&seven) })
 	try("error with a pointer receiver, nil", func() string { return viaError(nq) })
 	try("error with a pointer receiver, non-nil", func() string { return viaErrorAssert(&quiet{"d"}) })
+
+	genericCalls()
 }

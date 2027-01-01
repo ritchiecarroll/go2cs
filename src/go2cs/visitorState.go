@@ -85,6 +85,15 @@ type FileEntry struct {
 	cgoBindings bool
 }
 
+// outputStem is the name of the file's converted C#, with no extension.
+func (entry FileEntry) outputStem() string {
+	if entry.outputBase != "" {
+		return entry.outputBase
+	}
+
+	return goFileOutputStem(entry.filePath)
+}
+
 // CapturedVarInfo tracks information about captured variables
 type CapturedVarInfo struct {
 	origIdent *ast.Ident // Original identifier
@@ -152,6 +161,9 @@ type Visitor struct {
 	// inlineArrayLiterals marks the array literals that initialize an inline array field (inlineArrayEmission.go),
 	// each with the array type the go.arrays member is named after.
 	inlineArrayLiterals map[*ast.CompositeLit]*types.Array
+
+	// inlineArrayStoredValues marks the values of a defined array type that an inline array takes (inlineArrayNamed.go).
+	inlineArrayStoredValues map[ast.Expr]bool
 
 	// inlineArrayFieldAddressOf is the inline array whose field address convUnaryExpr is asked for, without the
 	// pointer to its elements it adds elsewhere (inlineArrayFieldAddress).

@@ -117,7 +117,7 @@ partial class libᴛGen {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Gen<T> Self<T>(this Gen<T> g) => lib_package.Self⁔<T>(g);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Tag<T>(this ref Gen<T> g) => lib_package.Tag⁔<T>(ref g);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Gen<T>> Put<T>(this ж<Gen<T>> Ꮡg, T v) => lib_package.Put⁔<T>(Ꮡg, v);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Each<T>(this ref Gen<T> g, Action<T> f) => lib_package.Each⁔<T>(ref g, f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Each<T>(this ref Gen<T> g, Action<T> f) => lib_package.Each⁔<T>(ref g, f);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Join<T>(this Gen<T> g, params variadic<T> xsʗp) => lib_package.Join⁔<T>(g, xsʗp);
 }
 partial class libᴛTwo {

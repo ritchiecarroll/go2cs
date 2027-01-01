@@ -129,7 +129,7 @@ public static partial class main_package
     // <ShapeWitnesses>
     internal interface valuerΔshape<T> { static abstract @string Value(T self); }
     internal readonly partial struct plainedжvaluerΔshape : valuerΔshape<ж<plained>> { public static @string Value(ж<plained> self) => (~self).Value(); }
-    internal readonly partial struct plainжvaluerΔshape : valuerΔshape<ж<plain>> { public static @string Value(ж<plain> self) => (~self).Value(); }
+    internal readonly partial struct plainжvaluerΔshape : valuerΔshape<ж<plain>> { public static @string Value(ж<plain> self) => (~global::go.GoReflect.ValueMethodRecv(self, "Value")).Value(); }
     internal readonly partial struct plainᴠvaluerΔshape : valuerΔshape<plain> { public static @string Value(plain self) => self.Value(); }
     internal readonly partial struct slottedжvaluerΔshape : valuerΔshape<ж<slotted>> { public static @string Value(ж<slotted> self) => self.ΔValue(); }
     internal readonly partial struct slotжvaluerΔshape : valuerΔshape<ж<slot>> { public static @string Value(ж<slot> self) => self.ΔValue(); }

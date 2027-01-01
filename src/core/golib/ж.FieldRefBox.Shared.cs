@@ -71,6 +71,13 @@ internal static class FieldRefBox
         return offset;
     }
 
+    // A view cut over a field that was held still, whose number is its place (FieldRefBox<T>.NamesHeldField).
+    internal static bool NumbersItsPlace(object source) => source is IFieldHolder { NumberIsItsPlace: true };
+
+    // A variable or an element that holds a reference, and is at no native address.
+    internal static bool IsHeldRoot(object source) =>
+        source is IFieldHolder { RootHoldsReferences: true } && source is not INativeIdentity { NativeIdentityOrZero: not 0 };
+
     internal static bool SameSource(object source1, object source2)
     {
         return ReferenceEquals(source1, source2) ||

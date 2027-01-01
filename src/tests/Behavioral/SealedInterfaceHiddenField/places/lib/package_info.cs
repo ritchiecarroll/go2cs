@@ -166,14 +166,14 @@ partial class libᴛActing {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void mustEmbedSealed(this Acting _) => lib_package.mustEmbedSealed⁔(_);
 }
 partial class libᴛFn {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string m(this Fn f) => lib_package.m⁔(f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string m(this Fn f) => lib_package.m⁔(f);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this Fn _) => lib_package.Name⁔(_);
 }
 partial class libᴛKept {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Do<X, XΔMarker>(this Kept<X, XΔMarker> k) where XΔMarker : struct, MarkerΔshape<X> => lib_package.Do⁔<X, XΔMarker>(k);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Do<X, XΔMarker>(this Kept<X, XΔMarker> k) where XΔMarker : struct, MarkerΔshape<X> => lib_package.Do⁔<X, XΔMarker>(k);
 }
 partial class libᴛKeptPut {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Do<E, X, XΔPutter>(this KeptPut<E, X, XΔPutter> k, E e) where XΔPutter : struct, PutterΔshape<X, E> => lib_package.Do⁔<E, X, XΔPutter>(k, e);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Do<E, X, XΔPutter>(this KeptPut<E, X, XΔPutter> k, E e) where XΔPutter : struct, PutterΔshape<X, E> => lib_package.Do⁔<E, X, XΔPutter>(k, e);
 }
 partial class libᴛMarks {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void mark(this ref Marks m) => lib_package.mark⁔(ref m);

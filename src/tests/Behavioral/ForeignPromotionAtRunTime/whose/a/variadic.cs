@@ -1,0 +1,56 @@
+namespace go.ForeignPromotionAtRunTime.whose;
+
+using ꓸꓸꓸnint = variadic<nint>;
+
+partial class a_package {
+
+internal static @string v⁔(/*this*/ T _, params ꓸꓸꓸnint xʗp) {
+    var x = xʗp.slice();
+
+    return "a.T.v"u8 + tail(x);
+}
+
+partial interface W {
+    @string v(params ꓸꓸꓸnint ʗp);
+}
+
+partial interface G<X> {
+    @string v(params variadic<X> ʗp);
+}
+
+internal static @string tail<X>(slice<X> x) {
+    @string r = "";
+    foreach (var _ᴛ1 in range(len(x))) {
+        r += "."u8;
+    }
+    return r;
+}
+
+internal partial interface Variadic_type /*dyn*/ {
+    @string v(params ꓸꓸꓸnint ʗp);
+}
+
+public static partial @string Variadic(any v) {
+    @string r = "";
+    {
+        var (x, ok) = v._<W>(ᐧ); if (ok) {
+            r += "W "u8 + x.v(1);
+        }
+    }
+    {
+        var (x, ok) = v._<Variadic_type>(ᐧ); if (ok) {
+            r += " literal "u8 + x.v();
+        }
+    }
+    {
+        var (x, ok) = v._<G<nint>>(ᐧ); if (ok) {
+            r += " G "u8 + x.v(1, 2);
+        }
+    }
+    if (v._<G<@string>>(out _)) {
+        r += " G[string]"u8;
+    }
+    return r;
+}
+
+} // end a_package

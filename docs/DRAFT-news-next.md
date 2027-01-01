@@ -31,9 +31,10 @@
   json-iterator could panic for a slice, map or array of your own type.** `decode[page](s)` with `var v T` and
   `json.Unmarshal(data, &v)` inside stopped with "holds no compiled code for the types this operation needs". The JIT was
   right. 1.26.12.2 and earlier have it. Left open: a generic function of another package that writes the slice, map or array
-  over its type parameter itself.
+  over a type which that package does not export.
   <!-- P6's claude/p6-escape-registry-2 on master: go2cs-gen EscapeRegistryGenerator, GenericCalls, GeneratedSignatures;
-       GenTests EscapeRegistryGeneratorTests. Part of issue 162. -->
+       GenTests EscapeRegistryGeneratorTests. The containers of another package's generic function: SEAT
+       claude/h-i119-library-escapes. Part of issue 162. -->
 - SEAT claude/h-i64-pointer-out-argument — **Fixed: a Go pointer that a Windows call fills with an address.** With `var p *T`
   and `uintptr(unsafe.Pointer(&p))` as the argument, Windows stored the address over a .NET reference: `p` could read as nil,
   and `p.Field` could end the program with an `AccessViolationException`. It is now a pointer to that memory, as in Go. 1.26.12.1
@@ -89,3 +90,75 @@
   testify, OpenTelemetry, go-cmp and `encoding/json/v2` do this. Other types built at run time are still open.
   <!-- go2cs-gen EscapeRegistryGenerator NeighbourTypes; GenTests TheContainersALibraryBuildsFromATypeAreRegistered; row
        ReflectNeighbourTypes. Part of issue 163. -->
+- SEAT claude/c5-no-go-mod-message — **A folder without `go.mod` gets an instruction in place of an error.** `go2cs -recurse` names the
+  folder and the two commands that write the file, and says how to run them where no Go is installed. This refusal and three others that
+  stop a run before it starts, a folder with no Go files, a newer Go and a `go.mod` that cannot be read, no longer begin with a date
+  and "Recursive module conversion failed".
+  <!-- src/go2cs/moduleInputRefusal.go; TestModuleInputRefusalsStandAlone. The exit code is 1 as before. -->
+- SEAT claude/i9-trimmable-packages-merge — **A published program is smaller, because the `go.*` packages are trimmed too.**
+  Until now a publish kept golib and every `go.*` package whole. On `win-x64` the README walkthrough's program is 12%
+  smaller as a ReadyToRun publish and 18% smaller as Native AOT. Your own code, your modules and other .NET libraries are
+  still kept whole. `GoTrimPackages=false` in the project file keeps the packages whole as before
+  ([what a trimmed publish removes](Tuning.md#what-a-trimmed-publish-removes)).
+  <!-- src/core/Directory.Build.props, src/core/golib/buildTransitive/go.lib.trim.targets, go2cs-gen TypeGenerator (every
+       struct of a package class is registered), golib GoTypeRegistry (List<T>). Upgrade note: .NET code that looks up a go.*
+       type or member by name at run time may need the switch. -->
+- SEAT claude/c5-no-go-mod-message — **A program that imports a package its `go.mod` does not list no longer converts "in full".**
+  `go2cs -recurse` ended with "1/1 packages converted" and exit code 0, and the build then stopped with `CS0246`. The run counts such
+  a package as incomplete, ends with exit code 1, and names the package and the cure, `go mod tidy`. The files stay written.
+  <!-- src/go2cs/unlistedImports.go; TestUnlistedImportFailsTheRun. A script that took exit code 0 for such a module sees 1 now. -->
+- SEAT claude/i9-ilc-container — **A Native AOT publish in a Linux container with a memory limit uses more of that memory.** .NET
+  gave the compiler three quarters of the limit, and a publish could end with `Insufficient memory` while memory was free. The
+  compiler now gets all but 1.7 GB, at most 90 percent, and compacts its heap; the build says so in one line. Your own `DOTNET_GC…`
+  variables win, and `GoNativeCompilerMemory=false` turns it off ([Tuning](Tuning.md#native-aot-compiler-memory)).
+  <!-- golib buildTransitive/go.lib.aot.targets; TestNativeCompilerMemoryReachesTheCompiler. Issue 164. -->
+- SEAT claude/p1-one-package-load — **Converting a module takes a fifth to a half of the time, and a quarter to two
+  thirds of the memory.** `go2cs -recurse` read and type-checked everything a package imports again for each package it converted. It now does
+  so once for the module. A program over etcd's server, 342 packages, converts in 4 minutes where it took 20, in 1.3 GB
+  where it took 4.9. The files are the same. `GO2CS_RELOAD_PACKAGES=1` goes back to a load for each package.
+  <!-- src/go2cs/closureLoad.go; closureLoad_test.go. Measured 2026-12-28 on linux/amd64, four cores beside other work, both ways
+       with one converter: client-go 119 packages 84 s and 275 s, Azure resourcegraph 41 packages 29 s and 116 s, raft and
+       protobuf 29 packages 13 s and 42 s, gopher-lua 5 packages 5 s and 10 s; every file equal, also with
+       -recurse=nuget. -->
+- SEAT claude/c5-newcomers-ten — **Fixed: a Go file deleted or renamed stayed in the C# program.** `go2cs -recurse` into the folder of
+  an earlier conversion left the old C# file there, and every build took it. A deleted `String` method still wrote its text where Go
+  wrote a number, with no error; a renamed file stopped the build with `CS0111`. The conversion now sets such a file aside as
+  `<name>.cs.old`, which is not built, and names it. Files of your own in that folder stay as they are.
+  <!-- src/go2cs/staleOutputs.go; TestCSharpOfARemovedGoFileIsSetAside. In 1.26.12.2, measured; earlier releases were not tried.
+       Converting for two targets (-platforms) into one folder sets the first one's own files aside: the two never built together. -->
+- SEAT claude/c5-newcomers-ten — **A program with cgo is told of `-cgo`.** Without the option its cgo files are left out. That was "no
+  packages found", or C# that could not build with exit code 0. The run names the files and the option now, and ends with 1.
+  <!-- src/go2cs/cgoLeftOut.go; TestCgoProgramWithoutTheOptionNamesIt. -->
+- SEAT claude/c5-newcomers-ten — **`go2cs <folder> <output>` says that its output needs `-recurse=nuget` to build** where no converted
+  standard library is at hand, in place of a warning on "ImportedTypeAliases blocks".
+  <!-- TestConversionWithoutAStandardLibraryNamesRecurseNuget. -->
+- SEAT claude/c5-newcomers-ten — **The last line of `go2cs -recurse` is the next step:** `Run it: dotnet run --project <folder>`, or
+  `Reference it: <project>` for a library. The program lies some folders deep in the output, and no line named it.
+  <!-- src/go2cs/runHint.go; TestRunEndsWithTheCommandThatStartsTheProgram. -->
+- SEAT claude/c5-newcomers-ten — **A module that cannot be downloaded is named first,** with the question whether `go mod download` works in
+  that folder, and then the go command's own words. A private repository without credentials is the usual case.
+  <!-- goModDownloadFailure; TestDownloadFailureAsksForGoModDownload. -->
+- SEAT claude/c5-newcomers-ten — **A converted file that you changed by hand is no longer lost at the next conversion.** `go2cs -recurse`
+  wrote over it with no word. The changed text is kept beside the
+  new file as `<name>.edited`, and the run names it. The new file `go2cs.outputs.lock` in the output folder makes that possible: commit
+  it with the C#. An output of 1.26.12.2 or before has none until it is converted again
+  ([Convert again after a change](ConvertingAModule.md#convert-again-after-a-change)).
+  <!-- src/go2cs/outputsLock.go; TestFileChangedByHandIsKept. -->
+- SEAT claude/c5-newcomers-ten — **Fixed: the second conversion into a folder changed the projects of dependencies once more.** go2cs took
+  its own copy of a dependency's `LICENSE` for a file of yours, and wrote the project in another form.
+  <!-- src/go2cs/licensing.go, isModuleLicenseCopy; TestSecondConversionWritesTheSameBytes. -->
+- SEAT claude/c5-own-csharp-file — **Fixed: a C# file of your own in a converted project builds.** A line such as
+  `Console.WriteLine("hi")` in it stopped with `GO2CS0006`, a method with `[GeneratedRegex]` with `CS0757`, and a class of yours with a
+  name such as `gift_package` with `CS0260`. Your file is ordinary C# now. A text that you pass from it to a Go function still arrives as
+  a Go string.
+  <!-- Issue 243. src/gen/go2cs-gen/Common.cs, IsUserSourceFile; OwnCSharpFileTests. -->
+- SEAT claude/c5-newcomers-ten — **A package that you add to a converted project stays in it.** `go2cs -recurse` wrote the project anew
+  without what `dotnet add package` or `dotnet add reference` had put there.
+  <!-- src/go2cs/userReferences.go; TestAddedReferenceStaysInItsProject. By go2cs.outputs.lock, so from the second conversion with this release on. -->
+- SEAT claude/c5-newcomers-ten — **The output folder has a `.gitignore`** for `.artifacts`, where the build output goes. `git add` took it
+  along with the C#. One of your own is left as it is.
+  <!-- writeOutputGitIgnore; TestOutputHasAGitIgnore. -->
+- SEAT claude/c5-newcomers-ten — **Shorter, clearer messages.** Where no Go is installed, the advice to run `go mod tidy` names the `go`
+  command that go2cs brought. A module whose NuGet package is for another go2cs release takes one line, in place of a warning for each
+  version of it. The license of a package is asked for when you make the package, not at each conversion.
+  <!-- goCommandForUser; nugetMapDecision.builtFor; GoWarnUnspecifiedLicense in the output's Directory.Build.targets. newcomerHour_test.go. -->

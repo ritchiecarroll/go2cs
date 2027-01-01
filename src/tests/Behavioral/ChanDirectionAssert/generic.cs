@@ -60,8 +60,8 @@ internal static void generic() {
     fmt.Println("nil assert:", asRecv(none), asRecv(made[0]), isNilRecv(none), isNilRecv(missing), isNilRecv(zero</*<-*/channel<nint>>()));
     fmt.Println("live:", kindOf(pkgRecv), asRecv(pkgRecv), isNilRecv(pkgRecv), AreEqual(((any)pkgRecv.AsRecvOnly()), ((any)pkgChan.AsRecvOnly())), kindOf(pkgChan));
 
-    var elem = reflect.ValueOf(made).Index(0).Interface();
-    var value = reflect.ValueOf(new map<@string, /*<-*/channel<nint>>{["n"] = default}).MapIndex(reflect.ValueOf("n")).Interface();
+    var elem = reflect.ValueOf(global::go.golib.DeclaredType.Of(made, typeof(slice<global::go.golib.RecvChanᴅ<nint>>))).Index(0).Interface();
+    var value = reflect.ValueOf(global::go.golib.DeclaredType.Of(new map<@string, /*<-*/channel<nint>>{["n"] = default}, typeof(map<@string, global::go.golib.RecvChanᴅ<nint>>))).MapIndex(reflect.ValueOf("n")).Interface();
     var (_, ok) = elem._ᶜʰ</*<-*/channel<nint>>(ᐧ, GoChanDir.Recv);
     fmt.Println("reflect:", ok, AreEqual(elem, ((any)none.AsRecvOnly())), AreEqual(value, ((any)none.AsRecvOnly())));
 

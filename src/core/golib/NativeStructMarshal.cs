@@ -854,7 +854,13 @@ namespace go;
             stride *= dims[inner];
 
         for (nint index = 0; index < array.Length; index++)
-            decodeArray((IArray)array[index]!, dims, level + 1, element, source + index * stride);
+        {
+            // An element of a defined array type makes its storage at its first use, which is this one, in the boxed copy: it goes
+            // back, or the element read stays zero.
+            IArray inner = (IArray)array[index]!;
+            decodeArray(inner, dims, level + 1, element, source + index * stride);
+            array[index] = inner;
+        }
     }
 
     // ---- a leaf: one unmanaged value whose managed size IS its Go size, copied as raw bytes ----

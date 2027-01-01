@@ -7,8 +7,8 @@ Both sides of every reading were built with `-tags purego,safe,noasm`; the conve
 
 | Package | Matched | Disclosed | Input digest | Proof |
 |:--|--:|--:|:--|:--|
-| `github.com/rs/cors` | 169 | 0 | `sha256-437bcc208752540c5c4b1cb41307bf66d66cf477c50e4dfcadd7d18aaf4f551a` | [index.md](index.md) |
-| `github.com/rs/cors/internal` | 5 | 0 | `sha256-4746b1077b2999bdde65990a0a211c23a408adc2df45884004c249dbb95d218e` | [internal.md](internal.md) |
+| `github.com/rs/cors` | 169 | 0 | `sha256-e5330ee65bb2faa927e233d079c2bc4a352428a3c3a2d168bec4968b270327b9` | [index.md](index.md) |
+| `github.com/rs/cors/internal` | 5 | 0 | `sha256-e799b52bb3fca3776a19b261021c051c9c224c741285ffabf6a567ac511207a9` | [internal.md](internal.md) |
 
 **Total: 174 matched · 0 disclosed** across 2 package(s).
 

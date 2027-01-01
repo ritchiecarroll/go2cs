@@ -108,7 +108,7 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 	if strings.HasPrefix(name, PointerPrefix) || definedOverNamedPointer {
 		// Handle pointer types
 		typeParams, constraints := v.namedPointerGenericDefinition(identType)
-		v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType))
+		v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType)+v.definedShapeAttr(identType))
 		v.writeString(target, "%s%spartial struct %s%s%s%s;", overNamedDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 		usesUnsafeCode = true
 	} else {
@@ -123,7 +123,7 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 		// `ID<T>` (CS0308).
 		typeParams, constraints := v.getGenericDefinition(identType)
 		typeParams = v.liftedDeclTypeParams(identType, typeParams)
-		inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+wrapperValueCloneAttr(identType)+v.tiedPromotionAttrs(identType))
+		inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.definedShapeAttr(identType)+wrapperValueCloneAttr(identType)+v.tiedPromotionAttrs(identType))
 
 		v.writeString(target, "%s%s%spartial struct %s%s%s%s;", inlineAttrs, overNamedDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 	}

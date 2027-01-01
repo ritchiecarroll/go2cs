@@ -96,8 +96,11 @@ public readonly partial struct array<T>
     private static unsafe Span<T> SpanOf(T[]? backing, int low, int length) =>
         low < 0 ? new Span<T>((void*)AddressOf(backing), length) : new Span<T>(backing ?? [], low, length);
 
-    private slice<T> MemorySlice(int start, int length) =>
-        slice<T>.OverNativeMemory(MemoryAddress, m_length, m_length, NativeSliceAnchors<T>.For(MemoryRoot)).Reslice(start, start + length, m_length);
+    // a[start:start+length] of a memory window, for the constructor of slice<T> that array<T>.Slice calls.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal static slice<T> MemorySlice(T[]? cell, int start, int length, int arrayLength) =>
+        slice<T>.OverNativeMemory(AddressOf(cell), arrayLength, arrayLength, NativeSliceAnchors<T>.For(NativeSliceAnchors<T>.OfAnchor(cell)))
+            .Reslice(start, start + length, arrayLength);
 
     private PanicException NoBacking() =>
         new((@string)$"go2cs: a [{m_length}]{GoReflect.GoTypeName(typeof(T))} held in memory of another kind has no array of its own to hand out; copy it, or slice the pointer to it");

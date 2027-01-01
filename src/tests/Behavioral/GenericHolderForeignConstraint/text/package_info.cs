@@ -63,6 +63,7 @@ public static partial class text_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial interface Row<R, E> {}
     public partial interface Text<ΔT> {}
     // </TypeAccessibility>
 

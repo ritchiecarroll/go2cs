@@ -273,8 +273,13 @@ namespace go;
         // Go answers by the method set, so a value whose method set satisfies the interface must not read as a miss
         // because this build has no code for the shell: that is a silent wrong answer. It fails loud, by name. A value
         // that does not satisfy the interface still answers false, here and in a type switch.
-        if (factory is null && closeRefused && TryBindMethodSet(valueType, spec, out _))
+        if (factory is null && closeRefused && TryBindMethodSet(valueType, interfaceType, spec, true, out _))
             throw ShellUnavailable(valueType, interfaceType);
+
+        // The same for a value that has a method of the interface through an embedded struct alone, which only the object shell can call. A shell that
+        // go2cs-gen wrote before it could be bound at the call keeps the answer that it was compiled with, a miss.
+        if (factory is null && spec.BindsAtCall && FirstEmbeddedMethod(valueType, interfaceType) is { } method && GoTypeExtensions.StructurallyImplements(valueType, interfaceType))
+            throw EmbeddedMethodUnavailable(valueType, interfaceType, method);
 
         return factory;
     }
@@ -291,6 +296,25 @@ namespace go;
     {
         bool isValueType = valueType.IsValueType;
 
+        // Only the object shell can call a method through the fields that lead to it. The generic one binds by the name, which another
+        // package's method of the value can have too.
+        if (FirstEmbeddedMethod(valueType, interfaceType) is not null)
+        {
+            Func<object, object>? shell = BuildObjectShellFactory(valueType, interfaceType, spec, ref closeRefused);
+
+            // A generic interface with a variadic method has no object shell where go2cs-gen wrote it before BindsAtCall. Its generic shell answers as
+            // it did, where the method that it binds by the name is the interface's.
+            if (shell is null && !spec.BindsAtCall && BindsByName(valueType, interfaceType, spec))
+            {
+                shell = BuildGenericShellFactory(valueType, interfaceType, spec, ref closeRefused);
+
+                if (isValueType)
+                    return shell;
+            }
+
+            return shell is null ? null : CacheShellInstances(shell);
+        }
+
         // Reference-typed (every ж<X> box): the delegate tier, belting to the reflective one.
         // Value-typed: the reflective tier first — it needs no generic instantiation, which is the
         // only form guaranteed available under Native AOT — belting to the delegate tier when the
@@ -300,11 +324,15 @@ namespace go;
             // P3 eligibility (DESIGN-iface-shell-caching 6.4): the object shell holds the boxed value
             // by reference, so it is cached; the generic shell over a value type COPIES the struct in
             // its constructor, so it is never cached.
-            Func<object, object>? objectShell = BuildObjectShellFactory(valueType, interfaceType, spec, ref closeRefused);
+            Func<object, object>? objectShell = ObjectShellFactory(valueType, interfaceType, spec, false, ref closeRefused);
 
-            return objectShell is not null ?
-                CacheShellInstances(objectShell) :
-                BuildGenericShellFactory(valueType, interfaceType, spec, ref closeRefused);
+            if (objectShell is null && BuildGenericShellFactory(valueType, interfaceType, spec, ref closeRefused) is { } genericShell)
+                return genericShell;
+
+            // Native AOT cannot close the generic shell over a struct. A generic interface with a variadic method has this one left.
+            objectShell ??= BuildObjectShellFactory(valueType, interfaceType, spec, ref closeRefused);
+
+            return objectShell is null ? null : CacheShellInstances(objectShell);
         }
 
         // A reference-typed dynamic value: either tier holds the same reference.
@@ -416,14 +444,17 @@ namespace go;
         }
     }
 
-    private static Func<object, object>? BuildObjectShellFactory(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec, ref bool closeRefused)
+    private static Func<object, object>? BuildObjectShellFactory(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec, ref bool closeRefused) =>
+        ObjectShellFactory(valueType, interfaceType, spec, true, ref closeRefused);
+
+    private static Func<object, object>? ObjectShellFactory(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec, bool typedAtCall, ref bool closeRefused)
     {
         if (spec.ObjectShell is null)
             return null;
 
         try
         {
-            if (!TryBindMethodSet(valueType, spec, out GoShellBinding? binding))
+            if (!TryBindMethodSet(valueType, interfaceType, spec, typedAtCall, out GoShellBinding? binding))
                 return null;
 
             // A GENERIC interface's object shell is generic over the interface's own type parameters. The interface
@@ -480,7 +511,9 @@ namespace go;
     // Resolves one receiver method per interface method, honoring Go's receiver rule: a pointer
     // source prefers its ж-receiver overload and otherwise calls the value-receiver method on the
     // DEREFERENCED pointee; a value source has only the by-value half to draw from.
-    private static bool TryBindMethodSet(Type valueType, GoInterfaceShellAttribute spec, [NotNullWhen(true)] out GoShellBinding? binding)
+    // The delegate type of a generic interface's variadic member is known to its shell alone, which names it at the call. Without typedAtCall such a
+    // member of the value's own binds nothing here: the delegate shell answers where it can.
+    private static bool TryBindMethodSet(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec, bool typedAtCall, [NotNullWhen(true)] out GoShellBinding? binding)
     {
         GoTypeExtensions.ResolveReceiverElement(valueType, out Type element, out bool isPointer);
 
@@ -491,6 +524,8 @@ namespace go;
         bool[] dereference = new bool[methodNames.Length];
         MethodInfo?[] valueMethods = new MethodInfo?[methodNames.Length];
         Func<object, Delegate>?[]? variadic = null;
+        Func<Type, object, Delegate>?[]? atCall = null;
+        GoTypeExtensions.EmbeddedMethod?[]? embedded = null;
         MethodInfo? refused = null;
 
         for (int i = 0; i < methodNames.Length; i++)
@@ -499,8 +534,35 @@ namespace go;
 
             MethodInfo? bound = isPointer ? byPtr ?? byVal : byVal;
 
+            // The value can have another package's method of the name, which is not the one that the interface asks for.
+            if (bound is not null && !GoTypeExtensions.IsMethodOf(bound, interfaceType, methodNames[i]))
+                bound = null;
+
+            // A forwarder of a variadic method that a struct of another package embeds has no delegate of its own here: the embedded fields lead to one.
+            if (bound is not null && spec.BindsAtCall && IsVariadic(spec, methodNames[i]) && EmbeddedMethodOf(interfaceType, methodNames[i], element, isPointer) is { IsOfEmbedded: true })
+                bound = null;
+
             if (bound is null)
-                return false;
+            {
+                if (EmbeddedMethodOf(interfaceType, methodNames[i], element, isPointer) is not { } found)
+                    return false;
+
+                embedded ??= new GoTypeExtensions.EmbeddedMethod?[methodNames.Length];
+                embedded[i] = found;
+
+                if (!IsVariadic(spec, methodNames[i]))
+                {
+                    invokers[i] = MethodInvoker.Create(found.Method);
+                    continue;
+                }
+
+                if (!spec.BindsAtCall)
+                    return false;
+
+                // The assertion holds, as in Go. A variadic method that no delegate can be bound to is refused by name where it is called.
+                TakeAtCall(i, type => PromotedVariadicBinder(found, type), () => EmbeddedMethodUnavailable(valueType, interfaceType, found.Method));
+                continue;
+            }
 
             // A generic type's method arrives CLOSED over the value's type arguments, or as one that could not be closed
             // (GoTypeExtensions.CloseGoMethod). That one is refused below, once no other method turns out to be missing.
@@ -521,6 +583,15 @@ namespace go;
                 continue;
             }
 
+            if (IsVariadic(spec, methodNames[i]))
+            {
+                if (!typedAtCall)
+                    return false;
+
+                TakeAtCall(i, type => VariadicBinder(element, isPointer, bound, byPtr, type), () => EmbeddedMethodUnavailable(valueType, interfaceType, bound));
+                continue;
+            }
+
             invokers[i] = MethodInvoker.Create(bound);
             dereference[i] = isPointer && ReferenceEquals(bound, byVal);
             valueMethods[i] = dereference[i] ? bound : null;
@@ -529,8 +600,72 @@ namespace go;
         if (refused is not null)
             throw GoTypeExtensions.CannotCloseGoMethod(refused, element);
 
-        binding = new GoShellBinding(invokers, dereference, valueMethods, isPointer ? valueType : null, variadic);
+        binding = new GoShellBinding(invokers, dereference, valueMethods, isPointer ? valueType : null, variadic, embedded, atCall);
         return true;
+
+        void TakeAtCall(int index, Func<Type, Func<object, Delegate>?> binder, Func<PanicException> unavailable)
+        {
+            atCall ??= new Func<Type, object, Delegate>?[methodNames.Length];
+            atCall[index] = BindAtCall(binder, unavailable);
+        }
+    }
+
+    private static GoTypeExtensions.EmbeddedMethod? EmbeddedMethodOf(Type interfaceType, string name, Type element, bool isPointer)
+    {
+        foreach (MethodInfo method in GoTypeExtensions.GetInterfaceMethods(interfaceType))
+        {
+            if (method.Name == name && GoTypeExtensions.FindEmbeddedMethod(element, isPointer, method) is { } found)
+                return found;
+        }
+
+        return null;
+    }
+
+    // The first method of the interface that the value has from a type it embeds, and not by itself.
+    private static MethodInfo? FirstEmbeddedMethod(Type valueType, Type interfaceType)
+    {
+        GoTypeExtensions.ResolveReceiverElement(valueType, out Type element, out bool isPointer);
+
+        foreach (MethodInfo method in GoTypeExtensions.GetInterfaceMethods(interfaceType))
+        {
+            if (GoTypeExtensions.FindEmbeddedMethod(element, isPointer, method) is { IsOfEmbedded: true } found)
+                return found.Method;
+        }
+
+        return null;
+    }
+
+    // Whether every method that the value has by an interface method's name is that one, and not another package's.
+    private static bool BindsByName(Type valueType, Type interfaceType, GoInterfaceShellAttribute spec)
+    {
+        GoTypeExtensions.ResolveReceiverElement(valueType, out Type element, out bool isPointer);
+
+        foreach (string name in spec.MethodNames)
+        {
+            FindReceiverMethods(element, name, out MethodInfo? byPtr, out MethodInfo? byVal);
+
+            if ((isPointer ? byPtr ?? byVal : byVal) is not { } bound || !GoTypeExtensions.IsMethodOf(bound, interfaceType, name))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static PanicException EmbeddedMethodUnavailable(Type valueType, Type interfaceType, MethodInfo method)
+    {
+        return builtin.panic(
+            $"go2cs: {GoReflect.GoTypeName(valueType)} implements {GoReflect.GoTypeName(interfaceType)} with the method {GoNameAttribute.GoNameOf(method)} of a type it embeds, " +
+            "and the converted program cannot call that one through the interface");
+    }
+
+    private static bool IsVariadic(GoInterfaceShellAttribute spec, string name) => spec.VariadicMethods is { } names && Array.IndexOf(names, name) >= 0;
+
+    // A binder for the delegate type that the shell names at a call: one interface type names one, so it is made once.
+    private static Func<Type, object, Delegate> BindAtCall(Func<Type, Func<object, Delegate>?> binder, Func<PanicException> unavailable)
+    {
+        Func<object, Delegate>? made = null;
+
+        return (type, receiver) => (made ??= binder(type) ?? throw unavailable())(receiver);
     }
 
     // The delegate type the object shell casts member `name` to, when the shell forwards it through a bound delegate.
@@ -571,6 +706,19 @@ namespace go;
         }
 
         return null;
+    }
+
+    // Binds a variadic method of a type that the value embeds to a receiver (EmbeddedMethod.Receiver) of the type that declares it.
+    private static Func<object, Delegate>? PromotedVariadicBinder(GoTypeExtensions.EmbeddedMethod found, Type delegateType)
+    {
+        MethodInfo method = found.Method;
+
+        if (found.OfInterface)
+            return receiver => Delegate.CreateDelegate(delegateType, receiver, method);
+
+        GoTypeExtensions.ResolveReceiverElement(method.GetParameters()[0].ParameterType, out Type declaring, out _);
+
+        return VariadicBinder(declaring, found.TakesPointer, method, found.TakesPointer ? method : null, delegateType);
     }
 
     // Every way a shell can fail to materialize is a MISS: an AOT-unavailable instantiation
@@ -637,8 +785,11 @@ namespace go;
     private readonly PropertyInfo? m_pointee;
     private readonly bool m_pointeeIsFunc;
     private readonly Func<object, Delegate>?[]? m_variadic;
+    private readonly GoTypeExtensions.EmbeddedMethod?[]? m_embedded;
+    private readonly Func<Type, object, Delegate>?[]? m_atCall;
 
-    internal GoShellBinding(MethodInvoker?[] invokers, bool[] dereference, MethodInfo?[] valueMethods, Type? boxType, Func<object, Delegate>?[]? variadic = null)
+    internal GoShellBinding(MethodInvoker?[] invokers, bool[] dereference, MethodInfo?[] valueMethods, Type? boxType, Func<object, Delegate>?[]? variadic = null,
+        GoTypeExtensions.EmbeddedMethod?[]? embedded = null, Func<Type, object, Delegate>?[]? atCall = null)
     {
         m_invokers = invokers;
         m_dereference = dereference;
@@ -646,6 +797,8 @@ namespace go;
         m_pointee = boxType?.GetProperty(nameof(ж<int>.Value));
         m_pointeeIsFunc = typeof(Delegate).IsAssignableFrom(m_pointee?.PropertyType.GetElementType());
         m_variadic = variadic;
+        m_embedded = embedded;
+        m_atCall = atCall;
     }
 
     /// <summary>
@@ -672,6 +825,23 @@ namespace go;
             delegates[i] = m_variadic[i]?.Invoke(target);
 
         return delegates;
+    }
+
+    /// <summary>
+    /// The delegate that the variadic member at <paramref name="index"/> is called through: the one that <see cref="BindVariadic"/> bound, or for a
+    /// method of a type that the value embeds one over the receiver that the embedded fields give now, as Go's forwarder reads it.
+    /// </summary>
+    /// <typeparam name="TDelegate">The delegate type of the member's signature, as in <see cref="GoInterfaceShellAttribute.VariadicDelegates"/>.</typeparam>
+    /// <param name="index">Interface method index.</param>
+    /// <param name="bound">The delegates of <see cref="BindVariadic"/>.</param>
+    /// <param name="target">The Go dynamic value as held by the shell — a receiver box or a boxed value.</param>
+    /// <returns>The delegate to call.</returns>
+    public TDelegate Variadic<TDelegate>(int index, Delegate?[]? bound, object target) where TDelegate : Delegate
+    {
+        if (m_atCall?[index] is not { } bind)
+            return (TDelegate)bound![index]!;
+
+        return (TDelegate)bind(typeof(TDelegate), m_embedded?[index] is { } embedded ? embedded.Receiver(target, m_pointee is not null)! : target);
     }
 
     /// <summary>
@@ -703,6 +873,15 @@ namespace go;
         }
 
         MethodInvoker invoker = m_invokers[index]!;
+
+        if (m_embedded?[index] is { } embedded)
+        {
+            // The receiver is read anew at each call, as Go's forwarder reads it.
+            target = embedded.Receiver(target, m_pointee is not null)!;
+
+            if (embedded.OfInterface)
+                return invoker.Invoke(target, (Span<object?>)args);
+        }
 
         // The bound members are static extension methods, so MethodInvoker's `obj` is always null
         // and the RECEIVER occupies the first invoker argument -- which is why each arm below is
