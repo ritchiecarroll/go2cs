@@ -82,4 +82,5 @@ func main() {
 	}
 
 	heads()
+	defined()
 }

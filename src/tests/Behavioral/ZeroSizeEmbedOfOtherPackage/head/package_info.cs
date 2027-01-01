@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("head.go", "head.cs", "ABAYgsgATqABgoKCkoCAgKKCgoI=")]
+[assembly: GoPositionMap("head.go", "head.cs", "ABAYgsgATqABgoKCkoCAgKKCgoLK")]
 // </GoSourcePositionMaps>
 
 namespace go.ZeroSizeEmbedOfOtherPackage;
@@ -81,10 +81,13 @@ public static partial class head_package
     [GoValueClone("V")] public partial struct Generic<T> {}
     public partial struct Head {}
     public partial struct Last {}
+    public partial struct Mark {}
+    public partial struct Marked {}
     public partial struct Middle {}
     public partial struct Mixed {}
     public partial struct Named {}
     public partial struct Nested {}
+    public partial struct OverMarked {}
     public partial struct Small {}
     public partial struct Text {}
     public partial struct Two {}
@@ -110,7 +113,9 @@ public static partial class head_package
 // <MethodHolders>
 [GoMethodHost(typeof(head_package.Empty)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class headᴛEmpty;
 [GoMethodHost(typeof(head_package.Head)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class headᴛHead;
+[GoMethodHost(typeof(head_package.Mark)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class headᴛMark;
 [GoMethodHost(typeof(head_package.Mixed)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class headᴛMixed;
+[GoMethodHost(typeof(head_package.OverMarked)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class headᴛOverMarked;
 [GoMethodHost(typeof(head_package.noCopy)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class headᴛnoCopy;
 // </MethodHolders>
 
@@ -125,8 +130,14 @@ partial class headᴛEmpty {
 partial class headᴛHead {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Inc(this ref Head h) => head_package.Inc⁔(ref h);
 }
+partial class headᴛMark {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Set(this ref Mark _) => head_package.Set⁔(ref _);
+}
 partial class headᴛMixed {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Sum(this Mixed m) => head_package.Sum⁔(m);
+}
+partial class headᴛOverMarked {
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Set(this ref OverMarked recvᴛ) => head_package.Set⁔(ref recvᴛ);
 }
 partial class headᴛnoCopy {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Lock(this ref noCopy _) => head_package.Lock⁔(ref _);

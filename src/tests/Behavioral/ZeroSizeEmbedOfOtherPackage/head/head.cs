@@ -115,4 +115,19 @@ public static Named NewNamed2(nint n) { return new Named(new Empty(), n, new Emp
 public static Middle NewMiddle(byte a, byte b, byte c) { return new Middle(A: a, B: b, C: c); }
 public static Middle NewMiddle2(byte a, byte b, byte c) { return new Middle(a, new noCopy(), b, new other(), c); }
 
+partial struct Mark {
+}
+
+internal static @string Set⁔(/*this*/ ref Mark _) { return "set"; }
+
+[StructLayout(LayoutKind.Explicit, Size = 8)] partial struct Marked {
+    [FieldOffset(0)] /*embed*/ public readonly Mark Mark;
+    [FieldOffset(0)] public nint N;
+}
+
+partial struct OverMarked /*Marked*/;
+
+// Go method set entry for 'OverMarked.Set()', which Marked promotes from an embedded field; OverMarked is defined over it.
+internal static @string Set⁔(/*this*/ ref OverMarked recvᴛ) => Marked.ᏑMark(ref global::System.Runtime.CompilerServices.Unsafe.As<OverMarked, Marked>(ref recvᴛ)).Set();
+
 } // end head_package

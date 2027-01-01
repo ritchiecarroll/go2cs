@@ -96,6 +96,7 @@ internal static void main() {
     }
 
     heads();
+    defined();
 }
 
 } // end main_package

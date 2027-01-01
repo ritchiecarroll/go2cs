@@ -2725,7 +2725,7 @@ field a name, `noCopy noCopy`.
 
 ## <a id="a-type-defined-over-a-struct-with-an-empty-field-does-not-build"></a>A type defined over a struct with an empty struct in it does not build
 
-**Symptom.** The C# build stops with `CS8160`, "A readonly field cannot be returned by writable reference":
+**Symptom.** With go2cs 1.26.12.3 or earlier, the C# build stops with `CS8160`, "A readonly field cannot be returned by writable reference":
 
 ```go
 type noCopy struct{}
@@ -2738,15 +2738,23 @@ type Head struct {
 type Over Head
 ```
 
-Where the empty struct has a method with a pointer receiver, such as `Lock`, it stops with `CS0192` too. It is the same for a field with a name,
-`noCopy noCopy`. It takes a struct with no pointer, string, slice, map, interface, channel or func in it.
+It is the same for a field with a name, `noCopy noCopy` or `Z struct{}`, wherever it stands in the struct, for a struct of another package, and for a
+type defined over `Over`. Where an embedded empty struct has a method with a pointer receiver, such as `Lock`, it stops with `CS0192` too. It takes a
+struct with no pointer, string, slice, map, interface, channel or func in it.
 
 **Cause.** An empty struct shares its bytes with the next field, so the converted field is read-only. The defined type gives a reference to
-each field of the struct, and C# gives none that can be written to a read-only one.
+each field of the struct, and C# gives none that can be written to a read-only one. The defined type gives a reference to a place apart now, as the
+struct itself does: a store to an empty struct writes nothing in Go.
+
+**Fix.** Fixed on master after go2cs 1.26.12.3, for `CS8160` in the packages: build again with them. For `CS0192`, convert the program again with a later
+converter.
 
 **Workaround.** Embed the struct, `type Over struct{ Head }`, or name the empty field `_`: `_ noCopy`.
-<!-- 2027-01-01 (C4; J672). Found beside J667. go1.26.12, linux/amd64, the published 1.26.12.3: the program above, the field with a name and the pointer
-     method do not build; both ways round were built and print Go's answers. No cure yet. -->
+<!-- 2027-01-01 (C4, claude/c4-fix-type-over-empty-field; J672). Found beside J667. go1.26.12, linux/amd64: with the published 1.26.12.2 and 1.26.12.3 the
+     program above, the field with a name and the pointer method do not build; both ways round were built and print Go's answers. The cure:
+     InheritedTypeTemplate forwards a readonly zero-size field as GoZeroSizeSlot's reference, and the converter's entry of a promoted pointer method
+     takes the struct's accessor (definedTypeRefWalk). Row ZeroSizeEmbedOfOtherPackage, defined.go; GenTests ZeroSizeFieldAccessorTests. A library built
+     with 1.26.12.3 beside a new program was run too, and the row as a Native AOT program. Not measured: other platforms. -->
 
 ## <a id="a-range-or-a-select-that-stores-into-an-empty-field-does-not-build"></a>A `range` or a `select` that stores into a field of an empty struct type does not build
 
