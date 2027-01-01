@@ -203,7 +203,7 @@ internal static void shapes() {
     });
     @try("the same type by name", [GoFunc("shapes.func5")] () => {
         ref var f = ref heap<Func<uint64, uintptr>>([GoFunc("shapes.func5.1")] (uint64 v) => (uintptr)v + 1, out var Ꮡf);
-        ref var g = ref heap<hashFunc>(~Ꮡf.Reinterpret<Func<uint64, uintptr>, hashFunc>(), out var Ꮡg);
+        ref var g = ref heap<hashFunc>((Ꮡf.Reinterpret<Func<uint64, uintptr>, hashFunc>()).ValueSlot, out var Ꮡg);
         var h = (Ꮡg.Reinterpret<hashFunc, Func<uint64, uintptr>>()).ValueSlot;
         fmt.Println(g(1), h(2));
     });

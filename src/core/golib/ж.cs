@@ -1267,9 +1267,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
         // MEMORY NO GO VALUE OWNS, the usual case of a converted C library: a number that carries nothing, in user memory,
         // that resolved to nothing. Every arm below that is not the fall-through asks for a resolved box, an order token
-        // (its tag is a bit no user address has) or an array pointee, so this is the fall-through, reached at once.
+        // (its tag is a bit no user address has), an array pointee or one that a word names, so this is the fall-through, reached at once.
         if (resolved is null && carried is null && value.Value != 0 && !ManagedPointerTokens.NamesNoUserMemory((nuint)value.Value) &&
-            arrayOpener is null && !s_isArrayShaped && !Q44RegistryCensus.Enabled)
+            arrayOpener is null && !s_isArrayShaped && !s_isWord && !Q44RegistryCensus.Enabled)
         {
             return new NativeBox<T>((nuint)value.Value);
         }
@@ -1560,20 +1560,20 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (resolved is null && value.Value != 0 && s_isArrayShaped)
             throw RuntimeErrorPanic.NativeArrayViewWithoutElementStorage(typeof(T));
 
-        // A **T made from the address of a variable that holds a pointer's number (PointerWordViews.cs). The address route below
-        // refuses every read of it.
-        if (s_isPointer && resolved is not null &&
+        // A **T made from the address of a variable that holds a pointer's number, or a *func() from one that holds a func's word
+        // (PointerWordViews.cs). The address route below refuses every read of it.
+        if (s_isWord && resolved is not null &&
             ManagedPointerTokens.ResolveWhere((nuint)value.Value, resolved, static box => resolveInterior(box, 0, fromArm3: false)) is ж<T> number)
         {
             return number;
         }
 
-        // Or of any other place in Go memory without references, an element of a [3]uintptr or eight bytes of a buffer: what such a
-        // word can hold of a pointer is its number. C memory has no Go pointers and is not read so.
-        if (s_isPointer && !aliasesAnOrderToken && (NativeDerivation.KeptResolved(resolved, false) ?? NativeDerivation.Kept(carried)) is { } memory &&
-            PointerWordView.OverMemory((nuint)value.Value, memory, typeof(T)) is { } word)
+        // Or of any other place in memory without references, an element of a [3]uintptr, eight bytes of a buffer, or C's memory: what
+        // such a word can hold of a pointer or a func is its number.
+        if (s_isWord && !aliasesAnOrderToken && value.Value != 0 && !ManagedPointerTokens.NamesNoUserMemory((nuint)value.Value) &&
+            PointerWordView.OverMemory((nuint)value.Value, NativeDerivation.KeptResolved(resolved, false) ?? NativeDerivation.Kept(carried), typeof(T)) is { } word)
         {
-            return new FieldRefBox<T>(word, RootReinterpretRef);
+            return PointerWordView.PointerTo<T>(word);
         }
 
         // The fall-through, carrying arm 2a's verdict IN THE BOX. `aliasesAnOrderToken` is false for
@@ -1592,7 +1592,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         return new NativeBox<T>((nuint)value.Value, retainedSource: NativeDerivation.KeptResolved(resolved, aliasesAnOrderToken) ?? NativeDerivation.Kept(carried), aliasesAnOrderToken: aliasesAnOrderToken);
     }
 
-    private static readonly bool s_isPointer = PointerWordView.BoxOf(typeof(T)) is not null;
+    private static readonly bool s_isWord = PointerWordView.WordOf(typeof(T)) is not null;
 
     // The element-stride step's one call shape: the element the number's stride names, then the interior walk for
     // any remainder inside that element (a field of the k-th element), or null where no element storage names it.
@@ -1638,7 +1638,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (alias is null && scalarTerminal is not null &&
             PointerWordView.RootFor(scalarTerminal, typeof(T), Unsafe.SizeOf<T>(), RuntimeHelpers.IsReferenceOrContainsReferences<T>()) is { } root)
         {
-            alias = root as ж<T> ?? new FieldRefBox<T>(root, RootReinterpretRef);
+            alias = PointerWordView.PointerTo<T>(root);
             shape += " (size-equal pun)";
         }
 

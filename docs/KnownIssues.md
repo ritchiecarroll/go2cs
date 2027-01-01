@@ -6351,7 +6351,7 @@ It is the same without the slice, with a map or a pointer, and for a func litera
      equal go1.26.12. Not covered: a func literal inside a function whose result is assigned to a package variable that a later file
      declares. The cure: src/go2cs/visitValueSpec.go, funcLitTypesWithin. Guard: the behavioral row PackageVarFuncLitTypeLift, results.go. -->
 
-## <a id="a-pointer-read-out-of-the-variable-that-holds-its-number-panics"></a>With go2cs 1.26.12.3 or earlier, a pointer read through the address of its number can panic
+## <a id="a-pointer-read-out-of-the-variable-that-holds-its-number-panics"></a>With go2cs 1.26.12.3 or earlier, a pointer or a func read through the address of its number can panic
 
 **Symptom.** A program keeps a pointer as a number, and makes the pointer again from the number's own address, which it holds in a
 variable or a parameter:
@@ -6364,19 +6364,40 @@ g := fromWord(&u)
 ```
 
 The converted program panics with `cannot read native memory as *main.function: its CLR layout is not its Go layout (a managed reference where
-Go stores words)`. It is the same for a number in a `uint64`, and for a store through such a pointer,
-`*(**function)(unsafe.Pointer(&u)) = f`. wazero's interpreter calls the functions of a WebAssembly table this way, so a WebAssembly program
-that calls through a table ends with it.
+Go stores words)`. It is the same
+
+- for a number in a `uint64`, and for a store through such a pointer, `*(**function)(unsafe.Pointer(&u)) = f`;
+- where the address comes out of a function, `*(**function)(at(p))` with `func at(p uintptr) unsafe.Pointer`;
+- where the number lies in memory from C, from `mmap`, or in a slice of numbers;
+- for a func read so, `*(*func(int) int)(at(p))`;
+- for a struct of one pointer or one func, `(*struct{ f func(int) int })(at(p)).f(1)`.
+
+wazero's interpreter calls the functions of a WebAssembly table this way, so a WebAssembly program that calls through a table ends with it.
+C code translated to Go keeps its tables of functions so.
+
+**One store is lost, with no error.** The variable keeps the old number here, while `*q` reads the new func:
+
+```go
+q := (*func(int) int)(unsafe.Pointer(&u)) // u holds a func's word
+*q = triple
+```
 
 From 1.26.12.3 the read in one expression, `*(**function)(unsafe.Pointer(&u))` with a `uintptr`, works. Up to 1.26.12.2 it panics too.
 
-**Cause.** The address route read the eight bytes as a .NET reference, which they are not, and golib refused.
+**Cause.** The address route read the eight bytes as a .NET reference, which they are not, and golib refused. For a func it read the number
+once, into a new variable.
 
-**Fixed in the release after 1.26.12.3.** These are still refused by name there: a struct or an array of pointers over such numbers,
-`*(*[2]*T)(unsafe.Pointer(&words))`, and `unsafe.Slice` from a pointer to one such variable. `unsafe.Slice` over the numbers of a
-slice, an array or a buffer, which 1.26.12.3 refuses too, gives the pointers.
+**Fixed in the release after 1.26.12.3.** These are still refused by name there:
 
-**Workaround.** Convert the number itself, `(*function)(unsafe.Pointer(u))`.
+- a struct of several fields with a pointer or a func among them, and an array of pointers or funcs, over such numbers,
+  `*(*[2]*T)(unsafe.Pointer(&words))`;
+- `unsafe.Slice` from a pointer to one such variable, or over C memory. `unsafe.Slice` over the numbers of a slice, an array or a buffer,
+  which 1.26.12.3 refuses too, gives the pointers;
+- a store through the address of a struct's one pointer, `q := &(*one)(at(p)).p`, then `*q = f`. The conversion warns (`GO2CS2029`), and the
+  next use panics by name. `(*one)(at(p)).p = f` works.
+
+**Workaround.** Convert the number itself, `(*function)(unsafe.Pointer(u))`. For a func, wrap its word in a struct,
+`*(*func(int) int)(unsafe.Pointer(&struct{ uintptr }{u}))`.
 <!-- 2026-12-29 (P2), found in wazero v1.12.0's own tests (functionFromUintptr, internal/engine/interpreter). Every form above and the way
      round run beside go1.26.12, linux/amd64, with the published 1.26.12.2 and with the rehearsal of 1.26.12.3 at f43c991f31.
      J592. -->
@@ -6384,6 +6405,33 @@ slice, an array or a buffer, which 1.26.12.3 refuses too, gives the pointers.
      []uintptr of three functions, and the way round run with the published 1.26.12.2 beside go1.26.12, linux/amd64. The cure:
      src/core/golib/PointerWordViews.cs, NumberView; src/go2cs/headerStore.go for a store through a defined pointer type. Guards: the behavioral
      row PointerWordDeref, kept.go, and GolibTests' PointerWordViewTests. -->
+<!-- 2026-12-31 (P2): the address out of a function, memory, funcs, the struct of one field and the lost store run with the published 1.26.12.3
+     beside go1.26.12, linux/amd64. The cure: PointerWordViews.cs, WordOf and PointerWordBox; headerStore.go, isOneWordView. Guards: through.go in
+     the same row, and PointerWordViewTests, BytesAreNoReferenceTests and GoFuncCookieTests. -->
+
+## <a id="a-pointer-to-the-only-field-of-a-struct-made-a-pointer-to-the-struct-is-not-equal-to-it"></a>With go2cs 1.26.12.3 or earlier, a struct's pointer made from the address of its only field is not equal to the struct's
+
+**Symptom.** With a struct of one field, the comparison is false, with no error:
+
+```go
+type holder struct{ w uintptr }
+
+h := &holder{5}
+p := (*holder)(unsafe.Pointer(&h.w))
+fmt.Println(p == h) // Go: true
+```
+
+A map that has `h` for a key does not find `p`. Both read and write the same field, so `p.w = 6` changes `h.w`. A struct with a second field is
+right, and so is an address that a function gives, `(*holder)(at(&h.w))`.
+
+**Cause.** The two are of one size, so the conversion was a new view of the field, and golib compared the view with the struct.
+
+**Fixed in the release after 1.26.12.3.**
+
+**Workaround.** Take the struct's own address, or compare the numbers, `uintptr(unsafe.Pointer(p)) == uintptr(unsafe.Pointer(h))`.
+<!-- 2026-12-31 (P2), found beside J592. The program above, the map, the store and the function's address run with the published 1.26.12.3
+     beside go1.26.12, linux/amd64. The cure: src/core/golib/ж.PointerExtensions.cs, OneFieldStruct. Guards: the behavioral row PointerWordDeref,
+     through.go, and GolibTests' PointerWordViewTests. -->
 
 ## <a id="a-pointer-to-a-pointer-converted-to-one-to-your-own-pointer-type-does-not-build"></a>With go2cs 1.26.12.3 or earlier, `(*link)(&p)` does not build when `link` is your own type over a pointer or a channel
 

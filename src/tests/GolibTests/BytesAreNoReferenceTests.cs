@@ -92,11 +92,24 @@ public class BytesAreNoReferenceTests
     }
 
     [TestMethod]
-    public void ASliceAStringAndAFunc()
+    public void ASliceAndAString()
     {
         refuses<slice<int>>(p => builtin.len(p.Value));
         refuses<@string>(p => builtin.len(p.Value));
-        refuses<Func<nint>>(p => p.Value());
+    }
+
+    // So is a func the one that its word names (GoFuncCookie), and no other number is a func.
+    [TestMethod]
+    public void AFuncIsTheOneThatItsWordNames()
+    {
+        Func<nint> seven = static () => 7;
+        slice<ulong> words = new slice<ulong>([0, GoFuncCookie.Of(seven)]);
+
+        Assert.IsNull(builtin.Ꮡ(words, 0).Reinterpret<ulong, Func<nint>>().ValueSlot);
+        Assert.AreEqual((nint)7, builtin.Ꮡ(words, 1).Reinterpret<ulong, Func<nint>>().Value());
+
+        ж<Func<nint>> none = builtin.Ꮡ(bytes(), 0).Reinterpret<byte, Func<nint>>();
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => none.Value()).Message, "is not a func word");
     }
 
     // What a word can hold of a pointer is its number, and a read of the pointer is (*T)(unsafe.Pointer(number)), as in Go
@@ -122,7 +135,6 @@ public class BytesAreNoReferenceTests
         refuses<slice<int>>(p => p.ValueSlot);
         refuses<@string>(p => p.Value);
         refuses<object>(p => p.ValueSlot);
-        refuses<Func<nint>>(p => p.ValueSlot);
         refuses<array<array<int>>>(p => p.ValueSlot);
 
         static void refuses<T>(Func<ж<T>, object?> read)

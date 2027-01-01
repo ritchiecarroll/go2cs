@@ -130,7 +130,28 @@ func isTypedHeaderView(t types.Type) bool {
 // isSharedShapeHeaderView reports whether t is a header whose shape other structs have too, so that go2cs-gen gives it no
 // committing setter, and the statement that stores one of its fields is followed by the commit.
 func isSharedShapeHeaderView(t types.Type) bool {
-	return isInterfaceHeaderView(t) || isTypedHeaderView(t)
+	return isInterfaceHeaderView(t) || isTypedHeaderView(t) || isOneWordView(t)
+}
+
+// isOneWordView reports whether t is a struct of one field, a pointer or a func, that the package being converted, or the
+// one that declares t, reads memory as: `(*struct{ f func() })(unsafe.Pointer(&word)).f`, over a variable that holds the
+// func's or the pointer's number (golib's PointerWordViews.cs).
+func isOneWordView(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	st, isStruct := t.Underlying().(*types.Struct)
+
+	if !isStruct || st.NumFields() != 1 {
+		return false
+	}
+
+	field := st.Field(0).Type()
+	_, isFunc := field.Underlying().(*types.Signature)
+	_, isSlice := field.Underlying().(*types.Slice)
+
+	return (isFunc || !isSlice && isPointerWordPointee(field)) && isViewedType(t)
 }
 
 // isInterfaceHeaderView reports whether t is a struct laid out as an interface's header (isInterfaceHeaderStruct), named
@@ -479,7 +500,7 @@ func (v *Visitor) appendedInPlace(lhs ast.Expr, rhs ast.Expr) []string {
 func (v *Visitor) headerStoreMethod(t types.Type) string {
 	if _, isTypeParam := types.Unalias(t).(*types.TypeParam); isTypeParam {
 		return v.golibCall(typeParamValueAssign)
-	} else if isPointerWordPointee(t) || isViewedFunc(t) {
+	} else if isPointerWordPointee(t) || isViewedFunc(t) || isOneWordView(t) {
 		return headerStoreClass + ".StoreSlot"
 	}
 
@@ -1167,8 +1188,16 @@ func (v *Visitor) isOwnFuncValue(file *ast.File, fun ast.Expr) bool {
 // a for clause assigns.
 func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 	warn := func(target ast.Expr, what string) {
+		viewed := "slice, string or interface"
+
+		if selector, isSelector := ast.Unparen(target).(*ast.SelectorExpr); isSelector {
+			if _, store := headerFieldThroughPointer(selector, v.info); store != nil && isOneWordView(store.header) {
+				viewed = "number"
+			}
+		}
+
 		reportWarningDiagnostic(v.fset.Position(target.Pos()).String(), diagnosticHeaderStoreLost, fmt.Sprintf(
-			"%s%s does not reach the slice, string or interface its header is a view of: the converted header is a copy, written back "+
+			"%s%s does not reach the "+viewed+" its header is a view of: the converted header is a copy, written back "+
 				"only by an assignment that names the field through the header pointer (h.Len = n) or stores the whole header "+
 				"(*h = o); store that way instead. A read is not affected", what, types.ExprString(target)))
 	}
