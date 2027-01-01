@@ -69,7 +69,7 @@ internal static bool same<T>(T e)
 {
     e = e.ΔCopy();
 
-    return AreEqual(((any)(e.ΔCopy()).OrTypedNilOf()), ((any)(e.ΔCopy()).OrTypedNilOf())) && AreEqual(((error)e), ((error)e));
+    return AreEqual(((any)(e.ΔCopy()).OrTypedNilOf()), ((any)(e.ΔCopy()).OrTypedNilOf())) && AreEqual(((error)e.ΔCopy()), ((error)e));
 }
 
 internal static bool isNil<T>(T e) {

@@ -64,7 +64,7 @@ internal static partial slice<@string> Views⁔<T, L, TΔnamed, LΔObject>(/*thi
     api.Object a = ((any)(t.ΔCopy()).OrTypedNilOf())?._<api.Object>();
     api.Object b = default;
     b = ((any)(t.ΔCopy()).OrTypedNilOf())?._<api.Object>();
-    var @explicit = ((api.Object)((any)(t).OrTypedNilOf())?._<api.Object>());
+    var @explicit = ((api.Object)((any)(t.ΔCopy()).OrTypedNilOf())?._<api.Object>());
     var lit = slice<api.Object>([((any)(t.ΔCopy()).OrTypedNilOf())?._<api.Object>()]);
     var m = new map<@string, api.Object>{["k"] = ((any)(t.ΔCopy()).OrTypedNilOf())?._<api.Object>()};
     var ch = new channel<api.Object>(1);

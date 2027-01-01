@@ -569,7 +569,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// `(any)(~p)`, which boxed a COPY of the pointed-to struct, so `a.(*P)` failed and a later
 				// write through p was invisible through a (a silent wrong at master, not a compile error).
 				converted = v.boxPointerIntoEmptyInterface(ifaceType, callExpr.Args[0],
-					v.applyUntypedConstBoxCast(callExpr.Args[0], v.convExpr(v.pointerOperand(callExpr.Args[0]), v.pointerOperandContexts(callExpr.Args[0], nil))))
+					v.applyUntypedConstBoxCast(callExpr.Args[0], v.interfaceOperandCopy(callExpr.Args[0], v.convExpr(v.pointerOperand(callExpr.Args[0]), v.pointerOperandContexts(callExpr.Args[0], nil)))))
 			} else {
 				// A literal written ONLY as conversion targets, `interface{ String() string }(v{})`, reaches no lift site
 				// of its own, so the cast below rendered the raw Go signature (rc 1, unresolved dynamic type). Lift it
@@ -582,7 +582,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					v.convInterfaceType(ifaceLit, DefaultIdentContext())
 				}
 
-				converted = v.convertToInterfaceType(ifaceType, argType, v.convExpr(v.pointerOperand(callExpr.Args[0]), v.pointerOperandContexts(callExpr.Args[0], nil)))
+				converted = v.convertToInterfaceType(ifaceType, argType, v.interfaceOperandCopy(callExpr.Args[0], v.convExpr(v.pointerOperand(callExpr.Args[0]), v.pointerOperandContexts(callExpr.Args[0], nil))))
 			}
 
 			// A STRING CONSTANT renders as a u8 literal, a ReadOnlySpan<byte> that cannot box, so the
@@ -1111,7 +1111,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				_, targetIsParam := callTargetType.(*types.TypeParam)
 
 				if tp, ok := v.getType(arg, false).(*types.TypeParam); ok && !targetIsParam {
-					return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, tp, v.convExpr(arg, v.erasedPointerCoreInterfaceContexts(callTargetType, arg, nil))))
+					return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, tp, v.interfaceOperandCopy(arg, v.convExpr(arg, v.erasedPointerCoreInterfaceContexts(callTargetType, arg, nil)))))
 				}
 
 				if argType := v.getType(arg, false); argType != nil && types.IsInterface(argType) && !targetIsParam {

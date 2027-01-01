@@ -1294,6 +1294,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckExplicitDerefElementAddress() => CheckTarget("ExplicitDerefElementAddress");
 
     [TestMethod]
+    public void CheckExplicitInterfaceConversionCopy() => CheckTarget("ExplicitInterfaceConversionCopy");
+
+    [TestMethod]
     public void CheckExportedAliasUnexportedTarget() => CheckTarget("ExportedAliasUnexportedTarget");
 
     [TestMethod]
@@ -4048,6 +4051,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReexecArgv0Token() => CheckTarget("ReexecArgv0Token");
 
     [TestMethod]
+    public void CheckReflectConvertCopies() => CheckTarget("ReflectConvertCopies");
+
+    [TestMethod]
     public void CheckReflectDefinedInterfaceType() => CheckTarget("ReflectDefinedInterfaceType");
 
     [TestMethod]
@@ -4055,6 +4061,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
+
+    [TestMethod]
+    public void CheckReflectMakeFuncCopies() => CheckTarget("ReflectMakeFuncCopies");
 
     [TestMethod]
     public void CheckReflectNeighbourTypes() => CheckTarget("ReflectNeighbourTypes");
