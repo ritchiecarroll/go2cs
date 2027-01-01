@@ -474,3 +474,6 @@ UNION: claude/c1-next-union b5408557c9 (worktree c1-reh) = master c60bca05fb + J
 ## 2027-01-01 09:30Z
 J620 small branch: claude/c1-callers-read-the-top-2 f0ad1ef0f2 (needs a reader). J635 06c0576d6b: hosted runs going, P3 reads it. Trial of all: claude/c1-trial-who-called e953789fef, 52 of 52 rows equal Go.
 J637 (COORD 08:0xZ: take hasInlineBarrier out, A/B first, over 2 % anywhere: show COORD): claude/c1-calls-through-a-value, work in progress. Running ab.sh then abrun.sh (log task output, results tmp/ab.*.res). Owed: GenTests with the new testdata/markercomments/main.cs, row, docs (source-generators.md:509), KnownIssues, all rows, go test.
+
+## 2027-01-01 09:35Z
+COORD's order for the union: J620 783b7ea02e when 53106011067, 53106007609 and the rerun of Windows shard 4 are green; then J632 (13296e713b plus C2's sentence, wait for the push); then J635 06c0576d6b and f0ad1ef0f2 after P3; later J387 f7e0089a45 (G, when its nine hosted runs are green), J638/J639 791605afba, J624 d9da19d80c (C2). NOT da3dc1cf10.
