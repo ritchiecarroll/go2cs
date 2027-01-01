@@ -23,7 +23,7 @@ internal static nint First(this ref holder h) { return h.attrs.kind; }
 internal static Func<nint> viaParam(ж<holder> h) {
     return [GoFunc("viaParam.func1")] () => {
         var recvʗ1 = h.Value.attrs;
-        var f = () => recvʗ1.Kind();
+        var f = [GoWrapper("(*node).Kind-fm")] () => recvʗ1.Kind();
         return f();
     };
 }
@@ -47,7 +47,7 @@ internal static Func<nint> valueOnParam(ж<node> n) {
 internal static Func<nint> viaReceiver(this ж<holder> Ꮡh) {
     return [GoFunc("(*holder).viaReceiver.func1")] () => {
         var recvʗ1 = Ꮡh.Value.attrs;
-        var f = () => recvʗ1.Kind();
+        var f = [GoWrapper("(*node).Kind-fm")] () => recvʗ1.Kind();
         return f();
     };
 }
@@ -95,7 +95,7 @@ internal static Func<nint> fieldAddress(ж<holder> h) {
 
 internal static Func<nint> paramMethod(ж<holder> h) {
     return [GoFunc("paramMethod.func1")] () => {
-        var f = () => h.First();
+        var f = [GoWrapper("(*holder).First-fm")] () => h.First();
         return f();
     };
 }

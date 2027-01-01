@@ -474,7 +474,7 @@ internal static void valuePromoted() {
     var evalᴛ2 = hl();
     var recvʗ5 = mkpn();
     nint a = evalᴛ2;
-    var f = () => recvʗ5.PVal();
+    var f = [GoWrapper("(*node).PVal-fm")] () => recvʗ5.PVal();
     fmt.Println("value promoted", b, t, g(), keep(), a, f(), trace);
 }
 

@@ -127,7 +127,7 @@ internal static void valueHops() {
     var recvʗ1 = h.Value.session.conn;
     
     var hʗ1 = h;
-    var bump = () => recvʗ1.bump();
+    var bump = [GoWrapper("(*conn).bump-fm")] () => recvʗ1.bump();
     var port = h.of(handler.Ꮡaddr).of(conn_addr.Ꮡport);
     var hʗ2 = h;
     func([GoFunc("valueHops.func1")] () => { GoFrame ᒐ = default; try {

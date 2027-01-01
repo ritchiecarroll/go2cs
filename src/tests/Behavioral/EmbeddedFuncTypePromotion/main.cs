@@ -41,7 +41,7 @@ partial struct Client {
 public static ж<Client> NewClient(@string addr) {
     var c = Ꮡ(new Client(addr: addr));
     var cʗ1 = c;
-        c.cmdable = (@string p1) => cʗ1.process(p1);
+        c.cmdable = [GoWrapper("(*Client).process-fm")] (@string p1) => cʗ1.process(p1);
     return c;
 }
 
@@ -145,7 +145,7 @@ internal static void main() {
 
     ref var rc = ref heap<redisClient>(new redisClient(baseClient: Ꮡ(new baseClient(addr: "r:1")), hooks: new hooks(n: 2)), out var Ꮡrc);
     var recvʗ1 = rc.baseClient;
-    rc.cmdable = (@string p1) => recvʗ1.Process(p1);
+    rc.cmdable = [GoWrapper("(*baseClient).Process-fm")] (@string p1) => recvʗ1.Process(p1);
     pingProcessor pp = rc;
     fmt.Println(pp.Ping(), "|", pp.Process("x"), rc.Hooks());
     pingProcessor ppp = new redisClientжpingProcessor(Ꮡrc);

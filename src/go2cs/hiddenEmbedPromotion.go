@@ -182,8 +182,8 @@ func (v *Visitor) definedTypeEntryValue(sel *types.Selection, path []*types.Var,
 
 	paramDecls, paramUses := v.methodValueLambdaParams(sig)
 
-	return fmt.Sprintf("((Func<%s, %s>)(recvᴛ => (%s) => recvᴛ.%s(%s)))(%s)",
-		v.getCSharpTypeName(named), v.getCSharpTypeName(sig), paramDecls, member, paramUses, receiver)
+	return fmt.Sprintf("((Func<%s, %s>)(recvᴛ => %s(%s) => recvᴛ.%s(%s)))(%s)",
+		v.getCSharpTypeName(named), v.getCSharpTypeName(sig), v.methodSelectionWrapperMark(sel), paramDecls, member, paramUses, receiver)
 }
 
 // interfacePromotionPath returns the embedded fields a method EXPRESSION walks to the embedded interface whose method it

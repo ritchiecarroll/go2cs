@@ -335,7 +335,7 @@ internal static void main() {
     fmt.Println(evalᴛ1.name, evalᴛ2 == linked.next);
     
     var qʗ1 = q;
-    var mode = (nint p1) => qʗ1.Mode(p1);
+    var mode = [GoWrapper("(*Node).Mode-fm")] (nint p1) => qʗ1.Mode(p1);
     var (ᴛ11, ᴛ12) = mode(11);
     fmt.Println(ᴛ11, ᴛ12);
 

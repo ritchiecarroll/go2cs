@@ -54,15 +54,15 @@ internal static void shiftVU(ж<Asm> Ꮡa, @string name) {
 
     // Decide how to shift. On systems with a wide shift (x86), use that.
     // Otherwise, we need shift by s and negative (reverse) shift by 64-s or 32-s.
-    var shift = (Reg p1, Reg p2, Reg p3) => Ꮡa.Lsh(p1, p2, p3);
-    var shiftWide = (Reg p1, Reg p2, Reg p3, Reg p4) => Ꮡa.LshWide(p1, p2, p3, p4);
-    var negShift = (Reg p1, Reg p2, Reg p3) => Ꮡa.Rsh(p1, p2, p3);
-    var negShiftReg = (Reg p1, Reg p2) => Ꮡa.RshReg(p1, p2);
+    var shift = [GoWrapper("(*Asm).Lsh-fm")] (Reg p1, Reg p2, Reg p3) => Ꮡa.Lsh(p1, p2, p3);
+    var shiftWide = [GoWrapper("(*Asm).LshWide-fm")] (Reg p1, Reg p2, Reg p3, Reg p4) => Ꮡa.LshWide(p1, p2, p3, p4);
+    var negShift = [GoWrapper("(*Asm).Rsh-fm")] (Reg p1, Reg p2, Reg p3) => Ꮡa.Rsh(p1, p2, p3);
+    var negShiftReg = [GoWrapper("(*Asm).RshReg-fm")] (Reg p1, Reg p2) => Ꮡa.RshReg(p1, p2);
     if (name == "rshVU"u8) {
-        shift = (Reg p1, Reg p2, Reg p3) => Ꮡa.Rsh(p1, p2, p3);
-        shiftWide = (Reg p1, Reg p2, Reg p3, Reg p4) => Ꮡa.RshWide(p1, p2, p3, p4);
-        negShift = (Reg p1, Reg p2, Reg p3) => Ꮡa.Lsh(p1, p2, p3);
-        negShiftReg = (Reg p1, Reg p2) => Ꮡa.LshReg(p1, p2);
+        shift = [GoWrapper("(*Asm).Rsh-fm")] (Reg p1, Reg p2, Reg p3) => Ꮡa.Rsh(p1, p2, p3);
+        shiftWide = [GoWrapper("(*Asm).RshWide-fm")] (Reg p1, Reg p2, Reg p3, Reg p4) => Ꮡa.RshWide(p1, p2, p3, p4);
+        negShift = [GoWrapper("(*Asm).Lsh-fm")] (Reg p1, Reg p2, Reg p3) => Ꮡa.Lsh(p1, p2, p3);
+        negShiftReg = [GoWrapper("(*Asm).LshReg-fm")] (Reg p1, Reg p2) => Ꮡa.LshReg(p1, p2);
     }
     if (a.Arch.HasShiftWide()) {
         // Use wide shift to avoid needing negative shifts.

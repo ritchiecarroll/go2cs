@@ -190,7 +190,7 @@ internal static void methodValueP() { GoFrame ᒐ = default; try {
     var t = Ꮡ(new T(1));
     
     var tʗ1 = t;
-    var f = () => tʗ1.cleanp();
+    var f = [GoWrapper("(*T).cleanp-fm")] () => tʗ1.cleanp();
     var fʗ1 = f;
     defer(fʗ1, ref ᒐ, recovers: true);
     throw panic("method value pointer");
@@ -219,7 +219,7 @@ internal static void methodValueDirectP() { GoFrame ᒐ = default; try {
     var t = Ꮡ(new T(4));
     
     var tʗ1 = t;
-    var f = (nint p1) => tʗ1.directp(p1);
+    var f = [GoWrapper("(*T).directp-fm")] (nint p1) => tʗ1.directp(p1);
     var fʗ1 = f;
     defer(fʗ1, (nint)5, ref ᒐ, recovers: true);
     throw panic("method value direct pointer");

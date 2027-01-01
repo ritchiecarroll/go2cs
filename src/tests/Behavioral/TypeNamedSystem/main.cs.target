@@ -76,7 +76,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     })();
     
     var cʗ1 = c;
-    Funcꓸꓸꓸ<Func<nint, error>, Action<nint>, error> watch = (Func<nint, error> p1, params variadic<Action<nint>> p2) => cʗ1.Watch(p1, p2);
+    Funcꓸꓸꓸ<Func<nint, error>, Action<nint>, error> watch = [GoWrapper("(*Client).Watch-fm", "TypeNamedSystem/api")] (Func<nint, error> p1, params variadic<Action<nint>> p2) => cʗ1.Watch(p1, p2);
     
     var gc = ((Func<ж<api.System>, @string>)(global::go.TypeNamedSystem.apiᴛSystem.GC));
     fmt.Println(watch([GoFunc("main.func7")] (nint nΔ5) => default), gc(c.System()));

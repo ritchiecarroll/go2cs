@@ -144,7 +144,7 @@ internal static void main() {
     var acc = Ꮡ(new counter(n: 100));
     
     var accʗ1 = acc;
-    var mv = (nint p1, nint p2) => accʗ1.plus(p1, p2);
+    var mv = [GoWrapper("(*counter).plus-fm")] (nint p1, nint p2) => accʗ1.plus(p1, p2);
     var wmv = wordOf(mv);
     fmt.Println("method value r1(1,2):", callR1(wmv, 1, 2));
 }

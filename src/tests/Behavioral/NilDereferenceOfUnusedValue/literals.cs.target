@@ -147,7 +147,7 @@ internal static void literal(ж<table> t) {
         }
     });
     @in("value", [GoFunc("literal.func16")] () => {
-        var f = (nint p1) => t.quiet(p1);
+        var f = [GoWrapper("(*table).quiet-fm")] (nint p1) => t.quiet(p1);
         fmt.Print(f(at(1)), " ");
     });
     @in("defer", [GoFunc("literal.func17")] () => { GoFrame ᒐ = default; try {

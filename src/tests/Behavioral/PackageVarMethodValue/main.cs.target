@@ -115,7 +115,7 @@ internal static void main() {
     fmt.Println("valrecv ", peek(), gv.n);
 
     var recvʗ2 = gpp;
-    var fp = () => recvʗ2.inc();
+    var fp = [GoWrapper("(*T).inc-fm")] () => recvʗ2.inc();
     var held = gpp;
     gpp = Ꮡ(new T(n: 50));
     fp();

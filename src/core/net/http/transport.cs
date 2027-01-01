@@ -1977,7 +1977,7 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
                     socksAuthMethodUsernamePassword
                 ];
                 var authʗ1 = auth;
-                                d.Authenticate = (context.Context p1, io.ReadWriter p2, socksAuthMethod p3) => authʗ1.Authenticate(p1, p2, p3);
+                                d.Authenticate = [GoWrapper("(*socksUsernamePassword).Authenticate-fm")] (context.Context p1, io.ReadWriter p2, socksAuthMethod p3) => authʗ1.Authenticate(p1, p2, p3);
             }
         }
         var (_, errΔ8) = d.DialWithConn(ctx, conn, tcpˢ, cm.targetAddr); if (errΔ8 != nil) {

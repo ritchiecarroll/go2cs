@@ -53,7 +53,7 @@ internal static (bool, nint) use<T>(ж<gdefined<T>> Ꮡg, T t) { GoFrame ᒐ = d
     getter i = new gdefinedжgetter<T>(Ꮡg);
     i.Add(10);
     var recvʗ1 = Ꮡg.of(gdefined<T>.Ꮡcounter);
-    var f = (nint p1) => recvʗ1.Add(p1);
+    var f = [GoWrapper("(*counter).Add-fm")] (nint p1) => recvʗ1.Add(p1);
     f(100);
     defer(Ꮡg.Add, (nint)1000, ref ᒐ);
     return g.Tagged(t);
@@ -220,7 +220,7 @@ internal static void definedTypes() {
     var n = ((nexter)new lib_Definedжnexter(o));
     
     var oʗ1 = o;
-    var set = (@string p1) => oʗ1.Set(p1);
+    var set = [GoWrapper("(*holder[...]).Set-fm", "ForeignGenericInstantiations/lib", TypeArguments = "string")] (@string p1) => oʗ1.Set(p1);
     set(o.Value() + "!"u8);
     fmt.Println(n.Next(), n.Next(), o.Value(), o.Tag);
 }

@@ -58,7 +58,7 @@ internal static void main() {
     var m2 = Ꮡ(new myType());
     
     var m2ʗ1 = m2;
-    var wv = (slice<byte> p1) => m2ʗ1.Write(p1);
+    var wv = [GoWrapper("(*Buffer).Write-fm", "bytes")] (slice<byte> p1) => m2ʗ1.Write(p1);
     (n, err) = wv(slice<byte>("value"u8));
     fmt.Println("(&myType{}).Write:", n, err, m2.of(myType.ᏑBuffer).String());
 

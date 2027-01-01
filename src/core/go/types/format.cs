@@ -125,7 +125,7 @@ internal static @string sprintf⁔(/*this*/ ж<Checker> Ꮡcheck, @string format
     Qualifier qf = default;
     if (Ꮡcheck != nil) {
         fset = check.fset;
-        qf = (ж<Package> p1) => Ꮡcheck.qualifier(p1);
+        qf = [GoWrapper("(*Checker).qualifier-fm")] (ж<Package> p1) => Ꮡcheck.qualifier(p1);
     }
     return sprintf(fset, qf, false, format, args.ꓸꓸꓸ);
 }

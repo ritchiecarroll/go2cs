@@ -140,7 +140,7 @@ internal static void nilArguments() { GoFrame ᒐ = default; try {
     fmt.Println(j.Same((ж<S>)(nil)), j.Same(s));
     fmt.Println(lib.Ask<lib.жJ<S>>(s, (ж<S>)(nil)));
     var recvʗ1 = builtin.nonnil(w);
-    var f = (ж<S> p1) => recvʗ1.Same(p1);
+    var f = [GoWrapper("I[...].Same-fm", TypeArguments = "*go2cs/ParameterizedInterfaceAdapters.S")] (ж<S> p1) => recvʗ1.Same(p1);
     fmt.Println(f(nil), f(s));
     var g = ((Func<I<SжI>, ж<S>, bool>)([GoWrapper("I[...].Same")] (p0, p1) => builtin.wrapperRecv(p0).Same(p1)));
     fmt.Println(g(w, nil), g(w, s));

@@ -361,7 +361,7 @@ internal static void main() {
         new("method, generic", [GoFunc("main.func21")] () => { GoFrame ᒐ = default; try {
             
             var boxʗ2 = boxʗ1;
-            var f = (@string p1) => boxʗ2.Put(p1);
+            var f = [GoWrapper("(*Box[...]).Put-fm", "RecoverAcrossPackages/lib", TypeArguments = "string")] (@string p1) => boxʗ2.Put(p1);
             var fʗ5 = f;
             defer(fʗ5, (@string)"p", ref ᒐ);
             throw panic((nint)1);

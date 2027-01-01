@@ -83,12 +83,12 @@ internal static T apply<T, TΔcolumn_T>(T a, params variadic<T> bsʗp)
     a = a.ΔCopy();
 
     var aʗ1 = a.ΔReceiver();
-    var add = (T p1) => TΔcolumn_T.Add(aʗ1, p1);
+    var add = [GoWrapper("apply[...].func1")] (T p1) => TΔcolumn_T.Add(aʗ1, p1);
     foreach (var (_, vᴛ1) in range(bs)) {
         var b = vᴛ1.ΔCopy();
 
         add(b);
-        a = ((Func<T, T, T>)((p0, p1) => TΔcolumn_T.Add(p0, p1)))(a, b);
+        a = ((Func<T, T, T>)([GoWrapper("apply[...].T.Add")] (p0, p1) => TΔcolumn_T.Add(p0, p1)))(a, b);
     }
     return a;
 }

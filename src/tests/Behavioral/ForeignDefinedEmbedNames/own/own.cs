@@ -34,7 +34,7 @@ public static partial @string Method() {
     var v = NewBD18();
     
     var vʗ1 = v;
-    var f = () => vʗ1.Kind();
+    var f = [GoWrapper("(*BD18).Kind-fm")] () => vʗ1.Kind();
     ref var w = ref heap<BD18>(v.Value, out var Ꮡw);
     var g = Ꮡw.Kind;
     var x = (BD19)w;
