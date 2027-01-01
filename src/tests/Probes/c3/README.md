@@ -41,6 +41,7 @@ commit. With `--known` it prints only what differs from `known.txt`. The program
 | `reflarm.py <first> <count> [layouts]` | The library through a POINTER to a random struct: `%v`, binary, json, xml, gob, DeepEqual, and reflection's stores and addresses. Line by line, as `places.py` | 1 to 14 on 2026-12-28, 11,089 checks |
 | `initgen.py <first> <count> [hidden]` | Package variables over three files and two packages, whose initializers say when they run (issue 105). `hidden`: methods behind an interface read variables too, which Go's order does not track; programs `inithid`, `initpat`, `initmap` are that case by hand | 1 to 16, 100 to 139, hidden 200 to 239 on 2027-01-01 |
 | `copygen.py <first> <count> [checks] [all]` | A value that is an array, or has one at some depth (44 types), through one to three of 240 hands: interfaces, channels, maps, closures, `defer`, `go`, generic code, `reflect`, `slices`, `maps`, `iter`, another package. Every holder is printed after each change of the source, the result and the copies. `all` adds the four hands that differ in 1.26.12.3; programs `arrmakefunc`, `arrifacelit`, `arrsnapshot`, `arrsheet`, `unstcurry`, `unstassert` | 477 programs, 11,448 checks on 2027-01-01 |
+| `strgen.py <first> <count> [checks]` | A string made from a byte slice whose memory is written while the string is in use (J685): 23 origins of the bytes, 70 ways to make the string, 60 ways to write, 19 uses, and 41 checks where all stand in one statement or a loop | not run yet; 40 programs build with Go |
 | `embi.py` | Every interface of Go's library embedded in a struct, by value, through a pointer, one struct further up and under a defined type | 182 interfaces |
 | `embs.py` | Every other type of the library with methods, by value and by pointer, with the number of its methods | 652 types |
 
@@ -86,7 +87,7 @@ and ends at the first function that has a `defer` where another one further up h
 
 ## Hand-written programs
 
-`programs` holds 354 modules, most of a single file, written for one question each, in December 2026 and January 2027. The names say little.
+`programs` holds 355 modules, most of a single file, written for one question each, in December 2026 and January 2027. The names say little.
 What they ask about:
 
 - arrays: copies, addresses of elements and fields, slices of arrays, arrays in structs, maps, channels and interfaces;
