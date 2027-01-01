@@ -249,26 +249,45 @@ public unsafe class StringHeaderNumberTests
         public nint Cap;
     }
 
-    // W9: churn. 100,000 distinct heap strings read through (H) make NO copy and no compare (the (L) table is touched
-    // only by package-level reads and their shared backings), and the heap returns near its start after collection; 64
-    // distinct package-level literals make exactly 64 copies of exactly their bytes.
-    [TestMethod]
-    public void W9_HeapChurnMakesNoCopyAndPackageReadsCopyOncePerBacking()
+    private static void ReadHeapStrings(int count)
     {
-        long copies = StringLiteralCopies.Copies, bytes = StringLiteralCopies.CopiedBytes;
-        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
-        long heapBefore = GC.GetTotalMemory(forceFullCollection: true);
-
-        for (int i = 0; i < 100_000; i++)
+        for (int i = 0; i < count; i++)
         {
             ref @string s = ref heap(new @string(System.Text.Encoding.ASCII.GetBytes($"heap-{i}")), out ж<@string> Ꮡs);
             _ = DataOf(Ꮡs);
         }
+    }
+
+    // W9: churn. 100,000 distinct heap strings read through (H) make NO copy and no compare (the (L) table is touched
+    // only by package-level reads and their shared backings), and nothing of them stays after collection; 64 distinct
+    // package-level literals make exactly 64 copies of exactly their bytes.
+    //
+    // What stays is read over five such rounds, and their median is the answer. The number registry drops a collected
+    // string's entry at the first registration after a collection, so where the first generation is large enough for no
+    // collection to run in the loop, a round's 100,000 entries wait for the next round: the heap ends the first one about
+    // 9 MB higher, and the others where they began. A string, a box or an entry that stays for good adds to every round,
+    // and what other threads of the test host allocate or drop beside one round moves that round alone.
+    [TestMethod]
+    public void W9_HeapChurnMakesNoCopyAndPackageReadsCopyOncePerBacking()
+    {
+        const int strings = 100_000;
+        long copies = StringLiteralCopies.Copies, bytes = StringLiteralCopies.CopiedBytes;
+        long[] kept = new long[5];
+        Churn();
+        long heap = GC.GetTotalMemory(forceFullCollection: true);
+
+        for (int round = 0; round < kept.Length; round++)
+        {
+            ReadHeapStrings(strings);
+            Churn();
+            long after = GC.GetTotalMemory(forceFullCollection: true);
+            (kept[round], heap) = (after - heap, after);
+        }
 
         Assert.AreEqual(copies, StringLiteralCopies.Copies, "(H) makes no copy");
-        Churn();
-        long heapAfter = GC.GetTotalMemory(forceFullCollection: true);
-        Assert.IsTrue(heapAfter - heapBefore < 16 << 20, $"the heap returns near its start after the churn: {heapBefore} -> {heapAfter}");
+        string rounds = string.Join(", ", kept);
+        Array.Sort(kept);
+        Assert.IsTrue(kept[kept.Length / 2] < strings * 10L, $"nothing of a heap string stays once it is dropped; the heap grew by {rounds} bytes in the rounds of {strings} strings");
 
         long expected = 0;
 
