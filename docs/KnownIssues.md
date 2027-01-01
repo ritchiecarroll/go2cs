@@ -5800,7 +5800,9 @@ A field with its own name, `f float`, and a variable, a slice, a map or a functi
 **Cause.** The converter wrote the embedded field from the name of its type, and read that name as Go's `float64`, `int` or `uint`.
 
 **Workaround.** Give the type another name (`real`, `number`), or give the field its own name.
-<!-- 2026-12-29 (P5, J607), found by converting the behavioral tests again with other names. Old: the same with the converter of 1.26.12.2. -->
+**Fix.** Convert the program again with a go2cs after 1.26.12.3.
+<!-- 2026-12-29 (P5, J607), found by converting the behavioral tests again with other names. Old: the same with the converter of 1.26.12.2. Cure in
+     typeNameResolution.go and nameCollisionAnalysisOperations.go; row DeclaredTypeNamedFloat, embedded.go. -->
 
 ## <a id="an-address-in-a-package-variable-named-like-a-c-keyword-does-not-build"></a>With go2cs 1.26.12.3 or earlier, an address in a package variable named like a C# keyword does not build
 

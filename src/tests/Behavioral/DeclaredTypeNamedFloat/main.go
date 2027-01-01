@@ -41,4 +41,7 @@ func main() {
 	var z float
 	fmt.Println(*p, fs, m["a"], g, ok, z)
 	fmt.Printf("%v %T\n", half(5), half(5))
+
+	embedded()
+	embeddedLocal()
 }
