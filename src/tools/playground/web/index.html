@@ -40,8 +40,8 @@
           </div>
         </div>
         <label class="example-picker">
-          <span>Example</span>
-          <select id="example-select" aria-label="Example program"></select>
+          <span id="example-word">Example</span>
+          <select id="example-select" aria-label="Example program" aria-describedby="examples-about"></select>
         </label>
       </div>
       <div class="source-tabs"><button type="button" aria-selected="true" tabindex="-1">main.go</button></div>
@@ -140,6 +140,9 @@
     <svg width="44" height="40" viewBox="0 0 44 40" aria-hidden="true"><path d="M4 38C24 39 36 27 35 5M27 13 35 4l7 10"/></svg>
     <span></span>
   </div>
+  <span id="examples-about" hidden>Until you change it, an example is a recording. Its C# and output were made in advance, to save server costs.
+
+Once you change it, Convert and Run send your program to our server. There it is converted, built and run live, within the playground's limits.</span>
   <span id="twins-about" hidden>Goroutines share a few threads instead of having one each. This is experimental. It helps when thousands of them wait at the same time.</span>
   <script src="app.js"></script>
 </body>
