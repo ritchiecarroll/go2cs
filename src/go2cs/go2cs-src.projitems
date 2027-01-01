@@ -312,6 +312,7 @@
     <None Include="$(MSBuildThisFileDirectory)unitedInterfaceLifts.go" />
     <None Include="$(MSBuildThisFileDirectory)unitedInterfaceLifts_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unplacedAnonTypes.go" />
+    <None Include="$(MSBuildThisFileDirectory)unsafeNamedArgs_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerFiles.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerFiles_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordDoor.go" />
