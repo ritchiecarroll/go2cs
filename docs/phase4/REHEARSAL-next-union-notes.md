@@ -480,3 +480,6 @@ COORD's order for the union: J620 783b7ea02e when 53106011067, 53106007609 and t
 
 ## 2027-01-01 11:50Z
 J637 written: claude/c1-calls-through-a-value 06d94d81b6, reported; battery j637.sh (log j637.log). In the union LAST: take its code, row and docs, convert the rows anew (allrows.sh, winrows.sh), goldens from that, recite4.py BASE LOG for the docs. COORD's union list: J620 783b7ea02e, J632 13296e713b + sentence, J635 06c0576d6b, f0ad1ef0f2, C2 J638/J639 e8a63a356c, C2 J624 2dfc7344b4, G J387 f7e0089a45 + 30d0569e4c, C2 tools claude/c2-nugetgo-tools-next 893357ce60 after H's reading (keep 8286790499 9c424c12b6 1621b1e4e0 in history), P2, P5, H as before. NOT da3dc1cf10.
+
+## 2027-01-01 12:30Z
+UNION d11d859e73 = J625 J619 J620 (both parts) J632 J635, equal to the trial tree but for 3 cites. Waiting for hosted: J387 (53115620260 53115622850), J638/639 (53118865621 53127822937), J624 (53123327433). After J387: build with GoWarningsAsErrors=true.
