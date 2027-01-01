@@ -583,3 +583,7 @@ FOURTH b5b37a856e: + G 03a6087734 (J658 J662). un22.sh converts all rows with h/
 THIRD 43d585d4d4: libraries 0/0, 136 rows EQUAL, GolibTests 4707 green; un20 (converter package, internal, GenTests, std conversion) runs in task b93k9bry3. When green: mail COORD that tip, battery 3 starts on it (push 43d585d4d4 to claude/c1-next-union).
 FOURTH 12ae6d576a (c1-gt): + H J666 147d2252c8 (ONE MORE commit to come on that branch: take it on top), P5 J690 e0197bd877 (issue4252 tried: as in Go). un23.sh converts all rows (h/go2cs-un23).
 WAIT for COORD: goroutine seat claude/c3-goroutine-init-array e64fe854cf (P6 reads), P3 J674 3ea1693afe + ef5cb11f24 (G's word), R's stack 0e4cf1d0b0, P5 d191af81a6.
+
+
+## 2027-01-01 23:45Z
+RULING (COORD): the seat of moved initializers, P1 2cc5fa0001 + C3 e64fe854cf, is OUT of 1.26.12.4. Checked: in none of the three branches.
