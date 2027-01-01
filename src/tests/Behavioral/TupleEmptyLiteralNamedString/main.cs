@@ -42,12 +42,9 @@ internal static (N, N2, nint) chain() {
     return (n, n2, k);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string setˢ = "set"u8;
-
 internal static (nameSuffix, nint) forInit() {
     nint n = 0;
-    nameSuffix s = (nameSuffix)(@string)setˢ;
+    nameSuffix s = (nameSuffix)(@string)"set";
     for ((s, n) = ((@string)"", 0); n < 3; n++) {
     }
     return (s, n);
@@ -81,19 +78,13 @@ internal static @string show<S>(S s)
     where S : /* ~string */ IByteSeq<S, byte>, IAdditionOperators<S, S, S>, IEqualityOperators<S, S, bool>, IComparisonOperators<S, S, bool>, new()
 { return "["u8 + s.ToGoString() + "]"u8; }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string fieldKindˢ = "Field.Kind"u8;
-private static readonly @string googleProtobufˢ = "google.protobuf"u8;
-private static readonly @string googleProtobufAnyˢ = "google.protobuf.Any"u8;
-private static readonly @string seedˢ = "seed"u8;
-
 internal static void main() {
-    nameSuffix s = (nameSuffix)(@string)fieldKindˢ;
+    nameSuffix s = (nameSuffix)(@string)"Field.Kind";
     fmt.Println("pop:", s.Pop(), s.Pop(), s.Pop(), show(s));
 
-    var (scope, @ref) = scopeOf(googleProtobufˢ, ".pkg.Message");
+    var (scope, @ref) = scopeOf((@string)"google.protobuf", ".pkg.Message");
     fmt.Println("scope:", show(scope), @ref);
-    (scope, @ref) = scopeOf(((names.FullName)(@string)googleProtobufAnyˢ).Parent(), "Field");
+    (scope, @ref) = scopeOf(((names.FullName)(@string)"google.protobuf.Any").Parent(), "Field");
     fmt.Println("scope:", show(scope), @ref);
 
     var (n, n2, k) = chain();
@@ -103,7 +94,7 @@ internal static void main() {
     fmt.Println("for-init:", show(fs), fn);
 
     var (p, pk) = plain();
-    var (g, gk) = generic<nameSuffix>(seedˢ);
+    var (g, gk) = generic<nameSuffix>((@string)"seed");
     fmt.Println("controls:", show(p), pk, show(nonEmpty()), show(g), gk);
 }
 

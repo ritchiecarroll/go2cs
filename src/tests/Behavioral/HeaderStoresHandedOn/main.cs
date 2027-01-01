@@ -21,7 +21,7 @@ partial struct node {
 internal static void main() {
     [GoFunc("main.func1")] void @try(@string name, Action<ж<any>, ж<any>> f) {
         ref var k = ref heap<any>(out var Ꮡk);
-        k = oldˢ;
+        k = (@string)"old";
         ref var src = ref heap<any>(out var Ꮡsrc);
         src = 42.5D;
         func([GoFunc("main.func1.1")] () => { GoFrame ᒐ = default; try {

@@ -216,10 +216,6 @@ internal static partial Backend named<B, BΔBackend>(maker<B> f)
     where BΔBackend : struct, BackendΔshape<B>
 { return ((any)(f("named")).OrTypedNilOf())?._<Backend>(); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string typedˢ = "typed"u8;
-private static readonly @string openˢ = "open"u8;
-
 internal static void parameters() {
     show(one<Backend>(builtin.widenResult<@string, ж<Local>, Backend>(Create, elemᴛ0 => new LocalжBackend(elemᴛ0))));
     show(one(builtin.widenResult<@string, ж<Local>, Backend>([GoFunc("parameters.func1")] ж<Local> (@string n) => Ꮡ(new Local(n + "!"u8)), elemᴛ0 => new LocalжBackend(elemᴛ0))));
@@ -240,9 +236,9 @@ internal static void parameters() {
         return Ꮡ(new Local(fmt.Sprint(n.Value)));
     }, elemᴛ0 => new LocalжBackend(elemᴛ0))));
     show(callback(builtin.widenResult<Func<nint, @string>, ж<Local>, Backend>([GoFunc("parameters.func8")] ж<Local> (Func<nint, @string> g) => Ꮡ(new Local(g(7))), elemᴛ0 => new LocalжBackend(elemᴛ0))));
-    show(typed<@string, Backend>(typedˢ, builtin.widenResult<@string, ж<Local>, Backend>(Create, elemᴛ1 => new LocalжBackend(elemᴛ1))));
+    show(typed<@string, Backend>((@string)"typed", builtin.widenResult<@string, ж<Local>, Backend>(Create, elemᴛ1 => new LocalжBackend(elemᴛ1))));
     show(inside(slice<nint>([1]), builtin.widenResult<slice<nint>, map<@string, nint>, ж<Local>, Backend>([GoFunc("parameters.func9")] ж<Local> (slice<nint> c, map<@string, nint> m) => Ꮡ(new Local(fmt.Sprint(c, m == nil))), elemᴛ1 => new LocalжBackend(elemᴛ1))));
-    var (b, err) = typedError<@string, ж<Local>, LocalжBackendΔshape>(openˢ, [GoFunc("parameters.func10")] (ж<Local>, error) (@string n) => (Ꮡ(new Local(n)), errors.New("e")));
+    var (b, err) = typedError<@string, ж<Local>, LocalжBackendΔshape>((@string)"open", [GoFunc("parameters.func10")] (ж<Local>, error) (@string n) => (Ꮡ(new Local(n)), errors.New("e")));
     show(b);
     fmt.Println(err);
     (b, err) = typedError<ж<nint>, ж<Local>, LocalжBackendΔshape>(nil, [GoFunc("parameters.func11")] (ж<nint> n) => (Ꮡ(new Local(fmt.Sprint(n == nil))), default));
@@ -330,11 +326,8 @@ internal static void functions() {
     fmt.Println(calls);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string libˢ = "lib"u8;
-
 internal static void otherPackage() {
-    var (b, err) = lib.Make<@string, ж<Local>, lib.BackendΔshapeDyn<ж<Local>>>(libˢ, [GoFunc("otherPackage.func1")] (ж<Local>, error) (@string n) => (Ꮡ(new Local(n)), default));
+    var (b, err) = lib.Make<@string, ж<Local>, lib.BackendΔshapeDyn<ж<Local>>>((@string)"lib", [GoFunc("otherPackage.func1")] (ж<Local>, error) (@string n) => (Ꮡ(new Local(n)), default));
     show(lib_BackendᴠBackend.ᐧFrom(b));
     fmt.Println(err);
     show(lib_BackendᴠBackend.ᐧFrom(lib.Named<ж<Local>, lib.BackendΔshapeDyn<ж<Local>>>([GoFunc("otherPackage.func2")] (@string n, nint k) => (Ꮡ(new Local(fmt.Sprint(n, k))), default))));

@@ -35,9 +35,6 @@ partial struct holdsUnnamed {
     public slice<holdsUnnamed_List> List;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string textˢ = "text"u8;
-
 internal partial struct unnamed_value /*dyn*/ {
     /*embed*/ public ж<SealedInterfaceThroughEmbed.lib_package.V> V;
 }
@@ -103,7 +100,7 @@ internal static void unnamed(lib.V vʗp) {
     show("aliased", new aliased(Ꮡv, "k"));
     show("*aliased", Ꮡ(new aliased(Ꮡv, "k")));
     show("nothing", new unnamed_valueᴛ5(1));
-    unnamedOver(textˢ, v);
+    unnamedOver((@string)"text", v);
     unnamedOver(slice<nint>([1]), v);
 }
 

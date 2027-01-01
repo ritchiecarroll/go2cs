@@ -868,11 +868,11 @@ partial struct Conn {
     internal @string label;
 }
 ```
-<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:83 -->
+<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:80 -->
 ```csharp
     fmt.Println(pc.ΔConn.RemoteAddr(), (~pc).ΔConn.LocalAddr(), pc.RemoteAddr());
 ```
-<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:89 -->
+<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:86 -->
 ```csharp
     var (n, err) = w.ΔWriter.Write(slice<byte>("direct"u8));
 ```

@@ -99,9 +99,6 @@ internal static void uses(reflect.Type t, any x) {
     });
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object storedˢ = (@string)"stored"u8;
-
 internal partial struct main_i /*dyn*/ {
     public Any A;
 }
@@ -125,7 +122,7 @@ internal static void main() {
     var namedʗ1 = named;
     @try("refused", [GoFunc("main.func1")] () => {
         reflect.New(namedʗ1).Elem().Set(reflect.ValueOf((nint)5));
-        return storedˢ;
+        return (@string)"stored";
     });
 
     var st = reflect.StructOf(slice<reflect.StructField>([new(Name: "A", Type: rt.Field(0).Type)]));
@@ -148,12 +145,6 @@ internal static void main() {
     asserted(rt.Field(0).Type, rt.Field(1).Type);
     declared();
 }
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object plainˢ = (@string)"plain"u8;
-private static readonly object stringerˢ = (@string)"Stringer"u8;
-private static readonly object noneˢ = (@string)"none"u8;
-private static readonly object sentˢ = (@string)"sent"u8;
 
 internal static void built(reflect.Type t, reflect.Value v) {
     [GoFunc("built.func1")] slice<reflect.Type> over(reflect.Type tΔ1) => slice<reflect.Type>([reflect.SliceOf(tΔ1), reflect.SliceOf(reflect.SliceOf(tΔ1)), reflect.MapOf(reflect.TypeFor<@string>(), tΔ1), reflect.MapOf(tΔ1, reflect.TypeFor<nint>()), reflect.ArrayOf(2, tΔ1), reflect.ChanOf(reflect.BothDir, tΔ1), reflect.FuncOf([tΔ1], [tΔ1], false), reflect.PointerTo(tΔ1), reflect.PointerTo(reflect.SliceOf(tΔ1)), reflect.StructOf(slice<reflect.StructField>([new(Name: "G", Type: reflect.SliceOf(tΔ1))]))
@@ -316,13 +307,13 @@ internal static void built(reflect.Type t, reflect.Value v) {
         case nint _:
         case slice<any> _:
         case map<@string, any> _: {
-            return plainˢ;
+            return (@string)"plain";
         }
         case {} ᴛ0 when ᴛ0._<fmt.Stringer>(out var _): {
-            return stringerˢ;
+            return (@string)"Stringer";
         }}
 
-        return noneˢ;
+        return (@string)"none";
     });
 
     ref var odd = ref heap<reflect.Value>(reflect.ValueOf(slice<any>([(nint)1])), out var Ꮡodd);
@@ -330,12 +321,12 @@ internal static void built(reflect.Type t, reflect.Value v) {
     var sliceTʗ5 = sliceT;
     @try("set", [GoFunc("built.func17")] () => {
         reflect.New(sliceTʗ5).Elem().Set(oddʗ1);
-        return storedˢ;
+        return (@string)"stored";
     });
     var sliceʗ11 = Δslice;
     @try("set back", [GoFunc("built.func18")] () => {
         reflect.ValueOf(@new<slice<any>>()).Elem().Set(sliceʗ11());
-        return storedˢ;
+        return (@string)"stored";
     });
     var oddʗ2 = odd;
     var sliceʗ12 = Δslice;
@@ -348,13 +339,13 @@ internal static void built(reflect.Type t, reflect.Value v) {
         var sliceʗ14 = Δslice;
         @try("wrong element", [GoFunc("built.func21")] () => {
             sliceʗ14().Index(0).Set(oddʗ3);
-            return storedˢ;
+            return (@string)"stored";
         });
         var dictʗ5 = dict;
         var oddʗ4 = odd;
         @try("wrong entry", [GoFunc("built.func22")] () => {
             dictʗ5().SetMapIndex(reflect.ValueOf("k"), oddʗ4);
-            return storedˢ;
+            return (@string)"stored";
         });
         var oddʗ5 = odd;
         var sliceʗ15 = Δslice;
@@ -363,7 +354,7 @@ internal static void built(reflect.Type t, reflect.Value v) {
         var oddʗ6 = odd;
         @try("wrong send", [GoFunc("built.func24")] () => {
             reflect.MakeChan(chanTʗ2, 1).Send(oddʗ6);
-            return sentˢ;
+            return (@string)"sent";
         });
     }
 }

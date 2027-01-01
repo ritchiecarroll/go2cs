@@ -65,9 +65,6 @@ internal static partial void more() {
     fmt.Println(lib.Get<bool>(new GF<@string>(new lib.Box<bool>(V: true), "")));
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string deepˢ = "deep"u8;
-
 public static partial void Run() {
     more();
     var u = Ꮡ(new U(new lib.Box<nint>(V: 3)));
@@ -77,7 +74,7 @@ public static partial void Run() {
     fmt.Println(lib.Run<@string>(p, (@string)"t"), p.V);
     var g = Ꮡ(new GU<bool>(new lib.Box<bool>(V: true), 1));
     fmt.Println(lib.Run<bool>(new GUжJ<bool>(g), false), g.V);
-    fmt.Println(lib.Get<nint>(new H(lib.NewHid<@string, nint>((@string)"a", 9))), lib.Get<@string>(new D(lib.NewDeep<@string>(deepˢ))));
+    fmt.Println(lib.Get<nint>(new H(lib.NewHid<@string, nint>((@string)"a", 9))), lib.Get<@string>(new D(lib.NewDeep<@string>((@string)"deep"))));
     var f = lib.Get<Func<@string, (slice<nint>, bool)>>(new P(new lib.Pair<@string, slice<nint>>(ΔK: "k", ΔV: [1])));
     var (ᴛ5, ᴛ6) = f("k");
     fmt.Println(ᴛ5, ᴛ6);

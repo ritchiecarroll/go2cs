@@ -77,9 +77,6 @@ internal static map<@string, System.Action> registry = new map<@string, System.A
     fmt.Println("zero");
 }};
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string textˢ = "text"u8;
-
 internal static partial void main() {
     ref var a = ref heap<Action>(new Action(Name: "one", Do: [GoFunc("main.func1")] () => {
         fmt.Println("one done");
@@ -156,7 +153,7 @@ internal static partial void main() {
     fmt.Println(rooted.Apply([GoFunc("main.func20")] (nint nΔ1) => nΔ1 * 10, new rooted.Attribute(new map<@string, System.Func<nint>>{["a"] = one}), new rooted.Type(new Action<@string>[]{[GoFunc("main.func21")] (@string sΔ1) => {
         fmt.Println(sΔ1);
     }}.slice()), new rooted.Array(new System.Func<nint>[]{one, one}.array())));
-    fmt.Println((rooted.String)(@string)textˢ);
+    fmt.Println((rooted.String)(@string)"text");
     var grid = new rooted.ICloneable();
     fmt.Println(grid.With(1, 5), grid.ΔClone());
 

@@ -70,7 +70,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACtegoKAku6UgoKogoKogoKCgoKCqIKCgoKCgqiCgoKClMyygoKm1oKCgoKCgoKCgoKCgoKCgoKC", "49-49:1;126-126:1;126-126:2", "", "", "", "46:58,47:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACtegoKAku6UgoKogoKogoKCgoKCqIKCgoKCgqiCgoKClMyygoKmpoKCgoKCgoKCgoKCgoKCgoKC", "49-49:1;126-126:1;126-126:2", "", "", "", "46:58,47:9")]
 [assembly: GoPositionMap("pointermembers.go", "pointermembers.cs", "AAoWlJSUlIKClKaCgqaUptyU7rygpKDIAA4YooKUpqKCpuqCgJKmgoKCgoKEopSClIKUgqaClIKmgpSAkpSQAAYQlJTQ6pSUlJTUgoKUkKSCgoKUgJKClJCUgoKCgoKUgpSCgsSCkoSikpSClIKmgqaUgpSQkpI=", "76-78:1;83-86:1;93-93:1;98-98:1;110-110:2;127-127:3;161-161:1;168-168:2;189-189:1;212-212:2", "", "87=Invoke/1/1/2;96=Invoke/1/1/3;97=ExchangePointerWord/1/1/1,CompareExchangePointerWord/1/1/1,OnHeaderStore/1/1/1", "", "145:60,146:9,204:53,205:9,259:62,260:9")]
 // </GoSourcePositionMaps>
 

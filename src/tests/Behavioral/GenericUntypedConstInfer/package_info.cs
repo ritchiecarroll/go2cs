@@ -54,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("GenericUntypedConstInfer.go", "GenericUntypedConstInfer.cs", "AAYuopKClAAEEKKCuqKqoqqCpqKmooKCqqKSAAMUopK4ooIACySiggAKDqKC6qKCAAoSgoLWgpaCloKWlpaWgoKUgoKUgoKUgpaWgpaCgpaCloKCgoKCgoKUgg==", "24-30:1;37-39:1;72-74:1;84-86:1;90-92:1")]
+[assembly: GoPositionMap("GenericUntypedConstInfer.go", "GenericUntypedConstInfer.cs", "AAYuopKClAAEEKKCuqKqoqqCpqKmooKCqqKSAAMUopK4ooIACySiggAKDqKC6qKCAAoSgoKmgpaCloKWlpaWgoKUgoKUgoKUgpaWgpaCgpaCloKCgoKCgoKUgg==", "24-30:1;37-39:1;72-74:1;84-86:1;90-92:1")]
 [assembly: GoPositionMap("beside.go", "beside.cs", "AAkWoKKgoqCisP6UgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCzqCApJSCgoKCgoKCgoKCgoKCgoKCgoA=", "90-90:1")]
 [assembly: GoPositionMap("typed.go", "typed.cs", "ABcyoICkoKKgopCSgICikqCkooKClKaCgoKUgoKCgoKCgoI=", "50-50:1")]
 // </GoSourcePositionMaps>

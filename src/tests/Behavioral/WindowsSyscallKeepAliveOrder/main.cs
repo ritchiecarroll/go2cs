@@ -78,9 +78,6 @@ internal static nint forSpill() {
     return n;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object nonemptyˢ = (@string)"nonempty"u8;
-
 internal static any /*msg*/ panicEmpty(ж<byte> b) { any msg = default; GoFrame ᒐ = default; try {
     defer([GoFunc("panicEmpty.func1")] () => {
         var r = recover(); if (r != nil) {
@@ -94,7 +91,7 @@ internal static any /*msg*/ panicEmpty(ж<byte> b) { any msg = default; GoFrame 
         System.GC.KeepAlive(ᴋ5);
         throw panic("empty");
     }
-    msg = nonemptyˢ;
+    msg = (@string)"nonempty";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return msg; }
 
 internal static any /*msg*/ panicAnd(nint i, ж<byte> b) { any msg = default; GoFrame ᒐ = default; try {
@@ -108,7 +105,7 @@ internal static any /*msg*/ panicAnd(nint i, ж<byte> b) { any msg = default; Go
         System.GC.KeepAlive(ᴋ6);
         throw panic("empty");
     }
-    msg = nonemptyˢ;
+    msg = (@string)"nonempty";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return msg; }
 
 internal static void main() {

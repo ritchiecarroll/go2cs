@@ -55,9 +55,6 @@ internal static nint plusOne() {
     })() + 1;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string sevenˢ = "seven"u8;
-
 internal static void main() {
     nint v = func([GoFunc("main.func1")] nint () => {
         return 42;
@@ -74,7 +71,7 @@ internal static void main() {
     nint sum = func([GoFunc("main.func5")] nint (nint a, nint b, nint c) => {
         return a + b + c;
     })(1, 2, 3);
-    fmt.Println(v, w, s, err, sum, pick<nint>(7), pick(sevenˢ), plusOne(), loops());
+    fmt.Println(v, w, s, err, sum, pick<nint>(7), pick((@string)"seven"), plusOne(), loops());
     fmt.Printf("%T %T %T\n"u8, func([GoFunc("main.func6")] int32 () => {
         return 1;
     })(), func([GoFunc("main.func7")] nint () => {

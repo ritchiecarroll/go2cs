@@ -51,7 +51,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("GoDeferBoxedInterfaceArg.go", "GoDeferBoxedInterfaceArg.cs", "AA0egoLqgoKmooK8mKKCgqaCgoKCgoKCgoKUgoKCgoKUgoKCgoKClIKCpoKCgpSCgoKUvKKCgoKUwICUoICU0oKCgpSCgtaCgoKCgoKClA==", "65-68:1", "", "", "41:23,50:17,51:17,52:17,61:21,73:21,94:17,104:17,110:17,121:21,125:21")]
+[assembly: GoPositionMap("GoDeferBoxedInterfaceArg.go", "GoDeferBoxedInterfaceArg.cs", "AA0egoLqgoKmooK8mKKCgqaCgoKCgoKCgoKUgoKCgoKUgoKCgoKClIKCpoKCgpSCgoKUvKKCgoKUwICUoICU0oKCgpSCgqaCgoKCgoKClA==", "65-68:1", "", "", "41:23,50:17,51:17,52:17,61:21,73:21,94:17,104:17,110:17,121:21,125:21")]
 [assembly: GoPositionMap("generic.go", "generic.cs", "ABMolKKCppSAgKSUoKSAgKSUlJSAgKSUguSCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgpKCgpSApKKSgoKikoKCooKSgoKCkpKCgpKSgoKikoKC", "48-48:1;78-78:2;80-83:3;84-87:4;88-93:5;94-97:6;98-101:7;102-105:8", "", "103=Invoke/1/1/3;110=Invoke/1/1/3;117=Invoke/1/1/5;126=Invoke/1/1/3;132=Invoke/1/1/3;138=Invoke/1/1/3", "72:15,75:15,77:15,83:15,85:15,87:15,89:15,91:15,108:21,115:21,123:21,130:21,136:21,143:21")]
 // </GoSourcePositionMaps>
 

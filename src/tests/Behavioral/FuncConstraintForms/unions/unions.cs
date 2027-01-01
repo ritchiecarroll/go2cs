@@ -70,9 +70,6 @@ internal static void opt<T, F>(T t, F f)
     }}
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string textˢ = "text"u8;
-
 public static void Run() {
     fmt.Println(show<nint>(3), show([GoFunc("Run.func1")] nint () => 4));
     fmt.Println(id<nint>(5), id((@string)"s"), id([GoFunc("Run.func2")] nint () => 6)());
@@ -86,7 +83,7 @@ public static void Run() {
     opt<nint, Action<nint>>(1, [GoFunc("Run.func8")] (nint n) => {
         fmt.Println("n", n);
     });
-    opt(true, textˢ);
+    opt(true, (@string)"text");
 }
 
 } // end unions_package

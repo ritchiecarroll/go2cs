@@ -140,9 +140,6 @@ internal static uintptr plain(slice<int64> s) {
     return ᴛ2;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string keptˢ = "kept"u8;
-
 internal static partial void main() {
     var p = newProc();
 
@@ -280,7 +277,7 @@ internal static partial void main() {
     s = fresh();
     var ᴋ31 = false ? Ꮡ(s, 0) : default;
     var ᴋ32 = false ? Ꮡ(s, 1) : default;
-    fmt.Println("generic", same(keptˢ, (uintptr)(ᴋ31 = Ꮡ(s, 0)), 31), same<nint>(1, (uintptr)(ᴋ32 = Ꮡ(s, 1)), 32), s);
+    fmt.Println("generic", same((@string)"kept", (uintptr)(ᴋ31 = Ꮡ(s, 0)), 31), same<nint>(1, (uintptr)(ᴋ32 = Ꮡ(s, 1)), 32), s);
     System.GC.KeepAlive(ᴋ31);
     System.GC.KeepAlive(ᴋ32);
 

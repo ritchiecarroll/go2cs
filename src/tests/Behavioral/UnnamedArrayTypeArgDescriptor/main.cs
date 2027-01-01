@@ -17,9 +17,6 @@ internal static unique.Handle<T> wrapMake<T, Tᴀ>(T v)
 
 private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string strˢ = "str"u8;
-
 internal partial struct main_value /*dyn*/ {
     internal array<@string> a = new(2);
 }
@@ -64,7 +61,7 @@ internal static partial void main() {
     var e3 = wrap.Wrap<array<@string>, ᴀ3>(array<@string>(["e", "f", "g"]));
     fmt.Println("foreign wrapper same:", e1 == e2, "meets direct:", wrap.Wrap<array<@string>, ᴀ2>(array<@string>(["a", "b"])) == ab, "triple:", e3.Value());
     fmt.Println("foreign Same:", wrap.Same<array<@string>, ᴀ2>(array<@string>(["k", "l"]), array<@string>(["k", "l"])), wrap.Same<array<@string>, ᴀ2>(array<@string>(["k", "l"]), array<@string>(["k", "m"])));
-    fmt.Println("foreign non-array:", wrap.Same(strˢ, strˢ), wrap.Same<nint>(1, 2));
+    fmt.Println("foreign non-array:", wrap.Same((@string)"str", (@string)"str"), wrap.Same<nint>(1, 2));
 }
 
 private sealed class ᴀ3 : IGoArrayDims { public static nint[] Dims { get; } = [3]; }

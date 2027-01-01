@@ -8,16 +8,13 @@ using rf = AnonInterfaceTransitiveLift.rf_package;
 
 partial class main_package {
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string abcdˢ = "abcd"u8;
-
 internal static partial void main() {
     var @in = new ifaceꓸInput(Resolver: new reg_TypesжunmarshalInputᴛ1_Resolver(reg.Global), Depth: 1);
     var (v, err) = @in.Resolver.FindByName((@string)"ab");
     fmt.Println(v + @in.Depth, err == nil);
 
     var other = new ifaceꓸInput(Resolver: new reg_TypesжunmarshalInputᴛ1_Resolver(Ꮡ(new reg.Types())), Depth: 2);
-    var (w, _) = other.Resolver.FindByName(abcdˢ);
+    var (w, _) = other.Resolver.FindByName((@string)"abcd");
     fmt.Println(w + other.Depth);
 
     ifaceꓸInput none = default;

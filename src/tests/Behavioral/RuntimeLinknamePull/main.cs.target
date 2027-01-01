@@ -140,14 +140,11 @@ internal static void typeHashes() { GoFrame ᒐ = default; try {
     defaultHasher<any>()(slice<nint>([1]), 1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object textˢ = (@string)"text"u8;
-
 internal static void header() {
     ref var a = ref heap<any>(out var Ꮡa);
     a = (nint)5;
     ref var b = ref heap<any>(out var Ꮡb);
-    b = textˢ;
+    b = (@string)"text";
     ref var c = ref heap<any>(out var Ꮡc);
     c = (nint)6;
     ref var none = ref heap<any>(out var Ꮡnone);

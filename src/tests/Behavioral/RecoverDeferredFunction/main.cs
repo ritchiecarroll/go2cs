@@ -479,16 +479,13 @@ internal static void variadicOther() { GoFrame ᒐ = default; try {
     throw panic("variadic other");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object ranˢ = (@string)"ran"u8;
-
 internal static void nilDefined() { GoFrame ᒐ = default; try {
     hook h = default;
     defer([GoFunc("nilDefined.func1")] () => {
         inner = recover();
     }, ref ᒐ);
     defer((h is {} fnᴛ1 ? new Action(fnᴛ1) : null), ref ᒐ, recovers: true);
-    inner = ranˢ;
+    inner = (@string)"ran";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void nilResult() { GoFrame ᒐ = default; try {
@@ -497,7 +494,7 @@ internal static void nilResult() { GoFrame ᒐ = default; try {
         inner = recover();
     }, ref ᒐ);
     deferᶠ(h, ref ᒐ, recovers: true);
-    inner = ranˢ;
+    inner = (@string)"ran";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct testCase {

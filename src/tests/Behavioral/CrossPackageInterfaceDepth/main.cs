@@ -79,16 +79,10 @@ internal static void show(@string name, params ꓸꓸꓸlibꓸNamer valuesʗp) {
     }
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string deepˢ = "deep"u8;
-private static readonly @string nearˢ = "near"u8;
-private static readonly @string changedˢ = "changed"u8;
-private static readonly @string changedDeepˢ = "changed deep"u8;
-
 internal static partial void main() {
     ref var deep = ref heap<lib.One>(out var Ꮡdeep);
-    deep = new lib.One(Namer: ((lib.Fixed)(@string)deepˢ));
-    lib.Fixed near = (lib.Fixed)(@string)nearˢ;
+    deep = new lib.One(Namer: ((lib.Fixed)(@string)"deep"));
+    lib.Fixed near = (lib.Fixed)(@string)"near";
     ref var b = ref heap<below>(new below(deep, near), out var Ꮡb);
     show("below", b, new belowжNamer(Ꮡb));
     ref var a = ref heap<above>(new above(near, deep), out var Ꮡa);
@@ -112,7 +106,7 @@ internal static partial void main() {
     fmt.Println(b.Namer.Name(), (~(Ꮡb)).Namer.Name(), a.Namer.Name(), t.Namer.Name(), h.Namer.Name(), w.Name(), Ꮡc.of(besideCounted.Ꮡcounted).Name(), o.Name());
 
     var n = ((lib.Namer)new belowжNamer(Ꮡb));
-    (b.Namer, b.One.Namer) = (((lib.Fixed)(@string)changedˢ), ((lib.Fixed)(@string)changedDeepˢ));
+    (b.Namer, b.One.Namer) = (((lib.Fixed)(@string)"changed"), ((lib.Fixed)(@string)"changed deep"));
     fmt.Println(n.Name(), b.One.Namer.Name());
 }
 

@@ -87,19 +87,15 @@ public static Func<Handler, Handler> VarForm(@string host) {
     return fn;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string nextˢ = "next"u8;
-private static readonly @string endˢ = "end"u8;
-
 internal static void main() {
     var middleware = slice<Func<Handler, Handler>>([Struct("example.org"), Generic<nint>(42), Generic((@string)"x"), Named(7), Pointer("p"), Same(), VarForm("var.example.org")]);
 
     foreach (var (_, m) in range(middleware)) {
-        fmt.Println(m((leaf)(@string)nextˢ).Serve());
+        fmt.Println(m((leaf)(@string)"next").Serve());
     }
 
     fmt.Println(Called());
-    fmt.Println(Struct("outer")(Struct("inner")((leaf)(@string)endˢ)).Serve());
+    fmt.Println(Struct("outer")(Struct("inner")((leaf)(@string)"end")).Serve());
 }
 
 } // end main_package

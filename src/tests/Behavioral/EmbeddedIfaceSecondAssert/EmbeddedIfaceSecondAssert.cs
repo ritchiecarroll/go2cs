@@ -418,10 +418,6 @@ partial struct overShown {
 // below a struct embed of overShown; the struct or a shallower embed supplies its other methods.
 [global::go.GoPromoted(Depth = 2)] internal static @string Error(this overShown recvᴛ) => recvᴛ.Shown.Error();
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string highˢ = "high"u8;
-private static readonly @string lowˢ = "low"u8;
-
 internal partial interface main_type /*dyn*/ {
     @string Other();
 }
@@ -539,9 +535,9 @@ internal static void main() {
     fmt.Println("doc copy", copied, err, written.String());
 
     ref var high = ref heap<ifacelib.Option>(out var Ꮡhigh);
-    high = new ifacelib.Option(Registry: ((ifacelib.Word)(@string)highˢ));
+    high = new ifacelib.Option(Registry: ((ifacelib.Word)(@string)"high"));
     ref var low = ref heap<ifacelib.Option>(out var Ꮡlow);
-    low = new ifacelib.Option(Registry: ((ifacelib.Word)(@string)lowˢ));
+    low = new ifacelib.Option(Registry: ((ifacelib.Word)(@string)"low"));
     ifacelib.Registry registry = new Registry(Ꮡhigh);
     ref var depths = ref heap<twoDepths>(out var Ꮡdepths);
     depths = new twoDepths(Ꮡhigh, new lowOption(low));

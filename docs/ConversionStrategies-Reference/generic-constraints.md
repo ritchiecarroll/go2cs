@@ -2473,7 +2473,7 @@ alias of the alias too, and another package names them in the class of the packa
 fmt.Println(list([]*note{a, b}), list([]word{"p", "q"}))
 ```
 
-<!-- source: src/tests/Behavioral/ConstraintAliases/aliaspointer.cs:54-92 -->
+<!-- source: src/tests/Behavioral/ConstraintAliases/aliaspointer.cs:54-89 -->
 ```csharp
 internal static @string /*out*/ list<T, TΔMessager>(slice<T> items)
     where TΔMessager : struct, MessagerΔshape<T>
@@ -2525,7 +2525,7 @@ helper converts the tuple, item by item. A nil func stays nil.
 	show(fixedAndVariadic(func(p string, n ...int) (*Local, error) { return &Local{fmt.Sprint(p, n)}, nil }))
 ```
 
-<!-- source: src/tests/Behavioral/FuncResultShapes/main.cs:234-237 -->
+<!-- source: src/tests/Behavioral/FuncResultShapes/main.cs:230-233 -->
 ```csharp
     show(fixedAndVariadic(builtin.widenVariadicResult<@string, nint, (ж<Local>, error), (Backend, error)>([GoFunc("parameters.func6")] (ж<Local>, error) (@string p, params ꓸꓸꓸnint nʗp) => {
         var n = nʗp.slice();
@@ -2962,7 +2962,7 @@ over the interface that `w` holds at that point, and a nil `w` panics there, as 
 ```go
 	f := w.Is
 ```
-<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/methodvalue.cs.target:71-72 -->
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/methodvalue.cs.target:68-69 -->
 ```csharp
     var recvʗ1 = builtin.nonnil(w);
     var f = (ж<node> p1) => recvʗ1.Is(p1);
@@ -3814,7 +3814,7 @@ from a value whose struct implements the interface, as `pair` does here, but not
 argument is converted to the interface anyway, and the converter converts it to the parameter's INSTANTIATED type, so
 the adapter's own type carries the argument and the call keeps its short form:
 
-<!-- source: src/tests/Behavioral/InferredInterfaceArgument/main.cs.target:94-95 -->
+<!-- source: src/tests/Behavioral/InferredInterfaceArgument/main.cs.target:91-92 -->
 ```csharp
 fmt.Println(count(new boxжlister<nint>(b)), count(new wordsжlister(w)), count(p), count(new names(new @string[]{"x"}.slice())), count(new pairжlister(Ꮡp)));
 fmt.Println(count(new boxжlister<@string>(Ꮡ(new box<@string>(["y"])))), count(new wordsжlister(Ꮡ(new words()))), count<nint>(new boxжlister<nint>(b)));
@@ -5055,7 +5055,7 @@ func (k *keeper[P]) keep(p P) P {
 	var kp keeper[*int]
 	fmt.Println("recv-nil", kp.keep(nil) == nil, kp.kept == nil)
 ```
-<!-- source: src/tests/Behavioral/GenericUntypedConstInfer/GenericUntypedConstInfer.cs.target:183-188 -->
+<!-- source: src/tests/Behavioral/GenericUntypedConstInfer/GenericUntypedConstInfer.cs.target:180-185 -->
 ```csharp
     bitset<streamState> st = default;
     fmt.Println("recv-numeric", st.set((streamState)3, (streamState)0), st.set((streamState)0, (streamState)1), st.set((streamState)0, (streamState)3));
@@ -5236,7 +5236,7 @@ The fallback used to be reflection over the wrapper's `Value` and one-argument c
 
 ## Union-constrained sub-slices ARE the type parameter
 A sub-slice of a `string | []byte` union-constrained value is typed by Go as the type parameter again, so it assigns back to, passes as, and returns as the parameter (time format_rfc3339). The emission is the bare C# range expression:
-<!-- source: src/tests/Behavioral/StringByteUnionConstraint/main.cs:65 -->
+<!-- source: src/tests/Behavioral/StringByteUnionConstraint/main.cs:59 -->
 ```csharp
 return parse(s[0..2]) + parse(s[3..5]);
 ```
@@ -5247,7 +5247,7 @@ s = s[19..];                        // Go: s = s[19:]
 Nothing converts it, because nothing needs to: the constraint is the **self-referential** `IByteSeq<T, byte>` (above), whose `TSelf this[Range]` indexer returns `T` itself, so the range expression already has the type parameter's type. All four bound shapes take this route — `s[..hi]`, `s[lo..hi]`, `s[lo..]` and `s[..]` — and a three-index slice cannot occur on a string-including union (Go forbids it on strings), so `Slice3` never reaches it. Downstream members bind through the constraint on the resulting value directly: `s[i..j].ToGoString()` for Go's `string(s[i:j])` (bytealg's Rabin-Karp), `src[lo..hi].ꓸꓸꓸ` for the variadic spread (below).
 
 Func-literal parameters typed as the union type parameter render as the parameter itself (the enclosing method's type parameter is in scope inside a lambda or local function), matching the Go; `digitSum`'s literal emits as a local function:
-<!-- source: src/tests/Behavioral/StringByteUnionConstraint/main.cs:58 -->
+<!-- source: src/tests/Behavioral/StringByteUnionConstraint/main.cs:52 -->
 ```csharp
 [GoFunc("digitSum[...].func1")] nint parse(T part) {
 ```
@@ -5315,7 +5315,7 @@ internal static unique.Handle<T> wrapMake<T, Tᴀ>(T v)
 
 private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
 ```
-<!-- source: src/tests/Behavioral/UnnamedArrayTypeArgDescriptor/main.cs.target:28-31 -->
+<!-- source: src/tests/Behavioral/UnnamedArrayTypeArgDescriptor/main.cs.target:25-28 -->
 ```csharp
     var ab = unique.Make<array<@string>, ᴀ2>(array<@string>(["a", "b"]));
     var ac = unique.Make<array<@string>, ᴀ2>(array<@string>(["a", "c"]));
@@ -5345,12 +5345,12 @@ method otherwise:
 ```csharp
 [assembly: GoArrayDimsCompanion("Make", 0)]
 ```
-<!-- source: src/tests/Behavioral/UnnamedArrayTypeArgDescriptor/main.cs.target:66-67 -->
+<!-- source: src/tests/Behavioral/UnnamedArrayTypeArgDescriptor/main.cs.target:63-64 -->
 ```csharp
     fmt.Println("foreign Same:", wrap.Same<array<@string>, ᴀ2>(array<@string>(["k", "l"]), array<@string>(["k", "l"])), wrap.Same<array<@string>, ᴀ2>(array<@string>(["k", "l"]), array<@string>(["k", "m"])));
-    fmt.Println("foreign non-array:", wrap.Same(strˢ, strˢ), wrap.Same<nint>(1, 2));
+    fmt.Println("foreign non-array:", wrap.Same((@string)"str", (@string)"str"), wrap.Same<nint>(1, 2));
 ```
-(`strˢ` is a hoisted string literal: `private static readonly @string strˢ = "str"u8;`.)
+(The cast on `"str"` makes C# infer `@string`, not `string`, as the type argument.)
 
 **Why.** The need starts at a **sink** — a function that builds a descriptor from a type argument
 alone. The hand-owned sink is `abi.TypeFor<T, Tᴀ>()` (`internal/abi/type_impl.cs`), which answers the

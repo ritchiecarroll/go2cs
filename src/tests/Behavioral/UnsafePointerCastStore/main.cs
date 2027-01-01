@@ -91,9 +91,6 @@ internal static void deferStore(ж<ж<node>> p, @unsafe.Pointer w) { GoFrame ᒐ
     w = default;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object storedˢ = (@string)"stored"u8;
-
 internal static void main() {
     ref var ap = ref heap<@unsafe.Pointer>(out var Ꮡap);
     each("local", Ꮡap);
@@ -154,7 +151,7 @@ internal static void main() {
     var noneʗ2 = none;
     @try("nil address: store", [GoFunc("main.func14")] () => {
         atomic.StorePointer(noneʗ2, @unsafe.Pointer.FromPinnedBox(Ꮡ(new node(9))));
-        return storedˢ;
+        return (@string)"stored";
     });
     var noneʗ3 = none;
     @try("nil address: swap", [GoFunc("main.func15")] () => @unsafe.Pointer.OrTypedNil(atomic.SwapPointer(noneʗ3, @unsafe.Pointer.FromPinnedBox(Ꮡ(new node(9))))));

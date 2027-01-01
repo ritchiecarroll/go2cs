@@ -252,7 +252,7 @@ internal static slice<Δout> /*all*/ drain<Δout>(source<Δout> s) {
 }
 
 internal static void forms() {
-    fmt.Println(conv(3, [GoFunc("forms.func1")] @string (nint i) => fmt.Sprint(i, "!")), conv<@string, nint>(abcˢ, [GoFunc("forms.func2")] (@string s) => len(s)));
+    fmt.Println(conv(3, [GoFunc("forms.func1")] @string (nint i) => fmt.Sprint(i, "!")), conv<@string, nint>((@string)"abc", [GoFunc("forms.func2")] (@string s) => len(s)));
     var (ᴛ1, ᴛ2) = pick((@string)"o", 2.5D);
     fmt.Println(ᴛ1, ᴛ2);
     ref var p = ref heap<pair<nint, @string>>(new pair<nint, @string>(1, "b"), out var Ꮡp);

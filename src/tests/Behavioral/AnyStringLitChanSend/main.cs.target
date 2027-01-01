@@ -41,20 +41,15 @@ internal static void describe(@string prefix, any v) {
     }}
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object textˢ = (@string)"text"u8;
-private static readonly object selˢ = (@string)"sel"u8;
-private static readonly object assertˢ = (@string)"assert"u8;
-
 internal static void main() {
     var ch = new channel<any>(2);
-    ch.ᐸꟷ(textˢ);
+    ch.ᐸꟷ((@string)"text");
     ch.ᐸꟷ((nint)42);
     describe("send", ᐸꟷ(ch));
     describe("send", ᐸꟷ(ch));
 
     var sel = new channel<any>(1);
-    var selᴛ1 = sel.ᐸꟷ(selˢ, ꓸꓸꓸ);
+    var selᴛ1 = sel.ᐸꟷ((@string)"sel", ꓸꓸꓸ);
     switch (select(selᴛ1)) {
     case 0: {
         describe("select", ᐸꟷ(sel));
@@ -75,7 +70,7 @@ internal static void main() {
     fmt.Println((ᐸꟷ(ps)).speak());
 
     var rt = new channel<any>(1);
-    rt.ᐸꟷ(assertˢ);
+    rt.ᐸꟷ((@string)"assert");
     var got = ᐸꟷ(rt);
     var (s, ok) = got._<@string>(ᐧ); if (ok) {
         fmt.Println("assert string:", s);

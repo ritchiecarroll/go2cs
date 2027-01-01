@@ -97,9 +97,6 @@ internal static (T, bool) boxedCopy<T, Tᴀ>(T v)
     return (p.ValueSlot.ΔCopy(), AreEqual(p.ValueSlot, v));
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string textˢ = "text"u8;
-
 internal static void boxes() {
     var a = array<nint>([1, 2]);
     var (p, q) = (boxed<array<nint>, ᴀ2>(a), boxed<nint, ᴀnone>((nint)5));
@@ -107,7 +104,7 @@ internal static void boxes() {
     var (c, same) = boxedCopy<array<@string>, ᴀ1>(array<@string>(["s"]));
     var (d, sameInt) = boxedCopy<nint, ᴀnone>(7);
     var (e, sameStruct) = boxedCopy<withArray, ᴀnone>(new withArray(array<nint>([3, 4])));
-    var evalᴛ1 = boxed<@string, ᴀnone>(textˢ);
+    var evalᴛ1 = boxed<@string, ᴀnone>((@string)"text");
     var evalᴛ2 = boxed<slice<nint>, ᴀnone>(slice<nint>([6]));
     fmt.Println("boxed:", p.Value.Clone(), q.Value, evalᴛ1.Value, evalᴛ2.ValueSlot, c.Clone(), same, d, sameInt, e.ΔClone(), sameStruct);
 }

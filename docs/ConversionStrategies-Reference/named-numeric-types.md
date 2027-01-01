@@ -163,7 +163,7 @@ type dur time.Duration
 	d := dur(x)
 	fmt.Println(d, int64(d), d+1, time.Duration(d))
 ```
-<!-- source: src/tests/Behavioral/NamedForeignBasicBase/main.cs.target:11-52 -->
+<!-- source: src/tests/Behavioral/NamedForeignBasicBase/main.cs.target:11-47 -->
 ```csharp
 partial struct @ref /*@string*/;
 …

@@ -289,11 +289,6 @@ internal static @string ifs(any y) {
     return "y==0";
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string essˢ = "ess"u8;
-private static readonly object essˢ2 = (@string)"ess!"u8;
-private static readonly object twentyˢ = (@string)"twenty"u8;
-
 internal static void main() {
     var widths = slice<any>([(nint)1, (int8)1, (int16)1, (int32)1, (int64)1, (nuint)1, (uint8)1, (uint16)1, (uint32)1, (uint64)1,
         (uintptr)1, (float32)1F, (float64)1D, (MyInt)1]);
@@ -304,18 +299,18 @@ internal static void main() {
     }
 
     fmt.Println("named");
-    foreach (var (_, x) in range(slice<any>([(nint)2, (int64)2, essˢ, (MyString)(@string)essˢ, 0.5D, (float32)0.5F, (rune)'r', (int64)7, (nint)7, (MyInt)4, (nint)4,
+    foreach (var (_, x) in range(slice<any>([(nint)2, (int64)2, (@string)"ess", (MyString)(@string)"ess", 0.5D, (float32)0.5F, (rune)'r', (int64)7, (nint)7, (MyInt)4, (nint)4,
         (MyString)(@string)"n", (@string)"n", (MyInt)9, (nint)9]))) {
         fmt.Printf("  %T %v -> %s\n"u8, x, x, named(x));
     }
 
     fmt.Println("exprs");
-    foreach (var (_, x) in range(slice<any>([(nint)2, (nint)8, (nint)(-1), (nint)4, (@string)"ab", essˢ2, (rune)'b', (nint)98, 0.25D, (int64)2, (uint8)8]))) {
+    foreach (var (_, x) in range(slice<any>([(nint)2, (nint)8, (nint)(-1), (nint)4, (@string)"ab", (@string)"ess!", (rune)'b', (nint)98, 0.25D, (int64)2, (uint8)8]))) {
         fmt.Printf("  %T %v -> %s\n"u8, x, x, exprs(x));
     }
 
     fmt.Println("multi");
-    foreach (var (_, x) in range(slice<any>([(nint)10, (nint)12, (int16)11, (nint)20, twentyˢ, 20.5D, false, (@string)"y", (MyString)(@string)"x", (nint)13]))) {
+    foreach (var (_, x) in range(slice<any>([(nint)10, (nint)12, (int16)11, (nint)20, (@string)"twenty", 20.5D, false, (@string)"y", (MyString)(@string)"x", (nint)13]))) {
         fmt.Printf("  %T %v -> %s\n"u8, x, x, multi(x));
     }
 

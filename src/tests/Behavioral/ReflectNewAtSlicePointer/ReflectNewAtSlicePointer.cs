@@ -33,9 +33,6 @@ internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; tr
     fmt.Println(name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string abcˢ = "abc"u8;
-
 internal partial struct main_w /*dyn*/ {
     internal ж<nint> p;
     internal array<int32> a = new(4);
@@ -146,7 +143,7 @@ internal static void main() {
     @try("string byte", [GoFunc("main.func17")] () => ~@unsafe.Pointer.To<byte>(reflect.ValueOf(h).UnsafePointer()));
     @try("string newat", [GoFunc("main.func18")] () => first2(h));
     @try("string step", [GoFunc("main.func19")] () => ~@unsafe.Pointer.To<byte>(@unsafe.Add(reflect.ValueOf(h).UnsafePointer(), 4)));
-    @try("string text", [GoFunc("main.func20")] () => @unsafe.String(@unsafe.Pointer.To<byte>(reflect.ValueOf((text)(@string)abcˢ).UnsafePointer()), 3));
+    @try("string text", [GoFunc("main.func20")] () => @unsafe.String(@unsafe.Pointer.To<byte>(reflect.ValueOf((text)(@string)"abc").UnsafePointer()), 3));
     @try("string sub", [GoFunc("main.func21")] () => ~@unsafe.Pointer.To<byte>(reflect.ValueOf(h[1..]).UnsafePointer()));
     @try("string empty", [GoFunc("main.func22")] () => reflect.NewAt(reflect.TypeFor<byte>(), reflect.ValueOf("").UnsafePointer()).Type());
     @try("string data", [GoFunc("main.func23")] () => reflect.ValueOf(h).UnsafePointer() == @unsafe.Pointer.FromPinnedBox(@unsafe.StringData(h)));

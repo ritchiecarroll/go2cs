@@ -113,9 +113,6 @@ internal static any typed<T>(this ж<box<T>> Ꮡb) {
     return new typed_vp<T>(Ꮡb.Ꮡv);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string strˢ = "str"u8;
-
 internal static void main() {
     ref var x = ref heap<nint>(1, out var Ꮡx);
     var p = new @ref<nint>(Ꮡx);
@@ -177,7 +174,7 @@ internal static void main() {
     fmt.Println(AreEqual(local<nint>(), local<nint>()), AreEqual(local<nint>(), local<@string>()));
     fmt.Println(AreEqual(localLive<nint>(Ꮡx), localLive<nint>(Ꮡx)), AreEqual(localLive<nint>(Ꮡx), localLive<@string>(Ꮡx)));
     fmt.Printf("%T %T\n"u8, local<nint>(), local<@string>());
-    var (a, v) = named(strˢ);
+    var (a, v) = named((@string)"str");
     fmt.Printf("%T %v\n"u8, a, v);
     fmt.Println(inner((@string)"k", 2.5D));
     fmt.Printf("%T %T\n"u8, (Ꮡ(new box<nint>(3))).typed(), (Ꮡ(new box<@string>("x"))).typed());

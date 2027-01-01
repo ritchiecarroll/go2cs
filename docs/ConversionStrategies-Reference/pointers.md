@@ -1326,7 +1326,7 @@ Go gives a function its author marks `//go:uintptrescapes` the funnel's promise:
 p.Call(uintptr(unsafe.Pointer(&s[1])), 5)
 ```
 
-<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:150-152 -->
+<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:147-149 -->
 ```csharp
     var ᴋ8 = Ꮡ(s, 1);
     p.Call((uintptr)ᴋ8, 5);
@@ -1335,7 +1335,7 @@ p.Call(uintptr(unsafe.Pointer(&s[1])), 5)
 
 A call that `defer` or `go` starts keeps the box in its thunk, which runs after the statement:
 
-<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:275-276 -->
+<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:272-273 -->
 ```csharp
     var ᴋ30 = Ꮡ(Ꮡs.ValueSlot, 0);
     goǃ((ᴛ1, ᴛ2) => { signal(ᴛ1, ᴛ2, 30); System.GC.KeepAlive(ᴋ30); }, done, (uintptr)ᴋ30);
@@ -1614,7 +1614,7 @@ var u uintptr
 *(*unsafe.Pointer)(unsafe.Pointer(pq)) = nil         // pq a **node
 ```
 
-<!-- source: src/tests/Behavioral/UnsafePointerCastStore/main.cs.target:193, 203, 208, 228, 246 -->
+<!-- source: src/tests/Behavioral/UnsafePointerCastStore/main.cs.target:190, 200, 205, 225, 243 -->
 ```csharp
         q = Ꮡ(new node(16));
 …
@@ -3013,7 +3013,7 @@ NAMED results are included: the trigger — a multi-result literal with a return
 
 ## String-returning literals in assignment position state their return type
 A literal with a single Go `string` result can mix return arms of DIFFERENT C# types even though every arm is a Go string: a bare string literal is a `"…"u8` `ReadOnlySpan<byte>`, a literal+variable concat binds golib's `operator +(@string, @string)` (so it is `@string` regardless of u8 suppression), and a call into a hand-written stub can return C# `string` (the baseline `fmt.Sprintf` does). `@string` and `string` convert implicitly in BOTH directions, so a lambda mixing those arms has no unique best common type and its delegate type is not inferable — CS8917 on `pick := func(v any) string {…}` whose `case string:` arm returns `"string:" + t` alongside `fmt.Sprintf` arms. In assignment position (`var pick = …`, where C# must infer the delegate type), the lambda states its return type explicitly and each arm then converts to `@string` in place:
-<!-- source: src/tests/Behavioral/FuncLitStringConcatReturn/main.cs:11 -->
+<!-- source: src/tests/Behavioral/FuncLitStringConcatReturn/main.cs:8 -->
 ```csharp
 [GoFunc("main.func1")] @string pick(any v) {
 ```
@@ -5679,7 +5679,7 @@ own address:
 ```go
 	sp := &(*lp.p)[1].f.f
 ```
-<!-- source: src/tests/Behavioral/AddressThroughPointerHop/main.cs.target:221 -->
+<!-- source: src/tests/Behavioral/AddressThroughPointerHop/main.cs.target:218 -->
 ```csharp
     var sp = Ꮡ((lp.p.ValueSlot), 1).Ꮡf.Ꮡf;
 ```

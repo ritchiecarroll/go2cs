@@ -50,9 +50,6 @@ internal static any gen<T>(any vʗp) {
 
 internal static map<ж<EmptyStruct>, @string> table = new map<ж<EmptyStruct>, @string>{};
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string tomˢ = "tom"u8;
-
 internal static void forms() {
     var d = Ꮡ(new dog("rex", 3));
     ref var v = ref heap<any>(out var Ꮡv);
@@ -68,7 +65,7 @@ internal static void forms() {
         Ꮡw.Value.ptr = @unsafe.Pointer.FromPinnedBox(Ꮡ(new dog("max", 1)));
         var r = ~Ꮡw.Reinterpret<faceWords, speaker>();
         fmt.Println(r.Speak());
-        speaker c = ((cat)(@string)tomˢ);
+        speaker c = ((cat)(@string)"tom");
         global::go.golib.HeaderStore.Into(Ꮡw.Reinterpret<faceWords, speaker>()).Value = c;
         fmt.Println((Ꮡw.Reinterpret<faceWords, speaker>()).Value.Speak());
     });

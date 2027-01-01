@@ -29,18 +29,6 @@ internal static T same<T>(T v) {
     return v;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object directˢ = (@string)"direct"u8;
-private static readonly object fieldˢ = (@string)"field"u8;
-private static readonly object capturedˢ = (@string)"captured"u8;
-private static readonly object copiedˢ = (@string)"copied"u8;
-private static readonly object elementˢ = (@string)"element"u8;
-private static readonly object rangedˢ = (@string)"ranged"u8;
-private static readonly object promotedˢ = (@string)"promoted"u8;
-private static readonly object genericˢ = (@string)"generic"u8;
-private static readonly object stdˢ = (@string)"std"u8;
-private static readonly object innerˢ = (@string)"inner"u8;
-
 internal static void fieldReceivers(lib.Logger l) {
     var a = Ꮡ(new app(Log: l, std: Δlog.New(new os.FileжWriter(os.Stdout), "std: ", 0), logs: [l]));
 
@@ -50,29 +38,29 @@ internal static void fieldReceivers(lib.Logger l) {
     var method = a.logger();
     method.Print("method", (nint)1);
 
-    a.Log.Print(directˢ, (nint)1);
+    a.Log.Print((@string)"direct", (nint)1);
     var field = a.Log;
-    field.Print(fieldˢ, (nint)1);
+    field.Print((@string)"field", (nint)1);
     var fieldʗ1 = field;
     func([GoFunc("fieldReceivers.func1")] () => {
-        fieldʗ1.Print(capturedˢ, (nint)1);
+        fieldʗ1.Print((@string)"captured", (nint)1);
     })();
     var again = field;
-    again.Print(copiedˢ, (nint)1);
+    again.Print((@string)"copied", (nint)1);
     var element = a.logs[0];
-    element.Print(elementˢ, (nint)1);
+    element.Print((@string)"element", (nint)1);
     foreach (var (_, ranged) in range(a.logs)) {
-        ranged.Print(rangedˢ, (nint)1);
+        ranged.Print((@string)"ranged", (nint)1);
     }
     var w = new wrapped(a.Value);
     var promoted = w.Log;
-    promoted.Print(promotedˢ, (nint)1);
+    promoted.Print((@string)"promoted", (nint)1);
     var generic = same(a.Log);
-    generic.Print(genericˢ, (nint)1);
+    generic.Print((@string)"generic", (nint)1);
     var std = a.std;
-    std.Println(stdˢ, (nint)1);
+    std.Println((@string)"std", (nint)1);
     var inner = a.Log; if (inner != nil) {
-        inner.Print(innerˢ, (nint)1);
+        inner.Print((@string)"inner", (nint)1);
     }
 }
 

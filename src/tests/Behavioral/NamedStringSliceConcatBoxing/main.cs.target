@@ -39,15 +39,12 @@ internal static void show(@string label, any v) {
     fmt.Printf("%s: %T %v -> %s\n"u8, label, v, v, describe(v));
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string abcdefˢ = "abcdef"u8;
-
 internal static void main() {
     foreach (var (_, v) in range(slice<any>([(json.Number)(@string)"1", (json.Number)(@string)"-2.5"]))) {
         show("negate", negate(v));
     }
 
-    Token t = (Token)(@string)abcdefˢ;
+    Token t = (Token)(@string)"abcdef";
     show("t[1:]", t[1..]);
     show("t[:2]", t[..2]);
     show("t[1:3]", t[1..3]);

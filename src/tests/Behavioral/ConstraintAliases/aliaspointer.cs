@@ -83,9 +83,6 @@ internal static void push<T>(this ref stack<T> s, T item)
     where T : Messager
 { s.items = append(s.items, item.ΔCopy()); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string oneˢ = "one"u8;
-
 internal static void aliasPointer() {
     var (a, b) = (Ꮡ(new note("a")), Ꮡ(new note("b")));
     fmt.Println(one<noteжMessagerᴛ1ᴾ>(a), one((word)(@string)"w"), same(b) == b, each<ж<note>, noteжMessagerΔshape>(a, b), each<word, MessagerΔshapeOf<word>>((word)(@string)"x", (word)(@string)"y"));
@@ -94,7 +91,7 @@ internal static void aliasPointer() {
     var evalᴛ2 = with(b, [GoFunc("aliasPointer.func1")] (ж<note> n) => n.text + "!"u8);
     fmt.Println(evalᴛ1, a.text, evalᴛ2);
     var s = Ꮡ(new stack<word>());
-    s.push((word)(oneˢ));
+    s.push((word)((@string)"one"));
     fmt.Println(len(s.items), s.items[0]);
     Funcꓸꓸꓸ<ж<note>, @string> pair = each<ж<note>, noteжMessagerΔshape>;
     fmt.Println(pair(a, b), one<Messager>(new noteжMessagerᴛ1(a)), each<Messager, MessagerΔshapeDyn<Messager>>(new noteжMessagerᴛ1(a), (word)(@string)"m"));

@@ -54,11 +54,6 @@ internal static @string describe<T>(@string label) {
     return label;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string helloˢ = "hello"u8;
-private static readonly @string worldˢ = "world"u8;
-private static readonly @string fourˢ = "four"u8;
-
 internal static void main() {
     var intStack = new Stack<nint>();
     intStack.Push(10);
@@ -67,13 +62,13 @@ internal static void main() {
     fmt.Printf("Popped from int stack: %d\n"u8, val);
 
     var stringStack = new Stack<@string>();
-    stringStack.Push(helloˢ);
-    stringStack.Push(worldˢ);
+    stringStack.Push((@string)"hello");
+    stringStack.Push((@string)"world");
     var (text, _) = stringStack.Pop();
     fmt.Printf("Popped from string stack: %s\n"u8, text);
 
     var pair = new Seq2Like<@string, nint>([GoFunc("main.func1")] (@string k, nint v) => len(k) == v);
-    fmt.Println(consume(pair, fourˢ, 4), pair("nope", 3));
+    fmt.Println(consume(pair, (@string)"four", 4), pair("nope", 3));
 
     fmt.Println(describe<fmt.Stringer>("stringer"));
 

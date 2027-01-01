@@ -24,12 +24,6 @@ internal static bool prefixMatch<T>(T s, T sep)
     return s.slice(0, n).ToGoString() == sep.ToGoString();
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string xyzˢ = "xyz"u8;
-private static readonly @string helloWorldˢ = "hello world"u8;
-private static readonly @string x9876ˢ = "x98:76"u8;
-private static readonly @string abcdeˢ = "abcde"u8;
-
 internal static void main() {
     @string str = "hello";
     var bs = slice<byte>(str);
@@ -41,13 +35,13 @@ internal static void main() {
 
     fmt.Println("prefix string:", prefixMatch(str, hel));
     fmt.Println("prefix []byte:", prefixMatch(bs, helBytes));
-    fmt.Println("prefix miss:", prefixMatch(str, xyzˢ));
-    fmt.Println("prefix too long:", prefixMatch(str, helloWorldˢ));
+    fmt.Println("prefix miss:", prefixMatch(str, (@string)"xyz"));
+    fmt.Println("prefix too long:", prefixMatch(str, (@string)"hello world"));
     fmt.Println("last(string):", lastByte(str));
     fmt.Println("last([]byte):", lastByte(bs));
     fmt.Println("sum:", digitSum((@string)"12:34"), digitSum(slice<byte>("56:78"u8)));
-    fmt.Println("head:", headSum(x9876ˢ), headSum(slice<byte>("y10:23"u8)));
-    fmt.Println("appendRun(string):", (@string)appendRun(default, abcdeˢ));
+    fmt.Println("head:", headSum((@string)"x98:76"), headSum(slice<byte>("y10:23"u8)));
+    fmt.Println("appendRun(string):", (@string)appendRun(default, (@string)"abcde"));
     fmt.Println("appendRun([]byte):", (@string)appendRun(slice<byte>("<"u8), slice<byte>("abcde"u8)));
     fmt.Println("whole(string):", (@string)wholeSpan(str), "whole([]byte):", (@string)wholeSpan(bs));
 }

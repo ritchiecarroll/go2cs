@@ -50,7 +50,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("a_decls.go", "a_decls.cs", "AAYa")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAcYgoKmqIKmopSCpqiCqIKogoKU5oSYlpaCgoKWloKCgpiYloKCmpyalpiCgoKWgpiCmIKW")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAcYgoKmqIKmopSCpqiCqIKogoKUpoSYlpaCgoKWloKCgpiYloKCmpyalpiCgoKWgpiCmIKW")]
 [assembly: GoPositionMap("z_impl.go", "z_Δimpl.cs", "AAQQgqqCqIKC")]
 // </GoSourcePositionMaps>
 

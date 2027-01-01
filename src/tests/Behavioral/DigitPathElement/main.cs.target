@@ -33,11 +33,8 @@ internal static partial @string path(any v) {
     return t.String() + " in "u8 + t.PkgPath();
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string hmacˢ = "hmac"u8;
-
 internal static void main() { GoFrame ᒐ = default; try {
-    var signer = httpsig.New(hmacˢ);
+    var signer = httpsig.New((@string)"hmac");
     fmt.Println(signer.Sign("a"), new loud(signer).Sign("b"));
     fmt.Printf("%T %v %q\n"u8, signer, (httpsig.Algorithm)(@string)"x", (httpsig.Algorithm)(@string)"y");
 

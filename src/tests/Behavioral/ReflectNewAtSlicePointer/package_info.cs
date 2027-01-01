@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ReflectNewAtSlicePointer.go", "ReflectNewAtSlicePointer.cs", "ABUqgoKmgoKCpoIADQSCggAIAoKCgpSCgoKCgoKWkICAkpCAgJKCkoKClJKCgoKUgpCAkpKClIKQgJKCiIKUgoKClIKSkoKUkpKCkpaqgoKCgoKCgpaCgpSCloCSgJKCgpSWgoKCgpSCgoKUgICAkoKClJaC5oKQgJKCkoKWloaWpoI=", "27-31:1;52-52:1;53-53:2;55-59:3;60-65:4;67-67:5;68-71:6;73-73:7;74-81:8;82-86:9;88-88:10;89-92:11;93-93:12;94-94:13;96-96:14;97-99:15;100-102:16;106-106:17;107-107:18;108-108:19;109-109:20;110-110:21;111-111:22;112-112:23;123-123:24;124-124:25;129-129:26;132-137:27;138-142:28;143-143:29;144-147:30;145-145:30.1;148-148:31;156-156:32;158-161:33;163-165:34;166-168:35;169-171:36", "", "", "", "28:39,29:9")]
+[assembly: GoPositionMap("ReflectNewAtSlicePointer.go", "ReflectNewAtSlicePointer.cs", "ABUqgoKmgoKCpoIACgSCggAIAoKCgpSCgoKCgoKWkICAkpCAgJKCkoKClJKCgoKUgpCAkpKClIKQgJKCiIKUgoKClIKSkoKUkpKCkpaqgoKCgoKCgpaCgpSCloCSgJKCgpSWgoKCgpSCgoKUgICAkoKClJaC5oKQgJKCkoKWloaWpoI=", "27-31:1;52-52:1;53-53:2;55-59:3;60-65:4;67-67:5;68-71:6;73-73:7;74-81:8;82-86:9;88-88:10;89-92:11;93-93:12;94-94:13;96-96:14;97-99:15;100-102:16;106-106:17;107-107:18;108-108:19;109-109:20;110-110:21;111-111:22;112-112:23;123-123:24;124-124:25;129-129:26;132-137:27;138-142:28;143-143:29;144-147:30;145-145:30.1;148-148:31;156-156:32;158-161:33;163-165:34;166-168:35;169-171:36", "", "", "", "28:39,29:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

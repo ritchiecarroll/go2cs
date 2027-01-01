@@ -9,9 +9,6 @@ using http = net.http_package;
 
 partial class main_package {
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object twoˢ = (@string)"two"u8;
-
 internal static void main() {
     var r = new libꓸReferences{["fmt"] = new map<libꓸSymbol, bool>{["Println"] = true, ["Sprint"] = true}, ["os"] = new map<libꓸSymbol, bool>{["Exit"] = true}};
     fmt.Println("references:", lib.Count(r));
@@ -26,7 +23,7 @@ internal static void main() {
     fmt.Println("visit:", lib.Visit());
     fmt.Println("nested:", lib.Nested());
 
-    var values = slice<libꓸValue>([(nint)1, twoˢ, default]);
+    var values = slice<libꓸValue>([(nint)1, (@string)"two", default]);
     var same = new libꓸSame(Key: (@string)"k", Val: global::go.golib.DeclaredType.Of(values, typeof(slice<go.UsingAliasMapTarget.lib_package.Valueᴅ>)));
     fmt.Println("same:", same.Swapped(), len(values), new libꓸByName{["x"] = same}["x"]);
 }

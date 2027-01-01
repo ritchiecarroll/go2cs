@@ -1404,7 +1404,7 @@ first element, so the slice taken over the address is that slice's storage; a re
 finds the type and the value the two words name, and hashes the value as golib's `map` hashes a key of that type: equal
 keys have equal hashes, and a type Go cannot hash panics with Go's text. An example of a bridge:
 
-<!-- source: src/tests/Behavioral/RuntimeLinknamePull/main.cs:188-195 -->
+<!-- source: src/tests/Behavioral/RuntimeLinknamePull/main.cs:185-192 -->
 ```csharp
 /*linkname*/ internal static partial @unsafe.Pointer mallocgc(uintptr size, @unsafe.Pointer typ, bool needzero) {
     return go.runtime_package.GoLinknameMallocgc((uintptr)size, typ, needzero);

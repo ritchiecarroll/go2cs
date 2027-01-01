@@ -31,10 +31,7 @@ internal static int64 Size(this fakeInfo _) { return 3; }
 internal static fs.FileMode Mode(this fakeInfo _) { return 420; }
 internal static time.Time ModTime(this fakeInfo _) { return time.Unix(0, 0).UTC(); }
 internal static bool IsDir(this fakeInfo _) { return false; }
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object fakeSysˢ = (@string)"fake sys"u8;
-
-internal static any Sys(this fakeInfo _) { return fakeSysˢ; }
+internal static any Sys(this fakeInfo _) { return (@string)"fake sys"; }
 
 partial struct renamedInfo {
     /*embed*/ public infoaliasꓸFileInfo FileInfo;

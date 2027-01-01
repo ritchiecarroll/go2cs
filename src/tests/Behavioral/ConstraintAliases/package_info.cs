@@ -81,8 +81,8 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("aliasfold.go", "aliasfold.cs", "AD52uJS4kJSQlJCUkJSQlKKCgpSmkJSQlJCUkJSQ9KimkJTCgpSmgoKCpoKCgoKC")]
-[assembly: GoPositionMap("aliaspointer.go", "aliaspointer.cs", "ABgmgriUkJSgpNKClKbCgpSmwoKm+JDEgoKCgqKCgoKC", "59-59:1")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABo4AAwWlJSgpJSUlJSUkJSQlJCUkJSQuKDUgoKCgoKCgoKCgoI=")]
+[assembly: GoPositionMap("aliaspointer.go", "aliaspointer.cs", "ABgmgriUkJSgpNKClKbCgpSmwoKm+JCUgoKCgqKCgoKC", "59-59:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABo4AAwWlJSgpJSUlJSUkJSQlJCUkJSQuKCkgoKCgoKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;

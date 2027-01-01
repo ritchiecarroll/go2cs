@@ -213,11 +213,8 @@ partial struct outer<T> {
     internal map<@string, ж<Holder_F<T>>> m;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string oneˢ = "one"u8;
-
 internal static void pairs() {
-    var p = paired((nint)1, oneˢ);
+    var p = paired((nint)1, (@string)"one");
     fmt.Println(len(p.E), p.E[0].ΔK, p.E[0].ΔV);
     var q = Ꮡ(new Pair<@string, nint>());
     q.Put((@string)"b", 2);

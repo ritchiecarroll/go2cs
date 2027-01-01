@@ -118,13 +118,8 @@ internal static @string generic<T>(T v) {
     return "other";
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string twoˢ = "two"u8;
-private static readonly object fourˢ = (@string)"four"u8;
-private static readonly @string sixˢ = "six"u8;
-
 internal static void main() {
-    foreach (var (_, v) in range(slice<any>([Ꮡ(new note("one")), (text)(@string)twoˢ, new stop(), (nint)3, fourˢ, default, (ж<note>)nil, new note("value")]))) {
+    foreach (var (_, v) in range(slice<any>([Ꮡ(new note("one")), (text)(@string)"two", new stop(), (nint)3, (@string)"four", default, (ж<note>)nil, new note("value")]))) {
         var (n, isNote) = v._<ж<note>>(ᐧ); if (isNote && n == nil) {
             fmt.Println(unbound(v), "|", inner(v), "|", every(v));
             continue;
@@ -132,7 +127,7 @@ internal static void main() {
         fmt.Println(bound(v), "|", foreign(v), "|", unbound(v), "|", inner(v), "|", every(v), "|", lib.Kind(v));
     }
     fmt.Println(fromError(new stop()), "|", fromError(default), "|", fromError(errors.New("plain")));
-    fmt.Println(generic(Ꮡ(new note("five"))), "|", generic((text)(@string)sixˢ), "|", generic<nint>(7));
+    fmt.Println(generic(Ꮡ(new note("five"))), "|", generic((text)(@string)"six"), "|", generic<nint>(7));
 }
 
 } // end main_package

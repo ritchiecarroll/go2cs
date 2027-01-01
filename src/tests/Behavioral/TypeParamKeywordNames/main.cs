@@ -133,9 +133,6 @@ internal static (Δint, Δstring) w9<Δint, Δstring>(Δint a, Δstring b) {
     return (a, b);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string dongˢ = "dong"u8;
-
 internal static void main() {
     forms();
     containers();
@@ -145,7 +142,7 @@ internal static void main() {
     var w = new wrap<nint>(s, 9);
     var (ᴛ1, ᴛ2) = w.both(4);
     fmt.Println(ᴛ1, ᴛ2);
-    fmt.Println(lib.Build<own, lib.SetterΔshapeDyn<ж<own>, own>>("x"), lib.Fire(new bell(), dongˢ), locals(1, 2), @object((@string)"o"));
+    fmt.Println(lib.Build<own, lib.SetterΔshapeDyn<ж<own>, own>>("x"), lib.Fire(new bell(), (@string)"dong"), locals(1, 2), @object((@string)"o"));
     var n = new lib.Num<float64>();
     n.Add(1.5D);
     n.Add((float64)2D);

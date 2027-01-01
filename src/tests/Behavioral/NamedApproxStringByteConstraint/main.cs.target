@@ -63,13 +63,8 @@ internal static T head<T>(T s, nint n)
     return s.slice(0, n);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string helloWorldˢ = "hello, world"u8;
-private static readonly @string bananaˢ = "banana"u8;
-private static readonly @string gopherˢ = "gopher"u8;
-
 internal static void main() {
-    var it = NewIterator(helloWorldˢ);
+    var it = NewIterator((@string)"hello, world");
     while (it.Next(5)) {
         fmt.Printf("%q\n"u8, it.Value());
     }
@@ -79,8 +74,8 @@ internal static void main() {
         fmt.Printf("%q\n"u8, ib.Value());
     }
 
-    fmt.Println(count(bananaˢ, (rune)'a'), count(slice<byte>("banana"u8), (rune)'n'));
-    fmt.Printf("%q %q\n"u8, head(gopherˢ, 3), head(slice<byte>("go"u8), 5));
+    fmt.Println(count((@string)"banana", (rune)'a'), count(slice<byte>("banana"u8), (rune)'n'));
+    fmt.Printf("%q %q\n"u8, head((@string)"gopher", 3), head(slice<byte>("go"u8), 5));
 }
 
 } // end main_package

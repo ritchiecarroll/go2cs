@@ -209,9 +209,6 @@ internal static @string kind<T>(any v) {
     return "none";
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object textˢ = (@string)"text"u8;
-
 internal static void main() {
     ref var node = ref heap<ж<Node>>(out var Ꮡnode);
     node = Ꮡ(new Node("a"));
@@ -232,7 +229,7 @@ internal static void main() {
     var evalᴛ5 = strings.NewReader("abc");
     var evalᴛ6 = new channel<nint>(3);
     var evalᴛ7 = errors.New("plain");
-    foreach (var (_, v) in range(new any[]{default, (nint)7, textˢ, (Name)(@string)"n", (Kind)3, true, 2.5D, new Flags(new @string[]{"a"}.slice()), slice<@string>(["a", "b"]), new Table(new map<@string, nint>{["a"] = 1}), evalᴛ1,
+    foreach (var (_, v) in range(new any[]{default, (nint)7, (@string)"text", (Name)(@string)"n", (Kind)3, true, 2.5D, new Flags(new @string[]{"a"}.slice()), slice<@string>(["a", "b"]), new Table(new map<@string, nint>{["a"] = 1}), evalᴛ1,
         new Hook([GoFunc("main.func1")] () => ""), (noHook).OrTypedNilFunc(), [GoFunc("main.func2")] @string () => "", (noFunc).OrTypedNilFunc(), point, Ꮡpoint, noPoint.OrTypedNil(), node.OrTypedNil(), noNode.OrTypedNil(), Ꮡnode,
         (syscall.Errno)2, (time.Duration)(90000000000L), evalᴛ2, evalᴛ3, evalᴛ4.OrTypedNil(), evalᴛ5.OrTypedNil(),
         evalᴛ6, (int32)4, evalᴛ7, numErr, noNumber.OrTypedNil(), new EmptyStruct(), os.Stdin.Name}.slice())) {

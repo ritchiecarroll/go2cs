@@ -846,11 +846,11 @@ pointer-receiver `List` promoted from it. The pointer embed's value already is t
 pointer-receiver method the converter calls the method on that field whenever any later hop is an unexported
 embed of a foreign package, and the foreign package's own descent shim does the rest; an exported tail keeps the
 `.of(…)` view:
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:122-126, 142-149 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:115-119, 135-142 -->
 ```csharp
-    e.Client.Add(podAˢ);
-    e.Client.Add(nodeBˢ);
-    e.Client.Add(podCˢ);
+    e.Client.Add((@string)"pod-a");
+    e.Client.Add((@string)"node-b");
+    e.Client.Add((@string)"pod-c");
     var evalᴛ1 = e.Client.Count();
     var evalᴛ2 = e.Client.List();
 …
@@ -872,7 +872,7 @@ first hop that is an unexported embed of a foreign package: that field is `inter
 holding it is declared in the field's own package, which forwards the method on it. The same holds through a
 value embed, a third package and a local pointer embed. A method value copies the struct the path ends at,
 which copies the embed the method is declared on, as Go's binding does:
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:166-169 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:159-162 -->
 ```csharp
     var recvʗ2 = p.Plain.Value;
     var read = [GoWrapper("counter.Read-fm", "PromotedPointerEmbedUnexportedTail/lib")] () => recvʗ2.Read();
@@ -885,7 +885,7 @@ CS0122.
 Where a POINTER lies beyond that hop, a copy of the struct would share the value Go copies, so the path cannot
 end there. When the next hop is an exported field that Go promotes onto that struct, the path names it from the
 struct and skips the hidden hop (`ch.Total` through `Chain{ link }`, `link{ *Tally }`):
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:176-177 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:169-170 -->
 ```csharp
     var recvʗ3 = ch.Chain.Value.Tally.Value;
     var cht = [GoWrapper("Tally.Total-fm", "PromotedPointerEmbedUnexportedTail/lib")] () => recvʗ3.Total();
@@ -2885,7 +2885,7 @@ map, pointer, channel or func that is not nil, because a copy would no longer sh
 
 A type-switch label takes the assertion's guard form for the same reason, since a C# type pattern matches one lift only:
 
-<!-- source: src/tests/Behavioral/AnonStructAssertIdentity/main.cs.target:315-316 -->
+<!-- source: src/tests/Behavioral/AnonStructAssertIdentity/main.cs.target:312-313 -->
 ```csharp
         case {} Δv when Δv._<main_type>(out var v): {
             fmt.Println("case X, Y", v.X, v.Y);

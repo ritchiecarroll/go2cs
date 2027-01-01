@@ -449,7 +449,7 @@ tt[0] = "X"
 tt = append(tt, "z")
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:89-96 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:85-92 -->
 ```csharp
 var ss = slice<@string>(["a", "b"]);
 defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer spread:", ss, ref ᒐ);
@@ -484,12 +484,12 @@ defer func(xs ...int) {
 goǃ((ᴛ1, ᴛ2, ᴛ3) => sum(ᴛ1, ᴛ2, ᴛ3.ꓸꓸꓸ), c, (@string)"a", xs);
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:103 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:99 -->
 ```csharp
 defer(ᴛ1 => aʗ1.add(ᴛ1.ꓸꓸꓸ), ints, ref ᒐ);
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:116-119 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:112-115 -->
 ```csharp
 defer(ᴛ1 => ((Actionꓸꓸꓸ<nint>)([GoFunc("deferred.func1")] (params ꓸꓸꓸnint xsʗp) => {
     var xs = xsʗp.slice();
@@ -515,7 +515,7 @@ defer getf("defer spread")("defer callee call spread:", ss...)
 defer getf("defer")("defer callee call:", "a", "b", "c")
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:158-169 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:154-165 -->
 ```csharp
 var hʗ1 = h;
 defer((ᴛ0, ᴛ1) => ᴛ0.add(ᴛ1.ꓸꓸꓸ), hʗ1.@as[0], xs, ref ᒐ);
@@ -546,20 +546,20 @@ go getw("go spread")(c, ss...)
 fmt.Println("after go callee call")
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:178-180 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:174-176 -->
 ```csharp
 var asʗ1 = @as;
 goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.report(ᴛ1, ᴛ2.ꓸꓸꓸ), asʗ1[0], c, xs);
 @as[0] = new acc("as2");
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:189-190 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:185-186 -->
 ```csharp
 goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.report(ᴛ1, ᴛ2.ꓸꓸꓸ), mk("go"), c, xs);
 fmt.Println("after go call receiver");
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:193-194 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:189-190 -->
 ```csharp
 goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), getw("go spread"), c, ss);
 fmt.Println("after go callee call");
@@ -586,7 +586,7 @@ defer geth("defer").f("x", ss...)
 defer getv("defer")()
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:227-237 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:223-233 -->
 ```csharp
 var h = Ꮡ(new fns(f: shown("field before")));
 var hʗ1 = h;
@@ -601,7 +601,7 @@ defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), fsʗ1[0], (@string)"x", 
 fs[0] = shown("element after");
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:247-250 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:243-246 -->
 ```csharp
 defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), pkgf, (@string)"x", ss, ref ᒐ);
 pkgf = shown("package var after");
@@ -618,7 +618,7 @@ no slot; one it does not copy takes it: a parameter, a named result, a local tha
 an outer local deferred inside a literal, a boxed one passing its box's value (`Ꮡw.ValueSlot`), up to the sixteen
 arguments the widest form carries. `go` takes the same form:
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:261-263 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:257-259 -->
 ```csharp
 var hʗ1 = h;
 goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), hʗ1.w, c, ss);
@@ -745,7 +745,7 @@ func twoStop() (int, func(error)) { return 4, func(error) { fmt.Println("stop ca
 	defer useStop(twoStop())
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:412 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:408 -->
 ```csharp
         defer(ᴛ1 => useStop(ᴛ1.Item1, (ᴛ1.Item2 is {} fnᴛ1 ? new stopper(fnᴛ1) : null)), twoStop(), ref ᒐ);
 ```
@@ -1474,7 +1474,7 @@ a cast: `(f.fn)()` was CS1525, `(f.add)(2)` CS0118, and `(strings.ToUpper)("q")`
 generic reached C# as `(gen<nint>)<nint>(9)`, CS0119, and `(two[string, int])("k", 1)` was CS1002 and CS1525.
 Each now emits as its plain twin:
 
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:108, 195, 200 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:108, 188, 193 -->
 ```csharp
     defer(Ꮡr.Move, (nint)100, ref ᒐ);
 …

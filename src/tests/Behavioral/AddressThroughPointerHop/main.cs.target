@@ -143,9 +143,6 @@ internal static nint pick(ж<S> Ꮡp) {
     return 1;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string setˢ = "set"u8;
-
 internal static void main() {
     ref var r = ref heap<Outer>(newOuter(), out var Ꮡr);
     var p = Ꮡr.of(Outer.Ꮡe).Ꮡf;
@@ -164,7 +161,7 @@ internal static void main() {
     var q = Ꮡr.of(Outer.Ꮡe).Ꮡk;
     q.Value += 1;
     var g = Ꮡr.of(Outer.Ꮡe).Ꮡg;
-    g.Set(setˢ);
+    g.Set((@string)"set");
     r.e.g.Set(r.e.g.v + "!"u8);
     fmt.Println("leaves", r.e.k, r.e.g.v);
 

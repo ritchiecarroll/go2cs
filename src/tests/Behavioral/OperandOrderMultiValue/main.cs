@@ -19,13 +19,10 @@ internal static channel<nint> ch = new channel<nint>(10);
 internal static any i;
 internal static slice<nint> s = [0, 1, 2, 3];
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object changedˢ = (@string)"changed"u8;
-
 internal static partial nint b() {
     x += 10;
     p.n += 10;
-    i = changedˢ;
+    i = (@string)"changed";
     return 100;
 }
 

@@ -81,9 +81,6 @@ internal static partial void freeList() {
     fmt.Println("free list:", count, sum, Ꮡhead.Load() == nil);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object valueˢ = (@string)"value"u8;
-
 internal static void main() {
     ref var p = ref heap(new atomic.Pointer<any>(), out var Ꮡp);
 
@@ -94,7 +91,7 @@ internal static void main() {
     Ꮡp.Store(pi);
     fmt.Println("store &nil:", Ꮡp.Load() == nil, Ꮡp.Load() == pi, Ꮡp.Load().ValueSlot == nil);
 
-    pi.ValueSlot = valueˢ;
+    pi.ValueSlot = (@string)"value";
     fmt.Println("through pointer:", Ꮡp.Load().ValueSlot);
 
     var old = Ꮡp.Swap(nil);

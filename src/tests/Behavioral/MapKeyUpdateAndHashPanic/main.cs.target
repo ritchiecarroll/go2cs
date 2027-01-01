@@ -131,9 +131,6 @@ internal static nint manyNaNs<K>(K key) {
     return len(m);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object oneˢ = (@string)"one"u8;
-
 internal static void rangeUnderOverwrite() {
     nint bad = 0;
     nint after = 0;
@@ -174,9 +171,9 @@ internal static void rangeUnderOverwrite() {
     for (nint trial = 0; trial < 400; trial++) {
         var m = new map<any, nint>{};
         if (trial % 2 == 0) {
-            (m[0.0D], m[oneˢ]) = (1, 2);
+            (m[0.0D], m[(@string)"one"]) = (1, 2);
         } else {
-            (m[oneˢ], m[0.0D]) = (2, 1);
+            (m[(@string)"one"], m[0.0D]) = (2, 1);
         }
         var overwritten = false;
         foreach (var (k, v) in m) {

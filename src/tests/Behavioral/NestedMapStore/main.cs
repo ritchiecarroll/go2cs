@@ -172,9 +172,6 @@ internal static void keys() {
     fmt.Println(counted["a"][(nint)2], len(counted["a"]), pointers["p"][f], failures[0][new failureжerror(f)], failures[0][((named)3)], len(failures[0]));
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string setˢ = "set"u8;
-
 internal partial struct main_anon /*dyn*/ {
     internal nint a;
 }
@@ -255,7 +252,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     bump(m, (@string)"x", (@string)"y");
     bumpCore(d);
     bumpOuter(m);
-    setCore<@string, nint, counts>(d, setˢ, 6);
+    setCore<@string, nint, counts>(d, (@string)"set", 6);
     m["x"].Set("paren", 8);
     var forms = new map<@string, url.Values>{["f"] = new map<@string, slice<@string>>{}};
     (builtin.MapRef(forms["f"])["k"], err) = (slice<@string>(["v"]), default);

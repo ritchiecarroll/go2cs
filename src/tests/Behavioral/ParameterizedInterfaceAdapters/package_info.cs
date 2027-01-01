@@ -177,7 +177,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("constraint.go", "constraint.cs", "AAsaoKLYgIDooOiUwKKQgqKCprKCgoKCpoKCgoKCpqKmgoKmgoKCgoKSgpSCgoKCgoKC")]
 [assembly: GoPositionMap("local.go", "local.cs", "AAwW2IIADxYAGwqCAAAegoKCgpSCgoKClIKClIKCgqSCgoKC6rjYgIDouAAkCqIAABaCgpSUoqKikqKiooKigpSCgoKClIKClLSkgoLqgtSChIKUlIKCAA8KgqyCggALBqKCrIKCuIKCuIKCAAgCgoKC", "111-111:1;129-129:2;155-160:1;181-191:1", "", "275=Invoke/1/1/10")]
 [assembly: GoPositionMap("main.go", "main.cs", "ACc6gtiSgIDY2ICAyIK4lIKCgoKClIKCgoKCgoKQgpCUgoKCgoKCgtjYlIKCgpSCgpSCgoKUgoIADQKClIKUgoKCgoKmgoKCgoKCgg==", "59-59:1;67-67:1")]
-[assembly: GoPositionMap("methodvalue.go", "methodvalue.cs", "AA0WkNiCgpSmgpKgAA4QgICkxIKAkoKmgoKCkoKCkoKigpLiooKUgoKSkpKSgrCSgpKgooKQkJKQopCQgIKCgICSgICSooLSgtKSgqKCkoKUlJQ=", "37-37:1;65-65:1;68-68:2;70-70:3;71-71:4;72-72:5;74-74:6;75-75:7;83-88:8", "", "170=Invoke/1/1/5", "100:17,104:23,106:23,116:21,138:27,168:23", "61:44,62:9,119:48,120:9")]
+[assembly: GoPositionMap("methodvalue.go", "methodvalue.cs", "AA0WkNiCgpSmgpKgAA4QgICklIKAkoKmgoKCkoKCkoKigpLiooKUgoKSkpKSgrCSgpKgooKQkJKQopCQgIKCgICSgICSooLSgtKSgqKCkoKUlJQ=", "37-37:1;65-65:1;68-68:2;70-70:3;71-71:4;72-72:5;74-74:6;75-75:7;83-88:8", "", "167=Invoke/1/1/5", "97:17,101:23,103:23,113:21,135:27,165:23", "58:44,59:9,116:48,117:9")]
 [assembly: GoPositionMap("nilarg.go", "nilarg.cs", "ABQagoKU2qKClKSgosiSoKLIkqCiyJKgotiggPj4oICikAAKDJCUgoKCgoKCgpKCgoKQkqSCgoKCgpSCgoKCgoKCgoI=", "79-79:1", "", "", "152:23", "148:48,149:9")]
 [assembly: GoPositionMap("partial.go", "partial.cs", "AA0igoKCgoKCAAsMsMgAIjSCgoKCgoKCgoKUgoLU5IimgoKCgoKCABIIggAAEIKCgqaCgoKmgoKCgoKCgoKSkoKCooKClIKCAAkCgpSCgoI=", "61-61:1;87-87:1")]
 // </GoSourcePositionMaps>

@@ -36,9 +36,6 @@ public static Tok NewTok(Kind k) { return new Tok(k: k); }
 partial struct Reader {
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object tokˢ = (@string)"tok"u8;
-
-internal static Token Token⁔(/*this*/ Reader _) { return tokˢ; }
+internal static Token Token⁔(/*this*/ Reader _) { return (@string)"tok"; }
 
 } // end lib_package

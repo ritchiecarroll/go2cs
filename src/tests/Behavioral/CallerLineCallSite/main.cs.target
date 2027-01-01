@@ -119,15 +119,11 @@ internal static void funcValues() {
     spare("", default);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object looksDeliciousˢ = (@string)"looks delicious"u8;
-private static readonly object litˢ = (@string)"lit"u8;
-
 internal static void main() {
     var e = Ꮡ(new E());
     nint l = default;
 
-    e.Info(looksDeliciousˢ);
+    e.Info((@string)"looks delicious");
     l = line();
     report("S1 method, variadic, one literal:", got, l - 1);
 
@@ -159,7 +155,7 @@ internal static void main() {
     l = line();
     report("S8 func, variadic, one literal:", got, l - 1);
 
-    e.One(litˢ);
+    e.One((@string)"lit");
     l = line();
     report("S9 method, one literal, not variadic:", got, l - 1);
 

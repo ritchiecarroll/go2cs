@@ -83,9 +83,6 @@ internal static (@string, bool) Next(this ref cycle c) {
     return (fmt.Sprint("n", c.n), c.n >= 0);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string noneˢ = "none"u8;
-
 internal static void main() { GoFrame ᒐ = default; try {
     var b = Ꮡ(new box<nint>([1, 2, 3]));
     var w = Ꮡ(new words(["a", "b"]));
@@ -93,7 +90,7 @@ internal static void main() { GoFrame ᒐ = default; try {
 
     fmt.Println(count(new boxжlister<nint>(b)), count(new wordsжlister(w)), count(p), count(new names(new @string[]{"x"}.slice())), count(new pairжlister(Ꮡp)));
     fmt.Println(count(new boxжlister<@string>(Ꮡ(new box<@string>(["y"])))), count(new wordsжlister(Ꮡ(new words()))), count<nint>(new boxжlister<nint>(b)));
-    fmt.Println(first(new boxжlister<nint>(b), 9), first(new wordsжlister(Ꮡ(new words())), noneˢ), first(p, 9), first(new boxжlister<bool>(Ꮡ(new box<bool>())), true));
+    fmt.Println(first(new boxжlister<nint>(b), 9), first(new wordsжlister(Ꮡ(new words())), (@string)"none"), first(p, 9), first(new boxжlister<bool>(Ꮡ(new box<bool>())), true));
     fmt.Println(same(new boxжlister<nint>(b), p), same(p, new pair(4, 0)), same(new wordsжlister(w), new names(new @string[]{"a", "c"}.slice())));
     var (ᴛ1, ᴛ2) = again(new boxжlister<nint>(b), 7, 8);
     fmt.Println(ᴛ1, ᴛ2);

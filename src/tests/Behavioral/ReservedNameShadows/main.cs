@@ -106,12 +106,9 @@ internal static nint /*n*/ count(ΔEquals eq, params ꓸꓸꓸnint valuesʗp) {
     return n;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object twoˢ = (@string)"two"u8;
-
 internal static void main() {
     var a = new Δany(x: 1);
-    var vals = slice<any>([(nint)1, twoˢ, 3.5D]);
+    var vals = slice<any>([(nint)1, (@string)"two", 3.5D]);
     var c = (rune)'x';
     c++;
     var r = new Δrune(r: 2);

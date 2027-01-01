@@ -20,10 +20,7 @@ partial interface Counter {
 partial struct impl {
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string handlerˢ = "handler"u8;
-
-internal static stats.Handler Handler⁔(/*this*/ impl _) { return ((stats.Tagged)(@string)handlerˢ); }
+internal static stats.Handler Handler⁔(/*this*/ impl _) { return ((stats.Tagged)(@string)"handler"); }
 internal static nextstats.Recorder Recorder⁔(/*this*/ impl _) { return ((nextstats.Fixed)42); }
 
 internal static @string Close⁔(/*this*/ impl _) { return "impl"; }

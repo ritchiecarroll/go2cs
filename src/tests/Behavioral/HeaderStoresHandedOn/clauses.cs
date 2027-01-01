@@ -8,9 +8,6 @@ using ꓸꓸꓸжint32 = variadic<ж<int32>>;
 
 partial class main_package {
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object oldˢ = (@string)"old"u8;
-
 internal static void clauses() {
     ref var a = ref heap<int32>(out var Ꮡa);
     a = (int32)3;
@@ -159,7 +156,7 @@ internal static void clauses() {
     ref var z = ref heap<@string>(out var Ꮡz);
     z = "z";
     ref var i = ref heap<any>(out var Ꮡi);
-    i = oldˢ;
+    i = (@string)"old";
     var e = viewOf(Ꮡi);
     foreach (var (_, vᴛ5) in range(slice<@unsafe.Pointer>([@unsafe.Pointer.FromPinnedBox(Ꮡy)]))) {
         e.data = vᴛ5; global::go.golib.HeaderStore.Commit(e);

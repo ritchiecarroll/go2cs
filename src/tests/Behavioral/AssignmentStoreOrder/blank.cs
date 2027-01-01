@@ -172,17 +172,13 @@ internal static void blankValue() {
     fmt.Println(a);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object anyˢ = (@string)"any"u8;
-private static readonly @string nameˢ = "name"u8;
-
 internal static void blankBesideTypes() {
     var t = Ꮡ(new shelf(f: 1));
     (_, t.err) = (say("one", 1), new code(2));
     fmt.Println(t.err);
     (_, t.err) = (say("one", 1), new faultжerror(Ꮡ(new fault(3))));
     fmt.Println(t.err);
-    (_, t.any) = (say("one", 1), anyˢ);
+    (_, t.any) = (say("one", 1), (@string)"any");
     fmt.Println(t.any);
     (_, t.any) = (say("one", 1), (nint)7);
     fmt.Println(t.any);
@@ -197,7 +193,7 @@ internal static void blankBesideTypes() {
     (_, t.get) = (say("one", 1), [GoFunc("blankBesideTypes.func1")] (nint n) => n * 2);
     fmt.Println(t.get(4));
     label l = default;
-    (_, l) = (say("one", 1), nameˢ);
+    (_, l) = (say("one", 1), (@string)"name");
     @string str = "";
     _ = 0;
     (str, _) = ("str", say("two", 2));

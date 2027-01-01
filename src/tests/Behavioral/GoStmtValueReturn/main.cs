@@ -70,9 +70,6 @@ internal static partial void main() {
 
 partial struct label /*@string*/;
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string definedˢ = "defined"u8;
-
 internal static partial void stringAsAny() {
     var any1 = new channel<any>(0);
     @string text = "text";
@@ -102,7 +99,7 @@ internal static partial void stringAsAny() {
     var any1ʗ5 = any1;
     goǃ([GoFunc("stringAsAny.func5")] (any x) => {
         any1ʗ5.ᐸꟷ(x);
-    }, (label)(@string)definedˢ);
+    }, (label)(@string)"defined");
     fmt.Println("any defined:", ᐸꟷ(any1));
     var any1ʗ6 = any1;
     goǃ([GoFunc("stringAsAny.func6")] (any x) => {

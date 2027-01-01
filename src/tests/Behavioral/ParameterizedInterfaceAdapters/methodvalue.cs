@@ -54,15 +54,12 @@ internal static partial chain<nodeжchain> get(this nodeHolder h) {
 
 internal static partial bool askNode(Func<ж<node>, bool> f, ж<node> s) { return f(s); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object noneˢ = (@string)"none"u8;
-
 internal static any /*r*/ panicsAt(Action f) { any r = default; GoFrame ᒐ = default; try {
     defer([GoFunc("panicsAt.func1")] () => {
         r = recover();
     }, ref ᒐ);
     f();
-    r = noneˢ;
+    r = (@string)"none";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
 internal static partial void methodValues() { GoFrame ᒐ = default; try {
