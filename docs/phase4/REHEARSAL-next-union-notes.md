@@ -587,3 +587,6 @@ WAIT for COORD: goroutine seat claude/c3-goroutine-init-array e64fe854cf (P6 rea
 
 ## 2027-01-01 23:45Z
 RULING (COORD): the seat of moved initializers, P1 2cc5fa0001 + C3 e64fe854cf, is OUT of 1.26.12.4. Checked: in none of the three branches.
+
+## 2027-01-01 23:55Z
+FOURTH 644bc37405: all rows converted (one program changed), docs and integrity green. Its tests are written: un24.sh (libraries, 88 rows, GolibTests), un25.sh (converter package, internal, GenTests, std conversion), tree c1-gt: start un24 when un20 (task b93k9bry3) has ended.
