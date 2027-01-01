@@ -5970,7 +5970,9 @@ first and assign that: `at, ok := points["a"]`, then `p = at`.
 type, and an element that is an array or a struct with an array in it:
 
 ```go
-grids := [][2]int{{1, 2}}
+grids := [][2]int{
+	{1, 2},
+}
 var x any
 for _, x = range grids {
 }
