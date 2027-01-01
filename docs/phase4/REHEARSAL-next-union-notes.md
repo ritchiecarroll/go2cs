@@ -544,3 +544,6 @@ Asked COORD: converter pieces by Sat 20:00Z; C2's J632 sentence; who writes vers
 
 ## 2027-01-01 20:45Z (clock about)
 un16: libraries 0/0, 127 of 129 rows EQUAL (two compare no output), on 92019f953e. un17.sh runs on e05d43f4b6 (c1-gt). Old converters in h/ deleted (kept un15 un17 rr cand4): rebuild from commits if needed. Disk 8.0 GB.
+
+## 2027-01-01 20:41Z
+BATTERY 2 RED, true: go-test-programs linux shard 2/3, fixedbugs/issue4252 (`type int interface{}`): carrier declared Δintᴅ (visitTypeSpec.go:317), used intᴅ (descriptorCarrierFor :1167). int, uint new by J607; error string byte bool float64 uintptr rune any record union extension broken in 1.26.12.3 already. Asked P5 for the cure (mail 20:40Z), copy COORD; if P5 is busy I write it. Probe: scratch i4252b.
