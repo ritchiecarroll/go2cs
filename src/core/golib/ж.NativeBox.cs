@@ -65,7 +65,7 @@ namespace go;
     {
     }
 
-    private NativeBox(nuint nativeAddress, PinnedBuffer? pin, object? retainedSource, bool aliasesAnOrderToken, NativeExtent? extent)
+    internal NativeBox(nuint nativeAddress, PinnedBuffer? pin, object? retainedSource, bool aliasesAnOrderToken, NativeExtent? extent)
         : base(isNull: nativeAddress == 0)
     {
         m_nativeAddr = nativeAddress;

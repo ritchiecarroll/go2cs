@@ -111,6 +111,10 @@ public abstract partial class ж<T>
 
 public abstract partial class ж<T> : IPointerBoxType, IArrayPointer
 {
+    internal virtual object? StartsIn => null;
+
+    object? IArrayPointer.StartsIn => StartsIn;
+
     nuint IArrayPointer.ArrayToken => IsNilPointer || NamesZeroBase ? 0 : ArrayStartToken;
 
     Type IPointerBoxType.PointerBoxType => this is IUnsafePointer ? GetType() : typeof(ж<T>);

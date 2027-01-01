@@ -26,6 +26,10 @@ internal interface IArrayPointer
 
     // Remembers how `view`, this pointer's pointer to the field at those bytes, reads the field, for every pointer of this type.
     void LearnArrayField(nuint start, nuint size, object view);
+
+    // The pointer to what begins with what this pointer names: to the struct of a first field, to the array of a first
+    // element. Null where the pointer knows none.
+    object? StartsIn { get; }
 }
 
 // The Go pointer type a box holds a pointer of, whichever class the box is: `*[4]int` for a variable's, a field's and an

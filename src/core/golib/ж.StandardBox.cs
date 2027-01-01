@@ -255,6 +255,15 @@ namespace go;
 
     // ValueSlot of the nil pointer, which has none. Kept out of the property so that the property stays small.
     private static ref T nilPointerSlot() => throw RuntimeErrorPanic.NilPointerDereference();
+
+    /// <summary>
+    /// A pointer to an array that starts where another Go value does, and that keeps the pointer to it:
+    /// <c>(*[1]int64)(unsafe.Pointer(&amp;t.a[0]))</c>, which converted to <c>t</c>'s type is <c>t</c> (<see cref="ж{T}.StartsIn"/>).
+    /// </summary>
+    internal sealed class InsideAnother(T window, object outer) : StandardBox<T>(window)
+    {
+        internal override object? StartsIn => outer;
+    }
 }
 
 /// <summary>

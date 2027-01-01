@@ -213,6 +213,13 @@ What to know before you start:
   unexported one that another package defers through a func value returns nil.
   <!-- docs/ConversionStrategies.md, the recover-in-helper paragraph below the catchError sample; the read:
        src/core/golib/builtin.cs:379 `public static object? recover(bool calledByDefer) => calledByDefer ? recover() : null;`. -->
+* **`debug.SetPanicOnFault` has no effect.** A read of memory that is no longer there, such as a mapped file that was cut short,
+  ends the program with .NET's `Fatal error. System.AccessViolationException`, and no `recover` runs. In Go, after
+  `debug.SetPanicOnFault(true)`, it is a panic that `recover` catches. Read a file that can shrink with `ReadAt` instead of a mapping.
+  `modernc.org/sqlite` v1.64.0 relies on it where the `-shm` file of an open database in WAL mode is truncated.
+  <!-- 2027-01-01 (P2): a 5-byte file mapped with syscall.Mmap, read, truncated to 0 and read again, with the published 1.26.12.3
+       beside go1.26.12, linux/amd64. modernc.org/sqlite v1.64.0's own tests: 358 pass, then TestSEHTruncatedShm ends the process
+       (lib/seh.go). The setter keeps Go's get and set: src/core/runtime/debug/stubs_impl.cs. -->
 * **A crash's traceback is sometimes shorter than Go's.** An unrecovered panic prints Go's panic lines, the
   whole chain included (`panic: message [recovered, repanicked]`), and exits with status 2, a goroutine's panic
   while `main` returns included. Below them, the frames match Go's for a panic in a function with one deferred

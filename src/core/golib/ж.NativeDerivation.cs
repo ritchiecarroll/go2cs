@@ -187,6 +187,13 @@ internal static class NativeDerivation
         _ => 0
     };
 
+    // The pointer to the Go value that a pointer to its memory was derived from, where the two name one place: &t.a[0] for the
+    // *[16]byte that `(*[16]byte)(unsafe.Pointer(&t.a[0]))` is, and for its &b[0]. Null for any other.
+    internal static INilPointer? SourceAtSamePlace(object box) =>
+        box is INativeIdentity { NativeIdentityOrZero: not 0 } && SourceOf(box) is { } source && PlaceOf(box) == GoReflect.ArrayPlaceToken(source, 0)
+            ? source
+            : null;
+
     // The hold on the number field a pointer to native memory was cut or moved from, or null. Such a pointer's number is its
     // place in the field's variable, as the field's own is (FieldPlaces.cs).
     internal static FieldHold? HeldFieldOf(object? root) => root is null ? null : HeldSource(root) as FieldHold;

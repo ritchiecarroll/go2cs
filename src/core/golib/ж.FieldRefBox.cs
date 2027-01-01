@@ -542,7 +542,9 @@ internal interface IFirstFieldView
 
     // The source this view is the first field of: the field's Go offset in its source is 0. An offset the Go
     // layout cannot resolve (-1) is not 0, so an unknown layout never claims a parent.
-    object? IFirstFieldView.FirstFieldParent => GoFieldOffsetOf(m_source, m_token) == 0 ? m_source : null;
+    object? IFirstFieldView.FirstFieldParent => StartsIn;
+
+    internal override object? StartsIn => GoFieldOffsetOf(m_source, m_token) == 0 ? m_source : null;
 
     private bool OrderTokenIsExact => (IdentityFacts & FactExact) != 0;
 

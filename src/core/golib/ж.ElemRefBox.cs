@@ -47,8 +47,9 @@ namespace go;
     private readonly T[]? m_backing;
 
     // The FOREIGN arm: the ORIGINAL collection, deref'd through its own indexer as before the
-    // split; identity ops canonicalize per call. Null when the fast arm is in effect.
-    private readonly IArray? m_foreign;
+    // split; identity ops canonicalize per call. On the fast arm this is the pointer to the array whose first element this is
+    // (StartsIn), or null.
+    private readonly object? m_foreign;
 
     private readonly nint m_index;
 
@@ -108,6 +109,28 @@ namespace go;
         // Leaf-ctor counting per the B1 split — same charge as before it.
         AllocationCounter.Count();
     }
+
+    /// <summary>The first element of the array that <paramref name="pointer"/> names.</summary>
+    /// <remarks>
+    /// A defined array type's backing, which the caller has published (<see cref="ж{T}.at{Telem}(nint)"/>), is what its own
+    /// indexer reads, so the element goes on the fast arm as an unnamed array's does. An array type is a C# struct; the words of
+    /// an array of pointers in C's memory are a class, with no backing.
+    /// </remarks>
+    internal ElemRefBox(IArray array, object pointer) : this(array, 0)
+    {
+        if (m_backing is null && array is ValueType && array is not ISlice and { IsMemoryWindow: false, Source: T[] backing })
+        {
+            m_backing = backing;
+            m_index = array.WindowLow;
+        }
+
+        if (m_backing is not null)
+            m_foreign = pointer;
+    }
+
+    // An array's first element and the array are one address, and so is a struct the array is the first field of:
+    // `(*holder)(unsafe.Pointer(&h.a[0])) == h`. Only the pointer to the array knows the struct.
+    internal override object? StartsIn => m_backing is not null ? m_foreign : null;
 
     // The CONCRETE-header constructors (builtin's `Ꮡ(slice<T>, i)` / `Ꮡ(array<T>, i)` overloads,
     // 2026-09-05): the same fast arm the IArray ctor takes for these two kinds, reached WITHOUT
@@ -288,7 +311,7 @@ namespace go;
     object? INativeViewAnchor.AnchoredRoot =>
         m_foreign is slice<T> native && native.IsNativeBacked ? NativeSliceAnchors<T>.Of(native) : null;
 
-    private protected override bool NumberIsItsPlace => m_foreign is not null && NativeDerivation.HeldFieldOf(((INativeViewAnchor)this).AnchoredRoot) is not null;
+    private protected override bool NumberIsItsPlace => m_backing is null && NativeDerivation.HeldFieldOf(((INativeViewAnchor)this).AnchoredRoot) is not null;
 
     private protected override nuint registerPlace() => FieldPlaces.RegisterDerived(this, NativeDerivation.HeldFieldOf(((INativeViewAnchor)this).AnchoredRoot)!);
 
@@ -497,8 +520,8 @@ namespace go;
     // would turn pointer arithmetic into a nil pointer), and PrintPointer probes it to display an
     // out-of-range element reference (one-past-the-end, empty backing) without dereferencing.
     internal override (IArray, int)? ArrayRef =>
-        m_foreign is not null ? (m_foreign, (int)m_index) :
-        m_backing is not null ? (new array<T>(m_backing), (int)m_index) : null;
+        m_backing is not null ? (new array<T>(m_backing), (int)m_index) :
+        m_foreign is IArray foreign ? (foreign, (int)m_index) : null;
 
     // cgo .5 item 2, the void door (GoCgoArgs.PinVoidPointer): an element of managed storage of pointer boxes crosses as
     // a word mirror of the whole backing array. An element of a native window has a native address and crosses by it.
@@ -568,15 +591,19 @@ namespace go;
             return null;
         }
 
+        // A struct that begins with an array, over an element whose struct is not known (StartsIn): `s := h.a[:]`, then
+        // `(*holder)(unsafe.Pointer(&s[0])).n`. The array's storage ends before the field n, so that field is refused by name.
+        NativeExtent? extent = PointerExtensions.BeginsWithArray<TDst>() ? pin.Extent : null;
+
         // §4's uniform retention: a native box minted from managed storage retains its source.
-        return new NativeBox<TDst>((nuint)referent, pin, retainedSource: this);
+        return new NativeBox<TDst>((nuint)referent, pin, retainedSource: this, false, extent ?? NativeDerivation.ExtentOf(this));
     }
 
     // The canonical (storage, absolute index) pair: the stored fast pair when the constructor
     // proved deref-equivalence, the per-call walk otherwise — today's cost on today's arms.
     private (object storage, nint element) CanonicalPair()
     {
-        return m_backing is not null ? (m_backing, m_index) : Canonical(m_foreign!, (int)m_index);
+        return m_backing is not null ? (m_backing, m_index) : Canonical((IArray)m_foreign!, (int)m_index);
     }
 
     // The five-arm canonical resolution, verbatim from the pre-split box: a re-sliced view or an

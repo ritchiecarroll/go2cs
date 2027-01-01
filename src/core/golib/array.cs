@@ -89,6 +89,8 @@ namespace go;
 
     object IGoReflectSequence.ReflectElementAlias(int index) => new ElemRefBox<T>((IArray)this, index);
 
+    object IGoReflectSequence.ReflectFirstElementOf(object pointer) => new ElemRefBox<T>((IArray)this, pointer);
+
     object? IGoReflectSequence.ReflectFirstElement() => this[0];
 
     // Element 0's length, read in place: every array<E> has the same layout whatever E is (the backing
@@ -131,6 +133,11 @@ public partial interface IGoReflectSequence
 
     /// <summary>An element-alias box over element <paramref name="index"/> of this (detached) sequence value.</summary>
     object ReflectElementAlias(int index);
+
+    /// <summary>
+    /// The same for element 0 of the array that <paramref name="pointer"/> names, which the element remembers: <c>(*holder)(unsafe.Pointer(&amp;h.a[0])) == h</c>. New in 1.26.12.4.
+    /// </summary>
+    object ReflectFirstElementOf(object pointer) => ReflectElementAlias(0);
 
     /// <summary>Element 0, as <see cref="object"/>.</summary>
     object? ReflectFirstElement();
@@ -428,7 +435,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
             if (length > available && length <= outer * backing.Length)
                 return new RefusedArrayBox<array<T>>(element, length);
 
-            return new StandardBox<array<T>>(new array<T>(backing, (int)index, (int)(length < available ? length : available)));
+            return windowBox(backing, index, length < available ? length : available, element.StartsIn);
         }
 
         // An element in NATIVE memory -- a native box, or an element of a native window such as an array field of a
@@ -486,7 +493,19 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
         nint window = Math.Min(length, available);
 
-        return window == array.Length ? p : new StandardBox<array<T>>(new array<T>(backing, (int)low, (int)window));
+        return window == array.Length ? p : windowBox(backing, low, window, p.StartsIn ?? p);
+    }
+
+    // The pointer to `length` elements of `backing` from `low`. Where the element there is the first one of an array, `outer` is the
+    // pointer to that array (ж.StartsIn), and the new pointer keeps it: for
+    // `p := (*[2]int64)(unsafe.Pointer(&t.a[0]))`, `(*more)(unsafe.Pointer(p))` is t. A pointer to the same array is that pointer.
+    private static ж<array<T>> windowBox(T[] backing, nint low, nint length, object? outer)
+    {
+        array<T> window = new(backing, (int)low, (int)length);
+
+        return outer is null ? new StandardBox<array<T>>(window) :
+               outer is ж<array<T>> whole && whole.TryArrayStart(out IArray array, out _, out _) && array.Length == length ? whole :
+               new StandardBox<array<T>>.InsideAnother(window, outer);
     }
 
     private static nuint nativeElementAddress(ж<T> element) =>
