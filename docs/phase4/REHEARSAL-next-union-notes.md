@@ -526,3 +526,6 @@ NEXT BRANCH claude/c1-union-third 053c9d66bb (tree c1-gt) = 1b80e17967 + P5 fb86
 ## 2027-01-01 19:30Z (clock)
 un12 green on 17519e51e7 (GenTests 1418, GolibTests Release 4698, libraries linux+windows 0/0, five rows). un13 runs on 1b80e17967.
 claude/c1-union-third e38c0b8005: + R 23e5731b15 (J626). un15.sh converts all rows there (tree c1-gt, h/go2cs-un15). After it: goldens, recite4 against 1b80e17967, docsamples -base e38c0b8005 -target HEAD after the commit, internal tests, libraries, GenTests, GolibTests, converter package, std conversion.
+
+## 2027-01-01 19:34Z (clock)
+UNION claude/c1-next-union = 1b80e17967, reported to COORD as the tip for the second whole battery. Next: claude/c1-union-third e38c0b8005 (un15.sh running).
