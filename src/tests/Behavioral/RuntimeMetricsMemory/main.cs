@@ -10,6 +10,7 @@ using ꓸꓸꓸstring = variadic<@string>;
 partial class main_package {
 
 internal static slice<slice<byte>> keep;
+internal static slice<byte> small;
 
 internal static map<@string, metrics.Value> read(params ꓸꓸꓸstring namesʗp) {
     var names = namesʗp.sslice();
@@ -40,7 +41,34 @@ internal static uint64 /*n*/ count(ref metrics.Float64Histogram h) {
     return n;
 }
 
+internal static nint /*wrong*/ often() {
+    nint wrong = default;
+
+    var samples = slice<metrics.Sample>([new(Name: "/memory/classes/heap/objects:bytes")]);
+    ref var m = ref heap(new Δruntime.MemStats(), out var Ꮡm);
+    uint64 last = default;
+
+    for (nint i = 0; i < 200; i++) {
+        for (nint j = 0; j < 5000; j++) {
+            small = new slice<byte>(1024);
+            metrics.Read(samples);
+        }
+
+        Δruntime.ReadMemStats(Ꮡm);
+
+        if (m.TotalAlloc <= last || m.TotalAlloc > (uint64)1 << 40) {
+            wrong++;
+        }
+
+        last = m.TotalAlloc;
+    }
+
+    return wrong;
+}
+
 internal static void main() {
+    fmt.Println("rounds of many reads with a wrong count:", often());
+
     for (nint i = 0; i < 64; i++) {
         keep = append(keep, new slice<byte>((1 << 20)));
     }
