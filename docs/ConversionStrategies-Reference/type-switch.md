@@ -215,7 +215,7 @@ parameter (`case [2]T:`). Any other
 label that holds an unnamed array takes the `when`-guard form through `_<T>`, with the lengths an
 [assertion](empty-interface.md#an-assertion-states-the-array-lengths-of-its-type) to the type states:
 
-<!-- source: src/tests/Behavioral/AssertExactType/main.cs.target:184-205 -->
+<!-- source: src/tests/Behavioral/AssertExactType/main.cs.target:185-206 -->
 ```csharp
     case array<nint> x when x.Length == 2: {
         x = x.Clone();

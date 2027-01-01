@@ -980,7 +980,7 @@ literal or local function carries the attribute `[GoSigDims("func([5])")]`.
 ```go
 func nestedDecl(f func([2]uintptr, M) [2]uintptr, a0 [2]uintptr) [2]uintptr { return f(a0, M{}) }
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:25 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:26 -->
 ```csharp
 internal static partial /*[2]*/ array<uintptr> nestedDecl(/*func([2],)([2])*/ Func<array<uintptr>, M, array<uintptr>> f, /*[2]*/ array<uintptr> a0) {
 ```
@@ -1008,7 +1008,7 @@ the type argument's length, so `GoSigDims.Union` joins what the declaration and 
 ```go
 func retArr() [4]int32 { return [4]int32{} }
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:43 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:44 -->
 ```csharp
 internal static /*[4]*/ array<int32> retArr() { return new int32[]{}.array(4); }
 ```
@@ -1016,7 +1016,7 @@ internal static /*[4]*/ array<int32> retArr() { return new int32[]{}.array(4); }
 ```go
 func mixed(f func(int, [1]uint32, float64, M) (int, [1]uint32, float64), a0 int, a1 [1]uint32, a2 float64) (int, [1]uint32, float64) {
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:31 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:32 -->
 ```csharp
 internal static partial (nint, /*[1]*/ array<uint32>, float64) mixed(/*func(,[1],,)(,[1],)*/ Func<nint, array<uint32>, float64, M, (nint, array<uint32>, float64)> f, nint a0, /*[1]*/ array<uint32> a1, float64 a2) {
 ```
@@ -1024,15 +1024,15 @@ internal static partial (nint, /*[1]*/ array<uint32>, float64) mixed(/*func(,[1]
 ```go
 show("lambda result Out(0).Len", func() any { return reflect.TypeOf(func() [3]int { return [3]int{} }).Out(0).Len() })
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:153 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:154 -->
 ```csharp
-    show("lambda result Out(0).Len", [GoFunc("main.func21")] () => reflect.TypeOf([GoFunc("main.func21.1")] [return: GoSigDims("func()([3])")] array<nint> () => new nint[]{}.array(3)).Out(0).Len());
+    show("lambda result Out(0).Len", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func21")] () => reflect.TypeOf([GoFunc("main.func21.1")] [return: GoSigDims("func()([3])")] array<nint> () => new nint[]{}.array(3)).Out(0).Len());
 ```
 
 ```go
 type IR interface{ Get() [4]int32 }
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:21-23 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:22-24 -->
 ```csharp
 partial interface IR {
     [return: GoSigDims("func()([4])")] array<int32> Get();
@@ -3358,7 +3358,7 @@ a channel send, and an `any` field or element of a composite literal.
 	row("c4 var sp []*[4]int", sp, reflect.TypeOf([]*[4]int{new([4]int)}))
 ```
 
-<!-- source: src/tests/Behavioral/ReflectNilSliceDims/main.cs.target:74, 94, 100 -->
+<!-- source: src/tests/Behavioral/ReflectNilSliceDims/main.cs.target:75, 95, 101 -->
 ```csharp
     row("1d var sn [][2]byte", sn.OrTypedNil(2L), sa);
 …
@@ -3469,14 +3469,14 @@ type PS []*[4]int
     ps := PS{nil}
 ```
 
-<!-- source: src/tests/Behavioral/ReflectSliceArrayPtrDims/main.cs.target:32,44 -->
+<!-- source: src/tests/Behavioral/ReflectSliceArrayPtrDims/main.cs.target:33,45 -->
 ```csharp
     var sl = GoReflect.WithElemDims(slice<ж<array<nint>>>([default]), 4);
 …
     var mk = GoReflect.WithElemDims(new slice<ж<array<nint>>>(2), 4);
 ```
 
-<!-- source: src/tests/Behavioral/ReflectSliceArrayPtrDims/main.cs.target:55 -->
+<!-- source: src/tests/Behavioral/ReflectSliceArrayPtrDims/main.cs.target:56 -->
 ```csharp
     var ps = new PS(GoReflect.WithElemDims(new ж<array<nint>>[]{default}.slice(), 4));
 ```

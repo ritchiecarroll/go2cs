@@ -358,7 +358,7 @@ func viaParam(h *holder) func() int {
 <!-- source: src/tests/Behavioral/MethodValueInClosure/main.cs.target:23-29 -->
 ```csharp
 internal static Func<nint> viaParam(ж<holder> h) {
-    return [GoFunc("viaParam.func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("viaParam.func1")] () => {
         var recvʗ1 = h.Value.attrs;
         var f = () => recvʗ1.Kind();
         return f();
@@ -650,7 +650,7 @@ The named delegate is taken **only** for a signature that leads back to the type
 tg := c.Get
 var f func() int = tg
 ```
-<!-- source: src/tests/Behavioral/DefinedFuncTypeIdentity/methodvalue.cs.target:77, 89 -->
+<!-- source: src/tests/Behavioral/DefinedFuncTypeIdentity/methodvalue.cs.target:78, 90 -->
 ```csharp
     var tg = [GoWrapper("counter.Get-fm")] () => cʗ1.Get();
     ...
@@ -772,7 +772,7 @@ emission casts it to its delegate type, and the cast and the lambda each take th
 ```go
 fmt.Println((func() string)(r.Name)(), (func() string)(b.Name)(), (func() string)(s.Name)())
 ```
-<!-- source: src/tests/Behavioral/WitnessMethodValue/main.cs:231-232 -->
+<!-- source: src/tests/Behavioral/WitnessMethodValue/main.cs:232-233 -->
 ```csharp
 var rʗ4 = r.ΔClone();
 fmt.Println(((Func<@string>)([GoWrapper("row.Name-fm")] () => rʗ4.Name()))(), ((Func<@string>)(b.Name))(), ((Func<@string>)(s.Name))());

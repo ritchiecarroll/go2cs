@@ -256,7 +256,7 @@ type Queue[T any] struct {
 	q.last = struct{ v T }{v}
 ```
 
-<!-- source: src/tests/Behavioral/GenericUnnamedStructFields/main.cs.target:16-28, 33-35 -->
+<!-- source: src/tests/Behavioral/GenericUnnamedStructFields/main.cs.target:17-29, 34-36 -->
 ```csharp
 partial struct Queue_items<T> /*dyn*/ {
     internal T v;
@@ -1111,7 +1111,7 @@ pointer := func() error { return &fail{} }
 wider := func() any { return error(fail{}) }
 constant := func() any { return 5 }
 ```
-<!-- source: src/tests/Behavioral/AssertExactType/main.cs.target:438-440 -->
+<!-- source: src/tests/Behavioral/AssertExactType/main.cs.target:439-441 -->
 ```csharp
 var pointer = [GoFunc("literals.func2")] error () => new failжerror(Ꮡ(new fail()));
 var wider = [GoFunc("literals.func3")] any () => (error)new fail();
@@ -1937,7 +1937,7 @@ converts to its underlying signature's delegate:
 
 <!-- source: src/tests/Behavioral/DefinedFuncTypeCopy/main.cs.target:52-55 -->
 ```csharp
-internal static void deferred(Cleanup c) { GoFrame ᒐ = default; try {
+internal static partial void deferred(Cleanup c) { GoFrame ᒐ = default; try {
     defer((c is {} fnᴛ1 ? new Action<@string>(fnᴛ1) : null), (@string)"deferred", ref ᒐ);
     fmt.Println("defer: body runs first");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -1979,14 +1979,14 @@ func plain[T any](h func() T) T {
 	return f()
 ```
 
-<!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.cs.target:11-13 -->
+<!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.cs.target:12-14 -->
 ```csharp
 internal static partial T plain<T>(Func<T> h) {
     gf<T> f = (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null);
     return f();
 ```
 
-<!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.cs.target:34 -->
+<!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.cs.target:35 -->
 ```csharp
     return callee<T>((h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null));
 ```
@@ -1997,7 +1997,7 @@ func nestedGeneric[T any](h func() T) T {
 	fs := [][]gf[T]{{h}, {h, h}}
 ```
 
-<!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.cs.target:113-114 -->
+<!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.cs.target:114-115 -->
 ```csharp
 internal static partial T nestedGeneric<T>(Func<T> h) {
     var fs = slice<slice<gf<T>>>([[(h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null)], [(h is {} fnᴛ2 ? new gf<T>(fnᴛ2) : null), (h is {} fnᴛ3 ? new gf<T>(fnᴛ3) : null)]]);
@@ -2079,7 +2079,7 @@ hold other local types. A local func type that mentions itself names its lifted 
 ```go
 	type loop func(int) loop
 ```
-<!-- source: src/tests/Behavioral/LocalFuncTypeDeclarations/LocalFuncTypeDeclarations.cs.target:42 -->
+<!-- source: src/tests/Behavioral/LocalFuncTypeDeclarations/LocalFuncTypeDeclarations.cs.target:43 -->
 ```csharp
 [GoLocalName("loop")] internal delegate Run_loop Run_loop(nint _Δp0);
 ```

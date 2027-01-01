@@ -891,7 +891,7 @@ pointer. A label takes the box, as the tag does (`switchTagExprContexts`), in ev
 with an interface then takes what an operand of `==` takes (`boxPointerIntoEmptyInterface`), so a nil pointer is not
 taken for a nil interface:
 
-<!-- source: src/tests/Behavioral/AnyFromInterfacePointerCompare/switchlabels.cs.target:169-179 -->
+<!-- source: src/tests/Behavioral/AnyFromInterfacePointerCompare/switchlabels.cs.target:170-180 -->
 ```csharp
 internal static @string labelReceiver(this ж<sq> Ꮡs, shape o) {
     switch (o) {

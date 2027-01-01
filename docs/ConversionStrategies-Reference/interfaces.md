@@ -846,7 +846,7 @@ pointer-receiver `List` promoted from it. The pointer embed's value already is t
 pointer-receiver method the converter calls the method on that field whenever any later hop is an unexported
 embed of a foreign package, and the foreign package's own descent shim does the rest; an exported tail keeps the
 `.of(…)` view:
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:122-126, 142-149 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:123-127, 143-150 -->
 ```csharp
     e.Client.Add(podAˢ);
     e.Client.Add(nodeBˢ);
@@ -872,7 +872,7 @@ first hop that is an unexported embed of a foreign package: that field is `inter
 holding it is declared in the field's own package, which forwards the method on it. The same holds through a
 value embed, a third package and a local pointer embed. A method value copies the struct the path ends at,
 which copies the embed the method is declared on, as Go's binding does:
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:166-169 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:167-170 -->
 ```csharp
     var recvʗ2 = p.Plain.Value;
     var read = [GoWrapper("counter.Read-fm", "PromotedPointerEmbedUnexportedTail/lib")] () => recvʗ2.Read();
@@ -885,7 +885,7 @@ CS0122.
 Where a POINTER lies beyond that hop, a copy of the struct would share the value Go copies, so the path cannot
 end there. When the next hop is an exported field that Go promotes onto that struct, the path names it from the
 struct and skips the hidden hop (`ch.Total` through `Chain{ link }`, `link{ *Tally }`):
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:176-177 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:177-178 -->
 ```csharp
     var recvʗ3 = ch.Chain.Value.Tally.Value;
     var cht = [GoWrapper("Tally.Total-fm", "PromotedPointerEmbedUnexportedTail/lib")] () => recvʗ3.Total();
@@ -2333,7 +2333,7 @@ from there. Where it does not, Go promotes the methods all the same, along the p
 `Conn{ net.Conn; … }`), or a name that a field, a method or a second embed of the struct hides. Each such method takes a
 forwarder that calls it on the struct's own embed, which has the method by its own record or forwarder:
 
-<!-- source: src/tests/Behavioral/EmbeddedIfaceSecondAssert/EmbeddedIfaceSecondAssert.cs.target:273 -->
+<!-- source: src/tests/Behavioral/EmbeddedIfaceSecondAssert/EmbeddedIfaceSecondAssert.cs.target:274 -->
 ```csharp
 [global::go.GoPromoted(Depth = 2)] public static (nint, error) Read(this PointerDoc recvᴛ, slice<byte> p) => recvᴛ.Reader.Value.Read(p);
 ```
@@ -2415,7 +2415,7 @@ struct or its box did not compile. Each now names the embedded field Go selects 
 
 - **The method value**, from a struct value as from a pointer. Go saves the interface value, and so does a method group over the field:
 
-<!-- source: src/tests/Behavioral/PromotedInterfaceReceiver/main.cs.target:125-126 -->
+<!-- source: src/tests/Behavioral/PromotedInterfaceReceiver/main.cs.target:126-127 -->
 ```csharp
     var fromValue = d.Speaker.Speak;
     var fromPointer = (Ꮡd).Value.Speaker.Speak;
@@ -2551,7 +2551,7 @@ internal partial interface main_d /*dyn*/ {
     nint Foo();
 }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(((main_type)(new v(1))).String());
 
     var (s, ok) = ((main_type)(new v(2)))._<fmt.Stringer>(ᐧ);

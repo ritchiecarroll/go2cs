@@ -92,7 +92,7 @@ func store(vals ...int) {
 	*p = append(*p, 9)
 	fmt.Println("store", vals, len(vals), p == &vals)
 ```
-<!-- source: src/tests/Behavioral/VariadicParamAddress/main.cs.target:12-17 -->
+<!-- source: src/tests/Behavioral/VariadicParamAddress/main.cs.target:13-18 -->
 ```csharp
 internal static void store(params ꓸꓸꓸnint valsʗp) {
     ref var vals = ref heap(valsʗp.slice(), out var Ꮡvals);

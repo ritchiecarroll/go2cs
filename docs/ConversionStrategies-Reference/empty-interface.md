@@ -600,7 +600,7 @@ A Go array's length is part of its type: `v.([4]int)` fails for a `[3]int`. C# s
 `array<E>`, so the C# type test cannot tell the two apart. The assertion therefore states the lengths, and golib
 compares them with the value's:
 
-<!-- source: src/tests/Behavioral/AssertExactType/main.cs.target:36-40 -->
+<!-- source: src/tests/Behavioral/AssertExactType/main.cs.target:37-41 -->
 ```csharp
     var m = new map<@string, any>{["id"] = array<byte>(16, [1]), ["sum"] = array<byte>(32, [2])};
     var (id, isID) = m["sum"]._<array<byte>>(ᐧ, 16);

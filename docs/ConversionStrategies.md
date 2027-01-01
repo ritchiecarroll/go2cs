@@ -359,7 +359,7 @@ func bindAdd(a *accum) {
 	fmt.Println("bound add:", add(5), add(7)) // 5 12
 }
 ```
-<!-- source: src/tests/Behavioral/GoCallVariations/GoCallVariations.cs.target:43-55 -->
+<!-- source: src/tests/Behavioral/GoCallVariations/GoCallVariations.cs.target:44-56 -->
 ```csharp
 partial struct accum {
     internal nint total;
@@ -408,7 +408,7 @@ acc := &accum{}
 bindAdd(acc)
 fmt.Println("accum total:", acc.total) // 12
 ```
-<!-- source: src/tests/Behavioral/GoCallVariations/GoCallVariations.cs.target:36-38 -->
+<!-- source: src/tests/Behavioral/GoCallVariations/GoCallVariations.cs.target:37-39 -->
 ```csharp
 …
     var acc = Ꮡ(new accum());
@@ -531,7 +531,7 @@ func GetPrintLn() func(string) {
 	}
 }
 ```
-<!-- source: src/tests/Behavioral/GoCallVariations/GoCallVariations.cs.target:57-61 -->
+<!-- source: src/tests/Behavioral/GoCallVariations/GoCallVariations.cs.target:58-62 -->
 ```csharp
 public static Action<@string> GetPrintLn() {
     return [GoFunc("GetPrintLn.func1")] (@string src) => {
@@ -2383,7 +2383,7 @@ too, so `%T` reports `int8`, not `int32`. Here `a` is an `int8` holding 100, so 
 ```go
 var x any = a + a
 ```
-<!-- source: src/tests/Behavioral/NarrowArithmeticSinks/main.cs.target:63 -->
+<!-- source: src/tests/Behavioral/NarrowArithmeticSinks/main.cs.target:64 -->
 ```csharp
 any x = (int8)(a + a);
 ```
@@ -3358,7 +3358,7 @@ func Scale[S ~[]E, E Integer](s S, c E) S {
 	return r
 }
 ```
-<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:28-37 -->
+<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:29-38 -->
 ```csharp
 public static S Scale<S, E>(S s, E c)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
@@ -4256,7 +4256,7 @@ func open(name string) (c *Conn) {
 	return &Conn{name}
 }
 ```
-<!-- source: src/tests/Behavioral/NamedResultReadAfterReturn/main.cs.target:20-27 -->
+<!-- source: src/tests/Behavioral/NamedResultReadAfterReturn/main.cs.target:21-28 -->
 ```csharp
 internal static ж<Conn> /*c*/ open(@string name) {
     ж<Conn> c = default;
@@ -4840,7 +4840,7 @@ func valueCopy(src []byte) [4]byte {
 	return a
 }
 ```
-<!-- source: src/tests/Behavioral/SliceToArrayPointerAlias/main.cs.target:8-20 -->
+<!-- source: src/tests/Behavioral/SliceToArrayPointerAlias/main.cs.target:9-21 -->
 ```csharp
 internal static void writeThrough(slice<byte> dst) {
     var d = Ꮡ(array<byte>.Alias(dst, 4));
@@ -5714,7 +5714,7 @@ func totalArea[S Shape](shapes []S) float64 {
 ```
 <!-- source: src/tests/Behavioral/GenericInterfaceConstraint/GenericInterfaceConstraint.cs.target:46-101 -->
 ```csharp
-internal static float64 totalArea<S, SΔShape>(slice<S> shapes)
+internal static partial float64 totalArea<S, SΔShape>(slice<S> shapes)
     where SΔShape : struct, ShapeΔshape<S>
 {
     float64 sum = default;
@@ -5994,7 +5994,7 @@ func halveN[Int ~int32 | ~int64](n Int) Int {
 	return Int(uint64(n) / 2)
 }
 ```
-<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:263-270 -->
+<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:264-271 -->
 ```csharp
 internal static Int halveN<Int>(Int n)
     where Int : /* ~int32 | ~int64 */ IAdditionOperators<Int, Int, Int>, ISubtractionOperators<Int, Int, Int>, IMultiplyOperators<Int, Int, Int>, IDivisionOperators<Int, Int, Int>, IIncrementOperators<Int>, IDecrementOperators<Int>, IUnaryNegationOperators<Int, Int>, IModulusOperators<Int, Int, Int>, IBitwiseOperators<Int, Int, Int>, IShiftOperators<Int, int, Int>, IEqualityOperators<Int, Int, bool>, IComparisonOperators<Int, Int, bool>, new()
@@ -6897,7 +6897,7 @@ type reader func() int
 
 func (f reader) sum(extra int) int { return f() + extra }
 ```
-<!-- source: src/tests/Behavioral/MethodExpression/main.cs.target:62-64 -->
+<!-- source: src/tests/Behavioral/MethodExpression/main.cs.target:63-65 -->
 ```csharp
 internal delegate nint reader();
 
@@ -6924,7 +6924,7 @@ func returnsAFunction() Stringy {
 	}
 }
 ```
-<!-- source: src/tests/Behavioral/LambdaFunctions/LambdaFunctions.cs.target:7-22 -->
+<!-- source: src/tests/Behavioral/LambdaFunctions/LambdaFunctions.cs.target:8-23 -->
 ```csharp
 public delegate @string Stringy();
 …
@@ -6952,9 +6952,9 @@ func p2() {
 	fmt.Println("P2:", add(1, 2), add(3, 4))
 }
 ```
-<!-- source: src/tests/Behavioral/LocalFunctionEmission/main.cs.target:37-42 -->
+<!-- source: src/tests/Behavioral/LocalFunctionEmission/main.cs.target:38-43 -->
 ```csharp
-internal static void p2() {
+internal static partial void p2() {
     nint @base = 10;
     [GoFunc("p2.func1")] nint add(nint a, nint b) => a + b + @base;
     @base = 20;
@@ -6983,9 +6983,9 @@ func p4() {
 	fmt.Println("P4:", f(), next(), c)
 }
 ```
-<!-- source: src/tests/Behavioral/LocalFunctionEmission/main.cs.target:58-67 -->
+<!-- source: src/tests/Behavioral/LocalFunctionEmission/main.cs.target:59-68 -->
 ```csharp
-internal static void p4() {
+internal static partial void p4() {
     nint c = 0;
     var next = [GoFunc("p4.func1")] () => {
         c++;
@@ -7029,14 +7029,14 @@ func probeA1() {
 	fmt.Println("A1:", t.total, t.log)
 }
 ```
-<!-- source: src/tests/Behavioral/ClosureWriteVisibility/main.cs.target:7-25 -->
+<!-- source: src/tests/Behavioral/ClosureWriteVisibility/main.cs.target:8-26 -->
 ```csharp
 partial struct Tally {
     internal nint total;
     internal @string log;
 }
 …
-internal static void probeA1() {
+internal static partial void probeA1() {
     ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);
     [GoFunc("probeA1.func1")] void bump() {
         Ꮡt.Value.total += 100;
@@ -7064,9 +7064,9 @@ func probeA3() {
 	fmt.Println("A3:", get())
 }
 ```
-<!-- source: src/tests/Behavioral/ClosureWriteVisibility/main.cs.target:34-40 -->
+<!-- source: src/tests/Behavioral/ClosureWriteVisibility/main.cs.target:35-41 -->
 ```csharp
-internal static void probeA3() {
+internal static partial void probeA3() {
     ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);
     t.total += 2;
     var tʗ1 = t;
@@ -7357,7 +7357,7 @@ func g1() {
 ```
 <!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:21-28 -->
 ```csharp
-internal static void g1() {
+internal static partial void g1() {
     slice<Func<nint>> fs = default;
     for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
         var i = iᴛ1;
@@ -7398,7 +7398,7 @@ func g2() {
 ```
 <!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:30-46 -->
 ```csharp
-internal static void g2() {
+internal static partial void g2() {
     slice<Func<nint>> fs = default;
     for (nint iᴛ1 = 0; iᴛ1 < 6; iᴛ1++) {
         var i = iᴛ1;
@@ -7471,7 +7471,7 @@ func rangeSliceClosure() {
 ```
 <!-- source: src/tests/Behavioral/LoopVarPreGo122/main.cs.target:92-109 -->
 ```csharp
-internal static void rangeSliceClosure() {
+internal static partial void rangeSliceClosure() {
     slice<Func<@string>> fs = default;
     {
         nint i = default;
@@ -7511,12 +7511,12 @@ func countdown(n int) Seq[int] {
 	}
 }
 ```
-<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:113-125 -->
+<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:114-126 -->
 ```csharp
 public delegate void Seq<V>(Func<V, bool> yield);
 …
 internal static Seq<nint> countdown(nint n) {
-    return [GoFunc("countdown.func1")] (Func<nint, bool> yield) => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("countdown.func1")] (Func<nint, bool> yield) => {
         for (nint i = n; i > 0; i--) {
             if (!yield(i)) {
                 return;
@@ -7541,7 +7541,7 @@ for v := range countdown(5) {
 }
 fmt.Println(sum)
 ```
-<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:176-189 -->
+<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:177-190 -->
 ```csharp
 nint sum = 0;
 // for v := range countdown(5)
@@ -7589,9 +7589,9 @@ func find2(n int, want int) (int, string) {
 	return -1, ""
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredShapes/main.cs.target:80-101 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredShapes/main.cs.target:81-102 -->
 ```csharp
-internal static (nint, @string) find2(nint n, nint want) {
+internal static partial (nint, @string) find2(nint n, nint want) {
     nint retᴛ1 = default;
     @string retᴛ2 = default;
     // for i, s := range pairs(n)
@@ -7641,15 +7641,15 @@ Outer:
 	return seen
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:50-80 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:51-81 -->
 ```csharp
-internal static slice<nint> continueOuter(nint n) {
+internal static partial slice<nint> continueOuter(nint n) {
     ref var seen = ref heap<slice<nint>>(out var Ꮡseen);
     // Outer: for i := range count(n)
     var seqᴛ1 = count(n);
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
-    seqᴛ1([GoFunc("continueOuter-range1")] (nint i) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("continueOuter-range1")] (nint i) => {
         rangeᴛ1.Enter();
         // for j := range count(n)
         var seqᴛ2 = count(n);
@@ -8347,7 +8347,7 @@ default:
 	out = "other (not a plain string)"
 }
 ```
-<!-- source: src/tests/Behavioral/PanicRecover/PanicRecover.cs.target:38-60 (the switch is shown without the twelve spaces of its enclosing lambdas) -->
+<!-- source: src/tests/Behavioral/PanicRecover/PanicRecover.cs.target:39-61 (the switch is shown without the twelve spaces of its enclosing lambdas) -->
 ```csharp
 var p = recover();
 switch (p.type()) {
@@ -8805,7 +8805,7 @@ func printSquare(n int) {
 	fmt.Println("Immediate n:", n)
 }
 ```
-<!-- source: src/tests/Behavioral/GoCallVariations/GoCallVariations.cs.target:82-86 -->
+<!-- source: src/tests/Behavioral/GoCallVariations/GoCallVariations.cs.target:83-87 -->
 ```csharp
 internal static partial void printSquare(nint n) {
     goǃ(ᴛ1 => fmt.Println("Go thread square:", ᴛ1), n * n);
@@ -8907,7 +8907,7 @@ func main() {
 	…
 }
 ```
-<!-- source: src/tests/Behavioral/GoCallVariations/GoCallVariations.cs.target:8-41 -->
+<!-- source: src/tests/Behavioral/GoCallVariations/GoCallVariations.cs.target:9-42 -->
 ```csharp
 internal static partial void main() {
     …
@@ -9114,7 +9114,7 @@ ch <- 2
 fmt.Println(<-ch)
 fmt.Println(<-ch)
 ```
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:93-99 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:94-100 -->
 ```csharp
 var ch = new channel<nint>(2);
 
@@ -9179,7 +9179,7 @@ func sendOnly(s chan<- string) {
 	s <- "output"
 }
 ```
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:43-45 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:44-46 -->
 ```csharp
 internal static void sendOnly(channel/*<-*/<@string> s) {
     s.ᐸꟷ("output");
@@ -9200,7 +9200,7 @@ mychanl := make(chan string)
 // function converts bidirectional channel to send only channel
 go sendOnly(mychanl)
 ```
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:190-192 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:191-193 -->
 ```csharp
 var mychanl = new channel<@string>(0);
 
@@ -9232,7 +9232,7 @@ func filter(src <-chan int, dst chan<- int, prime int) {
 	}
 }
 ```
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:64-70 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:65-71 -->
 ```csharp
 internal static void filter(/*<-*/channel<nint> src, channel/*<-*/<nint> dst, nint prime) {
     foreach (var i in src) {
@@ -9280,7 +9280,7 @@ func fibonacci(f, quit chan int) {
 	}
 }
 ```
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:25-41 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:26-42 -->
 ```csharp
 internal static void fibonacci(channel<nint> f, channel<nint> quit) {
     nint x = 0;
@@ -9324,7 +9324,7 @@ func firstMsg(a, b chan string) string {
 	}
 }
 ```
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:220-231 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:221-232 -->
 ```csharp
 internal static @string firstMsg(channel<@string> a, channel<@string> b) {
     var aᴛ1 = a;
@@ -9356,7 +9356,7 @@ func poll(done chan struct{}) string {
 	return "pending"
 }
 ```
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:233-243 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:234-244 -->
 ```csharp
 internal static @string poll(channel<EmptyStruct> done) {
     var doneᴛ1 = done;
@@ -10623,7 +10623,7 @@ func main() {
 ```
 <!-- source: src/tests/Behavioral/ReflectStructTagCopy/main.cs.target:48-60, 90 -->
 ```csharp
-internal static void main() {
+internal static partial void main() {
     var t = reflect.TypeOf(new Δrecord());
 
     for (nint i = 0; i < t.NumField(); i++) {
@@ -10729,7 +10729,7 @@ partial struct holder {
     public aliasIface A;
 }
 
-internal static void main() {
+internal static partial void main() {
     var t = reflect.TypeFor<holder>();
 
     for (nint i = 0; i < t.NumField(); i++) {

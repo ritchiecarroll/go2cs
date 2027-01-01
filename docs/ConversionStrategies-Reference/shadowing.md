@@ -324,7 +324,7 @@ renaming one of them.
 
 <!-- source: src/tests/Behavioral/InitStatementScope/main.cs.target:113-143 -->
 ```csharp
-internal static slice<nint> captures() {
+internal static partial slice<nint> captures() {
     slice<Func<nint>> fns = default;
     nint i = 0;
 loop:
@@ -1202,11 +1202,11 @@ Census rows verified fine with **no action needed** (each proven by a transpile-
 
 A converted package writes a few framework types that its Go source never names: a func type becomes `Action` or `Func<…>`, and a function that defers catches `Exception`. A Go type of the same name is a member of the package class, so C# finds it first, and `Action before` meant the Go struct (CS1955, CS0029, CS0155). In a package that declares such a type, dot-imports one, has a type parameter of that name, or gives an import that name (`import Exception "errors"`), the framework type is written in full. The Go type keeps its name:
 
-<!-- source: src/tests/Behavioral/SystemTypeNameShadows/main.cs.target:20 -->
+<!-- source: src/tests/Behavioral/SystemTypeNameShadows/main.cs.target:21 -->
 ```csharp
 public static System.Action Perform(this ж<Action> Ꮡa, System.Action before) {
 ```
-<!-- source: src/tests/Behavioral/SystemTypeNameShadows/main.cs.target:58 -->
+<!-- source: src/tests/Behavioral/SystemTypeNameShadows/main.cs.target:59 -->
 ```csharp
 } catch (System.Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return err; }
 ```

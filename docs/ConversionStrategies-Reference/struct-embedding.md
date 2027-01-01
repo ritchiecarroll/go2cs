@@ -1541,7 +1541,7 @@ calling the method through the embed path Go's promotion walks:
 
 - **A type declared in a function body takes the entries too.** `type local base` in a function has only promoted methods,
   since Go lets none be declared on it. The type is lifted ahead of the function, and its entries stand beside it:
-  <!-- source: src/tests/Behavioral/LocalDefinedPromotedMethods/main.cs.target:44-50 -->
+  <!-- source: src/tests/Behavioral/LocalDefinedPromotedMethods/main.cs.target:45-51 -->
   ```csharp
   internal partial struct values_local /*@base*/;
 
