@@ -14,6 +14,8 @@
 //  5. Convert's pointer family: (*[N]T)(s) ALIASES the slice's backing; (*B)(p) between pointers whose
 //     pointees have one representation aliases the same storage; nil converts to the destination's
 //     typed nil, dims and all (TestConvert).
+//  6. String of a nil pointer, func and interface names the type, as it does for a value that is not nil;
+//     only the zero Value is "<invalid Value>".
 package main
 
 import (
@@ -281,4 +283,27 @@ func main() {
 	fmt.Println("MyBytesArrayPtr0 identity value/slot/elem:", reflect.TypeOf(MyBytesArrayPtr0(new([0]byte))) == pst.Field(1).Type, reflect.TypeOf(MyBytesArrayPtr0(nil)) == reflect.TypeOf((*MyBytesArrayPtr0)(nil)).Elem(), pst.Field(1).Type.Elem().Len())
 	fmt.Println("ptr slot New re-describes:", reflect.TypeOf(reflect.New(pst.Field(1).Type).Elem().Interface()), reflect.New(pst.Field(0).Type).Elem().Type().Elem().Len())
 
+
+	// --- root 6: String of a value that is nil inside ---
+	nilMap := map[string]*int{"k": nil}
+	nils := struct {
+		P *MyBuffer
+		F func(int) string
+		E error
+		U unsafe.Pointer
+		M map[string]int
+		C chan int
+		S []string
+		T string
+	}{}
+	vn := reflect.ValueOf(nils)
+	for i := 0; i < vn.NumField(); i++ {
+		fmt.Println("String of a nil field:", vn.Field(i).String())
+	}
+	fmt.Println(reflect.ValueOf([]*int{nil}).Index(0).String(), reflect.ValueOf([1]any{}).Index(0).String(),
+		reflect.ValueOf(nilMap).MapIndex(reflect.ValueOf("k")).String(), reflect.ValueOf((*int)(nil)).String())
+	fmt.Println(reflect.Zero(reflect.TypeOf(expectPanic)).String(), reflect.Zero(reflect.TypeOf((*error)(nil)).Elem()).String(),
+		reflect.New(reflect.TypeOf((*int)(nil))).Elem().String())
+	fmt.Println(reflect.ValueOf(nil).String(), reflect.ValueOf(nilMap).MapIndex(reflect.ValueOf("absent")).String(),
+		reflect.ValueOf((*int)(nil)).Elem().String(), reflect.ValueOf([1]any{}).Index(0).Elem().String())
 }
