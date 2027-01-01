@@ -1623,10 +1623,16 @@ namespace go.golib;
             s_profileGate.ExitReadLock();
         }
 
+        // THE ORDER OF THESE THREE IS A PROOF'S PREMISE (MainGoexit.NothingLeft; J674, G's review): the count moves
+        // first, the epoch after it, the system count last. A reader that takes the counts between two equal readings
+        // of the epoch then never misses this goroutine: if it read the count before this line, the epoch moves after
+        // its first reading and before its second. With the epoch first, a reader could take the new epoch, the old
+        // count and the new epoch again, and end a program whose timer had just started this goroutine. The system
+        // count last errs toward one user goroutine too many for a moment, never one too few.
+        Interlocked.Increment(ref s_count);
+
         // A new goroutine moves the deadlock epoch, inside the `go` statement that creates it (Goroutine.Deadlock.cs).
         Interlocked.Increment(ref s_epoch);
-
-        Interlocked.Increment(ref s_count);
 
         if (goroutine.IsSystem)
             Interlocked.Increment(ref s_systemCount);
@@ -1646,10 +1652,14 @@ namespace go.golib;
     {
         if (s_live.TryRemove(goroutine.Id, out _))
         {
-            Interlocked.Decrement(ref s_count);
-
+            // The system count first, the count after it: nothing moves the epoch here, so UserCount (the count
+            // less the system count, read in that order) must never answer one too few while a system goroutine
+            // ends beside a live user goroutine. In this order it answers one too many for a moment, which only
+            // makes a reader look again (MainGoexit.NothingLeft).
             if (goroutine.IsSystem)
                 Interlocked.Decrement(ref s_systemCount);
+
+            Interlocked.Decrement(ref s_count);
         }
     }
 
