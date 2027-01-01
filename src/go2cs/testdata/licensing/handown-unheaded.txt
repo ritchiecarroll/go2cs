@@ -75,6 +75,7 @@ own runtime/linux/nanotime_impl.cs
 own runtime/linux/netpoll_epoll_impl.cs
 own runtime/linux/sigprocmask_impl.cs
 own runtime/linux/stubs2_impl.cs
+own runtime/livestack_impl.cs
 own runtime/malloc_impl.cs
 own runtime/memmove_impl.cs
 own runtime/netpoll_impl.cs

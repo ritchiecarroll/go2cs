@@ -496,6 +496,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckCallersBelowMain() => CheckTarget("CallersBelowMain");
 
     [TestMethod]
+    public void CheckCallersFromDeepDown() => CheckTarget("CallersFromDeepDown");
+
+    [TestMethod]
     public void CheckCallerViaCallDepth() => CheckTarget("CallerViaCallDepth");
 
     [TestMethod]

@@ -4880,7 +4880,7 @@ levels. Anything the IL cannot prove keeps the frames the trace has, and an impl
 nil dereference) inside an inlinee is not covered, since a statement cannot say which instruction faulted. Nothing
 is emitted for this and nothing runs off the panic path. Guarded by GolibTests' `PanicFramesInlinedPanicTests`,
 including the controls where the IL names no single callee.
-<!-- src/core/runtime/managed_impl.cs:6600 (`INLINED PANIC SITES`), :6608 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
+<!-- src/core/runtime/managed_impl.cs:6606 (`INLINED PANIC SITES`), :6614 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
      src/tests/GolibTests/PanicFramesInlinedPanicTests.cs:14 (`AN EXPLICIT PANIC RAISED INSIDE A GO FUNCTION THE JIT INLINED`). -->
 
 ## `runtime.Stack(all: true)` enumerates every goroutine, and each one names the wait it is parked on
@@ -5278,6 +5278,14 @@ its eleven output lines). The suite builds Debug, where nothing is inlined, so t
 run against a **Release** build of the same program — identical output, so the pins hold under the
 optimizing JIT and not merely under the one that could not have broken them. `io`'s validated flatten
 asserts pass unchanged.<!-- 59/59 at the time -->
+
+**The walk reads the top of the stack, and goes on only when it needs more.** Go stops when the buffer is full, so `runtime.Caller(1)` costs the same at any
+depth. .NET's `StackTrace` always takes the whole stack: a log line that asks for its caller paid 650 microseconds 4,000 calls deep. `captureCallers` therefore fills the
+internal class that `StackTrace` itself is filled from (`System.Diagnostics.StackFrameHelper`) and sets its bound, which `StackTrace` leaves open. The frames are
+made by the same constructor, so they are the same frames. A .NET without one of the members, a program published with Native AOT and a process started with
+`GO2CS_WHOLE_STACK=1` take the whole `StackTrace`: the same answer, at the old cost. Guards: GolibTests' `LiveStackTests`, which names a .NET that lacks a member and
+compares the two ways frame by frame (literals, goroutines, a panic in progress, thousands of calls deep); the behavioral row `CallersFromDeepDown`, against Go.
+<!-- src/core/runtime/livestack_impl.cs (`private sealed class LiveStack`). Measured 2027-01-01 on .NET 10.0.15, linux/amd64. -->
 
 **What `Caller` can and cannot honor.** `pc` is the same opaque interned token `Callers` mints, and
 `ok` is exact — including the past-the-stack case, which returns Go's zero values with `ok == false`
