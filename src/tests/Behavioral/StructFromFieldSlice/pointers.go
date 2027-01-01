@@ -66,8 +66,15 @@ func pointerTypes() {
 	t := &T{n: 11}
 	var p P = &t.arr
 	fmt.Println("defined pointer", first(p[:]).n)
+	t = &T{n: 21}
 	r := (*[4]int)(unsafe.Pointer(t))
-	fmt.Println("converted", first(r[:]).n, first((*[4]int)(unsafe.Pointer(t))[:]).n, first((*[4]int)(unsafe.Pointer(&t.arr))[:2]).n)
+	fmt.Println("converted, kept", first(r[:]).n)
+	t = &T{n: 22}
+	fmt.Println("converted", first((*[4]int)(unsafe.Pointer(t))[:]).n)
+	t = &T{n: 24}
+	fmt.Println("converted from an element", first((*[2]int)(unsafe.Pointer(&t.arr[0]))[:]).n)
+	t = &T{n: 23}
+	fmt.Println("converted to its own type", first((*[4]int)(unsafe.Pointer(&t.arr))[:2]).n)
 	a := [4]int{1, 2}
 	fmt.Println("alone", len(sliceOf(&a)), sliceOf(&a)[1])
 	x := &M{n: 12}

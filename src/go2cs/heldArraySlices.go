@@ -254,6 +254,30 @@ func isHeldArray(expr ast.Expr, owners heldArrayOwners, info *types.Info) bool {
 	})
 }
 
+// isElementOfHeldArray reports whether expr is `&t.arr[i]`, t.arr an array in one of owners.
+func isElementOfHeldArray(expr ast.Expr, owners heldArrayOwners, info *types.Info) bool {
+	address, ok := ast.Unparen(expr).(*ast.UnaryExpr)
+
+	if !ok || address.Op != token.AND {
+		return false
+	}
+
+	index, ok := ast.Unparen(address.X).(*ast.IndexExpr)
+
+	return ok && isHeldArray(index.X, owners, info)
+}
+
+// unsafePointerOperand is x of `(*T)(x)`, x an unsafe.Pointer, and of `unsafe.Pointer(x)`, x a pointer.
+func unsafePointerOperand(expr ast.Expr, info *types.Info) (ast.Expr, bool) {
+	call, ok := ast.Unparen(expr).(*ast.CallExpr)
+
+	if !ok || len(call.Args) != 1 || !info.Types[call.Fun].IsType() || isUnsafePointerType(info.TypeOf(call)) == isUnsafePointerType(info.TypeOf(call.Args[0])) {
+		return nil, false
+	}
+
+	return call.Args[0], true
+}
+
 // pointerOf is the pointer type t is, or that a type parameter stands for (`[P *[4]int]`).
 func pointerOf(t types.Type) (*types.Pointer, bool) {
 	if param, ok := types.Unalias(t).(*types.TypeParam); ok {
@@ -275,9 +299,20 @@ func pointerToHeldArray(expr ast.Expr, owners heldArrayOwners, info *types.Info)
 		expr = star.X
 	}
 
-	// `(*[N]byte)(p)[:n:n]`, p an unsafe.Pointer, is a view of the memory p names (arrayPointerViewDoor.go).
-	if call, ok := ast.Unparen(expr).(*ast.CallExpr); ok && len(call.Args) == 1 && info.Types[call.Fun].IsType() && isUnsafePointerType(info.TypeOf(call.Args[0])) {
-		return nil, false
+	// `(*[N]byte)(p)[:n:n]`, p an unsafe.Pointer, is a view of the memory p names (arrayPointerViewDoor.go). But
+	// `(*[4]int)(unsafe.Pointer(&t.arr))[:]` is `(&t.arr)[:]`, and `(*[2]int)(unsafe.Pointer(&t.arr[0]))` starts where t.arr does.
+	if word, ok := unsafePointerOperand(expr, info); ok {
+		pointer, ok := unsafePointerOperand(word, info)
+
+		if !ok {
+			return nil, false
+		}
+
+		if !types.Identical(info.TypeOf(pointer), info.TypeOf(expr)) {
+			return expr, isElementOfHeldArray(pointer, owners, info)
+		}
+
+		expr = pointer
 	}
 
 	t := info.TypeOf(expr)
@@ -364,19 +399,11 @@ func holdsByValue(t, part types.Type, depth int) bool {
 // heldArraySlice converts a slice expression whose operand sliceHeldArraysThroughTheirPointers made the array's pointer.
 func (v *Visitor) heldArraySlice(sliceExpr *ast.SliceExpr) string {
 	// The slice panics for a nil pointer itself.
-	pointer := strings.TrimSuffix(v.convExpr(sliceExpr.X, nil), ".nilcheck()")
+	pointer := strings.TrimSuffix(v.convExpr(sliceExpr.X, nil), ".nilcheck()") + ".inPlace()"
 	array := types.Unalias(v.info.TypeOf(sliceExpr.X).Underlying().(*types.Pointer).Elem())
-	named, isNamed := array.(*types.Named)
 
-	// A method of the program with that name would be found first.
-	if method, _, _ := types.LookupFieldOrMethod(array, true, v.pkg, "inPlace"); isNamed && method != nil {
-		return v.sliceOf("global::go.SliceExtensions.inPlace("+pointer+")."+v.wrapperValueMember(named), sliceExpr)
-	}
-
-	pointer += ".inPlace()"
-
-	if isNamed {
-		return v.sliceOf(pointer+"."+v.wrapperValueMember(named), sliceExpr)
+	if _, isNamed := array.(*types.Named); isNamed {
+		return v.sliceOf(pointer+"."+v.wrapperValueMember(array), sliceExpr)
 	}
 
 	// The operand is a primary expression now, as the pointer itself was not.

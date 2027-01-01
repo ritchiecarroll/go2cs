@@ -493,5 +493,6 @@ var golibPointerMembers = nameSet(
 	"ToString",
 	"Value",
 	"ValueSlot",
+	"inPlace",
 	"nilcheck",
 )

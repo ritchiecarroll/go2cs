@@ -20,14 +20,14 @@ partial struct Ring {
 
 partial struct Digest /*[4]uint32*/;
 
-internal static slice<uint32> inPlace(this ж<Digest> Ꮡd) { return global::go.SliceExtensions.inPlace(Ꮡd).Value[..]; }
+internal static slice<uint32> ΔinPlace(this ж<Digest> Ꮡd) { return Ꮡd.inPlace().Value[..]; }
 
 partial struct Hash {
     internal Digest d;
     internal @string name;
 }
 
-internal static slice<uint32> words(this ж<Hash> Ꮡh) { return global::go.SliceExtensions.inPlace(Ꮡh.Ꮡd).Value[..]; }
+internal static slice<uint32> words(this ж<Hash> Ꮡh) { return Ꮡh.Ꮡd.inPlace().Value[..]; }
 
 partial struct Pair<T> {
     internal array<T> both = new(2);
@@ -111,9 +111,9 @@ internal static void structs() {
     @try("defined", [GoFunc("structs.func8")] () => {
         var h = Ꮡ(new Hash(name: "h"));
         var s = h.words();
-        var t = global::go.SliceExtensions.inPlace(h.Ꮡd).Value[1..3];
+        var t = h.Ꮡd.inPlace().Value[1..3];
         s[1] = 5;
-        var evalᴛ3 = h.Ꮡd.inPlace();
+        var evalᴛ3 = h.Ꮡd.ΔinPlace();
         fmt.Println("defined", (Ꮡ(s, 0).Reinterpret<uint32, Hash>()).name, t, len(evalᴛ3), @unsafe.Pointer.To<Hash>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(t, 0)), -4)) == h);
     });
     @try("generic", [GoFunc("structs.func9")] () => {

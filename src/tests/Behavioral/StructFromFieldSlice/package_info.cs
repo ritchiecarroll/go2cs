@@ -79,7 +79,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("main.go", "main.cs", "ABUwlIKCkICSkICSkICAkpCSkJKSgoKUkoKClJKCgpSSgpSCgoKCgpSCgoKCgoKUgoKCgpSCgoKCgpSSgoKmgg==", "28-28:1;29-29:2;30-30:3;31-31:4;32-32:5;33-37:6;38-42:7;43-47:8;48-51:9;52-58:10;59-66:11;67-72:12;73-79:13;80-84:14")]
-[assembly: GoPositionMap("pointers.go", "pointers.cs", "AA8alJSUgICkkJSCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgpSCgoKCpoKAkoKCuJSCgoKCguKCgoKCppSQlJSCgoKCwoKCgqaCgoKCgoKC", "56-56:1", "", "", "", "64:46,65:9")]
+[assembly: GoPositionMap("pointers.go", "pointers.cs", "AA8alJSUgICkkJSCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgpSCgoKCpoKAkoKCuJSCgoKCgoKCgoKCgoKCgoKCgqaUkJSUgoKCgsKCgoKmgoKCgoKCgg==", "56-56:1", "", "", "", "64:46,65:9")]
 [assembly: GoPositionMap("structs.go", "structs.cs", "ABYu7u4AChbIgqaCgoKmgpSCgoKClIKCgoKCgpSCgoKClIKCgoKClIKCgpSCgoKUgoKCgrSCgoKCgqSCgoKCgrSCgoKClIKClIKCgpSCgoKCgoKUgoKCgpSUgoKC", "57-61:1;66-70:1;71-78:2;79-84:3;85-91:4;92-96:5;97-101:6;102-107:7;108-114:8;115-121:9;122-127:10;128-131:11;132-136:12;137-144:13;145-152:14;153-157:15", "", "", "", "58:39,59:9")]
 // </GoSourcePositionMaps>
 

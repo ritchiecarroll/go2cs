@@ -59,8 +59,19 @@ internal static class HeldArrays
     // it, also where an element of a slice of it asks next, which knows the storage alone.
     internal static void Settle(object array)
     {
+        // `(*[2]int)(unsafe.Pointer(&t.arr[0]))` is a window on the array that the element was made through.
+        if (array is IInsideAnother { Outer: var outer })
+            array = outer;
+
         if (array is IArrayPointer pointer && pointer.ArrayStorage is { } storage && pointer.PlaceInVariable(storage) is var place and not 0)
             ManagedPointerTokens.PlaceOfStorage(storage, array, place);
+    }
+
+    // The same for the array that `element` was made through, where it knows one.
+    internal static void SettleAround(object element)
+    {
+        if (element is IHeldElement { MadeThrough: { } array })
+            Settle(array);
     }
 
     // The variable or the element that a pointer's number counts from.

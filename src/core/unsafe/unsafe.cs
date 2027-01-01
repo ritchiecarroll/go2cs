@@ -1611,7 +1611,13 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         // V1, an element of managed E storage: the pointer's own box, or the box a number resolved to.
         if (ptr.TryGetElementStorage(out E[]? elements, out nint first))
+        {
+            // `(*[4]int)(unsafe.Pointer(t))[:]`, t's first field that array: the window knows the storage alone, and this pointer knows t.
+            if (use is ViewUse.Slice)
+                HeldArrays.SettleAround(ptr);
+
             return ManagedWindow(elements, first, elements.Length - first, lo, count, capacity, length, use);
+        }
 
         // What holds the storage still, for V2: the box a number resolved to, or the pointer's own box.
         object? holder = null;
