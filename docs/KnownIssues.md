@@ -8,7 +8,7 @@ Issues fixed in 1.26.12.3 that remain only in earlier releases are at the end of
 [Issues in older versions](#issues-in-older-versions).
 
 **To find your case,** search this page for the number or the words of your error, such as `CS0246` or `no implementation reached`.
-Six that you may meet first:
+Eight that you may meet first:
 
 - [`error NU1107`](#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore) in a program that built before.
 - [An error in C# that nobody changed](#a-project-converted-with-an-earlier-release-takes-newer-go-packages), such as `GO2CS0003`, once newer
@@ -17,6 +17,8 @@ Six that you may meet first:
   Windows.
 - [Emptied files](#a-program-built-on-a-mac-and-run-elsewhere-can-empty-files) where a program built on a Mac runs on Linux or Windows.
 - [`Insufficient memory`](#in-a-container-a-native-aot-publish-can-end-with-insufficient-memory) after many minutes of a native publish.
+- [`error CS8175`](#a-string-made-from-bytes-and-compared-in-a-func-literal-does-not-build) at a string made from bytes that a func literal reads.
+- [`bad address`](#on-linux-a-type-of-your-own-made-from-syscall-termios-gives-bad-address) at the start of a terminal program.
 - [`GO2CS2031`](#some-widely-used-modules-do-not-convert-yet) (`GO2CS2027` before 1.26.12.3) from `goccy/go-json`, which your program may import through another module.
 <!-- 2026-12-11 (P4, VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC): the sentence read "Issues fixed in 1.26.11.2 that
      remain only in earlier releases". The generic-source adapter entry is fixed on master after 1.26.11.2 and moves to
@@ -62,6 +64,62 @@ converts it. [Strings](ConsumingGoFromCSharp.md#strings) in the guide has an exa
 
 <!-- 2026-12-28, lane C5 (COORD's order, J572). Measured with the packages of 1.26.12.2 and of the next release, linux-x64; the note in
      ConsumingGoFromCSharp.md has the readings. golib's cure or an analyzer's warning is for after that release. -->
+
+## <a id="a-string-made-from-bytes-and-compared-in-a-func-literal-does-not-build"></a>A string made from bytes and compared in a func literal does not build
+
+**Symptom.** A function makes a string from a `[]byte`, and a func literal in it only compares that string, takes its length or reads
+one byte of it. The C# build stops with `CS8175`: "Cannot use ref local 's' inside an anonymous method, lambda expression, or query
+expression". For example:
+
+```go
+s := string(key) // key is a []byte
+return sort.Search(len(names), func(i int) bool { return names[i] > s })
+```
+
+It builds where the string is also printed, passed to a function or used as the key of a map, and where it is made from a `[]rune`.
+A `defer` with such a func literal is hit too. `scc` does not build for this reason: `github.com/mark3labs/mcp-go`, which it uses, has
+this code.
+
+**Workaround.** Write `s := "" + string(key)`.
+
+<!-- 2027-01-01, lane C5 (COORD's order, J677). linux-x64, go2cs 1.26.12.3 and 1.26.12.2 from nuget.org, both CS8175; the C# has
+     `sstring s = (sstring)key;`. Forms tried with 1.26.12.3, one build: >, ==, len, s[0], and == in a deferred literal fail; map key,
+     strings.HasPrefix, fmt.Println(s), a print beside the literal, string([]rune), and no literal build. The way round prints Go's
+     answer. Found in scc v4.1.0, mcp-go v0.55.0, server/server.go:1337. R has the cure. -->
+
+## <a id="on-linux-a-type-of-your-own-made-from-syscall-termios-gives-bad-address"></a>On Linux, a type of your own made from `syscall.Termios` gives `bad address`
+
+**Symptom.** A terminal program builds, and its first call for the state of the terminal fails with `bad address` (`EFAULT`). `jid` ends
+at its start with `panic: SYS_IOCTL: bad address`. The code declares a type of its own over the one in `syscall`, and passes a
+pointer to it to the system call, as `github.com/nsf/termbox-go` does:
+
+```go
+type termios syscall.Termios
+
+func get(fd uintptr, t *termios) syscall.Errno {
+	_, _, e := syscall.Syscall(syscall.SYS_IOCTL, fd, syscall.TCGETS, uintptr(unsafe.Pointer(t)))
+	return e
+}
+```
+
+**Workaround.** Convert the pointer to the type in `syscall` first: `uintptr(unsafe.Pointer((*syscall.Termios)(t)))`. A struct
+that your code writes out itself, field by field, works as it is. For `termbox-go`, change its `tcgetattr` and `tcsetattr` in a copy of
+the module, and name the copy in a `replace` line of your `go.mod`.
+
+<!-- 2027-01-01, lane C5 (COORD's order, J676). linux-x64, go2cs 1.26.12.3 and 1.26.12.2 from nuget.org: a program that reads /dev/ptmx,
+     with a local, a package variable and new(termios): EFAULT for all three, nil in Go; the struct is left empty. The way round and a
+     struct written out give Go's answer. jid v1.1.3 with termbox-go v1.1.1. Termbox with the change was not run. P6 has the cure. -->
+
+## <a id="unsafe-slicedata-of-a-slice-type-with-a-name-does-not-build"></a>`unsafe.SliceData` of a slice type with a name does not build
+
+**Symptom.** With `type data []byte` and a `d` of type `data`, `unsafe.SliceData(d)` stops the C# build with `CS0411`: "The type arguments
+for method 'unsafe_package.SliceData<T>(slice<T>)' cannot be inferred from the usage". The JavaScript engine `github.com/dop251/goja`
+has this code, and so the programs that use it do not build, `fx` among them.
+
+**Workaround.** Convert the slice first: `unsafe.SliceData([]byte(d))`. It is the same array, not a copy.
+
+<!-- 2027-01-01, lane C5 (COORD's order, J678). linux-x64, go2cs 1.26.12.3 and 1.26.12.2 from nuget.org. Found in fx 40.0.2, goja's
+     typedarrays.go:135 and ten more. The way round prints Go's answer. R has the cure. -->
 
 ## <a id="an-interfaces-type-and-data-words-through-unsafe-have-four-limits"></a>An interface's Type and Data words through `unsafe` have four limits
 
