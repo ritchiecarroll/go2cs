@@ -45,13 +45,21 @@ type heldArrayOwner struct {
 // heldArrayOwners are those structs by ownerKey.
 type heldArrayOwners map[string][]heldArrayOwner
 
-// packageHeldArrayOwners are the structs each package of the load finds itself.
-var packageHeldArrayOwners = map[*packages.Package]heldArrayOwners{}
+// packageHeldArrayOwners are the structs each package of one load finds itself. The next load, which has another file set, starts
+// anew: `-stdlib` loads every package by itself, and a package kept here keeps its syntax and types.
+var (
+	packageHeldArrayOwners map[*packages.Package]heldArrayOwners
+	heldArrayOwnersLoad    *token.FileSet
+)
 
 // sliceHeldArraysThroughTheirPointers rewrites the package's syntax. It follows the inline array admission, whose structs need
 // nothing of it.
 func sliceHeldArraysThroughTheirPointers(pkg *packages.Package) {
 	heldArraySlices = nil
+
+	if heldArrayOwnersLoad != pkg.Fset {
+		packageHeldArrayOwners, heldArrayOwnersLoad = map[*packages.Package]heldArrayOwners{}, pkg.Fset
+	}
 
 	if pkg.Types == nil || pkg.TypesInfo == nil {
 		return

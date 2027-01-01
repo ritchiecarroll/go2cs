@@ -68,3 +68,20 @@ func main() {}
 		})
 	}
 }
+
+// Every package that the map keeps would be held with its syntax and types, in `-stdlib` the whole library once for each package.
+func TestTheStructsFoundFromASliceAreKeptForOneLoad(t *testing.T) {
+	for _, module := range []string{"first", "second"} {
+		convertKnownIssueModule(t, module, map[string]string{"main.go": "package main\n\nimport \"unsafe\"\n\nvar _ unsafe.Pointer\n\nfunc main() {}\n"})
+
+		for pkg := range packageHeldArrayOwners {
+			if strings.HasPrefix(pkg.PkgPath, "example.com/") && pkg.PkgPath != "example.com/"+module {
+				t.Errorf("%s is kept after the conversion of %s", pkg.PkgPath, module)
+			}
+		}
+	}
+
+	if len(packageHeldArrayOwners) == 0 {
+		t.Error("no package is kept for its own load")
+	}
+}
