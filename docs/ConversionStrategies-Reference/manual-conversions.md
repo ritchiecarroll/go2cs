@@ -4947,8 +4947,10 @@ the calls in progress)]`. The frames are, in this order:
   `runtime._ExternalCode`, for a thread that a host entered.
 
 Until 2026-12-26 there was one sentence in square brackets instead, `[stack unavailable: ...]`, and a
-program that takes a dump apart, as `go.uber.org/goleak` does, stopped on it. (Guarded by the
-`GoroutineDumpParses` behavioral test, which has goleak's parser.) Capturing a goroutine's OWN stack at
+program that takes a dump apart, as `go.uber.org/goleak` does, stopped on it. In the text of
+`runtime.Stack` the note has no line feed at its end: `ginkgo` reads whole lines, and each one that is no
+header is a function to it, with a position on the line below. (Guarded by the
+`GoroutineDumpParses` behavioral test, which has goleak's parser and ginkgo's.) Capturing a goroutine's OWN stack at
 park time is Stage B of the scheduler design, held behind the synthetic-PC registry that would
 symbolize it.
 

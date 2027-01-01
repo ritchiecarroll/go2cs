@@ -2237,6 +2237,13 @@ partial class runtime_package
 
         if (all)
             startTheWorld(stw);
+
+        // The note is no frame, so it is not a whole line here: a program that reads the text by lines and takes each
+        // one that is no header for a function with its position below (ginkgo's progress report) stops at it, as at
+        // the end of the text. The crash report, which a person reads, ends it as a line.
+        if (rendered.EndsWith(PartialStacksNote, StringComparison.Ordinal))
+            rendered = rendered[..^1];
+
         byte[] encoded = Encoding.UTF8.GetBytes(rendered);
         nint count = Math.Min((nint)encoded.Length, len(buf));
 

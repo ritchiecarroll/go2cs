@@ -15711,3 +15711,20 @@ the cases of [this entry](#in-optimized-code-runtimecaller-can-report-an-earlier
 <!-- 2027-01-01 (P5), J664: two specs of ginkgo v2.32.1's internal tests ("controlling the cleanup's code location"), linux/amd64. The record
      is right and keyed by the line of the first C# statement; the runtime now asks it for the mapped line at or above the frame's
      (statementLine in src/core/runtime/managed_impl.cs). Row CallerLineMultiLine, S11 and S12. Cured on the branch claude/p5-ginkgo-v2-internal. -->
+
+## <a id="a-reader-of-goroutine-dumps-can-stop-at-the-note-on-partial-stacks"></a>With go2cs 1.26.12.3 or earlier, a program that reads goroutine dumps line by line can stop at their last line
+
+**Symptom.** A progress report of `github.com/onsi/ginkgo/v2` (`--poll-progress-after`, or a SIGINFO or SIGUSR1) says `Failed to Parse Stack
+Trace`, "Invalid function call: [go2cs: every stack after the first is partial (...)] -- missing file name and line number".
+
+**Cause.** go2cs ends the text of `runtime.Stack(buf, true)` with a note of its own, since it cannot show the calls in progress of another
+goroutine. ginkgo takes each line that is no header for a function, and asks for its position on the line below.
+
+**Fix.** In the release after 1.26.12.3 the note no longer ends with a line feed in that text, so a program that reads whole lines stops before
+it, as at the end of the text. The report shows for the other goroutines what the dump has: the function each one started in
+([Limitations](Limitations.md)).
+
+**Workaround.** Do not ask the converted tests for progress reports.
+<!-- 2027-01-01 (P5), J665: two specs of ginkgo v2.32.1's internal tests (ProgressReport), linux/amd64. In 1.26.12.2 and earlier the line
+     `[stack unavailable: ...]` under each header gave the same error. Row GoroutineDumpParses, `read`, which reads as ginkgo does.
+     Cured on the branch claude/p5-ginkgo-v2-internal. -->
