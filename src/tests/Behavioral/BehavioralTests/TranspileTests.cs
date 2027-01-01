@@ -2611,6 +2611,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckMethodHolderNames() => CheckTarget("MethodHolderNames");
 
     [TestMethod]
+    public void CheckMethodNamedLikeTypeParameter() => CheckTarget("MethodNamedLikeTypeParameter");
+
+    [TestMethod]
     public void CheckMethodOnBoxedGlobalIndex() => CheckTarget("MethodOnBoxedGlobalIndex");
 
     [TestMethod]

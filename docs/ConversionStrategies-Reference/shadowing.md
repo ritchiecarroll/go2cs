@@ -524,6 +524,22 @@ keyed and positional literals, a promoted access, reflection's field names, an a
 key and a pointer, output-compared against `go run`.)
 <!-- 2026-11-30, P2 hunt 3a: the field declaration was CS0102 at every such struct. -->
 
+An **interface** is the other way round: a METHOD named like a parameter keeps its name, and the parameter takes the marker.
+A method is spelled at every call and in every type that has it, a parameter only inside the declaration that binds it:
+```go
+type source[T any] interface{ T() T }
+```
+```csharp
+partial interface source<ΔT> {
+    ΔT T();
+}
+```
+The same holds for a method that comes from an embedded interface, for the interface lifted from `x.(interface{ T() T })`, and for
+the witnesses a constraint has in `package_info.cs`, each of which declares the methods again. A parameter that no method is named
+like keeps its name. (`typeParamsNamedLikeMethods` and `renameTypeParams` in `src/go2cs/typeParamNamedLikeMethod.go`. Guarded by
+`MethodNamedLikeTypeParameter`.)
+<!-- 2027-01-01, J657: CS0102 in the declaration and in every shell go2cs-gen wrote for it. -->
+
 A **promoted** field takes the rename from the struct that promotes it. `type Text struct{ T string }` keeps its field `T`,
 and in `type Pair[T any] struct{ Held T; Text }` the promoted one is `ΔT`, in every selection and address the converter
 writes and in the accessors go2cs-gen declares (`PromotedName`). A struct that embeds `Pair[int]` has no such parameter, so
