@@ -1,0 +1,11 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="github.com.go-viper.mapstructure.v2.csproj" DefaultStartup="true" />
+    <Project Path="internal/errors/github.com.go-viper.mapstructure.v2.internal.errors.csproj" />
+  </Folder>
+</Solution>
