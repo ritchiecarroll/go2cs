@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using runtime = runtime_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -15,8 +16,8 @@ internal delegate @string named();
 internal static partial @string ΔInvoke(this named n) { return caller() + " "u8 + n(); }
 internal static partial @string ΔToString(this named n) { return caller(); }
 internal static partial @string ΔCombine(this ж<named> Ꮡn) { return caller(); }
-internal static @string /*s*/ ΔTarget(this named n) { @string s = default; GoFrame ᒐ = default; try {
-    defer([GoFunc("named.Target.func1")] () => {
+internal static partial @string /*s*/ ΔTarget(this named n) { @string s = default; GoFrame ᒐ = default; try {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("named.Target.func1")] () => {
         recover();
         s = caller();
     }, ref ᒐ);

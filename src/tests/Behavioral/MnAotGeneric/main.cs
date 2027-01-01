@@ -4,6 +4,7 @@ using errors = errors_package;
 using fmt = fmt_package;
 using runtime = runtime_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -329,7 +330,7 @@ internal static partial void main() {
     var @out = new channel<@string>(0);
 
     var outʗ1 = @out;
-    goǃ([GoFunc("main.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
         @string s = nameTop(2);
         outʗ1.ᐸꟷ(s);
     });

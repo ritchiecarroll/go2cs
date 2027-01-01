@@ -61,7 +61,7 @@ internal static @string inGoroutine;
 internal static void initᴛinGoroutine() { inGoroutine = func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func4")] @string () => {
     var c = new channel<@string>(0);
     var cʗ1 = c;
-    goǃ([GoFunc("init.func4.1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func4.1")] () => {
         cʗ1.ᐸꟷ(callers(1, 20));
     });
     return ᐸꟷ(c);

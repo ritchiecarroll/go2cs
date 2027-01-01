@@ -22,7 +22,7 @@ internal static partial runtime.Frame other() {
     return capture();
 }
 
-internal static void main() {
+internal static partial void main() {
     var (first, second) = twoSites();
     var third = other();
 

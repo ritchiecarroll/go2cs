@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using runtime = runtime_package;
 using strings = strings_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using go.arrays;
 using go.golib;
@@ -88,7 +89,7 @@ internal static partial @string goFrames() {
     return strings.Join(names, " ");
 }
 
-internal static void main() {
+internal static partial void main() {
     var p = Ꮡ(new point(1, 2));
     p.X = 10;
     p.Y += 5;
@@ -147,8 +148,8 @@ internal static void main() {
     fmt.Println("native bytes:", buf[..12]);
     fmt.Println("native fields:", h.w.Tag, h.w.Size, h.w.Flag);
 
-    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
-        defer([GoFunc("main.func1.1")] () => {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1.1")] () => {
             fmt.Println("nil read:", recover(), goFrames());
         }, ref ᒐ);
 

@@ -1217,11 +1217,11 @@ C# tells `Func<T>` from `Func<A, B>`, so only the forms with the declared type's
 
 A Go func type is a C# delegate and its methods are extension methods. C# looks at a type's own members before any extension method, so a method named `Invoke` was never called: `h.Invoke("a")` ran the func `h` itself, with no diagnostic. `Clone`, `DynamicInvoke`, `GetInvocationList`, `Method`, `Target` and the other public members of `System.Delegate` and `System.MulticastDelegate` had the same problem, or failed to compile. Such a method is renamed where it is declared and wherever it is used, as a method named `ToString` is on any type:
 
-<!-- source: src/tests/Behavioral/DelegateNames/main.cs.target:14 -->
+<!-- source: src/tests/Behavioral/DelegateNames/main.cs.target:15 -->
 ```csharp
 public static partial @string ΔInvoke(this Handler h, @string s) { return "["u8 + h(s) + "]"u8; }
 ```
-<!-- source: src/tests/Behavioral/DelegateNames/main.cs.target:89 -->
+<!-- source: src/tests/Behavioral/DelegateNames/main.cs.target:90 -->
 ```csharp
     fmt.Println(m.ΔInvoke("h"), m.Handler.ΔInvoke("i"), (Ꮡm).ΔInvoke("j"));
 ```

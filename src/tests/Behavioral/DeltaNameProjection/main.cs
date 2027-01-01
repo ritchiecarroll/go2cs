@@ -149,7 +149,7 @@ internal partial interface main_type /*dyn*/ {
 
 [GoLocalName("Δh")] internal delegate nint main_Δh(nint _Δp0);
 
-internal static void main() {
+internal static partial void main() {
     var (b, _) = json.Marshal(new P(1D));
     fmt.Println("json:", (@string)b);
     fmt.Println("field name:", reflect.TypeOf(new P()).Field(0).Name);

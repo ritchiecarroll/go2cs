@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using runtime = runtime_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
@@ -57,7 +58,7 @@ internal static void spare(@string name, any a) { got = -1; }
 
 internal static slice<Action<@string, any>> handlers = [handler, handler];
 
-internal static slice<nint> /*lines*/ overHandlers(@string name, any a) {
+internal static partial slice<nint> /*lines*/ overHandlers(@string name, any a) {
     slice<nint> lines = default;
 
     name += "!"u8;
@@ -73,14 +74,14 @@ partial struct step {
     internal nint more;
 }
 
-internal static void funcValues() {
+internal static partial void funcValues() {
     nint @base = line();
     var lines = overHandlers("n", (nint)1);
     report("S10 func value, in a range loop:", lines[0], @base - 12);
     report("S10 func value, second pass:", lines[1], @base - 12);
 
     foreach (var (_, call) in range(new Actionꓸꓸꓸ<P, Action, Action<@string, any>>[]{
-        [GoFunc("funcValues.func1")] (P p, Action trigger, params variadic<Action<@string, any>> moreʗp) => {
+        [MethodImpl(MethodImplOptions.NoInlining), GoFunc("funcValues.func1")] (P p, Action trigger, params variadic<Action<@string, any>> moreʗp) => {
             var more = moreʗp.sslice();
             trigger();
             got = viaCallers() + p.a - p.b + len(more) - 1;
@@ -93,7 +94,7 @@ internal static void funcValues() {
 
             var callʗ1 = call;
             var ttʗ1 = tt;
-            func([GoFunc("funcValues.func3")] () => {
+            func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("funcValues.func3")] () => {
                 ref var @out = ref heap<slice<@string>>(out var Ꮡout);
                 var p = new P(len(Ꮡout.ValueSlot), ttʗ1.more - 1);
                 var more = [GoFunc("funcValues.func3.1")] (@string name, any a) => {
@@ -123,7 +124,7 @@ internal static void funcValues() {
 private static readonly object looksDeliciousˢ = (@string)"looks delicious"u8;
 private static readonly object litˢ = (@string)"lit"u8;
 
-internal static void main() {
+internal static partial void main() {
     var e = Ꮡ(new E());
     nint l = default;
 

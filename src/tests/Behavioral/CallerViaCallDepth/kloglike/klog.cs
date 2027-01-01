@@ -142,7 +142,7 @@ internal static nint skip = 3;
 }
 }.slice(); }
 
-internal static @string /*found*/ runLocators(@string msg) {
+internal static partial @string /*found*/ runLocators(@string msg) {
     @string found = default;
 
     foreach (var (_, fn) in range(locators)) {

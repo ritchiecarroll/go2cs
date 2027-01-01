@@ -164,16 +164,13 @@ func TestTailCalledFuncValueKeepsTheCallersFrame(t *testing.T) {
 	}
 
 	// In a module, a function that calls through a function value keeps its frame on its own account (THE
-	// DYNAMIC-CALL FORWARDER), so three controls are marked here; TestTailCalledFuncValueSelectsInTheStandardLibrary
-	// judges them where lever B is the only arm. viaLocalLogger calls a local literal, a barrier, and stays unmarked.
-	for _, name := range []string{"notLast", "viaPlainValue", "viaParameter"} {
+	// DYNAMIC-CALL FORWARDER), and a func() value may be literalCaller's literal, which leads to runtime.Caller, so
+	// viaLocalLogger is on a path. The four controls are marked here; TestTailCalledFuncValueSelectsInTheStandardLibrary
+	// judges them where lever B is the only arm.
+	for _, name := range []string{"notLast", "viaPlainValue", "viaParameter", "viaLocalLogger"} {
 		if line := declarationLine(t, mainCs, name); !keepsOwnFrame(line) {
 			t.Errorf("%s calls through a function value in a module and is not marked: %s", name, line)
 		}
-	}
-
-	if line := declarationLine(t, mainCs, "viaLocalLogger"); keepsOwnFrame(line) {
-		t.Errorf("viaLocalLogger is marked, but it calls a local literal: %s", line)
 	}
 
 	// The literal's mark rides its own text: literalCaller's body holds the one literal in the fixture.

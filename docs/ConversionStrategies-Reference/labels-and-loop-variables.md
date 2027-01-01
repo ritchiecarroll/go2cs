@@ -817,8 +817,8 @@ foreach (var _ᴛ1 in range((~bΔ1).N)) {
 Tuple positions are unaffected — `foreach (var (_, data) in …)` keeps the true C# discard. A range-over-func loop
 converted to a call of its iterator has no `foreach` variable: its body is a lambda that takes the value as a
 parameter, `(nint _) =>`, which the body may assign.
-<!-- src/tests/Behavioral/RangeFuncFrameNames/main.go:62 `for range count(1) {` -> main.cs.target:52
-     `seqᴛ1([GoFunc("f-range1")] (nint _) => {`; C# treats a lone `_` lambda parameter as a named parameter. -->
+<!-- src/tests/Behavioral/RangeFuncFrameNames/main.go:62 `for range count(1) {` -> main.cs.target:53
+     `seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("f-range1")] (nint _) => {`; C# treats a lone `_` lambda parameter as a named parameter. -->
 Guarded by the `RangeStatements` behavioral test (blank int-range and blank channel-range, each with a body blank assignment; the compile phase is the guard — a `_`-named iteration variable is CS1656).
 
 <a id="for-range-over-a-slice-allocates-nothing--slicetgetenumerator-returns-a-struct"></a>

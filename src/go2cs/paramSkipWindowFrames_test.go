@@ -13,10 +13,9 @@
 // closure, so the reported line moved to the closure's caller (FAIL untiered, PASS tiered, PASS untiered
 // with DOTNET_JitNoInline=1).
 //
-// The fixture converts as a MODULE, where the fixed-skip path closure already marks every SMALL function on
-// a path to a parameter skip (fixedSkipCallerClosure_test.go). So each positive here is LARGE (a loop):
-// only the window can mark it, which is the standard library's case (the fixed-skip closure never applies
-// there).
+// In a module the caller path closure marks every function on a path to runtime.Caller (callerPathClosure_test.go), so
+// the emission is tested there for the positives and the window itself as the standard library's, where it alone
+// decides. Each positive is LARGE (a loop), which keeps the thin-forwarder rule out.
 
 package main
 
@@ -27,14 +26,7 @@ import (
 	"testing"
 )
 
-func convertParamSkipWindowFixture(t *testing.T) string {
-	t.Helper()
-
-	root := t.TempDir()
-	appDir := filepath.Join(root, "app")
-
-	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/paramskip\n\ngo 1.23\n")
-	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+const paramSkipWindowFixture = `package main
 
 import "runtime"
 
@@ -78,13 +70,49 @@ func useFatalf() {
 	}
 }
 
-// POSITIVE 4 -- hands its own skip on (log.Output's calldepth+1): the window cannot size it, but its frame is one the
-// skip counts, so it is marked as a skip carrier (skipCarriers). Outside the standard library only.
+// POSITIVE 4 -- hands its own skip on (log.Output's calldepth+1): its frame is one the skip counts.
 func outputAt(d int, s string) {
 	for i := 0; i < 1; i++ {
 		s += ","
 	}
 	output(d+1, s)
+}
+
+// POSITIVE 5 -- passes 2 to outputAt, so outputAt and this frame are skipped.
+func viaOutputAt(s string) {
+	for i := 0; i < 1; i++ {
+		s += ":"
+	}
+	outputAt(2, s)
+}
+
+// CONTROL 2 -- depth 2 of POSITIVE 5 is the reported frame.
+func useOutputAt() {
+	for i := 0; i < 1; i++ {
+		viaOutputAt("v")
+	}
+}
+
+// SITE 3 -- the callee counts itself with a sum: skip 1 is its caller's caller.
+func where(skip int) string {
+	_, file, _, _ := runtime.Caller(skip + 1)
+	return file
+}
+
+// POSITIVE 6 -- passes 1 to SITE 3, so this frame is skipped.
+func logWhere(s string) string {
+	for i := 0; i < 1; i++ {
+		s += "+"
+	}
+	return where(1) + s
+}
+
+// CONTROL 3 -- passes 0 to SITE 3, which names this frame.
+func whereItself(s string) string {
+	for i := 0; i < 1; i++ {
+		s += "-"
+	}
+	return where(0) + s
 }
 
 // SITE 2 -- the callee REASSIGNS its skip parameter, so no call site can size it.
@@ -115,8 +143,19 @@ func main() {
 	outputAt(1, "z")
 	viaShifted()
 	reportsItself("w")
+	useOutputAt()
+	_ = logWhere("a") + whereItself("b")
 }
-`)
+`
+
+func convertParamSkipWindowFixture(t *testing.T) string {
+	t.Helper()
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/paramskip\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), paramSkipWindowFixture)
 
 	goRoot := build.Default.GOROOT
 	if goRoot == "" {
@@ -149,17 +188,29 @@ func TestParamSkipWindowFramesAreNotInlined(t *testing.T) {
 
 	mainCs := convertParamSkipWindowFixture(t)
 
-	// output and shifted call runtime.Caller directly and were marked before the window existed; the window
-	// adds fatalf, logDeep and deepCaller, and the carrier rule outputAt.
-	for _, name := range []string{"output", "shifted", "fatalf", "logDeep", "deepCaller", "outputAt"} {
+	for _, name := range []string{"output", "shifted", "fatalf", "logDeep", "deepCaller", "outputAt", "viaOutputAt", "where", "logWhere"} {
 		if line := declarationLine(t, mainCs, name); !keepsOwnFrame(line) {
 			t.Errorf("%s is a frame the skip counts, but it is not marked: %s", name, line)
 		}
 	}
+}
 
-	for _, name := range []string{"useFatalf", "viaShifted", "reportsItself"} {
-		if line := declarationLine(t, mainCs, name); keepsOwnFrame(line) {
-			t.Errorf("%s is marked, but no skip counts its frame: %s", name, line)
-		}
-	}
+// The standard library's case, where the window alone decides.
+func TestParamSkipWindowStopsAtTheReportedFrame(t *testing.T) {
+	assertMarked(t, markedStandardLibraryFixture(t, paramSkipWindowFixture), map[string]bool{
+		"output":        true,
+		"shifted":       true,
+		"fatalf":        true,
+		"logDeep":       true,
+		"deepCaller":    true,
+		"outputAt":      true,
+		"viaOutputAt":   true,
+		"where":         true,
+		"logWhere":      true,
+		"useFatalf":     false,
+		"viaShifted":    false,
+		"reportsItself": false,
+		"useOutputAt":   false,
+		"whereItself":   false,
+	})
 }

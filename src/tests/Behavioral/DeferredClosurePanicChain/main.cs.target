@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using runtime = runtime_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -24,8 +25,8 @@ internal static partial @string frames(@string owner) {
     return strings.Join(names, " | ");
 }
 
-internal static @string /*got*/ normalReturnPanic() { @string got = default; GoFrame ᒐ = default; try {
-    defer([GoFunc("normalReturnPanic.func1")] () => {
+internal static partial @string /*got*/ normalReturnPanic() { @string got = default; GoFrame ᒐ = default; try {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("normalReturnPanic.func1")] () => {
         recover();
         got = frames("normalReturnPanic");
     }, ref ᒐ);
@@ -34,8 +35,8 @@ internal static @string /*got*/ normalReturnPanic() { @string got = default; GoF
     }, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return got; }
 
-internal static @string /*got*/ panicAfterRecovery() { @string got = default; GoFrame ᒐ = default; try {
-    defer([GoFunc("panicAfterRecovery.func1")] () => {
+internal static partial @string /*got*/ panicAfterRecovery() { @string got = default; GoFrame ᒐ = default; try {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("panicAfterRecovery.func1")] () => {
         recover();
         got = frames("panicAfterRecovery");
     }, ref ᒐ);
@@ -48,8 +49,8 @@ internal static @string /*got*/ panicAfterRecovery() { @string got = default; Go
     throw panic("p1");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return got; }
 
-internal static @string /*got*/ recoverThenPanic() { @string got = default; GoFrame ᒐ = default; try {
-    defer([GoFunc("recoverThenPanic.func1")] () => {
+internal static partial @string /*got*/ recoverThenPanic() { @string got = default; GoFrame ᒐ = default; try {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("recoverThenPanic.func1")] () => {
         recover();
         got = frames("recoverThenPanic");
     }, ref ᒐ);
@@ -60,8 +61,8 @@ internal static @string /*got*/ recoverThenPanic() { @string got = default; GoFr
     throw panic("p1");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return got; }
 
-internal static @string /*got*/ parenAndArgument() { @string got = default; GoFrame ᒐ = default; try {
-    defer([GoFunc("parenAndArgument.func1")] () => {
+internal static partial @string /*got*/ parenAndArgument() { @string got = default; GoFrame ᒐ = default; try {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("parenAndArgument.func1")] () => {
         recover();
         got = frames("parenAndArgument");
     }, ref ᒐ);
@@ -75,11 +76,11 @@ internal static @string /*got*/ parenAndArgument() { @string got = default; GoFr
     throw panic("p1");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return got; }
 
-internal static @string /*got*/ twoLinkChain() { @string got = default; GoFrame ᒐ = default; try {
+internal static partial @string /*got*/ twoLinkChain() { @string got = default; GoFrame ᒐ = default; try {
     defer([GoFunc("twoLinkChain.func1")] () => {
         recover();
     }, ref ᒐ);
-    defer([GoFunc("twoLinkChain.func2")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("twoLinkChain.func2")] () => {
         got = frames("twoLinkChain");
     }, ref ᒐ);
     defer([GoFunc("twoLinkChain.func3")] () => {
@@ -91,7 +92,7 @@ internal static @string /*got*/ twoLinkChain() { @string got = default; GoFrame 
     throw panic("p1");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return got; }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println("normal return:   ", normalReturnPanic());
     fmt.Println("after recovery:  ", panicAfterRecovery());
     fmt.Println("recover, panic:  ", recoverThenPanic());

@@ -29,14 +29,7 @@ import (
 	"testing"
 )
 
-func convertCallerSkipWindowFixture(t *testing.T) string {
-	t.Helper()
-
-	root := t.TempDir()
-	appDir := filepath.Join(root, "app")
-
-	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/skipwindow\n\ngo 1.23\n")
-	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+const callerSkipWindowFixture = `package main
 
 import "runtime"
 
@@ -83,9 +76,7 @@ func useHandle(m *mux) {
 // SITE 2 -- runtime.Callers(2): only stackHere itself (depth 0) is skipped.
 func stackHere(pc []uintptr) int { return runtime.Callers(2, pc) }
 
-// CONTROL 2 -- depth 1 of SITE 2 is the first RECORDED frame, never marked. Large (a loop): a small one is
-// marked by the module-scope fixed-skip path closure instead (fixedSkipCallerClosure_test.go), and the
-// window marks any shape, so this one still bounds the window's depth.
+// CONTROL 2 -- depth 1 of SITE 2 is the first RECORDED frame, never marked.
 func wrap(pc []uintptr) int {
 	n := stackHere(pc)
 	for i := 0; i < 1; i++ {
@@ -114,8 +105,7 @@ func atDepth(d int) uintptr {
 	return pcs[0]
 }
 
-// CONTROL 3 -- a non-thin caller of SITE 4: out of the window's scope, never marked. Large (a loop): a small
-// one is marked by the module-scope fixed-skip path closure, which counts atDepth's parameter skip as fixed.
+// CONTROL 3 -- a non-thin caller of SITE 4, whose constant reaches atDepth's own frame only: never marked.
 func viaDepth() uintptr {
 	x := atDepth(2)
 	for i := 0; i < 1; i++ {
@@ -132,7 +122,16 @@ func main() {
 	_ = logIt(pc[:], "x")
 	_ = viaDepth()
 }
-`)
+`
+
+func convertCallerSkipWindowFixture(t *testing.T) string {
+	t.Helper()
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/skipwindow\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), callerSkipWindowFixture)
 
 	goRoot := build.Default.GOROOT
 
@@ -171,10 +170,33 @@ func TestCallerSkipWindowFramesAreNotInlined(t *testing.T) {
 			t.Errorf("%s is a frame the skip counts, but it is not marked: %s", name, line)
 		}
 	}
+}
 
-	for _, name := range []string{"useHandle", "wrap", "viaDepth"} {
-		if line := declarationLine(t, mainCs, name); keepsOwnFrame(line) {
-			t.Errorf("%s is marked, but no skip counts its frame: %s", name, line)
-		}
-	}
+// The standard library's case, where the window alone decides: what it counts is marked, and no frame above it.
+func TestCallerSkipWindowStopsAtTheReportedFrame(t *testing.T) {
+	assertMarked(t, markedStandardLibraryFixture(t, callerSkipWindowFixture), map[string]bool{
+		"registerErr": true,
+		"register":    true,
+		"Handle":      true,
+		"stackHere":   true,
+		"record":      true,
+		"logIt":       true,
+		"atDepth":     true,
+		"useHandle":   false,
+		"wrap":        false,
+		"viaDepth":    false,
+	})
+}
+
+// markedStandardLibraryFixture returns the names of source's declarations that are marked when it is a package of the
+// standard library, where no closure for modules applies.
+func markedStandardLibraryFixture(t *testing.T, source string) map[string]bool {
+	t.Helper()
+
+	goRoot := filepath.Join(t.TempDir(), "goroot")
+	dir := filepath.Join(goRoot, "src", "fixture")
+
+	writeModuleFiles(t, dir, map[string]string{"go.mod": "module example.com/fixture\n\ngo 1.23\n", "main.go": source})
+
+	return markedPackage(t, dir, ".", goRoot)
 }

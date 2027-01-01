@@ -243,7 +243,7 @@ internal static @string name(this done d) { return "done"; }
 
 [GoLocalName("Bar", Number = 1)] internal delegate more_Bar more_Bar();
 
-internal static void more() {
+internal static partial void more() {
     fmt.Println(Foo<more_Bar>()() != nil);
     var m = (Ꮡ(new mux<handler>(byName: new map<@string, handler>{}))).add("x", [GoFunc("more.func1")] (@string s, params ꓸꓸꓸnint nʗp) => {
         var n = nʗp.sslice();
@@ -348,7 +348,7 @@ internal static void edges() {
     fmt.Println(evalᴛ3.n, evalᴛ4.Value);
 }
 
-internal static void main() {
+internal static partial void main() {
     more();
     edges();
     fmt.Println(poll([GoFunc("main.func1")] (bool, error) () => (true, default)), poll(new cond([GoFunc("main.func2")] () => (false, default))));
