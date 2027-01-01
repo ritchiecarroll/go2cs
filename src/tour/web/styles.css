@@ -796,6 +796,11 @@ button {
   white-space: pre-wrap;
 }
 
+#output-view > .output-full {
+  display: block;
+  content-visibility: auto;
+}
+
 /* A picture keeps its natural size and stays inline -- as it does in the Tour,
    which scrolls a wide one rather than shrinking it -- so the surrounding
    program output flows around it exactly as the text it replaces did. */

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -52,14 +53,16 @@ func (p *pipelineRunner) buildStage(ctx context.Context, artifact *conversionArt
 	return stage
 }
 
-func (p *pipelineRunner) execute(ctx context.Context, request runRequest) (stageResult, error) {
+// execute runs a built conversion's program. live, if set, gets the program's output as it is written; an error is
+// reported before the program starts, so live has had nothing then.
+func (p *pipelineRunner) execute(ctx context.Context, request runRequest, live func(outputSegment)) (stageResult, error) {
 	artifact, err := p.savedArtifact(ctx, request.ConversionID)
 	if err != nil {
 		return stageResult{}, err
 	}
 	defer p.release()
 
-	return p.programStage(ctx, artifact), nil
+	return p.programStage(ctx, artifact, live), nil
 }
 
 // programStage runs a built conversion's program. The caller holds a pipeline slot.
@@ -71,17 +74,17 @@ func (p *pipelineRunner) execute(ctx context.Context, request runRequest) (stage
 // runtime's MSBuild properties (go2csPath, GoStdLibVersion) are build inputs, already compiled in.
 // The working directory, environment, budget and output capture are the stage's either way. A
 // conversion whose build named no assembly still runs the old way.
-func (p *pipelineRunner) programStage(ctx context.Context, artifact *conversionArtifact) stageResult {
+func (p *pipelineRunner) programStage(ctx context.Context, artifact *conversionArtifact, live func(outputSegment)) stageResult {
 	p.mu.Lock()
 	assembly := artifact.assembly
 	p.mu.Unlock()
 	if assembly != "" {
-		return p.runStage(ctx, "run", ".NET Run", artifact.outputDir, commandTimeout, "dotnet", assembly)
+		return p.runStageLive(ctx, "run", ".NET Run", artifact.outputDir, p.programTimeout, nil, live, "dotnet", assembly)
 	}
 
 	args := []string{"run", "--no-build", "--project", artifact.project}
 	args = append(args, runtimeMSBuildArgs(artifact.runtime)...)
-	return p.runStage(ctx, "run", ".NET Run", artifact.outputDir, commandTimeout, "dotnet", args...)
+	return p.runStageLive(ctx, "run", ".NET Run", artifact.outputDir, p.programTimeout, nil, live, "dotnet", args...)
 }
 
 // buildOutputPattern matches the line MSBuild's console logger prints, at minimal verbosity, for each
@@ -139,28 +142,51 @@ func (p *pipelineRunner) savedArtifact(ctx context.Context, id string) (*convers
 }
 
 func (s *server) handleBuild(w http.ResponseWriter, r *http.Request) {
-	s.handleDotNetStage(w, r, s.pipeline.build)
-}
-
-func (s *server) handleExecute(w http.ResponseWriter, r *http.Request) {
-	s.handleDotNetStage(w, r, s.pipeline.execute)
-}
-
-func (s *server) handleDotNetStage(
-	w http.ResponseWriter,
-	r *http.Request,
-	action func(context.Context, runRequest) (stageResult, error),
-) {
-	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
-	var request runRequest
-	if err := decodeJSON(r, &request); err != nil {
-		writeJSON(w, http.StatusBadRequest, apiError{Error: "invalid request: " + err.Error()})
+	request, ok := decodeRunRequest(w, r)
+	if !ok {
 		return
 	}
-	result, err := action(r.Context(), request)
+	result, err := s.pipeline.build(r.Context(), request)
 	if err != nil {
 		s.writePipelineError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, result)
+}
+
+// handleExecute answers in lines of JSON, each sent at once: {"kind": ..., "text": ...} for a piece of the program's
+// output, and last {"stage": ...}, how the run ended, without the output again. A run that cannot start is an
+// ordinary error answer. Closing the request kills the program.
+func (s *server) handleExecute(w http.ResponseWriter, r *http.Request) {
+	lines := json.NewEncoder(w)
+	send := func(line any) {
+		w.Header().Set("Content-Type", "application/x-ndjson")
+		if lines.Encode(line) == nil {
+			_ = http.NewResponseController(w).Flush()
+		}
+	}
+	request, ok := decodeRunRequest(w, r)
+	if !ok {
+		return
+	}
+	output := &liveOutput{send: func(piece outputSegment) { send(piece) }}
+	stage, err := s.pipeline.execute(r.Context(), request, output.add)
+	output.end()
+	if err != nil {
+		s.writePipelineError(w, err)
+		return
+	}
+	stage.Output, stage.Segments = "", nil
+	send(map[string]stageResult{"stage": stage})
+}
+
+// decodeRunRequest reads the request of a build or a run, or answers that it is not one.
+func decodeRunRequest(w http.ResponseWriter, r *http.Request) (runRequest, bool) {
+	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
+	var request runRequest
+	if err := decodeJSON(r, &request); err != nil {
+		writeJSON(w, http.StatusBadRequest, apiError{Error: "invalid request: " + err.Error()})
+		return request, false
+	}
+	return request, true
 }

@@ -27,7 +27,8 @@ class Element {
   set innerHTML(value) { this.html = value; }
   // Every line is 24 pixels high, as on the page.
   get scrollHeight() { return Math.max(this.clientHeight, 24 * elements["#output-view"].textContent.split("\n").length); }
-  append(...children) { this.children.push(...children); }
+  append(...children) { for (const child of children) { child.parent = this; this.children.push(child); } }
+  remove() { this.parent?.children.splice(this.parent.children.indexOf(this), 1); this.parent = null; }
   replaceChildren(...children) { this.children = children; this.text = ""; }
   querySelectorAll(selector) { return selector === "[data-output]" ? tabs : []; }
   setAttribute(name, value) { this.attributes[name] = value; }
@@ -38,6 +39,12 @@ class Element {
   contains(other) { return other === this; }
   closest() { return this; }
 }
+
+class TextNode {
+  constructor(data) { this.data = data; }
+  get textContent() { return this.data; }
+}
+TextNode.prototype.remove = Element.prototype.remove;
 
 let elements, tabs, page, requests;
 
@@ -54,7 +61,7 @@ function open() {
     documentElement: new Element(),
     querySelector: element,
     createElement: tag => new Element(tag),
-    createTextNode: text => ({ textContent: text })
+    createTextNode: text => new TextNode(text)
   });
   element("#tour-frame").contentWindow = { postMessage() {} };
   const fetch = (url, options = {}) => new Promise((resolve, reject) => {
@@ -64,7 +71,7 @@ function open() {
   vm.runInNewContext(script, {
     window: page, document, fetch, localStorage: { getItem: () => "false", setItem() {} }, navigator: { platform: "Linux" },
     setTimeout: (work, wait) => setTimeout(work, Math.min(wait, 1)), clearTimeout, setInterval() {},
-    AbortController, URLSearchParams, TextDecoder, TextDecoderStream, atob, console, requestAnimationFrame: work => setTimeout(work, 0)
+    AbortController, URLSearchParams, TextDecoder, TextDecoderStream, atob, console, requestAnimationFrame: work => setTimeout(work, 0), cancelAnimationFrame: clearTimeout
   });
 }
 
@@ -91,6 +98,26 @@ async function openLesson() {
     stage: { id: "transpile", status: "passed", output: "line\n".repeat(50), durationMs: 900 } });
 }
 
+// Runs the lesson, and plays its program: what it writes, and how it ends.
+async function runLesson() {
+  await answer("/api/build", built);
+  elements["#run-button"].dispatch("click");
+  await settle();
+  const at = requests.findIndex(request => request.url === "/api/execute");
+  const [request] = requests.splice(at, 1);
+  let stream;
+  const body = new ReadableStream({ start: controller => { stream = controller; } });
+  request.options.signal.addEventListener("abort", () => stream.error(Object.assign(new Error("aborted"), { name: "AbortError" })));
+  request.resolve({ ok: true, status: 200, body });
+  const send = async text => { stream.enqueue(new TextEncoder().encode(text)); await settle(); };
+  return {
+    send,
+    write: (kind, text) => send(JSON.stringify({ kind, text }) + "\n"),
+    end: async stage => { await send(JSON.stringify({ stage: { id: "run", label: ".NET Run", ...stage } }) + "\n"); stream.close(); await settle(); },
+    lose: async () => { stream.close(); await settle(); }
+  };
+}
+
 const built = { id: "build", status: "passed", output: "Build succeeded.", durationMs: 1000 };
 const shown = () => elements["#output-view"].textContent;
 const press = tab => elements[".output-tabs"].dispatch("click", { target: tabs.find(button => button.dataset.output === tab) });
@@ -115,14 +142,98 @@ const tests = {
     timing.dispatch("pointerenter");
     assert.strictEqual(timing.textContent, "0.90s");
     assert(tip.hidden, "the time of the conversion has a note");
-    await answer("/api/build", built);
-    elements["#run-button"].dispatch("click");
-    await answer("/api/execute", { id: "run", status: "passed", output: "hello\n", durationMs: 700 });
+    const program = await runLesson();
+    await program.write("stdout", "hello\n");
+    await program.end({ status: "passed", durationMs: 700 });
     assert.strictEqual(timing.textContent, "0.70s");
     timing.dispatch("pointerenter");
     assert(!tip.hidden, "a run's time has no note");
     press("build");
     assert(tip.hidden, "the note stayed on another tab");
+  },
+
+  async "output is shown while the program runs"() {
+    await openLesson();
+    const program = await runLesson();
+    assert.strictEqual(shown(), "Running generated .NET program...");
+    await program.write("stdout", "tick\n");
+    assert.strictEqual(shown(), "tick\n");
+    assert.strictEqual(tabs[2].className, "running");
+    await program.write("stdout", "no line end yet");
+    assert.strictEqual(shown(), "tick\nno line end yet");
+    await program.send('{"kind":"stderr","text":"cut ');
+    await program.send('in two"}\n');
+    await program.write("system", "\nProgram exited.");
+    await program.end({ status: "passed", durationMs: 700 });
+    assert.strictEqual(shown(), "tick\nno line end yetcut in two\nProgram exited.");
+    assert.deepStrictEqual(elements["#output-view"].children.map(span => span.className), ["output-stdout", "output-stderr", "output-system"]);
+    assert.strictEqual(tabs[2].className, "passed");
+    assert.strictEqual(elements["#conversion-status"].textContent, ".NET run completed");
+  },
+
+  async "output written before Kill stays"() {
+    await openLesson();
+    const program = await runLesson();
+    await program.write("stdout", "tick\ntick\n");
+    elements["#run-button"].dispatch("click");
+    await settle();
+    assert.strictEqual(shown(), "tick\ntick\n\nProgram exited: signal: killed");
+    assert.strictEqual(tabs[2].className, "killed");
+    assert.strictEqual(elements["#run-button"].textContent, "Run");
+  },
+
+  async "output written before the time limit, or before the server stopped, stays"() {
+    await openLesson();
+    let program = await runLesson();
+    await program.write("stdout", "tick\n");
+    await program.write("system", "\nProgram exited: process took too long.");
+    await program.end({ status: "failed", timedOut: true, durationMs: 20000 });
+    assert.strictEqual(shown(), "tick\n\nProgram exited: process took too long.");
+    assert.strictEqual(tabs[2].className, "failed");
+
+    await openLesson();
+    program = await runLesson();
+    await program.write("stdout", "tick\n");
+    await program.lose();
+    assert.strictEqual(shown(), "tick\n\nThe server stopped before the program ended.");
+    assert.strictEqual(tabs[2].className, "failed");
+  },
+
+  async "a picture that arrives in pieces is shown whole"() {
+    await openLesson();
+    const program = await runLesson();
+    const picture = Buffer.from("\x89PNG\r\n\x1a\n" + "pixels".repeat(20) + "IEND\xae\x42\x60\x82", "latin1").toString("base64");
+    await program.write("stdout", "before\nIMAGE:" + picture.slice(0, 50));
+    assert.strictEqual(shown(), "before\n", "half a picture is shown as text");
+    await program.write("stdout", picture.slice(50, 90));
+    assert.strictEqual(shown(), "before\n");
+    await program.write("stdout", picture.slice(90) + "\nafter\n");
+    const nodes = elements["#output-view"].children[0].children;
+    assert.deepStrictEqual(nodes.filter(node => node.tag === "img").map(image => image.src), ["data:image/png;base64," + picture]);
+    assert.strictEqual(shown(), "before\nafter\n");
+    await program.write("stdout", "IMAGE:no picture");
+    await program.end({ status: "passed" });
+    assert.strictEqual(shown(), "before\nafter\nIMAGE:no picture");
+  },
+
+  async "a reader stays where they are, or at the end, while the program writes"() {
+    await openLesson();
+    const program = await runLesson(), scroll = elements["#output-scroll"];
+    await program.write("stdout", "tick\n".repeat(50));
+    assert.strictEqual(scroll.scrollTop, 0);
+    scroll.scrollTop = 240;
+    await program.write("stdout", "tick\n".repeat(50));
+    assert.strictEqual(scroll.scrollTop, 240);
+    scroll.scrollTop = scroll.scrollHeight - scroll.clientHeight;
+    await program.write("stdout", "tick\n".repeat(50));
+    assert(scroll.scrollTop >= scroll.scrollHeight - scroll.clientHeight, "the reader was at the end and is not now");
+
+    press("transpile");
+    await program.write("stdout", "late\n");
+    await program.end({ status: "passed" });
+    assert.strictEqual(elements["#output-view"].textContent, "line\n".repeat(50), "a program's end takes the reader from another tab");
+    press("run");
+    assert.strictEqual(shown(), "tick\n".repeat(150) + "late\n");
   },
 
   async "every number is colored, and only the number"() {

@@ -22,7 +22,7 @@ func buildThenExecute(t *testing.T, s *server, id string) (stageResult, string) 
 	if build.Status != "passed" {
 		t.Fatalf("build = %+v, want passed", build)
 	}
-	run, err := s.pipeline.execute(ctx, runRequest{ConversionID: id})
+	run, err := s.pipeline.execute(ctx, runRequest{ConversionID: id}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

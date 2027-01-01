@@ -44,6 +44,8 @@ The interface is deliberately parallel:
   so **Run** usually finds the build already finished or under way.
 - **Run** builds and executes the current conversion; it becomes **Kill** while
   the process is active.
+- Output appears while the .NET program runs, as Go's does, and what a program
+  wrote before **Kill** or the time limit stays.
 
 ![Tour of go2cs showing Go and generated C# side by side](https://go2cs.net/images/tour-of-go2cs.png)
 
@@ -262,8 +264,12 @@ way (its `runtimeconfig.json` sits beside the assembly), and a build whose outpu
 run with `dotnet run --no-build --project` as before. Converting a newer
 submission (every Tour page converts itself on arrival) cancels an older one's unfinished build, as
 does the expiry of its workspace; should the older conversion still be run, it builds then. Aborting
-the Run request cancels the running program; a background build it was waiting for carries on, so the
+the Run request cancels the running program, which is what **Kill** does; a background build it was waiting for carries on, so the
 next Run finds it finished.
+
+`POST /api/execute` answers in lines of JSON while the program runs: `{"kind": ..., "text": ...}` for a piece of its
+output, and last `{"stage": ...}` for how it ended. Output that follows within 50 ms goes in one piece. A run that cannot
+start is answered with an error and its code.
 
 The Generated Code tab reads `GET /api/generated?conversionId=<id>&path=<folder or file>`, with `&tree=1` for
 the tree: a folder then comes back whole, each folder with its children, leaving out any folder with no `.cs`

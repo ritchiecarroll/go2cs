@@ -118,6 +118,7 @@ type pipelineRunner struct {
 	nugetSource    string
 	nugetVersion   string
 	toolTimeout    time.Duration
+	programTimeout time.Duration
 	warm           *warmup
 	// releasedConverter is the installed go2cs of nugetVersion's release; releasedProblem says why there is none.
 	releasedConverter string
@@ -144,6 +145,7 @@ func newPipelineRunner(repoRoot string, supplied ...pipelineOptions) *pipelineRu
 		nugetSource:    options.nugetSource,
 		nugetVersion:   options.nugetVersion,
 		toolTimeout:    options.toolTimeout,
+		programTimeout: commandTimeout,
 		warm:           newWarmup(!options.noWarmup),
 		life:           life,
 		endLife:        endLife,
@@ -323,7 +325,7 @@ func (p *pipelineRunner) run(ctx context.Context, request runRequest) (runResult
 		return result, nil
 	}
 
-	run, err := p.execute(ctx, request)
+	run, err := p.execute(ctx, request, nil)
 	if err != nil {
 		return runResult{}, err
 	}
@@ -361,7 +363,7 @@ func (p *pipelineRunner) runConversion(ctx context.Context, request runRequest) 
 		return result, nil
 	}
 
-	run := p.programStage(ctx, artifact)
+	run := p.programStage(ctx, artifact, nil)
 	result.Stages = append(result.Stages, run)
 	result.Successful = run.Status == "passed"
 	return result, nil
@@ -695,6 +697,12 @@ func (p *pipelineRunner) runStage(parent context.Context, id, label, dir string,
 
 // runStageEnv is runStage with env added to the tool's environment.
 func (p *pipelineRunner) runStageEnv(parent context.Context, id, label, dir string, timeout time.Duration, env []string, name string, args ...string) stageResult {
+	return p.runStageLive(parent, id, label, dir, timeout, env, nil, name, args...)
+}
+
+// runStageLive is runStageEnv that also hands each piece of the output to live, if that is set, while the command
+// runs: the same text, in the same order, as the result has in the end.
+func (p *pipelineRunner) runStageLive(parent context.Context, id, label, dir string, timeout time.Duration, env []string, live func(outputSegment), name string, args ...string) stageResult {
 	started := time.Now()
 	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
@@ -708,9 +716,18 @@ func (p *pipelineRunner) runStageEnv(parent context.Context, id, label, dir stri
 	// Keep the two streams apart rather than merging them into one buffer: the
 	// interface colors standard error the way the Tour does.
 	var stream outputStream
+	if live != nil {
+		stream.live = func(piece outputSegment) {
+			piece.Text = cleanDisplayPath(piece.Text, p.repoRoot)
+			live(piece)
+		}
+	}
 	command.Stdout = stream.writer(outputStdout)
 	command.Stderr = stream.writer(outputStderr)
 	err := command.Run()
+	if live != nil {
+		stream.endLive()
+	}
 
 	segments := stream.collect()
 	for index := range segments {
@@ -743,6 +760,9 @@ func (p *pipelineRunner) runStageEnv(parent context.Context, id, label, dir stri
 	}
 	if id == "run" {
 		segments = appendSystemSegment(segments, programExitMessage(parent, ctx, err))
+		if live != nil {
+			live(segments[len(segments)-1])
+		}
 	}
 
 	return stageResult{
