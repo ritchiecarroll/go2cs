@@ -509,9 +509,12 @@ NOT: 635f542e94, 0cf0371216, 56047fc288.
 ## 2027-01-01 16:53Z
 claude/c1-union-second f4bb1fcc2d: goldens of eight programs and docs lines done, repoguard green. Running un9.sh (libraries linux+windows, 75 rows; log un9.log); then start un10.sh by hand (converter package, internal, GenTests, GolibTests, std conversion; log un10.log).
 
-## 2027-01-01 18:02Z
+## 2027-01-01 17:56Z
 COORD's small ones on claude/c1-union-second-small (tree c1-union): .editorconfig of NilInterfaceMethodValue/bind, P4 fd2b604a98 (pick), P1 6a230e19a1, P1 56047fc288 (J644), docs lines. C4 043836af9a (J667) only when hosted runs 53176193840 and 53176196646 are green (waiting, task bsltl1oxd). un9 green (75 rows, libs), un10 runs on f4bb1fcc2d in c1-reh. Then: GolibTests RuntimeMetricsHeapTests + row ZeroSizeEmbedOfOtherPackage + GenTests ZeroSize on the new tip, push to claude/c1-next-union, mail COORD the tip.
 Coming after the battery: P5 fb86db5983, R 23e5731b15 (J626), G J658 J662, H J628.
 
-## 2027-01-01 18:15Z
+## 2027-01-01 17:58Z
 claude/c1-union-second-small 17519e51e7 = + C4 043836af9a (J667; its branch has a newer docs commit 6ee17358fe, not named by COORD). Converter source unchanged since f4bb1fcc2d, so un10's converter package and std conversion hold; src/core/runtime/managed_impl.cs and StructTypeTemplate.cs changed. When un10 ends: start un12.sh (internal, rows, GenTests, GolibTests, libraries; tree c1-union). Then push HEAD:claude/c1-next-union, mail COORD.
+
+## 2027-01-01 18:45Z
+TIP CANDIDATE bdc08d4c96 (claude/c1-union-second-small; c1-reh is there) = 17519e51e7 + C4 docs ad33ac8382 + P5 docs b1053f256d. un10 green. un12.sh runs on 17519e51e7 in c1-union (log un12.log). When green: push HEAD:claude/c1-next-union, mail COORD. macOS x64 golib-tests: W9_HeapChurn... red 2 of 5 today (also P1's 56047fc288), cause unknown, offered to look after the battery. Next: R J626 23e5731b15 (waits for hosted), P5 fb86db5983 (C4 reads; NEWS line conflicts), G J658 J662, H J628.
