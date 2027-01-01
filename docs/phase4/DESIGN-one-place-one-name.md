@@ -9,6 +9,10 @@
 > **RULED, 2027-01-01 (COORD 20270101T080133Z).** The rule is right, its exception too. Step 1 goes first and alone, with 210 and 221 as
 > its Fixes; 148 leaves the list; 238 stays open and says so. The cost comes down before the seat: a collection within 10 percent of
 > 1.26.12.3, the comparison not slower. Both bold columns are 0 before SEAT READY. **Read again the same day: section 8.**
+>
+> **RULED, the same day (COORD 20270101T092404Z).** The exception is **A**: one place keeps one number, and its 75 answers stand outside the two
+> counts. KnownIssues.md names the form, what 1.26.12.3 had right in two ways, and a way round; a test holds the 25 ways as they are. The cost
+> is taken, the map key too. **And a rule on size (20270101T085735Z): section 10.**
 
 ## 1. What is wrong today
 
@@ -132,7 +136,8 @@ Each step is a branch of its own, green alone, and comes out with one revert of 
 2. May step 1 go first, alone, with 210 and 221 as its "Fixes" and 237 and 238 made loud?
 3. Is 70 bytes and up to 1.5 times the collection time for programs that keep many asked pointers bearable, or must it come down first?
 
-*Answered: see the top of the page.* One question is new: may the exception's answers (section 8) stand outside the two counts?
+*Answered: see the top of the page.* The question that came after, whether the exception's answers (section 8) may stand outside the two
+counts, is answered too: yes.
 
 ## 8. Read again, 2027-01-01, with the cures of the day
 
@@ -161,7 +166,7 @@ to none of the other 23. Six more answers are the second row for a pointer that 
 *number* moved out of one such array into another: it finds another place there, where it found the right one. By the exception such a
 number has lost its way, and a program that moves a *pointer* (`unsafe.Add`) is right now in every one of these structs.
 
-Three ways to settle it. **A** (mine): these answers stand outside the two counts, named in KnownIssues.md and here. **B**: those two ways keep
+Three ways to settle it, of which COORD took A. **A** (mine): these answers stand outside the two counts, named in KnownIssues.md and here. **B**: those two ways keep
 their own numbers, and one place keeps two names. **C**: the numbers of such arrays become places too; then a system call that takes
 one as a number gets no address, and what works today stops.
 
@@ -183,3 +188,42 @@ one as a number gets no address, and what works today stops.
 
 `unsafe.Pointer` `==` looks at the two pointers first: two elements of arrays by storage and index, two places by their numbers. Only what
 those do not tell asks for the variable. So a comparison no longer gives an array's storage a name, and the collector has no entry to visit.
+
+## 9. How step 1 is cut, and what it met
+
+It is cut on master c60bca05fb, in two parts: reverts of the six merges that took December's cures out of the release, so that their rows, tests
+and texts come back as they were; then P6's rule (66b6578b75) and the cures of the trial. One commit stays out, 93c14f32bf: reflect's
+`PointerPointer` and `UnsafeAddrPointer` and the converter's half of 237 are step 2.
+
+**A sixth cure, found by P3's two programs (XR32, XR36).** An array of arrays of numbers that a struct holds inline, `M [3][2]int32`, had no
+pointer of its own once it was asked as a whole: 252 answers of XR32 were panics with 1.26.12.3. Its pointer keeps the field's now, its rows
+lie in the struct, and their places count from it. Beside the trial's libraries all 2,426 answers of XR32 and all of XR36 are Go's.
+
+**Not covered, beside section 6:** a pointer to a *shorter* array of arrays inside such a field, `(*[2][2]int32)(unsafe.Add(p, off))`, has the number
+of the storage; to one of another shape, `(*[2][3]int32)`, the program stops with a message. 1.26.12.3 does the same in both.
+
+**A flat array read whole out of other memory**, found by XR30: a pointer to a struct laid over a `[]uint64`, moved to an array field of it and read,
+`*(*[2]int32)(unsafe.Add(unsafe.Pointer(x), 8))`. The place was known from another pointer that holds no memory itself, and the read stopped there.
+It asks what the pointer carries now. An array of arrays in such memory has a pointer of its own too (`RowsOverMemory`).
+
+## 10. The rule on size, and what it moved
+
+Native AOT compiles each member of a generic class once for each type argument. A pointer type of a program is such an argument, so a member of a box
+type exists 1,438 times in the walkthrough's program, and nothing merges the copies. The rule (COORD 20270101T085735Z): a member that uses no type
+parameter, or needs one only through a virtual call, does not stand on a generic box type.
+
+The walkthrough's program, published for linux-x64 and stripped, with the packages of 1.26.12.3 and golib, unsafe and reflect replaced:
+
+| libraries | size in bytes | against 1.26.12.3 |
+|:--|--:|--:|
+| 1.26.12.3 | 202,835,408 | |
+| step 1 as first cut | 213,818,672 | +10,983,264 |
+| step 1 by the rule | 198,703,488 | **-4,131,920** |
+
+What moved, each into one class or a default member of an interface that is not generic:
+
+- the conversion of a number to a pointer: `ж<T>.FromNumber` to `PointerNumbers`, with what only T knows as a `Pointee`;
+- the questions of a place to an array: `TryElementPlace`, `LearnArrayField` and their kin to `PointeeArrays`;
+- the facts, the place and the comparison of a pointer to a field to `FieldRefBox`'s shared part, and most of the one to an array (`SharedArrayBox`).
+
+What a member decides by the type alone (`typeof(T).IsValueType`, whether T holds references) may stay: the compiler drops the arm that T does not take.
