@@ -47,6 +47,7 @@ public static partial class GoReflect
     /// type of the property beside the storage (<see cref="TwinPropertyNameOf"/>) on the field's declaring type, which
     /// is closed (a ref property's type is read through its reference).
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075", Justification = GoTypeRegistry.RegisteredTypeJustification)]
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2080", Justification = GoTypeRegistry.RegisteredTypeJustification)]
     internal static Type TwinLogicalType(FieldInfo field, GoTwinFieldAttribute twin)
     {

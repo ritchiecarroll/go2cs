@@ -172,6 +172,7 @@ public static partial (uintptr r1, uintptr r2, Errno err) Syscall6(uintptr trap,
     }
 }
 
+#pragma warning disable CS8826 // one body for two declarations: Go names the first parameter trap on amd64 and num on arm64
 public static partial (uintptr r1, uintptr r2, Errno err) Syscall9(uintptr trap, uintptr a1, uintptr a2, uintptr a3, uintptr a4, uintptr a5, uintptr a6, uintptr a7, uintptr a8, uintptr a9) {
     runtime_package.syscallEntersyscall();
 
@@ -182,6 +183,7 @@ public static partial (uintptr r1, uintptr r2, Errno err) Syscall9(uintptr trap,
         runtime_package.syscallExitsyscall();
     }
 }
+#pragma warning restore CS8826
 
 public static partial (uintptr r1, uintptr r2, Errno err) RawSyscall(uintptr trap, uintptr a1, uintptr a2, uintptr a3) {
     return callTrap(trap, stackalloc nuint[] { a1, a2, a3 });
