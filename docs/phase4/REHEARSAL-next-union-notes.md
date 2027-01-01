@@ -532,3 +532,7 @@ UNION claude/c1-next-union = 1b80e17967, reported to COORD as the tip for the se
 
 ## 2027-01-01 20:05Z (clock about)
 claude/c1-union-third 92019f953e: goldens (2 programs), docs lines; repoguard docs tests green. Running un16.sh (tree c1-gt: libraries, 129 rows; log un16.log); then un17.sh (converter package, internal, GenTests, GolibTests, std conversion; log un17.log). Lesson: docsamples with a base older than the merge of a branch that rewrote samples moves right references; use -recite alone.
+
+## 2027-01-01 20:22Z (clock about)
+claude/c1-union-third 4f84620644 = 92019f953e + claude/tour-j630 9caf68cafb (src/tour alone; its tests green). Merged in c1-union; c1-gt stays at 92019f953e while un16/un17 run there (ff afterwards). Battery 2 runs on 1b80e17967 since 19:57Z.
+NOT yet (COORD names each): G J658 J662 (joined with P5's J581 by G), C3 f1ff2ea701 (J668 J669), P1 c07edd4098, H 147d2252c8 (J666).
