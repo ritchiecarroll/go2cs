@@ -116,6 +116,14 @@ $RosterOsPattern =
     "(?:\(\s*($RosterNoteRidAlternation)\s*;\s*($RosterNoteRidAlternation)\s*:\s*(?:(\d+)\s*(?:\+\s*(\d+)\s*)?|(pending)\s*)\)\s*)?(?=" +
     [regex]::Escape($RosterSegmentSeparator) + '|\||$)'
 
+# THE WIN-ARM64 READING (J541, COORD 2026-12-28). Windows ships one build under one RID, win-x64, and columns 2 and 3 are
+# its reading. An Arm64 PC runs that same build in an arm64 process against Go's own arm64 tests, so it has a reading of
+# its own: "win-arm64: 535 + 1", or "win-arm64: pending" while it has none. It is a RID, not an OS key, so it stands
+# beside the columns and never against them, and a 'windows:' annotation stays refused.
+$RosterWinArmStart = [regex]::Escape($RosterSegmentSeparator) + '\s*win-arm64\s*:'
+$RosterWinArmPattern = $RosterWinArmStart + '\s*(?:(\d+)\s*(?:\+\s*(\d+)\s*)?|(pending)\s*)(?=' +
+    [regex]::Escape($RosterSegmentSeparator) + '|\||$)'
+
 # The permanently-inapplicable form of the same annotation (ruled 2026-08-29, from the registry
 # row): a package that cannot exist on an OS carries `<goos>: n/a` -- never pending, never
 # validated, counted in neither the Linux header's numerator nor its applicable denominator. Same
@@ -316,7 +324,8 @@ function Resolve-SweepPlatforms {
 
 # The RID this sweep's converted host runs as, for a segment's per-RID note (Get-RosterRowExpectation -Rid): os-matrix's
 # RID when the leg sets it to one of the GOOS's RIDs ($RosterNoteRids), otherwise the host's architecture on that OS.
-# Empty on windows, where no note applies, so it resolves exactly as before.
+# On windows only an Arm64 PC has one, win-arm64, whose reading stands beside the columns ($RosterWinArmPattern); every
+# other Windows host answers empty, and so reads the columns.
 function Get-SweepHostRid {
     param([string] $Goos)
 
@@ -328,6 +337,11 @@ function Get-SweepHostRid {
             'X64' { return 'linux-x64' }
             default { return '' }
         }
+    }
+    if ($Goos -ceq 'windows') {
+        if ($env:RID) { return $(if ($env:RID -ceq 'win-arm64') { 'win-arm64' } else { '' }) }
+        if ($IsLinux -or $IsMacOS) { return '' }
+        return $(if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64') { 'win-arm64' } else { '' })
     }
     if ($Goos -cne 'darwin') { return '' }
     if ($env:RID -in @('osx-arm64', 'osx-x64')) { return $env:RID }
@@ -482,6 +496,22 @@ function Get-ValidatedRosterRows {
             }
         }
 
+        # The win-arm64 reading ($RosterWinArmPattern): at most one, and never one that reads as prose.
+        $rowWinArm = $null
+        $winArmReadings = [regex]::Matches($line, $RosterWinArmPattern)
+        if ([regex]::Matches($line, $RosterWinArmStart).Count -ne $winArmReadings.Count) {
+            throw "Roster row '$rowPackage' carries a 'win-arm64:' reading the parser cannot read. It is ""win-arm64: N[ + d]"" or ""win-arm64: pending""."
+        }
+        if ($winArmReadings.Count -gt 1) { throw "Roster row '$rowPackage' carries more than one 'win-arm64' reading." }
+        foreach ($match in $winArmReadings) {
+            $pending = $match.Groups[3].Success
+            $rowWinArm = [PSCustomObject]@{
+                Expected  = if ($pending) { $null } else { [int]$match.Groups[1].Value }
+                Disclosed = if ($pending) { $null } elseif ($match.Groups[2].Success) { [int]$match.Groups[2].Value } else { 0 }
+                Pending   = $pending
+            }
+        }
+
         # The n/a form, with the numeric form's refusals repeated verbatim: a key this loop admits
         # that the one above refuses would make `windows: n/a` a back door, and a row carrying both
         # `linux: N` and `linux: n/a` holds two answers with no rule for which wins.
@@ -538,6 +568,7 @@ function Get-ValidatedRosterRows {
             ConditionalFamilies = $rowFamilies
             ConditionalDisclosures = $rowConditionalDisclosures
             OS          = $rowOs
+            WinArm64    = $rowWinArm
             Execution   = $rowExecution
         })
     }
@@ -1808,6 +1839,17 @@ function Get-RosterRowExpectation {
             Disclosed  = $Row.OS[$key].Disclosed
             Source     = $key
             Applicable = $Row.OS[$key].Applicable
+        }
+    }
+
+    # An Arm64 PC's own reading, where the row has one; a pending one reads the columns.
+    $winArm = if ($Row.PSObject.Properties['WinArm64']) { $Row.WinArm64 } else { $null }
+    if ($key -eq 'windows' -and $Rid -ceq 'win-arm64' -and $null -ne $winArm -and -not $winArm.Pending) {
+        return [PSCustomObject]@{
+            Expected   = $winArm.Expected
+            Disclosed  = $winArm.Disclosed
+            Source     = 'windows (win-arm64)'
+            Applicable = $true
         }
     }
 

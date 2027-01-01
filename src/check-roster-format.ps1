@@ -286,6 +286,32 @@ try {
 }
 finally { $env:RID = $savedRid }
 
+# The win-arm64 reading: the windows build in an arm64 process, beside the columns and never against them.
+$armRow = (Read-FixtureRoster @("| [``wa/pkg``](https://x/wa) | 536 |  | Two chips. $dot win-arm64: 535 + 1 $dot linux: 536 $dot [proof](p.md) |"))[0]
+$armPending = (Read-FixtureRoster @("| [``wp/pkg``](https://x/wp) | 9 | 2 | Not read. $dot win-arm64: pending |"))[0]
+Assert-Equal 'win-arm64: the reading, and the columns beside it' '535/1/False/536' "$($armRow.WinArm64.Expected)/$($armRow.WinArm64.Disclosed)/$($armRow.WinArm64.Pending)/$($armRow.Expected)"
+Assert-Equal 'win-arm64: a row without one has none' $true ($null -eq $plain.WinArm64)
+foreach ($case in @(@('an Arm64 PC reads its own reading', $armRow, 'win-arm64', '535/1/windows (win-arm64)'), @('any other Windows host reads the columns', $armRow, '', '536/0/columns'),
+        @('pending reads the columns', $armPending, 'win-arm64', '9/2/columns'), @('no reading reads the columns', $plain, 'win-arm64', '12/0/columns'))) {
+    $read = Get-RosterRowExpectation -Row $case[1] -Goos 'windows' -Rid $case[2]
+    Assert-Equal "win-arm64 expectation: $($case[0])" $case[3] "$($read.Expected)/$($read.Disclosed)/$($read.Source)"
+}
+Assert-Equal 'win-arm64 expectation: linux never reads it' '536/0/linux' ("$((Get-RosterRowExpectation -Row $armRow -Goos 'linux' -Rid 'linux-x64').Expected)/$((Get-RosterRowExpectation -Row $armRow -Goos 'linux' -Rid 'linux-x64').Disclosed)/$((Get-RosterRowExpectation -Row $armRow -Goos 'linux' -Rid 'linux-x64').Source)")
+Assert-Throws 'win-arm64: a misspelt reading is refused by name' {
+    Read-FixtureRoster @("| [``wm/pkg``](https://x/wm) | 3 |  | Prose. $dot win-arm64: pendng $dot [proof](p.md) |")
+} "'win-arm64:' reading the parser cannot read"
+Assert-Throws 'win-arm64: two readings are refused' {
+    Read-FixtureRoster @("| [``wt/pkg``](https://x/wt) | 3 |  | Prose. $dot win-arm64: 3 $dot win-arm64: 4 $dot [proof](p.md) |")
+} "more than one 'win-arm64' reading"
+$savedRid = $env:RID
+try {
+    $env:RID = 'win-arm64'
+    Assert-Equal 'sweep host RID: the win-arm64 leg names itself' 'win-arm64' (Get-SweepHostRid -Goos 'windows')
+    $env:RID = 'win-x64'
+    Assert-Equal 'sweep host RID: the win-x64 leg reads the columns' '' (Get-SweepHostRid -Goos 'windows')
+}
+finally { $env:RID = $savedRid }
+
 # ---- 1a. the per-row EXECUTION annotation (owner ruling 2026-08-30, Option A) ---------------------
 # The annotation names the local execution CONFIG a row's pipeline leg runs under -- an execution
 # property, never a platform one. The load-bearing assertions here are the NEGATIVE ones: an
@@ -1642,6 +1668,17 @@ Assert-Equal 'macOS header: disclosed equals the osx-x64 darwin sum' $darwinPopu
     (Get-HeaderNumber $lines 'macOS:' '([\d,]+)\s+disclosed')
 Assert-Equal 'macOS header: the Windows-only count is stated, derived from the n/a annotations' $darwinPopulation.WindowsOnly `
     (Get-HeaderNumber $lines 'macOS:' '(\d+)\s+row(?:s)?\s+Windows-only')
+
+# The Windows on Arm64 line: every row carries a win-arm64 reading or says pending, and the line's numbers are theirs.
+$winArmMissing = @($rows | Where-Object { $null -eq $_.WinArm64 } | ForEach-Object { $_.Package })
+$winArmRead = @($rows | Where-Object { $null -ne $_.WinArm64 -and -not $_.WinArm64.Pending })
+$winArmPattern = 'Windows on Arm64:\s*\*{0,2}(\d+)\s+of\s+(\d+)\s+rows read,\s*(\d+)\s+at their win-x64 counts'
+Assert-Equal 'win-arm64 header: every row carries a win-arm64 reading, or says pending' '' ($winArmMissing -join ', ')
+Assert-Equal 'win-arm64 header: rows read' $winArmRead.Count (Get-HeaderNumber $lines 'Windows on Arm64:' $winArmPattern)
+Assert-Equal 'win-arm64 header: denominator is the table' $rows.Count (Get-HeaderNumber $lines 'Windows on Arm64:' $winArmPattern 2)
+Assert-Equal 'win-arm64 header: rows at their win-x64 counts' `
+    @($winArmRead | Where-Object { $_.WinArm64.Expected -eq $_.Expected -and $_.WinArm64.Disclosed -eq $_.Disclosed }).Count `
+    (Get-HeaderNumber $lines 'Windows on Arm64:' $winArmPattern 3)
 
 # The parity sentence: every number in it is one this guard already derives, so it cannot drift from the lines above.
 $parityPattern = 'Windows,\s*(\d+)\s+of\s+(\d+);\s*Linux,\s*(\d+)\s+of\s+(\d+)\s+on x64 and\s+(\d+)\s+of\s+(\d+)\s+on arm64;\s*macOS,\s*(\d+)\s+of\s+(\d+)\s+on Intel and on Apple silicon'
