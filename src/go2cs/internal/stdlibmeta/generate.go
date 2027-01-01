@@ -88,6 +88,11 @@ const aliasSectionStart = "// <ExportedTypeAliases>"
 const aliasSectionEnd = "// </ExportedTypeAliases>"
 const implementPrefix = "[assembly: GoImplement<"
 
+// dynamicTypeLiftPrefix is the record of the C# name that a package gives to an unnamed type of its API. A program that passes a value to
+// `func Reporter(r interface{ … })` of github.com/google/go-cmp/cmp needs it: without the record the call has no name to write, and the
+// conversion is refused. The converter reads it in the alias section only, where package_info.cs has it.
+const dynamicTypeLiftPrefix = "[assembly: GoDynamicTypeLift("
+
 // refPrimaryPrefix is the cross-package lowering contract's record (refVerdictPublication.go in
 // the converter, which keys its own reader on the same spelling): the third record family a
 // consumer reads back from a dependency, carried here so a NuGet-referenced package publishes its
@@ -329,6 +334,8 @@ func extract(packageInfoFile string) ([]string, error) {
 			inAliasSection = false
 			lines = append(lines, trimmed)
 		case inAliasSection && strings.HasPrefix(trimmed, "[assembly: GoTypeAlias("):
+			lines = append(lines, trimmed)
+		case inAliasSection && strings.HasPrefix(trimmed, dynamicTypeLiftPrefix):
 			lines = append(lines, trimmed)
 		case strings.HasPrefix(trimmed, implementPrefix):
 			lines = append(lines, trimmed)
