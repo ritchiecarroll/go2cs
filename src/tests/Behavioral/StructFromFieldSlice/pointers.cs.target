@@ -50,7 +50,7 @@ internal static void pointers() {
     fmt.Println("dereferenced", first(r) == t);
     var ps = GoReflect.WithElemDims(slice<ж<array<nint>>>([(Ꮡ(new T(n: 9))).Ꮡarr]), 4);
     fmt.Println("element", first(ps[0].inItsPlace().slice()).n);
-    foreach (var i in range(len(p.inItsPlace().slice()))) {
+    foreach (var i in range(len(p.slice()))) {
         fmt.Print(i);
     }
     fmt.Println();
@@ -65,7 +65,7 @@ internal static void nilPointer() { GoFrame ᒐ = default; try {
         fmt.Println("nil", recover());
     }, ref ᒐ);
     ж<array<nint>> p = ж<array<nint>>.NilBoxOfDims(4L);
-    fmt.Println(len(p.inItsPlace().slice()));
+    fmt.Println(len(p.slice()));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 /*[4]*/ partial struct P /*ж<array<nint>>*/;

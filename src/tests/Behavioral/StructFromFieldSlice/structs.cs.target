@@ -133,12 +133,12 @@ internal static void structs() {
     });
     @try("nil", [GoFunc("structs.func11")] () => {
         ж<Grid> g = default;
-        fmt.Println(len(g.Ꮡcells.inItsPlace().slice()));
+        fmt.Println(len(g.cells[..]));
     });
     @try("bounds", [GoFunc("structs.func12")] () => {
         var g = Ꮡ(new Grid());
         nint n = 3;
-        fmt.Println(len(g.Ꮡcells.inItsPlace().slice(n)));
+        fmt.Println(len(g.cells.slice(n)));
     });
     @try("copy", [GoFunc("structs.func13")] () => {
         ref var g = ref heap<Grid>(new Grid(label: "one"), out var Ꮡg);
@@ -150,11 +150,11 @@ internal static void structs() {
     });
     @try("range and copy", [GoFunc("structs.func14")] () => {
         var g = Ꮡ(new Grid(label: "rc"));
-        copy(g.Ꮡcells.inItsPlace().slice(), slice<Cell>([new(1, 2), new(3, 4)]));
-        foreach (var (i, c) in range(g.Ꮡcells.inItsPlace().slice())) {
+        copy(g.cells[..], slice<Cell>([new(1, 2), new(3, 4)]));
+        foreach (var (i, c) in range(g.cells[..])) {
             fmt.Print(i, c, " ");
         }
-        fmt.Println(len(g.Ꮡcells.inItsPlace().slice(1)), cap(g.Ꮡcells.inItsPlace().slice(0, 1)));
+        fmt.Println(len(g.cells[1..]), cap(g.cells[..1]));
     });
     @try("map and field slice", [GoFunc("structs.func15")] () => {
         var m = new map<@string, ж<Grid>>{["a"] = Ꮡ(new Grid(label: "ma"))};

@@ -27,7 +27,8 @@ import (
 // So the slice expression is converted as the slice of the field's pointer, `Ꮡt.of(T.Ꮡarr).inItsPlace().slice()`, where a package
 // of the load converts an unsafe.Pointer to a pointer to the struct the array is in, or to one that holds it, and that pointer may
 // come from an element of such an array. So is a slice of a pointer to an array of the type of such a field, `p[:]` after
-// `p := &t.arr`. Everywhere else a slice stays as it is written, `t.arr[..]`.
+// `p := &t.arr`. Everywhere else a slice stays as it is written, `t.arr[..]`, and so does one whose elements alone are used,
+// `copy(b, t.arr[:])`.
 //
 // A package converts before the packages that import it, so a struct that only an importer finds from a slice made here is not seen.
 
@@ -84,12 +85,17 @@ func sliceHeldArraysThroughTheirPointers(pkg *packages.Package) {
 	}
 
 	info := pkg.TypesInfo
+	usedUp := map[ast.Expr]bool{}
 
 	for _, file := range pkg.Syntax {
 		ast.Inspect(file, func(n ast.Node) bool {
+			for _, operand := range elementsOnlyOperands(n, info) {
+				usedUp[ast.Unparen(operand)] = true
+			}
+
 			slice, ok := n.(*ast.SliceExpr)
 
-			if !ok || heldArraySlices[slice] != nil {
+			if !ok || heldArraySlices[slice] != nil || usedUp[slice] {
 				return true
 			}
 
@@ -117,6 +123,34 @@ func sliceHeldArraysThroughTheirPointers(pkg *packages.Package) {
 			return true
 		})
 	}
+}
+
+// elementsOnlyOperands are the operands of n that n takes the elements or the length of, and nothing else: no pointer to an element
+// of `copy(b, t.arr[:])` or `range t.arr[:]` exists afterwards, so such a slice stays as it is written.
+func elementsOnlyOperands(n ast.Node, info *types.Info) []ast.Expr {
+	switch node := n.(type) {
+	case *ast.RangeStmt:
+		return []ast.Expr{node.X}
+	case *ast.CallExpr:
+		if fun := info.Types[node.Fun]; fun.IsType() && len(node.Args) == 1 {
+			if basic, ok := fun.Type.Underlying().(*types.Basic); ok && basic.Info()&types.IsString != 0 {
+				return node.Args
+			}
+
+			return nil
+		}
+
+		switch builtin := calledBuiltin(node.Fun, info); {
+		case builtin == nil:
+			return nil
+		case slices.Contains([]string{"copy", "clear", "len", "cap"}, builtin.Name()):
+			return node.Args
+		case builtin.Name() == "append" && node.Ellipsis.IsValid():
+			return node.Args[1:]
+		}
+	}
+
+	return nil
 }
 
 // ownersFoundBy are the structs of pkg's conversions `(*S)(p)`, p an unsafe.Pointer, and those they hold by value, that have an

@@ -55,6 +55,13 @@ func main() {}
 		{"another struct", fromElement + `func f(o *other) []int { return o.arr[:] }`, ""},
 		{"an element of another type", fromElement + `func f(t *T) []int8 { return t.rows[1][:] }`, ""},
 		{"an array of another type", fromElement + `func f(p *[5]int) []int { return p[:] }`, ""},
+		{"copied, cleared and appended", fromElement + `func f(t *T, b []int) []int { copy(b, t.arr[:]); clear(t.arr[1:]); return append(b, t.arr[:len(t.arr[:])]...) }`, ""},
+		{"appended to", fromElement + `func f(t *T) []int { return append(t.arr[:0], 1) }`, ".inItsPlace().slice(0, 0)"},
+		{"ranged over and a string", fromElement + `func f(t *T, l *letters) string { for range t.arr[:] { clear(t.arr[:]) }; return string(l.b[:]) }
+
+type letters struct{ b [4]byte }
+
+func lettersOf(s []byte) *letters { return (*letters)(unsafe.Pointer(&s[0])) }`, ""},
 		{"an array alone", fromElement + `func f() []int { var a [4]int; return a[:] }`, ""},
 	}
 
