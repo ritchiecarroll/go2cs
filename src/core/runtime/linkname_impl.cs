@@ -9,8 +9,8 @@
 // converter's linknameForwardBridges, visitFuncDecl.go). Go keeps these runtime functions linkable for the modules its
 // own comments name (alg.go, malloc.go, stubs.go, time_nofake.go: "widely used packages access it using linkname"):
 // github.com/dgraph-io/ristretto hashes every key with memhash, github.com/ethereum/go-ethereum's clock is nanotime,
-// github.com/cockroachdb/pebble's write batches are mallocgc's bytes. A pull is a bodyless declaration in the module,
-// which was a stub that throws NotImplementedException, an exception no recover catches.
+// github.com/cockroachdb/pebble's write batches are mallocgc's bytes, golang.org/x/sys/unix's Auxv is getAuxv's. A pull
+// is a bodyless declaration in the module, which was a stub that throws NotImplementedException, an exception no recover catches.
 //
 // Each body is runtime's own, called under a public name, so the runtime's functions keep their Go access. The one
 // with something of its own is mallocgc.
@@ -83,6 +83,9 @@ partial class runtime_package
 
     /// <summary><c>runtime.memmove</c>: copies <paramref name="n"/> bytes, overlap safe.</summary>
     public static void GoLinknameMemmove(@unsafe.Pointer to, @unsafe.Pointer from, uintptr n) => memmove(to, from, n);
+
+    /// <summary><c>runtime.getAuxv</c>: the auxiliary vector's (tag, value) pairs; empty where there is none.</summary>
+    public static slice<uintptr> GoLinknameGetAuxv() => getAuxv();
 
     /// <summary><c>runtime.throw</c>: the fatal error report, which nothing recovers.</summary>
     public static void GoLinknameThrow(@string s) => @throw(s);

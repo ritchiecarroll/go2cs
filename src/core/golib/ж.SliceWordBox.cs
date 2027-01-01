@@ -59,9 +59,6 @@ internal sealed class SliceWordBox : ж<nint>
 
     public override nuint PointerOrderToken => unchecked(((INilPointer)m_slice).PointerOrderToken + (nuint)m_word * WordSize);
 
-    /// <inheritdoc/>
-    public override object ReferentObject => ((INilPointer)m_slice).ReferentObject;
-
     internal override ulong AllocationId => ManagedPointerTokens.AllocationIdOf(m_slice);
 
     public override bool Equals(ж<nint>? other) => other is SliceWordBox word && word.m_word == m_word && word.m_slice.Equals(m_slice);

@@ -4,6 +4,7 @@
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
 
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
@@ -36,8 +37,9 @@ namespace go2cs;
 /// <item>A3, an unmarked System.String parameter where the method group also takes @string at that
 /// position: overload resolution picked the C# overload over the Go one.</item>
 /// </list>
-/// It reads converted sources only (<see cref="Common.IsConvertedSourceFile"/>) of a converted package
-/// (never golib, which has no analyzer reference, nor a hand-owned package). Attribute arguments, nameof
+/// It reads converted sources (<see cref="Common.IsConvertedSourceFile"/>) of a converted package
+/// (never golib, which has no analyzer reference, nor a hand-owned package), and a C# file that a person added beside them
+/// (<see cref="Common.IsUserSourceFile"/>) only where its literal goes into Go. Attribute arguments, nameof
 /// and parameter defaults (the [Caller*] ones) are not value slots and are not read.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -64,6 +66,69 @@ public sealed class StringLiteralBindingAnalyzer : DiagnosticAnalyzer
         });
     }
 
+    // Whether the literal goes into golib or a converted package within its own statement: as an argument of a method, constructor
+    // or indexer of one, as the new value of a variable, field or element of one, or as part of a Go slice or map written there.
+    // The way up passes what hands a value on: an array or a collection, a side of `??` or `?:`, an arm of a switch, a tuple that
+    // is taken apart, and the result of a lambda. A literal kept in a variable of the user's first is not followed.
+    private static bool ReachesGo(IOperation literal)
+    {
+        Stack<int> elements = new();
+
+        for (IOperation value = literal; value.Parent is { } parent; value = parent)
+        {
+            switch (parent)
+            {
+                case IConversionOperation { OperatorMethod: { } conversion } when Common.IsGoMember(conversion):
+                case ICollectionExpressionOperation { Type: { } collection } when Common.IsGoMember(collection):
+                    return true;
+                case IArgumentOperation argument:
+                    return argument.Parameter is { } parameter && Common.IsGoMember(parameter.ContainingSymbol);
+                case IAssignmentOperation and not IDeconstructionAssignmentOperation:
+                    IAssignmentOperation assignment = (IAssignmentOperation)parent;
+                    return assignment.Value == value && IsGoVariable(assignment.Target);
+                case ITupleOperation tuple:
+                    elements.Push(tuple.Elements.IndexOf(value));
+                    break;
+                case IDeconstructionAssignmentOperation deconstruction:
+                    return deconstruction.Value == value && IsGoVariable(TargetOf(deconstruction.Target, elements));
+                case IReturnOperation:
+                    // The lambda it returns from, whose delegate goes on as a value. A method or local function ends the way.
+                    while (parent is not (IAnonymousFunctionOperation or ILocalFunctionOperation or null))
+                        parent = parent.Parent;
+
+                    if (parent is not IAnonymousFunctionOperation)
+                        return false;
+
+                    break;
+                case IParenthesizedOperation or IConversionOperation or IArrayInitializerOperation or IArrayCreationOperation or
+                    ICollectionExpressionOperation or ICoalesceOperation or IConditionalOperation or ISwitchExpressionArmOperation or
+                    ISwitchExpressionOperation or IDelegateCreationOperation:
+                    break;
+                default:
+                    return false;
+            }
+        }
+
+        return false;
+    }
+
+    // The part of a deconstruction's target that the element of its value at these places, the outermost first, goes to.
+    private static IOperation? TargetOf(IOperation? target, Stack<int> elements)
+    {
+        foreach (int element in elements)
+        {
+            while (target is IConversionOperation or IDeclarationExpressionOperation)
+                target = target is IConversionOperation conversion ? conversion.Operand : ((IDeclarationExpressionOperation)target).Expression;
+
+            target = target is ITupleOperation tuple && element >= 0 && element < tuple.Elements.Length ? tuple.Elements[element] : null;
+        }
+
+        return target;
+    }
+
+    private static bool IsGoVariable(IOperation? target) =>
+        target is IMemberReferenceOperation { Member: { } member } && Common.IsGoMember(member);
+
     private static void Analyze(OperationAnalysisContext context, INamedTypeSymbol goString, INamedTypeSymbol? marker)
     {
         ILiteralOperation literal = (ILiteralOperation)context.Operation;
@@ -73,7 +138,13 @@ public sealed class StringLiteralBindingAnalyzer : DiagnosticAnalyzer
 
         SyntaxNode syntax = literal.Syntax;
 
-        if (!Common.IsConvertedSourceFile(syntax.SyntaxTree) || syntax.Ancestors().Any(IsNotAValueSlot))
+        bool userFile = Common.IsUserSourceFile(syntax.SyntaxTree);
+
+        if (!userFile && !Common.IsConvertedSourceFile(syntax.SyntaxTree) || syntax.Ancestors().Any(IsNotAValueSlot))
+            return;
+
+        // A C# file of the user's own is read where a literal goes into Go, and nowhere else.
+        if (userFile && !ReachesGo(literal))
             return;
 
         IOperation? parent = literal.Parent;

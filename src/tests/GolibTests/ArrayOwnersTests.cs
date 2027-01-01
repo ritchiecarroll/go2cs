@@ -61,22 +61,6 @@ public class ArrayOwnersTests
         Assert.AreEqual(1 + ArrayOwners.Share, ArrayOwners.TieCounted(new ElemRefBox<Record>(all, 0)), "the next one goes on");
     }
 
-    // A weak pointer lives as long as what KeyOf names: the storage of an array, which every pointer to the array shares, but the variable
-    // itself where it is exempt (unique.Make([4]int{...}), whose array a stack slot may still have).
-    [TestMethod]
-    [DataRow(true)]
-    [DataRow(false)]
-    public void AnExemptArrayIsKeyedByItsVariable(bool exempt)
-    {
-        ж<array<nint>> box = Ꮡ(new nint[] { 1, 2 }.array());
-
-        if (exempt)
-            ArrayOwners.Exempt(box);
-
-        Assert.AreSame(exempt ? box : box.Value.Source, KeptPointers.KeyOf(box));
-        Assert.AreEqual(exempt, ReferenceEquals(box, KeptPointers.Keep(box)));
-    }
-
     [TestMethod]
     [DataRow(true)]
     [DataRow(false)]

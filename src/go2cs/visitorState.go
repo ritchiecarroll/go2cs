@@ -228,6 +228,10 @@ type Visitor struct {
 	// (recordConstraintImplementation), where no value is converted.
 	recordingConstraint bool
 
+	// convertingToConstraint is set while convertToInterfaceType is asked for the constraint of a type parameter: the value
+	// passes unchanged, and only a record under which the type itself implements the interface serves it.
+	convertingToConstraint bool
+
 	// qualifiedProxies is set while a name that has to hold outside the file is rendered: a constraint proxy in it is
 	// qualified by its package class rather than by the file's own using directive (qualifiedConstraintProxyArg).
 	qualifiedProxies bool

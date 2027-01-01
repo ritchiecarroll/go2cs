@@ -90,6 +90,12 @@ const (
 // registries it is derived from.
 var emittedPointerAdapterPairs [][2]string
 
+// emittedGenericPointerAdapterPairs holds the pairs of the DEFINITION records of generic structs,
+// `GoImplement(typeof(Box<>), typeof(Getter<,>), Pointer = true)`, from the same parse. They join the
+// collision groups, where go2cs-gen counts them too, and stay out of the pairs a converted test's cast is
+// matched to: such an adapter is named without the class it is generated into.
+var emittedGenericPointerAdapterPairs [][2]string
+
 // productionFacetedAdapterPairs holds, for the same capture, which of those pairs carried the
 // PRODUCTION facet — keyed by the pair's spelling exactly as recorded, so it cannot drift from
 // emittedPointerAdapterPairs: one parse populates both. A parallel set rather than a third element
@@ -157,6 +163,7 @@ var testAdapterResolveNames []string
 // variant), and each variant's cast sites resolve against its OWN records.
 func recordEmittedPointerAdapterPairs(lines []string) {
 	pairs := [][2]string{}
+	genericPairs := [][2]string{}
 	faceted := map[string]bool{}
 	valuePairs := [][2]string{}
 
@@ -199,6 +206,11 @@ func recordEmittedPointerAdapterPairs(lines []string) {
 			continue
 		}
 
+		if isOpenGenericSpelling(structRef) {
+			genericPairs = append(genericPairs, [2]string{structRef, interfaceRef})
+			continue
+		}
+
 		pairs = append(pairs, [2]string{structRef, interfaceRef})
 
 		if isProduction {
@@ -208,15 +220,16 @@ func recordEmittedPointerAdapterPairs(lines []string) {
 
 	packageLock.Lock()
 	emittedPointerAdapterPairs = pairs
+	emittedGenericPointerAdapterPairs = genericPairs
 	productionFacetedAdapterPairs = faceted
 	emittedValueAdapterPairs = valuePairs
 	packageLock.Unlock()
 }
 
-// definitionRecordAsClosed spells the DEFINITION record of a type with no type parameters, `GoImplement(typeof(None),
-// typeof(Option<>), Pointer = true)`, the way a closed one is written, `GoImplement<None, Option<>>(Pointer = true)`, so
-// one parse reads both: its adapter is named by the same rule and falls into the same collision groups, where go2cs-gen
-// counts it. Any other line comes back trimmed, the definition record of a generic type among them.
+// definitionRecordAsClosed spells a DEFINITION record, `GoImplement(typeof(None), typeof(Option<>), Pointer = true)`, the
+// way a closed one is written, `GoImplement<None, Option<>>(Pointer = true)`, so one parse reads both: its adapter is
+// named by the same rule and falls into the same collision groups, where go2cs-gen counts it. The arguments that say
+// how the definitions map onto each other are no part of a name. Any other line comes back trimmed.
 func definitionRecordAsClosed(line string) string {
 	line = strings.TrimSpace(line)
 	inner, isDefinition := strings.CutPrefix(line, "[assembly: GoImplement("+openGenericImplementRecordPrefix)
@@ -229,8 +242,15 @@ func definitionRecordAsClosed(line string) string {
 	structRef, rest, isPair := strings.Cut(inner, "), "+openGenericImplementRecordPrefix)
 	interfaceRef, arguments, hasArguments := strings.Cut(rest, ")")
 
-	if !isPair || !hasArguments || strings.Contains(structRef, "<") {
+	if !isPair || !hasArguments {
 		return line
+	}
+
+	for _, mapping := range []string{", InterfaceArguments = ", ", TargetArguments = ", ", InterfaceTypeArguments = ", ", StructTypeArguments = "} {
+		if before, after, found := strings.Cut(arguments, mapping); found {
+			_, after, _ = strings.Cut(after, "}")
+			arguments = before + after
+		}
 	}
 
 	closed := "[assembly: GoImplement<" + structRef + ", " + interfaceRef + ">"
@@ -240,6 +260,13 @@ func definitionRecordAsClosed(line string) string {
 	}
 
 	return closed + "]"
+}
+
+// isOpenGenericSpelling reports whether a type reference spells a generic type's DEFINITION (`Box<>`, `Pair<,>`).
+func isOpenGenericSpelling(typeRef string) bool {
+	open, isGeneric := strings.CutSuffix(typeRef, ">")
+
+	return isGeneric && strings.HasSuffix(strings.TrimRight(open, ","), "<")
 }
 
 // splitImplementRecordTypes splits a GoImplement record's type-argument text ("S, I") on its
@@ -291,14 +318,17 @@ func captureAdapterPairsFromInfoFile(packageInfoFileName string, anchorClass ...
 	}
 
 	previous := emittedPointerAdapterPairs
+	previousGeneric := emittedGenericPointerAdapterPairs
 	previousFaceted := productionFacetedAdapterPairs
 	previousValue := emittedValueAdapterPairs
 	recordEmittedPointerAdapterPairs(strings.Split(string(contentBytes), "\n"))
 
-	// The value pairs accumulate across a two-anchor capture as the pointer pairs do below.
-	if len(previousValue) > 0 {
+	// The value pairs, and those of generic definitions, accumulate across a two-anchor capture as the pointer pairs
+	// do below.
+	if len(previousValue)+len(previousGeneric) > 0 {
 		packageLock.Lock()
 		emittedValueAdapterPairs = mergeAdapterPairs(emittedValueAdapterPairs, previousValue)
+		emittedGenericPointerAdapterPairs = mergeAdapterPairs(emittedGenericPointerAdapterPairs, previousGeneric)
 		packageLock.Unlock()
 	}
 
@@ -898,11 +928,12 @@ func resolveAdapterNameMarkers(outputFileNames []string, metadataAnchor ...strin
 	packageLock.Lock()
 	pairs := make([][2]string, len(emittedPointerAdapterPairs))
 	copy(pairs, emittedPointerAdapterPairs)
+	namedPairs := mergeAdapterPairs(pairs, emittedGenericPointerAdapterPairs)
 	packageLock.Unlock()
 
-	colliding := adapterNameCollisionSet(pairs)
-	keepers := adapterProductionNameKeepers(pairs, colliding)
-	axisDepths := computeAdapterAxisDepths(pairs, adapterGroupKey)
+	colliding := adapterNameCollisionSet(namedPairs)
+	keepers := adapterProductionNameKeepers(namedPairs, colliding)
+	axisDepths := computeAdapterAxisDepths(namedPairs, adapterGroupKey)
 	defaultAnchor := ""
 	if len(metadataAnchor) > 0 {
 		defaultAnchor = metadataAnchor[0]
@@ -942,7 +973,7 @@ func resolveAdapterNameMarkers(outputFileNames []string, metadataAnchor ...strin
 			deeper := axisDepths.needed(adapterGroupKey(structBase, interfaceTypeName))
 
 			if deeper {
-				resolvedName = adapterAxisResolvedName(structBase, adapterRecordSpelling(pairs, 1, interfaceTypeName), adapterRecordSpelling(pairs, 0, adapterNameMarkerIdentity(payload)), colliding, keepsProductionName, axisDepths)
+				resolvedName = adapterAxisResolvedName(structBase, adapterRecordSpelling(namedPairs, 1, interfaceTypeName), adapterRecordSpelling(namedPairs, 0, adapterNameMarkerIdentity(payload)), colliding, keepsProductionName, axisDepths)
 			}
 			if defaultAnchor != "" && pairFound {
 				anchorClass := emittedAdapterPairAnchors[adapterGroupKey(pair[0], pair[1])]
@@ -956,7 +987,7 @@ func resolveAdapterNameMarkers(outputFileNames []string, metadataAnchor ...strin
 				if !deeper {
 					resolvedName = anchoredAdapterMemberName(pair, colliding, keepsProductionName)
 				} else if adapterNameMarkerIdentity(payload) == "" {
-					resolvedName = adapterAxisResolvedName(adapterStructKey(structBase), adapterRecordSpelling(pairs, 1, interfaceTypeName), adapterRecordSpelling(pairs, 0, structBase), colliding, keepsProductionName, axisDepths)
+					resolvedName = adapterAxisResolvedName(adapterStructKey(structBase), adapterRecordSpelling(namedPairs, 1, interfaceTypeName), adapterRecordSpelling(namedPairs, 0, structBase), colliding, keepsProductionName, axisDepths)
 				}
 
 				resolvedName = anchorClass + "." + resolvedName

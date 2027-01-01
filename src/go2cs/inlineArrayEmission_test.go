@@ -308,7 +308,7 @@ func Fill(p unsafe.Pointer, m [2][2]byte) Grid { _ = (*Grid)(p); return Grid{M: 
 }
 
 func TestInlineArrayStructLiteralStoresAWholeValue(t *testing.T) {
-	out := convertInlineModule(t, "literalstore", inlineLiteralStoreModule)
+	out := convertInlineModuleWith(t, "literalstore", inlineLiteralStoreModule, "+...")
 	cs := strings.ReplaceAll(readGenerated(t, filepath.Join(out, "bth.cs")), "\r\n", "\n")
 
 	if !strings.Contains(cs, "StructLayout(LayoutKind.Explicit, Size = 30)] partial struct RawSockaddrBth {") || !strings.Contains(cs, "array2<byte> AddressFamily") {
@@ -328,7 +328,7 @@ func TestInlineArrayStructLiteralStoresAWholeValue(t *testing.T) {
 func TestInlineArrayStructLiteralStoreModuleBuilds(t *testing.T) {
 	dotnet := requireInlineBuild(t)
 
-	if built, err := buildConvertedInlineModule(t, dotnet, convertInlineModule(t, "literalstore", inlineLiteralStoreModule)); err != nil {
+	if built, err := buildConvertedInlineModule(t, dotnet, convertInlineModuleWith(t, "literalstore", inlineLiteralStoreModule, "+...")); err != nil {
 		t.Fatalf("a struct literal storing a whole array value into an admitted field does not build: %v\n%s", err, built)
 	}
 }
@@ -338,7 +338,7 @@ func TestInlineArrayStructLiteralStoreModuleBuilds(t *testing.T) {
 // makes of those arrays must be spelled: a whole Addr copied, &Path[0], and a name copied into a raw form that lies
 // beside the string (SockaddrNFCLLCP). One family kept out would take the Any and every other family with it.
 func TestInlineArrayPairHoldsTheSockaddrDecodeInline(t *testing.T) {
-	cs := convertInlineArrayFixture(t, "sockaddr", `package sockaddr
+	cs := strings.ReplaceAll(readGenerated(t, filepath.Join(convertInlineModuleWith(t, "sockaddr", map[string]string{"sockaddr.go": `package sockaddr
 
 import "unsafe"
 
@@ -417,7 +417,7 @@ func (rsa *RawSockaddrAny) Decode() (string, [4]byte) {
 }
 
 func Wire(p unsafe.Pointer) *RawSockaddrAny { return (*RawSockaddrAny)(p) }
-`)
+`}, "+..."), "sockaddr.cs")), "\r\n", "\n")
 
 	if !strings.Contains(cs, `[global::go.golib.GoInlineLayout(Size = 16, Align = 2), StructLayout(LayoutKind.Explicit, Size = 16)] partial struct RawSockaddr {`) {
 		t.Errorf("want RawSockaddr held inline:\n%s", cs)

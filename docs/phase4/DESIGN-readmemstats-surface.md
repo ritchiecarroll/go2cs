@@ -1120,6 +1120,14 @@ Each carries this lane's recommendation. None is self-ruled.
   > (`0 < /gc/heap/live:bytes <= HeapSys`) is the consuming test, and metrics exporters the real-world
   > one, so the wiring is owed. Its "live bytes is 0" line is disclosed DEFERRED until then. The design:
   > [`DESIGN-oq4-heap-accounting-snapshot.md`](DESIGN-oq4-heap-accounting-snapshot.md).
+
+  > **Amended 2026-12-28 (J534, COORD 20261228T120726Z): WIRED.** The consumer is Prometheus' client, whose default
+  > collector reads the heap through `runtime/metrics`: 20 of its 22 `go_memstats_` metrics were 0. `metrics.Read` now
+  > reports the reading `ReadMemStats` takes (`ManagedHeap` in `managed_impl.cs`). No compute closure became a
+  > hand-own: the reader fills the `statAggregate` they work from. With it, `Sys` and `HeapSys` count released
+  > memory, as Go's do, so §4.4's second stated divergence (`HeapIdle >= HeapReleased`) is gone.
+  > The first is gone as well: `StackSys` to `OtherSys` are Go's own counters of what the converted runtime took from the
+  > system beside the heap (they are 0 in most programs), and `Sys` is their sum with `HeapSys`.
 * **⟨OQ-5⟩ — `PauseTotalNs` redefinition** (§2, §4.2). *Recommendation:* **the ring's gen2 running
   sum**, replacing today's all-generation `GC.GetTotalPauseDuration()`. It follows from the one
   definition of a Go cycle; it makes an existing answer smaller; nothing banked reads it (`sync`'s

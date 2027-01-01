@@ -454,6 +454,11 @@ func licenseSamePath(a string, b string) bool {
 var unspecifiedLicenseWarned sync.Map
 
 func warnUnspecifiedLicense(projectFile string, sourceDir string, options Options) {
+	// A -recurse conversion is mostly of a program that nobody packs. Its output says it when a package is made (generateRecurseBuildFiles).
+	if options.recurse {
+		return
+	}
+
 	key := filepath.Dir(projectFile)
 	root := licenseModuleRoot(sourceDir)
 

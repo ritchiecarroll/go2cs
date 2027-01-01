@@ -1194,10 +1194,10 @@ public static void Grow(this Value v, nint n) {
     if (ReferenceEquals(grown, live)) {
         return;
     }
-    // A reallocation's storage past the old length is fresh, and Go zeroes it: an element whose zero must be
+    // A reallocation's storage past the old capacity is fresh, and Go zeroes it: an element whose zero must be
     // built (an unnamed array, or a struct holding one) gets it here, as MakeSlice's whole capacity does.
     if (grown is not null && live is ISlice before) {
-        GoReflect.FillElementZeros(grown, arrayDimsOfReflectType(v.Type().Elem()), before.Length);
+        GoReflect.FillElementZeros(grown, arrayDimsOfReflectType(v.Type().Elem()), before.Capacity);
     }
     if (grown is null || !GoReflect.TryConvertTo(grown, slotType, out object? converted)) {
         throw panic("reflect: Grow result is not assignable to the slice slot");
@@ -1243,9 +1243,9 @@ internal static Value extendSlice(this Value v, nint n) {
     }
     nint want = source.Length + n;
     object grown = GoReflect.GrowSlice(live, elemType, n) ?? live;
-    // Grow's rule: storage a reallocation adds is filled with the element's Go zero from the old length on.
+    // Grow's rule: storage a reallocation adds is filled with the element's Go zero from the old capacity on.
     if (!ReferenceEquals(grown, live)) {
-        GoReflect.FillElementZeros(grown, arrayDimsOfReflectType(v.Type().Elem()), source.Length);
+        GoReflect.FillElementZeros(grown, arrayDimsOfReflectType(v.Type().Elem()), source.Capacity);
     }
     object window = GoReflect.SliceWindow(grown, elemType, 0, want);
     if (st is not null && GoReflect.TryConvertTo(window, st, out object? named)) {
@@ -1656,14 +1656,14 @@ public static Value Field(this Value v, nint i) {
 // fmt uses it only to test nil-ness (`f.UnsafePointer() != nil`) and to print an address for %p.
 public static @unsafe.Pointer UnsafePointer(this Value v) {
     mustHavePointer(v, "reflect.Value.UnsafePointer"u8);
-    return pointerOf(v);
-}
-
-// The converter's emission of `unsafe.Pointer(v.Pointer())`: the pointer UnsafePointer gives, refused as Pointer is.
-[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-public static @unsafe.Pointer PointerPointer(this Value v) {
-    mustHavePointer(v, "reflect.Value.Pointer"u8);
-    return pointerOf(v);
+    // A slice or a string answers the element it starts at, which the pointer carries (firstElementPointer).
+    if (firstElementPointer(unwrapAdapters(v.live)) is { } element) {
+        return element;
+    }
+    uintptr token = reflectPointerToken(v);
+    // An unsafe.Pointer value IS the answer, as in Go. Its number alone drops the storage it retains: rebuilt from the
+    // number, a pointer to a pointer variable had only native memory to read (`**(**int)(v.UnsafePointer())`).
+    return unsafePointerOf(v.live) ?? ((@unsafe.Pointer)token);
 }
 
 // The kinds that have a pointer, in Go's switch of Pointer and UnsafePointer. Any other is refused under the method's name.
@@ -1673,20 +1673,6 @@ private static void mustHavePointer(Value v, @string method) {
         return;
     }
     throw panic(Ꮡ(new ValueError(method, k)));
-}
-
-private static @unsafe.Pointer pointerOf(Value v) {
-    // A slice or a string answers the element it starts at, which the pointer carries (firstElementPointer).
-    if (firstElementPointer(unwrapAdapters(v.live)) is { } element) {
-        return element;
-    }
-    uintptr token = reflectPointerToken(v);
-    // An unsafe.Pointer value IS the answer, as in Go. Its number alone drops the storage it retains: rebuilt from the
-    // number, a pointer to a pointer variable had only native memory to read (`**(**int)(v.UnsafePointer())`).
-    // A pointer value carries its box, as `unsafe.Pointer(p)` does: `(*[2]string)(v.Index(1).Addr().UnsafePointer())`.
-    return unsafePointerOf(v.live) ?? (unwrapAdapters(v.live) is INilPointer box && typeDescriptorNumber(box) is null
-        ? @unsafe.Pointer.FromReflectPointer(box, token)
-        : ((@unsafe.Pointer)token));
 }
 
 // Pointer returns v's value as a uintptr (the deprecated form of UnsafePointer).
@@ -1719,18 +1705,6 @@ public static uintptr UnsafeAddr(this Value v) {
         throw panic("reflect.Value.UnsafeAddr of unaddressable value");
     }
     return reflectPointerToken(v.Addr(), asNumber: false);
-}
-
-// The converter's emission of `unsafe.Pointer(v.UnsafeAddr())`, which unsafe's rule 5 makes a pointer that keeps the
-// variable: the number UnsafeAddr gives, carried with the box it names. Converted as a number alone, nothing held the
-// variable once v was gone, and after a collection a write through the pointer was lost. (`unsafe.Pointer(v.Pointer())`
-// is emitted as v.PointerPointer().)
-[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-public static @unsafe.Pointer UnsafeAddrPointer(this Value v) {
-    uintptr number = v.UnsafeAddr(); // UnsafeAddr's refusals, under its own name
-    return unwrapAdapters(v.Addr().live) is INilPointer box
-        ? @unsafe.Pointer.FromReflectPointer(box, number)
-        : ((@unsafe.Pointer)number);
 }
 
 // InterfaceData returns a pair of unspecified uintptr values.
@@ -5610,10 +5584,10 @@ private static Value sliceToArrayCopy(Value v, Type t, System.Type dstType, nint
 
     // A zero-length destination is complete as constructed, and a nil source slice reaches here
     // legitimately for it — Go converts []byte(nil) to [0]byte. Neither side is indexed.
-    if (want > 0 && box is IArray dst && v.live is IArray src) {
-        for (nint i = 0; i < want; i++) {
-            dst[i] = src[i];
-        }
+    // The element move is Copy's: an element that is an array, or holds one, gets storage of its own, so a later store into
+    // the slice does not show in the array.
+    if (want > 0 && box is IArray && v.live is IArray src) {
+        GoReflect.CopyElements(box, src, GoReflect.DescribedElementType(dstType)!, want);
     }
 
     return makeTypedValue(box, dstType, dims, v.flag.ro());

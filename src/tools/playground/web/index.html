@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1d27">
+  <title>go2cs playground</title>
+  <meta name="description" content="Write Go, see the C# go2cs makes of it, and run both.">
+  <meta name="playground-server" content="">
+  <link rel="icon" type="image/x-icon" href="go2cs.ico">
+  <link href="https://fonts.googleapis.com/css?family=Inconsolata" rel="stylesheet" type="text/css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-status">
+      <i id="connection-dot" class="online"></i>
+      <span id="connection-label" aria-live="polite">Examples ready</span>
+      <a class="header-link" href="about.html" target="_blank">About</a>
+      <a class="header-link" href="https://go2cs.net/#try-it-in-ten-minutes" target="_blank" rel="noopener noreferrer">Install go2cs</a>
+      <button id="theme-button" class="theme-button" type="button" aria-label="Switch between dark and light">&#9681;</button>
+    </div>
+    <div class="brand">
+      <a class="brand-link" href="https://go2cs.net" target="_blank" rel="noopener noreferrer" aria-label="Open go2cs.net in a new tab">
+        <img src="go2cs-small.png" alt="go2cs" width="124" height="63">
+      </a>
+      <strong>go2cs playground</strong>
+      <span>Reads like Go. Runs like Go.</span>
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <section class="code-pane go-pane" aria-label="Go">
+      <div class="pane-toolbar">
+        <div class="pane-title">
+          <span class="badge">Go</span>
+          <div>
+            <strong id="example-label">Go program</strong>
+            <span id="go-status">Pick an example, or edit the program</span>
+          </div>
+        </div>
+        <label class="example-picker">
+          <span id="example-word">Example</span>
+          <select id="example-select" aria-label="Example program" aria-describedby="examples-about"></select>
+        </label>
+      </div>
+      <div class="source-tabs"><button type="button" aria-selected="true" tabindex="-1">main.go</button></div>
+      <div class="source-area editor" id="editor">
+        <div class="editor-lines">
+          <div class="gutter" id="gutter" aria-hidden="true">1</div>
+          <div class="editor-text">
+            <pre id="go-view" aria-hidden="true"><code></code></pre>
+            <textarea id="go-source" aria-label="Go program. Press Escape, then Tab, to leave the editor." spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea>
+          </div>
+        </div>
+      </div>
+      <section class="output-panel" aria-label="Go output">
+        <div class="output-tabs" id="go-output-tabs">
+          <button type="button" data-output="go" aria-selected="true" tabindex="-1">Go Run</button>
+          <span class="output-timing" id="go-timing" data-side="go"></span>
+          <div class="go-actions">
+            <button id="reset-button" class="go-button" type="button">Reset</button>
+            <button id="format-button" class="go-button" type="button">Format</button>
+            <button id="go-run-button" class="go-button go-run" type="button">Run</button>
+          </div>
+        </div>
+        <div id="go-scroll" class="output-scroll with-gopher" tabindex="0"><pre id="go-output" class="output-view"></pre></div>
+      </section>
+    </section>
+
+    <div class="column-divider" id="column-divider" role="separator" aria-label="Resize Go and .NET panes" aria-orientation="vertical"
+      aria-valuemin="25" aria-valuemax="75" aria-valuenow="50" tabindex="0"></div>
+
+    <section class="code-pane dotnet-pane" aria-label="Generated .NET">
+      <div class="pane-toolbar">
+        <div class="pane-title">
+          <span class="badge">C#</span>
+          <div>
+            <strong>Generated .NET</strong>
+            <span id="conversion-status" aria-live="polite">Waiting for Go source</span>
+          </div>
+        </div>
+        <div class="actions">
+          <label class="sync-run" title="Run .NET whenever the Go program runs">
+            <input id="sync-run" type="checkbox" checked>
+            <span>Run when Go runs</span>
+          </label>
+          <button id="convert-button" class="button secondary" type="button" disabled>Convert</button>
+          <button id="run-button" class="button primary" type="button" disabled>Run</button>
+        </div>
+      </div>
+      <div class="source-tabs" id="source-tabs" role="tablist" aria-label="Generated files">
+        <button role="tab" type="button" data-view="code" aria-selected="true">Code</button>
+        <button role="tab" type="button" data-view="package-info" aria-selected="false">Package Info</button>
+        <button role="tab" type="button" data-view="project" aria-selected="false">Project</button>
+        <button role="tab" type="button" data-view="generated" aria-selected="false" title="The code go2cs-gen's source generators wrote for this conversion">Generated Code</button>
+        <span class="twins" id="twins-box">
+          <label>
+            <input id="twins" type="checkbox" aria-describedby="twins-about">
+            <span>Async twins</span>
+          </label>
+          <a href="https://go2cs.net/AsyncTwins.html" target="_blank" rel="noopener noreferrer" aria-label="About async twins">?</a>
+        </span>
+      </div>
+      <div class="source-area">
+        <pre id="code-view" class="source-view" tabindex="0"><code></code></pre>
+        <pre id="package-info-view" class="source-view" tabindex="0" hidden><code></code></pre>
+        <pre id="project-view" class="source-view" tabindex="0" hidden><code></code></pre>
+        <div id="generated-view" class="generated-view" role="tabpanel" aria-labelledby="generated-tab" hidden>
+          <nav class="generated-nav" aria-label="Generated code navigation">
+            <button id="generated-back" class="generated-nav-button" type="button" title="Back to the generated code tree" aria-label="Back to the generated code tree" disabled>&#8592;</button>
+            <span id="generated-path" class="generated-path">Generated code</span>
+            <span id="generated-folder" class="generated-folder"></span>
+          </nav>
+          <div class="generated-body">
+            <p id="generated-message" class="generated-message">Convert the program to see the code go2cs-gen writes for it.</p>
+            <ul id="generated-list" class="generated-list" aria-label="Generated files" hidden></ul>
+            <pre id="generated-file" class="source-view generated-file" tabindex="0" hidden><code></code></pre>
+          </div>
+        </div>
+      </div>
+      <section class="output-panel" aria-label="Conversion and .NET output">
+        <div class="output-tabs" id="output-tabs" role="tablist" aria-label="Output type">
+          <button role="tab" type="button" data-output="transpile" aria-selected="true">Transpile</button>
+          <button role="tab" type="button" data-output="build" aria-selected="false">Build</button>
+          <button role="tab" type="button" data-output="cs" aria-selected="false">.NET Run</button>
+          <span class="output-timing" id="output-timing" data-side="cs"></span>
+        </div>
+        <div id="output-scroll" class="output-scroll with-bot" tabindex="0"><pre id="output-view" class="output-view"></pre></div>
+      </section>
+    </section>
+  </main>
+  <footer class="page-end">
+    <a href="https://go2cs.net/#try-it-in-ten-minutes" target="_blank" rel="noopener noreferrer">Install go2cs</a>
+    <a href="about.html" target="_blank">About this playground</a>
+  </footer>
+
+  <div id="tip" class="tip" role="tooltip" hidden><span id="tip-text"></span> <a id="tip-link" target="_blank" rel="noopener noreferrer"></a></div>
+  <div id="twins-hint" class="tip twins-hint" role="status" hidden>
+    <svg width="44" height="40" viewBox="0 0 44 40" aria-hidden="true"><path d="M4 39C24 39 36 27 35 5M27 13 35 4l7 10"/></svg>
+    <span></span>
+  </div>
+  <span id="examples-about" hidden>Until you change it, an example is a recording. Its C# and output were made in advance, to save server costs.
+
+Once you change it, Convert and Run send your program to our server. There it is converted, built and run live, within the playground's limits.</span>
+  <span id="twins-about" hidden>Goroutines share a few threads instead of having one each. This is experimental. It helps when thousands of them wait at the same time.</span>
+  <script src="app.js"></script>
+</body>
+</html>

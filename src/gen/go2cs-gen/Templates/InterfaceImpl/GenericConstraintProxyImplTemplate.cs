@@ -87,5 +87,11 @@ internal class GenericConstraintProxyImplTemplate : TemplateBase
 
                  public override string? ToString() => m_box?.ToString();
              }
+
+             // Registers the proxy for trimming (golib's GoTypeRegistry): `v.(T)` in a generic function builds one through its
+             // constructor, and only the type argument may name the class. Nothing executes.
+             [global::System.Runtime.CompilerServices.ModuleInitializer]
+             [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors, typeof({{ProxyName}}<>))]
+             internal static void {{TempVarMarker}}Register{{ProxyName}}() { }
          """;
 }

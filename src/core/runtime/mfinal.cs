@@ -651,10 +651,9 @@ private sealed class GoFinalizerSentinel
     private readonly Delegate m_finalizer;
     private volatile bool m_cancelled;
 
-    // A pointer that holds its array still would keep the array for ever from here: see KeptPointers.
     public GoFinalizerSentinel(object target, Delegate finalizer, GoFinalizerGate gate)
     {
-        m_target = global::go.golib.KeptPointers.Keep(target);
+        m_target = target;
         m_finalizer = finalizer;
         Gate = gate;
     }
@@ -679,12 +678,11 @@ private sealed class GoFinalizerSentinel
         // Go clears the association before it calls the finalizer, so the finalizer may set one on its object again, as a
         // program does that wants to be told of every collection (J437). The table's entry outlives the object's
         // resurrection, so without this the second SetFinalizer was "finalizer already set".
-        object target = global::go.golib.KeptPointers.Restore(m_target);
-        ForgetFinalizer(target, this);
+        ForgetFinalizer(m_target, this);
 
         // HAND OFF, never invoke here. Running the Go finalizer inline on the CLR finalizer thread
         // is what deadlocked runtime/pprof's TestGoroutineCounts — see GoFinalizerQueue below.
-        GoFinalizerQueue.Enqueue(m_finalizer, target, Gate);
+        GoFinalizerQueue.Enqueue(m_finalizer, m_target, Gate);
     }
 }
 

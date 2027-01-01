@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(go.ClosedAdapterInstantiations.boxlib_package.Same<,>), typeof(go.ClosedAdapterInstantiations.boxlib_package.Tagged<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter2) })]
 [assembly: GoImplement<both<@string, @string>, ends<@string>>(Pointer = true, Closed = true)]
 [assembly: GoImplement<both<nint, nint>, ends<nint>>(Pointer = true, Closed = true, Ordinal = 2)]
 [assembly: GoImplement<cell<nint, @string>, counter>(Pointer = true, Closed = true)]
@@ -50,8 +51,6 @@ using static go.main_package;
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Getter<slice<nint>>, lister<nint>>(Ordinal = 2)]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Plain, go.ClosedAdapterInstantiations.boxlib_package.Tagged<bool>>]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Plain, go.ClosedAdapterInstantiations.boxlib_package.Tagged<nint>>(Ordinal = 2)]
-[assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Same<@string, bool>, go.ClosedAdapterInstantiations.boxlib_package.Tagged<bool>>]
-[assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Same<nint, nint>, go.ClosedAdapterInstantiations.boxlib_package.Tagged<nint>>(Ordinal = 2)]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Strings, go.ClosedAdapterInstantiations.boxlib_package.Getter<slice<@string>>>(Pointer = true)]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Wrap<@string>, go.ClosedAdapterInstantiations.boxlib_package.Named>(Pointer = true)]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Wrap<@string>, go.ClosedAdapterInstantiations.boxlib_package.Named>]

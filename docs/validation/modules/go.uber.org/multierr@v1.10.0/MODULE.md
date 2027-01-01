@@ -7,7 +7,7 @@ Both sides of every reading were built with `-tags purego,safe,noasm`; the conve
 
 | Package | Matched | Disclosed | Input digest | Proof |
 |:--|--:|--:|:--|:--|
-| `go.uber.org/multierr` | 112 | 0 | `sha256-fcd9e0c26fea26c30298c1b410991f15c484313c7e76182dc83d2c5b649849af` | [index.md](index.md) |
+| `go.uber.org/multierr` | 112 | 0 | `sha256-a4c0c49e94b1d0d525bd69eea598761dff60f7c3122e727794688f87b923b122` | [index.md](index.md) |
 
 **Total: 112 matched · 0 disclosed** across 1 package(s).
 

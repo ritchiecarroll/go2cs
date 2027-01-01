@@ -677,8 +677,8 @@ is re-measured by a guard. -->
 
 ## An index-only range over a slice or array reads no element
 <!-- src/go2cs/visitRangeStmt.go:924 `} else if (isSlice || isArray) && valExpr == "_" {` and :1017
-`foreach (%s%s in range(%s(%s)))` (the length call spelled by `v.golibCall("len")`); src/core/golib/builtin.cs:2423 `public static nint len<T>(in slice<T> slice)`,
-:2433 `public static nint len<T>(in sslice<T> slice)`, :2383 `public static nint len<T>(in array<T> array)`. -->
+`foreach (%s%s in range(%s(%s)))` (the length call spelled by `v.golibCall("len")`); src/core/golib/builtin.cs:2429 `public static nint len<T>(in slice<T> slice)`,
+:2439 `public static nint len<T>(in sslice<T> slice)`, :2389 `public static nint len<T>(in array<T> array)`. -->
 Go's index-only range (`for i := range s`, `for i, _ := range s`, or `for range s`) reads the length once and
 loads no element. The converter ranges the length, `foreach (var i in range(len(s)))`, when the operand is a
 slice, an array, a named slice or array type, a type parameter whose core type is one, or a variadic parameter

@@ -197,7 +197,7 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 
 		// -nuget-map-feed: selection reads that feed instead of nuget.org.
 		nugetPackageFeed = m.options.nugetMap.feed
-		substitutions, substitutionWarnings, err := substituteNuGetMappings(decisions, m.thirdPartyModules, m.recurseRoot(), m.options.nugetMap.refresh)
+		substitutions, substitutionWarnings, err := substituteNuGetMappings(decisions, m.thirdPartyModules, m.recurseRoot(), m.options.nugetMap.refresh, m.options.debugMode)
 
 		if err == nil && nugetPackageFeed != "" && len(substitutions) > 0 {
 			substitutionWarnings = append(substitutionWarnings, fmt.Sprintf("-nuget-map-feed %s: package versions were selected from this feed, not nuget.org; the restore needs it as a package source (nuget.config)", nugetPackageFeed))
@@ -671,7 +671,7 @@ var convertPackageFaultHook func(pkgPath string) error
 // compile acceptable) — one unloadable dependency must not discard the packages queued behind it.
 func (m *ModuleConverter) convertAll() {
 	total := len(m.graph.sortedQueue)
-	fmt.Printf("Converting %d packages in dependency order...\n", total)
+	fmt.Printf("Converting %d %s in dependency order...\n", total, plural(total, "package", "packages"))
 
 	var failed []string
 
@@ -1270,10 +1270,34 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 		)
 	}
 
-	targetsLines = append(targetsLines, "", "</Project>", "")
+	targetsLines = append(targetsLines,
+		"",
+		"  <!-- Said where it matters, when a package is made of a project: the conversion does not know that one will be. -->",
+		"  <Target Name=\"GoWarnUnspecifiedLicense\" BeforeTargets=\"GenerateNuspec\">",
+		"    <Warning Condition=\"'$(PackageLicenseExpression)$(PackageLicenseFile)' == ''\"",
+		"             Text=\"$(MSBuildProjectName) names no license for its package. Put the module's LICENSE file beside the project, or convert with -license and an SPDX expression.\" />",
+		"  </Target>",
+		"", "</Project>", "")
 
 	m.writeRecurseBuildFile(filepath.Join(root, "Directory.Build.props"), propsLines)
 	m.writeRecurseBuildFile(filepath.Join(root, "Directory.Build.targets"), targetsLines)
+	writeOutputGitIgnore(root)
+}
+
+// writeOutputGitIgnore keeps the build output out of git: the C# is to be committed, and .artifacts, where every project builds,
+// lies in the same folder. A .gitignore that is there is somebody's, and stays. A folder whose build files are not go2cs's own
+// builds elsewhere.
+func writeOutputGitIgnore(root string) {
+	name := filepath.Join(root, ".gitignore")
+	props, err := os.ReadFile(filepath.Join(root, "Directory.Build.props"))
+
+	if _, corpus := repositoryCorpusOf(root); corpus || err != nil || !strings.Contains(string(props), generatedBuildFileMarker) || fileExists(name) {
+		return
+	}
+
+	if err := os.WriteFile(name, []byte("# Written by go2cs once: the build output (Directory.Build.props). Yours to change.\n/.artifacts/\n"), 0o644); err != nil {
+		showWarning("%s could not be written, so git takes the build output in .artifacts along: %v", name, err)
+	}
 }
 
 // recurseTargetPlatformLines renders the output root's default for GoTargetOS and GoTargetArch under local project

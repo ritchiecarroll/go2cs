@@ -609,7 +609,7 @@ public static class Common
             return false;
         }
 
-        if (typeDeclaration.Parent is not ClassDeclarationSyntax packageClass || !packageClass.Identifier.Text.EndsWith(PackageSuffix, StringComparison.Ordinal))
+        if (typeDeclaration.Parent is not ClassDeclarationSyntax packageClass || !packageClass.IsPackageClass())
             return false;
 
         if (typeDeclaration.Identifier.Text.EndsWith(DescriptorCarrierSuffix, StringComparison.Ordinal) ||
@@ -704,10 +704,39 @@ public static class Common
 
     /// <summary>
     /// Determines if <paramref name="syntaxTree"/> is a file the converter wrote as Go source: not a
-    /// hand-written companion, not a whole-file hand conversion, not a metadata file and not generated
-    /// output. A tree with no file path (an in-memory test source) counts as converted.
+    /// hand-written companion, not a whole-file hand conversion, not a metadata file, not generated
+    /// output, and not a C# file of the user's own (<see cref="IsUserSourceFile"/>). A tree with no file path (an in-memory test
+    /// source) counts as converted.
     /// </summary>
-    public static bool IsConvertedSourceFile(SyntaxTree syntaxTree)
+    public static bool IsConvertedSourceFile(SyntaxTree syntaxTree) => IsUnmarkedSourceFile(syntaxTree) && DeclaresPackageClass(syntaxTree);
+
+    /// <summary>
+    /// Determines if <paramref name="syntaxTree"/> is a C# file that a person added beside the converted ones: nothing marks
+    /// it as go2cs's, and it declares no package class, which every converted file does. Its C# is checked as in any
+    /// project; only what it passes into Go is go2cs's concern (<see cref="IsGoMember"/>).
+    /// </summary>
+    public static bool IsUserSourceFile(SyntaxTree syntaxTree) => IsUnmarkedSourceFile(syntaxTree) && !DeclaresPackageClass(syntaxTree);
+
+    private static bool DeclaresPackageClass(SyntaxTree syntaxTree) =>
+        string.IsNullOrEmpty(syntaxTree.FilePath) || syntaxTree.GetRoot()
+            .DescendantNodes(static node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
+            .OfType<ClassDeclarationSyntax>().Any(static declaration => declaration.IsPackageClass());
+
+    /// <summary>
+    /// Determines if <paramref name="symbol"/> is golib's or a converted package's: it stands in the namespace <c>go</c> or below it.
+    /// </summary>
+    public static bool IsGoMember(ISymbol symbol)
+    {
+        INamespaceSymbol? space = symbol.ContainingNamespace;
+
+        while (space is { ContainingNamespace: { IsGlobalNamespace: false } outer })
+            space = outer;
+
+        return space?.Name == "go";
+    }
+
+    // A file that neither its name nor a marker in it sets apart from the converter's own.
+    private static bool IsUnmarkedSourceFile(SyntaxTree syntaxTree)
     {
         string fileName = Path.GetFileName(syntaxTree.FilePath ?? string.Empty);
 

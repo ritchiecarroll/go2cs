@@ -36,11 +36,11 @@ static class Program
         if (!ok) Environment.ExitCode = 1;
     }
 
-    static void Main()
+    static void Main(string[] args)
     {
         try
         {
-            Run();
+            if (args.Length == 0) Run(); else Crash(args[0]);
         }
         finally
         {
@@ -318,6 +318,26 @@ static class Program
         Check("13 AsReadOnlySet passes the set where an IReadOnlySet goes", members.Contains(4) && members.IsSubsetOf(new[] { 1, 2, 3, 4, 5 }));
         map<@string, EmptyStruct> visited = nil;
         Check("13 a nil Go map is the empty set", visited.AsReadOnlySet().Count == 0 && !visited.AsReadOnlySet().Contains("go"));
+
+        // 14. A panic nobody recovers ends the program as Go ends it, and the report says where in the C# it was.
+        var (crashExit, crashText) = CrashReportOf("index");
+        Check("14 an uncaught panic exits 2 with Go's panic line", crashExit == 2 &&
+            crashText.StartsWith("panic: runtime error: index out of range [3] with length 1\n\ngoroutine 1 [running]:\n"));
+        var crashFrames = CSharpFramesOf(crashText);
+        Check("14 the report names the C# methods on the stack, innermost first", string.Join(" ", crashFrames.Select(f => f.name)) ==
+            "Program.CrashDeep Program.CrashMiddle Program.CrashOuter Program.Crash Program.Main");
+        Check("14 each C# frame has its file and line", crashFrames.Count == 5 && crashFrames.All(f => f.file.EndsWith("Program.cs") && f.line > 0) &&
+            System.IO.File.ReadAllLines(crashFrames[0].file)[crashFrames[0].line - 1].Contains("one[3]"));
+        Check("14 frames of .NET and of golib stay out", !crashText.Contains("System.") && !crashText.Contains("go.slice") && !crashText.Contains("get_Item"));
+        (crashExit, crashText) = CrashReportOf("callback");
+        var crashNames = crashText.Split('\n').Where(line => line.EndsWith(")") && !line.StartsWith("\t")).Select(line => line[..line.IndexOf('(')]).ToList();
+        Check("14 a Go frame stands between the C# that called it and the C# it called", crashExit == 2 && crashNames.Count == 5 &&
+            crashNames[0] == "Program.CrashDeep" && crashNames[1].StartsWith("Program.") && crashNames[1].Contains("<Crash>") &&
+            crashNames[2] == "strings.Map" && crashNames[3] == "Program.Crash" && crashNames[4] == "Program.Main");
+        (crashExit, crashText) = CrashReportOf("goroutine");
+        var crashLines = crashText.Split('\n');
+        Check("14 a goroutine's panic names its C# too", crashExit == 2 && crashLines.Length > 3 &&
+            crashLines[2].StartsWith("goroutine ") && crashLines[2].EndsWith(" [running]:") && crashLines[3] == "Program.CrashDeep(...)");
     }
 
     // 2. A C# class implementing a Go interface: io.Writer.
@@ -337,5 +357,51 @@ static class Program
     sealed class NotReady : fmt.Stringer
     {
         public @string String() => throw new InvalidOperationException("not ready");
+    }
+
+    // 14. The program run again as a child that panics and recovers nothing.
+    static void Crash(string how)
+    {
+        switch (how)
+        {
+            case "index": CrashOuter(); break;
+            case "callback": strings.Map(r => { CrashDeep(); return r; }, "go"); break;
+            case "goroutine": goǃ(() => { CrashDeep(); }); Thread.Sleep(Timeout.Infinite); break;
+        }
+    }
+
+    static nint CrashOuter() => CrashMiddle() + 1;
+
+    static nint CrashMiddle() => CrashDeep() + 1;
+
+    static nint CrashDeep()
+    {
+        slice<nint> one = new nint[] { 7 };
+        return one[3];                      // Go: panic: runtime error: index out of range [3] with length 1
+    }
+
+    // 14. The child's exit code and what it wrote to standard error.
+    static (int exit, string report) CrashReportOf(string how)
+    {
+        var start = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath, how) { RedirectStandardError = true, RedirectStandardOutput = true };
+        using var child = System.Diagnostics.Process.Start(start);
+        child.StandardOutput.ReadToEndAsync();
+        string report = child.StandardError.ReadToEnd();
+        child.WaitForExit();
+        return (child.ExitCode, report);
+    }
+
+    // 14. The C# frames of a report: `Program.CrashDeep(...)`, and beneath it a tab, the file, a colon and the line.
+    static List<(string name, string file, int line)> CSharpFramesOf(string report)
+    {
+        var frames = new List<(string name, string file, int line)>();
+        var lines = report.Split('\n');
+        for (int i = 0; i + 1 < lines.Length; i++)
+        {
+            if (!lines[i].EndsWith("(...)") || !lines[i + 1].StartsWith("\t")) continue;
+            int colon = lines[i + 1].LastIndexOf(':');
+            frames.Add((lines[i][..^5], lines[i + 1][1..colon], int.Parse(lines[i + 1][(colon + 1)..])));
+        }
+        return frames;
     }
 }

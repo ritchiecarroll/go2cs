@@ -150,6 +150,18 @@ func TestTestClosureDiscoveryAddsARecompiledHelper(t *testing.T) {
 	}
 }
 
+// TestATestedPackageLeftOutIsNamed: a package with tests that is not in the convert-set, whatever the reason, is one whose tests
+// phase B passes over, so -tests -recurse names it (J454: client-go's kubernetes_test, issue 113, was left out with no word).
+func TestATestedPackageLeftOutIsNamed(t *testing.T) {
+	converter := NewModuleConverter(Options{})
+	converter.graph.AddPackage("example.test/app/in", "in")
+	converter.testClosures = map[string]map[string]bool{"example.test/app/in": {}, "example.test/app/z": {}, "example.test/app/b_test": {}}
+
+	if left, want := converter.testedPackagesLeftOut(), []string{"example.test/app/b_test", "example.test/app/z"}; !slices.Equal(left, want) {
+		t.Errorf("tested packages left out: %v, want %v", left, want)
+	}
+}
+
 // A package that fails in -tests -recurse's phase A is named by the run and fails it, as `go test ./...` fails the
 // build of every package that imports one it cannot compile (R-RECURSE-TESTCLOSURE-FAILED-EXIT, P6's arms A1-A6).
 // Before, phase B named a failed package only when it had tests and re-converted it; an untested or third-party

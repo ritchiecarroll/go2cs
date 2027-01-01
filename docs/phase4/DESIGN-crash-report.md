@@ -329,3 +329,56 @@ line for line.
 **M:N note (recorded, not built).** Under the M:N prototype a parked goroutine is a continuation on no
 thread of its own, so "capture on your own thread before parking" becomes "capture the logical stack at
 the park". That is the M4 parent-link and line-table item.
+
+## 12. Amendment 2026-12-28 (P3): the program's own C# frames (J564)
+
+A C# program that calls a converted Go module has frames of its own on the stack of a panic nobody recovers:
+the method that indexed a slice out of range, the lambda Go called back, the callers of the Go function that
+panicked. Section 3 says a frame that is not converted Go code has no place in Go's traceback, and for a
+converted Go program that is right. For a C# program it left the report with the panic line and
+`goroutine 1 [running]:` and nothing beneath (an index out of range in the program's own method, three calls
+deep), where an exception of .NET in the same place names all three with file and line.
+
+**As built.** `crashTraceback`, and it alone, asks `collectGoFrames` for these frames (`host: true`).
+`runtime.Callers`, `runtime.Stack`, `debug.Stack` and the fatal-error report do not, so every consumer that
+reads a Go frame list reads what it read. A frame is the program's own when its outermost type is in no
+namespace go2cs writes into (`go`, where converted packages, their hand-written files, the test host and golib
+are, and `go2cs`), is not .NET's (`System`, `Microsoft`, `Internal`, by namespace or by assembly name), is not
+a top-level type the C# compiler made (`<Module>`, `<PrivateImplementationDetails>`), and carries no
+`GeneratedCode` attribute of go2cs-gen. A converted Go program has no such frame, so its report is unchanged to
+the byte. A .NET library that is neither .NET's own nor go2cs's (a NuGet package the program uses) counts as the
+program's C#, and its frames print.
+
+**Form.** `Namespace.Type.Method(...)`, then a tab, the C# file, a colon and the line. That is the form Go gives
+an inlined frame, whose arguments are not on the stack; it has no ` +0x` offset. The name is .NET's for the
+method (nested types joined by a dot, a generic type with its arity, a lambda and a constructor as the compiler
+names them), since the reader is a C# developer. The line is the last sequence point at or before the frame's
+IL offset, read by the same portable-PDB reader the Go positions use (`methodSourcePosition`), which is what
+.NET's own trace prints for the frame. With no symbols the name stands alone. Under Native AOT a frame of the
+program's own C# usually has no method to reflect on; its name comes from the stack trace data
+(`DiagnosticMethodInfo`) and it has no line, there being no IL offset.
+
+**Order.** Stack order, among Go's frames: a callback's C# above the Go function that called it, the C# caller
+below. In a chain (a deferred call that panics again) the C# frames of the older panic stand under Go's
+`panic()` line with the older panic's Go frames, as they were on the stack.
+
+**Not changed.** A .NET exception that is no panic and that nobody catches is still printed as .NET writes it,
+by golib's backstop, with exit code 2. `GOTRACEBACK` and `debug.SetTraceback` have no effect on a panic's
+report (none prints the frames, all prints one goroutine), as before.
+
+**A frame whose attributes cannot be read.** Reading the attributes of a method or of its type loads the
+assembly of each attribute's type. Where one is not there (a library compiled against an assembly the program
+does not ship), .NET throws from the read, and the renderer's exception is swallowed, so one such frame cost
+the report every frame (R, 2026-12-29). Every attribute read on the path now answers for itself: such a frame
+is no converted Go code and is not hidden, a type whose `GeneratedCode` cannot be read is not go2cs-gen's, and
+whether the frame is the program's own C# is asked of its names, which need no attribute. It prints by name,
+and the frames above and below it stand.
+
+**Guards.** GolibTests `HostFramesInACrashTests` (an index out of range three calls deep; a panic in Go called
+from C#; a callback; a nested generic type; .NET's and golib's frames stay out, with the control that both are
+on the stack; a frame whose type, or whose method, carries an attribute of an assembly that is not loaded, with
+the control that the read throws; `runtime.Stack` unchanged). `src/tests/CSharpConsumer` checks 14: the program runs itself as a
+child that panics, three calls deep, in a callback from `strings.Map`, and in a goroutine, and reads the
+child's exit code and report. Behavioral row `CrashFramesAllGo`, for the other side: a program made of Go alone
+runs itself as a child in seven crash shapes under `GOTRACEBACK=single`, `none` and `all`, and prints the panic
+lines and the crashing goroutine's frames, which are Go's own and no more.

@@ -19,7 +19,7 @@ import (
 	"testing"
 )
 
-// Guards asmForwardBodies (sqlite-cs S21): golang.org/x/sys/cpu's cpuid and xgetbv, assembly in Go, forward
+// Guards asmForwardBodies (sqlite-cs S21): golang.org/x/sys/cpu's cpuid, xgetbv and arm64 registers, assembly in Go, forward
 // to golib's GoCpu when their signatures are the table's; any other signature refuses the package
 // (GO2CS2011); and an assembly function nothing forwards keeps its stub and is named (GO2CS2012). The
 // fixtures are a module named golang.org/x/sys, so the package path is x/sys/cpu's.
@@ -30,12 +30,20 @@ func cpuid(eaxArg, ecxArg uint32) (eax, ebx, ecx, edx uint32)
 
 func xgetbv() (eax, edx uint32)
 
+func getisar0() uint64
+
+func getisar1() uint64
+
+func getpfr0() uint64
+
+func getzfr0() uint64
+
 func unlisted() uint32
 
 func Read() uint32 {
 	maxID, _, _, _ := cpuid(0, 0)
 	xcr0, _ := xgetbv()
-	return maxID + xcr0 + unlisted()
+	return maxID + xcr0 + unlisted() + uint32(getisar0()+getisar1()+getpfr0()+getzfr0())
 }
 `
 
@@ -45,6 +53,18 @@ TEXT ·cpuid(SB), NOSPLIT, $0-24
 	RET
 
 TEXT ·xgetbv(SB), NOSPLIT, $0-8
+	RET
+
+TEXT ·getisar0(SB), NOSPLIT, $0-8
+	RET
+
+TEXT ·getisar1(SB), NOSPLIT, $0-8
+	RET
+
+TEXT ·getpfr0(SB), NOSPLIT, $0-8
+	RET
+
+TEXT ·getzfr0(SB), NOSPLIT, $0-8
 	RET
 
 TEXT ·unlisted(SB), NOSPLIT, $0-4
@@ -109,8 +129,12 @@ func TestAsmForwardBodiesEmission(t *testing.T) {
 	cpuCs := strings.ReplaceAll(readGenerated(t, filepath.Join(options.go2csPath, "src", "golang.org", "x", "sys", "cpu", "cpu.cs")), "\r\n", "\n")
 
 	for name, call := range map[string]string{
-		"cpuid":  "global::go.golib.GoCpu.Cpuid(eaxArg, ecxArg)",
-		"xgetbv": "global::go.golib.GoCpu.Xgetbv()",
+		"cpuid":    "global::go.golib.GoCpu.Cpuid(eaxArg, ecxArg)",
+		"xgetbv":   "global::go.golib.GoCpu.Xgetbv()",
+		"getisar0": "global::go.golib.GoCpu.Getisar0()",
+		"getisar1": "global::go.golib.GoCpu.Getisar1()",
+		"getpfr0":  "global::go.golib.GoCpu.Getpfr0()",
+		"getzfr0":  "global::go.golib.GoCpu.Getzfr0()",
 	} {
 		if forwarder := emittedFunction(t, cpuCs, name); !strings.Contains(forwarder, call) {
 			t.Errorf("%s does not forward to %s:\n%s", name, call, forwarder)
@@ -125,7 +149,7 @@ func TestAsmForwardBodiesEmission(t *testing.T) {
 		t.Errorf("the stub left for an unlisted assembly function must be named as GO2CS2012:\n%s", stderr)
 	}
 
-	for _, name := range []string{"cpuid", "xgetbv"} {
+	for _, name := range []string{"cpuid", "xgetbv", "getisar0", "getisar1", "getpfr0", "getzfr0"} {
 		if strings.Contains(stderr, "golang.org/x/sys/cpu."+name+" has no Go body") {
 			t.Errorf("%s is forwarded, so it must not be named as a stub:\n%s", name, stderr)
 		}

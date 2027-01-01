@@ -45,34 +45,34 @@ internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; tr
 
 internal static void main() {
     ref var p = ref heap<plain>(new plain(4, 5), out var Ꮡp);
-    @try("plain int as *int", [GoFunc("main.func1")] () => ~@unsafe.Pointer.To<nint>(reflect.ValueOf(Ꮡp).Elem().Field(1).UnsafeAddrPointer()));
+    @try("plain int as *int", [GoFunc("main.func1")] () => ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)reflect.ValueOf(Ꮡp).Elem().Field(1).UnsafeAddr()));
     ref var pn = ref heap<plainNamed>(new plainNamed(4, 6), out var Ꮡpn);
-    @try("plain opcode as *int", [GoFunc("main.func2")] () => ~@unsafe.Pointer.To<nint>(reflect.ValueOf(Ꮡpn).Elem().Field(1).UnsafeAddrPointer()));
-    @try("plain opcode as *opcode", [GoFunc("main.func3")] () => (nint)(~@unsafe.Pointer.To<opcode>(reflect.ValueOf(Ꮡpn).Elem().Field(1).UnsafeAddrPointer())));
+    @try("plain opcode as *int", [GoFunc("main.func2")] () => ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)reflect.ValueOf(Ꮡpn).Elem().Field(1).UnsafeAddr()));
+    @try("plain opcode as *opcode", [GoFunc("main.func3")] () => (nint)(~@unsafe.Pointer.To<opcode>((@unsafe.Pointer)reflect.ValueOf(Ꮡpn).Elem().Field(1).UnsafeAddr())));
     var ci = Ꮡ(new codeInt(v: (nint)7, op: 3));
     var ciʗ1 = ci;
-    @try("refbearing int as *int", [GoFunc("main.func4")] () => ~@unsafe.Pointer.To<nint>(reflect.ValueOf(ciʗ1.OrTypedNil()).Elem().Field(1).UnsafeAddrPointer()));
+    @try("refbearing int as *int", [GoFunc("main.func4")] () => ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)reflect.ValueOf(ciʗ1.OrTypedNil()).Elem().Field(1).UnsafeAddr()));
     var c = Ꮡ(new code(v: (nint)7, op: 3));
     var cʗ1 = c;
-    @try("refbearing opcode as *int", [GoFunc("main.func5")] () => ~@unsafe.Pointer.To<nint>(reflect.ValueOf(cʗ1.OrTypedNil()).Elem().Field(1).UnsafeAddrPointer()));
+    @try("refbearing opcode as *int", [GoFunc("main.func5")] () => ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)reflect.ValueOf(cʗ1.OrTypedNil()).Elem().Field(1).UnsafeAddr()));
     var cʗ2 = c;
-    @try("refbearing opcode as *opcode", [GoFunc("main.func6")] () => (nint)(~@unsafe.Pointer.To<opcode>(reflect.ValueOf(cʗ2.OrTypedNil()).Elem().Field(1).UnsafeAddrPointer())));
+    @try("refbearing opcode as *opcode", [GoFunc("main.func6")] () => (nint)(~@unsafe.Pointer.To<opcode>((@unsafe.Pointer)reflect.ValueOf(cʗ2.OrTypedNil()).Elem().Field(1).UnsafeAddr())));
     var codes = slice<ж<code>>([Ꮡ(new code(v: (nint)7, op: 3)), Ꮡ(new code(v: (@string)"s", op: 11))]);
     var codesʗ1 = codes;
-    @try("slice elem opcode as *int", [GoFunc("main.func7")] () => ~@unsafe.Pointer.To<nint>(reflect.ValueOf(codesʗ1).Index(1).Elem().FieldByName("op").UnsafeAddrPointer()));
+    @try("slice elem opcode as *int", [GoFunc("main.func7")] () => ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)reflect.ValueOf(codesʗ1).Index(1).Elem().FieldByName("op").UnsafeAddr()));
     var cʗ3 = c;
     @try("write opcode via *int", [GoFunc("main.func8")] () => {
-        (@unsafe.Pointer.To<nint>(reflect.ValueOf(cʗ3.OrTypedNil()).Elem().Field(1).UnsafeAddrPointer())).Value = 42;
+        (@unsafe.Pointer.To<nint>((@unsafe.Pointer)reflect.ValueOf(cʗ3.OrTypedNil()).Elem().Field(1).UnsafeAddr())).Value = 42;
         return (nint)cʗ3.op;
     });
     var cʗ4 = c;
-    @try("interface field as *any", [GoFunc("main.func9")] () => ~@unsafe.Pointer.To<any>(reflect.ValueOf(cʗ4.OrTypedNil()).Elem().Field(0).UnsafeAddrPointer()));
+    @try("interface field as *any", [GoFunc("main.func9")] () => ~@unsafe.Pointer.To<any>((@unsafe.Pointer)reflect.ValueOf(cʗ4.OrTypedNil()).Elem().Field(0).UnsafeAddr()));
     ref var bs = ref heap<bits>(new bits(-3, 1.5D), out var Ꮡbs);
     ref var bv = ref heap<reflect.Value>(reflect.ValueOf(Ꮡbs).Elem(), out var Ꮡbv);
     var bvʗ1 = bv;
-    @try("int as *uint", [GoFunc("main.func10")] () => ~@unsafe.Pointer.To<nuint>(bvʗ1.Field(0).UnsafeAddrPointer()));
+    @try("int as *uint", [GoFunc("main.func10")] () => ~@unsafe.Pointer.To<nuint>((@unsafe.Pointer)bvʗ1.Field(0).UnsafeAddr()));
     var bvʗ2 = bv;
-    @try("float64 as *uint64", [GoFunc("main.func11")] () => ~@unsafe.Pointer.To<uint64>(bvʗ2.Field(1).UnsafeAddrPointer()));
+    @try("float64 as *uint64", [GoFunc("main.func11")] () => ~@unsafe.Pointer.To<uint64>((@unsafe.Pointer)bvʗ2.Field(1).UnsafeAddr()));
 
     oneNumberEach();
 }
