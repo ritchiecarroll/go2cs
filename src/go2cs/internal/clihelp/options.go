@@ -652,9 +652,10 @@ var options = []Option{
 		Details: "" +
 			"Hoist mode, the standard library's: a string literal in a value slot whose words give it a meaningful " +
 			"name becomes one `static readonly` field (`F(helloˢ)`, and pre-boxed in an `any` slot); every other " +
-			"site keeps the default plain form (`F(\"hello\")`, converted once and shared by golib; in an `any` slot, " +
-			"boxed by a go2cs-gen interceptor), so no literal is copied on each evaluation. The standard library " +
-			"always hoists; this opts any other package in. It is recommended for performance-critical code: a " +
+			"site keeps the default form (`F(\"hello\")`, converted once and shared by golib; in an `any` slot, " +
+			"boxed by a go2cs-gen interceptor or by the cast `(@string)\"hello\"`). Without the flag a package has no " +
+			"such field: a raw string that spans lines is copied, and a cast literal boxed, each time it runs. The " +
+			"standard library always hoists; this opts any other package in. It is recommended for performance-critical code: a " +
 			"hoisted field is a plain static read, where a plain literal makes a cache lookup on every evaluation. " +
 			"It is also recommended for a large project that is IDE-heavy, because go2cs-gen re-binds every " +
 			"`any`-slot literal call on each edit. See [plain " +
