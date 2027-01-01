@@ -15484,11 +15484,14 @@ instead of a pointer, it builds.
 **Cause.** go2cs records the pair of the two types for its code generator, with a placeholder type in place of `T`. C# checked the placeholder
 against the constraint.
 
-**Fix.** Convert the program with a go2cs after 1.26.12.3.
+**Fix.** Convert the program with a go2cs after 1.26.12.3. One form stays: a type whose own constraint is weaker than the interface's, such as
+`type Keep[T any]` used as an `Acc`, still stops with `CS0314`, also with the workaround below; declare it with the interface's constraint, `Keep[T Number]`.
 
 **Workaround.** Name the interface as the type argument: `Fold[int, Acc[int]](&Running[int]{}, 1, 1, 1)`.
 <!-- 2026-12-28 (P1, J573; COORD 20261228T213007Z, found by the reader of 6e27e20590). The cure: src/go2cs/packageInfoWriter.go, the record names the
-     interface's definition and its arguments beside it. Guard: behavioral row GenericConstraintProxy, numeric.go. -->
+     interface's definition and its arguments beside it. Guard: behavioral row GenericConstraintProxy, numeric.go.
+     2027-01-01: the weaker constraint, found by C3 (reading of f7f8685153). Run on linux-x64 with this converter and the packages of 1.26.12.3: CS0314 with the
+     plain call and with the interface named, equal to Go with the interface's constraint on the type. -->
 
 ## <a id="a-named-array-in-a-struct-laid-over-bytes-loses-its-name"></a>With go2cs 1.26.12.2 or earlier, a field of a named array type loses its name in a struct laid over bytes
 
