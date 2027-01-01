@@ -256,4 +256,18 @@ function Get-NugetgoFlavorDisclosure {
     "Flavors: this package carries RID-specific assemblies; its go2cs/source-metadata.txt describes the $ProofFlavor flavor's package metadata, and the $named flavors' metadata is not described."
 }
 
-Export-ModuleMember -Function Get-NugetgoRidFlavors, Get-NugetgoReferenceFlavor, Get-NugetgoFlavors, Get-NugetgoFlavorPlatforms, Get-NugetgoFlavorGoos, Get-NugetgoRidTarget, Get-NugetgoFlavorFolder, Get-NugetgoFlavorDecision, Set-NugetgoRidAssets, Test-NugetgoRidLayout, Test-NugetgoPackedLayout, Merge-NugetgoFlavorRequires, Get-NugetgoFlavorDisclosure
+# The self-description's record of the build tags the module was converted with, read from what each flavor's conversion said
+# ("Applying build tags: safe,purego,noasm (default; ...)"), never from what the pack believes it passed. The converter compares
+# them with a run's own -tags (src/go2cs/cgoRecurseSubstitution.go, buildTagsUnfit).
+function Get-NugetgoTagsNote([Parameter(Mandatory)][string[]]$Logs) {
+    $said = @(foreach ($log in $Logs) {
+        $line = @(Select-String -LiteralPath $log -Pattern '^Applying build tags: (\S+)' | Select-Object -First 1)
+        if (-not $line.Count) { throw "$log does not say which build tags the conversion applied" }
+        $line[0].Matches[0].Groups[1].Value
+    })
+    $tags = @($said | Select-Object -Unique)
+    if ($tags.Count -ne 1) { throw "the flavors were converted with different build tags: $($tags -join ' and ')" }
+    "tags: $($tags[0])"
+}
+
+Export-ModuleMember -Function Get-NugetgoTagsNote, Get-NugetgoRidFlavors, Get-NugetgoReferenceFlavor, Get-NugetgoFlavors, Get-NugetgoFlavorPlatforms, Get-NugetgoFlavorGoos, Get-NugetgoRidTarget, Get-NugetgoFlavorFolder, Get-NugetgoFlavorDecision, Set-NugetgoRidAssets, Test-NugetgoRidLayout, Test-NugetgoPackedLayout, Merge-NugetgoFlavorRequires, Get-NugetgoFlavorDisclosure

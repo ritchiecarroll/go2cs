@@ -197,7 +197,13 @@ PowerShell 7 only.
 **What a program converts against a `-Cgo` package with.** The same record tells the converter that the package was converted with cgo
 on. A program converted with `-cgo` is served by it. In a run without `-cgo`, Go sees the module's other files, if it has any: a program that
 names the package is refused with `GO2CS2001`, by the file that names it, and one that imports it for its registration alone, `_ "..."`, is
-served. A package made without `-Cgo` is refused under `-cgo` when its module has other files for cgo.
+served. A package of a substituted module that names such a package counts as one itself, and so on up, because it was compiled over the
+cgo files. A package made without `-Cgo` is refused under `-cgo` when its module has other files for cgo.
+
+**The build tags.** `go2cs/source-metadata.txt` also records the tags the module was converted with (`tags: safe,purego,noasm`), read from what the
+five conversions said. A program converted with other `-tags` takes the package only where Go builds the module's packages from the same files
+under both. Where a file differs, as with `-tags sqlite_fts5` for go-sqlite3, whose tags choose what its SQLite can do, the run converts the module
+from its source and says so in a warning. A package without the record is from before it, and has the default tags.
 <!-- 2026-12-28 (C2): go2cs up to 1.26.12.2 refuses every published package with such files under -cgo, a -Cgo one too, so go-sqlite3's
      package waits for the release after it (docs/PLAN-nugetgo-sqlite.md; COORD's ruling of 2026-12-28). GoCgoRunTimeTargetCheck was read in
      buildTransitive/go.lib.targets of go.lib 1.26.12.2 from nuget.org. -->

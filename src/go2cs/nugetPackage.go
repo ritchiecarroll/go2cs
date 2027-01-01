@@ -129,7 +129,8 @@ type nugetPackageChoice struct {
 	packageVersion string
 	contentHash    string
 	description    sourcemeta.Description
-	cgo            bool // converted with cgo on (nugetgo-pack.ps1 -Cgo)
+	cgo            bool     // converted with cgo on (nugetgo-pack.ps1 -Cgo)
+	tags           []string // the build tags it was converted with
 
 	// builtFor, where no version qualifies, is the go2cs release the highest one was built for, when that alone is why: each
 	// describes this module, for another release. After a go2cs release every module's packages are so until they are made again.
@@ -263,8 +264,15 @@ func qualifyNuGetPackage(nugetID, version string, data []byte, mod thirdPartyMod
 			label, description.Go2csRelease, corpusRelease())
 	}
 
+	// A package that does not name its tags is from before the pack wrote them, and every one of those has the default's.
+	tags, named := sourcemeta.PackedTags(text)
+
+	if !named {
+		tags = defaultModuleBuildTags
+	}
+
 	return nugetPackageChoice{nugetID: nugetID, packageVersion: version, contentHash: nugetContentHash(data), description: description,
-		cgo: sourcemeta.PackedWithCgo(text)}, ""
+		cgo: sourcemeta.PackedWithCgo(text), tags: tags}, ""
 }
 
 // nugetContentHash is the SHA-512 of a nupkg's bytes, the form the lock records.

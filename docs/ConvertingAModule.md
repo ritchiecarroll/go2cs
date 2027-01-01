@@ -321,6 +321,9 @@ the same code (with `-tests` the tags are `purego,math_big_pure_go,safe,noasm`, 
 explicit `-tags` replaces the default tags entirely. To convert the files a plain `go build` selects instead, pass
 `-module-safe-tag=false`.
 
+The modules on nuget.org were converted with the default tags. Where your `-tags` select other files of such a module, `-recurse=nuget` converts
+it from its source instead of taking the package, and a warning says so.
+
 ## Assembly in a module
 
 Some packages have assembly that no build tag turns off: a file `sum_amd64.s`, and beside it a `sum_generic.go` that Go

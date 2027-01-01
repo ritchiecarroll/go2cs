@@ -685,6 +685,7 @@ $genArgs = @('run', './internal/gensourcemeta', '-src', (Join-Path $RecurseRoot 
     '-go2cs-release', $ClosureVersion, '-out', $selfDescription)
 foreach ($p in $packed) { $genArgs += @('-package', "$($p.ImportPath)=$($p.Assembly)") }
 foreach ($r in $requires) { $genArgs += @('-require', "$($r.Module)@$($r.Version)=$($r.NuGetId)") }
+$genArgs += @('-note', (Get-NugetgoTagsNote -Logs @(Get-NugetgoFlavors -RidFlavors $ridFlavors | ForEach-Object { Join-Path $flavorDir "$(Get-NugetgoFlavorFolder $_).log" })))
 if ($cgoStatement) { $genArgs += @('-note', $cgoStatement, '-note', (Get-NugetgoCgoA6Note -Version $ClosureVersion)) }
 if ($LocalClosure) { $genArgs += @('-note', (Get-NugetgoLocalClosureNote -Version $ClosureVersion)) }
 Push-Location $converterDir

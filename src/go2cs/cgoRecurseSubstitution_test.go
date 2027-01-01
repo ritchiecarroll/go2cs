@@ -39,6 +39,13 @@ func cgoSplitClosureTagged(t *testing.T, cgo, pair, tagged bool) (*ModuleConvert
 // cgoSplitClosureOf is cgoSplitClosureTagged with the program's own main.go.
 func cgoSplitClosureOf(t *testing.T, cgo, pair, tagged bool, program string) (*ModuleConverter, string) {
 	t.Helper()
+
+	return cgoSplitClosureWith(t, cgo, pair, tagged, program, nil)
+}
+
+// cgoSplitClosureWith is cgoSplitClosureOf with more files below example.com/dep, each by its path there.
+func cgoSplitClosureWith(t *testing.T, cgo, pair, tagged bool, program string, sources map[string]string) (*ModuleConverter, string) {
+	t.Helper()
 	isolateConverterPathGlobals(t)
 
 	root := t.TempDir()
@@ -57,6 +64,10 @@ func cgoSplitClosureOf(t *testing.T, cgo, pair, tagged bool, program string) (*M
 		writeModuleFile(t, filepath.Join(depDir, "q", "q_nocgo.go"), cgoRecursePairOff)
 	default:
 		writeModuleFile(t, filepath.Join(depDir, "q", "q.go"), "package pair\n\n// Mode names the build.\nfunc Mode() string { return \"one file\" }\n")
+	}
+
+	for path, source := range sources {
+		writeModuleFile(t, filepath.Join(depDir, filepath.FromSlash(path)), source)
 	}
 
 	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/app\n\ngo 1.23\n\nrequire example.com/dep v0.0.0\n\nreplace example.com/dep => ../dep\n")
@@ -178,6 +189,88 @@ func TestAPackageMadeWithCgoIsServedWhereItsFilesAreTheRunsOrNothingOfItIsNamed(
 				if !strings.Contains(err.Error(), want) {
 					t.Errorf("the refusal does not name %q: %v", want, err)
 				}
+			}
+		})
+	}
+}
+
+// H's reading of the seat, point 1: the program names a second package that is built over the split one. It is type-checked
+// against the cgo-off files two packages down and bound to an assembly compiled over the cgo-on ones, so it is refused as if it
+// named the split package. A blank import anywhere on the way serves the registration alone, and stays.
+func TestAPackageBuiltOverACgoSplitOneIsRefusedWithoutCgo(t *testing.T) {
+	const program = "package main\n\nimport \"example.com/dep/p\"\n\nfunc main() { println(p.Mode()) }\n"
+
+	for _, c := range []struct {
+		name    string
+		sources map[string]string // below example.com/dep, beside q with its cgo / !cgo pair
+		cgo     bool
+		refused bool
+	}{
+		{"one package up", map[string]string{"p/p.go": "package p\n\nimport pair \"example.com/dep/q\"\n\nfunc Mode() string { return pair.Mode() }\n"}, false, true},
+		{"two packages up", map[string]string{
+			"p/p.go": "package p\n\nimport \"example.com/dep/r\"\n\nfunc Mode() string { return r.Mode() }\n",
+			"r/r.go": "package r\n\nimport pair \"example.com/dep/q\"\n\nfunc Mode() string { return pair.Mode() }\n"}, false, true},
+		{"for its registration alone", map[string]string{"p/p.go": "package p\n\nimport _ \"example.com/dep/q\"\n\nfunc Mode() string { return \"p\" }\n"}, false, false},
+		{"with -cgo", map[string]string{"p/p.go": "package p\n\nimport pair \"example.com/dep/q\"\n\nfunc Mode() string { return pair.Mode() }\n"}, true, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			m, appDir := cgoSplitClosureWith(t, c.cgo, true, false, program, c.sources)
+			err := m.refuseCgoSplitSubstitutions(appDir, map[string]*nugetSubstitution{"example.com/dep": {module: "example.com/dep", nugetID: "dep.nuget", cgo: true}})
+
+			if !c.refused {
+				if err != nil {
+					t.Fatalf("refused: %v", err)
+				}
+
+				return
+			}
+
+			if err == nil {
+				t.Fatal("a program that names a package built over one whose files differ with cgo was not refused")
+			}
+
+			for _, want := range []string{"example.com/dep/p is built over example.com/dep/q", "dep.nuget", "main.go"} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("the refusal does not name %q: %v", want, err)
+				}
+			}
+		})
+	}
+}
+
+// H's reading, point 2: a package made with other build tags than the run's is taken only where Go builds the same files under both.
+// go-sqlite3 chooses what its SQLite can do by tags, which the package has not set.
+func TestAPackageMadeWithOtherBuildTagsConvertsLocallyWhereItsFilesDiffer(t *testing.T) {
+	const program = "package main\n\nimport pair \"example.com/dep/q\"\n\nfunc main() { println(pair.Mode()) }\n"
+	feature := map[string]string{"q/feature.go": "//go:build feature\n\npackage pair\n\n// Feature is there under the tag alone.\nconst Feature = true\n"}
+
+	for _, c := range []struct {
+		name      string
+		packed    []string
+		run       []string
+		sources   map[string]string
+		wantUnfit bool
+	}{
+		{"the same tags in another order", []string{"safe", "purego"}, []string{"purego", "safe"}, feature, false},
+		{"a tag of the run selects a file", []string{"safe", "purego", "noasm"}, []string{"safe", "purego", "noasm", "feature"}, feature, true},
+		{"a tag of the package selected a file", []string{"feature"}, nil, feature, true},
+		{"a tag that selects nothing", []string{"safe", "purego", "noasm"}, []string{"other"}, feature, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			m, appDir := cgoSplitClosureWith(t, true, true, false, program, c.sources)
+			m.options.buildTags = c.run
+			reason, err := m.buildTagsUnfit(appDir, &nugetSubstitution{module: "example.com/dep", nugetID: "dep.nuget", packageVersion: "1.0.0", cgo: true, tags: c.packed})
+
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if (reason != "") != c.wantUnfit {
+				t.Fatalf("unfit %t, want %t: %s", reason != "", c.wantUnfit, reason)
+			}
+
+			if c.wantUnfit && !(strings.Contains(reason, "dep.nuget 1.0.0") && strings.Contains(reason, "example.com/dep/q")) {
+				t.Errorf("the reason does not name the package and its version: %s", reason)
 			}
 		})
 	}

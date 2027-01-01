@@ -29,7 +29,8 @@ type nugetSubstitution struct {
 	nugetID        string
 	packageVersion string
 	description    sourcemeta.Description
-	cgo            bool // the package was converted with cgo on
+	cgo            bool     // the package was converted with cgo on
+	tags           []string // the build tags the package was converted with
 }
 
 // nugetSubstitutions holds this run's substitutions by module path. ModuleConverter sets it for the run it
@@ -132,7 +133,10 @@ func closeNuGetSubstitutions(substitutions map[string]*nugetSubstitution, module
 // in the output root's go2cs.nuget.lock. A mapped module that is not applied keeps its name-level lock line
 // with '-' in both package fields, so the next run selects again. It returns the substitutions by module
 // path and the warnings for the report; its error is an integrity failure (a locked hash that moved).
-func substituteNuGetMappings(decisions []nugetMapDecision, modules map[string]thirdPartyModule, outRoot string, refresh, debug bool) (map[string]*nugetSubstitution, []string, error) {
+//
+// unfit, where it is not nil, says why a qualifying package does not fit this run after all: the module converts locally then, with
+// that reason in a warning.
+func substituteNuGetMappings(decisions []nugetMapDecision, modules map[string]thirdPartyModule, outRoot string, refresh, debug bool, unfit func(*nugetSubstitution) (string, error)) (map[string]*nugetSubstitution, []string, error) {
 	// No decision at all: mapping is off (-nuget-map off), or the closure has no third-party module. Nothing
 	// to select, and nothing of this run's to record -- under off, the lock is not even read.
 	if len(decisions) == 0 {
@@ -181,8 +185,24 @@ func substituteNuGetMappings(decisions []nugetMapDecision, modules map[string]th
 			continue
 		}
 
-		substitutions[decision.module] = &nugetSubstitution{module: decision.module, version: mod.version, nugetID: decision.nugetID,
-			packageVersion: choice.packageVersion, description: choice.description, cgo: choice.cgo}
+		substitution := &nugetSubstitution{module: decision.module, version: mod.version, nugetID: decision.nugetID,
+			packageVersion: choice.packageVersion, description: choice.description, cgo: choice.cgo, tags: choice.tags}
+
+		if unfit != nil {
+			reason, err := unfit(substitution)
+
+			if err != nil {
+				return nil, nil, err
+			}
+
+			if reason != "" {
+				reasons[decision.module] = reason
+				warnings = append(warnings, fmt.Sprintf("%s converts locally: %s", decision.module, reason))
+				continue
+			}
+		}
+
+		substitutions[decision.module] = substitution
 
 		if entry, ok := lock[decision.module]; ok {
 			entry.packageVersion, entry.contentHash = choice.packageVersion, choice.contentHash
