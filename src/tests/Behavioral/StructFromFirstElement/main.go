@@ -47,6 +47,7 @@ func main() {
 	one()
 	through()
 	arrays()
+	inline()
 }
 
 func one() {

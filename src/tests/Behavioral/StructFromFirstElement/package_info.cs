@@ -38,6 +38,19 @@ using static go.main_package;
 // <InterfaceImplementations>
 // </InterfaceImplementations>
 
+// The struct types whose arrays this package holds inline (the go.arrays family), as the converter
+// admitted them: a `GoInlineArrayType` record per named type, a `GoInlineArrayKeys` record with the
+// count and a digest of every admitted type (anonymous ones included), a `GoInlineArrayAnonymous`
+// record per admitted anonymous type, a `GoInlineArraySeed` record per -inline-arrays seed, and a
+// `GoInlineArrays` record naming the rule when it is not the default. A -tests conversion applies the
+// same rule and seeds rather than deciding again, and refuses a production set that admits differently.
+// The section exists only while there is a record to hold.
+// <InlineArrays>
+[assembly: go.golib.GoInlineArrayKeys(2, "4c9642a1d33643c6")]
+[assembly: go.golib.GoInlineArrayType("inFrame")]
+[assembly: go.golib.GoInlineArrayType("inRows")]
+// </InlineArrays>
+
 // <ImplicitConversions>
 // </ImplicitConversions>
 
@@ -51,6 +64,10 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(envelope))]
 [assembly: GoFieldAccess(typeof(gen<>))]
 [assembly: GoFieldAccess(typeof(head))]
+[assembly: GoFieldAccess(typeof(inFrame))]
+[assembly: GoFieldAccess(typeof(inWord))]
+[assembly: GoFieldAccess(typeof(inWords))]
+[assembly: GoFieldAccess(typeof(inline_box))]
 [assembly: GoFieldAccess(typeof(keyed))]
 [assembly: GoFieldAccess(typeof(kks))]
 [assembly: GoFieldAccess(typeof(line))]
@@ -76,7 +93,8 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("arrays.go", "arrays.cs", "AB08goKCgoKigoKClIKCgoKCsoKCgpaCgoKCgpaCgoKCgoKC", "31-40:1;41-51:2;53-59:3;61-69:4")]
-[assembly: GoPositionMap("main.go", "main.cs", "ADBGgoKCpoKUlIKCgvaCgoKCsoKUgoKCgoKClIKCgoKClIKCgoKClIKClIKCgoKClIKCgoKCgoKUgoKUgoKCgoKCgoKUgoKCgoKCgoKUgoiCgoKCgoI=", "36-40:1;53-59:1;60-67:2;68-74:3;75-81:4;82-85:5;86-92:6;93-101:7;102-105:8;106-115:9;116-125:10;126-138:11", "", "", "", "50:39,51:9")]
+[assembly: GoPositionMap("inline.go", "inline.cs", "AB02ooKCgoKCgoKCguaCgoKUgoKCgoSC")]
+[assembly: GoPositionMap("main.go", "main.cs", "ADBGgoKCpoKUlIKCgoL2goKCgrKClIKCgoKCgpSCgoKCgpSCgoKCgpSCgpSCgoKCgpSCgoKCgoKClIKClIKCgoKCgoKClIKCgoKCgoKClIKIgoKCgoKC", "36-40:1;54-60:1;61-68:2;69-75:3;76-82:4;83-86:5;87-93:6;94-102:7;103-106:8;107-116:9;117-126:10;127-139:11", "", "", "", "50:39,51:9")]
 [assembly: GoPositionMap("through.go", "through.cs", "ACZKkqSCloKCgoKCgoKCsoKCgoKCuIKCgoKCgoKCgoKCgoKUgoKCgoKClIKCgoKCgoKCgoKCgoKCgoKClIKCgoKC8oKCgpaCgoKCgoKCgpaCgoKCgoKCgoKCgoKC", "45-61:1;62-76:2;77-84:3;85-103:4;104-114:5;116-125:6;127-141:7")]
 // </GoSourcePositionMaps>
 
@@ -102,6 +120,11 @@ public static partial class main_package
     [GoBoxViews] [GoValueClone("a")] internal partial struct gen<T> {}
     internal partial struct grid {}
     [GoBoxViews] [GoValueClone("magic", "tail")] internal partial struct head {}
+    internal partial struct inBytes {}
+    [GoBoxViews] internal partial struct inFrame {}
+    internal partial struct inWord {}
+    internal partial struct inWords {}
+    [GoBoxViews] [GoLocalName("box")] internal partial struct inline_box {}
     internal partial struct key {}
     [GoBoxViews] [GoValueClone("k")] internal partial struct keyed {}
     internal partial struct kk {}
@@ -120,6 +143,8 @@ public static partial class main_package
     [GoBoxViews] internal partial struct str {}
     [GoBoxViews] [GoValueClone("a")] internal partial struct two {}
     [GoBoxViews] [GoValueClone("k")] internal partial struct wide {}
+    public partial struct inAddr {}
+    public partial struct inRows {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

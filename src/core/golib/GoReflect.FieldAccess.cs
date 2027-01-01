@@ -656,6 +656,12 @@ public static partial class GoReflect
         return field.InlineArrayName is null ? pointer : field.InlineArrayName.PointerTo(pointer);
     }
 
+    // Whether FieldAliasBox answers: not for an array of arrays held inline (GoInlineArrayDoor.PointerTo), nor for a field that a
+    // Native AOT program has no accessor for.
+    internal static bool HasFieldAliasBox(object parentBox, GoFieldInfo field) =>
+        !(field.IsInlineArray && InlineArrayLength(ElementType(field.Type)) > 0) &&
+        (golib.TypeExtensions.IsDynamicCodeSupported || fieldBoxFromTable(parentBox, field) is not null);
+
     // The same for a caller that has another way: false where a Native AOT program has no accessor for the field.
     internal static bool TryFieldAliasBox(object parentBox, GoFieldInfo field, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? alias)
     {

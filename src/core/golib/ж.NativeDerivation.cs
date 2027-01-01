@@ -194,6 +194,12 @@ internal static class NativeDerivation
             ? source
             : null;
 
+    // Whether a pointer is the one to an array that a struct holds in its own bytes (ΔInlineArray), of the elements `array` has.
+    internal static bool IsInlineFieldOf(object box, Type array) =>
+        box is INativeIdentity { NativeIdentityOrZero: not 0 } && SourceOf(box) is IPointerBoxType source &&
+        GoReflect.ElementType(source.PointerBoxType) is { } field && GoReflect.InlineArrayLength(field) > 0 &&
+        GoReflect.ElementType(field) == GoReflect.ElementType(array);
+
     // The hold on the number field a pointer to native memory was cut or moved from, or null. Such a pointer's number is its
     // place in the field's variable, as the field's own is (FieldPlaces.cs).
     internal static FieldHold? HeldFieldOf(object? root) => root is null ? null : HeldSource(root) as FieldHold;

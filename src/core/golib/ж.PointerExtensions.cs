@@ -487,8 +487,15 @@ namespace go;
     /// <see cref="HolderOf{TDst}"/> for the pointer a number named, which is asked for every struct: with no type on the
     /// other side of the cast, none of the cast's own answers for a first field is reached.
     /// </summary>
+    /// <remarks>
+    /// An array that a struct holds in its own bytes has no pointer of its named type before the cast that makes one,
+    /// <c>x.ᏑSrc.ΔInlineArray&lt;byte&gt;().Reinterpret&lt;array&lt;byte&gt;, addr&gt;()</c> for <c>&amp;x.Src</c>. The walk would make that
+    /// same cast to answer it, without end.
+    /// </remarks>
     internal static ж<TDst>? HolderByNumber<TDst>(object box) =>
-        ReinterpretAliasing.UltimateRoot(box) is IArrayPointer start ? StartOf<TDst>(NativeDerivation.SourceAtSamePlace(start) as IArrayPointer ?? start) : null;
+        ReinterpretAliasing.UltimateRoot(box) is IArrayPointer start && !(ж<TDst>.IsArrayPointee && NativeDerivation.IsInlineFieldOf(start, typeof(TDst)))
+            ? StartOf<TDst>(NativeDerivation.SourceAtSamePlace(start) as IArrayPointer ?? start)
+            : null;
 
     /// <summary>Whether <typeparamref name="T"/> is a struct whose first byte is in an array with storage of its own.</summary>
     internal static bool BeginsWithArray<T>() => HasHolder<T>.BeginsWithArray;
@@ -522,7 +529,7 @@ namespace go;
 
         // A promoted field's pointer names the outer struct and not the embedded one: `(*head)(unsafe.Pointer(&e.magic[0]))`.
         // None of the type: the array itself is read as the struct, as `(*head)(unsafe.Pointer(&m[1]))` reads it for &m[1][0].
-        return GoReflect.ResolveInteriorAlias(outermost, 0, typeof(TDst), out _, out _) as ж<TDst> ??
+        return GoReflect.StartOfType(outermost, typeof(TDst)) as ж<TDst> ??
                (HasHolder<TDst>.BeginsWithArray ? OutwardContainerOf<TDst>(start) : null);
     }
 

@@ -61,6 +61,7 @@ internal static void main() {
     one();
     through();
     arrays();
+    inline();
 }
 
 internal partial struct one_t /*dyn*/ {
