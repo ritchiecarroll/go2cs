@@ -3522,7 +3522,7 @@ the converter [hoists](#strings-string-and-sstring) it into one `static readonly
 ends in `ˢ`. A hoisted literal whose every use in the package is an `any` is stored already boxed, in a field of
 type `object` ([Strings](#strings-string-and-sstring)).
 
-By default the sample reads:
+Here `i` holds the Go string `"hello"`:
 
 <!-- source: src/tests/Behavioral/TypeAssert/TypeAssert.go:34-50 -->
 ```go
@@ -8173,9 +8173,8 @@ whatAmI(uint64(2))
 whatAmI("hey")
 whatAmI(nil)
 ```
-<!-- source: src/tests/Behavioral/TypeSwitch/TypeSwitch.cs.target:7-6, 8-36 (the function body is shown without the four spaces of its enclosing Main) -->
+<!-- source: src/tests/Behavioral/TypeSwitch/TypeSwitch.cs.target:8-36 (the function body is shown without the four spaces of its enclosing Main) -->
 ```csharp
-…
 [GoFunc("main.func1")] void whatAmI(any i) {
     switch (i.type()) {
     case null: {
@@ -8214,7 +8213,7 @@ type names, so a C# `nint` prints as `int`. A few names in the C# need a word of
 - The literals passed to `fmt.Println` stay plain C# literals: [go2cs-gen](#source-generators) intercepts each of those calls and
   passes the literal as a boxed Go string. `whatAmI` is a variable, not a declared
   function or method, and go2cs-gen intercepts only calls to those, so `"hey"` is cast instead: `(@string)"hey"` is
-  a golib `@string`, Go's byte string, and C# boxes that
+  a golib `@string`, Go's byte string, and C# boxes it
   ([Strings](#strings-string-and-sstring)).
 - `"…"u8` is a C# UTF-8 literal. A format string, like the one passed to `Printf`, keeps that form. In the
   standard library a literal that becomes a string value moves into a static field, whose name ends in `ˢ`, but a

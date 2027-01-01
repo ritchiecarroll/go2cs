@@ -194,9 +194,8 @@ literal's default `"…"u8` span would fail against the channel's `in object` se
 
 In converted code both sends take the cached cast (see above), never a bare `"text"u8`:
 
-<!-- source: src/tests/Behavioral/AnyStringLitChanSend/main.cs.target:44-43, 46, 52-53 -->
+<!-- source: src/tests/Behavioral/AnyStringLitChanSend/main.cs.target:46, 52-53 -->
 ```csharp
-…
     ch.ᐸꟷ((@string)"text");
 …
     var selᴛ1 = sel.ᐸꟷ((@string)"sel", ꓸꓸꓸ);
