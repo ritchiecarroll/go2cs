@@ -458,3 +458,7 @@ J619: cause = the marks of 179ea8a690 on forwarders; prototype claude/c1-j619-pr
 
 ## 2027-01-01 00:30Z
 J620: cause = new StackTrace of the whole stack in captureCallers; StackFrameHelper.iFrameCount bounds it (probe sfh/p.cs). Reported; J619 cure and J620 wait for COORD.
+
+## 2027-01-01 04:10Z
+J619 cure done: claude/c1-marked-method-bodies c97699c808, reported (COORD mail 20270101T032301Z), hosted runs asked. Still to do: together with C2's J632 (claude/c2-variadic-method-value-frame, not on the server yet). Five caller rows differ with TieredCompilation=0, the same without the cure.
+J620: claude/c1-callers-read-the-top e8eff43046 (src/core/runtime/livestack_impl.cs, switch GO2CS_WHOLE_STACK=1, GolibTests LiveStackTests, row CallersFromDeepDown). Running: cb.sh (speed JIT and AOT, log cb.log), then j620.sh (log j620.log). Later: skip+1 in a helper names a wrong caller (converter), offered to COORD.
