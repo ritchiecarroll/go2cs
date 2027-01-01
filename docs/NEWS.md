@@ -8,6 +8,39 @@ their full text.
 
 ---
 
+## January 3, 2027 — Loops over iterators read like Go, many wrong results are cured, and native programs are smaller
+
+<!-- The date is the publish day; another day changes it here, in the README block, in news/release-1-26-12-4.md and in the link to this
+     heading's anchor. 2027-01-01 (P6; COORD's order 20270101T204827Z). The branch of each line, and the sources of the numbers, stand beside it on that
+     page. MEASURE marks a number to be read on the candidate. -->
+
+**NuGet 1.26.12.4** cures results that were not Go's, and makes the C# easier to read. The standard library is still converted from Go 1.26.12.
+Update the tool with `dotnet tool update -g go2cs`, and convert your program again to get the fixes.
+
+**These were wrong with no error. They are right now:**
+
+- **A string made from bytes** could show what was written into the bytes later.
+- **An array stored in an interface,** or taken from a range over a function, could change with the original.
+- **A log line** could name the wrong place where a helper looks up `skip + 1` functions, or where the logger stands behind an interface, as with `logr`.
+- **Two pointers to one place** could be unequal, and a finalizer could run too early, where `unsafe` or `reflect` made the pointer.
+- **Some constants and complex products** had another value than in Go.
+
+**The C# reads more like your Go:**
+
+- **A loop over an iterator is a `foreach`:** `for n := range genFib()` becomes `foreach (var n in genFib())`, where it was a call with the loop's body as a function.
+- **A string stands where you wrote it,** and not in a field above the function.
+
+**More programs build and run:**
+
+- **Terminal programs on Linux** that ended with `bad address`, programs that hung at their start, and programs over `golang.org/x/tools/go/callgraph`.
+
+**Smaller:** the walkthrough's program takes MEASURE MB as Native AOT, where it took 223 (`win-x64`).
+
+Nothing public was removed from the `go.*` packages, so your own C# code over them keeps building.
+
+**[More on each of these, and what to look at when you update](news/release-1-26-12-4.md).** Every fixed issue is in
+[Known issues](KnownIssues.md#issues-in-older-versions).
+
 ## December 31, 2026 — Modules convert faster, log lines name the right place, and many more programs match Go
 
 <!-- The date is the publish day; another day changes it here, in the README block, in news/release-1-26-12-3.md and in the link to this
