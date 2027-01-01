@@ -1159,6 +1159,8 @@
     <None Include="$(MSBuildThisFileDirectory)sstringTwinGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sstringTwinMarkGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sstringTwinOperations.go" />
+    <None Include="$(MSBuildThisFileDirectory)sstringViewLifetime.go" />
+    <None Include="$(MSBuildThisFileDirectory)sstringViewLifetime_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sstringTwin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)Stack.go" />
     <None Include="$(MSBuildThisFileDirectory)stackAppendHints.go" />

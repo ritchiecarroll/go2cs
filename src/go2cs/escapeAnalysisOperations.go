@@ -1655,8 +1655,8 @@ func containsIdentInValueCalc(node ast.Expr, targetObj types.Object, info *types
 // as a stack-only sstring — a zero-copy view over x's bytes — instead of the heap @string. The
 // predicate is deliberately CONSERVATIVE (the MVP's safest idiom): it fires only for a plain-string
 // local that does not escape, is never returned, is used only through safe reads (len/cap, byte
-// index, or comparison against a string literal), and whose conversion source is never written for
-// the lifetime of the view. Any uncertainty leaves the local as @string.
+// index, or comparison against a string literal), and whose bytes cannot be written for the lifetime
+// of the view. Any uncertainty leaves the local as @string.
 //
 // sstring is a ref struct, so most missed escapes (storing into a field/slice/map, boxing to an
 // interface, sending on a channel, capturing in a closure) become COMPILE errors rather than silent
@@ -1700,8 +1700,13 @@ func (v *Visitor) markSStringEligible(ident *ast.Ident, rhs ast.Expr, body *ast.
 		return
 	}
 
-	// The source must not be written anywhere in the function (strongest form of the guard for now).
+	// The source must not be written anywhere in the function.
 	if v.objectIsWritten(srcRoot, body) {
+		return
+	}
+
+	// Nor may its bytes be written through another name while the view is read (sstringViewLifetime.go).
+	if v.viewMayGoStale(obj, ident, body) {
 		return
 	}
 
@@ -1743,8 +1748,7 @@ func (v *Visitor) sstringUsesAreSafe(obj types.Object, declIdent *ast.Ident, bod
 			// sstring/@string operators — a heap @string, with no heap copy of `s` (concatenation still
 			// allocates the RESULT @string, but not the operand). The local never escapes through
 			// either — a comparison yields a bool, a concatenation a fresh @string, neither aliasing
-			// `s` — and a safe local's source is proven never-written for the whole function, so
-			// evaluating the other operand cannot mutate the view.
+			// `s`. An operand that may write the bytes, `s == next()`, takes the view away later (viewMayGoStale).
 			if isComparisonOp(e.Op) || e.Op == token.ADD {
 				if id, ok := e.X.(*ast.Ident); ok && v.isPlainStringOperand(e.Y) {
 					safeIdents[id] = true

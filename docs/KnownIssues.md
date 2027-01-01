@@ -2717,6 +2717,36 @@ executable.
      calls, and TailCallOpt=0 alone does not cure that; with DOTNET_TieredPGO=0 beside it, it does. Natively on win-x64 the row
      PromotedMethodFrames has one wrong line of this kind (COORD's run). -->
 
+## <a id="a-string-made-from-bytes-can-show-what-is-written-to-them-later"></a>With go2cs 1.26.12.3 or earlier, `s := string(b)` can show bytes that are written to `b` later
+
+**Symptom.** No error, a wrong value. In Go `s := string(b)` is a copy. In the converted program `s` can change when the bytes of `b` do:
+
+```go
+b := r.buf
+s := string(b)
+r.next()          // writes r.buf
+return s == "fig" // Go: true, the converted program: false
+```
+
+It takes all of these:
+
+- `s` is a local variable of type `string`, and `b` a `[]byte`;
+- `s` is only compared, indexed, concatenated, measured with `len` or used in a `switch`. Where it is also passed to a function, returned,
+  stored or ranged over, it is a copy and right;
+- the function does not itself write to `b` by that name, or pass `b` to a function;
+- the bytes are written another way before the last use of `s`: by a method that owns the buffer, through a second slice of the same array,
+  in a later turn of the loop, or by another goroutine.
+
+A scanner or parser that reads the next word into the same buffer can have this shape.
+
+**Workaround.** Write `s := "" + string(b)`, or `s := strings.Clone(string(b))`. Both copy. The conversion used in place, as in
+`string(b) == "fig"`, `m[string(b)]` or `switch string(b)`, is right.
+<!-- 2027-01-01 (R, J685), found while curing J677. The converter shows such a local as a view of the bytes (sstring) and asked only whether
+     the function writes b by name. Measured on windows/amd64 beside go1.26.12 with the converter of master 16ac030dfd, whose analysis is
+     1.26.12.3's: the row SStringElision, 13 of 74 lines wrong; both workarounds right (copies() in places.go). In every release since the view
+     came, 2026-07-12. How common: 581 cached modules with what they import have 4,647 locals made this way; 5 were views, and one of them has
+     a call before its last use (nettest, on AIX only). The cure is in the release after 1.26.12.3: sstringViewLifetime.go. -->
+
 ## <a id="operand-order-limits"></a>In a few statement forms, a variable read beside a call can see its value from before the call
 
 **Symptom.** A statement has an operand and also calls a function, and the converted program evaluates the operand before the
