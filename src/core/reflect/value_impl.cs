@@ -3008,9 +3008,18 @@ public static void SetZero(this Value v) {
 // lowers to `params Span<T>`, which no reflective invoke can carry, so it goes through
 // GoReflect.InvokeVariadic's typed dispatch (see that method for why). Everything else — the
 // marshalling rule, the zero-Value guard, the result unpacking — is shared with the fixed path.
+//
+// Go has two frames for a call through reflect, Value.Call and the Value.call that CallSlice shares, and a function that counts
+// frames finds its caller past both. NoInlining keeps .NET from merging either or making a tail call of it.
+[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
 public static slice<Value> Call(this Value v, slice<Value> @in) {
     v.flag.mustBe(Func);
     v.flag.mustBeExported();
+    return v.call(@in);
+}
+
+[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+internal static slice<Value> call(this Value v, slice<Value> @in) {
     object? fn = v.live;
     if (fn is null or NilFuncValue) {
         throw panic("reflect.Value.Call: call of nil function");
@@ -3050,6 +3059,7 @@ public static slice<Value> Call(this Value v, slice<Value> @in) {
 // marshalled positionally and everything after them packs into a fresh T[] the typed dispatch
 // hands over as the Span. A panic inside the callee needs no unwrapping here: the trampoline
 // calls the delegate directly, so nothing wraps it in a TargetInvocationException.
+[System.Diagnostics.StackTraceHidden]
 internal static slice<Value> callVariadic(Delegate del, slice<Value> @in, System.Type[] ins, System.Type[] outs, GoChanDir[]? dirs, GoChanDir[]? outDirs) {
     nint fixedCount = ins.Length - 1;
     if (len(@in) < fixedCount) {
@@ -3205,11 +3215,18 @@ public static Value Method(this Value v, nint i) {
 // It stood as a NotImplementedException marked "no demonstrated consumer". There are two now
 // (TestVariadic, TestVariadicMethodValue), which is the whole trigger for writing it: the marker was
 // a statement about the corpus, not about the operation's difficulty.
+[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
 public static slice<Value> CallSlice(this Value v, slice<Value> @in) {
     // The kind check precedes everything deliberately: a WRONG-KIND call has a defined Go answer
     // (a recoverable ValueError) and reflect's own TestValuePanic asserts it.
     v.mustBeKind("reflect.Value.CallSlice"u8, Func);
     v.flag.mustBeExported();
+    return v.call(@in, slice: true);
+}
+
+// Value.call as CallSlice calls it, the second of its frames.
+[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+internal static slice<Value> call(this Value v, slice<Value> @in, bool slice) {
     object? fn = v.live;
     if (fn is null or NilFuncValue) {
         throw panic("reflect.Value.CallSlice: call of nil function");

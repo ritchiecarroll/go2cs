@@ -597,6 +597,7 @@
     <Project Path="tests/Behavioral/FuncLitTupleResultInfer/FuncLitTupleResultInfer.csproj" />
     <Project Path="tests/Behavioral/FuncLiteralAfterCallInSlice/FuncLiteralAfterCallInSlice.csproj" />
     <Project Path="tests/Behavioral/FuncNamedMain/FuncNamedMain.csproj" />
+    <Project Path="tests/Behavioral/GeneratedCallers/GeneratedCallers.csproj" />
     <Project Path="tests/Behavioral/GeneratedSuffixGoFile/GeneratedSuffixGoFile.csproj" />
     <Project Path="tests/Behavioral/GenericArrayStores/GenericArrayStores.csproj" />
     <Project Path="tests/Behavioral/GenericCallOfLiteralAddress/GenericCallOfLiteralAddress.csproj" />
