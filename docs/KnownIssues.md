@@ -9487,7 +9487,7 @@ and the use named the second type as Go does. `System` and `math` are namespaces
 
 **Workaround.** Give the type another name.
 **Fix.** Convert the program with a go2cs after 1.26.12.3.
-<!-- 2027-01-01 (P5, claude/p5-own-type-over-interface), found by C1 on the combined branch of 1.26.12.4 with Go's fixedbugs/issue4252, `type int
+<!-- 2027-01-01 (P5, J690), found by C1 on the combined branch of 1.26.12.4 with Go's fixedbugs/issue4252, `type int
      interface{}`: 1.26.12.3 builds int and uint, which it did not rename, and with their new name (J607) they had the fault as well. 46 names,
      own and imported, were run beside go run on linux/amd64: all build, and %T of a slice of an unexported one that another package returns
      stays `[]interface {}` (the entry on generic code and the direction of a channel). Row PredeclaredTypeNames, package over. -->
