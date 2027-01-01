@@ -6326,6 +6326,47 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="a-method-called-through-reflect-or-a-pointer-term-finds-generated-code-as-its-caller"></a>With go2cs 1.26.12.3 or earlier, a method called through `reflect`, or through a type parameter with a pointer term, finds generated code as its caller
+
+**Symptom.** A method that looks for its caller with `runtime.Caller` or `runtime.Callers` found a function that the program does not
+have, with line 1, where the call went through `reflect`, or through a type parameter whose constraint names a pointer:
+
+```go
+type Sink interface{ Info(msg string) int }
+
+func (r *Ref) Info(msg string) int {
+	pc, _, line, _ := runtime.Caller(1)
+	fmt.Println(msg, runtime.FuncForPC(pc).Name(), line)
+	return r.n
+}
+
+func call[E any, P interface { *E; Sink }](p P) int {
+	return p.Info("P") // Go: main.call[...] and this line; the converted program: main.Info 1
+}
+
+func main() {
+	r := &Ref{1}
+	call(r)
+	f := reflect.ValueOf(r).Method(0).Interface().(func(string) int)
+	f("reflect") // Go: main.main and this line; the converted program: main.global::go.IGoMethodSet.ᴛMethod.func0 1
+}
+```
+
+**Nothing reported it.** A logger that a template, an RPC server or a table of tests calls this way wrote that name. Counting further up, the
+caller was one frame off: `reflect.Value.Call` had one frame, where Go has two, `reflect.Value.call` and `reflect.Value.Call`, and a func made with
+`reflect.MakeFunc` had one that Go does not show.
+
+**Cause.** go2cs writes a small function between such a call and the method, and the list of frames counted it.
+
+**Fixed in the release after 1.26.12.3.** The frames are Go's. The line numbers of the two frames of `reflect` are still not: that part of `reflect` is
+written by hand in C#, and its frames have the lines of that file.
+
+**Workaround on 1.26.12.3 or earlier.** Skip every frame whose function name has `IGoMethodSet` in it, and for a type parameter write the constraint without
+the pointer, `func call[P Sink](p P)`, where the body does not need `E`.
+<!-- 2027-01-01 (C2, J638 and J639, found by P3 the same day, 075601Z and 075639Z; claude/c2-generated-callers). Measured on linux/amd64 with the published
+     1.26.12.3. The runtime leaves out a static member of a struct that implements a static abstract member (the shape witness) and a lambda of
+     IGoMethodSet's method; reflect's Value.Call has a second method, call. Row GeneratedCallers, cold and with DOTNET_TieredCompilation=0. -->
+
 ## <a id="a-stored-method-value-counts-as-a-frame-for-runtimecaller"></a>With go2cs 1.26.12.3 or earlier, a stored method value counts as a frame for `runtime.Caller`, so a logger can name the wrong line
 
 **Symptom.** A function that finds its caller by a fixed number of frames, with `runtime.Caller(n)` or `runtime.Callers(n, pcs)`,
