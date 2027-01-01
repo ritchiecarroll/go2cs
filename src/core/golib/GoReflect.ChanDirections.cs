@@ -103,7 +103,7 @@ public static partial class GoReflect
         return carried != GoChanDir.Unstamped ? typeof(channel<>).MakeGenericType(split) : split == element ? type : definition.MakeGenericType(split);
     }
 
-    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "A channel over the element of a carrier the program's own signature names: only its type is asked for, to name the func's.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "A channel over the element of a carrier the program's own signature names: only its type is asked for, to name the func's. Published natively, such func types over eight structs that stand in no other channel print, compare and take apart as in Go.")]
     private static (Type, GoChanDir[]?, GoChanDir[]?) splitFunc(Type type)
     {
         if (!TryFuncShape(type, out Type[]? ins, out Type[]? outs, out bool isVariadic) || !(System.Array.Exists(ins, isCarrier) || System.Array.Exists(outs, isCarrier)))

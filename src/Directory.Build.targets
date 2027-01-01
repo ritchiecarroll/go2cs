@@ -112,20 +112,6 @@
   </ItemGroup>
 
   <!--
-    The standard library builds without a warning, so that a new one is seen. Two kinds are left out here, because a
-    change to the code could not answer them:
-    * GO2CS0014, GO2CS0015 and GO2CS0020 name each function that blocks a scheduler thread where its func value parks.
-      That is a stated limit of the M:N mode (docs/AsyncTwins.md), and the library has about a hundred such functions.
-      GoTwinNotices=true prints them. A program's own build always does.
-    * CS0219, a local that is assigned and not used, in converted code: Go's compiler refuses such a variable and allows
-      such a constant.
-  -->
-  <PropertyGroup Condition="'$(GoStandardLibrary)' == 'true' and '$(Product)' == 'go2cs'">
-    <NoWarn Condition="'$(GoTwinNotices)' != 'true'">$(NoWarn);GO2CS0014;GO2CS0015;GO2CS0020</NoWarn>
-    <NoWarn Condition="'$(MSBuildProjectName)' != 'golib'">$(NoWarn);CS0219</NoWarn>
-  </PropertyGroup>
-
-  <!--
     GoWarningsAsErrors=true is the guard: a warning in golib, a generator (src/gen) or a standard library package then
     fails the build at its line. The hosted census, golib-tests and gen-tests stages set it; a local build and the
     release's pack do not, so a newer SDK with a new warning stops neither. NuGet's own advisories (NU19xx) depend on
