@@ -27,7 +27,7 @@ public static nint Perimeter(this Circle c) { return 6 * c.r; }
 public static nint Area(this Tri t) { return t.a * t.b / 2; }
 public static nint Perimeter(this Tri t) { return t.a + t.b + t.c; }
 
-internal static nint run(nint n) {
+internal static partial nint run(nint n) {
     var shapes = slice<Shape>([new Rect(3, 4), new Circle(2), new Tri(6, 3, 7), new Rect(1, 9), new Circle(5), new Tri(4, 4, 6)]);
     nint total = 0;
 
