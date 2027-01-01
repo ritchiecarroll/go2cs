@@ -948,8 +948,9 @@ partial class syscall_package
 
                 connectExFunc.addr = address;
             } finally {
-                // Go closes the probe socket with CloseHandle (not closesocket); kept verbatim.
-                CloseHandle(s);
+                // closesocket, as Go has it since its issue 75282; Go 1.26 calls CloseHandle, which leaves Winsock's
+                // record of the handle number for the next duplicated socket that gets that number.
+                Closesocket(s);
             }
         });
 

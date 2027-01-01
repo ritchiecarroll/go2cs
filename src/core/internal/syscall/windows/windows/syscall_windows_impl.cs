@@ -177,8 +177,9 @@ partial class windows_package
             }
             finally {
                 // Go defers this; the converted body's `defer` runs on the same boundary a finally
-                // does here, and the scratch socket exists only for these two lookups.
-                syscall.CloseHandle(s);
+                // does here, and the scratch socket exists only for these two lookups. closesocket, not Go 1.26's
+                // CloseHandle: Go's issue 75282, as in syscall's LoadConnectEx.
+                syscall.Closesocket(s);
             }
         });
 
