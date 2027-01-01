@@ -43,7 +43,7 @@ internal static partial class panicframesprobe_package
 
     // Review S01 shape A: `defer func(){ gDeferPanics() }()` while p1 runs. Go: A.func1 | gopanic |
     // gDeferPanics | A.func2 | gopanic | A. p2 was first caught by gDeferPanics and re-raised through the
-    // closure, so its site does not reach this Run: NO splice (a stated residual).
+    // closure, which the JIT made a tail call here, so the re-raise's trace does not name it: NO splice (a stated residual).
     [MethodImpl(MethodImplOptions.NoInlining)]
     internal static List<string> shapeA()
     {
@@ -113,7 +113,7 @@ internal static partial class panicframesprobe_package
     }
 
     // Review S06 G shape: `defer D()` where D calls G, and G defers and panics. Go: O.func1 | gopanic | G |
-    // D | gopanic | O. D lies between the first catcher and this Run: NO splice (residual).
+    // D | gopanic | O. D lies between the first catcher and this Run, whose trace of the re-raise names it: the site moves on.
     [MethodImpl(MethodImplOptions.NoInlining)]
     internal static List<string> deferACallerOfTheCatcher()
     {
@@ -142,7 +142,7 @@ internal static partial class panicframesprobe_package
     }
 
     // Review S07: a nil deferred func faults in a CALLEE, and the fault propagates here. Go: B.func1 |
-    // gopanic | panicmem | sigpanic | A | B. The site-less site belongs to the callee's Run: NO splice.
+    // gopanic | panicmem | sigpanic | A | B. The site-less site belongs to the callee's Run and moves on to this one.
     [MethodImpl(MethodImplOptions.NoInlining)]
     internal static List<string> nilDeferPropagated()
     {

@@ -4299,9 +4299,12 @@ func low() { defer func() { panic("end") }() }
 func mid() { low() } // Go: main.low.func1, main.low, main.mid, ...; converted: main.low.func1
 ```
 
-The message and the exit code are Go's, and the lines that are there are Go's. A handler further out that recovers does
-not see the missing functions either; see
-[the next entry](#a-recovered-stack-lacks-functions-after-a-deferred-panic).
+The message and the exit code are Go's, and the lines that are there are Go's.
+
+**Fixed in the release after go2cs 1.26.12.3** for a deferred function, a deferred function literal and
+`defer panic(v)`. Three shapes still print a short trace: the loop over a function above, a deferred built-in that
+panics by itself (`defer close(ch)` with a nil `ch`), and a method value kept in a variable and then deferred
+(`f := t.M; defer f(x)`).
 
 **Workaround.** Recover and print the stack in a function that the same function defers, before the call that panics:
 
@@ -4321,7 +4324,9 @@ func low() {
      that defers and panics, and a range-over-func loop with a defer in its body. With the optimizing JIT, small functions
      such as sort.Slice or (*sync.Once).Do can also be absent, as under "A caller depth counted through inlined functions".
      2026-12-29 (P4): the entry first said a handler that recovers sees all the functions, and named a recover in main as
-     the workaround. Both are wrong where the handler is further out than the function that deferred the call. -->
+     the workaround. Both are wrong where the handler is further out than the function that deferred the call.
+     2026-12-29 (P4, J584): cured for the deferred function, literal and `defer panic(v)` shapes. The behavioral rows
+     DeferredPanicStack and CrashDeferringFrames compare them with go run; both are red without the cure. -->
 
 ## <a id="a-recovered-stack-lacks-functions-after-a-deferred-panic"></a>A stack read in a `recover` lacks functions after a deferred call panics
 
@@ -4345,9 +4350,13 @@ func work() {
 // Go's stack names main.end and main.end.deferwrap1. The converted one names neither.
 ```
 
+**Fixed in the release after go2cs 1.26.12.3.** The same three shapes as in
+[the entry above](#a-panic-raised-by-a-deferred-call-prints-a-short-stack-trace) still give a shorter stack: the body of a
+`for range` loop over a function with a `defer` of its own, a deferred built-in that panics by itself, and a deferred
+method value kept in a variable.
+
 The panic value, the order in which the deferred calls run and the exit are Go's. A panic raised in an ordinary call,
-with no deferred call raising it again, reads as in Go. A handler further out also misses functions when the body of a
-`for range` loop over a function panics and has a `defer` statement of its own.
+with no deferred call raising it again, reads as in Go.
 
 **Workaround.** Read the stack with `debug.Stack` where the panic is first recovered: in the `recover` that takes it
 before panicking again, or, for a deferred call, in one that the same function defers. Both read as in Go.
@@ -4364,7 +4373,8 @@ defer func() {
      beside go1.26.12, with DOTNET_JITMinOpts=1: a function and a method that re-panic (`defer panic(r)`), a deferred
      literal that panics two calls down, a deferred named call that panics, and a range-over-func loop with a defer in
      its body. The two workaround shapes read as go run reads them. Found by go.opentelemetry.io/otel/sdk v1.48.0,
-     TestSpanCapturesPanic. -->
+     TestSpanCapturesPanic.
+     2026-12-29 (P4): cured; see the note on the entry above. -->
 
 ## <a id="on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data"></a>On Windows, `time.LoadLocation` finds no time zone unless the program brings the zone data
 

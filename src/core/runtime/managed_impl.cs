@@ -2666,8 +2666,9 @@ partial class runtime_package
                 if (calledGo)
                     continue;
             }
-            else if (readable && isGoSourceFrame(method))
+            else if (readable && (isGoSourceFrame(method) || !calledGo && site?.FaultKind == PanicFaultKind.Explicit && isRecordedThunk(method)))
             {
+                // The second is the wrapper of `defer panic(v)`, which raised the panic itself (isDeferredPanicThunk).
                 calledGo = true;
             }
             else
@@ -5751,15 +5752,7 @@ partial class runtime_package
             return null;
 
         StackFrame[] raw = link.SiteFrames();
-        List<StackFrame> site = [];
-
-        foreach (StackFrame siteFrame in raw)
-        {
-            System.Reflection.MethodBase? siteMethod = siteFrame.GetMethod();
-
-            if (siteMethod is not null && (isGoSourceFrame(siteMethod) || site.Count == 0 && isGoSourceFrame(siteMethod, keepWrapper: true)))
-                site.Add(siteFrame);
-        }
+        List<StackFrame> site = goSiteFrames(raw);
 
         // The second guard: an explicit panic that golib code, not Go source, threw.
         if (link.FaultKind == PanicFaultKind.Explicit && firstMethodOf(raw) is { } thrower && !isGoSourceFrame(thrower, keepWrapper: true))
@@ -5790,17 +5783,53 @@ partial class runtime_package
         if (link.FaultKind == PanicFaultKind.Memory && adapterBeforeFirstGoFrame(raw))
             return null;
 
-        // An ends-at-Run site: only the nil-func thunk, the deferred delegate that caught first, or a Go func literal
-        // handed straight to defer that raised the panic itself or through its callees, Go's `main.main.func1` and
-        // `panic(...)` above the deferring function. Its frame is the site's last Go frame, the one the Run called; the
-        // converter's closure record is what tells it from a converter thunk there, which Go elides (isRecordedDeferredClosure).
-        if (link.SiteEndsAtRun && !link.SiteIsTheDeferredCall &&
-            !(site.Count == 0 && link.FaultKind == PanicFaultKind.Memory && firstMethodOf(raw) == GoFrame.NilDeferredCallMethod) &&
-            !(site.Count > 0 && isRecordedDeferredClosure(site[^1].GetMethod())))
-            return null;
+        // A site that a Run caught first, a deferred call of its own having raised the panic: only the nil-func thunk, the
+        // thunk of `defer panic(v)`, a Go function or method that was deferred itself, or a Go func literal handed
+        // straight to defer, which raised the panic itself or through its callees, Go's `main.main.func1` and `panic(...)`
+        // above the deferring function. The deferred call's frame is the last Go frame of that first stretch; for a
+        // compiler-generated method, the converter's closure record is what tells a literal from a converter thunk, which Go
+        // elides (isRecordedDeferredClosure). What ExtendSite added below that stretch is judged frame by frame, as the live
+        // stack is.
+        if (link.CaughtFirstByARun)
+        {
+            StackFrame[] first = link.SiteTrace?.GetFrames() ?? [];
+            List<StackFrame> called = goSiteFrames(first);
+
+            if (!(called.Count == 0 && link.FaultKind == PanicFaultKind.Memory && firstMethodOf(first) == GoFrame.NilDeferredCallMethod) &&
+                !(called.Count > 0 && isDeclaredMethodOrDeferredClosure(called[^1].GetMethod()!)) &&
+                !isDeferredPanicThunk(link, called))
+                return null;
+        }
 
         return (site, raw);
     }
+
+    // Whether a deferred call's frame is Go's own: a method with a declared name, or a func literal, which carries its Go
+    // name or has a record. Any other lambda may be a converter's wrapper around the call, which Go does not show.
+    private static bool isDeclaredMethodOrDeferredClosure(System.Reflection.MethodBase method) =>
+        !method.Name.Contains('<', StringComparison.Ordinal) || goFuncLiteral(method) is not null || isRecordedDeferredClosure(method);
+
+    // A trace's Go frames, the faulting one first, which is kept though it is a wrapper or a thunk: its callee is the panic.
+    private static List<StackFrame> goSiteFrames(StackFrame[] raw)
+    {
+        List<StackFrame> site = [];
+
+        foreach (StackFrame siteFrame in raw)
+        {
+            System.Reflection.MethodBase? siteMethod = siteFrame.GetMethod();
+
+            if (siteMethod is not null && (isGoSourceFrame(siteMethod) || site.Count == 0 && isGoSourceFrame(siteMethod, keepWrapper: true)))
+                site.Add(siteFrame);
+        }
+
+        return site;
+    }
+
+    // `defer panic(v)`: the converter's thunk is the whole of the site, and it raised the panic itself. Go compiles the
+    // statement into a deferwrap closure, a wrapper that its tracebacks elide except where its callee is the panic
+    // machinery, which is here (elideWrapperCalling).
+    private static bool isDeferredPanicThunk(PanicException link, List<StackFrame> site) =>
+        link.FaultKind == PanicFaultKind.Explicit && site.Count == 1 && site[0].GetMethod() is { } thunk && isRecordedThunk(thunk);
 
     // Go's amd64 intrinsics whose Go source panics (cmd/compile/internal/ssagen/intrinsics.go, go1.24.13):
     // math/bits.Div64, and Div, its alias on amd64. Their panic(divideError)/panic(overflowError) never runs;

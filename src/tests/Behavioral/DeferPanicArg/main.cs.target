@@ -16,7 +16,7 @@ internal static void valueCapture() { GoFrame ᒐ = default; try {
     defer([GoFunc("valueCapture.func1")] () => {
         fmt.Println("valueCapture recovered:", recover());
     }, ref ᒐ);
-    defer(ᴛ1 => throw panic(ᴛ1), (nint)42, ref ᒐ);
+    defer([GoFunc("valueCapture.deferwrap1")] (ᴛ1) => throw panic(ᴛ1), (nint)42, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void reassignedAfterDefer() { GoFrame ᒐ = default; try {
@@ -24,7 +24,7 @@ internal static void reassignedAfterDefer() { GoFrame ᒐ = default; try {
         fmt.Println("reassignedAfterDefer recovered:", recover());
     }, ref ᒐ);
     var err = fmt.Errorf("first"u8);
-    defer(ᴛ1 => throw panic(ᴛ1), err, ref ᒐ);
+    defer([GoFunc("reassignedAfterDefer.deferwrap1")] (ᴛ1) => throw panic(ᴛ1), err, ref ᒐ);
     err = fmt.Errorf("second"u8);
     _ = err;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -34,7 +34,7 @@ internal static void computedExpr() { GoFrame ᒐ = default; try {
         fmt.Println("computedExpr recovered:", recover());
     }, ref ᒐ);
     nint n = 3;
-    defer(ᴛ1 => throw panic(ᴛ1), n * 7 + 1, ref ᒐ);
+    defer([GoFunc("computedExpr.deferwrap1")] (ᴛ1) => throw panic(ᴛ1), n * 7 + 1, ref ᒐ);
     n = 100;
     _ = n;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -49,7 +49,7 @@ internal static void pointerValue() { GoFrame ᒐ = default; try {
         }
     }, ref ᒐ);
     var p = Ꮡ(new myErr(msg: "boxed"));
-    defer(ᴛ1 => throw panic(ᴛ1), p.OrTypedNil(), ref ᒐ);
+    defer([GoFunc("pointerValue.deferwrap1")] (ᴛ1) => throw panic(ᴛ1), p.OrTypedNil(), ref ᒐ);
     p = Ꮡ(new myErr(msg: "replaced"));
     _ = p;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -59,7 +59,7 @@ internal static void replacesInFlight() { GoFrame ᒐ = default; try {
         fmt.Println("replacesInFlight recovered:", recover());
     }, ref ᒐ);
     func([GoFunc("replacesInFlight.func2")] () => { GoFrame ᒐ = default; try {
-        defer(ᴛ1 => throw panic(ᴛ1), (@string)"from defer", ref ᒐ);
+        defer([GoFunc("replacesInFlight.func2.deferwrap1")] (ᴛ1) => throw panic(ᴛ1), (@string)"from defer", ref ᒐ);
         throw panic("original");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -70,8 +70,8 @@ internal static void multiple() { GoFrame ᒐ = default; try {
     }, ref ᒐ);
     @string a = "A";
     @string b = "B";
-    defer(ᴛ1 => throw panic(ᴛ1), a, ref ᒐ);
-    defer(ᴛ1 => throw panic(ᴛ1), b, ref ᒐ);
+    defer([GoFunc("multiple.deferwrap1")] (ᴛ1) => throw panic(ᴛ1), a, ref ᒐ);
+    defer([GoFunc("multiple.deferwrap2")] (ᴛ1) => throw panic(ᴛ1), b, ref ᒐ);
     a = "A-changed";
     b = "B-changed";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }

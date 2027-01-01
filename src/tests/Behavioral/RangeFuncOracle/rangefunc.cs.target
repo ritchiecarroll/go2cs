@@ -2736,7 +2736,7 @@ internal static @string f() { GoFrame ᒐ = default; try {
     defer([GoFunc("f.func1")] () => {
         recover();
     }, ref ᒐ);
-    defer(ᴛ1 => throw panic(ᴛ1), (@string)"f panic", ref ᒐ);
+    defer([GoFunc("f.deferwrap1")] (ᴛ1) => throw panic(ᴛ1), (@string)"f panic", ref ᒐ);
     foreach (var (_, s) in range(slice<@string>(["f return"]))) {
         return s;
     }

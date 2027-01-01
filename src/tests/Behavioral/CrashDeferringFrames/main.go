@@ -106,6 +106,43 @@ func repanic() {
 	again()
 }
 
+// A deferred call raises the panic, for the first time or again, and it goes on past further deferring functions.
+//
+//go:noinline
+func late() {
+	defer func() { panic("late") }()
+}
+
+//go:noinline
+func lateCaller() { late() }
+
+//go:noinline
+func passedOn() {
+	defer nothing()
+	lateCaller()
+}
+
+type span struct{}
+
+//go:noinline
+func (s *span) end() {
+	if r := recover(); r != nil {
+		defer panic(r)
+	}
+}
+
+//go:noinline
+func ended(s *span) {
+	defer s.end()
+	panic("ended")
+}
+
+//go:noinline
+func endedCaller() {
+	defer nothing()
+	ended(&span{})
+}
+
 var cases = []struct {
 	name string
 	run  func()
@@ -115,6 +152,8 @@ var cases = []struct {
 	{"apart", func() { outer() }},
 	{"goroutine", func() { goroutine() }},
 	{"repanic", func() { repanic() }},
+	{"late", func() { passedOn() }},
+	{"ended", func() { endedCaller() }},
 }
 
 func main() {
@@ -131,7 +170,7 @@ func main() {
 	}
 }
 
-var function = regexp.MustCompile(`^(main\.[A-Za-z]+)(\.func[0-9.]+)?\(`)
+var function = regexp.MustCompile(`^(main\.(?:\(\*[A-Za-z]+\)\.)?[A-Za-z]+)((?:\.func|\.deferwrap)[0-9.]+)?\(`)
 
 func parent(name string) {
 	cmd := exec.Command(os.Args[0])

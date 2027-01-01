@@ -973,6 +973,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDeferredClosurePanicChain() => CheckTarget("DeferredClosurePanicChain");
 
     [TestMethod]
+    public void CheckDeferredPanicStack() => CheckTarget("DeferredPanicStack");
+
+    [TestMethod]
     public void CheckDefinedArrayChainSlice() => CheckTarget("DefinedArrayChainSlice");
 
     [TestMethod]
