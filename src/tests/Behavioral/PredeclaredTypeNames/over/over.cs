@@ -34,10 +34,7 @@ partial struct Holder {
     public map<Δrecord, Δuint> R;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object twoˢ = (@string)"two"u8;
-
-public static /*[3]*/ array<Δint> Ints() { return array<Δint>([(nint)1, twoˢ, default]); }
+public static /*[3]*/ array<Δint> Ints() { return array<Δint>([(nint)1, (@string)"two", default]); }
 public static slice<Δerror> Errors() { return [(nint)1]; }
 public static Δrecord /*r*/ Record() { return (@string)"r"; }
 public static map<Δint, ж<Δrecord>> Records() { return new map<Δint, ж<Δrecord>>{[(nint)1] = default}; }
