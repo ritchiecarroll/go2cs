@@ -113,6 +113,7 @@ func respellSystemAttributes(line string, short bool) string {
 	pairs := [][2]string{
 		{methodHolderAttributes, methodHolderAttributesShort},
 		{methodForwarderAttributes, methodForwarderAttributesShort},
+		{methodCallerForwarderAttributes, callerForwarderAttributes(methodForwarderAttributesShort)},
 	}
 
 	for _, pair := range pairs {
@@ -142,7 +143,13 @@ func systemAttributeLineKind(trimmed string) (holder bool, forwarder bool) {
 		}
 	}
 
-	return false, strings.HasPrefix(trimmed, "["+methodForwarderAttributes+"]") || strings.HasPrefix(trimmed, "["+methodForwarderAttributesShort+"]")
+	for _, attributes := range []string{methodForwarderAttributes, methodForwarderAttributesShort} {
+		if strings.HasPrefix(trimmed, "["+attributes+"]") || strings.HasPrefix(trimmed, "["+callerForwarderAttributes(attributes)+"]") {
+			return false, true
+		}
+	}
+
+	return false, false
 }
 
 // applyPackageInfoSystemUsings spells the System attributes of package_info.cs's holders and forwarders. Without a

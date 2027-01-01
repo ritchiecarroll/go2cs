@@ -4,7 +4,10 @@
 // the field shares its backing with the one it came from.
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 type i64 int64
 type u32 uint32
@@ -89,16 +92,31 @@ func caught(what string, f func()) {
 	f()
 }
 
+// caughtConst leaves the number out: Go on arm64 names a constant index past 31 by a wrong one.
+func caughtConst(what string, f func()) {
+	defer func() {
+		text, _, _ := strings.Cut(fmt.Sprint(recover()), " [")
+		fmt.Println(what, text)
+	}()
+	f()
+}
+
+var wide = uint64(1) << 40
+
 func past[S ~[]E, E any](s S) {
 	u, i := uint64(1)<<63+5, int64(-1)
 	caught("uint64", func() { _ = s[u] })
-	caught("uint64 low bits", func() { _ = s[uint64(1)<<32] })
+	caught("uint64 low bits", func() { _ = s[wide] })
+	caughtConst("uint64 constant", func() { _ = s[uint64(1)<<32] })
 	caught("int64", func() { _ = s[i] })
-	caught("int64 low bits", func() { _ = s[int64(1)<<40] })
+	caught("int64 low bits", func() { _ = s[int64(wide)] })
+	caughtConst("int64 constant", func() { _ = s[int64(1)<<40] })
 	caught("store", func() { var zero E; s[u] = zero })
 	caught("address", func() { _ = &s[u] })
-	caught("low", func() { _ = s[uint64(1)<<40:] })
-	caught("high", func() { _ = s[:uint64(1)<<40] })
+	caught("low", func() { _ = s[wide:] })
+	caught("high", func() { _ = s[:wide] })
+	caughtConst("low constant", func() { _ = s[uint64(1)<<40:] })
+	caughtConst("high constant", func() { _ = s[:uint64(1)<<40] })
 	caught("max", func() { _ = s[0:1:uint32(7)] })
 }
 
@@ -106,7 +124,8 @@ func pastText[T ~string | ~[]byte](s T) {
 	u, i := uint64(1)<<63+5, int64(-1)
 	caught("text uint64", func() { _ = s[u] })
 	caught("text int64", func() { _ = s[i] })
-	caught("text low", func() { _ = s[uint64(1)<<40:] })
+	caught("text low", func() { _ = s[wide:] })
+	caughtConst("text low constant", func() { _ = s[uint64(1)<<40:] })
 }
 
 func pastArray[A ~[3]E, E any](a A) {

@@ -56,6 +56,8 @@ type ModuleConverter struct {
 	includeTestClosure   bool                       // -tests -recurse: widen the convert-set by the module's test closure (moduleTestsDriver.go)
 	importerSeeds        map[string][]string        // import path -> the inline-array seeds its importers demand (inlineArrayImporterSeed.go)
 	testClosures         map[string]map[string]bool // -tests -recurse: tested package -> every import path its test variants reach (moduleTestsDriver.go)
+	unlisted, cgoLeftOut map[string][]string        // by package: the imports go.mod does not list, the cgo files a run without -cgo left out
+	programs             map[string]bool            // the module's packages main (runHint.go)
 	refused              []refusedPackage           // packages refused at a pre-emission gate and skipped (recurseRefusal.go)
 	failed               []string                   // packages that failed to load or panicked, and were skipped (recurseRefusal.go)
 	writeFailed          []string                   // of those, the packages that could not write their output (outputWriteError)
@@ -67,6 +69,13 @@ type ModuleConverter struct {
 	thirdPartyPackages map[string]string // import path -> module path, for every third-party package of the closure
 	nugetDecisions     []nugetMapDecision
 	nugetWarnings      []string
+
+	portableRefusals []portableRefusal // packages whose portable Go files broke a rule (portableFiles.go)
+	portableExamined map[string]bool   // the same packages by import path, so none is examined twice
+
+	portableSeen map[string]bool // the import paths of every module and package whose files the run may choose
+
+	portableOffers map[string]portableOffer // packages with stubs whose portable Go files nobody chose, by import path
 }
 
 // NewModuleConverter creates a recursive end-user module converter.
@@ -84,6 +93,12 @@ func NewModuleConverter(options Options) *ModuleConverter {
 // packages in dependency order (least dependencies first). The standard library is not converted —
 // its imports emit $(go2csPath)core references to a pre-converted stdlib (staged by deploy-core).
 func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
+	// A run that ends with an error names the files it moved as well. finishRun empties both lists, so nothing is said twice.
+	defer func() {
+		fmt.Print(takeStaleOutputSummary())
+		fmt.Print(takeEditedOutputSummary())
+	}()
+
 	// Under -tests -recurse the directory is already the copy of a go.mod-less release, and the copy is gone when the
 	// user reads this: name the release (remapCopiedPaths is the identity otherwise).
 	fmt.Printf("Recursively converting module at %s\n", remapCopiedPaths(moduleDir))
@@ -117,8 +132,8 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 	//     than by the preflight's "no modules specified" (INC 4 review, fold 1). All on the ABSOLUTE directory,
 	//     which moduleCacheGoMod relates to GOMODCACHE (review of INC 4, MUST 1).
 	if _, ok := goModFile(moduleRootDir(m.options.mainModuleDir)); !ok {
-		return fmt.Errorf("-recurse needs a module: no go.mod covers %s (none in it or above it), and it is not a module-cache release whose synthesized go.mod the cache holds (%s/cache/download)",
-			m.options.mainModuleDir, goModCacheDir())
+		// By its text alone, with the commands that write one (moduleInputRefusal.go).
+		return refuseFolderWithoutGoMod(m.options.mainModuleDir, goModCacheDir())
 	}
 
 	if goModSource := moduleCacheReleaseGoMod(m.options.mainModuleDir); goModSource != "" {
@@ -143,18 +158,13 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 		return err
 	}
 
-	// 1. Load the module and its full dependency closure. This load is used only to DISCOVER and
-	//    CLASSIFY the closure (import paths, source dirs, module identity) and to build the
-	//    dependency graph — each package is re-loaded with full syntax/types when it is converted,
-	//    via processConversion. NeedModule lets us classify by module identity (main vs. dependency).
+	// 1. Load the module and its full dependency closure. This load is used to DISCOVER and
+	//    CLASSIFY the closure (import paths, source dirs, module identity), to build the
+	//    dependency graph, and as what every package converts from (closureLoad.go).
+	//    NeedModule lets us classify by module identity (main vs. dependency).
 	closure, err := m.loadClosure(moduleDir)
 
 	if err != nil {
-		return err
-	}
-
-	// 1b. A module whose assembly no tag deselects converts from its own portable Go files (portableFiles.go).
-	if err := m.selectPortableFiles(closure); err != nil {
 		return err
 	}
 
@@ -187,7 +197,7 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 
 		// -nuget-map-feed: selection reads that feed instead of nuget.org.
 		nugetPackageFeed = m.options.nugetMap.feed
-		substitutions, substitutionWarnings, err := substituteNuGetMappings(decisions, m.thirdPartyModules, m.recurseRoot(), m.options.nugetMap.refresh)
+		substitutions, substitutionWarnings, err := substituteNuGetMappings(decisions, m.thirdPartyModules, m.recurseRoot(), m.options.nugetMap.refresh, m.options.debugMode)
 
 		if err == nil && nugetPackageFeed != "" && len(substitutions) > 0 {
 			substitutionWarnings = append(substitutionWarnings, fmt.Sprintf("-nuget-map-feed %s: package versions were selected from this feed, not nuget.org; the restore needs it as a package source (nuget.config)", nugetPackageFeed))
@@ -248,7 +258,16 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 		m.importerSeeds = importerInlineArraySeeds(m.graph.sortedQueue, closure, m.options)
 	}
 
+	// 3b. What every package converts from (closureLoad.go).
+	m.options.closure = m.sharedClosureLoad(closure)
+
+	m.reportPortablePackages()
+
 	// 4. Convert the convert-set in dependency order.
+	if err := m.openRecurseOutputs(); err != nil {
+		return err
+	}
+
 	m.convertAll()
 
 	// 4b. Record the dependency versions now in the root, with the main module's go.sum hash for each
@@ -322,15 +341,14 @@ func (m *ModuleConverter) closureLoaderEnv() []string {
 // out later).
 func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Package, error) {
 	// Discovery mode: names, source dirs, the import graph and module identity — everything
-	// partition/buildEdges read, and nothing more. Each package is re-loaded with full syntax and
-	// types when it is converted (processConversion), so the closure load never needs them.
+	// partition/buildEdges read, and nothing more.
 	mode := packages.NeedName | packages.NeedFiles | packages.NeedImports | packages.NeedDeps | packages.NeedModule
 
 	if !m.options.moduleOnly {
-		// The established full-closure behavior: type-check the whole graph up front, since every
-		// package in it is about to be converted anyway. Under -recurse=module the third-party
-		// closure is NOT being converted, and the point of the mode is that its type errors — the
-		// ones that make an unconvertible dependency graph block the app — never enter the picture.
+		// Type-check the whole graph once: every package of it converts from this load
+		// (closureLoad.go). Under -recurse=module the third-party closure is NOT being converted,
+		// and the point of the mode is that its type errors — the ones that make an unconvertible
+		// dependency graph block the app — never enter the picture.
 		mode |= packages.LoadAllSyntax
 	}
 
@@ -342,14 +360,19 @@ func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Pa
 	}
 	cfg.ParseFile = parseFor(cfg)
 
-	pkgs, err := packages.Load(cfg, "./...")
+	resetPortablePackages()
+	pkgs, err := loadPackages(cfg, "./...")
+
+	if err == nil {
+		pkgs, err = m.usePortableModuleFiles(pkgs, cfg, "./...")
+	}
 
 	if err != nil {
 		return nil, fmt.Errorf("failed to load module at %q: %w", moduleDir, err)
 	}
 
 	if len(pkgs) == 0 {
-		return nil, fmt.Errorf("no packages found in module at %q", moduleDir)
+		return nil, refuseModuleWithoutPackages(moduleDir, m.options)
 	}
 
 	// Report load errors on the root (app) packages as warnings — non-fatal, since a package with
@@ -602,10 +625,11 @@ func (m *ModuleConverter) buildEdges(closure map[string]*packages.Package) {
 
 		imports := make([]string, 0, len(pkg.Imports))
 
-		for importPath := range pkg.Imports {
-			imports = append(imports, importPath)
+		for importPath, imported := range pkg.Imports {
+			imports = append(imports, m.noteImport(pkgPath, importPath, imported))
 		}
 
+		m.notePackage(pkg)
 		m.graph.addImportEdges(pkgPath, imports)
 	}
 }
@@ -647,7 +671,7 @@ var convertPackageFaultHook func(pkgPath string) error
 // compile acceptable) — one unloadable dependency must not discard the packages queued behind it.
 func (m *ModuleConverter) convertAll() {
 	total := len(m.graph.sortedQueue)
-	fmt.Printf("Converting %d packages in dependency order...\n", total)
+	fmt.Printf("Converting %d %s in dependency order...\n", total, plural(total, "package", "packages"))
 
 	var failed []string
 
@@ -734,13 +758,14 @@ func (m *ModuleConverter) convertAll() {
 		csproj := filepath.Join(outputDir, projectFileBaseName(projectName)+".csproj")
 		m.convertedProjects = append(m.convertedProjects, csproj)
 		m.convertedCsproj[pkgPath] = csproj
+		recordOutputs(csproj)
 	}
 
 	fmt.Printf("\nRecursive conversion complete in %s: %d/%d packages converted",
-		formatDuration(time.Since(m.startTime)), total-len(failed)-len(m.refused), total)
+		formatDuration(time.Since(m.startTime)), total-len(failed)-len(m.refused)-m.incomplete(), total)
 
-	if len(m.refused) > 0 {
-		fmt.Printf(" (%d refused)", len(m.refused))
+	if note := m.refusedNote(); note != "" {
+		fmt.Print(note)
 	}
 
 	if len(failed) > 0 {
@@ -1199,6 +1224,12 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 		"  <Import Project=\"$(go2csPath)core/golib/buildTransitive/go.lib.aot.targets\"",
 		"          Condition=\"'$(GoLibAotTargetsImported)' != 'true' and '$(go2csPath)' != '' and Exists('$(go2csPath)core/golib/buildTransitive/go.lib.aot.targets')\" />",
 		"",
+		"  <!-- GoTrimPackages=false keeps golib and the go.* assemblies whole in a trimmed publish (golib's",
+		"       go.lib.trim.targets). A package consumer gets it from go.lib.targets; under local project references",
+		"       the output root imports it, and the guard keeps a second import inert. -->",
+		"  <Import Project=\"$(go2csPath)core/golib/buildTransitive/go.lib.trim.targets\"",
+		"          Condition=\"'$(GoLibTrimTargetsImported)' != 'true' and '$(go2csPath)' != '' and Exists('$(go2csPath)core/golib/buildTransitive/go.lib.trim.targets')\" />",
+		"",
 		"  <!-- A library's output holds the library alone, without a copy of everything it references (golib's",
 		"       go.lib.output.targets): in a module of many packages the copies outweigh the packages many times over.",
 		"       GoCopyReferencesToLibraryOutput=true brings them back. -->",
@@ -1239,10 +1270,34 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 		)
 	}
 
-	targetsLines = append(targetsLines, "", "</Project>", "")
+	targetsLines = append(targetsLines,
+		"",
+		"  <!-- Said where it matters, when a package is made of a project: the conversion does not know that one will be. -->",
+		"  <Target Name=\"GoWarnUnspecifiedLicense\" BeforeTargets=\"GenerateNuspec\">",
+		"    <Warning Condition=\"'$(PackageLicenseExpression)$(PackageLicenseFile)' == ''\"",
+		"             Text=\"$(MSBuildProjectName) names no license for its package. Put the module's LICENSE file beside the project, or convert with -license and an SPDX expression.\" />",
+		"  </Target>",
+		"", "</Project>", "")
 
 	m.writeRecurseBuildFile(filepath.Join(root, "Directory.Build.props"), propsLines)
 	m.writeRecurseBuildFile(filepath.Join(root, "Directory.Build.targets"), targetsLines)
+	writeOutputGitIgnore(root)
+}
+
+// writeOutputGitIgnore keeps the build output out of git: the C# is to be committed, and .artifacts, where every project builds,
+// lies in the same folder. A .gitignore that is there is somebody's, and stays. A folder whose build files are not go2cs's own
+// builds elsewhere.
+func writeOutputGitIgnore(root string) {
+	name := filepath.Join(root, ".gitignore")
+	props, err := os.ReadFile(filepath.Join(root, "Directory.Build.props"))
+
+	if _, corpus := repositoryCorpusOf(root); corpus || err != nil || !strings.Contains(string(props), generatedBuildFileMarker) || fileExists(name) {
+		return
+	}
+
+	if err := os.WriteFile(name, []byte("# Written by go2cs once: the build output (Directory.Build.props). Yours to change.\n/.artifacts/\n"), 0o644); err != nil {
+		showWarning("%s could not be written, so git takes the build output in .artifacts along: %v", name, err)
+	}
 }
 
 // recurseTargetPlatformLines renders the output root's default for GoTargetOS and GoTargetArch under local project

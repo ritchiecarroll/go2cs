@@ -58,9 +58,7 @@ public unsafe class NativeBoxDereferenceCensusControlTests
 
         try
         {
-            // A value kind (B2a's population behind the reference floor) and a B2b struct: the two classes that still count.
-            // This arm read Func<long, long> before the reference floor (NativeBoxReferenceFloorTests), which now refuses it.
-            _ = new NativeBox<array<short>>(memory).Value;
+            // A B2b struct, the class that still counts: every kind of B2a is refused by the floors (J530).
             _ = new NativeBox<Unsized>(memory).Value;
 
             Assert.AreEqual((0L, 0L, 0L, 0L), NativeBoxDereferenceCensus.Snapshot());
@@ -97,11 +95,12 @@ public unsafe class NativeBoxDereferenceCensusControlTests
         }
     }
 
-    // B2a behind the reference floor: a pointee that is a value kind whose CLR form holds a reference, an array value. A
-    // string or a slice is one too, and the floor refuses it since 2026-12-22. A pointee that is ITSELF a reference (a func, a Go pointer) was B2a before the floor and is now
-    // refused before the census, by APointeeThatIsItselfAReferenceIsRefusedAndNotCounted below.
+    // B2a behind the reference floor: a pointee that is a value kind whose CLR form holds a reference. The floor refuses a string and a
+    // slice since 2026-12-22, and an array, a map and a channel since 2026-12-28 (J530), so no Go kind is left in the class: a
+    // count in it would be a kind that no floor knows. A pointee that is ITSELF a reference (a func, a Go pointer) is refused
+    // too, by APointeeThatIsItselfAReferenceIsRefusedAndNotCounted below.
     [TestMethod]
-    public void AValueKindPointeeThatHoldsAReferenceIsB2a()
+    public void AValueKindPointeeThatHoldsAReferenceIsRefusedAndNotCounted()
     {
         RequireTheCensus();
 
@@ -109,14 +108,14 @@ public unsafe class NativeBoxDereferenceCensusControlTests
 
         try
         {
-            long counter = NativeBoxDereferenceCensus.Snapshot().b2a;
-            long array = NativeBoxDereferenceCensus.Rows("B2a", "kind=Array", "T=go.array<System.Int16>", "source=none");
+            var before = NativeBoxDereferenceCensus.Snapshot();
 
-            // An array VALUE: Go has its elements inline, the CLR form holds them by reference. Counted here by kind.
-            _ = new NativeBox<array<short>>(memory).Value;
+            Assert.ThrowsException<PanicException>(() => _ = new NativeBox<array<short>>(memory).Value);
+            Assert.ThrowsException<PanicException>(() => _ = new NativeBox<array<array<short>>>(memory).Value);
+            Assert.ThrowsException<PanicException>(() => _ = new NativeBox<map<long, long>>(memory).Value);
+            Assert.ThrowsException<PanicException>(() => _ = new NativeBox<channel<long>>(memory).Value);
 
-            Assert.AreEqual(counter + 1, NativeBoxDereferenceCensus.Snapshot().b2a);
-            Assert.AreEqual(array + 1, NativeBoxDereferenceCensus.Rows("B2a", "kind=Array", "T=go.array<System.Int16>", "source=none"));
+            Assert.AreEqual(before, NativeBoxDereferenceCensus.Snapshot());
         }
         finally
         {
@@ -234,15 +233,17 @@ public unsafe class NativeBoxDereferenceCensusControlTests
 
         try
         {
-            // A value kind: this arm read Func<int> before the reference floor, which now refuses it.
             object source = new StandardBox<long>(1);
-            long retained = NativeBoxDereferenceCensus.Rows("B2a", "kind=Array", "T=go.array<System.Int16>", "source=retained");
-            long none = NativeBoxDereferenceCensus.Rows("B2a", "kind=Array", "T=go.array<System.Int16>", "source=none");
+            long retained = NativeBoxDereferenceCensus.Rows("B2b", nameof(Unsized), "source=retained");
+            long none = NativeBoxDereferenceCensus.Rows("B2b", nameof(Unsized), "source=none");
 
-            _ = new NativeBox<array<short>>(memory, retainedSource: source).Value;
+            _ = new NativeBox<Unsized>(memory).Value;
 
-            Assert.AreEqual(retained + 1, NativeBoxDereferenceCensus.Rows("B2a", "kind=Array", "T=go.array<System.Int16>", "source=retained"));
-            Assert.AreEqual(none, NativeBoxDereferenceCensus.Rows("B2a", "kind=Array", "T=go.array<System.Int16>", "source=none"));
+            // Derived from Go storage, the same read is refused (the managed-derived floor), so it adds no row.
+            Assert.ThrowsException<PanicException>(() => _ = new NativeBox<Unsized>(memory, retainedSource: source).Value);
+
+            Assert.AreEqual(retained, NativeBoxDereferenceCensus.Rows("B2b", nameof(Unsized), "source=retained"));
+            Assert.AreEqual(none + 1, NativeBoxDereferenceCensus.Rows("B2b", nameof(Unsized), "source=none"));
         }
         finally
         {
@@ -359,8 +360,7 @@ public unsafe class NativeBoxDereferenceCensusControlTests
 
         try
         {
-            // A value kind: this arm read Func<short> before the reference floor, which now refuses it.
-            _ = new NativeBox<array<short>>(memory).Value;
+            _ = new NativeBox<Unsized>(memory).Value;
 
             if (System.IO.File.Exists(path))
                 System.IO.File.Delete(path);
@@ -370,7 +370,7 @@ public unsafe class NativeBoxDereferenceCensusControlTests
             string[] lines = System.IO.File.ReadAllLines(path);
 
             StringAssert.StartsWith(lines[0], "NBCENSUS dereferences=", "the totals line is first");
-            Assert.IsTrue(Array.Exists(lines, line => line.StartsWith("NBCENSUS-ROW", StringComparison.Ordinal) && line.Contains("B2a  kind=Array  T=go.array<System.Int16>  source=none", StringComparison.Ordinal)), string.Join("\n", lines));
+            Assert.IsTrue(Array.Exists(lines, line => line.StartsWith("NBCENSUS-ROW", StringComparison.Ordinal) && line.Contains("B2b", StringComparison.Ordinal) && line.Contains(nameof(Unsized), StringComparison.Ordinal) && line.Contains("source=none", StringComparison.Ordinal)), string.Join("\n", lines));
             Assert.IsTrue(Array.Exists(lines, line => line.StartsWith("NBCENSUS-FOLD", StringComparison.Ordinal)));
             Assert.IsFalse(Array.Exists(lines, line => line.StartsWith("NBCENSUS-BROKEN", StringComparison.Ordinal)), string.Join("\n", lines));
 

@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -246,12 +247,29 @@ func keepingGoMod(dir string, action func() error) error {
 // packages are built from, so the cache and go.sum are not the problem and the remedy is different.
 func goModDownloadFailure(moduleDir, output string) error {
 	if strings.Contains(output, "requires go >=") {
-		return fmt.Errorf("%s needs a newer Go than this go2cs converts with, and nothing was converted:\n%s\n"+
+		return refuseModuleInput("%s needs a newer Go than this go2cs converts with, and nothing was converted:\n%s\n"+
 			"go2cs converts with the Go release its go.* packages are built from. Use a go2cs release built for "+
 			"the Go the module requires, or lower the module's go line if the module builds with the older release",
 			moduleDir, output)
 	}
 
-	return fmt.Errorf("go mod download preflight failed in %s -- a dependency is missing from the module cache "+
-		"or fails go.sum verification, and nothing was converted:\n%s", moduleDir, output)
+	if strings.Contains(output, "errors parsing go.mod") {
+		return refuseModuleInput("the go command cannot read %s, and nothing was converted:\n%s", filepath.Join(moduleDir, "go.mod"), output)
+	}
+
+	if strings.Contains(output, "checksum mismatch") || strings.Contains(output, "missing go.sum entry") {
+		return refuseModuleInput("A dependency of %s fails go.sum verification, and nothing was converted:\n%s", moduleDir, output)
+	}
+
+	what := "what the program needs"
+
+	if named := undownloadedModule.FindStringSubmatch(output); named != nil {
+		what = named[1]
+	}
+
+	return refuseModuleInput("go2cs could not download %s, so nothing was converted.\nDoes \"%s mod download\" work in this folder? %s\n"+
+		"The go command says:\n%s", what, goCommandForUser(), moduleDir, output)
 }
+
+// undownloadedModule finds the module in the go command's error: "go: example.com/m@v1.0.0: reading ...".
+var undownloadedModule = regexp.MustCompile(`(?m)^go: (\S+@\S+): `)

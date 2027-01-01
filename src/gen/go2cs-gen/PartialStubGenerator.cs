@@ -79,6 +79,11 @@ public class PartialStubGenerator : ISourceGenerator
             if (packageNamespace.Length == 0 || packageClassName.Length == 0)
                 continue;
 
+            // The converter writes a bodyless Go function in the package class. Another partial method is the user's, and
+            // its body is the compiler's concern, or that of another generator, as [GeneratedRegex] has one.
+            if (methodSyntax.Parent is not ClassDeclarationSyntax declaringClass || !declaringClass.IsPackageClass())
+                continue;
+
             // A CLASSIC partial method is left to the compiler, as C# does: with no implementing
             // part C# erases it together with every call to it, and whoever wrote one relies on
             // exactly that ("only one platform implements this hook; elsewhere the call compiles

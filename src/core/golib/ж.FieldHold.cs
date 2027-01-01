@@ -53,8 +53,6 @@ public sealed partial class FieldRefBox<T>
 
     private protected override object? FieldSource => m_source;
 
-    private protected override object? ViewSource => m_source;
-
     private protected override bool NumberIsItsPlace => IsHeldField;
 
     private protected override nuint registerPlace() => IsNativeRootedView

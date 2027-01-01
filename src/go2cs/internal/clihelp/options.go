@@ -44,7 +44,10 @@ var options = []Option{
 			"anything, rather than test that package's earlier files. " +
 			"The module is converted, and validated, as Go builds it with the build tags `safe,purego,noasm`, which " +
 			"the run prints at its start (see [Build tags](ConvertingAModule.md#build-tags-for-a-module)). See " +
-			"[Converting a real-world Go module](ConvertingAModule.md).\n\n" +
+			"[Converting a real-world Go module](ConvertingAModule.md). go2cs parses and type-checks the module's dependencies once, " +
+			"for all the packages it converts. go2cs 1.26.12.2 and earlier did it again for each package, which takes more time and " +
+			"memory. If a module no longer converts as it did before, set the environment variable " +
+			"`GO2CS_RELOAD_PACKAGES=1` to go back to that.\n\n" +
 			"`-recurse=module`: Same, but convert only the module's own packages: third-party packages are " +
 			"referenced into `pkg\\` but not converted, and are listed at the end of the run. It changes the scope " +
 			"only: alone it keeps plain `-recurse`'s local references, and `\"-recurse=module,nuget\"` gives NuGet ones. " +
@@ -247,10 +250,22 @@ var options = []Option{
 			"With `-recurse`: convert the module, and with `-tests` run its `go test` baseline, with the build tags " +
 			"`safe`, `purego` and `noasm`, so a library that ships a fallback for something converted code cannot do " +
 			"uses it: `safe` for unsafe pointer arithmetic into Go runtime internals, `purego` and `noasm` for " +
-			"hand-written assembly. It also lets a module whose assembly no tag deselects convert from the Go files it " +
-			"ships for other processors. On by default. `-module-safe-tag=false` converts and validates the module without " +
-			"either, using the files a plain `go build` selects; an explicit `-tags` replaces the three tags. See [Build " +
-			"tags](ConvertingAModule.md#build-tags-for-a-module).",
+			"hand-written assembly. On by default. `-module-safe-tag=false` converts and validates the module without " +
+			"them, using the files a plain `go build` selects, without go2cs's list of `-module-portable`; an explicit `-tags` " +
+			"replaces the three tags. See [Build tags](ConvertingAModule.md#build-tags-for-a-module).",
+	},
+	{
+		Name: "module-portable", Value: "<list>", Class: Advanced, Group: "Converting",
+		Summary: "With -recurse: modules or packages to convert from their portable Go files where assembly does not convert, or all, or none",
+		Details: "" +
+			"With `-recurse`: a package that Go builds with assembly go2cs does not convert is converted from the " +
+			"module's own portable Go files, the ones Go chooses for a processor the module has no assembly for, when " +
+			"it is on go2cs's list of packages that ran beside Go, or when this option names its module or the package " +
+			"itself. Separate several with commas; `all` names every package, and `none` turns the list off as well. In every other " +
+			"package a function written in assembly converts to a stub that throws when called (GO2CS2012). The log, and with " +
+			"`-tests` the module's `MODULE.md`, name each package that converts from portable files. For a package that this option " +
+			"names, the log warns where a program could tell the two apart. See [Assembly in a " +
+			"module](ConvertingAModule.md#assembly-in-a-module), which has the list.",
 	},
 	{
 		// The flag's usage text before this table (main.go, master cb6def82a2), kept as history:
@@ -693,7 +708,9 @@ var options = []Option{
 			"On by default: a converted position map records a main-module source the way `go build -trimpath` bakes " +
 			"it, as `<module path>/<path in module>`, so a converted stack trace names the file in that form and the " +
 			"output names no directory of this machine. `-trimpath=false` records the absolute source path, as an " +
-			"untrimmed `go build` does. A standard-library or module-cache source is recorded the same way either " +
+			"untrimmed `go build` does. A `-tests` run of a module's package records it that way too, as `go test` " +
+			"does, so the tests find files beside their sources; name `-trimpath` for a test conversion whose output " +
+			"leaves this machine. A standard-library or module-cache source is recorded the same way either " +
 			"way. `-trimpath=false` also records the Go installation of the conversion in the program, as an untrimmed " +
 			"`go build` does: `runtime.GOROOT()` returns it when `GOROOT` is not set, and on Windows " +
 			"`time.LoadLocation` finds its zone file.",
@@ -713,9 +730,12 @@ var options = []Option{
 			"`array<T>`. With no override the rule is automatic: a struct is admitted when its own package's " +
 			"non-test files convert it whole through `unsafe.Pointer`, together with every struct it holds by value, " +
 			"each within the caps (4096 bytes and 4096 elements per array, 4096 bytes per struct), unless those " +
-			"files use one of its arrays in a way an inline array cannot express (a pointer method called " +
-			"on an element, or an array of arrays or of a defined type addressed, " +
-			"sliced or used as a whole value). A pattern (an import path, or a `/...` prefix) forces " +
+			"files use one of its arrays other than by element, `len`, `cap` and `range`, passed whole as an interface " +
+			"argument, or through a method. `+<pattern>` is a preview of a wider rule for its packages (`+...` for all of them): the array may " +
+			"then also be addressed, sliced, copied, stored, compared and passed, and only a use that an inline array cannot " +
+			"express keeps the struct out (an array of arrays, addressed or sliced). In 1.26.12.3 do not use the preview for a package " +
+			"that compares the addresses of fields inside its arrays, or uses them as map keys: two pointers to one field can be " +
+			"unequal, with no message. A pattern (an import path, a `/...` prefix, or `...` for every package) forces " +
 			"its packages ON with every struct they declare or spell that holds an " +
 			"array; `-<pattern>` turns the rule OFF for them. An entry `<import path>#<TypeName>` seeds ONE type " +
 			"instead: that package admits the named type or alias as if its own files converted it whole through " +

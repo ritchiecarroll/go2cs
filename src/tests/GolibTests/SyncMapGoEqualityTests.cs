@@ -165,7 +165,9 @@ public class SyncMapGoEqualityTests
         static IEqualityComparer<K> hooked<K>()
         {
             Type definition = typeof(go.@internal.sync_package).GetNestedType("hookedHash`1", BindingFlags.NonPublic)!;
-            Func<@unsafe.Pointer, uintptr, uintptr> hash = static (_, _) => (uintptr)7;
+            Type hashFunc = typeof(go.@internal.sync_package).GetNestedType("hashFunc", BindingFlags.NonPublic)!;
+            Func<@unsafe.Pointer, uintptr, uintptr> seven = static (_, _) => (uintptr)7;
+            Delegate hash = Delegate.CreateDelegate(hashFunc, seven.Target, seven.Method);
             return (IEqualityComparer<K>)Activator.CreateInstance(definition.MakeGenericType(typeof(K)),
                 BindingFlags.Instance | BindingFlags.NonPublic, null, [hash, (uintptr)0], null)!;
         }

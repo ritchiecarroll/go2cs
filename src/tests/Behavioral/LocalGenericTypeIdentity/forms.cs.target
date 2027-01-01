@@ -24,7 +24,7 @@ partial struct @base<K> {
 
 internal static K Key<K>(this @base<K> b) { return b.k.ΔCopy(); }
 
-internal partial interface faces_getter<E> /*dyn*/ {
+internal partial interface faces_getter<T, E> /*dyn*/ {
     E Get();
 }
 
@@ -33,14 +33,14 @@ internal partial interface faces_both<T, E> /*dyn*/ {
 }
 
 internal static partial slice<any> faces<T>(T t) {
-    faces_getter<nint> g = new one(3);
+    faces_getter<T, nint> g = new oneᴠfaces_getter<T>(new one(3));
     ref var b = ref heap<faces_both<T, nint>>(out var Ꮡb);
 
     b = new twoжfaces_both<T>(Ꮡ(new two<T>(4, t.ΔCopy())));
     var (n, v) = b.Both();
     fmt.Println(g.Get(), n, (v).OrTypedNilOf());
-    var (_, ok) = ((any)new one(5))._<faces_getter<nint>>(ᐧ);
-    var (_, bad) = ((any)new one(5))._<faces_getter<@string>>(ᐧ);
+    var (_, ok) = ((any)new one(5))._<faces_getter<T, nint>>(ᐧ);
+    var (_, bad) = ((any)new one(5))._<faces_getter<T, @string>>(ᐧ);
     fmt.Println(ok, bad);
     return [Ꮡb, slice<faces_both<T, nint>>([b]), new map<@string, faces_both<T, nint>>{}];
 }
@@ -71,16 +71,16 @@ partial interface words {
     @string Key();
 }
 
-internal partial struct closed_wrap<K> /*dyn*/ {
+internal partial struct closed_wrap<T, K> /*dyn*/ {
     /*embed*/ internal @base<K> @base;
     internal nint n;
 }
 
 internal static partial void closed<T>(T t) {
-    keyed<@string> k = new closed_wrap<@string>(new @base<@string>("closed"), 1);
-    words w = new closed_wrapᴠwords(new closed_wrap<@string>(new @base<@string>("words"), 2));
-    var (_, ok) = ((any)new closed_wrap<nint>())._<words>(ᐧ);
-    fmt.Println(k.Key(), w.Key(), k._<keyed<@string>, closed_wrap<@string>>().n, ok);
+    keyed<@string> k = new closed_wrap<T, @string>(new @base<@string>("closed"), 1);
+    words w = new closed_wrapᴠwords<T>(new closed_wrap<T, @string>(new @base<@string>("words"), 2));
+    var (_, ok) = ((any)new closed_wrap<T, nint>())._<words>(ᐧ);
+    fmt.Println(k.Key(), w.Key(), k._<keyed<@string>, closed_wrap<T, @string>>().n, ok);
 }
 
 internal partial struct tagged_tag<T, K> /*dyn*/ {

@@ -22,8 +22,6 @@ namespace go
     /// </remarks>
     internal sealed class ValueHeaderBox<T, TDst> : HeaderViewBox<TDst>
     {
-        internal static readonly bool Applies = typeof(IReflectValueWords).IsAssignableFrom(typeof(T)) && InterfaceHeaderBox<TDst>.IsBare;
-
         private readonly ж<T> m_source;
         private TDst m_handedOut = default!;
         private object? m_type;   // the sources the header was built from
@@ -50,7 +48,7 @@ namespace go
             (object? type, object? storage, object? held) = ((IReflectValueWords)m_source.Value!).HeaderSources;
             object? data = storage ?? (held is null ? null : InterfaceHeaders.WordSourcesOf(held, typeof(TDst), typeof(object)).Data);
 
-            m_value = m_handedOut = InterfaceHeaderBox<TDst>.HeaderOf(type, data);
+            m_value = m_handedOut = (TDst)HeaderShape<TDst>.Of!.Name(default(TDst)!, type, data);
             (m_type, m_data) = (type, storage ?? held);
         }
 
@@ -62,9 +60,6 @@ namespace go
         public override PointerStorage StorageKind => PointerStorage.None;
 
         public override nuint PointerOrderToken => m_source.PointerOrderToken;
-
-        /// <inheritdoc/>
-        public override object ReferentObject => m_source.ReferentObject;
 
         internal override ulong AllocationId => ((IAllocationIdentity)m_source).AllocationId;
 

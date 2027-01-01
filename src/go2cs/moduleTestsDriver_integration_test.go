@@ -9,6 +9,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -109,7 +110,7 @@ func runTestsRecurse(t *testing.T, moduleDir string, outRoot string) (string, er
 }
 
 // runTestsRecurseAction runs -tests -recurse with -test-action action over moduleDir, against this tree's src.
-func runTestsRecurseAction(t *testing.T, action string, moduleDir string, outRoot string) (string, error) {
+func runTestsRecurseAction(t *testing.T, action string, moduleDir string, outRoot string, flags ...string) (string, error) {
 	t.Helper()
 
 	treeSrc, err := filepath.Abs("..")
@@ -118,7 +119,8 @@ func runTestsRecurseAction(t *testing.T, action string, moduleDir string, outRoo
 		t.Fatal(err)
 	}
 
-	cmd := exec.Command(driverBinary(t), "-tests", "-test-action", action, "-recurse", "-go2cspath", treeSrc, moduleDir, outRoot)
+	arguments := append([]string{"-tests", "-test-action", action, "-recurse", "-go2cspath", treeSrc}, flags...)
+	cmd := exec.Command(driverBinary(t), append(arguments, moduleDir, outRoot)...)
 	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=")
 	output, err := cmd.CombinedOutput()
 
@@ -1045,7 +1047,7 @@ func TestExternal(t *testing.T) {
 }
 
 // TestTestsRecurseVariantsUseProductionsWitnesses: a test file's `Req[*X]` is the type production's signatures name, so
-// the variant declares no second `XжParamsΔshape` (nor `FᴠParamsΔshape`) for its files to bind (CS1661, CS1678: the
+// the variant declares no second `XжParamsΔshape` (nor a `FᴠParamsΔshape`) for its files to bind (CS1661, CS1678: the
 // MCP Go SDK's main package). The witness over the test's own type is still the variant's (the control).
 func TestTestsRecurseVariantsUseProductionsWitnesses(t *testing.T) {
 	if testing.Short() {
@@ -1066,11 +1068,12 @@ func TestTestsRecurseVariantsUseProductionsWitnesses(t *testing.T) {
 	production := readGenerated(t, filepath.Join(dir, "package_info.cs"))
 	tests := readGenerated(t, filepath.Join(dir, "package_info_internal_test.cs")) + readGenerated(t, filepath.Join(dir, "package_test_info.cs"))
 
-	for _, name := range []string{"XжParamsΔshape", "FᴠParamsΔshape"} {
+	// F, a func type, takes the constraint's dynamic witness, which nothing declares per type (issue 142).
+	for name, declared := range map[string]bool{"XжParamsΔshape": true, "FᴠParamsΔshape": false} {
 		declaration := "partial struct " + name + " "
 
-		if !strings.Contains(production, declaration) {
-			t.Errorf("production no longer declares %s:\n%s", name, production)
+		if strings.Contains(production, declaration) != declared {
+			t.Errorf("production declares %s: %v, want %v:\n%s", name, !declared, declared, production)
 		}
 
 		if strings.Contains(tests, declaration) {
@@ -1104,5 +1107,412 @@ func TestTestsRecurseProductionsWitnessesBuildAndRun(t *testing.T) {
 
 	if want := "-tests example.test/witness/pw: validated"; !strings.Contains(output, want) {
 		t.Errorf("missing %q\n%s", want, output)
+	}
+}
+
+// writeDumpsModule is a module whose one test reads a dump of all goroutines and counts the frames go test's has: every
+// goroutine of a test, and main's while it waits for one, stands in testing.tRunner, and main's alone in testing.(*M).Run.
+// Leak checkers in many modules (go.uber.org/goleak, grpc's internal/leakcheck) pass over the framework's goroutines so.
+func writeDumpsModule(t *testing.T, root string) string {
+	t.Helper()
+
+	moduleDir := filepath.Join(root, "dumps")
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/dumps\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "dumps.go"), "package dumps\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "dumps_test.go"), `package dumps
+
+import (
+	"runtime"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// frames are the function names of each goroutine of a dump of all goroutines, the calling goroutine's first.
+func frames() [][]string {
+	buf := make([]byte, 1<<20)
+	buf = buf[:runtime.Stack(buf, true)]
+	var goroutines [][]string
+
+	for _, block := range strings.Split(strings.TrimSpace(string(buf)), "\n\n") {
+		var names []string
+		lines := strings.Split(block, "\n")
+
+		if !strings.HasPrefix(lines[0], "goroutine ") {
+			continue
+		}
+
+		for _, line := range lines[1:] {
+			if open := strings.LastIndex(line, "("); open > 0 && !strings.HasPrefix(line, "\t") && !strings.HasPrefix(line, "created by ") {
+				names = append(names, line[:open])
+			}
+		}
+
+		goroutines = append(goroutines, names)
+	}
+
+	return goroutines
+}
+
+var dumped [][]string
+
+func TestParked(t *testing.T) {
+	t.Parallel()
+}
+
+func TestDumps(t *testing.T) {
+	// Dumped from a subtest: this test's two goroutines, the parked one and main's, which waits in (*T).Run.
+	t.Run("dump", func(t *testing.T) { dumped = frames() })
+
+	for _, names := range dumped {
+		t.Log(strings.Join(names, " <- "))
+	}
+
+	with := func(name string) (found int) {
+		for _, names := range dumped {
+			if slices.Contains(names, name) {
+				found++
+			}
+		}
+		return found
+	}
+
+	if len(dumped) != 4 {
+		t.Errorf("%d goroutines", len(dumped))
+	}
+
+	if found := with("testing.tRunner"); found != len(dumped) {
+		t.Errorf("testing.tRunner is in %d of %d goroutines", found, len(dumped))
+	}
+
+	if found := with("testing.(*M).Run"); found != 1 {
+		t.Errorf("testing.(*M).Run is in %d goroutines", found)
+	}
+}
+`)
+
+	return moduleDir
+}
+
+// TestTestsRecurseTestRunDumpsNameTheFramesGoNames runs writeDumpsModule's test against go test.
+func TestTestsRecurseTestRunDumpsNameTheFramesGoNames(t *testing.T) {
+	if os.Getenv(testsE2EEnv) != "1" {
+		t.Skipf("opt-in (%s=1): builds and runs the converted tests against the converted standard library", testsE2EEnv)
+	}
+
+	if _, err := exec.LookPath("dotnet"); err != nil {
+		t.Fatalf("%s=1 needs the .NET SDK on PATH: %v", testsE2EEnv, err)
+	}
+
+	root := t.TempDir()
+	output, err := runTestsRecurseAction(t, "all", writeDumpsModule(t, root), filepath.Join(root, "out"))
+
+	if err != nil {
+		t.Errorf("go2cs -tests -recurse -test-action all failed: %v\n%s", err, output)
+	}
+}
+
+// writeSourcePathModule is a module whose test reads files beside its sources, found by the name runtime.Caller gives
+// them: its own, and a helper package's, as google.golang.org/grpc's testdata.Path finds its certificates.
+func writeSourcePathModule(t *testing.T, root string) string {
+	t.Helper()
+
+	moduleDir := filepath.Join(root, "sourcepaths")
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/sourcepaths\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "certs", "greeting.txt"), "hello")
+	writeModuleFile(t, filepath.Join(moduleDir, "certs", "certs.go"), `package certs
+
+import (
+	"path/filepath"
+	"runtime"
+)
+
+// Path names a file beside this source.
+func Path(name string) string {
+	_, file, _, _ := runtime.Caller(0)
+	return filepath.Join(filepath.Dir(file), name)
+}
+`)
+	writeModuleFile(t, filepath.Join(moduleDir, "read_test.go"), `package sourcepaths
+
+import (
+	"os"
+	"path/filepath"
+	"runtime"
+	"testing"
+
+	"example.test/sourcepaths/certs"
+)
+
+func TestReadsBesideItsSources(t *testing.T) {
+	_, file, _, _ := runtime.Caller(0)
+
+	if !filepath.IsAbs(file) {
+		t.Errorf("runtime.Caller names this file %q, not by its full path", file)
+	}
+
+	for _, path := range []string{certs.Path("greeting.txt"), filepath.Join(filepath.Dir(file), "certs", "greeting.txt")} {
+		if data, err := os.ReadFile(path); err != nil || string(data) != "hello" {
+			t.Errorf("read %q, %v", data, err)
+		}
+	}
+}
+`)
+	writeModuleFile(t, filepath.Join(moduleDir, "doc.go"), "package sourcepaths\n")
+
+	return moduleDir
+}
+
+// TestTestsRecurseRecordsSourcePathsAsGoTestDoes holds the position maps of a module's test conversion: the sources'
+// full paths, as go test's binary holds them, and go build -trimpath's form where the command line says -trimpath.
+func TestTestsRecurseRecordsSourcePathsAsGoTestDoes(t *testing.T) {
+	root := t.TempDir()
+	moduleDir := writeSourcePathModule(t, root)
+
+	for name, arm := range map[string]struct {
+		flags []string
+		want  string
+	}{
+		"default":  {nil, filepath.ToSlash(filepath.Join(moduleDir, "certs", "certs.go"))},
+		"trimpath": {[]string{"-trimpath"}, "example.test/sourcepaths@/certs/certs.go"},
+	} {
+		outRoot := filepath.Join(root, "out-"+name)
+
+		if output, err := runTestsRecurseAction(t, "convert", moduleDir, outRoot, arm.flags...); err != nil {
+			t.Fatalf("%s: %v\n%s", name, err, output)
+		}
+
+		record := filepath.Join(outRoot, "src", "example.test", "sourcepaths", "certs", "package_info.cs")
+		content, err := os.ReadFile(record)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if !strings.Contains(string(content), `"`+arm.want+`"`) {
+			t.Errorf("%s: %s holds no %q", name, record, arm.want)
+		}
+	}
+}
+
+// TestTestsRecurseTestRunReadsBesideItsSources runs writeSourcePathModule's test against go test.
+func TestTestsRecurseTestRunReadsBesideItsSources(t *testing.T) {
+	if os.Getenv(testsE2EEnv) != "1" {
+		t.Skipf("opt-in (%s=1): builds and runs the converted tests against the converted standard library", testsE2EEnv)
+	}
+
+	if _, err := exec.LookPath("dotnet"); err != nil {
+		t.Fatalf("%s=1 needs the .NET SDK on PATH: %v", testsE2EEnv, err)
+	}
+
+	root := t.TempDir()
+	output, err := runTestsRecurseAction(t, "all", writeSourcePathModule(t, root), filepath.Join(root, "out"))
+
+	if err != nil {
+		t.Errorf("go2cs -tests -recurse -test-action all failed: %v\n%s", err, output)
+	}
+}
+
+// writeSuiteModule is a module whose test methods a runner finds by reflection, as google.golang.org/grpc's
+// grpctest.RunSubTests does. methods_test.go holds only methods of a type suite_test.go declares, and a benchmark;
+// helper_test.go holds an example and the type and method only the example needs.
+func writeSuiteModule(t *testing.T, root string) string {
+	t.Helper()
+
+	moduleDir := filepath.Join(root, "suites")
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/suites\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "suites.go"), "package suites\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "suite_test.go"), `package suites
+
+import (
+	"reflect"
+	"strings"
+	"testing"
+)
+
+type suite struct{}
+
+func TestSuite(t *testing.T) {
+	value := reflect.ValueOf(suite{})
+
+	for i := range value.NumMethod() {
+		if name := value.Type().Method(i).Name; strings.HasPrefix(name, "Test") {
+			t.Run(name, func(t *testing.T) { value.Method(i).Call([]reflect.Value{reflect.ValueOf(t)}) })
+		}
+	}
+}
+`)
+	writeModuleFile(t, filepath.Join(moduleDir, "methods_test.go"), `package suites
+
+import "testing"
+
+func (suite) TestFromAnotherFile(t *testing.T) {}
+
+func BenchmarkNothing(b *testing.B) {}
+`)
+	writeModuleFile(t, filepath.Join(moduleDir, "helper_test.go"), `package suites
+
+import "fmt"
+
+type zero struct{}
+
+func (zero) String() string { return "zero" }
+
+func ExampleZero() {
+	fmt.Println(zero{})
+	// Output: zero
+}
+`)
+
+	return moduleDir
+}
+
+// TestTestsRecurseCompilesMethodsOfAnotherFilesType holds which of writeSuiteModule's test files are compiled: the
+// methods of another file's type are, and a file whose methods only its own type has stays out with its example.
+func TestTestsRecurseCompilesMethodsOfAnotherFilesType(t *testing.T) {
+	root := t.TempDir()
+	outRoot := filepath.Join(root, "out")
+
+	if output, err := runTestsRecurseAction(t, "convert", writeSuiteModule(t, root), outRoot); err != nil {
+		t.Fatalf("%v\n%s", err, output)
+	}
+
+	content, err := os.ReadFile(filepath.Join(outRoot, "src", "example.test", "suites", testManifestFileName))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var manifest testManifest
+
+	if err := json.Unmarshal(content, &manifest); err != nil {
+		t.Fatal(err)
+	}
+
+	got := make(map[string]string)
+
+	for _, source := range manifest.TestSources {
+		got[source.Path] = source.Status
+	}
+
+	for path, want := range map[string]string{"methods_test.go": "included", "helper_test.go": compileExcludedSourceStatus} {
+		if got[path] != want {
+			t.Errorf("%s is %q, want %q (%v)", path, got[path], want, got)
+		}
+	}
+}
+
+// TestTestsRecurseTestRunRunsMethodsOfAnotherFilesType runs writeSuiteModule's tests against go test.
+func TestTestsRecurseTestRunRunsMethodsOfAnotherFilesType(t *testing.T) {
+	if os.Getenv(testsE2EEnv) != "1" {
+		t.Skipf("opt-in (%s=1): builds and runs the converted tests against the converted standard library", testsE2EEnv)
+	}
+
+	if _, err := exec.LookPath("dotnet"); err != nil {
+		t.Fatalf("%s=1 needs the .NET SDK on PATH: %v", testsE2EEnv, err)
+	}
+
+	root := t.TempDir()
+	output, err := runTestsRecurseAction(t, "all", writeSuiteModule(t, root), filepath.Join(root, "out"))
+
+	if err != nil {
+		t.Errorf("go2cs -tests -recurse -test-action all failed: %v\n%s", err, output)
+	}
+}
+
+// writeTestVarsModule is a module whose test files register names from package variables that nothing reads, as
+// go.uber.org's and Kubernetes' suites register their cases (gocheck's `var _ = Suite(...)`, ginkgo's
+// `var _ = Describe(...)`), and an init that reads what they registered.
+func writeTestVarsModule(t *testing.T, root string) string {
+	t.Helper()
+
+	moduleDir := filepath.Join(root, "testvars")
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/testvars\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "testvars.go"), "package testvars\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "reg", "reg.go"),
+		"package reg\n\nvar Names []string\n\nfunc Register(name string) bool {\n\tNames = append(Names, name)\n\treturn true\n}\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "vars_test.go"), `package testvars
+
+import (
+	"testing"
+
+	"example.test/testvars/reg"
+)
+
+var _ = reg.Register("blank variable of a test file")
+
+var unread = reg.Register("unread variable of a test file")
+
+var atInit int
+
+func init() {
+	atInit = len(reg.Names)
+}
+
+func TestRegistered(t *testing.T) {
+	if atInit < 2 {
+		t.Errorf("init saw %d names", atInit)
+	}
+
+	if len(reg.Names) != 3 {
+		t.Errorf("registered %q", reg.Names)
+	}
+}
+`)
+	writeModuleFile(t, filepath.Join(moduleDir, "external_test.go"),
+		"package testvars_test\n\nimport \"example.test/testvars/reg\"\n\nvar _ = reg.Register(\"blank variable of an external test file\")\n")
+
+	return moduleDir
+}
+
+// TestTestsRecurseHostRunsTheTestFilesVariables holds the converted test host to running them before the first test.
+func TestTestsRecurseHostRunsTheTestFilesVariables(t *testing.T) {
+	root := t.TempDir()
+	outRoot := filepath.Join(root, "out")
+
+	if output, err := runTestsRecurseAction(t, "convert", writeTestVarsModule(t, root), outRoot); err != nil {
+		t.Fatalf("%v\n%s", err, output)
+	}
+
+	projectDir := filepath.Join(outRoot, "src", "example.test", "testvars")
+
+	for file, class := range map[string]string{testHostFileName: "testvars_internal_test_package", testExternalVarsFileName: "testvars_test_package"} {
+		content := readGenerated(t, filepath.Join(projectDir, file))
+
+		if want := "global::go.builtin.initPackageVars(typeof(" + class + "));"; !strings.Contains(content, want) {
+			t.Errorf("%s holds no %q\n%s", file, want, content)
+		}
+	}
+
+	// Go's order: the internal test files' init functions, the external package's variables, its init functions.
+	project := readGenerated(t, filepath.Join(projectDir, "example.test.testvars.tests.csproj"))
+	last := -1
+
+	for _, file := range []string{testHostFileName, "vars_test.cs", testExternalVarsFileName, "external_test.cs"} {
+		next := strings.Index(project, "<Compile Include=\""+file+"\"")
+
+		if next <= last {
+			t.Errorf("%s is missing or out of order:\n%s", file, project)
+		}
+
+		last = next
+	}
+}
+
+// TestTestsRecurseTestRunRunsTheTestFilesVariables runs writeTestVarsModule's test against go test.
+func TestTestsRecurseTestRunRunsTheTestFilesVariables(t *testing.T) {
+	if os.Getenv(testsE2EEnv) != "1" {
+		t.Skipf("opt-in (%s=1): builds and runs the converted tests against the converted standard library", testsE2EEnv)
+	}
+
+	if _, err := exec.LookPath("dotnet"); err != nil {
+		t.Fatalf("%s=1 needs the .NET SDK on PATH: %v", testsE2EEnv, err)
+	}
+
+	root := t.TempDir()
+	output, err := runTestsRecurseAction(t, "all", writeTestVarsModule(t, root), filepath.Join(root, "out"))
+
+	if err != nil {
+		t.Errorf("go2cs -tests -recurse -test-action all failed: %v\n%s", err, output)
 	}
 }

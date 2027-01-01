@@ -113,6 +113,7 @@ public static partial class sync_package
 // <MethodHolders>
 [GoMethodHost(typeof(sync_package.HashTrieMap<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class syncᴛHashTrieMap;
 [GoMethodHost(typeof(sync_package.Mutex)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class syncᴛMutex;
+[GoMethodHost(typeof(sync_package.indirect<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class syncᴛindirect;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),

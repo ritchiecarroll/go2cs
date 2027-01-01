@@ -63,9 +63,6 @@ internal sealed class SliceStringHeaderBox<T, TDst> : HeaderViewBox<TDst>, IHead
     /// <summary>The header is the slice variable seen through another type, so it orders and compares as that variable's box.</summary>
     public override nuint PointerOrderToken => m_source.PointerOrderToken;
 
-    /// <inheritdoc/>
-    public override object ReferentObject => m_source.ReferentObject;
-
     internal override ulong AllocationId => m_source.AllocationId;
 
     public override bool Equals(ж<TDst>? other)
@@ -217,9 +214,6 @@ internal sealed class SliceAsStringBox<T> : HeaderViewBox<@string>
 
     /// <summary>The string is the slice variable seen through another type, so it orders and compares as that variable's box.</summary>
     public override nuint PointerOrderToken => m_source.PointerOrderToken;
-
-    /// <inheritdoc/>
-    public override object ReferentObject => m_source.ReferentObject;
 
     internal override ulong AllocationId => m_source.AllocationId;
 

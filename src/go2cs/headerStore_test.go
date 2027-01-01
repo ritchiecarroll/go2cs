@@ -96,6 +96,9 @@ func (e *embedded) embeddedRecv()                { e.Len = 1 }
 func unnamedField(p unsafe.Pointer)              { (*struct { p unsafe.Pointer; n int })(p).n = 1 }
 func unnamedValue(h *sliceHeader)                { *h = struct { Data unsafe.Pointer; Len, Cap int }{} }
 func paramRead(h *sliceHeader) int               { return h.Len }
+func paramSelect(h *sliceHeader, c chan int)     { select { case h.Len = <-c: } }
+func paramInLiteral(h *sliceHeader)              { func() { h.Len = 1 }() }
+func paramGiven(h, o *sliceHeader)               { func() { h.Len = 1 }(); h = o }
 
 func viewedField(p unsafe.Pointer)                { (*viewed)(p).h.Len = 1 }
 func viewedWhole(p unsafe.Pointer, o sliceHeader) { v := (*viewed)(p); v.h = o }
@@ -150,6 +153,9 @@ func main() {
 	typeParamWhole(h, *h)
 	typeParamCopy(h, h)
 	typeParamField(h)
+	paramSelect(h, nil)
+	paramInLiteral(h)
+	paramGiven(h, h)
 	println(paramRead(h), controls(&reversed{}, &typed{}, &four{}, *h, valueEmbed{}))
 }
 `)
@@ -166,6 +172,11 @@ func main() {
 		"paramStar":   "h.Len = 1",
 		"recvField":   "h.Len = 1",
 		"numberField": "SliceHeader>().Len = 1",
+
+		// A property is no out argument. A literal captures the parameter, and a box of it only where it is given another pointer.
+		"paramSelect":    "h.Len = hᴛ1;",
+		"paramInLiteral": "    h.Len = 1",
+		"paramGiven":     "Ꮡh.ValueSlot.Len = 1",
 
 		// The pointer is the box: *h of a **H, the box a defined pointer type wraps, the embedded pointer of a promoted
 		// field. An unnamed struct has the property too, and one stored into a named header converts at the call.
@@ -307,6 +318,12 @@ func ofPtr(i *interface{}, d unsafe.Pointer) { v := (*viaPtr)(unsafe.Pointer(i))
 type efacePtr *eface
 type holder struct{ *eface }
 
+// The two words as an array: the array's own Assign tells golib's box, so only the box has to reach it.
+func words(i *interface{}) *[2]unsafe.Pointer { return (*[2]unsafe.Pointer)(unsafe.Pointer(i)) }
+func setWords(p *[2]unsafe.Pointer, v [2]unsafe.Pointer) { *p = v }
+func setAny[T any](p *T, v T) { *p = v }
+func hand(i *interface{}) { setAny(words(i), [2]unsafe.Pointer{}) }
+
 func read(e *eface) unsafe.Pointer         { return e.data }
 
 func main() {
@@ -333,6 +350,8 @@ func main() {
 	unnamed(f, nil, nil)
 	faces((*iface)(unsafe.Pointer(&f)), iface{})
 	pairs(&pair{}, nil)
+	setWords(words(&i), [2]unsafe.Pointer{})
+	hand(&i)
 	println(pack(nil, nil) == nil, read(e) == nil)
 }
 `)
@@ -359,6 +378,9 @@ func main() {
 		"ranged":  {"foreach (", "e.data = vᴛ1; " + commit + "e);", "foreach (", headerStoreClass + ".Store(e, iᴛ1);"},
 		"recv":    {"(out e.data)", commit + "e);", "(out var eᴛ1)", headerStoreClass + ".Store(e, eᴛ1);"},
 		"ofPtr":   {"v.data = d;", commit + "v);"},
+
+		"setWords": {"ж<array<@unsafe.Pointer>> p,", "p.Assign(v);"},
+		"hand":     {"setAny(words(i), "},
 	} {
 		body := funcBody(t, mainCs, " "+name+"(")
 		rest := body

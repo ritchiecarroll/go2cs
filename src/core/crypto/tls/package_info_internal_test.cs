@@ -295,7 +295,7 @@ partial class tls_internal_testᴛclientTest {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<recordingConn> conn, ж<exec.Cmd> child, opensslInput stdin, ж<opensslOutputSink> stdout, error err) connFromCommand(this ж<clientTest> Ꮡtest) => tls_internal_test_package.connFromCommand⁔(Ꮡtest);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string dataPath(this ref clientTest test) => tls_internal_test_package.dataPath⁔(ref test);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (slice<slice<byte>> flows, error err) loadData(this ж<clientTest> Ꮡtest) => tls_internal_test_package.loadData⁔(Ꮡtest);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void run(this ж<clientTest> Ꮡtest, ж<testing.T> Ꮡt, bool write) => tls_internal_test_package.run⁔(Ꮡtest, Ꮡt, write);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void run(this ж<clientTest> Ꮡtest, ж<testing.T> Ꮡt, bool write) => tls_internal_test_package.run⁔(Ꮡtest, Ꮡt, write);
 }
 partial class tls_internal_testᴛdiscardConn {
     [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this discardConn recvᴛ) => tls_internal_test_package.Close⁔(recvᴛ);
@@ -386,7 +386,7 @@ partial class tls_internal_testᴛserverHelloMsg {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value Generate(this ref global::go.crypto.tls_package.serverHelloMsg _, ж<global::go.math.rand_package.Rand> Ꮡrand, nint size) => tls_internal_test_package.Generate⁔(ref _, Ꮡrand, size);
 }
 partial class tls_internal_testᴛserverTest {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<recordingConn> conn, ж<exec.Cmd> child, error err) connFromCommand(this ж<serverTest> Ꮡtest) => tls_internal_test_package.connFromCommand⁔(Ꮡtest);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static (ж<recordingConn> conn, ж<exec.Cmd> child, error err) connFromCommand(this ж<serverTest> Ꮡtest) => tls_internal_test_package.connFromCommand⁔(Ꮡtest);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string dataPath(this ref serverTest test) => tls_internal_test_package.dataPath⁔(ref test);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (slice<slice<byte>> flows, error err) loadData(this ж<serverTest> Ꮡtest) => tls_internal_test_package.loadData⁔(Ꮡtest);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void run(this ж<serverTest> Ꮡtest, ж<testing.T> Ꮡt, bool write) => tls_internal_test_package.run⁔(Ꮡtest, Ꮡt, write);

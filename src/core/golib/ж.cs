@@ -88,8 +88,10 @@ namespace go;
 
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [System.Diagnostics.DebuggerTypeProxy(typeof(ж<>.DebugView))]
-public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>, INilPointer, IUntypedSlotAccess, IGoReflectBox, IAllocationIdentity, IPrintPointer, IGoEquatable, IHeldStorage
+public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>, INilPointer, IUntypedSlotAccess, IGoReflectBox, IAllocationIdentity, IPrintPointer, IGoEquatable, IHeldStorage, INilCopy
 {
+    object INilCopy.CopyOfNil() => MemberwiseClone();
+
     // The debugger's view (DebuggerTypeProxy): the pointee, or null for the nil pointer -- reading a nil
     // box's Value would be Go's nil dereference, which a debugger must never trigger.
     internal sealed class DebugView(ж<T> value)
@@ -995,6 +997,11 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             return true;
         }
 
+        // Any other word a T takes here is a pointer, a map, a channel or a func, and each of them is a reference. The compiler
+        // answers this for each T, and the rest is in no program for a T without one.
+        if (!RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+            return false;
+
         // The word of every allocation of no bytes, `unsafe.Pointer(reflect.New(t).Pointer())` with t a struct{}: one number
         // for all of them, so it names no box, and the variable takes a new one of its own type.
         if (word == (nuint)GoZeroBase.Address && InterfaceHeaders.ZeroSizePointer(typeof(T)) is T empty)
@@ -1249,10 +1256,6 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // the value, and a window over its old address would read and write whatever is there now.
     internal static unsafe ж<T> FromNumber(uintptr value, object? carried, nint arrayLength, Func<nuint, nint, object?, object?, ж<T>?>? arrayOpener, bool bare = false)
     {
-        // Moved out of the array it was made from, into the field, the row or the element beside it.
-        if (carried is NativeBox<byte> moved && moved.IsOutside<T>((nuint)value.Value) && resolveBeside(moved, (nuint)value.Value) is { } beside)
-            return beside;
-
         // A pointer to MANAGED storage has no address to have been converted from: what a
         // reflect projection handed out was an order token (see ManagedPointerTokens). Recover
         // the box that token named, so the result aliases the very storage the reflect Value
@@ -1424,14 +1427,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             if (resolveCarried(carried, (nuint)value.Value) is { } own)
                 return own;
 
-            heldField = viewHeldField(ref value, ref carried, ref resolved);
-
-            // Nobody did arithmetic where the number is that of a live pointer to a field or an element, `(*byte)(unsafe.Pointer(&t.m))`
-            // over a struct m that holds a string. Such a pointer has a place but no bytes to read, as one to t has (arm 2a).
-            if (!heldField && (carried ?? resolved) is INilPointer { IsNilPointer: false } place && place.PointerOrderToken == (nuint)value.Value)
-                return new NativeBox<T>((nuint)value.Value, retainedSource: place, aliasesAnOrderToken: true);
-
-            if (!heldField)
+            if (!(heldField = viewHeldField(ref value, ref carried, ref resolved)))
                 throw RuntimeErrorPanic.UnsafePointerArithmeticWithoutAddress();
         }
 
@@ -1574,7 +1570,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // What the pointer CARRIED is kept here and only here, and only where the resolve kept nothing: a number that
         // missed the registry (an interior address of Go memory: only a box's own address is registered) used to
         // mint a box with no source and no pin under a pointer still in use.
-        if (resolved is null && carried is NativeBox<byte> mover && mover.Onward<T>((nuint)value.Value) is { } onward)
+        if (resolved is null && carried is NativeBox<byte> moved && moved.Onward<T>((nuint)value.Value) is { } onward)
             return onward;
 
         return new NativeBox<T>((nuint)value.Value, retainedSource: NativeDerivation.KeptResolved(resolved, aliasesAnOrderToken) ?? NativeDerivation.Kept(carried), aliasesAnOrderToken: aliasesAnOrderToken);
@@ -1607,17 +1603,6 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
     private static ж<T>? resolveCarried(object? carried, nuint number) =>
         ManagedPointerTokens.CarriedAt(carried, number, out nuint offset) is { } root ? root as ж<T> is { } itself && offset == 0 ? itself : resolveInterior(root, offset, fromArm3: true) : null;
-
-    // `(*Mid)(unsafe.Add(unsafe.Pointer(&o.Rows), 48))` is &o.Tail[1] where Tail lies after Rows. Rows has storage of its own, and
-    // the address is past its end, but the pointer to the field knows the variable that the field is in: the pointer is the one
-    // that the same move from &o answers. An element knows its array alone, so a move from &o.Rows[0] finds nothing here.
-    private static ж<T>? resolveBeside(NativeBox<byte> moved, nuint address)
-    {
-        if (!DerivedPlaces.TryNumber(moved, address, out INilPointer source, out nuint number))
-            return null;
-
-        return resolveCarried(source, number) ?? (ManagedPointerTokens.IsTaggedToken(number) ? resolveElementSibling(number) : null);
-    }
 
     private static ж<T>? resolveInterior(object baseBox, nuint offset, bool fromArm3)
     {
@@ -1863,10 +1848,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     [MethodImpl(MethodImplOptions.NoInlining)]
     private bool nativeIdentityEquals(ж<T> other, nuint address, nuint otherAddress, out bool equal)
     {
-        equal = address == otherAddress ||
-            (address == 0 ? DerivedPlaces.IsPlaceOf(other, otherAddress, this) :
-             otherAddress == 0 ? DerivedPlaces.IsPlaceOf(this, address, other) : DerivedPlaces.IsOnePlace(this, address, other, otherAddress));
-
+        equal = address == otherAddress || (address == 0 ? DerivedPlaces.IsPlaceOf(other, otherAddress, this) : otherAddress == 0 && DerivedPlaces.IsPlaceOf(this, address, other));
         return true;
     }
 }

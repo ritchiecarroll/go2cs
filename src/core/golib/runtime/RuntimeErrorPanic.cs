@@ -995,7 +995,7 @@ namespace go.golib;
                 break;
         }
 
-        Type? concrete = target switch { NilFuncValue nilFunc => nilFunc.Type, NamedTypeValue named => named.Type, _ => target?.GetType() };
+        Type? concrete = target switch { NilFuncValue nilFunc => nilFunc.Type, NamedTypeValue named => named.Type, _ => DeclaredType.Find(target) ?? target?.GetType() };
 
         // The Go type that the assertion names, where the managed one is only what stores it.
         asserted = (target as NamedTypeValue)?.Refuted ?? asserted;

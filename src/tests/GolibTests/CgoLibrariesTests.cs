@@ -147,6 +147,8 @@ public class CgoLibrariesTests
     [DataRow("linux/amd64", "linux", Architecture.Arm64, true)]
     [DataRow("darwin/arm64", "darwin", Architecture.X64, true)]
     [DataRow("windows/amd64", "linux", Architecture.X64, true)]
+    [DataRow("windows/arm64", "windows", Architecture.Arm64, false)]
+    [DataRow("windows/amd64", "windows", Architecture.Arm64, true)]
     public void BindingsRunOnlyOnTheTargetTheyWereConvertedFor(string target, string hostGOOS, Architecture architecture, bool refused)
     {
         string? message = GoCgoLibraries.TargetMismatch(target, hostGOOS, architecture);

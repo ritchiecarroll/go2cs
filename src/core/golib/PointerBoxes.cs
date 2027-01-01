@@ -14,9 +14,6 @@ internal interface IArrayPointer
 {
     nuint ArrayToken { get; }
 
-    // The storage of that array, or null.
-    Array? ArrayStorage { get; }
-
     // Whether what the pointer names is an array, or a struct that holds one by value (GoReflect.ArrayPlaces.cs).
     bool HoldsArrays { get; }
 
@@ -29,13 +26,6 @@ internal interface IArrayPointer
 
     // Remembers how `view`, this pointer's pointer to the field at those bytes, reads the field, for every pointer of this type.
     void LearnArrayField(nuint start, nuint size, object view);
-}
-
-// A pointer that names a Go value by a number, `(*byte)(unsafe.Pointer(p))`, or an element of a slice or an array over its memory,
-// whose box is one conversion's: the pointer to that value, p, or null where the number is no Go value's.
-internal interface IConvertedPointer
-{
-    INilPointer? ConvertedFrom { get; }
 }
 
 // The Go pointer type a box holds a pointer of, whichever class the box is: `*[4]int` for a variable's, a field's and an

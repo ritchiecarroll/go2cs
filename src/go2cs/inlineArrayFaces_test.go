@@ -21,7 +21,7 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// facesFixture converts thirteen named structs whole (fifteen types with the two anonymous element structs); nine use their
+// facesFixture converts fifteen named structs whole (seventeen types with the two anonymous element structs); eleven use their
 // array fields only through spelled faces, two each through one unspelled face, one embeds an array, and one has a face that
 // only its _test.go file uses.
 const facesFixture = `package lib
@@ -64,6 +64,10 @@ type BelowAddr struct{ A [2]struct{ G, K int32 } }
 type NestedAddr struct{ M [2][3]int32 }
 
 type NestedStored struct{ M [2][3]int32 }
+
+type NestedWhole struct{ M [2][3]int32 }
+
+type NestedSliced struct{ M [2][3]int32 }
 
 type Passed struct{ A [4]int32 }
 
@@ -114,10 +118,18 @@ func use(p unsafe.Pointer) {
 
 	na := (*NestedAddr)(p)
 	_ = &na.M[1][2]
+	_ = &na.M[1]
+	_ = na.M[0][1:]
 
 	ns := (*NestedStored)(p)
 	var boxedWhole any = ns.M
 	_ = boxedWhole
+	whole := ns.M
+	ns.M = whole
+	_ = ns.M == whole
+
+	_ = &(*NestedWhole)(p).M
+	_ = (*NestedSliced)(p).M[:]
 
 	pa := (*Passed)(p)
 	_ = take(pa.A)
@@ -130,20 +142,20 @@ func use(p unsafe.Pointer) {
 }
 `
 
-// The automatic rule keeps out exactly the types whose array fields the package's non-test files use through an
+// The wide automatic rule keeps out exactly the types whose array fields the package's non-test files use through an
 // unspelled face, each with a GO2CS2009 warning naming the face and the site; forced mode does not consult faces.
 func TestInlineArrayAdmissionKeepsOutAnUnspelledFace(t *testing.T) {
 	testFile := [2]string{"lib_test.go", "package lib\n\nfunc probe(x *TestOnly) *[4]int32 { return &x.A }\n"}
-	a, _ := admitFixture(t, "", Options{}, [2]string{"lib.go", facesFixture}, testFile)
+	a, _ := admitFixture(t, "", Options{inlineArrays: inlineArrayOverride{wide: []string{"example.com/lib"}}}, [2]string{"lib.go", facesFixture}, testFile)
 
-	if got := admittedKeys(a); got != "anon:struct{G int32; K int32} anon:struct{G int32} example.com/lib.Addressed example.com/lib.BelowAddr example.com/lib.ElemAddr example.com/lib.NamedAddr example.com/lib.NamedUses example.com/lib.Passed example.com/lib.Sliced example.com/lib.Spelled example.com/lib.Stored example.com/lib.TestOnly" {
-		t.Fatalf("admitted %q, want the nine spelled types (Spelled and BelowAddr with their element structs) and TestOnly", got)
+	if got := admittedKeys(a); got != "anon:struct{G int32; K int32} anon:struct{G int32} example.com/lib.Addressed example.com/lib.BelowAddr example.com/lib.ElemAddr example.com/lib.NamedAddr example.com/lib.NamedUses example.com/lib.NestedAddr example.com/lib.NestedStored example.com/lib.Passed example.com/lib.Sliced example.com/lib.Spelled example.com/lib.Stored example.com/lib.TestOnly" {
+		t.Fatalf("admitted %q, want the eleven spelled types (Spelled and BelowAddr with their element structs) and TestOnly", got)
 	}
 
 	want := map[string]string{
 		"Embeds":       "field ID is an embedded array",
-		"NestedAddr":   "field M is an address below an element (&x.f[i].g, &x.f[i][j]) at lib.go:",
-		"NestedStored": "field M is a whole value (copied, stored, compared or returned) at lib.go:",
+		"NestedWhole":  "field M is an array of arrays, its address (&x.f) at lib.go:",
+		"NestedSliced": "field M is an array of arrays, sliced (x.f[:]) at lib.go:",
 	}
 
 	if len(a.warnings) != len(want) {
@@ -160,8 +172,30 @@ func TestInlineArrayAdmissionKeepsOutAnUnspelledFace(t *testing.T) {
 
 	forced, _ := admitFixture(t, "", Options{inlineArrays: inlineArrayOverride{force: []string{"example.com/lib"}}}, [2]string{"lib.go", facesFixture}, testFile)
 
-	if len(forced.keyOrder) != 15 || len(forced.warnings) != 0 {
+	if len(forced.keyOrder) != 17 || len(forced.warnings) != 0 {
 		t.Fatalf("forced mode consulted faces: admitted %q, warnings %v", admittedKeys(forced), forced.warnings)
+	}
+}
+
+// By default the rule is the one of 1.26.12.2: a use of the whole array as a value, its address and a slice keep the type out too.
+// An array passed whole as an interface argument is spelled there, and one stored into an interface variable is not.
+func TestInlineArrayAdmissionIsNarrowByDefault(t *testing.T) {
+	const store = "\tvar boxed any = s.D[1]\n\t_ = boxed\n"
+
+	if strings.Count(facesFixture, store) != 1 {
+		t.Fatal("the fixture no longer stores s.D[1] into an interface variable")
+	}
+
+	a, _ := admitFixture(t, "", Options{}, [2]string{"lib.go", facesFixture})
+
+	if got := admittedKeys(a); got != "example.com/lib.TestOnly" {
+		t.Errorf("admitted %q, want TestOnly alone", got)
+	}
+
+	a, _ = admitFixture(t, "", Options{}, [2]string{"lib.go", strings.Replace(facesFixture, store, "", 1)})
+
+	if got := admittedKeys(a); got != "anon:struct{G int32} example.com/lib.Spelled example.com/lib.TestOnly" {
+		t.Errorf("without the store admitted %q, want Spelled with its element struct, and TestOnly", got)
 	}
 }
 

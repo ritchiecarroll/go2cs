@@ -357,6 +357,10 @@ public static partial class GoReflect
                                             GoChanDir dstChanDir = GoChanDir.Unstamped)
     {
         marshalled = null;
+
+        if (dstChanDir == GoChanDir.Unstamped)
+            dstChanDir = ChanCarrierDirection(dstType);
+
         dstType = StoredTypeOf(dstType);
 
         // `any` destination — Go's EMPTY interface holds the value DIRECTLY, and every type is

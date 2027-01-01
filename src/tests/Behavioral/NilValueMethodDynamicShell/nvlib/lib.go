@@ -20,3 +20,18 @@ type FG[E any] struct{ v E }
 func (f FG[E]) Show() string { return fmt.Sprint("FG ", f.v) }
 
 func NewFG[E any](v E) *FG[E] { return &FG[E]{v} }
+
+// P has a pointer method, which a nil *P may call.
+type P struct{ n int }
+
+func (p *P) Show() string {
+	if p == nil {
+		return "P nil"
+	}
+	return fmt.Sprint("P ", p.n)
+}
+
+type Shower interface{ Show() string }
+
+// ShowAny is this package's generic function over the importer's types.
+func ShowAny[S Shower](s S) string { return s.Show() }

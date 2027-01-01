@@ -9,6 +9,7 @@
 package main
 
 import (
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -250,4 +251,69 @@ func loadTypesFixture(t *testing.T, source string) *types.Package {
 	}
 
 	return pkg
+}
+
+// The forwarder of a method that reports its caller is marked for .NET to leave the calling function alone, in the short
+// spelling and in the global:: one; another method's is not. Without the mark log's Lshortfile named the caller's line once
+// .NET had optimized the function that logs (J542).
+func TestTheForwarderOfACallerReportingMethodIsMarked(t *testing.T) {
+	const source = `package app
+
+import "runtime"
+
+type Logger struct{ on bool }
+
+func (l *Logger) Line() int { return l.at(2) }
+
+func (l *Logger) at(skip int) int {
+	_, _, line, _ := runtime.Caller(skip)
+	return line
+}
+
+func (l *Logger) On() bool { return l.on }
+%s`
+
+	short := callerForwarderAttributes(methodForwarderAttributesShort)
+	plain := convertMethodHolderFixture(t, map[string]string{"app.go": fmt.Sprintf(source, "")})["package_info.cs"]
+
+	requireEmitted(t, "package_info.cs", plain, []string{
+		"[MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Line(this ",
+		"[" + short + "] internal static nint at(this ",
+		"[" + methodForwarderAttributesShort + "] public static bool On(this ",
+	}, nil)
+
+	var clash string
+
+	captureStderr(t, func() {
+		clash = convertMethodHolderFixture(t, map[string]string{"app.go": fmt.Sprintf(source, "\ntype MethodImpl struct{}\n")})["package_info.cs"]
+	})
+
+	requireEmitted(t, "package_info.cs", clash, []string{"[" + methodCallerForwarderAttributes + "] public static nint Line(this "}, []string{short})
+
+	if _, forwarder := systemAttributeLineKind("[" + short + "] public static nint Line(this Box b) => app_package.Line⁔(b);"); !forwarder {
+		t.Error("a marked forwarder is not classed as one")
+	}
+}
+
+// A merging write over a file whose forwarder has no mark yet keeps one forwarder, the marked one.
+func TestMergingWriteReplacesAnUnmarkedForwarder(t *testing.T) {
+	savedHolders, savedForwarders := packageMethodHolders, packageMethodForwarders
+	t.Cleanup(func() { packageMethodHolders, packageMethodForwarders = savedHolders, savedForwarders })
+
+	line := "public static nint Line(this Box b) => app_package.Line⁔(b);"
+	packageMethodHolders = map[string]string{"appᴛBox": "app_package.Box"}
+	packageMethodForwarders = []methodForwarder{{holder: "appᴛBox", key: "a", line: "[" + methodCallerForwarderAttributes + "] " + line}}
+
+	merged := strings.Join(applyMethodForwarderSection([]string{
+		"namespace go;",
+		"// <MethodForwarders>",
+		"partial class appᴛBox {",
+		"    [" + methodForwarderAttributesShort + "] " + line,
+		"}",
+		"// </MethodForwarders>",
+	}, true), "\n")
+
+	if strings.Count(merged, line) != 1 || !strings.Contains(merged, "["+methodCallerForwarderAttributes+"] "+line) {
+		t.Errorf("merged section does not hold the marked forwarder alone:\n%s", merged)
+	}
 }

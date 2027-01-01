@@ -5,15 +5,9 @@
 // that can be found in the LICENSE file.
 
 using System;
+using go.golib;
 
 namespace go;
-
-/// <summary>What <see cref="InterfaceValueBox{TDst}"/> asks of an <see cref="InterfaceHeaderBox{TDst}"/> whose header type it does not name.</summary>
-internal interface IInterfaceHeader
-{
-    /// <summary>The interface variable's header, a boxed copy of the struct: read from it, or stored to it whole.</summary>
-    object Header { get; set; }
-}
 
 /// <summary>
 /// An interface read OUT OF a header the program built, <c>*(*any)(unsafe.Pointer(&amp;h))</c> with
@@ -30,21 +24,19 @@ internal interface IInterfaceHeader
 internal sealed class InterfaceValueBox<TDst> : ж<TDst>, IGoReflectBox, IPointerNumberForwarder, IReinterpretView
 {
     private readonly IGoReflectBox m_source;
-    private readonly Func<IGoReflectBox, Type, object?> m_headerOf;   // the header box over an interface variable
+    private readonly InterfaceHeaderShape m_shape;   // the header's
     private TDst m_value = default!;
     private TDst m_handedOut = default!;
 
     /// <summary>
     /// A pointer to the <typeparamref name="TDst"/> whose header <paramref name="source"/> points at. The caller has asked
-    /// <see cref="InterfaceHeaderBox{TDst}.AppliesTo"/> of the header's type.
+    /// <see cref="InterfaceHeaderShape.AppliesTo"/> of the header's shape.
     /// </summary>
-    internal InterfaceValueBox(IGoReflectBox source, Func<IGoReflectBox, Type, object?> headerOf)
+    internal InterfaceValueBox(IGoReflectBox source, InterfaceHeaderShape shape)
     {
-        (m_source, m_headerOf) = (source, headerOf);
+        (m_source, m_shape) = (source, shape);
         AllocationCounter.Count();
     }
-
-    private IInterfaceHeader HeaderOver(ж<TDst> variable) => (IInterfaceHeader)m_headerOf(variable, typeof(TDst))!;
 
     public override ref TDst Value
     {
@@ -76,7 +68,7 @@ internal sealed class InterfaceValueBox<TDst> : ж<TDst>, IGoReflectBox, IPointe
     private TDst Named()
     {
         ж<TDst> variable = new StandardBox<TDst>(default(TDst)!);
-        HeaderOver(variable).Header = m_source.ReadBoxSlot()!;
+        m_shape.Store(variable, typeof(TDst), m_source.ReadBoxSlot()!);
         return variable.ValueSlot;
     }
 
@@ -85,7 +77,7 @@ internal sealed class InterfaceValueBox<TDst> : ж<TDst>, IGoReflectBox, IPointe
     /// <summary>Writes the words of the interface stored through this pointer to the header.</summary>
     public override void OnHeaderStore()
     {
-        m_source.WriteBoxSlot(HeaderOver(new StandardBox<TDst>(m_value)).Header);
+        m_source.WriteBoxSlot(m_shape.Fill(m_source.ReadBoxSlot()!, m_value, typeof(TDst)));
         m_handedOut = m_value;
     }
 
@@ -103,10 +95,6 @@ internal sealed class InterfaceValueBox<TDst> : ж<TDst>, IGoReflectBox, IPointe
     internal override ulong AllocationId => ((IAllocationIdentity)m_source).AllocationId;
 
     public override object ReferentObject => ((INilPointer)m_source).ReferentObject;
-
-    private protected override object? ViewSource => m_source;
-
-    private protected override object CopyOver(object? source, nuint address) => new InterfaceValueBox<TDst>((IGoReflectBox)source!, m_headerOf);
 
     // `unsafe.Pointer(p)` is the header's address, and reads nothing out of the header.
     nuint IGoReflectBox.TransientSlotAddress() => m_source.TransientSlotAddress();

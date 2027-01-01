@@ -99,7 +99,7 @@ public static partial class dot_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class dotᴛMicrosoft {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this Microsoft m) => dot_package.Name⁔(m);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Name(this Microsoft m) => dot_package.Name⁔(m);
 }
 partial class dotᴛSystem {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this System s) => dot_package.Name⁔(s);

@@ -56,6 +56,19 @@ internal static (ж<Δos.File>, ж<Δos.File>) pty() {
     return (m, s);
 }
 
+internal static @string readTo(ж<Δos.File> f, @string end) {
+    slice<byte> text = default;
+    var b = new slice<byte>(100);
+    while (!strings.HasSuffix((@string)text, end)) {
+        var (n, err) = f.Read(b);
+        text = appendꓸꓸꓸ(text, b.slice(0, n));
+        if (err != nil) {
+            return fmt.Sprint((@string)text, err);
+        }
+    }
+    return (@string)text;
+}
+
 internal static void init() { runtime.LockOSThread(); }
 
 internal static readonly @string ids = "id -u; id -g; id -G"u8;
@@ -80,13 +93,10 @@ internal static partial void main() {
     (c.Stdin, c.Stdout, c.Stderr) = (new os_FileжReader(s), new Δos.FileжWriter(s), new Δos.FileжWriter(s));
     c.SysProcAttr = Ꮡ(new syscall.SysProcAttr(Setsid: true, Setctty: true));
     fmt.Println("start", c.Start());
-    var b = new slice<byte>(100);
-    var (n, _) = m.Read(b);
-    fmt.Printf("%q\n"u8, b.slice(0, n));
+    fmt.Printf("%q\n"u8, readTo(m, "ready\r\n"));
     m.Write([3]);
     fmt.Println("wait", c.Wait());
-    (n, _) = m.Read(b);
-    fmt.Printf("%q\n"u8, b.slice(0, n));
+    fmt.Printf("%q\n"u8, readTo(m, "interrupted\r\n"));
 
     run("credential", Ꮡ(new syscall.SysProcAttr(Credential: Ꮡ(new syscall.Credential(Uid: 65534, Gid: 65534)))), ids + "; " + caps);
     run("groups", Ꮡ(new syscall.SysProcAttr(Credential: Ꮡ(new syscall.Credential(Uid: 65534, Gid: 65534, Groups: [7, 65534, 9])))), ids);
@@ -126,6 +136,7 @@ internal static partial void main() {
     fmt.Println(pidfd > 2);
 
     var (r, w, _) = Δos.Pipe();
+    var b = new slice<byte>(100);
     foreach (var (_, vᴛ1) in range(slice<syscall.Signal>([0, syscall.SIGTERM]))) {
         ref var sig = ref heap(new syscall.Signal(), out var Ꮡsig);
         sig = vᴛ1;
@@ -138,7 +149,7 @@ internal static partial void main() {
             continue;
         }
         (var st, err) = p.Wait();
-        (n, _) = r.Read(b);
+        var (n, _) = r.Read(b);
         fmt.Printf("files %v %v %q\n"u8, st.OrTypedNil(), err, b.slice(0, n));
     }
 

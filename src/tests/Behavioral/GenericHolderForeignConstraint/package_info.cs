@@ -36,10 +36,17 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(go.GenericHolderForeignConstraint.iterators_package.Reader<,>), typeof(local<,>))]
+[assembly: GoImplement<cells, go.GenericHolderForeignConstraint.text_package.Row<cells, nint>>]
+[assembly: GoImplement<first, go.GenericHolderForeignConstraint.iterators_package.Reader<cells, nint>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(last))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -49,7 +56,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwWgoKUgoKmlIKCgpSClII=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwWgoKUgoKmlIKCgpSClIKC")]
+[assembly: GoPositionMap("readers.go", "readers.cs", "AA0YuNiUsoKU6oCAoqCigIAACgiCgoKCgpKSgpI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +73,11 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface local<R, E> {}
+    internal partial struct cells {}
+    internal partial struct first {}
+    internal partial struct last {}
+    internal partial struct names {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

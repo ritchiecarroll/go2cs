@@ -52,6 +52,10 @@ without installing it, use `dnx go2cs -- <arguments>`.
 - **[.NET 10.0 SDK](https://dotnet.microsoft.com/download)**, to build and run the converted C#. A newer .NET SDK
   builds it too, and on a machine with no .NET 10 runtime a converted program runs on the newer one. The go.*
   packages are validated on .NET 10; set `RollForward` to `Disable` or `LatestMinor` in your project to require .NET 10.
+  With an older SDK alone the installation fails with "The settings file in the tool's NuGet package is invalid" and "Contact the
+  tool author for assistance", and a converted program does not build (`NETSDK1045`). A `global.json` above your folder can choose
+  an older SDK too: `dotnet --version` says which one is used there.
+  <!-- 2026-12-28 (C5): SDK 8.0.428 alone, and beside 10.0.405 with a global.json for 8.0, on linux-x64. -->
   <!-- 2026-11-20, i9: go.lib's buildTransitive targets give an executable RollForward=Major (src/tests/PackageTests/RollForward;
        docs/phase4/DATA-net11-sdk-usability.md). P3's review asked for this sentence: the change turns the launch refusal into a
        run on a runtime the corpus is not validated on. -->

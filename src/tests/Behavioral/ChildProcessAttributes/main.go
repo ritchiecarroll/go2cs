@@ -56,6 +56,20 @@ func pty() (*os.File, *os.File) {
 	return m, s
 }
 
+// A read of a terminal brings what is there by then, so a line is read to its end.
+func readTo(f *os.File, end string) string {
+	var text []byte
+	b := make([]byte, 100)
+	for !strings.HasSuffix(string(text), end) {
+		n, err := f.Read(b)
+		text = append(text, b[:n]...)
+		if err != nil {
+			return fmt.Sprint(string(text), err)
+		}
+	}
+	return string(text)
+}
+
 // The first thread never ends, so it is kept for main.
 func init() { runtime.LockOSThread() }
 
@@ -80,13 +94,10 @@ func main() {
 	c.Stdin, c.Stdout, c.Stderr = s, s, s
 	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
 	fmt.Println("start", c.Start())
-	b := make([]byte, 100)
-	n, _ := m.Read(b)
-	fmt.Printf("%q\n", b[:n])
+	fmt.Printf("%q\n", readTo(m, "ready\r\n"))
 	m.Write([]byte{3})
 	fmt.Println("wait", c.Wait())
-	n, _ = m.Read(b)
-	fmt.Printf("%q\n", b[:n])
+	fmt.Printf("%q\n", readTo(m, "interrupted\r\n"))
 
 	run("credential", &syscall.SysProcAttr{Credential: &syscall.Credential{Uid: 65534, Gid: 65534}}, ids+"; "+caps)
 	run("groups", &syscall.SysProcAttr{Credential: &syscall.Credential{Uid: 65534, Gid: 65534, Groups: []uint32{7, 65534, 9}}}, ids)
@@ -118,6 +129,7 @@ func main() {
 
 	// More files than the three, in an order that crosses. The shell lists its own: a pipe to another program would add its ends.
 	r, w, _ := os.Pipe()
+	b := make([]byte, 100)
 	for _, sig := range []syscall.Signal{0, syscall.SIGTERM} {
 		p, err := os.StartProcess("/bin/sh", []string{"sh", "-c", "exec >&4; for f in 0 1 2 3 4 5 6 7 8 9; do [ -e /proc/$$/fd/$f ] && printf \"$f \"; done; echo; echo in: $(cat <&0 2>&1 | head -c 9 | wc -c)"}, &os.ProcAttr{
 			Files: []*os.File{nil, nil, os.Stderr, r, w, s},
@@ -127,7 +139,7 @@ func main() {
 			continue
 		}
 		st, err := p.Wait()
-		n, _ = r.Read(b)
+		n, _ := r.Read(b)
 		fmt.Printf("files %v %v %q\n", st, err, b[:n])
 	}
 

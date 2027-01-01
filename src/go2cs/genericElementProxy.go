@@ -33,7 +33,7 @@ import (
 const (
 	proxyTypeParameterPlaceholder  = "go.golib.GoTypeParameter"
 	proxyTypeParameterStandIn      = "GoTypeParameter" + NonSelfConstraintProxySuffix
-	proxyTypeParameterPlaceholders = 8
+	proxyTypeParameterPlaceholders = 16
 )
 
 // proxyElementRecord is the element side of a constraint proxy's record, `item` or `typeof(box<>)`, and the type

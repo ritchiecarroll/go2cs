@@ -73,7 +73,15 @@ func TestTestHostInitializesTheTestFilesImportsFirst(t *testing.T) {
 		"waits":  {"testing_package", "waits_package"},
 	} {
 		host := readGenerated(t, filepath.Join(filepath.Dir(appDir), name, testHostFileName))
-		last := strings.Index(host, "[GoInit] internal static void init"+TempVarMarker+TempVarMarker+"imports() => global::go.builtin.initPackages(static () => [")
+		last := strings.Index(host, "[GoInit] internal static void init"+TempVarMarker+TempVarMarker+"imports()")
+
+		if last >= 0 {
+			if call := strings.Index(host[last:], "global::go.builtin.initPackages(static () => ["); call >= 0 {
+				last += call
+			} else {
+				last = -1
+			}
+		}
 
 		if last < 0 {
 			t.Errorf("the test host of %s does not initialize the packages before the test files:\n%s", name, host)
@@ -88,6 +96,11 @@ func TestTestHostInitializesTheTestFilesImportsFirst(t *testing.T) {
 			}
 
 			last = next
+		}
+
+		// The test files' own variables run after the packages they import.
+		if vars := strings.Index(host, "global::go.builtin.initPackageVars("); vars >= 0 && vars < last {
+			t.Errorf("%s: the test variables run before the packages the test files import:\n%s", name, host)
 		}
 	}
 

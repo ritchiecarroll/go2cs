@@ -295,7 +295,7 @@ internal static slice<uintptr> auxv;
 // See go.dev/issue/57336 and go.dev/issue/67401.
 //
 //go:linkname getAuxv
-public static slice<uintptr> getAuxv() { return auxv; }
+internal static slice<uintptr> getAuxv() { return auxv; }
 
 // zeroVal is used by reflect via linkname.
 //

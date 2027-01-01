@@ -81,11 +81,11 @@ internal static class BehavioralPackages
     /// </summary>
     public const string ExpectedOutputFile = "expected-output.txt";
 
-    private static readonly System.Text.RegularExpressions.Regex s_allowedConverterOption = new(@"^(-warn=GO2CS\d{4}(,GO2CS\d{4})*|-stack-append=on)$");
+    private static readonly System.Text.RegularExpressions.Regex s_allowedConverterOption = new(@"^(-warn=GO2CS\d{4}(,GO2CS\d{4})*|-stack-append=on|-inline-arrays=\+\.\.\.)$");
 
     /// <summary>
     /// The project's converter options as one argument prefix ("" when it has no go2cs.options), or the error naming a
-    /// line the file may not carry. The file may carry -warn=&lt;codes&gt; and -stack-append=on and nothing else, so a project
+    /// line the file may not carry. The file may carry -warn=&lt;codes&gt;, -stack-append=on and -inline-arrays=+... and nothing else, so a project
     /// cannot use it to turn on any other converter behavior.
     /// </summary>
     public static (string Options, string? Error) ConverterOptions(string projectDir)
@@ -105,7 +105,7 @@ internal static class BehavioralPackages
                 continue;
 
             if (!s_allowedConverterOption.IsMatch(line))
-                return ("", $"{ConverterOptionsFile}: \"{line}\" is not an allowed converter option (only -warn=<code>[,<code>...] and -stack-append=on)");
+                return ("", $"{ConverterOptionsFile}: \"{line}\" is not an allowed converter option (only -warn=<code>[,<code>...], -stack-append=on and -inline-arrays=+...)");
 
             options.Append(line).Append(' ');
         }

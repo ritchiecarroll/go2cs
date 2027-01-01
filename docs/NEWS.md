@@ -8,6 +8,43 @@ their full text.
 
 ---
 
+## December 31, 2026 — Modules convert faster, log lines name the right place, and many more programs match Go
+
+<!-- The date is the publish day; another day changes it here, in the README block, in news/release-1-26-12-3.md and in the link to this
+     heading's anchor. The walkthrough program's size is as on the page. 2026-12-28 (P1; COORD's order
+     20261228T230106Z). The sources of each number stand beside it on that page. -->
+
+**NuGet 1.26.12.3** fixes more than 100 reported issues, and converts large modules in about half to two thirds of the time. The standard library
+is still converted from Go 1.26.12. Update the tool with `dotnet tool update -g go2cs`, and convert your program again to get the fixes.
+
+**You may have met these. They are gone:**
+
+- **A log line that names the wrong place** in a program built with `-c Release`, with `log.Lshortfile`, slog's `AddSource` or zerolog.
+- **A Go file that you deleted or renamed, and that still acted in the C# program.**
+- **`delete(m, 1)` that did not build** (`CS0411`) where the map's keys are unsigned.
+- **A generic function that 1.26.12.2 refused** with `GO2CS2013`, though 1.26.12.1 converts it.
+- **A C# file of your own that did not build** in a converted project (`GO2CS0006`).
+- **Results other than Go's, with no error:** an interface compared with a nil pointer variable, a `case` that is a pointer parameter, a variable read beside
+  a call in a condition, a large constant shifted into a `uint32`.
+
+**Faster and smaller:**
+
+- **Converting a module:** the Caddy web server takes 63 seconds and 1.0 GB of memory, where it took 101 seconds and 2.2 GB (`linux-x64`).
+  Kubernetes' client-go takes 69 seconds, where it took 144 (`win-x64`). The C# is the same.
+- **RSA and SHA-2,** for TLS servers above all: a signature with an RSA key of 2,048 bits takes 3.5 ms, where it took 12 (`linux-x64`).
+- **Published programs are smaller:** the walkthrough's program by 18% as Native AOT, on `win-x64`.
+
+**New:**
+
+- **Convert again into the same folder, and your own changes to the C# are kept.** This holds from the second conversion with this
+  release on; [save them before the first one](news/release-1-26-12-3.md#when-you-update).
+- **The end of a run says what to do next,** and what would stop the program later.
+
+Nothing public was removed from the `go.*` packages, so your own C# code over them keeps building.
+
+**[More on each of these, and what to look at when you update](news/release-1-26-12-3.md).** Every fixed issue is in
+[Known issues](KnownIssues.md#issues-in-older-versions).
+
 ## December 28, 2026 — A small release repairs three faults of 1.26.12.1, and more wrong results that gave no error
 
 <!-- The date is the publish day; it was set on 2026-12-27, and another day changes it here, in the README block and in its anchor. 2026-12-27 (C5): COORD's draft
@@ -904,7 +941,7 @@ that holds a reference, through a pointer reinterpreted from Go storage of anoth
 where it used to be read as if the layouts matched.
 <!-- docs/phase4/DESIGN-array-value-storage.md section 7 (the scout, 7.3 for the before-state:
      src/core/golib/runtime/RuntimeErrorPanic.cs refuses the whole-struct read) and its dated part-D and mixed-pair
-     amendments. The library: merge b6f3bbb44f (C2, I0-lib; go.arrays packed by src/core/golib/golib.csproj:189-207#f8f2d9,
+     amendments. The library: merge b6f3bbb44f (C2, I0-lib; go.arrays packed by src/core/golib/golib.csproj:191-209#f8f2d9,
      a pack without it fails). The converter: merge 817b56e8b0 (C2, I0 part D; std footprint 0; the census P1 on
      linux/amd64 over modernc.org/sqlite v1.62.0 and libc v1.80.1). Mixed pairs: merge 555e30c826 (C2,
      claude/c2-inline-pairs, 3c25375a04). Emission shape: src/tests/Behavioral/InlineArrayFields. The reflection
@@ -1266,7 +1303,7 @@ goroutine, nor for the deadlock report: those went to stderr alone. They now rea
      twice); behavioral DeadlockGoroutineBlocks; golib + hand-owned runtime only, 0 corpus lines; no platform named.
      Limitations.md and GoFeatureSupport.md stated it at this release (fingerprints #ab9ea8, #21160f). Amended
      2026-12-01 (G, claude/g-deadlock-detect): a Go program now reports the ordinary waits too, and those pages say so
-     at Limitations.md:160-163#4a3145 and GoFeatureSupport.md:124#c14b8a. Crash output: merge 456b550a46 (b60eef7b07):
+     at Limitations.md:165-168#4a3145 and GoFeatureSupport.md:124#c14b8a. Crash output: merge 456b550a46 (b60eef7b07):
      builtin.WriteFatalReport; GolibTests BackstopCrashOutputTests red with the crash file empty, green, linux. -->
 
 **A profiled program no longer hangs.** With the block or mutex profiler on, the first event on a stack the profiler
@@ -1333,7 +1370,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:9258-9262#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
+     634 validate per the merge subject); KnownIssues.md:12002-12006#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

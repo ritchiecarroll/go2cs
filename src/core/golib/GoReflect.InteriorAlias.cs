@@ -508,13 +508,6 @@ public static partial class GoReflect
                 return node;
             }
 
-            // An array held inline in its struct is no array<E>, but the pointer to it is one to an array<E>, as &x.f is.
-            if (offset == 0 && target is not null && InlineArrayLength(nodeType) > 0 && boxPointeeType(node) == target)
-            {
-                found = target;
-                return node;
-            }
-
             switch (KindOf(nodeType))
             {
                 case Struct:

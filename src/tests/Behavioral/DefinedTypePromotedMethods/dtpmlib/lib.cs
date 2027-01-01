@@ -139,4 +139,42 @@ partial struct OverGetter {
 
 public static OverGetter NewOverGetter() { return new OverGetter(new seven()); }
 
+partial struct Dial {
+    public nint Turns;
+}
+
+internal static nint Read⁔(/*this*/ Dial d, nint step) { return d.Turns * step; }
+
+internal static nint Turn⁔(/*this*/ ref Dial d, nint by) {
+    d.Turns += by;
+    return d.Turns;
+}
+
+partial struct Panel {
+    /*embed*/ public Dial Dial;
+}
+
+partial struct PanelPointer {
+    /*embed*/ public ж<Dial> Dial;
+}
+
+partial struct HiddenPanel {
+    /*embed*/ internal inner inner;
+}
+
+partial struct Knob<T> {
+    public T Val;
+}
+
+internal static T Held⁔<T>(/*this*/ Knob<T> k) { return k.Val.ΔCopy(); }
+internal static void Hold⁔<T>(/*this*/ ref Knob<T> k, T v) { assign(ref k.Val, v); }
+
+partial struct CellPanel {
+    /*embed*/ public Knob<@string> Knob;
+}
+
+partial struct GenericPanel<T> {
+    /*embed*/ public Knob<T> Knob;
+}
+
 } // end dtpmlib_package

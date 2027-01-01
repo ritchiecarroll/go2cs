@@ -701,12 +701,6 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         return new Pointer((uintptr)number, element);
     }
 
-    // The pointer that reflect's Value.UnsafePointer answers for a pointer value: `box` under `number`, Value.Pointer's, which is
-    // what `unsafe.Pointer(p)` has. New in 1.26.12.3, for reflect alone: before it the pointer carried its number only.
-    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-    public static Pointer FromReflectPointer(object box, uintptr number) =>
-        box is IGoReflectBox { IsNilPointer: false } and not IUnsafePointer ? new Pointer(number, box) : new Pointer(number);
-
     // The converter's mint for `unsafe.Pointer(&x)` — an address TAKEN, as opposed to FromBox's
     // pointer VALUE carried across. The difference is the pin, and it is the whole reason this door
     // exists beside FromBox: `fixed` holds storage still for its own statement, while an address
@@ -1263,7 +1257,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p is null || p.IsNull)
             return ж<array<E>>.NilBoxOfDims(length);
 
-        ж<array<E>> array = ConvertedFrom<E>(p) ?? (ManagedPointerTokens.IsTaggedToken((nuint)p.Value.Value) ? ArrayOnElement<E>(p, (nint)length) : ArrayOnMovedElement<E>(p, (nint)length)) ?? (p.m_retainedSource is ж<array<E>> source && NamesAManagedSourceByAddress(p, out _)
+        ж<array<E>> array = ConvertedFrom<E>(p) ?? (ManagedPointerTokens.IsTaggedToken((nuint)p.Value.Value) ? ArrayOnElement<E>(p, (nint)length) : null) ?? (p.m_retainedSource is ж<array<E>> source && NamesAManagedSourceByAddress(p, out _)
             ? source
             : ж<array<E>>.FromNumber(BaseOf(p), p.m_retainedSource, (nint)length, KeptArrayOpener<E>.Open, bare: p.m_retainedSource is null));
 
@@ -1289,11 +1283,6 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p is null || p.IsNull)
             return ж<array<E>>.NilBoxOfDims(lengths.ToArray());
 
-        // The converter names this door for a struct that holds an array. Where its arrays are held inline (go.arrays) it is
-        // plain bytes, and its array is opened as a number's is.
-        if (!RuntimeHelpers.IsReferenceOrContainsReferences<E>())
-            return ToArray<E>(p, lengths[0]);
-
         ж<array<E>> array = ConvertedFrom<E>(p) ?? ArrayOnElement<E>(p, (nint)lengths[0]) ?? To<array<E>>(p);
 
         // A native box over pinned Go storage of another type. An order token refuses its reads itself.
@@ -1315,21 +1304,6 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             element = To<E>(p);
 
         return element.TryGetElementStorage(out _, out _) ? array<E>.AliasPointer(element, length) : null;
-    }
-
-    // ArrayOnElement for a pointer moved by bytes, whose number is an address in the storage of the element it was moved from,
-    // which that element holds still. Null where it does not land on an element.
-    private static ж<array<E>>? ArrayOnMovedElement<E>(Pointer p, nint length)
-    {
-        if (p.m_retainedSource is not ж<byte> { IsNative: true } || NativeDerivation.HeldSource(p.m_retainedSource) is not ж<E> from || !from.TryGetElementStorage(out E[]? backing, out nint index))
-            return null;
-
-        nint moved = (nint)((nuint)p.Value.Value - ж<E>.MemoryAddress(from));
-        nint start = index + moved / Unsafe.SizeOf<E>();
-
-        return moved % Unsafe.SizeOf<E>() == 0 && start >= 0 && start < backing.Length
-            ? builtin.Ꮡ(array<E>.Alias(new slice<E>(backing)[(int)start..], Math.Min(length, backing.Length - start)))
-            : null;
     }
 
     /// <summary>

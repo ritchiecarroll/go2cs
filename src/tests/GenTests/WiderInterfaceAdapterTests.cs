@@ -63,6 +63,8 @@ public class WiderInterfaceAdapterTests
                 public bool Promoted { get; set; }
                 public int[]? InterfaceArguments { get; set; }
                 public int[]? TargetArguments { get; set; }
+                public System.Type[]? InterfaceTypeArguments { get; set; }
+                public System.Type[]? StructTypeArguments { get; set; }
             }
 
             [System.AttributeUsage(System.AttributeTargets.Assembly, AllowMultiple = true)]
@@ -75,6 +77,12 @@ public class WiderInterfaceAdapterTests
                 public bool Pointer { get; set; }
                 public bool ConstraintProxy { get; set; }
             }
+        }
+
+        namespace go.golib
+        {
+            public readonly struct GoTypeParameter0;
+            public readonly struct GoTypeParameter1;
         }
         """;
 
@@ -317,5 +325,78 @@ public class WiderInterfaceAdapterTests
         Assert.AreEqual("", Errors(updated), "both adapters must compile");
         Assert.AreEqual(1, Declaring(sources, "class NoneᴠOption<T> : global::go.probe_package.Option<T>").Count, "the package's own interface keeps the short name");
         Assert.AreEqual(1, Declaring(sources, "class Noneᴠother_Option<T> : global::go.other_package.Option<T>").Count, "the other package's interface is qualified");
+    }
+
+    // What the methods of the type and the interface settle is written in the record, the rest are the adapter's parameters:
+    // `one` as `getter[K, int]`, `pair[A, B]` as `namer` where B is a string, `holder[N]` as `lister[K, list[N]]`, whose
+    // constraint on N no placeholder meets.
+    private const string SettledPackageSource =
+        """
+        namespace go;
+
+        public static partial class probe_package
+        {
+            public partial interface getter<K, V>
+            {
+                V Get();
+            }
+
+            public partial struct one;
+
+            internal static int Get(this one _) => 1;
+
+            internal static getter<K, int> One<K>() => new oneᴠgetter<K>(new one());
+
+            public partial interface namer
+            {
+                string Name();
+            }
+
+            public partial struct pair<A, B>
+            {
+                public A a;
+                public B b;
+            }
+
+            internal static B Name<A, B>(this pair<A, B> p) => p.b;
+
+            internal static namer Pair<T>(T v) => new pairᴠnamer<T>(new pair<T, string> { a = v, b = "b" });
+
+            public interface number<T> where T : number<T>;
+
+            public partial struct list<N> where N : number<N>;
+
+            public partial struct holder<N> where N : number<N>;
+
+            internal static list<N> List<N>(this holder<N> _) where N : number<N> => default;
+
+            public partial interface lister<K, L>
+            {
+                L List();
+            }
+
+            internal static lister<K, list<N>> Holder<K, N>() where N : number<N> => new holderᴠlister<N, K>(new holder<N>());
+        }
+        """;
+
+    private const string SettledInterface = "[assembly: GoImplement(typeof(go.probe_package.one), typeof(go.probe_package.getter<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(int) })]";
+
+    private const string SettledStruct = "[assembly: GoImplement(typeof(go.probe_package.pair<,>), typeof(go.probe_package.namer), StructTypeArguments = new[] { typeof(go.golib.GoTypeParameter0), typeof(string) })]";
+
+    private const string SettledConstrained = "[assembly: GoImplement(typeof(go.probe_package.holder<>), typeof(go.probe_package.lister<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1), typeof(go.probe_package.list<>), typeof(go.golib.GoTypeParameter0) })]";
+
+    /// <summary>
+    /// An argument the record names is written into the adapter and an open one is a parameter of it, on the interface's side and
+    /// on the type's. A definition takes the types after it as its arguments.
+    /// </summary>
+    [TestMethod]
+    public void AnAdapterIsGenericOverWhatTheRecordLeavesOpen()
+    {
+        (Dictionary<string, string> sources, Compilation updated) = RunSource(SettledPackageSource, SettledInterface, SettledStruct, SettledConstrained);
+
+        Assert.AreEqual("", Errors(updated), "the adapters and the cast sites must compile");
+        Assert.AreEqual(1, Declaring(sources, "class oneᴠgetter<K> : global::go.probe_package.getter<K, int>").Count, $"saw: {string.Join(" | ", sources.Keys)}");
+        Assert.AreEqual(1, Declaring(sources, "class pairᴠnamer<A> : global::go.probe_package.namer").Count, $"saw: {string.Join(" | ", sources.Keys)}");
+        Assert.AreEqual(1, Declaring(sources, "class holderᴠlister<N, K> : global::go.probe_package.lister<K, global::go.probe_package.list<N>>").Count, $"saw: {string.Join(" | ", sources.Keys)}");
     }
 }

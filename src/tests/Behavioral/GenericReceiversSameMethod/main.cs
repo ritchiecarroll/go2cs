@@ -359,7 +359,7 @@ internal static void main() {
     fmt.Println(box.Type.In(1).ChanDir(), box.Type.In(2).Len(), box.Type.In(3).In(0).Len(), box.Type.Out(0).Len());
     var (next, _) = reflect.TypeOf(@new<One<nint>>()).MethodByName("Ref");
     fmt.Println(next.Type.In(1).ChanDir(), next.Type.In(2).Len(), next.Type.In(3).In(0).Len(), next.Type.Out(0).Len());
-    fmt.Println(reflect.TypeOf(((Func<ж<Two<nint>>, channel<nint>, array<nint>, Action<array<nint>>, array<nint>>)(main_package.Box))), reflect.TypeOf(((Func<ж<One<nint>>, /*<-*/channel<nint>, array<nint>, Action<array<nint>>, array<nint>>)(main_package.Ref))));
+    fmt.Println(reflect.TypeOf(((Func<ж<Two<nint>>, channel<nint>, array<nint>, Action<array<nint>>, array<nint>>)(main_package.Box))), reflect.TypeOf(global::go.golib.DeclaredType.Of<Func<ж<One<nint>>, /*<-*/channel<nint>, array<nint>, Action<array<nint>>, array<nint>>>(((Func<ж<One<nint>>, /*<-*/channel<nint>, array<nint>, Action<array<nint>>, array<nint>>)(main_package.Ref)), typeof(Func<ж<One<nint>>, global::go.golib.RecvChanᴅ<nint>, array<nint>, Action<array<nint>>, array<nint>>))));
     var r2 = box.Func.Call(new reflect.Value[]{reflect.ValueOf(@new<Two<nint>>()), reflect.ValueOf(c), reflect.ValueOf(array<nint>([29, 30, 31])), reflect.ValueOf([GoFunc("main.func5")] ([GoArrayDims(5)] array<nint> _Δp0) => {
     })}.slice());
     fmt.Println(r2[0]);

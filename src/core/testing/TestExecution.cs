@@ -547,6 +547,10 @@ public sealed partial class TestExecution
         typeof(testing_package).GetMethod(nameof(testing_package.Run),
             [typeof(testing_package.T).MakeByRefType(), typeof(@string), typeof(Action<ж<testing_package.T>>)])!;
 
+    // testing.tRunner, which Execute stands in for (its GoStackRoot).
+    private static readonly System.Reflection.MethodBase s_tRunner =
+        typeof(TestExecution).GetMethod(nameof(Execute), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+
     internal void Start(Action<ж<testing_package.T>> action)
     {
         TaskCompletionSource completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -572,6 +576,7 @@ public sealed partial class TestExecution
             // goroutine N`; the hand-owned testing has no Go position map, so the position line
             // beneath it is Go's unknown one, `?:0`.
             using Goroutine.Scope goroutine = Goroutine.Enter(s_tRunCreator, creatorGoroutine);
+            using Goroutine.RunsInScope tRunner = Goroutine.EnterFunction(s_tRunner);
 
             try
             {

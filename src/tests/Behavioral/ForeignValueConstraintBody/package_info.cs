@@ -81,8 +81,6 @@ using static go.main_package;
 
 namespace go;
 
-using go.ForeignValueConstraintBody;
-
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
 public static partial class main_package
@@ -115,16 +113,4 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸnetꓸnetip() => builtin.initPackage(typeof(net.netip_package));
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
-
-    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
-    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
-    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
-    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
-
-    // <ShapeWitnesses>
-    internal readonly partial struct labelᴠlibꓸStringerΔshape : ForeignValueConstraintBody.lib_package.StringerΔshape<label> { public static @string String(label self) => self.String(); }
-    internal readonly partial struct labelᴠlibꓸfmtꓸStringerΔshape : global::go.ForeignValueConstraintBody.lib_package.fmtꓸStringerΔshape<label> { public static @string String(label self) => self.String(); }
-    public readonly partial struct libꓸNamerᴠlibꓸStringerΔshape : global::go.ForeignValueConstraintBody.lib_package.StringerΔshape<global::go.ForeignValueConstraintBody.lib_package.Namer> { public static @string String(global::go.ForeignValueConstraintBody.lib_package.Namer self) => self.String(); }
-    public readonly partial struct libꓸPipeᴠlibꓸStringerΔshape<T> : global::go.ForeignValueConstraintBody.lib_package.StringerΔshape<global::go.ForeignValueConstraintBody.lib_package.Pipe<T>> { public static @string String(global::go.ForeignValueConstraintBody.lib_package.Pipe<T> self) => self.String(); }
-    // </ShapeWitnesses>
 }

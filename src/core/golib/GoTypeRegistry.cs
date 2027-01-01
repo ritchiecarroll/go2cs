@@ -23,8 +23,8 @@ namespace go;
 /// <para>
 /// Every Go type is therefore REGISTERED: go2cs-gen emits, in each package class, an empty module initializer
 /// carrying one <see cref="DynamicDependencyAttribute"/> per Go type it generates for (<see cref="StructMembers"/>,
-/// <see cref="WrapperMembers"/> or <see cref="InterfaceMembers"/>), and <see cref="RegisterGolibTypes"/> below lists
-/// golib's own. Both trimmers honor a dynamic dependency of a kept method, and a module initializer is always kept, so
+/// <see cref="WrapperMembers"/> or <see cref="InterfaceMembers"/>) and per other struct of that class, and
+/// <see cref="RegisterGolibTypes"/> below lists golib's own. Both trimmers honor a dynamic dependency of a kept method, and a module initializer is always kept, so
 /// nothing executes at run time. An interface adapter registers itself on its CONSTRUCTOR (its wrapped field and its
 /// constructors, the two things golib reads of one), so an adapter a program never builds costs nothing. An attribute
 /// on the TYPE does not do this: measured, Native AOT ignores it for this flow.
@@ -32,10 +32,10 @@ namespace go;
 /// <para>
 /// golib's reflection sites carry <c>UnconditionalSuppressMessage</c> with <see cref="RegisteredTypeJustification"/>
 /// or <see cref="RegisteredGenericJustification"/>. What keeps the justification true: GenTests' registry guard (every
-/// type the generator generates for is registered), GolibTests' corpus guard (every Go type and adapter in a loaded
+/// type the generator generates for is registered), GolibTests' corpus guard (every Go type, struct and adapter in a loaded
 /// converted assembly is registered), and at run time <see cref="GoFieldMetadata"/>, which refuses by name a struct
-/// whose fields are missing. An assembly with no registration (hand-owned, or built before it) is kept whole under
-/// <c>TrimMode=partial</c> and is refused by that tripwire under a full trim, exactly as before.
+/// whose fields are missing. An assembly with no registration (one built before it) is trimmed
+/// like the others if it carries the IsTrimmable mark, and a struct of it that lost its fields is refused by that tripwire.
 /// </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)] public static class GoTypeRegistry
@@ -115,7 +115,10 @@ namespace go;
         "reference), which answers NotSupportedException under Native AOT (seat #18 census, site 2).";
 
     // golib's own Go types. Generic definitions are named open; GolibTests' registry guard lists what a closed
-    // instantiation gets under Native AOT (docs/PLAN-golib-full-trim.md, stage 2).
+    // instantiation gets under Native AOT (docs/PLAN-golib-full-trim.md, stage 2). List<T> is .NET's own: a reflection
+    // library such as Newtonsoft.Json builds one for a consumer's list or array. Native AOT for Linux drops that constructor
+    // from a plain .NET program too, and only go.* packages kept whole had saved it. Without this line, trimming them would
+    // stop a program that worked.
     [ModuleInitializer]
     [DynamicDependency(StructMembers, typeof(@string))]
     [DynamicDependency(StructMembers, typeof(sstring))]
@@ -128,5 +131,6 @@ namespace go;
     [DynamicDependency(WrapperMembers, typeof(map<,>))]
     [DynamicDependency(WrapperMembers, typeof(channel<>))]
     [DynamicDependency(WrapperMembers, typeof(ж<>))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor, typeof(System.Collections.Generic.List<>))]
     internal static void RegisterGolibTypes() { }
 }

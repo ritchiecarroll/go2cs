@@ -250,7 +250,7 @@ func TestModuleCachePreflightNamesMissingDependency(t *testing.T) {
 		t.Fatalf("a module requiring an absent dependency converted")
 	}
 
-	if !strings.Contains(err.Error(), "preflight") || !strings.Contains(err.Error(), "example.test/absent") {
+	if !strings.HasPrefix(err.Error(), "go2cs could not download example.test/absent@v1.0.0, so nothing was converted.") {
 		t.Errorf("the refusal is not the preflight naming example.test/absent:\n%v", err)
 	}
 

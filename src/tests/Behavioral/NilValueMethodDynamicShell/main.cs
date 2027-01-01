@@ -209,6 +209,8 @@ internal static void main() {
     var nqʗ1 = nq;
     @try("error with a pointer receiver, nil", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func30")] () => viaError(nqʗ1.OrTypedNil()));
     @try("error with a pointer receiver, non-nil", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func31")] () => viaErrorAssert(Ꮡ(new quiet("d"))));
+
+    genericCalls();
 }
 
 } // end main_package

@@ -425,6 +425,8 @@ The fold now covers `uint64` **and** both native-width spellings — Go `uint` r
 
 The cast is spelled `nuint` for both native-width targets rather than naming the target: it is the primitive C# native unsigned type, and it converts implicitly to golib's `uintptr` struct and to a generated wrapper over `uintptr` alike — so one spelling covers `uint`, `uintptr`, and named types over either, with no target-name synthesis. The `uint64` emission is untouched (it already had an implicit conversion from `ulong`). The `unchecked(…)` wrapper makes the constant narrowing legal without a warning; `wholeExprIsCastOfType` peels it, so enclosing paths still recognize the cast (see [Native and Narrow Integer Types](native-and-narrow-integers.md)). (Guarded by the same `ConstSubexprOverflow` behavioral test, extended with a named-`uintptr` `Word` type plus plain `uintptr`/`uint`/`uint64` elements of the beyond-int64 shape, values verified vs Go.)
 
+**A shift, quotient or remainder of a step past int32 folds under every unsigned target.**<!-- 2026-12-28 --> A sum or a product that leaves `int` is an error in C#, but a shift drops the high bits with no message: `x == 4096*15<<16` compared a `uint32` with a negative `int`, and was false for the value that Go finds equal. An expression of integer literals alone with such a step now folds to its value, `x == unchecked((uint32)(4026531840UL))`. A literal shifted by itself keeps its operators, since it carries the type (`(uint32)3 << 30`), an expression whose steps all fit in `int` keeps them (`1024 * 3 << 4`), and so does a step beside a `long` (`(4294967296L) - 2`). A right shift of such an expression by 32 or more folds too: C# takes the count modulo 32, so `65536<<7>>38` was 131072 where Go has 0. (Guarded by the same `ConstSubexprOverflow` behavioral test, `shiftedSteps`, and by `TestShiftOfAStepPastInt32Folds`.)
+
 See [Named Numeric Types and Constant Contexts](named-numeric-types.md#named-numeric-types-and-constant-contexts) for how these interact with native-int and named numeric types. See also [example](https://github.com/ritchiecarroll/go2cs/tree/master/src/archived/Examples/Manual%20Tour%20of%20Go%20Conversions/basics/numeric-constants).
 
 ## `string()` of an untyped constant reference hops through the default type
@@ -968,6 +970,11 @@ D h = (D)(int16)((0x7F00).Rsh((uint64)40));
 
 - **A named untyped constant shifts as an `int64`.** With `const big = 1 << 62`, `var c1 int8 = big >> 60`
   is `(int8)(((int64)(big)).Rsh((uint64)60))`.
+- **A named constant that a `uint32` does not hold is shifted as it is**, and the result takes the type: with
+  `const past = 1<<40 + 5`, `var u1 uint32 = past >> 9` is `(uint32)(past >> 9)`. The cast stood on the operand
+  before, `(uint32)past >> 9`, and dropped the bits the shift was about to bring down. So is every named constant
+  that is shifted by 32 or more into a defined type over `uint32`: `var u4 M = less >> 40` is `(M)(uint32)(less >> 40)`,
+  since C# takes the count of a 32-bit shift modulo 32.<!-- 2026-12-28 -->
 - **Where C# already computes Go's value the Go text stays.** A count below the operand's width
   (`300 >> 8`, `0x100000000 >> 40`), and a 64-bit target, whose cast widens the operand before the shift:
   `var b int64 = 300 >> 40` is `((int64)300 >> 40)`.

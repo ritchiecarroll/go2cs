@@ -97,8 +97,17 @@
   <ItemGroup Condition="'$(GoTargetOS)' != 'darwin' or '$(GoCgoGoldenArch)' != 'Arm64'">
     <Compile Remove="GoCgoWrappers.darwin-arm64.golden.cs" />
   </ItemGroup>
+  <!-- windows' golden is per architecture the same way. The packages have no windows/arm64 build, so the hosted
+       windows-11-arm leg runs the windows/amd64 one, but its process is arm64 and so are the C libraries it loads. -->
+  <ItemGroup Condition="'$(GoCgoGoldenArch)' == 'Arm64'">
+    <Compile Remove="GoCgoWrappers.windows.golden.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(GoCgoGoldenArch)' != 'Arm64'">
+    <Compile Remove="GoCgoWrappers.windows-arm64.golden.cs" />
+  </ItemGroup>
   <ItemGroup Condition="'$(GoTargetOS)' != '' and '$(GoTargetOS)' != 'windows'">
     <Compile Remove="GoCgoWrappers.windows.golden.cs" />
+    <Compile Remove="GoCgoWrappers.windows-arm64.golden.cs" />
     <Compile Remove="GoCgoWrapperTypes.windows.cs" />
     <!-- cgo S6's poll guard: it drives internal/poll's Windows displacement through a real overlapped read, so it is a
          Windows-only file (DESIGN-cgo-phase3-marshaling 21.8), not a skip on every other flavour. -->
@@ -115,6 +124,7 @@
     <Compile Remove="LinuxRawSyscallR2Tests.cs" />
     <Compile Remove="LinuxPipelineEnvironmentTests.cs" />
     <Compile Remove="LinuxSignalMaskTests.cs" />
+    <Compile Remove="LinuxSignalThreadTests.cs" />
     <Compile Remove="LinuxSigpipeTests.cs" />
     <Compile Remove="LinuxSyscallClockTests.cs" />
     <Compile Remove="LinuxSyscallTransitionTests.cs" />
@@ -422,6 +432,11 @@
          them only through whole ECDH/ECDSA operations, never at the limb edges of fiat's input
          contract. The differential against BigInteger does, through the package's public element API. -->
     <ProjectReference Include="..\..\core\crypto\internal\fips140\nistec\fiat\crypto.internal.fips140.nistec.fiat.csproj" />
+
+    <!-- BigmodDifferentialTests: Nat.montgomeryMul (bigmod/nat_impl.cs) is hand-owned in place of Go's assembly rows,
+         and an RSA operation reaches it at the sizes of RSA only. The differential against BigInteger reaches the
+         edges, through the package's public API. -->
+    <ProjectReference Include="..\..\core\crypto\internal\fips140\bigmod\crypto.internal.fips140.bigmod.csproj" />
 
     <!-- TestExecutionOutputCapTests: same reason, one tier up. The hand-owned Phase-4 test HOST has
          no _test.go anywhere and no behavioral test can reach it — a converted suite exercises it

@@ -160,6 +160,14 @@ func stringLiteralRendersAsGoString(token, operand string) bool {
 	return ok
 }
 
+// rendersAsStringSpan reports whether operand, the text of expr, is a string literal in its plain form, a `"…"u8` span.
+func rendersAsStringSpan(expr ast.Expr, operand string) bool {
+	literal, ok := ast.Unparen(expr).(*ast.BasicLit)
+
+	return ok && literal.Kind == token.STRING && hoistedLiteralName(literal) == "" &&
+		strings.HasSuffix(strings.TrimRight(operand, ")"), `"u8`) && !stringLiteralRendersAsGoString(literal.Value, operand)
+}
+
 // byteArrayStringLiteral emits a byte-array-backed C# @string holding the EXACT bytes of `decoded` —
 // `((@string)(new byte[]{ 0xNN, ... }))`. Used for a Go string holding raw bytes a C# string/u8
 // literal would mangle (byte tables, blobs); the @string's byte indexing (`s[i]`) then matches Go.

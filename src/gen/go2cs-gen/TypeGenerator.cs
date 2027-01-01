@@ -65,7 +65,8 @@ public class TypeGenerator : ISourceGenerator
         // The types found by rule this Execute has generated for (see the byRule gate below).
         HashSet<ISymbol> ruleSelectedTypes = new(SymbolEqualityComparer.Default);
 
-        // Every type this Execute generates for, registered for trimming in its package class (EmitGoTypeRegistrations).
+        // Every type this Execute generates for, and every other struct of a package class, registered for trimming in its
+        // package class (EmitGoTypeRegistrations).
         Dictionary<(string packageNamespace, string packageName), List<(string typeOf, string members)>> registrations = new();
         HashSet<ISymbol> registeredTypes = new(SymbolEqualityComparer.Default);
 
@@ -824,7 +825,7 @@ public class TypeGenerator : ISourceGenerator
                             ShellTypeParameters = genericInterface ?
                                 interfaceDeclaration.TypeParameterList!.Parameters.Select(parameter => parameter.Identifier.Text).ToArray() :
                                 [],
-                            ShellConstraintClauses = genericInterface ? interfaceDeclaration.ConstraintClauses.ToString() : "",
+                            ShellConstraintClauses = genericInterface ? ShellConstraints(interfaceDeclaration, semanticModel) : "",
                             EmitAssertOverload = shellEligible && !genericInterface,
                             UsingStatements = usingStatements
                         }
@@ -872,6 +873,24 @@ public class TypeGenerator : ISourceGenerator
             }
         }
 
+        // The structs nothing is generated for: a hand-written mirror of a kernel or Windows record, a handle, a key. A
+        // pointer to one is golib's ж<T>, which reads the fields of T, and a trimmed Native AOT program had lost those of
+        // internal/syscall/unix's SiginfoChild: every os/exec start on Linux ended the program.
+        foreach (TypeDeclarationSyntax packageStruct in goTypeFinder.PackageStructs)
+        {
+            if (context.Compilation.GetSemanticModel(packageStruct.SyntaxTree).GetDeclaredSymbol(packageStruct) is not INamedTypeSymbol structSymbol || !registeredTypes.Add(structSymbol))
+                continue;
+
+            string packageClassName = packageStruct.GetParentClassName();
+            (string, string) packageKey = (packageStruct.GetNamespaceName(), packageClassName[..^PackageSuffix.Length]);
+
+            if (!registrations.TryGetValue(packageKey, out List<(string typeOf, string members)>? entries))
+                registrations[packageKey] = entries = [];
+
+            string typeParameters = structSymbol.TypeParameters.Length == 0 ? "" : $"<{new string(',', structSymbol.TypeParameters.Length - 1)}>";
+            entries.Add(($"{packageStruct.Identifier.Text}{typeParameters}", "StructMembers"));
+        }
+
         EmitGoTypeRegistrations(context, emittedHintNames, registrations);
         EmitGoZeroFactories(context, emittedHintNames, goZeroFactories);
         EmitAssertHostAttributes(context, emittedHintNames, assertHosts);
@@ -912,7 +931,8 @@ public class TypeGenerator : ISourceGenerator
     }
 
     // The trimming registry (docs/PLAN-golib-full-trim.md, stage 2): ONE empty module initializer per package class,
-    // carrying a [DynamicDependency] per Go type this generator generated for, with the members golib reflects over
+    // carrying a [DynamicDependency] per Go type this generator generated for and per other struct of the package class,
+    // with the members golib reflects over
     // (golib's GoTypeRegistry). Both trimmers keep a kept method's dynamic dependencies, and a module initializer is
     // always kept, so a full trim keeps every Go type's fields, constructors and the rest; nothing runs at load. An
     // attribute on the TYPE does not do this (measured: Native AOT ignores it for golib's flow). It sits inside the
@@ -1912,5 +1932,25 @@ public class TypeGenerator : ISourceGenerator
 
         fallbackMembers.UnionWith(interfaceMembers);
         return fallbackMembers;
+    }
+
+    // A generic interface's `where` clauses for its shells, which stand in a file of their own: by symbol, since the source text
+    // names another package's constraint through that file's alias (`where V : arith.Vec<V, E>`), which the shells' file has not
+    // (CS0246). A constraint that does not resolve here, one that another generator writes, keeps the text.
+    private static string ShellConstraints(InterfaceDeclarationSyntax declaration, SemanticModel semanticModel)
+    {
+        ITypeParameterSymbol[] parameters = (semanticModel.GetDeclaredSymbol(declaration) as INamedTypeSymbol)?.TypeParameters.ToArray() ?? [];
+
+        return parameters.SelectMany(parameter => parameter.ConstraintTypes).All(resolves) ?
+            ImplementGenerator.GetGenericConstraintClause(parameters).TrimStart() :
+            declaration.ConstraintClauses.ToString();
+
+        static bool resolves(ITypeSymbol type) => type switch
+        {
+            IErrorTypeSymbol => false,
+            INamedTypeSymbol named => named.TypeArguments.All(resolves),
+            IArrayTypeSymbol array => resolves(array.ElementType),
+            _ => true
+        };
     }
 }

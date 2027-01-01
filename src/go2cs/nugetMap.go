@@ -221,6 +221,9 @@ type nugetMapDecision struct {
 	// converted), and the exact package version it is pinned to.
 	applied        bool
 	packageVersion string
+
+	// The go2cs release its newest package is for, where that alone is why it is not applied; empty under -debug, which says all.
+	builtFor string
 }
 
 // resolveNuGetMappings decides every module, in module-path order, against the sources and the lock:
@@ -425,6 +428,11 @@ func formatNuGetMapReport(decisions []nugetMapDecision, warnings []string, sourc
 
 		if !decision.mapped {
 			fmt.Fprintf(&report, "  %s  ->  (unmapped)  %s\n", subject, decision.note)
+			continue
+		}
+
+		if decision.builtFor != "" {
+			fmt.Fprintf(&report, "  %s  ->  converted from its source: its newest package is for go2cs %s, not for this one\n", subject, decision.builtFor)
 			continue
 		}
 

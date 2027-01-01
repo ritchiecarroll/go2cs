@@ -243,6 +243,14 @@ func (v *Visitor) applyTypedNilPointerBox(value ast.Expr, rendered string) strin
 		return v.applyTypedNilUnsafePointerBox(valueType, v.unsafePointerExprNeverRendersNull(value), rendered)
 	}
 
+	if v.needsStatedType(valueType) {
+		if _, isPointer := v.paramPointerType(valueType); isPointer {
+			rendered = v.withPointerBoundaryAccessor(value, rendered)
+		}
+
+		return v.statedForInterface(value, v.applyTypedNilContainerBox(value, rendered))
+	}
+
 	if typedNilContainerAccessorFor(valueType) != "" {
 		return v.applyTypedNilContainerBox(value, rendered)
 	}

@@ -109,12 +109,12 @@ internal static void main() { GoFrame ᒐ = default; try {
     });
     var bʗ2 = b;
     @try("an index past the end", [GoFunc("main.func2")] () => {
-        nint i = size;
+        nint i = len(bʗ2);
         _ = bʗ2[i];
     });
     var bʗ3 = b;
     @try("a bound past the end", [GoFunc("main.func3")] () => {
-        nint i = unchecked((nint)(5368709121L));
+        nint i = len(bʗ3) + 1;
         _ = bʗ3.slice(0, i);
     });
 

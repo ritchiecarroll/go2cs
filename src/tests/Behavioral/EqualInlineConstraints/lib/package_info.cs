@@ -153,21 +153,21 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛBack {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static B Do<B, A, BΔConv_B>(this Back<B, A, BΔConv_B> c) where BΔConv_B : struct, Conv_BΔshape<B, A, B> => lib_package.Do⁔<B, A, BΔConv_B>(c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static B Do<B, A, BΔConv_B>(this Back<B, A, BΔConv_B> c) where BΔConv_B : struct, Conv_BΔshape<B, A, B> => lib_package.Do⁔<B, A, BΔConv_B>(c);
 }
 partial class libᴛBox {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Grow<T, TΔadd_T>(this ref Box<T, TΔadd_T> b, T x) where TΔadd_T : struct, add_TΔshape<T, T> => lib_package.Grow⁔<T, TΔadd_T>(ref b, x);
 }
 partial class libᴛConv {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static B Do<A, B, BΔConv_B>(this Conv<A, B, BΔConv_B> c) where BΔConv_B : struct, Conv_BΔshape<B, A, B> => lib_package.Do⁔<A, B, BΔConv_B>(c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static B Do<A, B, BΔConv_B>(this Conv<A, B, BΔConv_B> c) where BΔConv_B : struct, Conv_BΔshape<B, A, B> => lib_package.Do⁔<A, B, BΔConv_B>(c);
 }
 partial class libᴛIDs {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string ID<T, TΔIDs_T>(this IDs<T, TΔIDs_T> n) where T : /* interface{~int} */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new() where TΔIDs_T : struct, IDs_TΔshape<T> => lib_package.ID⁔<T, TΔIDs_T>(n);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string ID<T, TΔIDs_T>(this IDs<T, TΔIDs_T> n) where T : /* interface{~int} */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new() where TΔIDs_T : struct, IDs_TΔshape<T> => lib_package.ID⁔<T, TΔIDs_T>(n);
 }
 partial class libᴛNamed {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name<T, TΔNamed_T>(this Named<T, TΔNamed_T> n) where TΔNamed_T : struct, Named_TΔshape<T> => lib_package.Name⁔<T, TΔNamed_T>(n);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Name<T, TΔNamed_T>(this Named<T, TΔNamed_T> n) where TΔNamed_T : struct, Named_TΔshape<T> => lib_package.Name⁔<T, TΔNamed_T>(n);
 }
 partial class libᴛPair {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static T Sum<T, TΔnext_T>(this Pair<T, TΔnext_T> p) where T : /* num */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new() where TΔnext_T : struct, next_TΔshape<T, T> => lib_package.Sum⁔<T, TΔnext_T>(p);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static T Sum<T, TΔnext_T>(this Pair<T, TΔnext_T> p) where T : /* num */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new() where TΔnext_T : struct, next_TΔshape<T, T> => lib_package.Sum⁔<T, TΔnext_T>(p);
 }
 // </MethodForwarders>

@@ -101,6 +101,10 @@ public class CrossPackagePromotedForwarderTests
                 // A value-receiver method.
                 public static string Name(this Inner i) => "";
 
+                // A method that reports its caller, and its box form (RecvForwarderNoInliningTests).
+                [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+                public static void Report(this Inner i) { }
+
                 // A pointer-receiver method as the converter emits it, with RecvGenerator's twin.
                 [GoRecv] public static void Set(this ref Inner i, int n) { }
 
@@ -943,6 +947,21 @@ public class CrossPackagePromotedForwarderTests
         // Containment: the package class gains nothing, so same-package output stays what it was.
         foreach (string name in new[] { "Name(", "Set(", "Reset(", "Unix(", "Read(", "Close(", "lower(", "secret(", "Leak(" })
             Assert.IsFalse(package.Contains($" {name}"), $"'{name}' must be minted into the sibling class only, never into the package class");
+    }
+
+    // `struct{ *log.Logger }`: the forwarder of a promoted method that reports its caller, and its box form, carry the marks that
+    // keep .NET from inlining the Go function that calls them (J542). Name's, beside them, does not.
+    [TestMethod]
+    public void TheForwarderOfAPromotedCallerReportingMethodIsMarked()
+    {
+        (_, string sibling) = Split(GeneratedFor(GenerateClean(Consumer), "Direct"), "mainᴛDirectᴛxpkg");
+        string[] lines = sibling.Split('\n');
+
+        foreach (string line in lines.Where(line => line.Contains(" Report(this ")))
+            StringAssert.Contains(line, "MethodImplOptions.NoInlining), global::System.Security.DynamicSecurityMethod] ");
+
+        Assert.AreEqual(2, lines.Count(line => line.Contains(" Report(this ")), sibling);
+        Assert.IsFalse(lines.Any(line => line.Contains(" Name(this ") && line.Contains("NoInlining")), sibling);
     }
 
     [TestMethod]

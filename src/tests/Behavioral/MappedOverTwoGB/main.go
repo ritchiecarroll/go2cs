@@ -113,8 +113,9 @@ func main() {
 	fmt.Println("count and compare", bytes.Count(b, []byte{200}), bytes.Compare(b[1<<32+64:], b[1<<31+64:3<<30+64]))
 	fmt.Println("crc32", crc32.ChecksumIEEE(b[1<<31-64:]))
 	try("a length past the address space", func() { _ = unsafe.Slice((*uint64)(unsafe.Pointer(&b[0])), 1<<61) })
-	try("an index past the end", func() { i := size; _ = b[i] })
-	try("a bound past the end", func() { i := size + 1; _ = b[:i] })
+	// From len and not from the constant: Go on arm64 names a constant index past 31 by a wrong number.
+	try("an index past the end", func() { i := len(b); _ = b[i] })
+	try("a bound past the end", func() { i := len(b) + 1; _ = b[:i] })
 
 	if err := syscall.Munmap(b); err != nil {
 		fmt.Println(err)
