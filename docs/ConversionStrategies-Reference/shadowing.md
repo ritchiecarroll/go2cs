@@ -1816,7 +1816,7 @@ package loads none of its metadata.
 var q = new reflect.Eqs(new map<global::go.TransitiveImportNameCollision.inner.reflect_package.ΔEquals, nint>{[1] = 2});
 ```
 
-<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/dot.cs:10 -->
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/dot.cs:11 -->
 ```csharp
 var e = new Equalities(new map<global::go.reflect_package.Type, global::go.reflect_package.Value>{});
 ```
