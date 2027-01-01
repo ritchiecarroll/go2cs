@@ -7989,12 +7989,13 @@ Tracked in [#155](https://github.com/ritchiecarroll/go2cs/issues/155).
 `slice bounds out of range [:-9223372036854775803]` where Go says
 `slice bounds out of range [:9223372036854775813] with capacity 3`. The same for a `uint` and a `uintptr`. The panic is a
 `runtime.Error` in both, and no bound that Go accepts is refused. An index `s[i]` has the same fault where the type of `i` is
-a type parameter, `func at[I ~int | ~uint64](s []int, i I) int { return s[i] }`; an index of any other type is named as in Go.
+a type parameter, `func at[I ~int | ~uint64](s []int, i I) int { return s[i] }`, in 1.26.12.3 too; an index of any other type is
+named as in Go.
 In a generic function over `S ~[]E` the text of `s[a:]`
 and `s[:b]` has a place too many as well, for a bound of any type: `[-3::]` where Go says `[-3:]`.
 
-**Fix.** Convert the module again with go2cs 1.26.12.3 or later. **Workaround.** Do not compare the text; `recover` and a test for
-`runtime.Error` work.
+**Fix.** Convert the module again with go2cs 1.26.12.3 or later; the index of a type parameter's type needs a go2cs after
+1.26.12.3. **Workaround.** Do not compare the text; `recover` and a test for `runtime.Error` work.
 <!-- 2026-12-26 (R): from Go's test/fixedbugs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md); measured at 41428c7ddc,
      windows/amd64, JIT. 2026-12-27 (P1): cured with golib's SliceBound; row UnsignedSliceBounds.
      2026-12-28 (P1): the index of a type parameter's type, found in the review of that cure (SliceBound.Index); row
