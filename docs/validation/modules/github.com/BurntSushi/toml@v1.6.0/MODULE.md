@@ -7,7 +7,7 @@ Both sides of every reading were built with `-tags purego,safe,noasm`; the conve
 
 | Package | Matched | Disclosed | Input digest | Proof |
 |:--|--:|--:|:--|:--|
-| `github.com/BurntSushi/toml` | 1174 | 1 | `sha256-b3a0a9ed4bed6d441f536453f3f9a19c663350384e8e37a0853181425f8356b8` | [index.md](index.md) |
+| `github.com/BurntSushi/toml` | 1174 | 1 | `sha256-1abc17f818e09dfd9bfda1577b7ff2c695c9313ccdfc0ef18f7a59e70b7b76f1` | [index.md](index.md) |
 
 **Total: 1174 matched · 1 disclosed** across 1 package(s).
 

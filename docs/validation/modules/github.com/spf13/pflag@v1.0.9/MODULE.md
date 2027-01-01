@@ -7,7 +7,7 @@ Both sides of every reading were built with `-tags purego,safe,noasm`; the conve
 
 | Package | Matched | Disclosed | Input digest | Proof |
 |:--|--:|--:|:--|:--|
-| `github.com/spf13/pflag` | 177 | 0 | `sha256-75eefedcfdca2de398fc86de02d234defc5d9b53a39e1f7e1f72225d41cf906a` | [index.md](index.md) |
+| `github.com/spf13/pflag` | 177 | 0 | `sha256-2ee8dac0a45360162124d3c81e881c18f4e51ee1f0901ca381cd4dc6bd2138a0` | [index.md](index.md) |
 
 **Total: 177 matched · 0 disclosed** across 1 package(s).
 

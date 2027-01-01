@@ -7,7 +7,7 @@ Both sides of every reading were built with `-tags purego,safe,noasm`; the conve
 
 | Package | Matched | Disclosed | Input digest | Proof |
 |:--|--:|--:|:--|:--|
-| `github.com/google/uuid` | 54 | 0 | `sha256-ee9d4ae98105c425b437f5657ed08f83d715f739088a11b0feb81d8a5deead04` | [index.md](index.md) |
+| `github.com/google/uuid` | 54 | 0 | `sha256-67d9332ddbcb1be26be69e511c9f03520a915ee651887065ec93f1ee1d0afd64` | [index.md](index.md) |
 
 **Total: 54 matched · 0 disclosed** across 1 package(s).
 

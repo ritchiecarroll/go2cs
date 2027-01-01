@@ -7,6 +7,6 @@ Both sides of every reading were built with `-tags purego,safe,noasm`; the conve
 
 | Package | Matched | Disclosed | Input digest | Proof |
 |:--|--:|--:|:--|:--|
-| `github.com/joho/godotenv` | 43 | 0 | `sha256-3e985d9cea33dd67ed54f4788d1e3f05b2ab4a1bf1b4e987d5e32a40cb56c11a` | [index.md](index.md) |
+| `github.com/joho/godotenv` | 43 | 0 | `sha256-cf094086348215bc89635b23cab52813fd02948d9533e0cf266fbf077641b721` | [index.md](index.md) |
 
 **Total: 43 matched · 0 disclosed** across 1 package(s).
