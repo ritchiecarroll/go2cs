@@ -529,6 +529,7 @@ A method is spelled at every call and in every type that has it, a parameter onl
 ```go
 type source[T any] interface{ T() T }
 ```
+<!-- source: src/tests/Behavioral/MethodNamedLikeTypeParameter/main.cs.target:7-9 -->
 ```csharp
 partial interface source<ΔT> {
     ΔT T();
