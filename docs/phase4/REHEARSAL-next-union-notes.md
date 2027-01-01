@@ -541,3 +541,6 @@ NOT yet (COORD names each): G J658 J662 (joined with P5's J581 by G), C3 f1ff2ea
 SEAT READY with reader's word by Sat Jan 2 24:00Z; then I close the branch; candidate about Sun 04:00Z as claude/c1-candidate-1-26-12-4, two fixed points: library converted anew on all targets = committed; all goldens converted anew, P2's seven stale Performance programs (src/tests/Performance) among them. P1's join with P2 and P6 by Sat 12:00Z with P3's word or not at all: a round of its own. 
 claude/c1-union-third e05d43f4b6 = 4f84620644 + i9 8754738f54 (option A; comes out if native parts are red because of it). When un16 ends: ff c1-gt to it, then un17.sh, plus libraries again.
 Asked COORD: converter pieces by Sat 20:00Z; C2's J632 sentence; who writes version/NEWS.
+
+## 2027-01-01 20:45Z (clock about)
+un16: libraries 0/0, 127 of 129 rows EQUAL (two compare no output), on 92019f953e. un17.sh runs on e05d43f4b6 (c1-gt). Old converters in h/ deleted (kept un15 un17 rr cand4): rebuild from commits if needed. Disk 8.0 GB.
