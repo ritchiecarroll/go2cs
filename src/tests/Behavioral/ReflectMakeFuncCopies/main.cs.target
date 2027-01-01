@@ -4,6 +4,7 @@ namespace go;
 
 using fmt = fmt_package;
 using reflect = reflect_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -33,7 +34,7 @@ partial struct deep {
     public ж<nint> P;
 }
 
-internal static void main() {
+internal static partial void main() {
     var same = [GoFunc("main.func1")] (vals aΔ1) => aΔ1;
     var x = array<nint>([1, 2, 3]);
     ref var s = ref heap<S>(out var Ꮡs);
@@ -105,7 +106,7 @@ internal static void main() {
     @in[0] = 5;
     var evalᴛ1 = o.CanSet();
     fmt.Println("call", o, o2, @in.Clone(), evalᴛ1);
-    func([GoFunc("main.func8")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] () => { GoFrame ᒐ = default; try {
         ref var z = ref heap<array<nint>>(array<nint>([1, 2]), out var Ꮡz);
         defer(mk<Action<array<nint>>, Action<array<nint>>>([GoFunc("main.func8.1")] (vals aΔ5) => {
             fmt.Println("deferred", aΔ5[0], Ꮡz.Value.Clone());

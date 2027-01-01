@@ -133,14 +133,11 @@ internal static shared_R0 shared<T, PΔshared_P>(ж<T> p)
     return (shared_R0)(((any)(p).OrTypedNilOf())?._<shared_R0>());
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string textˢ = "text"u8;
-
 internal partial struct main_u /*dyn*/ {
     /*embed*/ internal cell cell;
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var p = ref heap<pair>(out var Ꮡp);
     p = new pair(new nint[]{1, 2}.array());
     ref var c = ref heap<cell>(out var Ꮡc);
@@ -205,7 +202,7 @@ internal static void main() {
     fmt.Println(pointee(Ꮡp2, setP), pointee(Ꮡc2, setC), p2.Clone(), c2.ΔClone());
     fmt.Println(arrayOf(array<nint>([1, 2]), 100), arrayOf(new pair[]{p.Clone(), p.Clone()}.array(), new pair(new nint[]{100}.array(2))));
     fmt.Println(boxed(new box<nint>(array<nint>([1, 2])), 100), boxed(new box<pair>(new pair[]{p.Clone(), p.Clone()}.array()), new pair(new nint[]{100}.array(2))));
-    fmt.Println(moved(p), moved(c), moved(textˢ));
+    fmt.Println(moved(p), moved(c), moved((@string)"text"));
 
     var sl = slice<nint>([1, 2]);
     var ps = Ꮡp;
