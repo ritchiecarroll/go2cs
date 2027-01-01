@@ -245,7 +245,7 @@ means a [golib](#the-golib-runtime-library) type or function implements it at ru
   src/tests/Behavioral/PanicRecover/PanicRecover.cs.target:16,28#32103d · src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:75#4f87df ·
   src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:11,32,74,77#76c2f0 · src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:5#5f67f9 ·
   src/tests/Behavioral/StructPromotion/StructPromotion.cs.target:30#3e7716 · src/core/io/io.cs:84#df5e5e ·
-  src/tests/Behavioral/ReflectValueSingles/ReflectValueSingles.cs.target:41#64aa80 + src/core/reflect/type.cs:1237#61f25e + src/core/golib/GoReflect.cs:19#9c197b ·
+  src/tests/Behavioral/ReflectValueSingles/ReflectValueSingles.cs.target:41#64aa80 + src/core/reflect/type.cs:1234#61f25e + src/core/golib/GoReflect.cs:19#9c197b ·
   src/tests/Behavioral/PointerToPointer/PointerToPointer.go:25#c3ddc3 + PointerToPointer.cs.target:24,32#78f549 + src/core/golib/ж.cs:1117#3d6147 ·
   src/tests/Behavioral/ClosureSelfShadowCapture/main.cs.target:22#fb95b4 · src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:80,97#be1df4 ·
   src/core/math/dim_asm.cs:11#710d59 · src/core/unicode/utf8/utf8.cs:20#83c559 (the Comments row: placement is best effort, see the Comments section)
@@ -322,7 +322,7 @@ Go types such as `slice<T>`, `@string` (Go's `string`) and `ж<T>` (Go's pointer
 runtime library every converted project uses: see [The golib Runtime Library](#the-golib-runtime-library).
 
 <!-- sources, in row order (behavioral paths under src/tests/Behavioral/): GoCallVariations/GoCallVariations.cs.target:53#51e395; UnsafeOperations/UnsafeOperations.cs.target:26#216378; GoCallVariations.cs.target:37#201bcf and UnsafeOperations.cs.target:26#216378; NilPointerValueReceiverCall/main.cs.target:56#ab0ed0; ReservedNameShadows/main.cs.target:40#2637bd, src/core/bufio/bufio_test.cs:11#7868e5; ExprSwitch/ExprSwitch.cs.target:106#61b3ba, MultiFileInitOrder/a_first.cs.target:11#70e40c; GoCallVariations.cs.target:15#4eac1e; src/core/errors/join.cs:20#a521f0 (heap-moved value parameter: AddressOfParamWrite/main.cs.target:50-51#2aa7b7); GoCallVariations.cs.target:20#4be793, ChannelRendezvous/main.cs.target:22#073f72, InitOrderTupleSpecs/main.cs.target:8#8f2783, src/core/time/linux/package_info.cs:198#16fcf7; src/core/net/linux/conf.cs:82#bc922a, src/core/internal/strconv/atoi.cs:261-262#a94661; SStringTwinPilot/main.cs.target:23#034d50; src/core/database/sql/package_info.cs:13#b75403;
-src/core/errors/join.cs:7#200dca, ExprSwitch.cs.target:27#81f5dd (also src/core/flag/flag.cs:1120#a8d8ac), ChannelRendezvous/main.cs.target:23#210966; AnyStringLitChanSend/main.cs.target:46#07de54, GoCallVariations.cs.target:35#6193c1, ChannelRendezvous/main.cs.target:24#cd4d47; GoCallVariations.cs.target:10#e0e8ae; ChannelCapLen/main.cs.target:31#2585d6, AnonymousStructs/AnonymousStructs.cs.target:40#af46cf; src/core/io/fs/sub.cs:79#6201ad, ExprSwitch.cs.target:91#7667f8, src/core/strings/iter.cs:48#810daf; ExprSwitch.cs.target:245#743672; AppendOfMake/AppendOfMake.cs.target:65#39ae11; src/core/errors/join.cs:40#46725d, CaptureHoistThroughConversion/main.cs.target:34#81928d;
+src/core/errors/join.cs:7#200dca, ExprSwitch.cs.target:27#81f5dd (also src/core/flag/flag.cs:1120#a8d8ac), ChannelRendezvous/main.cs.target:23#210966; AnyStringLitChanSend/main.cs.target:46#07de54, GoCallVariations.cs.target:35#6193c1, ChannelRendezvous/main.cs.target:24#cd4d47; GoCallVariations.cs.target:10#e0e8ae; ChannelCapLen/main.cs.target:31#2585d6, AnonymousStructs/AnonymousStructs.cs.target:40#af46cf; src/core/io/fs/sub.cs:79#6201ad, ExprSwitch.cs.target:91#7667f8, src/core/strings/iter.cs:47#810daf; ExprSwitch.cs.target:245#743672; AppendOfMake/AppendOfMake.cs.target:65#39ae11; src/core/errors/join.cs:40#46725d, CaptureHoistThroughConversion/main.cs.target:34#81928d;
 DefinedTypeOverInterface/package_info.cs:74#c8300a; GenericTypeNameCompanion/main.cs.target:17#e2ad19; GenericTypeInstantiation/GenericTypeInstantiation.cs.target:45#f1c413 and AnonymousInterfaces/AnonymousInterfaces.cs.target:38#eed889; AdapterNameInterfaceCollision/main.cs.target:25#b09b5a; GoCallVariations.cs.target:44#1baedb; GoCallVariations.cs.target:45#f6bd07; UnsafeOperations.cs.target:4#8d3d6c and 23; src/core/strings/strings.cs:19#4df4b0; src/core/strings/export_test.cs:8#4db4a3 and strings_test.cs:26#ee31f6.
 Box kinds: src/core/golib/ж.ElemRefBox.cs:43#cb86e8, ж.FieldRefBox.cs:127#be4b34, ж.NativeBox.cs:41#764098, ж.NativeArrayBox.cs:54#d45d21 derive from ж<T>; ж.SliceHeaderBox.cs:592#7fb36b, ж.HeaderSliceBox.cs:55#0a77f2, ж.StringHeaderBox.cs:45#99e583 derive from it through ж.HeaderViewBox.cs:30#1ed616.
 appendꓸꓸꓸ: InterfaceCasting/InterfaceCasting.cs.target:279#b7f5f6 (Funcꓸꓸꓸ: BlankIdentifierCollision/main.cs.target:73#c69f13).
@@ -4861,7 +4861,7 @@ a stack-only pack of the arguments that, for a spread call `f(s...)`, carries th
 The parameter is renamed with a `ʗp` suffix, which marks an incoming parameter the body redeclares, so
 the body can declare the Go name `xs` as a slice ([Names and Glyphs](#reading-converted-code-names-and-glyphs)).
 <!-- A type-parameter element type has no legal alias name and keeps `params variadic<T>`. -->
-<!-- The ʗp suffix is also used for a boxed VALUE parameter (src/go2cs/convFuncLit.go:942#b268ee, :991#0e4ad6, :1081#075a45), so it is not glossed as "pack"; glyph table: this page's Reading Converted Code section (#reading-converted-code-names-and-glyphs). -->
+<!-- The ʗp suffix is also used for a boxed VALUE parameter (src/go2cs/convFuncLit.go:956#b268ee, :1005#0e4ad6, :1095#075a45), so it is not glossed as "pack"; glyph table: this page's Reading Converted Code section (#reading-converted-code-names-and-glyphs). -->
 
 <!-- source: src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.go:10-19 -->
 ```go
@@ -7267,8 +7267,8 @@ VariadicPackPassThrough/VariadicPackPassThrough.go:11 `for i := range xs {`
 -> .cs.target:12 `foreach (var i in range(len(xs))) {`.
 The string control: src/go2cs/rangeIndexOnly_test.go:281 `expect("overString", "foreach (var (i, _) in str)")`;
 the nil pointer: :261 `expect("overNilPointer", "foreach (var i in range(nilp, 4))")`. -->
-<!-- The count range: src/go2cs/visitRangeStmt.go:994-995 `case isArrayPointee && rangedThroughPointer && derefdValue:`
-then `foreach (%s%s in range(%s%d))`, and :1017 `foreach (%s%s in range(%s, %d))` for a pointer held in a variable.
+<!-- The count range: src/go2cs/visitRangeStmt.go:1003-1004 `case isArrayPointee && rangedThroughPointer && derefdValue:`
+then `foreach (%s%s in range(%s%d))`, and :1026 `foreach (%s%s in range(%s, %d))` for a pointer held in a variable.
 src/go2cs/rangeIndexOnly_test.go:267 `expect("overPointerParam", "foreach (var i in range(/* p */ 2))")` and :269
 `expect("setAll", "foreach (var i in range(/* b */ 4))")`; src/go2cs/rangeNilPointerArray_test.go:24
 `func TestRangeOverPointerArrayValueIsCountRange(t *testing.T) {`; the behavioral PointerArrayRange ranges a nil
@@ -7481,6 +7481,68 @@ internal static partial void rangeSliceClosure() {
 }
 ```
 
+<!-- 2027-01-01 (P4, J627): the owner chose the foreach form, COORD 20270101T145125Z. Reference rule:
+     labels-and-loop-variables.md, "A loop over an iterator that only yields is a plain foreach". -->
+**An iterator that only yields becomes a C# iterator, and a loop over it a plain `foreach`.** When an iterator's
+function literal uses `yield` only to pass a value and stop on `false`, it converts to a method with `yield return`.
+The converted function returns `iter.Iterator(...)`, which is the Go sequence function over it, so code that stores,
+passes or calls the iterator sees the same value as before:
+
+<!-- source: src/tests/Behavioral/IteratorForeach/main.go:21-29 -->
+```go
+func (s *Stack) All() iter.Seq[int] {
+	return func(yield func(int) bool) {
+		for i := len(s.items) - 1; i >= 0; i-- {
+			if !yield(s.items[i]) {
+				return
+			}
+		}
+	}
+}
+```
+<!-- source: src/tests/Behavioral/IteratorForeach/main.cs.target:20-27 -->
+```csharp
+public static iter.Seq<nint> All(this ж<Stack> Ꮡs) {
+    return iter.Iterator(All_func1);
+    [GoFunc("(*Stack).All.func1")] IEnumerable<nint> All_func1() {
+        for (nint i = len(Ꮡs.Value.items) - 1; i >= 0; i--) {
+            yield return Ꮡs.Value.items[i];
+        }
+    }
+}
+```
+<!-- source: src/tests/Behavioral/IteratorForeach/main.go:255-264 -->
+```go
+func find(want int) (int, bool) {
+	for i := range Count(10) {
+		for j := range Count(10) {
+			if i*10+j == want {
+				return i + j, true
+			}
+		}
+	}
+	return 0, false
+}
+```
+<!-- source: src/tests/Behavioral/IteratorForeach/main.cs.target:233-242 -->
+```csharp
+internal static (nint, bool) find(nint want) {
+    foreach (var i in Count(10)) {
+        foreach (var j in Count(10)) {
+            if (i * 10 + j == want) {
+                return (i + j, true);
+            }
+        }
+    }
+    return (0, false);
+}
+```
+
+The loop takes this form when it calls such a function directly. A function with a `defer` or `recover`, an iterator
+that does anything else with `yield` (keeps it, passes it on, calls it twice for one value, goes on after `false`),
+one that sends or receives on a channel, and a loop over a variable, a field or a method value all keep the forms
+below ([Reference](ConversionStrategies-Reference/labels-and-loop-variables.md#a-loop-over-an-iterator-that-only-yields-is-a-plain-foreach)).
+
 <!-- Reference rules: labels-and-loop-variables.md, "A range-over-func loop converts to a call of its iterator", "A `return` in a range-over-func body stores the results and returns after the call", "A jump out of a range-over-func body stores a code and is finished after the call" and "A range-over-func loop with a `defer` or a body that can block keeps the `foreach` form". The named/generic Seq rule of the kept form (.Invoke, spelled-out type arguments) stays in generic-constraints.md. -->
 **Range over a function becomes a call of the iterator.** In Go, an iterator is a function that takes a
 `yield` callback and calls it once per value. A generic named Go func type such as `Seq[V]` becomes a C#
@@ -7568,7 +7630,7 @@ with Go's own message. So does an iterator that recovers a panic of the body and
 function. `nextᴛ1 = -1` records that the body returned, and `Break()` stops the iterator. After the call,
 the function returns the stored results. Here `pairs(n)` yields an index and a string:
 
-<!-- source: src/tests/Behavioral/RangeFuncLoweredShapes/main.go:65-72 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredShapes/main.go:67-74 -->
 ```go
 func find2(n int, want int) (int, string) {
 	for i, s := range pairs(n) {
@@ -7579,7 +7641,7 @@ func find2(n int, want int) (int, string) {
 	return -1, ""
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredShapes/main.cs.target:81-102 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredShapes/main.cs.target:82-103 -->
 ```csharp
 internal static partial (nint, @string) find2(nint n, nint want) {
     nint retᴛ1 = default;
@@ -7614,7 +7676,7 @@ continues the outer loop: code 1 is `continue` of the outermost loop, and code 2
 yields the numbers below `n`, and `seen` is shared with the lambdas through its box `Ꮡseen`
 ([Pointers](#pointers)):
 
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:45-58 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:47-60 -->
 ```go
 func continueOuter(n int) []int {
 	var seen []int
@@ -7631,7 +7693,7 @@ Outer:
 	return seen
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:51-81 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:52-82 -->
 ```csharp
 internal static partial slice<nint> continueOuter(nint n) {
     ref var seen = ref heap<slice<nint>>(out var Ꮡseen);
@@ -7680,7 +7742,7 @@ cannot await an `async` body. A comment above the loop names which of the two re
 stay a `foreach` too, such as one whose body calls `recover()`
 ([the full list](ConversionStrategies-Reference/labels-and-loop-variables.md#a-range-over-func-loop-converts-to-a-call-of-its-iterator)):
 
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.go:216-221 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.go:222-227 -->
 ```go
 func keptDefer() (out []int) {
 	for v := range count(3) {
@@ -7689,7 +7751,7 @@ func keptDefer() (out []int) {
 	return
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:362-370 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:365-373 -->
 ```csharp
 internal static slice<nint> /*out*/ keptDefer() { slice<nint> @out = default; GoFrame ᒐ = default; try {
     // range over func on a coroutine: defer in body

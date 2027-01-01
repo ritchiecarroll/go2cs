@@ -2647,6 +2647,33 @@ where it is in C#.
      (*HashTrieMap[...]).iter, OnceValue oncefunc.cs:116#702888 in sync.OnceValue.func1 for oncefunc.go:66. Hand-written files carry
      [module: GoManualConversion]. -->
 
+## <a id="in-a-foreach-over-an-iterator-a-trace-has-two-frames-fewer"></a>In a loop that is a plain `foreach` over an iterator, a stack trace has two frames fewer
+<!-- 2027-01-01 (P4, J627; the owner chose the foreach form, COORD 20270101T145125Z). Measured beside go1.26.12,
+     linux/amd64, Release, with runtime.Callers in the body of a loop in main.use: Go main.use-range1, main.count.func1,
+     main.use, main.main; go2cs main.use-range1, main.main. IteratorForeach holds the panic-in-the-iterator row. -->
+
+From go2cs 1.26.12.4, a loop over an iterator that only yields converts to a plain `foreach`
+([Conversion Strategies](ConversionStrategies.md#loops-range-and-labels)).
+
+**Symptom.** A stack trace read inside such a loop's body has fewer frames than Go's. Go lists the body
+(`main.use-range1`), the iterator (`main.count.func1`), the function that holds the loop (`main.use`) and its caller.
+go2cs lists the body and the caller. So `runtime.Caller(1)` in the body reports the function that called the loop's
+function, where Go reports the iterator.
+
+**What stays right.** A panic's message, and the file, line and name of the body's frame. Two kinds of build give
+that frame the name of the function that holds the loop (`main.use`), where Go gives the body's own
+(`main.use-range1`): a Native AOT publish, and a build for the experimental [M:N scheduler](AsyncTwins.md).
+
+**In optimized code a panic inside the iterator loses its line too.** Once .NET has optimized a hot loop, it may inline
+the iterator, and the trace then has the loop's line but no iterator frame and no line in it, as with any converted
+function that .NET inlines. `DOTNET_TieredPGO=0`, or `<TieredPGO>false</TieredPGO>` in the project, keeps them, and
+makes the program slower ([Tuning](Tuning.md#net-runtime-settings)).
+
+**Cause.** The loop body is C# in the enclosing method, and the iterator is not on the stack while the body runs.
+
+**Workaround.** A test that compares a whole stack with Go's leaves these two frames out. Code that reads a caller's
+frame can take its name and line before the loop.
+
 ## <a id="inside-a-range-over-func-loop-kept-as-a-foreach-runtimecaller-names-the-enclosing-function"></a>Inside a range-over-func loop kept as a `foreach`, `runtime.Caller` names the enclosing function
 <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T081124Z, from P4's pre-freeze inventory (COORD inbox
      20261130T080938Z-P4.md, item 4): the departure was written only in the Reference's Limits paragraph. The row

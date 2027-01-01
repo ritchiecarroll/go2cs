@@ -88,6 +88,9 @@ performance comparison's current table, measured on one Windows machine (an AMD 
 - **Tight loops.** On `win-x64`, slice-indexing and floating-point loops ran as fast under Native AOT as under the JIT. On a
   pointer-heavy loop, Native AOT took about a quarter longer than the JIT, and on recursive function calls nearly twice as
   long. Native AOT has no dynamic profile-guided optimization or on-stack replacement to tune a hot loop as it runs.
+- **Loops over iterators.** From go2cs 1.26.12.4, a `foreach` over a converted iterator runs at about half the speed of
+  1.26.12.3's form under Native AOT: 4.2 against 2.1 ns a value on `linux-x64`, and 26 against 13 in loops of three
+  values. Where such a loop is hot, prefer the JIT, under which a long loop over an iterator ran at about the old speed.
 - **Strings.** On `win-x64`, a loop that builds and converts strings took about 4 times as long under Native AOT as under
   the JIT, and one that matches string literals about twice as long.
 - **Maps.** On `win-x64`, converted map code ran faster than Go under the JIT, ReadyToRun and Native AOT, and fastest

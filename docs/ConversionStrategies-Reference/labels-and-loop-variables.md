@@ -676,7 +676,7 @@ at landing: 570 behavioral packages, and exactly one non-`int` range operand in 
 is re-measured by a guard. -->
 
 ## An index-only range over a slice or array reads no element
-<!-- src/go2cs/visitRangeStmt.go:926 `} else if (isSlice || isArray) && valExpr == "_" {` and :1019
+<!-- src/go2cs/visitRangeStmt.go:935 `} else if (isSlice || isArray) && valExpr == "_" {` and :1028
 `foreach (%s%s in range(%s(%s)))` (the length call spelled by `v.golibCall("len")`); src/core/golib/builtin.cs:2429 `public static nint len<T>(in slice<T> slice)`,
 :2439 `public static nint len<T>(in sslice<T> slice)`, :2389 `public static nint len<T>(in array<T> array)`. -->
 Go's index-only range (`for i := range s`, `for i, _ := range s`, or `for range s`) reads the length once and
@@ -725,8 +725,8 @@ A pointer receiver is the value it addresses (`this ref T b`). Either would rang
 pointer and faults where Go ranges `N` times. Neither needs evaluating, because with at most one iteration variable and
 a constant length Go does not evaluate the range operand at all. So each ranges the count itself, `range(/* p */ N)`, a
 pointer to a named array type included; the box overload, which cannot bind a `ref` (CS0411), is never asked to.
-<!-- src/go2cs/visitRangeStmt.go:994-995 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
-`foreach (%s%s in range(%s%d))`, and :1017 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
+<!-- src/go2cs/visitRangeStmt.go:1003-1004 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
+`foreach (%s%s in range(%s%d))`, and :1026 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
 with range clause: "if at most one iteration variable is present and len(x) is constant, the range expression is
 not evaluated". Ruled 2026-10-25 (COORD, H's diagnosis of C2's H12 finding): before it a nil pointer parameter or
 receiver faulted at `range(p)`; runtime's pageBits.setAll and image/jpeg's differ are the corpus sites. src/core/golib/RangePairs.cs:87
@@ -817,7 +817,7 @@ foreach (var _ᴛ1 in range((~bΔ1).N)) {
 Tuple positions are unaffected — `foreach (var (_, data) in …)` keeps the true C# discard. A range-over-func loop
 converted to a call of its iterator has no `foreach` variable: its body is a lambda that takes the value as a
 parameter, `(nint _) =>`, which the body may assign.
-<!-- src/tests/Behavioral/RangeFuncFrameNames/main.go:62 `for range count(1) {` -> main.cs.target:53
+<!-- src/tests/Behavioral/RangeFuncFrameNames/main.go:64 `for range count(1) {` -> main.cs.target:54
      `seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("f-range1")] (nint _) => {`; C# treats a lone `_` lambda parameter as a named parameter. -->
 Guarded by the `RangeStatements` behavioral test (blank int-range and blank channel-range, each with a body blank assignment; the compile phase is the guard — a `_`-named iteration variable is CS1656).
 
@@ -913,13 +913,38 @@ With the operand snapshotted, `array<T>`'s enumerator reads LIVE storage and nee
 
 Guarded two ways: `ArrayRangeSnapshot` (behavioral, output-compared against `go run`) mutates the container mid-loop across the array value, named-array, struct-field, nested-array, array-of-named-slices, `=`-form, mutable-range-var and aliased-element shapes, with the pointer, slice and index-only arms as controls that must NOT copy; `ArrayRangeAllocationTests` (`GolibTests`) asserts the enumerator's zero bytes with the boxing interface path as its nonzero control, the snapshot's zero on BOTH meters (object count and CLR bytes) with `Clone()` as the counted control that makes those zeros mean something, and the array-of-slices copy that must share its backing rather than throw.
 
+## A loop over an iterator that only yields is a plain `foreach`
+An **iterator function** is a function with one unnamed result named `iter.Seq` or `iter.Seq2`. It qualifies when:
+it has no `defer` or `recover`; every `return` gives `nil`, a qualifying function literal or a call of another
+qualifying function, and at least one gives a value; and in each literal the only uses of `yield` are
+`if !yield(x) { return }`, `if !yield(x) { break }` of the loop that is the literal's last statement, and a final
+`yield(x)` statement. The literal may not call `yield` from a nested literal or a range-over-func body, may not
+send, receive, `select` or range over a channel, and may not take the address of a variable it shares with the
+enclosing function. A literal that declares a variable the converter boxes keeps the lambda form, because a C#
+iterator cannot hold a `ref` local across `yield return`.
+
+The literal converts to a local method returning `IEnumerable<T>`, or `IEnumerable<(K, V)>`, with `yield return`;
+a bare `return` becomes `yield break`. The function returns `iter.Iterator(X_func1)` or `iter.Iterator2(X_func1)`,
+golib's [`PullSeq`](../../src/core/golib/runtime/PullSeq.cs), which is a Go sequence function, so every other use of
+the value is unchanged. `runtime.FuncForPC` and `reflect.Value.Pointer` of it report the literal's Go name.
+
+A `for … range` over a **direct call** of a qualifying function becomes `foreach`. The qualifying set is computed
+over all loaded packages before any file converts, so a call into another package converts too. A value whose
+iterator was built by an earlier go2cs release has no iterator form, and `GetEnumerator` runs it on a coroutine.
+
+Two frames that Go lists are missing from a trace read in the loop's body, the iterator's and the enclosing
+function's ([Known issues](../KnownIssues.md#in-a-foreach-over-an-iterator-a-trace-has-two-frames-fewer)). In
+optimized code the JIT may also inline the iterator's `MoveNext`, and a panic inside it then keeps only the loop's line.
+A loop variable that holds an array is copied, as in the other loop forms. The behavioral test `IteratorForeach` holds
+these forms.
+
 ## A range-over-func loop converts to a call of its iterator
 `for k, v := range seq { body }` converts to `seq((k, v) => { body })`: the loop is a call of the iterator, and
 the loop body is the lambda the iterator receives as `yield`. Go's own compiler lowers the statement the same
 way (`cmd/compile/internal/rangefunc/rewrite.go`), so the body runs on the ranging goroutine and the iterator
 runs as an ordinary call.
 
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.go:141-153 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.go:147-159 -->
 ```go
 func closuresInBody() int {
 	var fs []func() int
@@ -935,7 +960,7 @@ func closuresInBody() int {
 	return total
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:209-233 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:212-236 -->
 ```csharp
 internal static partial nint closuresInBody() {
     ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
@@ -1060,7 +1085,7 @@ enclosing function. The converter writes what Go's lowering writes: the body sto
 `nextᴛN = -1`, and returns `rangeᴛN.Break()`. After `rangeᴛN.Exit()`, `if (nextᴛN == -1)` returns from the
 function.
 
-<!-- source: src/tests/Behavioral/RangeFuncLoweredShapes/main.go:65-72 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredShapes/main.go:67-74 -->
 ```go
 func find2(n int, want int) (int, string) {
 	for i, s := range pairs(n) {
@@ -1071,7 +1096,7 @@ func find2(n int, want int) (int, string) {
 	return -1, ""
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredShapes/main.cs.target:81-102 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredShapes/main.cs.target:82-103 -->
 ```csharp
 internal static partial (nint, @string) find2(nint n, nint want) {
     nint retᴛ1 = default;
@@ -1166,7 +1191,7 @@ code for the jump in `nextᴛN` and returns `rangeᴛN.Break()`, which stops the
 at the outermost. `continue` of loop `N` is code `2N-1` and `break` of loop `N` is code `2N`. The loop the jump
 names tests its code after the inner call, sets `nextᴛN` back to 0, and returns `Continue()` or `Break()`:
 
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:45-58 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:47-60 -->
 ```go
 func continueOuter(n int) []int {
 	var seen []int
@@ -1183,7 +1208,7 @@ Outer:
 	return seen
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:51-81 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:52-82 -->
 ```csharp
 internal static partial slice<nint> continueOuter(nint n) {
     ref var seen = ref heap<slice<nint>>(out var Ꮡseen);
@@ -1228,7 +1253,7 @@ outermost converted loop the jump crosses, the code is tested and the jump is wr
 body: `goto L` for a `goto`, and `goto break_L` or `goto continue_L` for a labeled `break` or `continue` of an
 ordinary loop:
 
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:96-108 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:98-110 -->
 ```go
 func gotoOut(n int) (found string) {
 	for i := range count(n) {
@@ -1244,7 +1269,7 @@ Done:
 	return found + "!"
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:153-188 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:154-189 -->
 ```csharp
 internal static partial @string /*found*/ gotoOut(nint n) {
     @string found = default;
@@ -1289,7 +1314,7 @@ Done:
 **A `goto` to the loop's own label.** Go runs the loop statement again. The label stays, on a block that holds
 the converted loop, and the test after `Exit()` jumps to it:
 
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:129-141 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:131-143 -->
 ```go
 func restart(n int) []int {
 	var seen []int
@@ -1305,7 +1330,7 @@ Again:
 	return seen
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:228-255 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:229-256 -->
 ```csharp
 internal static partial slice<nint> restart(nint n) {
     ref var seen = ref heap<slice<nint>>(out var Ꮡseen);
@@ -1342,7 +1367,7 @@ loop, or stand inside one. A converted loop inside a kept loop reaches the kept 
 other label: a negative code, then `goto continue_L` or `goto break_L` after the outermost converted loop, in the
 body of the `foreach`:
 
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:256-273 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:258-275 -->
 ```go
 func keptOuter(n int) (seen []int) {
 Outer:
@@ -1363,7 +1388,7 @@ Outer:
 	return seen
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:478-517 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:479-518 -->
 ```csharp
 internal static partial slice<nint> /*seen*/ keptOuter(nint n) { slice<nint> seen = default; GoFrame ᒐ = default; try {
 Outer:
@@ -1438,7 +1463,7 @@ and the nests that mix the two forms, `keptOuter`, `keptInner` and `threeMixed`)
 Two kinds of loop are not converted to a call. Each stays a `foreach` over golib's `range` helper, which runs
 the iterator on a second goroutine, and each gets a comment that names the reason:
 
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.go:216-221 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.go:222-227 -->
 ```go
 func keptDefer() (out []int) {
 	for v := range count(3) {
@@ -1447,7 +1472,7 @@ func keptDefer() (out []int) {
 	return
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:362-370 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:365-373 -->
 ```csharp
 internal static slice<nint> /*out*/ keptDefer() { slice<nint> @out = default; GoFrame ᒐ = default; try {
     // range over func on a coroutine: defer in body
