@@ -39,6 +39,7 @@ commit. With `--known` it prints only what differs from `known.txt`. The program
 | `ovm.py <first> <programs> <layouts>` | The same structs as variables and elements, seen as bytes, with pointers moved to a field | 100 to 280 |
 | `places.py <first> <count> [layouts]` | The places in a random struct: their numbers, `==` and map entries of pointers made in seven ways, stores through one and loads through the other; see below | 1 to 12 |
 | `reflarm.py <first> <count> [layouts]` | The library through a POINTER to a random struct: `%v`, binary, json, xml, gob, DeepEqual, and reflection's stores and addresses. Line by line, as `places.py` | 1 to 14 on 2026-12-28, 11,089 checks |
+| `initgen.py <first> <count> [hidden]` | Package variables over three files and two packages, whose initializers say when they run (issue 105). `hidden`: methods behind an interface read variables too, which Go's order does not track; programs `inithid`, `initpat`, `initmap` are that case by hand | 1 to 16, 100 to 139, hidden 200 to 239 on 2027-01-01 |
 | `embi.py` | Every interface of Go's library embedded in a struct, by value, through a pointer, one struct further up and under a defined type | 182 interfaces |
 | `embs.py` | Every other type of the library with methods, by value and by pointer, with the number of its methods | 652 types |
 
@@ -84,7 +85,7 @@ and ends at the first function that has a `defer` where another one further up h
 
 ## Hand-written programs
 
-`programs` holds 313 modules, most of a single file, written for one question each, in December 2026. The names say little.
+`programs` holds 316 modules, most of a single file, written for one question each, in December 2026. The names say little.
 What they ask about:
 
 - arrays: copies, addresses of elements and fields, slices of arrays, arrays in structs, maps, channels and interfaces;
