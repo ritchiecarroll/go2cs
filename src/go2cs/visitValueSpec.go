@@ -2017,6 +2017,10 @@ func (v *Visitor) typedTupleElementConversion(declared, actual types.Type, name 
 		return narrowed
 	}
 
+	if moved, ok := v.foreignStructMoveCall(declared, actual, name); ok {
+		return moved
+	}
+
 	return name
 }
 

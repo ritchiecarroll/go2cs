@@ -39,8 +39,8 @@ import (
 //   - neither is generic, and neither is this package's own type (a local side hosts the operator);
 //   - every field is exported. An unexported field of another package is out of this package's
 //     reach in C# as it is by name in Go, and that pair keeps its cast, which names the site;
-//   - no field's type holds an unnamed struct type: each package lifts its own C# type for one, and
-//     the function would need a second conversion per field.
+//   - an unnamed struct type that a field's type holds is one C# type on both sides (foreignStructsShareLifts).
+//     Each package can lift its own for one, and the function would need a second conversion per field.
 func (v *Visitor) foreignPairStructConversion(callExpr *ast.CallExpr) (string, bool) {
 	if len(callExpr.Args) != 1 {
 		return "", false
@@ -61,6 +61,10 @@ func (v *Visitor) foreignPairStructConversion(callExpr *ast.CallExpr) (string, b
 
 	if target == nil || source == nil {
 		return v.foreignDefinedStructConversion(tv.Type, arg)
+	}
+
+	if !v.foreignStructsShareLifts(target.Obj().Pkg(), source.Obj().Pkg(), target) {
+		return "", false
 	}
 
 	if types.Identical(target, source) {
@@ -195,7 +199,8 @@ func (v *Visitor) foreignDefinedStructConversion(targetType types.Type, arg ast.
 	case local(source) || local(target):
 		v.recordStructConversion(target, source)
 		converted = cast(climbed(), target)
-	case v.foreignLiteralStruct(source) == nil || v.foreignLiteralStruct(target) == nil:
+	case v.foreignLiteralStruct(source) == nil || v.foreignLiteralStruct(target) == nil,
+		!v.foreignStructsShareLifts(target.Obj().Pkg(), source.Obj().Pkg(), target):
 		return "", false
 	default:
 		called, ok := v.foreignPairFunctionCall(target, source, climbed)
@@ -245,8 +250,7 @@ func (v *Visitor) isStructLiteralType(named *types.Named) bool {
 }
 
 // foreignLiteralStruct returns t as a named struct type one side of a foreign pair can be: declared by
-// ANOTHER package with a struct type literal, not generic, every field exported and none holding an
-// unnamed struct type. Any other type answers nil.
+// ANOTHER package with a struct type literal, not generic, every field exported. Any other type answers nil.
 func (v *Visitor) foreignLiteralStruct(t types.Type) *types.Named {
 	if t == nil {
 		return nil
@@ -275,14 +279,60 @@ func (v *Visitor) foreignLiteralStruct(t types.Type) *types.Named {
 	}
 
 	for i := 0; i < structType.NumFields(); i++ {
-		field := structType.Field(i)
-
-		if !field.Exported() || typeHoldsUnnamedStruct(field.Type()) {
+		if !structType.Field(i).Exported() {
 			return nil
 		}
 	}
 
 	return named
+}
+
+// foreignStructsShareLifts reports whether every unnamed struct type that a field of t's struct holds, behind a pointer, a
+// map or a func type as well, is the same C# type in the packages a and b, which each declare a struct with those fields.
+// One package has one C# type for it, and two have one when both name the same package's lift. The empty struct is golib's
+// everywhere.
+func (v *Visitor) foreignStructsShareLifts(a, b *types.Package, t types.Type) bool {
+	if a == b {
+		return true
+	}
+
+	structType, ok := t.Underlying().(*types.Struct)
+
+	if !ok {
+		return false
+	}
+
+	for field := range structType.Fields() {
+		if !everyUnnamedStruct(field.Type(), func(held *types.Struct) bool {
+			inA, nameInA := v.liftNamedIn(a, held)
+			inB, nameInB := v.liftNamedIn(b, held)
+
+			return isEmptyStructType(held) || inA != nil && inA == inB && nameInA == nameInB
+		}) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// liftNamedIn is the lift that the C# of another package names for st: its own, or that of the first of its imports that has
+// one (importedStructLiftSource, asked for that package).
+func (v *Visitor) liftNamedIn(pkg *types.Package, st *types.Struct) (*types.Package, string) {
+	if owner, name, _ := v.liftUsedBy(pkg, st); owner != nil {
+		return owner, name
+	}
+
+	imports := slices.Clone(pkg.Imports())
+	slices.SortFunc(imports, func(a, b *types.Package) int { return strings.Compare(a.Path(), b.Path()) })
+
+	for _, imported := range imports {
+		if owner, name, _ := v.liftUsedBy(imported, st); owner != nil {
+			return owner, name
+		}
+	}
+
+	return nil, ""
 }
 
 // foreignPairFunctionName is the name of the function go2cs-gen writes for a pair with this target:
@@ -310,32 +360,34 @@ func foreignFunctionName(pkg *types.Package, typeName string) (string, bool) {
 // typeHoldsUnnamedStruct reports whether an unnamed struct type is written anywhere in t outside a
 // named type: t itself, or behind a pointer, slice, array, map, channel or function signature.
 func typeHoldsUnnamedStruct(t types.Type) bool {
-	switch typ := types.Unalias(t).(type) {
-	case *types.Struct:
-		return true
-	case *types.Pointer:
-		return typeHoldsUnnamedStruct(typ.Elem())
-	case *types.Slice:
-		return typeHoldsUnnamedStruct(typ.Elem())
-	case *types.Array:
-		return typeHoldsUnnamedStruct(typ.Elem())
-	case *types.Chan:
-		return typeHoldsUnnamedStruct(typ.Elem())
-	case *types.Map:
-		return typeHoldsUnnamedStruct(typ.Key()) || typeHoldsUnnamedStruct(typ.Elem())
-	case *types.Signature:
-		return tupleHoldsUnnamedStruct(typ.Params()) || tupleHoldsUnnamedStruct(typ.Results())
-	}
-
-	return false
+	return !everyUnnamedStruct(t, func(*types.Struct) bool { return false })
 }
 
-func tupleHoldsUnnamedStruct(tuple *types.Tuple) bool {
-	for i := 0; i < tuple.Len(); i++ {
-		if typeHoldsUnnamedStruct(tuple.At(i).Type()) {
-			return true
+// everyUnnamedStruct reports whether holds answers true for each unnamed struct type written so in t. The fields of such a
+// struct are not looked at.
+func everyUnnamedStruct(t types.Type, holds func(*types.Struct) bool) bool {
+	switch typ := types.Unalias(t).(type) {
+	case *types.Struct:
+		return holds(typ)
+	case *types.Pointer:
+		return everyUnnamedStruct(typ.Elem(), holds)
+	case *types.Slice:
+		return everyUnnamedStruct(typ.Elem(), holds)
+	case *types.Array:
+		return everyUnnamedStruct(typ.Elem(), holds)
+	case *types.Chan:
+		return everyUnnamedStruct(typ.Elem(), holds)
+	case *types.Map:
+		return everyUnnamedStruct(typ.Key(), holds) && everyUnnamedStruct(typ.Elem(), holds)
+	case *types.Signature:
+		for _, tuple := range []*types.Tuple{typ.Params(), typ.Results()} {
+			for param := range tuple.Variables() {
+				if !everyUnnamedStruct(param.Type(), holds) {
+					return false
+				}
+			}
 		}
 	}
 
-	return false
+	return true
 }

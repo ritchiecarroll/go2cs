@@ -644,14 +644,23 @@ public class ImplicitConvGenerator : ISourceGenerator
     // ForeignPairFunction names the conversion function of two struct types declared in referenced assemblies
     // and lists the members it copies, or returns null when this assembly cannot write it. The name is the
     // one the converter calls: the target's package name, the alias dot and the target's type name,
-    // `libꓸPitch`, read off the package class that holds the type. The members are the parameters of the
+    // `libꓸPitch`, read off the package class that holds the type; golib's EmptyStruct has none, `golibꓸEmptyStruct`. The members are the parameters of the
     // target's own constructor, in its order, so the function builds the target the way every conversion
     // operator does. Go converts between struct types only when their fields are identical, so each
     // parameter names a field of the source as well; a field this assembly cannot read (an unexported field
     // of another package, `internal` there) leaves no function to write.
     private static (string name, List<(string typeName, string memberName)> members)? ForeignPairFunction(INamedTypeSymbol sourceType, INamedTypeSymbol targetType, Compilation compilation)
     {
-        if (targetType.ContainingType is not { } targetPackage || !targetPackage.Name.EndsWith(PackageSuffix) || sourceType.IsGenericType || targetType.IsGenericType)
+        if (sourceType.IsGenericType || targetType.IsGenericType)
+            return null;
+
+        string package;
+
+        if (targetType.ContainingType is { } targetPackage && targetPackage.Name.EndsWith(PackageSuffix))
+            package = targetPackage.Name[..^PackageSuffix.Length];
+        else if (targetType.ToDisplayString(s_qualifiedFormat) == "global::go.EmptyStruct")
+            package = "golib";
+        else
             return null;
 
         IFieldSymbol[] sourceFields = sourceType.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsConst && !field.IsImplicitlyDeclared).ToArray();
@@ -671,7 +680,7 @@ public class ImplicitConvGenerator : ISourceGenerator
         List<(string typeName, string memberName)> members = constructor is null ? [] :
             constructor.Parameters.Select(parameter => (parameter.Type.ToDisplayString(s_qualifiedFormat), EscapeCsKeyword(parameter.Name))).ToList();
 
-        return ($"{targetPackage.Name[..^PackageSuffix.Length]}{TypeAliasDot}{targetType.Name}", members);
+        return ($"{package}{TypeAliasDot}{targetType.Name}", members);
     }
 
     // True when exactly one side of the pair is declared in ANOTHER assembly and that foreign side is

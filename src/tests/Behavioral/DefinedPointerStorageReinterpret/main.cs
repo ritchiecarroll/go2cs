@@ -75,6 +75,7 @@ internal static void main() {
     reflectArm();
     holderArm();
     layoutArm();
+    keptArm();
     genericArm();
     collectArm();
     childArm("nil");

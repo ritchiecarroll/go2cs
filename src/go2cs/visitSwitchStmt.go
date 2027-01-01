@@ -667,7 +667,14 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 				tagOperand, labelCast := exprVarName, ""
 
 				if tag != nil && !usePattenMatch && !tagNeedsAreEqual && ifaceLabelTag == "" {
-					if namedName, tagIsUnnamed, ok := v.namedUnnamedStructCase(tag, expr); ok {
+					if tagType, labelType := v.info.TypeOf(tag), v.info.TypeOf(expr); v.foreignUnnamedStructPair(tagType, labelType) {
+						// Neither type is this package's: the unnamed one goes through the pair's function (foreignUnnamedStructMove.go).
+						if isNamedStruct(tagType) {
+							v.markForeignStructMove(tagType, ast.Unparen(expr))
+						} else {
+							tagOperand, _ = v.foreignStructMoveCall(labelType, tagType, exprVarName)
+						}
+					} else if namedName, tagIsUnnamed, ok := v.namedUnnamedStructCase(tag, expr); ok {
 						if tagIsUnnamed {
 							tagOperand = "(" + namedName + ")" + exprVarName
 						} else {

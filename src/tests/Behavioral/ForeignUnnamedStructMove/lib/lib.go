@@ -31,3 +31,18 @@ type Row struct {
 		Tags  []string
 	}
 }
+
+// None and Unit have no fields: the unnamed type they move to and from is the empty struct.
+type None struct{}
+
+func (None) String() string { return "none" }
+
+type Unit struct{}
+
+// Done is a package variable of the unnamed type.
+var Done struct{}
+
+// Take has a parameter of a named type, Give a result of the unnamed one.
+func Take(n None) string { return n.String() }
+
+func Give() struct{} { return struct{}{} }

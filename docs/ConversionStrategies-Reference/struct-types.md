@@ -1616,8 +1616,9 @@ cast and its compile error, so none is silent:
 - a generic type on either side (*A struct conversion with a generic side calls golib's structcast* below);
 - an unexported field on either side (CS0030): it is `internal` to its own assembly, out of this package's reach
   in C# as it is by name in Go;
-- a field whose type holds an unnamed struct type: each package lifts its own C# type for it, and the function
-  would need a second conversion per field;
+- a field whose type holds an unnamed struct type for which the two packages have two C# types: the function would need
+  a second conversion per field. One package has one C# type for it, a package that uses its import's type has that one,
+  and `struct{}` is golib's `EmptyStruct` everywhere, so those take the function;
 - two target types of one name in two packages of one name (`a/lib.Pitch` and `b/lib.Pitch`), each converted
   from the same source type in one package: both functions are `libꓸPitch` with one parameter type (CS0111).
 
@@ -1630,8 +1631,8 @@ Go assigns a struct value to an unnamed struct type with the same fields, and ba
 ariga.io/atlas has `Start, End struct{ Line, Column, Byte int }` in one package, and another fills them with an
 `hcl.Pos` of a third. The unnamed type is a C# type that the first package's conversion declares, so here too neither
 side can be given an operator (CS1503, CS0029). The converter puts the pair's function around the value wherever Go
-assigns one: a field, an element, an assignment, a declaration with a type, an argument, a result, a send, and an
-operand of `==`.
+assigns one: a field, an element, an assignment, a declaration with a type, an argument, a result, a send, a map's key, a
+range clause that assigns, a `case`, each result of a call or a two-value form, and an operand of `==`. A conversion to the unnamed type written out, `struct{ Line, Column, Byte int }(p)`, calls it too (CS0030).
 
 <!-- source: src/tests/Behavioral/ForeignUnnamedStructMove/main.go:30 -->
 ```go
@@ -1644,10 +1645,25 @@ return Ꮡ(new lib.Span(Name: "r", Start: libꓸSpan_Start(r.Start), End: libꓸ
 ```
 
 The conditions on the named type are those above. A named type of this package, or an unnamed type this package
-lifts itself, still has its operator. Not served, and a compile error as before: a call of several results moved as a
-whole, a map index, a `case`, a range clause that assigns, and an argument to a function value of a defined type.
-(Guarded by the `ForeignUnnamedStructMove` behavioral test and the `move` arms of
-`TestAStructConversionBetweenTwoForeignTypesCallsItsFunction`.)
+lifts itself, still has its operator.
+
+The empty struct is golib's `EmptyStruct` in every package, so another package's `type None struct{}` takes the function
+too, `golibꓸEmptyStruct(n)` the other way round. A literal is written as the named type's own:
+
+<!-- source: src/tests/Behavioral/ForeignUnnamedStructMove/empty.go:47-48 -->
+```go
+fmt.Println(h == holder{n: s, s: lib.None{}}, h.make(), lib.Take(s), lib.Take(struct{}{}), lib.Take(plain()))
+h.s, h.n = h.n, h.s
+```
+
+<!-- source: src/tests/Behavioral/ForeignUnnamedStructMove/empty.cs:73-74 -->
+```csharp
+fmt.Println(h == new holder(n: libꓸNone(s), s: golibꓸEmptyStruct(new lib.None())), h.make(), lib.Take(libꓸNone(s)), lib.Take(new lib.None()), lib.Take(libꓸNone(plain())));
+(h.s, h.n) = (golibꓸEmptyStruct(h.n), libꓸNone(h.s));
+```
+
+(Guarded by the `ForeignUnnamedStructMove` behavioral test, the `move` and `empty` arms of
+`TestAStructConversionBetweenTwoForeignTypesCallsItsFunction`, and `ForeignPairStructConversionTests`.)
 
 ### Two types written over other types convert through those
 charm.land/bubbletea declares `type KeyPressMsg Key` and `type KeyReleaseMsg Key`, and a program converts the one to

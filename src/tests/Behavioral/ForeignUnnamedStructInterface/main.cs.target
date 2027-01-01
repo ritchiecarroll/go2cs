@@ -127,6 +127,7 @@ internal static void main() {
     fmt.Println("nil pointer", k == nil, ((any)k) == nil);
 
     fields();
+    hidden();
 }
 
 } // end main_package
