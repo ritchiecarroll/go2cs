@@ -275,6 +275,7 @@ internal static void writes() {
     fmt.Println("wider", viaWider(slice<byte>("figs"u8)));
     var c = new channel<nint>(1);
     fmt.Println("kept", kept(slice<byte>("fig"u8), new map<@string, nint>{}, c), kept(slice<byte>("a"u8), default, c), kept(slice<byte>("b"u8), default, c), ᐸꟷ(c));
+    order();
 }
 
 } // end main_package

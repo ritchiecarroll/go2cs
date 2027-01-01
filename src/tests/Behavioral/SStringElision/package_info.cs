@@ -52,6 +52,7 @@ using System.Runtime.CompilerServices;
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
 [assembly: GoBoundedGoroutine("captures.cs", 75, 5, 0)]
 [assembly: GoBoundedGoroutine("captures.cs", 78, 5, 1)]
+[assembly: GoBoundedGoroutine("order.cs", 204, 5, 0)]
 [assembly: GoBoundedGoroutine("writes.cs", 118, 5, 0)]
 [assembly: GoBoundedGoroutine("writes.cs", 194, 5, 1)]
 
@@ -65,8 +66,9 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("captures.go", "captures.cs", "AAcUloKCgoKUqIKCgLiCgoKogpKClKiCkoKClKiCgqaCgoCSpoKCgoKUlIKCgoKCkJKmlIKCgsqggOaCgoKAgICCgpSCkIKAgICAgoKUkIKogoKAgJCCgoKUkIKmgoKCgqS0xqaCgoKCpoKUpoKCgvikgpTKgoKSgoKmqIKCgICQgoKUkIKClKiCgoCAkIKCgqaQgqiigoCAgIKktLSQgqiCgqaCgoKCgoKWgoKCpoKC", "15-15:1;25-25:1;31-31:1;31-31:1.1;37-40:1;46-50:1;48-48:1.1;62-62:1;79-79:1;93-93:1;99-104:1;105-109:2;116-121:1;128-135:1;141-145:1;171-171:1;183-187:1;197-203:1;210-217:1;244-244:1", "", "153=Invoke/1/1/7", "66:27", "58:44,59:9,171:44,172:9")]
 [assembly: GoPositionMap("main.go", "main.cs", "6oaCgoKogoKYgoKCgqiClpqSgq6Cgq6YmpiWmJiYlpqYmJaWlpiclpaWqoKqgoKogqiCqIKqgrqCpKSkqoKClKSkAAUSgqSkpKqCpKSmAAUSgoKqgoKqgqyCtoKCgqqCkoKClIKUgqaqkoKUgpSugoKUgpQ=", "80-80:1;113-113:2")]
+[assembly: GoPositionMap("order.go", "order.cs", "AAYQgICklIKCgpSCkpKCgqaigoKCgoKClKamooKClIKClKSkpqKCgpSCgpSkpKaigoKkgoKUlKaigoKCgpSCgpSk1qaygoKCgpSCgoKUpqaygoKCgoKUgoKCgpTYqIKCgoKS5oKCgoKSqKKCgqKCgpSCgpSoooKCpKSkpKaipKSkqKKCgpSkyqKCgoIACAg=", "165-169:1", "", "17=fig/4/5/1,breakSelect/1/1/1,fig/5/5/1,breakLabel/1/1/1")]
 [assembly: GoPositionMap("places.go", "places.cs", "AAcUgoKCgoKCpoCAooLmgoKCgoKCgoKCgoKCgoKSgoKKgoKCgoKCgqiCgoKCgoKUgoKCgpSCgpSCgpSogoKCgoKCkoKCgoKCkoKCgoKSgoKCooKCgqiCgqSkgoKkpKSkgoKUgrS0grTagoKSgpKCgoKCgoKCgoKCgoKCgoKCpoKCgoKCgoKCgoKCgoKCgoKCgg==")]
-[assembly: GoPositionMap("writes.go", "writes.cs", "AAwalqKCgoKogpCSooKClKiCgoKmlJSCgoKogoKCgoKoopKCgoKooraAgKaygoKCgpSUqIKCgoKCgoKCqIKCgrCAgJKCgoKoooKCgoKCgoKCpoCA5oKCgoKCgoKCgoKCgoKCgqiigoKU5qiCgoKCgqKCgoKUgoKCqKKCgoCAkoKogoKCgoKogoKCgoKCgpSCgoKCppS0poKCgoKCgoKCkoKCkpKSkoKCgoKC", "25-25:1;26-30:2;105-105:1;164-169:1;180-180:1;219-219:1", "", "", "", "211:58,212:9")]
+[assembly: GoPositionMap("writes.go", "writes.cs", "AAwalqKCgoKogpCSooKClKiCgoKmlJSCgoKogoKCgoKoopKCgoKooraAgKaygoKCgpSUqIKCgoKCgoKCqIKCgrCAgJKCgoKoooKCgoKCgoKCpoCA5oKCgoKCgoKCgoKCgoKCgqiigoKU5qiCgoKCgqKCgoKUgoKCqKKCgoCAkoKogoKCgoKogoKCgoKCgpSCgoKCppS0poKCgoKCgoKCkoKCkpKSkoKCgoKCgg==", "25-25:1;26-30:2;105-105:1;164-169:1;180-180:1;219-219:1", "", "", "", "211:58,212:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -85,6 +87,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct config {}
+    [GoValueClone("@in")] internal partial struct declareStruct_h {}
     [GoLocalName("key")] internal partial struct maps_key {}
     internal partial struct reader {}
     [GoValueClone("@in")] internal partial struct viaPointer_h {}
@@ -120,6 +123,7 @@ public static partial class main_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class mainᴛreader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<byte> change(this ref reader r) => main_package.change⁔(ref r);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool yes(this ref reader r) => main_package.yes⁔(ref r);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void next(this ref reader r) => main_package.next⁔(ref r);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string changed(this ref reader r) => main_package.changed⁔(ref r);

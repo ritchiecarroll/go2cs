@@ -525,7 +525,7 @@ switch (ᐧ) {
 case {} when exprᴛ1 == "get"u8: { … }
 ```
 
-A local outlives its statement, so its bytes must also be safe from every other name they have: a method that owns the buffer, a second slice of the array, another goroutine. `viewMayGoStale` walks the statements from the conversion on, in the order they run, round a loop twice. A call, a channel operation, an `append` or `copy`, and a store to anything but a map or a local variable whose address nobody takes count as a write. A read after one makes the local an `@string`, a copy:
+A local outlives its statement, so its bytes must also be safe from every other name they have: a method that owns the buffer, a second slice of the array, another goroutine. `viewMayGoStale` walks the statements from the conversion on, in the order they run, round a loop twice. A `break` or a `continue` takes what was written along to where it jumps. All labels of a `switch` run before its `default`, and all values of a `select` before it waits. A call, a channel operation, a `close`, an `append` or `copy`, and a store to anything but a map or a local variable whose address nobody takes count as a write. A read after one makes the local an `@string`, a copy:
 
 ```go
 b := r.buf
