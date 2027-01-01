@@ -264,12 +264,17 @@ func readInlineArrayStamp(packageInfoFile string) (inlineArrayStamp, bool) {
 }
 
 // lookupInlineArrayStamp reads an IMPORTED package's record from its converted package_info.cs, reporting false when the
-// package has not been converted into this output root (or is reached through a published assembly, whose metadata
-// carries no record at I0). A variable so a test can stand in for converted dependencies.
+// package has not been converted into this output root. A variable so a test can stand in for converted dependencies.
 var lookupInlineArrayStamp = func(importPath string, options Options) (inlineArrayStamp, bool) {
 	info, ok := getImportPackageInfo([]string{importPath}, options)[importPath]
 
-	if !ok || info.Err != nil || info.TargetDir == "" || info.NuGetSubstitution != nil {
+	// A module that comes as a NuGet package: its description has the record (stdlibmeta.Collect).
+	if ok && info.NuGetSubstitution != nil {
+		lines, described := info.NuGetSubstitution.metadataLines(info.ImportPath, options.targetPlatform)
+		return parseInlineArrayStamp(lines), described
+	}
+
+	if !ok || info.Err != nil || info.TargetDir == "" {
 		return inlineArrayStamp{}, false
 	}
 

@@ -888,6 +888,12 @@ func (a *refLoweringAnalysis) classifyArgShape(arg ast.Expr, deferGo bool) (shap
 
 		operand := ast.Unparen(e.X)
 
+		if isInlineArrayExprIn(operand, a.info) {
+			// The parameter is an array<E>, and the field's storage is another C# type (array4<E>), so no `ref` of the one
+			// binds to the other (CS1503). The address is a window over the storage (inlineArrayAddress), which is a box.
+			return refShapeOtherVeto, "inline-array"
+		}
+
 		switch inner := operand.(type) {
 		case *ast.SelectorExpr:
 			if a.chainCrossesPointerField(operand) {
