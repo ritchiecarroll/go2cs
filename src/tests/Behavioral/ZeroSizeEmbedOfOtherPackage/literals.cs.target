@@ -71,7 +71,7 @@ internal static void literals() {
     fmt.Println(/* unsafe.Sizeof(head.Head{}) */ (uintptr)8, /* unsafe.Offsetof(head.Head{}.N) */ (uintptr)0, /* unsafe.Sizeof(head.Middle{}) */ (uintptr)3);
 }
 
-internal static void stores() {
+internal static partial void stores() {
     ref var x = ref heap<head.Named>(new head.Named(N: 1, M: 2), out var Ꮡx);
     head.Named.ᏑE(ref x) = new head.Empty();
     (head.Named.ᏑE(ref x), head.Named.ᏑF(ref x)) = (x.F, x.E);
