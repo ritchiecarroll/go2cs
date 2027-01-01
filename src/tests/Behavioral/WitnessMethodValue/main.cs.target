@@ -5,6 +5,7 @@ namespace go;
 using fmt = fmt_package;
 using strings = strings_package;
 using flow = WitnessMethodValue.flow_package;
+using System.Runtime.CompilerServices;
 using WitnessMethodValue;
 using ꓸꓸꓸnint = variadic<nint>;
 
@@ -76,7 +77,7 @@ internal static partial @string twice(Func<@string> f) { return f() + "|"u8 + f(
 
 internal delegate @string namer();
 
-internal static void values<T, TΔslot>(this ж<keep<T, TΔslot>> Ꮡk, T other)
+internal static partial void values<T, TΔslot>(this ж<keep<T, TΔslot>> Ꮡk, T other)
     where TΔslot : struct, slotΔshape<T> { GoFrame ᒐ = default; try
 {
     other = other.ΔCopy();
@@ -134,12 +135,12 @@ internal static void values<T, TΔslot>(this ж<keep<T, TΔslot>> Ꮡk, T other)
         var late = [GoWrapper("(*keep[...]).values.func13.1")] () => TΔslot.Name(tʗ1);
         t = Ꮡk.Value.all[1].ΔCopy();
         var lateʗ1 = late;
-        return [GoFunc("(*keep[...]).values.func13.2")] () => lateʗ1() + "/"u8 + TΔslot.Name(t);
+        return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*keep[...]).values.func13.2")] () => lateʗ1() + "/"u8 + TΔslot.Name(t);
     }
     fmt.Println(nested(other)());
 
     var otherʗ6 = other.ΔReceiver();
-    defer([GoFunc("(*keep[...]).values.func14")] (Func<@string> name) => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*keep[...]).values.func14")] (Func<@string> name) => {
         fmt.Println("deferred", name());
     }, [GoWrapper("(*keep[...]).values.func15")] () => TΔslot.Name(otherʗ6), ref ᒐ);
     var recvʗ8 = k.slot.ΔReceiver();
@@ -157,7 +158,7 @@ internal static @string noted(@string s) {
 
 internal static @string pair(@string s, Func<@string> f) { return s + "|"u8 + twice(f); }
 
-internal static void order<T, TΔslot>(this ref keep<T, TΔslot> k)
+internal static partial void order<T, TΔslot>(this ref keep<T, TΔslot> k)
     where TΔslot : struct, slotΔshape<T>
 {
     var evalᴛ1 = noted(TΔslot.Name(k.next()));
@@ -247,7 +248,7 @@ partial interface setter<T> {
 
 internal static void Set(this ref box b, @string label) { b.label = label; }
 
-internal static slice<T> fill<T, PTΔsetter>(slice<@string> labels)
+internal static partial slice<T> fill<T, PTΔsetter>(slice<@string> labels)
     /* where PT : setter[T] (erased: PT renders as ж<T>) */
     where PTΔsetter : struct, setterΔshape<ж<T>, T>
 {
@@ -265,7 +266,7 @@ internal static slice<T> fill<T, PTΔsetter>(slice<@string> labels)
     return @out;
 }
 
-internal static void main() {
+internal static partial void main() {
     var ints = flow.Over<@string, nint, highest, flow.SemilatticeΔshapeDyn<highest, nint>>(new highest(3));
     fmt.Println(ints.ΔEquals(new map<@string, nint>{["a"] = 1}, new map<@string, nint>{["a"] = 2}), ints.ΔEquals(new map<@string, nint>{["a"] = 1}, new map<@string, nint>{["a"] = 4}));
     var merge = ints.Merge();

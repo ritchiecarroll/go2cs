@@ -3,6 +3,7 @@ namespace go;
 using errors = errors_package;
 using fmt = fmt_package;
 using Δio = io_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸstring = variadic<@string>;
 
 partial class main_package {
@@ -74,7 +75,7 @@ internal static void genIface<T>(G<T> g) {
 
 [GoLocalName("F")] internal delegate @string methodValues_F();
 
-internal static void methodValues() {
+internal static partial void methodValues() {
     Speaker s = default;
     ref var h = ref heap(new H(), out var Ꮡh);
     var p = Ꮡh;
@@ -264,7 +265,7 @@ internal static void methodValues() {
         genIface<nint>(default);
     });
     var sʗ26 = s;
-    @try("dead use", [GoFunc("methodValues.func31")] () => {
+    @try("dead use", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("methodValues.func31")] () => {
         const bool debug = false;
         
         var sʗ27 = sʗ26;
@@ -279,13 +280,13 @@ internal static void methodValues() {
         var sʗ29 = sʗ28;
         var f = sʗ29.Speak;
         var fʗ1 = f;
-        var g = [GoFunc("methodValues.func32.1")] () => {
+        var g = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("methodValues.func32.1")] () => {
             fʗ1();
         };
         _ = g;
     });
     var sʗ30 = s;
-    @try("written by a closure", [GoFunc("methodValues.func33")] () => {
+    @try("written by a closure", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("methodValues.func33")] () => {
         ref var f = ref heap<Func<@string>>(out var Ꮡf);
         var sʗ31 = sʗ30;
         [GoFunc("methodValues.func33.1")] void g() {

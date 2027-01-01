@@ -91,7 +91,7 @@ internal static nint embp(lib.EmbP e) {
     return n + 1;
 }
 
-internal static nint embi(lib.EmbI e) {
+internal static partial nint embi(lib.EmbI e) {
     nint n = e.Sink.Info("a");
     return n + 1;
 }
@@ -202,14 +202,14 @@ internal static nint stdslog(ж<slog.Logger> Ꮡl) {
     return 1;
 }
 
-internal static void run(@string name, nint k, Func<nint> f) {
+internal static partial void run(@string name, nint k, Func<nint> f) {
     lib.Shape = name;
     for (nint i = 0; i < k; i++) {
         f();
     }
 }
 
-internal static @string lines(ж<strings.Builder> Ꮡb, Func<@string, @string> cut) {
+internal static partial @string lines(ж<strings.Builder> Ꮡb, Func<@string, @string> cut) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     var m = new map<@string, nint>{};
@@ -255,7 +255,7 @@ internal static void all(nint k) {
     run("emb", many, [GoFunc("all.func11")] () => emb(eʗ1));
     var ebʗ1 = eb;
     run("embp", many, [GoFunc("all.func12")] () => embp(ebʗ1));
-    run("embi", many, [GoFunc("all.func13")] () => embi(Ꮡei.Value));
+    run("embi", many, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("all.func13")] () => embi(Ꮡei.Value));
     var fʗ1 = f;
     run("fn", many, [GoFunc("all.func14")] () => fn(fʗ1));
     run("str", many, [GoFunc("all.func15")] () => str(s));

@@ -87,7 +87,7 @@ internal static T get⁔<T>(/*this*/ ref list<T> l, nint i) {
     return l.v.ΔCopy();
 }
 
-internal static void @in(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @in(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("in.func1")] () => {
         fmt.Println(name, recover());
     }, ref ᒐ);
@@ -146,7 +146,7 @@ internal static void literal(ж<table> t) {
             fmt.Print("both ");
         }
     });
-    @in("value", [GoFunc("literal.func16")] () => {
+    @in("value", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("literal.func16")] () => {
         var f = [GoWrapper("(*table).quiet-fm")] (nint p1) => t.quiet(p1);
         fmt.Print(f(at(1)), " ");
     });
