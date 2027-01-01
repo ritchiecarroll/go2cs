@@ -136,9 +136,6 @@ If your program uses a large text over and over, the option `-hoist-literals` br
 - **Terminal programs on Linux.** A program could end at its start with `bad address`, where its code declares a type of its own over one of
   the system's, such as `type termios syscall.Termios` in `termbox-go`.
   <!-- J676: claude/p6-defined-struct-syscall 053bfce499. WAITS. Entry: a-system-call-with-a-type-defined-over-a-struct-with-an-array-gives-bad-address. -->
-- **Programs that hung at their start,** because a package variable waits for a goroutine that is started through an interface or a function
-  value.
-  <!-- issue 105: claude/p1-indirect-goroutine-init-3. WAITS. Entry: a-package-variable-whose-initializer-starts-a-goroutine-indirectly-hangs. -->
 - **Programs that ended too early,** where `main` calls `runtime.Goexit` and only a timer is left to go on.
   <!-- J674, lane P3. WAITS. Link its entry. -->
 - **Programs over `golang.org/x/tools/go/callgraph`.** A function that a package pulls by name from another package of its module, with
@@ -149,9 +146,10 @@ If your program uses a large text over and over, the option `-hoist-literals` br
   [Details](../KnownIssues.md#the-bytes-of-a-struct-that-holds-a-pointer-panic-at-the-first-read)
   <!-- J654: in. -->
 - **Code that stopped the C# build:** `unsafe.SliceData` of a slice type with a name, as in the JavaScript engine `goja`; a string made from
-  bytes that a function literal compares; types named by a C# keyword; the address of a field of a variadic argument; a dot import beside
-  another package of the same name; and the tests of `ginkgo`.
-  <!-- J678, J677, lane R: WAITS. J599, J600, J604, J608, J609, J587, J650, J649: in. J663, J665, claude/p5-ginkgo-v2-internal: WAITS. -->
+  bytes that a function literal compares; types named by a C# keyword; the address of a field of a variadic argument; and a dot import
+  beside another package of the same name.
+  <!-- J678, J677, lane R: WAITS. J599, J600, J604, J608, J609, J587, J650, J649: in. J663 (with J665 it lets the tests of `ginkgo` run):
+       out until P5 has named it ready (COORD 20270101T234444Z). Issue 105's sentence, programs that hung at their start, is out: its seat goes into the next release. -->
 - **The stack trace of a panic in a deferred call** names the functions that led there. It had only the lines of the deferred call.
   [Details](../KnownIssues.md#a-panic-raised-by-a-deferred-call-prints-a-short-stack-trace)
   <!-- J584, J646: in. -->

@@ -32,7 +32,7 @@ Update the tool with `dotnet tool update -g go2cs`, and convert your program aga
 
 **More programs build and run:**
 
-- **Terminal programs on Linux** that ended with `bad address`, programs that hung at their start, and programs over `golang.org/x/tools/go/callgraph`.
+- **Terminal programs on Linux** that ended with `bad address`, and programs over `golang.org/x/tools/go/callgraph`.
 
 **Smaller:** the walkthrough's program takes MEASURE MB as Native AOT, where it took 223 (`win-x64`).
 
