@@ -495,3 +495,6 @@ UNION 382fd16f37 = everything named in COORD's list up to 13:20Z, J637 2ceed7960
 
 ## 2027-01-01 15:40Z
 UNION 71fc23d905 = 382fd16f37 + C2 tools 5ee590218d + 9c424c12b6. Merged in c1-union (branch claude/c1-union-with-j637), because un4.sh reads c1-reh: afterwards `git merge --ff-only` in c1-reh. COORD's battery runs on 382fd16f37 (21 runs). Next pieces after P3's word: P4 five commits (J584 J646), P1 56047fc288 (J644), P5 one tip, H J628, R J626 J631, P2 tip.
+
+## 2027-01-01 16:15Z
+un4.sh green on 382fd16f37 (converter package, GenTests 1409, GolibTests Release 4695, std conversion 0 differences). c1-reh is at 71fc23d905 again. Waiting for the next pieces and the hosted battery.
