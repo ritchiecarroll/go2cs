@@ -561,6 +561,7 @@
     <None Include="$(MSBuildThisFileDirectory)handOwnAddress_test.go" />
     <None Include="$(MSBuildThisFileDirectory)handOwnReferences_test.go" />
     <None Include="$(MSBuildThisFileDirectory)handOwnRefs_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)handOwnSocketClose_test.go" />
     <None Include="$(MSBuildThisFileDirectory)handOwnTypeAccessibility_test.go" />
     <None Include="$(MSBuildThisFileDirectory)handPackageReadme_test.go" />
     <None Include="$(MSBuildThisFileDirectory)headerDataPointer_test.go" />

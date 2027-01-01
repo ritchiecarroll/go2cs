@@ -1958,6 +1958,15 @@ H5 gate reads green.
 *(Edited in place 2026-09-26, §7 lessons 21-22: the arms H6 missed at the 1.24.13 hop, two of which killed test
 hosts.)*
 
+**Bodies that are ahead of Go on purpose.** A hop must not put the outgoing text back into these; the row is closed when
+the new release has the same call.
+
+| Hand-owned body | Ours | Go 1.26, and 1.27 when it was read | Closed by |
+|:--|:--|:--|:--|
+| `syscall.LoadConnectEx` (`zsyscall_windows_wsa_impl.cs`) and `internal/syscall/windows.loadWSASendRecvMsg` (`syscall_windows_impl.cs`) | close the temporary socket with `Closesocket` | `CloseHandle`, which leaves Winsock's record of the handle number: a later `net.FileListener` can fail with "getsockname: An invalid argument was supplied" | a release with Go's 00be0f2640 (issue 75282, 2026-09-07) |
+
+*(Added 2027-01-01, J610. The guard is `TestHandOwnedSocketsAreClosedWithClosesocket`.)*
+
 #### Amendment 2026-09-13 — for the 1.23 → 1.24 hop, where the `.auto` pair comes from
 
 - **Old side** `<stage>/h4a/src/core/**/*.cs.auto`; **new side** `<stage>/h5/src/core/**/*.cs.auto` — one binary,
