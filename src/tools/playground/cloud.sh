@@ -8,11 +8,12 @@
 #   bash cloud.sh check <project>                                 measures and attacks it, then shows the day's count
 #   bash cloud.sh view <project>                                  opens it on port 8080, for Cloud Shell's Web Preview
 #   bash cloud.sh open <project> <go2cs version> <page> [server options]   starts a second one, open to all, for the page at that address
-#   bash cloud.sh update <project> <go2cs version> <page>         for a new release: up, check, open; it stops at the first that fails
+#   bash cloud.sh update <project> <go2cs version> <page> [server options]   for a new release: up, check, open; it stops at the first that fails
 #   bash cloud.sh close <project>                                 removes the open one
 #   bash cloud.sh down <project>                                  removes the closed one; the image and the count stay
 # "up" can be run again: what is there already is used again, and a new version replaces the running one. So can "open".
-# To double the day's limit for a while, run "open" with the option -daily=60000s, and without it to go back.
+# To double the day's limit for a while, run "open" with the option -daily=60000s, and without it to go back. An "update"
+# in that time needs the option too, or the limit is the normal one again.
 # A new version goes to the closed one first, and to everybody only after "check". The two share the day's count.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -135,10 +136,12 @@ open() {
 }
 
 update() {
-  [ $# = 2 ] || usage
-  up "$1" -visitor=10h -daily=10000s   # the checks are one visitor who asks for a lot
+  [ $# -ge 2 ] || usage
+  # The checks are one visitor who asks for a lot, for about 450 s in all. The day's count is shared, so what visitors have
+  # used that day must not stop them.
+  up "$1" -visitor=10h -daily=90000s
   check
-  open "$1" "$2"
+  open "$@"
 }
 
 close() { gcloud run services delete play --region $REGION; }
