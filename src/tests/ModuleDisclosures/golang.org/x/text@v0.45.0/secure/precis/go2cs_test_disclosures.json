@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "disclosures": [
+    {
+      "name": "TestAppendMallocs",
+      "class": "deferred",
+      "signature": "enforce_test.go:82: got ",
+      "records": 2,
+      "reason": "an allocation count: the test asks that nothing is allocated. go2cs makes 1 object in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "1 object in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestTransformMallocs",
+      "class": "deferred",
+      "signature": "enforce_test.go:94: got ",
+      "records": 2,
+      "reason": "an allocation count: the test asks that nothing is allocated. go2cs makes 23 objects in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "23 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    }
+  ]
+}

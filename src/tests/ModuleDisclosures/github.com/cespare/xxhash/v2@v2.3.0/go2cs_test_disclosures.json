@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "disclosures": [
+    {
+      "name": "TestAllocs/Digest",
+      "class": "deferred",
+      "signature": "xxhash_test.go:185: got ",
+      "records": 2,
+      "reason": "an allocation count: the test asks that nothing is allocated. go2cs makes 2 objects in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "2 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestAllocs/Sum64",
+      "class": "deferred",
+      "signature": "xxhash_test.go:176: got ",
+      "records": 2,
+      "reason": "an allocation count: the test asks that nothing is allocated. go2cs makes 1 object in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "1 object in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestStringAllocs/Digest.WriteString",
+      "class": "deferred",
+      "signature": "xxhash_unsafe_test.go:21: got ",
+      "records": 2,
+      "reason": "an allocation count: the test asks that nothing is allocated. go2cs makes 5 objects in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "5 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestStringAllocs/Sum64String",
+      "class": "deferred",
+      "signature": "xxhash_unsafe_test.go:16: got ",
+      "records": 2,
+      "reason": "an allocation count: the test asks that nothing is allocated. go2cs makes 3 objects in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "3 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    }
+  ]
+}
