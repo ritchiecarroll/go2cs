@@ -2119,7 +2119,7 @@ func Filter[T any, I ~func(func(T) bool)](seq I, keep func(T) bool) I {
 	return func(yield func(T) bool) {
 		for v := range seq {
 ```
-<!-- source: src/tests/Behavioral/ConstraintFuncType/lib/lib.cs:7-12 -->
+<!-- source: src/tests/Behavioral/ConstraintFuncType/lib/lib.cs:7-13 -->
 ```csharp
 public static I Filter<T, I>(I seq, Func<T, bool> keep)
     where I : /* ~func(func(T) bool) */ global::System.Delegate
