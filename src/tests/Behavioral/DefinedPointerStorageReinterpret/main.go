@@ -51,6 +51,7 @@ func main() {
 	reflectArm()
 	holderArm()
 	layoutArm()
+	keptArm()
 	genericArm()
 	collectArm()
 	childArm("nil")

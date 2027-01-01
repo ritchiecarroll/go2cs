@@ -123,6 +123,12 @@ func cgoPseudoPackageReference(goName string) (string, bool) {
 	return cgoPseudoPackageAlias + "." + member, true
 }
 
+// cgoPseudoPackageQualifies reports whether qualifier, what stands before a type's last dot, is the pseudo-package: the
+// file's `C` alias, or the class itself, of this package or another.
+func cgoPseudoPackageQualifies(qualifier string) bool {
+	return qualifier == cgoPseudoPackageAlias && len(cgoPseudoPackageNames) > 0 || strings.HasSuffix(qualifier, cgoPseudoPackageClass(""))
+}
+
 // cgoPseudoPackageDecl reports whether a top-level declaration is one of cmd/cgo's C type or constant declarations,
 // which the file emits into its pseudo-package part. cmd/cgo writes each in a declaration of its own, so one that mixes
 // C and Go names is refused by name rather than split.

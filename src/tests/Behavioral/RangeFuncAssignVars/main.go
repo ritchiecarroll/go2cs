@@ -95,4 +95,5 @@ func main() {
 	pointer(&cell{n: 1})
 
 	assignsBeforeTheCheck()
+	valueCopies()
 }

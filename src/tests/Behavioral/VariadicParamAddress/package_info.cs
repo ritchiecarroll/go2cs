@@ -30,6 +30,7 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoInlineConstraintLift("g10", 1, "g10_P")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -46,10 +47,14 @@ using System.Runtime.CompilerServices;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(packInner))]
+[assembly: GoFieldAccess(typeof(packItem))]
+[assembly: GoFieldAccess(typeof(packText))]
 [assembly: GoFieldAccess(typeof(server))]
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
+[assembly: GoBoundedGoroutine("fields.cs", 106, 5, 0)]
 [assembly: GoBoundedGoroutine("main.cs", 101, 5, 0)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -60,7 +65,8 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwWooKCAAcQgoKUpqKCppSg6JSigoKCpqKmooCAkoKCgoKmooCAkoKCgqaigoKCgoKCgoKmooCSgoKClNiygoKmooKClKaigoLqooKCpoKCgpSmkoKCpqKSgoKUgoKSgICSgoKUkICAkqiigoKCgoKCgqaigoKmooKCgpSmooKCgsqUooKCpoKCgoKCgoKCgoKCgoKCgpKCgoKCgoKCgoKCgoKCgoKCgoI=", "50-50:1;54-54:1;63-63:1;73-77:1;83-83:1;136-140:1;143-148:2;144-144:2.1;149-149:3", "", "192=Invoke/1/1/5", "116:17", "113:43,114:9")]
+[assembly: GoPositionMap("fields.go", "fields.cs", "ABMcoICiAA0YoICikqCApKCQoqCAgICiooKSlKKCgoKkoJCAoqKCoICSpKCAgICiooKClKKCgpSCgpT02IKkoICioKKgpKCAgKKggICioICAoqCAgKKggICAoqCAgKKigoKCkoKUooKCgoKkoKKikICAkqiCgoKCAAoCgoKSgoI=", "47-47:1;101-101:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwWooKCAAcQgoKUpqKCppSg6JSigoKCpqKmooCAkoKCgoKmooCAkoKCgqaigoKCgoKCgoKmooCSgoKClNiygoKmooKClKaigoLqooKCpoKCgpSmkoKCpqKSgoKUgoKSgICSgoKUkICAkqiigoKCgoKCgqaigoKmooKCgpSmooKCgsqUooKCpoKCgoKCgoKCgoKCgoKCgpKCgoKCgoKCgoKCgoKCgoKCgoKC", "50-50:1;54-54:1;63-63:1;73-77:1;83-83:1;136-140:1;143-148:2;144-144:2.1;149-149:3", "", "192=Invoke/1/1/5", "116:17", "113:43,114:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -78,9 +84,13 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface g10_P<T> {}
     internal partial struct holder {}
     internal partial struct list {}
     internal partial struct option {}
+    [GoBoxViews] internal partial struct packInner {}
+    [GoBoxViews] [GoValueClone("@in")] internal partial struct packItem {}
+    internal partial struct packText {}
     internal partial struct server {}
     internal partial struct stack<T> {}
     // </TypeAccessibility>
@@ -94,7 +104,19 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
+    [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(go.sync.atomic_package));
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    internal interface g10_PΔshape<TΔself, T> { static abstract void inc(TΔself self); }
+    internal readonly partial struct g10_PΔshapeOf<TΔself, T> : g10_PΔshape<TΔself, T> where TΔself : g10_P<T> { public static void inc(TΔself self) => self.inc(); }
+    internal readonly partial struct packItemжg10_PΔshape : g10_PΔshape<ж<packItem>, packItem> { public static void inc(ж<packItem> self) => self.inc(); }
+    // </ShapeWitnesses>
 }
 
 // A Go method is an extension method on its receiver type. The methods of one type are

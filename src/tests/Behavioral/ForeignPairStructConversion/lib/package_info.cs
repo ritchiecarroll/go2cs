@@ -30,6 +30,11 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b4120696e743b204220696e747d", "Holder_In")]
+[assembly: GoDynamicTypeLift("7374727563747b4120696e747d", "Table_In")]
+[assembly: GoDynamicTypeLift("7374727563747b4220737472696e677d", "Table_Make")]
+[assembly: GoDynamicTypeLift("7374727563747b496e207374727563747b4120696e747d3b204d616b652066756e6328696e7429207374727563747b4220737472696e677d3b204d6170206d61705b737472696e675d7374727563747b4120696e747d3b20507472202a7374727563747b4120696e747d3b204c697374205b5d7374727563747b4120696e747d3b20417272205b325d7374727563747b4120696e747d3b204e20696e747d", "Rowsᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b496e207374727563747b4120696e747d3b204e205b325d696e747d", "Pairsᴛ1")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -53,6 +58,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("lib.go", "lib.cs", "AAgO3gAMGA==")]
+[assembly: GoPositionMap("nested.go", "nested.cs", "AC84goKCgoKCggAaJg==", "30-30:1")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignPairStructConversion;
@@ -69,11 +75,29 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("Value")] public partial struct Defined {}
+    public partial struct Holder {}
+    public partial struct Holder_In {}
     public partial struct Note {}
+    [GoValueClone("N")] public partial struct Pair {}
+    [GoValueClone("N")] public partial struct Pairsᴛ1 {}
     public partial struct Pitch {}
+    [GoValueClone("Arr")] public partial struct Record {}
     public partial struct Rest {}
+    [GoValueClone("Arr")] public partial struct Rowsᴛ1 {}
+    [GoValueClone("N")] public partial struct Signals {}
+    [GoValueClone("Arr")] public partial struct Table {}
+    public partial struct Table_In {}
+    public partial struct Table_Make {}
     public partial struct Twin {}
     // </TypeAccessibility>
+
+    // This package initializes from ᴛᴛinit (package_init.cs). A program's entry point runs
+    // it before main; with no Go main to do that (a library used from C#, a test host), this runs it.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛpackage() => builtin.initLibrary(ᴛᴛinit);
+    // </PackageInitializers>
 
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched

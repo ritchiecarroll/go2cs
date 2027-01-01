@@ -2126,7 +2126,8 @@ public static I Filter<T, I>(I seq, Func<T, bool> keep)
 {
     return global::go.golib.GoFuncConversion.As<I>(new Action<Func<T, bool>>([MethodImpl(MethodImplOptions.NoInlining), GoFunc("Filter[...].func1")] (Func<T, bool> yield) => {
         var loopᴛ1 = new golib.RangeFuncLoop();
-        try { foreach (var v in range(global::go.golib.GoFuncConversion.As<Action<Func<T, bool>>>(seq), loopᴛ1)) {
+        try { foreach (var iᴛ1 in range(global::go.golib.GoFuncConversion.As<Action<Func<T, bool>>>(seq), loopᴛ1)) {
+            var v = iᴛ1.ΔCopy();
 ```
 
 `As` returns the value itself where it already is the target's delegate, which every unnamed func type is, and otherwise a
@@ -2938,6 +2939,10 @@ two packages' `Node` under one constraint, each name takes its package, `itemжa
 path stands for it where two of the packages have one name), and the record gives the name to go2cs-gen as `ProxyName`. The
 converter reads the pairs off the package's instantiations before it writes anything (`proxyNameCollisions.go`), so every other
 proxy keeps the plain name. Row: `PointerUnderConstraintsOfOneName`.
+
+Both halves of the name are the C# names, also where go2cs renames a type because C# keeps its name: `*record` under the constraint
+`safe` has the proxy `ΔrecordжΔsafeᴾ`, and `*Main` under `counted` has `ΔMainжcountedᴾ` (`declaredSimpleName`). Row: `ReservedNameShadows`, file
+`renamedtypes.go`.
 
 A value of an instantiation under a SELF-referential constraint is wrapped the same way when the type parameter is a
 direct parameter. The lambda passes the box, which converts to the self-referential proxy, and casts the result back,

@@ -140,6 +140,8 @@ internal static partial void main() { GoFrame ᒐ = default; try {
 
     o.Hz = 0;
     fmt.Println("last:", o.Hz);
+
+    nested();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end main_package

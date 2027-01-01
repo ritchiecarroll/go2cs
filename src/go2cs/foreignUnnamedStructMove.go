@@ -27,6 +27,10 @@ import (
 // go2cs-gen writes for two foreign types, `schemaꓸSetStart_s(r.Start)`, as a written conversion does
 // (foreignPairStructConversion), under the same conditions on the named type.
 //
+// The empty struct has no lift, it is golib's EmptyStruct everywhere, and another package's `type None struct{}` moves to and
+// from it in the same way: `libꓸNone(s)`, `golibꓸEmptyStruct(n)`. A literal moved to the named type is that type's own,
+// `new lib.None()`.
+//
 // A named type of this package, or an unnamed type that this package lifts itself, hosts an operator and stays with
 // recordNamedUnnamedStructMoves.
 //
@@ -38,6 +42,9 @@ import (
 type foreignStructMove struct {
 	target, source types.Type
 }
+
+// emptyStructLiteral is how `struct{}{}` is written.
+const emptyStructLiteral = "new EmptyStruct()"
 
 // foreignUnnamedStructPair reports whether a value moves between a named struct type of another package and an unnamed
 // one that takes another package's lift here.
@@ -54,8 +61,17 @@ func (v *Visitor) foreignUnnamedStructPair(target, source types.Type) bool {
 		named = v.foreignLiteralStruct(target)
 	}
 
-	return isUnnamed && named != nil && types.Identical(named.Underlying(), unnamed) && !v.typeLiftedInConvertedPackage(unnamed) &&
-		v.importedStructLift(unnamed) != ""
+	if !isUnnamed || named == nil || !types.Identical(named.Underlying(), unnamed) || v.typeLiftedInConvertedPackage(unnamed) {
+		return false
+	}
+
+	if isEmptyStructType(unnamed) {
+		return true
+	}
+
+	owner, _ := v.importedStructLiftSource(unnamed)
+
+	return owner != nil && v.foreignStructsShareLifts(owner, named.Obj().Pkg(), named)
 }
 
 // typeParamStructMove reports whether a value moves between a type parameter over a struct and an unnamed struct type.
@@ -117,6 +133,10 @@ func (v *Visitor) foreignStructMoveCall(target, source types.Type, operand strin
 		return "", false
 	}
 
+	if named := v.foreignLiteralStruct(target); named != nil && operand == emptyStructLiteral {
+		return "new " + v.getCSharpTypeName(target) + "()", true
+	}
+
 	functionName, ok := v.foreignStructFunctionName(target)
 
 	if !ok {
@@ -144,7 +164,13 @@ func (v *Visitor) foreignStructFunctionName(target types.Type) (string, bool) {
 		return v.foreignPairFunctionName(named)
 	}
 
-	owner, name := v.importedStructLiftSource(types.Unalias(target).(*types.Struct))
+	unnamed := types.Unalias(target).(*types.Struct)
+
+	if isEmptyStructType(unnamed) {
+		return "golib" + TypeAliasDot + "EmptyStruct", true
+	}
+
+	owner, name := v.importedStructLiftSource(unnamed)
 
 	if owner == nil {
 		return "", false

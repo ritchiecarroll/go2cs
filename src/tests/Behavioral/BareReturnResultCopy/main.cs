@@ -267,9 +267,10 @@ internal static (/*[2]*/ array<nint> r, /*[2]*/ ж<array<nint>> p) ranged(/*[2]*
 
     var tʗ1 = t;
     var loopᴛ1 = new golib.RangeFuncLoop();
-    try { foreach (var v in range([MethodImpl(MethodImplOptions.NoInlining), GoFunc("ranged.func1")] ([GoSigDims("func([2])")] Func<array<nint>, bool> yield) => {
+    try { foreach (var iᴛ1 in range([MethodImpl(MethodImplOptions.NoInlining), GoFunc("ranged.func1")] ([GoSigDims("func([2])")] Func<array<nint>, bool> yield) => {
         yield(tʗ1);
     }, loopᴛ1)) {
+        var v = iᴛ1.Clone();
         r.Assign(v);
         p = Ꮡr;
         return (r.Clone(), p);

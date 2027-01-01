@@ -94,4 +94,7 @@ func main() {
 
 	// The type is the one the value moved to.
 	fmt.Printf("%T %T %v\n", p, s.Start, s.Start)
+
+	empty()
+	several()
 }

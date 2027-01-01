@@ -639,14 +639,21 @@ func (v *Visitor) testClassValueHiddenByNamespace(obj types.Object) bool {
 	return !v.declaredInTestFile(obj) && v.namespaceHides(obj.Name())
 }
 
-// globalBoxOperand answers rendered, a package-level variable's rendering, as the operand its box companion's name is
-// composed from (`Ꮡ` + operand). The box of a value that a test class names through its production class
-// (testClassValueHiddenByNamespace) is spelled bare: `Ꮡdebug` is no namespace's name, so nothing hides it, and the
-// qualifier would land in front of the class (`Ꮡruntime_package.debug`, CS0103).
-func (v *Visitor) globalBoxOperand(ident *ast.Ident, rendered string) string {
+// globalBoxName answers the name of a package-level variable's box companion from rendered, the variable's own
+// rendering. The marker belongs to the variable's name: a class in front of it stays in front (a function that also
+// declares a local of the name spells the variable `main_package.conf`, and its box `main_package.Ꮡconf`), and the `@` of
+// a name that C# reserves goes (`@params` is boxed as `Ꮡparams`). The box of a value that a test class names through its
+// production class (testClassValueHiddenByNamespace) is spelled bare: `Ꮡdebug` is no namespace's name, so nothing hides it.
+func (v *Visitor) globalBoxName(ident *ast.Ident, rendered string) string {
 	if obj := v.info.Uses[ident]; v.testClassValueHiddenByNamespace(obj) {
-		return strings.TrimPrefix(rendered, v.packageScopeClassName(obj)+".")
+		rendered = strings.TrimPrefix(rendered, v.packageScopeClassName(obj)+".")
 	}
 
-	return rendered
+	name := getSanitizedIdentifier(v.getIdentName(ident))
+
+	if qualifier, ok := strings.CutSuffix(rendered, name); ok && (qualifier == "" || strings.HasSuffix(qualifier, ".")) {
+		return qualifier + AddressPrefix + removeLeadingSanitizationMarker(name)
+	}
+
+	return AddressPrefix + removeLeadingSanitizationMarker(rendered)
 }

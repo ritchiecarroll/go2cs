@@ -131,4 +131,5 @@ func main() {
 	fmt.Println("nil pointer", k == nil, any(k) == nil)
 
 	fields()
+	hidden()
 }

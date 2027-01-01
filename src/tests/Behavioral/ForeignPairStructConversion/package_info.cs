@@ -42,17 +42,29 @@ using static go.main_package;
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
+[assembly: GoImplicitConv<go.ForeignPairStructConversion.lib_package.Pairsᴛ1, lib.Pair>]
+[assembly: GoImplicitConv<go.ForeignPairStructConversion.lib_package.Rowsᴛ1, lib.Record>]
+[assembly: GoImplicitConv<go.ForeignPairStructConversion.lib_package.Rowsᴛ1, lib.Table>]
+[assembly: GoImplicitConv<lib.Holder, other.Part>]
 [assembly: GoImplicitConv<lib.Note, other.Note>]
+[assembly: GoImplicitConv<lib.Pair, go.ForeignPairStructConversion.lib_package.Pairsᴛ1>]
 [assembly: GoImplicitConv<lib.Pitch, lib.Twin>]
 [assembly: GoImplicitConv<lib.Pitch, other.Pitch>]
+[assembly: GoImplicitConv<lib.Record, go.ForeignPairStructConversion.lib_package.Rowsᴛ1>]
+[assembly: GoImplicitConv<lib.Record, lib.Table>]
 [assembly: GoImplicitConv<lib.Rest, other.Rest>]
+[assembly: GoImplicitConv<lib.Signals, other.Watch>]
+[assembly: GoImplicitConv<lib.Table, go.ForeignPairStructConversion.lib_package.Rowsᴛ1>]
+[assembly: GoImplicitConv<lib.Table, lib.Record>]
 [assembly: GoImplicitConv<lib.Twin, lib.Pitch>]
 [assembly: GoImplicitConv<other.Note, lib.Note>]
+[assembly: GoImplicitConv<other.Part, lib.Holder>]
 [assembly: GoImplicitConv<other.Pitch, lib.Pitch>]
 [assembly: GoImplicitConv<other.Pitch, other.Tagged>]
 [assembly: GoImplicitConv<other.Rest, lib.Rest>]
 [assembly: GoImplicitConv<other.Tagged, lib.Pitch>]
 [assembly: GoImplicitConv<other.Tagged, other.Pitch>]
+[assembly: GoImplicitConv<other.Watch, lib.Signals>]
 // </ImplicitConversions>
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
@@ -71,7 +83,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABJGgoKolJSUlJSUlIKCloKCgpaCloKCloKWgpaWgpaWgoKCgoKCgpaCloKCloKCgoKWgoKCgoKCgoKClpaUlLS0uIKUgpSQpIKUgqiClpSCgg==", "146-146:1;152-152:2", "", "", "139:17")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABJGgoKolJSUlJSUlIKCloKCgpaCloKCloKWgpaWgpaWgoKCgoKCgpaCloKCloKCgoKWgoKCgoKCgoKClpaUlLS0uIKUgpSQpIKUgqiClpSClII=", "146-146:1;152-152:2", "", "", "139:17")]
+[assembly: GoPositionMap("nested.go", "nested.cs", "AAkUoqgAAhKmooKCqIKCiIKClIiIgpSIgoiogoKCgoKClIKCgpSCgoKClIKClIKClIKClIKCgoKUgoKCgoKUlIKCgg==", "", "", "37=NewPair/1/1/3;38=NewPair/1/1/3")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -90,6 +103,14 @@ public static partial class main_package
     internal partial struct holder {}
     // </TypeAccessibility>
 
+    // Go initializes the packages of a program, then runs main. This program's packages initialize from
+    // ᴛᴛinit (package_init.cs), which the entry point runs before main, outside every
+    // module initializer. Registering it here, first, tells the imported packages that it will.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
+
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched
     // yet, so each import that initializes anything is forced below: once per assembly, and
@@ -97,6 +118,8 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸForeignPairStructConversionꓸlib() => builtin.initPackage(typeof(ForeignPairStructConversion.lib_package));
+    [GoInit] internal static void initᴛᴛimportꓸForeignPairStructConversionꓸother() => builtin.initPackage(typeof(ForeignPairStructConversion.other_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }

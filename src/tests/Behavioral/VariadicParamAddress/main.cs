@@ -297,6 +297,7 @@ internal static partial void main() {
     rows(9, grid[0].Clone());
     fmt.Println("caller", grid.OrTypedNil(2L));
     converted(1);
+    elementFields();
 }
 
 } // end main_package

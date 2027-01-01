@@ -64,4 +64,6 @@ func main() {
 	c.Push(c.Pull())
 	c.Push(c.Pull())
 	fmt.Println(c.Status(), out.log)
+
+	keywordEmbeds()
 }

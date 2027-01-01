@@ -760,8 +760,14 @@ internal static ref slice<byte> @null => ref ((StaticBox<slice<byte>>)Ꮡnull).V
 …
     var p = Ꮡnull;
 ```
-Guarded by `HeapKeywordVar` (a package-level `var null` written through its pointer and read back both
-ways), alongside its existing keyword-named LOCAL coverage.
+A pointer to a part of such a variable goes through the same box: `&params[1]` is `Ꮡparams.at<nint>(1)`, `&lock.n` is
+`Ꮡlock.Ꮡn`. Guarded by `HeapKeywordVar` (a package-level `var null` written through its pointer and read back both
+ways; `packagevars.go`: fields, elements and pointer methods of six such variables), alongside its existing
+keyword-named LOCAL coverage.
+
+**A box keeps the class in front of it.** A function that also declares a local of the variable's name spells the
+variable with its class, `main_package.conf`, and its box `main_package.Ꮡconf`. `globalBoxName` writes both rules.
+Guarded by `GlobalShadowedByLocal` (`boxes.go`).
 
 ## A foreign struct's promoted method forwards through its value embed
 When the adapter's struct is FOREIGN (defined in another assembly) it binds forwarding from METADATA

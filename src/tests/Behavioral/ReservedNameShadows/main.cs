@@ -127,6 +127,7 @@ internal static partial void main() {
     var (pd, es) = predeclLocals();
     fmt.Println(freeLen(), bx.len(), nilShadow(), keywordLocals(), pd, es, viewLen(slice<byte>("xyz"u8)), deferInShadowedPackage());
     pointerMembers();
+    renamedTypes();
 }
 
 } // end main_package

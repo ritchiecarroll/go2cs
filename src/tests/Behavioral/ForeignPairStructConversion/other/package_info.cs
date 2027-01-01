@@ -52,6 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("nested.go", "nested.cs", "AA0WgICA")]
 [assembly: GoPositionMap("other.go", "other.cs", "AAsSABIolA==")]
 // </GoSourcePositionMaps>
 
@@ -70,10 +71,12 @@ public static partial class other_package
 
     // <TypeAccessibility>
     public partial struct Note {}
+    public partial struct Part {}
     public partial struct Pitch {}
     public partial struct Rest {}
     public partial struct Tag {}
     public partial struct Tagged {}
+    [GoValueClone("N")] public partial struct Watch {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -83,6 +86,7 @@ public static partial class other_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸForeignPairStructConversionꓸlib() => builtin.initPackage(typeof(go.ForeignPairStructConversion.lib_package));
     // </ImportInitializers>
 }
 

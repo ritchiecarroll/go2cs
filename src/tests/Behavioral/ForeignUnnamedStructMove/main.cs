@@ -81,6 +81,9 @@ internal static partial void main() {
     fmt.Println("copy out:", back.Cells, d.Cells);
 
     fmt.Printf("%T %T %v\n"u8, p, s.Start, s.Start);
+
+    empty();
+    several();
 }
 
 } // end main_package

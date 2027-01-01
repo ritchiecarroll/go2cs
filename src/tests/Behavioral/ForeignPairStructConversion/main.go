@@ -167,4 +167,6 @@ func main() {
 
 	o.Hz = 0
 	fmt.Println("last:", o.Hz)
+
+	nested()
 }

@@ -94,4 +94,5 @@ func main() {
 	fmt.Println(asInterface("if"))
 	deferredCalls()
 	aliasedCalls()
+	expressions()
 }

@@ -2447,6 +2447,37 @@ path it always covered, plus write-back through an argument-position reinterpret
 named→named struct reinterpret held in a local and written through a field selector, and a basic→named
 `(*namedString)(&s)`; verified to FAIL on stdout with the fix neutered.)
 
+### A pointer to a channel or to a pointer, read as a pointer to a defined type over it, aliases too
+`(*Events)(&c)`, with `type Events chan int` and `c` a `chan int`, and `(*PT)(ip)`, with `type PT *int` and `ip` a `**int`, name the one
+variable: what is stored through the new pointer is read through the variable, and the reverse. A defined channel type and a defined
+pointer type are structs whose one field is the `channel<T>` or the `ж<T>`, the layout that golib's `Reinterpret` aliases, so
+the conversion takes the arm that slices and maps take (see `NamedSlicePointerReinterpret` in [slices-and-arrays.md](slices-and-arrays.md)).
+
+```go
+func refOf(ip **int) *PT { return (*PT)(ip) }
+```
+
+<!-- source: src/tests/Behavioral/DefinedPointerStorageReinterpret/kept.cs.target:36 -->
+```csharp
+internal static ж<PT> refOf(ж<ж<nint>> ip) { return ip.Reinterpret<ж<nint>, PT>(); }
+```
+
+<!-- source: src/tests/Behavioral/DefinedPointerStorageReinterpret/kept.cs.target:68-72 -->
+```csharp
+    ref var c = ref heap<channel<nint>>(out var Ꮡc);
+    var q = Ꮡc.Reinterpret<channel<nint>, Events>();
+    fmt.Println("kept channel", q.ValueSlot == nil);
+    c = new channel<nint>(2);
+    q.ValueSlot.ᐸꟷ(5);
+```
+
+A defined func type and a defined interface type have no such struct, and a pointer to one of them is not made from a pointer to a variable of
+the unnamed type (`CS0030`).
+
+**The rule in the converter**: `wrapsOneReference` (convCallExpr.go) names the four kinds of type, a slice, a map, a channel and a pointer.
+(Guarded by the behavioral test `DefinedPointerStorageReinterpret`, `keptArm`: the pointer kept in a variable, a field, an argument
+and a result, a store from each side, a nil, a slice's element and a struct's field, output-compared vs Go.)
+
 ## A prefix upcast to the first field's DEFINED type views that field — `(*messageState)(unsafe.Pointer(m))`
 
 protobuf's impl reaches every message's state through `(*messageState)(unsafe.Pointer(m))`, where the message's
@@ -3281,7 +3312,7 @@ Every `[assembly: GoImplement<T, Iface>]` record makes the `ImplementGenerator` 
 A struct embedding a FOREIGN pointer (`net/http`'s `http2timeTimer struct { *time.Timer }`, `net/http/internal`'s `FlushAfterChunkWriter struct { *bufio.Writer }`, `bufio.ReadWriter { *Reader; *Writer }`) promotes the embed's pointer-receiver methods, but those land as ж-extensions visible to the consuming assembly only through METADATA — direct-ж primaries (`Reset(this ж<Timer> …)`) and the public `RecvGenerator` twins of `this ref` methods (`Write(this ж<Writer> …)`). The `ImplementGenerator`'s syntax-tree hop scan sees none of them, so without more the value-form partial would deref to the value (`this.Timer.Value.Reset(d)` — CS1929, the extension receiver strands) and the FOREIGN-struct pointer adapter would fall back to the struct itself (`m_box.Value.Write(p)` — CS1061, `ReadWriter` declares nothing). So both arms probe the embed's type SYMBOL: the single-hop paths union the foreign element's metadata box methods into the hop's box-method set (`this.Timer.Reset(d)`; `m_box.Value.Writer` in the local pointer arm), and the foreign-struct pointer arm routes each member still on the plain fallback through the UNIQUE pointer embed whose metadata box methods declare it (`m_box.Value.Writer.Write(p)`; Go's depth-one promotion ambiguity rules make the unique-embed requirement faithful). An embed package class outside extension-lookup reach (not the emitting namespace, the shared root `go`, or an enclosing segment) forwards through its package-class static with the box as the receiver argument, mirroring the foreign-extension arm. (Guarded by the `ForeignPtrEmbedIfaceLib`/`ForeignPtrEmbedIfaceUser` pair — a local struct embedding a foreign pointer adapted by value AND by pointer, plus a foreign two-pointer-embed struct adapted by pointer, output-compared vs Go.)
 
 ## Promoted methods through embedded INTERFACE fields route per-member to the declaring field
-A struct whose embeds are INTERFACE fields (httputil's `dumpConn struct { io.Writer; io.Reader }` adapted to `net.Conn`) satisfies interface members through the fields' method sets. Gated to a SINGLE field, the pointer adapter's embedded-interface-field arm would give a multi-field struct no forwarding at all (`m_box.Read(…)` — CS1061), so the arm resolves per member: each still-unbound interface member forwards through the UNIQUE embedded field whose interface declares it (`m_box.Value.Reader.Read(p)` / `m_box.Value.Writer.Write(p)`); a member declared by several fields is left unbound (Go's promotion ambiguity rules reject it unless the struct overrides, and a struct override is already resolved earlier). The single-field behavior is unchanged (zip's `nopCloser`, slogtest's Δ-renamed `Handler` field). (Guarded by the `IfaceFieldEmbedAdapter` behavioral test — a two-interface-field struct adapted by pointer to a third interface needing members from both fields plus one declared on the struct, output-compared vs Go.)
+A struct whose embeds are INTERFACE fields (httputil's `dumpConn struct { io.Writer; io.Reader }` adapted to `net.Conn`) satisfies interface members through the fields' method sets. Gated to a SINGLE field, the pointer adapter's embedded-interface-field arm would give a multi-field struct no forwarding at all (`m_box.Read(…)` — CS1061), so the arm resolves per member: each still-unbound interface member forwards through the UNIQUE embedded field whose interface declares it (`m_box.Value.Reader.Read(p)` / `m_box.Value.Writer.Write(p)`); a member declared by several fields is left unbound (Go's promotion ambiguity rules reject it unless the struct overrides, and a struct override is already resolved earlier). The single-field behavior is unchanged (zip's `nopCloser`, slogtest's Δ-renamed `Handler` field). (Guarded by the `IfaceFieldEmbedAdapter` behavioral test — a two-interface-field struct adapted by pointer to a third interface needing members from both fields plus one declared on the struct, output-compared vs Go.) The field has the name of its interface, so one that is a C# keyword is written with its `@` (`m_box.Value.@this.Pull()`), here, in the value adapter and where a whole interface is promoted; the name read from the symbol has none, and without it the generated file does not parse (CS0501, CS1520). (Guarded by the same test's `keywordnames.go`.)
 
 ## A value implementation beside a single value embed routes interface-field members to the field
 A struct with one value embed and an embedded INTERFACE field, converted BY VALUE to an interface that
