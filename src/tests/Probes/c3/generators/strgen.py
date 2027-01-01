@@ -38,7 +38,7 @@ func two(s string, _ string) string     { return s }
 func twoi(s string, _ int) string       { return s }
 func id[T any](x T) T                   { return x }
 func conv[B ~[]byte](b B) string        { s := string(b); b[0] = 'G'; return s }
-func convs[S ~string, B ~[]byte](b B) S { s := S(b); b[1] = 'H'; return s }
+func convs[S ~string](b []byte) S       { s := S(b); b[1] = 'H'; return s }
 func grow(b []byte, s string) []byte    { return append(b[:0], s...) }
 func keep(s string) func() string       { return func() string { return s } }
 func named(b []byte) (s string)         { s = string(b); defer func() { b[0] = 'N' }(); return }
