@@ -4760,7 +4760,10 @@ partial class runtime_package
 
         internal ManagedHeap(GcPauseSnapshot gc)
         {
-            uint64 objects = (uint64)System.GC.GetTotalMemory(forceFullCollection: false);
+            // .NET counts the free space around objects that are held still twice, and takes it from the sum: with 100,000
+            // pointers whose addresses the program took, 20 MB in use read as -1 MB. The last collection counted what it
+            // left alive right, so the objects are never less than that.
+            uint64 objects = Math.Max((uint64)Math.Max(0, System.GC.GetTotalMemory(forceFullCollection: false)), leftByLastCollection());
 
             // Read after the objects, and never below them: what is in the heap was allocated, and has its
             // memory from the system. The two readings are a moment apart and count the threads' unfinished
@@ -4779,6 +4782,31 @@ partial class runtime_package
             Goal = gc.HeapSizeBytes;
             Cycles = gc.NumGC;
             ForcedCycles = Math.Min(gc.NumForcedGC, gc.NumGC);
+        }
+
+        // What the last collection of any generation left alive, and the number of that collection.
+        private static uint64 s_left;
+        private static int64 s_leftBy;
+
+        // Not the last FULL collection's: the smaller ones free memory too, and a program can go on for long without a
+        // full one. .NET allocates 288 bytes for an answer, so it is asked once for each collection, and until then while
+        // one in the background is not through.
+        private static uint64 leftByLastCollection()
+        {
+            int64 collections = System.GC.CollectionCount(0);
+
+            if (collections == 0)
+                return 0;
+
+            if (System.Threading.Volatile.Read(ref s_leftBy) != collections)
+            {
+                GCMemoryInfo last = System.GC.GetGCMemoryInfo();
+
+                System.Threading.Volatile.Write(ref s_left, (uint64)Math.Max(0, last.HeapSizeBytes - last.FragmentedBytes));
+                System.Threading.Volatile.Write(ref s_leftBy, last.Index);
+            }
+
+            return System.Threading.Volatile.Read(ref s_left);
         }
 
         // Raises highest to value unless it is there already, and answers what it then is.
