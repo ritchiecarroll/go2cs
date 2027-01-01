@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 using go;
@@ -174,6 +175,75 @@ public class RuntimeMetricsHeapTests
                 if (hold.IsAllocated)
                     hold.Free();
             }
+        }
+    }
+
+    private static byte[][]? s_dropped;
+
+    /// <summary>
+    /// What a collection freed is not counted any more, whatever an earlier one had left alive. The record of the full
+    /// collections is written on the finalizer thread, so that is held up here: the record is older than the collection.
+    /// A program that drops its memory and then has only smaller collections is in the same place.
+    /// </summary>
+    [TestMethod]
+    public void WhatACollectionFreedIsNotCounted()
+    {
+        const ulong Bytes = 64 << 20;
+        ж<Δruntime.MemStats> stats = @new<Δruntime.MemStats>();
+
+        hold();
+        Δruntime.GC();
+        Δruntime.ReadMemStats(stats);
+        ulong held = stats.Value.HeapAlloc;
+
+        using ManualResetEventSlim entered = new(), release = new();
+
+        try
+        {
+            leave(entered, release);
+
+            for (int i = 0; i < 100 && !entered.IsSet; i++)
+            {
+                GC.Collect(0);
+                entered.Wait(50);
+            }
+
+            Assert.IsTrue(entered.IsSet, "the finalizer thread is held up");
+
+            s_dropped = null;
+            GC.Collect();
+            Δruntime.ReadMemStats(stats);
+            ulong dropped = stats.Value.HeapAlloc;
+
+            Assert.IsTrue(dropped + Bytes / 2 < held, $"{held:N0} held, {dropped:N0} after a collection took {Bytes:N0}");
+        }
+        finally
+        {
+            s_dropped = null;
+            release.Set();
+            GC.WaitForPendingFinalizers();
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void hold()
+        {
+            s_dropped = new byte[Bytes >> 10][];
+
+            for (int i = 0; i < s_dropped.Length; i++)
+                s_dropped[i] = new byte[1024];
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void leave(ManualResetEventSlim entered, ManualResetEventSlim release) =>
+            _ = new HoldsTheFinalizerThread(entered, release);
+    }
+
+    private sealed class HoldsTheFinalizerThread(ManualResetEventSlim entered, ManualResetEventSlim release)
+    {
+        ~HoldsTheFinalizerThread()
+        {
+            entered.Set();
+            release.Wait(TimeSpan.FromSeconds(60));
         }
     }
 

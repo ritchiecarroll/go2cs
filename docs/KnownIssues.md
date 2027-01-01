@@ -6397,7 +6397,7 @@ runtime.ReadMemStats(&stats)
 **Cause.** A Go value whose address a program has as a number is held where it is. .NET's count of its heap subtracts the free space around
 such values twice, and the result can be below zero.
 
-**Fix.** Use the go.* packages after 1.26.12.3. The heap is then never reported smaller than what the last full collection left alive.
+**Fix.** Use the go.* packages after 1.26.12.3. The heap is then never reported smaller than what the last collection left alive.
 
 **Workaround.** Read the size of the process from the system. On Linux, the second number in `/proc/self/statm` is its memory in pages:
 
@@ -6411,7 +6411,7 @@ fmt.Println(pages*os.Getpagesize()>>20, "MB")
      17592186044411.4; 200,000 -> 12.6 / 6.3 / 2.8. The workaround was run in the same program: 222 MB resident at 100,000. Shown without
      go2cs by 100,000 pinned long[4] in a C# program: GC.GetTotalMemory is negative. Cure: ManagedHeap in src/core/runtime/managed_impl.cs
      takes the larger of that and the last collection's live bytes; test WhatIsHeldStillIsCounted in RuntimeMetricsHeapTests.cs.
-     Not covered: where .NET's count is too low, what was allocated since the last full collection is not in the number. -->
+     Not covered: where .NET's count is too low, what was allocated since the last collection is not in the number. -->
 
 ## <a id="on-linux-a-flood-of-signals-can-stop-the-program-for-ever"></a>With go2cs 1.26.12.2 or earlier, a flood of signals can stop the program for ever on Linux
 
