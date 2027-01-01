@@ -335,7 +335,8 @@ foreach ($p in $projects) {
 $testOnly = Get-NugetgoTestOnlyPackages -ModuleDir $moduleCacheDir -ModulePath $ModulePath -Platforms (Get-NugetgoFlavorPlatforms)
 foreach ($path in @($testOnly.Kept)) { Write-Host "  kept: validated (test-only, with Go tests of its own): $path" }
 # -ExcludePackage leaves a library out (Select-NugetgoPackedLibraries refuses an exclusion a packed package references).
-$selected = @(Select-NugetgoPackedLibraries -RecurseRoot $RecurseRoot -Libraries $candidates.ToArray() -ExcludePackage $ExcludePackage -TestOnlyPackage @($testOnly.Excluded))
+$didNotValidate = @(if ($ValidationDir -and (Test-Path -LiteralPath (Join-Path $ValidationDir 'MODULE.md'))) { Get-NugetgoUnvalidatedPackages ([System.IO.File]::ReadAllText((Join-Path $ValidationDir 'MODULE.md'))) })
+$selected = @(Select-NugetgoPackedLibraries -RecurseRoot $RecurseRoot -Libraries $candidates.ToArray() -ExcludePackage $ExcludePackage -TestOnlyPackage @($testOnly.Excluded) -Unvalidated $didNotValidate)
 $candidatePaths = @(Get-NugetgoPackedPackages -RecurseRoot $RecurseRoot -Libraries $candidates.ToArray() | ForEach-Object { $_.ImportPath })
 $libraries = New-Object System.Collections.Generic.List[object]
 $goRefs = New-Object 'System.Collections.Generic.SortedSet[string]' ([StringComparer]::OrdinalIgnoreCase)

@@ -145,7 +145,7 @@ function Get-NugetgoThirdPartyRequires {
 #>
 function Select-NugetgoPackedLibraries {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][string]$RecurseRoot, [Parameter(Mandatory)][object[]]$Libraries, [string[]]$ExcludePackage = @(), [string[]]$TestOnlyPackage = @())
+    param([Parameter(Mandatory)][string]$RecurseRoot, [Parameter(Mandatory)][object[]]$Libraries, [string[]]$ExcludePackage = @(), [string[]]$TestOnlyPackage = @(), [string[]]$Unvalidated = @())
 
     $srcRoot = Join-Path $RecurseRoot 'src'
     $byPath = @{}
@@ -155,7 +155,8 @@ function Select-NugetgoPackedLibraries {
     foreach ($importPath in @($ExcludePackage | Where-Object { $_ })) {
         # A command is no library, so it is left out already; its row names it where its tests do not validate (Unvalidated).
         $command = @(Get-ChildItem -LiteralPath (Join-Path $srcRoot $importPath) -Filter '*.csproj' -File -ErrorAction SilentlyContinue | Where-Object { [System.IO.File]::ReadAllText($_.FullName) -match '<OutputType>Exe</OutputType>' })
-        if (-not $byPath.ContainsKey($importPath) -and $command.Count) { continue }
+        # -Unvalidated: what MODULE.md names as not validated. A folder that holds tests alone has no project here (xxhash's dynamic).
+        if (-not $byPath.ContainsKey($importPath) -and ($command.Count -or @($Unvalidated) -ccontains $importPath)) { continue }
         if (-not $byPath.ContainsKey($importPath)) { throw "REFUSED: -ExcludePackage $importPath names no library package of the module under $srcRoot" }
         $excluded[[System.IO.Path]::GetFullPath($byPath[$importPath].FullName)] = $importPath
     }
