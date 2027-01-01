@@ -9463,6 +9463,35 @@ Fixed in go2cs 1.26.12.3, in the converter: convert the module again.
 <!-- 2026-12-27 (C4, claude/c4-fix-names-of-golib; issue 123): row PredeclaredTypeNames; ten random programs with their types
      renamed to predeclared names, none of which built before. -->
 
+## <a id="a-type-over-an-interface-named-error-or-record-can-fail-to-build"></a>With go2cs 1.26.12.3 or earlier, a type over an interface named `error`, `string` or `record` can fail to build
+
+**Symptom.** A package declares a type over the empty interface, or over another named interface, under one of these names. Where a slice, an
+array, a map, a pointer or a func of it goes into an interface or is asserted, the build stops with `CS0246`, "The type or namespace name
+'errorᴅ' could not be found":
+
+```go
+type error interface{}
+
+func main() {
+	fmt.Printf("%T\n", [2]error{})
+}
+```
+
+The names are `error`, `string`, `byte`, `bool`, `float64`, `uintptr` and the sized number types, `any` and `rune`, and `record`, `union`,
+`extension`, `closed` and `safe`. Two groups of names fail wherever the type is used: `System` and `Microsoft` (`CS0576`), and the folders of
+Go's library that hold other packages, such as `internal`, `io`, `math`, `hash` and `text` (`CS0118`). An alias with a name of the second group,
+`type io = struct{ n int }`, fails as well.
+
+**Cause.** Such a type has a second type in C#, which carries its Go name. go2cs gives the type another name, because C# has these names too,
+and the use named the second type as Go does. `System` and `math` are namespaces in C#, which it found in place of the type.
+
+**Workaround.** Give the type another name.
+**Fix.** Convert the program with a go2cs after 1.26.12.3.
+<!-- 2027-01-01 (P5, claude/p5-own-type-over-interface), found by C1 on the combined branch of 1.26.12.4 with Go's fixedbugs/issue4252, `type int
+     interface{}`: 1.26.12.3 builds int and uint, which it did not rename, and with their new name (J607) they had the fault as well. 46 names,
+     own and imported, were run beside go run on linux/amd64: all build, and %T of a slice of an unexported one that another package returns
+     stays `[]interface {}` (the entry on generic code and the direction of a channel). Row PredeclaredTypeNames, package over. -->
+
 ## <a id="three-uses-of-a-type-named-by-a-csharp-keyword-do-not-build"></a>With go2cs 1.26.12.3 or earlier, three uses of a type named by a C# keyword do not build
 
 **Symptom.** A type has a name that is a keyword in C# and not in Go, such as `object`, `static`, `do` or `params`, and the C# build

@@ -104,6 +104,7 @@ func main() {
 	}
 	fmt.Println(std().err == nil)
 	foreign()
+	overInterfaces()
 	defer func() { fmt.Println(recover() != nil, len(topErr.Fail())) }()
 	topErr = text{string("later")}
 	_ = any("x").(string)
