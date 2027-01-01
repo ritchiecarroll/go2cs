@@ -771,6 +771,7 @@
     <Project Path="tests/Behavioral/RangeAssignPairOrder/RangeAssignPairOrder.csproj" />
     <Project Path="tests/Behavioral/RangeFuncAssignVars/RangeFuncAssignVars.csproj" />
     <Project Path="tests/Behavioral/RangeFuncDeferByName/RangeFuncDeferByName.csproj" />
+    <Project Path="tests/Behavioral/RangeIntoInterface/RangeIntoInterface.csproj" />
     <Project Path="tests/Behavioral/RangeIntoMapElement/RangeIntoMapElement.csproj" />
     <Project Path="tests/Behavioral/RangeTargetIsRangeVar/RangeTargetIsRangeVar.csproj" />
     <Project Path="tests/Behavioral/ReceiverShadowsImport/ReceiverShadowsImport.csproj" />

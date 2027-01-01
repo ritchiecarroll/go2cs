@@ -6238,6 +6238,27 @@ first and assign that: `at, ok := points["a"]`, then `p = at`.
 <!-- 2026-12-28 (P5, J565), found by random programs of types with no name in two packages. go1.26.12, linux/amd64. The cure:
      foreignUnnamedStructMove.go and go2cs-gen's ImplicitConvGenerator.cs. Guard: the behavioral row ForeignUnnamedStructMove, empty.go. -->
 
+## <a id="a-range-over-type-parameter-elements-into-an-interface-variable-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a range that stores elements of a type parameter in an interface variable does not build
+
+**Symptom.** The build stops with `CS0266`, "Cannot implicitly convert type 'T'", at a range with `=` whose variable has an interface type:
+
+```go
+func last[T fmt.Stringer](s []T) (v fmt.Stringer) {
+	for _, v = range s {
+	}
+	return
+}
+```
+
+It needs a function that uses `T` as the interface nowhere else. The same for `for v = range ch`, for the key of a map, and for an iterator.
+
+**Cause.** go2cs leaves the constraint out of the C# method where the body does not need it, and did not look at the range.
+
+**Workaround.** Give the element a variable of its own: `for _, e := range s { v = e }`.
+<!-- 2027-01-01 (G, J658), from Go's own test program typeparam/mdempsky/17. The form above and eight others were CS0266 with the
+     converter of the union d11d859e73, windows/amd64. The cure: src/go2cs/methodSetConstraintNeed.go, and rangeClauseTypes, which now sees
+     the slice behind a type parameter. Guard: behavioral row RangeIntoInterface. -->
+
 ## <a id="reflect-newat-with-an-array-type-over-a-slices-element-reads-zeros"></a>`reflect.NewAt` with an array type over a slice's elements reads zeros or panics
 
 **Symptom.** A pointer to a slice's element, read as an array through `reflect.NewAt`, does not view the slice:
