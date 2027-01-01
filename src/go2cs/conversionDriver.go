@@ -803,6 +803,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// (The ref-lowering pass above reads its OWN production-file linkname scan — never this
 		// global — so this ordering is a display concern only; see performRefLoweringAnalysis.)
 		collectLinknameHandles(pkg.Syntax)
+		moduleOpenedFuncs = openedModuleFuncs(pkg, options.goRoot)
 
 		// Go's numbers of the function-local types this package uses as type arguments (localTypeNumbers.go).
 		collectLocalTypeNumbers(pkg)

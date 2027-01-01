@@ -3538,7 +3538,7 @@ func (v *Visitor) funcLinknameForward(funcDecl *ast.FuncDecl) (alias string, tar
 		}
 
 		if !linknameForwardTargets[target] {
-			return "", "", false
+			return v.moduleLinknameForward(funcDecl, target)
 		}
 
 		// A package that answers this pull in its own companion keeps that body.

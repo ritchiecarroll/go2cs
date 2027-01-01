@@ -48,6 +48,7 @@ func resetPackageState(pkg *packages.Package) {
 	projectImports = hashset.NewHashSet([]string{})
 	linknameHandles = hashset.NewHashSet([]string{})
 	linknamePullDirectives = nil
+	moduleOpenedFuncs = hashset.NewHashSet([]string{})
 	cgoDynamicImports = nil
 	cgoDynamicImportPragmas = nil
 	cgoRouteActive = false

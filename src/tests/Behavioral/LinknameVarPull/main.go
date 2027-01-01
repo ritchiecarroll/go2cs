@@ -12,7 +12,7 @@ import (
 	"fmt"
 	_ "unsafe" // for go:linkname
 
-	_ "LinknameVarPullLib"
+	"LinknameVarPullLib"
 )
 
 //go:linkname secret LinknameVarPullLib.secret
@@ -24,10 +24,22 @@ var limit int
 //go:linkname brute internal/bytealg.MaxBruteForce
 var brute int
 
+// The functions of another package of the module, pulled by name.
+
+//go:linkname advance LinknameVarPullLib.advance
+func advance(m *LinknameVarPullLib.Meter, by int) int
+
+//go:linkname read LinknameVarPullLib.level
+func read(m *LinknameVarPullLib.Meter) (int, error)
+
 func main() {
 	fmt.Println(secret)
 
 	fmt.Println(limit, brute)
 	limit, brute = 3, limit+4
 	fmt.Println(limit, brute)
+
+	m := &LinknameVarPullLib.Meter{N: 1}
+	fmt.Println(advance(m, 2), m.N)
+	fmt.Println(read(m))
 }

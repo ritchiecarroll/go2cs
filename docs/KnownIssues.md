@@ -5621,6 +5621,25 @@ and for a case that is the constant alone.
 <!-- 2027-01-01 (P5), J652: netlink v1.3.1, ipset_linux.go:582, which docker builds, linux/amd64, with 1.26.12.2 and with the candidate of
      1.26.12.3. Row SwitchLabelBeyondCSharpConstant, flaggedLabels. Cured on the branch claude/p5-loud-on-both. -->
 
+## <a id="a-function-pulled-by-name-from-another-package-of-a-module-stops-at-its-first-call"></a>With go2cs 1.26.12.3 or earlier, a function pulled by name from another package of a module stops at its first call
+
+**Symptom.** A package declares a function with no body and `//go:linkname` to a function of another package that is not the standard
+library's. It converts with `warning GO2CS2012` and builds, and the first call throws a `NotImplementedException` that says
+`isSyntactic: no implementation reached this compilation`. `golang.org/x/tools` does so in `go/ssa/ssautil`, so `go/callgraph`,
+`go/callgraph/cha` and the programs over them stop there.
+
+**Cause.** go2cs joined such a declaration to its function for a list of the standard library's functions only.
+
+**Fix.** Use a go2cs after 1.26.12.3. It joins the two where the package that has the function opens it, with `//go:linkname name` or
+`//go:linkname name its/own/path.name`, where the puller imports that package, if only through another one, and where the two signatures
+are the same and name exported types, numbers, strings, slices, arrays and pointers only. Any other pull keeps the warning and the
+exception.
+
+**Workaround.** Export a function in the other package that calls it, and call that.
+<!-- 2027-01-01 (P5), J653: x/tools v0.49.0, linux/amd64, with 1.26.12.2 and with the candidate of 1.26.12.3.
+     openedModuleFuncs and moduleLinknameForward (src/go2cs/linknameOperations.go); rows LinknameVarPull and LinknameVarPullLib, `advance`
+     and `level`. Cured on the branch claude/p5-loud-on-both. -->
+
 ## <a id="a-slice-a-func-variable-or-a-maps-type-read-through-a-type-of-the-programs-own-panics"></a>With go2cs 1.26.12.3 or earlier, a slice, a func variable or a map's type read through a type of the program's own panics
 
 **Symptom.** A program that reads one of these three through `unsafe` panics by name, "runtime error: dereference of a managed pointer
