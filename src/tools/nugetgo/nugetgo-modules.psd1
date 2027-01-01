@@ -482,9 +482,45 @@
         LicenseSpdx       = 'BSD-3-Clause'
         ExcludePackage    = @('golang.org/x/net/quic', 'golang.org/x/net/quic/qlog', 'golang.org/x/net/internal/http3', 'golang.org/x/net/internal/quic/quicwire', 'golang.org/x/net/internal/gate')
         Kit               = 'claude/c2-nugetgo-new-net'
-        ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
+        Options           = @('-inline-arrays=+golang.org/x/sys/...,+golang.org/x/net/...')
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0', 'golang.org/x/text=nugetgo.golang.org.x.text@0.45.0')
-        Expect            = @{ }
+        Expect            = @{
+            'golang.org/x/net/bpf' = @(20, 45)
+            'golang.org/x/net/context/ctxhttp' = @(4, 0)
+            'golang.org/x/net/dns/dnsmessage' = @(51, 4)
+            'golang.org/x/net/html' = @(8744, 2)
+            'golang.org/x/net/html/atom' = @(4, 0)
+            'golang.org/x/net/html/charset' = @(6, 0)
+            'golang.org/x/net/http/httpguts' = @(4, 0)
+            'golang.org/x/net/http/httpproxy' = @(8, 0)
+            'golang.org/x/net/http2' = @(634, 0)
+            'golang.org/x/net/http2/h2c' = @(3, 0)
+            'golang.org/x/net/http2/hpack' = @(37, 0)
+            'golang.org/x/net/icmp' = @(19, 0)
+            'golang.org/x/net/idna' = @(9, 0)
+            'golang.org/x/net/internal/gate' = @(3, 0)
+            'golang.org/x/net/internal/httpcommon' = @(39, 0)
+            'golang.org/x/net/internal/httpsfv' = @(24, 0)
+            'golang.org/x/net/internal/quic/cmd/interop' = @(1, 0)
+            'golang.org/x/net/internal/quic/quicwire' = @(10, 0)
+            'golang.org/x/net/internal/socket' = @(15, 0)
+            'golang.org/x/net/internal/socks' = @(6, 0)
+            'golang.org/x/net/internal/sockstest' = @(2, 0)
+            'golang.org/x/net/internal/timeseries' = @(3, 0)
+            'golang.org/x/net/ipv4' = @(31, 1)
+            'golang.org/x/net/ipv6' = @(25, 0)
+            'golang.org/x/net/nettest' = @(37, 0)
+            'golang.org/x/net/netutil' = @(4, 0)
+            'golang.org/x/net/proxy' = @(12, 0)
+            'golang.org/x/net/publicsuffix' = @(7, 0)
+            'golang.org/x/net/quic' = @(636, 0)
+            'golang.org/x/net/quic/qlog' = @(15, 0)
+            'golang.org/x/net/trace' = @(14, 0)
+            'golang.org/x/net/webdav' = @(31, 1)
+            'golang.org/x/net/webdav/internal/xml' = @(50, 0)
+            'golang.org/x/net/websocket' = @(36, 0)
+            'golang.org/x/net/xsrftoken' = @(4, 0)
+        }
     }
     'golang.org/x/crypto@v0.62.0' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/crypto-cs'

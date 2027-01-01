@@ -208,12 +208,27 @@ foreach ($eol in "`n", "`r`n") {
     $why = try { Select-NugetgoPackedProof ($summary.Replace('- `m.test/x/tool`:', "- ``m.test/x/b``: failing$eol- ``m.test/x/tool``:")) @('m.test/x/tool') | Out-Null; '' } catch { "$_" }
     Check 'another beside it that is packed: refused' ($why -like '*m.test/x/b did not validate*') $why
 }
+Write-Host 'a validated package that is no library'
+$tree = Join-Path ([System.IO.Path]::GetTempPath()) "nugetgo-nolib-$([guid]::NewGuid().ToString('N'))"
+try {
+    $put = { param($path, $text) [void](New-Item -ItemType Directory -Force (Split-Path (Join-Path $tree $path))); [System.IO.File]::WriteAllText((Join-Path $tree $path), $text) }
+    & $put 'pr/src/m.test/x/a/a.csproj' '<OutputType>Library</OutputType>'; & $put 'go/a/a.go' 'package a'
+    & $put 'pr/src/m.test/x/cmd/cmd.csproj' '<OutputType>Exe</OutputType>'; & $put 'go/cmd/main.go' 'package main'
+    & $put 'go/only_test/x_test.go' 'package x'; & $put 'go/only_test/gen.go' "//go:build ignore`n`npackage main"
+    & $put 'go/lost/lost.go' 'package lost'
+    $why = Get-NugetgoPackagesWithoutLibrary -RecurseRoot (Join-Path $tree 'pr') -ModuleDir (Join-Path $tree 'go') -ModulePath 'm.test/x' -Paths 'm.test/x/a', 'm.test/x/cmd', 'm.test/x/only_test', 'm.test/x/lost'
+    Check 'a command and a folder of tests are named, each with its reason' ($why.Count -eq 2 -and $why['m.test/x/cmd'] -ceq 'it is a command' -and $why['m.test/x/only_test'] -ceq 'it holds tests alone') ($why | Out-String)
+    Check 'a package with Go files and no C# stays for the binding to refuse' (-not $why.Contains('m.test/x/lost')) 'named'
+    $text = (Select-NugetgoPackedProof "| ``m.test/x`` | 5 | 0 | ``sha256-00`` | [x.md](x.md) |`n| ``m.test/x/cmd`` | 2 | 0 | ``sha256-01`` | [c.md](c.md) |`n`n**Total: 7 matched $dot 0 disclosed** across 2 package(s).`n" @() $why).Text
+    Check 'VALIDATION.md counts without it and says why' ($text.Contains("**Total: 5 matched $dot 0 disclosed** across 1 package(s).") -and $text.Contains('and is not packed: it is a command, so')) $text
+}
+finally { if (Test-Path -LiteralPath $tree) { Remove-Item -Recurse -Force -LiteralPath $tree } }
 Check 'a summary without the section names none' (-not @(Get-NugetgoUnvalidatedPackages '# x').Count) 'it does'
 
 Write-Host 'the pack uses it'
 $pack = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'nugetgo-pack.ps1'))
 Check 'nugetgo-pack.ps1 passes -Excluded to the binding and packs the selected summary' (
-    $pack -match 'Test-NugetgoValidationBinding [^\r\n]*-Excluded \$ExcludePackage' -and $pack.Contains('Select-NugetgoPackedProof -ModuleSummary') -and
+    $pack -match 'Test-NugetgoValidationBinding [^\r\n]*-Excluded \$notCarried' -and $pack.Contains('Select-NugetgoPackedProof -ModuleSummary') -and
     $pack.Contains('$proofSummary') -and -not $pack.Contains('[System.IO.File]::ReadAllText($validationPage) +')) 'the pack still binds or packs MODULE.md unselected'
 Check 'nugetgo-pack.ps1 reads each packed project''s digest and the proof''s' (
     $pack.Contains('Get-NugetgoProjectInputDigest') -and $pack.Contains('Get-NugetgoProofInputDigests')) 'the pack does not read both digests'

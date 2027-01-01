@@ -86,7 +86,8 @@ function Test-NugetgoValidationBinding([hashtable]$Proof, [hashtable]$Packed, [s
     excluded package with no row, returns the summary byte for byte. A package that did not validate and is left out is
     named in one line too, in place of the section that says a pack refuses it.
 #>
-function Select-NugetgoPackedProof([string]$ModuleSummary, [string[]]$Excluded = @()) {
+function Select-NugetgoPackedProof([string]$ModuleSummary, [string[]]$Excluded = @(), $NoLibrary = @{}) {
+    $Excluded = @($Excluded) + @($NoLibrary.Keys | Where-Object { @($Excluded) -cnotcontains $_ })
     $gone = @(Get-NugetgoUnvalidatedPackages $ModuleSummary | Where-Object { @($Excluded) -ccontains $_ })
     if ($gone.Count) {
         $section = [regex]'(?ms)^## Packages that did not validate\r?\n.*?(?=^## |\z)'
@@ -127,7 +128,7 @@ function Select-NugetgoPackedProof([string]$ModuleSummary, [string[]]$Excluded =
             $out.Add("**Total: $matched matched $dot $disclosed disclosed** across $packages package(s).")
             foreach ($d in $dropped) {
                 $out.Add('')
-                $out.Add("``$($d.Path)`` was validated ($($d.Matched) matched $dot $($d.Disclosed) disclosed) and is not packed: -ExcludePackage leaves it out of this package, so it is not counted above and its proof page is not shipped.")
+                $out.Add("``$($d.Path)`` was validated ($($d.Matched) matched $dot $($d.Disclosed) disclosed) and is not packed: $(if ($NoLibrary.Contains($d.Path)) { $NoLibrary[$d.Path] } else { '-ExcludePackage leaves it out of this package' }), so it is not counted above and its proof page is not shipped.")
             }
             continue
         }
@@ -157,6 +158,22 @@ function Select-NugetgoPackedProof([string]$ModuleSummary, [string[]]$Excluded =
         }
     }
     [pscustomobject]@{ Text = ($out -join $eol); DroppedPages = @($dropped | Where-Object { $_.Page } | ForEach-Object { $_.Page }) }
+}
+
+# Why a validated package is no library that a package could carry, for those of -Paths that are none: a command, or a folder that holds
+# tests alone (google.golang.org/protobuf has ten). Path -> the reason, for VALIDATION.md.
+function Get-NugetgoPackagesWithoutLibrary {
+    param([Parameter(Mandatory)][string]$RecurseRoot, [Parameter(Mandatory)][string]$ModuleDir, [Parameter(Mandatory)][string]$ModulePath, [string[]]$Paths = @())
+    $why = @{}
+    foreach ($path in $Paths) {
+        $project = @(Get-ChildItem -LiteralPath (Join-Path (Join-Path $RecurseRoot 'src') $path) -Filter '*.csproj' -File -ErrorAction SilentlyContinue | Where-Object { -not $_.Name.EndsWith('.tests.csproj') })
+        if ($project.Count) { if ([System.IO.File]::ReadAllText($project[0].FullName) -match '<OutputType>Exe</OutputType>') { $why[$path] = 'it is a command' }; continue }
+        $source = if ($path -ceq $ModulePath) { $ModuleDir } else { Join-Path $ModuleDir $path.Substring($ModulePath.Length + 1) }
+        $files = @(Get-ChildItem -LiteralPath $source -Filter '*.go' -File -ErrorAction SilentlyContinue)
+        # A Go file with //go:build ignore is a program to run by hand, and no part of the package.
+        if ($files.Count -and -not @($files | Where-Object { -not $_.Name.EndsWith('_test.go') -and [System.IO.File]::ReadAllText($_.FullName) -notmatch '(?m)^//go:build ignore\s*$' }).Count) { $why[$path] = 'it holds tests alone' }
+    }
+    $why
 }
 
 # The packages that MODULE.md names under "Packages that did not validate", sorted.
@@ -241,6 +258,6 @@ function Test-NugetgoPublishedConverter {
     if ($LASTEXITCODE) { "the converter was built from $revision, which is not in the history of $Tree" }
 }
 
-Export-ModuleMember -Function Get-NugetgoUnvalidatedPackages, Get-NugetgoProofInputDigests, Get-NugetgoProjectInputDigest, Test-NugetgoValidationBinding, Select-NugetgoPackedProof, New-NugetgoValidationStamp, Test-NugetgoValidationStamp, Test-NugetgoPublishedConverter,
+Export-ModuleMember -Function Get-NugetgoUnvalidatedPackages, Get-NugetgoPackagesWithoutLibrary, Get-NugetgoProofInputDigests, Get-NugetgoProjectInputDigest, Test-NugetgoValidationBinding, Select-NugetgoPackedProof, New-NugetgoValidationStamp, Test-NugetgoValidationStamp, Test-NugetgoPublishedConverter,
     Test-NugetgoPrediction,
     Get-NugetgoTestedImportPaths

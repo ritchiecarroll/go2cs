@@ -461,7 +461,8 @@ else {
     if (-not (Test-Path -LiteralPath $validationPage)) { Refuse "no MODULE.md in $ValidationDir (a validated module is required; D7)" }
     # VALIDATION.md counts the packed packages only (COORD ruling 2026-10-26): a proven package -ExcludePackage leaves
     # out (cobra/doc) is named in one line, and its row and proof page are not shipped.
-    $proofSelection = Select-NugetgoPackedProof -ModuleSummary ([System.IO.File]::ReadAllText($validationPage)) -Excluded $ExcludePackage
+    $noLibrary = Get-NugetgoPackagesWithoutLibrary -RecurseRoot $RecurseRoot -ModuleDir $moduleCacheDir -ModulePath $ModulePath -Paths @((Get-NugetgoProofInputDigests -ModuleSummary ([System.IO.File]::ReadAllText($validationPage))).Keys)
+    $proofSelection = Select-NugetgoPackedProof -ModuleSummary ([System.IO.File]::ReadAllText($validationPage)) -Excluded $ExcludePackage -NoLibrary $noLibrary
     $proofSummary = $proofSelection.Text
     $validationRoot = $ValidationDir.TrimEnd('\', '/')
     $pages = @(Get-ChildItem -LiteralPath $ValidationDir -Filter '*.md' -Recurse | Where-Object {
@@ -478,7 +479,8 @@ else {
     # One that the proof's system does not have has none either, and VALIDATION.md says so (Get-NugetgoAbsentDisclosure).
     $elsewhere = @($partialPackages.Keys | Where-Object { $partialPackages[$_] -cnotcontains $proofFlavor } | ForEach-Object { "$ModulePath$(if ($_) { "/$_" })" })
     $testedPaths = @(Get-NugetgoTestedImportPaths -ModuleDir $moduleCacheDir -ModulePath $ModulePath -ImportPaths @($packedDigests.Keys | Where-Object { $elsewhere -cnotcontains $_ }))
-    $unbound = @(Test-NugetgoValidationBinding -Proof $proofDigests -Packed $packedDigests -Tested $testedPaths -Excluded $ExcludePackage)
+    $notCarried = @($ExcludePackage) + @($noLibrary.Keys)
+    $unbound = @(Test-NugetgoValidationBinding -Proof $proofDigests -Packed $packedDigests -Tested $testedPaths -Excluded $notCarried)
     if ($unbound.Count) { Refuse "the validation proof is not a proof of the packed tree -- $($unbound -join '; ')" }
     foreach ($path in @($packedDigests.Keys | Sort-Object)) {
         Write-Host "  proof: $path $(if ($proofDigests.ContainsKey($path)) { "bound at $($packedDigests[$path])" } else { 'has no proof row (no Go tests)' })"
