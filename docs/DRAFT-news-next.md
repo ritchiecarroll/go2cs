@@ -165,5 +165,5 @@
 - SEAT claude/h-j683-overlay-behind-a-link — **Fixed: on Linux and macOS, a test comparison of a module behind a symbolic link
   could run Go's side from the wrong files.** Where go2cs converts a package from its portable files in place of its assembly, `-tests`
   has `go test` build the same files. Behind a link it built the assembly's, and nothing said so.
-  <!-- J683. src/go2cs/testConversion.go runCommandWithTimeoutEnv sets PWD; TestPortableFilesOfATestClosure, behind a link on
+  <!-- J683; Known issues, gos-side-of-a-test-comparison-behind-a-link-runs-the-assembly. src/go2cs/testConversion.go runCommandWithTimeoutEnv sets PWD; TestPortableFilesOfATestClosure, behind a link on
        Linux and macOS. Red and green on linux/amd64, 2027-01-01. -->
