@@ -742,6 +742,9 @@ public class TypeGenerator : ISourceGenerator
                             ForwardedStructMembers = forwardedMembers,
                             ForwardedTwins = forwardedTwins is { Count: > 0 } ? forwardedTwins : null,
                             EmbedMembers = embedMembers,
+                            // Another package's struct is metadata, where a readonly instance field is one of these.
+                            ReadOnlyZeroSizeMembers = underlyingStruct is not null ? underlyingStruct.GetReadOnlyExplicitLayoutMembers() :
+                                foreignUnderlyingSymbol is not null ? StructDeclarationSyntaxExtensions.GetReadOnlyInstanceFields(foreignUnderlyingSymbol) : [],
                             PromotedFieldAccessors = promotedAccessors,
                             PromotedFieldReferences = promotedReferences,
                             WrappedGoMethodNames = wrappedMethods ?? new(StringComparer.Ordinal),

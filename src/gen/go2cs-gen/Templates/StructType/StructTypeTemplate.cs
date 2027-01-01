@@ -128,7 +128,7 @@ internal class StructTypeTemplate : TemplateBase
     }
 
     // The ref target a readonly zero-size member's accessor answers (see ReadOnlyZeroSizeMembers).
-    private static string ZeroSizeSlotRef(string typeName) => $"ref global::go.GoZeroSizeSlot<{typeName}>.Ref";
+    internal static string ZeroSizeSlotRef(string typeName) => $"ref global::go.GoZeroSizeSlot<{typeName}>.Ref";
 
     private string? m_nonGenericStructName;
     public string NonGenericStructName => m_nonGenericStructName ??= GetSimpleName(StructName, true);

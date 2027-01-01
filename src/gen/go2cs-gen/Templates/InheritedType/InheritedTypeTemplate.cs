@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using go2cs.Templates.StructType;
 using static go2cs.Common;
 using static go2cs.Symbols;
 
@@ -79,6 +80,17 @@ internal class InheritedTypeTemplate : TemplateBase
     // property, which has no reference, so its forward reaches the storage through GoTwin's door instead
     // (TwinFields.RefTo). Null when m_value is another defined type: that wrapper's own forward is already a ref.
     public IReadOnlyDictionary<string, (string door, string storage)>? ForwardedTwins = null;
+    // The readonly zero-size fields of the underlying struct (`type D S`, S with a field of type `struct{}` under explicit
+    // layout), by C# name: a writable ref to one is CS8160, so its forward answers golib's shared slot, as the accessor of
+    // the struct itself does (StructTypeTemplate.ReadOnlyZeroSizeMembers).
+    public HashSet<string> ReadOnlyZeroSizeMembers = new(StringComparer.Ordinal);
+
+    // What the forward of a member refers to, where `value` holds the underlying struct.
+    private string ForwardTarget(string value, (string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic) member) =>
+        ReadOnlyZeroSizeMembers.Contains(member.memberName) ?
+            StructTypeTemplate.ZeroSizeSlotRef(member.typeName) :
+            $"ref {TwinFields.RefTo(value, member.memberName, ForwardedTwins)}";
+
     // The EMBEDS among ForwardedStructMembers, by C# name. Both an embed and a by-value property report isProperty, and
     // only the embed is a field Go can take the address of (`&d.T`, and the `Ꮡd.of(D.ᏑT)` a promoted pointer method
     // through it lowers to), so only the embed gains a field-box accessor beside the plain fields.
@@ -998,7 +1010,7 @@ internal class InheritedTypeTemplate : TemplateBase
             IEnumerable<string> props = ForwardedStructMembers
                 .Select(member => (member, name: ForwardName(GetSimpleName(member.memberName))))
                 .Where(forward => forward.name is not null)
-                .Select(forward => $"\r\n        [global::System.Diagnostics.CodeAnalysis.UnscopedRef] {MemberScope(forward.member)} ref {forward.member.typeName} {DeclaredName(forward.member.memberName, forward.name!)} => ref {TwinFields.RefTo("m_value", forward.member.memberName, ForwardedTwins)};");
+                .Select(forward => $"\r\n        [global::System.Diagnostics.CodeAnalysis.UnscopedRef] {MemberScope(forward.member)} ref {forward.member.typeName} {DeclaredName(forward.member.memberName, forward.name!)} => {ForwardTarget("m_value", forward.member)};");
 
             // The field-box accessors (`Ꮡfield`) that a plain struct's partial generates (used by the
             // converter's `receiver.of(Type.Ꮡfield)` field-address form — `&p.x` on a *pinnerBits, where
@@ -1014,7 +1026,7 @@ internal class InheritedTypeTemplate : TemplateBase
             IEnumerable<string> fieldRefs = ForwardedStructMembers
                 .Where(HasFieldReference)
                 .Where(member => referenceNames.Add($"{AddressPrefix}{ReferenceSuffix(member.memberName)}"))
-                .Select(member => $"\r\n        {MemberScope(member)} static ref {member.typeName} {AddressPrefix}{ReferenceSuffix(member.memberName)}(ref {ObjectName} instance) => ref {TwinFields.RefTo("instance.m_value", member.memberName, ForwardedTwins)};")
+                .Select(member => $"\r\n        {MemberScope(member)} static ref {member.typeName} {AddressPrefix}{ReferenceSuffix(member.memberName)}(ref {ObjectName} instance) => {ForwardTarget("instance.m_value", member)};")
                 .ToList();
 
             return $"\r\n\r\n        // Forwarded fields of the underlying '{TypeName}'{string.Concat(props)}{string.Concat(fieldRefs)}{PromotedForwards(referenceNames)}";

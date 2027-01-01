@@ -474,8 +474,8 @@ public class FieldAccessGenerator : ISourceGenerator
 
         foreach (IFieldSymbol field in fieldOwner.GetMembers().OfType<IFieldSymbol>())
         {
-            // A defined type forwards an embedded field as a ref property with no Ꮡ accessor (InheritedTypeTemplate), and a
-            // readonly one not at all, so neither has the accessor a property's native arm names.
+            // A defined type forwards an embedded field as a ref property (InheritedTypeTemplate), and a readonly one as
+            // golib's shared zero-size slot, and neither is given a property here.
             if (field.IsStatic || field.IsConst || field.IsImplicitlyDeclared || defined && (field.IsReadOnly || MemberMarkers.IsGoEmbedded(field)))
                 continue;
 
