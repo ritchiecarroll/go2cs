@@ -4314,7 +4314,9 @@ func low() {
      2026-12-29 (P4): the entry first said a handler that recovers sees all the functions, and named a recover in main as
      the workaround. Both are wrong where the handler is further out than the function that deferred the call.
      2026-12-29 (P4, J584): cured for the deferred function, literal and `defer panic(v)` shapes. The behavioral rows
-     DeferredPanicStack and CrashDeferringFrames compare them with go run; both are red without the cure. -->
+     DeferredPanicStack and CrashDeferringFrames compare them with go run; both are red without the cure.
+     2027-01-01 (P4, J584, found by P3): the crash report was cured only where a function further out deferred. It now
+     reads the rest from the last re-raise; four more cases of CrashDeferringFrames have no such function. -->
 
 ## <a id="a-recovered-stack-lacks-functions-after-a-deferred-panic"></a>A stack read in a `recover` lacks functions after a deferred call panics
 

@@ -143,6 +143,44 @@ func endedCaller() {
 	ended(&span{})
 }
 
+// A deferred call raises the panic and no function further out has a deferred call: the report still
+// lists the function that deferred it and its callers.
+//
+//go:noinline
+func alone() {
+	defer func() { panic("alone") }()
+}
+
+//go:noinline
+func aloneCaller() { alone() }
+
+//go:noinline
+func boom() { panic("boom") }
+
+//go:noinline
+func declared() { defer boom() }
+
+//go:noinline
+func declaredCaller() { declared() }
+
+//go:noinline
+func wrapped() { defer panic("wrapped") }
+
+//go:noinline
+func wrappedCaller() { wrapped() }
+
+//go:noinline
+func deferring() {
+	defer nothing()
+	panic("deferring")
+}
+
+//go:noinline
+func deferringDeferred() { defer deferring() }
+
+//go:noinline
+func deferringCaller() { deferringDeferred() }
+
 var cases = []struct {
 	name string
 	run  func()
@@ -154,6 +192,10 @@ var cases = []struct {
 	{"repanic", func() { repanic() }},
 	{"late", func() { passedOn() }},
 	{"ended", func() { endedCaller() }},
+	{"alone", func() { aloneCaller() }},
+	{"declared", func() { declaredCaller() }},
+	{"wrapped", func() { wrappedCaller() }},
+	{"deferring", func() { deferringCaller() }},
 }
 
 func main() {

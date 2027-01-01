@@ -122,6 +122,39 @@ internal static partial void endedCaller() { GoFrame ᒐ = default; try {
     ended(Ꮡ(new span()));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
+internal static partial void alone() { GoFrame ᒐ = default; try {
+    defer([GoFunc("alone.func1")] () => {
+        throw panic("alone");
+    }, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void aloneCaller() { alone(); }
+
+internal static partial void boom() { throw panic("boom"); }
+
+internal static partial void declared() { GoFrame ᒐ = default; try {
+    defer(boom, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void declaredCaller() { declared(); }
+
+internal static partial void wrapped() { GoFrame ᒐ = default; try {
+    defer([GoFunc("wrapped.deferwrap1")] (ᴛ1) => throw panic(ᴛ1), (@string)"wrapped", ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void wrappedCaller() { wrapped(); }
+
+internal static partial void deferring() { GoFrame ᒐ = default; try {
+    defer(nothing, ref ᒐ);
+    throw panic("deferring");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void deferringDeferred() { GoFrame ᒐ = default; try {
+    defer(deferring, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void deferringCaller() { deferringDeferred(); }
+
 
 partial struct casesᴛ1 /*dyn*/ {
     internal @string name;
@@ -148,6 +181,18 @@ partial struct casesᴛ1 /*dyn*/ {
     }),
     new("ended", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func7")] () => {
         endedCaller();
+    }),
+    new("alone", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func8")] () => {
+        aloneCaller();
+    }),
+    new("declared", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func9")] () => {
+        declaredCaller();
+    }),
+    new("wrapped", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func10")] () => {
+        wrappedCaller();
+    }),
+    new("deferring", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func11")] () => {
+        deferringCaller();
     })
 }.slice(); }
 

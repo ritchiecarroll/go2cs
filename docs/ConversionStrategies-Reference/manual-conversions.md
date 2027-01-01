@@ -4880,7 +4880,7 @@ levels. Anything the IL cannot prove keeps the frames the trace has, and an impl
 nil dereference) inside an inlinee is not covered, since a statement cannot say which instruction faulted. Nothing
 is emitted for this and nothing runs off the panic path. Guarded by GolibTests' `PanicFramesInlinedPanicTests`,
 including the controls where the IL names no single callee.
-<!-- src/core/runtime/managed_impl.cs:6616 (`INLINED PANIC SITES`), :6624 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
+<!-- src/core/runtime/managed_impl.cs:6648 (`INLINED PANIC SITES`), :6656 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
      src/tests/GolibTests/PanicFramesInlinedPanicTests.cs:14 (`AN EXPLICIT PANIC RAISED INSIDE A GO FUNCTION THE JIT INLINED`). -->
 
 ## `runtime.Stack(all: true)` enumerates every goroutine, and each one names the wait it is parked on
@@ -5089,7 +5089,9 @@ the new trace starts with that `Run` and its function. So do the sites of the pa
 and panics again. It moves the same way through a deferring function that is itself a deferred call, such as an end method that the
 caller defers and that defers, recovers and panics again, provided the trace still names the function that the `defer` registered
 (a Release build can turn a forwarding call into a tail call, which drops the frame). A panic that a deferred function, a deferred
-function literal or `defer panic(v)` raises during a normal return keeps its frames further out too. One that leaves a
+function literal or `defer panic(v)` raises during a normal return keeps its frames further out too, and so does the report of one
+that nothing recovers where no function further out defers: the site then ends at the deferred call, and the crash report reads the
+deferring function and its callers from the last re-raise (`crashExtendedSite`, guarded by `CrashDeferringFrames`). One that leaves a
 range-over-func loop, a deferred built-in that panics itself, and a deferred method value kept in a variable still list no frames
 there. (The deferred forms are guarded by `DeferredPanicStack`, output compared with Go.) Each function passed costs a panic about 3 µs; a normal return costs what it did. (Guarded by `RuntimeCallerFrames`, `panicpath.go`.)<!-- 2026-12-24, C4 (claude/c4-day-panic-frames): only the first three had
 frames before (panic, nil dereference, division). -->
