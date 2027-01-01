@@ -2703,6 +2703,58 @@ field a name, `noCopy noCopy`.
      layout 21 were wrong there and none is now. The cure: StructTypeTemplate stores no member of ReadOnlyZeroSizeMembers in a constructor. Rows
      ZeroSizeEmbedOfOtherPackage, literals.go; GenTests ZeroSizeFieldAccessorTests. Not measured: Native AOT, other platforms. -->
 
+## <a id="a-type-defined-over-a-struct-with-an-empty-field-does-not-build"></a>A type defined over a struct with an empty struct in it does not build
+
+**Symptom.** The C# build stops with `CS8160`, "A readonly field cannot be returned by writable reference":
+
+```go
+type noCopy struct{}
+
+type Head struct {
+	noCopy
+	N int
+}
+
+type Over Head
+```
+
+Where the empty struct has a method with a pointer receiver, such as `Lock`, it stops with `CS0192` too. It is the same for a field with a name,
+`noCopy noCopy`. It takes a struct with no pointer, string, slice, map, interface, channel or func in it.
+
+**Cause.** An empty struct shares its bytes with the next field, so the converted field is read-only. The defined type gives a reference to
+each field of the struct, and C# gives none that can be written to a read-only one.
+
+**Workaround.** Embed the struct, `type Over struct{ Head }`, or name the empty field `_`: `_ noCopy`.
+<!-- 2027-01-01 (C4; J672). Found beside J667. go1.26.12, linux/amd64, the published 1.26.12.3: the program above, the field with a name and the pointer
+     method do not build; both ways round were built and print Go's answers. No cure yet. -->
+
+## <a id="a-range-or-a-select-that-stores-into-an-empty-field-does-not-build"></a>A `range` or a `select` that stores into a field of an empty struct type does not build
+
+**Symptom.** The C# build stops with `CS0191` or `CS0192`, about a read-only field:
+
+```go
+type Empty struct{}
+
+type Named struct {
+	E Empty
+	N int
+}
+
+for _, x.E = range xs { // CS0191, xs is a []Empty
+}
+
+select {
+case x.E = <-c: // CS0192
+}
+```
+
+Every other store into such a field is right: `x.E = e`, one of several, `x.E, n = f()`, a receive, `x.E = <-c`, and one through a pointer.
+It takes a struct with no pointer, string, slice, map, interface, channel or func in it.
+
+**Workaround.** Take the value in a variable and assign it in the body: `for _, e := range xs { x.E = e }`.
+<!-- 2027-01-01 (C4; J673). Found beside J667. go1.26.12, linux/amd64, the published 1.26.12.3: both forms do not build, and the way round for the range was
+     built and prints Go's answer. The other stores are in the row ZeroSizeEmbedOfOtherPackage, literals.go. No cure yet. -->
+
 ## <a id="caller-depth-through-an-inlined-local-function"></a>A caller depth counted through inlined functions can land one or more frames off
 
 <!-- 2026-12-20 lane G: client-go v0.37.0 rest, TestRequestLogging (io-reader, output, truncate, warnings), linux-x64,
