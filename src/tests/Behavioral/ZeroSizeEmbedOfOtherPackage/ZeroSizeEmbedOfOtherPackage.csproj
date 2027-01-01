@@ -202,9 +202,11 @@
   <ItemGroup>
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
+    <ProjectReference Include="$(go2csPath)core/encoding/json/encoding.json.csproj" />
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="$(go2csPath)core/reflect/reflect.csproj" />
     <ProjectReference Include="$(go2csPath)core/unsafe/unsafe.csproj" />
+    <ProjectReference Include="head/ZeroSizeEmbedOfOtherPackage.head.csproj" />
     <ProjectReference Include="option/ZeroSizeEmbedOfOtherPackage.option.csproj" />
     <ProjectReference Include="option/adapter/ZeroSizeEmbedOfOtherPackage.option.adapter.csproj" />
   </ItemGroup>

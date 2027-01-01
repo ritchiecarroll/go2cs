@@ -94,6 +94,8 @@ internal static partial void main() {
         var (_, isOption) = v._<option.ClientOption>(ᐧ);
         fmt.Println(reflect.TypeOf(v), reflect.TypeOf(v).NumMethod(), isOption);
     }
+
+    heads();
 }
 
 } // end main_package

@@ -2660,6 +2660,49 @@ variable in the loop and assign it in the body: `for _, e := range s { v = e }`.
      stays a foreach did not. For an interface variable the converter asked the interface's type, which owns no array, and not the
      value. Row RangeFuncAssignVars, valuecopies.go: 33 lines differ without the cure. -->
 
+## <a id="a-struct-literal-of-another-package-loses-a-field-beside-an-embedded-empty-struct"></a>With go2cs 1.26.12.3 or earlier, a struct literal of another package's type loses a field that follows an embedded empty struct
+
+**Symptom.** Package `lib` has a struct that embeds an unexported empty struct, as `noCopy` is written to keep `go vet` from letting the struct
+be copied:
+
+```go
+package lib
+
+type noCopy struct{}
+
+type Counter struct {
+	noCopy
+	N int
+}
+```
+
+In your package the field after it has a wrong value, **with no message**:
+
+```go
+c := lib.Counter{N: 1}
+fmt.Println(c.N) // Go: 1, here: 0
+```
+
+The lowest byte of the field is zero: 257 becomes 256, a `bool` becomes false, and a float loses its last bits. It is the same for
+`&lib.Counter{N: 1}`, for an element of a slice or a map, for a conversion from a type defined as `lib.Counter`, and where the empty struct stands in
+the middle, `struct{ A byte; noCopy; B byte }`, for `B`.
+
+It takes a struct with no pointer, string, slice, map, interface, channel or func in it. Right are a literal inside `lib`, an embedded empty struct whose
+name is exported, an empty field with a name, `noCopy noCopy` or `_ struct{}`, and a store, `c.N = 1`. An unexported field with a name loses its
+neighbour too where its type is an empty struct that embeds another one.
+
+**Cause.** An empty struct has no bytes in Go and one byte in C#, and the converted struct places both at Go's offset. The constructor that the literal calls stored the
+empty struct after the field, over its first byte. No constructor stores one now.
+
+**Fix.** Fixed on master after go2cs 1.26.12.3, in the packages: build `lib` again with them. Converted code need not be converted again.
+
+**Workaround.** Set the fields one by one, `var c lib.Counter; c.N = 1`, or make the value by a function of `lib`. If `lib` is yours, give the empty
+field a name, `noCopy noCopy`.
+<!-- 2027-01-01 (C4, claude/c4-fix-empty-struct-store-order; J667). Found while P5's eight cures were read. go1.26.12, linux/amd64: the program above with the
+     published 1.26.12.2 and 1.26.12.3 prints 0; the store, the function of lib and the named field were run with 1.26.12.3. Of 160 structs of random
+     layout 21 were wrong there and none is now. The cure: StructTypeTemplate stores no member of ReadOnlyZeroSizeMembers in a constructor. Rows
+     ZeroSizeEmbedOfOtherPackage, literals.go; GenTests ZeroSizeFieldAccessorTests. Not measured: Native AOT, other platforms. -->
+
 ## <a id="caller-depth-through-an-inlined-local-function"></a>A caller depth counted through inlined functions can land one or more frames off
 
 <!-- 2026-12-20 lane G: client-go v0.37.0 rest, TestRequestLogging (io-reader, output, truncate, warnings), linux-x64,
@@ -4574,6 +4617,37 @@ Tracked in [#146](https://github.com/ritchiecarroll/go2cs/issues/146).
      2026-12-26 (G, 20261226T195738Z; beside go run at the converter of a6dc9887b8, windows/amd64, go1.26.12): `W2[int](w1)`,
      `W1(w2)` and their %T are as in Go now; `U2[int](u)` and `W2[T](w)`: CS0030; the workaround for the two: as in Go. -->
 
+## <a id="a-generic-function-with-a-parameter-of-an-unnamed-struct-over-its-type-parameter-does-not-build"></a>A call of a generic function whose parameter is an unnamed struct over its type parameter does not build
+
+**Symptom.** The C# build stops with `CS1503`, "cannot convert from", at the call:
+
+```go
+func count[T any](rows ...struct {
+	V T
+	N int
+}) int {
+	return len(rows)
+}
+
+rows := []struct {
+	V string
+	N int
+}{
+	{"v", 1},
+}
+
+count(rows...)
+```
+
+It is the same for `count(row, row)` and for a parameter that is a slice, `rows []struct{ V T; N int }`.
+
+**Cause.** The function's struct and the caller's are two C# types, and the converter writes no conversion between them.
+
+**Workaround.** Give the struct a name with a type parameter, and use it on both sides: `type row[T any] struct { V T; N int }`,
+`func count[T any](rows ...row[T]) int` and a `[]row[string]`.
+<!-- 2027-01-01 (C4). Found while P5's eight cures were read. go1.26.12, linux/amd64, the published 1.26.12.3: the three forms do not build, and the way
+     round builds and prints Go's answer. No cure yet. -->
+
 ## <a id="two-packages-structs-that-each-write-an-unnamed-struct-do-not-convert"></a>Structs of two other packages that each write the same unnamed struct in a field do not convert
 
 **Symptom.** The build stops with `CS0030`, `CS0029` or `CS1503`, "cannot convert". A package converts between a struct of package `a` and one of
@@ -5978,6 +6052,29 @@ made for it, `example.com.app.lib_package.Pointᴛ1`. In an expression C# takes 
      boxAccessorType writes `global::go.` before such a name. Guard: the behavioral row ForeignUnnamedStructInterface, hidden.go.
      2026-12-30 (P1): point := lib.Point with example := &point.X, converted for this release: CS0841; with another
      name it builds and prints what Go prints. -->
+
+## <a id="a-local-variable-declared-after-a-dot-imported-one-of-its-name-was-used-does-not-build"></a>A local variable that is declared after a dot-imported variable of its name was used does not build
+
+**Symptom.** The C# build stops with `CS0841`, "Cannot use local variable 'Limit' before it is declared". The file imports a package with a dot, and a
+function uses a variable of that package and then declares its own of the same name:
+
+```go
+import . "example.com/app/lib" // has var Limit
+
+func show() {
+	fmt.Println(Limit)
+	Limit := 9
+	fmt.Println(Limit)
+}
+```
+
+Go reads the first `Limit` as the package's. In C# a local variable has its name in the whole block, also before its declaration. A function that
+declares its own and does not use the package's builds, and so does one that declares it in an inner block.
+
+**Workaround.** Give the local variable another name, or import the package by its name and write `lib.Limit`.
+<!-- 2027-01-01 (C4). Found by P3 in December (the entry on a store to a dot-imported variable had it), and again while P5's eight cures were read.
+     go1.26.12, linux/amd64, the published 1.26.12.3: the form does not build; the two that do and both ways round were built and print Go's answers.
+     No cure yet. -->
 
 ## <a id="a-pointer-to-a-variable-of-an-unnamed-func-or-interface-type-does-not-convert-to-the-named-one"></a>A pointer to a variable of an unnamed func or interface type does not convert to a pointer to the named type
 
@@ -12591,8 +12688,8 @@ reports it. `Count += 2`, or an assignment beside a second use of the name, stop
 
 **Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. The address of a variable whose type is a pointer or an interface
 [is that of a copy up to 1.26.12.1](#writes-through-the-address-of-another-packages-pointer-or-interface-variable-are-lost), as it is for
-`lib.Count`. One form still does not build: a local variable declared with the same name after the function has used the
-imported one, `Count, k := 30, *p` below `fmt.Println(Count)` (CS0841). Give the local another name.
+`lib.Count`. One form still does not build: [a local variable declared with the same name](#a-local-variable-declared-after-a-dot-imported-one-of-its-name-was-used-does-not-build)
+after the function has used the imported one, `Count, k := 30, *p` below `fmt.Println(Count)` (CS0841).
 
 **Workaround on 1.26.11.1.** Import the package by its name and write `lib.Count = 5` and `&lib.Count`.
 <!-- 2026-12-22 (P1). Cured by claude/c5-dot-import-assign (the assignment) and claude/p1-order-and-address (the address):
