@@ -27,6 +27,7 @@ using static go.ForeignPromotionAtRunTime.whose_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b2a466f726569676e50726f6d6f74696f6e417452756e54696d652f77686f73652f632e557d", "variadic_type")]
 [assembly: GoDynamicTypeLift("7374727563747b466f726569676e50726f6d6f74696f6e417452756e54696d652f77686f73652f632e557d", "variadic_v")]
 [assembly: GoTypeAlias("BI", "go.ForeignPromotionAtRunTime.whose.b_package.I")]
 // </ExportedTypeAliases>
@@ -228,8 +229,6 @@ public static partial class whose_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct variadic_type {}
-    internal partial struct variadic_v {}
     public partial interface AI {}
     public partial struct Beside {}
     public partial struct Def {}
@@ -245,6 +244,8 @@ public static partial class whose_package
     public partial struct Two {}
     public partial struct TwoP {}
     public partial struct U {}
+    public partial struct variadic_type {}
+    public partial struct variadic_v {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

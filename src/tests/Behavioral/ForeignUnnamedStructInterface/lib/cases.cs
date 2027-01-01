@@ -10,7 +10,7 @@ internal static void Add⁔(/*this*/ ref Box b, nint n) { b.N += n; }
 internal static nint Get⁔(/*this*/ ref Box b) { return b.N; }
 
 
-partial struct Casesᴛ1 /*dyn*/ {
+public partial struct Casesᴛ1 /*dyn*/ {
     public Box Box;
     public @string Text;
     public array<nint> Arr = new(2);
@@ -19,19 +19,19 @@ partial struct Casesᴛ1 /*dyn*/ {
 public static ref slice<Casesᴛ1> Cases => ref ((StaticBox<slice<Casesᴛ1>>)ᏑCases).ValueSlot;
 
 
-partial struct Oneᴛ1 /*dyn*/ {
+public partial struct Oneᴛ1 /*dyn*/ {
     public Box Box;
     public Action F;
 }
 public static readonly ж<Oneᴛ1> ᏑOne = new StaticBox<Oneᴛ1>(new Oneᴛ1(Box: new Box(5)));
 public static ref Oneᴛ1 One => ref ((StaticBox<Oneᴛ1>)ᏑOne).ValueSlot;
 
-partial struct Held_Part /*dyn*/ {
+public partial struct Held_Part /*dyn*/ {
     public Box In;
     public map<@string, nint> M;
 }
 
-partial struct Held_Ptr /*dyn*/ {
+public partial struct Held_Ptr /*dyn*/ {
     public Box In;
 }
 

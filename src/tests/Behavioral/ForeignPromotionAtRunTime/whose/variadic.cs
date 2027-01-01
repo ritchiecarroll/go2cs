@@ -39,11 +39,11 @@ internal static void askV(@string n, any v) {
     }
 }
 
-internal partial struct variadic_v /*dyn*/ {
+public partial struct variadic_v /*dyn*/ {
     /*embed*/ public go.ForeignPromotionAtRunTime.whose.c_package.U U;
 }
 
-internal partial struct variadic_type /*dyn*/ {
+public partial struct variadic_type /*dyn*/ {
     /*embed*/ public ж<go.ForeignPromotionAtRunTime.whose.c_package.U> U;
 }
 

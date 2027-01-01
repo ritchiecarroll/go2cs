@@ -62,7 +62,7 @@ internal static void @try(@string n, Func<any> f) { GoFrame ᒐ = default; try {
     fmt.Println(n, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal partial struct Run_type /*dyn*/ {
+public partial struct Run_type /*dyn*/ {
     /*embed*/ public go.ForeignPromotionAtRunTime.tail.lib_package.S S;
 }
 

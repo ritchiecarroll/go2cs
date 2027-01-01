@@ -30,6 +30,7 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b466f726569676e50726f6d6f74696f6e417452756e54696d652f7461696c2f6c69622e537d", "Run_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -110,7 +111,6 @@ public static partial class tail_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct Run_type {}
     internal partial struct gA {}
     internal partial struct gB {}
     internal partial struct own {}
@@ -127,6 +127,7 @@ public static partial class tail_package
     public partial struct K {}
     public partial struct Q {}
     [GoBoxViews] public partial struct R {}
+    public partial struct Run_type {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

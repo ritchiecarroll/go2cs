@@ -87,11 +87,11 @@ internal static void all(@string n, any v) {
     fmt.Println("  ", lib.Impl(v), "|", lib.Set(v), "|", lib.Must(v));
 }
 
-internal partial struct Run_v /*dyn*/ {
+public partial struct Run_v /*dyn*/ {
     /*embed*/ public go.ForeignPromotionAtRunTime.forms.lib_package.T T;
 }
 
-internal partial struct Run_vᴛ1 /*dyn*/ {
+public partial struct Run_vᴛ1 /*dyn*/ {
     public nint X;
     /*embed*/ public U U;
 }

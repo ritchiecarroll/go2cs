@@ -118,8 +118,6 @@ public static partial class forms_package
 
     // <TypeAccessibility>
     internal partial interface mainM {}
-    internal partial struct Run_v {}
-    internal partial struct Run_vᴛ1 {}
     internal partial struct field {}
     internal partial struct hid {}
     internal partial struct libOwn {}
@@ -139,6 +137,8 @@ public static partial class forms_package
     public partial struct Deep {}
     [GoValueClone("ΔX")] public partial struct G<X> {}
     public partial struct Other {}
+    public partial struct Run_v {}
+    public partial struct Run_vᴛ1 {}
     [GoBoxViews] public partial struct U {}
     public partial struct UP {}
     // </TypeAccessibility>
