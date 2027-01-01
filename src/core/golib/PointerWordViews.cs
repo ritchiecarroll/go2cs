@@ -173,12 +173,21 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
     internal nuint NativeWord => Variable is NativeBox<uintptr> { NativeAddress: var address } ? address : 0;
 
     /// <summary>The pointer to <paramref name="storage"/> as a <typeparamref name="T"/>, storage what <see cref="RootFor"/> or <see cref="OverMemory"/> answered.</summary>
-    internal static ж<T> PointerTo<T>(IReinterpretSource storage) => storage switch
+    internal static ж<T> PointerTo<T>(IReinterpretSource storage)
     {
-        ж<T> itself => itself,
-        PointerWordView view => new PointerWordBox<T>(view),
-        _ => new FieldRefBox<T>(storage, ж<T>.RootReinterpretRef)
-    };
+        if (storage is ж<T> itself)
+            return itself;
+
+        return Fits<T>() && storage is PointerWordView view ? new PointerWordBox<T>(view) : (ж<T>)((IReinterpretSource)ж<T>.NilBox).ViewOver(storage);
+    }
+
+    /// <summary>
+    /// Whether a <typeparamref name="T"/> can be what a view answers: one reference, or a slice. The compiler decides it, in Native
+    /// AOT too, so that a program holds no <see cref="PointerWordBox{T}"/> of any other pointee.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool Fits<T>() =>
+        RuntimeHelpers.IsReferenceOrContainsReferences<T>() && (Unsafe.SizeOf<T>() == IntPtr.Size || typeof(T).IsValueType && (object?)default(T) is ISlice);
 
     Type IReinterpretSource.PointeeType => Read;
 
@@ -346,7 +355,7 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
 
         private object? Named(nuint number) =>
             number == 0 ? null :
-            IsBox(word) ? ((GoTypeOps.IStorageViews)GoTypeOps.Of(PointeeOf(word))).OfNumber(number) :
+            IsBox(word) ? ((GoTypeOps.IStorageViews)GoTypeOps.Of(PointeeOf(word))).OfNumber(number, carried: null, bare: true) :
             GoFuncCookie.ResolveAs(number, word);
 
         // A number that names no func is refused where it is read, and not where a func is stored over it.

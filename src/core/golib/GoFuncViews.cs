@@ -251,7 +251,7 @@ internal static class GoFuncViews
 
             return !to.IsGenericType ? pointer : word == 0
                 ? GoTypeOps.Of(to.GetGenericArguments()[0]).NilBox()
-                : ((GoTypeOps.IStorageViews)GoTypeOps.Of(to.GetGenericArguments()[0])).AtWord(word, carried);
+                : GoTypeOps.AtWord(to.GetGenericArguments()[0], word, carried);
         }
 
         return HeaderPointer.FactoryOf(to)!(pointer is INilPointer { IsNilPointer: false } ? pointer : null) ?? GoTypeOps.Of(to.GetGenericArguments()[0]).NilBox();

@@ -793,7 +793,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p.m_retainedSource is NativeBox<byte> { NativeAddress: var at and not 0 } && at == (nuint)p.Value.Value)
         {
             // Moved by nothing, `unsafe.Add(unsafe.Pointer(&t.n), 0)`, from a field that only its hold keeps still: the field's pointer.
-            if (PointerExtensions.HasHolder<T>.ByNumber && NativeDerivation.HeldFieldOf(p.m_retainedSource) is { } hold && hold.Address == at)
+            if (typeof(T).IsValueType && NativeDerivation.HeldFieldOf(p.m_retainedSource) is { } hold && hold.Address == at && PointerExtensions.IsHolder(typeof(T)))
                 return To<T>(FromBoxObject(hold.Pointer));
 
             return PointerVariableView<T>(at) ?? ж<T>.FromNumber(p.Value, p.m_retainedSource);
@@ -854,8 +854,8 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             return held;
 
         // Any other struct out of its first field, after the header forms above: `(*event)(p)`, p the pointer to e.kind from a function.
-        if (atOffsetZero && PointerExtensions.HasHolder<T>.ByNumber && PointerExtensions.HolderByNumber<T>(source!) is { } whole)
-            return whole;
+        if (typeof(T).IsValueType && atOffsetZero && PointerExtensions.HolderByNumber(source!, ж<T>.NilBox) is { } whole)
+            return (ж<T>)whole;
 
         uintptr number = BaseOf(p);
 

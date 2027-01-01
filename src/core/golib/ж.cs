@@ -541,7 +541,11 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     }
 
     // Whether the first element of the array this pointer names remembers the pointer (ElemRefBox.StartsIn).
-    private static bool FirstElementRemembers => ArrayPlaces.Holds;
+    private static bool FirstElementRemembers
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => RuntimeHelpers.IsReferenceOrContainsReferences<T>() && IsArrayPointee && ArrayPlaces.Holds;
+    }
 
     /// <summary>
     /// <see cref="at{Telem}(nint)"/> for an UNSIGNED index, checked at its full value before any narrowing
@@ -1274,7 +1278,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // that resolved to nothing. Every arm below that is not the fall-through asks for a resolved box, an order token
         // (its tag is a bit no user address has), an array pointee or one that a word names, so this is the fall-through, reached at once.
         if (resolved is null && carried is null && value.Value != 0 && !ManagedPointerTokens.NamesNoUserMemory((nuint)value.Value) &&
-            arrayOpener is null && !s_isArrayShaped && !s_isWord && !Q44RegistryCensus.Enabled)
+            arrayOpener is null && !s_isArrayShaped && !IsWord && !Q44RegistryCensus.Enabled)
         {
             return new NativeBox<T>((nuint)value.Value);
         }
@@ -1307,11 +1311,8 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         }
 
         // The number of what a T begins with, a field or an array's first element: the pointer to the T (PointerExtensions.HolderOf).
-        if (resolved is not null && PointerExtensions.HasHolder<T>.ByNumber &&
-            ManagedPointerTokens.ResolveWhere((nuint)value.Value, resolved, static box => PointerExtensions.HolderByNumber<T>(box)) is ж<T> holder)
-        {
-            return holder;
-        }
+        if (typeof(T).IsValueType && resolved is not null && PointerExtensions.HolderByNumber((nuint)value.Value, resolved, NilBox) is { } holder)
+            return (ж<T>)holder;
 
         // The zerobase's address, read back as a pointer to a zero-size type: a zerobase pointer of
         // that type, exactly what converting one to a number and back is in Go. The box answers the
@@ -1574,15 +1575,12 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
         // A **T made from the address of a variable that holds a pointer's number, or a *func() from one that holds a func's word
         // (PointerWordViews.cs). The address route below refuses every read of it.
-        if (s_isWord && resolved is not null &&
-            ManagedPointerTokens.ResolveWhere((nuint)value.Value, resolved, static box => resolveInterior(box, 0, fromArm3: false)) is ж<T> number)
-        {
+        if (IsWord && resolved is not null && Word.At((nuint)value.Value, resolved) is ж<T> number)
             return number;
-        }
 
         // Or of any other place in memory without references, an element of a [3]uintptr, eight bytes of a buffer, or C's memory: what
         // such a word can hold of a pointer or a func is its number.
-        if (s_isWord && !aliasesAnOrderToken && value.Value != 0 && !ManagedPointerTokens.NamesNoUserMemory((nuint)value.Value) &&
+        if (IsWord && !aliasesAnOrderToken && value.Value != 0 && !ManagedPointerTokens.NamesNoUserMemory((nuint)value.Value) &&
             PointerWordView.OverMemory((nuint)value.Value, NativeDerivation.KeptResolved(resolved, false) ?? NativeDerivation.Kept(carried), typeof(T)) is { } word)
         {
             return PointerWordView.PointerTo<T>(word);
@@ -1604,7 +1602,20 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         return new NativeBox<T>((nuint)value.Value, retainedSource: NativeDerivation.KeptResolved(resolved, aliasesAnOrderToken) ?? NativeDerivation.Kept(carried), aliasesAnOrderToken: aliasesAnOrderToken);
     }
 
-    private static readonly bool s_isWord = PointerWordView.WordOf(typeof(T)) is not null;
+    private static bool IsWord
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => PointerWordView.Fits<T>() && Word.Is;
+    }
+
+    // Its own class, so that a pointee that is not of one word does not ask.
+    private static class Word
+    {
+        internal static readonly bool Is = PointerWordView.WordOf(typeof(T)) is not null;
+
+        internal static object? At(nuint number, object resolved) =>
+            ManagedPointerTokens.ResolveWhere(number, resolved, static box => resolveInterior(box, 0, fromArm3: false));
+    }
 
     // The element-stride step's one call shape: the element the number's stride names, then the interior walk for
     // any remainder inside that element (a field of the k-th element), or null where no element storage names it.

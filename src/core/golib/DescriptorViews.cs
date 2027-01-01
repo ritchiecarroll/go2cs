@@ -89,8 +89,11 @@ public static class DescriptorViews
     /// <summary>internal/abi's registration: the words of a descriptor, null for any other box.</summary>
     public static void Register(Func<object, DescriptorWords?> wordsOf) => s_wordsOf = wordsOf;
 
-    /// <summary>The storage of a <paramref name="read"/> over <paramref name="descriptor"/>, for a FieldRefBox, or null where it is no view.</summary>
-    internal static object? WordsOf(object descriptor, Type read)
+    /// <summary>The pointer <paramref name="descriptor"/> as one of the type of <paramref name="nil"/>, or null where it is no view.</summary>
+    internal static object? ViewOf(object descriptor, IReinterpretSource nil) =>
+        wordsOf(descriptor, nil.PointeeType) is { } words ? nil.ViewOver(words) : null;
+
+    private static object? wordsOf(object descriptor, Type read)
     {
         if (s_wordsOf is null || !read.IsValueType)
             return null;
@@ -123,7 +126,7 @@ public static class DescriptorViews
         if (PointerWords.IsNil(pointer))
             throw RuntimeErrorPanic.NilPointerDereference();
 
-        object box = ((GoTypeOps.IStorageViews)GoTypeOps.Of(type)).AtWord(((ж<uintptr>)pointer!).Value.Value, ((IUnsafePointer)pointer).RetainedSource);
+        object box = GoTypeOps.AtWord(type, ((ж<uintptr>)pointer!).Value.Value, ((IUnsafePointer)pointer).RetainedSource);
 
         return ((IGoReflectPointer)box).ReadReflectSlot();
     }

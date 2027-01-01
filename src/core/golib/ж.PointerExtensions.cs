@@ -341,7 +341,7 @@ namespace go;
         // store answer. With none, there is no such object behind the view, and the address route below would read past the
         // header, so it panics by name.
         if (PrefixChain<T, TDst>.Value && box is IFirstFieldView)
-            return OutwardContainerOf<TDst>(box) ??
+            return (ж<TDst>?)outwardContainerOf(box, ж<TDst>.NilBox, PrefixProjection<TDst>.OfContainer) ??
                 throw RuntimeErrorPanic.InvalidPrefixDowncast(GoReflect.GoTypeName(typeof(TDst)), GoReflect.GoTypeName(typeof(T)));
 
         // A Go slice HEADER read over a golib slice<X> — `(*slice)(unsafe.Pointer(&b))`, emitted as
@@ -481,57 +481,85 @@ namespace go;
     /// is the destination's, so the JIT folds this out of every other cast.
     /// </remarks>
     internal static ж<TDst>? HolderOf<TDst>(object box) =>
-        HasHolder<TDst>.Value ? HolderByNumber<TDst>(box) : null;
+        HasHolder<TDst>.Value ? (ж<TDst>?)holderAt(box, ж<TDst>.NilBox) : null;
 
     /// <summary>
-    /// <see cref="HolderOf{TDst}"/> for the pointer a number named, which is asked for every struct: with no type on the
-    /// other side of the cast, none of the cast's own answers for a first field is reached.
+    /// <see cref="HolderOf{TDst}"/> for the pointer a number named, <paramref name="resolved"/>, which is asked for every struct:
+    /// with no type on the other side of the cast, none of the cast's own answers for a first field is reached.
     /// </summary>
-    /// <remarks>
-    /// An array that a struct holds in its own bytes has no pointer of its named type before the cast that makes one,
-    /// <c>x.ᏑSrc.ΔInlineArray&lt;byte&gt;().Reinterpret&lt;array&lt;byte&gt;, addr&gt;()</c> for <c>&amp;x.Src</c>. The walk would make that
-    /// same cast to answer it, without end.
-    /// </remarks>
-    internal static ж<TDst>? HolderByNumber<TDst>(object box) =>
-        ReinterpretAliasing.UltimateRoot(box) is IArrayPointer start && !(ж<TDst>.IsArrayPointee && NativeDerivation.IsInlineFieldOf(start, typeof(TDst)))
-            ? StartOf<TDst>(NativeDerivation.SourceAtSamePlace(start) as IArrayPointer ?? start)
-            : null;
+    internal static object? HolderByNumber(nuint number, object resolved, IReinterpretSource nil) =>
+        IsHolder(nil.PointeeType) ? ManagedPointerTokens.ResolveWhere(number, resolved, box => holderAt(box, nil)) : null;
+
+    /// <summary>The same for the pointer <paramref name="box"/>, whose number it is.</summary>
+    internal static object? HolderByNumber(object box, IReinterpretSource nil) =>
+        IsHolder(nil.PointeeType) ? holderAt(box, nil) : null;
+
+    /// <summary>Whether a number can name a <paramref name="type"/> that begins with what another pointer names: an array or a struct.</summary>
+    internal static bool IsHolder(Type type) => HolderKind.Of(type).ByNumber;
 
     /// <summary>Whether <typeparamref name="T"/> is a struct whose first byte is in an array with storage of its own.</summary>
     internal static bool BeginsWithArray<T>() => HasHolder<T>.BeginsWithArray;
 
-    internal static class HasHolder<T>
+    private static class HasHolder<T>
     {
-        internal static readonly bool BeginsWithArray = typeof(T).IsValueType && GoReflect.KindOf(typeof(T)) == GoReflect.Struct && GoReflect.StartsWithArray(typeof(T));
+        internal static readonly bool BeginsWithArray = HolderKind.Of(typeof(T)).BeginsWithArray;
 
-        internal static readonly bool ByNumber = ж<T>.IsArrayPointee || typeof(T).IsValueType && GoReflect.KindOf(typeof(T)) == GoReflect.Struct;
-
-        internal static readonly bool Value = BeginsWithArray || ж<T>.IsArrayPointee ||
-            typeof(T).IsValueType && GoReflect.KindOf(typeof(T)) == GoReflect.Struct && ReinterpretAliasing.FieldTypes(typeof(T)).Length == 1;
+        internal static readonly bool Value = HolderKind.Of(typeof(T)).ByCast;
     }
 
-    // Outward from one address to the same address, until a pointer of the type asked for.
-    private static ж<TDst>? StartOf<TDst>(IArrayPointer start)
+    private readonly record struct HolderKind(bool ByCast, bool ByNumber, bool BeginsWithArray, bool IsArray)
     {
+        private static readonly ConcurrentDictionary<Type, HolderKind> s_kinds = new();
+
+        internal static HolderKind Of(Type type) => s_kinds.GetOrAdd(type, static type =>
+        {
+            bool isArray = type.IsValueType && typeof(IArray).IsAssignableFrom(type) && !typeof(ISlice).IsAssignableFrom(type);
+            bool isStruct = type.IsValueType && GoReflect.KindOf(type) == GoReflect.Struct;
+            bool beginsWithArray = isStruct && GoReflect.StartsWithArray(type);
+
+            return new HolderKind(beginsWithArray || isArray || isStruct && ReinterpretAliasing.FieldTypes(type).Length == 1, isArray || isStruct, beginsWithArray, isArray);
+        });
+    }
+
+    // Outward from one address to the same address, until a pointer of the type asked for, which nil, its nil pointer, says. What
+    // stands here and below is not generic: there would be a copy of it for each pointer type of the program.
+    //
+    // An array that a struct holds in its own bytes has no pointer of its named type before the cast that makes one,
+    // `x.ᏑSrc.ΔInlineArray<byte>().Reinterpret<array<byte>, addr>()` for `&x.Src`. The walk would make that same cast to answer it,
+    // without end.
+    private static object? holderAt(object box, IReinterpretSource nil)
+    {
+        Type target = nil.PointeeType;
+        HolderKind kind = HolderKind.Of(target);
+
+        if (ReinterpretAliasing.UltimateRoot(box) is not IArrayPointer start || kind.IsArray && NativeDerivation.IsInlineFieldOf(start, target))
+            return null;
+
+        start = NativeDerivation.SourceAtSamePlace(start) as IArrayPointer ?? start;
         object? outermost = null;
 
         for (object? outer = start.StartsIn; outer is not null; outer = (outer as IArrayPointer)?.StartsIn)
         {
-            if (outer is ж<TDst> found)
-                return found;
+            if (sameType(outer, nil))
+                return outer;
 
             outermost = outer;
         }
 
         // `(*[4]byte)(unsafe.Pointer(&x.f))` is a common way to read x.f's bytes, so the walks below are not for an unnamed array.
-        if (outermost is null || ж<TDst>.IsArrayPointee && typeof(TDst).IsGenericType)
+        if (outermost is null || kind.IsArray && target.IsGenericType)
             return null;
 
         // A promoted field's pointer names the outer struct and not the embedded one: `(*head)(unsafe.Pointer(&e.magic[0]))`.
+        if (GoReflect.StartOfType(outermost, target) is { } found && sameType(found, nil))
+            return found;
+
         // None of the type: the array itself is read as the struct, as `(*head)(unsafe.Pointer(&m[1]))` reads it for &m[1][0].
-        return GoReflect.StartOfType(outermost, typeof(TDst)) as ж<TDst> ??
-               (HasHolder<TDst>.BeginsWithArray ? OutwardContainerOf<TDst>(start) : null);
+        return kind.BeginsWithArray ? outwardContainerOf(start, nil, null) : null;
     }
+
+    private static bool sameType(object pointer, IReinterpretSource nil) =>
+        pointer is IPointerBoxType { PointerBoxType: var type } && type == ((IPointerBoxType)nil).PointerBoxType;
 
     private static class UnsafePointerElement<T>
     {
@@ -626,7 +654,7 @@ namespace go;
             return parent;
 
         // A pointer to a type descriptor read as a struct of the program's own that repeats Go's layout of it (DescriptorViews).
-        return DescriptorViews.WordsOf(ReinterpretAliasing.UltimateRoot(box), typeof(TDst)) is { } words ? new FieldRefBox<TDst>(words, ж<TDst>.RootReinterpretRef) : null;
+        return (ж<TDst>?)DescriptorViews.ViewOf(ReinterpretAliasing.UltimateRoot(box), ж<TDst>.NilBox);
     }
 
     /// <summary>
@@ -719,31 +747,29 @@ namespace go;
     // Out of line, so the cast's body carries only the call, on the branch that panicked before (I9-CAST-OUTWARD-CONTAINER,
     // COORD 2026-12-08). GoReflect.TryConvertPointer, the door reflect.NewAt and an interface header's store take, walks the
     // same chain. Of the later arms it takes the projection alone (`&t.Size_` as *abi.MapType; PrefixProjection<TDst>).
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static ж<TDst>? OutwardContainerOf<TDst>(IArrayPointer view)
+    private static object? outwardContainerOf(IArrayPointer view, IReinterpretSource nil, Func<object, object?>? project)
     {
-        Type dst = typeof(TDst);
-        int dstSize = Unsafe.SizeOf<TDst>();
-        bool dstRefs = RuntimeHelpers.IsReferenceOrContainsReferences<TDst>();
-
         for (object? container = view.StartsIn; container is not null; container = (container as IArrayPointer)?.StartsIn)
         {
             object root = ReinterpretAliasing.UltimateRoot(container);
 
-            if (root is ж<TDst> same)
-                return same;
+            if (sameType(root, nil))
+                return root;
 
-            if (root is IReinterpretSource rootSource && ReinterpretAliasing.HoldsForRoot(rootSource, dst, dstSize, dstRefs))
-                return new FieldRefBox<TDst>(root, ж<TDst>.RootReinterpretRef);
+            if (holds(root))
+                return nil.ViewOver(root);
 
-            if (!ReferenceEquals(root, container) && container is IReinterpretSource source && ReinterpretAliasing.HoldsForRoot(source, dst, dstSize, dstRefs))
-                return new FieldRefBox<TDst>(container, ж<TDst>.RootReinterpretRef);
+            if (!ReferenceEquals(root, container) && holds(container))
+                return nil.ViewOver(container);
 
-            if (PrefixProjection<TDst>.OfContainer is { } project && project(root) is { } projected)
+            if (project?.Invoke(root) is { } projected)
                 return projected;
         }
 
         return null;
+
+        bool holds(object storage) => storage is IReinterpretSource source &&
+            ReinterpretAliasing.HoldsForRoot(source, nil.PointeeType, nil.PointeeSize, nil.PointeeContainsReferences);
     }
 
     /// <summary>
