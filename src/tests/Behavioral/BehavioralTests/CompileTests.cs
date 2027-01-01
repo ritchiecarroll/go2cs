@@ -3427,6 +3427,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPackageSuffixCollision() => CheckTarget("PackageSuffixCollision");
 
     [TestMethod]
+    public void CheckPackageVarArrayBeforeItsValue() => CheckTarget("PackageVarArrayBeforeItsValue");
+
+    [TestMethod]
     public void CheckPackageVarBlankImportInit() => CheckTarget("PackageVarBlankImportInit");
 
     [TestMethod]

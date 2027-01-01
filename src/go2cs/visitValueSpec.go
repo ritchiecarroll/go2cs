@@ -1002,11 +1002,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 						// the hoisted tuple holder when there is one (its call is the one that runs), else
 						// the field.
 						if moved {
-							if v.isAddressedGlobal(ident) {
-								v.writeAddressedGlobalDecl(access, csTypeName, csIDName, "", isInherentlyHeapAllocatedType(v.getIdentType(ident)))
-							} else {
-								v.writeOutput("%s static %s %s;", access, csTypeName, csIDName)
-							}
+							v.writeMovedVarDecl(ident, access, csTypeName, csIDName, def.Type())
 
 							methodName := packageInitMethodName(csIDName)
 							v.outputBuilder.WriteString(v.newline)
@@ -1919,11 +1915,7 @@ func (v *Visitor) writeMovedPackageTupleVarSpec(valueSpec *ast.ValueSpec, tuple 
 		csTypeName := v.getCSharpTypeName(nameType)
 		access := v.testDeclaredValueAccess(getGoAccess(ident.Name), ident.Pos(), nameType)
 
-		if v.isAddressedGlobal(ident) {
-			v.writeAddressedGlobalDecl(access, csTypeName, csIDName, "", isInherentlyHeapAllocatedType(nameType))
-		} else {
-			v.writeOutput("%s static %s %s;", access, csTypeName, csIDName)
-		}
+		v.writeMovedVarDecl(ident, access, csTypeName, csIDName, nameType)
 	}
 
 	v.outputBuilder.WriteString(v.newline)

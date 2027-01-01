@@ -685,6 +685,7 @@
     <Project Path="tests/Behavioral/PackageNameNotDirName/PackageNameNotDirName.csproj" />
     <Project Path="tests/Behavioral/PackageNameNotDirName/lib/PackageNameNotDirName.lib.csproj" />
     <Project Path="tests/Behavioral/PackageNameNotDirName/user/PackageNameNotDirName.user.csproj" />
+    <Project Path="tests/Behavioral/PackageVarArrayBeforeItsValue/PackageVarArrayBeforeItsValue.csproj" />
     <Project Path="tests/Behavioral/PackageVarGoroutineIndirectStart/PackageVarGoroutineIndirectStart.csproj" />
     <Project Path="tests/Behavioral/PackageVarGoroutineIndirectStart/funcstart/PackageVarGoroutineIndirectStart.funcstart.csproj" />
     <Project Path="tests/Behavioral/PackageVarGoroutineIndirectStart/ifacestart/PackageVarGoroutineIndirectStart.ifacestart.csproj" />

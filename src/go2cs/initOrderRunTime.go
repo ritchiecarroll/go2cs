@@ -9,10 +9,12 @@
 package main
 
 import (
+	"fmt"
 	"go/ast"
 	"go/constant"
 	"go/token"
 	"go/types"
+	"strings"
 )
 
 // This file answers one question for collectMovedInitVars: does Go give a package variable its value while the program
@@ -201,4 +203,29 @@ func isZeroConstant(value constant.Value) bool {
 	}
 
 	return constant.Sign(value) == 0
+}
+
+// writeMovedVarDecl writes the declaration of a relocated var, without the value that its init method gives it.
+//
+// An initializer that runs before that method may read the var on a way that Go's order does not follow (a method behind
+// an interface), and finds the zero value in Go. For an array, or a struct with one in it, C#'s default is not that: it
+// has no storage and length 0, so `copy(scratch[:], "ab")` copied nothing. Such a var is declared with its zero value, as
+// one without an initializer is. The standard library keeps its text: its initializers run from the class's static
+// constructor, and their order is not kept beyond what they read by name.
+func (v *Visitor) writeMovedVarDecl(ident *ast.Ident, access, csTypeName, csIDName string, varType types.Type) {
+	zero := ""
+
+	if packageEmitsInitChain {
+		if construction, constructed := strings.CutPrefix(v.zeroValueInitializer(varType), "new("); constructed {
+			zero = fmt.Sprintf("new %s(%s", csTypeName, construction)
+		}
+	}
+
+	if v.isAddressedGlobal(ident) {
+		v.writeAddressedGlobalDecl(access, csTypeName, csIDName, zero, isInherentlyHeapAllocatedType(varType))
+	} else if zero != "" {
+		v.writeOutput("%s static %s %s = %s;", access, csTypeName, csIDName, zero)
+	} else {
+		v.writeOutput("%s static %s %s;", access, csTypeName, csIDName)
+	}
 }

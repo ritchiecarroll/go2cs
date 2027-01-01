@@ -15560,6 +15560,34 @@ initializer calls a method that names the variable directly, Go initializes the 
      test TestInitializersThatTheLinkerLaysOut. The program and its workaround were run on linux-x64 beside go1.26.12 with the published 1.26.12.3
      and with the cure. -->
 
+## <a id="a-package-variable-that-is-an-array-has-no-elements-before-its-initializer-has-run"></a>With go2cs 1.26.12.3 or earlier, a package variable that is an array can have no elements before its initializer has run
+
+**Symptom.** An initializer reads or writes an array that Go initializes after it, through an interface method or a func value. Go finds
+zeros; the converted program panics with `index out of range [1] with length 0`, or a `copy` into the array copies nothing, **with no message**:
+
+```go
+func two() ([2]int, error) { return [2]int{1, 2}, nil }
+
+func (counter) Do() int { pair[1] += 3; return pair[1] }
+
+var ready = wait(func() int { return 5 }) // starts a goroutine and waits for it
+var first = run(counter{})                // calls Do through an interface
+var pair, _ = two()
+// first: Go 3
+```
+
+It is so for an array, or a struct with an array in it, whose initializer go2cs runs after the class's field initializers: one that calls a
+function after an initializer that starts a goroutine, and one that reads such a variable, or a variable of another file.
+
+**Cause.** The variable was declared without a value, and the C# default of an array has no storage.
+
+**Fix.** Convert again with a later release.
+
+**Workaround.** Set the variable in an `init` function: `var pair [2]int` and `func init() { pair, _ = two() }`. Go prints the same with it.
+<!-- 2027-01-01 (C3), found reading 2cc5fa0001 with random programs (initlate.py on claude/c3-probe-programs 4ea150b747). The program and its
+     workaround were run on linux-x64 beside go1.26.12 with the published 1.26.12.3 and with the cure: writeMovedVarDecl in
+     src/go2cs/initOrderRunTime.go. Guard: the behavioral row PackageVarArrayBeforeItsValue. -->
+
 ## <a id="with-tiered-compilation-off-a-package-whose-init-waits-for-a-goroutine-hangs"></a>With go2cs 1.26.12.1 or earlier, with tiered compilation off, a package whose `init` starts a goroutine and waits for it hangs
 
 **Symptom.** A program published or run with `DOTNET_TieredCompilation=0`, `DOTNET_TC_QuickJit=0`, or the same setting in its

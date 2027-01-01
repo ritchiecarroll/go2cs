@@ -3377,6 +3377,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPackageSuffixCollision() => CheckTarget("PackageSuffixCollision");
 
     [TestMethod]
+    public void CheckPackageVarArrayBeforeItsValue() => CheckTarget("PackageVarArrayBeforeItsValue");
+
+    [TestMethod]
     public void CheckPackageVarBlankImportInit() => CheckTarget("PackageVarBlankImportInit");
 
     [TestMethod]

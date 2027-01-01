@@ -48,7 +48,7 @@ internal static bounds limits = new bounds(low: 1, high: 2);
 internal static array<nint> sizes = array<nint>([1, 2, 3]);
 internal static bounds wide;
 internal static void initᴛwide() { wide = limits; }
-internal static pair held;
+internal static pair held = new pair();
 internal static void initᴛheld() { held = new pair(limits, sizes.Clone()); }
 
 internal static float64 asFloat;

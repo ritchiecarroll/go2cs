@@ -100,6 +100,11 @@ initializer finds it set: a constant, a function, the address of a variable, `er
 A composite literal with both kinds of parts keeps the place that the other rules give it, since the C# text sets it in one assignment.
 Guarded by the behavioral test `PackageVarBuiltLater` and the converter test `TestInitializersThatTheLinkerLaysOut`.
 
+A relocated variable that is an array, or a struct with one in it, is declared with its zero value, `internal static array<byte> buffer =
+new array<byte>(4);`, as a variable without an initializer is. An initializer that reads it before its `initᴛ` method has run finds zeros of
+the full length, as in Go; C#'s `default` has no storage and the length 0. The standard library keeps the plain declaration. Guarded by the
+behavioral test `PackageVarArrayBeforeItsValue`.
+
 An initializer that only copies variables (`var total = count`, `2 * count`, `[]int{count}`) runs nothing itself, but what it copies depends on when it runs, if the package's code changes one of them. It then keeps its order too (`initializerIsOrdered`): with `var _ = register("first")` before it, where `register` increments `count`, `total` is 11 and not 10. A variable that nothing assigns, takes the address of or slices leaves its readers plain field initializers:
 
 <!-- source: src/tests/Behavioral/PackageVarReadsChangedVar/main.cs.target:13-14 -->
