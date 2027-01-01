@@ -15688,3 +15688,26 @@ it is, and gives the type to the result.
      1<<70 + 1<<35, thirteen shifts left, twelve masks, and nine shifts of typed constants. The standard library has no constant right shift of type
      uint32 (go/types over every package). The cure: src/go2cs/convBinaryExpr.go, the arm of the wide shift types that asks
      constShiftOperandOutsideType. Guards: the behavioral row ConstShiftAtOperandWidth, w22 to w24, and TestConstantRightShiftKeepsTheOperandsWidth. -->
+
+## <a id="runtime-caller-names-the-statements-first-line-after-a-captured-variable"></a>With go2cs 1.26.12.3 or earlier, `runtime.Caller` can name the first line of a statement that has a func literal
+
+**Symptom.** A call stands on a later line of its statement than the first, and the statement has a func literal that uses a variable of the
+function around it. `runtime.Caller` reports the statement's first line for that call, and so do a logger and a test helper that read it.
+**Nothing reports it.** The func literal is often the call itself:
+
+```go
+a, err := func() (int, error) {   // the program reported this line
+	return open(name)
+}()                               // Go reports this one
+```
+
+**Cause.** go2cs writes the copy of the variable, `var nameʗ1 = name;`, ahead of the statement. The table that gives each call its own line had
+the statement at the line of that copy.
+
+**Workaround.** Put the call on the first line of its statement: give the func literal a name and call it by that name.
+
+**Fixed in the release after 1.26.12.3.** Take that release; your code does not change. An optimized build can still report an earlier line in
+the cases of [this entry](#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function).
+<!-- 2027-01-01 (P5), J664: two specs of ginkgo v2.32.1's internal tests ("controlling the cleanup's code location"), linux/amd64. The record
+     is right and keyed by the line of the first C# statement; the runtime now asks it for the mapped line at or above the frame's
+     (statementLine in src/core/runtime/managed_impl.cs). Row CallerLineMultiLine, S11 and S12. Cured on the branch claude/p5-ginkgo-v2-internal. -->

@@ -4166,13 +4166,13 @@ partial class runtime_package
         public bool HasCalls => calls.Length > 0;
 
         // CallLineDelta answers the Go line, less the statement's, of the call recorded for the statement
-        // whose sequence point starts on csLine under the callee `name` at `ordinal` of `total` same-name
+        // whose sequence point starts on csLine (statementLine) under the callee `name` at `ordinal` of `total` same-name
         // calls, or null when no entry matches (a statement without later-line calls, a call on the
         // statement's own line, a count the IL disagrees with). A malformed entry drops the whole table:
         // the frame then keeps its statement's line, today's answer, rather than a plausible-but-wrong one.
         public int? CallLineDelta(int csLine, string name, int ordinal, int total)
         {
-            if (!decodedCalls().TryGetValue(csLine, out CallLine[]? recorded))
+            if (!decodedCalls().TryGetValue(statementLine(csLine), out CallLine[]? recorded))
                 return null;
 
             foreach (CallLine call in recorded)
@@ -4186,7 +4186,18 @@ partial class runtime_package
 
         // HasCallsAt answers whether the statement whose sequence point starts on csLine has a recorded
         // later-line call, so a frame anywhere else never reads its IL for one.
-        public bool HasCallsAt(int csLine) => HasCalls && decodedCalls().ContainsKey(csLine);
+        public bool HasCallsAt(int csLine) => HasCalls && decodedCalls().ContainsKey(statementLine(csLine));
+
+        // The line the Go statement emitted around csLine is mapped at, which keys its calls. It is csLine itself, or
+        // a line above it where the emission puts a declaration ahead of the statement: a func literal's captured
+        // variable (`var pʗ1 = p;`) takes the statement's map entry, and the statement itself stands below it. Each
+        // of the two C# statements counts its own calls, and a count short of the Go statement's total matches
+        // no entry, so a call that moved ahead of the statement does not take another's line.
+        private int statementLine(int csLine)
+        {
+            int index = mappedIndex(csLine);
+            return index < 0 ? csLine : m_csLines![index];
+        }
 
         private Dictionary<int, CallLine[]> decodedCalls()
         {
@@ -4360,12 +4371,19 @@ partial class runtime_package
         // construct has no Go line and answers 0.
         public int GoLineFor(int csLine)
         {
+            int index = mappedIndex(csLine);
+            return index < 0 ? 0 : m_goLines![index];
+        }
+
+        // The index of the last mapped line at or above csLine, or -1.
+        private int mappedIndex(int csLine)
+        {
             decode();
 
             int[] csLines = m_csLines!;
 
             if (csLines.Length == 0 || csLine < csLines[0])
-                return 0;
+                return -1;
 
             int low = 0;
             int high = csLines.Length - 1;
@@ -4380,7 +4398,7 @@ partial class runtime_package
                     high = middle - 1;
             }
 
-            return m_goLines![low];
+            return low;
         }
 
         // decode reads the delta stream described by GoPositionMapAttribute. A byte with its high bit
