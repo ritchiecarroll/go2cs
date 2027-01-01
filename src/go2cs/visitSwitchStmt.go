@@ -1704,7 +1704,9 @@ func (v *Visitor) compoundLabelHasNoCSharpConstant(label ast.Expr) bool {
 		case *ast.Ident:
 			return underConversion && v.isStaticReadonlyConstObject(v.info.ObjectOf(e))
 		case *ast.SelectorExpr:
-			return underConversion && v.isStaticReadonlyConstObject(v.info.ObjectOf(e.Sel))
+			// Another package's untyped constant needs no conversion around it: containsUntypedExpr reads a name's
+			// declaration, and of a selector only the type the label gave it.
+			return v.isStaticReadonlyConstObject(v.info.ObjectOf(e.Sel))
 		}
 
 		return false

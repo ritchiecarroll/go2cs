@@ -5606,6 +5606,21 @@ field through a `*TreeNode`. A program that is not a test is not affected.
      [GoFieldAccess] named the alias, which is a `global using` and no member of the class.
      TestFieldAccessRecordOfATestPackagesAliasNamesTheStruct. Cured on the branch claude/p5-loud-on-both. -->
 
+## <a id="a-switch-case-made-of-another-packages-untyped-constant-can-fail-to-build"></a>With go2cs 1.26.12.3 or earlier, a `switch` case made of another package's untyped constant can fail to build
+
+**Symptom.** The build stops with CS9135, "A constant value of type 'ushort' is expected". Every case of a `switch` is a constant, and one
+joins an untyped constant of another package with a typed one: `case nl.IPSET_ATTR_DATA | nl.NLA_F_NESTED:`, as in
+`github.com/vishvananda/netlink` v1.3.1.
+
+**Cause.** An untyped constant is no C# constant, so such a case needs a comparison. go2cs saw that for a constant of the package itself
+and for a case that is the constant alone.
+
+**Workaround.** Write the case as an `if`, or give the package a typed constant of its own for the value.
+
+**Fixed in the release after 1.26.12.3.** Convert again with that release.
+<!-- 2027-01-01 (P5), J652: netlink v1.3.1, ipset_linux.go:582, which docker builds, linux/amd64, with 1.26.12.2 and with the candidate of
+     1.26.12.3. Row SwitchLabelBeyondCSharpConstant, flaggedLabels. Cured on the branch claude/p5-loud-on-both. -->
+
 ## <a id="a-slice-a-func-variable-or-a-maps-type-read-through-a-type-of-the-programs-own-panics"></a>With go2cs 1.26.12.3 or earlier, a slice, a func variable or a map's type read through a type of the program's own panics
 
 **Symptom.** A program that reads one of these three through `unsafe` panics by name, "runtime error: dereference of a managed pointer
