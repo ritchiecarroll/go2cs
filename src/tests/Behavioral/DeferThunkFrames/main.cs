@@ -31,51 +31,51 @@ internal static partial nint result(@string tag) {
     return 1;
 }
 
-internal static void constArg() { GoFrame ᒐ = default; try {
+internal static partial void constArg() { GoFrame ᒐ = default; try {
     defer(() => where("defer, constant argument"), ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void varArg() { GoFrame ᒐ = default; try {
+internal static partial void varArg() { GoFrame ᒐ = default; try {
     @string s = "defer, variable argument";
     defer(where, s, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void valueMethod() { GoFrame ᒐ = default; try {
+internal static partial void valueMethod() { GoFrame ᒐ = default; try {
     ref var t = ref heap<T>(new T(1), out var Ꮡt);
     var tʗ1 = t;
     defer((ᴛ0, ᴛ1) => ᴛ0.whereV(ᴛ1), tʗ1, (@string)"defer, value-receiver method", ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void pointerMethod() { GoFrame ᒐ = default; try {
+internal static partial void pointerMethod() { GoFrame ᒐ = default; try {
     var t = Ꮡ(new T(2));
     @string s = "defer, pointer-receiver method";
     var tʗ1 = t;
     defer(tʗ1.whereP, s, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void droppedResult() { GoFrame ᒐ = default; try {
+internal static partial void droppedResult() { GoFrame ᒐ = default; try {
     defer(() => result("defer, dropped result"), ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static nint endsInReturn() { GoFrame ᒐ = default; try {
+internal static partial nint endsInReturn() { GoFrame ᒐ = default; try {
     defer(() => where("defer, function ends in return"), ref ᒐ);
     nint x = 3;
     return x;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static void funcLit() { GoFrame ᒐ = default; try {
+internal static partial void funcLit() { GoFrame ᒐ = default; try {
     defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("funcLit.func1")] () => {
         where("defer, func literal (control)");
     }, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void oneLiner() { GoFrame ᒐ = default; try {
+internal static partial void oneLiner() { GoFrame ᒐ = default; try {
     defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("oneLiner.func1")] () => {
         where("defer, one-line func literal (control)");
     }, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void shared() { GoFrame ᒐ = default; try {
+internal static partial void shared() { GoFrame ᒐ = default; try {
     defer(() => where("defer, thunk sharing a line with a literal"), ref ᒐ);
     defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("shared.func1")] () => {
         where("defer, literal sharing a line with a thunk (control)");
@@ -105,7 +105,7 @@ internal static partial void main() {
     Ꮡwg.Wait();
 
     Ꮡwg.Add(1);
-    goǃ([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
         defer(Ꮡwg.Done, ref ᒐ);
         where("go, func literal (control)");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });

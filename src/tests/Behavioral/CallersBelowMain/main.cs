@@ -5,6 +5,7 @@ using path = path_package;
 using Δruntime = runtime_package;
 using debug = go.runtime.debug_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 using go.runtime;
 using ꓸꓸꓸstring = variadic<@string>;
 
@@ -80,13 +81,13 @@ internal static partial void main() {
 
     var done = new channel<slice<@string>>(0);
     var doneʗ1 = done;
-    goǃ([GoFunc("main.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
         doneʗ1.ᐸꟷ(append(frames(0), log()));
     });
     fmt.Println(ᐸꟷ(done));
 
-    func([GoFunc("main.func2")] () => { GoFrame ᒐ = default; try {
-        defer([GoFunc("main.func2.1")] () => {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => { GoFrame ᒐ = default; try {
+        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2.1")] () => {
             recover();
             var names = frames(0);
             var evalᴛ1 = len(names);

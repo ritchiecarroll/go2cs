@@ -1,6 +1,7 @@
 namespace go.LiteralFrameNames;
 
 using runtime = runtime_package;
+using System.Runtime.CompilerServices;
 
 partial class framelib_package {
 
@@ -13,7 +14,7 @@ partial struct gauge {
 }
 
 internal static partial @string Name⁔(/*this*/ ж<counter> Ꮡc) {
-    [GoFunc("(*counter).Name.func1")] @string f() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*counter).Name.func1")] @string f() {
         Ꮡc.Value.n++;
         return here();
     }
@@ -21,7 +22,7 @@ internal static partial @string Name⁔(/*this*/ ж<counter> Ꮡc) {
 }
 
 internal static partial @string Name⁔(/*this*/ gauge g) {
-    [GoFunc("gauge.Name.func1")] @string f() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("gauge.Name.func1")] @string f() {
         g.v++;
         return here();
     }

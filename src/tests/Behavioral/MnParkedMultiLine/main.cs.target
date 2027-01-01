@@ -34,7 +34,7 @@ internal static partial void show(@string tag) {
     fmt.Println(tag + b.String());
 }
 
-internal static nint leaf(channel<nint> c) {
+internal static partial nint leaf(channel<nint> c) {
     ready.ᐸꟷ(true);
     nint v = ᐸꟷ(c);
     show("after");

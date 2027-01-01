@@ -843,6 +843,8 @@
     <Project Path="tests/Behavioral/CallerLineMultiLine/CallerLineMultiLine.csproj" />
     <Project Path="tests/Behavioral/CallerLineSliceLiterals/CallerLineSliceLiterals.csproj" />
     <Project Path="tests/Behavioral/CallerLineStackLocal/CallerLineStackLocal.csproj" />
+    <Project Path="tests/Behavioral/CallerSkipInASum/CallerSkipInASum.csproj" />
+    <Project Path="tests/Behavioral/CallerSkipInASum/lib/CallerSkipInASum.lib.csproj" />
     <Project Path="tests/Behavioral/CallerThroughEveryForm/CallerThroughEveryForm.csproj" />
     <Project Path="tests/Behavioral/CallerThroughEveryForm/lib/CallerThroughEveryForm.lib.csproj" />
     <Project Path="tests/Behavioral/CallerViaCallDepth/CallerViaCallDepth.csproj" />

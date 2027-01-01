@@ -28,7 +28,7 @@ internal static void describe(@string name, params ꓸꓸꓸany argsʗp) {
     }
 }
 
-internal static void main() {
+internal static partial void main() {
     describe("after a func literal", [GoFunc("main.func1")] (nint a, nint b) => {
         if (a != b) {
             fmt.Println("unequal");

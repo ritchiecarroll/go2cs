@@ -66,7 +66,7 @@ internal static partial void read(@string tag) {
     }
 }
 
-internal static nint leaf(channel<nint> c) {
+internal static partial nint leaf(channel<nint> c) {
     read("before");
     ready.ᐸꟷ(true);
     nint v = ᐸꟷ(c);
@@ -145,7 +145,7 @@ internal static partial void main() {
 
     var cʗ1 = c;
     var dʗ1 = d;
-    goǃ([GoFunc("main.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
         nint vΔ1 = mid(cʗ1);
         dʗ1.ᐸꟷ(vΔ1 + 10);
     });

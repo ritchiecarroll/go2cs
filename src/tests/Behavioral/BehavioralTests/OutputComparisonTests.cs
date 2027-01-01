@@ -482,6 +482,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckCallerLineStackLocal() => CheckTarget("CallerLineStackLocal");
 
     [TestMethod]
+    public void CheckCallerSkipInASum() => CheckTarget("CallerSkipInASum");
+
+    [TestMethod]
     public void CheckCallerThroughEveryForm() => CheckTarget("CallerThroughEveryForm");
 
     [TestMethod]

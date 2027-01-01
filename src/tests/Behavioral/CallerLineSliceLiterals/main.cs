@@ -54,7 +54,7 @@ internal static void show(@string label, params ꓸꓸꓸnint valuesʗp) {
     }
 }
 
-internal static void main() {
+internal static partial void main() {
     var local = slice<nint>([line(),
         line()
     ]);

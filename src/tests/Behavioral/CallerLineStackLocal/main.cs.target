@@ -24,7 +24,7 @@ internal static array<nint> got = new(6);
 
 internal static void record(nint i, nint l) { got[i] = l; }
 
-internal static void shapes() {
+internal static partial void shapes() {
     var e = Ꮡ(new E());
 
     e.Bare();
@@ -49,7 +49,7 @@ internal static void shapes() {
     e.Bare();
 }
 
-internal static void main() {
+internal static partial void main() {
     nint runs = 1;
     if (os.Getenv("GO2CS_CALLER_LINE_WARM") == "1"u8) {
         runs = 400;

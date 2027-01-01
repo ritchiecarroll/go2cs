@@ -514,8 +514,8 @@ attribute in its compiled metadata.
 ## In a module, a call through an interface or a function value keeps its frame
 
 **Rule.**<!-- COORD ruling 2026-12-15 21:32Z on P4's class A seat (runtime.Caller through logr/klog); rule (a)+(b), gated
-on a perf A/B --> Outside the standard library (`fixedSkipClosureApplies`: the package is not under `GOROOT/src`),
-`computeNoInliningClosure` also marks three more shapes, because a logging library reads `runtime.Caller` on the far
+on a perf A/B --> Outside the standard library (`callerPathClosureApplies`: the package is not under `GOROOT/src`),
+`computeNoInliningClosure` also marks more shapes, because a logging library reads `runtime.Caller` on the far
 side of a call the converter cannot follow:
 
 * **A dynamic-call forwarder**: a function whose own body (not a nested literal) calls an interface method, a function
@@ -535,7 +535,15 @@ side of a call the converter cannot follow:
   syntax (`importedNoInliningSet`, cached per package). Without it, a literal calling a marked function in another
   package was erased by a JIT tail call even though the callee kept its own frame.
 
-The standard library stays out of all three, as it does for the fixed-skip path closure.
+**Every function on a way to `runtime.Caller` keeps its frame.** Outside the standard library, each function of a package that leads, through calls within the
+package, to one that calls `runtime.Caller` or `runtime.Callers` is marked, of any size, and so is a function literal on the way (the caller path closure in
+`computeNoInliningClosure`). The skip does not matter: a constant, a parameter, a field, a sum such as `skip + 1`, or a loop that looks for a name. An `init`
+function stays out: the runtime calls it.
+<!-- 2027-01-01, C1 (J635). Before, only a constant, a package variable and a bare parameter counted, and only functions of at most three statements with no
+loop or switch were marked. .NET with its profile inlines a function with a loop or a switch as well (10.0.15). In the zap 1.28.0 and zerolog 1.35.1
+program 14 functions more are marked (196 before), in a gin v1.13.0 one 6 (1,065 before). -->
+
+The standard library stays out of all four. There a constant skip, and one that a parameter carries, mark the functions they count and no other.
 
 **A frame count carried by logr's `WithCallDepth`.**<!-- COORD ruling 2026-12-16 05:35Z, arm A4' of P4's class A seat;
 the broader arm A4 (mark every caller of an imported marked function) was measured at +1,989 marks in the client-go
@@ -578,9 +586,8 @@ the standard library, the search for the callers within a depth also follows two
 * a call through an interface method leads to every method of the package that implements it.
 
 A func literal is a function here as well: a value of its signature, or the callee of the function that calls it in
-place, and the caller of what its body calls. This serves a constant skip of `runtime.Caller` and `runtime.Callers`, a
-skip a parameter carries, a skip held in a variable, whose depth is unknown, so every small function on the way keeps its
-frame, and `WithCallDepth`. It can name a function the call never reaches; that function's callers then only keep a frame.
+place, and the caller of what its body calls. This serves the way to `runtime.Caller` and `runtime.Callers`, and
+`WithCallDepth`. It can name a function the call never reaches; that function's callers then only keep a frame.
 
 **This keys one named API**: `Logger.WithCallDepth` of the package `github.com/go-logr/logr`, by import path and
 method name, in the way `callsTestingDecorator` keys `testing`'s decorators. logr is the logging interface the
