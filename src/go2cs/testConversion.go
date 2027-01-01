@@ -564,8 +564,7 @@ func externalSuiteRecompiles(production *packages.Package, handOwnHost bool) boo
 		return false
 	}
 
-	return production.Module == nil || recordsRequireProductionMutation(productionClassName, production.Name) ||
-		nominalConstraintsRequireProductionMutation()
+	return production.Module == nil || recordsRequireProductionMutation(productionClassName, production.Name)
 }
 
 // recordsRequireProductionMutation reports records that a white-box reference project cannot
@@ -1508,6 +1507,8 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 	// rather than per variant, because the two variants accumulate into these same files.
 	claimPositionMapTarget(testInfoPath)
 	claimPositionMapTarget(filepath.Join(outputPath, internalTestPackageInfoFileName))
+
+	externalSuiteRefersToModule = model == testProjectReference && production.Module != nil
 
 	// The stamp in package_test_info.cs is one decision over every variant this call converts.
 	testAssemblyBoxesBareLiterals = false

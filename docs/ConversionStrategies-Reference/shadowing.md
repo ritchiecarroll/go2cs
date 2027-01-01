@@ -845,7 +845,10 @@ meet: `ginkgo/v2`'s `internal_test` reads `internal.Labels` and `ginkgo.Labels`,
 conversion into the production class, where a test file does not see it (controller-runtime's `pkg/controller`, pgx's `pgxpool`, CS0246). A
 module's black-box-only suite (`externalSuiteRecompiles`) therefore takes the fallback only where its records mutate a production type, by the
 predicate that the white-box model uses: the generator writes every other adapter into the test's own class. A standard library package keeps the
-model its row was validated with. Guard: `TestAnExternalSuiteOfAModuleRefersToItsPackage`.
+model its row was validated with. In the module's suite the package's types are another package's for the constraint of a generic as well: a
+helper of the tests, `func join[T str](ts ...T)`, takes a value type of the package through the constraint's witness, as in any importer
+(`externalSuiteRefersToModule`), since no record of the test assembly can add the interface to a closed type (CS0315). Guard:
+`TestAnExternalSuiteOfAModuleRefersToItsPackage`.
 
 Both reference models bind the package under test as an ordinary imported package: exported aliases and implementation metadata load from the colocated `package_info.cs`, its types render package-qualified, and `isSameAssemblyPkg` is false. Their `package_test_info.cs` is a **test-class-only metadata anchor**; it never declares a local production partial.
 

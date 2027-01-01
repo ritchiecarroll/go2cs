@@ -2407,6 +2407,11 @@ across a method chain written over several lines. Most functions report Go's lin
 settings a converted program reports the right line until the JIT recompiles the function with full optimization,
 which happens after it has run many times. With `DOTNET_TieredCompilation=0` it is compiled optimized from the start.
 
+In a statement written over several lines, such a build can also report a later line of the same statement: in a `switch` over a call
+whose arguments make calls on the lines below it, the call on the first line can report one of those.
+<!-- 2027-01-01 (C4, reading J664): six of 9,857 callers in 480 random functions of such statements, linux/amd64, each a call on the first line
+     after calls on later ones. 1.26.12.3 gave them the first line, and gave it to every other call of the statement as well. -->
+
 A `Release` build also gives every call in one statement the position of the statement. Two calls to the same function
 in one statement, such as a method chain written over several lines (`b.On(1).` then `On(2)` on the next line), then
 both report the line of the first call. This holds under every JIT setting, because the positions a frame can report
@@ -15717,8 +15722,8 @@ the statement at the line of that copy.
 
 **Workaround.** Put the call on the first line of its statement: give the func literal a name and call it by that name.
 
-**Fixed in the release after 1.26.12.3.** Take that release; your code does not change. An optimized build can still report an earlier line in
-the cases of [this entry](#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function).
+**Fixed in the release after 1.26.12.3.** Take that release; your code does not change. An optimized build can still report another line of the
+statement, or an earlier one of the function, in the cases of [this entry](#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function).
 <!-- 2027-01-01 (P5), J664: two specs of ginkgo v2.32.1's internal tests ("controlling the cleanup's code location"), linux/amd64. The record
      is right and keyed by the line of the first C# statement; the runtime now asks it for the mapped line at or above the frame's
      (statementLine in src/core/runtime/managed_impl.cs). Row CallerLineMultiLine, S11 and S12. Cured on the branch claude/p5-ginkgo-v2-internal. -->
@@ -15750,7 +15755,9 @@ a generic func type of a third package, as an interface. The errors are some of 
 - CS0246, "The type or namespace name 'Conn' could not be found", in a generated file, or for a name such as
   `reconcile_TypedFuncᴠTypedReconciler<>` in the test file;
 - CS0103, "The name 'testing_TBᴠTestingT' does not exist in the current context";
-- CS1503 from a func type of `x` to an interface.
+- CS1503 from a func type of `x` to an interface;
+- CS0315, "There is no boxing conversion from 'x_package.K' to 'x_test_package.str'", where a generic function or type of the tests has methods in
+  its constraint (`type str interface{ String() string }`, `fmt.Stringer`) and takes a value type of `x`.
 
 ```go
 package internal_test
@@ -15764,10 +15771,11 @@ var labels internal.Labels = ginkgo.Label("slow")
 ```
 
 **Cause.** go2cs compiled the files of `x` into the test project a second time. So the test project had its own `Labels`, the package it imports
-refers to the one of `x`, and some of the generated classes were written where the tests do not see them.
+refers to the one of `x`, and some of the generated classes were written where the tests do not see them. CS0315 is the one error of the other
+kind: there the test project did refer to `x`, and go2cs wrote the call as if `K` were a type of the tests, which can implement `str` itself.
 
 **Workaround.** Move one of the tests into the package `x` itself: a test project with such a file refers to the package and does not compile
-it again.
+it again. For CS0315, give the generic function a pointer, or call it with an interface for its type argument, `join[fmt.Stringer](x.K(1))`.
 
 **Fixed in the release after 1.26.12.3.** Convert the tests again with that release.
 <!-- 2027-01-01 (P5), J663, linux/amd64: ginkgo v2.32.1's internal (244 CS0012; with the cures of J663 to J665 the 346 specs that run pass, as in
@@ -15778,6 +15786,9 @@ it again.
      TestAnExternalSuiteOfAModuleRefersToItsPackage. A standard library package keeps the model its row was validated with.
      Not covered: a suite whose records do change a type of the package (a conversion between two struct types of which one is the package's)
      is compiled with the package's files as before.
+     2027-01-02: CS0315. 1.26.12.3 has it for a suite with no record that asks for the second copy; C4 found that the first cut of this cure gave
+     it to the others too. externalSuiteRefersToModule (src/go2cs/shapeWitnessValuePair.go): in such a suite a value of the package takes the
+     constraint's witness, as in any program that imports the package. A standard library suite keeps the clause.
      Cured on the branch claude/p5-ginkgo-v2-internal. -->
 
 ## <a id="a-generic-struct-with-a-type-parameter-in-lower-case-does-not-give-another-package-the-methods-it-promotes"></a>With go2cs 1.26.12.3 or earlier, a generic struct whose type parameter has a name in lower case does not give another package the methods it promotes

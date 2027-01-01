@@ -297,6 +297,11 @@ var importedConstraintProxies map[string]map[string][]string
 // whether the set is non-empty. See recordNominalProductionConstraint.
 var nominalProductionConstraints hashset.HashSet[string]
 
+// externalSuiteRefersToModule is true while a module's suite whose tests are all in the external package is converted against the
+// compiled package: a generic of the tests then takes a value of the package through a witness, as an importer's does
+// (shapeWitnessTakesValuePair). A standard library suite keeps the clause that its row was validated with. Set by convertTestVariants.
+var externalSuiteRefersToModule bool
+
 var interfaceInheritances map[string]hashset.HashSet[string]
 
 // adapterClassImplementations marks recorded "iface|impl" GoImplement pairs whose implementation
