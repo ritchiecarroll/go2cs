@@ -2437,7 +2437,7 @@ instead:
 
 <!-- source: src/tests/Behavioral/NamedDelegateStructuralParam/main.cs.target:40-42 -->
 ```csharp
-    var handler = (nint p1, @string p2) => scʗ1.render(p1, p2);
+    var handler = [GoWrapper("(*screen).render-fm")] (nint p1, @string p2) => scʗ1.render(p1, p2);
     fmt.Println(invoke(handler, 6, "f"));
     handler = ((makeHandler("T:")) is {} fnᴛ4 ? new Func<nint, @string, @string>(fnᴛ4) : null);
 ```

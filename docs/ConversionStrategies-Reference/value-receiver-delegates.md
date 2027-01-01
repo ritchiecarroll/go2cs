@@ -360,7 +360,7 @@ func viaParam(h *holder) func() int {
 internal static Func<nint> viaParam(ж<holder> h) {
     return [GoFunc("viaParam.func1")] () => {
         var recvʗ1 = h.Value.attrs;
-        var f = () => recvʗ1.Kind();
+        var f = [GoWrapper("(*node).Kind-fm")] () => recvʗ1.Kind();
         return f();
     };
 }
@@ -687,7 +687,7 @@ _ = (Action<nint>)(sink);
 …
 _ = (stateFn)(lexText);
 …
-_ = (Func<nint, nint>)((nint p1) => cʗ1.bump(p1));
+_ = (Func<nint, nint>)([GoWrapper("(*counter).bump-fm")] (nint p1) => cʗ1.bump(p1));
 ```
 
 A package named func type whose underlying signature matches is preferred over the structural `Func<…>`/`Action<…>` render so the reader sees the Go type's own name; for a discard either is sound, since nothing observes the value. The parentheses around the RHS are load-bearing for the lambda form — `(Func<…>)(nint p1) => …` does not parse as a cast. A variadic signature takes the golib delegate family (`Funcꓸꓸꓸ<@string, any, @string>` for `fmt.Sprintf`), and a func-typed **variable** is left alone: it already has a C# type.
