@@ -22,6 +22,9 @@
     suite does not compare with Go, is skipped and listed by name. -Mode all takes every program the suite compares, some 1,800:
     for hosted machines, in many parts, before a large release.
 
+    THE MUST-PASS LIST ($mustPass in the script) is short. A program named there is in the plan of every mode, and a red
+    arm of it fails the run even when it is red with the packages whole too, so that the trim is not the cause.
+
     A program with an expected-output.txt is compared with that file, as BehavioralRunner does: its converted form stops on
     purpose where Go's goes on.
 
@@ -40,8 +43,9 @@
     (GoTypeRegistry.StructMembers), which must go RED, restores the file byte for byte, and publishes it again, which must
     go GREEN. A run whose proof fails is red whatever its other rows say.
 
-    EXIT 0 only when nothing is red because of the trim, everything was measured, and the proof, if asked for, held.
-    A program that is red with the packages whole too is listed and does not fail the run.
+    EXIT 0 only when nothing is red because of the trim, nothing on the must-pass list is red, everything was measured,
+    and the proof, if asked for, held. Any other program that is red with the packages whole too is listed and does not
+    fail the run.
 
 .PARAMETER Mode
     full (default): TrimMode=full. go-only: TrimMode=partial, the default of a converted project. all: that trim, for every
@@ -97,6 +101,12 @@ $fullArms = @(if ($Mode -ne 'all') { 'jit' }; 'native')
 $proofArms = @('proof-red', 'proof-green')
 $modeTrim = if ($Mode -eq 'full') { 'full' } else { 'partial' }
 $modeName = if ($Mode -eq 'full') { 'the full trim' } else { 'the go-only trim' }
+# Each guards a fault that only a published program shows and that the suite, which builds and never publishes, cannot
+# see. Such a fault is not the trim's: it is red with the packages whole too, which for any other program is listed and
+# passes. For these a red arm fails the run.
+#   CrashDeferringFrames: Native AOT has no metadata token; golib asked for one while a deferred panic unwound, and the
+#   program ended with InvalidOperationException (J584).
+$mustPass = @('CrashDeferringFrames')
 
 # ---------------------------------------------------------------------------------------------------------------------
 # The plan: Name, Why, Skip. Read from the tree, so a program added tomorrow is in tomorrow's plan.
@@ -124,6 +134,7 @@ function Get-Plan {
             if ($go -cmatch '%[+#]?v|%T' -and $go -cmatch '\) (String|Error|Format|GoString)\(') { 'print-method' }
             if ($Mode -eq 'go-only' -and $Goos -cin $os) { 'platform' }
             if ($Mode -eq 'go-only' -and $go -cmatch '"os/exec"') { 'exec' }
+            if ($name -cin $mustPass) { 'must-pass' }
         )
         if ($why.Count -eq 0 -and $Mode -eq 'all') { $why = @('all') }
         if ($why.Count -eq 0) { continue }
@@ -184,7 +195,7 @@ function Get-Summary([object[]] $Plan, [object[]] $Rows, [bool] $WantProof) {
     foreach ($r in $Rows) { $last["$($r.Program)|$($r.Arm)"] = $r }
 
     $run = @($Plan | Where-Object { -not $_.Skip })
-    $trim = @(); $both = @(); $unread = @(); $rerun = @(); $missing = @(); $green = @{}
+    $trim = @(); $both = @(); $must = @(); $unread = @(); $rerun = @(); $missing = @(); $green = @{}
     foreach ($arm in $fullArms) { $green[$arm] = 0 }
 
     foreach ($p in $run) {
@@ -198,6 +209,7 @@ function Get-Summary([object[]] $Plan, [object[]] $Rows, [bool] $WantProof) {
                 continue
             }
             if ($r.State -ne 'RED') { $unread += "$($p.Name) ${arm}: $($r.State) $($r.Detail)"; continue }
+            if ($p.Name -cin $mustPass) { $must += "$($p.Name) ${arm}: $($r.Detail)" }
             $c = $last["$($p.Name)|$arm-whole"]
             if ($c -and $c.State -in 'GREEN', 'GREEN-ON-RERUN') { $trim += "$($p.Name) ${arm}: $($r.Detail)" }
             elseif ($c -and $c.State -eq 'RED') { $both += "$($p.Name) ${arm}: $($r.Detail)" }
@@ -213,12 +225,13 @@ function Get-Summary([object[]] $Plan, [object[]] $Rows, [bool] $WantProof) {
         else { "FAILED: without the keep marks $(if ($red) { "$($red.State) $($red.Detail)" } else { 'no reading' }), with them $(if ($grn) { "$($grn.State) $($grn.Detail)" } else { 'no reading' })" }
     }
 
-    $ok = $trim.Count -eq 0 -and $unread.Count -eq 0 -and $missing.Count -eq 0 -and ($green.Values | Measure-Object -Sum).Sum -gt 0 -and -not $proof.StartsWith('FAILED')
+    $ok = $trim.Count -eq 0 -and $must.Count -eq 0 -and $unread.Count -eq 0 -and $missing.Count -eq 0 -and ($green.Values | Measure-Object -Sum).Sum -gt 0 -and -not $proof.StartsWith('FAILED')
     $skipped = @($Plan | Where-Object { $_.Skip })
     $lines = @(
         "$(if ($ok) { 'PASS' } else { 'NOT PASSED' }): $($run.Count) programs to run; green with ${modeName}: $(@($fullArms | ForEach-Object { "$($green[$_]) $_" }) -join ', ')"
-        "red because of ${modeName}: $($trim.Count); red with the packages whole too: $($both.Count); not measured: $($unread.Count); not reached: $($missing.Count); skipped: $($skipped.Count)"
+        "red because of ${modeName}: $($trim.Count); red with the packages whole too: $($both.Count); not measured: $($unread.Count); not reached: $($missing.Count); skipped: $($skipped.Count); red on the must-pass list: $($must.Count)"
         if ($WantProof) { "proof that the comparison can fail: $proof" }
+        $must | ForEach-Object { "MUST PASS    $_" }
         $trim | ForEach-Object { "TRIM         $_" }
         $unread | ForEach-Object { "NOT MEASURED $_" }
         $both | ForEach-Object { "NOT THE TRIM $_" }
@@ -246,6 +259,10 @@ if ($SelfTest) {
     Check 'an empty plan is not green' @() @() $false $false 'NOT PASSED'
     Check 'red in the trim, green with the packages whole: the trim' (Plan 'A') @($g[0], (Row 'A' 'native' 'RED' 'stdout'), (Row 'A' 'native-whole' 'GREEN')) $false $false 'TRIM         A native: stdout'
     Check 'red in both: not the trim, and listed' (Plan 'A') @($g[0], (Row 'A' 'native' 'RED' 'stdout'), (Row 'A' 'native-whole' 'RED')) $false $true 'NOT THE TRIM A native: stdout'
+    $mustPass = @('M')
+    $m = @((Row 'M' 'jit' 'GREEN'), (Row 'M' 'native' 'RED' 'stdout'), (Row 'M' 'native-whole' 'RED'))
+    Check 'a must-pass program red with the packages whole too fails the run' (Plan 'A', 'M') ($g + $m) $false $false 'MUST PASS    M native: stdout'
+    Check 'a green must-pass program passes' (Plan 'M') @((Row 'M' 'jit' 'GREEN'), (Row 'M' 'native' 'GREEN')) $false $true 'must-pass list: 0'
     Check 'nothing green is not a pass: the build itself is wrong' (Plan 'A') @('jit', 'jit-whole', 'native', 'native-whole' | ForEach-Object { Row 'A' $_ 'RED' 'exit 2' }) $false $false 'NOT PASSED'
     Check 'red with no reading of the packages whole is not measured' (Plan 'A') @($g[0], (Row 'A' 'native' 'RED' 'stdout')) $false $false 'NOT MEASURED A native: RED'
     Check 'a publish with the packages whole that timed out answers nothing' (Plan 'A') @($g[0], (Row 'A' 'native' 'RED' 'x'), (Row 'A' 'native-whole' 'TIMEOUT')) $false $false 'NOT MEASURED A native: RED'
