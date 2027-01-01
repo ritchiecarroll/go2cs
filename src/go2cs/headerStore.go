@@ -452,20 +452,31 @@ func (v *Visitor) headerStoreBox(lhs ast.Expr) (string, bool) {
 		return v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: field}, DefaultUnaryExprContext()), true
 	}
 
+	if !v.isHeaderStoreTarget(lhs) {
+		return "", false
+	}
+
+	return v.headerPointer(ast.Unparen(ast.Unparen(lhs).(*ast.StarExpr).X)), true
+}
+
+// isHeaderStoreTarget reports whether headerStoreBox has a pointer for the target, and renders nothing.
+func (v *Visitor) isHeaderStoreTarget(lhs ast.Expr) bool {
+	if v.viewedStructHeader(ast.Unparen(lhs)) {
+		return true
+	}
+
 	star, isStar := ast.Unparen(lhs).(*ast.StarExpr)
 
 	if !isStar || !isCommittedPointee(v.info.TypeOf(star)) {
-		return "", false
+		return false
 	}
 
 	isTypeParam := mayBeViewedTypeParam(v.info.TypeOf(star))
 
 	// A parameter that is lowered to a C# ref is only ever handed a variable's address (isViewHanded).
-	if ident, isIdent := ast.Unparen(star.X).(*ast.Ident); isTypeParam && isIdent && v.paramIsRefLoweredObj(v.info.ObjectOf(ident)) {
-		return "", false
-	}
+	ident, isIdent := ast.Unparen(star.X).(*ast.Ident)
 
-	return v.headerPointer(ast.Unparen(star.X)), true
+	return !isTypeParam || !isIdent || !v.paramIsRefLoweredObj(v.info.ObjectOf(ident))
 }
 
 // headerPointer renders a pointer to a header struct as its box, a ж<H>. A defined pointer type, `type P *H`, is a

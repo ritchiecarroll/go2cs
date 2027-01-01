@@ -14,6 +14,9 @@
 
 using go;
 using static go.main_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -49,10 +52,13 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "7oKCgICSopSCgpKUkoCAkoI=", "9-9:1;19-19:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "7oKCgoKCgoKmgoKAgJKilIKCkpSSgICSgg==", "19-19:1;29-29:2")]
+[assembly: GoPositionMap("targets.go", "targets.cs", "ABAkooKmooKmsoIADRSigsaUgqKUwoLCgsKCwoKClMKUwoLClKDUgqDUlIKAgICSsqbSlMLClIDUqIKClAAIAoLiguKC4pSCAAgCqIKigoLC", "78-78:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.main_package;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
@@ -65,6 +71,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("a")] internal partial struct cell {}
+    internal partial struct places<T> {}
+    [GoValueClone("v")] internal partial struct places_p<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -75,5 +84,26 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(main_package.places<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛplaces;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class mainᴛplaces {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void show<T>(this places<T> p, @string name, nint x) => main_package.show⁔<T>(p, name, x);
+}
+// </MethodForwarders>

@@ -5,6 +5,16 @@ package main
 import "fmt"
 
 func main() {
+	define()
+	arrays()
+	generic("array", [2]int{1, 2}, [2]int{3, 4})
+	generic("struct", cell{1, [2]int{2, 3}}, cell{4, [2]int{5, 6}})
+	generic("text", "a", "b")
+	several()
+	words()
+}
+
+func define() {
 	b := 1
 	setB := func() int { b = 10; return 2 }
 	m1, m2 := b, setB()
