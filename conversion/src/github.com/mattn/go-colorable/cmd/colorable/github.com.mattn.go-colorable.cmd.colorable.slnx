@@ -1,0 +1,16 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="../../github.com.mattn.go-colorable.csproj" />
+    <Project Path="github.com.mattn.go-colorable.cmd.colorable.csproj" DefaultStartup="true" />
+  </Folder>
+  <Folder Name="/pkg/">
+    <Project Path="../../../../../../pkg/golang.org/x/sys/windows/golang.org.x.sys.windows.csproj" />
+    <Project Path="../../../../../../pkg/github.com/mattn/go-isatty/github.com.mattn.go-isatty.csproj" />
+    <Project Path="../../../../../../pkg/golang.org/x/sys/unix/golang.org.x.sys.unix.csproj" />
+  </Folder>
+</Solution>
