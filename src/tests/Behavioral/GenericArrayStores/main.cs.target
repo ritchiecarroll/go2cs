@@ -91,7 +91,7 @@ internal static void reverse<T>(slice<T> s) {
     }
 }
 
-internal static void sortBy<T>(slice<T> s, Func<T, T, bool> less) {
+internal static partial void sortBy<T>(slice<T> s, Func<T, T, bool> less) {
     for (nint i = 1; i < len(s); i++) {
         for (nint j = i; j > 0 && less(s[j], s[j - 1]); j--) {
             swap(ref s[j], ref s[j - 1]);
@@ -99,7 +99,7 @@ internal static void sortBy<T>(slice<T> s, Func<T, T, bool> less) {
     }
 }
 
-internal static void insert<T>(slice<T> s, Func<T, T, bool> less) {
+internal static partial void insert<T>(slice<T> s, Func<T, T, bool> less) {
     for (nint i = 1; i < len(s); i++) {
         var held = s[i].ΔCopy();
         nint j = i;
@@ -175,7 +175,7 @@ internal static (map<nint, T>, any, T) kept<T>(ref T p, T v) {
     return (m, i, l);
 }
 
-internal static (ж<Two<T>>, ж<Two<T>>) afterCall<T>(T x, T y) {
+internal static partial (ж<Two<T>>, ж<Two<T>>) afterCall<T>(T x, T y) {
     x = x.ΔCopy();
     y = y.ΔCopy();
 
@@ -195,7 +195,7 @@ internal static (ж<Two<T>>, ж<Two<T>>) afterCall<T>(T x, T y) {
     return (first, second);
 }
 
-internal static nint elementAfterCall<T>(slice<T> s, T x) {
+internal static partial nint elementAfterCall<T>(slice<T> s, T x) {
     x = x.ΔCopy();
 
     nint i = 0;
@@ -210,7 +210,7 @@ internal static nint elementAfterCall<T>(slice<T> s, T x) {
     return i;
 }
 
-internal static (Row first, Row second) fieldAfterCall(/*[2]*/ array<nint> v) {
+internal static partial (Row first, Row second) fieldAfterCall(/*[2]*/ array<nint> v) {
     ref var first = ref heap(new Row(), out var Ꮡfirst);
     ref var second = ref heap(new Row(), out var Ꮡsecond);
     v = v.Clone();

@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using runtime = runtime_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -94,7 +95,7 @@ internal static partial void recoveredFurtherOut() {
 
         var armʗ1 = arm;
         var doneʗ1 = done;
-        goǃ([GoFunc("recoveredFurtherOut.func1")] () => { GoFrame ᒐ = default; try {
+        goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("recoveredFurtherOut.func1")] () => { GoFrame ᒐ = default; try {
             defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
             defer([GoFunc("recoveredFurtherOut.func1.1")] () => {
                 var evalᴛ1 = fmt.Sprint("root: recover() = ", recover());
@@ -125,9 +126,9 @@ internal static partial void recoverAndLog(Action<@string> log, @string who) { G
     log(fmt.Sprint(who, " recovered ", recover(calledByDefer)));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void callerRecovers(Action<@string> log) {
-    func([GoFunc("callerRecovers.func1")] () => { GoFrame ᒐ = default; try {
-        defer([GoFunc("callerRecovers.func1.1")] () => {
+internal static partial void callerRecovers(Action<@string> log) {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("callerRecovers.func1")] () => { GoFrame ᒐ = default; try {
+        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("callerRecovers.func1.1")] () => {
             log(fmt.Sprint("recovered ", recover()));
         }, ref ᒐ);
         exitThenPanic("x");
@@ -136,11 +137,11 @@ internal static void callerRecovers(Action<@string> log) {
     log("after the caller");
 }
 
-internal static void moreDeferredCalls(Action<@string> log) { GoFrame ᒐ = default; try {
+internal static partial void moreDeferredCalls(Action<@string> log) { GoFrame ᒐ = default; try {
     defer(ᴛ1 => recoverAndLog(ᴛ1, "outermost"), log, ref ᒐ, recovers: true);
-    func([GoFunc("moreDeferredCalls.func1")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("moreDeferredCalls.func1")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => recoverAndLog(ᴛ1, "last"), log, ref ᒐ, recovers: true);
-        defer([GoFunc("moreDeferredCalls.func1.1")] () => {
+        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("moreDeferredCalls.func1.1")] () => {
             func([GoFunc("moreDeferredCalls.func1.1.1")] () => { GoFrame ᒐ = default; try {
                 defer(ᴛ1 => recoverAndLog(ᴛ1, "own"), log, ref ᒐ, recovers: true);
                 throw panic("y");
@@ -153,7 +154,7 @@ internal static void moreDeferredCalls(Action<@string> log) { GoFrame ᒐ = defa
     log("after the caller");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void panicReplaced(Action<@string> log) { GoFrame ᒐ = default; try {
+internal static partial void panicReplaced(Action<@string> log) { GoFrame ᒐ = default; try {
     defer(ᴛ1 => recoverAndLog(ᴛ1, "caller"), log, ref ᒐ, recovers: true);
     func([GoFunc("panicReplaced.func1")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("panicReplaced.func1.1")] () => {
@@ -164,7 +165,7 @@ internal static void panicReplaced(Action<@string> log) { GoFrame ᒐ = default;
     log("after the replaced panic");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void recoveringCallPanics(Action<@string> log) { GoFrame ᒐ = default; try {
+internal static partial void recoveringCallPanics(Action<@string> log) { GoFrame ᒐ = default; try {
     defer(ᴛ1 => recoverAndLog(ᴛ1, "caller"), log, ref ᒐ, recovers: true);
     func([GoFunc("recoveringCallPanics.func1")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("recoveringCallPanics.func1.1")] () => {
@@ -176,8 +177,8 @@ internal static void recoveringCallPanics(Action<@string> log) { GoFrame ᒐ = d
     log("after the second panic");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void leavesADeferredCall(Action<@string> log) {
-    func([GoFunc("leavesADeferredCall.func1")] () => { GoFrame ᒐ = default; try {
+internal static partial void leavesADeferredCall(Action<@string> log) {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("leavesADeferredCall.func1")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => recoverAndLog(ᴛ1, "earlier deferred call"), log, ref ᒐ, recovers: true);
         defer(() => exitThenPanic("from a deferred call"), ref ᒐ);
         log("body");
@@ -185,7 +186,7 @@ internal static void leavesADeferredCall(Action<@string> log) {
     log("after the function that defers it");
 }
 
-internal static void goexitReplacedAPanic(Action<@string> log) {
+internal static partial void goexitReplacedAPanic(Action<@string> log) {
     func([GoFunc("goexitReplacedAPanic.func1")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => recoverAndLog(ᴛ1, "caller"), log, ref ᒐ, recovers: true);
         func([GoFunc("goexitReplacedAPanic.func1.1")] () => { GoFrame ᒐ = default; try {
@@ -199,13 +200,13 @@ internal static void goexitReplacedAPanic(Action<@string> log) {
     log("after the caller");
 }
 
-internal static void runtimeErrorDeferred(Action<@string> log) {
-    func([GoFunc("runtimeErrorDeferred.func1")] () => { GoFrame ᒐ = default; try {
+internal static partial void runtimeErrorDeferred(Action<@string> log) {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("runtimeErrorDeferred.func1")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => recoverAndLog(ᴛ1, "caller"), log, ref ᒐ, recovers: true);
-        func([GoFunc("runtimeErrorDeferred.func1.1")] () => { GoFrame ᒐ = default; try {
+        func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("runtimeErrorDeferred.func1.1")] () => { GoFrame ᒐ = default; try {
             slice<nint> none = default;
             var noneʗ1 = none;
-            defer([GoFunc("runtimeErrorDeferred.func1.1.1")] () => {
+            defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("runtimeErrorDeferred.func1.1.1")] () => {
                 log(fmt.Sprint(noneʗ1[len(noneʗ1)]));
             }, ref ᒐ);
             runtime.Goexit();
@@ -214,9 +215,9 @@ internal static void runtimeErrorDeferred(Action<@string> log) {
     log("after the caller");
 }
 
-internal static void recoveredInside(Action<@string> log) { GoFrame ᒐ = default; try {
+internal static partial void recoveredInside(Action<@string> log) { GoFrame ᒐ = default; try {
     defer(log, (@string)"deferred by the function", ref ᒐ);
-    defer([GoFunc("recoveredInside.func1")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("recoveredInside.func1")] () => {
         func([GoFunc("recoveredInside.func1.1")] () => { GoFrame ᒐ = default; try {
             defer(ᴛ1 => recoverAndLog(ᴛ1, "inside"), log, ref ᒐ, recovers: true);
             throw panic("z");
@@ -227,7 +228,7 @@ internal static void recoveredInside(Action<@string> log) { GoFrame ᒐ = defaul
     log("after Goexit");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void ownFrameRecovers(Action<@string> log) {
+internal static partial void ownFrameRecovers(Action<@string> log) {
     func([GoFunc("ownFrameRecovers.func1")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => recoverAndLog(ᴛ1, "itself"), log, ref ᒐ, recovers: true);
         defer([GoFunc("ownFrameRecovers.func1.1")] () => {
@@ -238,7 +239,7 @@ internal static void ownFrameRecovers(Action<@string> log) {
     log("after the function");
 }
 
-internal static void noGoexit(Action<@string> log) {
+internal static partial void noGoexit(Action<@string> log) {
     func([GoFunc("noGoexit.func1")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => recoverAndLog(ᴛ1, "caller"), log, ref ᒐ, recovers: true);
         func([GoFunc("noGoexit.func1.1")] () => { GoFrame ᒐ = default; try {
@@ -251,14 +252,14 @@ internal static void noGoexit(Action<@string> log) {
     log("after the caller");
 }
 
-internal static void iteratorRecovers(Action<@string> log) {
-    var seq = [GoFunc("iteratorRecovers.func1")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
+internal static partial void iteratorRecovers(Action<@string> log) {
+    var seq = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("iteratorRecovers.func1")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => recoverAndLog(ᴛ1, "iterator"), log, ref ᒐ, recovers: true);
         yield(1);
         log("after yield");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
     var seqʗ1 = seq;
-    func([GoFunc("iteratorRecovers.func2")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("iteratorRecovers.func2")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => recoverAndLog(ᴛ1, "caller"), log, ref ᒐ, recovers: true);
         // range over func on a coroutine: defer in body
         var loopᴛ1 = new golib.RangeFuncLoop();
@@ -271,15 +272,15 @@ internal static void iteratorRecovers(Action<@string> log) {
     log("after the caller");
 }
 
-internal static void iteratorReplaces(Action<@string> log) {
-    var seq = [GoFunc("iteratorReplaces.func1")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
+internal static partial void iteratorReplaces(Action<@string> log) {
+    var seq = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("iteratorReplaces.func1")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
         defer([GoFunc("iteratorReplaces.func1.1")] () => {
             throw panic("from the iterator");
         }, ref ᒐ);
         yield(1);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
     var seqʗ1 = seq;
-    func([GoFunc("iteratorReplaces.func2")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("iteratorReplaces.func2")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => recoverAndLog(ᴛ1, "caller"), log, ref ᒐ, recovers: true);
         // range over func on a coroutine: defer in body
         var loopᴛ1 = new golib.RangeFuncLoop();
@@ -291,15 +292,15 @@ internal static void iteratorReplaces(Action<@string> log) {
     log("after the caller");
 }
 
-internal static void iteratorPanics(Action<@string> log) {
-    var seq = [GoFunc("iteratorPanics.func1")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
+internal static partial void iteratorPanics(Action<@string> log) {
+    var seq = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("iteratorPanics.func1")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
         defer([GoFunc("iteratorPanics.func1.1")] () => {
             throw panic("from the iterator");
         }, ref ᒐ);
         yield(1);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
     var seqʗ1 = seq;
-    func([GoFunc("iteratorPanics.func2")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("iteratorPanics.func2")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => recoverAndLog(ᴛ1, "caller"), log, ref ᒐ, recovers: true);
         // range over func on a coroutine: defer in body
         var loopᴛ1 = new golib.RangeFuncLoop();

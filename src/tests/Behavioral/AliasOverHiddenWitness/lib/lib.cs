@@ -165,7 +165,7 @@ internal static partial Value Create⁔<T, C, VC, VCΔValueCreator>(/*this*/ Sli
     return new SliceBaseжValue<T, C, VC, VCΔValueCreator>(Ꮡ(new SliceBase<T, C, VC, VCΔValueCreator>(Δslice: Ꮡp, elem: elem, value: VCΔValueCreator.Create(creator, zero, elem, c))));
 }
 
-internal static @string ΔToString⁔<T, C, VC, VCΔValueCreator>(/*this*/ SliceBase<T, C, VC, VCΔValueCreator> s, slice<T> val)
+internal static partial @string ΔToString⁔<T, C, VC, VCΔValueCreator>(/*this*/ SliceBase<T, C, VC, VCΔValueCreator> s, slice<T> val)
     where VCΔValueCreator : struct, ValueCreatorΔshape<VC, T, C>
 {
     VC creator = builtin.GoZero<VC>();

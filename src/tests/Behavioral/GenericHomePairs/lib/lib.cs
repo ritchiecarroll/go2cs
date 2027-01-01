@@ -126,7 +126,7 @@ partial struct Counter {
 
 internal static @string Name⁔(/*this*/ ref Counter c) { return fmt.Sprint("counter ", c.N); }
 
-public static E /*e*/ Reduce<L, E, LΔMerger>(params variadic<E> esʗp)
+public static partial E /*e*/ Reduce<L, E, LΔMerger>(params variadic<E> esʗp)
     where LΔMerger : struct, MergerΔshape<L, E>
 {
     E e = builtin.GoZero<E>();
@@ -143,7 +143,7 @@ public static partial @string Call<T>(T t)
     where T : Plain
 { return t.Name(); }
 
-public static slice<T> /*out*/ All<S, T>(S s)
+public static partial slice<T> /*out*/ All<S, T>(S s)
     where S : Lister<T>
 {
     slice<T> @out = default;
@@ -163,7 +163,7 @@ public static partial @string Title<S, T>(S s)
     return fmt.Sprint(s.Name(), s.Len());
 }
 
-public static @string Index<E, K, V, EΔKeyed>(params variadic<E> esʗp)
+public static partial @string Index<E, K, V, EΔKeyed>(params variadic<E> esʗp)
     where EΔKeyed : struct, KeyedΔshape<E, K, V>
 {
     var es = esʗp.sslice();

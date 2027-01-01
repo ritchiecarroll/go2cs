@@ -157,7 +157,7 @@ internal static @string generic<T>(any x, any y) {
     return "?";
 }
 
-internal static @string closure(any x, any y) {
+internal static partial @string closure(any x, any y) {
     switch (x.type()) {
     case {} ᴛ0 when ᴛ0._<A>(out var _): {
         [GoFunc("closure.func1")] @string f() {
@@ -207,7 +207,7 @@ internal static @string siblings(any x, any y) {
     return "s?";
 }
 
-internal static @string boundOuter(any x, any y) {
+internal static partial @string boundOuter(any x, any y) {
     switch (x.type()) {
     case {} Δv when Δv._<A>(out var v): {
         v.a();
@@ -221,7 +221,7 @@ internal static @string boundOuter(any x, any y) {
     return "?";
 }
 
-internal static @string boundInner(any x, any y) {
+internal static partial @string boundInner(any x, any y) {
     switch (x.type()) {
     case {} ᴛ0 when ᴛ0._<A>(out var _): {
         switch (y.type()) {

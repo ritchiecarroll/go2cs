@@ -22,7 +22,7 @@ internal partial struct main_anon /*dyn*/ {
     internal nint v;
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var a = ref heap<nint>(10, out var Ꮡa);
     keptInts = append(keptInts, Ꮡa);
     bump(ref a);

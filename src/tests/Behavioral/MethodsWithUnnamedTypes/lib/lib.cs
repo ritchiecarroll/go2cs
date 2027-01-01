@@ -1,6 +1,7 @@
 namespace go.MethodsWithUnnamedTypes;
 
 using io = io_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸBackend_m = variadic<lib_package.Backend_m>;
 
 partial class lib_package {
@@ -45,7 +46,7 @@ public partial struct Each_f /*dyn*/ {
     public Func<io.Writer, error> F;
 }
 
-internal static nint Each⁔(/*this*/ ж<Impl> Ꮡi, Func<Each_f, nint> f) {
+internal static partial nint Each⁔(/*this*/ ж<Impl> Ꮡi, Func<Each_f, nint> f) {
     return f(new Each_f(default, [GoFunc("(*Impl).Each.func1")] (io.Writer w) => {
         var (_, err) = io.WriteString(w, "from "u8 + Ꮡi.Value.N + "\n"u8);
         return err;
@@ -106,8 +107,8 @@ public partial interface Walk_func_c /*dyn*/ {
     error Close();
 }
 
-public static error Walk(Walker w) {
-    return w.Walk([GoFunc("Walk.func1")] (Walk_func_c c) => c.Close());
+public static partial error Walk(Walker w) {
+    return w.Walk([MethodImpl(MethodImplOptions.NoInlining), GoFunc("Walk.func1")] (Walk_func_c c) => c.Close());
 }
 
 } // end lib_package

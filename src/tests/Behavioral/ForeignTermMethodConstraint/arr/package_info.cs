@@ -128,7 +128,7 @@ public static partial class arr_package
 // <MethodForwarders>
 partial class arrᴛbase {
     [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static T At<T, TΔbase_T>(this ref @base<T, TΔbase_T> b, nint i) where T : /* num.Steps = Day | Week */ new() where TΔbase_T : struct, base_TΔshape<T, T> => arr_package.At⁔<T, TΔbase_T>(ref b, i);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string /*s*/ Text<T, TΔbase_T>(this ref @base<T, TΔbase_T> b) where T : /* num.Steps = Day | Week */ new() where TΔbase_T : struct, base_TΔshape<T, T> => arr_package.Text⁔<T, TΔbase_T>(ref b);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string /*s*/ Text<T, TΔbase_T>(this ref @base<T, TΔbase_T> b) where T : /* num.Steps = Day | Week */ new() where TΔbase_T : struct, base_TΔshape<T, T> => arr_package.Text⁔<T, TΔbase_T>(ref b);
 }
 partial class arrᴛbuilder {
     [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void Append<T, TΔbase_T>(this ref builder<T, TΔbase_T> b, T v) where T : /* num.Steps = Day | Week */ new() where TΔbase_T : struct, base_TΔshape<T, T> => arr_package.Append⁔<T, TΔbase_T>(ref b, v);

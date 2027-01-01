@@ -73,7 +73,7 @@ public static @string Describe() {
     return fmt.Sprint(evalᴛ1, p["b"].N, q["c", () => new array<Symbol>(2)][1], evalᴛ2, b["f"].V, s["h"], evalᴛ3, evalᴛ4, t[0]["n"]);
 }
 
-public static nint Visit() {
+public static partial nint Visit() {
     var v = new Visitors{["a"] = [GoFunc("Visit.func1")] (PackageName p) => len(p)};
     var w = new Funcꓸꓸꓸ<@string, Symbol, (nint n, error err)>[]{[GoFunc("Visit.func2")] (@string s, params ꓸꓸꓸSymbol symsʗp) => {
         var syms = symsʗp.sslice();
@@ -95,7 +95,7 @@ private static readonly object sentˢ = (@string)"sent"u8;
 private static readonly object heldˢ = (@string)"held"u8;
 private static readonly object twoˢ = (@string)"two"u8;
 
-public static @string Nested() {
+public static partial @string Nested() {
     Reads read = [GoFunc("Nested.func1")] (Value v) => new strings_ReaderжReader(strings.NewReader(fmt.Sprint(v)));
     var (text, _) = io.ReadAll(read((nint)42));
     var queue = new Queue(1);

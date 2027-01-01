@@ -91,7 +91,7 @@ internal static partial void use(worker w) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object directˢ = (@string)"direct"u8;
 
-internal static void main() {
+internal static partial void main() {
     use(new gwжworker<nint>(Ꮡ(new gw<nint>(worker: new impl("a"), v: 3))));
     use(new gwжworker<@string>(Ꮡ(new gw<@string>(worker: new impl("b"), v: "s"))));
     use(new pairжworker<@string, float64>(Ꮡ(new pair<@string, float64>(worker: new impl("c"), k: "k", v: 1.5D))));

@@ -15,6 +15,7 @@ using strings = strings_package;
 using Δsync = sync_package;
 using atomic = go.sync.atomic_package;
 using time = time_package;
+using System.Runtime.CompilerServices;
 using go.os;
 using go.sync;
 
@@ -83,7 +84,7 @@ internal static partial void child(@string shape) { GoFrame ᒐ = default; try {
         var done = new channel<bool>(0);
         var doneʗ2 = done;
         var lʗ1 = l;
-        goǃ([GoFunc("child.func5")] () => {
+        goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("child.func5")] () => {
             var (conn, errΔ1) = lʗ1.Accept();
             if (errΔ1 == nil) {
                 conn.Close();
@@ -175,7 +176,7 @@ internal static partial void child(@string shape) { GoFrame ᒐ = default; try {
         break;
     }
     case {} when shape == "iterpull"u8: {
-        var (next, stop) = iter.Pull([GoFunc("child.func11")] (Func<nint, bool> yield) => {
+        var (next, stop) = iter.Pull([MethodImpl(MethodImplOptions.NoInlining), GoFunc("child.func11")] (Func<nint, bool> yield) => {
             spin(wait);
             yield(1);
         });
@@ -227,7 +228,7 @@ internal static partial void main() {
     }
 }
 
-internal static @string report(@string shape) { GoFrame ᒐ = default; try {
+internal static partial @string report(@string shape) { GoFrame ᒐ = default; try {
     ref var @out = ref heap(new strings.Builder(), out var Ꮡout);
     var limit = (time.Duration)(20000000000L);
     if (shape == "notify"u8) {

@@ -19,7 +19,7 @@ public static S Pick<S>(bool first, S a, S b) {
     return b;
 }
 
-public static @string Join<S, SΔStringer>(slice<S> ss)
+public static partial @string Join<S, SΔStringer>(slice<S> ss)
     where SΔStringer : struct, fmtꓸStringerΔshape<S>
 {
     var parts = slice<@string>([]);
@@ -29,7 +29,7 @@ public static @string Join<S, SΔStringer>(slice<S> ss)
     return strings.Join(parts, ",");
 }
 
-public static @string Variadic<S, SΔStringer>(params variadic<S> ssʗp)
+public static partial @string Variadic<S, SΔStringer>(params variadic<S> ssʗp)
     where SΔStringer : struct, fmtꓸStringerΔshape<S>
 {
     var ss = ssʗp.slice();
@@ -112,7 +112,7 @@ public partial interface Keys_S /*dyn*/ :
 {
 }
 
-public static nint Keys<S, SΔKeys_S>(map<S, nint> m)
+public static partial nint Keys<S, SΔKeys_S>(map<S, nint> m)
     where SΔKeys_S : struct, Keys_SΔshape<S>
 {
     nint n = 0;

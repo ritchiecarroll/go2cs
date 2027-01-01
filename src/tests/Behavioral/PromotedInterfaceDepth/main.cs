@@ -150,7 +150,7 @@ internal partial struct main_local /*dyn*/ {
 // below a struct embed of main_local; the struct or a shallower embed supplies its other methods.
 [global::go.GoPromoted(Depth = 2)] internal static @string Speak(this main_local recvᴛ) => recvᴛ.Speaker.Speak();
 
-internal static void main() {
+internal static partial void main() {
     ref var w = ref heap<lib.Wrap>(new lib.Wrap(Speaker: new lib_SayᴠSpeaker(new lib.Say(S: "w"))), out var Ꮡw);
     ref var h = ref heap<lib.Hid>(lib.NewHid("h"), out var Ꮡh);
     ref var a = ref heap<A>(new A(Wrap: w), out var Ꮡa);
@@ -199,14 +199,14 @@ partial struct said {
     /*embed*/ internal deep3 deep3;
 }
 
-internal static @string Speak(this said s) { return "said "u8 + s.Hid.Speak(); }
+internal static partial @string Speak(this said s) { return "said "u8 + s.Hid.Speak(); }
 
 partial struct saidByPointer {
     /*embed*/ public ж<PromotedInterfaceDepth.lib_package.Wrap> Wrap;
     /*embed*/ internal deep3 deep3;
 }
 
-internal static @string Speak(this ref saidByPointer s) { return "said by pointer "u8 + (~s.Wrap).Speaker.Speak(); }
+internal static partial @string Speak(this ref saidByPointer s) { return "said by pointer "u8 + (~s.Wrap).Speaker.Speak(); }
 
 internal static partial void declared() {
     ref var a = ref heap<said>(out var Ꮡa);

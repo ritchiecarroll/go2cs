@@ -14,7 +14,7 @@ using go.crypto;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     foreach (var (_, status) in range(slice<nint>([100, 200, 404]))) {
         var (body, errΔ1) = client.Get(status);
 

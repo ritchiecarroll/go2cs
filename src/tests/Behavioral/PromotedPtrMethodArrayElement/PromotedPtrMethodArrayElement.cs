@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -62,7 +63,7 @@ internal static nint valueRecv(this holder h) {
     return h.mids[0].n;
 }
 
-internal static void closure() {
+internal static partial void closure() {
     holder h = new();
     nint k = 0;
     [GoFunc("closure.func1")] nint next() {
@@ -70,7 +71,7 @@ internal static void closure() {
         return k % 2;
     }
     var nextʗ1 = next;
-    [GoFunc("closure.func2")] void f() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("closure.func2")] void f() {
         h.grid[nextʗ1()][0].counter.inc();
     }
     f();

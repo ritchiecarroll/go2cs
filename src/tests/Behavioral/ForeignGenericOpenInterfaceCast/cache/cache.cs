@@ -52,7 +52,7 @@ internal static void AddHandler⁔<T, TΔObject>(/*this*/ ref Informer<T, TΔObj
     s.handlers = append(s.handlers, handler);
 }
 
-internal static void Add⁔<T, TΔObject>(/*this*/ ref Informer<T, TΔObject> s, T obj)
+internal static partial void Add⁔<T, TΔObject>(/*this*/ ref Informer<T, TΔObject> s, T obj)
     where TΔObject : struct, ObjectΔshape<T>
 {
     obj = obj.ΔCopy();

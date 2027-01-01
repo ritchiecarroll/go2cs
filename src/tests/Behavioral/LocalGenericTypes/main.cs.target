@@ -22,7 +22,7 @@ internal partial struct kinds_LM<K, V> /*map[K, V]*/;
 
 [GoLocalName("LF")] internal delegate T kinds_LF<T>(T _);
 
-internal static void kinds() {
+internal static partial void kinds() {
     kinds_LN<@string> n = (kinds_LN<@string>)3;
     var s = new kinds_LS<nint>(new nint[]{1, 2}.slice());
     s = append(s, (nint)3);
@@ -53,7 +53,7 @@ internal partial interface structs_LI<T> /*dyn*/ {
     T Get();
 }
 
-internal static void structs() {
+internal static partial void structs() {
     var p = Ꮡ(new structs_LP<@string>(X: "a"));
     p.next = Ꮡ(new structs_LP<@string>(X: "b"));
     var w = new structs_LW<nint>(new structs_LP<nint>(X: 6));

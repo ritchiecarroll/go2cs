@@ -54,7 +54,7 @@ partial struct Linked {
     /*embed*/ public ж<Counter> Counter;
 }
 
-public static @string /*r*/ Show<N, NΔNamed>(slice<N> ns)
+public static partial @string /*r*/ Show<N, NΔNamed>(slice<N> ns)
     where NΔNamed : struct, NamedΔshape<N>
 {
     @string r = default;
@@ -65,7 +65,7 @@ public static @string /*r*/ Show<N, NΔNamed>(slice<N> ns)
     return r;
 }
 
-public static @string Many<N, NΔNamed>(params variadic<N> nsʗp)
+public static partial @string Many<N, NΔNamed>(params variadic<N> nsʗp)
     where NΔNamed : struct, NamedΔshape<N>
 {
     var ns = nsʗp.slice();
@@ -73,7 +73,7 @@ public static @string Many<N, NΔNamed>(params variadic<N> nsʗp)
     return Show<N, NΔNamed>(ns);
 }
 
-public static @string /*r*/ Loop<N, NΔNamed>(slice<N> ns, Action<nint> f)
+public static partial @string /*r*/ Loop<N, NΔNamed>(slice<N> ns, Action<nint> f)
     where NΔNamed : struct, NamedΔshape<N>
 {
     @string r = default;
@@ -94,7 +94,7 @@ partial struct Shelf<N, NΔNamed>
 internal static void Put⁔<N, NΔNamed>(/*this*/ ref Shelf<N, NΔNamed> s, N n)
     where NΔNamed : struct, NamedΔshape<N>
 { s.all = append(s.all, n.ΔCopy()); }
-internal static @string Text⁔<N, NΔNamed>(/*this*/ ref Shelf<N, NΔNamed> s)
+internal static partial @string Text⁔<N, NΔNamed>(/*this*/ ref Shelf<N, NΔNamed> s)
     where NΔNamed : struct, NamedΔshape<N>
 { return Many<N, NΔNamed>(s.all.ꓸꓸꓸ); }
 

@@ -119,7 +119,7 @@ internal static (/*[3]*/ array<nint> a, error err) result() { array<nint> a = ne
     a[0] = aᴛ2;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (a, err); }
 
-internal static void main() {
+internal static partial void main() {
     ref var d = ref heap<array<nint>>(array<nint>([7, 8, 9]), out var Ꮡd);
     ref var a = ref heap(new array<nint>(3), out var Ꮡa);
     (var aᴛ1, nint aᴛ2) = (d.Clone(), 10);

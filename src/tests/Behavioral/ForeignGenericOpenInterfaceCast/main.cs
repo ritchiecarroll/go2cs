@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using cache = ForeignGenericOpenInterfaceCast.cache_package;
 using lib = ForeignGenericOpenInterfaceCast.lib_package;
 using ForeignGenericOpenInterfaceCast;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -19,12 +20,12 @@ internal static void register<T, TΔObject>(ж<cache.Informer<T, TΔObject>> Ꮡ
     ref var inf = ref Ꮡinf.DerefOrNull();
 
     inf.AddHandler(new cache_HandlerFuncsᴠHandler<T, TΔObject>(new cache.HandlerFuncs<T, TΔObject>(
-        AddFunc: [GoFunc("register[...].func1")] (T obj) => {
+        AddFunc: [MethodImpl(MethodImplOptions.NoInlining), GoFunc("register[...].func1")] (T obj) => {
             fmt.Println(tag, "value add", TΔObject.GetName(obj));
         }
     )));
     inf.AddHandler(new cache_HandlerFuncsжHandler<T, TΔObject>(Ꮡ(new cache.HandlerFuncs<T, TΔObject>(
-        AddFunc: [GoFunc("register[...].func2")] (T obj) => {
+        AddFunc: [MethodImpl(MethodImplOptions.NoInlining), GoFunc("register[...].func2")] (T obj) => {
             fmt.Println(tag, "pointer add", TΔObject.GetName(obj));
         }
     ))));
@@ -50,7 +51,7 @@ internal static lib.Getter<Func<T>> deferred<T>(T v) {
     return new lib_BoxжGetter<Func<T>>(Ꮡ(new lib.Box<Func<T>>(V: [GoFunc("deferred[...].func1")] () => v.ΔCopy())));
 }
 
-internal static void main() {
+internal static partial void main() {
     var inf = Ꮡ(new cache.Informer<ж<pod>, cache.ObjectΔshapeDyn<ж<pod>>>());
 
     inf.AddHandler(new cache_HandlerFuncsᴠHandler(new cache.HandlerFuncs<ж<pod>, cache.ObjectΔshapeDyn<ж<pod>>>(

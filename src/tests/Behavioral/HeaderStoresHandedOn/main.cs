@@ -5,6 +5,7 @@ using header = HeaderStoresHandedOn.header_package;
 using storer = HeaderStoresHandedOn.storer_package;
 using @unsafe = unsafe_package;
 using HeaderStoresHandedOn;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -18,13 +19,13 @@ partial struct node {
     internal @unsafe.Pointer next, prev;
 }
 
-internal static void main() {
-    [GoFunc("main.func1")] void @try(@string name, Action<ж<any>, ж<any>> f) {
+internal static partial void main() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] void @try(@string name, Action<ж<any>, ж<any>> f) {
         ref var k = ref heap<any>(out var Ꮡk);
         k = oldˢ;
         ref var src = ref heap<any>(out var Ꮡsrc);
         src = 42.5D;
-        func([GoFunc("main.func1.1")] () => { GoFrame ᒐ = default; try {
+        func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1.1")] () => { GoFrame ᒐ = default; try {
             defer([GoFunc("main.func1.1.1")] () => {
                 var r = recover(); if (r != nil) {
                     fmt.Println(name, "panic", r);

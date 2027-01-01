@@ -67,7 +67,7 @@ internal static valuer build(nint x, nint y) {
     return new boxᴠvaluer(new box<point>(new point(x, y)));
 }
 
-internal static void main() {
+internal static partial void main() {
     valuer v = default;
     v = new boxᴠvaluer(new box<point>(new point(1, 2)));
     fmt.Println("assignment", v.val().x, v.val().y);

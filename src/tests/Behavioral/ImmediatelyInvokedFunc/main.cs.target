@@ -13,7 +13,7 @@ internal static @string drain(@string _Δp0, channel<EmptyStruct> ch) {
     return default;
 }
 
-internal static void main() {
+internal static partial void main() {
     func([GoFunc("main.func1")] () => {
         fmt.Println("a");
     })();

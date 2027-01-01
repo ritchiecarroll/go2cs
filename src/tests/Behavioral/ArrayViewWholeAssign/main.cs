@@ -441,7 +441,7 @@ internal static /*[8]*/ array<uint64> /*a*/ retFromVar() { array<uint64> a = new
     a.Assign(array<uint64>(8, [1, 2])); goto ᒐdone;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return a.Clone(); }; }
 
-internal static /*[8]*/ array<uint64> retLitCaptured() {
+internal static partial /*[8]*/ array<uint64> retLitCaptured() {
     [GoFunc("retLitCaptured.func1")] [return: GoSigDims("func()([8])")] array<uint64> /*a*/ f() { array<uint64> a = new(8); GoFrame ᒐ = default; try {
         defer([GoFunc("retLitCaptured.func1.1")] () => {
             a[0] += 10;

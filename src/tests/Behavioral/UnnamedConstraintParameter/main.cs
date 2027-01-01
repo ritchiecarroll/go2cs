@@ -72,7 +72,7 @@ public static @string Pass<T, U, TΔMarker, TΔlibꓸMarker>(T t, U u)
     return NameOf<T, U, TΔMarker>(t, u) + "/"u8 + lib.NameOf<T, U, TΔlibꓸMarker>(t, u);
 }
 
-public static nint /*n*/ Many<T, U, TΔMarker>(U u, params variadic<T> tsʗp)
+public static partial nint /*n*/ Many<T, U, TΔMarker>(U u, params variadic<T> tsʗp)
     where TΔMarker : struct, MarkerΔshape<T, U>
 {
     nint n = default;

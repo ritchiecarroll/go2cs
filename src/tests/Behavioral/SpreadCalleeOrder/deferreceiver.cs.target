@@ -182,7 +182,7 @@ internal static void printDeferredReceivers() {
         var (ᴛ31, ᴛ32) = rpair(wh(2));
         defer(evalᴛ29.pshow, rcount(ᴛ31, ᴛ32), ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-    rdefer("interface", [GoFunc("printDeferredReceivers.func16")] () => { GoFrame ᒐ = default; try {
+    rdefer("interface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("printDeferredReceivers.func16")] () => { GoFrame ᒐ = default; try {
         var evalᴛ30 = rimk(1);
         var (ᴛ33, ᴛ34) = rpair(wh(2));
         defer(evalᴛ30.show, rcount(ᴛ33, ᴛ34), ref ᒐ);
@@ -218,7 +218,7 @@ internal static void printDeferredReceivers() {
     });
 }
 
-internal static void printStoresByBytes() {
+internal static partial void printStoresByBytes() {
     var m = new map<@string, nint>{};
     nint x = 0;
     var evalᴛ1 = rbytes(1);

@@ -36,7 +36,7 @@ public static bool IsSealed(any v) {
     return ok;
 }
 
-public static @string Kind(any v) {
+public static partial @string Kind(any v) {
     switch (v.type()) {
     case {} ΔvΔ1 when ΔvΔ1._<Named>(out var vΔ1): {
         vΔ1.@sealed();

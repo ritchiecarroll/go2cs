@@ -4,6 +4,7 @@ namespace go;
 
 using fmt = fmt_package;
 using dtpmlib = global::go.go.dtpmlib_package;
+using System.Runtime.CompilerServices;
 using global::go.go;
 
 partial class main_package {
@@ -96,7 +97,7 @@ partial struct room {
     /*embed*/ internal ж<desk> desk;
 }
 
-internal static void embeddedExpressions() {
+internal static partial void embeddedExpressions() {
     ref var d = ref heap<desk>(new desk(new LocalPanel(new dtpmlib.Panel(new dtpmlib.Dial(Turns: 2)))), out var Ꮡd);
     var read = ((Func<desk, nint, nint>)((p0, p1) => p0.LocalPanel.Dial.Read(p1)));
     var readPointer = ((Func<ж<desk>, nint, nint>)([GoWrapper("(*desk).Read")] (p0, p1) => builtin.wrapperRecv(p0).Value.LocalPanel.Dial.Read(p1)));
@@ -133,7 +134,7 @@ internal static void embeddedExpressions() {
     fmt.Println(((Func<deskTwice, nint, nint>)((p0, p1) => p0.LocalTwice.Dial.Read(p1)))(t, 1), ((Func<ж<deskTwice>, nint, nint>)([GoWrapper("(*deskTwice).Read")] (p0, p1) => builtin.wrapperRecv(p0).Value.LocalTwice.Dial.Read(p1)))(Ꮡt, 1), ((Func<deskAlias, nint, nint>)((p0, p1) => p0.LocalAlias.Dial.Read(p1)))(a, 1), ((Func<room, nint, nint>)((p0, p1) => p0.desk.Value.LocalPanel.Dial.Read(p1)))(r, 1), ((Func<ж<room>, nint, nint>)([GoWrapper("(*room).Read")] (p0, p1) => builtin.wrapperRecv(p0).Value.desk.Value.LocalPanel.Dial.Read(p1)))(Ꮡr, 1), ((Func<room, nint, nint>)([GoWrapper("room.Turn")] (p0, p1) => p0.desk.of(desk.ᏑLocalPanel).of(LocalPanel.ᏑDial).Turn(p1)))(r, 1), d.Turns);
 
     var readPointerʗ1 = readPointer;
-    func([GoFunc("embeddedExpressions.func1")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("embeddedExpressions.func1")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("embeddedExpressions.func1.1")] () => {
             fmt.Println("nil:", recover() != nil);
         }, ref ᒐ);

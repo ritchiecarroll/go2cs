@@ -3,6 +3,7 @@ namespace go;
 using errors = errors_package;
 using fmt = fmt_package;
 using reflect = reflect_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸfmtꓸStringer = variadic<fmt_package.Stringer>;
 
 partial class main_package {
@@ -28,7 +29,7 @@ internal static bool IsZero(this ж<failure> Ꮡf) { return Ꮡf == nil; }
 
 internal static @string String(this ref failure f) { return "failure"; }
 
-internal static void declared() {
+internal static partial void declared() {
     ref var h = ref heap<holder>(new holder(Z: new number(5), A: (nint)6, E: errorᴠholder_E.ᐧFrom(errors.New("held"))), out var Ꮡh);
     var fields = reflect.ValueOf(Ꮡh).Elem();
     ref var z = ref heap<reflect.Value>(out var Ꮡz);
@@ -52,56 +53,56 @@ internal static void declared() {
 
     var slotʗ1 = slot;
     var zʗ1 = z;
-    attempt("Set a wider interface", [GoFunc("declared.func2")] () => {
+    attempt("Set a wider interface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func2")] () => {
         slotʗ1(Ꮡs).Set(zʗ1);
         return Ꮡs.ValueSlot;
     });
     var slotʗ2 = slot;
     var zʗ2 = z;
-    attempt("Set the wider one of both", [GoFunc("declared.func3")] () => {
+    attempt("Set the wider one of both", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func3")] () => {
         slotʗ2(Ꮡwide).Set(zʗ2);
         return Ꮡwide.ValueSlot;
     });
     var aʗ1 = a;
     var slotʗ3 = slot;
-    attempt("Set from any", [GoFunc("declared.func4")] () => {
+    attempt("Set from any", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func4")] () => {
         slotʗ3(Ꮡs).Set(aʗ1);
         return Ꮡs.ValueSlot;
     });
     var slotʗ4 = slot;
     var zʗ3 = z;
-    attempt("Set the type held", [GoFunc("declared.func5")] () => {
+    attempt("Set the type held", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func5")] () => {
         slotʗ4(Ꮡn).Set(zʗ3);
         return Ꮡn.Value;
     });
     var aʗ2 = a;
     var slotʗ5 = slot;
-    attempt("Set an int from any", [GoFunc("declared.func6")] () => {
+    attempt("Set an int from any", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func6")] () => {
         slotʗ5(Ꮡi).Set(aʗ2);
         return Ꮡi.Value;
     });
     var nullʗ1 = @null;
     var slotʗ6 = slot;
-    attempt("Set from a nil interface", [GoFunc("declared.func7")] () => {
+    attempt("Set from a nil interface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func7")] () => {
         slotʗ6(Ꮡs).Set(nullʗ1);
         return Ꮡs.ValueSlot;
     });
     var nullʗ2 = @null;
     var slotʗ7 = slot;
-    attempt("Set a pointer from a nil interface", [GoFunc("declared.func8")] () => {
+    attempt("Set a pointer from a nil interface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func8")] () => {
         slotʗ7(Ꮡp).Set(nullʗ2);
         return Ꮡp.ValueSlot == nil;
     });
     h.N = new failureжzeroer(((ж<failure>)nil));
     var nullʗ3 = @null;
     var slotʗ8 = slot;
-    attempt("Set from a typed nil", [GoFunc("declared.func9")] () => {
+    attempt("Set from a typed nil", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func9")] () => {
         slotʗ8(Ꮡerr).Set(nullʗ3);
         return Ꮡerr.ValueSlot;
     });
     var nullʗ4 = @null;
     var slotʗ9 = slot;
-    attempt("Set a pointer from a typed nil", [GoFunc("declared.func10")] () => {
+    attempt("Set a pointer from a typed nil", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func10")] () => {
         slotʗ9(Ꮡp).Set(nullʗ4);
         return Ꮡp.ValueSlot == nil;
     });
@@ -109,54 +110,54 @@ internal static void declared() {
 
     var slotʗ10 = slot;
     var zʗ4 = z;
-    attempt("Set the same methods", [GoFunc("declared.func11")] () => {
+    attempt("Set the same methods", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func11")] () => {
         slotʗ10(Ꮡalso).Set(zʗ4);
         return Ꮡalso.ValueSlot;
     });
     var eʗ1 = e;
     var slotʗ11 = slot;
-    attempt("Set an error", [GoFunc("declared.func12")] () => {
+    attempt("Set an error", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func12")] () => {
         slotʗ11(Ꮡerr).Set(eʗ1);
         return Ꮡerr.ValueSlot;
     });
     var slotʗ12 = slot;
     var zʗ5 = z;
-    attempt("Set any", [GoFunc("declared.func13")] () => {
+    attempt("Set any", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func13")] () => {
         slotʗ12(Ꮡempty).Set(zʗ5);
         return Ꮡempty.ValueSlot;
     });
     var nullʗ5 = @null;
     var slotʗ13 = slot;
-    attempt("Set any from nil", [GoFunc("declared.func14")] () => {
+    attempt("Set any from nil", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func14")] () => {
         slotʗ13(Ꮡempty).Set(nullʗ5);
         return Ꮡempty.ValueSlot;
     });
     var slotʗ14 = slot;
     var zʗ6 = z;
-    attempt("Set Elem", [GoFunc("declared.func15")] () => {
+    attempt("Set Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func15")] () => {
         slotʗ14(Ꮡs).Set(zʗ6.Elem());
         return Ꮡs.ValueSlot;
     });
     var slotʗ15 = slot;
     var zʗ7 = z;
-    attempt("Set Elem of the type held", [GoFunc("declared.func16")] () => {
+    attempt("Set Elem of the type held", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func16")] () => {
         slotʗ15(Ꮡn).Set(zʗ7.Elem());
         return Ꮡn.Value;
     });
     var aʗ3 = a;
     var slotʗ16 = slot;
-    attempt("Set an int from Elem", [GoFunc("declared.func17")] () => {
+    attempt("Set an int from Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func17")] () => {
         slotʗ16(Ꮡi).Set(aʗ3.Elem());
         return Ꮡi.Value;
     });
     var slotʗ17 = slot;
     var zʗ8 = z;
-    attempt("Set ValueOf Interface", [GoFunc("declared.func18")] () => {
+    attempt("Set ValueOf Interface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func18")] () => {
         slotʗ17(Ꮡwide).Set(reflect.ValueOf(zʗ8.Interface()));
         return Ꮡwide.ValueSlot;
     });
 
-    [GoFunc("declared.func19")] void convert(@string name, reflect.Value v, reflect.Type t) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func19")] void convert(@string name, reflect.Value v, reflect.Type t) {
         var vʗ1 = v;
         attempt(name, [GoFunc("declared.func19.1")] () => {
             var can = vʗ1.CanConvert(t);
@@ -226,7 +227,7 @@ internal static void declared() {
     var aʗ5 = a;
     attempt("MapIndex an int from Elem", [GoFunc("declared.func29")] () => reflect.ValueOf(new map<nint, @string>{[6] = "six"}).MapIndex(aʗ5.Elem()));
 
-    ref var show = ref heap<reflect.Value>(reflect.ValueOf([GoFunc("declared.func30")] @string (fmt.Stringer sΔ1) => sΔ1.String()), out var Ꮡshow);
+    ref var show = ref heap<reflect.Value>(reflect.ValueOf([MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func30")] @string (fmt.Stringer sΔ1) => sΔ1.String()), out var Ꮡshow);
     ref var shows = ref heap<reflect.Value>(reflect.ValueOf(((Funcꓸꓸꓸ<fmt.Stringer, nint>)([GoFunc("declared.func31")] nint (params ꓸꓸꓸfmtꓸStringer allʗp) => {
         var all = allʗp.sslice();
         return len(all);
@@ -266,7 +267,7 @@ internal static void declared() {
         return chosen;
     });
     var zʗ24 = z;
-    attempt("MakeFunc", [GoFunc("declared.func40")] () => {
+    attempt("MakeFunc", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declared.func40")] () => {
         var zʗ25 = zʗ24;
         var f = reflect.MakeFunc(reflect.TypeFor<Func<fmt.Stringer>>(), [GoFunc("declared.func40.1")] (slice<reflect.Value> _Δp0) => slice<reflect.Value>([zʗ25]));
         return f.Interface()._ᶠ<Func<fmt.Stringer>>()();

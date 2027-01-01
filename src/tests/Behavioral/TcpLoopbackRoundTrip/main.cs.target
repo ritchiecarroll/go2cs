@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using Δio = io_package;
 using Δnet = net_package;
 using time = time_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -44,7 +45,7 @@ internal static partial void roundTrip(@string label, @string network, @string a
 
     var acceptsʗ1 = accepts;
     var listenerʗ1 = listener;
-    goǃ([GoFunc("roundTrip.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("roundTrip.func1")] () => {
         var (conn, errΔ1) = listenerʗ1.Accept();
         acceptsʗ1.ᐸꟷ(new roundTrip_accepted(conn, errΔ1));
     });
@@ -71,7 +72,7 @@ internal static partial void roundTrip(@string label, @string network, @string a
     var echoed = new channel<nint>(1);
     var echoedʗ1 = echoed;
     var serverʗ1 = server;
-    goǃ([GoFunc("roundTrip.func2")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("roundTrip.func2")] () => {
         var buf = new slice<byte>(payloadSize);
         var (n, errΔ2) = Δio.ReadFull(net_ConnᴠReader.ᐧFrom(serverʗ1), buf);
         if (errΔ2 != nil) {
@@ -116,7 +117,7 @@ internal static partial void closeBreaksBlockedRead() { GoFrame ᒐ = default; t
     var accepts = new channel<Δnet.Conn>(1);
     var acceptsʗ1 = accepts;
     var listenerʗ1 = listener;
-    goǃ([GoFunc("closeBreaksBlockedRead.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("closeBreaksBlockedRead.func1")] () => {
         var (conn, errΔ1) = listenerʗ1.Accept();
         if (errΔ1 != nil) {
             acceptsʗ1.ᐸꟷ(default);
@@ -140,7 +141,7 @@ internal static partial void closeBreaksBlockedRead() { GoFrame ᒐ = default; t
     var done = new channel<error>(1);
     var clientʗ1 = client;
     var doneʗ1 = done;
-    goǃ([GoFunc("closeBreaksBlockedRead.func2")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("closeBreaksBlockedRead.func2")] () => {
         var buf = new slice<byte>(16);
         var (_, errΔ2) = clientʗ1.Read(buf);
         doneʗ1.ᐸꟷ(errΔ2);
@@ -173,7 +174,7 @@ internal static partial void closeBreaksBlockedWrite() { GoFrame ᒐ = default; 
     var accepts = new channel<Δnet.Conn>(1);
     var acceptsʗ1 = accepts;
     var listenerʗ1 = listener;
-    goǃ([GoFunc("closeBreaksBlockedWrite.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("closeBreaksBlockedWrite.func1")] () => {
         var (conn, errΔ1) = listenerʗ1.Accept();
         if (errΔ1 != nil) {
             acceptsʗ1.ᐸꟷ(default);
@@ -197,7 +198,7 @@ internal static partial void closeBreaksBlockedWrite() { GoFrame ᒐ = default; 
     var done = new channel<error>(1);
     var clientʗ1 = client;
     var doneʗ1 = done;
-    goǃ([GoFunc("closeBreaksBlockedWrite.func2")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("closeBreaksBlockedWrite.func2")] () => {
         var buf = new slice<byte>(64 * 1024);
         for (;;) {
             var (_, errΔ2) = clientʗ1.Write(buf); if (errΔ2 != nil) {

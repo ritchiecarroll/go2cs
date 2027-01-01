@@ -50,7 +50,7 @@ partial struct box {
 internal static readonly ж<handler> Ꮡgh = new StaticBox<handler>(new handler(nil));
 internal static ref handler gh => ref ((StaticBox<handler>)Ꮡgh).ValueSlot;
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         fmt.Println(name, "recovered:", recover());
     }, ref ᒐ);
@@ -79,7 +79,7 @@ internal partial struct main_local /*dyn*/ {
     /*embed*/ internal ж<handler> handler;
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var h = ref heap(new handler(), out var Ꮡh);
     @try("addr", [GoFunc("main.func1")] () => {
         var pΔ1 = Ꮡh.of(handler.Ꮡn);

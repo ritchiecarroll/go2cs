@@ -5,6 +5,7 @@ using fmt = fmt_package;
 using Δnet = net_package;
 using os = os_package;
 using time = time_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -21,7 +22,7 @@ internal static partial (Δnet.Conn client, Δnet.Conn server, Action cleanup, b
     var accepts = new channel<Δnet.Conn>(1);
     var acceptsʗ1 = accepts;
     var listenerʗ1 = listener;
-    goǃ([GoFunc("pair.func2")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("pair.func2")] () => {
         var (conn, errΔ1) = listenerʗ1.Accept();
         if (errΔ1 != nil) {
             acceptsʗ1.ᐸꟷ(default);
@@ -46,7 +47,7 @@ internal static partial (Δnet.Conn client, Δnet.Conn server, Action cleanup, b
     }
 
     var listenerʗ2 = listener;
-    return (client, server, [GoFunc("pair.func5")] () => {
+    return (client, server, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("pair.func5")] () => {
         server.Close();
         client.Close();
         listenerʗ2.Close();
@@ -81,7 +82,7 @@ internal static partial void deadlineLifecycle() { GoFrame ᒐ = default; try {
 
     client.SetReadDeadline(new time.Time());
     var serverʗ1 = server;
-    goǃ([GoFunc("deadlineLifecycle.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("deadlineLifecycle.func1")] () => {
         time.Sleep(50 * time.Millisecond);
         serverʗ1.Write(slice<byte>("clear"u8));
     });
@@ -89,7 +90,7 @@ internal static partial void deadlineLifecycle() { GoFrame ᒐ = default; try {
     fmt.Printf("lifecycle: clearedDeadlineWorks=%v bytes=%v\n"u8, err3 == nil, n == 5);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void pastDeadline() { GoFrame ᒐ = default; try {
+internal static partial void pastDeadline() { GoFrame ᒐ = default; try {
     var (client, _, cleanup, ok) = pair();
     if (!ok) {
         fmt.Println("past: setup failed");
@@ -119,7 +120,7 @@ internal static partial void replacedWhileBlocked() { GoFrame ᒐ = default; try
 
     var clientʗ1 = client;
     var serverʗ1 = server;
-    goǃ([GoFunc("replacedWhileBlocked.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("replacedWhileBlocked.func1")] () => {
         time.Sleep(100 * time.Millisecond);
         clientʗ1.SetReadDeadline(time.Now().Add((time.Duration)(30000000000L)));
         time.Sleep(400 * time.Millisecond);
@@ -141,7 +142,7 @@ internal static partial void modeIndependence() { GoFrame ᒐ = default; try {
     defer(cleanupʗ1, ref ᒐ);
 
     var serverʗ1 = server;
-    goǃ([GoFunc("modeIndependence.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("modeIndependence.func1")] () => {
         var drain = new slice<byte>(64);
         for (;;) {
             var (_, err) = serverʗ1.Read(drain); if (err != nil) {
@@ -162,7 +163,7 @@ internal static partial void modeIndependence() { GoFrame ᒐ = default; try {
     fmt.Printf("modes: combinedModeBoth=%v\n"u8, isTimeout(readErr2) && isTimeout(writeErr2));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void closeBeatsTimeout() { GoFrame ᒐ = default; try {
+internal static partial void closeBeatsTimeout() { GoFrame ᒐ = default; try {
     var (client, _, cleanup, ok) = pair();
     if (!ok) {
         fmt.Println("order: setup failed");
@@ -204,7 +205,7 @@ internal static partial void deadlineVersusData() { GoFrame ᒐ = default; try {
 
     client.SetReadDeadline(new time.Time());
     var serverʗ1 = server;
-    goǃ([GoFunc("deadlineVersusData.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("deadlineVersusData.func1")] () => {
         time.Sleep(50 * time.Millisecond);
         serverʗ1.Write(slice<byte>("after"u8));
     });

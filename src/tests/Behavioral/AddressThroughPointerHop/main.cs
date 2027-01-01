@@ -146,7 +146,7 @@ internal static nint pick(ж<S> Ꮡp) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string setˢ = "set"u8;
 
-internal static void main() {
+internal static partial void main() {
     ref var r = ref heap<Outer>(newOuter(), out var Ꮡr);
     var p = Ꮡr.of(Outer.Ꮡe).Ꮡf;
     p.n += 5;

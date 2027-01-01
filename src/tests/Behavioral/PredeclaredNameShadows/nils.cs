@@ -32,7 +32,7 @@ internal static (nint, /*[5]*/ array<nint>) constant() {
     return (Δnil * 2, new golib.SparseArray<nint>{[Δnil] = 7}.array(5));
 }
 
-internal static @string nilsInside(ж<nint> p) {
+internal static partial @string nilsInside(ж<nint> p) {
     @string s = "";
     for (nint Δnil = 0; Δnil < 2; Δnil++) {
         s += fmt.Sprint(Δnil);

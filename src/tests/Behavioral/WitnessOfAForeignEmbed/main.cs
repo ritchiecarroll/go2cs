@@ -78,7 +78,7 @@ partial interface person :
 
 internal static @string Name(this ref user u) { return fmt.Sprint("n", u.id); }
 
-internal static @string /*r*/ strs<S, SΔStringer>(slice<S> xs)
+internal static partial @string /*r*/ strs<S, SΔStringer>(slice<S> xs)
     where SΔStringer : struct, fmtꓸStringerΔshape<S>
 {
     @string r = default;
@@ -92,7 +92,7 @@ internal static partial @string one<S, SΔStringer>(S x)
     where SΔStringer : struct, fmtꓸStringerΔshape<S>
 { return SΔStringer.String(x); }
 
-internal static @string many<S, SΔStringer>(params variadic<S> xsʗp)
+internal static partial @string many<S, SΔStringer>(params variadic<S> xsʗp)
     where SΔStringer : struct, fmtꓸStringerΔshape<S>
 {
     var xs = xsʗp.slice();
@@ -100,7 +100,7 @@ internal static @string many<S, SΔStringer>(params variadic<S> xsʗp)
     return strs<S, SΔStringer>(xs);
 }
 
-internal static @string /*r*/ errs<E, EΔerror>(slice<E> es)
+internal static partial @string /*r*/ errs<E, EΔerror>(slice<E> es)
     where EΔerror : struct, errorΔshape<E>
 {
     @string r = default;
@@ -110,7 +110,7 @@ internal static @string /*r*/ errs<E, EΔerror>(slice<E> es)
     }
     return r;
 }
-internal static @string /*r*/ names<N, NΔnamed>(slice<N> ns)
+internal static partial @string /*r*/ names<N, NΔnamed>(slice<N> ns)
     where NΔnamed : struct, namedΔshape<N>
 {
     @string r = default;

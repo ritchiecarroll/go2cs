@@ -50,13 +50,13 @@ partial interface nexter {
     nint Next();
 }
 
-internal static void locked(Δsync.Locker l, Action f) { GoFrame ᒐ = default; try {
+internal static partial void locked(Δsync.Locker l, Action f) { GoFrame ᒐ = default; try {
     l.Lock();
     defer(l.Unlock, ref ᒐ);
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void next(params ꓸꓸꓸnexter nsʗp) {
+internal static partial void next(params ꓸꓸꓸnexter nsʗp) {
     var ns = nsʗp.sslice();
 
     foreach (var (_, n) in range(ns)) {
@@ -65,7 +65,7 @@ internal static void next(params ꓸꓸꓸnexter nsʗp) {
     fmt.Println();
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var a = ref heap(new lib.Guarded<@string, nint>(), out var Ꮡa);
     ref var b = ref heap(new lib.Guarded<@string, int64>(), out var Ꮡb);
     Δsync.Locker la = new lib_GuardedжLockerᴛ2(Ꮡa), lb = new lib_GuardedжLocker(Ꮡb);

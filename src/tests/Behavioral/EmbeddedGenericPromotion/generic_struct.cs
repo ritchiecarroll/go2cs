@@ -120,7 +120,7 @@ internal static partial bool held(held_m m) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string addedˢ = "added"u8;
 
-internal static void genericStructs() {
+internal static partial void genericStructs() {
     var c = Ꮡ(new cache<@string, nint>(m: new map<@string, nint>{["a"] = 1}));
     var (l, ok) = ((any)c.OrTypedNil())._<Δsync.Locker>(ᐧ);
     var (_, value) = ((any)(c.Value))._<Δsync.Locker>(ᐧ);

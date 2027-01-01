@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using testing = testing_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -14,7 +15,7 @@ internal static bool costs(Action a, Action b) {
     return testing.AllocsPerRun(100, a) == testing.AllocsPerRun(100, b);
 }
 
-internal static void row(@string name, any v, reflect.Type want) { GoFrame ᒐ = default; try {
+internal static partial void row(@string name, any v, reflect.Type want) { GoFrame ᒐ = default; try {
     defer([GoFunc("row.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "PANIC");
@@ -24,7 +25,7 @@ internal static void row(@string name, any v, reflect.Type want) { GoFrame ᒐ =
     fmt.Println(name, t.String(), AreEqual(t, want));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void line(@string name, Func<any> f) { GoFrame ᒐ = default; try {
+internal static partial void line(@string name, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("line.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "PANIC");
@@ -33,7 +34,7 @@ internal static void line(@string name, Func<any> f) { GoFrame ᒐ = default; tr
     fmt.Println(name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void main() {
+internal static partial void main() {
     var sa = reflect.TypeOf(GoReflect.WithElemDims(new array<byte>[]{}.slice(), 2));
     var psa = reflect.PointerTo(sa);
     var a2 = reflect.TypeOf(new byte[]{}.array(2));
@@ -66,7 +67,7 @@ internal static void main() {
     row("9a reflect.New, Set(MakeSlice), asserted, re-boxed", v9.Interface()._<ж<slice<array<byte>>>>(2).OrTypedNil(2L), psa);
     var mk = reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<int32>, bool>{}, 2));
     var mkʗ1 = mk;
-    line("7m reflect.New(map[[2]int32]bool) key len", [GoFunc("main.func1")] () => reflect.TypeOf(reflect.New(mkʗ1).Interface()).Elem().Key().Len());
+    line("7m reflect.New(map[[2]int32]bool) key len", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => reflect.TypeOf(reflect.New(mkʗ1).Interface()).Elem().Key().Len());
 
     fmt.Println("-- a nil slice or map into an interface");
     row("1c [][2]byte(nil)", (slice<array<byte>>(default)).OrTypedNil(2L), sa);
@@ -93,7 +94,7 @@ internal static void main() {
     map<array<quad>, nint> mn = default;
     row("b3 var mn map[[2]quad]int", mn.OrTypedNilKeyDims([2L, 4L]), reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<quad>, nint>{}, 2, 4)));
     var mnʗ1 = mn;
-    line("b4 nil map key len", [GoFunc("main.func4")] () => reflect.TypeOf(mnʗ1.OrTypedNilKeyDims([2L, 4L])).Key().Len());
+    line("b4 nil map key len", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => reflect.TypeOf(mnʗ1.OrTypedNilKeyDims([2L, 4L])).Key().Len());
     map<array<byte>, @string> mb = default;
     row("b7 var mb map[[3]byte]string", mb.OrTypedNilKeyDims([3L]), reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<byte>, @string>{}, 3)));
     slice<ж<array<nint>>> sp = default;

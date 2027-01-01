@@ -28,7 +28,7 @@ internal static reflect.StructField field(@string name, reflect.Type t, @string 
     return new reflect.StructField(Name: name, Type: t, Tag: ((reflect.StructTag)tag));
 }
 
-internal static void main() {
+internal static partial void main() {
     var t = reflect.StructOf(slice<reflect.StructField>([field("R", reflect.TypeOf(new route()), @"json:""r"""), field("K", reflect.TypeOf((kind)0), ""), field("L", reflect.TypeFor<slice<ж<route>>>(), ""), field("I", reflect.TypeFor<pattern>(), "")]));
     fmt.Println(t, t.NumField(), t.Field(0).Tag);
     var v = reflect.New(t).Elem();

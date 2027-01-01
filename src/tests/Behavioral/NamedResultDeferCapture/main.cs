@@ -36,7 +36,7 @@ internal static nint /*x*/ addrv() {
     return x;
 }
 
-internal static (int64, error) lit(nint n) {
+internal static partial (int64, error) lit(nint n) {
     [GoFunc("lit.func1")] (int64 w, error e) f() { int64 w = default; heap<error>(out var Ꮡe); GoFrame ᒐ = default; try {
         ref var e = ref Ꮡe.ValueSlot;
         defer([GoFunc("lit.func1.1")] () => {
@@ -52,7 +52,7 @@ internal static (int64, error) lit(nint n) {
     return f();
 }
 
-internal static error /*err*/ cls(nint n) {
+internal static partial error /*err*/ cls(nint n) {
     ref var err = ref heap<error>(out var Ꮡerr);
 
     [GoFunc("cls.func1")] void set() {

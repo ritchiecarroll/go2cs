@@ -4,6 +4,7 @@ using errors = errors_package;
 using fmt = fmt_package;
 using lib = FuncResultShapes.lib_package;
 using FuncResultShapes;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸnint = variadic<nint>;
 using ꓸꓸꓸstring = variadic<@string>;
 
@@ -76,7 +77,7 @@ internal static partial Backend pointer<B>(Func<ж<nint>, B> f)
     where B : Backend
 { return f(@new<nint>()); }
 
-internal static Backend callback<B>(Func<Func<nint, @string>, B> f)
+internal static partial Backend callback<B>(Func<Func<nint, @string>, B> f)
     where B : Backend
 {
     return f([GoFunc("callback[...].func1")] (nint i) => fmt.Sprint(i));
@@ -187,10 +188,10 @@ internal static bool isNilVariadic<B>(Funcꓸꓸꓸ<@string, (B, error)> f) { re
 internal static Func<@string, Backend> later<B>(Func<@string, B> f)
     where B : Backend
 {
-    return [GoFunc("later[...].func1")] (@string n) => f(n);
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("later[...].func1")] (@string n) => f(n);
 }
 
-internal static void each<B, BΔBackend>(params variadic<Func<@string, B>> fsʗp)
+internal static partial void each<B, BΔBackend>(params variadic<Func<@string, B>> fsʗp)
     where BΔBackend : struct, BackendΔshape<B>
 {
     var fs = fsʗp.sslice();
@@ -239,7 +240,7 @@ internal static void parameters() {
         n.Value = 5;
         return Ꮡ(new Local(fmt.Sprint(n.Value)));
     }, elemᴛ0 => new LocalжBackend(elemᴛ0))));
-    show(callback(builtin.widenResult<Func<nint, @string>, ж<Local>, Backend>([GoFunc("parameters.func8")] ж<Local> (Func<nint, @string> g) => Ꮡ(new Local(g(7))), elemᴛ0 => new LocalжBackend(elemᴛ0))));
+    show(callback(builtin.widenResult<Func<nint, @string>, ж<Local>, Backend>([MethodImpl(MethodImplOptions.NoInlining), GoFunc("parameters.func8")] ж<Local> (Func<nint, @string> g) => Ꮡ(new Local(g(7))), elemᴛ0 => new LocalжBackend(elemᴛ0))));
     show(typed<@string, Backend>(typedˢ, builtin.widenResult<@string, ж<Local>, Backend>(Create, elemᴛ1 => new LocalжBackend(elemᴛ1))));
     show(inside(slice<nint>([1]), builtin.widenResult<slice<nint>, map<@string, nint>, ж<Local>, Backend>([GoFunc("parameters.func9")] ж<Local> (slice<nint> c, map<@string, nint> m) => Ꮡ(new Local(fmt.Sprint(c, m == nil))), elemᴛ1 => new LocalжBackend(elemᴛ1))));
     var (b, err) = typedError<@string, ж<Local>, LocalжBackendΔshape>(openˢ, [GoFunc("parameters.func10")] (ж<Local>, error) (@string n) => (Ꮡ(new Local(n)), errors.New("e")));
@@ -309,7 +310,7 @@ internal static void takesAndReturns() {
     }, Ꮡ(new Local("d"))));
 }
 
-internal static void functions() {
+internal static partial void functions() {
     Func<@string, ж<Local>> none = default;
     fmt.Println(isNil(none), isNil<ж<Local>>(default), isNil<ж<Local>>(Create), isNilVariadic<ж<Local>>(default));
     show(later<Backend>(builtin.widenResult<@string, ж<Local>, Backend>(Create, elemᴛ0 => new LocalжBackend(elemᴛ0)))("later"));

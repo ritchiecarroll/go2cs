@@ -24,7 +24,7 @@ internal static partial nint must<T, TΔlener>(any v)
     where TΔlener : struct, lenerΔshape<T>
 { return TΔlener.Len(v._<T>()); }
 
-internal static @string kind<T>(any v)
+internal static partial @string kind<T>(any v)
     where T : lener
 {
     switch (v.type()) {
@@ -74,7 +74,7 @@ partial struct length /*num:nint*/;
 
 internal static nint Len(this length l) { return (nint)l; }
 
-internal static void attempt(@string name, Func<nint> call) { GoFrame ᒐ = default; try {
+internal static partial void attempt(@string name, Func<nint> call) { GoFrame ᒐ = default; try {
     defer([GoFunc("attempt.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, r);

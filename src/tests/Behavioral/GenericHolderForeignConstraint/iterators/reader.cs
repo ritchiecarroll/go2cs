@@ -33,7 +33,7 @@ public static partial (E e, bool ok) ReadBy<R, E, RΔRow>(any by, R row)
     return (e, ok);
 }
 
-public static nint WalkBy<T>(any by, T text)
+public static partial nint WalkBy<T>(any by, T text)
     where T : /* rows.Text */ IByteSeq<T, byte>, new()
 {
     switch (by.type()) {

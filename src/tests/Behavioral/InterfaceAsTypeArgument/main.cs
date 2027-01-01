@@ -37,7 +37,7 @@ internal static partial ж<proxysink.Proxy<T>> setupSink<T, S, SΔBackend>(conte
     return proxysink.New<T>(((any)(sink).OrTypedNilOf())?._<proxysink.Backend<T>>());
 }
 
-internal static void putAll<T, S, SΔBackend>(context.Context ctx, S sink, params variadic<T> vsʗp)
+internal static partial void putAll<T, S, SΔBackend>(context.Context ctx, S sink, params variadic<T> vsʗp)
     where SΔBackend : struct, proxysinkꓸBackendΔshape<S, T>
 {
     var vs = vsʗp.sslice();
@@ -97,7 +97,7 @@ internal static partial void put<T, S, SΔBackend>(this ref sink<T, S, SΔBacken
 private static readonly @string concreteˢ = "concrete"u8;
 private static readonly @string pointerˢ = "pointer"u8;
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     var ctx = context.Background();
 
     var p = setupSink<error, errsink.Interface, proxysinkꓸBackendΔshapeDyn<errsink.Interface, error>>(ctx, errsink.NewPrinter(), [GoFunc("main.func1")] (errsink.Interface s) => s == nil);

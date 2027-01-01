@@ -11,7 +11,7 @@ partial struct named /*@string*/;
 
 internal static @string String(this named n) { return lfmt.Label((@string)n); }
 
-internal static slice<T> mergeUnique<T, TΔKeyed>(slice<T> merged, ref slice<T> batch, map<keys.Key, bool> seen)
+internal static partial slice<T> mergeUnique<T, TΔKeyed>(slice<T> merged, ref slice<T> batch, map<keys.Key, bool> seen)
     where TΔKeyed : struct, keysꓸKeyedΔshape<T>
 {
     foreach (var (_, vᴛ1) in range(batch)) {

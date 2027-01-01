@@ -6,7 +6,7 @@ using DotImportRenamedType;
 
 partial class main_package {
 
-internal static @string kind(any x) {
+internal static partial @string kind(any x) {
     switch (x.type()) {
     case {} Δv when Δv._<fmt.Stringer>(out var v): {
         return "speaker "u8 + v.String();
@@ -30,7 +30,7 @@ internal static @string kind(any x) {
     return "other";
 }
 
-internal static void aliases() {
+internal static partial void aliases() {
     ref var p = ref heap<renamedlibꓸPlainAlias>(new renamedlibꓸPlainAlias(Note: "kappa"), out var Ꮡp);
     var m = new renamedlibꓸMarkerAlias(Name: "lambda", Size: 15);
     var n = slice<@string>(["mu", "nu"]);

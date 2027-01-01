@@ -119,7 +119,7 @@ public static partial class lib_package
 partial class libᴛClient {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T, TΔnamed>(this ref Client<T, TΔnamed> c, T t) where TΔnamed : struct, namedΔshape<T> => lib_package.Add⁔<T, TΔnamed>(ref c, t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Has<T, TΔnamed>(this ref Client<T, TΔnamed> c, T t) where TΔnamed : struct, namedΔshape<T> => lib_package.Has⁔<T, TΔnamed>(ref c, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> Names<T, TΔnamed>(this ref Client<T, TΔnamed> c) where TΔnamed : struct, namedΔshape<T> => lib_package.Names⁔<T, TΔnamed>(ref c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static slice<@string> Names<T, TΔnamed>(this ref Client<T, TΔnamed> c) where TΔnamed : struct, namedΔshape<T> => lib_package.Names⁔<T, TΔnamed>(ref c);
 }
 partial class libᴛLister {
     [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string First<T, TΔObject>(this ref Lister<T, TΔObject> l) where TΔObject : struct, apiꓸObjectΔshape<T> => lib_package.First⁔<T, TΔObject>(ref l);

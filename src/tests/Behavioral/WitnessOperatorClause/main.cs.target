@@ -37,7 +37,7 @@ partial interface pairer<K, V, B>
     B Raw();
 }
 
-internal static (map<K, V> m, nint n) collect<K, V, B, P>(params variadic<P> psʗp)
+internal static partial (map<K, V> m, nint n) collect<K, V, B, P>(params variadic<P> psʗp)
     where B : /* ~[]byte | ~string */ IByteSeq<B, byte>, new()
     where P : pairer<K, V, B>
 {
@@ -62,7 +62,7 @@ internal static @string Raw(this user u) { return u.name; }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string bobˢ = "bob"u8;
 
-internal static void main() {
+internal static partial void main() {
     var users = store.New<@string, user, store.KeyerΔshapeDyn<user, @string>>();
     users.Put(new user("Bob", 30), new user("Ann", 25)).Put(new user(name: "Cy"));
     var (old, ok) = users.Delete(bobˢ);

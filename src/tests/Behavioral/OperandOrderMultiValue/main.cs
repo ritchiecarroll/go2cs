@@ -3,6 +3,7 @@ namespace go;
 using errors = errors_package;
 using fmt = fmt_package;
 using strconv = strconv_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -253,7 +254,7 @@ internal static void main() {
         (s[evalᴛ27], s[evalᴛ28]) = (ᴛ15, ᴛ16);
         fmt.Println(s);
     });
-    @do("store reads", [GoFunc("main.func27")] () => {
+    @do("store reads", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func27")] () => {
         var q = slice<nint>([0, 0, 0, 0]);
         nint k = 0;
         [GoFunc("main.func27.1")] nint f() {
@@ -275,7 +276,7 @@ internal static void main() {
         var (v, w) = two(e.n, evalᴛ31);
         fmt.Println(v, w);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-    @do("closure", [GoFunc("main.func29")] () => {
+    @do("closure", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func29")] () => {
         nint k = 1;
         [GoFunc("main.func29.1")] nint f() {
             k = 5;
@@ -284,7 +285,7 @@ internal static void main() {
         var evalᴛ32 = f();
         var (v, w) = two(k, evalᴛ32);
         var fʗ1 = f;
-        [GoFunc("main.func29.2")] (nint, nint) g() {
+        [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func29.2")] (nint, nint) g() {
             var evalᴛ33 = fʗ1();
             return two(k, evalᴛ33);
         }

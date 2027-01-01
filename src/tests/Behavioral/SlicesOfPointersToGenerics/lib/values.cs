@@ -27,7 +27,7 @@ public static partial nint At<K, KΔKeyed>(slice<K> ks, K k)
     return slices.Index(ks, k);
 }
 
-public static @string /*r*/ Join<S, SΔStringer>(slice<S> ss)
+public static partial @string /*r*/ Join<S, SΔStringer>(slice<S> ss)
     where SΔStringer : struct, fmtꓸStringerΔshape<S>
 {
     @string r = default;
@@ -37,7 +37,7 @@ public static @string /*r*/ Join<S, SΔStringer>(slice<S> ss)
     }
     return r;
 }
-public static slice<@string> /*r*/ Strings<S, SΔStringer>(params variadic<S> ssʗp)
+public static partial slice<@string> /*r*/ Strings<S, SΔStringer>(params variadic<S> ssʗp)
     where SΔStringer : struct, fmtꓸStringerΔshape<S>
 {
     slice<@string> r = default;

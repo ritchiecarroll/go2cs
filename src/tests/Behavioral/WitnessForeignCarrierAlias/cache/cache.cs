@@ -62,7 +62,7 @@ internal static void AddTypedEventHandler⁔<T, TΔObject>(/*this*/ ref TypedInf
     s.handlers = append(s.handlers, handler);
 }
 
-internal static void Add⁔<T, TΔObject>(/*this*/ ref TypedInformer<T, TΔObject> s, T obj)
+internal static partial void Add⁔<T, TΔObject>(/*this*/ ref TypedInformer<T, TΔObject> s, T obj)
     where TΔObject : struct, ObjectΔshape<T>
 {
     obj = obj.ΔCopy();
@@ -72,7 +72,7 @@ internal static void Add⁔<T, TΔObject>(/*this*/ ref TypedInformer<T, TΔObjec
     }
 }
 
-internal static slice<@string> /*keys*/ Delete⁔<T, TΔObject>(/*this*/ ref TypedInformer<T, TΔObject> s, T obj)
+internal static partial slice<@string> /*keys*/ Delete⁔<T, TΔObject>(/*this*/ ref TypedInformer<T, TΔObject> s, T obj)
     where TΔObject : struct, ObjectΔshape<T>
 {
     slice<@string> keys = default;

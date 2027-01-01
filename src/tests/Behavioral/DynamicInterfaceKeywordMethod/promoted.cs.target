@@ -90,7 +90,7 @@ partial struct ownSealed {
 
 internal static @string @sealed(this ownSealed _, nint n) { return "own"; }
 
-internal static void describe(@string what, params ꓸꓸꓸnameSealed valuesʗp) {
+internal static partial void describe(@string what, params ꓸꓸꓸnameSealed valuesʗp) {
     var values = valuesʗp.sslice();
 
     fmt.Print(what);

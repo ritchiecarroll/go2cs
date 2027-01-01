@@ -22,7 +22,7 @@ partial struct Emb {
 }
 partial struct PD /*PB*/;
 
-internal static void packages() {
+internal static partial void packages() {
     var a = new PA(v: 1);
     a.b.kids.Add(new PA(v: 2));
     fmt.Println(a.b.kids.N(), a.b.kids.Items[0].v);

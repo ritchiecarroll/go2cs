@@ -4,6 +4,7 @@ using bytes = bytes_package;
 using fmt = fmt_package;
 using io = io_package;
 using sync = sync_package;
+using System.Runtime.CompilerServices;
 
 partial class lib_package {
 
@@ -173,7 +174,7 @@ internal static nint Len⁔(/*this*/ Literal_local recvᴛ) => global::System.Ru
 internal static void Set⁔(/*this*/ ref Literal_local recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<Literal_local, Literal_base>(ref recvᴛ).inner.Set(v);
 
 public static Func<nint> Literal() {
-    return [GoFunc("Literal.func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Literal.func1")] () => {
         ref var l = ref heap(new Literal_local(), out var Ꮡl);
         var f = ((Action<ж<Literal_local>, nint>)(libᴛLiteral_local.Set));
         f(Ꮡl, 6);
@@ -193,7 +194,7 @@ internal static nint Len⁔(/*this*/ Value_local recvᴛ) => global::System.Runt
 
 // Go method set entry for 'local.Set()', which base promotes from an embedded field; local is defined over it.
 internal static void Set⁔(/*this*/ ref Value_local recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<Value_local, Value_base>(ref recvᴛ).inner.Set(v);
-public static readonly ж<nint> ᏑValue = new StaticBox<nint>(func([GoFunc("init.func1")] nint () => {
+public static readonly ж<nint> ᏑValue = new StaticBox<nint>(func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func1")] nint () => {
     var l = Ꮡ(new Value_local(new Value_base()));
     var recvʗ1 = l.of(Value_local.Ꮡinner);
     

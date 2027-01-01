@@ -6,7 +6,7 @@ partial class main_package {
 
 internal static partial nint run(Func<nint, nint> f) { return f(10); }
 
-internal static void main() {
+internal static partial void main() {
     nint n = 100;
 
     nint r = run([GoFunc("main.func1")] (nint nΔ1) => {

@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -14,7 +15,7 @@ public static void Add(this ref Tally t, nint n) {
     t.log += "+"u8;
 }
 
-internal static void probeA1() {
+internal static partial void probeA1() {
     ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);
     [GoFunc("probeA1.func1")] void bump() {
         Ꮡt.Value.total += 100;
@@ -24,14 +25,14 @@ internal static void probeA1() {
     fmt.Println("A1:", t.total, t.log);
 }
 
-internal static void probeA2() {
+internal static partial void probeA2() {
     ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);
     [GoFunc("probeA2.func1")] nint get() => Ꮡt.Value.total;
     t.total += 10;
     fmt.Println("A2:", get());
 }
 
-internal static void probeA3() {
+internal static partial void probeA3() {
     ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);
     t.total += 2;
     var tʗ1 = t;
@@ -39,7 +40,7 @@ internal static void probeA3() {
     fmt.Println("A3:", get());
 }
 
-internal static void probeB1(Tally t) {
+internal static partial void probeB1(Tally t) {
     [GoFunc("probeB1.func1")] void bump() {
         t.total += 100;
     }
@@ -48,13 +49,13 @@ internal static void probeB1(Tally t) {
     fmt.Println("B1:", t.total);
 }
 
-internal static void probeB2(Tally t) {
+internal static partial void probeB2(Tally t) {
     [GoFunc("probeB2.func1")] nint get() => t.total;
     t.total += 10;
     fmt.Println("B2:", get());
 }
 
-internal static void probeC1() {
+internal static partial void probeC1() {
     var t = new Tally(5, "s");
     [GoFunc("probeC1.func1")] void bump() {
         t.total += 100;
@@ -65,14 +66,14 @@ internal static void probeC1() {
     fmt.Println("C1:", t.total, t.log);
 }
 
-internal static void probeC2() {
+internal static partial void probeC2() {
     var t = new Tally(5, "s");
     [GoFunc("probeC2.func1")] nint get() => t.total;
     t.Add(3);
     fmt.Println("C2:", get());
 }
 
-internal static void probeD1(Tally t) {
+internal static partial void probeD1(Tally t) {
     [GoFunc("probeD1.func1")] void bump() {
         t.total += 100;
     }
@@ -108,7 +109,7 @@ internal static partial void probeF1() {
     fmt.Println("F1:", t.total);
 }
 
-internal static void probeG1() {
+internal static partial void probeG1() {
     ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);
     slice<Action> fs = default;
     for (nint i = 0; i < 2; i++) {
@@ -121,7 +122,7 @@ internal static void probeG1() {
     fmt.Println("G1:", t.total);
 }
 
-internal static void probeG3() {
+internal static partial void probeG3() {
     slice<Func<nint>> fs = default;
     foreach (var (_, x) in range(slice<nint>([10, 20, 30]))) {
         fs = append(fs, [GoFunc("probeG3.func1")] () => x);
@@ -129,7 +130,7 @@ internal static void probeG3() {
     fmt.Println("G3:", fs[0](), fs[1](), fs[2]());
 }
 
-internal static void probeH1() {
+internal static partial void probeH1() {
     ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);
     [GoFunc("probeH1.func1")] void inc() {
         Ꮡt.Value.total++;
@@ -140,7 +141,7 @@ internal static void probeH1() {
     fmt.Println("H1:", get());
 }
 
-internal static void probeI1() {
+internal static partial void probeI1() {
     ref var s = ref heap<slice<nint>>(slice<nint>([1]), out var Ꮡs);
     [GoFunc("probeI1.func1")] void app() {
         Ꮡs.ValueSlot = append(Ꮡs.ValueSlot, (nint)2);
@@ -157,7 +158,7 @@ internal static void probeJ1() {
     fmt.Println("J1:", t.total);
 }
 
-internal static void probeK1() {
+internal static partial void probeK1() {
     ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);
     var p = Ꮡt;
     [GoFunc("probeK1.func1")] nint get() => Ꮡt.Value.total;
@@ -165,7 +166,7 @@ internal static void probeK1() {
     fmt.Println("K1:", get());
 }
 
-internal static void probeL1() {
+internal static partial void probeL1() {
     ref var m = ref heap<map<nint, nint>>(new map<nint, nint>{}, out var Ꮡm);
     [GoFunc("probeL1.func1")] void set() {
         Ꮡm.ValueSlot = new map<nint, nint>{[1] = 1};
@@ -174,7 +175,7 @@ internal static void probeL1() {
     fmt.Println("L1:", len(m));
 }
 
-internal static void probeM1() {
+internal static partial void probeM1() {
     ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);
     [GoFunc("probeM1.func1")] void bump() {
         Ꮡt.Value.total += 100;
@@ -184,7 +185,7 @@ internal static void probeM1() {
     fmt.Println("M1:", get(), t.total);
 }
 
-internal static void probeN1() {
+internal static partial void probeN1() {
     nint n = 0;
     [GoFunc("probeN1.func1")] void inc() {
         n++;
@@ -193,7 +194,7 @@ internal static void probeN1() {
     fmt.Println("N1:", n);
 }
 
-internal static void probeN2() {
+internal static partial void probeN2() {
     ref var n = ref heap<nint>(0, out var Ꮡn);
     var p = Ꮡn;
     [GoFunc("probeN2.func1")] void inc() {
@@ -204,7 +205,7 @@ internal static void probeN2() {
     fmt.Println("N2:", n);
 }
 
-internal static (V, nint) probeP1<V>(slice<V> seq) {
+internal static partial (V, nint) probeP1<V>(slice<V> seq) {
     ref var v = ref heap(builtin.GoZero<V>(), out var Ꮡv);
     nint n = 0;
     var p = Ꮡv;
@@ -218,10 +219,10 @@ internal static (V, nint) probeP1<V>(slice<V> seq) {
     return (p.ValueSlot.ΔCopy(), n);
 }
 
-internal static void probeQ1() {
+internal static partial void probeQ1() {
     ref var walk = ref heap<Func<nint, nint>>(out var Ꮡwalk);
     nint calls = 0;
-    walk = [GoFunc("probeQ1.func1")] (nint n) => {
+    walk = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("probeQ1.func1")] (nint n) => {
         calls++;
         if (n <= 0) {
             return 0;
@@ -231,17 +232,17 @@ internal static void probeQ1() {
     fmt.Println("Q1:", walk(10), calls);
 }
 
-internal static void probeQ2() {
+internal static partial void probeQ2() {
     Func<nint, bool> even = default;
     ref var odd = ref heap<Func<nint, bool>>(out var Ꮡodd);
-    even = [GoFunc("probeQ2.func1")] (nint n) => {
+    even = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("probeQ2.func1")] (nint n) => {
         if (n == 0) {
             return true;
         }
         return Ꮡodd.ValueSlot(n - 1);
     };
     var evenʗ1 = even;
-    odd = [GoFunc("probeQ2.func2")] (nint n) => {
+    odd = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("probeQ2.func2")] (nint n) => {
         if (n == 0) {
             return false;
         }

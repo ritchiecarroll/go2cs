@@ -269,7 +269,8 @@ func callsReport(logger logr.Logger) {
 	}
 }
 
-// OTHER SIGNATURE -- a function value of another type cannot be logOne, so nothing here is counted.
+// OTHER SIGNATURE -- a function value of another type cannot be logOne, so the depth counts nothing here; the call itself
+// marks otherSignature (THE DYNAMIC-CALL FORWARDER), and its caller stays unmarked.
 func otherSignature(fns []func(string), msg string) {
 	for _, fn := range fns {
 		fn(msg)
@@ -435,7 +436,7 @@ func TestCallDepthWindowSelectsModuleFrames(t *testing.T) {
 		"handle":              true,
 		"Report":              true,
 		"callsReport":         false, // the reported frame
-		"otherSignature":      false, // its values cannot be logOne
+		"otherSignature":      true,  // calls a function value: a frame of its own
 		"callsOtherSignature": false,
 		"write":               true,
 		"dispatch":            true,

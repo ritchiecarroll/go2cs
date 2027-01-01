@@ -310,7 +310,7 @@ internal static partial nint goLocal(hertz h) {
     return ᐸꟷ(c);
 }
 internal static (convLocal_x, error) twoForeign(lib.Pitch p) { return (p, default); }
-internal static nint literalLocal(hertz h) {
+internal static partial nint literalLocal(hertz h) {
     var hʗ1 = h;
     [GoFunc("literalLocal.func1")] convLocal_x f() => hʗ1;
     return f().Hz;
@@ -469,7 +469,7 @@ internal static partial nint backGoForeign(convLocal_x a) {
     return ᐸꟷ(c);
 }
 internal static (hertz, error) backTwoLocal(convLocal_x a) { return (a, default); }
-internal static nint backLiteralForeign(convLocal_x a) {
+internal static partial nint backLiteralForeign(convLocal_x a) {
     var aʗ1 = a;
     [GoFunc("backLiteralForeign.func1")] lib.Pitch f() => aʗ1;
     return f().Double();

@@ -129,7 +129,7 @@ internal static @string kind(any v) {
     return "other";
 }
 
-internal static void main() {
+internal static partial void main() {
     var (a, b) = (find<nint>(1, true), find<nint>(1, false));
     fmt.Println(a.Name(), b.Name(), kind(a), kind(b));
     fmt.Printf("%T %T %v %+v\n"u8, a, b, a, b);

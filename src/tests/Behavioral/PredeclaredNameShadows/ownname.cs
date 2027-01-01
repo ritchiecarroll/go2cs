@@ -21,7 +21,7 @@ partial struct Box<Boxᴛ> {
 
 public static T Get<T>(this Box<T> b) { return b.v.ΔCopy(); }
 
-public static ж<Boxᴛ> Set<Boxᴛ>(this ж<Box<Boxᴛ>> Ꮡb, Boxᴛ v, params variadic<Boxᴛ> moreʗp) {
+public static partial ж<Boxᴛ> Set<Boxᴛ>(this ж<Box<Boxᴛ>> Ꮡb, Boxᴛ v, params variadic<Boxᴛ> moreʗp) {
     var more = moreʗp.sslice();
     ref var b = ref Ꮡb.DerefOrNull();
 

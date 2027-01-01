@@ -55,7 +55,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAkSgICSgICSoICSgICioICigICSgICAkpKAgKKAgLKClIKClKiigoKU2ICAkqCAkoCAAA0SoIDYsLDKkqCigIAADhCAkKaAgKKAgKKAgKKAgKKAgKKAgKKAgJCigICQooCAog==", "18-18:1;79-79:1", "", "", "172:17,177:27", "199:44,200:9")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAoSgICSgICSoICSgICioICigICSgICAkpKAgKKAgLKClIKClKiigoKU2ICAkqCAkoCAAA0SoIDYsLDKkqCigIAADhCAkKaAgKKAgKKAgKKAgKKAgKKAgKKAgJCigICQooCAog==", "18-18:1;79-79:1", "", "", "173:17,178:27", "200:86,201:9")]
 // </GoSourcePositionMaps>
 
 namespace go.RecoverAcrossPackages;
@@ -126,6 +126,6 @@ partial class libᴛHook {
     [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool With(this Hook h, @string s) => lib_package.With⁔(h, s);
 }
 partial class libᴛHooks {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Run(this Hooks h) => lib_package.Run⁔(h);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Run(this Hooks h) => lib_package.Run⁔(h);
 }
 // </MethodForwarders>

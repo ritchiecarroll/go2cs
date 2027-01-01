@@ -73,14 +73,14 @@ func identity[T any](v T) T { return v }
 
 func Instantiated(msg string) string { return identity[string](msg) }
 
-// DISPATCHER -- a loop over sinks: a barrier, not a forwarder.
+// DISPATCHER -- a loop over sinks.
 func Broadcast(sinks []Sink, msg string) {
 	for _, s := range sinks {
 		s.Info(0, msg)
 	}
 }
 
-// DEFERRED -- a defer is a barrier.
+// DEFERRED -- a defer beside the call.
 func Guarded(s Sink, msg string) string {
 	defer func() {}()
 	return s.Info(0, msg)
@@ -155,8 +155,8 @@ func TestDynamicCallForwarderSelectsModuleForwarders(t *testing.T) {
 		"Call":         true,  // a func-valued field
 		"Lookup":       true,  // a map element's function value
 		"Instantiated": false, // an instantiation names a declared function
-		"Broadcast":    false, // a loop: a dispatcher, not a forwarder
-		"Guarded":      false, // a defer
+		"Broadcast":    true,  // a loop: .NET inlines it too
+		"Guarded":      true,  // a defer
 		"Static":       false, // declared functions and concrete methods only
 		"Convert":      false, // a conversion, an assertion and a builtin
 		"init":         false, // never an init

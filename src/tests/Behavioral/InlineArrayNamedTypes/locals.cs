@@ -92,7 +92,7 @@ internal static rec /*r*/ named() { heap<rec>(out var Ꮡr); GoFrame ᒐ = defau
     }, ref ᒐ);
     r.V = new array4<byte>(1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡr.Value; }
-internal static slice<nint> /*out*/ closure() { slice<nint> @out = default; GoFrame ᒐ = default; try {
+internal static partial slice<nint> /*out*/ closure() { slice<nint> @out = default; GoFrame ᒐ = default; try {
     ref var r = ref heap(new rec(), out var Ꮡr);
     [GoFunc("closure.func1")] void inc() {
         Ꮡr.ᏑV.ΔInlineArray<byte>().Reinterpret<array<byte>, num>().Inc();

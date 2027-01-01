@@ -162,7 +162,7 @@ internal static (nint, T) zero<T, Tᴀ>()
 
 private sealed class ᴀ4 : IGoArrayDims { public static nint[] Dims { get; } = [4]; }
 
-internal static void panics(Action f) { GoFrame ᒐ = default; try {
+internal static partial void panics(Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("panics.func1")] () => {
         fmt.Println("panic:", recover());
     }, ref ᒐ);

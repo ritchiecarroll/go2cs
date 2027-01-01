@@ -55,7 +55,7 @@ internal static @string labelTwo() {
     return label;
 }
 
-internal static @string shadow() {
+internal static partial @string shadow() {
     @string s = "outer-scope";
     [GoFunc("shadow.func1")] @string inner() {
         @string sΔ1 = "inner-scope";

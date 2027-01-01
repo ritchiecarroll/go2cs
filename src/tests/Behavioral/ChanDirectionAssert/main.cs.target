@@ -53,7 +53,7 @@ internal static @string arrays(any v) {
     return "other";
 }
 
-internal static @string /*msg*/ assertPanic(Action f) { @string msg = default; GoFrame ᒐ = default; try {
+internal static partial @string /*msg*/ assertPanic(Action f) { @string msg = default; GoFrame ᒐ = default; try {
     defer([GoFunc("assertPanic.func1")] () => {
         msg = fmt.Sprint(recover());
     }, ref ᒐ);

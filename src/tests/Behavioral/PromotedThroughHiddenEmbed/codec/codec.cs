@@ -71,6 +71,6 @@ public static ж<Handle> NewHandle(@string s) { return Ꮡ(new Handle(new decHol
 
 public static ж<Encoder> NewEncoder(ж<@string> @out) { return Ꮡ(new Encoder(new encImplжencoderI(Ꮡ(new encImpl(@out: @out))))); }
 
-internal static bool Bytes⁔(/*this*/ ref Decoder d) { return d.decoderI.isBytes(); }
+internal static partial bool Bytes⁔(/*this*/ ref Decoder d) { return d.decoderI.isBytes(); }
 
 } // end codec_package

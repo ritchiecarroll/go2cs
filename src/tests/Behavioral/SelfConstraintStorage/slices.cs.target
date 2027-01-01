@@ -4,7 +4,7 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static T minOf<T, TΔLesser>(slice<T> s)
+internal static partial T minOf<T, TΔLesser>(slice<T> s)
     where TΔLesser : struct, LesserΔshape<T, T>
 {
     var m = s[0].ΔCopy();
@@ -18,7 +18,7 @@ internal static T minOf<T, TΔLesser>(slice<T> s)
     return m;
 }
 
-internal static void sortAll<T, TΔLesser>(slice<T> s)
+internal static partial void sortAll<T, TΔLesser>(slice<T> s)
     where TΔLesser : struct, LesserΔshape<T, T>
 {
     foreach (var i in range(len(s))) {
@@ -30,13 +30,13 @@ internal static void sortAll<T, TΔLesser>(slice<T> s)
 
 internal static slice<T> keep<T>(T a, T b) { return [a, b]; }
 
-internal static void each<T>(slice<T> s, Action<T> f) {
+internal static partial void each<T>(slice<T> s, Action<T> f) {
     foreach (var (_, v) in range(s)) {
         f(v);
     }
 }
 
-internal static T last<T, TΔLesser>(T first, params variadic<T> restʗp)
+internal static partial T last<T, TΔLesser>(T first, params variadic<T> restʗp)
     where TΔLesser : struct, LesserΔshape<T, T>
 {
     var rest = restʗp.sslice();

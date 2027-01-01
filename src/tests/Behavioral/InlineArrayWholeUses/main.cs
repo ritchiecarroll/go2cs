@@ -204,7 +204,7 @@ internal static partial void reflected() {
     [FieldOffset(24)] public array2<grid_E> E;
 }
 
-internal static void nested() {
+internal static partial void nested() {
     var b = new slice<int32>(10);
 
     foreach (var i in range(len(b))) {

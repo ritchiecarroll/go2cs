@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -28,7 +29,7 @@ internal static (nint, error) half(nint n) {
     return (n / 2, default);
 }
 
-internal static void main() {
+internal static partial void main() {
     [GoFunc("main.func1")] error probe(nint n, error errΔ1) {
         if (errΔ1 != nil) {
             return errΔ1;
@@ -67,7 +68,7 @@ internal static Func<nint> cached = memo([GoFunc("init.func1")] () => {
 internal static Func<nint> memo(Func<nint> f) {
     var done = false;
     nint v = 0;
-    return [GoFunc("memo.func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("memo.func1")] () => {
         if (!done) {
             v = f();
             done = true;

@@ -107,7 +107,7 @@ internal static void address() {
     fmt.Println("alias of alias", aa);
 }
 
-internal static void literal() {
+internal static partial void literal() {
     ref var v = ref heap(new vec(4), out var Ꮡv);
     [GoFunc("literal.func1")] void f() {
         Ꮡv.Value[1]++;

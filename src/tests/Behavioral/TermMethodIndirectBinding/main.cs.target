@@ -3,6 +3,7 @@ namespace go;
 using lib = TermMethodIndirectBinding.lib_package;
 using fmt = fmt_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 using TermMethodIndirectBinding;
 
 partial class main_package {
@@ -13,7 +14,7 @@ public partial interface numStringer<ΔT> /*operators = Sum, Arithmetic, Integer
     @string String();
 }
 
-internal static @string sumAndJoin<T>(slice<T> xs)
+internal static partial @string sumAndJoin<T>(slice<T> xs)
     where T : numStringer<T>, new()
 {
     var parts = slice<@string>([]);
@@ -67,7 +68,7 @@ internal partial interface inlineSum_T<ΔT> /*dyn; operators = Sum, Arithmetic, 
     @string String();
 }
 
-internal static @string inlineSum<T>(slice<T> xs)
+internal static partial @string inlineSum<T>(slice<T> xs)
     where T : inlineSum_T<T>, new()
 {
     T sum = builtin.GoZero<T>();
@@ -173,7 +174,7 @@ partial struct rInt /*num:nint*/;
 
 internal static @string String(this rInt g) { return fmt.Sprintf("r%d"u8, (nint)g); }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println("slice", sumAndJoin(slice<aInt>([1, 2])));
     fmt.Println("array", arr(array<bInt>([1, 2])));
     fmt.Println("map", mp(new map<@string, cInt>{["k"] = 3}));
@@ -188,7 +189,7 @@ internal static void main() {
     fmt.Println("explicit", sumAndJoin<iInt>(slice<iInt>([1, 2])));
     fmt.Println("type", new Box<jInt>(v: 9).Show());
     fmt.Println("direct", one((kInt)10));
-    var calls = new Func<@string>[]{[GoFunc("main.func2")] () => sumAndJoin(slice<lInt>([1, 3]))}.slice();
+    var calls = new Func<@string>[]{[MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => sumAndJoin(slice<lInt>([1, 3]))}.slice();
     fmt.Println("funclit", calls[0]());
     fmt.Println("both", one((mInt)1), sumAndJoin(slice<mInt>([2, 3])));
     fmt.Println("param", sink([GoFunc("main.func3")] (nInt x) => x.String() + "!"u8));

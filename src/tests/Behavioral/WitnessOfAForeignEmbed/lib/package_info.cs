@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ABIkooKClJSQ+NCAopD+woKUlKKSlMKClKiQAAkSwoKUlLKC", "44-44:1")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ABMkooKClJSQ+NCAopD+woKUlKKSlMKClKiQAAkSwoKUlLKC", "44-44:1")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessOfAForeignEmbed;

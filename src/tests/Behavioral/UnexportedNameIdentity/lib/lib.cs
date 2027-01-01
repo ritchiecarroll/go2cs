@@ -66,7 +66,7 @@ public static partial nint Mark(Marker m) {
     return Marks;
 }
 
-public static @string Ask(any value) {
+public static partial @string Ask(any value) {
     @string result = "no";
     if (value._<Sealed>(out var s)) {
         result = s.seal();

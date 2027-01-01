@@ -10,6 +10,7 @@ using reflect = reflect_package;
 using Δruntime = runtime_package;
 using strings = strings_package;
 using time = time_package;
+using System.Runtime.CompilerServices;
 using go.os;
 using Δio = io_package;
 
@@ -44,21 +45,21 @@ internal static void nilArm() {
     var zʗ5 = z;
     arm("nil switch", [GoFunc("nilArm.func6")] () => classify(zʗ5) + " "u8 + classify(new PT(qʗ2)) + " "u8 + classify(new PT(Ꮡx)));
     var zʗ6 = z;
-    arm("nil write", [GoFunc("nilArm.func7")] () => {
+    arm("nil write", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("nilArm.func7")] () => {
         var zʗ7 = zʗ6;
         return recovered([GoFunc("nilArm.func7.1")] () => {
             zʗ7.Value = 1;
         });
     });
     var zʗ8 = z;
-    arm("nil read", [GoFunc("nilArm.func8")] () => {
+    arm("nil read", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("nilArm.func8")] () => {
         var zʗ9 = zʗ8;
         return recovered([GoFunc("nilArm.func8.1")] () => {
             _ = zʗ9.Value;
         });
     });
     var zʗ10 = z;
-    arm("nil generic write", [GoFunc("nilArm.func9")] () => {
+    arm("nil generic write", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("nilArm.func9")] () => {
         var zʗ11 = zʗ10;
         return recovered([GoFunc("nilArm.func9.1")] () => {
             setThrough<PT, nint>(zʗ11, 2);
@@ -68,7 +69,7 @@ internal static void nilArm() {
     arm("nil after", [GoFunc("nilArm.func10")] () => fmt.Sprint(zʗ12 == nil, (new PT(Ꮡx)).Value));
 }
 
-internal static @string /*msg*/ recovered(Action f) { @string msg = default; GoFrame ᒐ = default; try {
+internal static partial @string /*msg*/ recovered(Action f) { @string msg = default; GoFrame ᒐ = default; try {
     defer([GoFunc("recovered.func1")] () => {
         msg = fmt.Sprint(recover());
     }, ref ᒐ);
@@ -116,7 +117,7 @@ internal static void finalizerChild(@string shape) {
     fmt.Println("returned");
 }
 
-internal static void childArm(@string shape) { GoFrame ᒐ = default; try {
+internal static partial void childArm(@string shape) { GoFrame ᒐ = default; try {
     var (ctx, cancel) = context.WithTimeout(context.Background(), (time.Duration)(60000000000L));
     defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);
     var cmd = exec.CommandContext(ctx, Δos.Args[0]);

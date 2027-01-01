@@ -10,6 +10,7 @@ using sort = sort_package;
 using strings = strings_package;
 using lib = AotDecodeStructValues.lib_package;
 using AotDecodeStructValues;
+using System.Runtime.CompilerServices;
 using encoding;
 using Δio = io_package;
 
@@ -189,7 +190,7 @@ internal static (T, error) decodeJSON<T>(@string data) {
     return (v.ΔCopy(), err);
 }
 
-internal static void run(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void run(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("run.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%s: recovered: %v\n"u8, name, r);
@@ -204,7 +205,7 @@ internal static void check(@string name, error err) {
     }
 }
 
-internal static void jsonRoundTrip<T>(@string name, @string data) {
+internal static partial void jsonRoundTrip<T>(@string name, @string data) {
     run(name, [GoFunc("jsonRoundTrip[...].func1")] () => {
         ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
         check(name + " unmarshal"u8, json.Unmarshal(slice<byte>(data), Ꮡv));
@@ -215,10 +216,10 @@ internal static void jsonRoundTrip<T>(@string name, @string data) {
     });
 }
 
-internal static void gobRoundTrip<T>(@string name, T @in, Func<T, @string> show) {
+internal static partial void gobRoundTrip<T>(@string name, T @in, Func<T, @string> show) {
     @in = @in.ΔCopy();
 
-    run(name, [GoFunc("gobRoundTrip[...].func1")] () => {
+    run(name, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("gobRoundTrip[...].func1")] () => {
         ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
         check(name + " encode"u8, gob.NewEncoder(new bytes_BufferжWriter(Ꮡbuf)).Encode((@in.ΔCopy()).OrTypedNilOf()));
         ref var @out = ref heap(builtin.GoZero<T>(), out var Ꮡout);
@@ -233,7 +234,7 @@ internal static @string plus<T>(T v) {
     return fmt.Sprintf("%+v"u8, (v).OrTypedNilOf());
 }
 
-internal static void main() {
+internal static partial void main() {
     @string only = "";
     if (len(os.Args) > 1) {
         only = os.Args[1];

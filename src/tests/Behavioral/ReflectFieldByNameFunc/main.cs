@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -110,7 +111,7 @@ internal static void value(@string label, any v, Func<@string, bool> match) { Go
     fmt.Println(label, f.IsValid(), f);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void main() {
+internal static partial void main() {
     ref var p = ref heap<person>(new person("Ann", 30, ["x"]), out var Ꮡp);
     var evalᴛ1 = @is("Age");
     show("exact", p, evalᴛ1);
@@ -174,13 +175,13 @@ internal static void main() {
     var evalᴛ7 = e.CanSet();
     fmt.Println("set", p.Name, evalᴛ7);
 
-    func([GoFunc("main.func3")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("main.func3.1")] () => {
             fmt.Println("panic:", recover());
         }, ref ᒐ);
         reflect.TypeOf((nint)3).FieldByNameFunc(@is("x"));
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
-    func([GoFunc("main.func4")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("main.func4.1")] () => {
             fmt.Println("match panic:", recover());
         }, ref ᒐ);

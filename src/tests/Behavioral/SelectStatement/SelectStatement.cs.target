@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -46,7 +47,7 @@ internal static void sendOnly(channel/*<-*/<@string> s) {
 
 public static Action<Func<nint, bool>> All(this IntSlice s) {
     var sʗ1 = s;
-    return [GoFunc("IntSlice.All.func1")] (Func<nint, bool> yield) => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("IntSlice.All.func1")] (Func<nint, bool> yield) => {
         foreach (var (_, v) in range<nint>(sʗ1)) {
             if (!yield(v)) {
                 return;
@@ -247,7 +248,7 @@ partial struct raceResult {
     internal bool primary;
 }
 
-internal static (raceResult, bool) raceSend() {
+internal static partial (raceResult, bool) raceSend() {
     var results = new channel<raceResult>(1);
     var done = new channel<EmptyStruct>(0);
     var primary = true;

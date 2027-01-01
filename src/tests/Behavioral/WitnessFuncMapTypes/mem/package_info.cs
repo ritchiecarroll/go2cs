@@ -148,7 +148,7 @@ partial class memᴛMem {
     [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool Stat(this ref Mem m, Func<@string, fs.FileInfo, bool> fn) => mem_package.Stat⁔(ref m, fn);
     [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static int64 Size(this ref Mem m, fs.FileInfo info) => mem_package.Size⁔(ref m, info);
     [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static int32 Peek(this ref Mem m, unsafe_package.Pointer p, Funcꓸꓸꓸ<unsafe_package.Pointer, map<@string, unsafe_package.Pointer>> fn) => mem_package.Peek⁔(ref m, p, fn);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<store.Info> Nest(this ref Mem m, Func<Func<store.Info, slice<store.Info>>, map<@string, fs.FileMode>, slice<fs.FileMode>, Func<store.Info>> fn) => mem_package.Nest⁔(ref m, fn);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static ж<store.Info> Nest(this ref Mem m, Func<Func<store.Info, slice<store.Info>>, map<@string, fs.FileMode>, slice<fs.FileMode>, Func<store.Info>> fn) => mem_package.Nest⁔(ref m, fn);
 }
 partial class memᴛMoving {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static altꓸSpot Move(this ref Moving m, geomꓸPoint by) => mem_package.Move⁔(ref m, by);

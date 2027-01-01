@@ -4,6 +4,7 @@ using errors = errors_package;
 using fmt = fmt_package;
 using runtime = runtime_package;
 using Δsync = sync_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -14,7 +15,7 @@ internal static void block() {
     ᐸꟷ(blockCh);
 }
 
-internal static void attempt(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void attempt(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("attempt.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "| panicked:", r);
@@ -25,7 +26,7 @@ internal static void attempt(@string name, Action f) { GoFrame ᒐ = default; tr
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void iterDone(Func<nint, bool> yield) { GoFrame ᒐ = default; try {
+internal static partial void iterDone(Func<nint, bool> yield) { GoFrame ᒐ = default; try {
     var done = false;
     defer([GoFunc("iterDone.func1")] () => {
         fmt.Print("[done ", done, "] ");
@@ -39,7 +40,7 @@ internal static void iterDone(Func<nint, bool> yield) { GoFrame ᒐ = default; t
     done = true;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void iterPairs(Func<@string, nint, bool> yield) { GoFrame ᒐ = default; try {
+internal static partial void iterPairs(Func<@string, nint, bool> yield) { GoFrame ᒐ = default; try {
     defer([GoFunc("iterPairs.func1")] () => {
         var r = recover();
         fmt.Print("[iterPairs recovered ", r, "] ");
@@ -51,14 +52,14 @@ internal static void iterPairs(Func<@string, nint, bool> yield) { GoFrame ᒐ = 
     fmt.Print("[iterPairs after] ");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void iterNone(Func<bool> yield) { GoFrame ᒐ = default; try {
+internal static partial void iterNone(Func<bool> yield) { GoFrame ᒐ = default; try {
     defer(() => fmt.Print("[iterNone defer] "), ref ᒐ);
     while (yield()) {
     }
     fmt.Print("[iterNone after] ");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void iterSwallow(Func<nint, bool> yield) { GoFrame ᒐ = default; try {
+internal static partial void iterSwallow(Func<nint, bool> yield) { GoFrame ᒐ = default; try {
     defer([GoFunc("iterSwallow.func1")] () => {
         fmt.Print("[swallowed ", recover(), "] ");
     }, ref ᒐ);
@@ -66,8 +67,8 @@ internal static void iterSwallow(Func<nint, bool> yield) { GoFrame ᒐ = default
     fmt.Print("[after] ");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void iterSwallowOn(Func<nint, bool> yield) {
-    func([GoFunc("iterSwallowOn.func1")] () => { GoFrame ᒐ = default; try {
+internal static partial void iterSwallowOn(Func<nint, bool> yield) {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("iterSwallowOn.func1")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("iterSwallowOn.func1.1")] () => {
             fmt.Print("[on ", recover(), "] ");
         }, ref ᒐ);
@@ -76,8 +77,8 @@ internal static void iterSwallowOn(Func<nint, bool> yield) {
     yield(2);
 }
 
-internal static void iterRecoverMisuse(Func<nint, bool> yield) {
-    func([GoFunc("iterRecoverMisuse.func1")] () => { GoFrame ᒐ = default; try {
+internal static partial void iterRecoverMisuse(Func<nint, bool> yield) {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("iterRecoverMisuse.func1")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("iterRecoverMisuse.func1.1")] () => {
             fmt.Print("[misuse ", recover(), "] ");
         }, ref ᒐ);
@@ -86,7 +87,7 @@ internal static void iterRecoverMisuse(Func<nint, bool> yield) {
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 }
 
-internal static void iterReplace(Func<nint, bool> yield) { GoFrame ᒐ = default; try {
+internal static partial void iterReplace(Func<nint, bool> yield) { GoFrame ᒐ = default; try {
     defer([GoFunc("iterReplace.func1")] () => {
         throw panic(fmt.Sprint("new ", recover()));
     }, ref ᒐ);
@@ -99,7 +100,7 @@ internal static partial void iterIgnores(Func<nint, bool> yield) {
 }
 
 internal static Action<Func<nint, bool>> iterWraps(Action<Func<nint, bool>> @in) {
-    return [GoFunc("iterWraps.func1")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("iterWraps.func1")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
         defer(() => fmt.Print("[wrap defer] "), ref ᒐ);
         // range over func on a coroutine: body can park
         var loopᴛ1 = new golib.RangeFuncLoop();
@@ -118,7 +119,7 @@ partial struct txn {
     internal slice<@string> log;
 }
 
-internal static void rows(this ж<txn> Ꮡt, Func<nint, bool> yield) { GoFrame ᒐ = default; try {
+internal static partial void rows(this ж<txn> Ꮡt, Func<nint, bool> yield) { GoFrame ᒐ = default; try {
     var ok = false;
     defer([GoFunc("(*txn).rows.func1")] () => {
         if (ok) {

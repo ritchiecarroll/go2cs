@@ -33,7 +33,7 @@ public static Interface Reverse(Interface data) {
     return new reverseжInterface(Ꮡ(new reverse(data)));
 }
 
-internal static void insertionSort(Interface data) {
+internal static partial void insertionSort(Interface data) {
     nint n = data.Len();
     for (nint i = 1; i < n; i++) {
         for (nint j = i; j > 0 && data.Less(j, j - 1); j--) {

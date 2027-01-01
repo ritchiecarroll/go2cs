@@ -2,6 +2,7 @@ namespace go;
 
 using errors = errors_package;
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -22,14 +23,14 @@ partial struct holder<S, E>
     internal map<@string, S> byKey;
 }
 
-internal static Action apply<T, S, E>(T target, ж<S> destination)
+internal static partial Action apply<T, S, E>(T target, ж<S> destination)
     where T : source<E>
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     target = target.ΔCopy();
 
     assign<S>(destination, S.Wrap(target.Get()));
-    return [GoFunc("apply[...].func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("apply[...].func1")] () => {
         assign<S>(destination, S.Wrap(target.Get()));
     };
 }

@@ -70,7 +70,7 @@ partial struct Keep<T, TΔNamed>
 internal static void Add⁔<T, TΔNamed>(/*this*/ ref Keep<T, TΔNamed> k, T v)
     where TΔNamed : struct, NamedΔshape<T>
 { k.Vs = append(k.Vs, v.ΔCopy()); }
-internal static @string /*s*/ All⁔<T, TΔNamed>(/*this*/ Keep<T, TΔNamed> k)
+internal static partial @string /*s*/ All⁔<T, TΔNamed>(/*this*/ Keep<T, TΔNamed> k)
     where TΔNamed : struct, NamedΔshape<T>
 {
     @string s = default;

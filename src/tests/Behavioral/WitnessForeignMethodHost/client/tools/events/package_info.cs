@@ -116,6 +116,6 @@ public static partial class events_package
 // <MethodForwarders>
 partial class eventsᴛQueue {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T, TΔNamed>(this ref Queue<T, TΔNamed> q, T item) where TΔNamed : struct, NamedΔshape<T> => events_package.Add⁔<T, TΔNamed>(ref q, item);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Names<T, TΔNamed>(this ref Queue<T, TΔNamed> q) where TΔNamed : struct, NamedΔshape<T> => events_package.Names⁔<T, TΔNamed>(ref q);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Names<T, TΔNamed>(this ref Queue<T, TΔNamed> q) where TΔNamed : struct, NamedΔshape<T> => events_package.Names⁔<T, TΔNamed>(ref q);
 }
 // </MethodForwarders>

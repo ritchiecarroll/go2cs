@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using generic = HeaderStoresHandedOn.generic_package;
 using @unsafe = unsafe_package;
 using HeaderStoresHandedOn;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸжint32 = variadic<ж<int32>>;
 
 partial class main_package {
@@ -11,7 +12,7 @@ partial class main_package {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object oldˢ = (@string)"old"u8;
 
-internal static void clauses() {
+internal static partial void clauses() {
     ref var a = ref heap<int32>(out var Ꮡa);
     a = (int32)3;
     ref var b = ref heap<int32>(out var Ꮡb);
@@ -21,9 +22,9 @@ internal static void clauses() {
     ref var m = ref heap(new msg(), out var Ꮡm);
     var vp = field(Ꮡm);
 
-    [GoFunc("clauses.func1")] void @try(@string name, Action f) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("clauses.func1")] void @try(@string name, Action f) {
         Ꮡm.Value.e = Ꮡx;
-        func([GoFunc("clauses.func1.1")] () => { GoFrame ᒐ = default; try {
+        func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("clauses.func1.1")] () => { GoFrame ᒐ = default; try {
             defer([GoFunc("clauses.func1.1.1")] () => {
                 var r = recover(); if (r != nil) {
                     fmt.Println(name, "panic", r);
@@ -73,7 +74,7 @@ internal static void clauses() {
     });
     var filledʗ1 = filled;
     var vpʗ4 = vp;
-    @try("range channel", [GoFunc("clauses.func6")] () => {
+    @try("range channel", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("clauses.func6")] () => {
         foreach (var iᴛ1 in filledʗ1(Ꮡa, Ꮡb)) {
             global::go.golib.HeaderStore.StoreSlot(vpʗ4, iᴛ1);
             fmt.Println("in", Ꮡm.Value.e.Value);
@@ -82,7 +83,7 @@ internal static void clauses() {
     var vpʗ5 = vp;
     @try("range function", [GoFunc("clauses.func7")] () => {
         var loopᴛ1 = new golib.RangeFuncLoop();
-        try { foreach (var iᴛ2 in range([GoFunc("clauses.func7.1")] (Func<ж<int32>, bool> yield) => {
+        try { foreach (var iᴛ2 in range([MethodImpl(MethodImplOptions.NoInlining), GoFunc("clauses.func7.1")] (Func<ж<int32>, bool> yield) => {
             _ = yield(Ꮡa) && yield(nil);
         }, loopᴛ1)) {
             global::go.golib.HeaderStore.StoreSlot(vpʗ5, iᴛ2);
@@ -92,7 +93,7 @@ internal static void clauses() {
     var vpʗ6 = vp;
     @try("range two", [GoFunc("clauses.func8")] () => {
         var loopᴛ2 = new golib.RangeFuncLoop();
-        try { foreach (var (_, vᴛ3) in range([GoFunc("clauses.func8.1")] (Func<nint, ж<int32>, bool> yield) => {
+        try { foreach (var (_, vᴛ3) in range([MethodImpl(MethodImplOptions.NoInlining), GoFunc("clauses.func8.1")] (Func<nint, ж<int32>, bool> yield) => {
             yield(1, Ꮡa);
         }, loopᴛ2)) {
             global::go.golib.HeaderStore.StoreSlot(vpʗ6, vᴛ3);
@@ -100,7 +101,7 @@ internal static void clauses() {
     });
     var filledʗ2 = filled;
     var vpʗ7 = vp;
-    @try("select", [GoFunc("clauses.func9")] () => {
+    @try("select", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("clauses.func9")] () => {
         var selᴛ1 = filledʗ2(Ꮡb);
         switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ))) {
         case 0 when selᴛ1.ꟷᐳ(out var vpᴛ1): {
@@ -111,7 +112,7 @@ internal static void clauses() {
     });
     var filledʗ3 = filled;
     var vpʗ8 = vp;
-    @try("select closed", [GoFunc("clauses.func10")] () => {
+    @try("select closed", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("clauses.func10")] () => {
         var ok = true;
         var selᴛ2 = filledʗ3();
         switch (builtin.trySelect(ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
@@ -131,7 +132,7 @@ internal static void clauses() {
     });
     var filledʗ4 = filled;
     var vpʗ10 = vp;
-    @try("generic select", [GoFunc("clauses.func12")] () => {
+    @try("generic select", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("clauses.func12")] () => {
         fmt.Println(generic.Receive(vpʗ10, filledʗ4(Ꮡa)));
     });
 

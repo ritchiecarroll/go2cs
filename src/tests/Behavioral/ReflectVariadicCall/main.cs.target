@@ -100,7 +100,7 @@ internal static @string callString(any fn, params ꓸꓸꓸany argsʗp) {
     return "["u8 + fmt.Sprint(parts) + "]"u8;
 }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println("join3    :", callString(((Funcꓸꓸꓸ<@string, nint, @string>)(join)), "go", (nint)1, (nint)2, (nint)3));
     fmt.Println("join0    :", callString(((Funcꓸꓸꓸ<@string, nint, @string>)(join)), "go"));
 
@@ -169,7 +169,7 @@ internal static void main() {
     }));
 }
 
-internal static @string /*msg*/ recoverText(Action f) { @string msg = default; GoFrame ᒐ = default; try {
+internal static partial @string /*msg*/ recoverText(Action f) { @string msg = default; GoFrame ᒐ = default; try {
     defer([GoFunc("recoverText.func1")] () => {
         var r = recover(); if (r != nil) {
             msg = fmt.Sprintf("%v"u8, r);

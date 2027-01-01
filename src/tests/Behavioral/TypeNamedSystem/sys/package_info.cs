@@ -132,7 +132,7 @@ partial class sysᴛNamed {
 }
 partial class sysᴛPool {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T, TΔSystem>(this ref Pool<T, TΔSystem> p, T item) where TΔSystem : struct, SystemΔshape<T> => sys_package.Add⁔<T, TΔSystem>(ref p, item);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> /*names*/ Names<T, TΔSystem>(this ref Pool<T, TΔSystem> p) where TΔSystem : struct, SystemΔshape<T> => sys_package.Names⁔<T, TΔSystem>(ref p);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static slice<@string> /*names*/ Names<T, TΔSystem>(this ref Pool<T, TΔSystem> p) where TΔSystem : struct, SystemΔshape<T> => sys_package.Names⁔<T, TΔSystem>(ref p);
 }
 partial class sysᴛunix {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ref unix u) => sys_package.Close⁔(ref u);

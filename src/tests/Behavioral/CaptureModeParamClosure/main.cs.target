@@ -18,7 +18,7 @@ public static void Add(this ж<Tally> Ꮡt, nint n) { GoFrame ᒐ = default; try
     t.total += n;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static (nint, nint, @string) closureRead(Tally tʗp, nint n) {
+internal static partial (nint, nint, @string) closureRead(Tally tʗp, nint n) {
     ref var t = ref heap(tʗp, out var Ꮡt);
 
     [GoFunc("closureRead.func1")] nint get() => Ꮡt.Value.total;
@@ -28,7 +28,7 @@ internal static (nint, nint, @string) closureRead(Tally tʗp, nint n) {
     return (before, after, t.log);
 }
 
-internal static (nint, @string) closureWrite(Tally tʗp, nint n) {
+internal static partial (nint, @string) closureWrite(Tally tʗp, nint n) {
     ref var t = ref heap(tʗp, out var Ꮡt);
 
     [GoFunc("closureWrite.func1")] void bump() {

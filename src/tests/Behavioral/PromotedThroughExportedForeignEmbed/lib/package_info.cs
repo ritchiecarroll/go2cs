@@ -165,7 +165,7 @@ partial class libᴛdec {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Decode(this dec d) => lib_package.Decode⁔(d);
 }
 partial class libᴛholder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint N(this holder h) => lib_package.N⁔(h);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static nint N(this holder h) => lib_package.N⁔(h);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Bump(this ж<holder> Ꮡh) => lib_package.Bump⁔(Ꮡh);
 }
 partial class libᴛinner {

@@ -18,7 +18,7 @@ internal static /*<-*/channel<nint> Done(this source _) { return default; }
 
 internal static (/*<-*/channel<nint>, error) noChannel() { return (default, default); }
 
-internal static void nilElements() {
+internal static partial void nilElements() {
     var (recv, send) = ((any)/*<-*/channel<nint>.RecvOnly, (any)channel/*<-*/<nint>.SendOnly);
     var list = new slice</*<-*/channel<nint>>(2);
     var by = new map<@string, channel/*<-*/<nint>>{["a"] = default};

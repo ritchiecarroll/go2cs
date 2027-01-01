@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using time = time_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -26,7 +27,7 @@ internal static partial void use(Func<time.Duration, (/*<-*/channel<time.Time>, 
     adv();
 }
 
-internal static void main() {
+internal static partial void main() {
     var c = Ꮡ(new counter());
     var cʗ1 = c;
     var mk = [GoFunc("main.func1")] (/*<-*/channel<time.Time>, Func<bool>, Action) (time.Duration d) => {
@@ -51,7 +52,7 @@ internal static void main() {
     };
     var (g, k) = pair();
     fmt.Println(g(), k);
-    [GoFunc("main.func3")] nint run(Func<(Func<nint>, nint)> p) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] nint run(Func<(Func<nint>, nint)> p) {
         var (h, j) = p();
         return h() + j;
     }
@@ -61,7 +62,7 @@ internal static void main() {
     var gen = [GoFunc("main.func4")] (Func<nint, nint>, nint) () => (id<nint>, cʗ5.n);
     var (f, m) = gen();
     fmt.Println(f(4), m);
-    [GoFunc("main.func5")] nint apply(Func<(Func<nint, nint>, nint)> p) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func5")] nint apply(Func<(Func<nint, nint>, nint)> p) {
         var (h, j) = p();
         return h(j);
     }

@@ -45,7 +45,7 @@ partial struct outer {
     /*embed*/ internal inner inner;
 }
 
-internal static void main() {
+internal static partial void main() {
     var t = reflect.TypeOf(new Δrecord());
 
     for (nint i = 0; i < t.NumField(); i++) {

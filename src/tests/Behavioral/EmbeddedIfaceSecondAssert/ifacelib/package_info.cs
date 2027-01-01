@@ -124,7 +124,7 @@ public static partial class ifacelib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class ifacelibᴛFailure {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Text(this Failure f) => ifacelib_package.Text⁔(f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Text(this Failure f) => ifacelib_package.Text⁔(f);
 }
 partial class ifacelibᴛImpl {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string tag(this Impl i) => ifacelib_package.tag⁔(i);

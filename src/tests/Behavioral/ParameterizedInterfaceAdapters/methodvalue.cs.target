@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸжnode = variadic<ж<main_package.node>>;
 
 partial class main_package {
@@ -57,7 +58,7 @@ internal static partial bool askNode(Func<ж<node>, bool> f, ж<node> s) { retur
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object noneˢ = (@string)"none"u8;
 
-internal static any /*r*/ panicsAt(Action f) { any r = default; GoFrame ᒐ = default; try {
+internal static partial any /*r*/ panicsAt(Action f) { any r = default; GoFrame ᒐ = default; try {
     defer([GoFunc("panicsAt.func1")] () => {
         r = recover();
     }, ref ᒐ);
@@ -108,7 +109,7 @@ internal static partial void methodValues() { GoFrame ᒐ = default; try {
     var doneʗ1 = done;
     var sʗ1 = s;
     var recvʗ12 = builtin.nonnil(w);
-    goǃ([GoFunc("methodValues.func1")] (Func<ж<node>, bool> fΔ2) => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("methodValues.func1")] (Func<ж<node>, bool> fΔ2) => {
         doneʗ1.ᐸꟷ(fΔ2(sʗ1));
     }, [GoWrapper("chain[...].Is-fm", TypeArguments = "*go2cs/ParameterizedInterfaceAdapters.node")] (ж<node> p1) => recvʗ12.Is(p1));
     fmt.Println(ᐸꟷ(done));
@@ -122,7 +123,7 @@ internal static partial void methodValues() { GoFrame ᒐ = default; try {
     }, ref ᒐ);
     chain<nodeжchain> none = default;
     var noneʗ1 = none;
-    fmt.Println(!AreEqual(panicsAt([GoFunc("methodValues.func3")] () => {
+    fmt.Println(!AreEqual(panicsAt([MethodImpl(MethodImplOptions.NoInlining), GoFunc("methodValues.func3")] () => {
         var recvʗ14 = builtin.nonnil(noneʗ1);
         var fΔ3 = [GoWrapper("chain[...].Is-fm", TypeArguments = "*go2cs/ParameterizedInterfaceAdapters.node")] (ж<node> p1) => recvʗ14.Is(p1);
         fΔ3(nil);
@@ -133,7 +134,7 @@ internal static partial void methodValues() { GoFrame ᒐ = default; try {
         _ = (Func<ж<node>, bool>)([GoWrapper("chain[...].Is-fm", TypeArguments = "*go2cs/ParameterizedInterfaceAdapters.node")] (ж<node> p1) => recvʗ15.Is(p1));
     }), (@string)("none")));
     var noneʗ3 = none;
-    fmt.Println(!AreEqual(panicsAt([GoFunc("methodValues.func5")] () => { GoFrame ᒐ = default; try {
+    fmt.Println(!AreEqual(panicsAt([MethodImpl(MethodImplOptions.NoInlining), GoFunc("methodValues.func5")] () => { GoFrame ᒐ = default; try {
         var noneʗ4 = noneʗ3;
         defer((ᴛ0, ᴛ1) => ᴛ0.Is(ᴛ1), builtin.nonnil(noneʗ4), (ж<node>)(nil), ref ᒐ);
         fmt.Println("not reached");
@@ -169,7 +170,7 @@ internal static partial void methodValues() { GoFrame ᒐ = default; try {
     fmt.Println(afterFirst().n);
     var sʗ3 = s;
     var tʗ1 = t;
-    func([GoFunc("methodValues.func8")] () => {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("methodValues.func8")] () => {
         var h = new nodeHolder(new nodeжchain(tʗ1));
         var recvʗ21 = builtin.nonnil(h.i);
         var n = [GoWrapper("chain[...].Next-fm", TypeArguments = "*go2cs/ParameterizedInterfaceAdapters.node")] () => ((ж<node>)(recvʗ21.Next()));

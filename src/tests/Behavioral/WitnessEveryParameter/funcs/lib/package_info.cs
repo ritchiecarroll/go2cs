@@ -136,7 +136,7 @@ partial class libᴛKeep {
 }
 partial class libᴛMux {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Mux<H, HΔHandler>> Add<H, HΔHandler>(this ж<Mux<H, HΔHandler>> Ꮡm, H h) where H : /* interface{~func(string) string} */ global::System.Delegate where HΔHandler : struct, HandlerΔshape<H> => lib_package.Add⁔<H, HΔHandler>(Ꮡm, h);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string /*out*/ Run<H, HΔHandler>(this ref Mux<H, HΔHandler> m, @string s) where H : /* interface{~func(string) string} */ global::System.Delegate where HΔHandler : struct, HandlerΔshape<H> => lib_package.Run⁔<H, HΔHandler>(ref m, s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string /*out*/ Run<H, HΔHandler>(this ref Mux<H, HΔHandler> m, @string s) where H : /* interface{~func(string) string} */ global::System.Delegate where HΔHandler : struct, HandlerΔshape<H> => lib_package.Run⁔<H, HΔHandler>(ref m, s);
 }
 partial class libᴛPool {
     [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Go<D, DΔDoer>(this Pool<D, DΔDoer> p) where DΔDoer : struct, DoerΔshape<D> => lib_package.Go⁔<D, DΔDoer>(p);

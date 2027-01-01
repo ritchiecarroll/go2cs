@@ -55,9 +55,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("clauses.go", "clauses.cs", "AA0UgrKCgoKUgoKCgoKmgoKCgpSmkoKClIKmoqKmksaSxqKSppKQoqaSkMaitLaigrTooJKgpLKilIKkgqSWspKCopSCgrS4goKCgoKkgoKk", "17-32:1;19-26:1.1;20-24:1.1.1;34-41:2;43-47:3;48-51:4;52-55:5;56-60:6;61-65:7;62-62:7.1;66-69:8;67-67:8.1;70-75:9;76-83:10;84-84:11;85-85:12", "", "26=Invoke/1/1/7", "", "27:55,28:17", "", "63-63:clauses.func7-range1:clauses.func7")]
-[assembly: GoPositionMap("generics.go", "generics.cs", "ABQolJDokJbCgoKmmIKCgoKCgoKCpoKCgoKUlICSgJKAkoCSgJKQgJKAkoCSgICSgJKAkoCSgJKQpLKCgoKCgoKClLKCgrKCgoKCsoKSgoKCgoKCgoKC", "40-57:1;44-51:1.1;45-49:1.1.1;58-58:2;59-59:3;60-60:4;61-61:5;62-62:6;63-63:7;64-64:8;65-65:9;66-66:10;67-67:11;68-68:12;69-69:13;70-70:14;71-71:15", "", "53=Invoke/1/1/7", "", "54:56,55:17")]
-[assembly: GoPositionMap("main.go", "main.cs", "AA4e2IKCkpKCgoKmgoKmgJKAgJCigICigICygJKAkoCSgJKAgJKAkoCSgJKAkoKCpoKWgoKCkoKS", "20-32:1;23-30:1.1;24-28:1.1.1;34-34:2;35-35:3;36-36:4;37-37:5;38-38:6;39-39:7;40-40:8;41-41:9;42-42:10;43-43:11;44-44:12;45-45:13;46-46:14;47-50:15", "", "27=Invoke/1/1/7", "", "28:52,29:17")]
+[assembly: GoPositionMap("clauses.go", "clauses.cs", "AA4UgrKCgoKUgoKCgoKmgoKCgpSmkoKClIKmoqKmksaSxqKSppKQoqaSkMaitLaigrTooJKgpLKilIKkgqSWspKCopSCgrS4goKCgoKkgoKk", "17-32:1;19-26:1.1;20-24:1.1.1;34-41:2;43-47:3;48-51:4;52-55:5;56-60:6;61-65:7;62-62:7.1;66-69:8;67-67:8.1;70-75:9;76-83:10;84-84:11;85-85:12", "", "27=Invoke/1/1/7", "", "28:55,29:17", "", "63-63:clauses.func7-range1:clauses.func7")]
+[assembly: GoPositionMap("generics.go", "generics.cs", "ABUolJDokJbCgoKmmIKCgoKCgoKCpoKCgoKUlICSgJKAkoCSgJKQgJKAkoCSgICSgJKAkoCSgJKQpLKCgoKCgoKClLKCgrKCgoKCsoKSgoKCgoKCgoKC", "40-57:1;44-51:1.1;45-49:1.1.1;58-58:2;59-59:3;60-60:4;61-61:5;62-62:6;63-63:7;64-64:8;65-65:9;66-66:10;67-67:11;68-68:12;69-69:13;70-70:14;71-71:15", "", "54=Invoke/1/1/7", "", "55:56,56:17")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA8e2IKCkpKCgoKmgoKmgJKAgJCigICigICygJKAkoCSgJKAgJKAkoCSgJKAkoKCpoKWgoKCkoKS", "20-32:1;23-30:1.1;24-28:1.1.1;34-34:2;35-35:3;36-36:4;37-37:5;38-38:6;39-39:7;40-40:8;41-41:9;42-42:10;43-43:11;44-44:12;45-45:13;46-46:14;47-50:15", "", "28=Invoke/1/1/7", "", "29:52,30:17")]
 // </GoSourcePositionMaps>
 
 namespace go;

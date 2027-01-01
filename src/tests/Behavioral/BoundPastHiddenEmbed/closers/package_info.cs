@@ -53,7 +53,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("closers.go", "closers.cs", "ABsagsKigoKCgpKSkpLSgoKCgoKClIKCoICAgoKUooKSgpKClIKAkoKCloKCgpKAgICAgoCAgICCgICAgIKAgJCAgoCAgICCgICAgIKAgICSgICA", "35-35:1;48-48:1;58-58:1;59-59:2;60-60:3;61-61:4;62-62:5;63-63:6;64-64:7;65-65:8", "", "", "68:21", "87:39,88:9")]
+[assembly: GoPositionMap("closers.go", "closers.cs", "ABwagsKigoKCgpKSkpLSgoKCgoKClIKCoICAgoKUooKSgpKClIKAkoKCloKCgpKAgICAgoCAgICCgICAgIKAgJCAgoCAgICCgICAgIKAgICSgICA", "35-35:1;48-48:1;58-58:1;59-59:2;60-60:3;61-61:4;62-62:5;63-63:6;64-64:7;65-65:8", "", "", "69:21", "88:39,89:9")]
 // </GoSourcePositionMaps>
 
 namespace go.BoundPastHiddenEmbed;

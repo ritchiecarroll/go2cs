@@ -9,6 +9,7 @@ using debug = go.runtime.debug_package;
 using sort = sort_package;
 using strconv = strconv_package;
 using time = time_package;
+using System.Runtime.CompilerServices;
 using go.os;
 using go.runtime;
 using Δio = io_package;
@@ -47,7 +48,7 @@ internal static partial void blocker(channel<EmptyStruct> gate, Action wait, cha
     done.ᐸꟷ(1);
 }
 
-internal static nint blockAll(nint k, Action wait, Action set) {
+internal static partial nint blockAll(nint k, Action wait, Action set) {
     return blockAllThen(k, wait, set, default);
 }
 
@@ -70,7 +71,7 @@ internal static partial nint blockAllThen(nint k, Action wait, Action set, Actio
     return n;
 }
 
-internal static void v1(nint k) {
+internal static partial void v1(nint k) {
     var mk = newManagedEvent;
     if (mk == nil) {
         mk = channelEvent;
@@ -83,7 +84,7 @@ internal static void v1(nint k) {
         (_, _, i0, s0, _) = counters();
     }
     var (wait, set) = mk();
-    var ok = blockAllThen(k, wait, set, [GoFunc("v1.func1")] () => {
+    var ok = blockAllThen(k, wait, set, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("v1.func1")] () => {
         if (counters != nil) {
             (_, _, i1, s1, on) = counters();
         }
@@ -103,7 +104,7 @@ internal static partial void v2(nint k) {
     fmt.Println("V2 goroutines released from a native wait:", blockAll(k, wait, set) == k);
 }
 
-internal static bool bracketed(nint k, bool blocks) {
+internal static partial bool bracketed(nint k, bool blocks) {
     var mk = newBracketedFlag;
     if (mk == nil) {
         mk = [GoFunc("bracketed.func1")] (bool _Δp0) => channelEvent();
@@ -116,7 +117,7 @@ internal static bool bracketed(nint k, bool blocks) {
         (h0, r0, i0, _, _) = counters();
     }
     var (wait, set) = mk(blocks);
-    var released = blockAllThen(k, wait, set, [GoFunc("bracketed.func2")] () => {
+    var released = blockAllThen(k, wait, set, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("bracketed.func2")] () => {
         if (counters != nil) {
             (h1, r1, i1, _, on) = counters();
         }
@@ -134,7 +135,7 @@ internal static bool bracketed(nint k, bool blocks) {
 
 }
 
-internal static void nester(channel<EmptyStruct> gate, channel/*<-*/<nint> done) {
+internal static partial void nester(channel<EmptyStruct> gate, channel/*<-*/<nint> done) {
     ᐸꟷ(gate);
     nint n = 0;
     var cross = [GoFunc("nester.func1")] () => {
@@ -148,7 +149,7 @@ internal static void nester(channel<EmptyStruct> gate, channel/*<-*/<nint> done)
     done.ᐸꟷ(n);
 }
 
-internal static (int64 blocked, int64 pFree) quiet() {
+internal static partial (int64 blocked, int64 pFree) quiet() {
     var (b, f, _) = balance();
     for (nint i = 0; i < 100; i++) {
         time.Sleep(50 * time.Millisecond);
@@ -357,7 +358,7 @@ internal static partial nint censusNetRead(nint k) { GoFrame ᒐ = default; try 
     var accepted = new channel<Δnet.Conn>(k);
     var acceptedʗ1 = accepted;
     var lʗ1 = l;
-    goǃ([GoFunc("censusNetRead.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("censusNetRead.func1")] () => {
         for (nint i = 0; i < k; i++) {
             var (c, errΔ1) = lʗ1.Accept();
             if (errΔ1 != nil) {

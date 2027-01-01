@@ -17,7 +17,7 @@ partial struct Con<T>
 public static void Add<T>(this ref Con<T> c, T t)
     where T : Namer
 { c.xs = append(c.xs, t.ΔCopy()); }
-public static @string /*s*/ Names<T>(this Con<T> c)
+public static partial @string /*s*/ Names<T>(this Con<T> c)
     where T : Namer
 {
     @string s = default;

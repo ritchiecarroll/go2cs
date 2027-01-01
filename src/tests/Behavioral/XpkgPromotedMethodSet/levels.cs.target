@@ -127,7 +127,7 @@ internal partial interface levels_type /*dyn*/ {
     void Lock();
 }
 
-internal static void levels() {
+internal static partial void levels() {
     report("cache", new cache());
     report("layered", new layered());
     report("three", new three());

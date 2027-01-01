@@ -159,7 +159,7 @@ internal static void pairShape() {
     takePair(p);
 }
 
-internal static void invokedControl(nint n) {
+internal static partial void invokedControl(nint n) {
     [GoFunc("invokedControl.func1")] (nint, error) h() {
         if (n > 0) {
             return (42, default);

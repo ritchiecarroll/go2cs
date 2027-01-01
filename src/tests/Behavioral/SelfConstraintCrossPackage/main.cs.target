@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using lib = SelfConstraintCrossPackage.lib_package;
 using SelfConstraintCrossPackage;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸstring = variadic<@string>;
 
 partial class main_package {
@@ -37,7 +38,7 @@ partial struct queue<T, TΔqueue_T, TΔlibꓸLesser>
     internal map<@string, T> last;
 }
 
-internal static T /*m*/ biggest<T, TΔqueue_T>(slice<T> s)
+internal static partial T /*m*/ biggest<T, TΔqueue_T>(slice<T> s)
     where TΔqueue_T : struct, queue_TΔshape<T, T>
 {
     T m = builtin.GoZero<T>();
@@ -64,7 +65,7 @@ partial interface runner<T> :
     bool Run(@string _Δp0, Action<T> _Δp1);
 }
 
-internal static nint /*ran*/ each<T, TΔrunner>(T t, Action<T, nint> f, params ꓸꓸꓸstring namesʗp)
+internal static partial nint /*ran*/ each<T, TΔrunner>(T t, Action<T, nint> f, params ꓸꓸꓸstring namesʗp)
     where TΔrunner : struct, runnerΔshape<T, T>
 {
     nint ran = default;
@@ -73,7 +74,7 @@ internal static nint /*ran*/ each<T, TΔrunner>(T t, Action<T, nint> f, params �
 
     TΔrunner.Say(t, "start");
     foreach (var (i, name) in range(names)) {
-        if (TΔrunner.Run(t, name, [GoFunc("each[...].func1")] (T tΔ1) => {
+        if (TΔrunner.Run(t, name, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("each[...].func1")] (T tΔ1) => {
             f(tΔ1, i);
         })) {
             ran++;
@@ -92,7 +93,7 @@ partial struct num /*num:nint*/;
 
 internal static bool Less(this num a, num b) { return a < b; }
 
-internal static void main() {
+internal static partial void main() {
     var h = Ꮡ(new lib.Heap<ж<item>, lib.LesserΔshapeDyn<ж<item>, ж<item>>>());
     foreach (var (_, vᴛ1) in range(slice<nint>([5, 3, 4]))) {
         ref var n = ref heap(new nint(), out var Ꮡn);

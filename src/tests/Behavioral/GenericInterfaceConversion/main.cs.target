@@ -144,7 +144,7 @@ internal static any Apply<A>(this lens<A> l, slice<A> x) { return len(x) * l.k; 
 
 internal delegate B fn<A, B>(A _);
 
-internal static slice<B> Apply<A, B>(this fn<A, B> f, slice<A> a) {
+internal static partial slice<B> Apply<A, B>(this fn<A, B> f, slice<A> a) {
     slice<B> r = default;
     foreach (var (_, x) in range(a)) {
         r = append(r, f(x));
@@ -200,7 +200,7 @@ internal partial interface genericTypes_type /*dyn*/ {
     nint Count();
 }
 
-internal static void genericTypes() {
+internal static partial void genericTypes() {
     fmt.Println(toSlice<nint>(slice<nint>([1, 2])).Get(), toSlice<@string>(slice<@string>(["x"])).Get());
     var m = toMap<nint>(new map<@string, nint>{["k"] = 7});
     fmt.Println(m.Get(), m.Get(), m._<Value<map<@string, nint>>, genericTypes_type>().Count(), nilCell<nint>() == nil);

@@ -77,7 +77,7 @@ internal static (K, K, K, nint) Last⁔<K>(/*this*/ ref Set<K> s)
     where K : /* Key */ IArray<byte>, new()
 { return (s.last.ΔCopy(), s.item.def.ΔCopy(), s.@base.ΔCopy(), len(s.hist)); }
 
-internal static (K, bool) Find⁔<K>(/*this*/ ref Set<K> s, Func<K, bool> f)
+internal static partial (K, bool) Find⁔<K>(/*this*/ ref Set<K> s, Func<K, bool> f)
     where K : /* Key */ IArray<byte>, new()
 {
     foreach (var (kᴛ1, _) in s.m) {

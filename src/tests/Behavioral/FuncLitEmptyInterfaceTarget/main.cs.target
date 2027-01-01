@@ -42,7 +42,7 @@ internal static any retConst() { return [GoFunc("retConst.func1")] int64 () => 1
 
 internal static any take(any h) { return h; }
 
-internal static @string call(any h) {
+internal static partial @string call(any h) {
     switch (h.type()) {
     case {} Δf when Δf._ᶠ<Func<nint, (any, error)>>(out var f): {
         var (@out, err) = f(5);

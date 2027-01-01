@@ -148,7 +148,7 @@ internal static ж<Set<X, XΔI>> Add⁔<X, XΔI>(/*this*/ ж<Set<X, XΔI>> Ꮡs,
     return Ꮡs;
 }
 
-internal static @string /*r*/ All⁔<X, XΔI>(/*this*/ ref Set<X, XΔI> s)
+internal static partial @string /*r*/ All⁔<X, XΔI>(/*this*/ ref Set<X, XΔI> s)
     where XΔI : struct, IΔshape<X>
 {
     @string r = default;

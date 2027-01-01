@@ -24,7 +24,7 @@ internal static bool ParseOption(this ref compilerOptionsParser p, @string key, 
 
 internal static @string UnknownOptionDiagnostic(this ref compilerOptionsParser p) { return "unknown compiler option"; }
 
-internal static O convertMapToOptions<O>(map<@string, any> m, slice<@string> keys, O parser)
+internal static partial O convertMapToOptions<O>(map<@string, any> m, slice<@string> keys, O parser)
     where O : optionParser
 {
     parser = parser.ΔCopy();
@@ -58,7 +58,7 @@ internal static partial (O, error) parse<O>(O parser, @string key)
     return (parser, default);
 }
 
-internal static void each<O>(O parser, slice<@string> keys, Action<O, @string> f) {
+internal static partial void each<O>(O parser, slice<@string> keys, Action<O, @string> f) {
     parser = parser.ΔCopy();
 
     foreach (var (_, k) in range(keys)) {
@@ -187,7 +187,7 @@ partial struct Node {
 public static ж<Node> Next(this ref Node n) { return n.next; }
 public static bool IsEnd(this ref Node n) { return n.next == nil; }
 
-public static N Last<N>(N n)
+public static partial N Last<N>(N n)
     where N : Chain<N>
 {
     n = n.ΔCopy();
@@ -198,7 +198,7 @@ public static N Last<N>(N n)
     return n;
 }
 
-public static (N, nint) LastAndDepth<N>(N n)
+public static partial (N, nint) LastAndDepth<N>(N n)
     where N : Chain<N>
 {
     n = n.ΔCopy();
@@ -213,7 +213,7 @@ public static (N, nint) LastAndDepth<N>(N n)
 
 internal static @string describeNode(ref Node n) { return "node "u8 + n.Name; }
 
-internal static ж<Node> lastOf(ж<Node> a) { return ((ж<Node>)(Last<NodeжChain>(a))); }
+internal static partial ж<Node> lastOf(ж<Node> a) { return ((ж<Node>)(Last<NodeжChain>(a))); }
 
 internal static void init() {
     var c = Ꮡ(new Node(Name: "c"));

@@ -163,7 +163,7 @@ internal static partial void run(@string tag, ж<holder> h) {
         fmt.Println("namer made");
         fmt.Println(f());
     });
-    @try("ModeFunc", [GoFunc("run.func9")] () => {
+    @try("ModeFunc", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("run.func9")] () => {
         var f = h.Value.attrs.ModeFunc();
         var (ᴛ5, ᴛ6) = f(9);
         fmt.Println(ᴛ5, ᴛ6);

@@ -7,7 +7,7 @@ using errors = errors_package;
 
 partial class aliased_package {
 
-public static Exception /*err*/ Count(Action n, System.Action f) { Exception err = default; GoFrame ᒐ = default; try {
+public static partial Exception /*err*/ Count(Action n, System.Action f) { Exception err = default; GoFrame ᒐ = default; try {
     defer([GoFunc("Count.func1")] () => {
         if (recover() != nil) {
             err = errors.New("count recovered");
@@ -19,7 +19,7 @@ public static Exception /*err*/ Count(Action n, System.Action f) { Exception err
     err = default;
 } catch (System.Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return err; }
 
-public static Action Call<Action>(Action v, System.Action f, Func<Action, Action> g) { GoFrame ᒐ = default; try {
+public static partial Action Call<Action>(Action v, System.Action f, Func<Action, Action> g) { GoFrame ᒐ = default; try {
     v = v.ΔCopy();
 
     defer(f, ref ᒐ);

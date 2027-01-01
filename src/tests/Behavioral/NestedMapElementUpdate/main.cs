@@ -40,7 +40,7 @@ internal static void bump<M, K, V>(map<@string, M> ms, K k)
     ms["g"][k] += builtin.ConvertToType<V>(2);
 }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         fmt.Println(name, recover());
     }, ref ᒐ);

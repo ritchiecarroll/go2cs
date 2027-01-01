@@ -35,7 +35,7 @@ internal static nint declared(/*[16]*/ array<byte> @in) {
     return len(@in);
 }
 
-internal static void main() {
+internal static partial void main() {
     var f32 = [GoFunc("main.func1")] ([GoArrayDims(32)] array<byte> @in) => {
         @in = @in.Clone();
         return len(@in) == 32;
@@ -72,7 +72,7 @@ internal static void main() {
     reportMethod();
 }
 
-internal static void reportMethod() {
+internal static partial void reportMethod() {
     var t = reflect.TypeOf(new filler());
 
     var (m, ok) = t.MethodByName("FillPtr");
@@ -124,7 +124,7 @@ internal static partial nint lenOf(reflect.Type t) {
     return 0;
 }
 
-internal static slice<any> generateAndCall(reflect.Value fn) {
+internal static partial slice<any> generateAndCall(reflect.Value fn) {
     var argType = fn.Type().In(0);
     var arg = reflect.New(argType).Elem();
 

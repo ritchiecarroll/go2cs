@@ -47,7 +47,7 @@ internal partial struct oneField_typeᴛ1 /*dyn*/ {
     public slice<nint> S;
 }
 
-internal static void oneField() {
+internal static partial void oneField() {
     var structs = slice<reflect.Type>([reflect.TypeFor<oneInt>(), reflect.TypeFor<overOneInt>(), reflect.TypeFor<oneSlice>(), reflect.TypeFor<oneMap>(), reflect.TypeFor<oneAny>(), reflect.TypeFor<oneString>(), reflect.TypeFor<oneEmbedded>(), reflect.TypeFor<oneArray>(), reflect.TypeFor<oneFunc>(), reflect.TypeFor<oneOf<nint>>(), reflect.TypeFor<oneOf<slice<nint>>>(), reflect.TypeFor<oneField_type>(), reflect.TypeFor<oneField_typeᴛ1>()
     ]);
     var values = slice<any>([(nint)7, 2.5D, (@string)"s", slice<nint>([1]), new map<@string, nint>{["a"] = 1}, (count)3, new counts(new nint[]{4}.slice()), [GoFunc("oneField.func1")] nint () => 1, new oneInt(5), new oneAny((nint)6)]);

@@ -13,7 +13,7 @@ partial struct slot<P> {
     internal P p;
 }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     steps = 0;
     defer([GoFunc("try.func1")] () => {
         var r = recover();

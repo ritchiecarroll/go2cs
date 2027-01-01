@@ -53,7 +53,7 @@ internal static Messager pick(bool first, Messager a, Messager b) {
     return b;
 }
 
-internal static @string kind(any v) {
+internal static partial @string kind(any v) {
     switch (v.type()) {
     case {} ΔvΔ1 when ΔvΔ1._<Pair>(out var vΔ1): {
         return "pair "u8 + vΔ1.Message();
@@ -67,7 +67,7 @@ internal static @string kind(any v) {
     return "other";
 }
 
-internal static @string /*out*/ each<T>(params variadic<T> itemsʗp)
+internal static partial @string /*out*/ each<T>(params variadic<T> itemsʗp)
     where T : Messager
 {
     @string @out = default;
@@ -87,7 +87,7 @@ private static readonly @string sevenˢ = "seven"u8;
 private static readonly @string tenˢ = "ten"u8;
 private static readonly @string elevenˢ = "eleven"u8;
 
-internal static void main() {
+internal static partial void main() {
     var n = Ꮡ(new note("one"));
     Messager m = new noteжMessagerᴛ1(n);
     Pair p = new noteжPairᴛ1(n);

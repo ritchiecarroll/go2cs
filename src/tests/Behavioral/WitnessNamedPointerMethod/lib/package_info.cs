@@ -115,6 +115,6 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛvalues {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<@string> /*out*/ marks<T, PΔMarkerPtr>(this values<T, PΔMarkerPtr> vs) /* where P : MarkerPtr[T] (erased: P renders as ж<T>) */ where PΔMarkerPtr : struct, MarkerPtrΔshape<ж<T>, T> => lib_package.marks⁔<T, PΔMarkerPtr>(vs);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static slice<@string> /*out*/ marks<T, PΔMarkerPtr>(this values<T, PΔMarkerPtr> vs) /* where P : MarkerPtr[T] (erased: P renders as ж<T>) */ where PΔMarkerPtr : struct, MarkerPtrΔshape<ж<T>, T> => lib_package.marks⁔<T, PΔMarkerPtr>(vs);
 }
 // </MethodForwarders>

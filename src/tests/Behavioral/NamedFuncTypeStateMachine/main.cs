@@ -27,7 +27,7 @@ internal static stateFn stateB(ж<machine> Ꮡm) {
     return stateA;
 }
 
-internal static void run(ж<machine> m) {
+internal static partial void run(ж<machine> m) {
     stateFn state = stateA;
     while (state != nil) {
         state = state(m);

@@ -106,7 +106,7 @@ public static void RunUses() {
         var sʗ18 = sʗ17;
         var f = sʗ18.Speak;
         var fʗ1 = f;
-        var h = [GoFunc("RunUses.func15.1")] () => {
+        var h = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("RunUses.func15.1")] () => {
             fʗ1();
         };
         _ = h;
@@ -117,7 +117,7 @@ public static void RunUses() {
         _ = h;
     });
     var sʗ20 = s;
-    @try("live later", [GoFunc("RunUses.func17")] () => {
+    @try("live later", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("RunUses.func17")] () => {
         
         var sʗ21 = sʗ20;
         var f = sʗ21.Speak;
@@ -126,7 +126,7 @@ public static void RunUses() {
         }
     });
     var sʗ22 = s;
-    @try("reassigned", [GoFunc("RunUses.func18")] () => {
+    @try("reassigned", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("RunUses.func18")] () => {
         
         var sʗ23 = sʗ22;
         var f = builtin.nonnil(sʗ23).Speak;
@@ -134,7 +134,7 @@ public static void RunUses() {
         f();
     });
     var sʗ24 = s;
-    @try("branches", [GoFunc("RunUses.func19")] () => {
+    @try("branches", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("RunUses.func19")] () => {
         Func<@string> f = default;
         if (len(fmt.Sprint((nint)1)) == 1) {
             var sʗ25 = sʗ24;

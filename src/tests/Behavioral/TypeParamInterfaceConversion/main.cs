@@ -73,7 +73,7 @@ internal static partial @string show<T>(T v)
     return s.String();
 }
 
-internal static @string join<T>(slice<T> vs)
+internal static partial @string join<T>(slice<T> vs)
     where T : show_T
 {
     ref var b = ref heap(new strings.Builder(), out var Ꮡb);
@@ -243,7 +243,7 @@ internal static partial fmt.Stringer reset<T>(T v)
     return v;
 }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(show((N)1), show(new S("a")));
     fmt.Println(join(slice<N>([2, 3])));
     foreach (var (_, s) in range(many(new S("b"), new S("c")))) {

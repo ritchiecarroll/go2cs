@@ -44,7 +44,7 @@ internal partial interface Any_c /*dyn*/ {
     Field Any(@string _Δp0, any _Δp1);
 }
 
-public static Field Any(@string key, any value) {
+public static partial Field Any(@string key, any value) {
     Any_c c = default;
     switch (value.type()) {
     case {} ᴛ0 when ᴛ0._<fnlib.Marshaler>(out var _): {
@@ -127,7 +127,7 @@ internal partial interface main_get /*dyn*/ {
     @string Get();
 }
 
-internal static void main() {
+internal static partial void main() {
     foreach (var (_, v) in range(slice<any>([true, (nint)42, new obj("a"), slice<@string>(["x", "y"]), 1.5D]))) {
         var f = Any("k", v);
         fmt.Println(f.Key, f.Val);
@@ -182,7 +182,7 @@ internal partial interface atRunTime_typeᴛ1 /*dyn*/ {
     @string Next();
 }
 
-internal static void atRunTime() {
+internal static partial void atRunTime() {
     foreach (var (_, v) in range(new any[]{
         new fnlib.Handler<float64>([GoFunc("atRunTime.func1")] (float64 f) => fmt.Sprint("float ", f)),
         boxed([GoFunc("atRunTime.func2")] (byte b) => fmt.Sprint("byte ", b)),

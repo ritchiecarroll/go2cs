@@ -24,7 +24,7 @@ public static ж<Top<T, TΔscored, TΔtreeꓸRanked>> NewTop<T, TΔscored, TΔtr
     where TΔtreeꓸRanked : struct, tree.loserꓸRankedΔshape<T>
 { return Ꮡ(new Top<T, TΔscored, TΔtreeꓸRanked>(r: tree.NewRanks<T, TΔtreeꓸRanked>(p))); }
 
-internal static nint Best⁔<T, TΔscored, TΔtreeꓸRanked>(/*this*/ ref Top<T, TΔscored, TΔtreeꓸRanked> t)
+internal static partial nint Best⁔<T, TΔscored, TΔtreeꓸRanked>(/*this*/ ref Top<T, TΔscored, TΔtreeꓸRanked> t)
     where TΔscored : struct, scoredΔshape<T>
     where TΔtreeꓸRanked : struct, tree.loserꓸRankedΔshape<T>
 { return t.r.Best(); }

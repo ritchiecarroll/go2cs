@@ -29,7 +29,7 @@ internal static any callback(@unsafe.Pointer context) {
 
 internal static any number(uintptr h) { return ((cgo.Handle)h).Value(); }
 
-internal static void attempt(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void attempt(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("attempt.func1")] () => {
         fmt.Println(name, "->", recover());
     }, ref ᒐ);

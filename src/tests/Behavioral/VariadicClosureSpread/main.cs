@@ -1,12 +1,13 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸany = variadic<any>;
 using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     [GoFunc("main.func1")] @string format(@string f, params ꓸꓸꓸany aʗp) {
         var a = aʗp;
         return fmt.Sprintf(f, a.ꓸꓸꓸ);
@@ -25,7 +26,7 @@ internal static void main() {
     fmt.Println(sum(1, 2, 3, 4));
 
     var sumʗ1 = sum;
-    [GoFunc("main.func3")] nint forward(params ꓸꓸꓸnint aʗp) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] nint forward(params ꓸꓸꓸnint aʗp) {
         var a = aʗp;
         return sumʗ1(a.ꓸꓸꓸ);
     }

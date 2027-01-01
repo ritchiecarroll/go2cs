@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -77,7 +78,7 @@ internal static @string /*r*/ labelFallsThrough(any s, ж<sq> a, ж<sq> b, ж<sq
     return r;
 }
 
-internal static @string labelInClosure(shape s, ж<sq> a) {
+internal static partial @string labelInClosure(shape s, ж<sq> a) {
     [GoFunc("labelInClosure.func1")] @string f() {
         switch (s) {
         case var ᴛ when AreEqual(ᴛ, a): {
@@ -126,7 +127,7 @@ internal static @string labelValue(shape s, ж<tri> Ꮡa) {
     return "none";
 }
 
-internal static @string labelInit(ж<sq> a, Func<shape> get) {
+internal static partial @string labelInit(ж<sq> a, Func<shape> get) {
     var s = get();
     switch (s) {
     case var ᴛ when AreEqual(ᴛ, a): {
@@ -199,7 +200,7 @@ internal static @string labelReceiverRead(this ж<sq> Ꮡs, any o) {
     return "other";
 }
 
-internal static @string labelTry(Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial @string labelTry(Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("labelTry.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Print("panic: ", r, " ");
@@ -252,10 +253,10 @@ internal static void switchLabels() {
                 labelTry([GoFunc("switchLabels.func3")] () => labelNamed(sʗ3, Ꮡp.ValueSlot)),
                 labelTry([GoFunc("switchLabels.func4")] () => labelList(sʗ4, otherʗ1, Ꮡp.ValueSlot)),
                 labelTry([GoFunc("switchLabels.func5")] () => labelFallsThrough(sʗ5, Ꮡp.ValueSlot, liveʗ1, otherʗ2)),
-                labelTry([GoFunc("switchLabels.func6")] () => labelInClosure(sʗ6, Ꮡp.ValueSlot)),
+                labelTry([MethodImpl(MethodImplOptions.NoInlining), GoFunc("switchLabels.func6")] () => labelInClosure(sʗ6, Ꮡp.ValueSlot)),
                 labelTry([GoFunc("switchLabels.func7")] () => labelGeneric(sʗ7, Ꮡp.ValueSlot)),
                 labelTry([GoFunc("switchLabels.func8")] () => labelPointee(sʗ8, Ꮡp)),
-                labelTry([GoFunc("switchLabels.func9")] () => {
+                labelTry([MethodImpl(MethodImplOptions.NoInlining), GoFunc("switchLabels.func9")] () => {
                     var sʗ10 = sʗ9;
                     return labelInit(Ꮡp.ValueSlot, [GoFunc("switchLabels.func9.1")] () => sʗ10);
                 }),

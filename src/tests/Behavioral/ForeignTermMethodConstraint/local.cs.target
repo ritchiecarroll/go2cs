@@ -61,7 +61,7 @@ internal static T Value<T>(this ref @base<T> a, nint i)
     where T : base_T<T>, new()
 { return a.values[i].ΔCopy(); }
 
-internal static T /*s*/ Sum<T>(this ref @base<T> a)
+internal static partial T /*s*/ Sum<T>(this ref @base<T> a)
     where T : base_T<T>, new()
 {
     T s = builtin.GoZero<T>();

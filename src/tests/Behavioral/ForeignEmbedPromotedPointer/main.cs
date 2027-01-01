@@ -28,7 +28,7 @@ partial struct Q {
 
 internal static lib.Selfer _ᴛ1ʗ = new PжSelfer(Ꮡ(new P()));
 
-internal static void main() {
+internal static partial void main() {
     var u = Ꮡ(new U(label: "u"));
 
     lib.Named named = new UжNamed(u);

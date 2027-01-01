@@ -428,6 +428,9 @@
     <Project Path="tests/Behavioral/BlankTypeDecl/BlankTypeDecl.csproj" />
     <Project Path="tests/Behavioral/BlankFieldValue/BlankFieldValue.csproj" />
     <Project Path="tests/Behavioral/CalleeValueOrder/CalleeValueOrder.csproj" />
+    <Project Path="tests/Behavioral/CallerAcrossAnInterface/CallerAcrossAnInterface.csproj" />
+    <Project Path="tests/Behavioral/CallerAcrossAnInterface/front/CallerAcrossAnInterface.front.csproj" />
+    <Project Path="tests/Behavioral/CallerAcrossAnInterface/sink/CallerAcrossAnInterface.sink.csproj" />
     <Project Path="tests/Behavioral/CallerLineLiteralArgs/CallerLineLiteralArgs.csproj" />
     <Project Path="tests/Behavioral/CallersBelowMain/CallersBelowMain.csproj" />
     <Project Path="tests/Behavioral/CallersFromDeepDown/CallersFromDeepDown.csproj" />

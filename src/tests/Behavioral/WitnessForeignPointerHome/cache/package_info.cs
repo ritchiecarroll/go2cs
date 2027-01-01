@@ -145,6 +145,6 @@ partial class cacheᴛNamed {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string GetNamespace(this Named n) => cache_package.GetNamespace⁔(n);
 }
 partial class cacheᴛWrapped {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T, TΔObject>(this Wrapped<T, TΔObject> w, params variadic<T> objsʗp) where TΔObject : struct, ObjectΔshape<T> => cache_package.Add⁔<T, TΔObject>(w, objsʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Add<T, TΔObject>(this Wrapped<T, TΔObject> w, params variadic<T> objsʗp) where TΔObject : struct, ObjectΔshape<T> => cache_package.Add⁔<T, TΔObject>(w, objsʗp);
 }
 // </MethodForwarders>

@@ -1,12 +1,14 @@
 namespace go.PointerArgumentContainers;
 
+using System.Runtime.CompilerServices;
+
 partial class lib_package {
 
 partial interface Eq<T> {
     bool Equal(T _);
 }
 
-public static any Uniq<T, TΔEq>(params variadic<T> xsʗp)
+public static partial any Uniq<T, TΔEq>(params variadic<T> xsʗp)
     where TΔEq : struct, EqΔshape<T, T>
 {
     var xs = xsʗp.sslice();
@@ -43,7 +45,7 @@ public static any Func<T, TΔHold_T>(T x)
 {
     x = x.ΔCopy();
 
-    return [GoFunc("Func[...].func1")] @string (T _) => TΔHold_T.Name(x);
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Func[...].func1")] @string (T _) => TΔHold_T.Name(x);
 }
 
 partial interface Named {

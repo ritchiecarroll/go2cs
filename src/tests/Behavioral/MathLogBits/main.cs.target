@@ -11,7 +11,7 @@ using Δhash = hash_package;
 
 partial class main_package {
 
-internal static uint64 hash(Func<float64, float64> f, slice<float64> inputs) {
+internal static partial uint64 hash(Func<float64, float64> f, slice<float64> inputs) {
     var h = fnv.New64a();
 
     foreach (var (_, x) in range(inputs)) {

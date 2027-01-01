@@ -45,7 +45,7 @@ internal static slice<T> drain<T>(channel<T> c) {
     return @out;
 }
 
-internal static nint count<T>(slice<T> items, Func<T, bool> p) {
+internal static partial nint count<T>(slice<T> items, Func<T, bool> p) {
     nint n = 0;
     foreach (var (_, it) in range(items)) {
         if (p(it)) {

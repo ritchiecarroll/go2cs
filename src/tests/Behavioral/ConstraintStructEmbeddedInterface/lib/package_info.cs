@@ -166,6 +166,6 @@ partial class libᴛLow {
 }
 partial class libᴛShelf {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Shelf<T, TΔNamer>> Add<T, TΔNamer>(this ж<Shelf<T, TΔNamer>> Ꮡs, T x) where TΔNamer : struct, NamerΔshape<T> => lib_package.Add⁔<T, TΔNamer>(Ꮡs, x);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string /*r*/ Names<T, TΔNamer>(this ref Shelf<T, TΔNamer> s) where TΔNamer : struct, NamerΔshape<T> => lib_package.Names⁔<T, TΔNamer>(ref s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string /*r*/ Names<T, TΔNamer>(this ref Shelf<T, TΔNamer> s) where TΔNamer : struct, NamerΔshape<T> => lib_package.Names⁔<T, TΔNamer>(ref s);
 }
 // </MethodForwarders>

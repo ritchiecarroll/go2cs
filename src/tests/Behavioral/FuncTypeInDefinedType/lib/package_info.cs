@@ -121,6 +121,6 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛHooks {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> /*out*/ Run(this Hooks h, nint id) => lib_package.Run⁔(h, id);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static slice<@string> /*out*/ Run(this Hooks h, nint id) => lib_package.Run⁔(h, id);
 }
 // </MethodForwarders>

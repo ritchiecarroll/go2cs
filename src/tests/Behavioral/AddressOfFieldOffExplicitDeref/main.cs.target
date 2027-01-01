@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -303,11 +304,11 @@ internal static bool iifeAny(ж<Sv> Ꮡp) {
     })(Ꮡp.OrTypedNil());
 }
 
-internal static @string iifeStringer(ж<Sv> Ꮡp) {
+internal static partial @string iifeStringer(ж<Sv> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     p.n++;
-    return func([GoFunc("iifeStringer.func1")] @string (fmt.Stringer x) => {
+    return func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("iifeStringer.func1")] @string (fmt.Stringer x) => {
         return x.String();
     })(new SvжStringer(Ꮡp));
 }

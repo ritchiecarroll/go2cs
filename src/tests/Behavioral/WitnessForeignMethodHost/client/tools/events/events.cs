@@ -23,7 +23,7 @@ internal static void Add⁔<T, TΔNamed>(/*this*/ ref Queue<T, TΔNamed> q, T it
     where TΔNamed : struct, NamedΔshape<T>
 { q.items = append(q.items, item.ΔCopy()); }
 
-internal static @string Names⁔<T, TΔNamed>(/*this*/ ref Queue<T, TΔNamed> q)
+internal static partial @string Names⁔<T, TΔNamed>(/*this*/ ref Queue<T, TΔNamed> q)
     where TΔNamed : struct, NamedΔshape<T>
 {
     @string s = "";

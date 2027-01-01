@@ -135,7 +135,7 @@ internal partial interface main_anonymous /*dyn*/ :
     nint Level();
 }
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     invoke("empty:", new retryOption(tries: 3), new retryOptionжCallOption(Ꮡ(new retryOption())));
     var (ᴛ1, ᴛ2) = lib.Invoke(new retryOption());
     fmt.Println(ᴛ1, ᴛ2);

@@ -27,7 +27,7 @@ public static @string Describe(this Reg r) {
 
 partial struct Bag /*map[@string, Describer]*/;
 
-public static @string Describe(this Bag b) {
+public static partial @string Describe(this Bag b) {
     @string @out = "";
     foreach (var (_, k) in range(slice<@string>(["r", "s"]))) {
         var (d, ok) = b[k, ꟷ]; if (ok) {

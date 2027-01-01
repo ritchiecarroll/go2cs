@@ -31,7 +31,7 @@ internal static nint count(params ꓸꓸꓸposꓸPos psʗp) {
     return len(ps);
 }
 
-internal static void main() {
+internal static partial void main() {
     var r = new pos.Range(Start: new pos.Pos(Line: 1, Column: 2), End: new pos.Pos(Line: 3, Column: 4));
 
     var s = spanOf(ref r);

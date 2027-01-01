@@ -135,7 +135,7 @@ public partial struct tick {
 
 internal static partial void On⁔(/*this*/ Clock _, Action<tick> f) { f(new tick(7)); }
 
-internal static void main() {
+internal static partial void main() {
     var c = new Conn(handler: new hImpl(), N: 1);
     var (r, err) = c.handler.Handle(new rd(2));
     fmt.Println("conn:", r.Len(), err);

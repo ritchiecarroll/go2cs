@@ -206,7 +206,7 @@ internal static Action<T> viaDeref<T>(this ж<box<T>> Ꮡb) { return Ꮡb.nilche
 
 internal static partial void apply(Action<nint> f, nint v) { f(v); }
 
-internal static void main() {
+internal static partial void main() {
     var p = Ꮡ(new plain());
     p.value(1)(2);
     fmt.Println(p.v);

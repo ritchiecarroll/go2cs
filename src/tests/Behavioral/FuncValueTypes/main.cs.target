@@ -29,7 +29,7 @@ partial interface I {
     void M(nint _);
 }
 
-internal static void methodValues() {
+internal static partial void methodValues() {
     ref var t = ref heap<T>(new T(1), out var Ꮡt);
     
     var tʗ1 = t;
@@ -228,7 +228,7 @@ internal static any routes() { GoFrame ᒐ = default; try {
     return ((Funcꓸꓸꓸ<nint, nint>)(sum));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static void variadicTypes() { GoFrame ᒐ = default; try {
+internal static partial void variadicTypes() { GoFrame ᒐ = default; try {
     every(routes());
     var (_, ok) = ((any)((Funcꓸꓸꓸ<any, @string>)(fmt.Sprint)))._ᶠ<Funcꓸꓸꓸ<any, @string>>(ᐧ);
     fmt.Println("lib", ok);

@@ -75,7 +75,7 @@ internal static @string kind(any v) {
     return "other";
 }
 
-internal static void @try(@string n, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string n, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var e = recover(); if (e != nil) {
             fmt.Println(n, "panic:", e);
@@ -84,7 +84,7 @@ internal static void @try(@string n, Action f) { GoFrame ᒐ = default; try {
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void main() {
+internal static partial void main() {
     ref var a = ref heap<slice<Any>>(slice<Any>([(nint)1, (@string)"x"]), out var Ꮡa);
     var m = new map<@string, Any>{["k"] = (nint)1};
     var f = [GoFunc("main.func1")] (Any _Δp0) => {

@@ -25,7 +25,7 @@ partial interface setter<T> {
     void set(nint _);
 }
 
-internal static void plain(ж<nint> p, ж<nint> other) {
+internal static partial void plain(ж<nint> p, ж<nint> other) {
     [GoFunc("plain.func1")] void f() {
         p = other;
     }
@@ -33,7 +33,7 @@ internal static void plain(ж<nint> p, ж<nint> other) {
     p.DerefOrNull() = 2;
 }
 
-internal static void generic(ж<nint> p, ж<nint> other)
+internal static partial void generic(ж<nint> p, ж<nint> other)
     /* where P : *int (erased: P renders as ж<nint>) */
 {
     [GoFunc("generic[...].func1")] void f() {
@@ -43,7 +43,7 @@ internal static void generic(ж<nint> p, ж<nint> other)
     p.DerefOrNull() = 2;
 }
 
-internal static void named(ж<nint> p, ж<nint> other)
+internal static partial void named(ж<nint> p, ж<nint> other)
     /* where P : *int (erased: P renders as ж<nint>) */
 {
     [GoFunc("named[...].func1")] void f() {
@@ -53,7 +53,7 @@ internal static void named(ж<nint> p, ж<nint> other)
     p.DerefOrNull() = 2;
 }
 
-internal static nint readAfter(ж<nint> p, ж<nint> other)
+internal static partial nint readAfter(ж<nint> p, ж<nint> other)
     /* where P : *int (erased: P renders as ж<nint>) */
 {
     [GoFunc("readAfter[...].func1")] void f() {
@@ -63,7 +63,7 @@ internal static nint readAfter(ж<nint> p, ж<nint> other)
     return p.DerefOrNull();
 }
 
-internal static nint field(ж<pair> p, ж<pair> other)
+internal static partial nint field(ж<pair> p, ж<pair> other)
     /* where P : *pair (erased: P renders as ж<pair>) */
 {
     [GoFunc("field[...].func1")] void f() {
@@ -73,7 +73,7 @@ internal static nint field(ж<pair> p, ж<pair> other)
     return (p.DerefOrNull()).x;
 }
 
-internal static void idiom<T, PTΔsetter>(ж<T> p, ж<T> other)
+internal static partial void idiom<T, PTΔsetter>(ж<T> p, ж<T> other)
     /* where PT : setter[T] (erased: PT renders as ж<T>) */
     where PTΔsetter : struct, setterΔshape<ж<T>, T>
 {
@@ -122,7 +122,7 @@ internal static void swap(ж<nint> Ꮡp, ж<nint> Ꮡq)
     p = 5;
 }
 
-internal static void shadowed(ж<nint> Ꮡp, ж<nint> other)
+internal static partial void shadowed(ж<nint> Ꮡp, ж<nint> other)
     /* where P : *int (erased: P renders as ж<nint>) */
 {
     ref var p = ref Ꮡp.DerefOrNull();

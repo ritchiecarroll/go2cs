@@ -33,7 +33,7 @@ internal partial interface greatestEnd_nodes /*dyn*/ {
     nint End();
 }
 
-internal static nint greatestEnd(nint end, params ꓸꓸꓸgreatestEnd_nodes nodesʗp) {
+internal static partial nint greatestEnd(nint end, params ꓸꓸꓸgreatestEnd_nodes nodesʗp) {
     var nodes = nodesʗp.sslice();
 
     foreach (var (_, n) in range(nodes)) {

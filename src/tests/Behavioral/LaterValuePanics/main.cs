@@ -16,7 +16,7 @@ internal static map<nint, nint> gm = new map<nint, nint>{};
 internal static nint zero;
 internal static nint nine = 9;
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         fmt.Println(name, "recovered:", recover());
     }, ref ᒐ);
@@ -258,7 +258,7 @@ internal static void clauses(nint k) {
     }
 }
 
-internal static void main() {
+internal static partial void main() {
     clauses(3);
     var x = slice<nint>([1, 2, 3]);
     foreach (var (_, k) in range(slice<nint>([1, 9]))) {

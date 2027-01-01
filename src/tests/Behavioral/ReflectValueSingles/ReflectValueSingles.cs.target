@@ -6,10 +6,11 @@ using Δio = io_package;
 using reflect = reflect_package;
 using strings = strings_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
-internal static void expectPanic(@string label, @string want, Action f) { GoFrame ᒐ = default; try {
+internal static partial void expectPanic(@string label, @string want, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("expectPanic.func1")] () => {
         var r = recover();
         @string msg = fmt.Sprint(r);
@@ -71,7 +72,7 @@ internal partial struct main_ptrSlots /*dyn*/ {
     public MyBytesArrayPtr0 Z;
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var xs = ref heap<slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8]), out var Ꮡxs);
     ref var xa = ref heap<array<nint>>(array<nint>([10, 20, 30, 40, 50, 60, 70, 80]), out var Ꮡxa);
     ref var vs = ref heap<reflect.Value>(reflect.ValueOf(Ꮡxs).Elem(), out var Ꮡvs);
@@ -266,7 +267,7 @@ internal static void main() {
     fmt.Println("send-only slot value type:", reflect.TypeOf(slot.Interface()), " received on the original:", ᐸꟷ<nint>(live));
 
     fmt.Println("IntChanRecv dir:", reflect.TypeOf((IntChanRecv)default).ChanDir(), " IntChanSend dir:", reflect.TypeOf((IntChanSend)default).ChanDir(), " IntChan dir:", reflect.TypeOf((IntChan)default).ChanDir());
-    [GoFunc("main.func20")] void canRow(any xΔ2, any yΔ1) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func20")] void canRow(any xΔ2, any yΔ1) {
         fmt.Printf("%-14v -> %-14v convertible=%v assignable=%v\n"u8, reflect.TypeOf(xΔ2), reflect.TypeOf(yΔ1), reflect.TypeOf(xΔ2).ConvertibleTo(reflect.TypeOf(yΔ1)), reflect.TypeOf(xΔ2).AssignableTo(reflect.TypeOf(yΔ1)));
     }
     canRow(/*<-*/channel<nint>.RecvOnly, (IntChanRecv)default);

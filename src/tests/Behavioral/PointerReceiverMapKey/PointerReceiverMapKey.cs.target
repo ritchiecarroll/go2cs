@@ -73,7 +73,7 @@ internal static void indexes() {
     fmt.Println(c.has(m), len(m));
 }
 
-internal static void literals() {
+internal static partial void literals() {
     var c = Ꮡ(new ctr());
     foreach (var (k, v) in c.asKey()) {
         fmt.Println(k.Inc(), v);

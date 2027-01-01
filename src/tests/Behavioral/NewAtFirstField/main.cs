@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -68,7 +69,7 @@ partial struct holder {
     public slice<nint> Tail;
 }
 
-internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%s: panic: %v\n"u8, name, r);
@@ -142,7 +143,7 @@ internal static void main() {
     ref var id = ref heap<nint>(7, out var Ꮡid);
     var h = Ꮡ(new holder(Name: "h", Msg: new message(ID: Ꮡid, Tags: ["a", "b"], Next: Ꮡ(new label(Text: "t", Count: 1)))));
     var hʗ1 = h;
-    @try("fields of a struct held by value", [GoFunc("main.func14")] () => {
+    @try("fields of a struct held by value", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func14")] () => {
         var mt = reflect.TypeOf(hʗ1.Msg);
         @unsafe.Pointer @base = @unsafe.Pointer.FromPinnedBox(hʗ1.ᏑMsg);
         @string @out = "";

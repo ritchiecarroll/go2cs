@@ -18,7 +18,7 @@ partial struct holder {
     internal array<Type> arr = new(1);
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var l = ref heap<local>((local)3, out var Ꮡl);
 
     var keys = GoReflect.WithMapKeyDims(new map<array<Type>, nint>{[array<Type>([new proto_ICMPTypeᴠType(proto.TypeEcho)])] = 1, [array<Type>([new localжType(Ꮡl)])] = 2}, 1);

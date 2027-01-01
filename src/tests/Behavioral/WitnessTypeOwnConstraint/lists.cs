@@ -7,7 +7,7 @@ using WitnessTypeOwnConstraint;
 
 partial class main_package {
 
-internal static void promotedLists() {
+internal static partial void promotedLists() {
     var branches = lib.NewBranches("main", "fix", "feature");
     branches.Filter = "f";
     branches.At = 1;

@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -87,7 +88,7 @@ internal static void plain() {
         fmt.Println(tt == t, plainMake(tt, @unsafe.Pointer.FromPinnedBox(rʗ4))._<ж<item>>() == rʗ4);
     });
     var rʗ5 = r;
-    @try("itab", [GoFunc("plain.func11")] () => {
+    @try("itab", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("plain.func11")] () => {
         ref var str = ref heap<fmt.Stringer>(out var Ꮡstr);
 
         str = new itemжStringer(rʗ5);
@@ -98,7 +99,7 @@ internal static void plain() {
         fmt.Println(g.String(), g._<ж<item>>() == q);
     });
     var rʗ6 = r;
-    @try("itabfrom", [GoFunc("plain.func12")] () => {
+    @try("itabfrom", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("plain.func12")] () => {
         ref var str = ref heap<fmt.Stringer>(out var Ꮡstr);
 
         str = new itemжStringer(rʗ6);

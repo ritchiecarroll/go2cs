@@ -6,7 +6,7 @@ public delegate bool ItemIteratorG<T>(T item);
 
 public delegate bool ItemIterator(nint item);
 
-public static nint Each(slice<nint> vs, ItemIterator it) {
+public static partial nint Each(slice<nint> vs, ItemIterator it) {
     nint n = 0;
 
     foreach (var (_, v) in range(vs)) {

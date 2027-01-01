@@ -87,7 +87,7 @@ internal static partial @string callGeneric<T>(T b)
 internal static partial @string callFunc(Func<@string> f) { return f(); }
 internal static partial @string callExpr(Func<sealedHere, @string> f) { return f(new all(new lib.V(Name: "expr"))); }
 
-internal static void twoMethods() {
+internal static partial void twoMethods() {
     ref var a = ref heap<all>(new all(new lib.V(Name: "a")), out var Ꮡa);
     sealedHere both = a;
     fmt.Println(((sealer)(both)).seal(), lib.Seal(both), callBoth(new allжsealedHere(Ꮡa)), callGeneric(both), callGeneric(a), callFunc(both.seal), callExpr(((Func<sealedHere, @string>)([GoWrapper("sealedHere.seal")] (p0) => builtin.wrapperRecv(p0).seal()))));

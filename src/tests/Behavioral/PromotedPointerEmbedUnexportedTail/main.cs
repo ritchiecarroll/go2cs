@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using strings = strings_package;
 using lib = PromotedPointerEmbedUnexportedTail.lib_package;
 using PromotedPointerEmbedUnexportedTail;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -231,11 +232,11 @@ partial struct fnOuter {
     internal fnHolder f;
 }
 
-internal static nint /*out*/ deferValue(fnHolder fs) { nint @out = default; GoFrame ᒐ = default; try {
+internal static partial nint /*out*/ deferValue(fnHolder fs) { nint @out = default; GoFrame ᒐ = default; try {
     var fsʗ1 = fs;
     defer(ᴛ0 => ᴛ0(), fsʗ1.fn, ref ᒐ);
     var fsʗ2 = fs;
-    defer([GoFunc("deferValue.func1")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("deferValue.func1")] () => {
         @out = fsʗ2.add(@out);
     }, ref ᒐ);
     @out = 40;

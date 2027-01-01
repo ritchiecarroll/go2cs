@@ -14,7 +14,7 @@ internal static void inc(ж<lib.Box> Ꮡb) {
     b.N++;
 }
 
-internal static void fields() {
+internal static partial void fields() {
     foreach (var (_, vᴛ1) in range(lib.Cases)) {
         ref var tc = ref heap(new ForeignUnnamedStructInterface.lib_package.Casesᴛ1(), out var Ꮡtc);
         tc = vᴛ1.ΔClone();

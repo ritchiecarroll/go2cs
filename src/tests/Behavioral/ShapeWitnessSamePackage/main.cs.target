@@ -25,13 +25,13 @@ partial struct MappedSpan<T> {
     public nint Start;
 }
 
-public static slice<MappedSpan<T>> FromLSPRange<T, TΔScript>(T script, nint start)
+public static partial slice<MappedSpan<T>> FromLSPRange<T, TΔScript>(T script, nint start)
     where TΔScript : struct, ScriptΔshape<T>
 {
     return lspRangeToVirtual<T, TΔScript>(slice<T>([script]), start);
 }
 
-internal static slice<MappedSpan<T>> lspRangeToVirtual<T, TΔScript>(slice<T> scripts, nint start)
+internal static partial slice<MappedSpan<T>> lspRangeToVirtual<T, TΔScript>(slice<T> scripts, nint start)
     where TΔScript : struct, ScriptΔshape<T>
 {
     slice<MappedSpan<T>> @out = default;
@@ -41,11 +41,11 @@ internal static slice<MappedSpan<T>> lspRangeToVirtual<T, TΔScript>(slice<T> sc
     return @out;
 }
 
-public static slice<MappedSpan<ж<SourceFile>>> FromLSPRangeForSourceFile(slice<ж<SourceFile>> files, nint start) {
+public static partial slice<MappedSpan<ж<SourceFile>>> FromLSPRangeForSourceFile(slice<ж<SourceFile>> files, nint start) {
     return lspRangeToVirtual<ж<SourceFile>, SourceFileжScriptΔshape>(files, start);
 }
 
-internal static any dump<T, TΔScript>(T x)
+internal static partial any dump<T, TΔScript>(T x)
     where TΔScript : struct, ScriptΔshape<T>
 { return FromLSPRange<T, TΔScript>(x, 0); }
 
@@ -149,7 +149,7 @@ partial struct boxed {
 
 internal static @string kind(this ref boxed _) { return "boxed"; }
 
-internal static void main() {
+internal static partial void main() {
     var a = Ꮡ(new SourceFile("a.ts", "let x"));
     var spans = FromLSPRange<ж<SourceFile>, SourceFileжScriptΔshape>(a, 10);
     fmt.Println("FromLSPRange:", len(spans), spans[0].Start, spans[0].Script == a);
@@ -253,7 +253,7 @@ public static partial slice<T> StampThrough<T, TΔSource>(T s, slice<@string> pa
     return [s];
 }
 
-public static (slice<T>, nint) Readers<T, TΔSource>(slice<T> srcs)
+public static partial (slice<T>, nint) Readers<T, TΔSource>(slice<T> srcs)
     where TΔSource : struct, SourceΔshape<T>
 {
     nint n = 0;

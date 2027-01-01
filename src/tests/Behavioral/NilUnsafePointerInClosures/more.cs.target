@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -16,7 +17,7 @@ internal static (@unsafe.Pointer a, @unsafe.Pointer b) namedMany() { @unsafe.Poi
     give(ref a, @unsafe.Pointer.FromPinnedBox(Ꮡn));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (a, b); }
 
-internal static @unsafe.Pointer /*up*/ namedPlain(bool set) {
+internal static partial @unsafe.Pointer /*up*/ namedPlain(bool set) {
     ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
 
     [GoFunc("namedPlain.func1")] bool f() => Ꮡup.ValueSlot == nil;
@@ -43,7 +44,7 @@ partial struct node {
     internal nint v;
 }
 
-internal static @unsafe.Pointer nextOf(this node d) {
+internal static partial @unsafe.Pointer nextOf(this node d) {
     ref var up = ref heap<@unsafe.Pointer>(d.next, out var Ꮡup);
     var p = Ꮡup;
     [GoFunc("node.nextOf.func1")] @unsafe.Pointer f() => Ꮡup.ValueSlot;
@@ -52,7 +53,7 @@ internal static @unsafe.Pointer nextOf(this node d) {
 }
 
 internal static void more() {
-    @try("tuple", [GoFunc("more.func1")] () => {
+    @try("tuple", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("more.func1")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         ref var err = ref heap<error>(out var Ꮡerr);
         var p = Ꮡup;
@@ -62,7 +63,7 @@ internal static void more() {
         f();
         fmt.Println("tuple", Ꮡup.ValueSlot == nil, @unsafe.Pointer.LoadWord(p) == nil, Ꮡerr.ValueSlot);
     });
-    @try("comma ok", [GoFunc("more.func2")] () => {
+    @try("comma ok", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("more.func2")] () => {
         var m = new map<@string, @unsafe.Pointer>{["a"] = default, ["b"] = @unsafe.Pointer.FromPinnedBox(Ꮡn)};
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         bool ok = default;
@@ -78,7 +79,7 @@ internal static void more() {
         f("c");
         fmt.Println("comma ok", @unsafe.Pointer.LoadWord(p) == nil, ok);
     });
-    @try("range", [GoFunc("more.func3")] () => {
+    @try("range", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("more.func3")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         var p = Ꮡup;
         var pʗ1 = p;
@@ -91,7 +92,7 @@ internal static void more() {
         }
         f();
     });
-    @try("select", [GoFunc("more.func4")] () => {
+    @try("select", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("more.func4")] () => {
         var c = new channel<@unsafe.Pointer>(1);
         c.ᐸꟷ(default);
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
@@ -108,7 +109,7 @@ internal static void more() {
         }
         f();
     });
-    @try("params", [GoFunc("more.func5")] () => {
+    @try("params", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("more.func5")] () => {
         [GoFunc("more.func5.1")] Func<bool> f(@unsafe.Pointer upʗp) {
             ref var up = ref heap(upʗp, out var Ꮡup);
             give(ref (Ꮡup).DerefOrNull(), up);
@@ -123,25 +124,25 @@ internal static void more() {
         var evalᴛ2 = a.nextOf();
         fmt.Println("list", (@unsafe.Pointer.To<node>(evalᴛ1)).Value.v, evalᴛ2 == nil);
     });
-    @try("append", [GoFunc("more.func7")] () => {
+    @try("append", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("more.func7")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         var p = Ꮡup;
         [GoFunc("more.func7.1")] slice<@unsafe.Pointer> f() => append(slice<@unsafe.Pointer>([Ꮡup.ValueSlot]), Ꮡup.ValueSlot);
         fmt.Println("append", len(f()), f()[1] == nil, @unsafe.Pointer.LoadWord(p) == nil);
     });
-    @try("literal", [GoFunc("more.func8")] () => {
+    @try("literal", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("more.func8")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         var p = Ꮡup;
         [GoFunc("more.func8.1")] node f() => new node(Ꮡup.ValueSlot, 3);
         fmt.Println("literal", f().next == nil, f() == new node(@unsafe.Pointer.LoadWord(p), 3));
     });
-    @try("print", [GoFunc("more.func9")] () => {
+    @try("print", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("more.func9")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         var p = Ꮡup;
         [GoFunc("more.func9.1")] @string f() => fmt.Sprintf("%v %p %T"u8, @unsafe.Pointer.OrTypedNil(Ꮡup.ValueSlot), @unsafe.Pointer.OrTypedNil(Ꮡup.ValueSlot), @unsafe.Pointer.OrTypedNil(Ꮡup.ValueSlot));
         fmt.Println("print", f(), @unsafe.Pointer.LoadWord(p) == nil);
     });
-    @try("cas", [GoFunc("more.func10")] () => {
+    @try("cas", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("more.func10")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         var p = Ꮡup;
         [GoFunc("more.func10.1")] bool f(@unsafe.Pointer old, @unsafe.Pointer @new) {
@@ -159,7 +160,7 @@ internal static void more() {
         fmt.Println(namedPlain(false) == nil, namedPlain(true) == nil);
         deferArg();
     });
-    @try("package", [GoFunc("more.func12")] () => { GoFrame ᒐ = default; try {
+    @try("package", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("more.func12")] () => { GoFrame ᒐ = default; try {
         var p = Ꮡgup;
         [GoFunc("more.func12.1")] void f() {
             gup = @unsafe.Pointer.FromPinnedBox(Ꮡn);

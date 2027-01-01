@@ -84,7 +84,7 @@ internal static bool eq<T>(T a, T b) {
     return AreEqual(a, b);
 }
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     ref var i = ref heap<ж<item>>(Ꮡ(new item("x")), out var Ꮡi);
     fmt.Println(one<itemжPointerUnderConstraintsOfOneName_apiꓸObjectᴾ>(i), two<itemжmetaꓸObjectᴾ>(i), own<itemжObjectᴾ>(i), three<itemжPointerUnderConstraintsOfOneName_v1_apiꓸObjectᴾ>(i));
     fmt.Println(gen.Both<itemжPointerUnderConstraintsOfOneName_apiꓸObjectᴾ, itemжmetaꓸObjectᴾ>(i, i), api.Own<itemжPointerUnderConstraintsOfOneName_apiꓸObjectᴾ>(i), meta.Own<itemжmetaꓸObjectᴾ>(i), v1.Own<itemжPointerUnderConstraintsOfOneName_v1_apiꓸObjectᴾ>(i));

@@ -114,7 +114,7 @@ internal static partial @string through<T>(T v)
     where T : namer
 { return nameOf(v); }
 
-internal static @string deferred<T>(T v)
+internal static partial @string deferred<T>(T v)
     where T : namer { GoFrame ᒐ = default; try
 {
     v = v.ΔCopy();
@@ -141,7 +141,7 @@ internal static partial @string elementName<E, PΔpointerTo>(ж<E> p)
     /* where P : pointerTo[E] (erased: P renders as ж<E>) */
     where PΔpointerTo : struct, pointerToΔshape<ж<E>, E>
 { return PΔpointerTo.Name(p); }
-internal static @string /*s*/ joined<T, TΔnamer>(params variadic<T> vsʗp)
+internal static partial @string /*s*/ joined<T, TΔnamer>(params variadic<T> vsʗp)
     where TΔnamer : struct, namerΔshape<T>
 {
     @string s = default;
@@ -180,8 +180,8 @@ internal static void genericCalls() {
     @try("generic: shadows its embed", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("genericCalls.func14")] () => nameOf<shadowsжnamerᴾ>((ж<shadows>)nil));
     @try("generic: method value", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("genericCalls.func15")] () => bound<innerжnamerᴾ>((ж<inner>)nil));
     @try("generic: through another", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("genericCalls.func16")] () => through<innerжnamerᴾ>((ж<inner>)nil));
-    @try("generic: deferred", [GoFunc("genericCalls.func17")] () => deferred<innerжnamerᴾ>((ж<inner>)nil));
-    @try("generic: variadic", [GoFunc("genericCalls.func18")] () => joined<ж<inner>, innerжnamerΔshape>(Ꮡ(new inner(1)), (ж<inner>)(nil)));
+    @try("generic: deferred", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("genericCalls.func17")] () => deferred<innerжnamerᴾ>((ж<inner>)nil));
+    @try("generic: variadic", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("genericCalls.func18")] () => joined<ж<inner>, innerжnamerΔshape>(Ꮡ(new inner(1)), (ж<inner>)(nil)));
     @try("generic: constraint over itself", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("genericCalls.func19")] () => smaller<ordжordered>((ж<ord>)nil, Ꮡ(new ord(1))));
     @try("generic: pointer constraint", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("genericCalls.func20")] () => elementName<inner, innerжpointerToΔshape>((ж<inner>)nil));
     @try("generic: pointer constraint, pointer method", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("genericCalls.func21")] () => elementName<byPointer, byPointerжpointerToΔshape>((ж<byPointer>)nil));

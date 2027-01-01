@@ -15,7 +15,7 @@ partial struct builder {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string mainˢ = "main"u8;
 
-internal static void main() {
+internal static partial void main() {
     builder b = default;
     fmt.Println(b.dirs == nil);
 

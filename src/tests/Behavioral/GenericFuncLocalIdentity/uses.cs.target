@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using sort = sort_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -28,7 +29,7 @@ internal partial struct mix_func_r<T> /*dyn*/ {
     internal mix_key<T> k;
 }
 
-internal static slice<any> mix<T>(T v) {
+internal static partial slice<any> mix<T>(T v) {
     v = v.ΔCopy();
 
     // type alias = key
@@ -83,13 +84,13 @@ internal partial struct all_result<T> /*dyn*/ {
     internal error err;
 }
 
-internal static slice<@string> /*out*/ all<T>(this op<T> o, params variadic<T> vsʗp) {
+internal static partial slice<@string> /*out*/ all<T>(this op<T> o, params variadic<T> vsʗp) {
     slice<@string> @out = default;
     var vs = vsʗp.sslice();
 
     var results = new slice<all_result<T>>(0, len(vs));
     var oʗ1 = o;
-    [GoFunc("op[...].all.func1")] all_result<T> /*res*/ work(T v) { all_result<T> res = default; GoFrame ᒐ = default; try {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("op[...].all.func1")] all_result<T> /*res*/ work(T v) { all_result<T> res = default; GoFrame ᒐ = default; try {
         v = v.ΔCopy();
         defer([GoFunc("op[...].all.func1.1")] () => {
             var r = recover(); if (r != nil) {

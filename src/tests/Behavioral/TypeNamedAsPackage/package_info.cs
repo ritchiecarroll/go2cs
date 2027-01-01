@@ -59,7 +59,7 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("fs.go", "fs.cs", "AAwUlIKCgpQ=")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAkUlIKCgoKUgoI=")]
-[assembly: GoPositionMap("others.go", "others.cs", "ABsqlIKCgqaygpSmlIKCkoKCgoKCgoKCgoCS", "42-42:1;50-50:2")]
+[assembly: GoPositionMap("others.go", "others.cs", "ABwqlIKCgqaygpSmlIKCkoKCgoKCgoKCgoCS", "42-42:1;50-50:2")]
 // </GoSourcePositionMaps>
 
 namespace go;

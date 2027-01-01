@@ -43,7 +43,7 @@ skip:;
     return total;
 }
 
-internal static @string labeledDeclaration(nint n) {
+internal static partial @string labeledDeclaration(nint n) {
     if (n > 9) {
         var errΔ1 = fmt.Errorf("block %d"u8, n);
         return errΔ1.Error();

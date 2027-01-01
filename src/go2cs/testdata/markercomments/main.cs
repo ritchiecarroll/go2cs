@@ -108,7 +108,7 @@ internal static UntypedInt put => 3;
 
 internal static void put⁔(/*this*/ ref holder h, /*[3]*/ array<nint> v) { v = v.Clone(); }
 
-internal static void main() {
+internal static partial void main() {
     var lambda = [GoFunc("main.func1")] ([GoArrayDims(32)] array<byte> x) => {
         x = x.Clone();
         return len(x);

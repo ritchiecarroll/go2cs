@@ -75,7 +75,7 @@ internal static nint get(this tally t) { return t.n; }
 
 internal static UntypedInt limit => 7;
 
-internal static void values() {
+internal static partial void values() {
     var config = new map<@string, map<@string, any>>{["server"] = new map<@string, any>{}};
     config["server"].Set("port", (nint)8080);
     config["server"].Set("ratio", 0.5D);

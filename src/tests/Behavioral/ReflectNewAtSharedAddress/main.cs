@@ -31,7 +31,7 @@ internal static void arrayElements() {
     fmt.Println("array:", p.Elem().Interface());
 }
 
-internal static void structFields() {
+internal static partial void structFields() {
     var typ = reflect.TypeOf(new S());
     var p = reflect.New(typ);
     p.Elem().Set(reflect.ValueOf(new S(A: 1, B: 2, C: "c")));

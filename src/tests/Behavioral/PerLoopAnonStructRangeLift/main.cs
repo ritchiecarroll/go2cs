@@ -23,7 +23,7 @@ internal partial struct main_typeᴛ1 /*dyn*/ {
     internal float64 v;
 }
 
-internal static void main() {
+internal static partial void main() {
     slice<Func<@string>> fs = default;
     {
         ref var c = ref heap(new main_type(), out var Ꮡc);

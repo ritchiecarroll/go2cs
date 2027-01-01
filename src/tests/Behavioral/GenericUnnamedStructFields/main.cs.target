@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using sort = sort_package;
 using tablelib = GenericUnnamedStructFields.tablelib_package;
 using GenericUnnamedStructFields;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -35,7 +36,7 @@ public static void Push<T>(this ref Queue<T> q, T v) {
     q.last.AssignFrom(new Queue_last<T>(v.ΔCopy()));
 }
 
-public static void Each<T>(this ref Queue<T> q, Action<T, nint> f) {
+public static partial void Each<T>(this ref Queue<T> q, Action<T, nint> f) {
     foreach (var (_, it) in range(q.items)) {
         f(it.v, it.at);
     }
@@ -188,7 +189,7 @@ internal static slice<Pair_E<K, V>> sorted<K, V>(this ref Pair<K, V> p, Func<K, 
     var @out = new slice<Pair_E<K, V>>(len(p.E));
     copy(@out, p.E);
     var outʗ1 = @out;
-    sort.Slice(@out, [GoFunc("(*Pair[...]).sorted.func1")] (nint i, nint j) => less(outʗ1[i].ΔK, outʗ1[j].ΔK));
+    sort.Slice(@out, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Pair[...]).sorted.func1")] (nint i, nint j) => less(outʗ1[i].ΔK, outʗ1[j].ΔK));
     return @out;
 }
 
@@ -216,7 +217,7 @@ partial struct outer<T> {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string oneˢ = "one"u8;
 
-internal static void pairs() {
+internal static partial void pairs() {
     var p = paired((nint)1, oneˢ);
     fmt.Println(len(p.E), p.E[0].ΔK, p.E[0].ΔV);
     var q = Ꮡ(new Pair<@string, nint>());
@@ -268,7 +269,7 @@ internal static Holder_F<T> through<T>(Holder_F<T> f) {
     return f;
 }
 
-internal static void closed() {
+internal static partial void closed() {
     ref var h = ref heap(new Holder<@string, nint>(), out var Ꮡh);
     h.F = new plain_e(3);
     var hʗ1 = h;

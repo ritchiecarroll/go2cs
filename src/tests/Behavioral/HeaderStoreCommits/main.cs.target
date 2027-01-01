@@ -79,7 +79,7 @@ internal static slice<byte> /*b*/ stringBytes(ж<@string> s) {
     return b;
 }
 
-internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panic:", r);

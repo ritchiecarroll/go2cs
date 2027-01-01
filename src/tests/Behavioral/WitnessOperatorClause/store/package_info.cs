@@ -54,7 +54,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("store.go", "store.cs", "ABYkoJTiopKUpuKClKaglNKClKaygoKC3NKAgICAgpKQggAVIuKigrQ=", "45-51:1;55-57:1")]
+[assembly: GoPositionMap("store.go", "store.cs", "ABckoJTiopKUpuKClKaglNKClKaygoKC3NKAgICAgpKQggAVIuKigrQ=", "45-51:1;55-57:1")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessOperatorClause;
@@ -124,13 +124,13 @@ public static partial class store_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class storeᴛStore {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Store<K, V, VΔKeyer>> Put<K, V, VΔKeyer>(this ж<Store<K, V, VΔKeyer>> Ꮡs, params variadic<V> vsʗp) where K : /* cmp.Ordered */ IAdditionOperators<K, K, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new() where VΔKeyer : struct, KeyerΔshape<V, K> => store_package.Put⁔<K, V, VΔKeyer>(Ꮡs, vsʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static ж<Store<K, V, VΔKeyer>> Put<K, V, VΔKeyer>(this ж<Store<K, V, VΔKeyer>> Ꮡs, params variadic<V> vsʗp) where K : /* cmp.Ordered */ IAdditionOperators<K, K, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new() where VΔKeyer : struct, KeyerΔshape<V, K> => store_package.Put⁔<K, V, VΔKeyer>(Ꮡs, vsʗp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (V old, bool ok) Delete<K, V, VΔKeyer>(this ref Store<K, V, VΔKeyer> s, K k) where K : /* cmp.Ordered */ IAdditionOperators<K, K, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new() where VΔKeyer : struct, KeyerΔshape<V, K> => store_package.Delete⁔<K, V, VΔKeyer>(ref s, k);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<K> Keys<K, V, VΔKeyer>(this ref Store<K, V, VΔKeyer> s) where K : /* cmp.Ordered */ IAdditionOperators<K, K, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new() where VΔKeyer : struct, KeyerΔshape<V, K> => store_package.Keys⁔<K, V, VΔKeyer>(ref s);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static K /*k*/ Max<K, V, VΔKeyer>(this ref Store<K, V, VΔKeyer> s) where K : /* cmp.Ordered */ IAdditionOperators<K, K, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new() where VΔKeyer : struct, KeyerΔshape<V, K> => store_package.Max⁔<K, V, VΔKeyer>(ref s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static K /*k*/ Max<K, V, VΔKeyer>(this ref Store<K, V, VΔKeyer> s) where K : /* cmp.Ordered */ IAdditionOperators<K, K, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new() where VΔKeyer : struct, KeyerΔshape<V, K> => store_package.Max⁔<K, V, VΔKeyer>(ref s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static iter.Seq2<K, V> All<K, V, VΔKeyer>(this ж<Store<K, V, VΔKeyer>> Ꮡs) where K : /* cmp.Ordered */ IAdditionOperators<K, K, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new() where VΔKeyer : struct, KeyerΔshape<V, K> => store_package.All⁔<K, V, VΔKeyer>(Ꮡs);
 }
 partial class storeᴛTotal {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Total<N, M, MΔMeasured>> Add<N, M, MΔMeasured>(this ж<Total<N, M, MΔMeasured>> Ꮡt, params variadic<M> msʗp) where N : /* Number */ IAdditionOperators<N, N, N>, ISubtractionOperators<N, N, N>, IMultiplyOperators<N, N, N>, IDivisionOperators<N, N, N>, IIncrementOperators<N>, IDecrementOperators<N>, IUnaryNegationOperators<N, N>, IEqualityOperators<N, N, bool>, IComparisonOperators<N, N, bool>, new() where MΔMeasured : struct, MeasuredΔshape<M, N> => store_package.Add⁔<N, M, MΔMeasured>(Ꮡt, msʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static ж<Total<N, M, MΔMeasured>> Add<N, M, MΔMeasured>(this ж<Total<N, M, MΔMeasured>> Ꮡt, params variadic<M> msʗp) where N : /* Number */ IAdditionOperators<N, N, N>, ISubtractionOperators<N, N, N>, IMultiplyOperators<N, N, N>, IDivisionOperators<N, N, N>, IIncrementOperators<N>, IDecrementOperators<N>, IUnaryNegationOperators<N, N>, IEqualityOperators<N, N, bool>, IComparisonOperators<N, N, bool>, new() where MΔMeasured : struct, MeasuredΔshape<M, N> => store_package.Add⁔<N, M, MΔMeasured>(Ꮡt, msʗp);
 }
 // </MethodForwarders>

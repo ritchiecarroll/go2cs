@@ -5,6 +5,7 @@ namespace go.BoundPastHiddenEmbed;
 using fmt = fmt_package;
 using slices = slices_package;
 using lib = go.BoundPastHiddenEmbed.positions.lib_package;
+using System.Runtime.CompilerServices;
 using go.BoundPastHiddenEmbed.positions;
 using iter = iter_package;
 using ꓸꓸꓸfn = variadic<fn>;
@@ -39,7 +40,7 @@ internal static (fn f, error e) named(h p) {
     f = [GoWrapper("counter.Read-fm", "BoundPastHiddenEmbed/positions/lib")] () => recvʗ1.Read();
     return (f, e);
 }
-internal static fn two(fn f, fn g) { return [GoFunc("two.func1")] () => f() * 100 + g(); }
+internal static fn two(fn f, fn g) { return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("two.func1")] () => f() * 100 + g(); }
 internal static fn id(fn f) { return f; }
 
 internal static slice<fn> all;
@@ -50,7 +51,7 @@ internal static void add(params ꓸꓸꓸfn fsʗp) {
     all = appendꓸꓸꓸ(all, fs);
 }
 
-internal static void show(h p, @string name, params ꓸꓸꓸfn fsʗp) {
+internal static partial void show(h p, @string name, params ꓸꓸꓸfn fsʗp) {
     var fs = fsʗp.sslice();
 
     p.In.Swap(999);
@@ -64,7 +65,7 @@ internal static h mk(nint n) { return new h(lib.NewIn(n)); }
 
 internal static nint n0 = 0;
 
-public static void Run() { GoFrame ᒐ = default; try {
+public static partial void Run() { GoFrame ᒐ = default; try {
     var p = mk(1);
     var evalᴛ1 = ret(p);
     show(p, "ret", evalᴛ1);
@@ -161,7 +162,7 @@ public static void Run() { GoFrame ᒐ = default; try {
     var evalᴛ4 = ᐸꟷ(c);
     show(p, "chan", evalᴛ3, evalᴛ4);
     p = mk(12);
-    var fs = slices.Collect([GoFunc("Run.func1")] (Func<fn, bool> y) => {
+    var fs = slices.Collect([MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func1")] (Func<fn, bool> y) => {
         var recvʗ18 = builtin.boundEmbed(p.In.Value, "counter");
         _ = y([GoWrapper("counter.Read-fm", "BoundPastHiddenEmbed/positions/lib")] () => recvʗ18.Read()) && (builtin.boundEmbed(p.In.Value, "counter") is var recvʗ19 && y([GoWrapper("counter.Read-fm", "BoundPastHiddenEmbed/positions/lib")] () => recvʗ19.Read()));
     });
@@ -183,7 +184,7 @@ public static void Run() { GoFrame ᒐ = default; try {
     p = mk(15);
     func([GoFunc("Run.func3")] () => { GoFrame ᒐ = default; try {
         var recvʗ23 = builtin.boundEmbed(p.In.Value, "counter");
-        defer([GoFunc("Run.func3.1")] (fn f) => {
+        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func3.1")] (fn f) => {
             show(p, "defer", f);
         }, [GoWrapper("counter.Read-fm", "BoundPastHiddenEmbed/positions/lib")] () => recvʗ23.Read(), ref ᒐ);
         p.Inc();

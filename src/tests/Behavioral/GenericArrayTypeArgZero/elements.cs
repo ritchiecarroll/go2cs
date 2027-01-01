@@ -138,7 +138,7 @@ internal static slice<V> appended<V, Vᴀ>(V one)
     return appendꓸꓸꓸ(slice<V>([one.ΔCopy()]), new slice<V>(2, () => GoArrayZero.Of<V, Vᴀ>()));
 }
 
-internal static V inLiteral<V, Vᴀ>()
+internal static partial V inLiteral<V, Vᴀ>()
     where Vᴀ : IGoArrayDims
 {
     [GoFunc("inLiteral[...].func1")] slice<V> f() => new slice<V>(1, () => GoArrayZero.Of<V, Vᴀ>());

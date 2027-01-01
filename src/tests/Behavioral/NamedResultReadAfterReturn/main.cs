@@ -4,6 +4,7 @@ using errors = errors_package;
 using fmt = fmt_package;
 using os = os_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -122,7 +123,7 @@ internal static T /*r*/ generic<T>(T v, ref Func<T> keep) {
     r = v; return r.ΔCopy();
 }
 
-internal static void inLiteral() {
+internal static partial void inLiteral() {
     ref var show = ref heap<Action>(out var Ꮡshow);
     [GoFunc("inLiteral.func1")] (slice<nint> r, bool ok) f() {
         slice<nint> r = default;
@@ -143,13 +144,13 @@ internal static nint /*n*/ throughHelper(ref Action keep) {
         fmt.Println("helper", n);
     }
     var printʗ1 = print;
-    keep = [GoFunc("throughHelper.func2")] () => {
+    keep = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("throughHelper.func2")] () => {
         printʗ1();
     };
     return n = 9;
 }
 
-internal static (nint n, error err) helperOnly() {
+internal static partial (nint n, error err) helperOnly() {
     nint n = default;
 
     [GoFunc("helperOnly.func1")] void add(nint d) {
@@ -181,7 +182,7 @@ internal static @string /*v*/ kept(bool old) {
 
 }
 
-internal static void runCleanups() {
+internal static partial void runCleanups() {
     foreach (var (_, f) in range(cleanups)) {
         f();
     }

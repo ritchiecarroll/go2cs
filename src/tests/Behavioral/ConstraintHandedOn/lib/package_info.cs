@@ -126,6 +126,6 @@ public static partial class lib_package
 // <MethodForwarders>
 partial class libᴛKeep {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T, TΔNamed>(this ref Keep<T, TΔNamed> k, T v) where TΔNamed : struct, NamedΔshape<T> => lib_package.Add⁔<T, TΔNamed>(ref k, v);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string /*s*/ All<T, TΔNamed>(this Keep<T, TΔNamed> k) where TΔNamed : struct, NamedΔshape<T> => lib_package.All⁔<T, TΔNamed>(k);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string /*s*/ All<T, TΔNamed>(this Keep<T, TΔNamed> k) where TΔNamed : struct, NamedΔshape<T> => lib_package.All⁔<T, TΔNamed>(k);
 }
 // </MethodForwarders>

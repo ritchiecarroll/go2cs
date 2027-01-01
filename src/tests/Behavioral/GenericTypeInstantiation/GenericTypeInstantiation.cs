@@ -30,7 +30,7 @@ public static (T, bool) Pop<T>(this ref Stack<T> s)
     return (element, true);
 }
 
-public static slice<U> MapElements<T, U>(ж<Stack<T>> Ꮡs, Func<T, U> mapper)
+public static partial slice<U> MapElements<T, U>(ж<Stack<T>> Ꮡs, Func<T, U> mapper)
     where T : /* ~int */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
     ref var s = ref Ꮡs.DerefOrNull();
@@ -59,7 +59,7 @@ private static readonly @string helloˢ = "hello"u8;
 private static readonly @string worldˢ = "world"u8;
 private static readonly @string fourˢ = "four"u8;
 
-internal static void main() {
+internal static partial void main() {
     var intStack = new Stack<nint>();
     intStack.Push(10);
     intStack.Push(20);

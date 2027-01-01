@@ -20,7 +20,7 @@ partial struct sink {
 
 internal static partial nint sum(Funcꓸꓸꓸ<nint, nint> add) { return add(1, 2, 3); }
 
-internal static void main() {
+internal static partial void main() {
     @string @out = "";
     Actionꓸꓸꓸ<@string, any> writeFormat = [GoFunc("main.func1")] (@string format, params ꓸꓸꓸany argsʗp) => {
         var args = argsʗp;

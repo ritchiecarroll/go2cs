@@ -116,7 +116,7 @@ internal static any typed<T>(this ж<box<T>> Ꮡb) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string strˢ = "str"u8;
 
-internal static void main() {
+internal static partial void main() {
     ref var x = ref heap<nint>(1, out var Ꮡx);
     var p = new @ref<nint>(Ꮡx);
     set(p, 5);

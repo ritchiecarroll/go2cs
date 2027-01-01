@@ -131,7 +131,7 @@ internal partial struct main_v /*dyn*/ {
     internal nint a, b;
 }
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     defer(later, ref ᒐ);
     reset();
     show("and", ib(g == 1 && b, mut()));

@@ -191,7 +191,7 @@ partial class mainᴛcontainer {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) WriteString(this ж<container> Ꮡc, @string s) => main_package.WriteString⁔(Ꮡc, s);
 }
 partial class mainᴛencoding {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Get(this encoding e, @string k) => main_package.Get⁔(e, k);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string Get(this encoding e, @string k) => main_package.Get⁔(e, k);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Scale(this encoding e) => main_package.Scale⁔(e);
 }
 partial class mainᴛmath {

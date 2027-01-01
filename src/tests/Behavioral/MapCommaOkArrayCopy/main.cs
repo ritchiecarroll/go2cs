@@ -5,6 +5,7 @@ using maps = maps_package;
 using reflect = reflect_package;
 using sort = sort_package;
 using Δsync = sync_package;
+using System.Runtime.CompilerServices;
 using iter = iter_package;
 using ꓸꓸꓸstring = variadic<@string>;
 
@@ -74,7 +75,7 @@ internal static bool globalOk = tupleᴛ1ʗ.Item2;
 
 internal static map<@string, array<nint>> fresh() { return GoReflect.WithMapElemDims(new map<@string, array<nint>>{["a"] = array<nint>([1, 2]), ["b"] = array<nint>([3, 4])}, 2); }
 
-internal static void forms() {
+internal static partial void forms() {
     var m = fresh();
     var (v, ok) = m["a", () => new array<nint>(2), ꟷ].ΔCopy();
     v[0] = 9;
@@ -221,7 +222,7 @@ internal static partial void literals() {
 
     ref var each = ref heap<Funcꓸꓸꓸ<@string, nint>>(out var Ꮡeach);
     var mʗ5 = m;
-    each = [GoFunc("literals.func4")] (params ꓸꓸꓸstring ksʗp) => {
+    each = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("literals.func4")] (params ꓸꓸꓸstring ksʗp) => {
         var ks = ksʗp.slice();
         if (len(ks) == 0) {
             return 0;
@@ -425,7 +426,7 @@ internal static void functions() {
     fmt.Println("generic type over a struct:", hc.items["h"].cells, f.cells, ok);
 }
 
-internal static void others() {
+internal static partial void others() {
     ref var s = ref heap(new Δsync.Map(), out var Ꮡs);
     Ꮡs.Store("a", array<nint>([1, 2]));
     var (v, ok) = Ꮡs.Load("a");

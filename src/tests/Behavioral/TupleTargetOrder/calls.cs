@@ -47,7 +47,7 @@ internal static (Func<nint>, ж<stringer>, nint) movesFunc(nint n) {
     return ([GoFunc("movesFunc.func1")] () => aʗ1, Ꮡ(new stringer(a)), a);
 }
 
-internal static void targetCalls() {
+internal static partial void targetCalls() {
     start();
     var old = cells;
     ref var first = ref heap<ж<cell>>(out var Ꮡfirst);

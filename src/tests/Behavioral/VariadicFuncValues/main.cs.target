@@ -62,7 +62,7 @@ internal static partial void swapEmitter(ж<logger> l, bool swap) {
     emit("spread %d %d"u8, rest.ꓸꓸꓸ);
 }
 
-internal static void main() {
+internal static partial void main() {
     apply(gather);
 
     apply([GoFunc("main.func1")] (@string prefix, params ꓸꓸꓸnint valsʗp) => {

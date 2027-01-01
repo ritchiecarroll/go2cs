@@ -166,7 +166,7 @@ internal static void vflush(@string label) {
     vtrace = default;
 }
 
-internal static void varDeclarations(nint k) {
+internal static partial void varDeclarations(nint k) {
     vflush("var package level");
     fmt.Println(vr, vn, vonly, vm1, vm2, vplain, vg1, vg2, vg3);
     var p = Ꮡvaddressed;

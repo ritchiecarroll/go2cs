@@ -11,7 +11,7 @@ partial struct Builder {
 public static partial void With(this ж<Builder> Ꮡb, Action<ж<Builder>> f) { f(Ꮡb); }
 public static nint Sum(this ref Builder b) { return b.n; }
 
-internal static nint compute() {
+internal static partial nint compute() {
     [GoFunc("compute.func1")] nint inner() {
         ref var bΔ1 = ref heap(new Builder(), out var ᏑbΔ1);
         ᏑbΔ1.With([GoFunc("compute.func1.1")] (ж<Builder> bΔ2) => {

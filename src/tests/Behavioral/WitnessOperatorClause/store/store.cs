@@ -4,6 +4,7 @@ using cmp = cmp_package;
 using iter = iter_package;
 using maps = maps_package;
 using slices = slices_package;
+using System.Runtime.CompilerServices;
 
 partial class store_package {
 
@@ -25,7 +26,7 @@ public static ж<Store<K, V, VΔKeyer>> New<K, V, VΔKeyer>()
     where VΔKeyer : struct, KeyerΔshape<V, K>
 { return Ꮡ(new Store<K, V, VΔKeyer>(items: new map<K, V>{})); }
 
-internal static ж<Store<K, V, VΔKeyer>> Put⁔<K, V, VΔKeyer>(/*this*/ ж<Store<K, V, VΔKeyer>> Ꮡs, params variadic<V> vsʗp)
+internal static partial ж<Store<K, V, VΔKeyer>> Put⁔<K, V, VΔKeyer>(/*this*/ ж<Store<K, V, VΔKeyer>> Ꮡs, params variadic<V> vsʗp)
     where K : /* cmp.Ordered */ IAdditionOperators<K, K, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new()
     where VΔKeyer : struct, KeyerΔshape<V, K>
 {
@@ -60,7 +61,7 @@ internal static slice<K> Keys⁔<K, V, VΔKeyer>(/*this*/ ref Store<K, V, VΔKey
     where VΔKeyer : struct, KeyerΔshape<V, K>
 { return slices.Sorted(maps.Keys<map<K, V>, K, V>(s.items)); }
 
-internal static K /*k*/ Max⁔<K, V, VΔKeyer>(/*this*/ ref Store<K, V, VΔKeyer> s)
+internal static partial K /*k*/ Max⁔<K, V, VΔKeyer>(/*this*/ ref Store<K, V, VΔKeyer> s)
     where K : /* cmp.Ordered */ IAdditionOperators<K, K, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new()
     where VΔKeyer : struct, KeyerΔshape<V, K>
 {
@@ -76,7 +77,7 @@ internal static iter.Seq2<K, V> All⁔<K, V, VΔKeyer>(/*this*/ ж<Store<K, V, V
     where K : /* cmp.Ordered */ IAdditionOperators<K, K, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new()
     where VΔKeyer : struct, KeyerΔshape<V, K>
 {
-    return [GoFunc("(*Store[...]).All.func1")] (Func<K, V, bool> yield) => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Store[...]).All.func1")] (Func<K, V, bool> yield) => {
         foreach (var (_, k) in range(Ꮡs.Keys())) {
             if (!yield(k, Ꮡs.Value.items[k])) {
                 return;
@@ -85,7 +86,7 @@ internal static iter.Seq2<K, V> All⁔<K, V, VΔKeyer>(/*this*/ ж<Store<K, V, V
     };
 }
 
-public static slice<R> /*out*/ Map<K, V, R, VΔKeyer>(ж<Store<K, V, VΔKeyer>> s, Func<V, R> f)
+public static partial slice<R> /*out*/ Map<K, V, R, VΔKeyer>(ж<Store<K, V, VΔKeyer>> s, Func<V, R> f)
     where K : /* cmp.Ordered */ IAdditionOperators<K, K, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new()
     where VΔKeyer : struct, KeyerΔshape<V, K>
 {
@@ -94,7 +95,7 @@ public static slice<R> /*out*/ Map<K, V, R, VΔKeyer>(ж<Store<K, V, VΔKeyer>> 
     // for _, v := range s.All()
     var seqᴛ1 = s.All();
     var rangeᴛ1 = new golib.RangeFuncState();
-    seqᴛ1([GoFunc("Map[...]-range1")] (K _, V v) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("Map[...]-range1")] (K _, V v) => {
         rangeᴛ1.Enter();
         var evalᴛ1 = f(v);
         @out = append(@out, evalᴛ1);
@@ -123,7 +124,7 @@ partial struct Total<N, M, MΔMeasured>
     public N Sum;
 }
 
-internal static ж<Total<N, M, MΔMeasured>> Add⁔<N, M, MΔMeasured>(/*this*/ ж<Total<N, M, MΔMeasured>> Ꮡt, params variadic<M> msʗp)
+internal static partial ж<Total<N, M, MΔMeasured>> Add⁔<N, M, MΔMeasured>(/*this*/ ж<Total<N, M, MΔMeasured>> Ꮡt, params variadic<M> msʗp)
     where N : /* Number */ IAdditionOperators<N, N, N>, ISubtractionOperators<N, N, N>, IMultiplyOperators<N, N, N>, IDivisionOperators<N, N, N>, IIncrementOperators<N>, IDecrementOperators<N>, IUnaryNegationOperators<N, N>, IEqualityOperators<N, N, bool>, IComparisonOperators<N, N, bool>, new()
     where MΔMeasured : struct, MeasuredΔshape<M, N>
 {

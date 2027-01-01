@@ -2562,6 +2562,33 @@ variable holds its object until the function returns. A function that starts onc
      helper form ends, and with DOTNET_TC_QuickJitForLoops=0 or DOTNET_TieredCompilation=0 both end; Go ends both. Not run: ReadyToRun and Native AOT. A
      reaper with a select over a ticker and a stop channel, as in go-redis, does the same. The start time with the setting is not measured. -->
 
+## <a id="a-frame-in-a-hand-written-library-function-names-a-csharp-file"></a>A frame in some functions of `sync` and a few other packages names a C# file and its line
+
+**Symptom.** A stack, `runtime.Caller` or `runtime.CallersFrames` that reaches one of these library functions gives the name of a C# file and a line in it,
+where Go gives its own file and line:
+
+```go
+var o sync.Once
+o.Do(func() {
+	_, file, line, _ := runtime.Caller(1)
+	fmt.Println(file, line) // Go: .../sync/once.go 78; the converted program: .../sync/once.cs 99
+})
+```
+
+The name of the function is Go's in most of them, `sync.(*Once).doSlow` here. Two differ: in the function of `sync.Map.Range` and in that of `sync.OnceValue`, the
+frame above has another name than in Go. The lines of your own code are right.
+
+It concerns the library files that are written by hand for .NET and not converted, among them `Once`, `OnceFunc`, `Pool`, `Map` and the locks of `sync`.
+
+**Cause.** The converter records for each converted function where its lines are in Go. A hand-written file has no such record, so the frame shows
+where it is in C#.
+
+**Workaround.** None is needed for a program that looks for its own line. A test that compares a whole stack with Go's has to leave these frames out.
+<!-- 2027-01-01 (C1, J645; found by P3). One program beside go1.26.12 with the published 1.26.12.3, linux/amd64, Release: Once.Do once.cs:99#07e31b and :88#07be9e for
+     once.go:78 and :69#2b683a, Pool.Get pool.cs:170#3f7dfc for pool.go:155, Map.Range hashtriemap.cs:585#5fc6a3 in internal/sync.All.func0 for hashtriemap.go:512 in
+     (*HashTrieMap[...]).iter, OnceValue oncefunc.cs:116#702888 in sync.OnceValue.func1 for oncefunc.go:66. Hand-written files carry
+     [module: GoManualConversion]. -->
+
 ## <a id="inside-a-range-over-func-loop-kept-as-a-foreach-runtimecaller-names-the-enclosing-function"></a>Inside a range-over-func loop kept as a `foreach`, `runtime.Caller` names the enclosing function
 <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T081124Z, from P4's pre-freeze inventory (COORD inbox
      20261130T080938Z-P4.md, item 4): the departure was written only in the Reference's Limits paragraph. The row
@@ -2666,7 +2693,16 @@ Convert the module again. With 1.26.12.3 or earlier, write `//go:noinline` on th
 <!-- 2027-01-01 (C1, J635), found while testing J619. The row CallerSkipInASum beside go1.26.12, linux/amd64, .NET 10.0.15, Release: with the converter of 1.26.12.3,
      18 of its first 25 forms named another line within 30,000 calls in the normal mode, 20 with TieredCompilation=0; all right after. -->
 
-What follows is the general case, and what is left of it: a call through another package, or code that go2cs did not convert, can still lose a frame.
+**The same happens with a logger in another package** that is reached through an interface or a function value, as logr reaches its sinks. With go2cs
+1.26.12.3 or earlier, the logger names a place further up when the call to it stands in a loop or a `switch`, beside a `defer` or a function literal, or in a
+function literal, and when it is written as a method expression, `Sink.Info(s, "x")`, or goes to a struct that embeds the interface. This is also fixed after 1.26.12.3; convert the module that makes the call again. Until then, write `//go:noinline` above the function that makes it.
+<!-- 2027-01-01 (C1, J637). The row CallerAcrossAnInterface beside go1.26.12, linux/amd64, .NET 10.0.15, Release, normal mode: nine of twelve forms
+     named another function in 25,000 to 29,000 of 30,000 calls; all right after. P3's program of 255 forms: 196 wrong before have the right names after. -->
+
+What follows is the general case, and what is left of it. Code that go2cs did not convert can still lose a frame. So can a function of yours that calls a function of
+another package directly, when what asks for the callers is one call further away: of `main.run`, `main.use`, `front.F` and `sink.Plain`, where the last one
+reads the three frames above it, `main.use` can be missing.
+<!-- P3, 20270101T124735Z, note 1c: in 13 of 17 bodies, with 1.26.12.3 and with J637 alike. -->
 
 `runtime.Caller(skip)` and a logger's call depth, such as klog's or logr's `WithCallDepth`, count frames. With
 `DOTNET_TieredCompilation=0` the optimizing JIT can inline one or more small functions in the chain, such as a local

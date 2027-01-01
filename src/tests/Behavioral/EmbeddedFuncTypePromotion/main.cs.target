@@ -91,7 +91,7 @@ internal partial interface main_typeᴛ2 /*dyn*/ {
     @string Get(@string key);
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var d = ref heap<typeDecoder>(new typeDecoder(DecoderFunc: [GoFunc("main.func1")] (nint n) => fmt.Sprint(n * 2), name: "t"), out var Ꮡd);
     fmt.Println(d.Decode(3), d.Name(), d.name);
 

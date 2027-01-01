@@ -113,6 +113,6 @@ public static partial class check_package
 // <MethodForwarders>
 partial class checkᴛStore {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T, TΔObject>(this ref Store<T, TΔObject> s, T x) where TΔObject : struct, apiꓸObjectΔshape<T> => check_package.Add⁔<T, TΔObject>(ref s, x);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> Names<T, TΔObject>(this Store<T, TΔObject> s) where TΔObject : struct, apiꓸObjectΔshape<T> => check_package.Names⁔<T, TΔObject>(s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static slice<@string> Names<T, TΔObject>(this Store<T, TΔObject> s) where TΔObject : struct, apiꓸObjectΔshape<T> => check_package.Names⁔<T, TΔObject>(s);
 }
 // </MethodForwarders>

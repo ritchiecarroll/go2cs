@@ -101,7 +101,7 @@ internal static void main() {
     throughPointers();
 }
 
-internal static void foreign() {
+internal static partial void foreign() {
     ref var v = ref heap<b>(new b(new mid(new low(8)), lib.NewDef("def")), out var Ꮡv);
     fmt.Println(v.id, v.Name);
     v.id = 80;

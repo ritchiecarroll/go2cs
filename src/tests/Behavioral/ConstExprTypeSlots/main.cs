@@ -58,7 +58,7 @@ internal static nint takeU8(params ꓸꓸꓸuint8 vsʗp) {
 
 internal static (any, error) two() { return ((uint8)(u8 + 1), default); }
 
-internal static any /*r*/ rec(Action f) { any r = default; GoFrame ᒐ = default; try {
+internal static partial any /*r*/ rec(Action f) { any r = default; GoFrame ᒐ = default; try {
     defer([GoFunc("rec.func1")] () => {
         r = recover();
     }, ref ᒐ);
@@ -206,7 +206,7 @@ internal partial struct moreSlots_pt /*dyn*/ {
     internal slice<any> b;
 }
 
-internal static void moreSlots() {
+internal static partial void moreSlots() {
     var (a, b) = ((uint8)(u8 + 1), (int8)(i8 - 1));
     show("f1", a);
     show("f2", b);

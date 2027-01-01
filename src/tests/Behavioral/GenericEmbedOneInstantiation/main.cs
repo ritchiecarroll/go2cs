@@ -105,7 +105,7 @@ partial interface getInt {
     nint get();
 }
 
-internal static void vv(@string n, vals i) {
+internal static partial void vv(@string n, vals i) {
     var (x, e) = i.two(5);
     fmt.Println(n, i.val(), x, e, i.many(1, 2), i.many(), i.fn([GoFunc("vv.func1")] (nint k) => k * 10));
 }
@@ -126,7 +126,7 @@ internal partial interface main_an /*dyn*/ {
     nint val();
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var x = ref heap<b<@string, nint>>(new b<@string, nint>(new a<nint>(1), "k"), out var Ꮡx);
     vv("value", new bᴠvals(x));
     pp("pointer", new bжptrs(Ꮡx));

@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -70,7 +71,7 @@ internal static void main() {
 
     }
     var loopᴛ1 = new golib.RangeFuncLoop();
-    try { foreach (var iᴛ6 in range([GoFunc("main.func1")] (Func<nint, bool> yield) => {
+    try { foreach (var iᴛ6 in range([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] (Func<nint, bool> yield) => {
         _ = yield(6) && yield(7);
     }, loopᴛ1)) {
         m[((@string)b)] = iᴛ6;

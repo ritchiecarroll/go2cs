@@ -24,7 +24,7 @@ partial struct shelf<T, TΔLogger>
     internal slice<T> xs;
 }
 
-internal static void print⁔<T, TΔLogger>(/*this*/ ref shelf<T, TΔLogger> s)
+internal static partial void print⁔<T, TΔLogger>(/*this*/ ref shelf<T, TΔLogger> s)
     where TΔLogger : struct, libꓸLoggerΔshape<T>
 {
     foreach (var (i, vᴛ1) in range(s.xs)) {
@@ -43,7 +43,7 @@ partial struct keyed<A, T, TΔPair>
     internal slice<T> xs;
 }
 
-internal static slice<A> /*r*/ swap⁔<A, T, TΔPair>(/*this*/ ref keyed<A, T, TΔPair> k, A a)
+internal static partial slice<A> /*r*/ swap⁔<A, T, TΔPair>(/*this*/ ref keyed<A, T, TΔPair> k, A a)
     where TΔPair : struct, libꓸPairΔshape<T, A>
 {
     slice<A> r = default;
@@ -98,7 +98,7 @@ internal static partial @string held<T>(T x)
 internal static void pairs() {
     [GoFunc("pairs.func1")] ж<lib.Log> it(@string s) => Ꮡ(new lib.Log(N: s));
     var itʗ1 = it;
-    attempt("gather", [GoFunc("pairs.func2")] () => {
+    attempt("gather", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("pairs.func2")] () => {
         fmt.Println(len(gather<ж<a1>, lib.NamerΔshapeDyn<ж<a1>>>(slice<ж<a1>>([]), Ꮡ(new a1(new lib.LogжLogger(itʗ1("a")))))), len(gather<ж<a2>, lib.NamerΔshapeDyn<ж<a2>>>(default, Ꮡ(new a2(new a1(new lib.LogжLogger(itʗ1("b"))), 1)))), len(gather<ж<a3>, lib.NamerΔshapeDyn<ж<a3>>>(default, Ꮡ(new a3(Ꮡ(new a2(new a1(new lib.LogжLogger(itʗ1("c"))), 1)), "y")))));
         fmt.Println(len(gather<ж<a4>, lib.NamerΔshapeDyn<ж<a4>>>(default, Ꮡ(new a4(new lib.Logged(Logger: new lib.LogжLogger(itʗ1("d"))))))), len(gather<ж<a5>, lib.NamerΔshapeDyn<ж<a5>>>(default, Ꮡ(new a5(Ꮡ(new lib.Logged(Logger: new lib.LogжLogger(itʗ1("e")))))))), len(gather<ж<a6>, lib.NamerΔshapeDyn<ж<a6>>>(default, Ꮡ(new a6(lib.NewHid(new lib_Logжhidden(itʗ1("f"))))))));
         fmt.Println(len(gather<ж<a8>, lib.NamerΔshapeDyn<ж<a8>>>(default, Ꮡ(new a8(new a1(new lib.LogжLogger(itʗ1("g"))), new lib.Low(N: 3))))), len(gather<ж<g2<nint>>, lib.NamerΔshapeDyn<ж<g2<nint>>>>(default, Ꮡ(new g2<nint>(new g1<nint>(new lib.LogжLogger(itʗ1("h")), 1), 2)))), len(gather<ж<nested>, lib.NamerΔshapeDyn<ж<nested>>>(default, Ꮡ(new nested(new own(new lib.LogжLogger(itʗ1("i"))))))));
@@ -106,7 +106,7 @@ internal static void pairs() {
         fmt.Println(len(gather<ж<Namer>, lib.NamerΔshapeDyn<ж<Namer>>>(default, Ꮡ(new Namer(new lib.LogжNamer(itʗ1("m")))))), len(gather<Namer, lib.NamerΔshapeDyn<Namer>>(default, new Namer(new lib.LogжNamer(itʗ1("n"))))), len(gather<ж<viaAlias>, lib.NamerΔshapeDyn<ж<viaAlias>>>(default, Ꮡ(new viaAlias(new lib.LogжLogger(itʗ1("o")), 1)))));
     });
     var itʗ2 = it;
-    attempt("keywords", [GoFunc("pairs.func3")] () => {
+    attempt("keywords", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("pairs.func3")] () => {
         fmt.Println(len(gather<ж<@is>, lib.NamerΔshapeDyn<ж<@is>>>(default, Ꮡ(new @is(new @in(new lib.Logged(Logger: new lib.LogжLogger(itʗ2("s")))))))), len(gather<@is, lib.NamerΔshapeDyn<@is>>(default, new @is(new @in(new lib.Logged(Logger: new lib.LogжLogger(itʗ2("t"))))))));
         fmt.Println(len(gather<ж<@params>, lib.NamerΔshapeDyn<ж<@params>>>(default, Ꮡ(new @params(@out: Ꮡ(new @out(new lib.LogжLogger(itʗ2("u")))))))), show<isжNamerᴾ>(Ꮡ(new @is(new @in(new lib.Logged(Logger: new lib.LogжLogger(itʗ2("v"))))))), show<paramsжNamerᴾ>(Ꮡ(new @params(@out: Ꮡ(new @out(new lib.LogжLogger(itʗ2("w"))))))));
         fmt.Println(held<isжlockᴾ>(Ꮡ(new @is(new @in(new lib.Logged(Logger: new lib.LogжLogger(itʗ2("v"))))))), held<outжlockᴾ>(Ꮡ(new @out(new lib.LogжLogger(itʗ2("w"))))), held<Logжlockᴾ>(itʗ2("x")));
@@ -116,13 +116,13 @@ internal static void pairs() {
         logs<ж<@params>, @paramsжlibꓸLoggerΔshape>(slice<ж<@params>>([Ꮡ(new @params(@out: Ꮡ(new @out(new lib.LogжLogger(itʗ2("0"))))))]));
     });
     var itʗ3 = it;
-    attempt("lib gather", [GoFunc("pairs.func4")] () => {
+    attempt("lib gather", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("pairs.func4")] () => {
         fmt.Println(len(gather<ж<lib.Logged>, lib.NamerΔshapeDyn<ж<lib.Logged>>>(default, Ꮡ(new lib.Logged(Logger: new lib.LogжLogger(itʗ3("p")))))), len(gather<lib.Logged, lib.NamerΔshapeOf<lib.Logged>>(default, new lib.Logged(Logger: new lib.LogжLogger(itʗ3("q"))))));
         ref var h = ref heap<lib.Hid>(lib.NewHid(new lib_Logжhidden(itʗ3("r"))), out var Ꮡh);
         fmt.Println(len(gather<ж<lib.Hid>, lib.NamerΔshapeDyn<ж<lib.Hid>>>(default, Ꮡh)), len(gather<lib.Hid, lib.NamerΔshapeOf<lib.Hid>>(default, h)));
     });
     var itʗ4 = it;
-    attempt("shelf", [GoFunc("pairs.func5")] () => {
+    attempt("shelf", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("pairs.func5")] () => {
         (Ꮡ(new shelf<ж<a1>, a1жlibꓸLoggerΔshape>(slice<ж<a1>>([Ꮡ(new a1(new lib.LogжLogger(itʗ4("a"))))])))).print();
         (Ꮡ(new shelf<ж<a3>, a3жlibꓸLoggerΔshape>(slice<ж<a3>>([Ꮡ(new a3(Ꮡ(new a2(new a1(new lib.LogжLogger(itʗ4("c"))), 1)), "y"))])))).print();
         (Ꮡ(new shelf<ж<a5>, a5жlibꓸLoggerΔshape>(slice<ж<a5>>([Ꮡ(new a5(Ꮡ(new lib.Logged(Logger: new lib.LogжLogger(itʗ4("e"))))))])))).print();

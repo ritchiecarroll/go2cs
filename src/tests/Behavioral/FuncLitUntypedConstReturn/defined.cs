@@ -3,6 +3,7 @@ global using aliasFlag = go.main_package.flag;
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -25,7 +26,7 @@ internal static partial void showDefined<T>(Func<T> f) {
     fmt.Printf("%T %T %v %t %t\n"u8, (f).OrTypedNilFunc(), held, held, isName, isFlag);
 }
 
-internal static void definedResults() {
+internal static partial void definedResults() {
     var comparison = [GoFunc("definedResults.func1")] flag () => count > 2;
     showDefined(comparison);
     var constant = [GoFunc("definedResults.func2")] flag () => {
@@ -92,7 +93,7 @@ internal static void definedResults() {
         };
     }
     showDefined(deferred);
-    var typed = [GoFunc("definedResults.func10")] () => {
+    var typed = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("definedResults.func10")] () => {
         [GoFunc("definedResults.func10.1")] @string inner() => "i";
         return (name)inner();
     };

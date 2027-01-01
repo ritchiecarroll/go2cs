@@ -101,7 +101,7 @@ public static partial /*[3]*/ array<nint> Apply(this ref Fn f, /*func([2])([3])*
     return g(array<nint>([f.n, 2]));
 }
 
-internal static void serve(any rcvr) {
+internal static partial void serve(any rcvr) {
     var t = reflect.TypeOf(rcvr);
     foreach (var i in range(t.NumMethod())) {
         var m = t.Method(i);
@@ -136,7 +136,7 @@ internal static void fill(reflect.Value v, ref nint n) {
     }
 }
 
-internal static void main() {
+internal static partial void main() {
     serve(Ꮡ(new Arith()));
     serve(new Val());
     serve(Ꮡ(new Val()));

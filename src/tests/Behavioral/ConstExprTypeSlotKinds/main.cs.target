@@ -71,7 +71,7 @@ internal partial struct main_pair /*dyn*/ {
     internal any a, b;
 }
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     Name n = (Name)(@string)"n";
     show("d1", (any)(n + "x"u8));
     show("d2", n + "x"u8);

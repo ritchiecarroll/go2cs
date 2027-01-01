@@ -18,7 +18,7 @@ internal static (sealer, error) get() {
 
 internal static partial @string use(sealer s, error err) { return fmt.Sprint(s.Overhead(), err); }
 
-internal static void main() {
+internal static partial void main() {
     sealer s = default;
     error err = default;
     var (ᴛ3, ᴛ4) = lib.Initial();

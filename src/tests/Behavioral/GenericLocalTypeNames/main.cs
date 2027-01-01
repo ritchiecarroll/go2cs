@@ -86,7 +86,7 @@ internal static any ordinary() {
     return new ordinary_item(1);
 }
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     foreach (var (_, v) in range(slice<any>([
         one<nint>(1), one((@string)"a"), one(new box(1)), one(slice<nint>([1])), one(new map<@string, ж<box>>{}), one<any>((nint)1), one<error>(default),
         pointer<nint>(1), two((@string)"k", 1.5D), getters<nint>(), function<@string>(), table<nint>(1), new holder<nint>(1).local(), literal<nint>(1),

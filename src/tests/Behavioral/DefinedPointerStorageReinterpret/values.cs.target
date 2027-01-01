@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using reflect = reflect_package;
 using testing = testing_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -76,9 +77,9 @@ internal static void reflectArm() {
     var t = v.Type();
     var tʗ1 = t;
     var vʗ1 = v;
-    arm("reflect value", [GoFunc("reflectArm.func1")] () => fmt.Sprint(tʗ1, tʗ1.Kind(), tʗ1.Elem().Kind(), vʗ1.Pointer() == (uintptr)Ꮡx, vʗ1.Elem().Int(), vʗ1.IsNil()));
+    arm("reflect value", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("reflectArm.func1")] () => fmt.Sprint(tʗ1, tʗ1.Kind(), tʗ1.Elem().Kind(), vʗ1.Pointer() == (uintptr)Ꮡx, vʗ1.Elem().Int(), vʗ1.IsNil()));
     var tʗ2 = t;
-    arm("reflect methods", [GoFunc("reflectArm.func2")] () => {
+    arm("reflect methods", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("reflectArm.func2")] () => {
         var (_, found) = tʗ2.MethodByName("DerefOrNull");
         return fmt.Sprint(tʗ2.NumMethod(), reflect.PointerTo(tʗ2).NumMethod(), found);
     });
@@ -232,7 +233,7 @@ partial struct holdsInt {
     internal nint k;
 }
 
-internal static @string /*out*/ honestB(Func<nint> read) { @string @out = default; GoFrame ᒐ = default; try {
+internal static partial @string /*out*/ honestB(Func<nint> read) { @string @out = default; GoFrame ᒐ = default; try {
     defer([GoFunc("honestB.func1")] () => {
         var r = recover(); if (r != nil) {
             @out = "ok";
@@ -300,13 +301,13 @@ internal static void layoutArm() {
         var s = @unsafe.Slice(Ꮡk, 1);
         return fmt.Sprint(Ꮡ(s, 0) == Ꮡk, " ", @unsafe.SliceData(s) == Ꮡk);
     });
-    arm("slice of a field beside a pointer", [GoFunc("layoutArm.func10")] () => honestB([GoFunc("layoutArm.func10.1")] () => {
+    arm("slice of a field beside a pointer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("layoutArm.func10")] () => honestB([GoFunc("layoutArm.func10.1")] () => {
             ref var h = ref heap<holdsInt>(new holdsInt(Ꮡn, 1), out var Ꮡh);
             var s = @unsafe.Slice(Ꮡh.Ꮡk, 1);
             s[0] = 5;
             return h.k;
         }));
-    arm("slice of an array variable", [GoFunc("layoutArm.func11")] () => honestB([GoFunc("layoutArm.func11.1")] () => {
+    arm("slice of an array variable", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("layoutArm.func11")] () => honestB([GoFunc("layoutArm.func11.1")] () => {
             ref var a = ref heap(new array<nint>(2), out var Ꮡa);
             var s = @unsafe.Slice(Ꮡa, 1);
             s[0][1] = 5;

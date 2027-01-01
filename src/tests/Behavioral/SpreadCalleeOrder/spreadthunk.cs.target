@@ -41,7 +41,7 @@ internal static Action<nint, nint> tgf = [GoFunc("init.func2")] (nint a, nint b)
     tnote(fmt.Sprint("gf1 ", a + b));
 };
 
-internal static void tdefers() { GoFrame ᒐ = default; try {
+internal static partial void tdefers() { GoFrame ᒐ = default; try {
     var evalᴛ1 = tg();
     defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), tgv, evalᴛ1, ref ᒐ);
     tgv = new tval(9);

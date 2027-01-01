@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -127,7 +128,7 @@ internal static void pointer(ж<cell> Ꮡp) { GoFrame ᒐ = default; try {
     ref var pΔ1 = ref Ꮡp.DerefOrNull();
 
     var loopᴛ1 = new golib.RangeFuncLoop();
-    try { foreach (var iᴛ1 in range([GoFunc("pointer.func1")] (Func<ж<cell>, bool> yield) => {
+    try { foreach (var iᴛ1 in range([MethodImpl(MethodImplOptions.NoInlining), GoFunc("pointer.func1")] (Func<ж<cell>, bool> yield) => {
         _ = yield(Ꮡ(new cell(n: 8))) && yield(Ꮡ(new cell(n: 9)));
     }, loopᴛ1)) {
         Ꮡp = iᴛ1;

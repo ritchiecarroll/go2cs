@@ -12,6 +12,7 @@ using fmt = fmt_package;
 using reflect = reflect_package;
 using lib = ReflectDefinedInterfaceType.lib_package;
 using ReflectDefinedInterfaceType;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -50,7 +51,7 @@ partial struct rec {
     public Func<Any, Rd2> F;
 }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panic:", r);
@@ -59,7 +60,7 @@ internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void fields() {
+internal static partial void fields() {
     var t = reflect.TypeFor<rec>();
     foreach (var i in range(8)) {
         var ft = t.Field(i).Type;
@@ -91,7 +92,7 @@ internal static void fields() {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object throughˢ = (@string)"through"u8;
 
-internal static void composites() {
+internal static partial void composites() {
     var t = reflect.TypeFor<rec>();
     var (at, rt) = (t.Field(0).Type, t.Field(3).Type);
     var atʗ1 = at;
@@ -109,7 +110,7 @@ internal static void composites() {
     });
     var atʗ3 = at;
     var rtʗ1 = rt;
-    @try("slice", [GoFunc("composites.func3")] () => {
+    @try("slice", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("composites.func3")] () => {
         var s = reflect.MakeSlice(reflect.SliceOf(atʗ3), 1, 4);
         s.Index(0).Set(reflect.ValueOf("x"));
         s = reflect.Append(s, reflect.ValueOf((nint)3));
@@ -138,7 +139,7 @@ internal static void composites() {
     });
     var atʗ6 = at;
     var rtʗ2 = rt;
-    @try("func", [GoFunc("composites.func6")] () => {
+    @try("func", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("composites.func6")] () => {
         var ft = reflect.FuncOf([atʗ6], [rtʗ2], false);
         var rtʗ3 = rtʗ2;
         var f = reflect.MakeFunc(ft, [GoFunc("composites.func6.1")] (slice<reflect.Value> @in) => slice<reflect.Value>([reflect.ValueOf(new @file(fmt.Sprint(@in[0]))).Convert(rtʗ3)]));
@@ -147,7 +148,7 @@ internal static void composites() {
     });
     var rtʗ4 = rt;
     var tʗ1 = t;
-    @try("funcfield", [GoFunc("composites.func7")] () => {
+    @try("funcfield", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("composites.func7")] () => {
         var rtʗ5 = rtʗ4;
         var f = reflect.MakeFunc(tʗ1.Field(12).Type, [GoFunc("composites.func7.1")] (slice<reflect.Value> @in) => slice<reflect.Value>([reflect.ValueOf(new @file("made")).Convert(rtʗ5)]));
         ref var r = ref heap<rec>(new rec(), out var Ꮡr);
@@ -167,7 +168,7 @@ internal static void composites() {
 
 internal static reflect.Type typeOf<T, Tᴺ>() { return reflect.TypeFor<Tᴺ>(); }
 
-internal static void set<T, Tᴺ>(any v) {
+internal static partial void set<T, Tᴺ>(any v) {
     @try("set", [GoFunc("set[...].func1")] () => {
         var p = reflect.New(reflect.TypeFor<Tᴺ>());
         p.Elem().Set(reflect.ValueOf(v));
@@ -201,7 +202,7 @@ internal static partial void kinds() {
         kind<nint, nint>(reflect.New(at).Interface()), kind<nint, nint>(@new<nint>()), kind<Rd2, Rd2ᴅ>(global::go.golib.DeclaredType.Of(slice<Rd2>([default]), typeof(slice<Rd2ᴅ>))));
 }
 
-internal static void fill() {
+internal static partial void fill() {
     ref var r = ref heap<rec>(new rec(), out var Ꮡr);
     var rv = reflect.ValueOf(Ꮡr).Elem();
     foreach (var i in range(3)) {

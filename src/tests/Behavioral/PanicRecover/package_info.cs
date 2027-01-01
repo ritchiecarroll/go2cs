@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("PanicRecover.go", "PanicRecover.cs", "6oKCgqaCgoKmgoKClIKCgpSCgoIAARaCgoKCgpS0tLTEtoKCxoSAlICUgICUgpSAkg==", "12-16:1;43-60:1;44-58:1.1;66-66:1;68-68:2;70-70:3;73-73:4;75-75:5;76-76:6", "", "36=Invoke/1/1/17", "29:17", "14:37,15:9,37:56,38:13")]
+[assembly: GoPositionMap("PanicRecover.go", "PanicRecover.cs", "+oKCgqaCgoKmgoKClIKCgpSCgoIAARaCgoKCgpS0tLTEtoKCxoSAlICUgICUgpSAkg==", "12-16:1;43-60:1;44-58:1.1;66-66:1;68-68:2;70-70:3;73-73:4;75-75:5;76-76:6", "", "37=Invoke/1/1/17", "30:17", "15:37,16:9,38:98,39:13")]
 // </GoSourcePositionMaps>
 
 namespace go;

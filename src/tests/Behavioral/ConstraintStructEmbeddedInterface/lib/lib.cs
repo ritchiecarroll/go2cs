@@ -73,7 +73,7 @@ internal static ж<Shelf<T, TΔNamer>> Add⁔<T, TΔNamer>(/*this*/ ж<Shelf<T, 
     return Ꮡs;
 }
 
-internal static @string /*r*/ Names⁔<T, TΔNamer>(/*this*/ ref Shelf<T, TΔNamer> s)
+internal static partial @string /*r*/ Names⁔<T, TΔNamer>(/*this*/ ref Shelf<T, TΔNamer> s)
     where TΔNamer : struct, NamerΔshape<T>
 {
     @string r = default;

@@ -12,7 +12,7 @@ partial struct Img {
 
 public static hue.Tint At(this ref Img p) { return p.px; }
 
-internal static void main() {
+internal static partial void main() {
     var p = Ꮡ(new Img(new hue.Shade(L: 0x99, A: 0xff)));
     var got = p.At();
     var want = new hue.Shade(L: 0x99, A: 0xff);

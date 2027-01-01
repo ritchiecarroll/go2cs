@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAwSkJSigoKUpqKCppDqgoCAkqiCgoKAoqiigoKktA==", "30-30:1;38-38:1;44-53:1;45-52:1.1", "", "64=Invoke/1/1/9;65=Invoke/1/1/7")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA0SkJSigoKUpqKCppDqgoCAkqiCgoKAoqiigoKktA==", "30-30:1;38-38:1;44-53:1;45-52:1.1", "", "65=Invoke/1/1/9;66=Invoke/1/1/7")]
 // </GoSourcePositionMaps>
 
 namespace go.ErrorConstraintEmbedAndClosure;
@@ -112,7 +112,7 @@ public static partial class lib_package
 // <MethodForwarders>
 partial class libᴛErrs {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<E, EΔerror>(this ref Errs<E, EΔerror> e, E v) where EΔerror : struct, errorΔshape<E> => lib_package.Add⁔<E, EΔerror>(ref e, v);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Texts<E, EΔerror>(this ref Errs<E, EΔerror> e) where EΔerror : struct, errorΔshape<E> => lib_package.Texts⁔<E, EΔerror>(ref e);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Texts<E, EΔerror>(this ref Errs<E, EΔerror> e) where EΔerror : struct, errorΔshape<E> => lib_package.Texts⁔<E, EΔerror>(ref e);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Find<E, EΔerror>(this ref Errs<E, EΔerror> e, error err) where EΔerror : struct, errorΔshape<E> => lib_package.Find⁔<E, EΔerror>(ref e, err);
 }
 // </MethodForwarders>

@@ -81,7 +81,7 @@ internal static void shapes(@string s, nint n) {
 
 }
 
-internal static void refused(@string sʗp) {
+internal static partial void refused(@string sʗp) {
     ref var s = ref heap(sʗp, out var Ꮡs);
 
     var sᴛ1 = s;

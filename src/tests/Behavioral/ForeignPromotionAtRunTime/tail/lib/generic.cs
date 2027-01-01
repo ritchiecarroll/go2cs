@@ -29,7 +29,7 @@ internal partial interface Try_type<T> /*dyn*/ {
     @string arg(params variadic<T> ʗp);
 }
 
-public static @string /*r*/ Try<T>(any v, T t) { @string r = default; GoFrame ᒐ = default; try {
+public static partial @string /*r*/ Try<T>(any v, T t) { @string r = default; GoFrame ᒐ = default; try {
     t = t.ΔCopy();
 
     defer([GoFunc("Try[...].func1")] () => {

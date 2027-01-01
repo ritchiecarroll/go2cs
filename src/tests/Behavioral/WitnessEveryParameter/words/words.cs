@@ -51,7 +51,7 @@ internal partial interface mix_W<T> /*dyn*/ :
     nint Bits();
 }
 
-internal static nint /*n*/ mix<T, W, TΔWord>(W w, params variadic<T> tsʗp)
+internal static partial nint /*n*/ mix<T, W, TΔWord>(W w, params variadic<T> tsʗp)
     where W : mix_W<T>
     where TΔWord : struct, WordΔshape<T>
 {

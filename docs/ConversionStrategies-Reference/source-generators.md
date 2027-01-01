@@ -518,11 +518,16 @@ on a perf A/B --> Outside the standard library (`callerPathClosureApplies`: the 
 `computeNoInliningClosure` also marks more shapes, because a logging library reads `runtime.Caller` on the far
 side of a call the converter cannot follow:
 
-* **A dynamic-call forwarder**: a function whose own body (not a nested literal) calls an interface method, a function
-  value, a field of function type or a call result (`makesDynamicCall`), unless the body holds an inline barrier
-  (`hasInlineBarrier`: a loop, a switch or type switch, `select`, `defer`, `go` or a function literal). logr's `Logger.Info` calls
+* **A dynamic-call forwarder**: a function, or a function literal, whose own body (not a nested literal) calls an interface
+  method, as a method expression and through a struct that embeds the interface too, a function value, a field of function type or a call result
+  (`makesDynamicCall`). logr's `Logger.Info` calls
   `LogSink.Info` this way; with the JIT inlining `Info` into its caller, klog's `runtime.Caller(depth)` named the
-  caller's caller. Built-in calls, conversions and instantiations of a declared generic function are not dynamic.
+  caller's caller. Built-in calls, conversions and instantiations of a declared generic function are not dynamic. A function that calls
+  a marked literal on the spot, or defers it, is marked as well: .NET reaches the literal through a delegate, whose own call has no mark.
+  <!-- 2027-01-01, C1 (J637; COORD 20270101T101202Z). Before, a body with a loop, a switch, a select, a defer, a go statement or a func literal
+  was left out, as one that the JIT does not inline. With its profile .NET 10.0.15 does: of 30,000 calls, 25,000 to 29,000 named another
+  function. Price, medians of 22 runs: zap 1.28.0 3 to 8 percent faster, zerolog 1.35.1 level but its console writer 2.0 percent slower,
+  client-go 0.37.3 level but resource.MustParse with String 233 to 239 ns, gin 1.13.0 level. Marked functions: client-go 1,323 to 2,585. -->
 * **A caller of a cross-package skip carrier**: a function that calls an imported function which passes its own
   skip parameter to `runtime.Caller`/`runtime.Callers` (`skipCarriers`). zap's `Logger.check` calls
   `stacktrace.Capture(skip)`; the zap package has no `runtime.Caller` user of its own, so nothing

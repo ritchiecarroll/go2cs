@@ -47,7 +47,7 @@ internal static partial void updated(@string label, Action update) {
     fmt.Println(label, counts, (@string)key);
 }
 
-internal static void updatesByBytes() {
+internal static partial void updatesByBytes() {
     updated("spread", [GoFunc("updatesByBytes.func1")] () => {
         var (ᴛ1, ᴛ2) = two();
         var evalᴛ1 = add(ᴛ1, ᴛ2);

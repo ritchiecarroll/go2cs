@@ -71,7 +71,7 @@ partial struct outerWrap {
     /*embed*/ internal wrap wrap;
 }
 
-internal static void promoted(/*[2]*/ ж<array<outerWrap>> Ꮡp, /*[2][2]*/ ж<array<array<outerWrap>>> Ꮡq) {
+internal static partial void promoted(/*[2]*/ ж<array<outerWrap>> Ꮡp, /*[2][2]*/ ж<array<array<outerWrap>>> Ꮡq) {
     ref var p = ref Ꮡp.DerefOrNull();
     ref var q = ref Ꮡq.DerefOrNull();
 
@@ -92,7 +92,7 @@ internal static void promoted(/*[2]*/ ж<array<outerWrap>> Ꮡp, /*[2][2]*/ ж<a
     fmt.Println("promoted", kept == Ꮡp.at<outerWrap>(1).of(outerWrap.Ꮡcounter), p[1].n, q[1][0].n);
 }
 
-internal static void methods(/*[2]*/ ж<array<counter>> Ꮡp, counters d, ж<ж<array<array<counter>>>> Ꮡpp) {
+internal static partial void methods(/*[2]*/ ж<array<counter>> Ꮡp, counters d, ж<ж<array<array<counter>>>> Ꮡpp) {
     ref var p = ref Ꮡp.DerefOrNull();
     ref var pp = ref Ꮡpp.DerefOrNull();
 
@@ -173,7 +173,7 @@ internal static void setSecond(ж<row> p) { (p.at<nint>(1)).Value = 6; }
 
 internal static /*[2][2]*/ ж<array<array<nint>>> get(/*[2][2]*/ ж<array<array<nint>>> p) { return p; }
 
-internal static void main() {
+internal static partial void main() {
     ref var m = ref heap<array<array<nint>>>(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.array(), out var Ꮡm);
     ref var p = ref heap<ж<array<array<nint>>>>(Ꮡm, out var Ꮡp);
     var r = p.at<array<nint>>(1).at<nint>(0);

@@ -10,7 +10,7 @@ using System.Runtime.CompilerServices;
 
 partial class main_package {
 
-internal static error writeRawConn(syscall.RawConn c, slice<byte> b) {
+internal static partial error writeRawConn(syscall.RawConn c, slice<byte> b) {
     ref var operr = ref heap<error>(out var Ꮡoperr);
     var bʗ1 = b;
     var err = c.Write([GoFunc("writeRawConn.func1")] (uintptr s) => {
@@ -25,7 +25,7 @@ internal static error writeRawConn(syscall.RawConn c, slice<byte> b) {
     return operr;
 }
 
-internal static (nint, error) readRawConn(syscall.RawConn c, slice<byte> b) {
+internal static partial (nint, error) readRawConn(syscall.RawConn c, slice<byte> b) {
     ref var operr = ref heap<error>(out var Ꮡoperr);
     nint n = default;
     var bʗ1 = b;
@@ -55,7 +55,7 @@ internal static partial (ж<Δnet.TCPConn>, ж<Δnet.TCPConn>) pair() { GoFrame 
     var accepted = new channel<Δnet.Conn>(1);
     var acceptedʗ1 = accepted;
     var lnʗ1 = ln;
-    goǃ([GoFunc("pair.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("pair.func1")] () => {
         var (c, errΔ1) = lnʗ1.Accept();
         if (errΔ1 != nil) {
             throw panic(fmt.Sprintf("Accept: %v"u8, errΔ1));
@@ -87,7 +87,7 @@ internal static partial @string readFull(ж<Δnet.TCPConn> c, nint n) {
     return (@string)b;
 }
 
-internal static @string rawReadFull(ж<Δnet.TCPConn> c, nint n) {
+internal static partial @string rawReadFull(ж<Δnet.TCPConn> c, nint n) {
     var rc = rawOf(c);
     var got = new slice<byte>(0, n);
     var b = new slice<byte>(n);
@@ -110,7 +110,7 @@ internal static @string rawReadFull(ж<Δnet.TCPConn> c, nint n) {
 internal static partial void step(@string name, Func<@string> body) {
     var done = new channel<@string>(1);
     var doneʗ1 = done;
-    goǃ([GoFunc("step.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("step.func1")] () => {
         doneʗ1.ᐸꟷ(body());
     });
 
@@ -136,7 +136,7 @@ internal static void main() { GoFrame ᒐ = default; try {
 
     var clientʗ2 = client;
     var serverʗ2 = server;
-    step("1 raw write", [GoFunc("main.func1")] () => {
+    step("1 raw write", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
         var err = writeRawConn(rawOf(clientʗ2), slice<byte>("raw hello"u8)); if (err != nil) {
             return "write: "u8 + err.Error();
         }
@@ -145,7 +145,7 @@ internal static void main() { GoFrame ᒐ = default; try {
 
     var clientʗ3 = client;
     var serverʗ3 = server;
-    step("2 raw read", [GoFunc("main.func2")] () => {
+    step("2 raw read", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => {
         var (_, err) = serverʗ3.Write(slice<byte>("plain reply"u8)); if (err != nil) {
             return "write: "u8 + err.Error();
         }
@@ -154,7 +154,7 @@ internal static void main() { GoFrame ᒐ = default; try {
 
     var clientʗ4 = client;
     var serverʗ4 = server;
-    step("3 ordinary after raw", [GoFunc("main.func3")] () => {
+    step("3 ordinary after raw", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => {
         {
             var (_, err) = clientʗ4.Write(slice<byte>("ping"u8)); if (err != nil) {
                 return "client write: "u8 + err.Error();

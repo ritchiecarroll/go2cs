@@ -717,7 +717,7 @@ Roslyn compiles a local function that is never converted to a delegate with a **
 
 A literal that **defers or recovers** is no bar: its frame is an ordinary local of the local function, declared in the local function's own body like any other, so the whole shape stays allocation-free —
 
-<!-- source: src/tests/Behavioral/LocalFunctionEmission/main.cs.target:77-87 -->
+<!-- source: src/tests/Behavioral/LocalFunctionEmission/main.cs.target:78-88 -->
 ```csharp
 [GoFunc("p6.func1")] nint /*r*/ guard(nint n) { nint r = default; GoFrame ᒐ = default; try {
     defer([GoFunc("p6.func1.1")] () => {
@@ -1375,7 +1375,7 @@ Guarded by: `WindowsPointerOutArgument` (Windows; `SyscallN`, `LazyProc.Call` an
 func setName(p *credential, q *uint16) { p.Name = q }
 ```
 
-<!-- source: src/tests/Behavioral/WindowsForeignStructFields/main.cs.target:147 -->
+<!-- source: src/tests/Behavioral/WindowsForeignStructFields/main.cs.target:148 -->
 ```csharp
 internal static void setName(ж<credential> p, ж<uint16> q) { p.Name = q; }
 ```
@@ -1929,7 +1929,7 @@ fmt.Println("var nil:", *(*unsafe.Pointer)(tok) == nil)
 *(*unsafe.Pointer)(tok) = unsafe.Pointer(&b)
 ```
 
-<!-- source: src/tests/Behavioral/ReflectPointerWordView/main.cs.target:36-40 -->
+<!-- source: src/tests/Behavioral/ReflectPointerWordView/main.cs.target:37-41 -->
 ```csharp
 var p = reflect.New(reflect.TypeOf(Ꮡb));
 @unsafe.Pointer tok = p.UnsafePointer();
@@ -3054,7 +3054,7 @@ A fully typed arm can still infer the **wrong** tuple when one of its elements h
 
 A **func value** element marks its arm not-fully-typed too: a func literal, a method value (`timer.Stop`), a named function used as a value (`time.Now`) or an instantiated generic function used as a value (`id[int]`, emitted `id<nint>`) renders as a C# lambda or method group, and neither has a type of its own inside a tuple literal. A method expression (`(*T).Len`) does not count: it renders as a cast to its signature's delegate, which is typed. A literal whose every arm holds one, declared with `:=` and used as a value (so it is not emitted as a local function), has no arm to infer from (CS8917, then CS8130 at each deconstruction). x/time/rate's `(*Limiter).WaitN` has the shape, `newTimer := func(d time.Duration) (<-chan time.Time, func() bool, func()) { …; return timer.C, timer.Stop, func() {} }`, passed on to `lim.wait`:
 
-<!-- source: src/tests/Behavioral/FuncLitTupleResultInfer/main.cs.target:32-38 -->
+<!-- source: src/tests/Behavioral/FuncLitTupleResultInfer/main.cs.target:33-39 -->
 ```csharp
 var mk = [GoFunc("main.func1")] (/*<-*/channel<time.Time>, Func<bool>, Action) (time.Duration d) => {
     var chΔ1 = new channel<time.Time>(1);
@@ -3610,7 +3610,7 @@ underlying type is `*pair`. It is nil-able, reaches `pair`'s fields, converts to
 no methods. The converter emits it in the named pointer's own form, a pointer struct over the underlying pointer,
 at any depth and across packages:
 
-<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:18-26 -->
+<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:19-27 -->
 ```csharp
 partial struct P /*ж<pair>*/;
 
@@ -3629,7 +3629,7 @@ unrelated in C#, so a conversion between two of them, `P2(np)` or `P(q)`, passes
 named pointer is the struct's default (`P np = default;`), which holds no box, and its conversion to the box answers
 that null box, which golib reads as nil, so nil survives the round trip:
 
-<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:97-100 -->
+<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:98-101 -->
 ```csharp
         P np = default;
         var q = new P2((ж<pair>)np);
@@ -5967,7 +5967,7 @@ sees the one form. A pointer receiver takes its box, as `&r.c` gives it:
 ```go
 func (r *St) rStarNested() { p := &(*r).in.x; p.Inc() }
 ```
-<!-- source: src/tests/Behavioral/AddressOfFieldOffExplicitDeref/main.cs.target:33-34 -->
+<!-- source: src/tests/Behavioral/AddressOfFieldOffExplicitDeref/main.cs.target:34-35 -->
 ```csharp
 internal static void rStarNested(this ж<St> Ꮡr) {
     var p = Ꮡr.Ꮡin.Ꮡx;
@@ -5977,7 +5977,7 @@ takes, `q.Ꮡin.Ꮡx`, `q.at(St.Ꮡa, 0)` for `&(*q).a[0]`, `o.p.Ꮡin.Ꮡx` for
 the parenthesized dereference, `&(*(r)).c`. A double pointer keeps its dereference, since `(*pp).c` is
 not `pp.c`:
 
-<!-- source: src/tests/Behavioral/AddressOfFieldOffExplicitDeref/main.cs.target:105 -->
+<!-- source: src/tests/Behavioral/AddressOfFieldOffExplicitDeref/main.cs.target:106 -->
 ```csharp
     var p = (pp).Ꮡc;
 ```
@@ -6077,7 +6077,7 @@ takes the value, so the check is written in words with golib's `nonnil`:
 ```go
 func param(p *node)           { _ = p.v; steps++ }
 ```
-<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/main.cs.target:299-302 -->
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/main.cs.target:300-303 -->
 ```csharp
 internal static void param(ref node p) {
     _ = builtin.nonnil(ref p).v;
@@ -6097,7 +6097,7 @@ does not get it: [Known issues](../KnownIssues.md#a-method-value-of-a-nil-interf
 ```go
 	try("local", func() { f := s.Speak; _ = f })
 ```
-<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/methodvalues.cs.target:82-87 -->
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/methodvalues.cs.target:83-88 -->
 ```csharp
     @try("local", [GoFunc("methodValues.func1")] () => {
         

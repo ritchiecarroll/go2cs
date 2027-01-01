@@ -6,7 +6,7 @@ partial class main_package {
 
 internal static nint addInt(nint a, nint b) { return a + b; }
 
-internal static E foldSlice<S, E>(S s, Func<E, E, E> combine)
+internal static partial E foldSlice<S, E>(S s, Func<E, E, E> combine)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     E acc = builtin.GoZero<E>();
@@ -18,7 +18,7 @@ internal static E foldSlice<S, E>(S s, Func<E, E, E> combine)
 
 internal static bool equalPair<T>(T a, T b) { return AreEqual(a, b); }
 
-internal static bool pairEqual<S1, S2, E1, E2>(S1 s1, S2 s2, Func<E1, E2, bool> eq)
+internal static partial bool pairEqual<S1, S2, E1, E2>(S1 s1, S2 s2, Func<E1, E2, bool> eq)
     where S1 : /* ~[]E1 */ ISlice<E1>, ISupportMake<S1>, ISliceWrap<S1, E1>, new()
     where S2 : /* ~[]E2 */ ISlice<E2>, ISupportMake<S2>, ISliceWrap<S2, E2>, new()
 {
@@ -78,7 +78,7 @@ internal static bool sliceEq<S, E>(S a, S b)
 
 partial struct row /*[]nint*/;
 
-internal static bool rowsEqual(slice<row> a, slice<row> b) {
+internal static partial bool rowsEqual(slice<row> a, slice<row> b) {
     return pairEqual<slice<row>, slice<row>, row, row>(a, b, sliceEq<row, nint>);
 }
 

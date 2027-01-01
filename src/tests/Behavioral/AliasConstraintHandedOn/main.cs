@@ -34,7 +34,7 @@ partial interface wideᴛ1 /*dyn*/ :
 {
 }
 
-internal static @string /*r*/ say<S, SΔspeaker>(slice<S> xs)
+internal static partial @string /*r*/ say<S, SΔspeaker>(slice<S> xs)
     where SΔspeaker : struct, speakerΔshape<S>
 {
     @string r = default;
@@ -44,7 +44,7 @@ internal static @string /*r*/ say<S, SΔspeaker>(slice<S> xs)
     }
     return r;
 }
-internal static @string /*r*/ each<P, PΔperson>(slice<P> ps)
+internal static partial @string /*r*/ each<P, PΔperson>(slice<P> ps)
     where PΔperson : struct, personΔshape<P>
 {
     @string r = default;

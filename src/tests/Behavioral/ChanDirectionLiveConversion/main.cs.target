@@ -10,7 +10,7 @@ internal static partial @string describe(any v) {
     return fmt.Sprintf("%T %v"u8, v, t.ChanDir());
 }
 
-internal static void main() {
+internal static partial void main() {
     var c = new channel<nint>(4);
     var r = c.AsRecvOnly();
     var s = c.AsSendOnly();

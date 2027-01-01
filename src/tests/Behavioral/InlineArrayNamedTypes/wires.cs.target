@@ -20,7 +20,7 @@ internal static @string who(wire.Addr a) {
     return "["u8 + a.String() + "]"u8;
 }
 
-internal static void wires() {
+internal static partial void wires() {
     var b = new slice<byte>(32);
     foreach (var i in range(len(b))) {
         b[i] = (byte)i;

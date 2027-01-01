@@ -54,7 +54,7 @@ internal static Item<T, TΔObject> First⁔<T, TΔObject>(/*this*/ typedInformer
     where TΔObject : struct, ObjectΔshape<T>
 { return new Item<T, TΔObject>(Obj: (s.items.ValueSlot)[0].ΔCopy()); }
 
-internal static @string Names⁔<T, TΔObject>(/*this*/ typedInformer<T, TΔObject> s)
+internal static partial @string Names⁔<T, TΔObject>(/*this*/ typedInformer<T, TΔObject> s)
     where TΔObject : struct, ObjectΔshape<T>
 {
     var names = new slice<@string>(0, len(s.items.ValueSlot));

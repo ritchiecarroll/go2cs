@@ -47,7 +47,7 @@ internal static (lib.I, error) pass() {
 }
 
 internal static @string take(lib.I a, lib.I b) { return lib.CallM(a) + lib.CallM(b); }
-internal static @string /*r*/ many(params ꓸꓸꓸlibꓸI @isʗp) {
+internal static partial @string /*r*/ many(params ꓸꓸꓸlibꓸI @isʗp) {
     @string r = default;
     var @is = @isʗp.sslice();
 
@@ -63,7 +63,7 @@ partial interface J :
     new @string m();
 }
 
-public static void Run() {
+public static partial void Run() {
     ref var u = ref heap<U>(n(), out var Ꮡu);
     fmt.Println(lib.CallM(u), lib.CallM(new UжI(Ꮡu)));
     lib.I i = u;

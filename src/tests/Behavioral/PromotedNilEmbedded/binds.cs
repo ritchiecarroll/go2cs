@@ -78,7 +78,7 @@ internal static Action<nint> ownAfterUse(this ж<outer> Ꮡo) {
     return Ꮡo.m;
 }
 
-internal static void bind(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void bind(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("bind.func1")] () => {
         fmt.Println(name, recover());
     }, ref ᒐ);
@@ -112,7 +112,7 @@ internal static ж<outer> pkgOuter;
 internal static ж<outer> pkgFine = Ꮡ(new outer(new part(40)));
 internal static Func<nint, nint> pkgAdd = pkgFine.of(outer.Ꮡpart).add;
 
-internal static void promotedMethodValues() {
+internal static partial void promotedMethodValues() {
     ж<outer> o = default;
     ж<below> d = default;
     ж<gen<@string>> g = default;
@@ -122,7 +122,7 @@ internal static void promotedMethodValues() {
     var m = new map<@string, ж<outer>>{};
 
     var oʗ1 = o;
-    bind("define", [GoFunc("promotedMethodValues.func1")] () => {
+    bind("define", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("promotedMethodValues.func1")] () => {
         var recvʗ1 = oʗ1.of(outer.Ꮡpart);
         
         var oʗ2 = oʗ1;
@@ -424,7 +424,7 @@ internal static void promotedMethodValues() {
         _ = f;
     });
     var oʗ33 = o;
-    bind("method expression", [GoFunc("promotedMethodValues.func49")] () => {
+    bind("method expression", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("promotedMethodValues.func49")] () => {
         
         var f = ((Action<ж<outer>, nint>)(mainᴛouterᴛpkg.m));
         say("bound");
@@ -432,14 +432,14 @@ internal static void promotedMethodValues() {
     });
 
     var pʗ1 = p;
-    bind("own pointer", [GoFunc("promotedMethodValues.func50")] () => {
+    bind("own pointer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("promotedMethodValues.func50")] () => {
         
         var pʗ2 = pʗ1;
         var f = [GoWrapper("(*part).isNil-fm")] () => pʗ2.isNil();
         fmt.Print(f(), " ");
     });
     var pʗ3 = p;
-    bind("quiet", [GoFunc("promotedMethodValues.func51")] () => {
+    bind("quiet", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("promotedMethodValues.func51")] () => {
         
         var pʗ4 = pʗ3;
         var f = [GoWrapper("(*part).q-fm")] () => pʗ4.q();

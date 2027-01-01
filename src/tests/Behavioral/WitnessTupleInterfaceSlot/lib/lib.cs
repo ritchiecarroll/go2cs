@@ -1,6 +1,7 @@
 namespace go.WitnessTupleInterfaceSlot;
 
 using errors = errors_package;
+using System.Runtime.CompilerServices;
 
 partial class lib_package {
 
@@ -132,13 +133,13 @@ public static partial @string ReachKept<T, TΔReacher>(Func<(T, error)> f, T t)
     return "kept "u8 + TΔReacher.Reach(t) + " "u8 + r.Reach();
 }
 
-public static @string Poll<T, TΔObject>(Source<T> s)
+public static partial @string Poll<T, TΔObject>(Source<T> s)
     where TΔObject : struct, ObjectΔshape<T>
 {
     ref var list = ref heap<Object>(out var Ꮡlist);
     ref var err = ref heap<error>(out var Ꮡerr);
     var sʗ1 = s;
-    [GoFunc("Poll[...].func1")] bool poll() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Poll[...].func1")] bool poll() {
         var (ᴛ19, ᴛ20) = sʗ1.List();
         (Ꮡlist.ValueSlot, Ꮡerr.ValueSlot) = (((any)(ᴛ19).OrTypedNilOf())?._<Object>(), ᴛ20);
         return Ꮡerr.ValueSlot == nil;

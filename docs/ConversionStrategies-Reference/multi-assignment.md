@@ -8,7 +8,7 @@ All right-hand operands in assignment expressions in Go are evaluated before ass
 x, y = y, x+y
 ```
 the equivalent C# code operates as follows:
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs:33 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs:34 -->
 ```csharp
 (x, y) = (y, x + y);
 ```
@@ -52,7 +52,7 @@ A later right-hand side can also reach a written target without naming it. In `x
 ```go
 	x, y := next(), next()
 ```
-<!-- source: src/tests/Behavioral/AssignmentStoreOrder/main.cs.target:34 -->
+<!-- source: src/tests/Behavioral/AssignmentStoreOrder/main.cs.target:35 -->
 ```csharp
     (x, nint y) = (next(), next());
 ```
@@ -563,7 +563,7 @@ flush("callee call")
 
 fmt.Println(mk().add(g()))
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:121-128 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:122-129 -->
 ```csharp
 var evalᴛ1 = pick();
 var (ᴛ1, ᴛ2) = g();
@@ -585,7 +585,7 @@ func() { get().run(two()) },
 …
 func() { get().ptr.show(two()) },
 ```
-<!-- source: src/tests/Behavioral/CalleeValueOrder/main.cs.target:140-180 -->
+<!-- source: src/tests/Behavioral/CalleeValueOrder/main.cs.target:141-181 -->
 ```csharp
 var evalᴛ7 = get().run;
 var (ᴛ9, ᴛ10) = two();
@@ -619,7 +619,7 @@ A `go` or `defer` statement whose own call is the spread evaluates its callee at
 ```go
 defer pickNote()(g())
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:210-211 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:211-212 -->
 ```csharp
 var evalᴛ13 = pickNote();
 defer(ᴛ1 => evalᴛ13(ᴛ1.Item1, ᴛ1.Item2), g(), ref ᒐ);
@@ -713,7 +713,7 @@ Go reads the parentheses of `(*p), y = y, (*p)` as grouping alone. The converter
 ```go
 	(*p), y = y, (*p)
 ```
-<!-- source: src/tests/Behavioral/ParenthesizedTargets/main.cs.target:36 -->
+<!-- source: src/tests/Behavioral/ParenthesizedTargets/main.cs.target:37 -->
 ```csharp
     (p.Value, y) = (y, (p.Value));
 ```

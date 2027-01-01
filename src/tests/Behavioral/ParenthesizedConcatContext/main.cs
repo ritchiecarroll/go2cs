@@ -57,7 +57,7 @@ internal static void main() {
     fmt.Println(elems);
 }
 
-internal static void @catch(Action f) { GoFrame ᒐ = default; try {
+internal static partial void @catch(Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("catch.func1")] () => {
         fmt.Println("recovered:", recover());
     }, ref ᒐ);

@@ -10,7 +10,7 @@ partial struct ptrs {
     public ж<ж<channel/*<-*/<nint>>> Q;
 }
 
-internal static void ptr(@string n, any v) {
+internal static partial void ptr(@string n, any v) {
     var (_, b) = v._<ж<channel<nint>>>(ᐧ);
     var (_, r) = v.AsGoType(typeof(ж<global::go.golib.RecvChanᴅ<nint>>))._<ж</*<-*/channel<nint>>>(ᐧ);
     var (_, s) = v.AsGoType(typeof(ж<global::go.golib.SendChanᴅ<nint>>))._<ж<channel/*<-*/<nint>>>(ᐧ);
@@ -32,7 +32,7 @@ internal static void ptr(@string n, any v) {
     fmt.Printf("%s %t %t %t %s %T %v\n"u8, n, b, r, s, k, v, reflect.TypeOf(v).Elem());
 }
 
-internal static void pointers() {
+internal static partial void pointers() {
     var c = new channel<nint>(1);
     ref var r = ref heap(/*<-*/channel<nint>.RecvOnly, out var Ꮡr);
 

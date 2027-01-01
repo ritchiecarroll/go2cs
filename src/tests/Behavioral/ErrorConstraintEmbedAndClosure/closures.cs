@@ -24,7 +24,7 @@ partial struct valErr {
 
 internal static @string Error(this valErr v) { return v.s; }
 
-internal static bool @in<E>(Func<E> f, any x) {
+internal static partial bool @in<E>(Func<E> f, any x) {
     [GoFunc("in[...].func1")] bool t() {
         var (_, ok) = x._<E>(ᐧ);
         return ok;
@@ -46,7 +46,7 @@ internal static bool /*ok*/ deferred<E>(any x) { bool ok = default; GoFrame ᒐ 
     ok = false;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return ok; }
 
-internal static void closures() {
+internal static partial void closures() {
     var values = slice<any>([Ꮡ(new ptrErr("p")), new valErr("v"), Ꮡ(new valErr("pv")), Ꮡ(new wrapErr(errors.New("e"))), new wrapErr(errors.New("ev")), errors.New("plain"), (nint)7, default, (ж<ptrErr>)nil]);
     foreach (var (i, x) in range(values)) {
         fmt.Println(i, @in<ж<ptrErr>>(default, x), @in<valErr>(default, x), @in<ж<wrapErr>>(default, x), @in<wrapErr>(default, x), @in<error>(default, x));

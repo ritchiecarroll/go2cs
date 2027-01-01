@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -38,7 +39,7 @@ internal static partial void n2() {
 }
 
 internal static partial void n3() {
-    run([GoFunc("n3.func1")] () => {
+    run([MethodImpl(MethodImplOptions.NoInlining), GoFunc("n3.func1")] () => {
         ref var c = ref heap(new counter(), out var Ꮡc);
         [GoFunc("n3.func1.1")] void inner(nint k) {
             Ꮡc.Value.n += k;
@@ -85,7 +86,7 @@ internal static partial void n7() {
 }
 
 internal static partial void n8() {
-    run([GoFunc("n8.func1")] () => {
+    run([MethodImpl(MethodImplOptions.NoInlining), GoFunc("n8.func1")] () => {
         ref var c = ref heap(new counter(), out var Ꮡc);
         var bump = Ꮡc.add;
         bump(2);

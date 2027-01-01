@@ -32,7 +32,7 @@ public partial interface fold_N<N> /*dyn*/ {
     N Add(N _);
 }
 
-internal static N fold<K, N, NΔfold_N>(map<K, N> m, N zero)
+internal static partial N fold<K, N, NΔfold_N>(map<K, N> m, N zero)
     where NΔfold_N : struct, fold_NΔshape<N, N>
 {
     zero = zero.ΔCopy();

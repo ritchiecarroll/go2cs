@@ -54,7 +54,7 @@ internal static @string classifyAny(any x) {
     }}
 }
 
-internal static @string multi(Namer i) {
+internal static partial @string multi(Namer i) {
     switch (i.type()) {
     case ж<T> _:
     case ж<U> _: {

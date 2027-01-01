@@ -270,7 +270,7 @@ internal static partial void run(@string tag, ж<holder> h) {
         fmt.Println("namer made");
         fmt.Println(f());
     });
-    @try("ModeFunc", [GoFunc("run.func9")] () => {
+    @try("ModeFunc", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("run.func9")] () => {
         var f = h.Value.attrs.ModeFunc();
         var (ᴛ5, ᴛ6) = f(9);
         fmt.Println(ᴛ5, ᴛ6);
@@ -310,7 +310,7 @@ internal static partial void run(@string tag, ж<holder> h) {
     @try("Stringer", [GoFunc("run.func20")] () => {
         fmt.Println(h.Value.attrs.OrTypedNil());
     });
-    @try("expression", [GoFunc("run.func21")] () => {
+    @try("expression", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("run.func21")] () => {
         var f = ((Func<ж<Node>, nint, (nint, bool)>)(main_package.Mode));
         var (ᴛ7, ᴛ8) = f(h.Value.attrs, 12);
         fmt.Println(ᴛ7, ᴛ8);

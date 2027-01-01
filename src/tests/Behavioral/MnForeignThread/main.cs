@@ -19,7 +19,7 @@ internal static partial void runForeign(Action f) {
         foreign(f);
         return;
     }
-    goǃ([GoFunc("runForeign.func1")] () => { GoFrame ᒐ = default; try {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("runForeign.func1")] () => { GoFrame ᒐ = default; try {
         runtime.LockOSThread();
         defer(runtime.UnlockOSThread, ref ᒐ);
         f();

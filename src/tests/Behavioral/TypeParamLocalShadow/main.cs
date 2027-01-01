@@ -46,7 +46,7 @@ public static E Sum<E>(slice<E> xs)
     return total;
 }
 
-public static @string Apply<K>(K k) {
+public static partial @string Apply<K>(K k) {
     k = k.ΔCopy();
 
     [GoFunc("Apply[...].func1")] @string f() {
@@ -77,7 +77,7 @@ public static @string Kind<T>(any x, T v) {
     }}
 }
 
-public static @string Forms<K, V>(map<K, V> m, K k) {
+public static partial @string Forms<K, V>(map<K, V> m, K k) {
     k = k.ΔCopy();
 
     @string s = "";

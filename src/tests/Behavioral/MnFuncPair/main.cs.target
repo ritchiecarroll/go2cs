@@ -14,7 +14,7 @@ internal static readonly ж<Δsync.WaitGroup> Ꮡwg = new StaticBox<Δsync.WaitG
 internal static ref Δsync.WaitGroup wg => ref ((StaticBox<Δsync.WaitGroup>)Ꮡwg).ValueSlot;
 internal static slice<nint> results = new slice<nint>(n);
 
-internal static void run(Func<nint> f, nint i) { GoFrame ᒐ = default; try {
+internal static partial void run(Func<nint> f, nint i) { GoFrame ᒐ = default; try {
     defer(Ꮡwg.Done, ref ᒐ);
     ᐸꟷ(ready);
     nint v = f();

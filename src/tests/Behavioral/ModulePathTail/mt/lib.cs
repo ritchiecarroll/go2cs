@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸfmtꓸStringer = variadic<fmt_package.Stringer>;
 
 partial class mt_package {
@@ -18,15 +19,15 @@ internal static nint join(params ꓸꓸꓸfmtꓸStringer allʗp) {
     return len(all);
 }
 
-public static void Run() {
-    var show = [GoFunc("Run.func1")] @string (fmt.Stringer s) => s.String();
+public static partial void Run() {
+    var show = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func1")] @string (fmt.Stringer s) => s.String();
     fmt.Println(apply(show, (label)(@string)"a"));
 
     var byName = new map<@string, fmt.Stringer>{["b"] = ((label)(@string)"b")};
     fmt.Println(byName["b"]);
 
     slice<Action<ж<strings.Builder>, fmt.Stringer>> writers = default;
-    writers = append(writers, [GoFunc("Run.func2")] (ж<strings.Builder> w, fmt.Stringer s) => {
+    writers = append(writers, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func2")] (ж<strings.Builder> w, fmt.Stringer s) => {
         w.WriteString(s.String());
     });
 

@@ -85,7 +85,7 @@ internal static partial int32 Peek⁔(/*this*/ ref Mem m, @unsafe.Pointer p, Fun
     return ~@unsafe.Pointer.To<int32>(p) + ~@unsafe.Pointer.To<int32>(evalᴛ1["last"]);
 }
 
-internal static ж<store.Info> Nest⁔(/*this*/ ref Mem m, Func<Func<store.Info, slice<store.Info>>, map<@string, fs.FileMode>, slice<fs.FileMode>, Func<store.Info>> fn) {
+internal static partial ж<store.Info> Nest⁔(/*this*/ ref Mem m, Func<Func<store.Info, slice<store.Info>>, map<@string, fs.FileMode>, slice<fs.FileMode>, Func<store.Info>> fn) {
     var twice = [GoFunc("(*Mem).Nest.func1")] (store.Info i) => slice<store.Info>([i, new(N: 2 * i.N)]);
     ref var info = ref heap<store.Info>(fn(twice, new map<@string, fs.FileMode>{[m.Text] = 384}, [493, fs.ModeDir])(), out var Ꮡinfo);
     return Ꮡinfo;

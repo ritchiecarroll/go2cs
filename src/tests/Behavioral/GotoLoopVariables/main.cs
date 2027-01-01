@@ -3,6 +3,7 @@ namespace go;
 using errors = errors_package;
 using fmt = fmt_package;
 using Δsync = sync_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -17,7 +18,7 @@ internal static nint inc(this ref cell c) {
     return c.n;
 }
 
-internal static slice<nint> /*out*/ calls(slice<Func<nint>> fs) {
+internal static partial slice<nint> /*out*/ calls(slice<Func<nint>> fs) {
     slice<nint> @out = default;
 
     foreach (var (_, f) in range(fs)) {
@@ -337,7 +338,7 @@ again:
         var cʗ2 = c;
         var f = [GoWrapper("cell.get-fm")] () => recvʗ1.get();
         var fʗ1 = f;
-        defer([GoFunc("outerDefers.func1")] (nint n) => {
+        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("outerDefers.func1")] (nint n) => {
             fmt.Print("lit ", n, fʗ1(), Ꮡc.Value.n, "; ");
         }, i, ref ᒐ);
         Ꮡwg.Add(1);
@@ -423,9 +424,9 @@ spawn:
     }
 }
 
-internal static slice<nint> inLiteral() {
+internal static partial slice<nint> inLiteral() {
     ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
-    func([GoFunc("inLiteral.func1")] () => {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("inLiteral.func1")] () => {
         nint i = 0;
 again:
         {
@@ -481,7 +482,7 @@ again:
     return x;
 }
 
-internal static slice<nint> rangeFunc(Action<Func<nint, bool>> seq) {
+internal static partial slice<nint> rangeFunc(Action<Func<nint, bool>> seq) {
     ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
     nint i = 0;
 again:
@@ -505,7 +506,7 @@ again:
     }
 }
 
-internal static slice<T> /*out*/ gen<T>(slice<T> vs) {
+internal static partial slice<T> /*out*/ gen<T>(slice<T> vs) {
     slice<T> @out = default;
 
     slice<Func<T>> fs = default;
@@ -584,7 +585,7 @@ internal static void main() {
     fmt.Println(inLiteral());
     fmt.Println(loopLabel());
     fmt.Println(uncaptured());
-    fmt.Println(rangeFunc([GoFunc("main.func1")] (Func<nint, bool> y) => {
+    fmt.Println(rangeFunc([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] (Func<nint, bool> y) => {
         _ = y(0) && y(1) && y(2);
     }));
     fmt.Println(gen(slice<@string>(["a", "b"])));

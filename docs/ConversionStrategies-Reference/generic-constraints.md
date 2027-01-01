@@ -779,16 +779,16 @@ func apply[T source[E], S ~[]E, E any](target T, destination *S) func() {
 }
 ```
 
-<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:25-35 -->
+<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:26-36 -->
 ```csharp
-internal static Action apply<T, S, E>(T target, ж<S> destination)
+internal static partial Action apply<T, S, E>(T target, ж<S> destination)
     where T : source<E>
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     target = target.ΔCopy();
 
     assign<S>(destination, S.Wrap(target.Get()));
-    return [GoFunc("apply[...].func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("apply[...].func1")] () => {
         assign<S>(destination, S.Wrap(target.Get()));
     };
 }
@@ -797,7 +797,7 @@ internal static Action apply<T, S, E>(T target, ж<S> destination)
 One element of a tuple that a call returns is wrapped where the tuple is taken apart. `return fetch(s, fail)`, with
 `fetch` returning `([]E, error)` and the function `(S, error)`, is:
 
-<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:90-95 -->
+<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:91-96 -->
 ```csharp
 internal static partial (S, error) forward<S, E>(source<E> s, bool fail)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
@@ -1313,7 +1313,7 @@ func mergeUnique[T keys.Keyed](merged []T, batch *[]T, seen map[keys.Key]bool) [
 
 <!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.cs:14-15 -->
 ```csharp
-internal static slice<T> mergeUnique<T, TΔKeyed>(slice<T> merged, ref slice<T> batch, map<keys.Key, bool> seen)
+internal static partial slice<T> mergeUnique<T, TΔKeyed>(slice<T> merged, ref slice<T> batch, map<keys.Key, bool> seen)
     where TΔKeyed : struct, keysꓸKeyedΔshape<T>
 ```
 
@@ -1352,7 +1352,7 @@ tuple assignment and in a forwarded return alike:
 	return s.List()
 ```
 
-<!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.cs:34-35 -->
+<!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.cs:35-36 -->
 ```csharp
     var (ᴛ3, ᴛ4) = s.List();
     return (((any)(ᴛ3).OrTypedNilOf())?._<Object>(), ᴛ4);
@@ -1395,12 +1395,12 @@ func ObjectNames(objs []api.Object) []string { return names(func() []api.Object 
 
 <!-- source: src/tests/Behavioral/WitnessKeptBody/lib/lib.cs:77-85 -->
 ```csharp
-internal static slice<@string> names<T, TΔObject, TΔcheckꓸObject>(check.ListFunc<T> list)
+internal static partial slice<@string> names<T, TΔObject, TΔcheckꓸObject>(check.ListFunc<T> list)
     where TΔObject : struct, apiꓸObjectΔshape<T>
     where TΔcheckꓸObject : struct, check.apiꓸObjectΔshape<T>
 { return check.Names<T, TΔcheckꓸObject>(list); }
 
-public static slice<@string> ObjectNames(slice<api.Object> objs) {
+public static partial slice<@string> ObjectNames(slice<api.Object> objs) {
     var objsʗ1 = objs;
     return names<api.Object, apiꓸObjectΔshapeOf<api.Object>, check.apiꓸObjectΔshapeOf<api.Object>>([GoFunc("ObjectNames.func1")] () => objsʗ1);
 }
@@ -1453,7 +1453,7 @@ func Hold[S Both](s ...S) *Holder[S] {
 
 <!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/lib/lib.cs:33-39 -->
 ```csharp
-public static ж<Holder<S, SΔLabeler>> Hold<S, SΔBoth, SΔLabeler>(params variadic<S> sʗp)
+public static partial ж<Holder<S, SΔLabeler>> Hold<S, SΔBoth, SΔLabeler>(params variadic<S> sʗp)
     where SΔBoth : struct, BothΔshape<S>
     where SΔLabeler : struct, LabelerΔshape<S>
 {
@@ -1643,9 +1643,9 @@ func total[S Server](v int, ss ...S) (sum int) {
 }
 ```
 
-<!-- source: src/tests/Behavioral/ValueTypeMethodConstraint/main.cs.target:179-190 -->
+<!-- source: src/tests/Behavioral/ValueTypeMethodConstraint/main.cs.target:180-191 -->
 ```csharp
-internal static nint /*sum*/ total<S, SΔServer>(nint v, params variadic<S> ssʗp)
+internal static partial nint /*sum*/ total<S, SΔServer>(nint v, params variadic<S> ssʗp)
     where SΔServer : struct, ServerΔshape<S>
 {
     nint sum = default;
@@ -1662,7 +1662,7 @@ internal static nint /*sum*/ total<S, SΔServer>(nint v, params variadic<S> ssʗ
 value pair, named `E`, `ᴠ` and the interface, and its members call the type's own methods. A package other than `main`
 gives a value type its dynamic witness instead, the one its importers name, so both spell one C# type:
 
-<!-- source: src/tests/Behavioral/ValueTypeMethodConstraint/main.cs.target:233 -->
+<!-- source: src/tests/Behavioral/ValueTypeMethodConstraint/main.cs.target:234 -->
 ```csharp
     fmt.Println(same(h)(2), total<HandlerFunc, HandlerFuncᴠServerΔshape>(3, h, h), total<HandlerFunc, HandlerFuncᴠServerΔshape>(1));
 ```
@@ -2119,12 +2119,12 @@ func Filter[T any, I ~func(func(T) bool)](seq I, keep func(T) bool) I {
 	return func(yield func(T) bool) {
 		for v := range seq {
 ```
-<!-- source: src/tests/Behavioral/ConstraintFuncType/lib/lib.cs:5-10 -->
+<!-- source: src/tests/Behavioral/ConstraintFuncType/lib/lib.cs:7-12 -->
 ```csharp
 public static I Filter<T, I>(I seq, Func<T, bool> keep)
     where I : /* ~func(func(T) bool) */ global::System.Delegate
 {
-    return global::go.golib.GoFuncConversion.As<I>(new Action<Func<T, bool>>([GoFunc("Filter[...].func1")] (Func<T, bool> yield) => {
+    return global::go.golib.GoFuncConversion.As<I>(new Action<Func<T, bool>>([MethodImpl(MethodImplOptions.NoInlining), GoFunc("Filter[...].func1")] (Func<T, bool> yield) => {
         var loopᴛ1 = new golib.RangeFuncLoop();
         try { foreach (var v in range(global::go.golib.GoFuncConversion.As<Action<Func<T, bool>>>(seq), loopᴛ1)) {
 ```
@@ -2157,7 +2157,7 @@ passed for `F` writes, so both take one C# type (`collectSharedAnonTypes`).
 **Several values at once** (`n, f = two()`, with `two() (int, func() int)`) have no expression that holds the one to convert. The
 conversion is written around the call, for an assignment, a declaration, a `return`, an argument list and a form that says `ok`:
 
-<!-- source: src/tests/Behavioral/FuncConstraintForms/several/several.cs:22-22 -->
+<!-- source: src/tests/Behavioral/FuncConstraintForms/several/several.cs:22 -->
 ```csharp
     (n, f) = ((Func<(nint, Func<nint>), (nint, F)>)(ᴛ => (ᴛ.Item1, global::go.golib.GoFuncConversion.As<F>(ᴛ.Item2))))(two());
 ```
@@ -2475,7 +2475,7 @@ fmt.Println(list([]*note{a, b}), list([]word{"p", "q"}))
 
 <!-- source: src/tests/Behavioral/ConstraintAliases/aliaspointer.cs:54-92 -->
 ```csharp
-internal static @string /*out*/ list<T, TΔMessager>(slice<T> items)
+internal static partial @string /*out*/ list<T, TΔMessager>(slice<T> items)
     where TΔMessager : struct, MessagerΔshape<T>
 …
         @out += TΔMessager.Message(item) + ";"u8;
@@ -2525,7 +2525,7 @@ helper converts the tuple, item by item. A nil func stays nil.
 	show(fixedAndVariadic(func(p string, n ...int) (*Local, error) { return &Local{fmt.Sprint(p, n)}, nil }))
 ```
 
-<!-- source: src/tests/Behavioral/FuncResultShapes/main.cs:234-237 -->
+<!-- source: src/tests/Behavioral/FuncResultShapes/main.cs:235-238 -->
 ```csharp
     show(fixedAndVariadic(builtin.widenVariadicResult<@string, nint, (ж<Local>, error), (Backend, error)>([GoFunc("parameters.func6")] (ж<Local>, error) (@string p, params ꓸꓸꓸnint nʗp) => {
         var n = nʗp.slice();
@@ -2639,7 +2639,7 @@ func ReachAssign[T Reacher](f func() (T, error)) string {
 	r, err = f()
 ```
 
-<!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.cs:64-69 -->
+<!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.cs:65-70 -->
 ```csharp
 public static partial @string ReachAssign<T, TΔReacher>(Func<(T, error)> f)
     where TΔReacher : struct, ReacherΔshape<T>
@@ -2962,7 +2962,7 @@ over the interface that `w` holds at that point, and a nil `w` panics there, as 
 ```go
 	f := w.Is
 ```
-<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/methodvalue.cs.target:71-72 -->
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/methodvalue.cs.target:72-73 -->
 ```csharp
     var recvʗ1 = builtin.nonnil(w);
     var f = [GoWrapper("chain[...].Is-fm", TypeArguments = "*go2cs/ParameterizedInterfaceAdapters.node")] (ж<node> p1) => recvʗ1.Is(p1);
@@ -3137,7 +3137,7 @@ func Apply[T fmt.Stringer](x T) string { return T.String(x) }
 
 <!-- source: src/tests/Behavioral/TypeParamMethodExpression/main.cs.target:49-51 -->
 ```csharp
-public static @string Apply<T>(T x)
+public static partial @string Apply<T>(T x)
     where T : fmt.Stringer
 { return ((Func<T, @string>)([GoWrapper("Apply[...].T.String")] (p0) => p0.String()))(x); }
 ```
@@ -3150,7 +3150,7 @@ through the witness. The method expression does the same:
 
 <!-- source: src/tests/Behavioral/TypeParamMethodExpression/main.cs.target:81-83 -->
 ```csharp
-internal static @string First⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
+internal static partial @string First⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
     where TΔStringer : struct, StringerΔshape<T>
 { return ((Func<T, @string>)([GoWrapper("Bag[...].First.T.String")] (p0) => TΔStringer.String(p0)))(b.xs[0]); }
 ```
@@ -4371,17 +4371,17 @@ are not the type's parameters in order, exactly as a local generic's record does
 Each cast names the adapter with the function's own type arguments, the witness included (`TΔObject`, the
 witness of `T cache.Object`):
 
-<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:21 -->
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:22 -->
 ```csharp
     inf.AddHandler(new cache_HandlerFuncsᴠHandler<T, TΔObject>(new cache.HandlerFuncs<T, TΔObject>(
 ```
 
-<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:26 -->
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:27 -->
 ```csharp
     inf.AddHandler(new cache_HandlerFuncsжHandler<T, TΔObject>(Ꮡ(new cache.HandlerFuncs<T, TΔObject>(
 ```
 
-<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:33-37 -->
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:34-38 -->
 ```csharp
 internal static lib.Getter<T> wrap<T>(T v) { return new lib_BoxᴠGetter<T>(new lib.Box<T>(V: v.ΔCopy())); }
 
@@ -4416,7 +4416,7 @@ func deferred[T any](v T) lib.Getter[func() T] {
 These take the same three records and instantiate the same adapters at their own arguments, a func type as
 `Func<T>`:
 
-<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:39-51 -->
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:40-52 -->
 ```csharp
 internal static lib.Getter<slice<T>> nested<T>(T v) { return new lib_BoxᴠGetter<slice<T>>(new lib.Box<slice<T>>(V: [v.ΔCopy()])); }
 
@@ -4606,7 +4606,7 @@ CS0579) and by `TestForeignClosedInstantiationsTakeTheOpenAdapterThroughPromotio
 A generic func type is a delegate, so its values reach an interface through one adapter over the definition. The
 adapter takes the witness arguments the func type itself takes, `type bound[T Module] func(T, int) string` below:
 
-<!-- source: src/tests/Behavioral/WitnessedFuncTypeAdapter/main.cs.target:43-43 -->
+<!-- source: src/tests/Behavioral/WitnessedFuncTypeAdapter/main.cs.target:43 -->
 ```csharp
 { return new boundᴠNamed<T, TΔModule>(f); }
 ```
@@ -4805,7 +4805,7 @@ func sum[T Lener](t T) (int, int) {
 ```
 <!-- source: src/tests/Behavioral/ApproxStringMethodConstraint/main.cs.target:77-85 -->
 ```csharp
-internal static (nint, nint) sum<T>(T t)
+internal static partial (nint, nint) sum<T>(T t)
     where T : Lener<T>, ISlice<nint>, ISupportMake<T>, ISliceWrap<T, nint>, new()
 {
     nint n = 0;
@@ -4850,7 +4850,7 @@ func sumArray[T triple](v T) string {
 ```
 <!-- source: src/tests/Behavioral/UnionMethodConstraint/main.cs.target:22-23 -->
 ```csharp
-internal static @string sumArray<T>(T v)
+internal static partial @string sumArray<T>(T v)
     where T : triple<T>, IArray<nint>, new()
 ```
 <!-- source: src/tests/Behavioral/UnionMethodConstraint/main.go:47-50 -->
@@ -5434,7 +5434,7 @@ func (t *Table[K, T]) Has(k K) bool {
 }
 ```
 C# emitted today:
-<!-- source: src/tests/Behavioral/ArrayTypeArgZeroRefusals/main.cs.target:31-87 -->
+<!-- source: src/tests/Behavioral/ArrayTypeArgZeroRefusals/main.cs.target:32-88 -->
 ```csharp
 public static T Zero<K, T>(this ref Table<K, T> t) {
     T z = builtin.GoZero<T>();

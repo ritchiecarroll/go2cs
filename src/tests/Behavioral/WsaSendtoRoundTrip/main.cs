@@ -13,7 +13,7 @@ internal static void main() {
     fmt.Println("done");
 }
 
-internal static void roundTrip() { GoFrame ᒐ = default; try {
+internal static partial void roundTrip() { GoFrame ᒐ = default; try {
     var (server, err) = Δnet.ListenPacket("udp4", "127.0.0.1:0");
     if (err != nil) {
         fmt.Println("roundtrip: listen failed");
@@ -71,7 +71,7 @@ internal static void roundTrip() { GoFrame ᒐ = default; try {
     fmt.Println("roundtrip: peer port matches sender's own:", peer.Port == mine.Port);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void zeroLengthDatagram() { GoFrame ᒐ = default; try {
+internal static partial void zeroLengthDatagram() { GoFrame ᒐ = default; try {
     var (server, err) = Δnet.ListenPacket("udp4", "127.0.0.1:0");
     if (err != nil) {
         fmt.Println("zerolen: listen failed");

@@ -35,7 +35,7 @@ partial struct point {
     internal nint x, y;
 }
 
-internal static void @catch(@string what, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @catch(@string what, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("catch.func1")] () => {
         var r = recover(); if (r != nil) {
             var (_, isRuntimeError) = r._<runtime.Error>(ᐧ);

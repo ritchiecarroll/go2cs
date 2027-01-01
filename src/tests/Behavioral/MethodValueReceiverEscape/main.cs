@@ -93,7 +93,7 @@ internal static nint directCallStaysUnboxed() {
     return c.n;
 }
 
-internal static nint viaClosure() {
+internal static partial nint viaClosure() {
     ref var c = ref heap<counter>(new counter(n: 60), out var Ꮡc);
     [MethodImpl(MethodImplOptions.NoInlining), GoFunc("viaClosure.func1")] void run() {
         applyInt(Ꮡc.dec, 8, 9);

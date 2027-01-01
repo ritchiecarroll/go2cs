@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using Δsync = sync_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
@@ -241,7 +242,7 @@ internal static nint ofGlobal() { GoFrame ᒐ = default; try {
     return global.c.n * 10 + global.k[1];
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint closureVariable() { GoFrame ᒐ = default; try {
+internal static partial nint closureVariable() { GoFrame ᒐ = default; try {
     var x = new cell(1);
     [GoFunc("closureVariable.func1")] void add() {
         x.n++;
@@ -304,7 +305,7 @@ internal static nint loop() { GoFrame ᒐ = default; try {
     return sum;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint calleeForms(shower s) { GoFrame ᒐ = default; try {
+internal static partial nint calleeForms(shower s) { GoFrame ᒐ = default; try {
     var x = new pair();
     ref var y = ref heap<cell>(new cell(1), out var Ꮡy);
     defer([GoFunc("calleeForms.func1")] (nint a, nint b) => {
@@ -333,19 +334,19 @@ internal static @string /*r*/ nilPointer(ref cell p) { @string r = default; GoFr
     r = "no panic";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
-internal static nint function() { GoFrame ᒐ = default; try {
+internal static partial nint function() { GoFrame ᒐ = default; try {
     var x = new cell(1);
     defer(pick(ref x.n), ref ᒐ);
     return x.n;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint functionVariable() { GoFrame ᒐ = default; try {
+internal static partial nint functionVariable() { GoFrame ᒐ = default; try {
     nint x = 1;
     defer(pick(ref x), ref ᒐ);
     return x;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint functionElement() { GoFrame ᒐ = default; try {
+internal static partial nint functionElement() { GoFrame ᒐ = default; try {
     var x = new nint[]{}.array(3);
     nint i = 1;
     defer(pick(ref x[i]), ref ᒐ);
@@ -353,47 +354,47 @@ internal static nint functionElement() { GoFrame ᒐ = default; try {
     return x[1];
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint functionParameter(cell x) { GoFrame ᒐ = default; try {
+internal static partial nint functionParameter(cell x) { GoFrame ᒐ = default; try {
     defer(pick(ref x.n), ref ᒐ);
     return x.n;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static cell /*x*/ functionResult() { cell x = default; GoFrame ᒐ = default; try {
+internal static partial cell /*x*/ functionResult() { cell x = default; GoFrame ᒐ = default; try {
     defer(pick(ref x.n), ref ᒐ);
     x = new cell(x.n + 1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return x; }
 
-internal static nint functionPointer(ref cell p) { GoFrame ᒐ = default; try {
+internal static partial nint functionPointer(ref cell p) { GoFrame ᒐ = default; try {
     defer(pick(ref builtin.nonnil(ref p).n), ref ᒐ);
     return p.n;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint functionError() { GoFrame ᒐ = default; try {
+internal static partial nint functionError() { GoFrame ᒐ = default; try {
     var x = new cell(1);
     defer(ᴛ0 => ᴛ0(), pickErr(ref x.n), ref ᒐ);
     return x.n;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint functionArgument() { GoFrame ᒐ = default; try {
+internal static partial nint functionArgument() { GoFrame ᒐ = default; try {
     var x = new cell(1);
     defer(pickArg(ref x.n), bump(ref x.n, 2), ref ᒐ);
     return x.n;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint functionMany() { GoFrame ᒐ = default; try {
+internal static partial nint functionMany() { GoFrame ᒐ = default; try {
     var x = new cell(1);
     defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2), pickMany(ref x.n), 3, 4, ref ᒐ);
     return x.n;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint functionKept() { GoFrame ᒐ = default; try {
+internal static partial nint functionKept() { GoFrame ᒐ = default; try {
     ref var x = ref heap<pair>(new pair(), out var Ꮡx);
     defer(keep(Ꮡx.at(pair.Ꮡk, 2)), ref ᒐ);
     x.k[2]++;
     return x.k[2];
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint functionSlice() { GoFrame ᒐ = default; try {
+internal static partial nint functionSlice() { GoFrame ᒐ = default; try {
     ref var x = ref heap<pair>(new pair(), out var Ꮡx);
     defer(first(x.k[1..]), ref ᒐ);
     return x.k[1];
@@ -411,25 +412,25 @@ internal static nint pointerResult() { GoFrame ᒐ = default; try {
     return x.n;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint interfaceResult() { GoFrame ᒐ = default; try {
+internal static partial nint interfaceResult() { GoFrame ᒐ = default; try {
     var x = new cell(1);
     defer(pickShower(ref x.n).with, bump(ref x.n, 2), ref ᒐ);
     return x.n;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint method() { GoFrame ᒐ = default; try {
+internal static partial nint method() { GoFrame ᒐ = default; try {
     var x = new cell(1);
     defer(x.next(), ref ᒐ);
     return x.n;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint methodOfField() { GoFrame ᒐ = default; try {
+internal static partial nint methodOfField() { GoFrame ᒐ = default; try {
     var x = new outer();
     defer(x.c.next(), ref ᒐ);
     return x.c.n;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint methodOfElement() { GoFrame ᒐ = default; try {
+internal static partial nint methodOfElement() { GoFrame ᒐ = default; try {
     var x = new cell[]{}.array(2);
     defer(x[at(1)].next(), ref ᒐ);
     return x[1].n;
@@ -441,7 +442,7 @@ internal static nint methodReceiver() { GoFrame ᒐ = default; try {
     return x.n;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint methodInterface() { GoFrame ᒐ = default; try {
+internal static partial nint methodInterface() { GoFrame ᒐ = default; try {
     ref var x = ref heap<cell>(new cell(1), out var Ꮡx);
     shape s = new cellжshape(Ꮡx);
     var sʗ1 = s;
@@ -449,7 +450,7 @@ internal static nint methodInterface() { GoFrame ᒐ = default; try {
     return x.n;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint index() { GoFrame ᒐ = default; try {
+internal static partial nint index() { GoFrame ᒐ = default; try {
     var x = new cell(1);
     var calls = new map<nint, Action>{[6] = [GoFunc("index.func1")] () => {
         fmt.Println("  six");
@@ -494,33 +495,33 @@ internal static table newTable() {
     });
 }
 
-internal static nint calleeReads() { GoFrame ᒐ = default; try {
+internal static partial nint calleeReads() { GoFrame ᒐ = default; try {
     var x = new cell(1);
     defer(see(x.n), bump(ref x.n, 5), ref ᒐ);
     return x.n;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static /*[3]*/ array<nint> calleeReadsArray() { GoFrame ᒐ = default; try {
+internal static partial /*[3]*/ array<nint> calleeReadsArray() { GoFrame ᒐ = default; try {
     var x = array<nint>([1, 2, 3]);
     defer(see(x[0]), bump(ref x[at(1)], 5), ref ᒐ);
     return x.Clone();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint calleeReadsMethod(table x) { GoFrame ᒐ = default; try {
+internal static partial nint calleeReadsMethod(table x) { GoFrame ᒐ = default; try {
     x = x.ΔClone();
 
     defer(see(x.n), x.up(5), ref ᒐ);
     return x.n;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static (nint, nint) calleeReadsElement() { GoFrame ᒐ = default; try {
+internal static partial (nint, nint) calleeReadsElement() { GoFrame ᒐ = default; try {
     var x = new pair();
     defer(see(x.c.n), bump(ref x.k[at(1)], 5), ref ᒐ);
     defer(x.c.next(), ref ᒐ);
     return (x.k[1], x.c.n);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint calleeOfTable() { GoFrame ᒐ = default; try {
+internal static partial nint calleeOfTable() { GoFrame ᒐ = default; try {
     var x = newTable();
     var evalᴛ1 = at(1);
     defer(x.funcs[evalᴛ1], bump(ref x.n, 5), ref ᒐ);
@@ -530,7 +531,7 @@ internal static nint calleeOfTable() { GoFrame ᒐ = default; try {
     return x.n;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint calleeField() { GoFrame ᒐ = default; try {
+internal static partial nint calleeField() { GoFrame ᒐ = default; try {
     var x = newTable();
     var evalᴛ1 = bump(ref x.n, 5);
     defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2), x.many, evalᴛ1, x.n, ref ᒐ);
@@ -580,14 +581,14 @@ internal static Action trace(ж<store> Ꮡs, @string name) {
     };
 }
 
-internal static @string guardLocal() { GoFrame ᒐ = default; try {
+internal static partial @string guardLocal() { GoFrame ᒐ = default; try {
     ref var s = ref heap(new store(), out var Ꮡs);
     defer(Ꮡs.@lock(), ref ᒐ);
     var evalᴛ1 = Ꮡs.Ꮡmu.TryLock();
     return fmt.Sprint(s.count, evalᴛ1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static @string guardParameter(store pʗp) { GoFrame ᒐ = default; try {
+internal static partial @string guardParameter(store pʗp) { GoFrame ᒐ = default; try {
     ref var p = ref heap(pʗp, out var Ꮡp);
 
     defer(Ꮡp.@lock(), ref ᒐ);
@@ -595,7 +596,7 @@ internal static @string guardParameter(store pʗp) { GoFrame ᒐ = default; try 
     return fmt.Sprint(p.count, evalᴛ1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static store /*kept*/ guardResult() { heap<store>(out var Ꮡkept); GoFrame ᒐ = default; try {
+internal static partial store /*kept*/ guardResult() { heap<store>(out var Ꮡkept); GoFrame ᒐ = default; try {
     ref var kept = ref Ꮡkept.Value;
 
     defer(Ꮡkept.@lock(), ref ᒐ);
@@ -603,7 +604,7 @@ internal static store /*kept*/ guardResult() { heap<store>(out var Ꮡkept); GoF
     kept.count = kept.count * 10 + new map<bool, nint>{[true] = 1, [false] = 2}[evalᴛ1];
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡkept.Value; }
 
-internal static @string guardLoop() { GoFrame ᒐ = default; try {
+internal static partial @string guardLoop() { GoFrame ᒐ = default; try {
     @string seen = "";
     for (nint i = 0; i < 3; i++) {
         ref var each = ref heap(new store(), out var Ꮡeach);
@@ -616,22 +617,22 @@ internal static @string guardLoop() { GoFrame ᒐ = default; try {
     return seen;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static @string guardField() { GoFrame ᒐ = default; try {
+internal static partial @string guardField() { GoFrame ᒐ = default; try {
     ref var field = ref heap(new store(), out var Ꮡfield);
     defer(guard(Ꮡfield.Ꮡmu), ref ᒐ);
     return fmt.Sprint(Ꮡfield.Ꮡmu.TryLock());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static @string guardFree() {
+internal static partial @string guardFree() {
     ref var free = ref heap(new store(), out var Ꮡfree);
-    func([GoFunc("guardFree.func1")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("guardFree.func1")] () => { GoFrame ᒐ = default; try {
         defer(Ꮡfree.@lock(), ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     var evalᴛ1 = Ꮡfree.Ꮡmu.TryLock();
     return fmt.Sprint(free.count, evalᴛ1);
 }
 
-internal static @string guardElement() { GoFrame ᒐ = default; try {
+internal static partial @string guardElement() { GoFrame ᒐ = default; try {
     ref var all = ref heap(new array<store>(2), out var Ꮡall);
     defer(Ꮡall.at<store>(at(1)).@lock(), ref ᒐ);
     var evalᴛ1 = Ꮡall.at<store>(1).Ꮡmu.TryLock();

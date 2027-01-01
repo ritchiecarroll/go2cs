@@ -20,7 +20,7 @@ partial struct Holder<S, SΔLabeler>
     internal slice<S> s;
 }
 
-internal static @string All⁔<S, SΔLabeler>(/*this*/ ref Holder<S, SΔLabeler> h)
+internal static partial @string All⁔<S, SΔLabeler>(/*this*/ ref Holder<S, SΔLabeler> h)
     where SΔLabeler : struct, LabelerΔshape<S>
 {
     @string r = "";
@@ -30,7 +30,7 @@ internal static @string All⁔<S, SΔLabeler>(/*this*/ ref Holder<S, SΔLabeler>
     return r;
 }
 
-public static ж<Holder<S, SΔLabeler>> Hold<S, SΔBoth, SΔLabeler>(params variadic<S> sʗp)
+public static partial ж<Holder<S, SΔLabeler>> Hold<S, SΔBoth, SΔLabeler>(params variadic<S> sʗp)
     where SΔBoth : struct, BothΔshape<S>
     where SΔLabeler : struct, LabelerΔshape<S>
 {
@@ -47,7 +47,7 @@ public static ж<Holder<S, SΔLabeler>> Hold<S, SΔBoth, SΔLabeler>(params vari
     return h;
 }
 
-public static ж<Holder<S, SΔLabeler>> Rehold<S, SΔBoth, SΔLabeler>(params variadic<S> sʗp)
+public static partial ж<Holder<S, SΔLabeler>> Rehold<S, SΔBoth, SΔLabeler>(params variadic<S> sʗp)
     where SΔBoth : struct, BothΔshape<S>
     where SΔLabeler : struct, LabelerΔshape<S>
 {
@@ -56,7 +56,7 @@ public static ж<Holder<S, SΔLabeler>> Rehold<S, SΔBoth, SΔLabeler>(params va
     return Hold<S, SΔBoth, SΔLabeler>(s.ꓸꓸꓸ);
 }
 
-public static any Boxed<S, SΔBoth, SΔLabeler>(params variadic<S> sʗp)
+public static partial any Boxed<S, SΔBoth, SΔLabeler>(params variadic<S> sʗp)
     where SΔBoth : struct, BothΔshape<S>
     where SΔLabeler : struct, LabelerΔshape<S>
 {
@@ -81,12 +81,12 @@ public static ж<Wide<S, SΔBoth, SΔLabeler>> NewWide<S, SΔBoth, SΔLabeler>(p
     return Ꮡ(new Wide<S, SΔBoth, SΔLabeler>(s));
 }
 
-internal static ж<Holder<S, SΔLabeler>> Narrow⁔<S, SΔBoth, SΔLabeler>(/*this*/ ref Wide<S, SΔBoth, SΔLabeler> w)
+internal static partial ж<Holder<S, SΔLabeler>> Narrow⁔<S, SΔBoth, SΔLabeler>(/*this*/ ref Wide<S, SΔBoth, SΔLabeler> w)
     where SΔBoth : struct, BothΔshape<S>
     where SΔLabeler : struct, LabelerΔshape<S>
 { return Hold<S, SΔBoth, SΔLabeler>(w.s.ꓸꓸꓸ); }
 
-internal static nint /*n*/ Sum⁔<S, SΔBoth, SΔLabeler>(/*this*/ ref Wide<S, SΔBoth, SΔLabeler> w)
+internal static partial nint /*n*/ Sum⁔<S, SΔBoth, SΔLabeler>(/*this*/ ref Wide<S, SΔBoth, SΔLabeler> w)
     where SΔBoth : struct, BothΔshape<S>
     where SΔLabeler : struct, LabelerΔshape<S>
 {
@@ -128,7 +128,7 @@ partial struct Item {
 internal static @string Label⁔(/*this*/ ref Item i) { return fmt.Sprint("item", i.N); }
 internal static nint Size⁔(/*this*/ ref Item i) { return i.N; }
 
-public static any Items() { return Hold<ж<Item>, ItemжBothΔshape, ItemжLabelerΔshape>(Ꮡ(new Item(1)), Ꮡ(new Item(2))).OrTypedNil(); }
+public static partial any Items() { return Hold<ж<Item>, ItemжBothΔshape, ItemжLabelerΔshape>(Ꮡ(new Item(1)), Ꮡ(new Item(2))).OrTypedNil(); }
 
 public static ж<Holder<ж<Item>, ItemжLabelerΔshape>> Direct() { return Ꮡ(new Holder<ж<Item>, ItemжLabelerΔshape>(s: [Ꮡ(new Item(7))])); }
 // type Alias[S Labeler] = Holder[S]

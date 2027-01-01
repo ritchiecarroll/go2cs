@@ -21,7 +21,7 @@ internal static nint y = -3;
 internal static count c = -1;
 internal static nuint huge = ((nuint)1 << 63);
 
-internal static void arm(@string @class, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void arm(@string @class, Func<@string> f) { GoFrame ᒐ = default; try {
     if (len(os.Args) > 1 && os.Args[1] != @class) {
         return;
     }

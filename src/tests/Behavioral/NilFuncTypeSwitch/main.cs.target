@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using reflect = reflect_package;
 using typelib = NilFuncTypeSwitch.typelib_package;
 using NilFuncTypeSwitch;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -177,7 +178,7 @@ internal static any build(@string arm, @string kind) {
     return default;
 }
 
-internal static @string which(any a) {
+internal static partial @string which(any a) {
     switch (a.type()) {
     case null: {
         return "nil";
@@ -280,7 +281,7 @@ internal static @string multi(any a) {
     return "other";
 }
 
-internal static @string mixed(any a) {
+internal static partial @string mixed(any a) {
     switch (a.type()) {
     case {} Δv when Δv._<error>(out var v): {
         return "error "u8 + v.Error();
@@ -349,10 +350,10 @@ internal static @string merged(any a) {
         any b = a._<namer>();
         return which(b);
     }),
-    new("ifacesw", [GoFunc("init.func2")] (any a) => which(reflect.ValueOf(a).Interface()))
+    new("ifacesw", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func2")] (any a) => which(reflect.ValueOf(a).Interface()))
 }.slice(); }
 
-internal static void runOne(@string arm, @string kind, probe p) { GoFrame ᒐ = default; try {
+internal static partial void runOne(@string arm, @string kind, probe p) { GoFrame ᒐ = default; try {
     var pʗ1 = p;
     defer([GoFunc("runOne.func1")] () => {
         var r = recover(); if (r != nil) {

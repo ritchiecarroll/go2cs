@@ -443,7 +443,7 @@ internal static nint elemFieldAddrExact(ж<array<cell>> Ꮡp)
     return p[1].x + p[0].x;
 }
 
-internal static void main() {
+internal static partial void main() {
     var n = Ꮡ(new node(v: 7));
     var np = new NodePtr(n);
 

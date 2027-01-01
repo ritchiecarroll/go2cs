@@ -195,7 +195,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     fmt.Println(v._<main_v>());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void show(any v) {
+internal static partial void show(any v) {
     var t = reflect.TypeOf(v);
     fmt.Printf("%T | %s"u8, v, t);
     if (t.Kind() == reflect.Struct) {

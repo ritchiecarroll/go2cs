@@ -70,7 +70,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("fields.go", "fields.cs", "AAgSlKCogrKCgoKCgoK0lIKCgoKCgoKUgoKClIKCgoKCgoKCgoKAkg==", "51-51:1")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABcylLKClKaUlAATCIKUgoKCgoKCgoKCgoKCloKCgsyCgpaCgoKCxoKIgoKCgpaImpaCloiCmoKUiIKUgoKU", "109-115:1;115-121:2", "", "114=OverVal/1/1/6")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABgylLKClKaUlAATCIKUgoKCgoKCgoKCgoKCloKCgsyCgpaCgoKCxoKIgoKCgpaImpaCloiCmoKUiIKUgoKU", "109-115:1;115-121:2", "", "115=OverVal/1/1/6")]
 // </GoSourcePositionMaps>
 
 namespace go;

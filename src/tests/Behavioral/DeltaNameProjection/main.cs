@@ -272,7 +272,7 @@ internal static partial void main() {
         (dbl).OrTypedNilFunc(), (g).OrTypedNilFunc(), (lf).OrTypedNilFunc(), (hf).OrTypedNilFunc(), reflect.TypeOf((g).OrTypedNilFunc()).Name(), reflect.TypeOf((hf).OrTypedNilFunc()).Name());
 }
 
-internal static slice<@string> methodNames(reflect.Type t) {
+internal static partial slice<@string> methodNames(reflect.Type t) {
     slice<@string> names = default;
     foreach (var i in range(t.NumMethod())) {
         names = append(names, t.Method(i).Name);

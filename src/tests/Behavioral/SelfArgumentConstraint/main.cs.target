@@ -54,7 +54,7 @@ internal static sizer<T> asSizer<T, TΔboth>(T x)
     return ((sizer<T>)((both<T>)((any)(x).OrTypedNilOf())?._<both<T>>()));
 }
 
-internal static T /*best*/ largest<T, TΔsizer>(slice<T> xs)
+internal static partial T /*best*/ largest<T, TΔsizer>(slice<T> xs)
     where TΔsizer : struct, sizerΔshape<T, T>
 {
     T best = builtin.GoZero<T>();
@@ -69,7 +69,7 @@ internal static T /*best*/ largest<T, TΔsizer>(slice<T> xs)
     return best;
 }
 
-internal static map<@string, T> byName<T, TΔboth>(params variadic<T> xsʗp)
+internal static partial map<@string, T> byName<T, TΔboth>(params variadic<T> xsʗp)
     where TΔboth : struct, bothΔshape<T, T>
 {
     var xs = xsʗp.sslice();
@@ -98,7 +98,7 @@ internal static ж<list<T, TΔboth>> add<T, TΔboth>(this ж<list<T, TΔboth>> �
     return Ꮡl;
 }
 
-internal static nint /*n*/ total<T, TΔboth>(this ref list<T, TΔboth> l)
+internal static partial nint /*n*/ total<T, TΔboth>(this ref list<T, TΔboth> l)
     where TΔboth : struct, bothΔshape<T, T>
 {
     nint n = default;

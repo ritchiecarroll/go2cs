@@ -217,7 +217,7 @@ func TestGoFrameLayoutOpensOnTheSignatureAndClosesOnOneLine(t *testing.T) {
 	}
 
 	want := map[string]string{
-		"@try": `internal static void @try(@string name, Action register) { GoFrame ᒐ = default; try {
+		"@try": `internal static partial void @try(@string name, Action register) { GoFrame ᒐ = default; try {
     // try's trailing comment
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
@@ -283,7 +283,7 @@ func TestGoFrameLayoutOpensOnTheSignatureAndClosesOnOneLine(t *testing.T) {
     /* defer c.mu.Unlock() */ ᒐd1 = true; // released on every return
     c.n--;
 ` + tail("", "if (ᒐd1) Ꮡc.Ꮡmu.Unlock(); ", ""),
-		"literals": `internal static nint /*total*/ literals() { nint total = default; GoFrame ᒐ = default; try {
+		"literals": `internal static partial nint /*total*/ literals() { nint total = default; GoFrame ᒐ = default; try {
     defer([GoFunc("literals.func1")] () => {
         total++;
     }, ref ᒐ);
@@ -299,8 +299,8 @@ func TestGoFrameLayoutOpensOnTheSignatureAndClosesOnOneLine(t *testing.T) {
     ` + tail("", "", " ᒐdone1: return n;") + `
     total = f();
 ` + tail("", "", " return total;"),
-		// argument forwards to run, which calls its func parameter, so both take the NoInlining partial
-		// (callerInliningAnalysis.go, THE DYNAMIC-CALL FORWARDER): the frame layout is unchanged.
+		// argument forwards to run, which calls its func parameter, as try and literals call a function value: all take
+		// the NoInlining partial (callerInliningAnalysis.go, THE DYNAMIC-CALL FORWARDER). The frame layout is unchanged.
 		"argument": `internal static partial void argument() {
     run([GoFunc("argument.func1")] () => { GoFrame ᒐ = default; try {
         defer(() => fmt.Println("argument"), ref ᒐ);

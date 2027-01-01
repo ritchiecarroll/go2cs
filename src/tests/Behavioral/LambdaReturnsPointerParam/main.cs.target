@@ -28,7 +28,7 @@ internal static ж<item> passthrough(ж<item> it) {
     return it;
 }
 
-internal static void main() {
+internal static partial void main() {
     slice<entry> table = default;
     var a = Ꮡ(new item(name: "alpha"));
     var b = Ꮡ(new item(name: "beta"));

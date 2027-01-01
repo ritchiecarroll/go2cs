@@ -40,7 +40,7 @@ partial struct pair {
 
 partial struct PWSTR /*ж<uint16>*/;
 
-internal static void pointerParameters(ж<syscall.LazyProc> enumSystemLocalesW, ж<syscall.LazyProc> enumTimeFormatsEx) {
+internal static partial void pointerParameters(ж<syscall.LazyProc> enumSystemLocalesW, ж<syscall.LazyProc> enumTimeFormatsEx) {
     enumSystemLocalesW.Call(syscall.NewCallback([GoFunc("pointerParameters.func1")] uintptr (ж<uint16> name) => {
         fmt.Println("text:", name != nil, name != nil && name.Value != 0);
         return (uintptr)(0);

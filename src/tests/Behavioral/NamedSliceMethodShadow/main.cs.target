@@ -104,7 +104,7 @@ public static nint Len(this NearArr a) {
 partial struct Capacity /*[]@string*/;
 partial struct Length /*[2]nint*/;
 
-internal static void main() {
+internal static partial void main() {
     var s = new Stack(new nint[]{10, 20, 30, 40, 50}.slice());
     var t = s.Slice(1, 3);
     fmt.Println("Slice:", t, len(t), cap(t));

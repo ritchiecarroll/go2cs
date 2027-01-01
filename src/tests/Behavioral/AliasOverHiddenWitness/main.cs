@@ -15,7 +15,7 @@ partial struct command {
     internal libꓸStringFlag name;
 }
 
-internal static void set(lib.Flag f, params ꓸꓸꓸstring valuesʗp) {
+internal static partial void set(lib.Flag f, params ꓸꓸꓸstring valuesʗp) {
     var values = valuesʗp.sslice();
 
     foreach (var (_, v) in range(values)) {
@@ -46,7 +46,7 @@ internal static @string kind(lib.Flag f) {
     return "other";
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var c = ref heap<command>(new command(
         flags: [new lib_FlagBaseжFlag<@string, AliasOverHiddenWitness.lib_package.StringConfig, AliasOverHiddenWitness.lib_package.stringValue, AliasOverHiddenWitness.lib_package.ValueCreatorΔshapeOf<AliasOverHiddenWitness.lib_package.stringValue, @string, AliasOverHiddenWitness.lib_package.StringConfig>>(Ꮡ(new lib.FlagBase<@string, lib.StringConfig, lib.stringValue, lib.ValueCreatorΔshapeOf<lib.stringValue, @string, lib.StringConfig>>(Name: "name", Value: "you", Config: new lib.StringConfig(TrimSpace: true)))), new lib_FlagBaseжFlag<nint, AliasOverHiddenWitness.lib_package.IntegerConfig, AliasOverHiddenWitness.lib_package.intValue<nint>, AliasOverHiddenWitness.lib_package.ValueCreatorΔshapeDyn<AliasOverHiddenWitness.lib_package.intValue<nint>, nint, AliasOverHiddenWitness.lib_package.IntegerConfig>>(Ꮡ(new lib.FlagBase<nint, lib.IntegerConfig, lib.intValue<nint>, lib.ValueCreatorΔshapeDyn<lib.intValue<nint>, nint, lib.IntegerConfig>>(Name: "times", Value: 1))), new lib_FlagBaseжFlag<int8, AliasOverHiddenWitness.lib_package.IntegerConfig, AliasOverHiddenWitness.lib_package.intValue<int8>, AliasOverHiddenWitness.lib_package.ValueCreatorΔshapeDyn<AliasOverHiddenWitness.lib_package.intValue<int8>, int8, AliasOverHiddenWitness.lib_package.IntegerConfig>>(Ꮡ(new lib.FlagBase<int8, lib.IntegerConfig, lib.intValue<int8>, lib.ValueCreatorΔshapeDyn<lib.intValue<int8>, int8, lib.IntegerConfig>>(Name: "small", Config: new lib.IntegerConfig(Base: 16)))), new lib_FlagBaseжFlag<slice<@string>, AliasOverHiddenWitness.lib_package.StringConfig, libꓸStringSlice, AliasOverHiddenWitness.lib_package.ValueCreatorΔshapeDyn<libꓸStringSlice, slice<@string>, AliasOverHiddenWitness.lib_package.StringConfig>>(Ꮡ(new lib.FlagBase<slice<@string>, lib.StringConfig, libꓸStringSlice, lib.ValueCreatorΔshapeDyn<libꓸStringSlice, slice<@string>, lib.StringConfig>>(Name: "tag", Value: ["none"])))
         ],

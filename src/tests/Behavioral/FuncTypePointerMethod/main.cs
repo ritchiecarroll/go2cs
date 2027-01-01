@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -11,7 +12,7 @@ public static void Wrap(this ж<Counter> Ꮡc, nint add) {
 
     var old = c;
     var oldʗ1 = old;
-    c = [GoFunc("(*Counter).Wrap.func1")] () => oldʗ1() + add;
+    c = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Counter).Wrap.func1")] () => oldʗ1() + add;
 }
 
 public static partial nint Value(this Counter c) { return c(); }
@@ -73,7 +74,7 @@ internal static void viaDeref(ж<Counter> p) {
     p.nilcheck().Wrap(3);
 }
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     ref var c = ref heap<Counter>(out var Ꮡc);
 
     c = one;
@@ -114,7 +115,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     var or = ((Func<ж<Counter>, nint, nint>)([GoWrapper("(*Counter).Or")] (p0, p1) => main_package.Or(builtin.panicwrapRecv(p0, "value method main.Counter.Or called using nil *Counter pointer").ValueSlot, p1)));
     fmt.Println("method expressions of a nil func:", ((Func<Counter, nint, nint>)(main_package.Or))(none, 10), ((Func<ж<Counter>, nint, nint>)([GoWrapper("(*Counter).Or")] (p0, p1) => main_package.Or(builtin.panicwrapRecv(p0, "value method main.Counter.Or called using nil *Counter pointer").ValueSlot, p1)))(Ꮡnone, 11), or(Ꮡnone, 12), or(Ꮡc, 13));
     var orʗ1 = or;
-    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("main.func1.1")] () => {
             fmt.Println("of a nil pointer:", recover());
         }, ref ᒐ);
@@ -128,7 +129,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     inc();
     fmt.Println("closure:", c());
 
-    defer([GoFunc("main.func3")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => {
         fmt.Println("deferred read:", Ꮡc.ValueSlot());
     }, ref ᒐ);
     defer(Ꮡc.Wrap, (nint)7, ref ᒐ);

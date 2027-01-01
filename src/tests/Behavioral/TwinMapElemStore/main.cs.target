@@ -50,7 +50,7 @@ internal static void ptrParam(ref B p) {
     B.ᏑN(ref p)[k] += 2;
 }
 
-internal static void ptrRepointed(ж<B> p) {
+internal static partial void ptrRepointed(ж<B> p) {
     var q = p;
     var qʗ1 = q;
     [GoFunc("ptrRepointed.func1")] void f() {
@@ -60,7 +60,7 @@ internal static void ptrRepointed(ж<B> p) {
     f();
 }
 
-internal static void ptrCaptured(ж<B> p) {
+internal static partial void ptrCaptured(ж<B> p) {
     [GoFunc("ptrCaptured.func1")] void f() {
         B.ᏑM(ref p.Value)["s"] = new A(Tag: 17);
         B.ᏑN(ref p.Value)[k]++;
@@ -93,7 +93,7 @@ internal static void show(@string label, B b) {
     fmt.Println(label, keys, b.N[k]);
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var b = ref heap<B>(newB(), out var Ꮡb);
     B.ᏑM(ref b)["a"] = new A(Tag: 1);
     B.ᏑN(ref b)[k] += 5;

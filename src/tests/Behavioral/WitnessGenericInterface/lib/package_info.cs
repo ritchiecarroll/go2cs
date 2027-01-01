@@ -172,7 +172,7 @@ partial class libᴛHandlerFunc {
     [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void OnAdd<T>(this HandlerFunc<T> f, T o) => lib_package.OnAdd⁔<T>(f, o);
 }
 partial class libᴛHandlers {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint All<T, TΔObject>(this Handlers<T, TΔObject> s, T o) where TΔObject : struct, ObjectΔshape<T> => lib_package.All⁔<T, TΔObject>(s, o);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint All<T, TΔObject>(this Handlers<T, TΔObject> s, T o) where TΔObject : struct, ObjectΔshape<T> => lib_package.All⁔<T, TΔObject>(s, o);
 }
 partial class libᴛInformer {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void SetHandler<T, TΔObject>(this ref Informer<T, TΔObject> i, Handler<T> h) where TΔObject : struct, ObjectΔshape<T> => lib_package.SetHandler⁔<T, TΔObject>(ref i, h);
@@ -184,13 +184,13 @@ partial class libᴛMade {
 partial class libᴛMem {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void OnAdd<T, TΔObject>(this ref Mem<T, TΔObject> m, T o) where TΔObject : struct, ObjectΔshape<T> => lib_package.OnAdd⁔<T, TΔObject>(ref m, o);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<T> List<T, TΔObject>(this ref Mem<T, TΔObject> m) where TΔObject : struct, ObjectΔshape<T> => lib_package.List⁔<T, TΔObject>(ref m);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (T found, bool ok) Get<T, TΔObject>(this ref Mem<T, TΔObject> m, @string name) where TΔObject : struct, ObjectΔshape<T> => lib_package.Get⁔<T, TΔObject>(ref m, name);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static (T found, bool ok) Get<T, TΔObject>(this ref Mem<T, TΔObject> m, @string name) where TΔObject : struct, ObjectΔshape<T> => lib_package.Get⁔<T, TΔObject>(ref m, name);
 }
 partial class libᴛPrinters {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> /*out*/ Print<T, TΔStringer>(this Printers<T, TΔStringer> p, T v) where TΔStringer : struct, fmtꓸStringerΔshape<T> => lib_package.Print⁔<T, TΔStringer>(p, v);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static slice<@string> /*out*/ Print<T, TΔStringer>(this Printers<T, TΔStringer> p, T v) where TΔStringer : struct, fmtꓸStringerΔshape<T> => lib_package.Print⁔<T, TΔStringer>(p, v);
 }
 partial class libᴛSinks {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint /*sum*/ Put<T, TΔSink_T>(this ref Sinks<T, TΔSink_T> s, T o) where TΔSink_T : struct, Sink_TΔshape<T> => lib_package.Put⁔<T, TΔSink_T>(ref s, o);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint /*sum*/ Put<T, TΔSink_T>(this ref Sinks<T, TΔSink_T> s, T o) where TΔSink_T : struct, Sink_TΔshape<T> => lib_package.Put⁔<T, TΔSink_T>(ref s, o);
 }
 partial class libᴛTin {
     [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Name<T, TΔObject>(this ref Tin<T, TΔObject> b) where TΔObject : struct, ObjectΔshape<T> => lib_package.Name⁔<T, TΔObject>(ref b);

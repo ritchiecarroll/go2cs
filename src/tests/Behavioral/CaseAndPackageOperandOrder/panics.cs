@@ -18,7 +18,7 @@ internal static nint use(params ꓸꓸꓸany aʗp) {
 
 internal static nint add(nint a, nint b) { return a + b; }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         fmt.Println(name, recover());
     }, ref ᒐ);

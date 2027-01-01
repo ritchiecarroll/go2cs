@@ -47,7 +47,7 @@ internal static partial void qagain(Action f) { GoFrame ᒐ = default; try {
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void qgeneric<T>(T v, Action<T> f) { GoFrame ᒐ = default; try {
+internal static partial void qgeneric<T>(T v, Action<T> f) { GoFrame ᒐ = default; try {
     v = v.ΔCopy();
 
     defer([GoFunc("qgeneric[...].func1")] () => {
@@ -113,7 +113,7 @@ internal static partial void panicPaths() {
         });
     });
     var sʗ10 = s;
-    pkind("past a generic function", [GoFunc("panicPaths.func6")] () => {
+    pkind("past a generic function", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("panicPaths.func6")] () => {
         qgeneric<ж<qstore>>(sʗ10, qcond);
     });
     var sʗ11 = s;

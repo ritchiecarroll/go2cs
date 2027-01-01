@@ -360,7 +360,7 @@ func TestInitScopeDropsTheBlockWhenNoNameCollides(t *testing.T) {
 
     return 0;
 }`,
-		"dropTypeSwitch": `internal static nint dropTypeSwitch(any x) {
+		"dropTypeSwitch": `internal static partial nint dropTypeSwitch(any x) {
     var y = x;
     switch (y.type()) {
     case {} Δv when Δv._<A>(out var v): {

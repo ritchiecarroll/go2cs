@@ -193,7 +193,7 @@ public static ж<Acc<T>> Add<T>(this ж<Acc<T>> Ꮡa, T v)
     return Ꮡa;
 }
 
-internal static any boxed<T>()
+internal static partial any boxed<T>()
     where T : /* Complex */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, new()
 {
     [GoFunc("boxed[...].func1")] T f() => builtin.ConvertToType<T>(1);

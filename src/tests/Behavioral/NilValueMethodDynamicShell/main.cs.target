@@ -49,7 +49,7 @@ partial interface namer {
     @string Name();
 }
 
-internal static void @try(@string label, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string label, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%s: panic: %v\n"u8, label, r);

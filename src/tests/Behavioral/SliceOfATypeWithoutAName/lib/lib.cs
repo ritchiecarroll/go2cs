@@ -65,7 +65,7 @@ public static slice<box<T>> /*r*/ Boxes<T>(params variadic<T> vsʗp) {
     return r;
 }
 
-public static @string /*r*/ Join<T, TΔNamer>(slice<T> s)
+public static partial @string /*r*/ Join<T, TΔNamer>(slice<T> s)
     where TΔNamer : struct, NamerΔshape<T>
 {
     @string r = default;
@@ -76,7 +76,7 @@ public static @string /*r*/ Join<T, TΔNamer>(slice<T> s)
     return r;
 }
 
-public static @string Many<T, TΔNamer>(params variadic<T> sʗp)
+public static partial @string Many<T, TΔNamer>(params variadic<T> sʗp)
     where TΔNamer : struct, NamerΔshape<T>
 {
     var s = sʗp.slice();
@@ -92,7 +92,7 @@ public static void Fill<T>(slice<T> s, T x) {
     }
 }
 
-public static @string /*r*/ Loop<T, TΔNamer>(slice<T> s, Action<nint> f)
+public static partial @string /*r*/ Loop<T, TΔNamer>(slice<T> s, Action<nint> f)
     where TΔNamer : struct, NamerΔshape<T>
 {
     @string r = default;

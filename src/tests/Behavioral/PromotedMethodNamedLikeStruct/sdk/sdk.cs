@@ -104,7 +104,7 @@ internal partial interface Hidden_byValue /*dyn*/ {
     @string Read();
 }
 
-public static slice<@string> Hidden() {
+public static partial slice<@string> Hidden() {
     ref var m = ref heap<mixed>(new mixed(new reads(new inner(new source("a"))), 1), out var Ꮡm);
     Hidden_byValue byValue = m, byAddress = new mixedжHidden_byValue(Ꮡm);
     m.inner.reader = new source("b");

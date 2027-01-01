@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using Δsync = sync_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸany = variadic<any>;
 using ꓸꓸꓸnint = variadic<nint>;
 using ꓸꓸꓸoption = variadic<main_package.option>;
@@ -65,7 +66,7 @@ internal static (ж<slice<nint>>, Func<slice<nint>>) returned(params ꓸꓸꓸni
     return (Ꮡvals, [GoFunc("returned.func1")] () => Ꮡvals.ValueSlot);
 }
 
-internal static void inClosure(params ꓸꓸꓸnint valsʗp) {
+internal static partial void inClosure(params ꓸꓸꓸnint valsʗp) {
     ref var vals = ref heap(valsʗp.slice(), out var Ꮡvals);
 
     [GoFunc("inClosure.func1")] void add(nint n) {
@@ -79,7 +80,7 @@ internal static void inClosure(params ꓸꓸꓸnint valsʗp) {
     fmt.Println("in a closure", vals);
 }
 
-internal static void redefined(params ꓸꓸꓸnint valsʗp) {
+internal static partial void redefined(params ꓸꓸꓸnint valsʗp) {
     ref var vals = ref heap(valsʗp.slice(), out var Ꮡvals);
 
     [GoFunc("redefined.func1")] void add(nint n) {
@@ -177,7 +178,7 @@ internal static void reverse<T>(ref slice<T> p) {
     return vals;
 }; }
 
-internal static void literals(params ꓸꓸꓸnint valsʗp) {
+internal static partial void literals(params ꓸꓸꓸnint valsʗp) {
     var vals = valsʗp.slice();
 
     [GoFunc("literals.func1")] void inner(params ꓸꓸꓸnint valsΔ1ʗp) {
@@ -188,7 +189,7 @@ internal static void literals(params ꓸꓸꓸnint valsʗp) {
     }
     inner(vals.ꓸꓸꓸ);
     inner();
-    ((Actionꓸꓸꓸ<@string>)([GoFunc("literals.func2")] (params ꓸꓸꓸstring @paramsʗp) => {
+    ((Actionꓸꓸꓸ<@string>)([MethodImpl(MethodImplOptions.NoInlining), GoFunc("literals.func2")] (params ꓸꓸꓸstring @paramsʗp) => {
         ref var @params = ref heap(@paramsʗp.slice(), out var Ꮡparams);
         [GoFunc("literals.func2.1")] void push(@string s) {
             var p = Ꮡparams;

@@ -40,7 +40,7 @@ internal static uint64 /*n*/ count(ref metrics.Float64Histogram h) {
     return n;
 }
 
-internal static void main() {
+internal static partial void main() {
     for (nint i = 0; i < 64; i++) {
         keep = append(keep, new slice<byte>((1 << 20)));
     }

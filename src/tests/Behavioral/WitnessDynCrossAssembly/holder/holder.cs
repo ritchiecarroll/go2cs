@@ -15,7 +15,7 @@ internal static void Put⁔<T, TΔObject>(/*this*/ ref Cache<T, TΔObject> c, T 
     where TΔObject : struct, decl.ObjectΔshape<T>
 { c.s.Add(t); }
 
-internal static slice<@string> Names⁔<T, TΔObject>(/*this*/ ref Cache<T, TΔObject> c)
+internal static partial slice<@string> Names⁔<T, TΔObject>(/*this*/ ref Cache<T, TΔObject> c)
     where TΔObject : struct, decl.ObjectΔshape<T>
 { return c.s.Names(); }
 

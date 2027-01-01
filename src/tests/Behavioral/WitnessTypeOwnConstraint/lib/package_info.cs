@@ -195,17 +195,17 @@ partial class libᴛBox {
 partial class libᴛCursor {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (T, nint) Selected<T, TΔHasID>(this ref Cursor<T, TΔHasID> c) where TΔHasID : struct, HasIDΔshape<T> => lib_package.Selected⁔<T, TΔHasID>(ref c);
     [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string SelectedID<T, TΔHasID>(this ref Cursor<T, TΔHasID> c) where TΔHasID : struct, HasIDΔshape<T> => lib_package.SelectedID⁔<T, TΔHasID>(ref c);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint index, bool found) Find<T, TΔHasID>(this ref Cursor<T, TΔHasID> c, Func<T, bool> want) where TΔHasID : struct, HasIDΔshape<T> => lib_package.Find⁔<T, TΔHasID>(ref c, want);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static (nint index, bool found) Find<T, TΔHasID>(this ref Cursor<T, TΔHasID> c, Func<T, bool> want) where TΔHasID : struct, HasIDΔshape<T> => lib_package.Find⁔<T, TΔHasID>(ref c, want);
 }
 partial class libᴛFilteredList {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool IsFiltering<T, TΔHasID>(this ref FilteredList<T, TΔHasID> l) where TΔHasID : struct, HasIDΔshape<T> => lib_package.IsFiltering⁔<T, TΔHasID>(ref l);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<T> Items<T, TΔHasID>(this ref FilteredList<T, TΔHasID> l) where TΔHasID : struct, HasIDΔshape<T> => lib_package.Items⁔<T, TΔHasID>(ref l);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static slice<T> Items<T, TΔHasID>(this ref FilteredList<T, TΔHasID> l) where TΔHasID : struct, HasIDΔshape<T> => lib_package.Items⁔<T, TΔHasID>(ref l);
 }
 partial class libᴛHidden {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Count(this ref Hidden h) => lib_package.Count⁔(ref h);
 }
 partial class libᴛHolder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string All<S, SΔLabeler>(this ref Holder<S, SΔLabeler> h) where SΔLabeler : struct, LabelerΔshape<S> => lib_package.All⁔<S, SΔLabeler>(ref h);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string All<S, SΔLabeler>(this ref Holder<S, SΔLabeler> h) where SΔLabeler : struct, LabelerΔshape<S> => lib_package.All⁔<S, SΔLabeler>(ref h);
 }
 partial class libᴛItem {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Label(this ref Item i) => lib_package.Label⁔(ref i);
@@ -218,22 +218,22 @@ partial class libᴛShelf {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Holder<S, SΔLabeler>> Get<S, SΔBoth, SΔLabeler>(this Shelf<S, SΔBoth, SΔLabeler> s, @string k) where SΔBoth : struct, BothΔshape<S> where SΔLabeler : struct, LabelerΔshape<S> => lib_package.Get⁔<S, SΔBoth, SΔLabeler>(s, k);
 }
 partial class libᴛWide {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Holder<S, SΔLabeler>> Narrow<S, SΔBoth, SΔLabeler>(this ref Wide<S, SΔBoth, SΔLabeler> w) where SΔBoth : struct, BothΔshape<S> where SΔLabeler : struct, LabelerΔshape<S> => lib_package.Narrow⁔<S, SΔBoth, SΔLabeler>(ref w);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint /*n*/ Sum<S, SΔBoth, SΔLabeler>(this ref Wide<S, SΔBoth, SΔLabeler> w) where SΔBoth : struct, BothΔshape<S> where SΔLabeler : struct, LabelerΔshape<S> => lib_package.Sum⁔<S, SΔBoth, SΔLabeler>(ref w);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static ж<Holder<S, SΔLabeler>> Narrow<S, SΔBoth, SΔLabeler>(this ref Wide<S, SΔBoth, SΔLabeler> w) where SΔBoth : struct, BothΔshape<S> where SΔLabeler : struct, LabelerΔshape<S> => lib_package.Narrow⁔<S, SΔBoth, SΔLabeler>(ref w);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint /*n*/ Sum<S, SΔBoth, SΔLabeler>(this ref Wide<S, SΔBoth, SΔLabeler> w) where SΔBoth : struct, BothΔshape<S> where SΔLabeler : struct, LabelerΔshape<S> => lib_package.Sum⁔<S, SΔBoth, SΔLabeler>(ref w);
 }
 partial class libᴛYard {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Total<S, SΔBoth, SΔnarrow>(this Yard<S, SΔBoth, SΔnarrow> y) where SΔBoth : struct, BothΔshape<S> where SΔnarrow : struct, narrowΔshape<S> => lib_package.Total⁔<S, SΔBoth, SΔnarrow>(y);
 }
 partial class libᴛheap {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string /*r*/ all<S, SΔheap_S>(this heap<S, SΔheap_S> p) where SΔheap_S : struct, heap_SΔshape<S> => lib_package.all⁔<S, SΔheap_S>(p);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string /*r*/ all<S, SΔheap_S>(this heap<S, SΔheap_S> p) where SΔheap_S : struct, heap_SΔshape<S> => lib_package.all⁔<S, SΔheap_S>(p);
 }
 partial class libᴛpile {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint /*n*/ Total<S, SΔnarrow>(this ref pile<S, SΔnarrow> p) where SΔnarrow : struct, narrowΔshape<S> => lib_package.Total⁔<S, SΔnarrow>(ref p);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint /*n*/ Total<S, SΔnarrow>(this ref pile<S, SΔnarrow> p) where SΔnarrow : struct, narrowΔshape<S> => lib_package.Total⁔<S, SΔnarrow>(ref p);
 }
 partial class libᴛsecret {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string ID(this ref secret s) => lib_package.ID⁔(ref s);
 }
 partial class libᴛstack {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint /*n*/ Total<S, SΔstack_S>(this ref stack<S, SΔstack_S> p) where SΔstack_S : struct, stack_SΔshape<S> => lib_package.Total⁔<S, SΔstack_S>(ref p);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint /*n*/ Total<S, SΔstack_S>(this ref stack<S, SΔstack_S> p) where SΔstack_S : struct, stack_SΔshape<S> => lib_package.Total⁔<S, SΔstack_S>(ref p);
 }
 // </MethodForwarders>

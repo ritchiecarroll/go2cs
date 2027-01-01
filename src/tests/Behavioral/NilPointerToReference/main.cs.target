@@ -2,6 +2,7 @@ namespace go;
 
 using errors = errors_package;
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸstring = variadic<@string>;
 
 partial class main_package {
@@ -31,8 +32,8 @@ internal static ж<slice<@string>> find(bool ok) {
     return Ꮡ(slice<@string>(["found"]));
 }
 
-internal static void @try(@string what, Action f) { GoFrame ᒐ = default; try {
-    defer([GoFunc("try.func1")] () => {
+internal static partial void @try(@string what, Action f) { GoFrame ᒐ = default; try {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("try.func1")] () => {
         var r = recover();
         var (e, ok) = r._<error>(ᐧ); if (ok) {
             r = e.Error();
@@ -62,7 +63,7 @@ internal static void set(ж<slice<@string>> Ꮡp, params ꓸꓸꓸstring vʗp) {
     p = v;
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var o = ref heap<options>(new options(names: nil, other: nil, limit: nil, err: nil, any: nil, next: nil, call: nil, @in: nil, named: default), out var Ꮡo);
     ref var z = ref heap(new options(), out var Ꮡz);
 
@@ -135,7 +136,7 @@ internal static void main() {
         oʗ15.call.ValueSlot = [GoFunc("main.func17.1")] @string () => "called";
     });
     var oʗ16 = o;
-    @try("func call", [GoFunc("main.func18")] () => {
+    @try("func call", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func18")] () => {
         fmt.Println(oʗ16.call.ValueSlot());
     });
     var oʗ17 = o;

@@ -36,7 +36,7 @@ public static @string ViaWrite(this ж<T> Ꮡt) {
 
 public static nint ViaN(this ж<T> Ꮡt) { return Ꮡt.N(); }
 
-internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panicked:", r);

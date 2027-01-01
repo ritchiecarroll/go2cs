@@ -21,7 +21,7 @@ internal partial struct untypedConstArm_holder /*dyn*/ {
     internal partialName name;
 }
 
-internal static void untypedConstArm() {
+internal static partial void untypedConstArm() {
     ref var s = ref heap<partialName>((partialName)(@string)"a.b", out var Ꮡs);
     fmt.Println(s.fullName(), ((partialName)(@string)".x.y").fullName());
 

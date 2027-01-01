@@ -87,7 +87,7 @@ internal static ж<baseDecimal<T, TΔbaseDecimal_T>> newDecimal<T, TΔbaseDecima
     return a;
 }
 
-internal static T /*t*/ Total⁔<T, TΔbaseDecimal_T>(/*this*/ ref baseDecimal<T, TΔbaseDecimal_T> a)
+internal static partial T /*t*/ Total⁔<T, TΔbaseDecimal_T>(/*this*/ ref baseDecimal<T, TΔbaseDecimal_T> a)
     where T : /* kinds.Decimals = Dec32 | Dec128 */ new()
     where TΔbaseDecimal_T : struct, baseDecimal_TΔshape<T, T>
 {
@@ -114,7 +114,7 @@ public partial interface equal_type<T> /*dyn*/ :
     // Derived operators: none
 }
 
-internal static bool equal<T, TΔbaseDecimal_T>(ref baseDecimal<T, TΔbaseDecimal_T> l, ref baseDecimal<T, TΔbaseDecimal_T> r)
+internal static partial bool equal<T, TΔbaseDecimal_T>(ref baseDecimal<T, TΔbaseDecimal_T> l, ref baseDecimal<T, TΔbaseDecimal_T> r)
     where T : /* kinds.Decimals = Dec32 | Dec128 */ new()
     where TΔbaseDecimal_T : struct, baseDecimal_TΔshape<T, T>
 {
@@ -233,7 +233,7 @@ public partial interface Items_S<ΔT> /*dyn*/ {
     @string Name();
 }
 
-public static @string Items<S, E, SΔItems_S>(S s)
+public static partial @string Items<S, E, SΔItems_S>(S s)
     where S : /* interface{~[]E} */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
     where SΔItems_S : struct, Items_SΔshape<S>
 {
@@ -329,7 +329,7 @@ internal static void Add⁔<T, TΔcounted>(/*this*/ ref Tally<T, TΔcounted> t, 
     where TΔcounted : struct, countedΔshape<T>
 { t.all = append(t.all, v); }
 
-internal static T /*n*/ Total⁔<T, TΔcounted>(/*this*/ ref Tally<T, TΔcounted> t)
+internal static partial T /*n*/ Total⁔<T, TΔcounted>(/*this*/ ref Tally<T, TΔcounted> t)
     where T : /* whole */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
     where TΔcounted : struct, countedΔshape<T>
 {

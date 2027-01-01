@@ -10,7 +10,7 @@ partial struct box {
 
 internal static nint g;
 
-internal static (nint, nint) local() {
+internal static partial (nint, nint) local() {
     nint r = 1;
     [GoFunc("local.func1")] nint setR() {
         r = 10;
@@ -20,7 +20,7 @@ internal static (nint, nint) local() {
     return (r, evalᴛ1);
 }
 
-internal static (nint, nint) global() {
+internal static partial (nint, nint) global() {
     g = 1;
     [GoFunc("global.func1")] nint setG() {
         g = 10;
@@ -30,7 +30,7 @@ internal static (nint, nint) global() {
     return (g, evalᴛ1);
 }
 
-internal static (nint, nint) field(ж<box> Ꮡb) {
+internal static partial (nint, nint) field(ж<box> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     [GoFunc("field.func1")] nint setF() {
@@ -41,7 +41,7 @@ internal static (nint, nint) field(ж<box> Ꮡb) {
     return (b.f, evalᴛ1);
 }
 
-internal static (nint a, nint b) named() {
+internal static partial (nint a, nint b) named() {
     nint a = default;
 
     a = 1;

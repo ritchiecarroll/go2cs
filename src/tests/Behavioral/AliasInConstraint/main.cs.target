@@ -49,7 +49,7 @@ partial interface Own<ΔT> /*operators = Sum, Arithmetic, Integer, Comparable, O
     new @string Show();
 }
 
-public static @string /*r*/ Shows<S>(slice<S> xs)
+public static partial @string /*r*/ Shows<S>(slice<S> xs)
     where S : Shower
 {
     @string r = default;
@@ -60,7 +60,7 @@ public static @string /*r*/ Shows<S>(slice<S> xs)
     return r;
 }
 
-public static @string Showns<S>(slice<S> xs)
+public static partial @string Showns<S>(slice<S> xs)
     where S : Shown
 { return Shows(xs); }
 public static partial @string Boths<S>(slice<S> xs)
@@ -69,13 +69,13 @@ public static partial @string Boths<S>(slice<S> xs)
 public static @string Deeps<S>(slice<S> xs)
     where S : Deep
 { return Shows(xs) + Boths(xs); }
-public static @string Others<S>(slice<S> xs)
+public static partial @string Others<S>(slice<S> xs)
     where S : Other
 { return Shows(xs); }
-public static @string Thirds<S>(slice<S> xs)
+public static partial @string Thirds<S>(slice<S> xs)
     where S : Third
 { return Shows(xs); }
-public static @string Foreigns<S>(slice<S> xs)
+public static partial @string Foreigns<S>(slice<S> xs)
     where S : Foreign
 { return Shows(xs); }
 public static partial @string Extras<S>(slice<S> xs)

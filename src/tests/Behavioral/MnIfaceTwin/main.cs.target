@@ -6,6 +6,7 @@ using reflect = reflect_package;
 using strconv = strconv_package;
 using Δsync = sync_package;
 using time = time_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -68,7 +69,7 @@ internal static partial nint drive(Parker p, nint n, time.Duration hold) {
     for (nint i = 0; i < n; i++) {
         Ꮡwg.Add(1);
         var resultsʗ1 = results;
-        goǃ([GoFunc("drive.func1")] () => { GoFrame ᒐ = default; try {
+        goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("drive.func1")] () => { GoFrame ᒐ = default; try {
             defer(Ꮡwg.Done, ref ᒐ);
             resultsʗ1.ᐸꟷ(p.Park(hold));
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });

@@ -26,7 +26,7 @@ internal static nint next() {
     return i;
 }
 
-internal static void main() {
+internal static partial void main() {
     nint x = default, y = default;
     ref var k = ref heap(new nint(), out var Ꮡk);
     k = 3;

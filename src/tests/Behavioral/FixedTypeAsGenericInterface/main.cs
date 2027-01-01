@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using lib = FixedTypeAsGenericInterface.lib_package;
 using FixedTypeAsGenericInterface;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -95,7 +96,7 @@ internal partial struct assign_s<T> /*dyn*/ {
     internal Option<T> o;
 }
 
-internal static Option<T> /*o*/ assign<T>() {
+internal static partial Option<T> /*o*/ assign<T>() {
     Option<T> o = default;
 
     o = new SomeᴠOption<nint, T>(new Some<nint>(7));
@@ -110,7 +111,7 @@ internal static Option<T> /*o*/ assign<T>() {
     return o;
 }
 internal static partial @string take<T>(Option<T> o) { return o.Name(); }
-internal static @string deferred<T>() {
+internal static partial @string deferred<T>() {
     [GoFunc("deferred[...].func1")] Option<T> f() => new SomeᴠOption<nint, T>(new Some<nint>(5));
     return f().Name();
 }
@@ -124,7 +125,7 @@ internal static Option<T> get<T>(this holder<T> h) { return new SomeᴠOption<@s
 
 internal static (Getter<@string, A>, Option<B>) two<A, B>(A a, B b) { return (new PairᴠGetter<nint, A, @string>(new Pair<nint, A>(1, a.ΔCopy())), new SomeᴠOption<A, B>(new Some<A>(a.ΔCopy()))); }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(inst<@string>().Name(), instPtr<nint>().Name(), instOwn<@string>((@string)"x").Name(), instBoth<nint>(5).Name(), none<bool>().Name());
     fmt.Println(one<@string>().Get(), pair<@string>((@string)"k").Get(), pairK<float64>(2.5D).Get());
     fmt.Println(foreign<nint>().Name(), foreignIf<nint>().Name(), foreignBoth<@string>().Name());
@@ -163,7 +164,7 @@ internal static void main() {
     var (g1, o1) = two<@string, nint>((@string)"a", 2);
     fmt.Println(g1.Get(), o1.Name());
     var npʗ1 = np;
-    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("main.func1.1")] () => {
             fmt.Println("recovered", recover() != nil);
         }, ref ᒐ);

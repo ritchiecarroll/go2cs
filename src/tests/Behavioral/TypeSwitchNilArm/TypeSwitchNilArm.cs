@@ -56,7 +56,7 @@ internal static @string mixed(any x) {
     return "none";
 }
 
-internal static @string reassign(error err) {
+internal static partial @string reassign(error err) {
     switch (err.type()) {
     case null: {
         var v = err;

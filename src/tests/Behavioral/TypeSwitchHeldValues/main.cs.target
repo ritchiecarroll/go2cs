@@ -48,7 +48,7 @@ public static @string Error(this ж<Node> Ꮡn) { return "node "u8 + Ꮡn.String
 public static @string String(this Name n) { return "name "u8 + ((@string)n); }
 public static @string String(this Hook h) { return "a hook"; }
 
-internal static @string find(any v) {
+internal static partial @string find(any v) {
     switch (v.type()) {
     case null: {
         return "nil";
@@ -137,8 +137,8 @@ internal static @string find(any v) {
     return "none";
 }
 
-internal static @string through(fmt.Stringer s) { return find(s); }
-internal static @string failed(error e) { return find(e); }
+internal static partial @string through(fmt.Stringer s) { return find(s); }
+internal static partial @string failed(error e) { return find(e); }
 internal static @string both(error e) {
     any v = e;
     Empty m = v;

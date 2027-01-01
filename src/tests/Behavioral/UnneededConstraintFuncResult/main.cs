@@ -78,7 +78,7 @@ internal partial struct hold_type<E> /*dyn*/ {
     public E V;
 }
 
-internal static slice<any> /*out*/ hold<E>(Func<E> f) {
+internal static partial slice<any> /*out*/ hold<E>(Func<E> f) {
     slice<any> @out = default;
 
     var xs = slice<E>([f(), f()]);
@@ -119,7 +119,7 @@ internal static @string Error(this ref other _) { return "other"; }
 
 internal static @string nested<E>(Func<E> f) { return typeOf<E, E>(f) + "|"u8 + lib.Zero(f); }
 
-internal static void main() {
+internal static partial void main() {
     var a = Ꮡ(new APIError("x"));
     var aʗ1 = a;
     var mk = [GoFunc("main.func1")] () => aʗ1;

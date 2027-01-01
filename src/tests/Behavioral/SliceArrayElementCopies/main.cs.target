@@ -283,7 +283,7 @@ internal static void handedOutArms() {
     fmt.Println("returned and boxed:", c.Clone(), d);
 }
 
-internal static void swapArms() {
+internal static partial void swapArms() {
     var rows = GoReflect.WithElemDims(new array<nint>[]{array<nint>([3, 1]), array<nint>([1, 2]), array<nint>([2, 3])}.slice(), 2);
     var (r0, p2) = (rows[0][..], Ꮡ(rows, 2));
     var rowsʗ1 = rows;

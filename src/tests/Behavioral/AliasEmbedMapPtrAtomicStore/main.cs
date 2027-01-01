@@ -47,7 +47,7 @@ partial struct belowPointerDesc {
     /*embed*/ internal pointerDesc pointerDesc;
 }
 
-internal static @string describeThroughPointer(libꓸExtensionDescriptor d) {
+internal static partial @string describeThroughPointer(libꓸExtensionDescriptor d) {
     var p = Ꮡ(new pointerDesc(Ꮡ(new innerDesc(d)), 1));
     var forms = array<lib.FieldDescriptor>([new pointerDescжFieldDescriptor(p), p.Value, new belowPointerDesc(p.Value), new belowPointerDescжFieldDescriptor(Ꮡ(new belowPointerDesc(p.Value)))]);
     p.ExtensionDescriptor = new lib.Field(N: d.Number() + 1, Text: "set");

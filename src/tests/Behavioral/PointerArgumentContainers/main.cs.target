@@ -222,7 +222,7 @@ internal static partial any sent<T, TΔnamer>(T x)
     return ᐸꟷ(c);
 }
 
-internal static any /*r*/ panicked<T, TΔnamer>(T x)
+internal static partial any /*r*/ panicked<T, TΔnamer>(T x)
     where TΔnamer : struct, namerΔshape<T> { any r = default; GoFrame ᒐ = default; try
 {
     x = x.ΔCopy();
@@ -235,7 +235,7 @@ internal static any /*r*/ panicked<T, TΔnamer>(T x)
     throw panic(xs);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
-internal static any closure<T, TΔnamer>(T x)
+internal static partial any closure<T, TΔnamer>(T x)
     where TΔnamer : struct, namerΔshape<T>
 {
     x = x.ΔCopy();
@@ -291,7 +291,7 @@ internal static partial bool compare<T, TΔnamer>(T x, any a)
     return AreEqual(a, ((any)array<T>([x])));
 }
 
-internal static @string typeSwitch<T, TΔnamer>(T x, any a)
+internal static partial @string typeSwitch<T, TΔnamer>(T x, any a)
     where TΔnamer : struct, namerΔshape<T>
 {
     switch (a.type()) {
@@ -336,7 +336,7 @@ internal static partial (@string, bool) mine<T, TΔnamer>(any a)
     }
     return (TΔnamer.Name(t), true);
 }
-internal static (nint n, bool ok) varOf<T, TΔnamer>(any a)
+internal static partial (nint n, bool ok) varOf<T, TΔnamer>(any a)
     where TΔnamer : struct, namerΔshape<T>
 {
     nint n = default;

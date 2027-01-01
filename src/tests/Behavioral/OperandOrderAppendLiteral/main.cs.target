@@ -2,6 +2,7 @@ namespace go;
 
 using errors = errors_package;
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
@@ -83,7 +84,7 @@ internal static partial byte setByte() {
     return 77;
 }
 
-internal static void appends() {
+internal static partial void appends() {
     [GoFunc("appends.func1")] void line(@string name, slice<any> values) {
         fmt.Println("append", name, values);
         reset();
@@ -147,8 +148,8 @@ internal static partial slice<T> elements<T>(map<@string, T> first, Func<T> last
     return append(slice<T>([]), first["k", builtin.GoZero<T>].ΔCopy(), evalᴛ1);
 }
 
-internal static void interfaces() {
-    [GoFunc("interfaces.func1")] void line(@string name, slice<speaker> values) {
+internal static partial void interfaces() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("interfaces.func1")] void line(@string name, slice<speaker> values) {
         fmt.Print("speakers ", name, ":");
 
         foreach (var (_, value) in range(values)) {
@@ -344,7 +345,7 @@ partial struct holder {
     internal Func<(any, any)> pick;
 }
 
-internal static (nint, error) results(this holder h) {
+internal static partial (nint, error) results(this holder h) {
     var (a, b) = func([GoFunc("holder.results.func1")] (any, error) () => {
         return (text[0], setError());
     })();
@@ -354,7 +355,7 @@ internal static (nint, error) results(this holder h) {
     return (0, default);
 }
 
-internal static void main() {
+internal static partial void main() {
     appends();
     interfaces();
     literals();

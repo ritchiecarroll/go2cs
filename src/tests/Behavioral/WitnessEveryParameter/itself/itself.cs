@@ -34,7 +34,7 @@ internal partial interface sum_PT<T, PT> /*dyn*/ {
     nint Val();
 }
 
-internal static nint sum<T, PTΔsum_PT>(ж<T> Ꮡp)
+internal static partial nint sum<T, PTΔsum_PT>(ж<T> Ꮡp)
     /* where PT : sum_PT<T, PT> (erased: PT renders as ж<T>) */
     where PTΔsum_PT : struct, sum_PTΔshape<ж<T>, T, ж<T>>
 {
@@ -55,7 +55,7 @@ partial interface Linked<T, PT> {
     void Each(Action<PT> _);
 }
 
-internal static nint /*n*/ join<T, PTΔLinked>(ж<T> a, ж<T> b)
+internal static partial nint /*n*/ join<T, PTΔLinked>(ж<T> a, ж<T> b)
     /* where PT : Linked[T, *T] (erased: PT renders as ж<T>) */
     where PTΔLinked : struct, LinkedΔshape<ж<T>, T, ж<T>>
 {
@@ -75,7 +75,7 @@ internal static nint /*n*/ join<T, PTΔLinked>(ж<T> a, ж<T> b)
     return n;
 }
 
-internal static slice<ж<T>> fresh<T, PTΔLinked>(nint n)
+internal static partial slice<ж<T>> fresh<T, PTΔLinked>(nint n)
     /* where PT : Linked[T, *T] (erased: PT renders as ж<T>) */
     where PTΔLinked : struct, LinkedΔshape<ж<T>, T, ж<T>>
 {
@@ -103,7 +103,7 @@ partial struct list<T, PTΔlist_PT>
     internal ж<T> head;
 }
 
-internal static nint /*n*/ Len⁔<T, PTΔlist_PT>(/*this*/ list<T, PTΔlist_PT> l)
+internal static partial nint /*n*/ Len⁔<T, PTΔlist_PT>(/*this*/ list<T, PTΔlist_PT> l)
     /* where PT : list_PT<T, PT> (erased: PT renders as ж<T>) */
     where PTΔlist_PT : struct, list_PTΔshape<ж<T>, T, ж<T>>
 {

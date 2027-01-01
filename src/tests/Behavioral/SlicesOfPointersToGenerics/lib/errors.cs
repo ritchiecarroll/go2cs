@@ -2,7 +2,7 @@ namespace go.SlicesOfPointersToGenerics;
 
 partial class lib_package {
 
-public static @string /*r*/ Texts<E, EΔerror>(slice<E> es)
+public static partial @string /*r*/ Texts<E, EΔerror>(slice<E> es)
     where EΔerror : struct, errorΔshape<E>
 {
     @string r = default;

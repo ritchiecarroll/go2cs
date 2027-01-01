@@ -42,7 +42,7 @@ public static partial @string Exp(any v) {
     return p.m();
 }
 
-public static @string Sw(any v) {
+public static partial @string Sw(any v) {
     switch (v.type()) {
     case {} Δx when Δx._<Lit_type>(out var x): {
         return x.m();

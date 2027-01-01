@@ -121,7 +121,7 @@ public static Named<B> AsB<A, B>(@string s) { return new pairжNamed<A, B, B>(�
 public static Named<A> VAsA<A, B>(@string s) { return new vpairᴠNamed<A, B, A>(new vpair<A, B>(s)); }
 public static Named<B> VAsB<A, B>(@string s) { return new vpairᴠNamed<A, B, B>(new vpair<A, B>(s)); }
 
-internal static void adapters() {
+internal static partial void adapters() {
     foreach (var (_, o) in range(slice<Option<@string>>([someInt<@string>(), someStr<@string>(), someT<@string>((@string)"x"), valsInt<@string>(), fnInt<@string>()]))) {
         fmt.Printf("%s %T\n"u8, o.Name(), o);
     }

@@ -52,7 +52,7 @@ internal static @string classify(shape v) {
     }}
 }
 
-internal static @string classifyMulti(shape v) {
+internal static partial @string classifyMulti(shape v) {
     switch (v.type()) {
     case ж<circle> _:
     case ж<square> _: {

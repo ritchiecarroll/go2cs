@@ -55,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("LocalFuncTypeDeclarations.go", "LocalFuncTypeDeclarations.cs", "ACsmggAAIICAkoKCgoKCgICSgoKCAAsKgpQACQaClAAJBqKGpoKCggAIBpTcgoSCgICSggAMBoKMABAGgoiCgoKUlOaihpKClJC0goKUgoCAkoL6goSCABQU1JSCgoKCgoKCgoKC", "36-36:1;37-37:2;37-37:2.1;42-42:3;54-54:1;60-60:1;66-66:1;99-99:1;107-107:1;109-114:2;122-127:1;126-126:1.1;133-133:2;143-143:1;160-160:1;161-161:2;162-162:3", "", "127=Invoke/1/1/7")]
+[assembly: GoPositionMap("LocalFuncTypeDeclarations.go", "LocalFuncTypeDeclarations.cs", "ACwmggAAIICAkoKCgoKCgICSgoKCAAsKgpQACQaClAAJBqKGpoKCggAIBpTcgoSCgICSggAMBoKMABAGgoiCgoKUlOaihpKClJC0goKUgoCAkoL6goSCABQU1JSCgoKCgoKCgoKC", "36-36:1;37-37:2;37-37:2.1;42-42:3;54-54:1;60-60:1;66-66:1;99-99:1;107-107:1;109-114:2;122-127:1;126-126:1.1;133-133:2;143-143:1;160-160:1;161-161:2;162-162:3", "", "128=Invoke/1/1/7")]
 // </GoSourcePositionMaps>
 
 namespace go;

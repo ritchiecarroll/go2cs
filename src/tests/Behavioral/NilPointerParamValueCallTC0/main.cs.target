@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -30,7 +31,7 @@ internal static @string alsoField(ж<T> Ꮡp) {
     return s + " "u8 + fmt.Sprint(p.n);
 }
 
-internal static @string inClosure(ж<T> p) {
+internal static partial @string inClosure(ж<T> p) {
     [GoFunc("inClosure.func1")] @string f() => p.Hello();
     return f();
 }
@@ -55,7 +56,7 @@ internal static @string ptrParam(ж<T> Ꮡp) {
     return p.PtrHello();
 }
 
-internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panicked:", r);
@@ -71,7 +72,7 @@ internal static void main() {
     var pʗ2 = p;
     @try("parameter, also reads a field", [GoFunc("main.func2")] () => alsoField(pʗ2));
     var pʗ3 = p;
-    @try("parameter captured by a closure", [GoFunc("main.func3")] () => inClosure(pʗ3));
+    @try("parameter captured by a closure", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => inClosure(pʗ3));
     var pʗ4 = p;
     @try("parameter escapes", [GoFunc("main.func4")] () => escapes(pʗ4));
     var pʗ5 = p;
@@ -87,7 +88,7 @@ internal static void main() {
     var qʗ2 = q;
     @try("non-nil, also reads a field", [GoFunc("main.func9")] () => alsoField(qʗ2));
     var qʗ3 = q;
-    @try("non-nil, closure", [GoFunc("main.func10")] () => inClosure(qʗ3));
+    @try("non-nil, closure", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func10")] () => inClosure(qʗ3));
     var qʗ4 = q;
     @try("non-nil, escapes", [GoFunc("main.func11")] () => escapes(qʗ4));
     var qʗ5 = q;

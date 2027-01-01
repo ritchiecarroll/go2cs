@@ -142,6 +142,10 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 				if callsRuntimeCaller(info, literal.lit.Body) || skipCarriers.calledFromAnotherPackage(info, pkg, literal.lit.Body) {
 					callerUsers[literal] = true
 				}
+
+				if makesDynamicCall(info, literal.lit.Body) {
+					dynamicForwarders = append(dynamicForwarders, literal)
+				}
 			}
 		}
 
@@ -191,7 +195,7 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 				}
 
 				if !(fn.Recv == nil && fn.Name.Name == "init") {
-					if makesDynamicCall(info, fn.Body) && !hasInlineBarrier(fn.Body) {
+					if makesDynamicCall(info, fn.Body) {
 						dynamicForwarders = append(dynamicForwarders, obj)
 					}
 
@@ -381,13 +385,52 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 	// Logger.Info guards, then forwards through l.sink.Info, and the LogSink (funcr, textlogger, klog's sinks, in
 	// packages logr never imports) skips Logger.Info's frame by a fixed count; the Release TieredCompilation=0 JIT
 	// inlined Logger.Info, and the reported caller landed one frame too far out (k8s.io/klog/v2
-	// TestCallDepthLogr*, logr/funcr; ~300 client-go-closure verdicts). So a function whose own body makes a
-	// dynamic call keeps its frame, unless its body has a construct that already keeps the JIT from inlining it
-	// (hasInlineBarrier): no statement cap, since Logger.Info is 7 statements. Census over the client-go closure:
-	// 2,409 of 43,949 declarations; the standard library is out by moduleScope. Before the fixed point, so a thin
-	// same-package forwarder to one chains as usual.
+	// TestCallDepthLogr*, logr/funcr; ~300 client-go-closure verdicts). So a function or a
+	// func literal whose own body makes a dynamic call keeps its frame. One with a loop, a switch, a defer or a func
+	// literal in it did not at first, as a body the JIT does not inline; .NET 10 inlines it once its profile says it is
+	// worth it, and the sink then named another line (J637). The standard library is out by moduleScope. Before the
+	// fixed point, so a thin same-package forwarder to one chains as usual.
 	for _, obj := range dynamicForwarders {
 		seed[obj] = true
+	}
+	// A literal called on the spot, or deferred, is reached through a delegate, whose Invoke carries no mark: what is
+	// kept for the caller of a marked method is not for the caller of a marked literal. So that function or literal is
+	// marked as well, from the inside out.
+	if moduleScope {
+		callsMarkedLiteral := func(body *ast.BlockStmt) bool {
+			found := false
+
+			ast.Inspect(body, func(n ast.Node) bool {
+				if call, ok := n.(*ast.CallExpr); ok {
+					if lit, ok := ast.Unparen(call.Fun).(*ast.FuncLit); ok && seed[callerLiteral{lit: lit}] {
+						found = true
+					}
+				}
+
+				_, isLit := n.(*ast.FuncLit)
+
+				return !isLit && !found
+			})
+
+			return found
+		}
+
+		for changed := true; changed; {
+			changed = false
+
+			for _, literal := range literals {
+				if !seed[literal] && callsMarkedLiteral(literal.lit.Body) {
+					seed[literal] = true
+					changed = true
+				}
+			}
+		}
+
+		for _, d := range bodies {
+			if !seed[d.obj] && !initFuncs[d.obj] && callsMarkedLiteral(d.body) {
+				seed[d.obj] = true
+			}
+		}
 	}
 
 	// THE CALL-DEPTH WINDOW (moduleScope only; COORD ruling 2026-12-16, arm A4' of P4's class A seat): a frame
@@ -1980,8 +2023,9 @@ func makesDynamicCall(info *types.Info, body *ast.BlockStmt) bool {
 		case *ast.SelectorExpr:
 			if selection := info.Selections[fun]; selection != nil {
 				switch selection.Kind() {
-				case types.MethodVal:
-					found = types.IsInterface(selection.Recv())
+				case types.MethodVal, types.MethodExpr:
+					// The method's own receiver: a struct that embeds an interface selects the interface's method too.
+					found = types.IsInterface(selection.Obj().(*types.Func).Signature().Recv().Type())
 				case types.FieldVal:
 					found = true
 				}
@@ -2009,25 +2053,6 @@ func makesDynamicCall(info *types.Info, body *ast.BlockStmt) bool {
 	})
 
 	return found
-}
-
-// hasInlineBarrier reports whether body holds a construct isSmallCallerBody excludes -- a loop, a switch, a
-// select, a defer, a go statement or a func literal -- which the Release TieredCompilation=0 JIT does not inline
-// (a defer and a func literal emit an exception frame and a closure) or which marks a dispatcher rather than a
-// forwarder (a loop over sinks, a switch over kinds).
-func hasInlineBarrier(body *ast.BlockStmt) bool {
-	barrier := false
-
-	ast.Inspect(body, func(n ast.Node) bool {
-		switch n.(type) {
-		case *ast.ForStmt, *ast.RangeStmt, *ast.SelectStmt, *ast.SwitchStmt, *ast.TypeSwitchStmt, *ast.DeferStmt, *ast.GoStmt, *ast.FuncLit:
-			barrier = true
-		}
-
-		return !barrier
-	})
-
-	return barrier
 }
 
 // THE CROSS-PACKAGE SKIP CARRIER (moduleScope only; COORD ruling 2026-12-15, arm A3 of P4's class A seat): the

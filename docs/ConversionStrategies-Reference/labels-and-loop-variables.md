@@ -224,7 +224,7 @@ for t := (T{0}); ok(func() int { return t.n }, 30); t.n += 10 {
 	fmt.Println(t.n)
 }
 ```
-<!-- source: src/tests/Behavioral/ClauseFuncLiterals/loops.cs:19-29 -->
+<!-- source: src/tests/Behavioral/ClauseFuncLiterals/loops.cs:20-30 -->
 ```csharp
 bool againᴛ1 = false;
 for (var tᴛ1 = (new T(0)); ; againᴛ1 = true) {
@@ -319,9 +319,9 @@ for _, t := range []T{{1}, {2}} {
 }
 fmt.Println("struct written after capture:", fs[0](), fs[1]())   // 11 12
 ```
-<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:20-30 -->
+<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:21-31 -->
 ```csharp
-internal static void structWrite() {
+internal static partial void structWrite() {
     slice<Func<nint>> fs = default;
     foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
         ref var t = ref heap(new T(), out var Ꮡt);
@@ -348,9 +348,9 @@ for t := (T{0}); t.n < 30; t.n++ {
 }
 fmt.Println("for clause written after capture:", fs[0](), fs[1](), fs[2]())   // 10 21 32
 ```
-<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:198-207 -->
+<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:199-208 -->
 ```csharp
-internal static void clauseWrite() {
+internal static partial void clauseWrite() {
     slice<Func<nint>> fs = default;
     for (var tᴛ1 = (new T(0)); tᴛ1.n < 30; tᴛ1.n++) {
         ref var t = ref heap<T>(out var Ꮡt);
@@ -367,7 +367,7 @@ nested inside the body, is inside a func literal, or goes through an alias (`&t`
 write in a later pass of the defining loop does not count: it writes the next iteration's variable. A write before the
 closure, in the same iteration, keeps the snapshot, which then reads the written value:
 
-<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:224-231 -->
+<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:225-232 -->
 ```csharp
     foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
         ref var t = ref heap(new T(), out var Ꮡt);
@@ -384,7 +384,7 @@ the variable does not capture it, since each call of the literal has its own var
 in a function body: only the closures nested in the loop body capture the variable, and a write at the literal's own
 level is ordered by position.
 
-<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:249-257 -->
+<!-- source: src/tests/Behavioral/RangeVarWriteAfterCapture/main.cs.target:250-258 -->
 ```csharp
     func([GoFunc("inLiteral.func1")] () => {
         foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
@@ -438,7 +438,7 @@ C# makes the captured variables of a block once, when the block is entered, and 
 again, so every literal would see the last `x`. The declaration therefore starts a block, which runs to the end of the
 enclosing one, and the `goto` leaves it (`gotoLoopBlocks.go`):
 
-<!-- source: src/tests/Behavioral/GotoLoopVariables/main.cs.target:32-39 -->
+<!-- source: src/tests/Behavioral/GotoLoopVariables/main.cs.target:33-40 -->
 ```csharp
 again:
     {
@@ -551,7 +551,7 @@ for _, t := range []T{{1}, {2}} {
 }
 show("struct element", fs)
 ```
-<!-- source: src/tests/Behavioral/LoopVarPreGo122Captures/main.cs.target:82-91 -->
+<!-- source: src/tests/Behavioral/LoopVarPreGo122Captures/main.cs.target:83-92 -->
 ```csharp
 fs = default;
 {
@@ -573,7 +573,7 @@ for p := (&T{1}); p.n < 3; p = (&T{p.n + 1}) {
 }
 show("three-clause pointer", fs)
 ```
-<!-- source: src/tests/Behavioral/LoopVarPreGo122Captures/main.cs.target:104-111 -->
+<!-- source: src/tests/Behavioral/LoopVarPreGo122Captures/main.cs.target:105-112 -->
 ```csharp
 fs = default;
 {
@@ -764,7 +764,7 @@ target reads the key's, the value is stored first:
 ```go
 for i, a[i%3] = range []int{10, 20, 30} {
 ```
-<!-- source: src/tests/Behavioral/RangeAssignPairOrder/main.cs:14-16 -->
+<!-- source: src/tests/Behavioral/RangeAssignPairOrder/main.cs:15-17 -->
 ```csharp
 foreach (var (iᴛ1, vᴛ1) in range(slice<nint>([10, 20, 30]))) {
     a[i % 3] = vᴛ1;
@@ -787,7 +787,7 @@ converted as any other is, its calls ahead of it:
 for c.s[at][f(1)] = range 3 {
 }
 ```
-<!-- source: src/tests/Behavioral/RangeAssignPairOrder/targets.cs:88-91 -->
+<!-- source: src/tests/Behavioral/RangeAssignPairOrder/targets.cs:89-92 -->
 ```csharp
 foreach (var keyᴛ1 in range(3)) {
     var evalᴛ1 = f(1);
@@ -937,13 +937,13 @@ func closuresInBody() int {
 ```
 <!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:209-233 -->
 ```csharp
-internal static nint closuresInBody() {
+internal static partial nint closuresInBody() {
     ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
     nint total = 0;
     // for i := range count(3)
     var seqᴛ1 = count(3);
     var rangeᴛ1 = new golib.RangeFuncState();
-    seqᴛ1([GoFunc("closuresInBody-range1")] (nint i) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("closuresInBody-range1")] (nint i) => {
         rangeᴛ1.Enter();
         // for j := range count(2)
         var seqᴛ2 = count(2);
@@ -1071,9 +1071,9 @@ func find2(n int, want int) (int, string) {
 	return -1, ""
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredShapes/main.cs.target:80-101 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredShapes/main.cs.target:81-102 -->
 ```csharp
-internal static (nint, @string) find2(nint n, nint want) {
+internal static partial (nint, @string) find2(nint n, nint want) {
     nint retᴛ1 = default;
     @string retᴛ2 = default;
     // for i, s := range pairs(n)
@@ -1124,7 +1124,7 @@ func g() string {
 ```
 <!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.cs.target:2749-2768 -->
 ```csharp
-internal static @string g() { @string retᴛ1 = default; GoFrame ᒐ = default; try {
+internal static partial @string g() { @string retᴛ1 = default; GoFrame ᒐ = default; try {
     defer([GoFunc("g.func1")] () => {
         recover();
     }, ref ᒐ);
@@ -1183,15 +1183,15 @@ Outer:
 	return seen
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:50-80 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:51-81 -->
 ```csharp
-internal static slice<nint> continueOuter(nint n) {
+internal static partial slice<nint> continueOuter(nint n) {
     ref var seen = ref heap<slice<nint>>(out var Ꮡseen);
     // Outer: for i := range count(n)
     var seqᴛ1 = count(n);
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
-    seqᴛ1([GoFunc("continueOuter-range1")] (nint i) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("continueOuter-range1")] (nint i) => {
         rangeᴛ1.Enter();
         // for j := range count(n)
         var seqᴛ2 = count(n);
@@ -1244,16 +1244,16 @@ Done:
 	return found + "!"
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:152-187 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:153-188 -->
 ```csharp
-internal static @string /*found*/ gotoOut(nint n) {
+internal static partial @string /*found*/ gotoOut(nint n) {
     @string found = default;
 
     // for i := range count(n)
     var seqᴛ1 = count(n);
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
-    seqᴛ1([GoFunc("gotoOut-range1")] (nint i) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("gotoOut-range1")] (nint i) => {
         rangeᴛ1.Enter();
         // for j := range count(n)
         var seqᴛ2 = count(n);
@@ -1305,9 +1305,9 @@ Again:
 	return seen
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:227-254 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:228-255 -->
 ```csharp
-internal static slice<nint> restart(nint n) {
+internal static partial slice<nint> restart(nint n) {
     ref var seen = ref heap<slice<nint>>(out var Ꮡseen);
     nint rounds = 0;
 Again:
@@ -1363,9 +1363,9 @@ Outer:
 	return seen
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:477-516 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:478-517 -->
 ```csharp
-internal static slice<nint> /*seen*/ keptOuter(nint n) { slice<nint> seen = default; GoFrame ᒐ = default; try {
+internal static partial slice<nint> /*seen*/ keptOuter(nint n) { slice<nint> seen = default; GoFrame ᒐ = default; try {
 Outer:
     // range over func on a coroutine: defer in body
     var loopᴛ1 = new golib.RangeFuncLoop();
@@ -1502,7 +1502,7 @@ The emitted form of a kept loop (`.Invoke`, the spelled-out type arguments) is i
 too, `foreach (var x in range<nint>(one, loopᴛ1))`, because C# infers none from a method group (CS0453 without them). A loop
 that assigns variables that exist (`for last = range seq`) iterates a temp and copies it in, as a loop over a slice does:
 
-<!-- source: src/tests/Behavioral/RangeFuncAssignVars/main.cs.target:37-39 -->
+<!-- source: src/tests/Behavioral/RangeFuncAssignVars/main.cs.target:38-40 -->
 ```csharp
     var loopᴛ1 = new golib.RangeFuncLoop();
     try { foreach (var iᴛ1 in range<nint>(seq, loopᴛ1)) {

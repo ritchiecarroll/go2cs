@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using @base = PointerMethodForeignConstraint.base_package;
 using low = PointerMethodForeignConstraint.low_package;
 using PointerMethodForeignConstraint;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸstring = variadic<@string>;
 
 partial class main_package {
@@ -25,11 +26,11 @@ partial struct result<T> {
     internal low.Reference<T> value;
 }
 
-internal static (ж<N>, error) extract<N, TΔBuildable>(@string label)
+internal static partial (ж<N>, error) extract<N, TΔBuildable>(@string label)
     /* where T : low.Buildable[N] (erased: T renders as ж<N>) */
     where TΔBuildable : struct, low.BuildableΔshape<ж<N>, N>
 {
-    [GoFunc("extract[...].func1")] (ж<N>, error) build(@string l) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("extract[...].func1")] (ж<N>, error) build(@string l) {
         ж<N> n = @new<N>();
         var err = TΔBuildable.Build(n, l);
         return (n, err);
@@ -46,7 +47,7 @@ internal static partial (map<@string, low.Reference<ж<N>>>, error) values<N, T�
     var ch = new channel<result<ж<N>>>(len(keys));
     foreach (var (_, k) in range(keys)) {
         var chʗ1 = ch;
-        goǃ([GoFunc("values[...].func1")] () => {
+        goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("values[...].func1")] () => {
             ж<N> n = @new<N>();
             var err = TΔBuildable.Build(n, k); if (err != nil) {
                 chʗ1.ᐸꟷ(new result<ж<N>>());

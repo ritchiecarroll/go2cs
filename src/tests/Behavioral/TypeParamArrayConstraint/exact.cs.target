@@ -128,7 +128,7 @@ internal partial struct exactArms_typeᴛ1 /*dyn*/ {
     public nint X, Y;
 }
 
-internal static void exactArms() {
+internal static partial void exactArms() {
     var s = keylib.New<array<byte>>();
     fmt.Println(s.Add(array<byte>([1, 2, 3, 4])), s.Add(array<byte>(4, [5])));
     var (ᴛ1, ᴛ2, ᴛ3, ᴛ4) = s.Last();

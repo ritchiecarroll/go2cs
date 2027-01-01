@@ -56,7 +56,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAwa2IIAXhSChIKCkoKCgoKCgoKCABMGgo6CgrKCABAGgoKGgoIADwiChrKC", "61-68:1", "55=go2cs/LocalDefinedPromotedMethods/lib.inner.Len", "196=Invoke/1/1/7")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA0a2IIAXhSChIKCkoKCgoKCgoKCABMGgo6CgrKCABAGgoKGgoIADwiChrKC", "61-68:1", "55=go2cs/LocalDefinedPromotedMethods/lib.inner.Len", "197=Invoke/1/1/7")]
 // </GoSourcePositionMaps>
 
 namespace go.LocalDefinedPromotedMethods;

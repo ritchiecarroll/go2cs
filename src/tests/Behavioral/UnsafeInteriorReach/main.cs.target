@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using os = os_package;
 using reflect = reflect_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -74,7 +75,7 @@ partial struct Rec {
     public bool Ok;
 }
 
-internal static void run(@string tag, Action f) { GoFrame ᒐ = default; try {
+internal static partial void run(@string tag, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("run.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(tag, "PANIC:", r);
@@ -88,7 +89,7 @@ internal partial struct main_W /*dyn*/ {
     public @string S;
 }
 
-internal static void main() {
+internal static partial void main() {
     @string which = "";
     if (len(os.Args) > 1) {
         which = os.Args[1];
@@ -155,7 +156,7 @@ internal static void main() {
     }
     if (on("7")) {
         var rtʗ1 = rt;
-        run("7", [GoFunc("main.func8")] () => {
+        run("7", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] () => {
             var v = Ꮡ(new Rec(N: 7, S: "s", M: 8, U: 9, Ok: true));
             @unsafe.Pointer p = unpackEFace(v.OrTypedNil()).data;
             var n = ~@unsafe.Pointer.To<int64>(add(p, rtʗ1.Field(0).Offset, ""));
@@ -166,7 +167,7 @@ internal static void main() {
     }
     if (on("8")) {
         var rtʗ2 = rt;
-        run("8", [GoFunc("main.func9")] () => {
+        run("8", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func9")] () => {
             var v = Ꮡ(new Rec(N: 7, S: "s", M: 8));
             @unsafe.Pointer p = unpackEFace(v.OrTypedNil()).data;
             (@unsafe.Pointer.To<int64>(add(p, rtʗ2.Field(2).Offset, ""))).Value = 80;

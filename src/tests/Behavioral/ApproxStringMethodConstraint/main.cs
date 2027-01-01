@@ -74,7 +74,7 @@ partial interface Lener<ΔT> {
     nint Len();
 }
 
-internal static (nint, nint) sum<T>(T t)
+internal static partial (nint, nint) sum<T>(T t)
     where T : Lener<T>, ISlice<nint>, ISupportMake<T>, ISliceWrap<T, nint>, new()
 {
     nint n = 0;

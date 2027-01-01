@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸnint = variadic<nint>;
 using ꓸꓸꓸstring = variadic<@string>;
 
@@ -25,7 +26,7 @@ internal static nint bump(ref nint p) {
     return p;
 }
 
-internal static void reuseInt() {
+internal static partial void reuseInt() {
     nint x = 0;
     [GoFunc("reuseInt.func1")] nint next() {
         x++;
@@ -53,7 +54,7 @@ internal static void reuseAddress() {
     fmt.Println("address in the call", n, k);
 }
 
-internal static void reuseString() {
+internal static partial void reuseString() {
     @string s = "a";
     [GoFunc("reuseString.func1")] @string add() {
         s += "b"u8;
@@ -95,7 +96,7 @@ internal static partial void reuseOther() {
     (pt, var old) = (move(), move());
     fmt.Println("struct", pt, old);
     ref var fn = ref heap<Func<nint>>(out var Ꮡfn);
-    [GoFunc("reuseOther.func4")] nint call() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("reuseOther.func4")] nint call() {
         if (Ꮡfn.ValueSlot == nil) {
             return -1;
         }
@@ -117,7 +118,7 @@ internal static partial void reuseOther() {
     fmt.Println("receive", i, v);
 }
 
-internal static (nint res, error err) reuseResult(nint n) { nint res = default; error err = default; GoFrame ᒐ = default; try {
+internal static partial (nint res, error err) reuseResult(nint n) { nint res = default; error err = default; GoFrame ᒐ = default; try {
     defer([GoFunc("reuseResult.func1")] () => {
         fmt.Println("deferred sees", res);
     }, ref ᒐ);
@@ -133,7 +134,7 @@ internal static (nint res, error err) reuseResult(nint n) { nint res = default; 
     (res, err) = (res, evalᴛ1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (res, err); }
 
-internal static void blankTargets() {
+internal static partial void blankTargets() {
     nint n = 1;
     [GoFunc("blankTargets.func1")] nint get() => n;
     (n, _) = (5, get());
@@ -157,7 +158,7 @@ internal static nint count() {
     return calls;
 }
 
-[GoLazy] partial class lazyᴛatPackageLevel { internal static Func<@string> atPackageLevel = [GoFunc("init.func1")] () => {
+[GoLazy] partial class lazyᴛatPackageLevel { internal static Func<@string> atPackageLevel = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func1")] () => {
     nint a = 1;
     [GoFunc("init.func1.1")] nint up() {
         a++;
@@ -188,7 +189,7 @@ internal static partial void reachedByAddress() {
     fmt.Println("array slice", arr, sum, window);
 }
 
-internal static (nint res, error err) resultAfterPanic(nint n) { nint res = default; error err = default; GoFrame ᒐ = default; try {
+internal static partial (nint res, error err) resultAfterPanic(nint n) { nint res = default; error err = default; GoFrame ᒐ = default; try {
     [GoFunc("resultAfterPanic.func1")] nint fail() {
         throw panic("late");
     }
@@ -200,7 +201,7 @@ internal static (nint res, error err) resultAfterPanic(nint n) { nint res = defa
     (res, err) = (res, fmt.Errorf("%d"u8, extra));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (res, err); }
 
-internal static (T, bool) first<T>(slice<T> xs, T want, Func<T> next) {
+internal static partial (T, bool) first<T>(slice<T> xs, T want, Func<T> next) {
     want = want.ΔCopy();
 
     ref var cur = ref heap<T>(xs[0].ΔCopy(), out var Ꮡcur);
@@ -213,7 +214,7 @@ internal static (T, bool) first<T>(slice<T> xs, T want, Func<T> next) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object textˢ = (@string)"text"u8;
 
-internal static void moreTypes() {
+internal static partial void moreTypes() {
     uint8 small = 250;
     [GoFunc("moreTypes.func1")] uint8 step() {
         small += 3;
@@ -224,7 +225,7 @@ internal static void moreTypes() {
     ref var err = ref heap<error>(out var Ꮡerr);
 
     err = fmt.Errorf("start"u8);
-    [GoFunc("moreTypes.func2")] @string text() => Ꮡerr.ValueSlot.Error();
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("moreTypes.func2")] @string text() => Ꮡerr.ValueSlot.Error();
     (err, @string was) = (default, text());
     fmt.Println("nil error", err, was);
     ref var v = ref heap<any>(out var Ꮡv);
@@ -240,7 +241,7 @@ internal static void moreTypes() {
     fmt.Println(ᴛ1, ᴛ2);
 }
 
-internal static void inLoops() {
+internal static partial void inLoops() {
     foreach (var i in range(2)) {
         @string s = fmt.Sprint(i);
         [GoFunc("inLoops.func1")] @string add() {
@@ -249,7 +250,7 @@ internal static void inLoops() {
         }
         (s, @string t) = (add(), add());
         var addʗ1 = add;
-        func([GoFunc("inLoops.func2")] () => {
+        func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("inLoops.func2")] () => {
             var evalᴛ1 = addʗ1();
             @string sΔ1 = s + "in"u8;
             @string u = evalᴛ1;
@@ -259,7 +260,7 @@ internal static void inLoops() {
     }
     nint depth = 1;
     ref var down = ref heap<Func<nint, nint>>(out var Ꮡdown);
-    down = [GoFunc("inLoops.func3")] (nint n) => {
+    down = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("inLoops.func3")] (nint n) => {
         if (n == 0) {
             return depth;
         }
@@ -271,7 +272,7 @@ internal static void inLoops() {
     fmt.Println("recursive", depth, r);
 }
 
-internal static void variadic(params ꓸꓸꓸnint xsʗp) {
+internal static partial void variadic(params ꓸꓸꓸnint xsʗp) {
     var xs = xsʗp.slice();
 
     [GoFunc("variadic.func1")] nint see() => xs[0];
@@ -280,8 +281,8 @@ internal static void variadic(params ꓸꓸꓸnint xsʗp) {
     fmt.Println("variadic", xs, x, evalᴛ1);
 }
 
-internal static void variadicLiterals() {
-    [GoFunc("variadicLiterals.func1")] void lit(nint n, params ꓸꓸꓸstring xsʗp) {
+internal static partial void variadicLiterals() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("variadicLiterals.func1")] void lit(nint n, params ꓸꓸꓸstring xsʗp) {
         var xs = xsʗp.slice();
         [GoFunc("variadicLiterals.func1.1")] void add() {
             xs = append(xs, (@string)"x");
@@ -292,7 +293,7 @@ internal static void variadicLiterals() {
         fmt.Println("variadic literal", n, xs, size);
     }
     lit(1, "p", "q");
-    ((Actionꓸꓸꓸ<nint>)([GoFunc("variadicLiterals.func2")] (params ꓸꓸꓸnint xsʗp) => {
+    ((Actionꓸꓸꓸ<nint>)([MethodImpl(MethodImplOptions.NoInlining), GoFunc("variadicLiterals.func2")] (params ꓸꓸꓸnint xsʗp) => {
         var xs = xsʗp.slice();
         [GoFunc("variadicLiterals.func2.1")] nint see() => xs[0];
         (xs, nint x) = (slice<nint>([5]), see());
@@ -300,7 +301,7 @@ internal static void variadicLiterals() {
     }))(1, 2);
 }
 
-internal static void laterTargets() {
+internal static partial void laterTargets() {
     var x = slice<nint>([1, 2, 3]);
     var xʗ1 = x;
     [GoFunc("laterTargets.func1")] nint at() => xʗ1[0];
@@ -453,7 +454,7 @@ internal static void arrayCores<A>(A arrʗp, A next, A last)
     fmt.Println("array type parameter", (@string)(arr[..]), (@string)c, (@string)d);
 }
 
-internal static void main() {
+internal static partial void main() {
     reuseInt();
     reuseAddress();
     reuseString();

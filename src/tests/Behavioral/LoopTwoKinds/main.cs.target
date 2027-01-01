@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -18,7 +19,7 @@ internal static nint side(@string name, nint v) {
     return v;
 }
 
-internal static void captured() {
+internal static partial void captured() {
     slice<Func<@string>> fs = default;
     for ((@string x, nint i) = ("a", 0); i < 3; i++) {
         fs = append(fs, [GoFunc("captured.func1")] () => fmt.Sprint(x, i));
@@ -29,7 +30,7 @@ internal static void captured() {
     }
 }
 
-internal static void onlyOne() {
+internal static partial void onlyOne() {
     Func<@string> last = default;
     for ((nint i, @string s) = (0, "s"); i < 2; i++) {
         last = [GoFunc("onlyOne.func1")] @string () => s;
@@ -38,7 +39,7 @@ internal static void onlyOne() {
     for ((nint i, @string s) = (5, "u"); i < 6; i++) {
         var prev = last;
         var prevʗ1 = prev;
-        last = [GoFunc("onlyOne.func2")] @string () => prevʗ1() + s;
+        last = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("onlyOne.func2")] @string () => prevʗ1() + s;
     }
     fmt.Println(last());
 }
@@ -84,7 +85,7 @@ internal static void values() {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object textˢ = (@string)"text"u8;
 
-internal static void interfaces() {
+internal static partial void interfaces() {
     {
         ref var e = ref heap<error>(out var Ꮡe);
         for ((e, nint i) = (((error)default), 0); i < 2; i++) {
@@ -128,11 +129,11 @@ internal static void order() {
     }
 }
 
-internal static void functions() {
+internal static partial void functions() {
     {
         ref var f = ref heap<Func<nint, nint>>(out var Ꮡf);
         for ((f, nint i) = ([GoFunc("functions.func1")] (nint n) => n + 1, 0); i < 2; i++) {
-            [GoFunc("functions.func2")] nint g() => Ꮡf.ValueSlot(i);
+            [MethodImpl(MethodImplOptions.NoInlining), GoFunc("functions.func2")] nint g() => Ꮡf.ValueSlot(i);
             fmt.Println(g());
             f = [GoFunc("functions.func3")] (nint n) => n * 10;
         }

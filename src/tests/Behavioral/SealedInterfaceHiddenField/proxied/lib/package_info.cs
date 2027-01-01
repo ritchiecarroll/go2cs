@@ -165,7 +165,7 @@ partial class libᴛPair {
 }
 partial class libᴛSet {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Set<X, XΔI>> Add<X, XΔI>(this ж<Set<X, XΔI>> Ꮡs, X x) where XΔI : struct, IΔshape<X> => lib_package.Add⁔<X, XΔI>(Ꮡs, x);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string /*r*/ All<X, XΔI>(this ref Set<X, XΔI> s) where XΔI : struct, IΔshape<X> => lib_package.All⁔<X, XΔI>(ref s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string /*r*/ All<X, XΔI>(this ref Set<X, XΔI> s) where XΔI : struct, IΔshape<X> => lib_package.All⁔<X, XΔI>(ref s);
 }
 partial class libᴛlow {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static T g<T>(this low<T> l) => lib_package.g⁔<T>(l);

@@ -10,7 +10,7 @@ partial interface Setter<T> {
     void Set(@string _);
 }
 
-public static slice<T> Fill<T, PTΔSetter>(params ꓸꓸꓸstring valsʗp)
+public static partial slice<T> Fill<T, PTΔSetter>(params ꓸꓸꓸstring valsʗp)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {

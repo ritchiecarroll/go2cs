@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -15,7 +16,7 @@ partial struct ListOptions {
     public nint Page; /*`url:"page"`*/
 }
 
-internal static @string addOptions<T>(@string path, ж<T> opts)
+internal static partial @string addOptions<T>(@string path, ж<T> opts)
     /* where P : *T (erased: P renders as ж<T>) */
 {
     if (opts == nil) {
@@ -68,7 +69,7 @@ internal partial struct list_type /*dyn*/ {
     public nint Limit; /*`url:"limit"`*/
 }
 
-internal static @string list(this client c, @string owner) {
+internal static partial @string list(this client c, @string owner) {
     return addOptions<list_type>(c.@base + "/"u8 + owner, Ꮡ(new list_type(Owner: owner, Limit: 5)));
 }
 
@@ -313,7 +314,7 @@ internal partial struct main_point /*dyn*/ {
     public nint X, Y;
 }
 
-internal static void main() {
+internal static partial void main() {
     shared();
 
     fmt.Println(addOptions<ListOptions>("repos", Ꮡ(new ListOptions(Page: 2))));
@@ -334,7 +335,7 @@ internal static void main() {
     fmt.Println(both<main_typeᴛ1, slice<main_second>>(Ꮡ(new main_typeᴛ1()), slice<main_second>([new("b")])));
     fmt.Println(both<main_typeᴛ2, ж<slice<main_typeᴛ3>>>((Ꮡ(new main_typeᴛ2())), Ꮡ(slice<main_typeᴛ3>([new(7)]))));
 
-    [GoFunc("main.func1")] @string late() => addOptions<main_typeᴛ4>("late", Ꮡ(new main_typeᴛ4("now")));
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] @string late() => addOptions<main_typeᴛ4>("late", Ꮡ(new main_typeᴛ4("now")));
     fmt.Println(late());
 
     ref var point = ref heap<main_point>(new main_point(1, 2), out var Ꮡpoint);

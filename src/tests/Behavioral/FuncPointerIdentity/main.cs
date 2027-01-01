@@ -246,7 +246,7 @@ internal static partial void instances() {
     fmt.Println("another package's unexported type:", evalᴛ1, evalᴛ3, evalᴛ4, evalᴛ6, evalᴛ7, evalᴛ8, name([GoWrapper("plain.Plain-fm", "FuncPointerIdentity/other")] () => pʗ6.Plain()));
 }
 
-internal static void main() {
+internal static partial void main() {
     var f = start;
     var g = start;
     fmt.Println("plain:", pc((f).OrTypedNilFunc()) == pc((g).OrTypedNilFunc()), pc(start) == pc(start), pc(start) != 0);

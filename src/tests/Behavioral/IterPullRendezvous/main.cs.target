@@ -3,11 +3,12 @@ namespace go;
 using fmt = fmt_package;
 using iter = iter_package;
 using runtime = runtime_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
 internal static iter.Seq<nint> count(nint n) {
-    return [GoFunc("count.func1")] (Func<nint, bool> yield) => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("count.func1")] (Func<nint, bool> yield) => {
         for (nint i = 0; i < n; i++) {
             if (!yield(i)) {
                 return;
@@ -17,7 +18,7 @@ internal static iter.Seq<nint> count(nint n) {
 }
 
 internal static iter.Seq2<nint, int64> squares(nint n) {
-    return [GoFunc("squares.func1")] (Func<nint, int64, bool> yield) => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("squares.func1")] (Func<nint, int64, bool> yield) => {
         for (nint i = 0; i < n; i++) {
             if (!yield(i, (int64)i * (int64)i)) {
                 return;
@@ -26,7 +27,7 @@ internal static iter.Seq2<nint, int64> squares(nint n) {
     };
 }
 
-internal static void @catch(@string label, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @catch(@string label, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("catch.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%s panicked: %v\n"u8, label, r);
@@ -42,7 +43,7 @@ internal static partial bool goexits(Action f) {
     var done = new channel<bool>(0);
 
     var doneʗ1 = done;
-    goǃ([GoFunc("goexits.func1")] () => { GoFrame ᒐ = default; try {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("goexits.func1")] () => { GoFrame ᒐ = default; try {
         var clean = false;
         var doneʗ2 = doneʗ1;
         defer([GoFunc("goexits.func1.1")] () => {
@@ -62,7 +63,7 @@ internal static iter.Seq<nint> panicSeq() {
 }
 
 internal static iter.Seq<nint> panicCleanupSeq() {
-    return [GoFunc("panicCleanupSeq.func1")] (Func<nint, bool> yield) => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("panicCleanupSeq.func1")] (Func<nint, bool> yield) => {
         for (;;) {
             if (!yield(55)) {
                 throw panic("cleanup boom");
@@ -80,7 +81,7 @@ internal static iter.Seq<nint> goexitSeq() {
 internal static Func<(nint, bool)> nextSlot;
 
 internal static iter.Seq<nint> doubleNext() {
-    return [GoFunc("doubleNext.func1")] (Func<nint, bool> _) => { GoFrame ᒐ = default; try {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("doubleNext.func1")] (Func<nint, bool> _) => { GoFrame ᒐ = default; try {
         defer([GoFunc("doubleNext.func1.1")] () => {
             var r = recover(); if (r != nil) {
                 fmt.Printf("double next panicked: %v\n"u8, r);
@@ -91,7 +92,7 @@ internal static iter.Seq<nint> doubleNext() {
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
 }
 
-internal static void main() {
+internal static partial void main() {
     var (next, stop) = iter.Pull(count(3));
 
     for (;;) {
@@ -135,7 +136,7 @@ internal static void main() {
 
     var (nextP, stopP) = iter.Pull(panicSeq());
     var nextPʗ1 = nextP;
-    @catch("first next", [GoFunc("main.func1")] () => {
+    @catch("first next", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
         nextPʗ1();
     });
 
@@ -143,7 +144,7 @@ internal static void main() {
     fmt.Println("pull after panic:", pv, pok);
 
     var stopPʗ1 = stopP;
-    @catch("stop after panic", [GoFunc("main.func2")] () => {
+    @catch("stop after panic", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => {
         stopPʗ1();
     });
 
@@ -152,7 +153,7 @@ internal static void main() {
     fmt.Println("cleanup pull:", cv, cvok);
 
     var stopCʗ1 = stopC;
-    @catch("stop into cleanup", [GoFunc("main.func3")] () => {
+    @catch("stop into cleanup", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => {
         stopCʗ1();
     });
 
@@ -162,7 +163,7 @@ internal static void main() {
 
     ref var goexitNext = ref heap<Func<(nint, bool)>>(out var ᏑgoexitNext);
 
-    fmt.Println("goexit crossed:", goexits([GoFunc("main.func4")] () => {
+    fmt.Println("goexit crossed:", goexits([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => {
         var (n, _) = iter.Pull(goexitSeq());
         ᏑgoexitNext.ValueSlot = n;
         n();

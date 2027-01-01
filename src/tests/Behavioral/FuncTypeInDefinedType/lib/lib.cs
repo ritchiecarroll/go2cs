@@ -40,7 +40,7 @@ partial struct Ptrᴛ1 /*dyn*/ {
 
 partial struct Ptr /*ж<Func<Ptrᴛ1, nint>>*/;
 
-internal static slice<@string> /*out*/ Run⁔(/*this*/ Hooks h, nint id) {
+internal static partial slice<@string> /*out*/ Run⁔(/*this*/ Hooks h, nint id) {
     slice<@string> @out = default;
 
     foreach (var (_, f) in range<Func<Hooksᴛ1, @string>>(h)) {
@@ -49,7 +49,7 @@ internal static slice<@string> /*out*/ Run⁔(/*this*/ Hooks h, nint id) {
     return @out;
 }
 
-public static nint Hidden(nint n) { return new hidden(new Func<hiddenᴛ1, nint>[]{[GoFunc("Hidden.func1")] (hiddenᴛ1 s) => s.h + 1}.slice())[0](new hiddenᴛ1(n)); }
+public static partial nint Hidden(nint n) { return new hidden(new Func<hiddenᴛ1, nint>[]{[GoFunc("Hidden.func1")] (hiddenᴛ1 s) => s.h + 1}.slice())[0](new hiddenᴛ1(n)); }
 
 public static partial @string Lookup(Table t, @string k) {
     var (s, err) = t[k](k);

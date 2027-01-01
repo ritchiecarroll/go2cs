@@ -45,7 +45,7 @@ internal static partial void runCheck(Check<nint> c, channel<EmptyStruct> done) 
     close(done);
 }
 
-internal static void all(channel<EmptyStruct> done, params ꓸꓸꓸConditionFunc fsʗp) {
+internal static partial void all(channel<EmptyStruct> done, params ꓸꓸꓸConditionFunc fsʗp) {
     var fs = fsʗp.sslice();
 
     foreach (var (i, f) in range(fs)) {

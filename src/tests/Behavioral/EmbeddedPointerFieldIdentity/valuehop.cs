@@ -66,7 +66,7 @@ internal static void report(@string name, ж<nint> Ꮡp, ж<conn> Ꮡold, ref co
     fmt.Println(name, Ꮡp == Ꮡold.Ꮡn, old.n, now.n);
 }
 
-internal static void valueHops() {
+internal static partial void valueHops() {
     var old = Ꮡ(new conn(n: 1));
     var h = Ꮡ(new handler(new session(old)));
     var p = count(h);

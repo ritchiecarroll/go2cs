@@ -119,7 +119,7 @@ internal static any localNamed() {
     return new localNamed_pair(5, 6);
 }
 
-internal static void recovered(Action f) { GoFrame ᒐ = default; try {
+internal static partial void recovered(Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("recovered.func1")] () => {
         fmt.Println("  recovered:", recover() != nil);
     }, ref ᒐ);
@@ -229,7 +229,7 @@ internal partial struct main_pair /*dyn*/ {
     public nint X, Y;
 }
 
-internal static void main() {
+internal static partial void main() {
     {
         var (v, okΔ1) = ints()._<main_type>(ᐧ); if (okΔ1) {
             fmt.Println("same", v.X, v.Y);

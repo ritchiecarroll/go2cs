@@ -25,7 +25,7 @@ internal partial interface foreign_type /*dyn*/ {
     nint Fail();
 }
 
-internal static void foreign() { GoFrame ᒐ = default; try {
+internal static partial void foreign() { GoFrame ᒐ = default; try {
     var e = lib.New(3);
     var s = lib.Text(slice<uint8>("text"u8));
     var (es, m, p) = lib.Many();

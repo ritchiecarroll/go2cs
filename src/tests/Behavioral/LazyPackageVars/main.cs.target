@@ -6,7 +6,7 @@ using LazyPackageVars;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     var (first, second) = tables.Seen();
     fmt.Println("order:", tables.Order, first, second);
 

@@ -159,7 +159,7 @@ internal static void chainLoops(ж<chainBase> Ꮡb) {
     fmt.Println("loops", b.n);
 }
 
-internal static void chainOrder(ж<chainBase> Ꮡb) {
+internal static partial void chainOrder(ж<chainBase> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     array<chainItem> r = new(2, () => new());
@@ -175,7 +175,7 @@ internal static void chainOrder(ж<chainBase> Ꮡb) {
     fmt.Println("order", b.n, r[1].mid.n, i);
 }
 
-internal static void chainClosure(ж<chainBase> Ꮡb) {
+internal static partial void chainClosure(ж<chainBase> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     ref var r = ref heap(new array<chainItem>(2, () => new()), out var Ꮡr);

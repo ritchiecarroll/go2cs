@@ -42,11 +42,11 @@ internal static F compose<F>(F a, F b)
         return b;
     }
     F c = builtin.GoZero<F>();
-    c = global::go.golib.GoFuncConversion.As<F>(new Func<nint, nint>([GoFunc("compose[...].func1")] (nint v) => global::go.golib.GoFuncConversion.As<Func<nint, nint>>(b)(global::go.golib.GoFuncConversion.As<Func<nint, nint>>(a)(v))));
+    c = global::go.golib.GoFuncConversion.As<F>(new Func<nint, nint>([MethodImpl(MethodImplOptions.NoInlining), GoFunc("compose[...].func1")] (nint v) => global::go.golib.GoFuncConversion.As<Func<nint, nint>>(b)(global::go.golib.GoFuncConversion.As<Func<nint, nint>>(a)(v))));
     return c;
 }
 
-internal static slice<T> /*out*/ collect<T, I>(I seq)
+internal static partial slice<T> /*out*/ collect<T, I>(I seq)
     where I : /* ~func(func(T) bool) */ global::System.Delegate
 {
     slice<T> @out = default;
@@ -75,7 +75,7 @@ internal static partial nint call<F>(this Box<F> b)
 { return global::go.golib.GoFuncConversion.As<Func<nint>>(b.f)(); }
 
 internal static iter.Seq<nint> count(nint n) {
-    return [GoFunc("count.func1")] (Func<nint, bool> yield) => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("count.func1")] (Func<nint, bool> yield) => {
         foreach (var i in range(n)) {
             if (!yield(i)) {
                 return;
@@ -133,7 +133,7 @@ internal static ж<mux<H>> add<H>(this ж<mux<H>> Ꮡm, @string name, Funcꓸꓸ
     return Ꮡm;
 }
 
-internal static slice<@string> /*out*/ run<H>(this ref mux<H> m, @string s)
+internal static partial slice<@string> /*out*/ run<H>(this ref mux<H> m, @string s)
     where H : /* vari */ global::System.Delegate
 {
     slice<@string> @out = default;
@@ -161,7 +161,7 @@ internal static slice<Funcꓸꓸꓸ<@string, nint, @string>> literals<H>(H h, Fu
     return [global::go.golib.GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(h), global::go.golib.GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(a[0]), global::go.golib.GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(m[2]), global::go.golib.GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(evalᴛ1), global::go.golib.GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(s.ΔH), s.F];
 }
 
-internal static @string /*r*/ panics<F>(F f)
+internal static partial @string /*r*/ panics<F>(F f)
     where F : /* ~func() */ global::System.Delegate { @string r = default; GoFrame ᒐ = default; try
 {
     defer([GoFunc("panics[...].func1")] () => {
@@ -171,7 +171,7 @@ internal static @string /*r*/ panics<F>(F f)
     r = "none";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
-internal static void deferred<F>(F f)
+internal static partial void deferred<F>(F f)
     where F : /* ~func() */ global::System.Delegate { GoFrame ᒐ = default; try
 {
     defer(global::go.golib.GoFuncConversion.As<Action>(f), ref ᒐ);
@@ -191,7 +191,7 @@ internal static partial void spawned<F>(F f)
     Ꮡwg.Wait();
 }
 
-internal static @string choose<F>(F f)
+internal static partial @string choose<F>(F f)
     where F : /* func() | func(int) */ global::System.Delegate
 {
     switch (((any)(f).OrTypedNilOf()).type()) {
@@ -226,7 +226,7 @@ internal static F wrap<F>(F f, nint times)
     foreach (var _ᴛ1 in range(times)) {
         var inner = f;
         var innerʗ1 = inner;
-        f = global::go.golib.GoFuncConversion.As<F>(new Func<nint, (nint, error)>([GoFunc("wrap[...].func1")] (nint v) => {
+        f = global::go.golib.GoFuncConversion.As<F>(new Func<nint, (nint, error)>([MethodImpl(MethodImplOptions.NoInlining), GoFunc("wrap[...].func1")] (nint v) => {
             var (n, err) = global::go.golib.GoFuncConversion.As<Func<nint, (nint, error)>>(innerʗ1)(v);
             if (err != nil) {
                 return (0, err);
@@ -308,19 +308,19 @@ internal static partial (nint, F) mv<F>(ж<tree> Ꮡt)
     return (global::go.golib.GoFuncConversion.As<Func<nint, nint>>(f)(1) + global::go.golib.GoFuncConversion.As<Func<nint, nint>>(g)(2) + t.f(3), global::go.golib.GoFuncConversion.As<F>(t.f));
 }
 
-internal static nint rec<F>(nint n, F f)
+internal static partial nint rec<F>(nint n, F f)
     where F : /* ~func(int) int */ global::System.Delegate
 {
     if (n == 0) {
         return global::go.golib.GoFuncConversion.As<Func<nint, nint>>(f)(0);
     }
-    return rec(n - 1, [GoFunc("rec[...].func1")] nint (nint v) => global::go.golib.GoFuncConversion.As<Func<nint, nint>>(f)(v) + 1);
+    return rec(n - 1, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("rec[...].func1")] nint (nint v) => global::go.golib.GoFuncConversion.As<Func<nint, nint>>(f)(v) + 1);
 }
 
 internal static Func<F> outer<F>(F f)
     where F : /* ~func(int) int */ global::System.Delegate
 {
-    return [GoFunc("outer[...].func1")] () => global::go.golib.GoFuncConversion.As<F>(new Func<nint, nint>([GoFunc("outer[...].func1.1")] (nint v) => global::go.golib.GoFuncConversion.As<Func<nint, nint>>(f)(v) + 100));
+    return [GoFunc("outer[...].func1")] () => global::go.golib.GoFuncConversion.As<F>(new Func<nint, nint>([MethodImpl(MethodImplOptions.NoInlining), GoFunc("outer[...].func1.1")] (nint v) => global::go.golib.GoFuncConversion.As<Func<nint, nint>>(f)(v) + 100));
 }
 
 partial struct cfg {
@@ -334,7 +334,7 @@ internal static cfgOpt withN(nint n) {
     };
 }
 
-internal static void edges() {
+internal static partial void edges() {
     var (n, f) = mv<Func<nint, nint>>(Ꮡ(new tree()));
     fmt.Println(n, f(7));
     fmt.Println(rec(3, [GoFunc("edges.func1")] nint (nint v) => v));

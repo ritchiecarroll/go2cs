@@ -22,7 +22,7 @@ public static partial @string ApplyV<T, TΔNamer>(Action f, params variadic<T> x
     return TΔNamer.Name(xs[0]);
 }
 
-public static @string /*r*/ Each<T, TΔNamer>(slice<T> xs, Action<Namer> f)
+public static partial @string /*r*/ Each<T, TΔNamer>(slice<T> xs, Action<Namer> f)
     where TΔNamer : struct, NamerΔshape<T>
 {
     @string r = default;
@@ -37,7 +37,7 @@ public static @string /*r*/ Each<T, TΔNamer>(slice<T> xs, Action<Namer> f)
     }
     return r;
 }
-public static nint Len<T, TΔNamer>(slice<T> xs)
+public static partial nint Len<T, TΔNamer>(slice<T> xs)
     where TΔNamer : struct, NamerΔshape<T>
 {
     nint n = 0;
@@ -46,7 +46,7 @@ public static nint Len<T, TΔNamer>(slice<T> xs)
     }
     return n;
 }
-public static void Rev<T, TΔNamer>(params variadic<T> xsʗp)
+public static partial void Rev<T, TΔNamer>(params variadic<T> xsʗp)
     where TΔNamer : struct, NamerΔshape<T>
 {
     var xs = xsʗp.slice();

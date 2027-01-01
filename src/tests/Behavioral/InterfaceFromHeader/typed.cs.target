@@ -37,7 +37,7 @@ internal static @string String(this ref rec r) { return r.B; }
 
 partial struct named /*@string*/;
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println("panic", r);
@@ -224,7 +224,7 @@ internal partial struct stores_o /*dyn*/ {
     internal emptyInterface e;
 }
 
-internal static void stores() {
+internal static partial void stores() {
     @try("stores", [GoFunc("stores.func1")] () => {
         ref var h = ref heap(new emptyInterface(), out var Ꮡh);
         ref var g = ref heap(new emptyInterface(), out var Ꮡg);

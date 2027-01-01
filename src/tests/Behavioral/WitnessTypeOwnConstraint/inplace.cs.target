@@ -13,7 +13,7 @@ partial interface both :
 {
 }
 
-internal static void inPlace() { GoFrame ᒐ = default; try {
+internal static partial void inPlace() { GoFrame ᒐ = default; try {
     fmt.Println("== in place");
     var text = Ꮡ(new api.Text());
     var h = rotate.Pipe(4)(new api.TextжHandler(text));

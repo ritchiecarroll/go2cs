@@ -81,7 +81,7 @@ internal partial interface more_type /*dyn*/ {
     @string Clone();
 }
 
-internal static void more(Handler hʗp) {
+internal static partial void more(Handler hʗp) {
     ref var h = ref heap(hʗp, out var Ꮡh);
 
     var inc = new Pipe<nint>([GoFunc("more.func1")] (nint nΔ1) => nΔ1 + 1);

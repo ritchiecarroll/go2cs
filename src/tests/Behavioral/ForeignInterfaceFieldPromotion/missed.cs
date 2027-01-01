@@ -116,7 +116,7 @@ internal partial interface ask_type /*dyn*/ {
     @string Decode();
 }
 
-internal static void ask(@string name, params ꓸꓸꓸany valuesʗp) {
+internal static partial void ask(@string name, params ꓸꓸꓸany valuesʗp) {
     var values = valuesʗp.sslice();
 
     foreach (var (_, v) in range(values)) {

@@ -16,7 +16,7 @@ internal static Header Header⁔(/*this*/ ref response r) { return r.hdr; }
 
 internal static ж<response> newResponse() { return Ꮡ(new response(hdr: new Header(new map<@string, slice<@string>>{}))); }
 
-internal static void main() {
+internal static partial void main() {
     var r = newResponse();
 
     r.Header()["Content-Type"] = ["text/plain"];

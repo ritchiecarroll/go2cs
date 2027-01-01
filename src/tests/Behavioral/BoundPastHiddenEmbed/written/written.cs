@@ -21,7 +21,7 @@ internal partial interface Run_pi /*dyn*/ {
     nint Peek();
 }
 
-public static void Run() { GoFrame ᒐ = default; try {
+public static partial void Run() { GoFrame ᒐ = default; try {
     var w = lib.New();
     fmt.Println(w.Write("a"));
     W i = new lib_WriteᴠW(w);

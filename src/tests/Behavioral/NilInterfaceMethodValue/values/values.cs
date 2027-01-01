@@ -87,7 +87,7 @@ partial struct Own {
 
 internal static void Set⁔(/*this*/ ref Own o, @string s) { o.tie = new lib_Sayᴠtie(new lib.Say(S: s)); }
 
-internal static void @try(@string name, Func<Func<@string>> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<Func<@string>> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, r);
@@ -98,7 +98,7 @@ internal static void @try(@string name, Func<Func<@string>> f) { GoFrame ᒐ = d
     fmt.Println(g());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void Run() {
+public static partial void Run() {
     ref var a = ref heap<lib.Say>(new lib.Say(S: "a"), out var Ꮡa);
     @try("Pub", [GoFunc("Run.func1")] () => new lib.Pub().Speaker.Speak);
     var aʗ1 = a;

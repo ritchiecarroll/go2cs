@@ -9,6 +9,7 @@ using json = encoding.json_package;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 using encoding;
 
 partial class main_package {
@@ -32,7 +33,7 @@ partial struct Δrecord {
 
 internal static reflect.Type typeOf<T, Tᴺ>() { return reflect.TypeFor<Tᴺ>(); }
 
-internal static void @try(@string what, Func<any> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string what, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(" ", what, "PANIC", r);
@@ -44,7 +45,7 @@ internal static void @try(@string what, Func<any> f) { GoFrame ᒐ = default; tr
 internal static void uses(reflect.Type t, any x) {
     ref var v = ref heap<reflect.Value>(reflect.ValueOf(x), out var Ꮡv);
     var vʗ1 = v;
-    @try("asks", [GoFunc("uses.func1")] () => {
+    @try("asks", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("uses.func1")] () => {
         var empty = reflect.TypeFor<any>();
         return fmt.Sprint(t.Kind(), t.NumMethod(), vʗ1.Type().AssignableTo(t), vʗ1.Type().Implements(t), vʗ1.CanConvert(t), t.Implements(t), t.AssignableTo(empty), empty.AssignableTo(t));
     });
@@ -92,7 +93,7 @@ internal static void uses(reflect.Type t, any x) {
         return f.Call([vʗ8])[0];
     });
     var vʗ9 = v;
-    @try("struct", [GoFunc("uses.func9")] () => {
+    @try("struct", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("uses.func9")] () => {
         var s = reflect.New(reflect.StructOf([new(Name: "F", Type: t, Tag: (@string)@"k:""v""")])).Elem();
         s.Field(0).Set(vʗ9);
         return fmt.Sprint(s, " ", s.Type().Field(0).Tag.Get("k"));
@@ -110,7 +111,7 @@ internal partial struct main_iᴛ1 /*dyn*/ {
     public any A;
 }
 
-internal static void main() {
+internal static partial void main() {
     var rt = reflect.TypeFor<Δrecord>();
     for (nint i = 0; i < rt.NumField(); i++) {
         fmt.Println(rt.Field(i).Name, rt.Field(i).Type, rt.Field(i).Type.Name());
@@ -155,7 +156,7 @@ private static readonly object stringerˢ = (@string)"Stringer"u8;
 private static readonly object noneˢ = (@string)"none"u8;
 private static readonly object sentˢ = (@string)"sent"u8;
 
-internal static void built(reflect.Type t, reflect.Value v) {
+internal static partial void built(reflect.Type t, reflect.Value v) {
     [GoFunc("built.func1")] slice<reflect.Type> over(reflect.Type tΔ1) => slice<reflect.Type>([reflect.SliceOf(tΔ1), reflect.SliceOf(reflect.SliceOf(tΔ1)), reflect.MapOf(reflect.TypeFor<@string>(), tΔ1), reflect.MapOf(tΔ1, reflect.TypeFor<nint>()), reflect.ArrayOf(2, tΔ1), reflect.ChanOf(reflect.BothDir, tΔ1), reflect.FuncOf([tΔ1], [tΔ1], false), reflect.PointerTo(tΔ1), reflect.PointerTo(reflect.SliceOf(tΔ1)), reflect.StructOf(slice<reflect.StructField>([new(Name: "G", Type: reflect.SliceOf(tΔ1))]))
         ]);
     var (types, again, plain) = (over(t), over(t), over(reflect.TypeFor<any>()));
@@ -190,14 +191,14 @@ internal static void built(reflect.Type t, reflect.Value v) {
     var arrayʗ1 = Δarray;
     var dictʗ1 = dict;
     var sliceʗ1 = Δslice;
-    @try("reads", [GoFunc("built.func5")] () => {
+    @try("reads", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("built.func5")] () => {
         var (s, m, a) = (sliceʗ1(), dictʗ1(), arrayʗ1());
         return fmt.Sprint(s.Type(), s.Index(0).Type(), s.Slice(0, 1).Type(), s.Index(0).Addr().Type(), m.Type(), m.MapIndex(reflect.ValueOf("k")).Type(), a.Type(), a.Index(1).Type(), a.Slice(0, 1).Type());
     });
     var sliceʗ2 = Δslice;
     var sliceTʗ2 = sliceT;
     var vʗ4 = v;
-    @try("appends", [GoFunc("built.func6")] () => {
+    @try("appends", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("built.func6")] () => {
         var s = reflect.AppendSlice(reflect.Append(sliceʗ2(), vʗ4), sliceʗ2());
         var p = reflect.New(sliceTʗ2);
         p.Elem().Set(s);
@@ -207,7 +208,7 @@ internal static void built(reflect.Type t, reflect.Value v) {
     var sliceʗ3 = Δslice;
     var structTʗ1 = structT;
     var typesʗ1 = types;
-    @try("nested", [GoFunc("built.func7")] () => {
+    @try("nested", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("built.func7")] () => {
         var s = reflect.MakeSlice(typesʗ1[1], 1, 1);
         s.Index(0).Set(sliceʗ3());
         var w = reflect.New(structTʗ1).Elem();
@@ -217,7 +218,7 @@ internal static void built(reflect.Type t, reflect.Value v) {
     var dictʗ2 = dict;
     var keyTʗ1 = keyT;
     var vʗ5 = v;
-    @try("ranges", [GoFunc("built.func8")] () => {
+    @try("ranges", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("built.func8")] () => {
         var it = dictʗ2().MapRange();
         it.Next();
         var k = reflect.MakeMap(keyTʗ1);
@@ -241,7 +242,7 @@ internal static void built(reflect.Type t, reflect.Value v) {
     var sliceʗ4 = Δslice;
     var sliceTʗ3 = sliceT;
     var vʗ7 = v;
-    @try("holds", [GoFunc("built.func10")] () => {
+    @try("holds", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("built.func10")] () => {
         ref var x = ref heap<any>(out var Ꮡx);
         reflect.ValueOf(Ꮡx).Elem().Set(sliceʗ4());
         var w = reflect.ValueOf(Ꮡx.ValueSlot);
@@ -261,7 +262,7 @@ internal static void built(reflect.Type t, reflect.Value v) {
     var sliceʗ5 = Δslice;
     var sliceTʗ4 = sliceT;
     var vʗ8 = v;
-    @try("equal", [GoFunc("built.func11")] () => {
+    @try("equal", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("built.func11")] () => {
         var (a, p) = (arrayʗ3().Interface(), reflect.New(sliceTʗ4));
         var m = new map<any, nint>{[a] = 1};
         var evalᴛ10 = arrayʗ3();
@@ -295,23 +296,23 @@ internal static void built(reflect.Type t, reflect.Value v) {
             evalᴛ32, evalᴛ36);
     });
     var sliceʗ6 = Δslice;
-    @try("unequal", [GoFunc("built.func12")] () => {
+    @try("unequal", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("built.func12")] () => {
         var x = sliceʗ6().Interface();
         return AreEqual(x, x);
     });
     var sliceʗ7 = Δslice;
-    @try("unhashed", [GoFunc("built.func13")] () => new map<any, nint>{[sliceʗ7().Interface()] = 1});
+    @try("unhashed", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("built.func13")] () => new map<any, nint>{[sliceʗ7().Interface()] = 1});
     var arrayʗ4 = Δarray;
     var dictʗ4 = dict;
     var sliceʗ8 = Δslice;
-    @try("json", [GoFunc("built.func14")] () => {
+    @try("json", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("built.func14")] () => {
         var (j, err) = json.Marshal(slice<any>([sliceʗ8().Interface(), dictʗ4().Interface(), arrayʗ4().Interface()]));
         return fmt.Sprint((@string)j, err);
     });
     var sliceʗ9 = Δslice;
-    @try("not an int", [GoFunc("built.func15")] () => sliceʗ9().Interface()._<nint>());
+    @try("not an int", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("built.func15")] () => sliceʗ9().Interface()._<nint>());
     var sliceʗ10 = Δslice;
-    @try("switch", [GoFunc("built.func16")] () => {
+    @try("switch", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("built.func16")] () => {
         switch (sliceʗ10().Interface().type()) {
         case nint _:
         case slice<any> _:
@@ -333,32 +334,32 @@ internal static void built(reflect.Type t, reflect.Value v) {
         return storedˢ;
     });
     var sliceʗ11 = Δslice;
-    @try("set back", [GoFunc("built.func18")] () => {
+    @try("set back", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("built.func18")] () => {
         reflect.ValueOf(@new<slice<any>>()).Elem().Set(sliceʗ11());
         return storedˢ;
     });
     var oddʗ2 = odd;
     var sliceʗ12 = Δslice;
-    @try("convert", [GoFunc("built.func19")] () => sliceʗ12().Convert(oddʗ2.Type()));
+    @try("convert", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("built.func19")] () => sliceʗ12().Convert(oddʗ2.Type()));
     var sliceʗ13 = Δslice;
-    @try("call", [GoFunc("built.func20")] () => reflect.ValueOf([GoFunc("built.func20.1")] (slice<any> _Δp0) => {
+    @try("call", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("built.func20")] () => reflect.ValueOf([GoFunc("built.func20.1")] (slice<any> _Δp0) => {
         }).Call(slice<reflect.Value>([sliceʗ13()])));
     if (t.NumMethod() > 0) {
         var oddʗ3 = odd;
         var sliceʗ14 = Δslice;
-        @try("wrong element", [GoFunc("built.func21")] () => {
+        @try("wrong element", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("built.func21")] () => {
             sliceʗ14().Index(0).Set(oddʗ3);
             return storedˢ;
         });
         var dictʗ5 = dict;
         var oddʗ4 = odd;
-        @try("wrong entry", [GoFunc("built.func22")] () => {
+        @try("wrong entry", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("built.func22")] () => {
             dictʗ5().SetMapIndex(reflect.ValueOf("k"), oddʗ4);
             return storedˢ;
         });
         var oddʗ5 = odd;
         var sliceʗ15 = Δslice;
-        @try("wrong append", [GoFunc("built.func23")] () => reflect.Append(sliceʗ15(), oddʗ5));
+        @try("wrong append", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("built.func23")] () => reflect.Append(sliceʗ15(), oddʗ5));
         var chanTʗ2 = chanT;
         var oddʗ6 = odd;
         @try("wrong send", [GoFunc("built.func24")] () => {
@@ -387,11 +388,11 @@ internal static bool inSwitch<T>(any x) {
     return false;
 }
 
-internal static void asserted(reflect.Type t, reflect.Type named) {
-    [GoFunc("asserted.func1")] void ask(@string what, bool want, Func<bool> fΔ1) {
-        @try(what, [GoFunc("asserted.func1.1")] () => fΔ1());
+internal static partial void asserted(reflect.Type t, reflect.Type named) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("asserted.func1")] void ask(@string what, bool want, Func<bool> fΔ1) {
+        @try(what, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("asserted.func1.1")] () => fΔ1());
     }
-    [GoFunc("asserted.func2")] void undecided(@string what, bool want, Func<bool> fΔ2) { GoFrame ᒐ = default; try {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("asserted.func2")] void undecided(@string what, bool want, Func<bool> fΔ2) { GoFrame ᒐ = default; try {
         defer([GoFunc("asserted.func2.1")] () => {
             var r = recover(); if (r != nil && !strings.Contains(fmt.Sprint(r), "does not tell the two apart")) {
                 fmt.Println(" ", what, "PANIC", r);

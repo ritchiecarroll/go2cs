@@ -1,6 +1,7 @@
 namespace go.PointerArgumentContainers;
 
 using sort = sort_package;
+using System.Runtime.CompilerServices;
 
 partial class lib_package {
 
@@ -14,7 +15,7 @@ public static partial S First<S, E, EΔNamed>(S s)
     return builtin.subslice<S, E>(s, 0, 1);
 }
 
-public static slice<@string> /*r*/ Names<S, E, EΔNamed>(S s)
+public static partial slice<@string> /*r*/ Names<S, E, EΔNamed>(S s)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
     where EΔNamed : struct, NamedΔshape<E>
 {
@@ -25,7 +26,7 @@ public static slice<@string> /*r*/ Names<S, E, EΔNamed>(S s)
     }
     return r;
 }
-public static slice<@string> /*r*/ Keys<M, K, V, VΔNamed>(M m)
+public static partial slice<@string> /*r*/ Keys<M, K, V, VΔNamed>(M m)
     where M : /* ~map[K]V */ IMap<K, V>, ISupportMake<M>, new()
     where VΔNamed : struct, NamedΔshape<V>
 {
@@ -41,7 +42,7 @@ public static S SortBy<S, E, EΔNamed>(S s)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
     where EΔNamed : struct, NamedΔshape<E>
 {
-    sort.Slice(s, [GoFunc("SortBy[...].func1")] (nint i, nint j) => EΔNamed.Name(s[i]) < EΔNamed.Name(s[j]));
+    sort.Slice(s, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("SortBy[...].func1")] (nint i, nint j) => EΔNamed.Name(s[i]) < EΔNamed.Name(s[j]));
     return s;
 }
 
@@ -77,7 +78,7 @@ public static partial @string Two<S, D, E, EΔNamed>(D d)
     where D : /* ~[]S */ ISlice<S>, ISupportMake<D>, ISliceWrap<D, S>, new()
     where EΔNamed : struct, NamedΔshape<E>
 { return EΔNamed.Name(d[0][0]); }
-public static @string /*r*/ Join<T, TΔNamed>(slice<T> xs)
+public static partial @string /*r*/ Join<T, TΔNamed>(slice<T> xs)
     where TΔNamed : struct, NamedΔshape<T>
 {
     @string r = default;
@@ -96,7 +97,7 @@ public partial interface Min_E<E> /*dyn*/ {
     bool Less(E _);
 }
 
-public static E Min<S, E, EΔMin_E>(S s)
+public static partial E Min<S, E, EΔMin_E>(S s)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
     where EΔMin_E : struct, Min_EΔshape<E, E>
 {
@@ -110,7 +111,7 @@ public static E Min<S, E, EΔMin_E>(S s)
     }
     return m;
 }
-public static S Sort<S, E, EΔLesser>(S s)
+public static partial S Sort<S, E, EΔLesser>(S s)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
     where EΔLesser : struct, LesserΔshape<E, E>
 {

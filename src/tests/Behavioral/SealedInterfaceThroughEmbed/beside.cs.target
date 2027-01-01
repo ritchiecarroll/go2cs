@@ -73,7 +73,7 @@ partial struct overMidBox<T> {
     internal T value;
 }
 
-internal static void throughMidBox(lib.V v) {
+internal static partial void throughMidBox(lib.V v) {
     var box = Ꮡ(new mid.OpenBox(Sealed: v));
     ref var below = ref heap<overMid>(new overMid(box), out var Ꮡbelow);
     ref var value = ref heap<overMidValue>(new overMidValue(box.Value), out var Ꮡvalue);
@@ -89,7 +89,7 @@ internal static void throughMidBox(lib.V v) {
     fmt.Println(ok, lib.IsSealed(new overMidBeside(box, new text())), lib.IsSealed(Ꮡ(new overMidBeside(box, new text()))));
 }
 
-internal static void besideHidden(lib.V v) {
+internal static partial void besideHidden(lib.V v) {
     ref var box = ref heap<lib.HiddenBox>(lib.NewHiddenBox(v), out var Ꮡbox);
     ref var hidden = ref heap<ownHidden>(new ownHidden(box), out var Ꮡhidden);
     var pointer = Ꮡ(new ownHiddenPointer(Ꮡbox));

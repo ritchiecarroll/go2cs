@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
@@ -337,7 +338,7 @@ internal partial struct init_h /*dyn*/ {
 }
 
 internal static void initΔ1() {
-    @do("bytes to string", [GoFunc("init.1.func1")] () => {
+    @do("bytes to string", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.1.func1")] () => {
         var s = slice<byte>("abc"u8);
         var sʗ1 = s;
         [GoFunc("init.1.func1.1")] nint fill() {
@@ -356,7 +357,7 @@ internal static void initΔ1() {
         fmt.Println((@string)l, evalᴛ2);
         fmt.Println(len(((sstring)l) + "z"u8), ((sstring)l) == "Ybc"u8, p(l));
     });
-    @do("slice to array local", [GoFunc("init.1.func2")] () => {
+    @do("slice to array local", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.1.func2")] () => {
         var l = slice<nint>([1, 2]);
         [GoFunc("init.1.func2.1")] nint p(slice<nint> q) {
             q[0] = 9;
@@ -390,7 +391,7 @@ internal static void initΔ1() {
         var evalᴛ13 = b();
         fmt.Println(evalᴛ12, new map<nint, nint>{[x] = evalᴛ13, [2] = x}, x);
     });
-    @do("two misordered", [GoFunc("init.1.func8")] () => {
+    @do("two misordered", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.1.func8")] () => {
         nint n = 0;
         [GoFunc("init.1.func8.1")] nint f() {
             n++;
@@ -443,7 +444,7 @@ internal static void initΔ1() {
         var evalᴛ24 = b();
         fmt.Println(pair(new array<nint>(sx, 2), array<nint>(2, [evalᴛ24])));
     });
-    @do("switch struct with array", [GoFunc("init.1.func17")] () => {
+    @do("switch struct with array", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.1.func17")] () => {
         ref var v = ref heap<init_h>(new init_h(new arr(new nint[]{1, 2}.array())), out var Ꮡv);
         [GoFunc("init.1.func17.1")] init_h w() {
             Ꮡv.Value.a[0] = 7;

@@ -20,7 +20,7 @@ partial struct nest {
 
 internal static any lift<T>(slice<T> v) { return v; }
 
-internal static void types(params ꓸꓸꓸany vsʗp) {
+internal static partial void types(params ꓸꓸꓸany vsʗp) {
     var vs = vsʗp.sslice();
 
     foreach (var (_, v) in range(vs)) {
@@ -33,7 +33,7 @@ internal partial struct arrays_type /*dyn*/ {
     public array<Any> X = new(2);
 }
 
-internal static void arrays() {
+internal static partial void arrays() {
     var c = new channel<nint>(0);
     ref var s = ref heap<slice<array</*<-*/channel<nint>>>>(out var Ꮡs, 2L);
     map<array<@string>, array<Any>> m = default;

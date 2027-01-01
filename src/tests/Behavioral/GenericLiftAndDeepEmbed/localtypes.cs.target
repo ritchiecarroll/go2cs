@@ -27,7 +27,7 @@ internal partial struct localKinds_nest<K, V> /*[]localKinds_arr<K, V>*/;
 
 internal partial struct localKinds_ap<K, V> /*global::go.sync.atomic_package.Pointer<V>*/;
 
-internal static @string localKinds<K, V>(K k, V v) {
+internal static partial @string localKinds<K, V>(K k, V v) {
     k = k.ΔCopy();
     v = v.ΔCopy();
 

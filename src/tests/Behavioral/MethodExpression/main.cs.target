@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -15,7 +16,7 @@ internal static nint add(this ref counter c, nint d) {
 
 internal static nint get(this counter c) { return c.n; }
 
-internal static void main() {
+internal static partial void main() {
     var f = ((Func<ж<counter>, nint, nint>)(main_package.add));
     var c = Ꮡ(new counter(n: 10));
     fmt.Println(f(c, 5));
@@ -26,7 +27,7 @@ internal static void main() {
     var g = ((Func<counter, nint>)(main_package.get));
     fmt.Println(g(c.Value));
 
-    [GoFunc("main.func1")] nint apply(Func<ж<counter>, nint, nint> fn, ж<counter> @base, nint dΔ1) => fn(@base, dΔ1);
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] nint apply(Func<ж<counter>, nint, nint> fn, ж<counter> @base, nint dΔ1) => fn(@base, dΔ1);
     fmt.Println(apply(((Func<ж<counter>, nint, nint>)(main_package.add)), c, 3));
     fmt.Println(g(c.Value));
 
@@ -51,7 +52,7 @@ partial struct shifter {
 
 internal static rune shift(this shifter s, rune r) { return r + s.delta; }
 
-internal static slice<rune> mapRunes(Func<rune, rune> f, slice<rune> rs) {
+internal static partial slice<rune> mapRunes(Func<rune, rune> f, slice<rune> rs) {
     var @out = new slice<rune>(len(rs));
     foreach (var (i, r) in range(rs)) {
         @out[i] = f(r);

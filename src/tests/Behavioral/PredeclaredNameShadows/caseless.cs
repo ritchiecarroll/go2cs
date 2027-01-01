@@ -74,7 +74,7 @@ partial interface mixer {
     nint 無();
 }
 
-internal static void reflected() {
+internal static partial void reflected() {
     var m = new mixed(1);
     var t = reflect.TypeOf(m);
     fmt.Println(t.NumMethod(), t.Method(0).Name, t.Method(1).Name, m.lower(), m.無());

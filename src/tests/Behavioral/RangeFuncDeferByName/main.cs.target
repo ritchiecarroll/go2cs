@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using iter = iter_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -20,7 +21,7 @@ partial struct counter {
     internal nint n;
 }
 
-internal static void up(this counter c, Func<nint, bool> yield) {
+internal static partial void up(this counter c, Func<nint, bool> yield) {
     foreach (var i in range(c.n)) {
         if (!yield(i)) {
             return;
@@ -28,7 +29,7 @@ internal static void up(this counter c, Func<nint, bool> yield) {
     }
 }
 
-internal static void each(this ж<counter> Ꮡc, Func<ж<counter>, nint, bool> yield) {
+internal static partial void each(this ж<counter> Ꮡc, Func<ж<counter>, nint, bool> yield) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     while (c.n > 0 && yield(Ꮡc, c.n)) {
@@ -143,7 +144,7 @@ internal static void byValue(iter.Seq<nint> seq) { GoFrame ᒐ = default; try {
         defer(ᴛ1 => fmt.Println("iter.Seq", ᴛ1), x, ref ᒐ);
     } } catch (Exception ᒐe) when (loopᴛ2.Unwinds(ᒐe)) { throw; }
     var loopᴛ3 = new golib.RangeFuncLoop();
-    try { foreach (var x in range([GoFunc("byValue.func1")] (Func<nint, bool> yield) => {
+    try { foreach (var x in range([MethodImpl(MethodImplOptions.NoInlining), GoFunc("byValue.func1")] (Func<nint, bool> yield) => {
         yield(7);
     }, loopᴛ3)) {
         defer(ᴛ1 => fmt.Println("literal", ᴛ1), x, ref ᒐ);

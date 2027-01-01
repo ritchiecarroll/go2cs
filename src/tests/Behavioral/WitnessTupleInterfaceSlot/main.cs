@@ -21,7 +21,7 @@ internal static @string Kind(this ж<pod> Ꮡp) {
 
 internal static @string Reach(this ж<pod> Ꮡp) { return "reach:"u8 + Ꮡp.Kind(); }
 
-internal static void main() {
+internal static partial void main() {
     var good = new lib.Source<ж<pod>>(List: [GoFunc("main.func1")] () => (Ꮡ(new pod("a")), default));
     fmt.Println(lib.Check<ж<pod>, lib.ObjectΔshapeDyn<ж<pod>>>(good));
 

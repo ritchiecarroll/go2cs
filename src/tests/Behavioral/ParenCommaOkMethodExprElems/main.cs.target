@@ -79,7 +79,7 @@ internal static void commaOk() {
     fmt.Println("C3", m3, ok3);
 }
 
-internal static void methodExprElems() {
+internal static partial void methodExprElems() {
     var s = Ꮡ(new Session());
 
     foreach (var (_, fn) in range(slice<F>([new F(((Action<ж<Session>>)(main_package.stdin))), new F(((Action<ж<Session>>)(main_package.stdout)))]))) {
@@ -110,7 +110,7 @@ internal static void methodExprElems() {
 
 [GoLocalName("L")] internal delegate void start_L(ж<Session> _);
 
-internal static void start(this ж<Session> Ꮡs) {
+internal static partial void start(this ж<Session> Ꮡs) {
     foreach (var (_, setupFd) in range(slice<start_L>([new start_L(((Action<ж<Session>>)(main_package.stdin))), new start_L(((Action<ж<Session>>)(main_package.stdout)))]))) {
         setupFd(Ꮡs);
     }

@@ -346,7 +346,7 @@ internal static partial void foreignMethodValue(panelHolder ph) {
     f();
 }
 
-internal static void rangeReassignedParameter(ж<point> Ꮡp, slice<ж<point>> ps) { GoFrame ᒐ = default; try {
+internal static partial void rangeReassignedParameter(ж<point> Ꮡp, slice<ж<point>> ps) { GoFrame ᒐ = default; try {
     ref var pΔ1 = ref Ꮡp.DerefOrNull();
 
     defer(ᴛ0 => ᴛ0.Show(), Ꮡp, ref ᒐ);
@@ -364,7 +364,7 @@ partial interface shower {
     nint Show();
 }
 
-internal static void rangeReassignedInterface(shower sΔ1, slice<shower> ss) { GoFrame ᒐ = default; try {
+internal static partial void rangeReassignedInterface(shower sΔ1, slice<shower> ss) { GoFrame ᒐ = default; try {
     deferᶠ(sΔ1.Show, ref ᒐ);
     foreach (var (_, vᴛ1) in range(ss)) {
         sΔ1 = vᴛ1;
@@ -383,7 +383,7 @@ internal static nint Say(this ж<point> Ꮡp) {
     return p.x;
 }
 
-internal static ж<point> /*r*/ namedResultReturned(ж<point> b) { ж<point> r = default; GoFrame ᒐ = default; try {
+internal static partial ж<point> /*r*/ namedResultReturned(ж<point> b) { ж<point> r = default; GoFrame ᒐ = default; try {
     defer(ᴛ0 => ᴛ0.Say(), r, ref ᒐ);
     var recvʗ1 = r;
     var f = [GoWrapper("(*point).Say-fm")] () => recvʗ1.Say();
@@ -395,7 +395,7 @@ partial interface sayer {
     nint Say();
 }
 
-internal static sayer /*s*/ namedInterfaceResult(ж<point> b) { sayer s = default; GoFrame ᒐ = default; try {
+internal static partial sayer /*s*/ namedInterfaceResult(ж<point> b) { sayer s = default; GoFrame ᒐ = default; try {
     defer([GoFunc("namedInterfaceResult.func1")] () => {
         fmt.Println("recovered", recover() != nil);
     }, ref ᒐ);

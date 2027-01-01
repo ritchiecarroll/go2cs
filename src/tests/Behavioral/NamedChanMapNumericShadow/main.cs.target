@@ -95,7 +95,7 @@ private static readonly @string bobˢ = "bob"u8;
 private static readonly @string heyˢ = "hey"u8;
 private static readonly @string fourˢ = "four"u8;
 
-internal static void main() {
+internal static partial void main() {
     var p = new Pipe(2);
     fmt.Println("Capacity/Length:", p.Capacity(), p.Length());
     fmt.Println("IsClosed/IsUnbuffered:", p.IsClosed(), p.IsUnbuffered());

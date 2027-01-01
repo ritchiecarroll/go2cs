@@ -110,7 +110,7 @@ partial struct cells {
     public any Any;
 }
 
-internal static void relations(@string name, reflect.Type t, params ꓸꓸꓸreflectꓸType othersʗp) {
+internal static partial void relations(@string name, reflect.Type t, params ꓸꓸꓸreflectꓸType othersʗp) {
     var others = othersʗp.sslice();
 
     fmt.Print(name);
@@ -120,7 +120,7 @@ internal static void relations(@string name, reflect.Type t, params ꓸꓸꓸref
     fmt.Println();
 }
 
-internal static void attempt(@string name, Func<any> f) { GoFrame ᒐ = default; try {
+internal static partial void attempt(@string name, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("attempt.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panic:", r);
