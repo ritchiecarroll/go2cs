@@ -791,7 +791,13 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         // A moved pointer names no managed box, which is all that the arms before the number ask.
         if (p.m_retainedSource is NativeBox<byte> { NativeAddress: var at and not 0 } && at == (nuint)p.Value.Value)
+        {
+            // Moved by nothing, `unsafe.Add(unsafe.Pointer(&t.n), 0)`, from a field that only its hold keeps still: the field's pointer.
+            if (PointerExtensions.HasHolder<T>.ByNumber && NativeDerivation.HeldFieldOf(p.m_retainedSource) is { } hold && hold.Address == at)
+                return To<T>(FromBoxObject(hold.Pointer));
+
             return PointerVariableView<T>(at) ?? ж<T>.FromNumber(p.Value, p.m_retainedSource);
+        }
 
         bool atOffsetZero = NamesAManagedSourceAtOffsetZero(p, out IGoReflectBox? source);
 
@@ -800,6 +806,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         if (atOffsetZero && PointerExtensions.FirstFieldDefinitionOf<T>(source!) is { } definitionView)
             return definitionView;
+
+        // A pointer to what a struct begins with, a field or an array's first element, is the pointer to the struct.
+        if (atOffsetZero && PointerExtensions.HolderOf<T>(source!) is { } holder)
+            return holder;
 
         // The pointer to the slice or string a header names (HeaderValueBox, below), converted back, is the pointer to the header.
         if (atOffsetZero && source is IPointerNumberForwarder and IReinterpretView { ReinterpretRoot: ж<T> header })
@@ -842,6 +852,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         // `*(*map[K]V)(unsafe.Pointer(&word))`, the word an interface's data word (GoReflect.BoxOfWordSlot).
         if (atOffsetZero && source is ж<Pointer> && GoReflect.BoxOfWordSlot(source, typeof(T)) is ж<T> held)
             return held;
+
+        // Any other struct out of its first field, after the header forms above: `(*event)(p)`, p the pointer to e.kind from a function.
+        if (atOffsetZero && PointerExtensions.HasHolder<T>.ByNumber && PointerExtensions.HolderByNumber<T>(source!) is { } whole)
+            return whole;
 
         uintptr number = BaseOf(p);
 

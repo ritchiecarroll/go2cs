@@ -662,6 +662,11 @@ the pointer of the field that it has reached it is unequal, in silence: see
 The commonest case is a matrix walked flat. For `var m [3][4]int`, `*(*int)(unsafe.Add(unsafe.Pointer(&m[0][0]), i*8))` is
 refused from `i` 4 on, since each row is an array with storage of its own.
 
+**A struct found through a slice of its first field.** For `type T struct { arr [4]int; n int }` and `s := t.arr[:]`,
+`(*T)(unsafe.Pointer(&s[0]))` is `t` in Go. Here it is unequal to `t`, in silence, and its `n` panics as above; in 1.26.12.3 and earlier
+`n` reads a wrong value in silence, and a store to it is lost. `p.arr[1]` is right, with `p` the pointer. So it is from `unsafe.SliceData(s)`, and for
+`(*T)(unsafe.Add(unsafe.Pointer(&t.arr[1]), -8))`, whose `n` panics in every version.
+
 **One case stays silent.** A struct found by rounding down from a byte of its own array field: for
 `type Hdr struct { tag byte; pad [3]byte; n int32 }`, `h := (*Hdr)(unsafe.Pointer(uintptr(unsafe.Pointer(&hd.pad[2])) &^ 3))`
 is `hd` in Go. Here the address is the start of `pad`'s own storage, so `h.tag` reads `pad[0]`, and `h == hd` is false. A
@@ -685,7 +690,9 @@ Tracked in [#101](https://github.com/ritchiecarroll/go2cs/issues/101).
      probes, 41 comparisons: 19 false where Go says true with issue 71 cured. A struct that does not begin with an array answers
      right from a field to the next element.
      2026-12-28 (P6, on COORD's line for issues 100 and 120), a probe of 25 moves with the published packages against go run: 17 panic
-     with 1.26.12.1, 12 with 1.26.12.2. The cure for a move from the array field (b9bd82fcaa) is out of 1.26.12.3 again, 2026-12-29 (P1). -->
+     with 1.26.12.1, 12 with 1.26.12.2. The cure for a move from the array field (b9bd82fcaa) is out of 1.26.12.3 again, 2026-12-29 (P1).
+     2027-01-01 (P2): the slice of the first field. The slice knows the array's storage and not the struct. GolibTests'
+     StructFromFirstElementTests pins the panic. -->
 
 ## <a id="a-pointer-into-an-array-of-arrays-of-a-struct-panics"></a>A pointer computed into a struct's array of arrays can panic
 
@@ -6429,8 +6436,53 @@ right, and so is an address that a function gives, `(*holder)(at(&h.w))`.
 
 **Workaround.** Take the struct's own address, or compare the numbers, `uintptr(unsafe.Pointer(p)) == uintptr(unsafe.Pointer(h))`.
 <!-- 2026-12-31 (P2), found beside J592. The program above, the map, the store and the function's address run with the published 1.26.12.3
-     beside go1.26.12, linux/amd64. The cure: src/core/golib/ж.PointerExtensions.cs, OneFieldStruct. Guards: the behavioral row PointerWordDeref,
+     beside go1.26.12, linux/amd64. The cure: src/core/golib/ж.PointerExtensions.cs, HolderOf. Guards: the behavioral row PointerWordDeref,
      through.go, and GolibTests' PointerWordViewTests. -->
+
+## <a id="a-structs-pointer-made-from-the-first-element-of-its-array-is-another-pointer"></a>With go2cs 1.26.12.3 or earlier, a struct's pointer made from the first element of its array field is another pointer
+
+**Symptom.** A struct begins with an array, and a program makes the struct's pointer from the address of the array's first element:
+
+```go
+type record struct {
+    arr [2]int64
+    n   int
+}
+
+r := &record{[2]int64{1, 2}, 3}
+p := (*record)(unsafe.Pointer(&r.arr[0]))
+fmt.Println(p == r, p.n) // Go: true 3
+p.n = 8                  // Go: r.n is 8
+```
+
+Here the comparison is false, `p.n` reads what comes after the array's own storage in memory, often 0, and the store goes there: `r.n` stays 3.
+There is no error. `p.arr[1]` is right. It is the same
+
+- for an array in a nested struct, for an array of arrays, `(*matrix)(unsafe.Pointer(&m.rows[0][0]))`, and for an array of structs, from
+  `&t.items[0]` or `&t.items[0].x`;
+- where the pointer comes from a function or a type parameter;
+- for a number made back into the pointer, `(*record)(unsafe.Pointer(uintptr(unsafe.Pointer(&r.arr[0]))))`, and from the array field itself,
+  `(*record)(unsafe.Pointer(uintptr(unsafe.Pointer(&r.arr))))`;
+- for `reflect.ValueOf(&r.arr).UnsafePointer()`, made into a `*record`.
+
+Other forms panic by name: a store of the whole struct, `*p = record{}`, a string or a pointer after the array, an array of strings,
+`reflect.NewAt`, and an array pointer in between, `q := (*[2]int64)(unsafe.Pointer(&r.arr[0]))`, then `(*record)(unsafe.Pointer(q)).n`. So does
+the conversion to an array's own pointer from what its first element begins with, `(*[3]item)(unsafe.Pointer(&t.items[0].x))`.
+
+A first field that is no array has one such form. Where the struct holds a string, a pointer or another reference, and the field's address
+comes from an `unsafe.Pointer` variable, a function or `reflect`, the other fields panic: `q := unsafe.Pointer(&e.kind)`, then
+`(*event)(q).name`, with `cannot read native memory as`. `(*event)(unsafe.Pointer(&e.kind)).name` is right.
+
+**Cause.** go2cs keeps an array in storage of its own, and the element's pointer knew that storage alone. The struct was read out of the
+array's elements and of whatever came after them.
+
+**Fixed in the release after 1.26.12.3.** A pointer that comes through a slice of the array is still not the struct's: see
+[a pointer moved from an array to the field beside it](#a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written).
+
+**Workaround.** Take the address of the array field, `(*record)(unsafe.Pointer(&r.arr))`, or keep the struct's own pointer.
+<!-- 2027-01-01 (P2), found beside J592. Every form above run with the published 1.26.12.3 beside go1.26.12, linux/amd64. The cure: the element
+     keeps the pointer to the array (src/core/golib/ж.ElemRefBox.cs, StartsIn), and a cast looks outward along it (ж.PointerExtensions.cs,
+     HolderOf). Guards: the behavioral row StructFromFirstElement and GolibTests' StructFromFirstElementTests. -->
 
 ## <a id="a-pointer-to-a-pointer-converted-to-one-to-your-own-pointer-type-does-not-build"></a>With go2cs 1.26.12.3 or earlier, `(*link)(&p)` does not build when `link` is your own type over a pointer or a channel
 

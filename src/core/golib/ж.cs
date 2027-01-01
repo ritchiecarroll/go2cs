@@ -537,8 +537,11 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (index > int.MaxValue)
             return builtin.FarElement(array, index);
 
-        return new ElemRefBox<Telem>(array, (int)index);
+        return index == 0 && FirstElementRemembers ? new ElemRefBox<Telem>(array, this) : new ElemRefBox<Telem>(array, (int)index);
     }
+
+    // Whether the first element of the array this pointer names remembers the pointer (ElemRefBox.StartsIn).
+    private static bool FirstElementRemembers => ArrayPlaces.Holds;
 
     /// <summary>
     /// <see cref="at{Telem}(nint)"/> for an UNSIGNED index, checked at its full value before any narrowing
@@ -566,7 +569,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (index > int.MaxValue)
             return builtin.FarElement(array, (nint)index);
 
-        return new ElemRefBox<Telem>(array, (int)index);
+        return index == 0 && FirstElementRemembers ? new ElemRefBox<Telem>(array, this) : new ElemRefBox<Telem>(array, (int)index);
     }
 
     /// <summary>
@@ -1106,7 +1109,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (!array.IndexIsValid(index))
             throw RuntimeErrorPanic.IndexOutOfRange(index, array.Length);
 
-        return GoReflect.ElementAliasAt((IGoReflectSequence)array, index);
+        IGoReflectSequence sequence = (IGoReflectSequence)array;
+
+        return index == 0 && FirstElementRemembers ? sequence.ReflectFirstElementOf(this) : GoReflect.ElementAliasAt(sequence, index);
     }
 
     // ---- the dereference operator and equality operators ----
@@ -1299,6 +1304,13 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
                 ((IHeldStorage)shared).NamedByNumber = true;
 
             return shared;
+        }
+
+        // The number of what a T begins with, a field or an array's first element: the pointer to the T (PointerExtensions.HolderOf).
+        if (resolved is not null && PointerExtensions.HasHolder<T>.ByNumber &&
+            ManagedPointerTokens.ResolveWhere((nuint)value.Value, resolved, static box => PointerExtensions.HolderByNumber<T>(box)) is ж<T> holder)
+        {
+            return holder;
         }
 
         // The zerobase's address, read back as a pointer to a zero-size type: a zerobase pointer of
