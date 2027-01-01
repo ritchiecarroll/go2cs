@@ -33,7 +33,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $OutDir,
-    [int] $ExpectedRows = 17,
+    [int] $ExpectedRows = 18,
     [int] $MaxCpu = [Environment]::ProcessorCount,
     [switch] $SkipNative
 )

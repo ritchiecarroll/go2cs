@@ -119,18 +119,41 @@ namespace go;
     // library such as Newtonsoft.Json builds one for a consumer's list or array. Native AOT for Linux drops that constructor
     // from a plain .NET program too, and only go.* packages kept whole had saved it. Without this line, trimming them would
     // stop a program that worked.
+    // Go's basic types keep their public methods for the same reason, golib's own and those that are .NET's: Newtonsoft.Json
+    // reads a number into a Go int through nint's conversion operator, which it finds by name. No code of a native program
+    // calls it.
+    // ж<> names the two public methods golib looks up and not all of them: Native AOT compiles a method that reflection can
+    // reach for every pointer type of the program, whether anything calls it or not. For one program (a Go library for
+    // colored output, win-x64) that was 46 of 225 MB. A new GetMethod on a pointer type takes a line here.
     [ModuleInitializer]
-    [DynamicDependency(StructMembers, typeof(@string))]
+    [DynamicDependency(WrapperMembers, typeof(@string))]
     [DynamicDependency(StructMembers, typeof(sstring))]
-    [DynamicDependency(StructMembers, typeof(uintptr))]
-    [DynamicDependency(StructMembers, typeof(complex64))]
+    [DynamicDependency(WrapperMembers, typeof(uintptr))]
+    [DynamicDependency(WrapperMembers, typeof(complex64))]
     [DynamicDependency(StructMembers, typeof(EmptyStruct))]
     [DynamicDependency(WrapperMembers, typeof(slice<>))]
     [DynamicDependency(WrapperMembers, typeof(sslice<>))]
     [DynamicDependency(WrapperMembers, typeof(array<>))]
     [DynamicDependency(WrapperMembers, typeof(map<,>))]
     [DynamicDependency(WrapperMembers, typeof(channel<>))]
-    [DynamicDependency(WrapperMembers, typeof(ж<>))]
+    [DynamicDependency(StructMembers, typeof(ж<>))]
+    [DynamicDependency("op_Equality", typeof(ж<>))]
+    [DynamicDependency("op_OnesComplement", typeof(ж<>))]
+    [DynamicDependency(InterfaceMembers, typeof(error))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor, typeof(System.Collections.Generic.List<>))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicMethods, typeof(bool))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicMethods, typeof(sbyte))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicMethods, typeof(byte))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicMethods, typeof(short))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicMethods, typeof(ushort))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicMethods, typeof(int))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicMethods, typeof(uint))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicMethods, typeof(long))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicMethods, typeof(ulong))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicMethods, typeof(nint))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicMethods, typeof(nuint))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicMethods, typeof(float))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicMethods, typeof(double))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicMethods, typeof(System.Numerics.Complex))]
     internal static void RegisterGolibTypes() { }
 }
