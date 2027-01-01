@@ -152,6 +152,7 @@ internal static partial void main() { GoFrame ᒐ = default; try {
     }
     fmt.Println(std().err == nil);
     foreign();
+    overInterfaces();
     defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => {
         fmt.Println(recover() != nil, len(topErr.Fail()));
     }, ref ᒐ);

@@ -1164,11 +1164,16 @@ func (v *Visitor) descriptorCarrierFor(t types.Type) string {
 
 	// The carrier's C# name is the one the DECLARATION used. A defined type whose name is also a
 	// method name in its own package keeps its Go name (encoding/xml declares `type Token any`
-	// beside `(*Decoder).Token()`; the alias and its carrier are Token/Tokenᴅ).
+	// beside `(*Decoder).Token()`; the alias and its carrier are Token/Tokenᴅ). One with a name that
+	// the declaring package renames, `type error interface{}`, has it in the carrier too (Δerrorᴅ).
+	if obj.Pkg() == v.pkg {
+		return getSanitizedIdentifier(obj.Name()) + DescriptorCarrierSuffix
+	}
+
 	aliasName := getCoreSanitizedIdentifier(obj.Name())
 
-	if obj.Pkg() == v.pkg {
-		return aliasName + DescriptorCarrierSuffix
+	if foreignNameCollides(handle, obj.Name()) {
+		aliasName = getCollisionAvoidanceIdentifier(obj.Name())
 	}
 
 	// Another package's carrier is spelled from the root namespace, so it takes `global::` where a
