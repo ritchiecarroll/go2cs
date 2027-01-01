@@ -1664,12 +1664,14 @@ loaded syntax, so every rule sees the conversion. A dereference that is itself w
 variable `p` and is left as it is. (Guarded by the behavioral `PointerWordDeref` and
 `TestAPointerReadByItsVariablesAddressEmitsAsTheConversion`.)
 
-Where the address was taken earlier, `w := &u` and then `*(**T)(unsafe.Pointer(w))`, or is that of a field, an element or eight bytes of a
-buffer, the word holds the pointer's number, and golib reads it as `(*T)(unsafe.Pointer(u))` does and writes a stored pointer's number back
-(`PointerWordView`'s number view). The view follows the variable. A word of C memory is refused, as C memory holds no Go pointer.
+Where the address was taken earlier, `w := &u` and then `*(**T)(unsafe.Pointer(w))`, comes out of a function, or is that of a field, an
+element, eight bytes of a buffer or a word of C memory, the word holds the pointer's number. golib reads it as `(*T)(unsafe.Pointer(u))` does
+and writes a stored pointer's number back (`PointerWordView`'s number view). The view follows the variable, and its own number is the
+variable's. A func is read and stored so by its word (below), and a struct whose one field is a pointer or a func as that field: the
+converter announces the stores through it as it does for a header (`isOneWordView`, `headerStore.go`).
 `unsafe.Slice((**T)(unsafe.Pointer(&words[0])), n)` is a slice of the pointers that the n numbers name when it is made, and ends with the
 storage that holds them. .NET keeps references and numbers apart, so a pointer stored into that slice does not reach the numbers.
-(Guarded by `PointerWordDeref`'s `kept.go`; `PointerWordViewTests` in GolibTests.)
+(Guarded by `PointerWordDeref`'s `kept.go` and `through.go`; `PointerWordViewTests` in GolibTests.)
 
 ## A pointer to a DEFINED type over `unsafe.Pointer` converts to `*unsafe.Pointer` by aliasing its storage
 
