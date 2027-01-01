@@ -31,7 +31,7 @@ partial struct countedPtr {
     /*embed*/ internal ж<Δuint> @uint;
 }
 
-internal static void embedded() {
+internal static partial void embedded() {
     ref var r = ref heap<real>(new real(new @float(1, 2), 3), out var Ꮡr);
     fmt.Printf("%T %v\n"u8, r.@float, r);
     fmt.Println(reflect.TypeOf(r).Field(0).Type, reflect.TypeOf(new realPtr()).Field(0).Type);

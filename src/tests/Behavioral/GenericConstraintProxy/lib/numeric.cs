@@ -34,7 +34,7 @@ internal static T Sum⁔<T>(/*this*/ ref Running<T> r)
     where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return r.total; }
 
-public static T Fold<T, A>(A a, params variadic<T> vsʗp)
+public static partial T Fold<T, A>(A a, params variadic<T> vsʗp)
     where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
     where A : Acc<T>
 {
@@ -110,7 +110,7 @@ partial struct Walker<E>
     public nint N;
 }
 
-internal static void Each⁔<E>(/*this*/ ref Walker<E> w, slice<E> es, Action<E> f)
+internal static partial void Each⁔<E>(/*this*/ ref Walker<E> w, slice<E> es, Action<E> f)
     where E : /* Number */ IAdditionOperators<E, E, E>, ISubtractionOperators<E, E, E>, IMultiplyOperators<E, E, E>, IDivisionOperators<E, E, E>, IIncrementOperators<E>, IDecrementOperators<E>, IUnaryNegationOperators<E, E>, IEqualityOperators<E, E, bool>, IComparisonOperators<E, E, bool>, new()
 {
     foreach (var (_, e) in range(es)) {
@@ -119,7 +119,7 @@ internal static void Each⁔<E>(/*this*/ ref Walker<E> w, slice<E> es, Action<E>
     }
 }
 
-public static E /*sum*/ Total<E, W>(W w, params variadic<E> esʗp)
+public static partial E /*sum*/ Total<E, W>(W w, params variadic<E> esʗp)
     where E : /* Number */ IAdditionOperators<E, E, E>, ISubtractionOperators<E, E, E>, IMultiplyOperators<E, E, E>, IDivisionOperators<E, E, E>, IIncrementOperators<E>, IDecrementOperators<E>, IUnaryNegationOperators<E, E>, IEqualityOperators<E, E, bool>, IComparisonOperators<E, E, bool>, new()
     where W : Each<E>
 {

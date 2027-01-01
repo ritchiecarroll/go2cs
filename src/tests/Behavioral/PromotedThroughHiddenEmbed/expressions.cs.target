@@ -45,7 +45,7 @@ internal static partial nint turned(Func<panel, nint, nint> f, panel p) { return
 
 internal static nint rackTurn<T>(rack<T> r) { return ((Func<rack<T>, nint, nint>)([GoWrapper("rack[...].Turn")] (p0, p1) => p0.Dial.Turn(p1)))(r, 7); }
 
-internal static void expressions() { GoFrame ᒐ = default; try {
+internal static partial void expressions() { GoFrame ᒐ = default; try {
     ref var p = ref heap<panel>(new panel(codec.NewGauge(10), 1), out var Ꮡp);
     fmt.Println(((Func<panel, nint, nint>)([GoWrapper("panel.Turn")] (p0, p1) => p0.Gauge.Turn(p1)))(p, 1), ((Func<panel, nint>)((p0) => p0.Gauge.Read()))(p), ((Func<ж<panel>, nint, nint>)([GoWrapper("(*panel).Turn")] (p0, p1) => builtin.wrapperRecv(p0).of(panel.ᏑGauge).Turn(p1)))(Ꮡp, 1), ((Func<ж<panel>, nint>)([GoWrapper("(*panel).Read")] (p0) => builtin.wrapperRecv(p0).Value.Gauge.Read()))(Ꮡp));
     ref var d = ref heap<desk>(new desk(new panel(codec.NewGauge(20), 2)), out var Ꮡd);

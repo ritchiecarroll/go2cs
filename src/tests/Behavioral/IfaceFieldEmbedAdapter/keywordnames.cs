@@ -109,7 +109,7 @@ internal static partial @string pulled<P>(P p)
     where P : @this
 { return p.Pull(); }
 
-internal static void keywordEmbeds() { GoFrame ᒐ = default; try {
+internal static partial void keywordEmbeds() { GoFrame ᒐ = default; try {
     ref var p = ref heap<port>(new port(3), out var Ꮡp);
 
     foreach (var (_, b) in range(slice<both>([new @params(p, p), new paramsжboth(Ꮡ(new @params(p, p))), new sealedжboth(Ꮡ(new @sealed(p, p, 1))), new eventжboth(Ꮡ(new @event(new @base(p, 9), p))), new @lock(Ꮡ(new @base(p, 8)), p), new lockжboth(Ꮡ(new @lock(Ꮡ(new @base(p, 7)), p))), new @char(p, p), new charжboth(Ꮡ(new @char(p, p)))

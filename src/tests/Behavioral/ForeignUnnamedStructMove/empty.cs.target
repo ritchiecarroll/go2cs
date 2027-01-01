@@ -60,7 +60,7 @@ internal static @string typeOf<T>(T v) {
     return fmt.Sprintf("%T"u8, (v).OrTypedNilOf());
 }
 
-internal static void empty() { GoFrame ᒐ = default; try {
+internal static partial void empty() { GoFrame ᒐ = default; try {
     calls = 0;
 
     ref var n = ref heap(new lib.None(), out var Ꮡn);
@@ -161,7 +161,7 @@ internal static (lib.None, pos.Pos) forwarded() {
 
 internal static @string takeBoth(lib.None n, pos.Pos p) { return fmt.Sprint(n, p); }
 
-internal static void several() {
+internal static partial void several() {
     calls = 0;
 
     lib.None n = default;

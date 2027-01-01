@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 partial class main_package {
@@ -62,13 +63,13 @@ internal static partial @string Text<T, TΔoperator>(this holder<T, TΔoperator>
     where TΔoperator : struct, @operatorΔshape<T>
 { return "in "u8 + TΔoperator.Text(h.v); }
 
-internal static @string /*s*/ put<T, TΔoperator>(this ж<holder<T, TΔoperator>> Ꮡh, T v)
+internal static partial @string /*s*/ put<T, TΔoperator>(this ж<holder<T, TΔoperator>> Ꮡh, T v)
     where TΔoperator : struct, @operatorΔshape<T> { @string s = default; GoFrame ᒐ = default; try
 {
     v = v.ΔCopy();
     ref var h = ref Ꮡh.DerefOrNull();
 
-    defer([GoFunc("(*holder[...]).put.func1")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*holder[...]).put.func1")] () => {
         s = TΔoperator.Text(Ꮡh.Value.v);
     }, ref ᒐ);
     assign(ref h.v, v);
