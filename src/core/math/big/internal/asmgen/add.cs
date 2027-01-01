@@ -19,10 +19,10 @@ internal static void addOrSubVV(ж<Asm> Ꮡa, @string name) {
 
     var f = Ꮡa.Func("func "u8 + name + "(z, x, y []Word) (c Word)"u8);
 
-    var add = (Reg p1, Reg p2, Reg p3, Carry p4) => Ꮡa.Add(p1, p2, p3, p4);
+    var add = [GoWrapper("(*Asm).Add-fm")] (Reg p1, Reg p2, Reg p3, Carry p4) => Ꮡa.Add(p1, p2, p3, p4);
     Carry which = AddCarry;
     if (name == "subVV"u8) {
-        add = (Reg p1, Reg p2, Reg p3, Carry p4) => Ꮡa.Sub(p1, p2, p3, p4);
+        add = [GoWrapper("(*Asm).Sub-fm")] (Reg p1, Reg p2, Reg p3, Carry p4) => Ꮡa.Sub(p1, p2, p3, p4);
         which = SubCarry;
     }
 

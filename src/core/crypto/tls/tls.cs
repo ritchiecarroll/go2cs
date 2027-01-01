@@ -52,7 +52,7 @@ public static ж<Conn> Server(net.Conn conn, ж<Config> config) {
         config: config
     ));
     var cʗ1 = c;
-        c.handshakeFn = (context.Context p1) => cʗ1.serverHandshake(p1);
+        c.handshakeFn = [GoWrapper("(*Conn).serverHandshake-fm")] (context.Context p1) => cʗ1.serverHandshake(p1);
     return c;
 }
 
@@ -67,7 +67,7 @@ public static ж<Conn> Client(net.Conn conn, ж<Config> config) {
         isClient: true
     ));
     var cʗ1 = c;
-        c.handshakeFn = (context.Context p1) => cʗ1.clientHandshake(p1);
+        c.handshakeFn = [GoWrapper("(*Conn).clientHandshake-fm")] (context.Context p1) => cʗ1.clientHandshake(p1);
     return c;
 }
 
