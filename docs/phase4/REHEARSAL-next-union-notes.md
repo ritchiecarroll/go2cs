@@ -564,3 +564,6 @@ P5 SEAT READY claude/p5-ginkgo-v2-internal d191af81a6 (on fb86db5983; J664 J618 
 
 ## 2027-01-01 21:50Z
 J691 cured 501d8c2b8b (range over a method value takes no number; row FuncLiteralCallerNames rangeoverfunc.go). claude/c1-union-third 96b9c48d7e = + P1 c07edd4098, C3 e233894d85 (J668 J669 J686). un18.sh converts all rows + Performance there (tree c1-union, h/go2cs-un18). OPEN, old, loud: kept range loop (defer in body) over a func whose yield has a NAMED type: GO2CS2008. Waiting for COORD's word: P5 d191af81a6, 17dba46d21, G's join, H J666.
+
+## 2027-01-01 22:05Z (clock about)
+claude/c1-union-third 43d585d4d4 (goldens of C3's three programs, docs lines; integrity 2593 ok). un19.sh: libraries, 140 rows, GolibTests (log un19.log); then start un20.sh by hand (converter package, internal, GenTests, std conversion; log un20.log). Tree c1-union: frozen meanwhile; new merges in c1-reh.
