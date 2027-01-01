@@ -2233,7 +2233,11 @@ internal class StructTypeTemplate : TemplateBase
 
     // An embed's spelling, pointer box removed, bound as a type inside the enclosing struct's own body. Null when it
     // does not bind there, or binds to an error type.
-    private INamedTypeSymbol? BindEmbedSpelling(string embedTypeName)
+    private INamedTypeSymbol? BindEmbedSpelling(string embedTypeName) =>
+        BindSpelling(embedTypeName) as INamedTypeSymbol;
+
+    // The same for any spelling, a type parameter of the enclosing struct included.
+    private ITypeSymbol? BindSpelling(string embedTypeName)
     {
         (StructDeclarationSyntax? root, Compilation? compilation) = Context.GetStructDeclaration(FullyQualifiedStructType);
 
@@ -2244,15 +2248,17 @@ internal class StructTypeTemplate : TemplateBase
         SemanticModel model = compilation.GetSemanticModel(root.SyntaxTree);
         ITypeSymbol? bound = model.GetSpeculativeTypeInfo(root.OpenBraceToken.Span.End, spelling, SpeculativeBindingOption.BindAsTypeOrNamespace).Type;
 
-        return bound is INamedTypeSymbol { TypeKind: not TypeKind.Error } named ? named : null;
+        return bound is { TypeKind: not TypeKind.Error } ? bound : null;
     }
 
     // Whether a type argument's DECLARATION is public. A name in lower case is no sign of an unexported type: `@string` and
     // `nint` are public, and so is the witness of another package's element type (`modelsꓸBranchжHasIDΔshape`). Read by the
     // name alone, lazygit's BranchesContext promoted GetItems as internal, and the package that calls it did not find it
-    // (CS1929). An argument that does not bind keeps the answer its name gave.
+    // (CS1929). A type parameter of the enclosing struct is public whatever its name: with `type Typed[object any] struct
+    // { Funcs[object] }`, controller-runtime's predicates promoted Create as internal. An argument that does not bind keeps
+    // the answer its name gave.
     private bool IsPublicTypeArgument(string typeArgument) =>
-        BindEmbedSpelling(typeArgument) is { } bound && MethodSyntaxExtensions.IsEffectivelyPublicType(bound, goScope: true);
+        BindSpelling(typeArgument) is { } bound && MethodSyntaxExtensions.IsEffectivelyPublicType(bound, goScope: true);
 
     // Binds a method of a generic type to one instantiation of it: each of the method's type parameters is the
     // receiver type's argument at some position (a Go method declares no type parameters of its own, so the

@@ -133,15 +133,25 @@ public class PromotedForwarderScopeTests
                 {
                     public partial ref Gen<@string> Gen { get; }
                 }
+
+                [GoType] partial struct Typed<item>
+                {
+                    public partial ref Gen<item> Gen { get; }
+                }
+
+                [GoType] partial struct Hiding<item>
+                {
+                    internal partial ref Gen<hidden> Gen { get; }
+                }
             }
         }
         """;
 
     // The modifiers of every form of each forwarder in a struct's promoted-method class, by method name.
-    private static Dictionary<string, string[]> Scopes(string structName = "Holder")
+    private static Dictionary<string, string[]> Scopes(string structName = "Holder", string typeParameters = "")
     {
         Dictionary<string, string> sources = PromotedHostClassTests.Generate(Package, Builtins);
-        string key = sources.Keys.Single(hint => hint.Contains($"_package.{structName}.g.cs"));
+        string key = sources.Keys.Single(hint => hint.Contains($"_package.{structName}{typeParameters}.g.cs"));
 
         return CSharpSyntaxTree.ParseText(sources[key]).GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>()
             .Where(method => method.Parent is ClassDeclarationSyntax { } host && host.Identifier.Text == $"peᴛ{structName}ᴛpkg")
@@ -201,6 +211,17 @@ public class PromotedForwarderScopeTests
         // The control: a witness that is not public.
         AssertScope(Scopes("Covert"), "IsOk", "internal");
         AssertScope(Scopes("Covert"), "First", "internal");
+    }
+
+    // A type parameter of the struct that embeds, under a name in lower case, `type Typed[item any] struct{ Gen[item] }`:
+    // its letter says nothing about what the package exports (controller-runtime's pkg/predicate, CS1929).
+    [TestMethod]
+    public void AnExportedMethodsForwarderIsPublicOverATypeParameterInLowerCase()
+    {
+        AssertScope(Scopes("Typed", "_item_"), "Get", "public");
+
+        // The control: a generic struct that embeds over a type that is not public.
+        AssertScope(Scopes("Hiding", "_item_"), "Get", "internal");
     }
 
     // The control. C# allows no public method over a type that is not public, so these stay internal; and an

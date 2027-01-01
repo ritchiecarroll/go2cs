@@ -34,6 +34,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoDynamicTypeLift("696e746572666163657b53697a65282920696e747d", "stack_S")]
 [assembly: GoInlineConstraintLift("heap", 0, "heap_S")]
 [assembly: GoInlineConstraintLift("stack", 0, "stack_S")]
+[assembly: GoTypeAlias("IDPredicate", "go.WitnessTypeOwnConstraint.lib_package.Named<go.WitnessTypeOwnConstraint.lib_package.HasID, go.WitnessTypeOwnConstraint.lib_package.HasIDΔshapeOf<go.WitnessTypeOwnConstraint.lib_package.HasID>>")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -65,6 +66,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("hidden.go", "hidden.cs", "AA4QwoKUptAADArCgpSm0AAMCsKClKbSgqawgAAJCtCkoA==")]
 [assembly: GoPositionMap("lib.go", "lib.cs", "ABYcooKClKjSgqKCpqjQptAACQrQpKCU0oKUAAoQ0oKmoNqClJS+oJaygqaylKSmoA==")]
 [assembly: GoPositionMap("lists.go", "lists.cs", "ABQikJSigqKCpgAJEJCUooKmooKCpgAJEMKCAAoQooKylKaigoKUAAoQlKKCspSm2g==")]
+[assembly: GoPositionMap("lower.go", "lower.cs", "AA8YgqaUooKUprKC7PqQAA4eooKClA==")]
 [assembly: GoPositionMap("twice.go", "twice.cs", "ACI2wKaQ")]
 // </GoSourcePositionMaps>
 
@@ -93,13 +95,20 @@ public static partial class lib_package
     public partial interface heap_S {}
     public partial interface narrow {}
     public partial interface stack_S {}
+    public partial struct Any<Δobject> {}
     [GoValueClone("V")] public partial struct Box<T> {}
     public partial struct Branches {}
+    [GoValueClone("It")] public partial struct Concealed<item> {}
     [GoTypeArgs("T")] public partial struct Cursor<T, TΔHasID> {}
+    [GoValueClone("Obj")] public partial struct Event<Δobject> {}
     [GoTypeArgs("T")] public partial struct FilteredList<T, TΔHasID> {}
+    public partial struct Funcs<Δobject> {}
+    public partial struct Held<key, item> {}
     public partial struct Hidden {}
     [GoTypeArgs("S")] public partial struct Holder<S, SΔLabeler> {}
     public partial struct Item {}
+    public partial struct Lists<item> {}
+    [GoTypeArgs("Δobject")] public partial struct Named<Δobject, ΔobjectΔHasID> {}
     [GoTypeArgs("S")] [GoValueClone("ΔS")] public partial struct Seal<S, SΔStamped> {}
     [GoTypeArgs("S")] public partial struct Shelf<S, SΔBoth, SΔLabeler> {}
     public partial struct Tags {}
@@ -168,12 +177,16 @@ public static partial class lib_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(lib_package.Any<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛAny;
 [GoMethodHost(typeof(lib_package.Box<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛBox;
+[GoMethodHost(typeof(lib_package.Concealed<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛConcealed;
 [GoMethodHost(typeof(lib_package.Cursor<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛCursor;
 [GoMethodHost(typeof(lib_package.FilteredList<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛFilteredList;
+[GoMethodHost(typeof(lib_package.Funcs<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛFuncs;
 [GoMethodHost(typeof(lib_package.Hidden)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛHidden;
 [GoMethodHost(typeof(lib_package.Holder<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛHolder;
 [GoMethodHost(typeof(lib_package.Item)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛItem;
+[GoMethodHost(typeof(lib_package.Named<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛNamed;
 [GoMethodHost(typeof(lib_package.Seal<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛSeal;
 [GoMethodHost(typeof(lib_package.Shelf<,,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛShelf;
 [GoMethodHost(typeof(lib_package.Wide<,,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛWide;
@@ -189,8 +202,14 @@ public static partial class lib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class libᴛAny {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Update<Δobject>(this Any<Δobject> _, Event<Δobject> e) => lib_package.Update⁔<Δobject>(_, e);
+}
 partial class libᴛBox {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (T, bool) Get<T>(this ref Box<T> b) => lib_package.Get⁔<T>(ref b);
+}
+partial class libᴛConcealed {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Count<item>(this Concealed<item> c) => lib_package.Count⁔<item>(c);
 }
 partial class libᴛCursor {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (T, nint) Selected<T, TΔHasID>(this ref Cursor<T, TΔHasID> c) where TΔHasID : struct, HasIDΔshape<T> => lib_package.Selected⁔<T, TΔHasID>(ref c);
@@ -201,6 +220,12 @@ partial class libᴛFilteredList {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool IsFiltering<T, TΔHasID>(this ref FilteredList<T, TΔHasID> l) where TΔHasID : struct, HasIDΔshape<T> => lib_package.IsFiltering⁔<T, TΔHasID>(ref l);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<T> Items<T, TΔHasID>(this ref FilteredList<T, TΔHasID> l) where TΔHasID : struct, HasIDΔshape<T> => lib_package.Items⁔<T, TΔHasID>(ref l);
 }
+partial class libᴛFuncs {
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool Create<Δobject>(this Funcs<Δobject> f, Event<Δobject> e) => lib_package.Create⁔<Δobject>(f, e);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Update<Δobject>(this Funcs<Δobject> f, Event<Δobject> e) => lib_package.Update⁔<Δobject>(f, e);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (Δobject, bool) Last<Δobject>(this Funcs<Δobject> f, Δobject none) => lib_package.Last⁔<Δobject>(f, none);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Funcs<Δobject>> Record<Δobject>(this ж<Funcs<Δobject>> Ꮡf, params variadic<Δobject> itemsʗp) => lib_package.Record⁔<Δobject>(Ꮡf, itemsʗp);
+}
 partial class libᴛHidden {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Count(this ref Hidden h) => lib_package.Count⁔(ref h);
 }
@@ -210,6 +235,9 @@ partial class libᴛHolder {
 partial class libᴛItem {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Label(this ref Item i) => lib_package.Label⁔(ref i);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Size(this ref Item i) => lib_package.Size⁔(ref i);
+}
+partial class libᴛNamed {
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool Update<Δobject, ΔobjectΔHasID>(this Named<Δobject, ΔobjectΔHasID> _, Event<Δobject> e) where ΔobjectΔHasID : struct, HasIDΔshape<Δobject> => lib_package.Update⁔<Δobject, ΔobjectΔHasID>(_, e);
 }
 partial class libᴛSeal {
     [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Text<S, SΔStamped>(this Seal<S, SΔStamped> s) where SΔStamped : struct, StampedΔshape<S> => lib_package.Text⁔<S, SΔStamped>(s);

@@ -15767,3 +15767,33 @@ it again.
      Not covered: a suite whose records do change a type of the package (a conversion between two struct types of which one is the package's)
      is compiled with the package's files as before.
      Cured on the branch claude/p5-ginkgo-v2-internal. -->
+
+## <a id="a-generic-struct-with-a-type-parameter-in-lower-case-does-not-give-another-package-the-methods-it-promotes"></a>With go2cs 1.26.12.3 or earlier, a generic struct whose type parameter has a name in lower case does not give another package the methods it promotes
+
+**Symptom.** The C# build stops with `CS1929` ("does not contain a definition for 'Create'") where a package calls a method that another
+package's generic struct has from an embedded one, when the type parameter begins with a small letter:
+
+```go
+package predicate
+
+type Funcs[object any] struct{ CreateFunc func(object) bool }
+
+func (f Funcs[object]) Create(o object) bool { return f.CreateFunc == nil || f.CreateFunc(o) }
+
+type Changed[object any] struct{ Funcs[object] }
+```
+
+A program that imports `predicate` and calls `predicate.Changed[int]{}.Create(1)` does not build. Inside `predicate` the call is right, and so
+are a type assertion and reflection on a `Changed[int]`. `sigs.k8s.io/controller-runtime/pkg/predicate` is one such package.
+
+**Cause.** A promoted method whose types are not exported is `internal` in C#. go2cs asked that of the type parameter too, by the first letter
+of its name.
+
+**Workaround.** Give the type parameter a name that begins with a capital letter, `type Changed[T any] struct{ Funcs[T] }`, or call the method on the embedded
+struct, `c.Funcs.Create(1)`.
+
+**Fixed in the release after 1.26.12.3.** Build the package that declares the struct again with that release; nothing else changes.
+<!-- 2027-01-01 (P5), J681: controller-runtime v0.24.1, the tests of pkg/predicate, 57 CS1929, linux/amd64. A program of three packages with
+     four such calls, go2cs 1.26.11.1 and 1.26.12.3 from nuget.org: CS1929 at each. Cured in go2cs-gen (IsPublicTypeArgument, StructTypeTemplate.cs): a type parameter of the enclosing
+     struct is public whatever its name. Row WitnessTypeOwnConstraint, lower.go; TestMethod
+     AnExportedMethodsForwarderIsPublicOverATypeParameterInLowerCase. -->
