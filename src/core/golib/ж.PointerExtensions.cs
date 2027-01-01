@@ -304,20 +304,11 @@ namespace go;
             if (ManagedPointerTokens.IsTaggedToken(box.NativeAddress))
                 return ж<TDst>.FromNumber(new uintptr(box.NativeAddress), NativeDerivation.Kept(box));
 
-            return new NativeBox<TDst>(box.NativeAddress, retainedSource: NativeDerivation.Kept(box));
-        }
+            // The word there is a pointer's number or a func's word, where TDst is one (PointerWordViews.cs).
+            if (NumberAsPointer<T, TDst>.Applies && PointerWordView.OverMemory(box.NativeAddress, NativeDerivation.Kept(box), typeof(TDst)) is { } word)
+                return PointerWordView.PointerTo<TDst>(word);
 
-        // A FUNC read back out of a machine word -- `*(*func())(unsafe.Pointer(&lparam))`, the inbound
-        // half of Go's closure-through-an-lParam idiom (runtime's `callback`). The word was minted by
-        // GoFuncCookie when the func was read AS a word, so it resolves to that delegate; a zero word is
-        // Go's nil func. Any other word is not something this runtime minted for a func, and panics by
-        // name: the route below would read a number as a reference. The box is a READ view: a store
-        // through it does not re-encode the word into the slot (the converter emits a func stored into
-        // a word slot as a store of the func's word, sqlite-cs S1's class w2).
-        if (FuncCookieReinterpret<T, TDst>.Applies)
-        {
-            TDst fn = FuncCookieReinterpret<T, TDst>.Resolve(Unsafe.As<T, nuint>(ref box.ValueSlot));
-            return new StandardBox<TDst>(fn);
+            return new NativeBox<TDst>(box.NativeAddress, retainedSource: NativeDerivation.Kept(box));
         }
 
         // The arms that ALIAS the source -- a chain-root re-view, the storage alias, a prefix projection, a first-field
@@ -413,12 +404,13 @@ namespace go;
             return elements;
 
         // A variable that holds a pointer's number read as the pointer, `*(**T)(unsafe.Pointer(&u))` (PointerWordViews.cs), or
-        // eight bytes of a buffer that hold it.
+        // eight bytes of a buffer that hold it. And a func read back out of a machine word, `*(*func())(unsafe.Pointer(&lparam))`,
+        // the inbound half of Go's closure-through-an-lParam idiom (runtime's `callback`).
         if (NumberAsPointer<T, TDst>.Applies &&
             (PointerWordView.RootFor(box, typeof(TDst), Unsafe.SizeOf<TDst>(), readsReferences: true) ??
              (box.TryPinnedReinterpret<uintptr>() is { } words ? PointerWordView.RootFor(words, typeof(TDst), Unsafe.SizeOf<TDst>(), readsReferences: true) : null)) is { } number)
         {
-            return new FieldRefBox<TDst>(number, ж<TDst>.RootReinterpretRef);
+            return PointerWordView.PointerTo<TDst>(number);
         }
 
         // A func variable read as a func of another type, `*(*func(int) uintptr)(unsafe.Pointer(&f))` (FuncViewBox).
@@ -470,7 +462,12 @@ namespace go;
 
     private static class NumberAsPointer<T, TDst>
     {
-        internal static readonly bool Applies = !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && PointerWordView.BoxOf(typeof(TDst)) is not null;
+        internal static readonly bool Applies = !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && PointerWordView.WordOf(typeof(TDst)) is not null;
+    }
+
+    private static class OneFieldStruct<T>
+    {
+        internal static readonly bool Value = typeof(T).IsValueType && GoReflect.KindOf(typeof(T)) == GoReflect.Struct && ReinterpretAliasing.FieldTypes(typeof(T)).Length == 1;
     }
 
     private static class UnsafePointerElement<T>
@@ -479,14 +476,20 @@ namespace go;
     }
 
     /// <summary>
-    /// <see cref="Reinterpret{T,TDst}"/>'s ALIASING arms, in its order, for a non-nil managed box that is not a func-cookie
-    /// word: the result shares the source's storage or IS a box Go's cast names (the chain's root, a first-field parent,
+    /// <see cref="Reinterpret{T,TDst}"/>'s ALIASING arms, in its order, for a non-nil managed box:
+    /// the result shares the source's storage or IS a box Go's cast names (the chain's root, a first-field parent,
     /// a package's projection). <c>null</c> when none applies, the prefix downcast's miss included, which the cast itself
     /// then refuses by name. One body for the cast and for the doors that must reach what it aliases.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ж<TDst>? AliasingReinterpret<T, TDst>(ж<T> box)
     {
+        // A struct of one field, out of a pointer to the field, `(*holder)(unsafe.Pointer(&h.w)) == h`: the two are of one size,
+        // so the arms below would answer a view of the field, which reads the same memory and is not equal to h. Gated on the
+        // destination, so the JIT folds it out of every other reinterpret.
+        if (OneFieldStruct<TDst>.Value && ReinterpretAliasing.UltimateRoot(box) is IFirstFieldView only && FirstFieldParentOf<TDst>(only) is { } holder)
+            return holder;
+
         // A reinterpret OF a reinterpret view re-views the chain's ROOT, the first box in it that is not itself a reinterpret
         // view, so a chain of conversions is one view over one box: `(*T)((*U)((*V)(p)))` back to p's type is p itself, and
         // any other target the root's storage can hold is a fresh view over the root. A view over the view aliased the right
@@ -569,14 +572,14 @@ namespace go;
     /// The unsafe.Pointer view door's reinterpret (GoReflect.TryConvertPointer, which reflect.NewAt and an interface header's
     /// store take): what <c>(*TDst)(unsafe.Pointer(p))</c> ALIASES and nothing else -- never the address route, a header
     /// box or the prefix downcast's panic. A pair whose storage aliases keeps the whole cast, as that door always took it;
-    /// a native or func-cookie source keeps that door's refusal of every other pair. <c>null</c> refuses.
+    /// a native source keeps that door's refusal of every other pair. <c>null</c> refuses.
     /// </summary>
     internal static ж<TDst>? AliasOnlyReinterpret<T, TDst>(ж<T> box)
     {
         if (ReinterpretAliasesStorage<T, TDst>.Value)
             return box.Reinterpret<T, TDst>();
 
-        if (box is null || box.IsNilPointer || box.IsNative || FuncCookieReinterpret<T, TDst>.Applies)
+        if (box is null || box.IsNilPointer || box.IsNative)
             return null;
 
         return AliasingReinterpret<T, TDst>(box);
@@ -626,31 +629,6 @@ namespace go;
             return ж<T>.NilBox;
 
         return box.Value is { Capacity: > 0 } ? new RefusedArrayBox<T>(box) : box;
-    }
-
-    internal static class FuncCookieReinterpret<T, TDst>
-    {
-        /// <summary>
-        /// A uintptr source slot read as a func -- the only pair a cookie can answer. The emission's
-        /// slot is Go's <see cref="uintptr"/> (a one-<c>nuint</c> struct), golib's own is <c>nuint</c>.
-        /// </summary>
-        internal static readonly bool Applies =
-            (typeof(T) == typeof(uintptr) || typeof(T) == typeof(nuint)) && typeof(Delegate).IsAssignableFrom(typeof(TDst));
-
-        /// <summary>
-        /// The func a cookie word names, as <typeparamref name="TDst"/>; Go's nil func for word 0.
-        /// </summary>
-        /// <remarks>
-        /// The delegate was minted under whatever converted delegate type held the func when it was
-        /// read as a word; the reading side may name the same Go signature through another delegate
-        /// type (a named func type, or <c>Action</c> against a <c>Func</c> twin), so a mismatch is
-        /// rebound over the same target and method -- never a DynamicInvoke, which would silently
-        /// narrow the contract. A word that is not a cookie, a cookie whose func is no longer alive,
-        /// or one whose signature cannot be bound is refused by name: each is a use of a word nothing
-        /// live stands behind. The resolve is GoFuncCookie's, the one the converter's
-        /// <see cref="GoFuncCookie.Func{F}"/> emission reads through.
-        /// </remarks>
-        internal static TDst Resolve(nuint word) => (TDst)(object?)GoFuncCookie.ResolveAs(word, typeof(TDst))!;
     }
 
     internal static class RemembersReinterpretSource<T, TDst>

@@ -55,6 +55,7 @@ internal static void main() {
     fmt.Println(r.q == nil);
     fmt.Println(number((uintptr)Ꮡx).Value);
     keptNumbers();
+    throughFunctions();
 }
 
 } // end main_package

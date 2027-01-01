@@ -57,4 +57,5 @@ func main() {
 	fmt.Println(r.q == nil)
 	fmt.Println(*number(uintptr(unsafe.Pointer(&x))))
 	keptNumbers()
+	throughFunctions()
 }

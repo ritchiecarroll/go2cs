@@ -46,11 +46,18 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(cell))]
 [assembly: GoFieldAccess(typeof(fptr))]
 [assembly: GoFieldAccess(typeof(function))]
+[assembly: GoFieldAccess(typeof(leaf))]
+[assembly: GoFieldAccess(typeof(leafPtr))]
+[assembly: GoFieldAccess(typeof(methods))]
 [assembly: GoFieldAccess(typeof(more_named))]
 [assembly: GoFieldAccess(typeof(more_rec))]
 [assembly: GoFieldAccess(typeof(more_table))]
+[assembly: GoFieldAccess(typeof(oneFunc))]
+[assembly: GoFieldAccess(typeof(oneLeaf))]
 [assembly: GoFieldAccess(typeof(parent))]
 [assembly: GoFieldAccess(typeof(rec))]
+[assembly: GoFieldAccess(typeof(wordHolder))]
+[assembly: GoFieldAccess(typeof(wordOuter))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -61,7 +68,8 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("kept.go", "kept.cs", "ABYugoKCpoKUooIAChaCgoK0kNKCgoKCgpSSgoKUooKCgpSClJKCgoKUgoKUkoKCgoKCgpSigoKCgoKCgpSigoKCgoKClIKCgoKClIKCgoKUgoKCgoKClIKCgoKUkoKCgpSSgoKClJKCgoKUkoKClIKCpoKSgOIAEASCgoKCgoKCgoKCgoKCooKUgrKCgoKCgoLClIKCgoKClILSgoKClIKKgoKClKaCgoKUlIKKgoKCgoqCgoKUgoKCgoKCgpSCgoKCgoKCuIKCgoKCgoKCgoKUgoKCuoKAkpKCgoKClJKClJKClJKCgoKC", "24-28:1;50-50:1;51-57:2;58-62:3;63-71:4;72-77:5;78-81:6;82-90:7;91-100:8;101-109:9;110-116:10;117-122:11;123-130:12;131-136:13;137-142:14;143-148:15;149-154:16;155-159:17;171-186:1;187-197:2;198-204:3;205-211:4;212-232:5;233-252:6;253-261:7;262-270:8;274-284:1;285-289:2;294-294:1;295-301:2;302-305:3;306-309:4;310-316:5", "", "", "", "24:39,25:9")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABIqgoKCgoKClJSUlIKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "43-43:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABIqgoKCgoKClJSUlIKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoI=", "43-43:1")]
+[assembly: GoPositionMap("through.go", "through.cs", "ACRCgpKgooKaoKSCpoKUgoKClJKCwrSCgoKCgoKCgpSCgoKCgoKCgoKClJKCooKCgqKCgpKCgpSCgoKCgoKCgpSmgoKClIKCgoKCsrKCgoKCgpSSgoKCgoKCgoKClA==", "56-60:1;61-70:2;71-82:3;83-96:4;97-106:5;115-128:1;129-140:2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -80,11 +88,18 @@ public static partial class main_package
     [GoBoxViews] internal partial struct cell {}
     internal partial struct fptr {}
     [GoBoxViews] internal partial struct function {}
+    internal partial struct leaf {}
+    internal partial struct leafPtr {}
+    [GoBoxViews] internal partial struct methods {}
     [GoLocalName("named")] internal partial struct more_named {}
     [GoLocalName("rec")] internal partial struct more_rec {}
     [GoLocalName("table")] internal partial struct more_table {}
+    internal partial struct oneFunc {}
+    internal partial struct oneLeaf {}
     internal partial struct parent {}
     [GoBoxViews] internal partial struct rec {}
+    [GoBoxViews] internal partial struct wordHolder {}
+    [GoBoxViews] internal partial struct wordOuter {}
     public partial struct Reference {}
     // </TypeAccessibility>
 

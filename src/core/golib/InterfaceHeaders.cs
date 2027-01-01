@@ -309,6 +309,9 @@ public static class HeaderStore
     /// </summary>
     public static void StoreSlot<T>(ж<T> box, T value)
     {
+        if (box is IReinterpretView { ReinterpretRoot: PointerWordView view })
+            view.BeforeStore();
+
         box.ValueSlot = value;
         box.OnHeaderStore();
     }
