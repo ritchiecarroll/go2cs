@@ -490,21 +490,21 @@ UNION 5faaf34acc: + master 7ab52ba792, J638/639, J624, J387 (both), J541, J595. 
 ## 2027-01-01 14:20Z
 UNION 5faaf34acc: un1.sh green (GoWarningsAsErrors linux+windows 0/0, 53 caller rows equal Go). J637 tip 2ceed79600 (P3's two forms); asked COORD whether it may go in now, asked P3 for XC29 once more. Running j637b.sh. Later idea: 12 ns in a small loop over interface values (P3 note 3). User asked to approve clearing /root/.cache/go-build (12 GB): no answer yet.
 
-## 2027-01-01 14:55Z
+## 2027-01-01 13:52Z
 UNION 382fd16f37 = everything named in COORD's list up to 13:20Z, J637 2ceed79600 and master 16ac030dfd included; reported as the tip for the first whole battery. Here: un3.sh (53+ caller rows, log un3.log), un4.sh (converter package, GenTests, GolibTests Release, std conversion; log un4.log). Open: C2's sentence (J632), C2 tools 893357ce60 (H), P2 tip, P5 tip, R J626 J631, H J628. J645 known-issues entry is in.
 
-## 2027-01-01 15:40Z
+## 2027-01-01 14:37Z
 UNION 71fc23d905 = 382fd16f37 + C2 tools 5ee590218d + 9c424c12b6. Merged in c1-union (branch claude/c1-union-with-j637), because un4.sh reads c1-reh: afterwards `git merge --ff-only` in c1-reh. COORD's battery runs on 382fd16f37 (21 runs). Next pieces after P3's word: P4 five commits (J584 J646), P1 56047fc288 (J644), P5 one tip, H J628, R J626 J631, P2 tip.
 
-## 2027-01-01 16:15Z
+## 2027-01-01 15:12Z
 un4.sh green on 382fd16f37 (converter package, GenTests 1409, GolibTests Release 4695, std conversion 0 differences). c1-reh is at 71fc23d905 again. Waiting for the next pieces and the hosted battery.
 
-## 2027-01-01 16:50Z
+## 2027-01-01 16:14Z
 UNION bd9762f346 = 71fc23d905 + G 45cbc49eb0. NOT yet (COORD): P2 0cf0371216, P5 d41a468801, P1 635f542e94 56047fc288 f7f8685153, P4's five, i9 8754738f54.
 
-## 2027-01-01 17:50Z
+## 2027-01-01 16:41Z
 SECOND ROUND (COORD): branch claude/c1-union-second fb8f084987 = union bd9762f346 + P4's five (merge of ec0611c9f1, cherry-picks of 92736060ff 5ee693a50e 8e33653afb) + P1 f7f8685153 (J573) + P5 d41a468801. Running: un8.sh (all rows, converter h/go2cs-un8, tree c1-reh). Then: goldens, recite, docsamples (-base fb8f084987 -target HEAD after the commit), internal tests, libraries linux+windows, GolibTests, GenTests, caller rows, std conversion; P1's and P5's docs sentence on top of their branches (mail expected); then push claude/c1-next-union and mail COORD the tip with what ran.
 NOT: 635f542e94, 0cf0371216, 56047fc288.
 
-## 2027-01-01 18:45Z
+## 2027-01-01 16:53Z
 claude/c1-union-second f4bb1fcc2d: goldens of eight programs and docs lines done, repoguard green. Running un9.sh (libraries linux+windows, 75 rows; log un9.log); then start un10.sh by hand (converter package, internal, GenTests, GolibTests, std conversion; log un10.log).
