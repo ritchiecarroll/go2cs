@@ -498,3 +498,6 @@ UNION 71fc23d905 = 382fd16f37 + C2 tools 5ee590218d + 9c424c12b6. Merged in c1-u
 
 ## 2027-01-01 16:15Z
 un4.sh green on 382fd16f37 (converter package, GenTests 1409, GolibTests Release 4695, std conversion 0 differences). c1-reh is at 71fc23d905 again. Waiting for the next pieces and the hosted battery.
+
+## 2027-01-01 16:50Z
+UNION bd9762f346 = 71fc23d905 + G 45cbc49eb0. NOT yet (COORD): P2 0cf0371216, P5 d41a468801, P1 635f542e94 56047fc288 f7f8685153, P4's five, i9 8754738f54.
