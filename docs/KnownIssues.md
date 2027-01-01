@@ -1250,8 +1250,8 @@ Go.
 [Validated Modules](ValidatedModules.md).
 
 **Modules that need care.** `golang.org/x/net` and `golang.org/x/sys` build, but some of their own tests for socket
-addresses, socket control messages and BPF filters do not pass yet. If your program uses those on Linux, compare what it
-does with what Go does before you rely on it.
+addresses and socket control messages do not pass yet, nor do those for BPF filters with go2cs 1.26.12.3 or earlier. If your
+program uses those on Linux, compare what it does with what Go does before you rely on it.
 <!-- 2026-12-22 (P4, COORD order 2026-12-22T17:00:39Z, T39 docs seat). Refusals: P4's linux/amd64 -recurse readings at
      coord/t39-assembly f006e61039 (antlr v4.13.0, ginkgo v2.32.1, samber/lo and entgo.io/ent v0.14.6, the latest
      releases that day). Converts and builds: P5's hosted linux/amd64 table (2026-12-22T20:10:21Z), 4ed7b24529 and
@@ -6393,6 +6393,40 @@ element and finds the one beside it. The one that `reflect` gives is moved by it
      this branch, both alike but for the text of the panic: the program, the array, the move forward, the number, [][2]string, the move inside the
      element (read and written; it is unequal to &s[2][1]), and the workarounds. The candidate of 1.26.12.3 had it right while reflect's pointer moved
      with its variable; see the note of the entry above for why that is out. -->
+
+## <a id="the-bytes-of-a-struct-that-holds-a-pointer-panic-at-the-first-read"></a>With go2cs 1.26.12.3 or earlier, the bytes of a struct that holds a pointer panic at the first read
+
+**Symptom.** A program hands a struct on as its bytes, and the struct holds a pointer:
+
+```go
+prog := unix.SockFprog{Len: uint16(len(f)), Filter: &f[0]}
+b := (*[unix.SizeofSockFprog]byte)(unsafe.Pointer(&prog))[:]
+return setsockopt(fd, unix.SOL_SOCKET, unix.SO_ATTACH_FILTER, b)
+```
+
+The view panics with `runtime error: dereference of a managed pointer with no address (*uint8 over 0x…`. `SetBPF` of `golang.org/x/net/ipv4` and
+`golang.org/x/net/ipv6` does this on Linux, so a packet filter cannot be set on their connections.
+
+**Cause.** A struct that holds a pointer has no address in .NET, so there is no memory for the view to show.
+
+**Fix.** Use a go2cs after 1.26.12.3, for the case above: the view is of the whole struct, the struct is a variable of the function, and the function
+does not look at it again. The slice is then memory of its own with the struct's bytes, which nothing can tell from the struct's. A nil pointer is
+written as zeros and any other as the address it points to, which stays right for as long as the slice is kept.
+
+These still panic in every release, since a copy would not be what Go has:
+
+- The function uses the variable after the view, or takes its address in another place too, calls a method of it that has a pointer receiver, or
+  uses it in a function literal.
+- The view is made in a loop from a variable declared outside the loop, or from the loop's own variable.
+- The struct is no variable of the function: a package variable, `new(T)`, or a pointer the function was given.
+- The struct holds a string, a slice, a map, a channel, a function, an interface, an embedded struct, or an array of anything but plain numbers.
+- The pointer points to a struct that holds a reference itself. That one is named: `its field Filter points to a Go value that holds references`.
+
+**Workaround.** Hand the struct itself to the system call, as `unix.SetsockoptSockFprog(fd, level, opt, &prog)` does, or copy it into a new variable
+in a function that does nothing but make the view.
+<!-- 2027-01-01 (P5), J654: x/net v0.65.0, linux/amd64, with 1.26.12.2 and the candidate of 1.26.12.3: the 45 rows of x/net's bpf and ipv4's
+     TestBPF. The struct form was right before. goImageFinishedView and structIsFinishedAt (src/go2cs/goImageFinishedStruct.go), golib's
+     GoImage<S>.Bytes; GoImageCopyThroughView (fprog), TestAByteViewBecomesACopyOnlyOfAFinishedStruct, GolibTests GoImageCopyTests. -->
 
 ## <a id="a-byte-view-of-a-struct-with-an-array-and-a-reference-is-a-copy"></a>An array view of a struct with an array and a string or pointer in it is a copy with wrong bytes
 
