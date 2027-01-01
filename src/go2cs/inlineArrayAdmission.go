@@ -69,11 +69,14 @@ type inlineArrayAdmission struct {
 	pkg      *types.Package
 	spelled  map[string]bool
 	members  map[string][]string // a selected seed -> its closure's keys
+	asked    []types.Type        // the array-holding structs of other packages this one converts whole (inlineArrayImporterSeed.go)
+	mixed    []inlineReinterpretPair
 	warnings []inlineAdmissionDiagnostic
 	refusals []inlineAdmissionDiagnostic
 
-	options       Options                      // where an imported package's record is read from
-	foreignStamps map[string]*inlineArrayStamp // import path -> its record (nil: unreadable)
+	options        Options                      // where an imported package's record is read from
+	foreignStamps  map[string]*inlineArrayStamp // import path -> its record (nil: unreadable)
+	foreignUnnamed map[string]foreignAnswer     // a struct's type string -> what its package's record says
 }
 
 // inlineAdmissionDiagnostic is one GO2CS2009 warning or GO2CS2010 refusal, at its source position.
@@ -379,8 +382,13 @@ func computeInlineArrayAdmission(files []*ast.File, fset *token.FileSet, pkg *ty
 			continue
 		}
 
-		// A seed declared in another package is that package's decision: its own conversion of it admits it there.
+		// A seed declared in another package is that package's decision: its own conversion of it admits it there, or, in a
+		// -recurse run, this one's asking for it.
 		if !inlineTypeIsLocal(closure[0], pkg, spelled) {
+			if st, isStruct := closure[0].Underlying().(*types.Struct); isStruct && structHoldsArray(st, 0) && inlineUnmanaged(st, 0) {
+				a.asked = append(a.asked, closure[0])
+			}
+
 			continue
 		}
 
@@ -500,6 +508,7 @@ func computeInlineArrayAdmission(files []*ast.File, fset *token.FileSet, pkg *ty
 				admittedSide, otherSide = pair.src, pair.dst
 			}
 
+			a.mixed = append(a.mixed, pair)
 			a.refusals = append(a.refusals, inlineAdmissionDiagnostic{fset.Position(pair.pos),
 				fmt.Sprintf("(*%s)(unsafe.Pointer(*%s)) reinterprets %s, whose arrays are held inline, as %s, whose arrays are not; the two layouts differ",
 					types.TypeString(pair.dst, packageQualifier(pkg)), types.TypeString(pair.src, packageQualifier(pkg)),

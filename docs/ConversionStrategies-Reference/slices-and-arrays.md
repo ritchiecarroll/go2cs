@@ -1157,6 +1157,13 @@ package that declares it, as if that package converted the type whole:
   importer reuses. When that import declares several identical aliases, the first by name is seeded; they name one
   struct, so they share one lift. The derivation repeats over the whole closure until no new seed appears, because an import's
   admission can depend on its own imports' records.
+- The same run seeds a struct that another package of the run declares, by a name or as an alias, where this one converts it whole
+  itself: `(*stdio.FILE)(unsafe.Pointer(f))` in modernc.org/libc, whose stdio package converts FILE nowhere. No seed is given where
+  a package of the run uses one of the struct's arrays in a way that keeps a struct out (above), or converts a pointer to it to a pointer
+  to a struct that stays out. That struct holds golib's `array<T>`, as before, and reading it from native memory panics by name.
+  <!-- J682, 2027-01-01 (P2): inlineArrayImporterSeed.go, convertedSeedDemands and seedsThatHurt. Found in gorm with
+       github.com/glebarez/sqlite v1.11.0. Guards: TestRecurseSeedsAStructThatAnotherPackageLaysOverMemory,
+       TestAStructAnotherPackageLaysOverMemoryReadsAsGo. -->
 
 The two kinds of seed are one set: a type named by both is seeded once. `-inline-arrays=-<pattern>` turns a package's
 admission off and beats every seed; a package forced on needs none. A seed is recorded as `GoInlineArraySeed`, so a

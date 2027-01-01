@@ -323,6 +323,12 @@ func inlineArrayHeld(t types.Type) bool {
 		}
 	}
 
+	// A struct without a name that this package does not spell is another's too: `stdio.FILE`, an alias.
+	if _, ok := types.Unalias(t).(*types.Struct); ok && !inlineTypeIsLocal(t, a.pkg, a.spelled) {
+		in, known := a.foreignAdmits(t)
+		return known && in
+	}
+
 	return false
 }
 

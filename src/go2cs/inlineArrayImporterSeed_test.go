@@ -280,3 +280,101 @@ func TestImporterSeedFixedPointNeedsNoWarning(t *testing.T) {
 		t.Errorf("PRECONDITION: the chain does not take two passes (r is not seeded):\n%s", info)
 	}
 }
+
+// A struct whose package converts it nowhere, over whose memory another package lays it: libc/stdio's FILE, which libc's
+// newFile converts. The importer has nothing to admit itself; it asks stdio to.
+const (
+	laidOverLib = `package lib
+
+type file = struct {
+	Flags int32
+	Pad   [4]byte
+	Last  int32
+}
+
+type FILE = file
+
+type Named struct {
+	A   int32
+	Buf [3]int16
+}
+
+type Plain struct{ A, B int32 }
+`
+	laidOverMain = `package main
+
+import (
+	"fmt"
+	"unsafe"
+
+	"example.com/app/lib"
+)
+
+func main() {
+	var room [8]uint64
+	f := (*lib.FILE)(unsafe.Pointer(&room[0]))
+	f.Flags, f.Pad[1], f.Last = 1, 2, 3
+	n := (*lib.Named)(unsafe.Pointer(&room[3]))
+	n.A, n.Buf[2] = 4, 5
+	p := (*lib.Plain)(unsafe.Pointer(&room[6]))
+	p.B = 6
+	fmt.Println(room)
+}
+`
+)
+
+func TestRecurseSeedsAStructThatAnotherPackageLaysOverMemory(t *testing.T) {
+	seedsOf := func(files map[string]string, overrides string) string {
+		info := readGenerated(t, filepath.Join(convertInlineModuleWith(t, "app", files, overrides), "lib", "package_info.cs"))
+		var seeds []string
+
+		for line := range strings.Lines(info) {
+			if _, name, ok := strings.Cut(line, `GoInlineArraySeed("`); ok {
+				seeds = append(seeds, name[:strings.Index(name, `"`)])
+			}
+		}
+
+		return strings.Join(seeds, " ")
+	}
+
+	for _, c := range []struct{ name, lib, main, flag, want string }{
+		{"as it is", "", "", "", "FILE Named"},
+		{"turned off", "", "", "-example.com/app/lib", ""},
+		// Each of these uses an array of Named in a way that an inline one does not have in the default rule.
+		{"its package copies the array", "func Copy(n *Named) [3]int16 { return n.Buf }", "", "", "FILE"},
+		{"the importer copies the array", "", "func c(n *lib.Named) [3]int16 { return n.Buf }", "", "FILE"},
+		{"the wide rule has the copy", "", "func c(n *lib.Named) [3]int16 { return n.Buf }", "+example.com/app/lib", "FILE Named"},
+		// other keeps its array, which the importer stores whole; with Named inline the chain would be refused (GO2CS2010).
+		{"seen as one that stays out", "", `type other struct {
+	A   int32
+	Buf [3]int16
+}
+
+func o(n *lib.Named) *other { return (*other)(unsafe.Pointer(n)) }
+func s(o *other)            { o.Buf = [3]int16{1} }`, "", "FILE"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			files := map[string]string{"lib/lib.go": laidOverLib + c.lib + "\n", "main.go": laidOverMain + c.main + "\n"}
+
+			if got := seedsOf(files, c.flag); got != c.want {
+				t.Errorf("lib is seeded with %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+// Without the seeds the program stops: "cannot read native memory as struct". GO2CS_INLINE_BUILD=1 runs it.
+func TestAStructAnotherPackageLaysOverMemoryReadsAsGo(t *testing.T) {
+	dotnet := requireInlineBuild(t)
+	files := map[string]string{"lib/lib.go": laidOverLib, "main.go": laidOverMain}
+	want := goRunInlineModule(t, "app", files)
+	out := convertInlineModuleWith(t, "app", files, "")
+
+	if built, err := buildConvertedInlineModule(t, dotnet, out); err != nil {
+		t.Fatalf("the converted module does not build: %v\n%s", err, built)
+	}
+
+	if got := runConvertedInlineModule(t, dotnet, out); got != want || want == "" {
+		t.Fatalf("go2cs differs from go:\n   go: %s\ngo2cs: %s", want, got)
+	}
+}

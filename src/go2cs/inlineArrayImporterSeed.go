@@ -36,8 +36,11 @@ import (
 // -tests run repeats them. "-<pattern>" turns a package's admission off, which beats any seed; a forced package admits
 // every candidate and needs none.
 //
-// Scope (b) only: a FOREIGN NAMED struct an importer converts whole stays its declaring package's decision (ruling C,
-// item 3, scope a, a separate .5 row).
+// Scope (a): an importer that itself converts a struct another package of the run declares whole through unsafe.Pointer asks
+// that package to admit it, be it a named type or the target of an alias. (libc v1.22's newFile lays libc/stdio's FILE over
+// memory of its own allocator, and stdio converts it nowhere.) Two things take the asking back (seedsThatHurt), since either
+// makes of a program that builds one that does not: a package of the run uses one of the struct's arrays in a way an inline
+// one does not have, or reinterprets the struct as one whose arrays stay out. The struct then stays as its package has it.
 
 // importerSeedMaxPasses bounds the fixed point; each pass that changes anything adds at least one seed, and the
 // closure's alias count bounds those, so this is a guard against a defect, not a limit a real closure reaches. A
@@ -54,19 +57,47 @@ func importerInlineArraySeeds(queue []string, closure map[string]*packages.Packa
 		inSet[path] = true
 	}
 
+	refused := map[importerSeedDemand]bool{}
+	faces := map[bool]map[string]string{}
+
 	derived := map[string]map[string]bool{}
 	converged := false
 	var lastAdded []string
 
-	for pass := 0; pass < importerSeedMaxPasses; pass++ {
-		added := importerSeedPass(pass, queue, closure, options, inSet, derived)
+	// Each turn takes back what the one before it asked for and should not have, so there is one more than that at most.
+	for {
+		derived, converged, lastAdded = map[string]map[string]bool{}, false, nil
+		askedFor := map[importerSeedDemand]types.Type{}
+		var admissions []*inlineArrayAdmission
 
-		if len(added) == 0 {
-			converged = true
+		for pass := 0; pass < importerSeedMaxPasses; pass++ {
+			var added []string
+
+			added, admissions = importerSeedPass(pass, queue, closure, options, inSet, derived, askedFor, refused)
+
+			if len(added) == 0 {
+				converged = true
+				break
+			}
+
+			lastAdded = added
+		}
+
+		hurt := seedsThatHurt(askedFor, admissions, func(wide bool) map[string]string {
+			if faces[wide] == nil {
+				faces[wide] = unspelledFacesOf(queue, closure, wide)
+			}
+
+			return faces[wide]
+		}, options)
+
+		if len(hurt) == 0 {
 			break
 		}
 
-		lastAdded = added
+		for _, demand := range hurt {
+			refused[demand] = true
+		}
 	}
 
 	// The cap ended the loop while a pass was still adding seeds: these are not the fixed point, and any demand a
@@ -87,11 +118,14 @@ func importerInlineArraySeeds(queue []string, closure map[string]*packages.Packa
 
 // importerSeedPass computes every convert-set package's admission once, in dependency order, against this pass's
 // in-memory stamps of the convert-set (and the conversion's own reader for any other import), adds each new demand to
-// derived, and returns the seeds it added as path#name. The stamp lookup is swapped for the pass and restored by a
+// derived, and returns the seeds it added as path#name, and the admissions. A demand for a struct the importer converts itself
+// is in askedFor too, and is not made where refused has it. The stamp lookup is swapped for the pass and restored by a
 // deferred call, so a panic inside an admission cannot leave the pass's closure in the global (review 2.3).
-func importerSeedPass(pass int, queue []string, closure map[string]*packages.Package, options Options, inSet map[string]bool, derived map[string]map[string]bool) []string {
+func importerSeedPass(pass int, queue []string, closure map[string]*packages.Package, options Options, inSet map[string]bool, derived map[string]map[string]bool,
+	askedFor map[importerSeedDemand]types.Type, refused map[importerSeedDemand]bool) ([]string, []*inlineArrayAdmission) {
 	stamps := map[string]inlineArrayStamp{}
 	var added []string
+	var admissions []*inlineArrayAdmission
 
 	restore := lookupInlineArrayStamp
 	defer func() { lookupInlineArrayStamp = restore }()
@@ -119,7 +153,20 @@ func importerSeedPass(pass int, queue []string, closure map[string]*packages.Pac
 		admission := computeInlineArrayAdmission(pkg.Syntax, pkg.Fset, pkg.Types, pkg.TypesInfo, pkg.Dir, packageOptions)
 		stamps[path] = inlineArrayStampOf(admission, inlineArrayMode(path, pkg.Dir, packageOptions))
 
-		for _, demand := range importerSeedDemands(admission, pkg.Types, inSet, stamps) {
+		if admission != nil {
+			admissions = append(admissions, admission)
+		}
+
+		demands := importerSeedDemands(admission, pkg.Types, inSet, stamps)
+
+		for demand, t := range convertedSeedDemands(admission, pkg.Types, inSet) {
+			if !refused[demand] {
+				askedFor[demand] = t
+				demands = append(demands, demand)
+			}
+		}
+
+		for _, demand := range demands {
 			if derived[demand.pkgPath] == nil {
 				derived[demand.pkgPath] = map[string]bool{}
 			}
@@ -132,7 +179,7 @@ func importerSeedPass(pass int, queue []string, closure map[string]*packages.Pac
 		}
 	}
 
-	return added
+	return added, admissions
 }
 
 // importerSeedDemand is one alias an importer needs its declaring package to admit.
@@ -189,6 +236,91 @@ func importerSeedDemands(admission *inlineArrayAdmission, pkg *types.Package, in
 	}
 
 	return demands
+}
+
+// convertedSeedDemands returns the structs of other convert-set packages that the admission's package converts whole itself
+// and that those do not admit, each by the name its declaring package has for it. One of a function's own, or of a generic type, has none.
+func convertedSeedDemands(admission *inlineArrayAdmission, pkg *types.Package, inSet map[string]bool) map[importerSeedDemand]types.Type {
+	if admission == nil {
+		return nil
+	}
+
+	demands := map[importerSeedDemand]types.Type{}
+
+	for _, t := range admission.asked {
+		if admitted, known := admission.foreignAdmits(t); known && admitted {
+			continue
+		}
+
+		if named, ok := t.(*types.Named); ok {
+			if obj := named.Obj(); named.TypeArgs().Len() == 0 && obj.Parent() == obj.Pkg().Scope() && inSet[obj.Pkg().Path()] {
+				demands[importerSeedDemand{obj.Pkg().Path(), obj.Name()}] = t
+			}
+
+			continue
+		}
+
+		imports := slices.SortedFunc(slices.Values(pkg.Imports()), func(a, b *types.Package) int { return strings.Compare(a.Path(), b.Path()) })
+
+		for _, imported := range imports {
+			if name, _ := identicalAliasIn(imported, t.(*types.Struct)); name != "" {
+				if inSet[imported.Path()] {
+					demands[importerSeedDemand{imported.Path(), name}] = t
+				}
+
+				break
+			}
+		}
+	}
+
+	return demands
+}
+
+// seedsThatHurt returns the demands of askedFor whose struct, or one it holds, a package of the run uses in a way that an inline
+// array does not have, or has in a pair of structs that now disagree (GO2CS2010).
+func seedsThatHurt(askedFor map[importerSeedDemand]types.Type, admissions []*inlineArrayAdmission, faces func(wide bool) map[string]string, options Options) []importerSeedDemand {
+	mixed := map[string]bool{}
+
+	for _, admission := range admissions {
+		for _, pair := range admission.mixed {
+			for _, side := range []types.Type{pair.dst, pair.src} {
+				byValueStructs(side, 0, map[string]bool{}, func(t types.Type) { mixed[mustTypeKey(t)] = true })
+			}
+		}
+	}
+
+	var hurt []importerSeedDemand
+
+	for demand, asked := range askedFor {
+		used := faces(options.inlineArrays.matches(options.inlineArrays.wide, demand.pkgPath))
+		hurts := false
+
+		byValueStructs(asked, 0, map[string]bool{}, func(t types.Type) {
+			key := mustTypeKey(t)
+			hurts = hurts || mixed[key] || used[key] != ""
+		})
+
+		if hurts {
+			hurt = append(hurt, demand)
+		}
+	}
+
+	return hurt
+}
+
+// unspelledFacesOf is collectUnspelledFaces over every package of the run.
+func unspelledFacesOf(queue []string, closure map[string]*packages.Package, wide bool) map[string]string {
+	faces := map[string]string{}
+
+	for _, path := range queue {
+		if pkg := closure[path]; pkg != nil && pkg.TypesInfo != nil {
+			for _, file := range pkg.Syntax {
+				collectUnspelledFaces(file, pkg.Fset, pkg.TypesInfo, wide, faces)
+			}
+		}
+	}
+
+	return faces
 }
 
 // identicalAliasIn returns the first package-level alias (by name) of pkg whose target is a struct identical to st, and

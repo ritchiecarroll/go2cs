@@ -1320,6 +1320,12 @@ func (v *Visitor) liftAdmissionMatches(pkg *types.Package, pkgDir, liftKey, name
 		return true
 	}
 
+	// A struct that this package's files do not spell, `var s netdb.Servent` with Servent an alias, has no lift here to differ.
+	if !need && packageInlineAdmission != nil && !inlineTypeIsLocal(st, packageInlineAdmission.pkg, packageInlineAdmission.spelled) {
+		traceLiftReuse(v.pkg, pkg, name, need, false, true, "not-spelled", true)
+		return true
+	}
+
 	have, known, source := foreignLiftAdmitted(pkg, pkgDir, liftKey, name, spelled, v.options)
 	reuse := known && have == need
 	traceLiftReuse(v.pkg, pkg, name, need, have, known, source, reuse)

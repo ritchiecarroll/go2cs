@@ -279,14 +279,78 @@ var lookupInlineArrayStamp = func(importPath string, options Options) (inlineArr
 // foreignAdmits reports whether another package admitted the named struct type t, from that package's record, and
 // whether the record could be read at all. A package I0 never admits (std) needs no record.
 func (a *inlineArrayAdmission) foreignAdmits(t types.Type) (admitted bool, known bool) {
+	if st, ok := types.Unalias(t).(*types.Struct); ok {
+		return a.foreignAnonymousAdmits(st)
+	}
+
 	named, ok := types.Unalias(t).(*types.Named)
 
 	if !ok || named.Obj().Pkg() == nil || named.TypeArgs().Len() > 0 {
 		return false, false
 	}
 
-	pkgPath := named.Obj().Pkg().Path()
+	stamp := a.foreignStamp(named.Obj().Pkg().Path())
 
+	if stamp == nil {
+		return false, false
+	}
+
+	_, found := slices.BinarySearch(stamp.types, named.Obj().Name())
+	return found, true
+}
+
+// foreignAnonymousAdmits is foreignAdmits for a struct without a name, which ccgo's `type FILE = struct{...}` is to each package
+// that says stdio.FILE. The packages below this one that declare an identical struct are asked, the nearest first and by
+// import path among those, as importedStructLiftSource does.
+func (a *inlineArrayAdmission) foreignAnonymousAdmits(st *types.Struct) (admitted bool, known bool) {
+	if !structHoldsArray(st, 0) {
+		return false, false
+	}
+
+	key := types.TypeString(st, nil)
+
+	if answer, asked := a.foreignUnnamed[key]; asked {
+		return answer.admitted, answer.known
+	}
+
+	seen := map[*types.Package]bool{}
+
+	for level := a.pkg.Imports(); len(level) > 0 && !known; {
+		level = slices.SortedFunc(slices.Values(level), func(x, y *types.Package) int { return strings.Compare(x.Path(), y.Path()) })
+		var below []*types.Package
+
+		for _, pkg := range level {
+			if seen[pkg] {
+				continue
+			}
+
+			seen[pkg] = true
+			below = append(below, pkg.Imports()...)
+
+			for _, spelled := range packageIdenticalStructs(pkg, st) {
+				if stamp := a.foreignStamp(pkg.Path()); stamp != nil && !known {
+					spelledKey, _ := inlineTypeKey(spelled)
+					admitted, known = stamp.admitsAnonymous(spelledKey)
+				}
+			}
+		}
+
+		level = below
+	}
+
+	if a.foreignUnnamed == nil {
+		a.foreignUnnamed = map[string]foreignAnswer{}
+	}
+
+	a.foreignUnnamed[key] = foreignAnswer{admitted, known}
+	return admitted, known
+}
+
+// foreignAnswer is what foreignAdmits returned.
+type foreignAnswer struct{ admitted, known bool }
+
+// foreignStamp is the record of an imported package, or nil where none can be read.
+func (a *inlineArrayAdmission) foreignStamp(pkgPath string) *inlineArrayStamp {
 	if a.foreignStamps == nil {
 		a.foreignStamps = map[string]*inlineArrayStamp{}
 	}
@@ -301,12 +365,7 @@ func (a *inlineArrayAdmission) foreignAdmits(t types.Type) (admitted bool, known
 		a.foreignStamps[pkgPath] = stamp
 	}
 
-	if stamp == nil {
-		return false, false
-	}
-
-	_, found := slices.BinarySearch(stamp.types, named.Obj().Name())
-	return found, true
+	return stamp
 }
 
 // stampedOptions returns options whose -inline-arrays value applies a recorded rule, and the recorded seeds, to pkgPath
