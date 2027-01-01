@@ -95,13 +95,13 @@ Check 'a tested package left out of the pack is not a reason' ($reasons.Count -e
 Write-Host 'which packed packages have Go tests is read from the module source'
 $mod = Join-Path ([System.IO.Path]::GetTempPath()) ("nugetgo-tested-$PID-" + [DateTime]::UtcNow.Ticks)
 try {
-    foreach ($f in @('root.go', 'root_test.go', 'sub/sub.go', 'sub/sub_test.go', 'notests/n.go', 'deep/d.go', 'deep/inner/i_test.go', 'testdata/x_test.go')) {
+    foreach ($f in @('root.go', 'root_test.go', 'sub/sub.go', 'sub/sub_test.go', 'notests/n.go', 'deep/d.go', 'deep/inner/i_test.go', 'testdata/x_test.go', 'examples/e.go', 'examples/e_test.go')) {
         $path = Join-Path $mod $f
         New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
-        [System.IO.File]::WriteAllText($path, "package x`n")
+        [System.IO.File]::WriteAllText($path, $(if ($f -ceq 'examples/e_test.go') { "package x`n`nfunc ExampleA() {}`n" } elseif ($f -clike '*_test.go') { "package x`n`nfunc TestA(t *testing.T) {}`n" } else { "package x`n" }))
     }
-    $tested = @(Get-NugetgoTestedImportPaths -ModuleDir $mod -ModulePath 'example.com/mod' -ImportPaths @('example.com/mod', 'example.com/mod/sub', 'example.com/mod/notests', 'example.com/mod/deep') | Sort-Object)
-    Check 'a package whose own directory holds *_test.go files, and only those' (($tested -join ',') -ceq 'example.com/mod,example.com/mod/sub') "read [$($tested -join ', ')], want example.com/mod and example.com/mod/sub (deep's tests are in a subdirectory)"
+    $tested = @(Get-NugetgoTestedImportPaths -ModuleDir $mod -ModulePath 'example.com/mod' -ImportPaths @('example.com/mod', 'example.com/mod/sub', 'example.com/mod/notests', 'example.com/mod/deep', 'example.com/mod/examples') | Sort-Object)
+    Check 'a package whose own directory holds a test, and only those: examples are not run' (($tested -join ',') -ceq 'example.com/mod,example.com/mod/sub') "read [$($tested -join ', ')], want example.com/mod and example.com/mod/sub (deep's tests are in a subdirectory)"
 }
 finally { if (Test-Path $mod) { Remove-Item -Recurse -Force $mod } }
 
@@ -224,6 +224,12 @@ try {
 }
 finally { if (Test-Path -LiteralPath $tree) { Remove-Item -Recurse -Force -LiteralPath $tree } }
 Check 'a summary without the section names none' (-not @(Get-NugetgoUnvalidatedPackages '# x').Count) 'it does'
+
+Write-Host 'the counts of MODULE.md'
+foreach ($eol in "`n", "`r`n") {
+    $counts = Get-NugetgoValidatedCounts (@('| Package | Matched | Disclosed | Input digest | Proof |', '|:--|--:|--:|:--|:--|', '| `m.test/x` | 5 | 1 | `sha256-00` | [x.md](x.md) |', '| `m.test/x/only_test` | 468 | 0 | none | [o.md](o.md) |') -join $eol)
+    Check 'a row with a digest and one without are both read' ($counts.Count -eq 2 -and $counts['m.test/x'].Matched -eq 5 -and $counts['m.test/x'].Disclosed -eq 1 -and $counts['m.test/x'].Digest -ceq 'sha256-00' -and $counts['m.test/x/only_test'].Matched -eq 468 -and $counts['m.test/x/only_test'].Digest -ceq '') ($counts.Keys -join ' ')
+}
 
 Write-Host 'the pack uses it'
 $pack = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'nugetgo-pack.ps1'))

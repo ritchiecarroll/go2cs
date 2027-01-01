@@ -307,11 +307,7 @@ try {
         if ($read -cne $expected) { $failures.Add("1.2: these packages did not validate: $(if ($read) { $read } else { 'none' }). The row expects: $(if ($expected) { $expected } else { 'none' })") }
         elseif ($rc -and -not $unvalidated.Count) { $failures.Add("1.2: -tests exited $rc, and MODULE.md names no package that did not validate") }
         elseif ($unvalidated.Count) { Say "1.2      -tests exited ${rc}: $read did not validate, as the row says, and the package leaves it out" }
-        foreach ($line in Get-Content -LiteralPath $moduleMd) {
-            if ($line -match '^\| `([^`]+)` \| (\d+) \| (\d+) \| `(sha256-[0-9a-f]+)`') {
-                $rows[$Matches[1]] = @{ Matched = [int]$Matches[2]; Disclosed = [int]$Matches[3]; Digest = $Matches[4] }
-            }
-        }
+        $rows = Get-NugetgoValidatedCounts ([IO.File]::ReadAllText($moduleMd))
         Say 'PREDICTION (the kit''s counts; a re-pack moves the digests, never the counts)'
         foreach ($pkg in ($row.Expect.Keys + $rows.Keys | Sort-Object -Unique)) {
             $want = $row.Expect[$pkg]

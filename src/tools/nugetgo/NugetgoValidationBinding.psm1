@@ -176,6 +176,16 @@ function Get-NugetgoPackagesWithoutLibrary {
     $why
 }
 
+# The counts of MODULE.md's rows: path -> Matched, Disclosed, Digest. A folder that holds tests alone has no library and so the digest
+# "none", read as '' (google.golang.org/protobuf has ten).
+function Get-NugetgoValidatedCounts([string]$ModuleSummary) {
+    $rows = @{}
+    foreach ($match in [regex]::Matches($ModuleSummary, '(?m)^\| `(?<path>[^`]+)` \| (?<matched>\d+) \| (?<disclosed>\d+) \| (?:`(?<digest>sha256-[0-9a-f]+)`|none) \|')) {
+        $rows[$match.Groups['path'].Value] = @{ Matched = [int]$match.Groups['matched'].Value; Disclosed = [int]$match.Groups['disclosed'].Value; Digest = $match.Groups['digest'].Value }
+    }
+    $rows
+}
+
 # The packages that MODULE.md names under "Packages that did not validate", sorted.
 function Get-NugetgoUnvalidatedPackages([string]$ModuleSummary) {
     $section = [regex]::Match($ModuleSummary, '(?ms)^## Packages that did not validate\r?\n(?<body>.*?)(?=^## |\z)')
@@ -213,7 +223,7 @@ function Get-NugetgoTestedImportPaths([string]$ModuleDir, [string]$ModulePath, [
         elseif ($path.StartsWith("$ModulePath/", [System.StringComparison]::Ordinal)) { $rel = $path.Substring($ModulePath.Length + 1) }
         else { continue }
         $dir = if ($rel) { Join-Path $ModuleDir $rel } else { $ModuleDir }
-        if ((Test-Path -LiteralPath $dir -PathType Container) -and @(Get-ChildItem -LiteralPath $dir -Filter '*_test.go' -File).Count -gt 0) { $tested.Add($path) }
+        if ((Test-Path -LiteralPath $dir -PathType Container) -and @(Get-ChildItem -LiteralPath $dir -Filter '*_test.go' -File | Where-Object { [System.IO.File]::ReadAllText($_.FullName) -cmatch '(?m)^func (?:Test|Fuzz)\w*\(' }).Count -gt 0) { $tested.Add($path) }
     }
     return $tested.ToArray()
 }
@@ -258,6 +268,6 @@ function Test-NugetgoPublishedConverter {
     if ($LASTEXITCODE) { "the converter was built from $revision, which is not in the history of $Tree" }
 }
 
-Export-ModuleMember -Function Get-NugetgoUnvalidatedPackages, Get-NugetgoPackagesWithoutLibrary, Get-NugetgoProofInputDigests, Get-NugetgoProjectInputDigest, Test-NugetgoValidationBinding, Select-NugetgoPackedProof, New-NugetgoValidationStamp, Test-NugetgoValidationStamp, Test-NugetgoPublishedConverter,
+Export-ModuleMember -Function Get-NugetgoUnvalidatedPackages, Get-NugetgoValidatedCounts, Get-NugetgoPackagesWithoutLibrary, Get-NugetgoProofInputDigests, Get-NugetgoProjectInputDigest, Test-NugetgoValidationBinding, Select-NugetgoPackedProof, New-NugetgoValidationStamp, Test-NugetgoValidationStamp, Test-NugetgoPublishedConverter,
     Test-NugetgoPrediction,
     Get-NugetgoTestedImportPaths
