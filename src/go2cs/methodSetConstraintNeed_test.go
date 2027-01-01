@@ -73,6 +73,20 @@ func Describe[E error](e E) string { return e.Error() }
 // CONTROL: a parameter value converted to the interface.
 func Wrap[E error](e E) error { return e }
 
+// CONTROL: a range that assigns gives the element to an interface variable.
+func Last[E error](s []E) (e error) {
+	for _, e = range s {
+	}
+	return
+}
+
+// A range that assigns to a variable of the parameter's own type converts nothing.
+func LastOwn[E error](s []E) (e E) {
+	for _, e = range s {
+	}
+	return
+}
+
 // CONTROL: the parameter instantiates a generic that needs it.
 func DescribeTwice[E error](e E) string { return Describe(e) + Describe(e) }
 
@@ -125,13 +139,13 @@ func main() {
 		return match[1]
 	}
 
-	for _, function := range []string{"AsType", "asType"} {
+	for _, function := range []string{"AsType", "asType", "LastOwn"} {
 		if got := clause(function); got != "" {
 			t.Errorf("%s<E> keeps a C# constraint its body never uses (a pointer type argument cannot satisfy it): %q", function, got)
 		}
 	}
 
-	for _, function := range []string{"Describe", "Wrap", "DescribeTwice", "Peek"} {
+	for _, function := range []string{"Describe", "Wrap", "Last", "DescribeTwice", "Peek"} {
 		if got := clause(function); got != "where E : error" {
 			t.Errorf("CONTROL: %s<E> uses E as an error and must keep `where E : error`, got %q", function, got)
 		}

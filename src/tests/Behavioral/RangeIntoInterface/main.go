@@ -125,4 +125,6 @@ func main() {
 	fmt.Println("nil", ofAny([]*cell{nil}) == nil, ofCoreAny([]*cell{nil}) == nil, ofCore([]*cell{nil}) == nil)
 	_, i := ofSlice([]measured{number(1), nil})
 	fmt.Println("interface", i == nil)
+
+	copies()
 }
