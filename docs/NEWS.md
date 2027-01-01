@@ -8,7 +8,7 @@ their full text.
 
 ---
 
-## January 3, 2027 — Loops over iterators read like Go, many wrong results are cured, and native programs are smaller
+## January 4, 2027 — Loops over iterators read like Go, many wrong results are cured, and native programs are smaller
 
 <!-- The date is the publish day; another day changes it here, in the README block, in news/release-1-26-12-4.md and in the link to this
      heading's anchor. 2027-01-01 (P6; COORD's order 20270101T204827Z). The branch of each line, and the sources of the numbers, stand beside it on that

@@ -2,8 +2,8 @@
 
 ![go2cs](../images/go2cs-small.png)
 
-> The page of the January 3, 2027 announcement in the
-> [go2cs News Archive](../NEWS.md#january-3-2027--loops-over-iterators-read-like-go-many-wrong-results-are-cured-and-native-programs-are-smaller).
+> The page of the January 4, 2027 announcement in the
+> [go2cs News Archive](../NEWS.md#january-4-2027--loops-over-iterators-read-like-go-many-wrong-results-are-cured-and-native-programs-are-smaller).
 
 <!-- The date stands here, in NEWS.md (the heading), in README.md, and in the link to that heading's anchor.
      2027-01-01 (P6; COORD's order 20270101T204827Z): written from claude/c1-union-third e05d43f4b6, its KnownIssues.md and the mails of

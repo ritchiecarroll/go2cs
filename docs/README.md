@@ -142,7 +142,7 @@ Why `heap` and `Ꮡwg`? [What the C# shows that Go does for you](Features.md#wha
 ## 📰 NEWS
 
 <!-- The date and the anchor are those of the NEWS.md entry. This block quotes no roster figure (check-roster-format 2e). -->
-**January 3, 2027, NuGet 1.26.12.4:** loops over iterators read like Go, many wrong results are cured, and native programs are smaller.
+**January 4, 2027, NuGet 1.26.12.4:** loops over iterators read like Go, many wrong results are cured, and native programs are smaller.
 [What is new, and how to update](news/release-1-26-12-4.md).
 
 **➡ All announcements can be found in the [go2cs News Archive](NEWS.md).**
