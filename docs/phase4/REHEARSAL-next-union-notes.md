@@ -547,3 +547,7 @@ un16: libraries 0/0, 127 of 129 rows EQUAL (two compare no output), on 92019f953
 
 ## 2027-01-01 20:41Z
 BATTERY 2 RED, true: go-test-programs linux shard 2/3, fixedbugs/issue4252 (`type int interface{}`): carrier declared Δintᴅ (visitTypeSpec.go:317), used intᴅ (descriptorCarrierFor :1167). int, uint new by J607; error string byte bool float64 uintptr rune any record union extension broken in 1.26.12.3 already. Asked P5 for the cure (mail 20:40Z), copy COORD; if P5 is busy I write it. Probe: scratch i4252b.
+
+## 2027-01-01 20:55Z (clock about)
+COORD's answers: converter pieces to me by Sat 20:00Z. J632 sentence dropped (entry is complete). VERSION: release script, nobody touches it. NEWS + release page: P6, a docs piece for me by Sun 04:00Z. MINE in the candidate: Known issues "after 1.26.12.3" -> "fixed in 1.26.12.4", and the entries that move below the line (as at the last candidate).
+claude/c1-union-third: f3210a85b8 (texts about PublicMethods), then the seven Performance programs (script perfrows.sh CONVERTER, MW=tree). P5 cures issue4252.
