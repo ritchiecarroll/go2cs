@@ -4727,7 +4727,10 @@ partial class runtime_package
 
         internal ManagedHeap(GcPauseSnapshot gc)
         {
-            uint64 objects = (uint64)System.GC.GetTotalMemory(forceFullCollection: false);
+            // .NET counts the free space around objects that are held still twice, and takes it from the sum: with 100,000
+            // pointers whose addresses the program took, 20 MB in use read as -1 MB. The last full collection counted what
+            // it left alive right, so the objects are never less than that.
+            uint64 objects = Math.Max((uint64)Math.Max(0, System.GC.GetTotalMemory(forceFullCollection: false)), gc.LiveBytes);
 
             // Read after the objects, and never below them: what is in the heap was allocated, and has its
             // memory from the system. The two readings are a moment apart and count the threads' unfinished

@@ -6378,6 +6378,41 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="heapalloc-is-wrong-in-a-program-that-keeps-many-unsafe-pointers"></a>With go2cs 1.26.12.3 or earlier, `HeapAlloc` is wrong in a program that keeps many `unsafe.Pointer` values
+
+**Symptom.** In a program that keeps tens of thousands of `unsafe.Pointer` values whose numbers it asked for, `HeapAlloc` and `Alloc` of
+`runtime.ReadMemStats` are a fraction of the memory in use, or 17,592,186,044,357 MB. `HeapInuse`, and in 1.26.12.3
+`/memory/classes/heap/objects:bytes` of `runtime/metrics`, are the same number:
+
+```go
+for range 100000 {
+	p := unsafe.Pointer(&new(row).cells[1])
+	cells = append(cells, p)
+	seen[uintptr(p)] = true
+}
+runtime.GC()
+runtime.ReadMemStats(&stats)
+```
+
+**Cause.** A Go value whose address a program has as a number is held where it is. .NET's count of its heap subtracts the free space around
+such values twice, and the result can be below zero.
+
+**Fix.** Use the go.* packages after 1.26.12.3. The heap is then never reported smaller than what the last full collection left alive.
+
+**Workaround.** Read the size of the process from the system. On Linux, the second number in `/proc/self/statm` is its memory in pages:
+
+```go
+b, _ := os.ReadFile("/proc/self/statm")
+fmt.Sscan(string(b), &size, &pages)
+fmt.Println(pages*os.Getpagesize()>>20, "MB")
+```
+<!-- 2027-01-01 (P1), found while the cost of a collection was measured for the work on pointers. Program heapx, linux-x64, kept pointers ->
+     HeapAlloc in MB, Go / 1.26.12.3 / 1.26.12.2: 20,000 -> 1.5 / 3.0 / 3.6; 50,000 -> 3.3 / 3.9 / 0.3; 100,000 -> 6.4 / 17592186044357.1 /
+     17592186044411.4; 200,000 -> 12.6 / 6.3 / 2.8. The workaround was run in the same program: 222 MB resident at 100,000. Shown without
+     go2cs by 100,000 pinned long[4] in a C# program: GC.GetTotalMemory is negative. Cure: ManagedHeap in src/core/runtime/managed_impl.cs
+     takes the larger of that and the last collection's live bytes; test WhatIsHeldStillIsCounted in RuntimeMetricsHeapTests.cs.
+     Not covered: where .NET's count is too low, what was allocated since the last full collection is not in the number. -->
+
 ## <a id="on-linux-a-flood-of-signals-can-stop-the-program-for-ever"></a>With go2cs 1.26.12.2 or earlier, a flood of signals can stop the program for ever on Linux
 
 A program that receives tens of thousands of signals faster than it can take them in can stop and never go on. It says nothing

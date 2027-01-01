@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Threading;
 using go;
 using go.golib;
@@ -123,6 +124,56 @@ public class RuntimeMetricsHeapTests
 
             foreach (Thread writer in writers)
                 writer.Join();
+        }
+    }
+
+    /// <summary>
+    /// A pointer whose address the program took holds its storage still. .NET's reading of the heap takes the free space
+    /// around such storage off twice, and was below zero with 100,000 of them: HeapAlloc was 17,592,186,044,402 MB.
+    /// </summary>
+    [TestMethod]
+    public void WhatIsHeldStillIsCounted()
+    {
+        const int Count = 100_000;
+
+        // No less than 20 bytes of header and length, 32 of elements for the first and 200 for the second.
+        const ulong Bytes = Count * (52UL + 220UL);
+        ж<Δruntime.MemStats> stats = @new<Δruntime.MemStats>();
+
+        Δruntime.GC();
+        Δruntime.ReadMemStats(stats);
+        ulong before = stats.Value.HeapAlloc;
+
+        long[][] held = new long[Count][];
+        byte[][] between = new byte[Count][];
+        GCHandle[] holds = new GCHandle[Count];
+
+        try
+        {
+            for (int i = 0; i < Count; i++)
+            {
+                (held[i], between[i]) = (new long[4], new byte[200]);
+                holds[i] = GCHandle.Alloc(held[i], GCHandleType.Pinned);
+            }
+
+            for (int i = 0; i < 4; i++)
+            {
+                Δruntime.GC();
+                Δruntime.ReadMemStats(stats);
+                Assert.IsTrue(stats.Value.HeapAlloc >= before + Bytes, $"collection {i}: {before:N0} before {Bytes:N0} more, {stats.Value.HeapAlloc:N0} after");
+                Assert.IsTrue(stats.Value.HeapAlloc < before + 4 * Bytes, $"collection {i}: {stats.Value.HeapAlloc:N0} in use");
+                Assert.IsTrue(Read("/memory/classes/heap/objects:bytes")[0] >= before + Bytes, "metrics.Read counts it too");
+            }
+
+            GC.KeepAlive(between);
+        }
+        finally
+        {
+            foreach (GCHandle hold in holds)
+            {
+                if (hold.IsAllocated)
+                    hold.Free();
+            }
         }
     }
 
