@@ -2047,6 +2047,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGoexitFromMain() => CheckTarget("GoexitFromMain");
 
     [TestMethod]
+    public void CheckGoexitFromMainTimers() => CheckTarget("GoexitFromMainTimers");
+
+    [TestMethod]
     public void CheckGolibIntrinsicShadow() => CheckTarget("GolibIntrinsicShadow");
 
     [TestMethod]

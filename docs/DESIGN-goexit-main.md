@@ -237,6 +237,48 @@ Read on windows/amd64 at master `0bbe3ab6e5`, which contains this change (`84ed9
 - **Step 5, the cost under Native AOT: not measured, by ruling** (COORD, 2026-11-09). Goexit from main is not a hot
   path. The JIT A/B above stands as the cost reading.
 
+### Amendment, 2027-01-01: a pending timer keeps the program running (J674)
+
+The park waited for the other user goroutines only, so a main that called `runtime.Goexit` with a `time.AfterFunc`
+pending and no goroutine left died at once with "no goroutines (main called runtime.Goexit) - deadlock!", exit
+status 2. Go runs the function: it does not reach its dead-program check while a timer heap holds a timer. A function
+set by `time.AfterFunc`, a context's deadline among them, then ends the program with `os.Exit`, starts a goroutine or
+sets the next timer, and only when the heaps are empty and no goroutine is left does Go report.
+
+- **Which timers count.** Go holds a channel timer (`time.NewTimer`, `time.NewTicker`, `time.After`) in a heap only
+  while a goroutine waits on its channel (`timer.needsAdd`: `!t.isChan || t.blocked > 0`). With no goroutine left
+  nobody waits, so such a timer does not keep the program running, and a program that leaves one unread still gets
+  the report at once. golib keeps every armed timer in its one heap, so `GoTimer` now takes whether it is a channel
+  timer (a third constructor argument, which package time passes from its `IsChan`) and counts the armed channel
+  timers apart. `GoTimer.AnyPendingBesideChannelTimers` is what is left: function timers, I/O deadlines, and every
+  timer under `GODEBUG=asynctimerchan=1`, where package time hands the runtime no channel and Go holds the timer in
+  a heap until it fires.
+- **The park's condition** (`MainGoexit.NothingLeft`) is read at one instant: the goroutine count first and the timers
+  after it, between two equal readings of the deadlock epoch, which every goroutine's registration moves inside its
+  `go` statement. A callback that is running counts until it has returned, so the goroutine it starts is either
+  counted or has moved the epoch.
+- **The deadlock report is unchanged.** With goroutines left and all of them asleep, any armed timer still holds the
+  report back (`GoTimer.AnyPending`), a channel timer nobody reads among them ("Some deadlocks hang" in
+  [Limitations](Limitations.md)).
+- **Not covered.** A finalizer that is queued when the last goroutine ends is not waited for. A program that imports
+  `net` and is built with cgo gets no report from Go after main's Goexit and hangs (read with a listener open and
+  nothing else: Go was still running after five seconds, and reported at once when built with `CGO_ENABLED=0`);
+  here it gets the report. Windows and macOS were not run.
+
+**Readings** (a 4-core cloud box, linux x64, Release, Go 1.26.12 beside, master `16ac030dfd` as base):
+
+- `GoexitFromMainTimers` (13 arms, each a child process): Go gives the same output in 15 runs of 15 and under
+  `GOMAXPROCS=1`. Published 1.26.12.3 differs on 9 arms in 8 runs of 8 (a to h and l: the report in place of the
+  timer's work). With this change the behavioral runner passes it in all four phases, by default and with `--mn`, and
+  the same program equals Go in 8 runs of 8, with server GC, with tiered compilation off, with `GO2CS_DEADLOCK=0`
+  and as a Native AOT image (3 runs).
+- An I/O deadline: `r.SetReadDeadline` 700 ms ahead on a pipe nobody reads, then main's Goexit. Go reports after
+  0.71 s; this change after 1.24 to 1.27 s of process time (1.26.12.3: 0.57 to 0.65 s, the process start alone).
+- `GoexitFromMain` and `GoexitDefers` pass as before, by default and with `--mn`. A program of 45 children (21 that
+  wait on I/O, signals, sleeps and locks, 17 that are dead, 7 that exit, panic or call Goexit) reads as on 1.26.12.3
+  but for the one child that had this fault.
+
+
 ## Open questions
 
 Ruled by COORD on 2026-11-05; the rulings are recorded under [As built](#as-built).

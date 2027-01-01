@@ -416,4 +416,154 @@ public class GoTimerTests
         Thread.Sleep(GoTimer.SlowCallbackMilliseconds * 4);
         ((ManualResetEventSlim)state!).Set();
     }
+
+    // J674. Go holds a channel timer (time.NewTimer, NewTicker, After) in a timer heap only while a goroutine waits on
+    // its channel, so with no goroutine left it is not a pending timer. golib keeps every armed timer in the one heap
+    // and counts the channel timers apart, for the park of a main that called runtime.Goexit (MainGoexit.Park).
+    [TestMethod]
+    public void AChannelTimerIsCountedApartFromTheOthers()
+    {
+        quietBesideChannelTimers();
+
+        GoTimer channelTimer = new(_ => { }, null, channelTimer: true);
+        GoTimer funcTimer = new(_ => { }, null);
+
+        try
+        {
+            channelTimer.Reset(now() + 3_600_000 * Millisecond);
+
+            Assert.IsTrue(GoTimer.AnyPending, "an armed channel timer is a pending timer for the deadlock report");
+            Assert.IsFalse(GoTimer.AnyPendingBesideChannelTimers, "an armed channel timer counted as one Go holds in a heap with nobody waiting");
+
+            funcTimer.Reset(now() + 3_600_000 * Millisecond);
+            Assert.IsTrue(GoTimer.AnyPendingBesideChannelTimers, "an armed timer that is no channel timer did not count");
+
+            // A reset moves an armed timer in place: each stays counted once.
+            channelTimer.Reset(now() + 7_200_000 * Millisecond);
+            funcTimer.Reset(now() + 7_200_000 * Millisecond);
+            Assert.IsTrue(GoTimer.AnyPendingBesideChannelTimers);
+
+            Assert.IsTrue(funcTimer.Stop());
+            Assert.IsFalse(GoTimer.AnyPendingBesideChannelTimers, "a stopped timer still counted");
+            Assert.IsTrue(GoTimer.AnyPending, "the channel timer is still armed");
+
+            Assert.IsTrue(channelTimer.Stop());
+            Assert.IsFalse(channelTimer.Stop(), "a stopped channel timer reported itself armed");
+
+            // The channel count went down with the stop: the next timer counts again.
+            funcTimer.Reset(now() + 3_600_000 * Millisecond);
+            Assert.IsTrue(GoTimer.AnyPendingBesideChannelTimers, "the count of channel timers did not go down with the stop");
+        }
+        finally
+        {
+            channelTimer.Stop();
+            funcTimer.Stop();
+        }
+    }
+
+    // J674. A callback that is running counts until it has returned: the goroutine an AfterFunc's timer starts is
+    // registered inside the callback. A channel timer's callback only offers a value, so it does not count.
+    [TestMethod]
+    public void ARunningCallbackCountsBesideChannelTimersOnlyWhenItIsNone()
+    {
+        foreach (bool channelTimer in new[] { false, true })
+        {
+            quietBesideChannelTimers();
+
+            using ManualResetEventSlim running = new();
+            using ManualResetEventSlim release = new();
+            using ManualResetEventSlim returned = new();
+
+            new GoTimer(_ =>
+            {
+                running.Set();
+                release.Wait(5_000);
+                returned.Set();
+            }, null, channelTimer).Reset(now());
+
+            bool pendingWhileRunning;
+
+            try
+            {
+                Assert.IsTrue(running.Wait(5_000), "the timer did not fire");
+                pendingWhileRunning = GoTimer.AnyPendingBesideChannelTimers;
+            }
+            finally
+            {
+                // The callback must return before its events are disposed.
+                release.Set();
+                returned.Wait(5_000);
+            }
+
+            Assert.AreEqual(!channelTimer, pendingWhileRunning, $"a running callback of a timer with channelTimer: {channelTimer}");
+
+            long deadline = now() + 1_000 * Millisecond;
+
+            while (GoTimer.AnyPendingBesideChannelTimers && now() < deadline)
+                Thread.Sleep(1);
+
+            Assert.IsFalse(GoTimer.AnyPendingBesideChannelTimers, "a returned callback still counted");
+        }
+    }
+
+    // J674. Many channel timers that fire and are armed again while others are stopped: the count of the armed ones
+    // that are channel timers stays exact, so the heap reads empty of the others at the end and not before.
+    [TestMethod]
+    public void TheChannelCountStaysExactUnderFiringsAndStops()
+    {
+        quietBesideChannelTimers();
+
+        const int Timers = 200;
+        GoTimer[] channelTimers = new GoTimer[Timers];
+        GoTimer[] funcTimers = new GoTimer[Timers];
+        using CountdownEvent fired = new(Timers);
+
+        for (int i = 0; i < Timers; i++)
+        {
+            // Half the channel timers fire within 20 ms, the others are stopped while armed.
+            channelTimers[i] = new GoTimer(_ => { }, null, channelTimer: true);
+            channelTimers[i].Reset(now() + (i % 2 == 0 ? 1 + i / 10 : 3_600_000) * Millisecond);
+
+            funcTimers[i] = new GoTimer(_ => fired.Signal(), null);
+            funcTimers[i].Reset(now() + (1 + i / 10) * Millisecond);
+        }
+
+        Assert.IsTrue(fired.Wait(10_000), "the timers did not all fire");
+
+        long deadline = now() + 1_000 * Millisecond;
+
+        while (GoTimer.AnyPendingBesideChannelTimers && now() < deadline)
+            Thread.Sleep(1);
+
+        Assert.IsFalse(GoTimer.AnyPendingBesideChannelTimers, "every timer that is no channel timer has fired");
+
+        for (int i = 1; i < Timers; i += 2)
+            Assert.IsTrue(channelTimers[i].Stop(), "an hour's channel timer was not armed");
+
+        GoTimer last = new(_ => { }, null);
+        last.Reset(now() + 3_600_000 * Millisecond);
+
+        try
+        {
+            Assert.IsTrue(GoTimer.AnyPendingBesideChannelTimers, "the count of channel timers is above the number armed");
+        }
+        finally
+        {
+            last.Stop();
+        }
+
+        Assert.IsFalse(GoTimer.AnyPendingBesideChannelTimers);
+    }
+
+    // Timers other tests of this process left armed would answer for the ones under test.
+    private static void quietBesideChannelTimers()
+    {
+        long deadline = now() + 2_000 * Millisecond;
+
+        while (GoTimer.AnyPendingBesideChannelTimers && now() < deadline)
+            Thread.Sleep(1);
+
+        if (GoTimer.AnyPendingBesideChannelTimers)
+            Assert.Inconclusive("a timer from elsewhere in this process is still armed; the count cannot be read");
+    }
 }

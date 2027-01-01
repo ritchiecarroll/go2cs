@@ -1427,6 +1427,7 @@
     <Project Path="tests/Behavioral/GoarchDefaultContext/GoarchDefaultContext.csproj" />
     <Project Path="tests/Behavioral/GoexitDefers/GoexitDefers.csproj" />
     <Project Path="tests/Behavioral/GoexitFromMain/GoexitFromMain.csproj" />
+    <Project Path="tests/Behavioral/GoexitFromMainTimers/GoexitFromMainTimers.csproj" />
     <Project Path="tests/Behavioral/GoForeignMethodThroughField/GoForeignMethodThroughField.csproj" />
     <Project Path="tests/Behavioral/GoForeignMethodThroughField/pumplib/GoForeignMethodThroughField.pumplib.csproj" />
     <Project Path="tests/Behavioral/GoHostModuleShadow/GoHostModuleShadow.csproj" />
