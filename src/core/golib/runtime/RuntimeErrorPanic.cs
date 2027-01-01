@@ -313,6 +313,10 @@ namespace go.golib;
     /// </remarks>
     public static PanicException IndexOutOfRange(int64 index, int64 length)
     {
+        // An index of a type parameter's type that is unsigned: the indexer has it as a negative number.
+        if (index < 0 && golib.SliceBound.TakeIndexPastInt(index))
+            return IndexOutOfRange(unchecked((uint64)index), length);
+
         return new PanicException(BoundsErrorValue?.Invoke(index, length, true, BoundsIndex) ??
                                   new runtime_package.boundsError(string.Format(index < 0 ? IndexNegativeMessage : IndexOutOfRangeMessage, index, length))) { RuntimeThrowText = "index out of range", FaultKind = PanicFaultKind.Bounds };
     }

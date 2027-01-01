@@ -649,13 +649,30 @@ func (v *Visitor) fullValueIndexOperand(expr ast.Expr) string {
 			return fmt.Sprintf("(nint)(%s)", converted)
 		}
 
-		// An integer TYPE PARAMETER binds none of those overloads (CS1503) and takes the bridge a slice index takes.
-		if tp, ok := types.Unalias(exprType).(*types.TypeParam); ok && typeParamIsInteger(tp) {
-			return v.numericCastOperand(expr, converted, "nint")
+		if operand, ok := v.typeParamIndexOperand(exprType, converted); ok {
+			return operand
 		}
 	}
 
 	return converted
+}
+
+// typeParamIndexOperand renders an index whose type is an integer TYPE PARAMETER, which has no C# conversion to nint and
+// binds no indexer (CS1503). golib's ConvertToUInt64 bridge narrows it. One that can be a wide unsigned type goes through
+// SliceBound.Index, which keeps the number for the panic: `at(s, ^uint64(0)-10)` read `[-11]` where Go names
+// `[18446744073709551605] with length 3`.
+func (v *Visitor) typeParamIndexOperand(exprType types.Type, converted string) (string, bool) {
+	tp, ok := types.Unalias(exprType).(*types.TypeParam)
+
+	if !ok || !typeParamIsInteger(tp) {
+		return "", false
+	}
+
+	if typeSetHasWideUnsigned(tp) {
+		return "global::go.golib.SliceBound.Index(" + converted + ")", true
+	}
+
+	return fmt.Sprintf("(nint)(builtin.ConvertToUInt64<%s>(%s))", v.getCSharpTypeName(tp), converted), true
 }
 
 func (v *Visitor) intCastOperand(expr ast.Expr, converted string) string {

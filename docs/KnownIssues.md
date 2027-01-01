@@ -8637,13 +8637,18 @@ Tracked in [#155](https://github.com/ritchiecarroll/go2cs/issues/155).
 `s[:h]`, `s[h:]`, `s[0:1:h]` and `"abc"[h:]` with `var h uint64 = 1<<63 + 5` panic as in Go, with another text:
 `slice bounds out of range [:-9223372036854775803]` where Go says
 `slice bounds out of range [:9223372036854775813] with capacity 3`. The same for a `uint` and a `uintptr`. The panic is a
-`runtime.Error` in both, and no bound that Go accepts is refused. In a generic function over `S ~[]E` the text of `s[a:]`
+`runtime.Error` in both, and no bound that Go accepts is refused. An index `s[i]` has the same fault where the type of `i` is
+a type parameter, `func at[I ~int | ~uint64](s []int, i I) int { return s[i] }`, in 1.26.12.3 too; an index of any other type is
+named as in Go.
+In a generic function over `S ~[]E` the text of `s[a:]`
 and `s[:b]` has a place too many as well, for a bound of any type: `[-3::]` where Go says `[-3:]`.
 
-**Fix.** Convert the module again with go2cs 1.26.12.3 or later. **Workaround.** Do not compare the text; `recover` and a test for
-`runtime.Error` work.
+**Fix.** Convert the module again with go2cs 1.26.12.3 or later; the index of a type parameter's type needs a go2cs after
+1.26.12.3. **Workaround.** Do not compare the text; `recover` and a test for `runtime.Error` work.
 <!-- 2026-12-26 (R): from Go's test/fixedbugs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md); measured at 41428c7ddc,
-     windows/amd64, JIT. 2026-12-27 (P1): cured with golib's SliceBound; row UnsignedSliceBounds. -->
+     windows/amd64, JIT. 2026-12-27 (P1): cured with golib's SliceBound; row UnsignedSliceBounds.
+     2026-12-28 (P1): the index of a type parameter's type, found in the review of that cure (SliceBound.Index); row
+     TypeParamWideIndex. -->
 
 ## <a id="a-pointer-made-from-the-number-of-a-slice-reads-zero"></a>With go2cs 1.26.12.2 or earlier, a pointer made from `reflect.Value.Pointer` of a slice or a string does not reach the elements
 
@@ -9577,11 +9582,16 @@ is those that the compiler does not come back from. Later versions name the type
 
 **Workaround.** Give inner parts of the type names of their own, `type row [][]int`: 100 levels in four named types of 25
 build at once.
+
+A literal of arrays nested 20 deep, `[1][1]…int`, takes the compiler more than a minute, and one 30 deep does not end, in later
+versions too. Named types do not help there: put the inner ten levels in a variable of their own.
 <!-- 2026-12-23 (R): from Go's test/fixedbugs, two programs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md). Not run
      again since, and the depth at which it begins was not looked for. The four named types: 2026-12-27, windows/amd64.
      2026-12-27 (P1): issue29264.go and issue29312.go. csc of .NET SDK 10.0.404 alone, against golib, linux/amd64:
      `slice<…>([[…42…]])` of depth 63 1.3 s, of depth 66 and more not done after 15 s (100: 60 s); 251 levels with the type named
-     every 32nd 2.6 s; the type alone, 100 deep, 1 s. Cured in collectionExpressionTargets.go; row NestedSliceLiterals. -->
+     every 32nd 2.6 s; the type alone, 100 deep, 1 s. Cured in collectionExpressionTargets.go; row NestedSliceLiterals.
+     2026-12-28, arrays (the reviewer's note): 20 levels 87 s, 30 not in 7 minutes. P1 at d5bc387fb1, linux/amd64 on a loaded
+     box: 30 levels in three named types of 10 not in 11 minutes; in three variables, 30 levels build and print as in Go. -->
 
 ## <a id="a-line-comment-inside-one-expression-does-not-change-the-line-that-is-reported"></a>With go2cs 1.26.12.2 or earlier, a `/*line*/` comment inside one expression can leave the reported line as it was
 

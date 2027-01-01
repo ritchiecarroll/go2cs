@@ -2373,8 +2373,11 @@ internal/trace's `dataTable`:
   `int64` both *needs* and *accepts* the cast;
 - a numeric **type parameter** — `dataTable[EI ~uint64]` doing `d.dense[id]`. A constrained type
   parameter has no C# cast at all, so it routes through golib's `ConvertToUInt64<K>` bridge (the
-  `E(100)` integer-type-param family above) and then narrows: `d.dense[(nint)(ConvertToUInt64<EI>(id))]`
-  (an arithmetic index `id/8` is still `EI`, so it wraps the same way).
+  `E(100)` integer-type-param family above) and then narrows: `s[(nint)(builtin.ConvertToUInt64<I>(i))]` for an
+  `I ~int32 | ~int64`. A type parameter that can be a `uint`, a `uint64` or a `uintptr` is written
+  `s[global::go.golib.SliceBound.Index(i)]`, which narrows too and keeps a number above the largest `int` for the panic: Go
+  names it as it is, `index out of range [18446744073709551605] with length 3`, and a negative index as `[-11]`. An
+  arithmetic index `id/8` is still `EI`, so it wraps the same way.
 
 An array reached through a pointer (`p[i]`, where `p` is a `*[5]int`) takes the same casts (`isIndexedStorage`):
 
