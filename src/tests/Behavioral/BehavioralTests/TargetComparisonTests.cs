@@ -1279,6 +1279,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckExplicitDerefElementAddress() => CheckTarget("ExplicitDerefElementAddress");
 
     [TestMethod]
+    public void CheckExplicitInterfaceConversionCopy() => CheckTarget("ExplicitInterfaceConversionCopy");
+
+    [TestMethod]
     public void CheckExportedAliasUnexportedTarget() => CheckTarget("ExportedAliasUnexportedTarget");
 
     [TestMethod]

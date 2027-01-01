@@ -2680,6 +2680,34 @@ variable in the loop and assign it in the body: `for _, e := range s { v = e }`.
      stays a foreach did not. For an interface variable the converter asked the interface's type, which owns no array, and not the
      value. The cure is written, for the release after 1.26.12.3. -->
 
+## <a id="an-explicit-conversion-to-an-interface-can-share-the-operands-array"></a>With go2cs 1.26.12.3 or earlier, an explicit conversion to an interface can share the operand's array
+
+**Symptom.** No error, a wrong value. Where `x` is an array, or a struct with an array in it, the interface that `interface{}(x)` makes
+does not hold a copy: a later store into `x` shows through it.
+
+```go
+x := [2]int{1, 2}
+a, b := any(x), interface{}(x)
+x[0] = 100
+fmt.Println(a, b) // Go: [1 2] [1 2], the converted program: [1 2] [100 2]
+```
+
+It is so in two forms:
+
+- the interface is written out as a literal, `interface{}(x)` or `interface{ Show() int }(x)`, with or without parentheses around it;
+- `x` has the type of a type parameter, or its type is made of one, as `[2]T`: in `func keep[T Shower](x T) Shower { s := Shower(x); ... }`
+  a later store into `x` shows through `s`, though `Shower` has a name. To `any` and to another empty interface with a name this form is right.
+
+An assignment (`var i interface{} = x`), an argument and a result are right, and so is a struct without an array. With go2cs 1.26.11.1,
+`any(x)` and `Shower(x)` share the array too, and in generic code so do some assignments.
+
+**Workaround.** Assign instead of converting: `var b interface{} = x`. Outside generic code, `any(x)` or a declared interface name is right
+from go2cs 1.26.12.2 on.
+<!-- 2027-01-01 (C3, J668), found by random programs in which a value with an array passes through many hands. Measured on linux/amd64
+     beside go run: published 1.26.11.1, 1.26.12.2 and 1.26.12.3. Cause: two arms of convCallExpr answer before its general path, which makes
+     the copy: a target that is an interface literal, and a source of a type parameter. Both take it now (interfaceOperandCopy). Row
+     ExplicitInterfaceConversionCopy, 12 of its 15 lines wrong before. -->
+
 ## <a id="caller-depth-through-an-inlined-local-function"></a>A caller depth counted through inlined functions can land one or more frames off
 
 <!-- 2026-12-20 lane G: client-go v0.37.0 rest, TestRequestLogging (io-reader, output, truncate, warnings), linux-x64,

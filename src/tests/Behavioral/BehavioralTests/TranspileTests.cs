@@ -1276,6 +1276,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckExplicitDerefElementAddress() => CheckTarget("ExplicitDerefElementAddress");
 
     [TestMethod]
+    public void CheckExplicitInterfaceConversionCopy() => CheckTarget("ExplicitInterfaceConversionCopy");
+
+    [TestMethod]
     public void CheckExportedAliasUnexportedTarget() => CheckTarget("ExportedAliasUnexportedTarget");
 
     [TestMethod]

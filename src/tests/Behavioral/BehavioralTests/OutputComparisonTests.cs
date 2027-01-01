@@ -1250,6 +1250,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckExplicitDerefElementAddress() => CheckTarget("ExplicitDerefElementAddress");
 
     [TestMethod]
+    public void CheckExplicitInterfaceConversionCopy() => CheckTarget("ExplicitInterfaceConversionCopy");
+
+    [TestMethod]
     public void CheckExportedAliasUnexportedTarget() => CheckTarget("ExportedAliasUnexportedTarget");
 
     [TestMethod]
