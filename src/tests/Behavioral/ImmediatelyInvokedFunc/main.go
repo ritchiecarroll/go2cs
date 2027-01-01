@@ -19,6 +19,37 @@ func drain(_ string, ch chan struct{}) string {
 	}
 }
 
+// A range over pairs that names neither of the two drops both.
+func pairs(_ string) (n int) {
+	for range map[int]bool{1: true, 2: false} {
+		n++
+	}
+	for range "añb" {
+		n++
+	}
+	return n
+}
+
+// A blank parameter beside a discard in the literal's own body: the literals of a package variable's
+// initializer have no function around them, and the other is called where it stands.
+var waits = []func(ch chan int, _ string) string{
+	func(ch chan int, _ string) string {
+		select {
+		case <-ch:
+			return "received"
+		default:
+			return "empty"
+		}
+	},
+	func(ch chan int, _ string) string {
+		_ = cap(ch)
+		return func() string {
+			_, err := fmt.Sscan("7", new(int))
+			return fmt.Sprint("nested ", err)
+		}()
+	},
+}
+
 func main() {
 	// (1) void IIFE
 	func() {
@@ -98,4 +129,23 @@ func main() {
 	done := make(chan struct{})
 	close(done)
 	fmt.Println(drain("unused", done))
+
+	// (11) a blank parameter of a literal whose body discards.
+	ch := make(chan int, 1)
+	ch <- 1
+	for _, wait := range waits {
+		fmt.Println(wait(ch, "unused"), len(ch))
+	}
+	func(_ int, name string) {
+		select {
+		case <-done:
+			fmt.Println(name)
+		}
+		_ = "text"
+	}(1, "closed")
+	fmt.Println(pairs("unused"))
+	fmt.Println(func(_ string) int {
+		_ = 1.5
+		return 2
+	}("unused"))
 }

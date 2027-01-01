@@ -997,7 +997,14 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 		v.funcLitProxyParamTypes = proxyParamNames
 	}
 
+	// A literal in a package variable's initializer has no function declaration around it whose body would
+	// say that a blank parameter needs a name (bodyUsesBlankDiscard): its own body says it.
+	if v.currentFuncDecl == nil {
+		v.packageLevelFuncLitBody = funcLit.Body
+	}
+
 	_, parameterSignature = v.convFuncType(funcLit.Type)
+	v.packageLevelFuncLitBody = nil
 	v.funcLitHeapBoxParamNames = nil
 	v.funcLitProxyParamTypes = nil
 
@@ -1399,12 +1406,12 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 		// typed form below. The transient boxed-param set is scoped to the name rendering so a boxed
 		// param emits its incoming `ʗp` name here too.
 		v.funcLitHeapBoxParamNames = boxedParamNames
-		iifeParams := v.iifeParamNames(litSig)
+		iifeParams := v.iifeParamNames(litSig, funcLit.Body)
 
 		// Spelled through golib's `func(…)` ladder, the lambda carries its own types, Go's way round:
 		// `nint (nint a) => …` for `func(a int) int {…}` (see iifeTypedParams).
 		if context.iifeTyped {
-			iifeParams = v.iifeTypedParams(litSig)
+			iifeParams = v.iifeTypedParams(litSig, funcLit.Body)
 
 			if resultType := v.iifeResultType(litSig); resultType != "" {
 				iifeParams = resultType + " " + iifeParams

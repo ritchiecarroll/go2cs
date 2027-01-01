@@ -5554,6 +5554,30 @@ of the `package x_test` files, where the type's methods cannot be seen.
      experimental. The converter of 1.26.12.2 gives the errors above; the workaround builds with it and its two tests pass.
      Cured on the branch claude/p2-internal-test-type-outside, with its guards; J594. -->
 
+## <a id="a-function-literal-with-one-blank-parameter-can-fail-to-build"></a>With go2cs 1.26.12.3 or earlier, a function literal with one blank parameter can fail to build
+
+**Symptom.** The build stops with CS1503, "cannot convert from 'out nint' to 'out go.EmptyStruct'", or with CS0029. A function literal
+has one parameter with no name or the name `_`, and its body drops a value: `case <-c:` in a `select`, or `_ = x`. The literal stands in
+the initializer of a package variable, as in every `var _ = Describe(...)` of a `ginkgo` test, or it is called where it is written:
+
+```go
+var wait = func(_ context.Context, c chan struct{}) {
+	select {
+	case <-c:
+	}
+}
+```
+
+**Cause.** C# writes a dropped value as `_` too, and where a parameter has that name `_` is the parameter. go2cs gives such a parameter
+another name, but it looked for the dropped values in the function declaration around the literal only. It also missed one way to drop
+a value, in a literal and in a declared function: a `for range m` over a map or a string, with no variable.
+
+**Workaround.** Name the parameter: `func(ctx context.Context, c chan struct{})`.
+
+**Fixed in the release after 1.26.12.3.** Convert again with that release.
+<!-- 2027-01-01 (P5), J649: ginkgo v2.32.1's internal/internal_integration tests, 14 errors on linux/amd64 with 1.26.12.2 and with the
+     candidate of 1.26.12.3. Rows ImmediatelyInvokedFunc, (11) and `waits`. Cured on the branch claude/p5-loud-on-both. -->
+
 ## <a id="a-slice-a-func-variable-or-a-maps-type-read-through-a-type-of-the-programs-own-panics"></a>With go2cs 1.26.12.3 or earlier, a slice, a func variable or a map's type read through a type of the program's own panics
 
 **Symptom.** A program that reads one of these three through `unsafe` panics by name, "runtime error: dereference of a managed pointer

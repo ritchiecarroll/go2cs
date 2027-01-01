@@ -295,7 +295,7 @@ internal static void blankClauses() {
         break;
     }}
 
-    func([GoFunc("blankClauses.func1")] (nint _) => {
+    func([GoFunc("blankClauses.func1")] (nint _Δp0) => {
         (_, x) = (say("literal", 1), 4);
     })(0);
     fmt.Println(x);

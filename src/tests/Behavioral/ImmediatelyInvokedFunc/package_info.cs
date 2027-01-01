@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAYegqTIhIKogpSWgoKCppSWgoKClJSWgoCkloKogpSWgoKmloKCgqaUloKAgJKCpoKC", "24-26:1;29-31:2;35-42:3;36-40:3.1;46-52:4;56-58:5;57-57:5.1;62-64:6;67-69:7;74-76:8;81-88:9;82-86:9.1;93-93:10;94-96:11", "", "17=Invoke/1/1/2;21=Invoke/1/1/2;26=Invoke/1/1/7;36=Invoke/1/1/6;45=Invoke/1/1/2;52=Invoke/1/1/2;56=Invoke/1/1/2;62=Invoke/1/1/2;68=Invoke/1/1/7;83=Invoke/1/2/2,Invoke/2/2/2", "", "27:46,28:13,69:46,70:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAYegqTKooKUgpSqlKSkuIKCgsqEgqiClJaCgoKmlJaCgoKUlJaCgKSWgqiClJaCgqaWgoKCppSWgoCAkoKmgoKWgoKClJKkpJSCgoI=", "55-57:1;60-62:2;66-73:3;67-71:3.1;77-83:4;87-89:5;88-88:5.1;93-95:6;98-100:7;105-107:8;112-119:9;113-117:9.1;124-124:10;125-127:11;139-145:12;147-150:13", "", "41=Invoke/1/1/3;49=Invoke/1/1/2;53=Invoke/1/1/2;58=Invoke/1/1/7;68=Invoke/1/1/6;77=Invoke/1/1/2;84=Invoke/1/1/2;88=Invoke/1/1/2;94=Invoke/1/1/2;100=Invoke/1/1/7;115=Invoke/1/2/2,Invoke/2/2/2;128=Invoke/1/1/6;139=Invoke/1/1/3", "", "59:46,60:13,101:46,102:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
