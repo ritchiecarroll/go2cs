@@ -2270,6 +2270,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckIterPullRendezvous() => CheckTarget("IterPullRendezvous");
 
     [TestMethod]
+    public void CheckIteratorForeach() => CheckTarget("IteratorForeach");
+
+    [TestMethod]
     public void CheckJsonFixedArrayUnmarshal() => CheckTarget("JsonFixedArrayUnmarshal");
 
     [TestMethod]
