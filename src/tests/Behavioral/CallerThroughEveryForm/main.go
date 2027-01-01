@@ -1,6 +1,6 @@
 // Each way to reach a method that asks for its caller with a constant depth, through a small function that goes on after the
 // call: by reference, by box and by value, through interfaces made here and in the package, promoted, generic, a func type, a method
-// expression, deferred, and log and slog. Once, and 400 times, when .NET has optimized the program. Go names one line for each.
+// expression, deferred, and log and slog. Once, and then 20,000 times or 400, as .NET optimizes the program meanwhile. Go names one line for each.
 package main
 
 import (
@@ -36,6 +36,20 @@ func anon(v any) int              { n := v.(interface{ Info(string) int }).Info(
 func expr(r *lib.Ref) int         { n := (*lib.Ref).Info(r, "a"); return n + 1 }
 func deferred(r *lib.Ref) (n int) { defer r.Info("a"); return 1 }
 
+// The same with an argument that is no constant: a call with a constant goes through a method of its own in C#.
+var text = "a"
+
+func reft(r *lib.Ref) int         { n := r.Info(text); return n + 1 }
+func boxt(b *lib.Box) int         { n := b.Info(text); return n + 1 }
+func valt(v lib.Val) int          { n := v.Info(text); return n + 1 }
+func valpt(v *lib.Val) int        { n := v.Info(text); return n + 1 }
+func gent(g *lib.Gen[string]) int { n := g.Info(text); return n + 1 }
+func embt(e *lib.Emb) int         { n := e.Info(text); return n + 1 }
+func fnt(f lib.Fn) int            { n := f.Info(text); return n + 1 }
+func refdt(r *lib.Ref) int        { n := r.Outer(text); return n + 1 }
+func valdt(v *lib.Val) int        { n := v.Outer(text); return n + 1 }
+func stdslogt(l *slog.Logger) int { l.Info(text); return 1 }
+
 func stdlog(l *log.Logger) int   { l.Println("x"); return 1 }
 func stdslog(l *slog.Logger) int { l.Info("x"); return 1 }
 
@@ -55,25 +69,38 @@ func lines(b *strings.Builder, cut func(string) string) string {
 }
 
 func all(k int) {
+	many := k
+	if k > 1 {
+		many = 20000
+	}
 	r, b, v, g, e := &lib.Ref{}, &lib.Box{}, lib.Val{}, &lib.Gen[string]{}, &lib.Emb{}
 	eb, ei := lib.EmbP{&lib.Box{}}, lib.EmbI{&lib.Ref{}}
 	f, s := lib.Fn(func(s string) int { return 1 }), lib.Str("y")
-	run("ref", k, func() int { return ref(r) })
-	run("refv", k, func() int { return refv(*r) })
-	run("ref deep", k, func() int { return refd(r) })
-	run("box", k, func() int { return box(b) })
-	run("box deep", k, func() int { return boxd(b) })
-	run("val", k, func() int { return val(v) })
-	run("valp", k, func() int { return valp(&v) })
-	run("val deep", k, func() int { return vald(&v) })
-	run("gen", k, func() int { return gen(g) })
-	run("emb", k, func() int { return emb(e) })
-	run("embp", k, func() int { return embp(eb) })
-	run("embi", k, func() int { return embi(ei) })
-	run("fn", k, func() int { return fn(f) })
-	run("str", k, func() int { return str(s) })
-	run("expr", k, func() int { return expr(r) })
-	run("deferred", k, func() int { return deferred(r) })
+	run("ref", many, func() int { return ref(r) })
+	run("refv", many, func() int { return refv(*r) })
+	run("ref deep", many, func() int { return refd(r) })
+	run("box", many, func() int { return box(b) })
+	run("box deep", many, func() int { return boxd(b) })
+	run("val", many, func() int { return val(v) })
+	run("valp", many, func() int { return valp(&v) })
+	run("val deep", many, func() int { return vald(&v) })
+	run("gen", many, func() int { return gen(g) })
+	run("emb", many, func() int { return emb(e) })
+	run("embp", many, func() int { return embp(eb) })
+	run("embi", many, func() int { return embi(ei) })
+	run("fn", many, func() int { return fn(f) })
+	run("str", many, func() int { return str(s) })
+	run("expr", many, func() int { return expr(r) })
+	run("deferred", many, func() int { return deferred(r) })
+	run("ref variable", many, func() int { return reft(r) })
+	run("box variable", many, func() int { return boxt(b) })
+	run("val variable", many, func() int { return valt(v) })
+	run("valp variable", many, func() int { return valpt(&v) })
+	run("gen variable", many, func() int { return gent(g) })
+	run("emb variable", many, func() int { return embt(e) })
+	run("fn variable", many, func() int { return fnt(f) })
+	run("ref deep variable", many, func() int { return refdt(r) })
+	run("val deep variable", many, func() int { return valdt(&v) })
 	for i, x := range append(lib.Hidden(), r, b, v, &v, f, s, g, e, eb, ei, &ei) {
 		run(fmt.Sprintf("sink %02d %T", i, x), k, func() int { return sink(x) })
 		run(fmt.Sprintf("tail %02d %T", i, x), k, func() int { return tail(x) })
@@ -89,11 +116,11 @@ func all(k int) {
 		run(fmt.Sprintf("deep %02d %T", i, x), k, func() int { return deep(x) })
 		run(fmt.Sprintf("own deep %02d %T", i, x), k, func() int { return lib.OwnDeep(x) })
 	}
-	run("own ref", k, func() int { return lib.OwnRef(r) })
-	run("own box", k, func() int { return lib.OwnBox(b) })
-	run("own val", k, func() int { return lib.OwnVal(v) })
-	run("own valp", k, func() int { return lib.OwnValP(&v) })
-	run("own gen", k, func() int { return lib.OwnGen(&lib.Gen[int]{}) })
+	run("own ref", many, func() int { return lib.OwnRef(r) })
+	run("own box", many, func() int { return lib.OwnBox(b) })
+	run("own val", many, func() int { return lib.OwnVal(v) })
+	run("own valp", many, func() int { return lib.OwnValP(&v) })
+	run("own gen", many, func() int { return lib.OwnGen(&lib.Gen[int]{}) })
 }
 
 func main() {
@@ -113,9 +140,10 @@ func main() {
 	}
 	var lb, sb strings.Builder
 	l, sl := log.New(&lb, "", log.Lshortfile), slog.New(slog.NewTextHandler(&sb, &slog.HandlerOptions{AddSource: true}))
-	for i := 0; i < 400; i++ {
+	for i := 0; i < 20000; i++ {
 		stdlog(l)
 		stdslog(sl)
+		stdslogt(sl)
 	}
 	fmt.Println("log", lines(&lb, func(s string) string { return s }))
 	fmt.Println("slog", lines(&sb, func(s string) string { i := strings.Index(s, "main.go"); return s[i:] }))
