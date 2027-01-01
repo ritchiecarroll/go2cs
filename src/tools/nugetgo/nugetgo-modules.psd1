@@ -16,7 +16,8 @@
 # is converted, tested and packed with that version, and its page says so (COORD ruling 2026-12-26).
 # Options: further options of go2cs, for the tests, the conversion and the pack alike. The module's page.psd1 names the same, so that the
 # recipe on its pages has them.
-# ProofOptions: options for the tests alone, where a module that this one needs is converted from its source: as its package was.
+# DependencyOptions: options for the same three, of a module that this one needs: it is converted here from its source too, and must be what
+# its package is, or a field would have another type at run time. Nobody else needs them: to a user the dependency comes as a package.
 # Unvalidated names the packages whose tests do not validate; each stands in ExcludePackage too, so the package leaves it out.
 # GoLine raises the module's go line too, where the raised version asks for a newer Go than the module does. From 1.22 on a loop has a new
 # variable in each round, so a row that crosses it says that somebody has read the module's loops.
@@ -338,7 +339,7 @@
         LicenseSpdx       = 'BSD-3-Clause'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-term'
-        ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
+        DependencyOptions = @('-inline-arrays=+golang.org/x/sys/...')
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0')
         Expect            = @{ 'golang.org/x/term' = @(13, 0) }
     }
@@ -531,7 +532,7 @@
         LicenseSpdx       = 'BSD-3-Clause'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-crypto'
-        ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
+        DependencyOptions = @('-inline-arrays=+golang.org/x/sys/...,+golang.org/x/net/...')
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0', 'golang.org/x/term=nugetgo.golang.org.x.term@0.49.0', 'golang.org/x/net=nugetgo.golang.org.x.net@0.65.0')
         Expect            = @{
             'golang.org/x/crypto/acme' = @(95, 0)
@@ -584,7 +585,7 @@
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-isatty'
-        ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
+        DependencyOptions = @('-inline-arrays=+golang.org/x/sys/...')
         RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0' }
         # Its loops have been read: none of their variables is kept by a closure or by its address, so the new rule of Go 1.22 changes nothing.
         GoLine            = '1.26.0'
@@ -598,7 +599,7 @@
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-colorable'
-        ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
+        DependencyOptions = @('-inline-arrays=+golang.org/x/sys/...')
         RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0'; 'github.com/mattn/go-isatty' = 'v0.0.24' }
         # Its loops have been read: none of their variables is kept by a closure or by its address, so the new rule of Go 1.22 changes nothing.
         GoLine            = '1.26.0'
@@ -612,7 +613,7 @@
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-color'
-        ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
+        DependencyOptions = @('-inline-arrays=+golang.org/x/sys/...')
         RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0'; 'github.com/mattn/go-isatty' = 'v0.0.24'; 'github.com/mattn/go-colorable' = 'v0.1.16' }
         GoLine            = '1.26.0'
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0', 'github.com/mattn/go-isatty=nugetgo.github.com.mattn.go-isatty@0.0.24', 'github.com/mattn/go-colorable=nugetgo.github.com.mattn.go-colorable@0.1.16')
@@ -625,7 +626,7 @@
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-logrus'
-        ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
+        DependencyOptions = @('-inline-arrays=+golang.org/x/sys/...')
         RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0' }
         GoLine            = '1.26.0'
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0')
@@ -644,7 +645,7 @@
         LicenseSpdx       = 'BSD-3-Clause'
         ExcludePackage    = @('github.com/fsnotify/fsnotify/internal/ztest')
         Kit               = 'claude/c2-nugetgo-new-fsnotify'
-        ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
+        DependencyOptions = @('-inline-arrays=+golang.org/x/sys/...')
         RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0' }
         GoLine            = '1.26.0'
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0')

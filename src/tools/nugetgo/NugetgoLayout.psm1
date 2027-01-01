@@ -163,7 +163,22 @@ function Join-NugetgoProject {
 
 # A solution lists the projects of a build: every flavor's.
 function Join-NugetgoSolution([string]$Name, $Texts) {
-    $flavors = @($Texts.Keys); $varying = '^\s*<Project Path='
+    $flavors = @($Texts.Keys)
+    # Its folders, each with every flavor's projects: a system that imports nothing from outside the module has no /pkg/ (go-isatty on Windows).
+    $folder = [regex]'(?ms)^  <Folder Name="(?<name>[^"]+)">\r?\n(?<body>.*?)^  </Folder>\r?\n'
+    if (@($Texts.Values | Where-Object { $folder.IsMatch($_) }).Count) {
+        $rest = @($Texts.Values | ForEach-Object { $folder.Replace($_, '') } | Select-Object -Unique)
+        if ($rest.Count -ne 1) { throw "$Name differs between its systems in more than the projects of its folders: the layout does not know how to join it" }
+        $newline = if ($rest[0].Contains("`r`n")) { "`r`n" } else { "`n" }
+        $folders = [ordered]@{}
+        foreach ($text in $Texts.Values) { foreach ($match in $folder.Matches($text)) {
+            $named = $match.Groups['name'].Value; if (-not $folders.Contains($named)) { $folders[$named] = [System.Collections.Generic.List[string]]::new() }
+            foreach ($line in @($match.Groups['body'].Value -split "`r?`n" | Where-Object { $_ })) { if (-not $folders[$named].Contains($line)) { $folders[$named].Add($line) } }
+        } }
+        $all = @($folders.Keys | ForEach-Object { "  <Folder Name=`"$_`">"; $folders[$_]; '  </Folder>' }) -join $newline
+        return $rest[0].Insert($rest[0].LastIndexOf('</Solution>'), "$all$newline")
+    }
+    $varying = '^\s*<Project Path='
     $lines = Split-FlavorLines $Name $Texts $varying
     $text = [string]$Texts[$flavors[0]]; $newline = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
     $all = @($text -split "`r?`n"); $last = -1

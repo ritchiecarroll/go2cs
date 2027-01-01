@@ -176,6 +176,8 @@ param(
     # Further options of go2cs the module is converted with, joined with a space (the row's Options): every flavor gets them, and the page
     # parts must name the same.
     [string]$Options,
+    # The same for a module that this one needs and that is converted beside it: as its own package was (the row's DependencyOptions).
+    [string]$DependencyOptions,
     [string]$ApiCompatFlatContainer = 'https://api.nuget.org/v3-flatcontainer/',
     [string]$Authors = 'go2cs conversion',
     [string]$Gpf = $(if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path ([Environment]::GetFolderPath('UserProfile')) '.nuget/packages' })
@@ -276,7 +278,7 @@ else {
 # A license that asks each modified file to state that it was changed (Apache-2.0 section 4(b)): the conversions write it. What
 # -RecurseRoot carries is read below.
 $provenanceArgs = @(if ($LicenseSpdx -and (Test-NugetgoProvenanceLicense $LicenseSpdx)) { '-provenance' })
-$moreOptions = @($Options -split ' ' | Where-Object { $_ })
+$moreOptions = @($Options -split ' ' | Where-Object { $_ }); $beneath = @($DependencyOptions -split ' ' | Where-Object { $_ })
 $flavorProjects = @{}
 foreach ($flavor in Get-NugetgoFlavors -RidFlavors $ridFlavors) {
     $root = Join-Path $flavorDir (Get-NugetgoFlavorFolder $flavor)
@@ -296,7 +298,7 @@ foreach ($flavor in Get-NugetgoFlavors -RidFlavors $ridFlavors) {
     $env:GoStdLibVersion = $stdlibRange
     # -stack-append=on: the emission the module's -tests proof validated; -recurse=nuget alone resolves it off, and
     # GoInputDigest records the mode (owner ruling, 2026-11-24).
-    try { & $converter -recurse=nuget -stack-append=on @provenanceArgs -platforms $target @cgoArgs @moreOptions -go2cspath (Split-Path $flavorConverterDir) $moduleCacheDir $root *> $log; $convertCode = $LASTEXITCODE }
+    try { & $converter -recurse=nuget -stack-append=on @provenanceArgs -platforms $target @cgoArgs @moreOptions @beneath -go2cspath (Split-Path $flavorConverterDir) $moduleCacheDir $root *> $log; $convertCode = $LASTEXITCODE }
     finally { foreach ($k in $savedCc.Keys) { if ($null -eq $savedCc[$k]) { Remove-Item "env:$k" -ErrorAction SilentlyContinue } else { Set-Item "env:$k" $savedCc[$k] } } }
     if ($convertCode -ne 0) { Refuse "the $flavor flavor of $ModulePath did not convert at $target ($convertCode): $log" }
 }

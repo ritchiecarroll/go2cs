@@ -127,8 +127,9 @@ in `go2cs/source-metadata.txt`, in the sections that the converter reads for its
 
 **Options of go2cs for one module.** The row's `Options` go to the tests, the conversion and every system's conversion in the pack, and the
 recipe on the module's pages has them (`Options` in its `page.psd1`, which the pack compares). x/sys has
-`-inline-arrays=+golang.org/x/sys/...`: without it, reading a socket address panics on Linux. `ProofOptions` are for the tests alone,
-where a module that this one needs is converted from its source: as its package was.
+`-inline-arrays=+golang.org/x/sys/...`: without it, reading a socket address panics on Linux. `DependencyOptions` are those of
+a module that this one needs: it is converted beside this one, and must be what its package is, or a field would have another type at run
+time. The pages do not name them, since a user gets the dependency as a package.
 
 **A package that does not validate** is left out: the row names it in `ExcludePackage` and in `Unvalidated`, and the run must name
 exactly those. A command with tests, and a folder that holds tests alone, need no such entry: `VALIDATION.md` says what they are.

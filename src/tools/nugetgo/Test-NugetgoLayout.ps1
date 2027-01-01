@@ -86,6 +86,10 @@ try {
     $joined = Join-NugetgoFlavorTrees -Folders (Trees { param($f) $n = @{ 'm.csproj' = (& $project $f 'go.lib'); 'm.slnx' = "<Solution>`n  <Project Path=`"a`" />`n</Solution>" }; if ($f -like 'linux*') { $n['m.slnx'] = "<Solution>`n  <Project Path=`"a`" />`n  <Project Path=`"b`" />`n</Solution>" }; $n })
     Check 'a solution lists every target''s projects' ((& $textOf $joined 'm.slnx') -ceq "<Solution>`n  <Project Path=`"a`" />`n  <Project Path=`"b`" />`n</Solution>") (& $textOf $joined 'm.slnx')
 
+    $sln = { param($more) "<Solution>`n  <Configurations />`n  <Folder Name=`"/src/`">`n    <Project Path=`"a`" />`n  </Folder>`n$more</Solution>`n" }; $pkg = "  <Folder Name=`"/pkg/`">`n    <Project Path=`"b`" />`n  </Folder>`n"
+    $joined = Join-NugetgoFlavorTrees -Folders (Trees { param($f) @{ 'm.csproj' = (& $project $f 'go.lib'); 'm.slnx' = (& $sln $(if ($f -notlike 'windows*') { $pkg })) } })
+    Check 'a folder that one system''s solution lacks is in the joined one' ((& $textOf $joined 'm.slnx') -ceq (& $sln $pkg)) (& $textOf $joined 'm.slnx')
+
     Write-Host 'a module like golang.org/x/sys'
     $section = { param($file, $goos) "[/$file]`n# CS0219: $goos`ndotnet_diagnostic.CS0219.severity = none`n" }
     $joined = Join-NugetgoFlavorTrees -Folders (Trees { param($f) $goos = ($f -split '/')[0]
