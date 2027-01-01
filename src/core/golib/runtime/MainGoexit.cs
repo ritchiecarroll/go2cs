@@ -108,6 +108,13 @@ namespace go.golib;
     /// the first read and none was registered up to the last, so none was there when the timers were read: the
     /// goroutine a timer starts as it fires, and the timer a goroutine arms before it ends, are each seen by one of
     /// the two reads or by the epoch.
+    /// <para>
+    /// That rests on the order inside <c>Goroutine.Register</c> and <c>Goroutine.Unregister</c>: a registration moves
+    /// the count BEFORE the epoch (with the epoch first, the new epoch could be read twice around the old count), and
+    /// the system count moves so that <see cref="Goroutine.UserCount"/> is for a moment one too many, never one too
+    /// few: last when a goroutine registers, first when it ends. <c>MainGoexitTests</c> reads that order from the
+    /// source and walks every interleaving of the writes with these reads.
+    /// </para>
     /// </remarks>
     internal static bool NothingLeft()
     {
