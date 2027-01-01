@@ -490,6 +490,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckCallerLineStackLocal() => CheckTarget("CallerLineStackLocal");
 
     [TestMethod]
+    public void CheckCallerSkipInASum() => CheckTarget("CallerSkipInASum");
+
+    [TestMethod]
     public void CheckCallersBelowMain() => CheckTarget("CallersBelowMain");
 
     [TestMethod]

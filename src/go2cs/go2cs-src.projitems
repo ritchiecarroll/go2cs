@@ -143,6 +143,7 @@
     <None Include="$(MSBuildThisFileDirectory)byteSeqTypeParamConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)callDepthWindow_test.go" />
     <None Include="$(MSBuildThisFileDirectory)callerInliningAnalysis.go" />
+    <None Include="$(MSBuildThisFileDirectory)callerPathClosure_test.go" />
     <None Include="$(MSBuildThisFileDirectory)callerSkipWindowFrames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)candidateFixpoint_test.go" />
     <None Include="$(MSBuildThisFileDirectory)clauseConditionLiteralPin_test.go" />
@@ -468,7 +469,6 @@
     <None Include="$(MSBuildThisFileDirectory)filterZeroMatch_test.go" />
     <None Include="$(MSBuildThisFileDirectory)finalizerDoorGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)firstStatementCommentBlanks_test.go" />
-    <None Include="$(MSBuildThisFileDirectory)fixedSkipCallerClosure_test.go" />
     <None Include="$(MSBuildThisFileDirectory)fixtureWritesTracked_test.go" />
     <None Include="$(MSBuildThisFileDirectory)floatToIntegerConversion.go" />
     <None Include="$(MSBuildThisFileDirectory)floatToIntegerConversion_test.go" />

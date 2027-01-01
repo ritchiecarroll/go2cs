@@ -99,7 +99,7 @@ func init() { _ = Emit(func(s string) string { return s }, "") }
 `
 
 // markedDynamicFixture loads a one-package fixture at dir and returns the marked declarations by name, scope
-// decided by fixedSkipClosureApplies against goRoot.
+// decided by callerPathClosureApplies against goRoot.
 func markedDynamicFixture(t *testing.T, dir, goRoot string) map[string]bool {
 	t.Helper()
 
@@ -129,7 +129,7 @@ func markedPackage(t *testing.T, dir, pattern, goRoot string) map[string]bool {
 		files = append(files, newFileEntry(file, pkg.CompiledGoFiles[i], false))
 	}
 
-	marked := computeNoInliningClosure(files, pkg.Types, pkg.TypesInfo, fixedSkipClosureApplies(pkg.Dir, goRoot), pkg)
+	marked := computeNoInliningClosure(files, pkg.Types, pkg.TypesInfo, callerPathClosureApplies(pkg.Dir, goRoot), pkg)
 
 	names := map[string]bool{}
 
@@ -227,7 +227,7 @@ type Logger struct {
 	out  string
 }
 
-// LARGE -- the carrier's caller: a fixed-skip user of its own package.
+// LARGE -- the carrier's caller: a user of runtime.Caller in its own package.
 func (l *Logger) check(msg string) int {
 	for i := 0; i < 2; i++ {
 		msg = strings.TrimSpace(msg)

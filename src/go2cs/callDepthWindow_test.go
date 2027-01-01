@@ -550,7 +550,7 @@ func TestCallDepthCarrierCycleStopsAtTheCap(t *testing.T) {
 }
 
 // The same calls in front of runtime.Caller itself: a constant skip, and one a parameter carries. Each function on
-// the way holds a loop, so neither the thin-forwarder rule nor the small-body closure marks it; only the window does.
+// the way holds a loop, so the thin-forwarder rule does not mark it. In a module every function on the way is marked.
 const dynamicSkipFixture = `package skips
 
 import "runtime"
@@ -685,18 +685,18 @@ func TestRuntimeCallerWindowFollowsDynamicCalls(t *testing.T) {
 	assertMarked(t, markedPackage(t, module, "./skips", goRoot), map[string]bool{
 		"lineOf":         true,
 		"runHooks":       true, // reaches lineOf through a function value
-		"callsRunHooks":  false,
+		"callsRunHooks":  true,
 		"at":             true,
 		"locate":         true,
 		"locateAll":      true, // reaches locate through an interface
-		"callsLocateAll": false,
+		"callsLocateAll": true,
 		"placeAll":       true, // the same, and the method's receiver is an alias of a pointer type
 
 		"runLiterals":      true, // reaches a func literal through a function value
-		"callsRunLiterals": false,
-		"inPlace":          true,  // calls the literal in place, which skips itself and its caller
-		"runVariable":      false, // a loop, which the JIT does not inline
-		"callsRunVariable": true,  // a variable skip: every small function on the way
+		"callsRunLiterals": true,
+		"inPlace":          true, // calls the literal in place, which skips itself and its caller
+		"runVariable":      true,
+		"callsRunVariable": true,
 	})
 
 	// The standard library keeps the direct calls alone.

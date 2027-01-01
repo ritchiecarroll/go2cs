@@ -13,7 +13,7 @@ partial struct ring {
 }
 
 internal static partial @string init(this ж<ring> Ꮡr) {
-    [GoFunc("(*ring).init.func1")] @string f() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*ring).init.func1")] @string f() {
         Ꮡr.Value.n++;
         return here();
     }
@@ -25,7 +25,7 @@ internal static Func<@string> fromVar = [MethodImpl(MethodImplOptions.NoInlining
 internal static slice<@string> initNames;
 
 internal static void init() {
-    [GoFunc("init.0.func1")] void f() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.0.func1")] void f() {
         nint a = 1;
         nint b = a + 1;
         nint c = b + 1;
@@ -41,7 +41,7 @@ internal static void init() {
 }
 
 internal static void initΔ1() {
-    [GoFunc("init.1.func1")] void g() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.1.func1")] void g() {
         var evalᴛ1 = here();
         initNames = append(initNames, evalᴛ1);
     }
@@ -51,7 +51,7 @@ internal static void initΔ1() {
 internal static partial @string outer() {
     @string name = default;
     call([MethodImpl(MethodImplOptions.NoInlining), GoFunc("outer.func1")] () => {
-        call([GoFunc("outer.func1.1")] () => {
+        call([MethodImpl(MethodImplOptions.NoInlining), GoFunc("outer.func1.1")] () => {
             name = here();
         });
     });
@@ -73,7 +73,7 @@ internal static partial @string here() {
     return runtime.FuncForPC(pc).Name();
 }
 
-internal static void main() {
+internal static partial void main() {
     foreach (var (_, name) in range(initNames)) {
         fmt.Println("init literal:", name);
     }

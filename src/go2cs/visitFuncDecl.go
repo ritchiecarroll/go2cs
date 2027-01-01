@@ -343,7 +343,8 @@ func (v *Visitor) noInliningPrefix(fnObj types.Object) string {
 }
 
 // litNoInliningPrefix is noInliningPrefix's func-literal counterpart: a closure has no
-// types.Object, so it cannot live in v.needsNoInlining and is instead judged directly against its
+// types.Object. Outside the standard library v.needsNoInlining holds it as a callerLiteral when it is on a way to
+// runtime.Caller. Everywhere it is judged directly against its
 // own body (literalCallsSkipCountedRuntimeCaller) and, for a closure that itself thinly forwards
 // to an already-marked package function, against the same forwarder shape thinForwarderTarget
 // already recognizes for declarations — both in callerInliningAnalysis.go — and a closure whose own
@@ -351,7 +352,8 @@ func (v *Visitor) noInliningPrefix(fnObj types.Object) string {
 // site writes it through litAttributePrefix (funcLitGoNames.go), in one attribute list with the literal's [GoFunc]
 // name, which C#'s lambda-attribute grammar places before everything else, an explicit return type included.
 func (v *Visitor) litNoInliningPrefix(funcLit *ast.FuncLit) string {
-	needsIt := literalCallsSkipCountedRuntimeCaller(v.info, funcLit) ||
+	needsIt := v.needsNoInlining[callerLiteral{lit: funcLit}] ||
+		literalCallsSkipCountedRuntimeCaller(v.info, funcLit) ||
 		(funcLit.Body != nil && callsSkipCountedWalker(v.info, funcLit.Body)) ||
 		executesGoStatement(funcLit.Body) ||
 		// A literal ending in a call through a function value whose target observes its caller (`func(t *testing.T) {

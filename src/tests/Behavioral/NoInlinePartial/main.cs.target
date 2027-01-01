@@ -56,7 +56,7 @@ internal static partial void main() {
     var b = Ꮡ(new box<nint>(v: 1));
 
     var lit = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] @string () => here();
-    [GoFunc("main.func2")] @string call(Func<@string> f) => f();
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] @string call(Func<@string> f) => f();
 
     [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] @string local() {
         var (pc, _, _, _) = runtime.Caller(0);

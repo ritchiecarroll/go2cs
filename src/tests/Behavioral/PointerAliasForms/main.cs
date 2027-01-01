@@ -221,7 +221,7 @@ internal static nint kindVia(ж<Node> Ꮡp)
     return (p).kind;
 }
 
-internal static void @try(@string label, Action fn) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string label, Action fn) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(label, "panic:", r);
@@ -235,7 +235,7 @@ partial struct holder {
     internal ListPtr list;
 }
 
-internal static void run(@string tag, ж<holder> h) {
+internal static partial void run(@string tag, ж<holder> h) {
     fmt.Println("==", tag);
     @try("Mode", [GoFunc("run.func1")] () => {
         var (ᴛ1, ᴛ2) = h.Value.attrs.Mode(7);
@@ -265,7 +265,7 @@ internal static void run(@string tag, ж<holder> h) {
         h.Value.attrs.LinkFrom(Ꮡo);
         fmt.Println(o.next == h.Value.attrs);
     });
-    @try("Namer", [GoFunc("run.func8")] () => {
+    @try("Namer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("run.func8")] () => {
         var f = h.Value.attrs.Namer();
         fmt.Println("namer made");
         fmt.Println(f());
@@ -317,7 +317,7 @@ internal static void run(@string tag, ж<holder> h) {
     });
 }
 
-internal static void main() {
+internal static partial void main() {
     run("nil", Ꮡ(new holder()));
     run("non-nil", Ꮡ(new holder(attrs: Ꮡ(new Node(kind: 3, name: "attrs")), list: Ꮡ(new List(new nint[]{1, 2}.slice())))));
     run("zero value", Ꮡ(new holder(attrs: Ꮡ(new Node()), list: Ꮡ(new List(new nint[]{}.slice())))));

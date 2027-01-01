@@ -2692,6 +2692,31 @@ variable in the loop and assign it in the body: `for _, e := range s { v = e }`.
      Go, Debug, Release under default tiering on first calls, and Release TC0 with JITMinOpts=1 list 8 frames; Release
      TC0 lists 5, with f, the done closure and the method request itself gone, so Caller(6) and Caller(7) run off the
      stack and answer line 0. The linux probe lost one frame (f). -->
+**With go2cs 1.26.12.3 or earlier, log helpers hit this in ordinary use.** A program built with `-c Release` has a helper that counts its own
+frame, and a log function calls it. The first lines are right. Once .NET has optimized the busy functions, the helper names a place further
+up, and nothing reports it:
+
+```go
+func where(skip int) string {
+	_, file, line, _ := runtime.Caller(skip + 1)
+	return fmt.Sprintf("%s:%d", file, line)
+}
+
+func logf(msg string) { fmt.Println(where(1), msg) } // later on, names the caller of the function that logs
+```
+
+It happens when the count is a sum, such as `skip + 1`, `3 + depth` or `l.callDepth + 2`, a field, a local variable or the result of a call, when a helper
+hands its `skip` on to another helper, and when a loop over `runtime.Caller(i)` looks for the first function outside a package. A loop, a `switch` or a function
+literal between the helper and the line can lose its frame too. A helper with a constant, `runtime.Caller(2)`, or a bare parameter, `runtime.Caller(skip)`, was right with
+small functions above it.
+
+**Fixed after go2cs 1.26.12.3:** every function of a package that is on a way to its own `runtime.Caller` or `runtime.Callers` keeps its frame.
+Convert the module again. With 1.26.12.3 or earlier, write `//go:noinline` on the line above each function between the helper and the line it should name.
+<!-- 2027-01-01 (C1, J635), found while testing J619. The row CallerSkipInASum beside go1.26.12, linux/amd64, .NET 10.0.15, Release: with the converter of 1.26.12.3,
+     18 of its first 25 forms named another line within 30,000 calls in the normal mode, 20 with TieredCompilation=0; all right after. -->
+
+What follows is the general case, and what is left of it: a call through another package, or code that go2cs did not convert, can still lose a frame.
+
 `runtime.Caller(skip)` and a logger's call depth, such as klog's or logr's `WithCallDepth`, count frames. With
 `DOTNET_TieredCompilation=0` the optimizing JIT can inline one or more small functions in the chain, such as a local
 function called through a func value, the closure that calls it, or the method that calls that closure. The count then
