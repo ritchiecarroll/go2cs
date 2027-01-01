@@ -86,11 +86,32 @@ func TestStubToolchainProcess(t *testing.T) {
 		os.Exit(0)
 	case tool == "dotnet" && len(args) == 1 && strings.HasSuffix(args[0], ".dll"):
 		recordStubCall(dir, "run-dll "+args[0])
+		if _, err := os.Stat(filepath.Join(dir, "pause")); err == nil {
+			stubPausedProgram(dir)
+		}
 		fmt.Println("hello from the stub")
 		os.Exit(0)
 	}
 	fmt.Fprintf(os.Stderr, "stub toolchain: unexpected command %s %v\n", tool, args)
 	os.Exit(2)
+}
+
+// stubPausedProgram writes a line, waits while the pause file exists, and writes another. The first line holds a
+// character whose bytes come in two writes.
+func stubPausedProgram(dir string) {
+	line := "before the pause 世\n"
+	cut := strings.Index(line, "世") + 1
+	fmt.Print(line[:cut])
+	time.Sleep(50 * time.Millisecond)
+	fmt.Print(line[cut:])
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "pause")); err != nil {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	fmt.Fprintln(os.Stderr, "after the pause")
+	recordStubCall(dir, "program-end")
 }
 
 func recordStubCall(dir, line string) {
@@ -139,6 +160,21 @@ func (s *toolchainStub) hold(t *testing.T) {
 func (s *toolchainStub) release(t *testing.T) {
 	t.Helper()
 	if err := os.Remove(filepath.Join(s.dir, "hold")); err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+}
+
+// pause makes every program that starts from now on stop after its first line, until resume.
+func (s *toolchainStub) pause(t *testing.T) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(s.dir, "pause"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (s *toolchainStub) resume(t *testing.T) {
+	t.Helper()
+	if err := os.Remove(filepath.Join(s.dir, "pause")); err != nil && !os.IsNotExist(err) {
 		t.Fatal(err)
 	}
 }
@@ -256,7 +292,7 @@ func TestConversionForThePageStartsItsBuild(t *testing.T) {
 		t.Fatalf("%d builds ran, want exactly the one the conversion started", got)
 	}
 
-	run, err := s.pipeline.execute(ctx, runRequest{ConversionID: id})
+	run, err := s.pipeline.execute(ctx, runRequest{ConversionID: id}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

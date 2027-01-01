@@ -163,8 +163,8 @@ func TestFormatTranspileTranscriptListsGeneratedFiles(t *testing.T) {
 		}
 	}
 
-	got := formatTranspileTranscript("module diagnostic", "go2cs diagnostic", root, "passed", "Core source")
-	for _, want := range []string{"$ go mod tidy", "module diagnostic", "$ go2cs -recurse main.go", "Runtime: Core source", "go2cs diagnostic", "main.cs", "tour.local.demo.csproj", "Transpile completed."} {
+	got := formatTranspileTranscript("module diagnostic", "go2cs -comments -recurse go cs", "go2cs diagnostic", root, "passed", "Core source")
+	for _, want := range []string{"$ go mod tidy", "module diagnostic", "$ go2cs -comments -recurse go cs", "Runtime: Core source", "go2cs diagnostic", "main.cs", "tour.local.demo.csproj", "Transpile completed."} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("transcript missing %q:\n%s", want, got)
 		}

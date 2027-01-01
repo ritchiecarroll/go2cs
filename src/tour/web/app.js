@@ -16,6 +16,7 @@
   const outputScroll = document.querySelector("#output-scroll");
   const outputView = document.querySelector("#output-view");
   const outputTiming = document.querySelector("#output-timing");
+  const timingTip = document.querySelector("#timing-tip");
   const lessonLabel = document.querySelector("#lesson-label");
   const conversionStatus = document.querySelector("#conversion-status");
   const connectionDot = document.querySelector("#connection-dot");
@@ -448,26 +449,33 @@
         body: requestBody,
         signal: controller.signal
       });
-      const runStage = await runResponse.json();
-      if (!runResponse.ok) throw new Error(runStage.error || `.NET run failed (${runResponse.status})`);
+      if (!runResponse.ok) {
+        const problem = await runResponse.json();
+        throw new Error(problem.error || `.NET run failed (${runResponse.status})`);
+      }
+      await readProgram(runResponse, outputs.run);
       if (pagePath !== pathAtStart || conversionID !== conversionAtStart) return;
-      outputs.run = runStage;
-      conversionStatus.textContent = runStage.status === "passed" ? ".NET run completed" : ".NET run failed";
-      selectOutput("run");
+      conversionStatus.textContent = outputs.run.status === "passed" ? ".NET run completed" : ".NET run failed";
     } catch (error) {
       const stale = pagePath !== pathAtStart || conversionID !== conversionAtStart;
       if (stale) return;
-      const active = outputs.run.status === "running" ? "run" : "build";
-      if (error.name === "AbortError") {
-        const killed = active === "run" ? killedProgramOutput() : "Killed.";
-        outputs[active] = taggedStage(active, "killed", outputSystem, killed);
-        if (active === "build") outputs.run = idleStage("run", "Run was not started.");
-        conversionStatus.textContent = ".NET process killed";
-      } else {
-        outputs[active] = taggedStage(active, "failed", outputStderr, error.message);
-        conversionStatus.textContent = active === "build" ? "Build failed" : ".NET run failed";
+      const killed = error.name === "AbortError";
+      conversionStatus.textContent = killed ? ".NET process killed" : ".NET run failed";
+      if (outputs.run.status === "running") {
+        // What the program wrote stays, and the reason it ended goes below it.
+        const reason = killed ? killedProgramOutput() : error.message;
+        programWrote(outputs.run, { kind: killed ? outputSystem : outputStderr, text: (outputs.run.segments ? "\n" : "") + reason });
+        outputs.run.status = killed ? "killed" : "failed";
+        return;
       }
-      selectOutput(active);
+      if (killed) {
+        outputs.build = taggedStage("build", "killed", outputSystem, "Killed.");
+        outputs.run = idleStage("run", "Run was not started.");
+      } else {
+        outputs.build = taggedStage("build", "failed", outputStderr, error.message);
+        conversionStatus.textContent = "Build failed";
+      }
+      selectOutput("build");
     } finally {
       if (runController === controller) runController = null;
       running = false;
@@ -475,6 +483,44 @@
       updateButtons();
       processSynchronizedRun();
     }
+  }
+
+  // Reads a run's answer, one line of JSON after another, until the line that says how the program ended.
+  async function readProgram(response, stage) {
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let rest = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      const lines = (rest + (value || "")).split("\n");
+      rest = lines.pop();
+      for (const line of lines) {
+        const event = JSON.parse(line);
+        if (event.stage) {
+          Object.assign(stage, event.stage);
+          return;
+        }
+        programWrote(stage, event);
+      }
+      if (done) throw new Error("The server stopped before the program ended.");
+    }
+  }
+
+  // A segment this long is closed at the next line end, and drawn as a block that the browser lays out only when the
+  // reader comes to it. So the page, and Kill with it, still answers when a program writes without end.
+  const longSegment = 1 << 14;
+  const isFull = text => text.length > longSegment && text.endsWith("\n") && !text.includes("IMAGE:");
+
+  // Adds to a running program's output. Writes of one stream that follow each other are one segment, so a picture that
+  // arrives in pieces is whole in it.
+  function programWrote(stage, { kind, text }) {
+    if (!stage.segments) {
+      stage.segments = [];
+      if (drawnStage === stage) drawnStage = null; // the first words replace "Running ..."
+    }
+    const last = stage.segments[stage.segments.length - 1];
+    if (last?.kind === kind && !isFull(last.text)) last.text += text;
+    else stage.segments.push({ kind, text });
+    if (!drawing && outputs.run === stage) drawing = requestAnimationFrame(renderOutputState);
   }
 
   function killRun() {
@@ -684,34 +730,106 @@
     renderOutputState();
   }
 
+  // What the output area shows: a stage, and how far its output is drawn. drawn.segment is the segment to go on with,
+  // drawn.length the part of its text that is final, and drawn.open what stands after that for now.
+  let drawnStage = null;
+  let drawing = 0;
+  const drawn = { segment: 0, length: 0, span: null, open: null };
+
   function renderOutputState() {
+    cancelAnimationFrame(drawing);
+    drawing = 0;
     for (const button of outputTabs.querySelectorAll("[data-output]")) {
       const stage = outputs[button.dataset.output];
       button.className = stage.status;
       button.setAttribute("aria-selected", String(button.dataset.output === activeOutput));
     }
+    // Another stage is shown from its first line. Otherwise a reader stays where they are, and at the end if they have
+    // gone there, while the program writes more.
     const stage = outputs[activeOutput];
-    renderOutputText(stage);
+    const another = stage !== drawnStage;
+    const atEnd = !another && outputScroll.scrollTop > 0 &&
+      outputScroll.scrollTop + outputScroll.clientHeight >= outputScroll.scrollHeight - 4;
+    if (another) {
+      drawnStage = stage;
+      outputView.replaceChildren();
+      Object.assign(drawn, { segment: 0, length: 0, span: null, open: null });
+    }
+    drawOutput(stage);
     outputTiming.textContent = stage.durationMs ? `${(stage.durationMs / 1000).toFixed(2)}s` : "";
-    outputScroll.scrollTop = 0;
-    outputScroll.scrollLeft = 0;
+    explainTiming();
+    if (another) {
+      outputScroll.scrollTop = 0;
+      outputScroll.scrollLeft = 0;
+    } else if (atEnd) {
+      outputScroll.scrollTop = outputScroll.scrollHeight;
+    }
+  }
+
+  // ---- A note on a run's time, on hover, focus or a tap ------------------------------------------------------
+
+  // Only a run's time has one: the Transpile and Build tabs show theirs in the same place.
+  function explainTiming() {
+    const explained = activeOutput === "run" && Boolean(outputTiming.textContent);
+    outputTiming.classList.toggle("explained", explained);
+    if (explained) {
+      outputTiming.tabIndex = 0;
+      outputTiming.setAttribute("aria-describedby", "timing-tip");
+    } else {
+      outputTiming.removeAttribute("tabindex");
+      outputTiming.removeAttribute("aria-describedby");
+      hideTimingTip();
+    }
+  }
+
+  function showTimingTip() {
+    if (!outputTiming.classList.contains("explained")) return;
+    timingTip.hidden = false;
+    const at = outputTiming.getBoundingClientRect();
+    const left = Math.min(at.left + at.width / 2 - timingTip.offsetWidth / 2, document.documentElement.clientWidth - timingTip.offsetWidth - 8);
+    timingTip.style.left = `${Math.max(8, left)}px`;
+    timingTip.style.top = `${Math.max(8, at.top - timingTip.offsetHeight - 8)}px`;
+  }
+
+  function hideTimingTip() {
+    timingTip.hidden = true;
   }
 
   // Each stream keeps its own span, so the Tour's colors carry over: what the
   // program wrote to standard error is red, and the notices this host adds are
   // muted. A stage without tagged streams is plain text, as it was before.
-  function renderOutputText(stage) {
-    outputView.replaceChildren();
+  //
+  // Only what is new is drawn, so a program that writes a lot does not slow the page down. While the program runs, its
+  // last line can still become a picture: a line that looks like the start of one is held back until it is complete.
+  function drawOutput(stage) {
     const segments = stage.segments?.length
       ? stage.segments
       : [{ kind: outputStdout, text: stage.output ?? "(no output)" }];
-    for (const segment of segments) {
-      const span = document.createElement("span");
-      span.className = `output-${segment.kind}`;
-      const text = segment.text ?? "";
-      if (stage.id === "run" && segment.kind === outputStdout) appendProgramOutput(span, text);
-      else span.textContent = text;
-      outputView.append(span);
+    while (drawn.segment < segments.length) {
+      const { kind, text = "" } = segments[drawn.segment];
+      if (!drawn.span) {
+        drawn.span = document.createElement("span");
+        drawn.span.className = `output-${kind}`;
+        drawn.open = document.createTextNode("");
+        drawn.span.append(drawn.open);
+        outputView.append(drawn.span);
+      }
+      const unfinished = stage.status === "running" && drawn.segment === segments.length - 1;
+      const more = text.slice(drawn.length);
+      const final = unfinished ? more.slice(0, more.lastIndexOf("\n") + 1) : more;
+      const open = more.slice(final.length);
+      drawn.open.remove();
+      if (stage.id === "run" && kind === outputStdout) appendProgramOutput(drawn.span, final);
+      else drawn.span.append(document.createTextNode(final));
+      drawn.open.data = /^IMAGE:[A-Za-z0-9+/=]*$/.test(open) ? "" : open;
+      drawn.span.append(drawn.open);
+      drawn.length += final.length;
+      if (isFull(text)) {
+        drawn.span.classList.add("output-full");
+        drawn.span.style.containIntrinsicHeight = `auto ${24 * (text.split("\n").length - 1)}px`; // 24px a line
+      }
+      if (unfinished) return;
+      Object.assign(drawn, { segment: drawn.segment + 1, length: 0, span: null, open: null });
     }
   }
 
@@ -762,7 +880,7 @@
     ]);
     // Keep CR out of line-comment tokens so highlighted CRLF remains one
     // line break when HTML normalizes text across span boundaries.
-    const token = /\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|@"(?:""|[^"])*"|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])+'|\b\d+(?:\.\d+)?\b|\b[A-Za-z_@][A-Za-z0-9_@]*\b/g;
+    const token = /\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|@"(?:""|[^"])*"|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])+'|\b0[xX]\w+|\b\d(?:[eE][+-](?=\d)|\w|\.(?=\d))*|\b[A-Za-z_@][A-Za-z0-9_@]*\b/g;
     let result = "";
     let index = 0;
     for (const match of source.matchAll(token)) {
@@ -867,6 +985,13 @@
       // Keep the current-page preference when storage is unavailable.
     }
   });
+  outputTiming.addEventListener("pointerenter", showTimingTip);
+  outputTiming.addEventListener("pointerleave", event => { if (event.pointerType === "mouse") hideTimingTip(); });
+  outputTiming.addEventListener("click", showTimingTip);
+  outputTiming.addEventListener("focus", showTimingTip);
+  outputTiming.addEventListener("blur", hideTimingTip);
+  document.addEventListener("pointerdown", event => { if (!outputTiming.contains(event.target)) hideTimingTip(); });
+  document.addEventListener("keydown", event => { if (event.key === "Escape") hideTimingTip(); });
   convertButton.addEventListener("click", () => convertSource(false));
   runButton.addEventListener("click", runDotNet);
   window.addEventListener("keydown", event => {
@@ -878,6 +1003,7 @@
       runDotNet();
     }
   });
+  window.addEventListener("resize", hideTimingTip);
   window.addEventListener("resize", () => setDivider(Number(divider.getAttribute("aria-valuenow")) || 67));
 
   renderOutputState();
