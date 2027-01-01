@@ -1,0 +1,10 @@
+using go;
+using bcrypt = go.golang.org.x.crypto.bcrypt_package;
+
+slice<byte> Text(string text) => (slice<byte>)(@string)text;
+
+var (hash, err) = bcrypt.GenerateFromPassword(Text("correct horse"), bcrypt.DefaultCost);
+if (err != null) throw new Exception(err.Error());
+
+Console.WriteLine(bcrypt.CompareHashAndPassword(hash, Text("correct horse")) == null ? "the password is right" : "wrong");
+Console.WriteLine(bcrypt.CompareHashAndPassword(hash, Text("battery staple"))?.Error());

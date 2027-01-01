@@ -1,0 +1,16 @@
+using go;
+using fsnotify = go.github.com.fsnotify.fsnotify_package;
+
+var folder = Directory.CreateTempSubdirectory().FullName;
+var (watcher, err) = fsnotify.NewWatcher();
+if (err != null) throw new Exception(err.Error());
+err = watcher.Value.Add(folder);
+if (err != null) throw new Exception(err.Error());
+
+File.WriteAllText(Path.Combine(folder, "books.txt"), "Dune");
+
+var change = watcher.Value.Events.Receive();
+Console.WriteLine($"{change.Op} {Path.GetFileName(change.Name)}");
+
+watcher.Value.Close();
+Directory.Delete(folder, true);

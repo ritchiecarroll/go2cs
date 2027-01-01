@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "disclosures": [
+    {
+      "name": "TestAlloc/#00",
+      "class": "deferred",
+      "signature": "number of allocs was ",
+      "records": 3,
+      "reason": "an allocation count: the test asks that nothing is allocated. go2cs makes 1 to 8 objects in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "1 to 8 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestAlloc/#01",
+      "class": "deferred",
+      "signature": "number of allocs was ",
+      "records": 3,
+      "reason": "an allocation count: the test asks that nothing is allocated. go2cs makes 1 to 8 objects in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "1 to 8 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestAlloc/#02",
+      "class": "deferred",
+      "signature": "number of allocs was ",
+      "records": 3,
+      "reason": "an allocation count: the test asks that nothing is allocated. go2cs makes 1 to 8 objects in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "1 to 8 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestCaseMappings",
+      "class": "deferred",
+      "signature": "number of allocs was ",
+      "records": 11,
+      "reason": "an allocation count: the test changes the case of texts in many languages, and asks for the languages without rules of their own that nothing is allocated. Every text is right. go2cs makes 4 to 375 objects in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "4 to 375 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestFold",
+      "class": "deferred",
+      "signature": "number of allocs was ",
+      "records": 6,
+      "reason": "an allocation count: the test folds the case of 5 texts into a buffer that it has, and asks that nothing is allocated. Every folded text is right. go2cs makes 1 object in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "1 object in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    }
+  ]
+}

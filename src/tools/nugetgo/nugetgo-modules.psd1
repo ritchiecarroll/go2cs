@@ -14,6 +14,9 @@
 # source-header lines, which the pack checks (COORD ruling 2026-10-26).
 # RaisedRequirement names a dependency whose published package is of a higher version than the module asks for: the module
 # is converted, tested and packed with that version, and its page says so (COORD ruling 2026-12-26).
+# Options: further options of go2cs, for the tests, the conversion and the pack alike. The module's page.psd1 names the same, so that the
+# recipe on its pages has them.
+# ProofOptions: options for the tests alone, where a module that this one needs is converted from its source: as its package was.
 # Unvalidated names the packages whose tests do not validate; each stands in ExcludePackage too, so the package leaves it out.
 # OwnFolder: the module is taken from a copy in a folder of its own name, where its tests need one; nothing in it changes.
 @{
@@ -317,7 +320,14 @@
         LicenseSpdx       = 'BSD-3-Clause'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-sys'
-        Expect            = @{ }
+        Options           = @('-inline-arrays=+golang.org/x/sys/...')
+        Expect            = @{
+            'golang.org/x/sys/cpu' = @(16, 0)
+            'golang.org/x/sys/execabs' = @(4, 0)
+            'golang.org/x/sys/unix' = @(164, 3)
+            'golang.org/x/sys/unix/internal/mkmerge' = @(10, 0)
+            'golang.org/x/sys/windows/mkwinsyscall' = @(9, 0)
+        }
     }
     'golang.org/x/term@v0.49.0' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/term-cs'
@@ -326,6 +336,7 @@
         LicenseSpdx       = 'BSD-3-Clause'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-term'
+        ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0')
         Expect            = @{ }
     }
@@ -338,7 +349,54 @@
         ExcludePackage    = @('golang.org/x/text/cmd/gotext/examples/extract_http/pkg', 'golang.org/x/text/message/pipeline')
         Unvalidated       = @('golang.org/x/text/message/pipeline')
         Kit               = 'claude/c2-nugetgo-new-text'
-        Expect            = @{ }
+        Expect            = @{
+            'golang.org/x/text/cases' = @(756, 6)
+            'golang.org/x/text/collate' = @(11, 0)
+            'golang.org/x/text/collate/build' = @(20, 0)
+            'golang.org/x/text/currency' = @(9, 0)
+            'golang.org/x/text/date' = @(1, 0)
+            'golang.org/x/text/encoding' = @(4, 0)
+            'golang.org/x/text/encoding/charmap' = @(73, 0)
+            'golang.org/x/text/encoding/htmlindex' = @(4, 0)
+            'golang.org/x/text/encoding/ianaindex' = @(7, 0)
+            'golang.org/x/text/encoding/japanese' = @(94, 0)
+            'golang.org/x/text/encoding/korean' = @(9, 0)
+            'golang.org/x/text/encoding/simplifiedchinese' = @(25, 0)
+            'golang.org/x/text/encoding/traditionalchinese' = @(19, 0)
+            'golang.org/x/text/encoding/unicode' = @(19, 0)
+            'golang.org/x/text/encoding/unicode/utf32' = @(13, 0)
+            'golang.org/x/text/feature/plural' = @(13356, 0)
+            'golang.org/x/text/internal' = @(2, 0)
+            'golang.org/x/text/internal/catmsg' = @(85, 0)
+            'golang.org/x/text/internal/cldrtree' = @(37, 0)
+            'golang.org/x/text/internal/colltab' = @(39, 0)
+            'golang.org/x/text/internal/export/idna' = @(68, 0)
+            'golang.org/x/text/internal/export/unicode' = @(1, 0)
+            'golang.org/x/text/internal/format' = @(1, 0)
+            'golang.org/x/text/internal/gen/bitfield' = @(25, 0)
+            'golang.org/x/text/internal/language' = @(436, 1)
+            'golang.org/x/text/internal/language/compact' = @(7, 0)
+            'golang.org/x/text/internal/number' = @(463, 0)
+            'golang.org/x/text/internal/stringset' = @(1, 0)
+            'golang.org/x/text/internal/tag' = @(2, 0)
+            'golang.org/x/text/internal/ucd' = @(1, 0)
+            'golang.org/x/text/language' = @(322, 1)
+            'golang.org/x/text/language/display' = @(3498, 0)
+            'golang.org/x/text/message' = @(837, 0)
+            'golang.org/x/text/message/catalog' = @(92, 0)
+            'golang.org/x/text/number' = @(51, 0)
+            'golang.org/x/text/runes' = @(6, 3)
+            'golang.org/x/text/search' = @(3, 0)
+            'golang.org/x/text/secure/bidirule' = @(730, 0)
+            'golang.org/x/text/secure/precis' = @(511, 2)
+            'golang.org/x/text/transform' = @(839, 7)
+            'golang.org/x/text/unicode/bidi' = @(16, 0)
+            'golang.org/x/text/unicode/cldr' = @(15, 0)
+            'golang.org/x/text/unicode/norm' = @(23651, 0)
+            'golang.org/x/text/unicode/rangetable' = @(3, 0)
+            'golang.org/x/text/unicode/runenames' = @(1, 0)
+            'golang.org/x/text/width' = @(53, 0)
+        }
     }
     'github.com/google/go-cmp@v0.7.0' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/go-cmp-cs'
@@ -347,7 +405,13 @@
         LicenseSpdx       = 'BSD-3-Clause'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-go-cmp'
-        Expect            = @{ }
+        Expect            = @{
+            'github.com/google/go-cmp/cmp' = @(289, 2)
+            'github.com/google/go-cmp/cmp/cmpopts' = @(152, 0)
+            'github.com/google/go-cmp/cmp/internal/diff' = @(238, 0)
+            'github.com/google/go-cmp/cmp/internal/function' = @(17, 0)
+            'github.com/google/go-cmp/cmp/internal/value' = @(2, 0)
+        }
     }
     # Without its commands: protoc-gen-go is a program of its own.
     'google.golang.org/protobuf@v1.36.12' = @{
@@ -358,7 +422,57 @@
         ExcludePackage    = @('google.golang.org/protobuf/cmd/protoc-gen-go/internal_gengo')
         Kit               = 'claude/c2-nugetgo-new-protobuf'
         ThirdPartyPackage = @('github.com/google/go-cmp=nugetgo.github.com.google.go-cmp@0.7.0')
-        Expect            = @{ }
+        Expect            = @{
+            'google.golang.org/protobuf' = @(1, 0)
+            'google.golang.org/protobuf/cmd/protoc-gen-go' = @(30, 0)
+            'google.golang.org/protobuf/cmd/protoc-gen-go/builder_test' = @(6, 0)
+            'google.golang.org/protobuf/cmd/protoc-gen-go/descriptor_test' = @(3, 0)
+            'google.golang.org/protobuf/cmd/protoc-gen-go/feature_resolution_test' = @(468, 0)
+            'google.golang.org/protobuf/cmd/protoc-gen-go/name_clash_test' = @(6, 0)
+            'google.golang.org/protobuf/cmd/protoc-gen-go/opaque_default_test' = @(1, 0)
+            'google.golang.org/protobuf/cmd/protoc-gen-go/opaque_map_test' = @(1, 0)
+            'google.golang.org/protobuf/compiler/protogen' = @(10, 0)
+            'google.golang.org/protobuf/encoding/protodelim' = @(10, 0)
+            'google.golang.org/protobuf/encoding/protojson' = @(473, 0)
+            'google.golang.org/protobuf/encoding/prototext' = @(290, 0)
+            'google.golang.org/protobuf/encoding/protowire' = @(92, 0)
+            'google.golang.org/protobuf/internal/cmd/pbdump' = @(9, 0)
+            'google.golang.org/protobuf/internal/conformance' = @(1, 0)
+            'google.golang.org/protobuf/internal/descfmt' = @(1, 0)
+            'google.golang.org/protobuf/internal/encoding/defval' = @(31, 0)
+            'google.golang.org/protobuf/internal/encoding/json' = @(163, 0)
+            'google.golang.org/protobuf/internal/encoding/tag' = @(1, 0)
+            'google.golang.org/protobuf/internal/encoding/text' = @(251, 0)
+            'google.golang.org/protobuf/internal/errors' = @(1, 0)
+            'google.golang.org/protobuf/internal/filedesc' = @(15, 0)
+            'google.golang.org/protobuf/internal/fuzz/jsonfuzz' = @(2, 0)
+            'google.golang.org/protobuf/internal/fuzz/textfuzz' = @(2, 0)
+            'google.golang.org/protobuf/internal/fuzz/wirefuzz' = @(2, 0)
+            'google.golang.org/protobuf/internal/impl' = @(188, 0)
+            'google.golang.org/protobuf/internal/msgfmt' = @(43, 0)
+            'google.golang.org/protobuf/internal/order' = @(11, 0)
+            'google.golang.org/protobuf/internal/race_test/file_desc_init' = @(1, 0)
+            'google.golang.org/protobuf/internal/race_test/lazy' = @(14, 0)
+            'google.golang.org/protobuf/internal/race_test/messageset_extension_init' = @(1, 0)
+            'google.golang.org/protobuf/internal/reflection_test' = @(34, 0)
+            'google.golang.org/protobuf/internal/set' = @(1, 0)
+            'google.golang.org/protobuf/internal/strs' = @(3, 0)
+            'google.golang.org/protobuf/internal/testprotos/nullable' = @(5, 0)
+            'google.golang.org/protobuf/proto' = @(2799, 4)
+            'google.golang.org/protobuf/reflect/protodesc' = @(87, 0)
+            'google.golang.org/protobuf/reflect/protorange' = @(12, 0)
+            'google.golang.org/protobuf/reflect/protoreflect' = @(6, 0)
+            'google.golang.org/protobuf/reflect/protoregistry' = @(16, 0)
+            'google.golang.org/protobuf/testing/protocmp' = @(191, 0)
+            'google.golang.org/protobuf/testing/protopack' = @(24, 0)
+            'google.golang.org/protobuf/testing/prototest' = @(11, 0)
+            'google.golang.org/protobuf/types/dynamicpb' = @(17, 0)
+            'google.golang.org/protobuf/types/known/anypb' = @(2, 0)
+            'google.golang.org/protobuf/types/known/durationpb' = @(2, 0)
+            'google.golang.org/protobuf/types/known/fieldmaskpb' = @(36, 0)
+            'google.golang.org/protobuf/types/known/structpb' = @(6, 0)
+            'google.golang.org/protobuf/types/known/timestamppb' = @(2, 0)
+        }
     }
     # Without quic and the HTTP/3 built on it: they need golang.org/x/crypto, which needs this module.
     'golang.org/x/net@v0.65.0' = @{
@@ -368,6 +482,7 @@
         LicenseSpdx       = 'BSD-3-Clause'
         ExcludePackage    = @('golang.org/x/net/quic', 'golang.org/x/net/quic/qlog', 'golang.org/x/net/internal/http3', 'golang.org/x/net/internal/quic/quicwire', 'golang.org/x/net/internal/gate')
         Kit               = 'claude/c2-nugetgo-new-net'
+        ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0', 'golang.org/x/text=nugetgo.golang.org.x.text@0.45.0')
         Expect            = @{ }
     }
@@ -378,8 +493,51 @@
         LicenseSpdx       = 'BSD-3-Clause'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-crypto'
+        ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0', 'golang.org/x/term=nugetgo.golang.org.x.term@0.49.0', 'golang.org/x/net=nugetgo.golang.org.x.net@0.65.0')
-        Expect            = @{ }
+        Expect            = @{
+            'golang.org/x/crypto/acme' = @(95, 0)
+            'golang.org/x/crypto/acme/autocert' = @(53, 0)
+            'golang.org/x/crypto/argon2' = @(2, 0)
+            'golang.org/x/crypto/bcrypt' = @(12, 0)
+            'golang.org/x/crypto/blake2b' = @(4, 0)
+            'golang.org/x/crypto/blowfish' = @(4, 0)
+            'golang.org/x/crypto/bn256' = @(13, 0)
+            'golang.org/x/crypto/cast5' = @(3, 0)
+            'golang.org/x/crypto/chacha20' = @(7, 0)
+            'golang.org/x/crypto/chacha20poly1305' = @(4, 0)
+            'golang.org/x/crypto/cryptobyte' = @(63, 0)
+            'golang.org/x/crypto/curve25519' = @(6, 0)
+            'golang.org/x/crypto/ed25519' = @(1, 0)
+            'golang.org/x/crypto/hkdf' = @(3, 0)
+            'golang.org/x/crypto/internal/alias' = @(1, 0)
+            'golang.org/x/crypto/internal/poly1305' = @(9, 0)
+            'golang.org/x/crypto/md4' = @(1, 0)
+            'golang.org/x/crypto/nacl/auth' = @(3, 0)
+            'golang.org/x/crypto/nacl/box' = @(10, 0)
+            'golang.org/x/crypto/nacl/secretbox' = @(3, 0)
+            'golang.org/x/crypto/nacl/sign' = @(3, 0)
+            'golang.org/x/crypto/ocsp' = @(18, 0)
+            'golang.org/x/crypto/otr' = @(9, 0)
+            'golang.org/x/crypto/pbkdf2' = @(2, 0)
+            'golang.org/x/crypto/pkcs12' = @(18, 0)
+            'golang.org/x/crypto/pkcs12/internal/rc2' = @(1, 0)
+            'golang.org/x/crypto/ripemd160' = @(2, 0)
+            'golang.org/x/crypto/salsa20' = @(2, 0)
+            'golang.org/x/crypto/salsa20/salsa' = @(2, 0)
+            'golang.org/x/crypto/scrypt' = @(1, 0)
+            'golang.org/x/crypto/sha3' = @(28, 0)
+            'golang.org/x/crypto/ssh' = @(457, 1)
+            'golang.org/x/crypto/ssh/agent' = @(42, 0)
+            'golang.org/x/crypto/ssh/internal/bcrypt_pbkdf' = @(2, 0)
+            'golang.org/x/crypto/ssh/knownhosts' = @(27, 0)
+            'golang.org/x/crypto/ssh/test' = @(96, 0)
+            'golang.org/x/crypto/tea' = @(3, 0)
+            'golang.org/x/crypto/twofish' = @(2, 0)
+            'golang.org/x/crypto/x509roots/nss' = @(11, 0)
+            'golang.org/x/crypto/xtea' = @(6, 0)
+            'golang.org/x/crypto/xts' = @(2, 0)
+        }
     }
     'github.com/mattn/go-isatty@v0.0.24' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/go-isatty-cs'
@@ -388,6 +546,7 @@
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-isatty'
+        ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
         RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0' }
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0')
         Expect            = @{ }
@@ -399,6 +558,7 @@
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-colorable'
+        ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
         RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0'; 'github.com/mattn/go-isatty' = 'v0.0.24' }
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0', 'github.com/mattn/go-isatty=nugetgo.github.com.mattn.go-isatty@0.0.24')
         Expect            = @{ }
@@ -410,6 +570,7 @@
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-color'
+        ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
         RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0'; 'github.com/mattn/go-isatty' = 'v0.0.24'; 'github.com/mattn/go-colorable' = 'v0.1.16' }
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0', 'github.com/mattn/go-isatty=nugetgo.github.com.mattn.go-isatty@0.0.24', 'github.com/mattn/go-colorable=nugetgo.github.com.mattn.go-colorable@0.1.16')
         Expect            = @{ }
@@ -421,9 +582,16 @@
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-logrus'
+        ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
         RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0' }
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0')
-        Expect            = @{ }
+        Expect            = @{
+            'github.com/sirupsen/logrus' = @(198, 1)
+            'github.com/sirupsen/logrus/hooks/slog' = @(72, 0)
+            'github.com/sirupsen/logrus/hooks/syslog' = @(1, 0)
+            'github.com/sirupsen/logrus/hooks/test' = @(4, 0)
+            'github.com/sirupsen/logrus/hooks/writer' = @(1, 0)
+        }
     }
     'github.com/fsnotify/fsnotify@v1.10.1' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/fsnotify-cs'
@@ -432,9 +600,13 @@
         LicenseSpdx       = 'BSD-3-Clause'
         ExcludePackage    = @('github.com/fsnotify/fsnotify/internal/ztest')
         Kit               = 'claude/c2-nugetgo-new-fsnotify'
+        ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
         RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0' }
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0')
-        Expect            = @{ }
+        Expect            = @{
+            'github.com/fsnotify/fsnotify' = @(119, 0)
+            'github.com/fsnotify/fsnotify/internal/ztest' = @(28, 0)
+        }
     }
     'github.com/dustin/go-humanize@v1.1.0' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/go-humanize-cs'
@@ -443,7 +615,10 @@
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-humanize'
-        Expect            = @{ }
+        Expect            = @{
+            'github.com/dustin/go-humanize' = @(40, 0)
+            'github.com/dustin/go-humanize/english' = @(4, 0)
+        }
     }
     'github.com/hashicorp/golang-lru/v2@v2.0.7' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/golang-lru-cs'
@@ -452,7 +627,11 @@
         LicenseSpdx       = 'MPL-2.0'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-lru'
-        Expect            = @{ }
+        Expect            = @{
+            'github.com/hashicorp/golang-lru/v2' = @(19, 0)
+            'github.com/hashicorp/golang-lru/v2/expirable' = @(11, 0)
+            'github.com/hashicorp/golang-lru/v2/simplelru' = @(7, 0)
+        }
     }
     'github.com/robfig/cron/v3@v3.0.1' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/robfig-cron-cs'
@@ -461,7 +640,9 @@
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-cron'
-        Expect            = @{ }
+        Expect            = @{ 'github.com/robfig/cron/v3' = @(73, 2) }
+        # A test gives a job 2 ms: it is disclosed, and a run in which it passes reads the other counts.
+        ExpectOrphaned    = @{ 'github.com/robfig/cron/v3' = @{ Counts = @(75, 0); Orphan = 'TestChainSkipIfStillRunning/runs_immediately' } }
     }
     'github.com/Masterminds/semver/v3@v3.5.0' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/masterminds-semver-cs'
@@ -470,16 +651,18 @@
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-semver'
-        Expect            = @{ }
+        Expect            = @{ 'github.com/Masterminds/semver/v3' = @(49, 0) }
     }
+    # dynamic is a command whose test loads a Go plugin: .NET has none.
     'github.com/cespare/xxhash/v2@v2.3.0' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/xxhash-cs'
         Upstream          = 'Caleb Spare'
         UpstreamPublishes = $false
         LicenseSpdx       = 'MIT'
-        ExcludePackage    = @()
+        ExcludePackage    = @('github.com/cespare/xxhash/v2/dynamic')
+        Unvalidated       = @('github.com/cespare/xxhash/v2/dynamic')
         Kit               = 'claude/c2-nugetgo-new-xxhash'
-        Expect            = @{ }
+        Expect            = @{ 'github.com/cespare/xxhash/v2' = @(153, 6) }
     }
     'github.com/go-viper/mapstructure/v2@v2.6.0' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/mapstructure-cs'
@@ -488,7 +671,7 @@
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-mapstructure'
-        Expect            = @{ }
+        Expect            = @{ 'github.com/go-viper/mapstructure/v2' = @(1263, 0) }
     }
     'github.com/hashicorp/go-version@v1.9.0' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/go-version-cs'
@@ -497,7 +680,7 @@
         LicenseSpdx       = 'MPL-2.0'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-go-version'
-        Expect            = @{ }
+        Expect            = @{ 'github.com/hashicorp/go-version' = @(34, 0) }
     }
     'github.com/go-chi/chi/v5@v5.5.0' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/chi-cs'
@@ -506,6 +689,9 @@
         LicenseSpdx       = 'MIT'
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-chi'
-        Expect            = @{ }
+        Expect            = @{
+            'github.com/go-chi/chi/v5' = @(80, 0)
+            'github.com/go-chi/chi/v5/middleware' = @(302, 0)
+        }
     }
 }

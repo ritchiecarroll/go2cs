@@ -153,6 +153,9 @@ function Select-NugetgoPackedLibraries {
 
     $excluded = @{}
     foreach ($importPath in @($ExcludePackage | Where-Object { $_ })) {
+        # A command is no library, so it is left out already; its row names it where its tests do not validate (Unvalidated).
+        $command = @(Get-ChildItem -LiteralPath (Join-Path $srcRoot $importPath) -Filter '*.csproj' -File -ErrorAction SilentlyContinue | Where-Object { [System.IO.File]::ReadAllText($_.FullName) -match '<OutputType>Exe</OutputType>' })
+        if (-not $byPath.ContainsKey($importPath) -and $command.Count) { continue }
         if (-not $byPath.ContainsKey($importPath)) { throw "REFUSED: -ExcludePackage $importPath names no library package of the module under $srcRoot" }
         $excluded[[System.IO.Path]::GetFullPath($byPath[$importPath].FullName)] = $importPath
     }

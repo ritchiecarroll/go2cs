@@ -288,7 +288,7 @@ try {
             Say 'VR       of the earlier run, at this T and with this G'
             $rc = 0
         }
-        $vrArgs = @('-recurse', '-tests', '-test-action', 'all', '-platforms', $Platform, '-go2cspath', (Join-Path $T 'src')) + $disclosures
+        $vrArgs = @('-recurse', '-tests', '-test-action', 'all', '-platforms', $Platform, '-go2cspath', (Join-Path $T 'src')) + $disclosures + @(@($row.Options) + @($row.ProofOptions) | Where-Object { $_ })
         if ($TestTimeout) { $vrArgs += @('-test-timeout', $TestTimeout) }
         if (-not $Validated) { $rc = Invoke-Watched 'VR' ($vrArgs + @($SRC, $VR)) (Join-Path $Work 'VR') }
         $moduleMd = Join-Path $VR "validation/$modPath/MODULE.md"
@@ -332,7 +332,7 @@ try {
     $provenanceArgs = @(if (Test-NugetgoProvenanceLicense $row.LicenseSpdx) { '-provenance' })
     # -stack-append=on packs the emission 1.2 validated (-tests resolves it on, -recurse=nuget off); 1.5 binds the two by
     # GoInputDigest, which records the mode (owner ruling, 2026-11-24).
-    $rc = Invoke-Watched 'PR' (@('-recurse=nuget', '-stack-append=on') + $provenanceArgs + @('-platforms', $Platform, '-go2cspath', (Join-Path $T 'src'), $SRC, $PR)) (Join-Path $Work 'PR')
+    $rc = Invoke-Watched 'PR' (@('-recurse=nuget', '-stack-append=on') + $provenanceArgs + @('-platforms', $Platform, '-go2cspath', (Join-Path $T 'src')) + @($row.Options | Where-Object { $_ }) + @($SRC, $PR)) (Join-Path $Work 'PR')
     if ($rc) { Refuse "1.4: -recurse=nuget exited $rc" }
     $prModule = Join-Path $PR "src/$modPath"
     $excluded = @($row.ExcludePackage)
@@ -393,6 +393,7 @@ try {
                      else { @('-BehaviorProofDir', $BehaviorProofDir) }
         if ($row.RaisedRequirement -or $row.OwnFolder) { $packArgs += @('-ModuleSource', $SRC) }
         if ($row.UpstreamPublishes) { $packArgs += '-UpstreamPublishes' }
+        if ($row.Options) { $packArgs += @('-Options', ($row.Options -join ' ')) }
         # A license with no Copyright line (cobra): the row states the holder, one of the module's source-header lines.
         if ($row.Copyright) { $packArgs += @('-Copyright', $row.Copyright) }
         if ($readme) { $packArgs += @('-ConversionReadme', $readme) }

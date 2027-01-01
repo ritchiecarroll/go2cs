@@ -1,0 +1,11 @@
+using go;
+using go.github.com.go_chi.chi.v5;
+using chi = go.github.com.go_chi.chi.v5.chi_package;
+using fmt = go.fmt_package;
+using http = go.net.http_package;
+
+var router = chi.NewRouter();
+router.Get("/books/{title}", (w, r) => fmt.Fprintln(w, "You asked for", chi.URLParam(r, "title")));
+
+var err = http.ListenAndServe("127.0.0.1:8080", new chi.MuxжHandler(router));
+Console.WriteLine(err.Error());

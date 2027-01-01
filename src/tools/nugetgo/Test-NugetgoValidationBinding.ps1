@@ -197,12 +197,13 @@ try {
 finally { if (Test-Path -LiteralPath $stampRoot) { Remove-Item -Recurse -Force -LiteralPath $stampRoot } }
 
 Write-Host 'a package that did not validate, and that the package leaves out'
+$dot = [char]0x00B7
 foreach ($eol in "`n", "`r`n") {
-    $summary = @('# `m.test/x`', '', '| Package | Matched | Disclosed | Input digest | Proof |', '|:--|--:|--:|:--|:--|', '| `m.test/x` | 5 | 0 | `sha256-00` | [x.md](x.md) |', '', '**Total: 5 matched · 0 disclosed** across 1 package(s).', '',
+    $summary = @('# `m.test/x`', '', '| Package | Matched | Disclosed | Input digest | Proof |', '|:--|--:|--:|:--|:--|', '| `m.test/x` | 5 | 0 | `sha256-00` | [x.md](x.md) |', '', "**Total: 5 matched $dot 0 disclosed** across 1 package(s).", '',
         '## Packages that did not validate', '', '1 package(s) of this module have Go tests that this run did not validate.', '', '- `m.test/x/tool`: failing: TestA', '', '## Excluded declarations', '', '1 declaration(s) were excluded', '', '- `m.test/x`: BenchmarkA (benchmark): b', '') -join $eol
     Check 'it is read by its name' ((Get-NugetgoUnvalidatedPackages $summary) -ceq 'm.test/x/tool') "$(Get-NugetgoUnvalidatedPackages $summary)"
     $text = (Select-NugetgoPackedProof $summary @('m.test/x/tool')).Text
-    Check 'VALIDATION.md names it in one line, without the section' ($text.Contains("**Total: 5 matched · 0 disclosed** across 1 package(s).$eol$eol``m.test/x/tool`` did not validate and is not packed") -and -not $text.Contains('## Packages that') -and $text.Contains("$eol$eol## Excluded declarations$eol")) $text
+    Check 'VALIDATION.md names it in one line, without the section' ($text.Contains("**Total: 5 matched $dot 0 disclosed** across 1 package(s).$eol$eol``m.test/x/tool`` did not validate and is not packed") -and -not $text.Contains('## Packages that') -and $text.Contains("$eol$eol## Excluded declarations$eol")) $text
     Check 'left in, nothing is changed' ((Select-NugetgoPackedProof $summary @()).Text -ceq $summary) 'changed'
     $why = try { Select-NugetgoPackedProof ($summary.Replace('- `m.test/x/tool`:', "- ``m.test/x/b``: failing$eol- ``m.test/x/tool``:")) @('m.test/x/tool') | Out-Null; '' } catch { "$_" }
     Check 'another beside it that is packed: refused' ($why -like '*m.test/x/b did not validate*') $why
