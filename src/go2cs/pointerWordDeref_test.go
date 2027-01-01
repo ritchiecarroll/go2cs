@@ -31,6 +31,11 @@ type rec struct {
 
 type R = rec
 
+type held struct {
+	name [4]uint8
+	n    int32
+}
+
 func main() {}
 
 `
@@ -44,6 +49,9 @@ func main() {}
 		{`func f(p unsafe.Pointer) { **(**unsafe.Pointer)(unsafe.Pointer(&p)) = nil }`, `func f(p unsafe.Pointer) { *(*unsafe.Pointer)(p) = nil }`},
 		{`func f(r *rec) *rec { return *((**rec))((unsafe.Pointer)(&(r.word))) }`, `func f(r *rec) *rec { return (*rec)(r.word) }`},
 		{`func f(u uintptr) *rec { return *(**rec)(unsafe.Pointer(&u)) }`, `func f(u uintptr) *rec { return (*rec)(unsafe.Pointer(u)) }`},
+		{`func f(w unsafe.Pointer) int8 { return (**(**[70]int8)(w))[3] }`, `func f(w unsafe.Pointer) int8 { return (*(*[70]int8)(*(*unsafe.Pointer)(w)))[3] }`},
+		{`func f(w unsafe.Pointer) *[2]rec { return *(**[2]rec)(w) }`, `func f(w unsafe.Pointer) *[2]rec { return (*[2]rec)(*(*unsafe.Pointer)(w)) }`},
+		{`func f(w unsafe.Pointer) uint8 { return (**(**held)(w)).name[1] }`, `func f(w unsafe.Pointer) uint8 { return (*(*held)(*(*unsafe.Pointer)(w))).name[1] }`},
 		{`func f(p unsafe.Pointer) { (*(**rec)(unsafe.Pointer(&p))).name = "a" }`, `func f(p unsafe.Pointer) { ((*rec)(p)).name = "a" }`},
 	}
 
@@ -54,6 +62,16 @@ func main() {}
 	for _, pair := range pairs {
 		if long, short := emission(pair[0]), emission(pair[1]); long != short {
 			t.Errorf("%s emits\n%s\nwant, as %s,\n%s", pair[0], long, pair[1], short)
+		}
+	}
+
+	// A store through the pointer to a pointer is into the word, and a struct without an array is read as it was.
+	for text, want := range map[string]string{
+		`func f(w unsafe.Pointer, q *[4]int) { *(**[4]int)(w) = q }`:     "array<nint>",
+		`func f(w unsafe.Pointer) string { return (**(**rec)(w)).name }`: "To<\u0436<rec>>(w)",
+	} {
+		if text := emission(text); !strings.Contains(text, want) || strings.Contains(text, "LoadWord") {
+			t.Errorf("want %s and no load of a word:\n%s", want, text)
 		}
 	}
 

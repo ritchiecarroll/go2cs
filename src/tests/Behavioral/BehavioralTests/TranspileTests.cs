@@ -265,6 +265,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckArrayAliasScalarField() => CheckTarget("ArrayAliasScalarField");
 
     [TestMethod]
+    public void CheckArrayBehindTwoPointers() => CheckTarget("ArrayBehindTwoPointers");
+
+    [TestMethod]
     public void CheckArrayCastDerefClone() => CheckTarget("ArrayCastDerefClone");
 
     [TestMethod]

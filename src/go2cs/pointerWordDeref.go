@@ -29,6 +29,14 @@ import (
 // variable p was made from: a field of a struct that holds a reference was not reached, and for T = unsafe.Pointer the
 // store was refused (GO2CS2027). The conversion of p has the variable.
 //
+// A T that is an array, or a struct that holds one, is taken out of any other word the same way: for `w unsafe.Pointer`,
+//
+//	*(**T)(w)   becomes (*T)(*(*unsafe.Pointer)(w))
+//
+// which reads w's word as the pointer it holds. C code translated to Go reads its variables so, `(**(**[70]int8)(up(bp)))[i]`.
+// A pointer to a pointer has no place for the array's length, nor does it say that the program lays T over memory
+// (inlineArrayAdmission.go); the conversion has both.
+//
 // A deref that is written to, `*(**T)(unsafe.Pointer(&p)) = q`, or whose address is taken, is the variable p and stays.
 // A tree a test variant shares with its production package is rewritten once; the rewrite is idempotent.
 func normalizePointerWordDerefsInLoad(loaded []*packages.Package) {
@@ -104,28 +112,13 @@ func pointerWordConversion(deref *ast.StarExpr, info *types.Info) *ast.CallExpr 
 		return nil
 	}
 
-	inner, ok := ast.Unparen(outer.Args[0]).(*ast.CallExpr)
+	argument := wordOfVariable(outer.Args[0], info)
 
-	if !ok || len(inner.Args) != 1 || !info.Types[inner.Fun].IsType() || !isUnsafePointerType(info.TypeOf(inner)) {
-		return nil
+	if argument == nil {
+		argument = wordOfArrayPointer(outer, info.TypeOf(pointer.X), info)
 	}
 
-	address, ok := ast.Unparen(inner.Args[0]).(*ast.UnaryExpr)
-
-	if !ok || address.Op != token.AND {
-		return nil
-	}
-
-	word := address.X
-	argument := word
-
-	switch wordType := info.TypeOf(word); {
-	case isUnsafePointerType(wordType):
-	case wordType != nil && types.Identical(types.Unalias(wordType), types.Typ[types.Uintptr]):
-		call := &ast.CallExpr{Fun: inner.Fun, Lparen: inner.Lparen, Args: []ast.Expr{word}, Rparen: inner.Rparen}
-		info.Types[call] = info.Types[inner]
-		argument = call
-	default:
+	if argument == nil {
 		return nil
 	}
 
@@ -144,4 +137,75 @@ func pointerWordConversion(deref *ast.StarExpr, info *types.Info) *ast.CallExpr 
 	info.Types[conversion] = value
 
 	return conversion
+}
+
+// wordOfVariable returns p, as an unsafe.Pointer, for an operand `unsafe.Pointer(&p)` whose p is an unsafe.Pointer or a uintptr,
+// and nil for any other.
+func wordOfVariable(operand ast.Expr, info *types.Info) ast.Expr {
+	inner, ok := ast.Unparen(operand).(*ast.CallExpr)
+
+	if !ok || len(inner.Args) != 1 || !info.Types[inner.Fun].IsType() || !isUnsafePointerType(info.TypeOf(inner)) {
+		return nil
+	}
+
+	address, ok := ast.Unparen(inner.Args[0]).(*ast.UnaryExpr)
+
+	if !ok || address.Op != token.AND {
+		return nil
+	}
+
+	word := address.X
+
+	switch wordType := info.TypeOf(word); {
+	case isUnsafePointerType(wordType):
+		return word
+	case wordType != nil && types.Identical(types.Unalias(wordType), types.Typ[types.Uintptr]):
+		call := &ast.CallExpr{Fun: inner.Fun, Lparen: inner.Lparen, Args: []ast.Expr{word}, Rparen: inner.Rparen}
+		info.Types[call] = info.Types[inner]
+		return call
+	}
+
+	return nil
+}
+
+// wordOfArrayPointer returns `*(*unsafe.Pointer)(w)` for the conversion `(**T)(w)`, w an unsafe.Pointer, whose T is an array or a
+// struct that holds one, and nil for any other.
+func wordOfArrayPointer(conversion *ast.CallExpr, pointee types.Type, info *types.Info) ast.Expr {
+	operand := conversion.Args[0]
+
+	if pointee == nil || !isUnsafePointerType(info.TypeOf(operand)) {
+		return nil
+	}
+
+	switch underlying := pointee.Underlying().(type) {
+	case *types.Array:
+	case *types.Struct:
+		if !structHoldsArray(underlying, 0) {
+			return nil
+		}
+	default:
+		return nil
+	}
+
+	record := func(expr ast.Expr, like ast.Expr, t types.Type) {
+		tv := info.Types[like]
+		tv.Type = t
+		info.Types[expr] = tv
+	}
+
+	word := types.Typ[types.UnsafePointer]
+	name := &ast.Ident{NamePos: conversion.Fun.Pos(), Name: word.Name()}
+	pointer := &ast.StarExpr{Star: conversion.Fun.Pos(), X: name}
+	pointerType := &ast.ParenExpr{Lparen: conversion.Fun.Pos(), X: pointer, Rparen: conversion.Fun.End()}
+	wordPointer := &ast.CallExpr{Fun: pointerType, Lparen: conversion.Lparen, Args: conversion.Args, Rparen: conversion.Rparen}
+	load := &ast.StarExpr{Star: conversion.Pos(), X: wordPointer}
+
+	info.Uses[name] = types.Unsafe.Scope().Lookup(word.Name())
+	record(name, conversion.Fun, word)
+	record(pointer, conversion.Fun, types.NewPointer(word))
+	record(pointerType, conversion.Fun, types.NewPointer(word))
+	record(wordPointer, conversion, types.NewPointer(word))
+	record(load, conversion, word)
+
+	return load
 }

@@ -260,6 +260,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArrayAliasScalarField() => CheckTarget("ArrayAliasScalarField");
 
     [TestMethod]
+    public void CheckArrayBehindTwoPointers() => CheckTarget("ArrayBehindTwoPointers");
+
+    [TestMethod]
     public void CheckArrayCastDerefClone() => CheckTarget("ArrayCastDerefClone");
 
     [TestMethod]
