@@ -522,3 +522,7 @@ TIP CANDIDATE bdc08d4c96 (claude/c1-union-second-small; c1-reh is there) = 17519
 ## 2027-01-01 19:12Z (clock)
 TIP CANDIDATE is now 1b80e17967 (claude/c1-union-second = -small): + P1 cc46a3f7c2. un12 (on 17519e51e7, c1-union) then un13 (RuntimeMetricsMemory x5, internal, on 1b80e17967, c1-reh). When green: push 1b80e17967 to claude/c1-next-union, mail COORD.
 NEXT BRANCH claude/c1-union-third 053c9d66bb (tree c1-gt) = 1b80e17967 + P5 fb86db5983 (J618 J649-J655) + C5 100dc39abd. Converter h/go2cs-un14. Owed: R 23e5731b15 (J626, when run 53176199402 is green), then all rows, goldens, docs lines, tests. W9 = J666 (H), TestPortableFilesOfATestClosure osx-x64 = J683 (H).
+
+## 2027-01-01 19:30Z (clock)
+un12 green on 17519e51e7 (GenTests 1418, GolibTests Release 4698, libraries linux+windows 0/0, five rows). un13 runs on 1b80e17967.
+claude/c1-union-third e38c0b8005: + R 23e5731b15 (J626). un15.sh converts all rows there (tree c1-gt, h/go2cs-un15). After it: goldens, recite4 against 1b80e17967, docsamples -base e38c0b8005 -target HEAD after the commit, internal tests, libraries, GenTests, GolibTests, converter package, std conversion.
