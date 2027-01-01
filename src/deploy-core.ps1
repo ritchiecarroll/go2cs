@@ -151,7 +151,7 @@ $coreDst = Join-Path $Target 'core'
 $genRoot = Join-Path $Target 'gen'
 
 # ---- The analyzer projects the standard library references ---------------------------------
-# Derived from the core projects' own Analyzer references, never named here: a generator that joins src\gen
+# Derived from the core projects' own references that take no assembly, never named here: a generator that joins src\gen
 # reaches the deploy root the day a core project references it. Until 2026-11-29 this script copied
 # gen\go2cs-gen by name, so go2cs-arrays-gen (bee5b04281, 2026-11-13; core\go.arrays references it) was never
 # staged: MSBuild skipped the missing project with only warning MSB9008, go.arrays built with no array family,
@@ -159,11 +159,13 @@ $genRoot = Join-Path $Target 'gen'
 # inline array (golang.org/x/sys/windows) failed with 73 CS0246 'arrayN<>' errors. Both reference spellings are
 # read: $(go2csPath)gen\<name>\... (converted packages) and ../../gen/<name>/... (hand-owned ones).
 # Each reference is read element by element and then attribute by attribute, so the order of its attributes does not
-# matter. A project carrying more OutputItemType="Analyzer" than the analyzer elements read (an element the pattern
+# matter. A project carrying more ReferenceOutputAssembly="false" than the analyzer elements read (an element the pattern
 # cannot delimit, such as one with a '>' inside a Condition) is refused, not skipped (P3's review, 2026-11-29).
+# The attribute is not OutputItemType="Analyzer": golib builds go2cs-consumer-analyzers for its package without
+# loading it, and without that project every build in a deployed root printed MSB9008.
 $projectReference = [regex]'<ProjectReference\b[^>]*>'
 $includeAttribute = [regex]'\bInclude="(?<include>[^"]+)"'
-$analyzerAttribute = 'OutputItemType="Analyzer"'
+$analyzerAttribute = 'ReferenceOutputAssembly="false"'
 $genSource = [System.IO.Path]::GetFullPath((Join-Path $srcRoot 'gen')).TrimEnd('\', '/')
 $analyzerProjects = @(Get-ChildItem -LiteralPath (Join-Path $srcRoot 'core') -Recurse -Filter *.csproj |
     Where-Object { $_.Name -notlike '*.tests.csproj' } | ForEach-Object {
@@ -211,21 +213,20 @@ foreach ($analyzer in $analyzerProjects) {
 }
 
 # ---- Deploy the standard library ----------------------------------------------------------
-# A straight copy: src\core already IS the deployed layout. Two exclusions:
-#   * core's own Directory.Build.props -- the root props written below is the authoritative
-#     one; a nested copy would shadow it for everything under core\.
-#   * the committed Phase-4 test projects -- a `<pkg>.tests.csproj` builds against the
-#     hand-owned go.testing host and belongs to go2cs's own test infrastructure, not to the
-#     deployable standard library; staging it makes the verify build fail.
+# A straight copy: src\core already IS the deployed layout, its Directory.Build.props included. That
+# file makes these projects the standard library (the twins, the trim mark, GO2CS0022's flag), and it
+# imports the root props written below, so it does not shadow it. One exclusion: the committed
+# Phase-4 test projects -- a `<pkg>.tests.csproj` builds against the hand-owned go.testing host and
+# belongs to go2cs's own test infrastructure, not to the deployable standard library; staging it
+# makes the verify build fail.
 Write-Host "  deploying standard library -> core" -ForegroundColor Yellow
-Copy-SourceTree (Join-Path $srcRoot 'core') $coreDst -ExcludeFiles @('Directory.Build.props', '*.tests.csproj')
+Copy-SourceTree (Join-Path $srcRoot 'core') $coreDst -ExcludeFiles @('*.tests.csproj')
 
 # ---- Stage the shared version.props at the deploy root -----------------------------------
 # go2cs-gen.csproj and go2cs-arrays-gen.csproj do <Import ..\..\version.props /> (the single-source NuGet
-# version stamp, src\version.props; golib gets it via core's Directory.Build.props instead, which this deploy
-# excludes). Deployed to <root>\gen\<name>, that relative import resolves to
-# <root>\version.props, so the file must sit at the deploy root or every project transitively
-# referencing the analyzer fails with MSB4019.
+# version stamp, src\version.props), and core's Directory.Build.props imports ..\version.props. In the
+# deployed layout both resolve to <root>\version.props, so the file must sit at the deploy root or every
+# project transitively referencing the analyzer fails with MSB4019.
 Copy-Item (Join-Path $srcRoot 'version.props') -Destination (Join-Path $Target 'version.props') -Force
 
 # ---- Stage the field-access collision list where go2cs-gen embeds it from ----------------
@@ -291,7 +292,7 @@ $propsContent = @'
 
 </Project>
 '@
-# [System.IO.File]::WriteAllText is not a cmdlet and knows nothing about -WhatIf, so the three
+# [System.IO.File]::WriteAllText is not a cmdlet and knows nothing about -WhatIf, so the
 # writes below are gated explicitly. Losing that gate is how a "dry run" silently writes into a
 # machine-global deploy root.
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
@@ -299,6 +300,32 @@ $propsPath = Join-Path $Target 'Directory.Build.props'
 
 if ($PSCmdlet.ShouldProcess($propsPath, 'write root Directory.Build.props')) {
     [System.IO.File]::WriteAllText($propsPath, $propsContent, $utf8NoBom)
+}
+
+# ---- Write core's Directory.Build.targets ------------------------------------------------
+# In the repository src\Directory.Build.targets gives the standard library's projects these files of
+# golib's. It stays behind: the rest of it is for go2cs's own measurements, and a file of that name at
+# the deploy root is the converter's to write (go2cs -recurse in place). So core\ has one of its own,
+# and it takes in the root's where there is one, which it would otherwise shadow. Without the twins file
+# GoTwins=true reaches no generator, and the library has no twins. repoguard
+# TestDeployCoreGivesTheLibraryItsBuildFiles holds this list to src\Directory.Build.targets.
+$targetsContent = @'
+<Project>
+
+  <!-- Written by deploy-core.ps1: what src/Directory.Build.targets gives these projects in the repository. -->
+  <Import Project="$(MSBuildThisFileDirectory)../Directory.Build.targets" Condition="Exists('$(MSBuildThisFileDirectory)../Directory.Build.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)golib/buildTransitive/go.lib.symbols.targets" Condition="'$(GoLibSymbolsTargetsImported)' != 'true'" />
+  <Import Project="$(MSBuildThisFileDirectory)golib/buildTransitive/go.lib.pack.targets" Condition="'$(GoLibPackTargetsImported)' != 'true'" />
+  <Import Project="$(MSBuildThisFileDirectory)golib/buildTransitive/go.lib.trim.targets" Condition="'$(GoLibTrimTargetsImported)' != 'true'" />
+  <Import Project="$(MSBuildThisFileDirectory)golib/buildTransitive/go.lib.output.targets" Condition="'$(GoLibOutputTargetsImported)' != 'true' and '$(Product)' == 'go2cs'" />
+  <Import Project="$(MSBuildThisFileDirectory)golib/buildTransitive/go.lib.twins.targets" Condition="'$(GoLibTwinsTargetsImported)' != 'true'" />
+
+</Project>
+'@
+$targetsPath = Join-Path $coreDst 'Directory.Build.targets'
+
+if ($PSCmdlet.ShouldProcess($targetsPath, "write the standard library's Directory.Build.targets")) {
+    [System.IO.File]::WriteAllText($targetsPath, $targetsContent, $utf8NoBom)
 }
 
 # ---- Generate a solution over everything deployed ----------------------------------------

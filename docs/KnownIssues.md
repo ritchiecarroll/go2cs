@@ -5585,11 +5585,17 @@ To keep the deployed root, copy `src/core/Directory.Build.props` into its `core/
 </Project>
 ```
 
-Then delete the `bin` and `obj` folders under `core/`, if the root was built before, and build again.
+Then delete the `bin` and `obj` folders under `core/`, if the root was built before, and build again. A later go2cs stages both files:
+run its `deploy-core.ps1` again, which replaces `core/` and `gen/`.
 <!-- 2026-12-29 (P2), found while a deployed root was built for another entry. Measured with the converter of bfec20ff5a, linux/amd64, 4
      cores, GO2CS_MN=1 and GO2CS_MN_READING=1: the root as the script stages it 164 threads and 0 parks, with the props alone 88 and 0,
      with both files 31 and 400, the clone 25 and 400. The trim mark: go.errors.dll built in the root carries IsTrimmable with the props
-     and not without them. deploy-core.ps1 of 1.26.12.2 leaves out the same two files; that release was not measured. J595. -->
+     and not without them. deploy-core.ps1 of 1.26.12.2 leaves out the same two files; that release was not measured. J595.
+     2027-01-01 (P2), cured: the script stages the props and writes core/Directory.Build.targets, with every file of golib's that
+     src/Directory.Build.targets imports. Same box and switches, Release: the old script 215 threads, 2 parks and 59 lines with
+     GO2CS0022, the new one 16, 389 and none, the clone 17, 382 and none; go.errors.dll carries the mark. It stages
+     go2cs-consumer-analyzers too, whose absence printed MSB9008. Guards: repoguard's TestDeployCoreGivesTheLibraryItsBuildFiles
+     and the arm DEPLOYED of src/tests/PackageTests/LocalRefsPlatform. -->
 
 ## <a id="a-package-variable-set-from-a-func-literal-with-an-unnamed-struct-type-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a package variable set from a func literal that returns an unnamed struct does not build
 

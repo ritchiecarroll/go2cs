@@ -20,6 +20,8 @@
                  Directory.Build.props and writes only its Directory.Build.targets, so the platform default is the one
                  deploy-core recorded; `dotnet build` and `dotnet run` with no flags build and run, output equal to
                  go run's.
+      DEPLOYED   a project of the library deploy-core stages evaluates to what the same project of the clone does: the twins,
+                 the trim mark, the standard library's flag and the files of golib's that carry them (J595).
       OUTPUT     after the DEFAULT and the IN-PLACE build, the output folder of each library, the converted one and those
                  of the standard library, holds that library's assembly and no copy of what it references.
       COPIES     with GoCopyReferencesToLibraryOutput=true the copies are beside the library, as .NET makes them.
@@ -372,6 +374,17 @@ try {
                 $verdicts += Get-OutputVerdict 'IN-PLACE' @($deploy)
             } finally { Pop-Location }
         }
+
+        # DEPLOYED: read after the conversion, whose Directory.Build.targets at the root core/'s own takes in.
+        $settings = 'GoTwins', 'GoStandardLibrary', 'GoLibTwinsTargetsImported', 'GoLibTrimTargetsImported', 'GoLibSymbolsTargetsImported', 'GoLibPackTargetsImported', 'GoLibOutputTargetsImported'
+        $readings = foreach ($library in $runtimeRoot, $deploy) {
+            $read = & dotnet msbuild (Join-Path $library 'core/io/io.csproj') -nologo @($settings | ForEach-Object { "-getProperty:$_" }) -getItem:AssemblyMetadata | ConvertFrom-Json
+            $marks = @($read.Items.AssemblyMetadata | ForEach-Object { "$($_.Identity)=$($_.Value)" } | Sort-Object)
+            (@($settings | ForEach-Object { "$_=$($read.Properties.$_)" }) + $marks) -join ' '
+        }
+        if ($readings[0] -ne $readings[1] -or $readings[0] -notmatch 'GoTwins=true' -or $readings[0] -notmatch 'IsTrimmable=') {
+            $verdicts += "FAIL (DEPLOYED): core/io evaluates to '$($readings[1])', in the clone to '$($readings[0])'"
+        } else { $verdicts += "PASS (DEPLOYED): core/io evaluates to what it does in the clone: $($readings[1])" }
     }
 
     # NAMED: what the project of the tree evaluates to, against what a project of the library evaluates to with what the tree
