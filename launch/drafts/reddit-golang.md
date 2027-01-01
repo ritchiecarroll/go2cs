@@ -7,15 +7,14 @@
 
 ## Title
 
-Preferred:
+Final (the owner's word, January 1):
 
-    go2cs: my 8-year side project converts Go to C#, and Go's own test suites are the judge
-
-User Thought:
-
-    After 8 years of work, converting Go code to C# is now possible
+    After 8 years of nights and weekends, my project converts Go to C# you can read, checked by Go's own tests
 
 Others:
+
+    After 8 years of work, converting Go code to C# is now possible
+    go2cs: my 8-year side project converts Go to C#, and Go's own test suites are the judge
 
     After 8 years of nights and weekends: Go converted to C#, checked by Go's own tests
     What it takes to run Go's own test suites on .NET
@@ -32,7 +31,7 @@ You can try it out in the go2cs playground: https://play.go2cs.net
 
 I started this nights-and-weekends project in 2018 with the belief that Go's simplicity could be brought to .NET. The converter took two tries. I wasn't as familiar with Go when I started this project, so my first converter attempt was in C# using ANTLR grammar. This got surprisingly far, but grammar only knows what Go looks like, and a faithful conversion needs to know what the code means. So in January of 2025 I started over and started writing the converter in Go using `go/ast` and `go/types`. Turns out nobody understands Go quite like Go does. Writing the converter in Go made all the difference, but the scale of this effort can't be overstated. Hundreds of Go standard library packages had to be converted, along with their tests.
 
-Today, all [239 standard library packages that can be tested](https://go2cs.net/ValidatedTestPackages.html) match `go test` in C#: about 80,000 test results, compared one by one on Windows, Linux and macOS minus a few hundred exceptions that are listed by name and reason. There are also more than 1,800 small Go programs, behavioral tests, that check the language itself, construct by construct. In June 2026 I started using [Claude to assist on the project](https://go2cs.net/AIAssistance.html), which changed the pace of development -- but, even with Claude now writing most of the code, this was no weekend project. It took directing multiple agents running 24x7 another half year before things took shape and really started working well.
+Today, all [239 standard library packages that can be tested](https://go2cs.net/ValidatedTestPackages.html) match `go test` in C#: about 80,000 test results, compared one by one on Windows, Linux and macOS, minus a few hundred exceptions that are listed by name and reason. There are also more than 1,800 small Go programs, behavioral tests, that check the language itself, construct by construct. In June 2026 I started using [Claude to assist on the project](https://go2cs.net/AIAssistance.html), which changed the pace of development -- but, even with Claude now writing most of the code, this was no weekend project. It took directing multiple agents running 24x7 another half year before things took shape and really started working well.
 
 C# has to emulate much of Go's runtime and core library, so you should expect converted code to [usually run slower than Go](https://go2cs.net/Performance.html). Matching Go's startup speed and memory utilization is not the current goal of go2cs. Behavioral parity while keeping code readable for a Go developer comes first -- you can let me know if the readability part succeeded. Wondering how Go constructs map to C#? See [conversion strategies](https://go2cs.net/ConversionStrategies.html).
 
@@ -41,7 +40,7 @@ The entire Go standard library is [on NuGet](https://www.nuget.org/packages?q=go
 Some bigger Go projects converted so far, without any manual modification to the generated C#:
 
 * [Microsoft's TypeScript compiler](https://github.com/ritchiecarroll/typescript-go-cs), from its native Go port, tested against its own outputs
-* [Kubernetes' client-go](https://github.com/ritchiecarroll/client-go-cs), from the Go code itself, not generated from OpenAPI
+* [Kubernetes' client-go](https://github.com/ritchiecarroll/client-go-cs), from the Go code itself, not generated from OpenAPI (so far with its fake client)
 * SQLite, twice: [the pure-Go one](https://github.com/ritchiecarroll/sqlite-cs) and [the cgo driver](https://github.com/ritchiecarroll/go-sqlite3-cs)
 
 Hugo, Caddy and etcd run too.
@@ -54,38 +53,25 @@ A few things that might surprise a Go developer:
 * One of those two SQLites went from C to Go to C#, and needs no C compiler.
 * Much of cgo comes along too: calls into C libraries, C code in the package's own files, structs, and callbacks from C into Go. That's how the go-sqlite3 driver above runs SQLite's own C code. Not there yet are unions, C++ files, and callbacks on a thread that C started.
 
-[Not everything converts yet](https://go2cs.net/Limitations.html), so if you try it on something of yours, I’d love to [hear about anything that breaks](https://github.com/ritchiecarroll/go2cs/issues):
+[Not everything converts yet](https://go2cs.net/Limitations.html), so if you try it on something of yours, I’d love to [hear about anything that breaks](https://github.com/ritchiecarroll/go2cs/issues). With the .NET 10 SDK installed:
 
     dotnet tool install -g go2cs
 
 Thanks!
+
 Ritchie
 
 ---
 
-### Notes on your draft, pass 2 (COORD, January 1)
+### For post day (COORD, January 1)
 
-**Your `EDIT:` mark** has a proposal, in short words; the whole list is under [cgo](https://go2cs.net/Limitations.html#cgo). If somebody asks:
-it needs the `-cgo` switch and a C compiler at conversion. 110 of go-sqlite3's 110 tests match.
+All suggestions of pass 2 are in the text, the title too. Left are last tweaks on the day itself. Then:
 
-**One correction of a line that came from me:** "Deadlock a program" is too wide. A deadlock on channels, a `select` or a `WaitGroup` is
-reported as in Go. One on a `sync.Mutex` hangs in C#, and the playground stops it after ten seconds (tried on January 1). Somebody would try just
-that, so the line says "on its channels" now.
-
-**Worth doing before the post:**
-
-1. **`client-go`** has run only against its fake client. Three words keep you safe: "(so far with its fake client)".
-2. **The install line** needs the .NET 10 SDK. Most Go developers do not have it. "With the .NET 10 SDK installed:" before it is enough.
-3. **A comma:** "on Windows, Linux and macOS, minus a few hundred exceptions".
-4. **"Thanks!" and "Ritchie"** land on one line on Reddit, unless an empty line stands between them.
-
-**The title:** yours says what it does, but not why it can be trusted. This keeps your opening and adds that:
-
-    After 8 years of nights and weekends, my project converts Go to C# you can read, checked by Go's own tests
-
-**Questions to have an answer for:** "A goroutine is a thread?" Yes, by default; an experimental option runs waiting ones on a few threads
-([Async twins](https://go2cs.net/AsyncTwins.html)). "Why would I want this?" Your second paragraph answers it. "Is it AI slop?" Any package in
-the table can be checked with one command.
+- Double the playground's daily limit with one Cloud Shell command, before the post goes up.
+- Questions to have an answer for: "A goroutine is a thread?" Yes, by default; an experimental option runs waiting ones on a few threads
+  ([Async twins](https://go2cs.net/AsyncTwins.html)). "Why would I want this?" The second paragraph answers it. "Is it AI slop?" Any package in
+  the table can be checked with one command. "How much of cgo?" [The whole list](https://go2cs.net/Limitations.html#cgo).
+- A deadlock on a `sync.Mutex` hangs in C#; the text says "on its channels" for that reason.
 
 ### Original
 I started this in May 2018, on nights and weekends: a converter that turns Go source into C# that still reads like the Go it came from, and
