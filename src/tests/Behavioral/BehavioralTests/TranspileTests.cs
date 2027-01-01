@@ -3961,6 +3961,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckRangeIntIndexAppend() => CheckTarget("RangeIntIndexAppend");
 
     [TestMethod]
+    public void CheckRangeIntoInterface() => CheckTarget("RangeIntoInterface");
+
+    [TestMethod]
     public void CheckRangeIntoMapElement() => CheckTarget("RangeIntoMapElement");
 
     [TestMethod]
