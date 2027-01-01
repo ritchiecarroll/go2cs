@@ -2075,6 +2075,11 @@ func (v *Visitor) allCaseLabelsSafe(body *ast.BlockStmt) bool {
 				return false
 			}
 
+			// The tag is read again for each label: `case string(r.change())` may write its bytes first.
+			if call := v.unnamedByteSliceStringConv(label); call != nil && !isPureReadExpr(call.Args[0]) {
+				return false
+			}
+
 			hasLabel = true
 		}
 	}

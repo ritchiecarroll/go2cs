@@ -236,4 +236,5 @@ func writes() {
 	fmt.Println("wider", viaWider([]byte("figs")))
 	c := make(chan int, 1)
 	fmt.Println("kept", kept([]byte("fig"), map[string]int{}, c), kept([]byte("a"), nil, c), kept([]byte("b"), nil, c), <-c)
+	order()
 }

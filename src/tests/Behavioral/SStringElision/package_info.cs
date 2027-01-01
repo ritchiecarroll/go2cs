@@ -50,6 +50,7 @@ using System.Runtime.CompilerServices;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
+[assembly: GoBoundedGoroutine("order.cs", 204, 5, 0)]
 [assembly: GoBoundedGoroutine("writes.cs", 118, 5, 0)]
 [assembly: GoBoundedGoroutine("writes.cs", 194, 5, 1)]
 
@@ -62,8 +63,9 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("main.go", "main.cs", "6oaCgoKogoKYgoKCgqiClpqSgq6Cgq6YmpiWmJiYlpqYmJaWlpiclpaqgqqCgqiCqIKogqqCuoKkpKSqgoKUpKQABRKCpKSkqoKkpKYABRKCgqqCgqqCrIK2goKCqoKSgoKUgpSCpqqSgpSClK6CgpSClA==", "80-80:1;113-113:2")]
+[assembly: GoPositionMap("order.go", "order.cs", "AAYQgICklIKCgpSCkpKCgqaigoKCgoKClKamooKClIKClKSkpqKCgpSCgpSkpKaigoKkgoKUlKaigoKCgpSCgpSk1qaygoKCgpSCgoKUpqaygoKCgoKUgoKCgpTYqIKCgoKS5oKCgoKSqKKCgqKCgpSCgpSoooKCpKSkpKaipKSkqKKCgpSkyqKCgoIACAg=", "165-169:1", "", "17=fig/4/5/1,breakSelect/1/1/1,fig/5/5/1,breakLabel/1/1/1")]
 [assembly: GoPositionMap("places.go", "places.cs", "AAcUgoKCgoKCpoCAooLmgoKCgoKCgoKCgoKCgoKSgoKKgoKCgoKCgqiCgoKCgoKUgoKCgpSCgpSCgpSogoKCgoKCkoKCgoKCkoKCgoKSgoKCooKCgqiCgqSkgoKkpKSkgoKUgrS0grTagoKSgpKCgoKCgoKCgoKCgoKCgoKCpoKCgoKCgoKCgoKCgoKCgoKCgg==")]
-[assembly: GoPositionMap("writes.go", "writes.cs", "AAwalqKCgoKogpCSooKClKiCgoKmlJSCgoKogoKCgoKoopKCgoKooraAgKaygoKCgpSUqIKCgoKCgoKCqIKCgrCAgJKCgoKoooKCgoKCgoKCpoCA5oKCgoKCgoKCgoKCgoKCgqiigoKU5qiCgoKCgqKCgoKUgoKCqKKCgoCAkoKogoKCgoKogoKCgoKCgpSCgoKCppS0poKCgoKCgoKCkoKCkpKSkoKCgoKC", "25-25:1;26-30:2;105-105:1;164-169:1;180-180:1;219-219:1", "", "", "", "211:58,212:9")]
+[assembly: GoPositionMap("writes.go", "writes.cs", "AAwalqKCgoKogpCSooKClKiCgoKmlJSCgoKogoKCgoKoopKCgoKooraAgKaygoKCgpSUqIKCgoKCgoKCqIKCgrCAgJKCgoKoooKCgoKCgoKCpoCA5oKCgoKCgoKCgoKCgoKCgqiigoKU5qiCgoKCgqKCgoKUgoKCqKKCgoCAkoKogoKCgoKogoKCgoKCgpSCgoKCppS0poKCgoKCgoKCkoKCkpKSkoKCgoKCgg==", "25-25:1;26-30:2;105-105:1;164-169:1;180-180:1;219-219:1", "", "", "", "211:58,212:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -82,6 +84,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct config {}
+    [GoValueClone("@in")] internal partial struct declareStruct_h {}
     [GoLocalName("key")] internal partial struct maps_key {}
     internal partial struct reader {}
     [GoValueClone("@in")] internal partial struct viaPointer_h {}
@@ -116,6 +119,7 @@ public static partial class main_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class mainᴛreader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<byte> change(this ref reader r) => main_package.change⁔(ref r);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool yes(this ref reader r) => main_package.yes⁔(ref r);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void next(this ref reader r) => main_package.next⁔(ref r);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string changed(this ref reader r) => main_package.changed⁔(ref r);

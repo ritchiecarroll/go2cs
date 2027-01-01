@@ -37,6 +37,49 @@ type viewLifetime struct {
 	declIdent *ast.Ident
 	body      *ast.BlockStmt // the body viewMayGoStale was given
 	stale     bool           // a read of obj may come after a write
+	targets   []*jumpTarget  // the loops, switches and selects around the statement, the innermost last
+	label     string         // the label of the statement that comes next
+}
+
+// jumpTarget is a statement that a break ends or a continue starts again. What was written goes with the jump: the list
+// the jump stands in may have a return further down, `if c { r.next(); if d { break }; return }`.
+type jumpTarget struct {
+	label           string
+	isLoop          bool
+	left            bool // a break leaves it
+	leftWritten     bool // one after a write
+	repeatedWritten bool // a continue after a write
+}
+
+// enter puts a statement that a break can end on the stack; leave takes it off.
+func (w *viewLifetime) enter(isLoop bool) *jumpTarget {
+	target := &jumpTarget{label: w.label, isLoop: isLoop}
+	w.label = ""
+	w.targets = append(w.targets, target)
+
+	return target
+}
+
+func (w *viewLifetime) leave() {
+	w.targets = w.targets[:len(w.targets)-1]
+}
+
+// jump hands the state at a break or a continue to the statement it names.
+func (w *viewLifetime) jump(s *ast.BranchStmt, written bool) {
+	for _, target := range slices.Backward(w.targets) {
+		if s.Label != nil && s.Label.Name != target.label || s.Tok == token.CONTINUE && !target.isLoop {
+			continue
+		}
+
+		if s.Tok == token.BREAK {
+			target.left = true
+			target.leftWritten = target.leftWritten || written
+		} else {
+			target.repeatedWritten = target.repeatedWritten || written
+		}
+
+		return
+	}
 }
 
 // viewMayGoStale reports whether the bytes the local obj views may be written before one of its reads. body is a
@@ -82,8 +125,7 @@ func containsNode(root, target ast.Node) bool {
 }
 
 // stmt walks one statement. written says whether the bytes may have been written when it starts; the results say the same
-// for its end, and whether its end is reached at all. A break or a continue counts as reaching it, which can only add a
-// write to what follows; nothing after it in its list runs.
+// for its end, and whether its end is reached at all. A break or a continue does not reach it: jump hands the state on.
 func (w *viewLifetime) stmt(stmt ast.Stmt, written bool) (writtenAfter, reached bool) {
 	switch s := stmt.(type) {
 	case nil:
@@ -95,7 +137,17 @@ func (w *viewLifetime) stmt(stmt ast.Stmt, written bool) (writtenAfter, reached 
 
 		return w.stmts(s.List, written)
 	case *ast.LabeledStmt:
-		return w.stmt(s.Stmt, written)
+		w.label = s.Label.Name
+		writtenAfter, reached = w.stmt(s.Stmt, written)
+		w.label = ""
+
+		return writtenAfter, reached
+	case *ast.BranchStmt:
+		if s.Tok == token.BREAK || s.Tok == token.CONTINUE {
+			w.jump(s, written)
+		}
+
+		return written, false
 	case *ast.IfStmt:
 		written, _ = w.stmt(s.Init, written)
 		written = w.simple(s.Cond, written)
@@ -105,6 +157,9 @@ func (w *viewLifetime) stmt(stmt ast.Stmt, written bool) (writtenAfter, reached 
 
 		return thenReached && thenWritten || elseReached && elseWritten, thenReached || elseReached
 	case *ast.ForStmt:
+		target := w.enter(true)
+		defer w.leave()
+
 		written, _ = w.stmt(s.Init, written)
 
 		// Twice: the second round starts with what the first one wrote.
@@ -113,22 +168,25 @@ func (w *viewLifetime) stmt(stmt ast.Stmt, written bool) (writtenAfter, reached 
 				written = w.simple(s.Cond, written)
 			}
 
-			bodyWritten, _ := w.stmt(s.Body, written)
-			postWritten, _ := w.stmt(s.Post, bodyWritten)
+			bodyWritten, bodyReached := w.stmt(s.Body, written)
+			postWritten, _ := w.stmt(s.Post, bodyReached && bodyWritten || target.repeatedWritten)
 			written = written || postWritten
 		}
 
-		return written, true
+		return written || target.leftWritten, true
 	case *ast.RangeStmt:
+		target := w.enter(true)
+		defer w.leave()
+
 		written = w.simple(s.X, written)
 
 		for range 2 {
 			written = written || w.rangeStepWrites(s)
-			bodyWritten, _ := w.stmt(s.Body, written)
-			written = written || bodyWritten
+			bodyWritten, bodyReached := w.stmt(s.Body, written)
+			written = written || bodyReached && bodyWritten || target.repeatedWritten
 		}
 
-		return written, true
+		return written || target.leftWritten, true
 	case *ast.SwitchStmt:
 		written, _ = w.stmt(s.Init, written)
 
@@ -168,10 +226,6 @@ func (w *viewLifetime) stmts(list []ast.Stmt, written bool) (writtenAfter, reach
 		if written, reached = w.stmt(stmt, written); !reached {
 			return written, false
 		}
-
-		if _, isBranch := stmt.(*ast.BranchStmt); isBranch {
-			break
-		}
 	}
 
 	return written, true
@@ -180,36 +234,55 @@ func (w *viewLifetime) stmts(list []ast.Stmt, written bool) (writtenAfter, reach
 // clauses walks the clauses of a switch or a select, each from the state before it. One that falls through hands its own
 // state on.
 func (w *viewLifetime) clauses(body *ast.BlockStmt, written bool) (writtenAfter, reached bool) {
-	hasDefault := false
-	fellThrough := false
+	target := w.enter(false)
+	defer w.leave()
 
-	for _, clause := range body.List {
-		var list []ast.Stmt
-		entry := written || fellThrough
+	// What runs before a clause: the labels down to its own, all of them before a default clause wherever it stands, and
+	// the channels and values of every case before a select waits. Another goroutine may run while it does.
+	entries := make([]bool, len(body.List))
+	defaultClause := -1
+	isSelect := false
 
+	for i, clause := range body.List {
 		switch c := clause.(type) {
 		case *ast.CaseClause:
-			hasDefault = hasDefault || c.List == nil
-			list = c.Body
+			if c.List == nil {
+				defaultClause = i
+			}
 
 			for _, label := range c.List {
 				written = w.simple(label, written)
 			}
 
-			entry = entry || written
+			entries[i] = written
 		case *ast.CommClause:
-			// Another goroutine may run before the select goes on.
-			hasDefault = true
-			list = c.Body
+			isSelect = true
 
 			if c.Comm != nil {
-				w.stmt(c.Comm, written)
+				written, _ = w.stmt(c.Comm, written)
 			}
 
-			entry = true
+			entries[i] = true
+		}
+	}
+
+	if defaultClause >= 0 {
+		entries[defaultClause] = written
+	}
+
+	fellThrough := false
+
+	for i, clause := range body.List {
+		var list []ast.Stmt
+
+		switch c := clause.(type) {
+		case *ast.CaseClause:
+			list = c.Body
+		case *ast.CommClause:
+			list = c.Body
 		}
 
-		clauseWritten, clauseReached := w.stmts(list, entry)
+		clauseWritten, clauseReached := w.stmts(list, entries[i] || fellThrough)
 		fellThrough = false
 
 		if len(list) > 0 {
@@ -224,11 +297,12 @@ func (w *viewLifetime) clauses(body *ast.BlockStmt, written bool) (writtenAfter,
 		}
 	}
 
-	if !hasDefault {
-		return writtenAfter || written, true
+	if defaultClause < 0 && !isSelect {
+		reached = true
+		writtenAfter = writtenAfter || written
 	}
 
-	return writtenAfter, reached
+	return writtenAfter || target.leftWritten, reached || target.left
 }
 
 // rangeStepWrites reports whether taking the next element of a range may write bytes: a channel lets another goroutine
@@ -282,7 +356,12 @@ func (w *viewLifetime) simple(node ast.Node, written bool) bool {
 			}
 		case *ast.AssignStmt:
 			for _, lhs := range n.Lhs {
-				if n.Tok == token.DEFINE || !w.storeWrites(lhs) {
+				// `a, n := x, 1` stores in an a that is there already.
+				if ident, isIdent := lhs.(*ast.Ident); n.Tok == token.DEFINE && isIdent && w.v.info.Defs[ident] != nil {
+					continue
+				}
+
+				if !w.storeWrites(lhs) {
 					continue
 				}
 
@@ -327,7 +406,7 @@ func (w *viewLifetime) callWrites(call *ast.CallExpr) bool {
 	switch w.builtinName(call) {
 	case "":
 		return true
-	case "append", "copy", "clear":
+	case "append", "copy", "clear", "close": // what waits for the close of a channel goes on
 		return true
 	}
 
