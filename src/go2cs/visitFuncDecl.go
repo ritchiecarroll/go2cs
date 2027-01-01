@@ -342,15 +342,13 @@ func (v *Visitor) noInliningPrefix(fnObj types.Object) string {
 	return ""
 }
 
-// litNoInliningPrefix is noInliningPrefix's func-literal counterpart: a closure has no
-// types.Object. Outside the standard library v.needsNoInlining holds it as a callerLiteral when it is on a way to
-// runtime.Caller. Everywhere it is judged directly against its
-// own body (literalCallsSkipCountedRuntimeCaller) and, for a closure that itself thinly forwards
-// to an already-marked package function, against the same forwarder shape thinForwarderTarget
-// already recognizes for declarations — both in callerInliningAnalysis.go — and a closure whose own
-// body executes a `go` keeps its frame as that goroutine's creator (executesGoStatement). Every convFuncLit emission
-// site writes it through litAttributePrefix (funcLitGoNames.go), in one attribute list with the literal's [GoFunc]
-// name, which C#'s lambda-attribute grammar places before everything else, an explicit return type included.
+// litNoInliningPrefix is noInliningPrefix's func-literal counterpart. Outside the standard library v.needsNoInlining
+// holds a literal on a way to runtime.Caller as a callerLiteral. Everywhere a literal is judged against its own body
+// (literalCallsSkipCountedRuntimeCaller), as a thin forwarder to a marked function (thinForwarderTarget's shape), both
+// in callerInliningAnalysis.go, and as a goroutine's creator (executesGoStatement).
+// Every convFuncLit emission site writes it through litAttributePrefix (funcLitGoNames.go), in one attribute list with
+// the literal's [GoFunc] name, which C#'s lambda-attribute grammar places before everything else, an explicit return
+// type included.
 func (v *Visitor) litNoInliningPrefix(funcLit *ast.FuncLit) string {
 	needsIt := v.needsNoInlining[callerLiteral{lit: funcLit}] ||
 		literalCallsSkipCountedRuntimeCaller(v.info, funcLit) ||
