@@ -11,6 +11,7 @@ import (
 )
 
 var keep [][]byte
+var small []byte
 
 func read(names ...string) map[string]metrics.Value {
 	samples := make([]metrics.Sample, len(names))
@@ -38,7 +39,34 @@ func count(h *metrics.Float64Histogram) (n uint64) {
 	return n
 }
 
+// often reads the metrics between small allocations, in a heap with little in it, and counts the rounds after which the bytes
+// allocated so far had not grown or no heap is that large. It has to run first.
+func often() (wrong int) {
+	samples := []metrics.Sample{{Name: "/memory/classes/heap/objects:bytes"}}
+	var m runtime.MemStats
+	var last uint64
+
+	for i := 0; i < 200; i++ {
+		for j := 0; j < 5000; j++ {
+			small = make([]byte, 1024)
+			metrics.Read(samples)
+		}
+
+		runtime.ReadMemStats(&m)
+
+		if m.TotalAlloc <= last || m.TotalAlloc > 1<<40 {
+			wrong++
+		}
+
+		last = m.TotalAlloc
+	}
+
+	return wrong
+}
+
 func main() {
+	fmt.Println("rounds of many reads with a wrong count:", often())
+
 	for i := 0; i < 64; i++ {
 		keep = append(keep, make([]byte, 1<<20))
 	}

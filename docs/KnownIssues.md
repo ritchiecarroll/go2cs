@@ -6670,11 +6670,26 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
-## <a id="heapalloc-is-wrong-in-a-program-that-keeps-many-unsafe-pointers"></a>With go2cs 1.26.12.3 or earlier, `HeapAlloc` is wrong in a program that keeps many `unsafe.Pointer` values
+## <a id="heapalloc-is-wrong-in-a-program-that-keeps-many-unsafe-pointers"></a>With go2cs 1.26.12.3 or earlier, `HeapAlloc` is wrong in a program that reads `runtime/metrics` often, or keeps many `unsafe.Pointer` values
 
-**Symptom.** In a program that keeps tens of thousands of `unsafe.Pointer` values whose numbers it asked for, `HeapAlloc` and `Alloc` of
-`runtime.ReadMemStats` are a fraction of the memory in use, or 17,592,186,044,357 MB. `HeapInuse`, and in 1.26.12.3
-`/memory/classes/heap/objects:bytes` of `runtime/metrics`, are the same number:
+**Symptom.** With 1.26.12.3, in a program that reads `runtime/metrics` thousands of times while it allocates, some readings of the heap are
+17,592,186,044,415 MB. From then on `TotalAlloc` of `runtime.ReadMemStats` stands still at that number, and `HeapAlloc` can read 0, to the
+end of the run:
+
+```go
+samples := make([]metrics.Sample, 1)
+samples[0].Name = "/memory/classes/heap/objects:bytes"
+for range 400 {
+	for range 5000 {
+		sink = make([]byte, 1024)
+		metrics.Read(samples)
+	}
+	runtime.ReadMemStats(&stats)
+}
+```
+
+With 1.26.12.2 too, in a program that keeps tens of thousands of `unsafe.Pointer` values whose numbers it asked for, `HeapAlloc` and `Alloc`
+are a fraction of the memory in use, or such a number. `HeapInuse`, and in 1.26.12.3 `/memory/classes/heap/objects:bytes`, are the same:
 
 ```go
 for range 100000 {
@@ -6686,8 +6701,9 @@ runtime.GC()
 runtime.ReadMemStats(&stats)
 ```
 
-**Cause.** A Go value whose address a program has as a number is held where it is. .NET's count of its heap subtracts the free space around
-such values twice, and the result can be below zero.
+**Cause.** .NET's count of its heap can be below zero for one read. 1.26.12.3 took that read for the number of bytes allocated so far, which
+never falls. And a Go value whose address a program has as a number is held where it is: .NET's count subtracts the free space around such
+values twice.
 
 **Fix.** Use the go.* packages after 1.26.12.3. The heap is then never reported smaller than what the last collection left alive.
 
@@ -6703,6 +6719,8 @@ fmt.Println(pages*os.Getpagesize()>>20, "MB")
      17592186044411.4; 200,000 -> 12.6 / 6.3 / 2.8. The workaround was run in the same program: 222 MB resident at 100,000. Shown without
      go2cs by 100,000 pinned long[4] in a C# program: GC.GetTotalMemory is negative. Cure: ManagedHeap in src/core/runtime/managed_impl.cs
      takes the larger of that and the last collection's live bytes; test WhatIsHeldStillIsCounted in RuntimeMetricsHeapTests.cs.
+     The first program was found by P3 reading that cure. TotalAlloc stood still in 352, 351, 351 and 369 of the 400 rounds of four runs with
+     1.26.12.3, in none with Go, and in none of one run with 1.26.12.2; row RuntimeMetricsMemory (often): red in 7 of 7 runs without the cure.
      Not covered: where .NET's count is too low, what was allocated since the last collection is not in the number. -->
 
 ## <a id="a-method-called-through-reflect-or-a-pointer-term-finds-generated-code-as-its-caller"></a>With go2cs 1.26.12.3 or earlier, a method called through `reflect`, or through a type parameter with a pointer term, finds generated code as its caller
