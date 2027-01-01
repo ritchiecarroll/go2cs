@@ -4,7 +4,7 @@
 
 | | |
 |:--|:--|
-| T | go2cs `cf3e8194e12eec55ef5eb48211da0526030192ab`: the go.* 1.26.12.3 record commit and the pack's tools; src/core and src/gen are the record's |
+| T | go2cs `6cf8c198eedad82bb53a59de736d46f1fa3bd1e9`: the go.* 1.26.12.3 record commit and the pack's tools; src/core and src/gen are the record's |
 | G | `go2cs.converter=exe-5445d02cb850bb97`, `go2cs.release=1.26.12.3`: the published tool, package go2cs 1.26.12.3 from nuget.org, built from the record commit |
 | Tools | go1.26.12, pwsh 7.5.4, and .NET SDK 10.0.405 (linux-x64) |
 | Proof | `github.com/google/go-cmp/cmp` 289 + 2; `github.com/google/go-cmp/cmp/cmpopts` 152 + 0; `github.com/google/go-cmp/cmp/internal/diff` 238 + 0; `github.com/google/go-cmp/cmp/internal/function` 17 + 0; `github.com/google/go-cmp/cmp/internal/value` 2 + 0: the module table's Expect, MET. Binary compatibility: a first revision has no baseline |
@@ -17,6 +17,6 @@
 `conversion/` is the conversion commit (runbook 4.5). `nupkg/` holds the unsigned rehearsal (`int.1/`) and release candidate (`release/`); their SHA-256:
 
 ```
-19392b7ce69fda84436c9150e9dc08d135923c74aa33ddac5b30b092c5d2e7f1  int.1/nugetgo.github.com.google.go-cmp.nupkg
-d878d8321dc663efca943872dacaa36d7ac408f3a52ced0186c9e6306d346e7b  release/nugetgo.github.com.google.go-cmp.nupkg
+9ee127670a5000f316151ddda520967746537cb6edd305efb7c4d9f0ca3449c4  int.1/nugetgo.github.com.google.go-cmp.nupkg
+0e66588cf3f0515db00c4b30cc4fdecd9f8dae3cc8c71ea00ea7aed7321ac3e8  release/nugetgo.github.com.google.go-cmp.nupkg
 ```

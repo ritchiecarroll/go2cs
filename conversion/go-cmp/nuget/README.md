@@ -67,6 +67,7 @@ The 2 disclosed tests are that one and the test that holds it.
 ## Differences and limits
 
 - Where the keys of a map are pointers, `cmp.Diff` can show them in another order than Go: an object in .NET has no address that stays. One test compares such a text, and it is disclosed.
+- A build of the C# source in the conversion repository warns once, `CS8794`, in report_reflect.cs. It is a test of a number that is always true. The program is the same with it, and the NuGet package gives no warning.
 - The C# API is the Go API. Methods are extension methods: the package brings the `using` for its own, and the methods of another package need the `using` of its namespace. A pointer is `ж<T>`, and `.Value` reads through it. A Go string is `@string`. A Go error is a result, not an exception, so check it.
 - It is usually slower than the Go original ([why](https://go2cs.net/FAQ.html#is-converted-code-slower-than-go)). The speed of this package has not been measured.
 
