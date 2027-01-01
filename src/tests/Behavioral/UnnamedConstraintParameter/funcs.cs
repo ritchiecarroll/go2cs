@@ -45,14 +45,14 @@ public static partial @string Text<T, E, TΔStringish>(T t, E e)
 internal static @string viaFunc<E>(E e) {
     e = e.ΔCopy();
 
-    return NameOf<Gen<E>, E, GenᴠMarkerΔshape<E, E>>([GoFunc("viaFunc[...].func1")] (E _) => "in", e) + NameOf<Gen<E>, slice<E>, GenᴠMarkerΔshape<E, slice<E>>>([GoFunc("viaFunc[...].func2")] (E _) => "in", default) + lib.NameOf<Said, E, SaidᴠlibꓸMarkerΔshape<E>>([GoFunc("viaFunc[...].func3")] () => "fn", e);
+    return NameOf<Gen<E>, E, GenᴠMarkerΔshape<E, E>>([GoFunc("viaFunc[...].func1")] (E _) => "in", e) + NameOf<Gen<E>, slice<E>, GenᴠMarkerΔshape<E, slice<E>>>([GoFunc("viaFunc[...].func2")] (E _) => "in", default) + lib.NameOf<Said, E, lib.MarkerΔshapeDyn<Said, E>>([GoFunc("viaFunc[...].func3")] () => "fn", e);
 }
 
 internal static void funcs() {
     var f = new Said([GoFunc("funcs.func1")] () => "f");
     var g = new Gen<nint>([GoFunc("funcs.func2")] (nint i) => fmt.Sprint("g", i));
     fmt.Println(NameOf<Said, nint, SaidᴠMarkerΔshape<nint>>(f, 1), NameOf<Said, @string, SaidᴠMarkerΔshape<@string>>(f, (@string)"s"), NameOf<Gen<nint>, nint, GenᴠMarkerΔshape<nint, nint>>(g, 1), NameOf<Gen<nint>, @string, GenᴠMarkerΔshape<nint, @string>>(g, (@string)"s"));
-    fmt.Println(lib.NameOf<Said, nint, SaidᴠlibꓸMarkerΔshape<nint>>(f, 1), lib.NameOf<Said, @string, SaidᴠlibꓸMarkerΔshape<@string>>(f, (@string)"s"), lib.NameOf<Gen<nint>, nint, GenᴠlibꓸMarkerΔshape<nint, nint>>(g, 1), lib.NameOf<Gen<nint>, @string, GenᴠlibꓸMarkerΔshape<nint, @string>>(g, (@string)"s"));
+    fmt.Println(lib.NameOf<Said, nint, lib.MarkerΔshapeDyn<Said, nint>>(f, 1), lib.NameOf<Said, @string, lib.MarkerΔshapeDyn<Said, @string>>(f, (@string)"s"), lib.NameOf<Gen<nint>, nint, lib.MarkerΔshapeDyn<Gen<nint>, nint>>(g, 1), lib.NameOf<Gen<nint>, @string, lib.MarkerΔshapeDyn<Gen<nint>, @string>>(g, (@string)"s"));
     fmt.Println(KeyOf<GetSaid, @string, nint, GetSaidᴠKeyΔshape<@string>>(new GetSaid([GoFunc("funcs.func3")] (nint i) => fmt.Sprint(i, "!")), (@string)"k", 5), KeyOf<GetSaid, float64, nint, GetSaidᴠKeyΔshape<float64>>(new GetSaid([GoFunc("funcs.func4")] (nint i) => "z"), 1.5D, 5));
     fmt.Println(Text<time.Duration, nint, timeꓸDurationᴠStringishΔshape<nint>>(time.Second, 1), Text<time.Duration, @string, timeꓸDurationᴠStringishΔshape<@string>>(time.Second, (@string)"s"), Text<time.Weekday, bool, timeꓸWeekdayᴠStringishΔshape<bool>>(time.Monday, true));
     fmt.Println(viaFunc(true), new Marked<Said, nint, SaidᴠMarkerΔshape<nint>>(f).Say(), new Marked<Said, @string, SaidᴠMarkerΔshape<@string>>(f).Say(), new Marked<Gen<nint>, @string, GenᴠMarkerΔshape<nint, @string>>(g).Say());

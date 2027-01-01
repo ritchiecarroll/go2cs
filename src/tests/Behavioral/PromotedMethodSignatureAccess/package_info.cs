@@ -140,6 +140,6 @@ public static partial class main_package
 partial class mainᴛClock {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static stamp Stamp(this Clock _) => main_package.Stamp⁔(_);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Pair<mile> Pair(this Clock _) => main_package.Pair⁔(_);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void On(this Clock _, Action<tick> f) => main_package.On⁔(_, f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void On(this Clock _, Action<tick> f) => main_package.On⁔(_, f);
 }
 // </MethodForwarders>

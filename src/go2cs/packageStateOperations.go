@@ -110,7 +110,8 @@ func resetPackageState(pkg *packages.Package) {
 	closedCarrierImplementations = hashset.HashSet[string]{}
 	closedAdapterSites = map[string]string{}
 	genericInterfaceRecordArguments = map[string][]int{}
-	genericInterfaceRecordTargetArguments = map[string][]int{}
+	interfaceRecordTypeArguments = map[string][]string{}
+	structRecordTypeArguments = map[string][]string{}
 	foreignPromotionRecords = map[string][]foreignPromotionRecord{}
 	foreignPromotionWarnings = map[string]*foreignPromotionWarning{}
 	genericInterfaceRecordChoices = map[string]string{}
@@ -136,6 +137,7 @@ func resetPackageState(pkg *packages.Package) {
 	packageGenericStructLifts = make(map[*ast.StructType]*genericStructLift)
 	packageGenericStructLiftShapes = make(map[string]*genericStructLift)
 	packageGenericStructLiftFields = make(map[*types.Var]*genericStructLift)
+	packageGenericPointerStructs = nil
 	packageConversionOnlyInterfaceLiterals = make(map[string]bool)
 	packageSharedAnonTypes = make(map[string]bool)
 	packageAssertedAnonTypes = nil
@@ -155,6 +157,7 @@ func resetPackageState(pkg *packages.Package) {
 	productionLiftedTypeNames = nil
 	productionAliasLiftedTypes = nil
 	productionDynamicTypeNames = nil
+	productionPublicLiftSignatures = nil
 	packageHoistedConstOrdinals = nil
 	packageInlineAdmission = nil
 	packageInlineArrayRecords = nil
@@ -326,6 +329,8 @@ func outranksVendoredRemap(candidate, holder *packages.Package, importPath strin
 // map plus the two sstring maps performEscapeAnalysis and the visitors write into (a zero-valued
 // map here is a guaranteed panic on first write).
 func newFileEntry(file *ast.File, filePath string, manualConversion bool) FileEntry {
+	splitLabeledFallthroughs(file)
+
 	return FileEntry{
 		file:             file,
 		filePath:         filePath,

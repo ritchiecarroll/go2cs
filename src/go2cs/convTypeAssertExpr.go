@@ -198,10 +198,10 @@ func (v *Visitor) assertedGoType(t types.Type, source types.Type) (statement str
 
 	// The forms that state lengths or directions are golib's undecided ones, so there an interface of any kind is stated.
 	// A channel is the exception, for the text's sake: `x.(chan error)` stays as Go has it, and refuses.
-	if !v.namesInterfaceCarrier(t) {
+	if !v.needsStatedType(t) {
 		sized := assertedSigArg(t) != "" || chanAssertArgs(t) == "" && v.assertedDimsArgs(t) != ""
 
-		if !sized || !holdsInner(t, isInterfaceType) {
+		if !(sized && (holdsInner(t, isInterfaceType) || holdsChanBelow(t))) && !(chanAssertArgs(t) != "" && (holdsInner(t, isInterfaceType) || holdsChanBelow(t))) {
 			return "", false
 		}
 	}
@@ -215,13 +215,25 @@ func (v *Visitor) hasDescriptorCompanion(t types.Type) bool {
 	return ok && v.currentFuncCompanionNames[param] != ""
 }
 
-// carrierTypeName renders t with the descriptor carrier of each defined interface type in it, slice<Anyᴅ> for []Any, and the
-// companion of each type parameter that has one, slice<Tᴺ> for []T. The carrier is no Go type, so a placeholder of the package under conversion stands for it while t is rendered.
+// carrierTypeName renders t with the descriptor carrier of each defined interface type in it, slice<Anyᴅ> for []Any, with that of each
+// channel with a direction, slice<RecvChanᴅ<nint>> for []<-chan int, and the companion of each type parameter that has one, slice<Tᴺ> for
+// []T. The carrier is no Go type, so a placeholder of the package under conversion stands for it while t is rendered.
 func (v *Visitor) carrierTypeName(t types.Type) string {
+	return v.carrierTypeNameBy(t, v.getCSharpTypeName)
+}
+
+// recordCarrierTypeName is carrierTypeName for a record in package_info.cs, where a converted file's import aliases do not exist: a type of
+// another package is named by its package class, slice<SendChanᴅ<os_package.Signal>> for []chan<- os.Signal (shapeWitnessDeclType).
+func (v *Visitor) recordCarrierTypeName(t types.Type) string {
+	return v.carrierTypeNameBy(t, v.shapeWitnessDeclType)
+}
+
+// carrierTypeNameBy is carrierTypeName with spell for the types that need no carrier.
+func (v *Visitor) carrierTypeNameBy(t types.Type, spell func(types.Type) string) string {
 	var placeholders []string
 
 	named := substituteInner(t, func(inner types.Type) types.Type {
-		carrier := v.descriptorCarrierFor(types.Unalias(inner))
+		carrier := v.innerCarrierBy(inner, spell)
 
 		if v.hasDescriptorCompanion(inner) {
 			carrier = v.currentFuncCompanionNames[types.Unalias(inner).(*types.TypeParam)]
@@ -237,7 +249,39 @@ func (v *Visitor) carrierTypeName(t types.Type) string {
 		return types.NewNamed(types.NewTypeName(token.NoPos, v.pkg, placeholder, nil), types.NewStruct(nil, nil), nil)
 	})
 
-	return strings.NewReplacer(placeholders...).Replace(v.getCSharpTypeName(named))
+	return strings.NewReplacer(placeholders...).Replace(spell(named))
+}
+
+// innerCarrier is the descriptor carrier that stands for t inside another type, or "" where t is named by its own C# type.
+func (v *Visitor) innerCarrier(t types.Type) string {
+	return v.innerCarrierBy(t, v.getCSharpTypeName)
+}
+
+// innerCarrierBy is innerCarrier with spell for the types that need no carrier.
+func (v *Visitor) innerCarrierBy(t types.Type, spell func(types.Type) string) string {
+	if carrier := v.descriptorCarrierFor(types.Unalias(t)); carrier != "" {
+		return carrier
+	}
+
+	channel, isChan := types.Unalias(t).(*types.Chan)
+
+	if !isChan || channel.Dir() == types.SendRecv {
+		return ""
+	}
+
+	elem := v.innerCarrierBy(channel.Elem(), spell)
+
+	if elem == "" {
+		elem = v.carrierTypeNameBy(channel.Elem(), spell)
+	}
+
+	name := "RecvChanᴅ"
+
+	if channel.Dir() == types.SendOnly {
+		name = "SendChanᴅ"
+	}
+
+	return fmt.Sprintf("global::go.golib.%s<%s>", name, elem)
 }
 
 // substituteInner rebuilds the unnamed type t with replace's answer for each type inside that it has one for.

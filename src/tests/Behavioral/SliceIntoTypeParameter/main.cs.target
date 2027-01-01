@@ -22,16 +22,15 @@ partial struct holder<S, E>
     internal map<@string, S> byKey;
 }
 
-internal static Action apply<T, S, E>(T target, ж<S> destinationʗp)
+internal static Action apply<T, S, E>(T target, ж<S> destination)
     where T : source<E>
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     target = target.ΔCopy();
-    ref var destination = ref heap(destinationʗp, out var Ꮡdestination);
 
     assign<S>(destination, S.Wrap(target.Get()));
     return [GoFunc("apply[...].func1")] () => {
-        assign<S>(Ꮡdestination.ValueSlot, S.Wrap(target.Get()));
+        assign<S>(destination, S.Wrap(target.Get()));
     };
 }
 

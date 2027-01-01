@@ -41,24 +41,24 @@ type Options struct {
 	convertStdLib       bool
 	convertTimeout      time.Duration // -convert-timeout: per-package cap the -stdlib driver applies to one package's conversion; zero means an Options built in code rather than from the command line, which takes defaultConvertTimeout
 	recurse             bool
-	recurseOutputRoot   string                        // -recurse: writable root for generated src\ + pkg\ trees; defaults to go2csPath
-	mainModulePath      string                        // -recurse: import path of the app (main) module; routes its packages to src\, deps to pkg\
-	mainModuleDir       string                        // -recurse: DIRECTORY of the app (main) module; the context a module-cache package is loaded from (see processConversion)
-	portableModuleFiles bool                          // -recurse: a module that keeps assembly stubs may convert from its portable files (-module-safe-tag)
-	portableFiles       map[string]*portableSelection // -recurse: the packages that convert from their portable files, by import path (portableFiles.go)
-	packageImportPath   string                        // -recurse: import path of the ONE package being converted right now; set per package by convertAll, not from the command line
-	moduleOnly          bool                          // -recurse=module: convert the input module's OWN packages only; the third-party closure is referenced (into pkg\) but not converted
-	nugetRefs           bool                          // -recurse=nuget: reference the published go2cs NuGet packages (go.<pkg>/go.lib/go.gen) instead of local $(go2csPath) project references
-	targetPlatform      string                        // the ONE os/arch a conversion emits for; every pass reads this
-	targetPlatforms     []string                      // -platforms: the full requested list (len 1 for every ordinary run); targetPlatform is its first entry
-	platformCensusDir   string                        // -platform-census: staging + manifest directory for a multi-target emission census (no corpus output)
-	alwaysWriteSources  bool                          // set ONLY by runCensusTarget: write every converted .cs even when unchanged (writeSourceIfChanged)
-	platformStageDir    string                        // -platform-stage: where a multi-target EMISSION stages its per-target conversions; when empty, .go2cs-platform-stage under the output root, which this run locks, reclaims and removes
-	refCensusPath       string                        // -ref-census: JSON output path for the ж-box A1 ref-lowering census (analysis only, no corpus output)
-	dualRecv            bool                          // -dual-recv: B′ S0 — eligible pointer-receiver methods emit the `[GoRecv] this ref T` PRIMARY (R3 arms; the ж twin is minted by RecvGenerator). Flag-gated and corpus-inert: default off, scratch-root regens only until S2's own rebank ride
-	dualRecvParams      bool                          // -dual-recv-params: B′ S1 (requires -dual-recv) — the PARAMETER half: primaries lower their pointer params (twin ref-forwards), the §4.2 call-site table lands corpus-wide, and the §4.3 X3 method-call arm relaxes for directly-selectable methods (feMul/feSquare unstrip). Kept a SEPARATE flag so `-dual-recv` alone still emits the S0 floor after S1 lands — the measurability condition (coordinator, 2026-09-03)
-	buildTags           []string                      // -tags: build tags applied to package loading AND constraint evaluation
-	tagsExplicit        bool                          // whether -tags was passed on the command line (vs. the -stdlib purego default)
+	recurseOutputRoot   string   // -recurse: writable root for generated src\ + pkg\ trees; defaults to go2csPath
+	mainModulePath      string   // -recurse: import path of the app (main) module; routes its packages to src\, deps to pkg\
+	mainModuleDir       string   // -recurse: DIRECTORY of the app (main) module; the context a module-cache package is loaded from (see processConversion)
+	packageImportPath   string   // -recurse: import path of the ONE package being converted right now; set per package by convertAll, not from the command line
+	moduleOnly          bool     // -recurse=module: convert the input module's OWN packages only; the third-party closure is referenced (into pkg\) but not converted
+	modulePortable      []string // -module-portable: the modules and packages that convert from their portable Go files (portableList.go)
+	noPortableList      bool     // -module-safe-tag=false: the files a plain go build selects, so only -module-portable chooses others
+	nugetRefs           bool     // -recurse=nuget: reference the published go2cs NuGet packages (go.<pkg>/go.lib/go.gen) instead of local $(go2csPath) project references
+	targetPlatform      string   // the ONE os/arch a conversion emits for; every pass reads this
+	targetPlatforms     []string // -platforms: the full requested list (len 1 for every ordinary run); targetPlatform is its first entry
+	platformCensusDir   string   // -platform-census: staging + manifest directory for a multi-target emission census (no corpus output)
+	alwaysWriteSources  bool     // set ONLY by runCensusTarget: write every converted .cs even when unchanged (writeSourceIfChanged)
+	platformStageDir    string   // -platform-stage: where a multi-target EMISSION stages its per-target conversions; when empty, .go2cs-platform-stage under the output root, which this run locks, reclaims and removes
+	refCensusPath       string   // -ref-census: JSON output path for the ж-box A1 ref-lowering census (analysis only, no corpus output)
+	dualRecv            bool     // -dual-recv: B′ S0 — eligible pointer-receiver methods emit the `[GoRecv] this ref T` PRIMARY (R3 arms; the ж twin is minted by RecvGenerator). Flag-gated and corpus-inert: default off, scratch-root regens only until S2's own rebank ride
+	dualRecvParams      bool     // -dual-recv-params: B′ S1 (requires -dual-recv) — the PARAMETER half: primaries lower their pointer params (twin ref-forwards), the §4.2 call-site table lands corpus-wide, and the §4.3 X3 method-call arm relaxes for directly-selectable methods (feMul/feSquare unstrip). Kept a SEPARATE flag so `-dual-recv` alone still emits the S0 floor after S1 lands — the measurability condition (coordinator, 2026-09-03)
+	buildTags           []string // -tags: build tags applied to package loading AND constraint evaluation
+	tagsExplicit        bool     // whether -tags was passed on the command line (vs. the -stdlib purego default)
 	indentSpaces        int
 	hoistLiterals       bool // -hoist-literals: hoist mode, the hybrid the standard library always takes (literalsHoistedFor): a value-slot literal with a readable name becomes a `static readonly` field and every other literal takes plain mode's cached form; default off, so a user package emits plain literals
 	preferVarDecl       bool
@@ -67,6 +67,10 @@ type Options struct {
 	parseCgoTargets     bool
 	showParseTree       bool
 	debugMode           bool
+
+	// -recurse: the module's loaded closure, which each package of the run converts from; nil where each takes a load of
+	// its own (closureLoad.go). Set by the module converter, not from the command line.
+	closure closureLoad
 
 	// -tests conversion options (dispatch is wired in a later stage; until then these are set only
 	// by the test-conversion entry points and unit tests — the flag surface stays default-off)
@@ -533,10 +537,10 @@ func resolveGo2CSPath(options *Options, outputAnchor string, selfLocate bool) {
 	go2csRootWarned = true
 
 	// %s, not %q: on Windows %q escapes every separator in the path it is telling the reader to fix.
-	showWarning("go2cs runtime root \"%s\" is not a converted go2cs tree — no %s under it.\n"+
-		"         Imported-type-alias metadata cannot be read from it, so emitted package_info.cs\n"+
-		"         <ImportedTypeAliases> blocks will be empty and $(go2csPath)core project references\n"+
-		"         may not resolve. Pass -go2cspath <root>, set GO2CSPATH, or stage a root with deploy-core.",
+	showWarning("what this conversion writes cannot build here. It refers to a converted standard library under\n"+
+		"         \"%s\", and there is none (no %s).\n"+
+		"         To take the standard library from NuGet: go2cs -recurse=nuget <input> <output>\n"+
+		"         To use one of your own: name its folder with -go2cspath, or in GO2CSPATH.",
 		options.go2csPath, filepath.Join("core", "golib", "golib.csproj"))
 }
 

@@ -121,20 +121,11 @@ func (m *ModuleConverter) addTestOnlyPackages(moduleDir string, closure map[stri
 		Env:        m.closureLoaderEnv(),
 	}
 
-	// Of a main module converted from its portable files, the tests that go with them (portableFiles.go).
-	var err error
+	roots, err := loadPackages(cfg, "./...")
 
-	if cfg.Overlay, err = portableLoaderOverlay(m.options); err != nil {
-		return fmt.Errorf("reading the module's portable files: %w", err)
+	if err == nil {
+		roots, err = m.usePortableModuleFiles(roots, cfg, "./...")
 	}
-
-	production := map[string]bool{}
-
-	for pkgPath := range closure {
-		production[pkgPath] = true
-	}
-
-	roots, err := loadWithPortableFiles(cfg, m.options, "./...")
 
 	if err != nil {
 		return fmt.Errorf("loading the module's test closure: %w", err)
@@ -186,10 +177,6 @@ func (m *ModuleConverter) addTestOnlyPackages(moduleDir string, closure map[stri
 		visit(root)
 	}
 
-	if err := m.selectTestPortableFiles(closure, production); err != nil {
-		return err
-	}
-
 	// Each tested package's test closure: every import path its test variants (`p [p.test]`, `p_test [p.test]`)
 	// reach, production and test-only imports alike. Phase B reads it to name a tested package that a refused package
 	// reaches, as `go test ./...` fails that package's build.
@@ -210,7 +197,27 @@ func (m *ModuleConverter) addTestOnlyPackages(moduleDir string, closure map[stri
 		addReachedImportPaths(root, reached, make(map[string]bool))
 	}
 
+	for _, path := range m.testedPackagesLeftOut() {
+		showWarning("%s has tests, and go2cs left the package out of the conversion: its tests do not run", path)
+	}
+
 	return nil
+}
+
+// testedPackagesLeftOut lists the packages with tests that are not in the convert-set, sorted. Phase B runs the tests of the
+// convert-set's packages, so it would pass over these with no word.
+func (m *ModuleConverter) testedPackagesLeftOut() []string {
+	var left []string
+
+	for path := range m.testClosures {
+		if m.graph.packages[path] == nil {
+			left = append(left, path)
+		}
+	}
+
+	sort.Strings(left)
+
+	return left
 }
 
 // addReachedImportPaths adds the import path of every package pkg reaches through its imports to reached.
@@ -401,6 +408,9 @@ func runModuleTests(moduleDir string, outRoot string, options Options, corpusRel
 		return fmt.Errorf("phase A (module conversion): %w", err)
 	}
 
+	// Phase B loads each package with its tests: the closure of phase A is not held beside those.
+	converter.options.closure = nil
+
 	refusedCode := make(map[string]string, len(converter.refused))
 
 	for _, r := range converter.refused {
@@ -458,7 +468,6 @@ func runModuleTests(moduleDir string, outRoot string, options Options, corpusRel
 		pkgOptions.mainModulePath = converter.options.mainModulePath
 		pkgOptions.mainModuleDir = converter.options.mainModuleDir
 		pkgOptions.programDependencies = converter.sortedThirdPartyModules()
-		pkgOptions.portableFiles = converter.options.portableFiles
 
 		// A failure that belongs to this package alone is returned, recorded and passed, as `go test ./...` goes on past
 		// a package it cannot build; one that would fail every package after it stays fatal (packageFailuref). Phase B
@@ -480,6 +489,8 @@ func runModuleTests(moduleDir string, outRoot string, options Options, corpusRel
 			unvalidated[pkg.Path] = outcome
 		}
 	}
+
+	fmt.Print(takeStaleOutputSummary())
 
 	if len(unvalidated) > 0 && recordsUnvalidatedPackages(options) {
 		if err := recordUnvalidatedModulePackages(outRoot, converter.options.mainModulePath, unvalidated); err != nil {

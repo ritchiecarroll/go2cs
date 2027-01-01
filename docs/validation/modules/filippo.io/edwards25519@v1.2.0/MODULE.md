@@ -7,8 +7,8 @@ Both sides of every reading were built with `-tags purego,safe,noasm`; the conve
 
 | Package | Matched | Disclosed | Input digest | Proof |
 |:--|--:|--:|:--|:--|
-| `filippo.io/edwards25519` | 63 | 2 | `sha256-4a7f7a5ca87f8faa4a7037b89a0f2363a036de1de168c90dd442429efa3b3a81` | [index.md](index.md) |
-| `filippo.io/edwards25519/field` | 16 | 0 | `sha256-2c8e86faf7d260edaa79e2c9caa0227f3bd3a43676b3decfa6b4c93f7e74841b` | [field.md](field.md) |
+| `filippo.io/edwards25519` | 63 | 2 | `sha256-a90176898f1a46c169ac360529062fbe5761294da92e920e560fedaab5d0b710` | [index.md](index.md) |
+| `filippo.io/edwards25519/field` | 16 | 0 | `sha256-4454b4ad251a6b5c74de00df350b6b6960c3c3dfbc6b7cf3649bd70b0686291d` | [field.md](field.md) |
 
 **Total: 79 matched · 2 disclosed** across 2 package(s).
 

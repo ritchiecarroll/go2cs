@@ -252,6 +252,75 @@ public class EscapeRegistryGeneratorTests
         Assert.AreEqual("", string.Join(", ", RegisteredBy(statements)), shape);
     }
 
+    // `func Decode[T any](s string) (map[string][]T, error)` in another package: its body is not in this compilation, so its
+    // own package records the containers over T that it converts. Four such cases panicked under Native AOT (P6, 2026-12-28).
+    [TestMethod]
+    [DataRow("a map of slices", "mlib_package.Groups<Item>();", "global::go.map<global::go.@string, global::go.slice<Item>> global::go.slice<Item>")]
+    [DataRow("a slice", "mlib_package.List<Item>();", "global::go.slice<Item>")]
+    [DataRow("a field that is not exported", "mlib_package.Fetch<Item>();", "global::go.channel<global::go.slice<Item>> global::go.slice<Item>")]
+    [DataRow("through a function that is not exported", "mlib_package.Both<bool, Item>();", "global::go.slice<Item>")]
+    [DataRow("through a function of a third package", "mlib_package.Deep<Item>();", "global::go.array<global::go.slice<Item>> global::go.slice<Item>")]
+    [DataRow("a method", "mlib_package.Page<Item> p = default; p.All();", "global::go.channel<global::go.slice<Item>> global::go.slice<Item>")]
+    [DataRow("a method through a pointer", "ж<mlib_package.Page<Item>> p = default!; p.All();", "global::go.channel<global::go.slice<Item>> global::go.slice<Item>")]
+    [DataRow("a function value", "Action f = mlib_package.List<Item>;", "global::go.slice<Item>")]
+    [DataRow("in a generic function of this package", "own<Item>();", "global::go.slice<Item> global::go.slice<global::go.slice<Item>>")]
+    [DataRow("the type argument alone", "mlib_package.One<slice<Item>>();", "global::go.slice<Item>")]
+    [DataRow("a type of that package", "mlib_package.Shown<Item>();", "global::go.slice<global::go.mlib_package.Row<Item>>")]
+    [DataRow("a type of that package that is not exported", "mlib_package.Hidden<Item>();", "")]
+    [DataRow("a container that is not converted", "mlib_package.Keep<Item>();", "")]
+    public void AContainerIsRegisteredThroughAGenericFunctionOfAnotherPackage(string shape, string statements, string expected)
+    {
+        MetadataReference deep = EmitGenerated("dlib", "public static void Rows<T>() { array<T> v = default; any x = v; }");
+
+        MetadataReference library = EmitGenerated("mlib",
+            """
+            partial struct entry<T> { internal T v; }
+            public partial struct Page<T> { public nint Next; internal channel<slice<T>> rows; }
+
+            public static void Groups<T>() { ж<map<@string, slice<T>>> v = default!; any x = v; }
+            public static void List<T>() => list<T>();
+            internal static void list<T>() { any x = default(slice<T>); }
+            public static void Both<T, U>() { any x = default(T)!; list<U>(); }
+            public static void Fetch<T>() { any x = default(ж<Page<T>>)!; }
+            [GoRecv] public static void All<T>(this ref Page<T> p) { any x = p; }
+            public static void Deep<T>() => dlib_package.Rows<slice<T>>();
+            public static void One<T>() { any x = default(ж<T>)!; }
+            public partial struct Row<T> { public T V; }
+            public static void Shown<T>() { any x = default(slice<Row<T>>); }
+            public static void Hidden<T>() { any x = default(slice<entry<T>>); }
+            public static slice<T> Keep<T>() => default;
+            """, deep);
+
+        (string[] registered, _, Diagnostic[] errors) = RunOn("lpkg",
+            $$"""
+            public partial struct Item { internal nint n; }
+            internal static void own<T>() => mlib_package.List<slice<T>>();
+            internal static void Use() { {{statements}} }
+            """, goTargetOS: null, perOSSource: false, library, deep);
+
+        Assert.AreEqual(0, errors.Length, string.Join("; ", errors.Take(3)));
+        Assert.AreEqual(expected.Replace("<Item>", "<global::go.lpkg_package.Item>"), string.Join(" ", registered), shape);
+    }
+
+    // A package as its build leaves it: with what RecvGenerator and EscapeRegistryGenerator write.
+    private static MetadataReference EmitGenerated(string name, string members, params MetadataReference[] references)
+    {
+        CSharpParseOptions options = new(LanguageVersion.Preview);
+
+        CSharpCompilation library = CSharpCompilation.Create(name,
+            [CSharpSyntaxTree.ParseText($"namespace go; [GoPackage(\"{name}\")] public static partial class {name}_package {{ {members} }}", options, path: $"{name}.cs"),
+             CSharpSyntaxTree.ParseText(TemplateUsings, options)],
+            [.. References(), .. references], new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+
+        CSharpGeneratorDriver.Create([new RecvGenerator(), new EscapeRegistryGenerator()], parseOptions: options).RunGeneratorsAndUpdateCompilation(library, out Compilation output, out _);
+
+        using System.IO.MemoryStream image = new();
+        Microsoft.CodeAnalysis.Emit.EmitResult emitted = output.Emit(image);
+        Assert.IsTrue(emitted.Success, $"{name} compiles: " + string.Join("; ", emitted.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).Take(3)));
+
+        return MetadataReference.CreateFromImage(image.ToArray());
+    }
+
     private static string[] RegisteredBy(string statements) =>
         RunOn("lpkg",
             $$"""
@@ -325,6 +394,8 @@ public class EscapeRegistryGeneratorTests
                     object plain = (Func<nint, nint>)(x => x);
                     var held = (byte b, params variadic<byte> bs) => b;
                     object carried = held.OrTypedNilFunc();
+                    object stated = global::go.golib.DeclaredType.Of<Funcꓸꓸꓸ<channel<uint>, uint>>(static (params variadic<channel<uint>> xs) => 1, typeof(Funcꓸꓸꓸ<global::go.golib.RecvChanᴅ<uint>, uint>));
+                    object chans = global::go.golib.DeclaredType.Of(default(slice<channel<ushort>>), typeof(slice<global::go.golib.RecvChanᴅ<ushort>>));
                     object nested = default(Func<Funcꓸꓸꓸ<sbyte, sbyte, sbyte>, (Actionꓸꓸꓸ<long, ulong>, slice<short>)>);
                 }
 
@@ -350,6 +421,7 @@ public class EscapeRegistryGeneratorTests
         [
             "RegisterVariadicAction<int, uint>",                                               // a pointer's target
             "RegisterVariadicFunc<byte, byte, byte>",                                          // through golib's typed-nil carrier (OrTypedNilFunc)
+            "RegisterVariadicFunc<global::go.channel<uint>, uint>",                            // with its Go type stated (DeclaredType.Of)
             "RegisterVariadicFunc<bool, byte, nint>",                                          // a converted struct's func field
             "RegisterVariadicFunc<global::go.@string, global::go.@string, global::go.@string>", // a method group (natural type)
             "RegisterVariadicFunc<nint, nint, nint>",                                          // a lambda (natural type)
@@ -360,6 +432,8 @@ public class EscapeRegistryGeneratorTests
         CollectionAssert.AreEqual(expected.OrderBy(name => name, StringComparer.Ordinal).ToArray(), registered, "registered: " + string.Join(", ", registered));
         Assert.IsTrue(output.SyntaxTrees.Any(tree => tree.ToString().Contains("global::go.GoTypeOps.Register(global::go.GoTypeOps<global::go.slice<short>>.Instance);")),
             "a container inside a func's multi-return is walked like any other element");
+        Assert.IsTrue(output.SyntaxTrees.Any(tree => tree.ToString().Contains("global::go.GoTypeOps.Register(global::go.GoTypeOps<global::go.slice<global::go.channel<ushort>>>.Instance);")),
+            "a container whose Go type is stated is registered as one that is converted to object");
 
         Diagnostic[] errors = output.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray();
         Assert.AreEqual(0, errors.Length, "the registry binds: " + string.Join("; ", errors.Take(3)));

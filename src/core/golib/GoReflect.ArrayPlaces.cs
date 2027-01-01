@@ -62,7 +62,7 @@ public static partial class GoReflect
     /// <summary>The order token of the place <paramref name="moved"/> bytes from the one <paramref name="pointer"/> names.</summary>
     internal static nuint ArrayPlaceToken(INilPointer pointer, nuint moved)
     {
-        nuint number = unchecked(OrderPlace(pointer) + moved);
+        nuint number = unchecked(pointer.PointerOrderToken + moved);
 
         if (pointer.IsNilPointer || pointer is not IArrayPointer face)
             return number;
@@ -89,17 +89,6 @@ public static partial class GoReflect
         (pointer as IElementStorageAnchor)?.RememberStorage(pointer.PointerOrderToken);
 
         return ElementStorages.Element(number, out inside) is IArrayPointer { HoldsArrays: true } element && tryArrayPlace(element, inside, out place) ? place : number;
-    }
-
-    // A pointer's place by Go's layout: its order token, but for a field of an element of a view that was cut over a Go value,
-    // `&o.rows[1].n` with rows held inline in o. The element is an address there, and so is what the field's token counts from.
-    internal static nuint OrderPlace(INilPointer pointer)
-    {
-        nuint token = pointer.PointerOrderToken;
-
-        return !ManagedPointerTokens.IsTaggedToken(token) && NativeDerivation.ViewUnder(pointer) is { } view
-            ? unchecked(NativeDerivation.PlaceOf(view) + (token - view.NativeIdentityOrZero))
-            : token;
     }
 
     /// <summary>
@@ -227,6 +216,10 @@ public abstract partial class ж<T>
 
     void IArrayPointer.LearnArrayField(nuint start, nuint size, object view)
     {
+        // Every array is a reference. The compiler answers this for each T, and the rest is in no program for a T without one.
+        if (!RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+            return;
+
         if ((view as IFirstFieldView)?.ArrayFieldStep(this, start, size) is not { } step)
             return;
 

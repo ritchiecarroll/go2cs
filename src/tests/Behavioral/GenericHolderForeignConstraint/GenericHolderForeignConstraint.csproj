@@ -204,6 +204,7 @@
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="iterators/GenericHolderForeignConstraint.iterators.csproj" />
+    <ProjectReference Include="text/GenericHolderForeignConstraint.text.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -29,8 +29,9 @@ public class GoTypeRegistrationTests
 {
     private const string Path = @"C:\go2cs\src\core\ctest\ctest.cs";
 
-    // One of every kind the TypeGenerator generates for, plus two it must NOT register (a nested type and a
-    // descriptor carrier are not Go types).
+    // One of every kind the TypeGenerator generates for, three hand-written structs it generates nothing for and must
+    // register (golib reads the fields of a pointer's type, whoever wrote it), plus two it must NOT register (a nested type
+    // and a descriptor carrier are not Go types).
     private const string Package =
         """
         namespace go;
@@ -65,6 +66,25 @@ public class GoTypeRegistrationTests
         }
         """;
 
+    // A whole-file hand conversion: its structs carry no [GoType] and are not converted declarations.
+    private const string HandWritten =
+        """
+        [module: go.GoManualConversion]
+
+        namespace go;
+
+        public static partial class ctest_package
+        {
+            public partial struct Mirror { public int Signo; private int pad; }
+
+            private struct Handle<T> { internal nint Value; }
+
+            private readonly record struct Key(nint Method, int Offset);
+
+            private record Note(string Text);
+        }
+        """;
+
     private static readonly (string type, DynamicallyAccessedMemberTypes members)[] Expected =
     [
         ("Plain", golib::go.GoTypeRegistry.StructMembers),
@@ -75,7 +95,10 @@ public class GoTypeRegistrationTests
         ("Pipe", golib::go.GoTypeRegistry.WrapperMembers),
         ("Ref", golib::go.GoTypeRegistry.WrapperMembers),
         ("Marked", golib::go.GoTypeRegistry.WrapperMembers),
-        ("Outer", golib::go.GoTypeRegistry.StructMembers)
+        ("Outer", golib::go.GoTypeRegistry.StructMembers),
+        ("Mirror", golib::go.GoTypeRegistry.StructMembers),
+        ("Handle`1", golib::go.GoTypeRegistry.StructMembers),
+        ("Key", golib::go.GoTypeRegistry.StructMembers)
     ];
 
     private static IEnumerable<MetadataReference> References()
@@ -104,7 +127,7 @@ public class GoTypeRegistrationTests
         CSharpParseOptions options = new(LanguageVersion.Preview);
 
         CSharpCompilation compilation = CSharpCompilation.Create("ctest",
-            [CSharpSyntaxTree.ParseText(source, options, path: Path), CSharpSyntaxTree.ParseText(TemplateUsings, options, path: @"C:\go2cs\src\core\ctest\obj\ctest.GlobalUsings.g.cs")],
+            [CSharpSyntaxTree.ParseText(source, options, path: Path), CSharpSyntaxTree.ParseText(HandWritten, options, path: @"C:\go2cs\src\core\ctest\mirror.cs"), CSharpSyntaxTree.ParseText(TemplateUsings, options, path: @"C:\go2cs\src\core\ctest\obj\ctest.GlobalUsings.g.cs")],
             References(),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
 
@@ -161,7 +184,7 @@ public class GoTypeRegistrationTests
             .Except(Expected.Select(expected => expected.type))
             .ToArray();
 
-        Assert.AreEqual(0, extra.Length, "registered but not a Go type the generator generates for: " + string.Join(", ", extra));
+        Assert.AreEqual(0, extra.Length, "registered but no struct or Go type of the package class: " + string.Join(", ", extra));
     }
 
     [TestMethod]

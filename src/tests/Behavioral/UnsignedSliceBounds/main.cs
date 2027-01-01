@@ -253,7 +253,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     });
     var nnʗ11 = nn;
     @try("arr defined hi", [GoFunc("main.func46")] () => {
-        arrOf<nint, names>(nnʗ11, 1, -3);
+        arrOf<nint, names>(nnʗ11, 1, (off)n);
     });
     var nnʗ12 = nn;
     @try("arr integers", [GoFunc("main.func47")] () => {
@@ -269,11 +269,11 @@ internal static void main() { GoFrame ᒐ = default; try {
     });
     var nnʗ15 = nn;
     @try("arr of a signed type parameter", [GoFunc("main.func50")] () => {
-        arrInt<nint, names, off>(nnʗ15, 1, 2, (off)(-7));
+        arrInt<nint, names, off>(nnʗ15, 1, 2, ((off)n) - 4);
     });
     var sʗ17 = s;
     @try("gen int", [GoFunc("main.func51")] () => {
-        _ = gen<nint>(sʗ17, -4);
+        _ = gen(sʗ17, (nint)n - 1);
     });
     var sʗ18 = s;
     @try("gen idx", [GoFunc("main.func52")] () => {
@@ -339,8 +339,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     });
     var sʗ22 = s;
     @try("minus", [GoFunc("main.func68")] () => {
-        uint64 kΔ1 = default;
-        _ = sʗ22.slice(0, kΔ1 - 1);
+        _ = sʗ22.slice(0, (uint64)len(sʗ22) - 4);
     });
     defer([GoFunc("main.func69")] () => {
         fmt.Println(recover()._<error>().Error());

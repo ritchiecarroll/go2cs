@@ -17,8 +17,8 @@ namespace GolibTests;
 
 // golib suppresses its reflection warnings on the strength of the trimming registry (GoTypeRegistry;
 // docs/PLAN-golib-full-trim.md, stage 2): every Go type and every interface adapter carries a DynamicDependency that
-// keeps the members golib reads. A suppression justified by a registry must fail LOUDLY when the registry misses one,
-// so this walks every converted assembly this host loads, as built, and names each Go type of a package class that its
+// keeps the members golib reads, and so does every struct of a package class that carries no [GoType]. A suppression justified by a registry must fail LOUDLY when the registry misses one,
+// so this walks every converted assembly this host loads, as built, and names each such type of a package class that its
 // package's module initializer does not register, and each adapter whose constructor does not register it.
 [TestClass]
 public class GoTypeRegistryGuardTests
@@ -75,6 +75,9 @@ public class GoTypeRegistryGuardTests
 
     private static Type Definition(Type type) => type.IsGenericType ? type.GetGenericTypeDefinition() : type;
 
+    // A struct somebody wrote, not one the C# compiler made for a method.
+    private static bool IsDeclaredStruct(Type type) => type is { IsValueType: true, IsEnum: false } && !type.IsDefined(typeof(CompilerGeneratedAttribute), false) && !type.Name.Contains('<');
+
     // The types a member's DynamicDependency attributes name.
     private static IEnumerable<Type> DependenciesOf(MemberInfo member) =>
         member.GetCustomAttributes<DynamicDependencyAttribute>().Where(dependency => dependency.Type is not null).Select(dependency => Definition(dependency.Type!));
@@ -94,7 +97,7 @@ public class GoTypeRegistryGuardTests
                     .SelectMany(DependenciesOf)
                     .ToHashSet();
 
-                Type[] marked = packageClass.GetNestedTypes(Declared).Where(type => type.IsDefined(typeof(GoTypeAttribute), false)).ToArray();
+                Type[] marked = packageClass.GetNestedTypes(Declared).Where(type => type.IsDefined(typeof(GoTypeAttribute), false) || IsDeclaredStruct(type)).ToArray();
 
                 if (marked.Length > 0)
                     packages++;
@@ -133,6 +136,30 @@ public class GoTypeRegistryGuardTests
 
         Assert.IsTrue(adapters > 0, "the walk must see generated interface adapters");
         Assert.AreEqual(0, missing.Count, $"{missing.Count} of {adapters} adapters do NOT register themselves for trimming:\n" + string.Join("\n", missing.Take(40)));
+    }
+
+    // `v.(T)` builds a constraint proxy by reflection where nothing but a type argument names the class, so its own
+    // constructor cannot register it: its package's module initializer does.
+    [TestMethod]
+    public void EveryConstraintProxyIsRegisteredByItsPackage()
+    {
+        List<string> missing = [];
+        int proxies = 0;
+
+        foreach (Assembly assembly in ConvertedAssemblies())
+        {
+            foreach (Type type in TypesOf(assembly).Where(type => type is { IsClass: true, DeclaringType: not null } && typeof(IжAdapter).IsAssignableFrom(type) &&
+                                                                  type.GetMethods(Declared).Any(method => method.Name == "op_Implicit" && Definition(method.ReturnType) == Definition(type))))
+            {
+                proxies++;
+
+                if (!type.DeclaringType!.GetMethods(Declared).Where(method => method.IsDefined(typeof(ModuleInitializerAttribute), false)).SelectMany(DependenciesOf).Contains(Definition(type)))
+                    missing.Add($"{assembly.GetName().Name}: {type.FullName}");
+            }
+        }
+
+        Assert.IsTrue(proxies > 0, "the walk must see generated constraint proxies");
+        Assert.AreEqual(0, missing.Count, $"{missing.Count} of {proxies} constraint proxies are NOT registered for trimming:\n" + string.Join("\n", missing.Take(40)));
     }
 
     [TestMethod]

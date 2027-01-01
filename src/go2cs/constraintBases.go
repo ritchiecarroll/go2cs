@@ -36,7 +36,8 @@ import (
 // interface, or one written in place at the generic it constrains.
 type constraintDemand struct {
 	constraint, base types.Type
-	foreignName      string // the C# name of a base written in place in another package
+	foreignName      string     // the C# name of a base written in place in another package
+	alias            types.Type // the alias that names an interface written in place, `type Shower = interface{ Show() string }`
 }
 
 // liftedConstraint is the constraint whose C# interface stands for one: equal ones written in place have the lift of the
@@ -138,9 +139,16 @@ func (v *Visitor) constraintDemandOf(origin types.Object, i int, param *types.Ty
 		return demand, false
 	}
 
+	// Under an alias of an interface written in place, the embed names it by the alias too.
+	if baseNamed == nil && interfaceEmbedsInPlace(constraint, base) {
+		return demand, false
+	}
+
 	demand = constraintDemand{constraint: liftedConstraint(types.Unalias(arg.Constraint())), base: liftedConstraint(base)}
 
-	if baseNamed == nil && param.Obj().Pkg() != v.pkg {
+	if _, isAlias := param.Constraint().(*types.Alias); isAlias && baseNamed == nil {
+		demand.alias = param.Constraint()
+	} else if baseNamed == nil && param.Obj().Pkg() != v.pkg {
 		if _, demand.foreignName = v.importedInlineConstraintLift(param); demand.foreignName == "" {
 			return demand, false
 		}
@@ -153,6 +161,21 @@ func (v *Visitor) constraintDemandOf(origin types.Object, i int, param *types.Ty
 func interfaceEmbeds(iface *types.Interface, base *types.Named) bool {
 	for embedded := range iface.EmbeddedTypes() {
 		if named, isNamed := types.Unalias(embedded).(*types.Named); isNamed && (types.Identical(named, base) || shapeWitnessEmbeds(named, base)) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// interfaceEmbedsInPlace reports whether an interface embeds one that is written in place and has a name by an alias, directly or
+// through another interface. Two aliases of equal interfaces are one C# interface.
+func interfaceEmbedsInPlace(iface *types.Interface, base types.Type) bool {
+	for embedded := range iface.EmbeddedTypes() {
+		_, isAlias := embedded.(*types.Alias)
+		under, isInterface := embedded.Underlying().(*types.Interface)
+
+		if isAlias && types.Identical(embedded, base) || isInterface && interfaceEmbedsInPlace(under, base) {
 			return true
 		}
 	}
@@ -241,7 +264,9 @@ func (v *Visitor) demandedBaseNames(demand constraintDemand) (name, canonical st
 		implementer = "<" + TypeT + ">"
 	}
 
-	if iface, inPlace := base.(*types.Interface); inPlace {
+	if demand.alias != nil {
+		base = demand.alias
+	} else if iface, inPlace := base.(*types.Interface); inPlace {
 		key := inlineConstraintKey(iface)
 
 		if name = demand.foreignName; name == "" {

@@ -71,7 +71,7 @@ internal static partial E Key<K, E>(this swapFunc<K, E> f) {
     return e;
 }
 
-public static Pair<E, K> Swap<K, E>(Func<(E, K)> fn) { return new swapFuncᴠPair<K, E>((fn is {} fnᴛ1 ? new swapFunc<K, E>(fnᴛ1) : null)); }
+public static Pair<E, K> Swap<K, E>(Func<(E, K)> fn) { return new swapFuncᴠPair<K, E, K>((fn is {} fnᴛ1 ? new swapFunc<K, E>(fnᴛ1) : null)); }
 
 partial struct counter {
     internal nint n;

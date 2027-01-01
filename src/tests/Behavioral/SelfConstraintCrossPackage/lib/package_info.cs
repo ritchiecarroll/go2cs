@@ -133,6 +133,6 @@ partial class libᴛHeap {
 partial class libᴛNode {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Say(this ref Node n, @string s) => lib_package.Say⁔(ref n, s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void @sealed(this ref Node n) => lib_package.sealed⁔(ref n);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Run(this ref Node n, @string name, Action<ж<Node>> f) => lib_package.Run⁔(ref n, name, f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool Run(this ref Node n, @string name, Action<ж<Node>> f) => lib_package.Run⁔(ref n, name, f);
 }
 // </MethodForwarders>

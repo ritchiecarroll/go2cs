@@ -6,12 +6,12 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `sync` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-10-25 · converter `3e3f18925`*
+*Validated 2026-12-28 · converter `23c4abedf`*
 
-**48 matched · 9 disclosed** — Go 1.26.10, `windows/amd64`, converted package
+**49 matched · 8 disclosed** — Go 1.26.12, `windows/amd64`, converted package
 [`src/core/sync`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/sync).
 
-Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd64`.
+Measured at `Release` (tiered JIT off), oracle `go version go1.26.12 windows/amd64`.
 
 ## Verdicts
 
@@ -27,7 +27,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestCondSignalStealing` | pass | pass |
 | `TestIssue40999` | pass | pass |
 | `TestIssue76126` | pass | pass |
-| `TestMapClearOneAllocation` | pass | fail ([disclosed](#disclosed-divergences)) |
+| `TestMapClearOneAllocation` | pass | pass |
 | `TestMapMatchesDeepCopy` | pass | pass |
 | `TestMapMatchesHashTrieMap` | pass | pass |
 | `TestMapMatchesRWMutex` | pass | pass |
@@ -84,8 +84,7 @@ a disclosed test that fails any *other* way is still a hard mismatch.
 
 | Test | Class | Pinned reason |
 |:--|:--|:--|
-| `TestMapClearOneAllocation` | `alloc-count-semantics` | At-most-one AllocsPerRun assert over sync.Map.Clear (`allocs > 1` errors, so the want is at most one object per run). The managed shim reports bytes, not a count (`measured 8,960 allocated BYTES over 10 run(s) ... BYTES PER RUN, not an allocation count. The go2cs runtime allocation counter charged none of it`), so every object on this path is allocated outside golib (a compiler-emitted closure in converted code, or a BCL internal) and no count is available. A byte figure cannot be compared with an object want at any allocation behavior, so there is nothing to retire and no plan: the entry does not assert that the path allocates too much, it records that the instrument cannot answer the question the test asks. The shim does not simply report zero because that would be a false pass against a want of one. The signature is deliberately want-free: this test is Go 1.24's rename of 1.23's TestMapClearNoAllocations, and the want moved from 0 to 1 with it. At go1.26.10 it reads 896 bytes per run on windows (8,960 bytes over 10 runs) and 608 on linux (6,080 bytes over 10 runs), Release with tiering off, with no object charged to golib's counter. |
-| `TestMapRangeNoAllocations` | `alloc-count-semantics` | Want-zero AllocsPerRun assert over sync.Map.Range with a `func(key, value any) bool` callback. As with TestMapClearOneAllocation, the shim reports `measured 1,520 allocated BYTES over 10 run(s) ... BYTES PER RUN, not an allocation count. The go2cs runtime allocation counter charged none of it`, so no object count exists to compare with the want and the figure is byte-derived by construction; the units are incomparable, and there is nothing to retire and no plan. This test is unchanged between Go 1.23 and 1.24 (same name, `allocs > 0`, `want 0`); its signature is want-free for consistency with its sibling. At go1.26.10 it reads 152 bytes per run on windows and linux (1,520 bytes over 10 runs), Release with tiering off, with no object charged to golib's counter. |
+| `TestMapRangeNoAllocations` | `alloc-count-semantics` | Want-zero AllocsPerRun assert over sync.Map.Range with a `func(key, value any) bool` callback. The shim reports `measured 1,520 allocated BYTES over 10 run(s) ... BYTES PER RUN, not an allocation count. The go2cs runtime allocation counter charged none of it`, so no object count exists to compare with the want and the figure is byte-derived by construction; the units are incomparable, and there is nothing to retire and no plan. This test is unchanged between Go 1.23 and 1.24 (same name, `allocs > 0`, `want 0`); its signature is want-free. At go1.26.10 it reads 152 bytes per run on windows and linux (1,520 bytes over 10 runs), Release with tiering off, with no object charged to golib's counter. |
 | `TestOnceXGC` | `aggregate` | no failure text of its own — the roll-up of this test's disclosed subtests |
 | `TestOnceXGC/OnceFunc` | `codegen-liveness` | The test asserts its own frame's `buf` is collectible while the frame is still running. sync.OnceFunc DOES drop the wrapped function (measured: the backing array is released after the first call), but the test's own `f := fn(buf)` passes the 32-byte slice header BY VALUE, so the x64 ABI makes the caller materialize an address-exposed stack temp; an address-exposed slot is not lifetime-tracked and the CLR reports it live for the whole method, pinning the array until the subtest RETURNS. Go's per-safepoint liveness maps release the caller's copy at its last use. Not satisfiable at any layer go2cs owns — it is the CLR's GC-info conservatism, and it holds in fully optimized code, not just under the non-optimizing JIT. |
 | `TestOnceXGC/OnceFunc_panic` | `codegen-liveness` | codegen-liveness: the same pin as TestOnceXGC/OnceFunc. The subtest's constructor returns sync.OnceFunc's own func, so no closure object is shared, but the test's own `f := fn(buf)` passes the 32-byte slice header by value, the caller materializes an address-exposed stack temp, and the CLR reports it live for the whole subtest, pinning buf until the subtest returns; Go's per-safepoint liveness maps release the caller's copy at its last use. Here f panics on its first call. The hand-owned sync body clears f in a finally, the analogue of Go's defer, so the panicking path drops f as the returning path does: MEASURED with the build and the first call each in a noinline helper (Go as its own oracle collects it), C# at Release+TC0 and Release tiered COLLECTED, where it was RETAINED before that clear moved into the finally (GolibTests OnceForeignExceptionTests guards it). With sync releasing f, what remains is the test frame's temp. |

@@ -426,9 +426,9 @@ A deferred or spawned call that **spreads** its last argument (`defer f(nums...)
 An empty variadic call is NOT such a wall: `f()` on `func f(parts ...int)` answers `parts == nil` as `true`, as in
 Go, because the empty pack's `.slice()` copies no elements and keeps Go's nil for a zero-argument call.
 <!-- src/core/golib/variadicPack.cs:118-119#b93221: a literal pack's .slice() is `pack.Elements.slice()`, the Span copy below. -->
-<!-- src/core/golib/slice.cs:2292 `if (IsNilSpan(source))`. history: this was listed here as a second wall (an
+<!-- src/core/golib/slice.cs:2325 `if (IsNilSpan(source))`. history: this was listed here as a second wall (an
      empty slice where Go passes nil); golib's Span-to-slice copy has since kept nil-ness,
-     slice.cs:2262 `NIL-NESS CROSSES THIS BOUNDARY`. -->
+     slice.cs:2295 `NIL-NESS CROSSES THIS BOUNDARY`. -->
 
 ## A SPREAD argument to a deferred or spawned call is passed as the slice and spread in the thunk
 
@@ -1013,7 +1013,23 @@ with **exit code 2**. The report is the one Go prints (golib's `CrashReport`):
   positions. A frame the JIT inlined away is put back for an explicit `panic`
   ([how](../ConversionStrategies.md#a-partial-method-with-a-body-keeps-its-own-frame)). In a few shapes the
   traceback is shorter than Go's
-  ([Limitations](../Limitations.md#what-converts-but-doesnt-behave-exactly-like-go)).
+  ([Limitations](../Limitations.md#what-converts-but-doesnt-behave-exactly-like-go));
+- in a C# program that calls converted Go, the frames of the program's own C# as well, in stack order among Go's:
+  `Namespace.Type.Method(...)`, the form Go gives a frame whose arguments it cannot show, and beneath it the C#
+  file and line where the symbols have them, with no ` +0x` offset. Frames of .NET, of golib and of generated
+  code stay out, so a converted Go program's report is unchanged. Only this report prints them: `runtime.Callers`,
+  `runtime.Stack` and the fatal-error report show Go's frames alone. Under Native AOT a C# frame has its name and
+  no line.
+<!-- C# frames: src/core/runtime/managed_impl.cs `private static string? hostFrameName(System.Reflection.MethodBase method) =>`
+     and `prefix.AddRange(collectGoFrames(frames, panic, host: true));` (J564, 2026-12-28, P3). Which frames: the
+     outermost type is in no namespace go2cs writes into (`go`, `go2cs`), is not .NET's (`System`, `Microsoft`,
+     `Internal`, by namespace or by assembly), is not a top-level type the C# compiler made, and is not written by
+     go2cs-gen. Guards: GolibTests HostFramesInACrashTests; src/tests/CSharpConsumer checks 14 (a child process
+     that panics three calls deep, in a callback from strings.Map, and in a goroutine); behavioral row
+     CrashFramesAllGo (a program of Go alone: the frames are Go's and no more, under GOTRACEBACK single, none
+     and all). history: the report of an
+     index out of range in a C# method three calls deep was the panic line and `goroutine 1 [running]:` with no
+     frame beneath, in 1.26.12.2 or earlier. -->
 <!-- src/core/golib/runtime/CrashReport.cs:204 `oldest first, each after the first on a TAB, with <c> [recovered]</c>`;
      :285 `text.Append(repanicked[i] ? " [recovered, repanicked]" : " [recovered]");`. The traceback renderer is the
      converted runtime's (src/core/runtime/managed_impl.cs:235 `CrashReport.TracebackRenderer = crashTraceback;`).
@@ -1512,6 +1528,38 @@ names alias one channel object; the fix matters for ref-local-boxed value locals
 `DeferArgEnclosingCapture` behavioral test — a heap-boxed struct local passed eagerly to a deferred
 func literal, a deferred NAMED callee, and a go-statement literal, each inside an IIFE, with the
 mutations landing on the deferred copies and the source read back untouched, output-compared vs Go.)
+
+## A call that a defer/go statement makes at once writes to the variable itself
+Go makes two kinds of calls while it runs the `defer` or `go` statement: the calls in its arguments, `defer show(bump(&x.n, 7))`,
+and the calls that produce the function to run later, `defer pick(&x.n)()` and `defer s.lock()()`. C# makes them at the statement
+too, outside every lambda, so a variable that has no box is passed by `ref`, as in any other statement:
+
+<!-- source: src/tests/Behavioral/DeferGoAddressedOperand/main.cs.target:163, 190, 203, 338 -->
+```csharp
+    defer(show, bump(ref x.n, 7), ref ᒐ);
+…
+    defer(show, bump(ref b[at(1)], 7), ref ᒐ);
+…
+    defer(show, bump(ref builtin.nonnil(ref p).n, 7), ref ᒐ);
+…
+    defer(pick(ref x.n), ref ᒐ);
+```
+
+- **An argument.** The arguments are converted as if they stood in a lambda, where a `ref` to a local of the function is not
+  allowed, so an address there goes through the variable's box. That form is kept for a variable that has a box. Escape analysis
+  gives none to a local or a parameter whose address goes only to `ref` parameters, and the address was then taken of a copy,
+  `Ꮡ(x).Ꮡn`, so the write was lost without a word. For an array element and for a field of a `ref` pointer parameter it named a
+  box that does not exist (CS0103).
+- **The function to run later.** A statement copies the variables that its callee reads (`var xʗ1 = x;`), because some forms read
+  them when the function runs. Not copied is a variable that a call made at the statement gets the address of: `&x.n`, a slice of
+  an array variable, `x.k[:]`, or the receiver of a pointer method, `x.next()`. That call wrote to the copy. The call can stand
+  in the callee, `defer pick(&x.n)()`, or in an argument beside a callee that reads the variable at the statement too,
+  `defer see(x.n)(bump(&x.n, 5))` and `defer x.funcs[1](bump(&x.n, 5))`. The receiver of the deferred call itself, `x` of
+  `defer x.close()`, keeps the rules of the sections below.
+
+(Guarded by the `DeferGoAddressedOperand` behavioral test, output compared with Go: each kind of place as an argument, in the
+callee and in both, for a local, a parameter, a named result, a loop variable and a variable shared with a closure, under
+`defer` and `go`, and `defer s.lock()()` with a mutex in the struct.)
 
 ## A func-literal ARGUMENT inside an `if`/`for` condition hoists its captures before the statement
 The same capture-snapshot hazard occurs when a capturing func literal is passed as a call argument

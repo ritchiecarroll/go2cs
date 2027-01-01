@@ -571,7 +571,7 @@ partial class tlsᴛECHRejectionError {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this ref ECHRejectionError e) => tls_package.Error⁔(ref e);
 }
 partial class tlsᴛQUICConn {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Start(this ж<QUICConn> Ꮡq, context.Context ctx) => tls_package.Start⁔(Ꮡq, ctx);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static error Start(this ж<QUICConn> Ꮡq, context.Context ctx) => tls_package.Start⁔(Ꮡq, ctx);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static QUICEvent NextEvent(this ref QUICConn q) => tls_package.NextEvent⁔(ref q);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Close(this ref QUICConn q) => tls_package.Close⁔(ref q);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error HandleData(this ж<QUICConn> Ꮡq, QUICEncryptionLevel level, slice<byte> data) => tls_package.HandleData⁔(Ꮡq, level, data);

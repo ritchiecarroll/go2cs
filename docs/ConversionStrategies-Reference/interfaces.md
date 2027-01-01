@@ -85,7 +85,7 @@ internal static Driver Driver⁔(/*this*/ counting recvᴛ) => recvᴛ.Connector
 ```csharp
 partial class mainᴛcounting {
     [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Driver Driver(this counting recvᴛ) => main_package.Driver⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Name(this ref counting c) => main_package.Name⁔(ref c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string Name(this ref counting c) => main_package.Name⁔(ref c);
 }
 ```
 
@@ -1776,10 +1776,10 @@ The same holds over a package's own interface, through a chain of any length and
 `type Shape interface{ Area() int }`, `type Solid Shape`, `type Brick Solid` and `type Block Brick`, `var bl Block =
 &Sq{3}` is `Block bl = new SqжShape(Ꮡ(new Sq(3)));`, and a `case Block:` in a type switch is a case on `Shape`.
 
-One C# type has two edges Go does not share. A generic instantiated at each (`Box[Solid]` and `Box[Shape]`) is one
-C# type where Go has two, so an assertion between them that Go refuses can succeed. And reflection reports the
-interface's name for a value of the defined type, and for `reflect.TypeFor` of it
-([Known issues](../KnownIssues.md#defined-interface-reflect-name)).
+One C# type has an edge Go does not share. A generic instantiated at each (`Box[Solid]` and `Box[Shape]`) is one
+C# type where Go has two, so an assertion between them that Go refuses can succeed. Reflection has the name of the defined type, from its
+descriptor carrier, and so has a type over it, `[]Solid` or `*Solid`
+([Empty interface](empty-interface.md#a-named-empty-interface-is-an-alias-to-object-whether-it-is-spelled-any-or-interface)).
 (Guarded by the `DefinedInterfaceOverNamed` behavioral test, output-compared against `go run`.)
 <!-- 2026-12-01, wall 7 (moby/go-archive's breakoutError). Three sites named the defined type by its Go name:
 interfaceConversion recorded `GoImplement<breakoutError, error>` and wrapped the identity in `breakoutErrorᴠerror`,
@@ -2424,16 +2424,23 @@ struct or its box did not compile. Each now names the embedded field Go selects 
   Over the struct it was CS1113 where the struct declares a method of that interface itself, as `body struct{ io.ReadCloser }` with a
   `Close` of its own does. A nil interface panics where the method value is taken, as in Go, with two exceptions, both
   [known issues](../KnownIssues.md): a method value that the program never uses, and
-  one that the walk cannot reach the interface for, as in the next paragraph.
+  one that the walk cannot reach the interface for, the last form below.
 
   Where the walk stops before a field this package cannot name, at a type defined over another struct (`f := dh.Decode` with
-  `type DH lib.Handle`, lib's `Handle{ holder }`, `holder{ decoderI }`), the method is DH's method set entry, an extension, which makes no
-  method group either. The receiver goes to a lambda that returns the forwarding one, so it is evaluated and copied once
-  (guarded by `DefinedTypeHiddenMethodValue`):
+  `type DH lib.Handle`, lib's `Handle{ holder }`, `holder{ decoderI }`), golib reads the field, from the struct that DH is defined over:
 
-<!-- source: src/tests/Behavioral/DefinedTypeHiddenMethodValue/main.cs.target:68 -->
+<!-- source: src/tests/Behavioral/DefinedTypeHiddenMethodValue/main.cs.target:116 -->
 ```csharp
-        var f = ((Func<DH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(dh);
+        var f = builtin.nonnilEmbed((lib.Handle)(dh), "holder", "decoderI").Decode;
+```
+
+  Where the other package declares that type too (`f := s.LH.Decode` with lib's `type LH Handle`), the method is LH's method set
+  entry, an extension, which makes no method group either. The receiver goes to a lambda that returns the forwarding one, so it is
+  evaluated and copied once (both guarded by `DefinedTypeHiddenMethodValue`):
+
+<!-- source: src/tests/Behavioral/DefinedTypeHiddenMethodValue/main.cs.target:161 -->
+```csharp
+        var f = ((Func<lib.LH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(s.LH);
 ```
 
 - **A pointer to the struct as a type argument** (`say(w)` with `func say[T Speaker](t T)`, w a `*wrap`): the constraint proxy

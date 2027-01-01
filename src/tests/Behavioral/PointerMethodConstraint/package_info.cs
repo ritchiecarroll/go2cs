@@ -30,12 +30,17 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b73756d282920696e747d", "inline_T")]
 [assembly: GoInlineConstraintLift("Describe", 1, "Describe_PT")]
 [assembly: GoInlineConstraintLift("FromStrings", 1, "inlineSet_PT")]
 [assembly: GoInlineConstraintLift("InlineForward", 1, "inlineSet_PT")]
 [assembly: GoInlineConstraintLift("Tagged", 1, "inlineSet_PT")]
 [assembly: GoInlineConstraintLift("ViaInlineAlias", 1, "inlineSet_PT")]
+[assembly: GoInlineConstraintLift("inline", 0, "inline_T")]
+[assembly: GoInlineConstraintLift("inline", 1, "inline_P")]
 [assembly: GoInlineConstraintLift("inlineSet", 1, "inlineSet_PT")]
+[assembly: GoInlineConstraintLift("only", 0, "inline_T")]
+[assembly: GoInlineConstraintLift("sumOf", 0, "inline_T")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -46,6 +51,12 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<Count, Resetter>(Pointer = true)]
+[assembly: GoImplement<level, counter<level>>]
+[assembly: GoImplement<level, inline_T>]
+[assembly: GoImplement<level, named>]
+[assembly: GoImplement<tally, counter<tally>>]
+[assembly: GoImplement<tally, inline_T>]
+[assembly: GoImplement<tally, named>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -66,7 +77,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("forwards.go", "forwards.cs", "AAwQuKa4goKqsoKC6oCAgKIADhrSgqbSgoKmgoKC")]
 [assembly: GoPositionMap("helpers.go", "helpers.cs", "AAoWggAIErKCguyClLKmoJaygoKCqLKSgoKCgoKCqLKClIKmsoKUgoIAChiygqa4poKCgoKCgoKSkqKCgg==", "73-73:1", "", "", "41:21")]
 [assembly: GoPositionMap("ifaces.go", "ifaces.cs", "AAoY/pSygoKUgoKCgoKClJSCgoKC", "", "", "", "25:23")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAwa2Ja4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwa2Ja4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgoKCgoKC")]
+[assembly: GoPositionMap("onward.go", "onward.cs", "ABcogICigpKAgMiCgpKAgKTCgoKUpOCApuKCppCC4oKk4KTCgoKm0oKUggALEMKCggAMBuiUkJaQktCi8gAIDJCC4oKmgpKSgpKSgoKCgoKCgg==")]
 [assembly: GoPositionMap("shapes.go", "shapes.cs", "AAgYsoKCqLKCgoKCqNKCgoKCgoKqsoKCkJKCqrKCgoKooJSygoKCgoKUgpQACQyygpSCqKCW0oKWsoKCgoKCgoKC7IIACQS6goKCzoCAAAgSkJSQlIKikpKCgoKCgoKCgoKCgg==", "43-43:1;98-101:1", "", "", "119:23")]
 [assembly: GoPositionMap("typenames.go", "typenames.cs", "7oKCgoKCgoKCgoKCgoKCqsKCggAsNAAIDoKCgoKCgoKCAAoS+JCUgoKC", "63-63:1")]
 // </GoSourcePositionMaps>
@@ -86,7 +98,16 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface adder<T> {}
+    internal partial interface counter<T> {}
+    internal partial interface inline_P<T> {}
+    internal partial interface inline_T {}
+    internal partial interface named {}
+    [GoTypeArgs("T")] [GoValueClone("v")] internal partial struct kept<T, TΔcounter> {}
+    internal partial struct level {}
     internal partial struct pod {}
+    [GoValueClone("last")] internal partial struct store<T, TΔcounter, PΔadder> {}
+    internal partial struct tally {}
     public partial interface Adder<T> {}
     public partial interface Agent {}
     public partial interface AliasSetter<T> {}
@@ -145,7 +166,21 @@ public static partial class main_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
+    internal interface adderΔshape<TΔself, T> { static abstract nint add(TΔself self, nint p0); }
+    internal interface counterΔshape<TΔself, T> { static abstract T plus(TΔself self, nint p0); static abstract nint sum(TΔself self); }
+    internal interface inline_PΔshape<TΔself, T> { static abstract nint add(TΔself self, nint p0); }
+    internal interface inline_TΔshape<T> { static abstract nint sum(T self); }
+    internal interface namedΔshape<T> { static abstract @string name(T self); }
+    internal readonly partial struct adderΔshapeOf<TΔself, T> : adderΔshape<TΔself, T> where TΔself : adder<T> { public static nint add(TΔself self, nint p0) => self.add(p0); }
+    internal readonly partial struct counterΔshapeOf<TΔself, T> : counterΔshape<TΔself, T> where TΔself : counter<T> { public static T plus(TΔself self, nint p0) => self.plus(p0); public static nint sum(TΔself self) => self.sum(); }
+    internal readonly partial struct inline_PΔshapeOf<TΔself, T> : inline_PΔshape<TΔself, T> where TΔself : inline_P<T> { public static nint add(TΔself self, nint p0) => self.add(p0); }
+    internal readonly partial struct inline_TΔshapeOf<T> : inline_TΔshape<T> where T : inline_T { public static nint sum(T self) => self.sum(); }
+    internal readonly partial struct levelжadderΔshape : adderΔshape<ж<level>, level> { public static nint add(ж<level> self, nint p0) => self.add(p0); }
+    internal readonly partial struct levelжinline_PΔshape : inline_PΔshape<ж<level>, level> { public static nint add(ж<level> self, nint p0) => self.add(p0); }
+    internal readonly partial struct namedΔshapeOf<T> : namedΔshape<T> where T : named { public static @string name(T self) => self.name(); }
     internal readonly partial struct podжAgentΔshape : AgentΔshape<ж<pod>> { public static @string ID(ж<pod> self) => self.ID(); }
+    internal readonly partial struct tallyжadderΔshape : adderΔshape<ж<tally>, tally> { public static nint add(ж<tally> self, nint p0) => self.add(p0); }
+    internal readonly partial struct tallyжinline_PΔshape : inline_PΔshape<ж<tally>, tally> { public static nint add(ж<tally> self, nint p0) => self.add(p0); }
     public interface AdderΔshape<TΔself, T> { static abstract void Add(TΔself self, nint p0); static abstract nint Get(TΔself self); }
     public interface AgentΔshape<T> { static abstract @string ID(T self); }
     public interface AliasSetterΔshape<TΔself, T> { static abstract @string Get(TΔself self); static abstract void Set(TΔself self, @string p0); }
@@ -162,7 +197,7 @@ public static partial class main_package
     public readonly partial struct AgentΔshapeOf<T> : AgentΔshape<T> where T : Agent { public static @string ID(T self) => self.ID(); }
     public readonly partial struct AliasSetterΔshapeOf<TΔself, T> : AliasSetterΔshape<TΔself, T> where TΔself : AliasSetter<T> { public static @string Get(TΔself self) => self.Get(); public static void Set(TΔself self, @string p0) => self.Set(p0); }
     public readonly partial struct CellжIntSetterΔshape : IntSetterΔshape<ж<Cell>, Cell> { public static void Set(ж<Cell> self, nint p0) => self.Set(p0); }
-    public readonly partial struct CountжAdderΔshape : AdderΔshape<ж<Count>, Count> { public static void Add(ж<Count> self, nint p0) => self.Add(p0); public static nint Get(ж<Count> self) => self.Get(); }
+    public readonly partial struct CountжAdderΔshape : AdderΔshape<ж<Count>, Count> { public static void Add(ж<Count> self, nint p0) => self.Add(p0); public static nint Get(ж<Count> self) => global::go.GoReflect.ValueMethodRecv(self, "Get").Get(); }
     public readonly partial struct CountжResetPtrΔshape : ResetPtrΔshape<ж<Count>, Count> { public static void Reset(ж<Count> self) => self.Reset(); }
     public readonly partial struct Describe_PTΔshapeOf<TΔself, T> : Describe_PTΔshape<TΔself, T> where TΔself : Describe_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); public static @string String(TΔself self) => self.String(); }
     public readonly partial struct IntSetterΔshapeOf<TΔself, T> : IntSetterΔshape<TΔself, T> where TΔself : IntSetter<T> { public static void Set(TΔself self, nint p0) => self.Set(p0); }

@@ -7,4 +7,11 @@ partial interface Text<ΔT> {
     // Derived operators: none
 }
 
+partial interface Row<R, E> 
+    where R : /* ~[]E */ ISlice<E>, ISupportMake<R>, ISliceWrap<R, E>, new(){
+    //  Type constraints: ~[]E
+    // Derived operators: none
+    nint Size();
+}
+
 } // end text_package

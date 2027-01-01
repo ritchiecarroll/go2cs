@@ -41,6 +41,12 @@
                  packages (J475). So does the project that go2cs 1.26.12.2 and earlier write, which leaves out the
                  standard library's: the build takes that one from where it is built.
 
+      NAMED      the tree and the library come to one target, whatever the environment names of it: nothing, the operating
+                 system, the architecture. Evaluated, not built, for trees converted for three platforms, on each of four
+                 machines (GoHostTarget is given). The tree hands its target to the library only where that differs from
+                 the machine's, so the library must complete a half-named target as the tree does: with GoTargetOS=linux
+                 alone on linux/arm64 it took linux/amd64, and the program stopped at its start.
+
       OLDER      the DEFAULT tree over a runtime root without core/GoHostTarget.props, as every go2cs before issue 140 has it:
                  that root builds windows/amd64 where nothing is named, so the tree still names its own platform;
                  `dotnet build` and `dotnet run` with no flags build and run, output equal to go run's.
@@ -367,6 +373,38 @@ try {
             } finally { Pop-Location }
         }
     }
+
+    # NAMED: what the project of the tree evaluates to, against what a project of the library evaluates to with what the tree
+    # hands it. The machine is given by name, so one host reads all four.
+    $wrong = @()
+    $right = 0
+    foreach ($platform in 'linux/amd64', 'linux/arm64', 'darwin/arm64') {
+        $tree = Join-Path $work "named-$($platform.Replace('/', '-'))"
+        Push-Location $module
+        try { $code = Invoke-Logged (Join-Path $work 'convert-named.log') { & $Converter -recurse -platforms $platform -go2cspath $runtimeRoot . $tree } }
+        finally { Pop-Location }
+        $project = Join-Path $tree 'src/example.com/localrefsplatform/example.com.localrefsplatform.csproj'
+        if ($code -ne 0 -or -not (Test-Path $project)) { $wrong += "the conversion for $platform exited $code"; continue }
+        foreach ($machine in 'linux/amd64', 'linux/arm64', 'darwin/arm64', 'windows/amd64') {
+            $own = $machine.Split('/')
+            foreach ($named in @('', ''), @($own[0], ''), @('linux', ''), @('', 'arm64') | Sort-Object { "$_" } -Unique) {
+                $env:GoTargetOS = $named[0]
+                $env:GoTargetArch = $named[1]
+                try {
+                    $read = & dotnet msbuild $project -nologo "-p:GoHostTarget=$machine" -getProperty:GoTargetOS -getProperty:GoTargetArch -getItem:ProjectReference | ConvertFrom-Json
+                    $handed = @($read.Items.ProjectReference | ForEach-Object { $_.AdditionalProperties } | Where-Object { $_ } | Sort-Object -Unique)
+                    $given = @($handed | ForEach-Object { $_.Split(';') } | Where-Object { $_ } | ForEach-Object { "-p:$_" })
+                    $library = & dotnet msbuild (Join-Path $runtimeRoot 'core/runtime/runtime.csproj') -nologo "-p:GoHostTarget=$machine" @given -getProperty:GoTargetOS -getProperty:GoTargetArch | ConvertFrom-Json
+                } finally { Remove-Item Env:GoTargetOS, Env:GoTargetArch -ErrorAction SilentlyContinue }
+                $ours = "$($read.Properties.GoTargetOS)/$($read.Properties.GoTargetArch)"
+                $theirs = "$($library.Properties.GoTargetOS)/$($library.Properties.GoTargetArch)"
+                if ($ours -eq $theirs -and $ours -match '^\w+/\w+$') { $right++ }
+                else { $wrong += "a tree for $platform on $machine with GoTargetOS='$($named[0])' GoTargetArch='$($named[1])': the tree $ours, the library $theirs" }
+            }
+        }
+    }
+    if ($right -gt 0 -and -not $wrong) { $verdicts += "PASS (NAMED): the tree and the library come to one target in $right cases of machine, tree and what the environment names" }
+    else { $verdicts += "FAIL (NAMED): $right cases right, $($wrong.Count) wrong; $($wrong -join '; ')" }
 
     # OLDER: the same tree, and a runtime root as it was before the library's default became the machine's own. Last, since
     # it changes the runtime root the other arms read.

@@ -48,6 +48,7 @@ using static go.InlineArrayWholeUses.kept_package;
 // <InlineArrays>
 [assembly: go.golib.GoInlineArrayKeys(1, "52a4914f1952d4ce")]
 [assembly: go.golib.GoInlineArrayType("rec")]
+[assembly: go.golib.GoInlineArrays("wide")]
 // </InlineArrays>
 
 // <ImplicitConversions>

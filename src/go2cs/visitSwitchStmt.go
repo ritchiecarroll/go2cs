@@ -142,6 +142,38 @@ func isTerminatingStmtList(list []ast.Stmt, info *types.Info) bool {
 	return false
 }
 
+// splitLabeledFallthroughs writes a clause's last statement `next: fallthrough` as the two statements Go takes it for,
+// `next:` and `fallthrough`. Every reader of a clause looks for the fallthrough itself at the end of its body; under a label it
+// was missed, and the clause ended there without a word: github.com/jackc/pgx/v5's `sslmode=require` with a root certificate
+// goes to the next clause that way.
+func splitLabeledFallthroughs(file *ast.File) {
+	if file == nil {
+		return
+	}
+
+	ast.Inspect(file, func(n ast.Node) bool {
+		clause, ok := n.(*ast.CaseClause)
+
+		if !ok || len(clause.Body) == 0 {
+			return true
+		}
+
+		labeled, ok := clause.Body[len(clause.Body)-1].(*ast.LabeledStmt)
+
+		for ok {
+			if branch, isBranch := labeled.Stmt.(*ast.BranchStmt); isBranch && branch.Tok == token.FALLTHROUGH {
+				labeled.Stmt = &ast.EmptyStmt{Semicolon: labeled.Colon + 1, Implicit: true}
+				clause.Body = append(clause.Body, branch)
+				break
+			}
+
+			labeled, ok = labeled.Stmt.(*ast.LabeledStmt)
+		}
+
+		return true
+	})
+}
+
 // visitSwitchStmt wraps the core emission with the labeled-statement break target: a
 // LABELED switch's `break Label` statements emit `goto break_Label` (a bare C# break
 // exits only the innermost construct), so the label must be DECLARED after the switch
@@ -710,7 +742,8 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 					labelExpr = v.structCastOf(labelCast, expr, labelExpr)
 				}
 
-				if tagIsInterface {
+				// golib's AreEqual takes the bytes of a string label as they are, so nothing is made of them at each test.
+				if tagIsInterface && !(needAreEqualClose && rendersAsStringSpan(expr, labelExpr)) {
 					labelExpr = v.applyUntypedConstBoxCast(expr, labelExpr)
 				}
 
@@ -733,6 +766,12 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 						labelExpr = v.castNamedUntypedStringConst(expr, labelExpr)
 					case *ast.CallExpr:
 					default:
+						// A string literal is a span of bytes, which the wrapper's own `==` takes: the comparison that
+						// `t == "get"` gets outside a switch, and no string is made at each test.
+						if rendersAsStringSpan(expr, labelExpr) {
+							break
+						}
+
 						if tv, ok := v.info.Types[expr]; ok && tv.Value != nil {
 							// getCSharpTypeName resolves lazily HERE — resolving it at switch entry
 							// registers a file-local import alias for a cross-package tag type

@@ -23,7 +23,7 @@ ASideLibraryThatDoesNotLoadIsRefusedWithTheLoadersErrorOnWindows  # the loader's
 AStructAroundAPointerIsRefusedByName  # syscall.NewCallback is windows only
 AStructThatHoldsAReferenceAndWasNotRefusedIsB2b  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.
 AToolchainChildThatSetsItsOwnGodebugKeepsTheJunctionSetting  # the junction fallback exists only on Windows
-AValueKindPointeeThatHoldsAReferenceIsB2a  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.
+AValueKindPointeeThatHoldsAReferenceIsRefusedAndNotCounted  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.
 AnAssemblyFirstBoundUnderAnAnonymousTokenLoadsOnceTheClosureIsPreloaded  # anonymous-token impersonation is a Windows capability
 AnEscalationSleepsAboutAMillisecondNotATimerTick  # the escalation's sleep is measured on Windows and macOS; linux keeps Sleep(1), ~1 ms there
 AnUnsafePointerOverManagedStorageIsRefusedByNameAndNotCountedAsB2a  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.

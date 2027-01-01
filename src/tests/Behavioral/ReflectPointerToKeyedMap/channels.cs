@@ -44,7 +44,7 @@ internal static partial void pointers() {
     fmt.Println(known[evalᴛ3], known[evalᴛ5]);
 
     fmt.Println(reflect.PointerTo(reflect.TypeOf((done)default)).Elem().ChanDir(), reflect.TypeOf((ж<relay>)nil).Elem().Elem().ChanDir(),
-        reflect.SliceOf(reflect.TypeOf((feed)default)).Elem().ChanDir(), reflect.TypeOf(ж</*<-*/channel<nint>>.NilBoxOfChan(ChanCargo.Of(GoChanDir.Recv))).Elem());
+        reflect.SliceOf(reflect.TypeOf((feed)default)).Elem().ChanDir(), reflect.TypeOf(global::go.golib.DeclaredType.Of(ж</*<-*/channel<nint>>.NilBoxOfChan(ChanCargo.Of(GoChanDir.Recv)), typeof(ж<global::go.golib.RecvChanᴅ<nint>>))).Elem());
 }
 
 } // end main_package

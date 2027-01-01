@@ -27,13 +27,13 @@ import (
 // this table lists hold real machine code, which golib answers with a managed body: x/sys/cpu's
 // cpuid and xgetbv, whose init runs in every program importing x/sys/cpu (modernc.org/libc does on
 // windows and darwin), so the throwing stub killed that init (sqlite-cs S21,
-// docs/phase4/DESIGN-sqlite-cs-funcptr.md sections 2.3 and 3.7).
+// docs/phase4/DESIGN-sqlite-cs-funcptr.md sections 2.3 and 3.7), and its four arm64 ID-register reads, which the
+// same init makes on linux/arm64 where it cannot read /proc/self/auxv (issue 106).
 //
 // A row names the package, the function and the Go signature its golib body implements. A listed
 // function whose declared signature differs refuses its package (GO2CS2011, refuseAsmForwardSignatures)
 // rather than forward a call golib's body does not answer. Rows are added only for a body that runs on
-// a host go2cs targets: x/sys/cpu's four arm64 ID-register reads, which it reads only on freebsd, keep
-// their stubs, and the conversion names each stub it leaves (GO2CS2012).
+// a host go2cs targets, and the conversion names each stub it leaves (GO2CS2012).
 
 // SAME-PACKAGE SIBLINGS. Some assembly has its exact answer in Go in the same package, under another name, and is
 // unreachable through any tag: zeebo/xxh3's accum_stubs_arm64.go is gated on the architecture alone and sets
@@ -68,6 +68,10 @@ var asmForwardBodies = map[string]asmForwardBody{
 		alias:     "global::go.golib.GoCpu",
 		member:    "Xgetbv",
 	},
+	"golang.org/x/sys/cpu.getisar0":        {signature: "func() uint64", alias: "global::go.golib.GoCpu", member: "Getisar0"},
+	"golang.org/x/sys/cpu.getisar1":        {signature: "func() uint64", alias: "global::go.golib.GoCpu", member: "Getisar1"},
+	"golang.org/x/sys/cpu.getpfr0":         {signature: "func() uint64", alias: "global::go.golib.GoCpu", member: "Getpfr0"},
+	"golang.org/x/sys/cpu.getzfr0":         {signature: "func() uint64", alias: "global::go.golib.GoCpu", member: "Getzfr0"},
 	"github.com/zeebo/xxh3.accumNEON":      {sibling: "accumScalar"},
 	"github.com/zeebo/xxh3.accumBlockNEON": {sibling: "accumBlockScalar"},
 }

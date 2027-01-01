@@ -38,26 +38,12 @@ using static go.main_package;
 // <InterfaceImplementations>
 // </InterfaceImplementations>
 
-// The struct types whose arrays this package holds inline (the go.arrays family), as the converter
-// admitted them: a `GoInlineArrayType` record per named type, a `GoInlineArrayKeys` record with the
-// count and a digest of every admitted type (anonymous ones included), a `GoInlineArrayAnonymous`
-// record per admitted anonymous type, a `GoInlineArraySeed` record per -inline-arrays seed, and a
-// `GoInlineArrays` record naming the rule when it is not the default. A -tests conversion applies the
-// same rule and seeds rather than deciding again, and refuses a production set that admits differently.
-// The section exists only while there is a record to hold.
-// <InlineArrays>
-[assembly: go.golib.GoInlineArrayKeys(2, "91db3b1c3ed61bef")]
-[assembly: go.golib.GoInlineArrayType("header")]
-[assembly: go.golib.GoInlineArrayType("ifreq")]
-// </InlineArrays>
-
 // <ImplicitConversions>
 // </ImplicitConversions>
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(header))]
-[assembly: GoFieldAccess(typeof(ifreq))]
 [assembly: GoFieldAccess(typeof(msghdr))]
 [assembly: GoFieldAccess(typeof(Δrecord))]
 
@@ -69,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ADd2goKClKaCgoKCgu6CgoKUgoKCgpaCgoKmgpKClIKUgoKCgpSCgoKCgoKCgpSCgoKUgoKCgoKCsoKClJSUgoKClIKCgoKWgqI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ADR2goKClKaCgoKCgu6CgoKUgoKCgpaCgoKmgpKClIKUgoKCgpSCgoKCgoKCgpSCgoKUgoKCgoKCooKClJSUgoKClIKCgoKWgqI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -86,9 +72,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct header {}
+    [GoValueClone("body")] internal partial struct header {}
     internal partial struct ifconf {}
-    [GoBoxViews] internal partial struct ifreq {}
+    [GoValueClone("name", "data")] internal partial struct ifreq {}
     internal partial struct iovec {}
     internal partial struct iovec2 {}
     internal partial struct msghdr {}

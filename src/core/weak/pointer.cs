@@ -80,17 +80,14 @@ https://github.com/golang/go/issues instead of relying on this package.
 // references) is kept alive only while the KEY is independently reachable, and references FROM the
 // value TO the key do not count as reachability. So:
 //
-//   - The key is the referent allocation (golib's KeptPointers.KeyOf — the same lifetime question
+//   - The key is the referent allocation (ж<T>.ReferentObject — the same lifetime question
 //     runtime.SetFinalizer already keys on in mfinal.cs, and answered the same way: an element ref
-//     resolves to its backing storage, a field ref to the containing allocation, a standard heap
-//     box to ITSELF, the box being the allocation, and a pointer converted from another, as
-//     `(*byte)(unsafe.Pointer(p))` is, to p's).
+//     resolves to its backing storage, a field ref to the containing allocation, and a standard heap
+//     box to ITSELF, the box being the allocation).
 //   - The value holds the ж<T> boxes strongly, as dictionary keys. That is deliberate: for a FIELD or
 //     ELEMENT pointer the box is a per-expression view that would otherwise die long before the
 //     struct does, and Strong() must keep returning it. The ephemeron makes that safe — the view
-//     strong-references the source, but a value→key edge roots nothing. A pointer whose address was
-//     taken does root it, with the handle that holds its array still, so of a pointer into an array
-//     the dictionary keeps a copy that holds nothing (KeptPointers.Keep), and Strong() copies that.
+//     strong-references the source, but a value→key edge roots nothing.
 //   - The handle holds ONLY a WeakReference. Pointer<T> is reachable from wherever the program puts
 //     it (unique's intern map, for one), so any strong edge from the handle to the referent would
 //     make weak.Pointer keep its value alive — the precise inverse of the package's purpose.
@@ -117,7 +114,6 @@ https://github.com/golang/go/issues instead of relying on this package.
 using System;
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
-using go.golib;
 
 // Hand-owned native replacement of the converted pointer.go output — the converter skips regenerating
 // a file that carries this marker, so a -stdlib reconvert preserves it (see
@@ -241,14 +237,13 @@ public static ж<T> Value<T>(this Pointer<T> p) {
 // values Go promises it will not.
 internal sealed class handle<T>
 {
-    private readonly WeakReference<object> m_ptr;
+    private readonly WeakReference<ж<T>> m_ptr;
 
-    // What the index keeps of the pointer (golib's KeptPointers), alive as long as the referent is.
-    internal handle(object kept) => m_ptr = new WeakReference<object>(kept, trackResurrection: false);
+    internal handle(ж<T> ptr) => m_ptr = new WeakReference<ж<T>>(ptr, trackResurrection: false);
 
     // Null — golib's other spelling of a nil Go pointer, the one `== nil` answers true for — once the
     // referent is gone. Go returns an untyped nil unsafe.Pointer at the same moment.
-    internal ж<T> Strong() => m_ptr.TryGetTarget(out object? kept) ? (ж<T>)KeptPointers.Restore(kept) : default!;
+    internal ж<T> Strong() => m_ptr.TryGetTarget(out ж<T>? ptr) ? ptr : default!;
 
     // Go's `%v` of a Pointer[T] renders the handle's ADDRESS, which is what makes two of them visibly
     // the same or visibly different in a test's failure message. An identity token is the managed
@@ -263,7 +258,7 @@ internal sealed class handle<T>
 // file header for why neither level keeps the referent alive.
 private static class canon<T>
 {
-    internal static readonly ConditionalWeakTable<object, ConcurrentDictionary<object, handle<T>>> perAllocation = new();
+    internal static readonly ConditionalWeakTable<object, ConcurrentDictionary<ж<T>, handle<T>>> perAllocation = new();
 }
 
 // Go's getOrAddWeakHandle: retrieve the canonical handle for this address, creating it if this is the
@@ -271,19 +266,14 @@ private static class canon<T>
 // GetOrAdd may each build a loser that is discarded, which is precisely what Go does when addspecial
 // reports an existing record (it frees its own special and re-reads).
 private static handle<T> canonicalHandle<T>(ж<T> Ꮡptr) {
-    ConcurrentDictionary<object, handle<T>> handles =
-        canon<T>.perAllocation.GetValue(KeptPointers.KeyOf(Ꮡptr), _ => {
+    ConcurrentDictionary<ж<T>, handle<T>> handles =
+        canon<T>.perAllocation.GetValue(Ꮡptr.ReferentObject, _ => {
             // A slice of an array in the object, or a pointer into one, keeps the object, as in Go.
-            ArrayOwners.Tie(Ꮡptr);
-            return new ConcurrentDictionary<object, handle<T>>(KeptPointers.Comparer);
+            global::go.golib.ArrayOwners.Tie(Ꮡptr);
+            return new ConcurrentDictionary<ж<T>, handle<T>>();
         });
 
-    // The handle refers to the very object that the index keeps. Of two that are made at once the index keeps one, with its handle.
-    if (handles.TryGetValue(Ꮡptr, out handle<T>? known))
-        return known;
-
-    object kept = KeptPointers.Keep(Ꮡptr);
-    return handles.GetOrAdd(kept, new handle<T>(kept));
+    return handles.GetOrAdd(Ꮡptr, static ptr => new handle<T>(ptr));
 }
 
 } // end weak_package

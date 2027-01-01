@@ -219,6 +219,7 @@ internal static void main() {
         z.Value = 1;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     foreign();
+    unnamed();
 }
 
 } // end main_package

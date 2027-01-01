@@ -60,7 +60,7 @@ internal static partial void main() {
 
     fmt.Println(new lib.Printers<item, lib.fmtꓸStringerΔshapeDyn<item>>(All: [new printing("1"), new printing("2")]).Print(new item("s")));
     ref var left = ref heap<nint>(2, out var Ꮡleft);
-    fmt.Println(lib.Walk<item, steps, lib.ObjectΔshapeDyn<item>>(new steps(Ꮡleft)));
+    fmt.Println(lib.Walk<item, steps, lib.ObjectΔshapeDyn<item>, lib.NodeΔshapeDyn<steps, item>>(new steps(Ꮡleft)));
 
     var store = lib.NewMem<item, lib.ObjectΔshapeDyn<item>>();
     store.OnAdd(new item("m"));

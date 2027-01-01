@@ -815,11 +815,7 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	}
 	cfg.ParseFile = parseFor(cfg)
 
-	if cfg.Overlay, err = portableLoaderOverlay(options); err != nil {
-		return fmt.Errorf("the module's portable files: %w", err)
-	}
-
-	loaded, err := loadWithPortableFiles(cfg, options, ".")
+	loaded, err := loadPackages(cfg, ".")
 	if err != nil {
 		return fmt.Errorf("load test package variants: %w", err)
 	}
@@ -2185,14 +2181,7 @@ func collectSiblingTestClosure(inputPath string, options Options) {
 		return
 	}
 
-	overlay, err := portableLoaderOverlay(options)
-
-	if err != nil {
-		return
-	}
-
-	loaded, err := loadWithPortableFiles(&packages.Config{
-		Overlay:    overlay,
+	loaded, err := loadPackages(&packages.Config{
 		Mode:       packages.NeedName | packages.NeedImports | packages.NeedDeps | packages.NeedCompiledGoFiles,
 		Dir:        absolute,
 		Tests:      true,
@@ -2200,7 +2189,7 @@ func collectSiblingTestClosure(inputPath string, options Options) {
 		Env: packageTestLoaderEnv(options,
 			fmt.Sprintf("GOOS=%s", targetParts[0]),
 			fmt.Sprintf("GOARCH=%s", targetParts[1])),
-	}, options, ".")
+	}, ".")
 
 	if err != nil {
 		return
@@ -3433,6 +3422,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		seedProductionInterfaceAliases(pkg, productionInfoPath, options)
 		seedProductionDynamicTypeLifts(productionInfoPath, options.recompiledClassQualifier())
 		seedProductionArrayDimsCompanions(productionInfoPath)
+		seedProductionPublicLifts(productionInfoPath)
 	}
 
 	// The EXTERNAL variant additionally inherits the INTERNAL variant's purely-anonymous lifts.
@@ -6812,6 +6802,10 @@ func testRecordInterfaces(testInfoFile string, roots []*packages.Package) []*typ
 		depth, start, argument := 0, -1, ""
 
 		for i, r := range line[open+1 : end] {
+			if opensChannelArrow(line, open+1+i) {
+				continue
+			}
+
 			switch r {
 			case '<':
 				depth++
@@ -12149,17 +12143,16 @@ func compareGoAndConvertedTests(inputPath, outputPath, testProject, packagePath 
 
 	goArgs := oracleTestArgs(options, packagePath, hostFatalSkip)
 
-	// A module converted from its portable files is compared with Go built from the same ones (portableFiles.go).
-	portableOverlayFile, removePortableOverlay, err := portableOracleOverlay(options)
+	// A package converted from its module's portable files is compared with Go built from the same ones.
+	portableOverlay, removePortableOverlay, err := portableOracleOverlay()
+	defer removePortableOverlay()
 
 	if err != nil {
 		return err
 	}
 
-	defer removePortableOverlay()
-
-	if portableOverlayFile != "" {
-		goArgs = slices.Insert(goArgs, 1, "-overlay", portableOverlayFile)
+	if portableOverlay != "" {
+		goArgs = slices.Insert(goArgs, 1, "-overlay", portableOverlay)
 	}
 
 	goOutput, goErr := runCommandWithTimeoutEnv(testChildTimeout(options), inputPath, oracleOptions(options), cgoOracleEnv(options), "go", goArgs...)

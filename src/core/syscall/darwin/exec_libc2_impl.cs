@@ -562,23 +562,19 @@ public static error /*err*/ Exec(@string argv0, slice<@string> argv, slice<@stri
         // The new image starts with the signals ignored that Go's would: exec resets a caught signal and keeps an
         // ignored one, and the CLR ignores SIGPIPE.
         Errno err1 = (Errno)(uintptr)Δruntime.signal_spawn(onlyIgnoredHere => {
-            var changed = new System.Collections.Generic.List<(int sig, (ulong handler, uint32 mask, int32 flags) action)>();
             for (int sig = 1; sig <= 31; sig++) {
                 if ((onlyIgnoredHere >> sig & 1) != 0) {
-                    changed.Add((sig, Δruntime.GoSigactionQuery(sig)));
                     // A handler that does nothing, C's abs, and not the default: until execve the rest of the program goes
-                    // on, and a write to a closed pipe would end it there. execve resets a caught signal.
-                    Δruntime.GoSigactionInstall(sig, (ulong)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "abs"), 0, SA_RESTARTʟ);
+                    // on, and a write to a closed pipe would end it there. execve resets a caught signal. The handler stays when
+                    // execve fails: to a program it is the same as "ignored", and to change it back can end the program
+                    // (signal_spawn).
+                    Δruntime.GoSigactionInstall(sig, (ulong)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "abs"), 0, SA_RESTARTʟ | SA_ONSTACKʟ);
                 }
             }
             int rc = execve(argv0ʋ, argvʋ, envvʋ);
             // Reached only when execve FAILED -- on success this process is already gone, and the
             // finally below never runs, which is correct: the image that owned the memory is gone too.
-            int errno = rc < 0 ? Marshal.GetLastPInvokeError() : 0;
-            foreach (var (sig, action) in changed) {
-                Δruntime.GoSigactionInstall(sig, action.handler, action.mask, action.flags);
-            }
-            return errno;
+            return rc < 0 ? Marshal.GetLastPInvokeError() : 0;
         });
         runtime_AfterExec();
         return err1;
@@ -661,6 +657,7 @@ internal const short POSIX_SPAWN_SETSIGMASK = 0x0008;
 internal const short POSIX_SPAWN_SETSID = 0x0400;
 internal const int SIG_BLOCK = 1;
 internal const int SA_RESTARTʟ = 2;
+internal const int SA_ONSTACKʟ = 1; // on the thread's signal stack: a write near the end of its own has no room for a signal
 internal const int SIG_SETMASK = 3;
 
 private const string libSystemB = "/usr/lib/libSystem.B.dylib";

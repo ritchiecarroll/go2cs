@@ -136,17 +136,17 @@ partial class dirtyᴛCloneableMap {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static CloneableMap<K, V> Clone<K, V>(this CloneableMap<K, V> m) => dirty_package.Clone⁔<K, V>(m);
 }
 partial class dirtyᴛHolder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static U Copy<T, U, TΔCloneable>(this Holder<T, U, TΔCloneable> h) where TΔCloneable : struct, CloneableΔshape<T, U> => dirty_package.Copy⁔<T, U, TΔCloneable>(h);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static U Copy<T, U, TΔCloneable>(this Holder<T, U, TΔCloneable> h) where TΔCloneable : struct, CloneableΔshape<T, U> => dirty_package.Copy⁔<T, U, TΔCloneable>(h);
 }
 partial class dirtyᴛList {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<E> Clone<E>(this List<E> l) => dirty_package.Clone⁔<E>(l);
 }
 partial class dirtyᴛMap {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (V, bool) Get<K, V, VΔCloneable>(this ref Map<K, V, VΔCloneable> d, K k) where VΔCloneable : struct, CloneableΔshape<V, V> => dirty_package.Get⁔<K, V, VΔCloneable>(ref d, k);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Change<K, V, VΔCloneable>(this ref Map<K, V, VΔCloneable> d, K k, Action<V> apply) where VΔCloneable : struct, CloneableΔshape<V, V> => dirty_package.Change⁔<K, V, VΔCloneable>(ref d, k, apply);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Change<K, V, VΔCloneable>(this ref Map<K, V, VΔCloneable> d, K k, Action<V> apply) where VΔCloneable : struct, CloneableΔshape<V, V> => dirty_package.Change⁔<K, V, VΔCloneable>(ref d, k, apply);
 }
 partial class dirtyᴛMarked {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name<T, U, TΔMarker>(this Marked<T, U, TΔMarker> m) where TΔMarker : struct, MarkerΔshape<T, U> => dirty_package.Name⁔<T, U, TΔMarker>(m);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Name<T, U, TΔMarker>(this Marked<T, U, TΔMarker> m) where TΔMarker : struct, MarkerΔshape<T, U> => dirty_package.Name⁔<T, U, TΔMarker>(m);
 }
 partial class dirtyᴛTag {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this Tag t) => dirty_package.Name⁔(t);

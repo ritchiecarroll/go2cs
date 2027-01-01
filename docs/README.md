@@ -18,12 +18,16 @@ Functions written in assembly and parts of cgo do not convert, and some modules 
 
 [![golib NuGet package](https://img.shields.io/nuget/dt/go.lib?label=go.lib%20NuGet%20package)](https://www.nuget.org/packages/go.lib) [![go2cs dotnet tool](https://img.shields.io/nuget/dt/go2cs?label=go2cs%20dotnet%20tool)](https://www.nuget.org/packages/go2cs)
 
+### The go2cs Playground
+
+Write some Go, read the C# it becomes, and run both side by side: [play.go2cs.net](https://play.go2cs.net)
+
 ## What runs with it
 
 Each of these is Go code, converted with no change to the C#, and compared with Go:
 
-* **Whole programs:** [hugo, the Caddy web server and etcd](news/release-1-26-12-1.md#converting-and-testing-modules).
-  (etcd: with [a smaller database limit](KnownIssues.md#mapping-over-2-gb).)
+* **Whole programs:** [hugo, the Caddy web server and etcd](news/release-1-26-12-1.md#converting-and-testing-modules)
+  (etcd: with [smaller db limit](KnownIssues.md#mapping-over-2-gb)).
 * **Microsoft's TypeScript compiler:** [it type-checks TypeScript's own test files](https://github.com/ritchiecarroll/typescript-go-cs).
 * **SQLite, twice:** [from C to Go to C#](https://github.com/ritchiecarroll/sqlite-cs), and
   [the C library through a Go driver](https://github.com/ritchiecarroll/go-sqlite3-cs).
@@ -135,26 +139,25 @@ internal static void main() {
 
 Why `heap` and `Ꮡwg`? [What the C# shows that Go does for you](Features.md#what-the-c-shows-that-go-does-for-you).
 
-More of it: [files of the Go standard library beside their Go](Features.md#real-standard-library-conversions-side-by-side).
-
 ## 📰 NEWS
 
 <!-- The date and the anchor are those of the NEWS.md entry. This block quotes no roster figure (check-roster-format 2e). -->
-**December 28, 2026, NuGet 1.26.12.2:** a small release that repairs three faults of 1.26.12.1, and more programs that ran and gave
-another answer than Go. [What is new, and how to upgrade](NEWS.md#december-28-2026--a-small-release-repairs-three-faults-of-126121-and-more-wrong-results-that-gave-no-error).
+**December 31, 2026, NuGet 1.26.12.3:** modules convert faster, log lines name the right place, and many more programs match Go.
+[What is new, and how to update](news/release-1-26-12-3.md).
 
 **➡ All announcements can be found in the [go2cs News Archive](NEWS.md).**
 
 ## Where to go from here
 
-* See Go and its C# side by side, live, and change the Go: the [Tour of go2cs](https://github.com/ritchiecarroll/go2cs/blob/master/src/tour/README.md)
+* Local Go Tour with C# side-by-side: the [Tour of go2cs](https://github.com/ritchiecarroll/go2cs/blob/master/src/tour/README.md)
 * <a id="usage"></a>Every option of the converter: [Command line](CommandLine.md)
 * Call converted Go from C#: [Consuming converted Go](ConsumingGoFromCSharp.md)
-* How Go maps to C#: [Conversion Strategies](ConversionStrategies.md), and [which Go features are supported](GoFeatureSupport.md)
+* How Go maps to C#: [Conversion Strategies](ConversionStrategies.md) and [supported Go features](GoFeatureSupport.md)
 * Make it faster, or smaller: [Tuning](Tuning.md)
-* Packages: [the standard library](https://www.nuget.org/packages?q=go2cs%20ritchiecarroll) and [Go modules](https://nugetgo.net), with [their tests](ValidatedModules.md)
+* Packages on NuGet: [The Standard Library](https://www.nuget.org/packages?q=go2cs%20ritchiecarroll) and [mapped Go modules](https://nugetgo.net)
+* Validated Modules: [Test results](ValidatedModules.md) and [popular module testing](PopularModules.md)
 * <a id="status"></a>Where the project stands: the [Roadmap](Roadmap.md)
-* <a id="try-it-yourself--validate-a-converted-test-suite"></a>Check it yourself: [run Go's own tests in C#](BuildingGo2cs.md#validate-a-converted-test-suite)
+* <a id="try-it-yourself--validate-a-converted-test-suite"></a>Check it yourself: [Run Go's own tests in C#](BuildingGo2cs.md#validate-a-converted-test-suite)
 * Work on go2cs: [Building it from source](BuildingGo2cs.md)
 
 ## Frequently asked questions

@@ -1494,6 +1494,8 @@ func writeThirdPartyModuleSummaryWith(moduleDir string, modulePath string, unval
 
 	fmt.Fprintf(&page, "\n**Total: %d matched · %d disclosed** across %d package(s).\n", totalMatched, totalDisclosed, len(rows))
 
+	page.WriteString(portableModuleSection())
+
 	// A tested package that did not validate has no row above, so the summary says so outright rather than leaving
 	// the row absent (COORD ruling 2026-10-13, the go-cmp dry run). nugetgo-pack.ps1 refuses to pack one.
 	if len(unvalidated) > 0 {

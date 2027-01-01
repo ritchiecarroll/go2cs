@@ -367,6 +367,9 @@ public class ImplementGenerator : ISourceGenerator
                 continue;
             }
 
+            ITypeSymbol[]? interfaceTypeArguments = attributeSyntax.GetRecordTypeArguments(syntaxContext, "InterfaceTypeArguments");
+            ITypeSymbol[]? structTypeArguments = attributeSyntax.GetRecordTypeArguments(syntaxContext, "StructTypeArguments");
+
             string structName = structType.GetFullTypeName();
             // The fully qualified display string, never GetFullTypeName: its generic arm renders
             // `Name<args>` without the containing class, which resolves only while the adapter's host
@@ -496,7 +499,9 @@ public class ImplementGenerator : ISourceGenerator
             // `ж<gval<V>>`, which is what the cast site names. A VALUE record takes the value adapter instead, generic the
             // same way (`gvalᴠlocalIfaceSecond_getter<K, V>` holding a `gval<V>` copy): a partial of the type cannot
             // implement an interface over a parameter the type does not have.
-            INamedTypeSymbol? widerInterfaceDefinition = null;
+            bool holdsConstructedType = false;
+            string widerTypeParameters = "";
+            string widerConstraintClause = "";
 
             if (structType is INamedTypeSymbol { IsGenericType: true } narrowerDefinition &&
                 (narrowerDefinition.TypeKind == TypeKind.Struct || !pointer && narrowerDefinition.TypeKind == TypeKind.Delegate) &&
@@ -507,7 +512,8 @@ public class ImplementGenerator : ISourceGenerator
                 TargetArgumentPositions(arguments, widerDefinition.TypeParameters.Length, narrowerDefinition.TypeParameters.Length) is { } targetPositions)
             {
                 structType = narrowerDefinition.Construct(targetPositions.Select(position => (ITypeSymbol)widerDefinition.TypeParameters[position]).ToArray());
-                widerInterfaceDefinition = widerDefinition;
+                holdsConstructedType = true;
+                (widerTypeParameters, widerConstraintClause) = TypeParameterList(widerDefinition.TypeParameters);
             }
 
             // A type with NO type parameters against a generic interface's definition, `GoImplement(typeof(None),
@@ -519,7 +525,76 @@ public class ImplementGenerator : ISourceGenerator
                 interfaceType is INamedTypeSymbol { IsGenericType: true } openInterfaceDefinition &&
                 SymbolEqualityComparer.Default.Equals(openInterfaceDefinition, openInterfaceDefinition.OriginalDefinition))
             {
-                widerInterfaceDefinition = openInterfaceDefinition;
+                holdsConstructedType = true;
+                (widerTypeParameters, widerConstraintClause) = TypeParameterList(openInterfaceDefinition.TypeParameters);
+            }
+
+            // A record that writes out the arguments of the interface, of the type, or of both (InterfaceTypeArguments,
+            // StructTypeArguments; the converter's parameterizedInterfaceAdapter): those that the methods of the two settle, `Get() int` behind
+            // `getter[K, int]` and `pair[A, string]` behind `Name() string`, a placeholder for each parameter of the type that stays
+            // open, and one past the type's own for each of the interface's. With nothing settled of the type's and
+            // nothing open of the interface's it is the pair of the two definitions, `f_wrap<T, K> : keyed<K>`. Otherwise the
+            // adapter is generic over the open ones: `oneᴠgetter<K> : getter<K, nint>`, `SomeᴠOption<V, T> : Option<T>` holding
+            // a `Some<V>`, `pairᴠnamer<A> : namer` holding a `pair<A, @string>`. An open one of the interface that has the name of a
+            // parameter of the type is renamed in the adapter.
+            if ((interfaceTypeArguments is not null || structTypeArguments is not null) && structType is INamedTypeSymbol writtenStruct &&
+                (structTypeArguments?.Length ?? writtenStruct.TypeParameters.Length) == writtenStruct.TypeParameters.Length &&
+                (interfaceTypeArguments is null || interfaceType is INamedTypeSymbol { IsGenericType: true } generic && generic.TypeParameters.Length == interfaceTypeArguments.Length))
+            {
+                ImmutableArray<ITypeParameterSymbol> structParameters = writtenStruct.TypeParameters;
+                List<ITypeParameterSymbol> ownParameters = structParameters.Where((_, i) => structTypeArguments is null || PlaceholderPosition(structTypeArguments[i]) == i).ToList();
+                List<ITypeParameterSymbol> openParameters = [];
+                List<(string name, string openName)> renamed = [];
+                List<ITypeSymbol> placed = [..structParameters];
+
+                for (int i = 0; i < interfaceTypeArguments?.Length; i++)
+                {
+                    if (PlaceholderPosition(interfaceTypeArguments[i]) != placed.Count)
+                        continue;
+
+                    ITypeParameterSymbol openParameter = ((INamedTypeSymbol)interfaceType).TypeParameters[i];
+                    openParameters.Add(openParameter);
+
+                    if (ownParameters.All(parameter => parameter.Name != openParameter.Name))
+                    {
+                        placed.Add(openParameter);
+                        continue;
+                    }
+
+                    renamed.Add((openParameter.Name, $"{openParameter.Name}{TempVarMarker}{i + 1}"));
+                    placed.Add(context.Compilation.CreateErrorTypeSymbol(null, renamed[^1].openName, 0));
+                }
+
+                if (interfaceTypeArguments is not null)
+                {
+                    interfaceType = ((INamedTypeSymbol)interfaceType).OriginalDefinition.Construct(interfaceTypeArguments.Select(argument =>
+                        ReplaceTypeParameterPlaceholders(context.Compilation, argument, placed)).ToArray());
+
+                    interfaceName = interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                }
+
+                if (structTypeArguments is not null)
+                {
+                    structType = writtenStruct.OriginalDefinition.Construct(structTypeArguments.Select(argument =>
+                        ReplaceTypeParameterPlaceholders(context.Compilation, argument, placed)).ToArray());
+                }
+
+                if (structTypeArguments is not null || openParameters.Count > 0)
+                {
+                    holdsConstructedType = true;
+
+                    (string ownList, string ownConstraints) = TypeParameterList(ownParameters);
+                    (string openList, string openConstraints) = TypeParameterList(openParameters);
+
+                    foreach ((string name, string openName) in renamed)
+                    {
+                        openList = System.Text.RegularExpressions.Regex.Replace(openList, $@"\b{name}\b", openName);
+                        openConstraints = System.Text.RegularExpressions.Regex.Replace(openConstraints, $@"\b{name}\b", openName);
+                    }
+
+                    widerTypeParameters = ownParameters.Count == 0 ? openList : openParameters.Count == 0 ? ownList : $"{ownList[..^1]}, {openList[1..]}";
+                    widerConstraintClause = ownConstraints + openConstraints;
+                }
             }
 
             if (structType.TypeKind == TypeKind.Interface)
@@ -1774,7 +1849,8 @@ public class ImplementGenerator : ISourceGenerator
                     {
                         string simpleName = method.ForwardMemberName(GetSimpleName(method.Name));
 
-                        if (forwardReceivers.ContainsKey(simpleName))
+                        // The converter's record says which one Go calls (ForeignPromotions).
+                        if (forwardReceivers.ContainsKey(simpleName) || method.ForeignPromotion is not null)
                             continue;
 
                         string? foreignPath = ForeignInstanceMemberPath(walkType, GetSimpleName(method.Name).TrimStart('@'), syntaxContext.SemanticModel.Compilation.Assembly, out string? rival);
@@ -1853,7 +1929,20 @@ public class ImplementGenerator : ISourceGenerator
 
                 if (structType is INamedTypeSymbol { IsGenericType: true } genericStructType)
                 {
-                    if (foreignStruct && SymbolEqualityComparer.Default.Equals(genericStructType, genericStructType.OriginalDefinition))
+                    if (holdsConstructedType)
+                    {
+                        // An interface over more parameters than the type (TargetArguments, InterfaceTypeArguments): ONE adapter
+                        // over them, wrapping the type constructed from them.
+                        if (!emittedGenericPointerAdapters.Add($"wider|{genericStructType.ToDisplayString()}|{interfaceName}"))
+                            continue;
+
+                        adapterBaseName = genericStructType.Name;
+                        localClosedStructName = genericStructType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                        foreignClosedStructName = foreignStruct ? localClosedStructName : null;
+                        adapterTypeParameters = widerTypeParameters;
+                        adapterConstraintClause = widerConstraintClause;
+                    }
+                    else if (foreignStruct && SymbolEqualityComparer.Default.Equals(genericStructType, genericStructType.OriginalDefinition))
                     {
                         // A FOREIGN generic's DEFINITION: the converter recorded the open typeof form
                         // (`GoImplement(typeof(Expected<>), typeof(Field), Pointer = true)`) because every
@@ -1891,18 +1980,6 @@ public class ImplementGenerator : ISourceGenerator
                         // helper so every existing caller of GetFullTypeName stays byte-identical.
                         foreignClosedStructName = GlobalQualify(genericStructType.ToDisplayString());
                     }
-                    else if (widerInterfaceDefinition is not null)
-                    {
-                        // An interface over more parameters than the type (TargetArguments above): ONE adapter over the
-                        // interface's parameters, wrapping the type constructed from them.
-                        if (!emittedGenericPointerAdapters.Add($"wider|{genericStructType.ToDisplayString()}|{interfaceName}"))
-                            continue;
-
-                        adapterBaseName = genericStructType.Name;
-                        localClosedStructName = genericStructType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-                        adapterTypeParameters = $"<{string.Join(", ", widerInterfaceDefinition.TypeParameters.Select(typeParameter => typeParameter.Name))}>";
-                        adapterConstraintClause = GetGenericConstraintClause(widerInterfaceDefinition.TypeParameters);
-                    }
                     else if (closed)
                     {
                         // A LOCAL generic's CLOSED CARRIER: a non-generic adapter over the one
@@ -1925,15 +2002,15 @@ public class ImplementGenerator : ISourceGenerator
                         adapterConstraintClause = GetGenericConstraintClause(genericStructType.TypeParameters);
                     }
                 }
-                else if (widerInterfaceDefinition is not null)
+                else if (holdsConstructedType)
                 {
                     // A type with no type parameters behind a generic interface: one adapter over the interface's own.
                     if (!emittedGenericPointerAdapters.Add($"wider|{structType.ToDisplayString()}|{interfaceName}"))
                         continue;
 
                     localClosedStructName = structType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-                    adapterTypeParameters = $"<{string.Join(", ", widerInterfaceDefinition.TypeParameters.Select(typeParameter => typeParameter.Name))}>";
-                    adapterConstraintClause = GetGenericConstraintClause(widerInterfaceDefinition.TypeParameters);
+                    adapterTypeParameters = widerTypeParameters;
+                    adapterConstraintClause = widerConstraintClause;
                 }
                 else if (!emittedPointerPairs.Add($"{structType.ToDisplayString()}|{interfaceType.ToDisplayString()}|{ordinal}"))
                 {
@@ -2101,6 +2178,11 @@ public class ImplementGenerator : ISourceGenerator
                     UsingStatements = WithEmbedNamespaces(usingStatements, structType, packageNamespace)
                 };
 
+                // The package's own C# may add a part to its adapter, as reflect does to rtypeжType. It needs the keyword
+                // without the twins too (CS0260).
+                if (adapterTemplate.PartialKeyword.Length == 0 && DeclaresPart(context.Compilation, adapterTemplate))
+                    adapterTemplate.PartialKeyword = "partial ";
+
                 string adapterSource = adapterTemplate.Generate();
 
                 string? registration = adapterTemplate.Registers ? $"{adapterTemplate.AdapterName}.{TempVarMarker}RegisterAdapter();" : null;
@@ -2151,7 +2233,7 @@ public class ImplementGenerator : ISourceGenerator
             // bind on the wrapped copy. A CLOSED CARRIER pair (see `closed` above) takes it too:
             // its partial could only extend the OPEN definition, which is the defect the carrier
             // exists for, so it never reaches the open-definition fold below.
-            if (structType.TypeKind == TypeKind.Delegate || closed || widerInterfaceDefinition is not null ||
+            if (structType.TypeKind == TypeKind.Delegate || closed || holdsConstructedType ||
                 (structDecl is null && !SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly)))
             {
                 // A GENERIC wrapped type is named and spelled from the SYMBOL, never from structName:
@@ -2177,15 +2259,15 @@ public class ImplementGenerator : ISourceGenerator
                 // A FOREIGN generic STRUCT's DEFINITION record takes the same generic class: the converter writes it for a
                 // conversion inside a generic function to a generic interface over the struct's own parameters, which the
                 // definition-record arm above constructs (`cache_HandlerFuncsᴠHandler<T, TΔObject> : Handler<T, TΔObject>`).
-                // A WIDER record (TargetArguments, see widerInterfaceDefinition) takes ONE class over the interface's
+                // A WIDER record (TargetArguments, see holdsConstructedType) takes ONE class over the interface's
                 // parameters, holding the type constructed from them.
-                if (widerInterfaceDefinition is not null)
+                if (holdsConstructedType)
                 {
                     if (!emittedGenericValueImpls.Add($"wider|{structType.ToDisplayString()}|{interfaceName}"))
                         continue;
 
-                    valueTypeParameters = $"<{string.Join(", ", widerInterfaceDefinition.TypeParameters.Select(typeParameter => typeParameter.Name))}>";
-                    valueConstraintClause = GetGenericConstraintClause(widerInterfaceDefinition.TypeParameters);
+                    valueTypeParameters = widerTypeParameters;
+                    valueConstraintClause = widerConstraintClause;
                 }
                 else if (genericValueTarget is not null && !closed &&
                     (structType.TypeKind == TypeKind.Delegate && SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly) ||
@@ -2291,9 +2373,9 @@ public class ImplementGenerator : ISourceGenerator
                             valueByRefReceivers.Add(valueSimpleName);
 
                         // A struct of this assembly takes a value adapter behind an interface over parameters it does not have
-                        // (widerInterfaceDefinition) or as a closed carrier, and it may promote the method: `type Empty
+                        // (holdsConstructedType) or as a closed carrier, and it may promote the method: `type Empty
                         // struct{ None }`, `type outer[T any] struct{ box[T] }`.
-                        if ((widerInterfaceDefinition is not null || closed) && structDecl is not null &&
+                        if ((holdsConstructedType || closed) && structDecl is not null &&
                             !receiverKinds.ContainsKey(valueMethod.ForwardMemberName(valueSimpleName).TrimStart('@')))
                             valueLocalPromotions.Add(valueSimpleName);
                     }
@@ -2599,6 +2681,17 @@ public class ImplementGenerator : ISourceGenerator
         }
     }
 
+    /// <summary>
+    /// Whether the package's own C# declares a type with the adapter's name, which can only be another part of it.
+    /// </summary>
+    private static bool DeclaresPart(Compilation compilation, AdapterImplTemplate adapter)
+    {
+        string packageClass = $"{adapter.PackageNamespace.Replace("@", "")}.{adapter.PackageName}{PackageSuffix}";
+        int arity = adapter.TypeParameters.Length == 0 ? 0 : adapter.TypeParameters.Split(',').Length;
+
+        return compilation.Assembly.GetTypeByMetadataName(packageClass)?.GetTypeMembers(adapter.AdapterName, arity).Length > 0;
+    }
+
     // The registrations of a package class's pointer adapters (each adapter's own ᴛRegisterAdapter), called from ONE
     // method its module initializer defers to golib's first adapter lookup that misses (DeferredRegistration), where a
     // module initializer per adapter compiled each one at startup.
@@ -2877,11 +2970,11 @@ public class ImplementGenerator : ISourceGenerator
         return $"{container.Substring(0, container.Length - PackageSuffix.Length)}_";
     }
 
-    // The receiver a pointer adapter passes to a value method its struct declares: golib's ValueMethodRecv returns the
+    // The receiver a pointer adapter or a constraint proxy passes to a value method its type declares: golib's ValueMethodRecv returns the
     // box, and raises Go's panicwrap text, "value method pkg.T.M called using nil *T pointer", for a nil one. The name
     // is the metadata one, without a C# keyword's `@`, which is how golib finds the method's Go name.
-    private static string ValueMethodRecvCall(string methodName) =>
-        $"global::go.GoReflect.ValueMethodRecv(m_box, \"{GetUnsanitizedIdentifier(methodName)}\")";
+    private static string ValueMethodRecvCall(string methodName, string box = "m_box") =>
+        $"global::go.GoReflect.ValueMethodRecv({box}, \"{GetUnsanitizedIdentifier(methodName)}\")";
 
     /// <summary>
     /// Decides whether a foreign package-class extension's FIRST parameter names the struct under
@@ -3318,7 +3411,8 @@ public class ImplementGenerator : ISourceGenerator
 
     // What a constraint proxy's forwarder calls member on: the box, whose extension methods are the element's Go methods,
     // or the interface value the element embeds where Go promotes member from there (`type embI struct{ namer }`), which
-    // the box has no method for. The pointer adapter goes to the same field.
+    // the box has no method for. The pointer adapter goes to the same field. A value method the element declares takes the
+    // box golib's ValueMethodRecv has checked, as in that adapter: a nil one raises the text of Go's (*T).M wrapper.
     private static string ProxyReceiver(Compilation compilation, ITypeSymbol elementType, IMethodSymbol member, string box)
     {
         if (elementType is not INamedTypeSymbol element)
@@ -3336,20 +3430,22 @@ public class ImplementGenerator : ISourceGenerator
                 path = null;
         }
 
-        return path is null ? box : $"{box}.Value.{path}";
+        if (path is not null)
+            return $"{box}.Value.{path}";
+
+        return GoMethodHosts.DeclaresValueMethod(element, member.Name) ? ValueMethodRecvCall(member.Name, box) : box;
     }
 
     // The interface of a constraint-proxy record with each of golib's placeholder types (`GoTypeParameter0`, which a typeof
     // argument can name where it cannot name the element's own parameter) replaced by the parameter at its position.
-    private static ITypeSymbol ReplaceTypeParameterPlaceholders(Compilation compilation, ITypeSymbol type, ImmutableArray<ITypeParameterSymbol> parameters)
+    private static ITypeSymbol ReplaceTypeParameterPlaceholders(Compilation compilation, ITypeSymbol type, IReadOnlyList<ITypeSymbol> parameters)
     {
         switch (type)
         {
             case INamedTypeSymbol { IsGenericType: true } named:
                 return named.OriginalDefinition.Construct(named.TypeArguments.Select(argument => ReplaceTypeParameterPlaceholders(compilation, argument, parameters)).ToArray());
 
-            case INamedTypeSymbol { TypeKind: TypeKind.Struct } named when named.Name.StartsWith(TypeParameterPlaceholder, StringComparison.Ordinal) &&
-                named.ContainingNamespace?.ToDisplayString() == $"{Namespace}.golib" && int.TryParse(named.Name[TypeParameterPlaceholder.Length..], out int position) && position < parameters.Length:
+            case INamedTypeSymbol named when PlaceholderPosition(named) is var position and >= 0 && position < parameters.Count:
                 return parameters[position];
 
             case IArrayTypeSymbol array:
@@ -3359,6 +3455,15 @@ public class ImplementGenerator : ISourceGenerator
                 return type;
         }
     }
+
+    // A declaration's type-parameter list, `<K, V>`, and its constraint clauses.
+    private static (string list, string constraints) TypeParameterList(IEnumerable<ITypeParameterSymbol> parameters) =>
+        ($"<{string.Join(", ", parameters.Select(parameter => parameter.Name))}>", GetGenericConstraintClause(parameters));
+
+    // The N of golib's `GoTypeParameterN`, or -1 for any other type.
+    private static int PlaceholderPosition(ITypeSymbol type) => type is INamedTypeSymbol { TypeKind: TypeKind.Struct } named &&
+        named.Name.StartsWith(TypeParameterPlaceholder, StringComparison.Ordinal) && named.ContainingNamespace?.ToDisplayString() == $"{Namespace}.golib" &&
+        int.TryParse(named.Name[TypeParameterPlaceholder.Length..], out int position) ? position : -1;
 
     // golib's placeholders are `GoTypeParameter0`, `GoTypeParameter1` and so on. MUST match the converter's proxyTypeParameterPlaceholder.
     private const string TypeParameterPlaceholder = "GoTypeParameter";
@@ -4130,7 +4235,8 @@ public class ImplementGenerator : ISourceGenerator
         {
             string name = GetSimpleName(method.Name).TrimStart('@');
 
-            if (paths.ContainsKey(name))
+            // The converter's record says which one Go calls (ForeignPromotions).
+            if (paths.ContainsKey(name) || method.ForeignPromotion is not null)
                 continue;
 
             string? path = ForeignInstanceMemberPath(structType, name, current, out string? rival);

@@ -67,7 +67,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("Pair")] internal partial struct group {}
+    [GoValueClone("Pair")] [GoMemberRecord("Pair", GoMemberFact.Descriptor, typeof(array<global::go.golib.RecvChanᴅ<nint>>))] internal partial struct group {}
     internal partial struct hidden {}
     internal partial struct holder {}
     internal partial struct nested {}
@@ -76,7 +76,7 @@ public static partial class main_package
     internal partial struct sender {}
     internal partial struct sink {}
     internal partial struct source {}
-    [GoValueClone("Pair")] internal partial struct tables {}
+    [GoValueClone("Pair")] [GoMemberRecord("List", GoMemberFact.Descriptor, typeof(slice<global::go.golib.RecvChanᴅ<nint>>))] [GoMemberRecord("By", GoMemberFact.Descriptor, typeof(map<@string, global::go.golib.SendChanᴅ<nint>>))] [GoMemberRecord("Pair", GoMemberFact.Descriptor, typeof(array<global::go.golib.RecvChanᴅ<nint>>))] internal partial struct tables {}
     public partial struct closer {}
     public partial struct watcher {}
     // </TypeAccessibility>

@@ -121,9 +121,9 @@ partial class libᴛGuard {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Reset(this ж<Guard> Ꮡg) => lib_package.Reset⁔(Ꮡg);
 }
 partial class libᴛHook {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Fire(this Hook h) => lib_package.Fire⁔(h);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void FirePtr(this ж<Hook> Ꮡh) => lib_package.FirePtr⁔(Ꮡh);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool With(this Hook h, @string s) => lib_package.With⁔(h, s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Fire(this Hook h) => lib_package.Fire⁔(h);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void FirePtr(this ж<Hook> Ꮡh) => lib_package.FirePtr⁔(Ꮡh);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool With(this Hook h, @string s) => lib_package.With⁔(h, s);
 }
 partial class libᴛHooks {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Run(this Hooks h) => lib_package.Run⁔(h);

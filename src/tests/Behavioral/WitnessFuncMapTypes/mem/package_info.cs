@@ -128,26 +128,26 @@ public static partial class mem_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class memᴛInts {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint, error) Decode(this ref Ints c, Func<nint, io.Reader, (nint, error)> fn) => mem_package.Decode⁔(ref c, fn);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static (nint, error) Decode(this ref Ints c, Func<nint, io.Reader, (nint, error)> fn) => mem_package.Decode⁔(ref c, fn);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static map<@string, Func<slice<nint>, io.Writer, nint>> All(this ж<Ints> Ꮡc) => mem_package.All⁔(Ꮡc);
 }
 partial class memᴛMem {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static io.Reader reader(this ref Mem m) => mem_package.reader⁔(ref m);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Mem m) => mem_package.Name⁔(ref m);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Save(this ref Mem m, io.Reader rd) => mem_package.Save⁔(ref m, rd);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Load(this ref Mem m, nint offset, Func<io.Reader, error> fn) => mem_package.Load⁔(ref m, offset, fn);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error LoadNamed(this ref Mem m, store.LoadFunc fn) => mem_package.LoadNamed⁔(ref m, fn);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error List(this ref Mem m, Func<store.Info, error> fn) => mem_package.List⁔(ref m, fn);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static error Load(this ref Mem m, nint offset, Func<io.Reader, error> fn) => mem_package.Load⁔(ref m, offset, fn);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static error LoadNamed(this ref Mem m, store.LoadFunc fn) => mem_package.LoadNamed⁔(ref m, fn);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static error List(this ref Mem m, Func<store.Info, error> fn) => mem_package.List⁔(ref m, fn);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Func<(io.Reader, error)> Open(this ж<Mem> Ꮡm) => mem_package.Open⁔(Ꮡm);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static map<@string, io.Reader> Parts(this ref Mem m) => mem_package.Parts⁔(ref m);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<Func<io.Reader, time.Duration, (int64, error)>> Hooks(this ref Mem m) => mem_package.Hooks⁔(ref m);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Each(this ref Mem m, Funcꓸꓸꓸ<io.Reader, nint> fn) => mem_package.Each⁔(ref m, fn);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Each(this ref Mem m, Funcꓸꓸꓸ<io.Reader, nint> fn) => mem_package.Each⁔(ref m, fn);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static map<@string, Func<io.Reader, error>> Handlers(this ж<Mem> Ꮡm) => mem_package.Handlers⁔(Ꮡm);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Visit(this ref Mem m, Func<map<@string, io.Reader>, map<time.Duration, nint>, nint> fn) => mem_package.Visit⁔(ref m, fn);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Files(this ref Mem m, Func<fs.File, io.Reader, fs.FileMode, @string> fn) => mem_package.Files⁔(ref m, fn);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Stat(this ref Mem m, Func<@string, fs.FileInfo, bool> fn) => mem_package.Stat⁔(ref m, fn);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static int64 Size(this ref Mem m, fs.FileInfo info) => mem_package.Size⁔(ref m, info);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static int32 Peek(this ref Mem m, unsafe_package.Pointer p, Funcꓸꓸꓸ<unsafe_package.Pointer, map<@string, unsafe_package.Pointer>> fn) => mem_package.Peek⁔(ref m, p, fn);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Visit(this ref Mem m, Func<map<@string, io.Reader>, map<time.Duration, nint>, nint> fn) => mem_package.Visit⁔(ref m, fn);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Files(this ref Mem m, Func<fs.File, io.Reader, fs.FileMode, @string> fn) => mem_package.Files⁔(ref m, fn);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool Stat(this ref Mem m, Func<@string, fs.FileInfo, bool> fn) => mem_package.Stat⁔(ref m, fn);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static int64 Size(this ref Mem m, fs.FileInfo info) => mem_package.Size⁔(ref m, info);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static int32 Peek(this ref Mem m, unsafe_package.Pointer p, Funcꓸꓸꓸ<unsafe_package.Pointer, map<@string, unsafe_package.Pointer>> fn) => mem_package.Peek⁔(ref m, p, fn);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<store.Info> Nest(this ref Mem m, Func<Func<store.Info, slice<store.Info>>, map<@string, fs.FileMode>, slice<fs.FileMode>, Func<store.Info>> fn) => mem_package.Nest⁔(ref m, fn);
 }
 partial class memᴛMoving {
@@ -160,7 +160,7 @@ partial class memᴛPlane {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static altꓸSame Turn(this Plane p, altꓸSame q) => mem_package.Turn⁔(p, q);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Grow(this Plane p, ж<geomꓸPoint> Ꮡq) => mem_package.Grow⁔(p, Ꮡq);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static map<@string, slice<geomꓸPoint>> Corners(this Plane p) => mem_package.Corners⁔(p);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Each(this Plane p, Func<geomꓸPoint, geomꓸShape, bool> fn) => mem_package.Each⁔(p, fn);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Each(this Plane p, Func<geomꓸPoint, geomꓸShape, bool> fn) => mem_package.Each⁔(p, fn);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static geomꓸShape Shape(this Plane p) => mem_package.Shape⁔(p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static geomꓸPath Path(this Plane p) => mem_package.Path⁔(p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static geomꓸMark Mark(this Plane p, params ꓸꓸꓸstring namesʗp) => mem_package.Mark⁔(p, namesʗp);

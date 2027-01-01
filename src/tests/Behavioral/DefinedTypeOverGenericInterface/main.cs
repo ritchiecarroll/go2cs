@@ -59,8 +59,8 @@ internal static partial void main() {
     var (_, found) = n.Get((@string)"b");
     fmt.Println(v, ok, found, kind(n), kind((nint)3));
 
-    var lt = reflect.TypeFor<gilibꓸLimiter>();
-    fmt.Println(AreEqual(lt, reflect.TypeOf((ж<gilibꓸLimiter>)nil).Elem()), lt.Kind(), lt.NumMethod(), reflect.TypeFor<Names>().NumMethod());
+    var lt = reflect.TypeFor<global::go.go.gilib_package.Limiterᴅ>();
+    fmt.Println(AreEqual(lt, reflect.TypeOf(global::go.golib.DeclaredType.Of(((ж<gilibꓸLimiter>)nil), typeof(ж<global::go.go.gilib_package.Limiterᴅ>))).Elem()), lt.Kind(), lt.NumMethod(), reflect.TypeFor<Namesᴅ>().NumMethod());
 }
 
 } // end main_package

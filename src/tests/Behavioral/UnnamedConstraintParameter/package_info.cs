@@ -39,28 +39,14 @@ using static go.main_package;
 [assembly: GoForeignPromotion(typeof(Holds<>), "name", "Has")]
 [assembly: GoForeignPromotion(typeof(go.UnnamedConstraintParameter.api_package.Has), "name")]
 [assembly: GoImplement(typeof(EmbF<>), typeof(go.UnnamedConstraintParameter.base_package.Namer), Promoted = true)]
-[assembly: GoImplement(typeof(HidM), typeof(Marker<>))]
-[assembly: GoImplement(typeof(HidM), typeof(go.UnnamedConstraintParameter.lib_package.Marker<>))]
-[assembly: GoImplement(typeof(Plain), typeof(Marker<>))]
-[assembly: GoImplement(typeof(Plain), typeof(Two<,>))]
-[assembly: GoImplement(typeof(Plain), typeof(go.UnnamedConstraintParameter.lib_package.Marker<>))]
-[assembly: GoImplement(typeof(Said), typeof(Marker<>))]
-[assembly: GoImplement(typeof(Said), typeof(go.UnnamedConstraintParameter.api_package.Free<>))]
-[assembly: GoImplement(typeof(Said), typeof(go.UnnamedConstraintParameter.api_package.Marker<>))]
-[assembly: GoImplement(typeof(Said), typeof(go.UnnamedConstraintParameter.api_package.Num<>))]
-[assembly: GoImplement(typeof(Said), typeof(go.UnnamedConstraintParameter.lib_package.Marker<>))]
-[assembly: GoImplement(typeof(go.UnnamedConstraintParameter.api_package.Has), typeof(go.UnnamedConstraintParameter.api_package.Hid<>))]
-[assembly: GoImplement(typeof(outer), typeof(Marker<>))]
-[assembly: GoImplement(typeof(time_package.Duration), typeof(Stringish<>))]
-[assembly: GoImplement(typeof(time_package.Weekday), typeof(Stringish<>))]
-[assembly: GoImplement(typeof(val), typeof(Marker<>))]
+[assembly: GoImplement(typeof(Holds<>), typeof(go.UnnamedConstraintParameter.api_package.Hid<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1) })]
+[assembly: GoImplement(typeof(crate<>), typeof(marker<>), Pointer = true, InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1) })]
 [assembly: GoImplement<Count<nint>, Marker<nint>>]
 [assembly: GoImplement<Far<nint>, Marker<nint>>]
 [assembly: GoImplement<Far<nint>, Two<nint, nint>>]
 [assembly: GoImplement<HidM, Marker<@string>>]
 [assembly: GoImplement<Holds<nint>, go.UnnamedConstraintParameter.api_package.Hid<@string>>(Pointer = true)]
 [assembly: GoImplement<Holds<nint>, go.UnnamedConstraintParameter.api_package.Hid<@string>>]
-[assembly: GoImplement<Holds<nint>, go.UnnamedConstraintParameter.api_package.Hid<nint>>]
 [assembly: GoImplement<Near<nint>, Marker<nint>>]
 [assembly: GoImplement<Own<nint>, Marker<nint>>]
 [assembly: GoImplement<Plain, Marker<@string>>]
@@ -68,8 +54,6 @@ using static go.main_package;
 [assembly: GoImplement<Plain, Marker<rune>>]
 [assembly: GoImplement<Plain, Two<nint, bool>>]
 [assembly: GoImplement<Self1<nint>, Mixed<nint>>]
-[assembly: GoImplement<crate<bool>, marker<bool>>(Pointer = true)]
-[assembly: GoImplement<crate<nint>, marker<nint>>(Pointer = true)]
 [assembly: GoImplement<far<bool>, marker<bool>>]
 [assembly: GoImplement<far<nint>, marker<nint>>]
 [assembly: GoImplement<go.UnnamedConstraintParameter.api_package.Has, go.UnnamedConstraintParameter.api_package.Hid<nint>>]
@@ -191,10 +175,11 @@ public static partial class main_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
+    [GoInit] internal static void initᴛᴛHolds_nint_UnnamedConstraintParameter_api_package_Hid_nint_() => global::go.AdapterRegistry.Register(typeof(Holds<nint>), typeof(UnnamedConstraintParameter.api_package.Hid<nint>), static value => new HoldsᴠHid<nint, nint>(((Holds<nint>)value)));
     [GoInit] internal static void initᴛᴛUnnamedConstraintParameter_api_package_Has_UnnamedConstraintParameter_api_package_Hid_nint_() => global::go.AdapterRegistry.Register(typeof(UnnamedConstraintParameter.api_package.Has), typeof(UnnamedConstraintParameter.api_package.Hid<nint>), static value => new api_HasᴠHid(((UnnamedConstraintParameter.api_package.Has)value)));
     [GoInit] internal static void initᴛᴛж_Holds_nint_UnnamedConstraintParameter_api_package_Hid_string_() => global::go.AdapterRegistry.Register(typeof(ж<Holds<nint>>), typeof(UnnamedConstraintParameter.api_package.Hid<@string>), static value => new HoldsжHid<nint>(((ж<Holds<nint>>)value)));
-    [GoInit] internal static void initᴛᴛж_crate_bool_marker_bool_() => global::go.AdapterRegistry.Register(typeof(ж<crate<bool>>), typeof(marker<bool>), static value => new crateжmarker<bool>(((ж<crate<bool>>)value)));
-    [GoInit] internal static void initᴛᴛж_crate_nint_marker_nint_() => global::go.AdapterRegistry.Register(typeof(ж<crate<nint>>), typeof(marker<nint>), static value => new crateжmarker<nint>(((ж<crate<nint>>)value)));
+    [GoInit] internal static void initᴛᴛж_crate_bool_marker_bool_() => global::go.AdapterRegistry.Register(typeof(ж<crate<bool>>), typeof(marker<bool>), static value => new crateжmarker<bool, bool>(((ж<crate<bool>>)value)));
+    [GoInit] internal static void initᴛᴛж_crate_nint_marker_nint_() => global::go.AdapterRegistry.Register(typeof(ж<crate<nint>>), typeof(marker<nint>), static value => new crateжmarker<nint, nint>(((ж<crate<nint>>)value)));
     internal interface markerΔshape<T, U> { static abstract nint Up(T self, nint p0); static abstract @string name(T self); }
     internal readonly partial struct markerΔshapeDyn<T, U> : markerΔshape<T, U> { public static nint Up(T self, nint p0) => global::go.golib.GoShapeWitness.As<T, marker<U>>(self).Up(p0); public static @string name(T self) => global::go.golib.GoShapeWitness.As<T, marker<U>>(self).name(); }
     internal readonly partial struct markerΔshapeOf<T, U> : markerΔshape<T, U> where T : marker<U> { public static nint Up(T self, nint p0) => self.Up(p0); public static @string name(T self) => self.name(); }
@@ -208,7 +193,6 @@ public static partial class main_package
     public interface apiꓸMarkerΔshape<T, U> { static abstract @string Name(T self); }
     public interface fmtꓸStringerΔshape<T> { static abstract @string String(T self); }
     public readonly partial struct GenᴠMarkerΔshape<U, UΔMarker> : MarkerΔshape<Gen<U>, UΔMarker> { public static @string Name(Gen<U> self) => self.Name(); }
-    public readonly partial struct GenᴠlibꓸMarkerΔshape<U, UΔMarker> : UnnamedConstraintParameter.lib_package.MarkerΔshape<Gen<U>, UΔMarker> { public static @string Name(Gen<U> self) => self.Name(); }
     public readonly partial struct GetSaidᴠKeyΔshape<K> : KeyΔshape<GetSaid, K, nint> { public static @string Get(GetSaid self, nint p0) => self.Get(p0); }
     public readonly partial struct KeyΔshapeOf<T, K, V> : KeyΔshape<T, K, V> where T : Key<K, V> { public static @string Get(T self, V p0) => self.Get(p0); }
     public readonly partial struct MarkerΔshapeDyn<T, U> : MarkerΔshape<T, U> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
@@ -217,10 +201,6 @@ public static partial class main_package
     public readonly partial struct MixedΔshapeOf<T, U> : MixedΔshape<T, U> where T : Mixed<U> { public static @string Name(T self) => self.Name(); }
     public readonly partial struct SaidᴠMarkerΔshape<U> : MarkerΔshape<Said, U> { public static @string Name(Said self) => self.Name(); }
     public readonly partial struct SaidᴠapiꓸMarkerΔshape<U> : apiꓸMarkerΔshape<Said, U> { public static @string Name(Said self) => self.Name(); }
-    public readonly partial struct SaidᴠlibꓸMarkerΔshape<U> : UnnamedConstraintParameter.lib_package.MarkerΔshape<Said, U> { public static @string Name(Said self) => self.Name(); }
-    public readonly partial struct SaidᴠoverꓸapiꓸFreeΔshape<U> : global::go.UnnamedConstraintParameter.over_package.apiꓸFreeΔshape<Said, U> { public static @string Name(Said self) => self.Name(); }
-    public readonly partial struct SaidᴠoverꓸapiꓸMarkerΔshape<U> : global::go.UnnamedConstraintParameter.over_package.apiꓸMarkerΔshape<Said, U> { public static @string Name(Said self) => self.Name(); }
-    public readonly partial struct SaidᴠoverꓸapiꓸNumΔshape<U> : global::go.UnnamedConstraintParameter.over_package.apiꓸNumΔshape<Said, U> { public static @string Name(Said self) => self.Name(); }
     public readonly partial struct SameΔshapeDyn<TΔself, T> : SameΔshape<TΔself, T> { static global::System.Func<TΔself, @string> ᴛName; public static @string Name(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(TΔself), "Name")(self); }
     public readonly partial struct SameΔshapeOf<TΔself, T> : SameΔshape<TΔself, T> where TΔself : Same<T> { public static @string Name(TΔself self) => self.Name(); }
     public readonly partial struct StringishΔshapeOf<T, E> : StringishΔshape<T, E> where T : Stringish<E> { public static @string String(T self) => self.String(); }

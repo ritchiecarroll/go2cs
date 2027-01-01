@@ -291,6 +291,6 @@ partial class mainᴛeqBox {
 }
 partial class mainᴛhtree {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void put<K, KΔhtree_K, KΔlibꓸOrd>(this ref htree<K, KΔhtree_K, KΔlibꓸOrd> t, K k) where K : /* cmp.Ordered */ IAdditionOperators<K, K, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new() where KΔhtree_K : struct, htree_KΔshape<K> where KΔlibꓸOrd : struct, lib.OrdΔshape<K> => main_package.put⁔<K, KΔhtree_K, KΔlibꓸOrd>(ref t, k);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string /*s*/ str<K, KΔhtree_K, KΔlibꓸOrd>(this ref htree<K, KΔhtree_K, KΔlibꓸOrd> t) where K : /* cmp.Ordered */ IAdditionOperators<K, K, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new() where KΔhtree_K : struct, htree_KΔshape<K> where KΔlibꓸOrd : struct, lib.OrdΔshape<K> => main_package.str⁔<K, KΔhtree_K, KΔlibꓸOrd>(ref t);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string /*s*/ str<K, KΔhtree_K, KΔlibꓸOrd>(this ref htree<K, KΔhtree_K, KΔlibꓸOrd> t) where K : /* cmp.Ordered */ IAdditionOperators<K, K, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new() where KΔhtree_K : struct, htree_KΔshape<K> where KΔlibꓸOrd : struct, lib.OrdΔshape<K> => main_package.str⁔<K, KΔhtree_K, KΔlibꓸOrd>(ref t);
 }
 // </MethodForwarders>

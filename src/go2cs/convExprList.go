@@ -447,7 +447,7 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 		// pointer arm's append: member access binds tighter than a cast in C#, and a func's nil
 		// CONVERSION renders `(Action)(default)`, where a bare trailing accessor would land on the
 		// operand instead of the cast's result.
-		if callContext != nil && callContext.anyBoxedFuncArgs[i] && !spreadArg && !totalReplacement {
+		if callContext != nil && callContext.anyBoxedFuncArgs[i] && !callContext.anyBoxedStatedArgs[i] && !spreadArg && !totalReplacement {
 			argType, neverNull := v.getType(expr, false), v.funcExprNeverRendersNull(expr)
 
 			// A VARIADIC method group or literal has no delegate type of its own, so the slot would box the one C#
@@ -472,6 +472,11 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 		// The CONTAINER sibling: a nil slice or map whose element, key or value reaches an array.
 		if callContext != nil && callContext.anyBoxedContainerArgs[i] && !spreadArg && !totalReplacement {
 			resultExpr = v.applyTypedNilContainerBox(expr, resultExpr)
+		}
+
+		// A []<-chan int, whose C# type is that of a []chan int, goes in with its Go type.
+		if callContext != nil && callContext.anyBoxedStatedArgs[i] && !spreadArg && !totalReplacement {
+			resultExpr = v.statedForInterface(expr, resultExpr)
 		}
 
 		// The TYPE-PARAMETER sibling: `fmt.Sprintf("%T", e)` and `[]any{e}` inside a generic body, where E may be a nil
@@ -505,7 +510,7 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 				// `append(path, 0)` with `path []any` stores an int, and a bare `(any)0` boxed a C# int
 				// (gojq's --stream encoder: "invalid type: int32 (0)") — a named constant boxed its
 				// UntypedInt wrapper. See untypedConstBoxCast.
-				if castType == "any" {
+				if castType == "any" || callContext.castArgToNamedAny[i] {
 					value = v.applyUntypedConstBoxCast(expr, value)
 				}
 
