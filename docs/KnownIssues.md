@@ -2559,58 +2559,6 @@ variable holds its object until the function returns. A function that starts onc
      helper form ends, and with DOTNET_TC_QuickJitForLoops=0 or DOTNET_TieredCompilation=0 both end; Go ends both. Not run: ReadyToRun and Native AOT. A
      reaper with a select over a ticker and a stop channel, as in go-redis, does the same. The start time with the setting is not measured. -->
 
-## <a id="a-stored-method-value-counts-as-a-frame-for-runtimecaller"></a>A stored method value counts as a frame for `runtime.Caller`, so a logger can name the wrong line
-
-**Symptom.** A function that finds its caller by a fixed number of frames, with `runtime.Caller(n)` or `runtime.Callers(n, pcs)`,
-finds the wrong one when the call went through a method value. **Nothing reports it.** A logger then writes another line than
-Go does:
-
-```go
-type logger struct{ name string }
-
-func (l *logger) Say(msg string) {
-	_, _, line, _ := runtime.Caller(1)
-	fmt.Println(msg, line)
-}
-
-func (l logger) Tell(msg string) {
-	_, _, line, _ := runtime.Caller(1)
-	fmt.Println(msg, line)
-}
-
-func main() {
-	l := &logger{"x"}
-	f := l.Say
-	g := l.Tell
-	f("pointer") // Go: line 24, this one; the converted program: 22, where f is made
-	g("value")   // Go: line 25, this one; the converted program: 0
-}
-```
-
-With zap it is `zap.NewStdLog(l)`: with `zap.AddCaller()`, the log entries name a line of Go's `log/log.go` and not the line that
-called `Print`.
-
-These method values count as a frame:
-
-- one of a method with a pointer receiver, where a variable gets it without a type, `f := l.Say`, or by a later assignment, and `l` is a
-  local variable or a parameter;
-- one of a variadic method, there and as an argument;
-- every one of a method with a value receiver.
-
-Right are `l.Say` as an argument, a result, a field or an element of a slice, a method expression, a method value of an interface, and a call
-without a method value. The function names that `runtime.CallersFrames` gives are right for a value receiver; for a pointer receiver
-there is one name too many, such as `main.main.func0`.
-
-**Cause.** Go calls a method value through a small wrapper, and leaves it out when it counts frames. The converter writes these method
-values as a C# lambda. The one of a pointer receiver has no mark that says what it is, and the one of a value receiver is left out by name only.
-
-**Workaround.** Make the method value from an interface: `var s interface{ Say(string) } = l`, then `f := s.Say`. For a pointer receiver, giving
-the variable its type is enough: `var f func(string) = l.Say`. In place of `zap.NewStdLog(l)`, call `zap.NewStdLogAt(l, zap.InfoLevel)`.
-<!-- 2026-12-29 (P5, J617), found by zap's own test TestNewStdLog on the candidate for 1.26.12.3 (d3054267fd). Old: the programs of this entry
-     and 28 forms were run with nuget-1.26.12.2, linux/amd64, Release, and the first one with the candidate as well: 24 of its 42 lines are wrong
-     on both, with TieredCompilation on and off. zap's test passed with 1.26.12.2 because the test host runs with TieredCompilation=0, where the
-     JIT dropped the lambda's frame by a tail call. -->
-
 ## <a id="inside-a-range-over-func-loop-kept-as-a-foreach-runtimecaller-names-the-enclosing-function"></a>Inside a range-over-func loop kept as a `foreach`, `runtime.Caller` names the enclosing function
 <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T081124Z, from P4's pre-freeze inventory (COORD inbox
      20261130T080938Z-P4.md, item 4): the departure was written only in the Reference's Limits paragraph. The row
@@ -6377,6 +6325,68 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-stored-method-value-counts-as-a-frame-for-runtimecaller"></a>With go2cs 1.26.12.3 or earlier, a stored method value counts as a frame for `runtime.Caller`, so a logger can name the wrong line
+
+**Symptom.** A function that finds its caller by a fixed number of frames, with `runtime.Caller(n)` or `runtime.Callers(n, pcs)`,
+found the wrong one when the call went through a method value. **Nothing reported it.** A logger then wrote another line than
+Go does:
+
+```go
+type logger struct{ name string }
+
+func (l *logger) Say(msg string) {
+	_, _, line, _ := runtime.Caller(1)
+	fmt.Println(msg, line)
+}
+
+func (l logger) Tell(msg string) {
+	_, _, line, _ := runtime.Caller(1)
+	fmt.Println(msg, line)
+}
+
+func main() {
+	l := &logger{"x"}
+	f := l.Say
+	g := l.Tell
+	f("pointer") // Go: line 24, this one; the converted program: 22, where f is made
+	g("value")   // Go: line 25, this one; the converted program: 0
+}
+```
+
+With zap it is `zap.NewStdLog(l)`: with `zap.AddCaller()`, the log entries named a line of Go's `log/log.go` and not the line that
+called `Print`.
+
+These method values counted as a frame:
+
+- one of a method with a pointer receiver, where a variable gets it without a type, `f := l.Say`, or by a later assignment, and `l` is a
+  local variable or a parameter;
+- one of a variadic method, there and as an argument;
+- every one of a method with a value receiver.
+
+Right were `l.Say` as an argument, a result, a field or an element of a slice, a method expression, a method value of an interface, and a call
+without a method value. The function names that `runtime.CallersFrames` gives were right for a value receiver; for a pointer receiver
+there was one name too many, such as `main.main.func0`.
+
+In a generic function, a function literal below such a method value had too low a number in its name: Go counts the method value as a
+function of the same function, so the literal is `each[...].func2` there, and was `each[...].func1` here.
+
+**Cause.** Go calls a method value through a small wrapper, and leaves it out when it counts frames. The converter writes these method
+values as a C# lambda. The one of a pointer receiver had no mark that says what it is, and the one of a value receiver was left out by name only.
+
+**Fixed in the release after 1.26.12.3.** Every such lambda has the mark and the name Go gives the function.
+
+**Workaround on 1.26.12.3 or earlier.** Make the method value from an interface: `var s interface{ Say(string) } = l`, then `f := s.Say`. For a pointer receiver, giving
+the variable its type is enough: `var f func(string) = l.Say`. In place of `zap.NewStdLog(l)`, call `zap.NewStdLogAt(l, zap.InfoLevel)`.
+<!-- 2026-12-29 (P5, J617), found by zap's own test TestNewStdLog on the candidate for 1.26.12.3 (d3054267fd). Old: the programs of this entry
+     and 28 forms were run with nuget-1.26.12.2, linux/amd64, Release, and the first one with the candidate as well: 24 of its 42 lines are wrong
+     on both, with TieredCompilation on and off. zap's test passed with 1.26.12.2 because the test host runs with TieredCompilation=0, where the
+     JIT dropped the lambda's frame by a tail call. -->
+<!-- 2027-01-01 (C2, J632 = J617, claude/c2-variadic-method-value-frame): cured, and moved here from the open entries. Row StoredMethodValueFrames
+     prints every form's frames beside Go's, and runs itself again with DOTNET_TieredCompilation=0. The numbers in a generic function were found with
+     the cure: a method value, a method expression and an instance that depend on a type parameter each take one in Go, measured on go1.26.12
+     with inlining off (TestGenericFunctionCountsItsDependentValues). Still different: the NAME of such a value where C# binds a method group,
+     (*B[...]).M-fm for Go's g[...].func2. It has no frame. -->
 
 ## <a id="on-linux-a-flood-of-signals-can-stop-the-program-for-ever"></a>With go2cs 1.26.12.2 or earlier, a flood of signals can stop the program for ever on Linux
 

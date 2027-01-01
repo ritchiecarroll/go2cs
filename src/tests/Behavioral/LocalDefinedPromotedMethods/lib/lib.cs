@@ -198,7 +198,7 @@ public static readonly ж<nint> ᏑValue = new StaticBox<nint>(func([GoFunc("ini
     var recvʗ1 = l.of(Value_local.Ꮡinner);
     
     var lʗ1 = l;
-    var f = (nint p1) => recvʗ1.Set(p1);
+    var f = [GoWrapper("(*inner).Set-fm")] (nint p1) => recvʗ1.Set(p1);
     f(7);
     return l.Len();
 })());

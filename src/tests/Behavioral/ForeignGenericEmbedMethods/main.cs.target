@@ -63,7 +63,7 @@ internal static void outer() { GoFrame ᒐ = default; try {
     var pg = [GoWrapper("Gen[...].Get-fm", "ForeignGenericEmbedMethods/lib", TypeArguments = "string")] () => recvʗ5.Get();
     
     var pʗ1 = p;
-    var pt = () => recvʗ6.Tag();
+    var pt = [GoWrapper("(*Gen[...]).Tag-fm", "ForeignGenericEmbedMethods/lib", TypeArguments = "string")] () => recvʗ6.Tag();
     p.Name = "b";
     fmt.Println(pg(), pt());
     Ꮡo.of(lib.Outer.ᏑGen).Each([GoFunc("outer.func1")] (@string s) => {

@@ -3510,15 +3510,15 @@ internal static ast.Decl parseDecl⁔(/*this*/ ж<parser> Ꮡp, map<token.Token,
     parseSpecFunction f = default;
     switch (p.tok) {
     case var ᴛ when ᴛ == token.IMPORT: {
-        f = (ж<ast.CommentGroup> p1, token.Token p2, nint p3) => Ꮡp.parseImportSpec(p1, p2, p3);
+        f = [GoWrapper("(*parser).parseImportSpec-fm")] (ж<ast.CommentGroup> p1, token.Token p2, nint p3) => Ꮡp.parseImportSpec(p1, p2, p3);
         break;
     }
     case var ᴛ when ᴛ == token.CONST || ᴛ == token.VAR: {
-        f = (ж<ast.CommentGroup> p1, token.Token p2, nint p3) => Ꮡp.parseValueSpec(p1, p2, p3);
+        f = [GoWrapper("(*parser).parseValueSpec-fm")] (ж<ast.CommentGroup> p1, token.Token p2, nint p3) => Ꮡp.parseValueSpec(p1, p2, p3);
         break;
     }
     case var ᴛ when ᴛ == token.TYPE: {
-        f = (ж<ast.CommentGroup> p1, token.Token p2, nint p3) => Ꮡp.parseTypeSpec(p1, p2, p3);
+        f = [GoWrapper("(*parser).parseTypeSpec-fm")] (ж<ast.CommentGroup> p1, token.Token p2, nint p3) => Ꮡp.parseTypeSpec(p1, p2, p3);
         break;
     }
     case var ᴛ when ᴛ == token.FUNC: {
@@ -3608,7 +3608,7 @@ internal static ж<ast.File> parseFile⁔(/*this*/ ж<parser> Ꮡp) { GoFrame �
     ));
     Action<token.Pos, @string> declErr = default;
     if ((Mode)(p.mode & DeclarationErrors) != 0) {
-        declErr = (token.Pos p1, @string p2) => Ꮡp.error(p1, p2);
+        declErr = [GoWrapper("(*parser).error-fm")] (token.Pos p1, @string p2) => Ꮡp.error(p1, p2);
     }
     if ((Mode)(p.mode & SkipObjectResolution) == 0) {
         resolveFile(ref (f).DerefOrNull(), p.@file, declErr);

@@ -10367,7 +10367,7 @@ func (v *Visitor) proxiedInterfaceMethodValue(selectorExpr *ast.SelectorExpr) (s
 		call = fmt.Sprintf("((%s)(%s))", resultCast, call)
 	}
 
-	return fmt.Sprintf("(%s) => %s", paramDecls, call), true
+	return fmt.Sprintf("%s(%s) => %s", v.methodSelectionWrapperMark(selection), paramDecls, call), true
 }
 
 // isDefinedToUnnamedAssignment reports whether a value of type from is assignable to a variable of type to because

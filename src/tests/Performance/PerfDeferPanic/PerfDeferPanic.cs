@@ -24,7 +24,7 @@ internal static nint /*r*/ viaLiteral(nint i) { nint r = default; GoFrame ᒐ = 
 internal static nint viaMethod(ж<counter> Ꮡc, nint i) { GoFrame ᒐ = default; try {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    var add = (nint p1) => Ꮡc.add(p1);
+    var add = [GoWrapper("(*counter).add-fm")] (nint p1) => Ꮡc.add(p1);
     var addʗ1 = add;
     defer(addʗ1, i & 3, ref ᒐ);
     return c.n & 1;

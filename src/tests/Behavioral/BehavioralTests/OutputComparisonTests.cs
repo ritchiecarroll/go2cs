@@ -4601,6 +4601,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckStdoutCloseEofBarrier() => CheckTarget("StdoutCloseEofBarrier");
 
     [TestMethod]
+    public void CheckStoredMethodValueFrames() => CheckTarget("StoredMethodValueFrames");
+
+    [TestMethod]
     public void CheckStringByteSemantics() => CheckTarget("StringByteSemantics");
 
     [TestMethod]

@@ -91,7 +91,7 @@ public static partial @string Conv<T, U, TΔMarker>(T t, U u)
     Marker<U> m = ((any)(t.ΔCopy()).OrTypedNilOf())?._<Marker<U>>();
     var (_, ok) = ((any)(t.ΔCopy()).OrTypedNilOf())._<Marker<nint>>(ᐧ);
     var tʗ1 = t.ΔReceiver();
-    var f = () => TΔMarker.Name(tʗ1);
+    var f = [GoWrapper("Conv[...].func1")] () => TΔMarker.Name(tʗ1);
     return m.Name() + fmt.Sprint(ok) + f();
 }
 

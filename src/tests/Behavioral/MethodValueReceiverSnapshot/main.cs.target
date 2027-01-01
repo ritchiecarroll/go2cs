@@ -175,7 +175,7 @@ internal static void main() {
 
     frameCalls = 0;
     var recvʗ6 = makePtr();
-    var callPtr = () => recvʗ6.bump();
+    var callPtr = [GoWrapper("(*frame).bump-fm")] () => recvʗ6.bump();
     callPtr();
     callPtr();
 

@@ -132,7 +132,7 @@ internal static partial @string go1<S, SΔthreeSenders>(this three<S, SΔthreeSe
     x = x.ΔClone();
 
     var recvʗ1 = x.s.ΔReceiver();
-    Funcꓸꓸꓸ<@string, @string, (nint, error)> send = (@string p1, params ꓸꓸꓸstring p2) => SΔthreeSenders.Send(recvʗ1, p1, p2);
+    Funcꓸꓸꓸ<@string, @string, (nint, error)> send = [GoWrapper("three[...].go1.func1")] (@string p1, params ꓸꓸꓸstring p2) => SΔthreeSenders.Send(recvʗ1, p1, p2);
     var (n, err) = send("three", "a", "b");
     return fmt.Sprint(n, err, SΔthreeSenders.Mark(x.s));
 }

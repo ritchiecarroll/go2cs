@@ -371,7 +371,7 @@ internal static nint add⁔(/*this*/ ref accum a, nint n) {
 }
 
 internal static partial void bindAdd(ж<accum> a) {
-    var add = (nint p1) => a.add(p1);
+    var add = [GoWrapper("(*accum).add-fm")] (nint p1) => a.add(p1);
     fmt.Println("bound add:", add(5), add(7));
 }
 ```

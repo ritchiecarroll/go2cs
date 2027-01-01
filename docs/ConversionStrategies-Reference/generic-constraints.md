@@ -1527,7 +1527,7 @@ internal static bool ΔEquals⁔<K, E, L, LΔSemilattice>(/*this*/ MapLattice<K,
     m = m.ΔClone();
 
     var recvʗ1 = m.l.ΔReceiver();
-    return maps.EqualFunc<map<K, E>, map<K, E>, K, E, E>(a, b, (E p1, E p2) => LΔSemilattice.ΔEquals(recvʗ1, p1, p2));
+    return maps.EqualFunc<map<K, E>, map<K, E>, K, E, E>(a, b, [GoWrapper("MapLattice[...].Equals.func1")] (E p1, E p2) => LΔSemilattice.ΔEquals(recvʗ1, p1, p2));
 }
 ```
 
@@ -2965,7 +2965,7 @@ over the interface that `w` holds at that point, and a nil `w` panics there, as 
 <!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/methodvalue.cs.target:71-72 -->
 ```csharp
     var recvʗ1 = builtin.nonnil(w);
-    var f = (ж<node> p1) => recvʗ1.Is(p1);
+    var f = [GoWrapper("chain[...].Is-fm", TypeArguments = "*go2cs/ParameterizedInterfaceAdapters.node")] (ж<node> p1) => recvʗ1.Is(p1);
 ```
 
 A method of the interface that names no such parameter stays a method group. `defer w.Is(s)` takes the thunk,
@@ -3139,7 +3139,7 @@ func Apply[T fmt.Stringer](x T) string { return T.String(x) }
 ```csharp
 public static @string Apply<T>(T x)
     where T : fmt.Stringer
-{ return ((Func<T, @string>)((p0) => p0.String()))(x); }
+{ return ((Func<T, @string>)([GoWrapper("Apply[...].T.String")] (p0) => p0.String()))(x); }
 ```
 
 The call through `p0` binds against the constraint `where T : fmt.Stringer`, so it reaches the same method a call
@@ -3152,7 +3152,7 @@ through the witness. The method expression does the same:
 ```csharp
 internal static @string First⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
     where TΔStringer : struct, StringerΔshape<T>
-{ return ((Func<T, @string>)((p0) => TΔStringer.String(p0)))(b.xs[0]); }
+{ return ((Func<T, @string>)([GoWrapper("Bag[...].First.T.String")] (p0) => TΔStringer.String(p0)))(b.xs[0]); }
 ```
 
 Guarded by the `TypeParamMethodExpression` behavioral test (a method value and a direct call on a type parameter,

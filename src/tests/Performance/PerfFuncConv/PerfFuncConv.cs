@@ -57,7 +57,7 @@ internal static void main() {
 
     var b = Ꮡ(new binder());
     var bʗ1 = b;
-        b.bindFunc = (ж<Node> p1) => bʗ1.bind(p1);
+        b.bindFunc = [GoWrapper("(*binder).bind-fm")] (ж<Node> p1) => bʗ1.bind(p1);
 
     var start = time.Now().UnixNano();
 

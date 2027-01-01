@@ -2440,7 +2440,7 @@ struct or its box did not compile. Each now names the embedded field Go selects 
 
 <!-- source: src/tests/Behavioral/DefinedTypeHiddenMethodValue/main.cs.target:161 -->
 ```csharp
-        var f = ((Func<lib.LH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(s.LH);
+        var f = ((Func<lib.LH, Func<@string>>)(recvᴛ => [GoWrapper("decoderI.Decode-fm", "DefinedTypeHiddenMethodValue/lib")] () => recvᴛ.Decode()))(s.LH);
 ```
 
 - **A pointer to the struct as a type argument** (`say(w)` with `func say[T Speaker](t T)`, w a `*wrap`): the constraint proxy

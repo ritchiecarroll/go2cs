@@ -88,7 +88,7 @@ internal static slice<T> deferred<T, TΔlogger>(slice<T> xs, T x)
         fmt.Println(TΔlogger.Take(x, (@string)"d"));
     }, ref ᒐ);
     var xʗ1 = x.ΔReceiver();
-    var f = (any p1) => TΔlogger.Take(xʗ1, p1);
+    var f = [GoWrapper("deferred[...].func2")] (any p1) => TΔlogger.Take(xʗ1, p1);
     fmt.Println(f(valueˢ));
     return append(xs, x.ΔCopy());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }

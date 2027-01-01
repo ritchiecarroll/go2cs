@@ -107,7 +107,7 @@ internal static Func<error> closer<S, SΔpipe>(this ref Δchannel<S, SΔpipe> c)
     where SΔpipe : struct, pipeΔshape<S>
 {
     var recvʗ1 = c.s.ΔReceiver();
-    return () => SΔpipe.Close(recvʗ1);
+    return [GoWrapper("(*channel[...]).closer.func1")] () => SΔpipe.Close(recvʗ1);
 }
 
 partial struct tunnel<S, SΔdeep, SΔpipe>

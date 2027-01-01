@@ -209,7 +209,7 @@ internal static void elements() {
     var bs = slice<bumper>([new cellжbumper(ps[0]), new cellжbumper(ps[1])]);
     array<bumper>.Read(bs, 2)[0].bump();
     var recvʗ1 = array<ж<cell>>.Read(ps, 2)[1];
-    var up = () => recvʗ1.bump();
+    var up = [GoWrapper("(*cell).bump-fm")] () => recvʗ1.bump();
     
     var bsʗ1 = bs;
     var upAny = array<bumper>.Read(bsʗ1, 2)[1].bump;
@@ -225,7 +225,7 @@ internal static void elements() {
     var kept = Ꮡ(array<ж<cell>>.Alias(ps, 2));
     kept.Value[0].bump();
     var recvʗ2 = kept.Value[1];
-    var upKept = () => recvʗ2.bump();
+    var upKept = [GoWrapper("(*cell).bump-fm")] () => recvʗ2.bump();
     upKept();
     var evalᴛ1 = array<ж<cell>>.Read(ps, 2)[1].tag.first();
     fmt.Println("pointer elements", ps[0].Value.ΔClone(), ps[1].Value.ΔClone(), array<ж<cell>>.Read(ps, 2)[1].Value.ΔClone(), evalᴛ1);

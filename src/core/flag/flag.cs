@@ -1312,7 +1312,7 @@ public static ж<FlagSet> NewFlagSet(@string name, ErrorHandling errorHandling) 
         errorHandling: errorHandling
     ));
     var fʗ1 = f;
-        f.Usage = () => fʗ1.defaultUsage();
+        f.Usage = [GoWrapper("(*FlagSet).defaultUsage-fm")] () => fʗ1.defaultUsage();
     return f;
 }
 

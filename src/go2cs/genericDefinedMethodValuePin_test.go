@@ -96,7 +96,7 @@ func main() {
 		{"the generic type's method value binds the entry's box form", "var gf = Ꮡg.Set;"},
 		{"the function-local type's entry", "Set(this ref main_local recvᴛ, nint v) =>"},
 		{"the function-local method value binds the entry's box form", "var lf = Ꮡl.Set;"},
-		{"the function-local method value off the address binds it too", "var la = (nint p1) => recvʗ1.Set(p1);"},
+		{"the function-local method value off the address binds it too", `var la = [GoWrapper("(*inner).Set-fm")] (nint p1) => recvʗ1.Set(p1);`},
 	} {
 		if !strings.Contains(main, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)

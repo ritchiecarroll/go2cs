@@ -628,7 +628,7 @@ internal static @string funcString⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Func> �
     var buf = bytes.NewBufferString(f.name);
     Qualifier qf = default;
     if (Ꮡcheck != nil && !pkgInfo) {
-        qf = (ж<Package> p1) => Ꮡcheck.qualifier(p1);
+        qf = [GoWrapper("(*Checker).qualifier-fm")] (ж<Package> p1) => Ꮡcheck.qualifier(p1);
     }
     var w = newTypeWriter(buf, qf);
     w.pkgInfo = pkgInfo;

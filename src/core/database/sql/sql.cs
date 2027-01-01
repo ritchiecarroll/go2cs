@@ -2186,7 +2186,7 @@ internal static (ж<driverConn>, releaseConn, error) grabConn⁔(/*this*/ ж<Con
         return (default, default, ErrConnDone);
     }
     Ꮡc.ᏑreleaseConnOnce.Do([GoFunc("(*Conn).grabConn.func1")] () => {
-        Ꮡc.Value.releaseConnCache = (error p1) => Ꮡc.closemuRUnlockCondReleaseConn(p1);
+        Ꮡc.Value.releaseConnCache = [GoWrapper("(*Conn).closemuRUnlockCondReleaseConn-fm")] (error p1) => Ꮡc.closemuRUnlockCondReleaseConn(p1);
     });
     Ꮡc.Ꮡclosemu.RLock();
     return (c.dc, c.releaseConnCache, default);

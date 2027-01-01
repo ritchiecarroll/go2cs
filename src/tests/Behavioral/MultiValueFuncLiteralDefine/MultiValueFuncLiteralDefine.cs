@@ -42,7 +42,7 @@ internal static void main() {
     var get = [GoWrapper("box.get-fm")] () => recvʗ1.get();
     
     var bʗ2 = b;
-    var bump = (nint p1) => bʗ2.bump(p1);
+    var bump = [GoWrapper("(*box).bump-fm")] (nint p1) => bʗ2.bump(p1);
     bump(3);
     fmt.Println("method values:", get(), b.n);
 

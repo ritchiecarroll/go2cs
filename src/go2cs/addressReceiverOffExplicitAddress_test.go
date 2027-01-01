@@ -1060,7 +1060,7 @@ func main() {
 	}{
 		{"ctlValueMethod", []string{"return (Ꮡd).Get();"}},
 		{"ctlPointerEmbed", []string{"(Ꮡpd).Set(1);"}},
-		{"ctlMethodValue", []string{"var recvʗ1 = (Ꮡd).of(defined.Ꮡinner);", "var f = (nint p1) => recvʗ1.Set(p1);"}},
+		{"ctlMethodValue", []string{"var recvʗ1 = (Ꮡd).of(defined.Ꮡinner);", `var f = [GoWrapper("(*inner).Set-fm")] (nint p1) => recvʗ1.Set(p1);`}},
 		{"ctlDirect", []string{"(Ꮡi).Set(1);"}},
 		{"ctlDerefOneDown", []string{"(p).inner.Set(1);", "var f = Ꮡp.of(defined.Ꮡinner).Set;"}},
 		{"ctlDerefPromoted", []string{"(hp).d.inner.Set(1);"}},

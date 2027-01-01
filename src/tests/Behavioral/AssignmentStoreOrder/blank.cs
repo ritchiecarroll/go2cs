@@ -136,7 +136,7 @@ internal static void blankValue() {
     fmt.Println(x, a);
     var evalᴛ3 = say("left", 0);
     var tʗ2 = t;
-        (_, a[evalᴛ3]) = ((Func<nint, nint>)((nint p1) => tʗ2.add(p1)), say("right", 5));
+        (_, a[evalᴛ3]) = ((Func<nint, nint>)([GoWrapper("(*shelf).add-fm")] (nint p1) => tʗ2.add(p1)), say("right", 5));
         (_, a[say("left", 1)]) = ((Func<@string, @string>)(strings.ToUpper), say("right", 6));
     (_, a[say("left", 2)]) = ((Action<map<nint, nint>, nint>)(keyed<nint>), say("right", 7));
     fmt.Println(a);
