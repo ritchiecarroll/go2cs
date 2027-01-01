@@ -18,10 +18,10 @@ partial class main_package {
 [global::go.golib.GoInlineLayout(Size = 304, Align = 8), StructLayout(LayoutKind.Explicit, Size = 304)] partial struct sheet {
     [FieldOffset(0)] public int16 H;
     [FieldOffset(8)] public array4<cell> Arr;
-    [FieldOffset(104)] public array3<array2<int32>> Mat;
+    [FieldOffset(104)] [GoInlineArrayNamed<array<array<int32>>>] public array3<array2<int32>> Mat;
     [FieldOffset(128)] public array3<cell> Nam;
     [FieldOffset(200)] public int64 Z;
-    [FieldOffset(208)] public array2<array2<cell>> Back;
+    [FieldOffset(208)] [GoInlineArrayNamed<array<array<cell>>>] public array2<array2<cell>> Back;
 }
 
 partial struct way {
