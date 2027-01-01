@@ -566,9 +566,9 @@ behavioral corpus 0. -->
 
 An assertion whose target is a Go func type, named or not, is emitted through golib's `_ᶠ` forms, `x._ᶠ<F>()`,
 `x._ᶠ<F>(ᐧ)` for the comma-ok form and `ᴛ._ᶠ<F>(out var f)` in a folded if-init or a type-switch guard (ᶠ marks a
-func value, as in an sstring twin's `Sprintfᶠ`). The general `_<T>` annotates T with
-`DynamicallyAccessedMembers(PublicMethods | …)`, which an interface or struct target needs. On a delegate T that
-annotation reaches `Delegate.CreateDelegate`'s public static overloads, which carry `RequiresUnreferencedCode`, so
+func value, as in an sstring twin's `Sprintfᶠ`). The general `_<T>` annotates T with `DynamicallyAccessedMembers`,
+which a struct target needs. Up to go2cs 1.26.12.3 that annotation named `PublicMethods` too, and on a delegate T it
+reached `Delegate.CreateDelegate`'s public static overloads, which carry `RequiresUnreferencedCode`, so
 the trim analyzer reported every func-type assertion in a converted program: IL2026 and IL2111, three of each a
 site, at build, because a converted executable sets `PublishTrimmed`. `_ᶠ` takes a `Delegate`-constrained T with no
 annotation and answers exactly what `_<T>` answers for a delegate: a live delegate by its type, a typed nil func's
