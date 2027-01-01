@@ -467,3 +467,6 @@ J620: claude/c1-callers-read-the-top e8eff43046 (src/core/runtime/livestack_impl
 J635 (COORD 04:0xZ): claude/c1-skip-in-a-sum e9ed7cb509: callerInliningAnalysis.go (caller path closure, literals, handOnParamSkips), row CallerSkipInASum, KnownIssues entry widened. Running: j620.sh (log j620.log), then j635.sh (log j635.log: go test, all rows, std conversion). Owed after: gin speed y27 vs sk, client-go mark count, hosted runs for J620 and J635.
 Hosted J619 runs read: log/internal was no roster row; new sweeps 53088201317 53088204054 53088206943.
 Not in J635: hasInlineBarrier (dynamic-call forwarders with a loop or switch stay unmarked, and .NET with PGO inlines those too): tell COORD.
+
+## 2027-01-01 06:20Z
+UNION: claude/c1-next-union b5408557c9 (worktree c1-reh) = master c60bca05fb + J625. COORD's order of pieces, each after its reader's word: J619 (P3), C2 J632 (P3), C2 module tools (1621b1e4e0 holds 8a2ebe5c96 84ea8ae1ef; 9c424c12b6), P2 pointer tip (P1), P2 J595 ad7f72bf91, P6 da3dc1cf10 (P3, P1), P5's one tip, H J541, later R J626 J631, H J628, G J387. Keep commits 8286790499 9c424c12b6 1621b1e4e0 in history. J620's remaining library builds: task b4y0k56wh, then j635.sh.
