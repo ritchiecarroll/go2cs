@@ -492,3 +492,6 @@ UNION 5faaf34acc: un1.sh green (GoWarningsAsErrors linux+windows 0/0, 53 caller 
 
 ## 2027-01-01 14:55Z
 UNION 382fd16f37 = everything named in COORD's list up to 13:20Z, J637 2ceed79600 and master 16ac030dfd included; reported as the tip for the first whole battery. Here: un3.sh (53+ caller rows, log un3.log), un4.sh (converter package, GenTests, GolibTests Release, std conversion; log un4.log). Open: C2's sentence (J632), C2 tools 893357ce60 (H), P2 tip, P5 tip, R J626 J631, H J628. J645 known-issues entry is in.
+
+## 2027-01-01 15:40Z
+UNION 71fc23d905 = 382fd16f37 + C2 tools 5ee590218d + 9c424c12b6. Merged in c1-union (branch claude/c1-union-with-j637), because un4.sh reads c1-reh: afterwards `git merge --ff-only` in c1-reh. COORD's battery runs on 382fd16f37 (21 runs). Next pieces after P3's word: P4 five commits (J584 J646), P1 56047fc288 (J644), P5 one tip, H J628, R J626 J631, P2 tip.
