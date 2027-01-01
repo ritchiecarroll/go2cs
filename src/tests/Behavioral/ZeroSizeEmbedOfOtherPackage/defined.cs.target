@@ -80,7 +80,7 @@ partial interface setter {
     @string Set();
 }
 
-internal static void view(any v) {
+internal static partial void view(any v) {
     var t = reflect.TypeOf(v);
     var p = reflect.New(t).Elem();
     p.Set(reflect.ValueOf(v));
@@ -95,7 +95,7 @@ internal static void view(any v) {
     fmt.Printf("%+v %#v %d %d %v %s %v\n"u8, v, v, t.Size(), reflect.PointerTo(t).NumMethod(), AreEqual(p.Interface(), v), j, err);
 }
 
-internal static void defined() {
+internal static partial void defined() {
     foreach (var (_, v) in range(slice<any>([new overPair(new pair(N: 1, M: 2)), new twice(new pair(N: 3, M: 4)), new overLast(new last(N: 5)), new overFirst(new first(last: new last(N: 6), K: 7)), new overHead(new head.Head(N: 8)), new overNamed(new head.Named(N: 9, M: 10)), new overMarked(new head.Marked(N: 11)),
         new holds(new overMarked(new head.Marked(N: 13)), new overPair(new pair(N: 14))), new overHolds(new holds(new overMarked(new head.Marked(N: 15)), new overPair(new pair(M: 16))))]))) {
         view(v);
@@ -122,7 +122,7 @@ internal static void defined() {
     setter s = new overMarkedжsetter(p);
     
     var pʗ1 = p;
-    var set = () => pʗ1.Set();
+    var set = [GoWrapper("(*Mark).Set-fm", "ZeroSizeEmbedOfOtherPackage/head")] () => pʗ1.Set();
     p.Inc();
     var evalᴛ5 = Ꮡm.of(overMarked.ᏑMark).Set();
     var evalᴛ6 = p.of(overMarked.ᏑMark).Set();
