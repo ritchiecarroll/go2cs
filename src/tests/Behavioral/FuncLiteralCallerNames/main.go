@@ -142,4 +142,5 @@ func main() {
 	nestedSiblings()
 	viaArg()
 	deferred()
+	rangesOverFunctions()
 }

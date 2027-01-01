@@ -105,6 +105,7 @@ internal static partial void main() {
     nestedSiblings();
     viaArg();
     deferred();
+    rangesOverFunctions();
 }
 
 } // end main_package

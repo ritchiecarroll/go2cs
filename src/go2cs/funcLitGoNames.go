@@ -469,6 +469,9 @@ func numberFuncLits(info *types.Info, root ast.Node, self bool, outer, infix, ho
 			if t := info.TypeOf(rangeStmt.X); rangeFuncYieldSignature(t) != nil || rangeFuncTypeParamOverFunc(t) {
 				*ranges++
 				kept[rangeStmt] = keptRangeBody{name: outer + "-range" + strconv.Itoa(*ranges), holder: holder}
+
+				// Go rewrites the loop into a call of what it ranges over, so `range b.All` makes no method value.
+				called[ast.Unparen(rangeStmt.X)] = true
 			}
 
 			return true
