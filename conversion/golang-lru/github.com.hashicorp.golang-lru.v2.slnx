@@ -1,0 +1,12 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="github.com.hashicorp.golang-lru.v2.csproj" DefaultStartup="true" />
+    <Project Path="internal/github.com.hashicorp.golang-lru.v2.internal.csproj" />
+    <Project Path="simplelru/github.com.hashicorp.golang-lru.v2.simplelru.csproj" />
+  </Folder>
+</Solution>
