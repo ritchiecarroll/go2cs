@@ -1801,7 +1801,7 @@ private static uintptr delegateMethodToken(Delegate d) {
     // is f's, as in Go, so the token reads the delegate the value stands for (GoFuncPair.Underlying). Keyed on the
     // conversion's own Method, every such value tokened by the source delegate TYPE's Invoke (client-go rest's
     // TestConfigSprint, %p of a WrapperFunc field).
-    d = global::go.golib.GoFuncPair.Underlying(d);
+    d = global::go.golib.PullSeq.Function(d);
     System.Reflection.MethodInfo? method = d.Method;
     if (method is null) {
         return ((uintptr)ManagedPointerTokens.IdentityToken(d));

@@ -736,7 +736,9 @@ func funcLitGoName(funcLit *ast.FuncLit) string {
 func (v *Visitor) litAttributePrefix(funcLit *ast.FuncLit) string {
 	var attributes []string
 
-	if v.litNoInliningPrefix(funcLit) != "" {
+	// A pull iterator's method only makes the object its body runs in (MoveNext), so no frame of it is ever on a
+	// stack for the mark to keep (pullIterator.go).
+	if pullLiteralOf(funcLit) == nil && v.litNoInliningPrefix(funcLit) != "" {
 		attributes = append(attributes, "MethodImpl(MethodImplOptions.NoInlining)")
 	}
 

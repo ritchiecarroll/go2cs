@@ -156,6 +156,10 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 		v.drainSyscallKeepAlive()
 	}
 
+	if v.visitPullReturn(returnStmt) {
+		return
+	}
+
 	recvIndex := -1
 	refReturnForwardIndex := -1
 	var capturedRecvName string
