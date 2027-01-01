@@ -555,3 +555,6 @@ claude/c1-union-third: f3210a85b8 (texts about PublicMethods), then the seven Pe
 ## 2027-01-01 21:13Z
 P5: issue4252 cured at claude/p5-own-type-over-interface 17dba46d21 (on 1b80e17967), NOT yet SEAT READY (gates about 2 h). Then P5's claude/p5-ginkgo-v2-internal (J664, J618 second half, J665, J663, J681). un17 so far: converter package, internal, GenTests green on e05d43f4b6.
 claude/c1-union-third tip 9ef2444640.
+
+## 2027-01-01 21:22Z
+claude/c1-union-third bc29c97709: + the slnx line of ZeroSizeEmbedOfOtherPackage/head (G found it). RULE: run check-solution-integrity.ps1 after every round of merges. un17: go2cs, internal, GenTests 1418, GolibTests 4706 green on e05d43f4b6; std conversion and libraries run.
