@@ -2697,13 +2697,12 @@ func f() {
 
 A loop whose body has no `defer` and cannot block is right.
 
-A range that assigns an interface variable declared before it has the same fault over a slice, an array or a map as well: after
-`var v any; for _, v = range s`, `v` shares its array with the element of `s`. With `for _, v := range s` it is right.
+A range that assigns an interface variable declared before it, `var v any; for _, v = range s`, has
+[the same fault over a slice, an array or a map as well](#an-array-that-a-range-stores-in-an-interface-variable-follows-the-slice).
 
 **Fix.** Convert the program with a go2cs after 1.26.12.3.
 
-**Workaround.** Let the iterator yield a copy, `c := g; yield(c)`, or start the loop's body with `x := x`. For the interface, declare the
-variable in the loop and assign it in the body: `for _, e := range s { v = e }`.
+**Workaround.** Let the iterator yield a copy, `c := g; yield(c)`, or start the loop's body with `x := x`.
 <!-- 2026-12-29 (P5, J581), found by random programs of ranges over functions: 2 of 4 differed, by this alone. Measured on linux/amd64 beside
      go1.26.12 with the converter and the corpus of nuget-1.26.12.2: 28 of the 28 lines of a program were wrong; both workarounds right.
      A loop that becomes a call of the iterator copies its parameter, and a range over a slice, an array or a map its element; the loop that
@@ -6552,6 +6551,56 @@ function for such a pair and calls it. It did not do so for the empty struct, no
 first and assign that: `at, ok := points["a"]`, then `p = at`.
 <!-- 2026-12-28 (P5, J565), found by random programs of types with no name in two packages. go1.26.12, linux/amd64. The cure:
      foreignUnnamedStructMove.go and go2cs-gen's ImplicitConvGenerator.cs. Guard: the behavioral row ForeignUnnamedStructMove, empty.go. -->
+
+## <a id="an-array-that-a-range-stores-in-an-interface-variable-follows-the-slice"></a>With go2cs 1.26.12.3 or earlier, an array that a range stores in an interface variable changes with the slice
+
+**Symptom.** The value in the variable changes after the loop, and nothing is said. It needs a range with `=`, not `:=`, a variable of an interface
+type, and an element that is an array or a struct with an array in it:
+
+```go
+grids := [][2]int{
+	{1, 2},
+}
+var x any
+for _, x = range grids {
+}
+grids[0][0] = 9
+fmt.Println(x) // Go prints [1 2], the converted program [9 2]
+```
+
+The same for an array and a map, its keys included, for the elements of a type parameter, and where the range assigns to a field, `for _, s.x = range`,
+or to an element of a slice or a map. Writing the element inside the loop shows in the variable too. A channel is right, and an iterator, except in
+[a loop whose body holds a `defer` or can block](#the-variable-of-a-range-over-a-function-can-share-the-iterators-array).
+
+**Cause.** In C# an array value shares its elements when it is copied, so go2cs writes a copy where Go makes one. At a range it asked the type of the
+variable, and an interface does not show that it receives an array.
+
+**Workaround.** Give the element a variable of its own: `for _, e := range grids { x = e }`.
+<!-- 2027-01-01 (G, J662), found by a program written for the entry below. The program above prints [9 2] with the published 1.26.12.3,
+     windows/amd64. The workaround was run with it for a slice of arrays, of structs, a map and a type parameter. The cure:
+     src/go2cs/visitRangeStmt.go, rangedCopyType (P5's J581 is the same cure), and rangeClauseTypes for the slice behind a type parameter.
+     Guard: behavioral row RangeIntoInterface, copies.go. -->
+
+## <a id="a-range-over-type-parameter-elements-into-an-interface-variable-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a range that stores elements of a type parameter in an interface variable does not build
+
+**Symptom.** The build stops with `CS0266`, "Cannot implicitly convert type 'T'", at a range with `=` whose variable has an interface type:
+
+```go
+func last[T fmt.Stringer](s []T) (v fmt.Stringer) {
+	for _, v = range s {
+	}
+	return
+}
+```
+
+It needs a function that uses `T` as the interface nowhere else. The same for `for v = range ch`, for the key of a map, and for an iterator.
+
+**Cause.** go2cs leaves the constraint out of the C# method where the body does not need it, and did not look at the range.
+
+**Workaround.** Give the element a variable of its own: `for _, e := range s { v = e }`.
+<!-- 2027-01-01 (G, J658), from Go's own test program typeparam/mdempsky/17. The form above and eight others were CS0266 with the
+     converter of the union d11d859e73, windows/amd64. The cure: src/go2cs/methodSetConstraintNeed.go, and rangeClauseTypes, which now sees
+     the slice behind a type parameter. Guard: behavioral row RangeIntoInterface. -->
 
 ## <a id="reflect-newat-with-an-array-type-over-a-slices-element-reads-zeros"></a>`reflect.NewAt` with an array type over a slice's elements reads zeros or panics
 

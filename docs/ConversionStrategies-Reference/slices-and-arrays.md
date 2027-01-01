@@ -843,6 +843,7 @@ literal or call result is freshly constructed and needs none):
 ```go
 for _, row := range m { row[0] = 99 }  // → foreach (var (_, vᴛ1) in range(m.ΔRangeSnapshot())) { var row = vᴛ1.Clone(); … }
 for i, row = range m { … }             // pre-existing vars → row = vᴛ1.Clone(); inside the body
+for _, x = range m { … }               // … also where x is an `any`: the copied type is the range's, not the variable's
 m := [2][3]int{a, b}                   // → new array<nint>[]{a.Clone(), b.Clone()}.array()
 s1 := holder{arr: a}                   // keyed struct field  → new holder(arr: a.Clone())
 mv := map[string][3]int{"x": a}        // map value           → ["x"] = a.Clone()

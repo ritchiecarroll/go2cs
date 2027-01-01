@@ -2632,7 +2632,8 @@ instantiated GENERIC constraint is left to `recordClosedConstraintImplementation
 
 The body needs the clause wherever it converts the type parameter to a method-set interface, and an
 element of a call's results converts like a single value: assigned into slots, declared by a typed
-`var`, returned from the function, or passed straight on as a call's arguments. A body that reaches T
+`var`, returned from the function, or passed straight on as a call's arguments. So does what a range gives
+a variable that exists, `for _, v = range s` (the `RangeIntoInterface` behavioral test). A body that reaches T
 only that way keeps the constraint, here as a shape witness, since the exported function takes a func that returns T:
 
 <!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.go:55-58 -->

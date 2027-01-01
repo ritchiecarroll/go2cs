@@ -3973,6 +3973,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckRangeIntIndexAppend() => CheckTarget("RangeIntIndexAppend");
 
     [TestMethod]
+    public void CheckRangeIntoInterface() => CheckTarget("RangeIntoInterface");
+
+    [TestMethod]
     public void CheckRangeIntoMapElement() => CheckTarget("RangeIntoMapElement");
 
     [TestMethod]
