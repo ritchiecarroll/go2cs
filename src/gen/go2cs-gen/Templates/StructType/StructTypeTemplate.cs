@@ -3617,6 +3617,9 @@ internal class StructTypeTemplate : TemplateBase
     {
         foreach ((string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, _) in structMembers)
         {
+            if (ReadOnlyZeroSizeMembers.Contains(memberName))
+                continue;
+
             if (isPromotedStruct)
             {
                 if (IsDelegateEmbed(typeName))
@@ -3912,7 +3915,9 @@ internal class StructTypeTemplate : TemplateBase
             // Go evaluates a composite literal's value for a blank field and never stores it: `T{1, 7, 2}` over
             // `struct{ a int; _ int; b int }` prints `{1 0 2}`. The parameter stays, since the literal passes the value.
             // The field keeps its Go zero, which the call after this loop builds for a type whose `default` is not one.
-            if (IsBlankMember(memberName))
+            // The same for a zero-size field (ReadOnlyZeroSizeMembers): C#'s empty struct has a byte, which is the first
+            // one of the field that Go places at the same offset.
+            if (IsBlankMember(memberName) || ReadOnlyZeroSizeMembers.Contains(memberName))
                 continue;
 
             result.Append($"{TypeElemIndent}    ");
