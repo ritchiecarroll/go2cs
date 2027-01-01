@@ -561,3 +561,6 @@ claude/c1-union-third bc29c97709: + the slnx line of ZeroSizeEmbedOfOtherPackage
 
 ## 2027-01-01 21:23Z
 P5 SEAT READY claude/p5-ginkgo-v2-internal d191af81a6 (on fb86db5983; J664 J618 second half J665 J663 J681): waits for a reader and COORD's word. Conflicts: cites in four docs, golden of ReflectValueSingles.
+
+## 2027-01-01 21:50Z
+J691 cured 501d8c2b8b (range over a method value takes no number; row FuncLiteralCallerNames rangeoverfunc.go). claude/c1-union-third 96b9c48d7e = + P1 c07edd4098, C3 e233894d85 (J668 J669 J686). un18.sh converts all rows + Performance there (tree c1-union, h/go2cs-un18). OPEN, old, loud: kept range loop (defer in body) over a func whose yield has a NAMED type: GO2CS2008. Waiting for COORD's word: P5 d191af81a6, 17dba46d21, G's join, H J666.
