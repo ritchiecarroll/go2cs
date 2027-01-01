@@ -16,6 +16,7 @@
   const outputScroll = document.querySelector("#output-scroll");
   const outputView = document.querySelector("#output-view");
   const outputTiming = document.querySelector("#output-timing");
+  const timingTip = document.querySelector("#timing-tip");
   const lessonLabel = document.querySelector("#lesson-label");
   const conversionStatus = document.querySelector("#conversion-status");
   const connectionDot = document.querySelector("#connection-dot");
@@ -684,17 +685,53 @@
     renderOutputState();
   }
 
+  // What the output area shows. A stage's output never changes once it is here: what comes next is a new stage.
+  let drawnStage = null;
+
   function renderOutputState() {
     for (const button of outputTabs.querySelectorAll("[data-output]")) {
       const stage = outputs[button.dataset.output];
       button.className = stage.status;
       button.setAttribute("aria-selected", String(button.dataset.output === activeOutput));
     }
+    // Only another stage is drawn, from its first line. Another tab's news leaves a reader where they are.
     const stage = outputs[activeOutput];
+    if (stage === drawnStage) return;
+    drawnStage = stage;
     renderOutputText(stage);
     outputTiming.textContent = stage.durationMs ? `${(stage.durationMs / 1000).toFixed(2)}s` : "";
+    explainTiming();
     outputScroll.scrollTop = 0;
     outputScroll.scrollLeft = 0;
+  }
+
+  // ---- A note on a run's time, on hover, focus or a tap ------------------------------------------------------
+
+  // Only a run's time has one: the Transpile and Build tabs show theirs in the same place.
+  function explainTiming() {
+    const explained = activeOutput === "run" && Boolean(outputTiming.textContent);
+    outputTiming.classList.toggle("explained", explained);
+    if (explained) {
+      outputTiming.tabIndex = 0;
+      outputTiming.setAttribute("aria-describedby", "timing-tip");
+    } else {
+      outputTiming.removeAttribute("tabindex");
+      outputTiming.removeAttribute("aria-describedby");
+      hideTimingTip();
+    }
+  }
+
+  function showTimingTip() {
+    if (!outputTiming.classList.contains("explained")) return;
+    timingTip.hidden = false;
+    const at = outputTiming.getBoundingClientRect();
+    const left = Math.min(at.left + at.width / 2 - timingTip.offsetWidth / 2, document.documentElement.clientWidth - timingTip.offsetWidth - 8);
+    timingTip.style.left = `${Math.max(8, left)}px`;
+    timingTip.style.top = `${Math.max(8, at.top - timingTip.offsetHeight - 8)}px`;
+  }
+
+  function hideTimingTip() {
+    timingTip.hidden = true;
   }
 
   // Each stream keeps its own span, so the Tour's colors carry over: what the
@@ -762,7 +799,7 @@
     ]);
     // Keep CR out of line-comment tokens so highlighted CRLF remains one
     // line break when HTML normalizes text across span boundaries.
-    const token = /\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|@"(?:""|[^"])*"|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])+'|\b\d+(?:\.\d+)?\b|\b[A-Za-z_@][A-Za-z0-9_@]*\b/g;
+    const token = /\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|@"(?:""|[^"])*"|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])+'|\b0[xX]\w+|\b\d(?:[eE][+-](?=\d)|\w|\.(?=\d))*|\b[A-Za-z_@][A-Za-z0-9_@]*\b/g;
     let result = "";
     let index = 0;
     for (const match of source.matchAll(token)) {
@@ -867,6 +904,13 @@
       // Keep the current-page preference when storage is unavailable.
     }
   });
+  outputTiming.addEventListener("pointerenter", showTimingTip);
+  outputTiming.addEventListener("pointerleave", event => { if (event.pointerType === "mouse") hideTimingTip(); });
+  outputTiming.addEventListener("click", showTimingTip);
+  outputTiming.addEventListener("focus", showTimingTip);
+  outputTiming.addEventListener("blur", hideTimingTip);
+  document.addEventListener("pointerdown", event => { if (!outputTiming.contains(event.target)) hideTimingTip(); });
+  document.addEventListener("keydown", event => { if (event.key === "Escape") hideTimingTip(); });
   convertButton.addEventListener("click", () => convertSource(false));
   runButton.addEventListener("click", runDotNet);
   window.addEventListener("keydown", event => {
@@ -878,6 +922,7 @@
       runDotNet();
     }
   });
+  window.addEventListener("resize", hideTimingTip);
   window.addEventListener("resize", () => setDivider(Number(divider.getAttribute("aria-valuenow")) || 67));
 
   renderOutputState();

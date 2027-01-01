@@ -203,7 +203,7 @@ func (p *pipelineRunner) convert(ctx context.Context, request convertRequest) (c
 		resolve.Label = "Transpile"
 		// A transcript is assembled prose, not the command's streams, so the
 		// tagged segments it was built from no longer describe it.
-		resolve.Output, resolve.Segments = formatTranspileTranscript(resolve.Output, "", outputDir, resolve.Status, runtime.label), nil
+		resolve.Output, resolve.Segments = formatTranspileTranscript(resolve.Output, "", "", outputDir, resolve.Status, runtime.label), nil
 		return convertResult{Runtime: runtime.mode, Stage: resolve}, nil
 	}
 
@@ -227,8 +227,8 @@ func (p *pipelineRunner) convert(ctx context.Context, request convertRequest) (c
 	if runtime.declaredVersion != "" {
 		convertEnv = []string{"GoStdLibVersion=" + runtime.declaredVersion}
 	}
-	transpile := p.runStageEnv(ctx, "transpile", "Transpile", p.repoRoot, commandTimeout, convertEnv,
-		go2csBin, go2csConvertArgs(runtime, inputDir, outputDir)...)
+	convertArgs := go2csConvertArgs(runtime, inputDir, outputDir)
+	transpile := p.runStageEnv(ctx, "transpile", "Transpile", p.repoRoot, commandTimeout, convertEnv, go2csBin, convertArgs...)
 	if toolStage != nil {
 		transpile.DurationMS += toolStage.DurationMS
 		if toolStage.Output != "" {
@@ -261,7 +261,8 @@ func (p *pipelineRunner) convert(ctx context.Context, request convertRequest) (c
 		result.Stage.Status = "failed"
 		result.Stage.Output = appendOutputLine(result.Stage.Output, "go2cs did not emit the submitted app project.")
 	}
-	result.Stage.Output, result.Stage.Segments = formatTranspileTranscript(resolve.Output, result.Stage.Output, outputDir, result.Stage.Status, runtime.label), nil
+	shown := p.shownCommand(workDir, convertEnv, go2csBin, convertArgs...)
+	result.Stage.Output, result.Stage.Segments = formatTranspileTranscript(resolve.Output, shown, result.Stage.Output, outputDir, result.Stage.Status, runtime.label), nil
 	if result.Stage.Status != "passed" {
 		return result, nil
 	}
@@ -579,12 +580,17 @@ func parseTimeoutSetting(value string) (time.Duration, error) {
 	return timeout, nil
 }
 
-func formatTranspileTranscript(resolveOutput, output, root, status, runtime string) string {
+// formatTranspileTranscript puts a conversion's two commands and their output in one text. command is the go2cs
+// command as shownCommand spells it, or "" when go2cs did not run.
+func formatTranspileTranscript(resolveOutput, command, output, root, status, runtime string) string {
 	lines := []string{"$ go mod tidy"}
 	if resolveOutput = strings.TrimSpace(resolveOutput); resolveOutput != "" {
 		lines = append(lines, resolveOutput)
 	}
-	lines = append(lines, "$ go2cs -recurse main.go", "Runtime: "+runtime)
+	if command != "" {
+		lines = append(lines, "$ "+command)
+	}
+	lines = append(lines, "Runtime: "+runtime)
 	if output = strings.TrimSpace(output); output != "" {
 		lines = append(lines, output)
 	}

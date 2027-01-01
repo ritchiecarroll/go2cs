@@ -45,6 +45,10 @@ func (p *pipelineRunner) buildStage(ctx context.Context, artifact *conversionArt
 	p.mu.Lock()
 	artifact.assembly = assembly
 	p.mu.Unlock()
+
+	command := outputSegment{Kind: outputSystem, Text: "$ " + p.shownCommand(artifact.workDir, nil, "dotnet", args...) + "\n"}
+	stage.Segments = append([]outputSegment{command}, stage.Segments...)
+	stage.Output = joinSegments(stage.Segments)
 	return stage
 }
 

@@ -26,8 +26,11 @@ The interface is deliberately parallel:
   checkout source without changing the Go lesson.
 - **Transpile**, **Build**, and **.NET Run** keep their output separate.
 - Program output carries the Tour's own colors: what the program wrote to
-  standard error is red, the host's notices are muted, and long lines scroll
-  instead of wrapping — so both panes break in the same places.
+  standard error is red, the host's notices are muted, and long lines wrap at
+  the edge of the pane, as they do in the Tour.
+- **Transpile** and **Build** show the command that ran, with every option. The
+  clone is written `<repo>`, and a lesson's own folders are relative.
+- The time of a .NET run has a note that says what the time means.
 - A picture written by `golang.org/x/tour/pic` appears in **.NET Run** as an
   image, as it does in the Tour.
 - The header links to worked exercise solutions; `-solutions-url` retargets or
@@ -195,7 +198,7 @@ was converted.
 
 When `-runtime` is omitted, the server picks NuGet packages when the go2cs
 release they need is installed (see *Which converter each runtime uses*), then
-a detected deployed stdlib, then core source.
+a detected deployed stdlib, then core source. With every runtime, lessons build in Release.
 
 **NuGet packages** (`-runtime=nuget`) rewrites the generated project references
 to `go.gen`, `go.lib`, and the required `go.*` packages, so lessons build
@@ -237,6 +240,8 @@ cd src/tour
 go test ./...
 go vet ./...
 ```
+
+`TestPageScript` tests the page's script with Node.js, and is skipped where that is not installed.
 
 Building go2cs and the first restore of the `go.*` packages are paid by the warmup (above). Each submission gets a temporary
 Go module; the server runs `go mod tidy`, recursively converts imported third-party packages, and keeps
