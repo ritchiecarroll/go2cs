@@ -518,3 +518,7 @@ claude/c1-union-second-small 17519e51e7 = + C4 043836af9a (J667; its branch has 
 
 ## 2027-01-01 18:45Z
 TIP CANDIDATE bdc08d4c96 (claude/c1-union-second-small; c1-reh is there) = 17519e51e7 + C4 docs ad33ac8382 + P5 docs b1053f256d. un10 green. un12.sh runs on 17519e51e7 in c1-union (log un12.log). When green: push HEAD:claude/c1-next-union, mail COORD. macOS x64 golib-tests: W9_HeapChurn... red 2 of 5 today (also P1's 56047fc288), cause unknown, offered to look after the battery. Next: R J626 23e5731b15 (waits for hosted), P5 fb86db5983 (C4 reads; NEWS line conflicts), G J658 J662, H J628.
+
+## 2027-01-01 19:12Z (clock)
+TIP CANDIDATE is now 1b80e17967 (claude/c1-union-second = -small): + P1 cc46a3f7c2. un12 (on 17519e51e7, c1-union) then un13 (RuntimeMetricsMemory x5, internal, on 1b80e17967, c1-reh). When green: push 1b80e17967 to claude/c1-next-union, mail COORD.
+NEXT BRANCH claude/c1-union-third 053c9d66bb (tree c1-gt) = 1b80e17967 + P5 fb86db5983 (J618 J649-J655) + C5 100dc39abd. Converter h/go2cs-un14. Owed: R 23e5731b15 (J626, when run 53176199402 is green), then all rows, goldens, docs lines, tests. W9 = J666 (H), TestPortableFilesOfATestClosure osx-x64 = J683 (H).
