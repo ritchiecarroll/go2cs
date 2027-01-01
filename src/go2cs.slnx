@@ -2862,6 +2862,7 @@
     <Project Path="tests/Behavioral/XpkgPromotedMethodSet/XpkgPromotedMethodSet.csproj" />
     <Project Path="tests/Behavioral/XpkgPromotedMidLib/XpkgPromotedMidLib.csproj" />
     <Project Path="tests/Behavioral/ZeroSizeEmbedOfOtherPackage/ZeroSizeEmbedOfOtherPackage.csproj" />
+    <Project Path="tests/Behavioral/ZeroSizeEmbedOfOtherPackage/head/ZeroSizeEmbedOfOtherPackage.head.csproj" />
     <Project Path="tests/Behavioral/ZeroSizeEmbedOfOtherPackage/option/ZeroSizeEmbedOfOtherPackage.option.csproj" />
     <Project Path="tests/Behavioral/ZeroSizeEmbedOfOtherPackage/option/adapter/ZeroSizeEmbedOfOtherPackage.option.adapter.csproj" />
     <Project Path="tests/Behavioral/ZeroSizeEmbedPtrMethods/ZeroSizeEmbedPtrMethods.csproj" />
