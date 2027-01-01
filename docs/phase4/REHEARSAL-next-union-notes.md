@@ -590,3 +590,6 @@ RULING (COORD): the seat of moved initializers, P1 2cc5fa0001 + C3 e64fe854cf, i
 
 ## 2027-01-01 23:55Z
 FOURTH 644bc37405: all rows converted (one program changed), docs and integrity green. Its tests are written: un24.sh (libraries, 88 rows, GolibTests), un25.sh (converter package, internal, GenTests, std conversion), tree c1-gt: start un24 when un20 (task b93k9bry3) has ended.
+
+## 2027-01-01 23:57Z
+R: J631 99657d6d0a (on J626) wants a reader; union for me: claude/r-j631-j685-union bd8c381719 = J626 + J631 + stack 0e4cf1d0b0 (J685 J677 J678) with SStringElision/captures.cs and UnsafeSliceDataAliasing/named.cs converted again. Wait for COORD's word. 76 places in 44 library _test.cs files lose a cast at the next regeneration of test files (not in the seat).
