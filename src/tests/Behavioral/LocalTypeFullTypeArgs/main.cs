@@ -31,7 +31,7 @@ internal static slice<any> names<K, V>(K k, V v) {
     return [new names_none<K, V>(1), new names_onlyV<K, V>(v.ΔCopy()), new names_both<K, V>(k.ΔCopy(), v.ΔCopy()), new names_vs<K, V>(new V[]{v.ΔCopy()}.slice()), (default(names_fn<K, V>)!).OrTypedNilFunc(), (ж<names_ier<K, V>>)nil];
 }
 
-internal static void show(slice<any> xs) {
+internal static partial void show(slice<any> xs) {
     foreach (var (_, x) in range(xs)) {
         var t = reflect.TypeOf(x);
         fmt.Printf("%T | %s | %s\n"u8, x, t.Name(), t.String());

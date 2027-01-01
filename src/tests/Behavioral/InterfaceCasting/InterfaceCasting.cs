@@ -112,7 +112,7 @@ internal static (Animal, @string) pick(nint kind) {
 
 public static Animal Self(this ж<Cat> Ꮡc) { return new CatжAnimal(Ꮡc); }
 
-internal static void main() {
+internal static partial void main() {
     error err = default;
 
     err = new MyError("bar");

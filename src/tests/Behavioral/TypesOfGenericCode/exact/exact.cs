@@ -29,7 +29,7 @@ partial struct M {
 internal static void Recv⁔(/*this*/ M _, /*<-*/channel<nint> c) { }
 internal static void Both⁔(/*this*/ M _, channel<nint> c) { }
 
-public static void Run() {
+public static partial void Run() {
     var (t, p) = (TypeOf(new S()).Field(0).Type, TypeFor<any>());
     fmt.Println("built", AreEqual(SliceOf(t), SliceOf(p)), AreEqual(SliceOf(t), TypeOf(slice<any>([]))), AreEqual(MapOf(TypeFor<@string>(), t), TypeOf(new map<@string, any>{})), AreEqual(PointerTo(t), PointerTo(p)), AreEqual(ArrayOf(2, t), ArrayOf(2, p)), AreEqual(ChanOf(BothDir, t), ChanOf(BothDir, p)), AreEqual(FuncOf([t], default, false), FuncOf([p], default, false)));
     fmt.Println("assign", SliceOf(t).AssignableTo(SliceOf(p)), SliceOf(p).AssignableTo(SliceOf(t)), SliceOf(t).ConvertibleTo(SliceOf(p)));

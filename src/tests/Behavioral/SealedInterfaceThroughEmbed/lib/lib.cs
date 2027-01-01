@@ -64,7 +64,7 @@ public static partial @string IsSealed(any value) {
     return @sealed.Decode() + ", "u8 + @sealed.seal();
 }
 
-public static @string Kind(any value) {
+public static partial @string Kind(any value) {
     switch (value.type()) {
     case null: {
         return "nil";

@@ -44,7 +44,7 @@ internal static @string rebindInBody(ж<Node> nʗp) {
     return n.String();
 }
 
-internal static @string rebindInClosure(ж<Node> nʗp) {
+internal static partial @string rebindInClosure(ж<Node> nʗp) {
     ref var n = ref heap(nʗp, out var Ꮡn);
 
     [GoFunc("rebindInClosure.func1")] void f() {
@@ -55,7 +55,7 @@ internal static @string rebindInClosure(ж<Node> nʗp) {
     return n.String();
 }
 
-internal static (@string, @string) readAfterRebind(ж<Node> nʗp) {
+internal static partial (@string, @string) readAfterRebind(ж<Node> nʗp) {
     ref var n = ref heap(nʗp, out var Ꮡn);
 
     [GoFunc("readAfterRebind.func1")] @string read() => Ꮡn.ValueSlot.String();
@@ -107,7 +107,7 @@ internal static @string receiverRebind(this ж<Node> nʗp) {
     return n.String();
 }
 
-internal static @string receiverInClosure(this ж<Node> nʗp) {
+internal static partial @string receiverInClosure(this ж<Node> nʗp) {
     ref var n = ref heap(nʗp, out var Ꮡn);
 
     [GoFunc("(*Node).receiverInClosure.func1")] void f() {

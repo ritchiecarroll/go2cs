@@ -48,7 +48,7 @@ internal static (ж<os.File>, syscall.Handle) pipe() {
     return (os.NewFile(h, name), c);
 }
 
-internal static @string readLines(ж<os.File> r, nint n) {
+internal static partial @string readLines(ж<os.File> r, nint n) {
     slice<byte> got = default;
     var buf = new slice<byte>(256);
 
@@ -68,7 +68,7 @@ internal static partial void step(@string name, Func<@string> body) {
     Ꮡwritten.Store(0);
     var done = new channel<@string>(1);
     var doneʗ1 = done;
-    goǃ([GoFunc("step.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("step.func1")] () => {
         doneʗ1.ᐸꟷ(body());
     });
 
@@ -107,7 +107,7 @@ internal static void main() {
     var serverʗ1 = server;
     var stderrʗ1 = stderr;
     var stdoutʗ1 = stdout;
-    step("1 stdout, stderr, stdout", [GoFunc("main.func1")] () => {
+    step("1 stdout, stderr, stdout", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
         foreach (var (_, w) in range(slice<main_type>([new(stdoutʗ1, "stdout line\n"), new(stderrʗ1, "stderr line\n"), new(stdoutʗ1, "stdout again\n")]))) {
             var (_, err) = w.f.Write(slice<byte>(w.text)); if (err != nil) {
                 return w.f.Name() + " write: "u8 + err.Error();
@@ -127,14 +127,14 @@ internal static void main() {
 
     var serverʗ2 = server;
     var stderrʗ3 = stderr;
-    step("3 read through stderr", [GoFunc("main.func3")] () => {
+    step("3 read through stderr", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => {
         var (_, err) = serverʗ2.Write(slice<byte>("reply\n"u8)); if (err != nil) {
             return "server write: "u8 + err.Error();
         }
         return strconv.Quote(readLines(stderrʗ3, 1));
     });
 
-    step("4 one handle, two files", [GoFunc("main.func4")] () => {
+    step("4 one handle, two files", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => {
         var (server2, client2) = pipe();
         var first = os.NewFile((uintptr)client2, "first");
         var second = os.NewFile((uintptr)client2, "second");
@@ -161,7 +161,7 @@ internal static void main() {
             errors.Is(second.SetDeadline(time.Now().Add(time.Hour)), os.ErrNoDeadline));
     });
 
-    step("5 Fd disassociates", [GoFunc("main.func5")] () => {
+    step("5 Fd disassociates", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func5")] () => {
         var (server3, client3) = pipe();
         var f = os.NewFile((uintptr)client3, "f");
 
@@ -183,7 +183,7 @@ internal static void main() {
             readLines(server3, 2), before, errors.Is(after, os.ErrNoDeadline));
     });
 
-    step("6 a handle opened after a close", [GoFunc("main.func6")] () => {
+    step("6 a handle opened after a close", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6")] () => {
         var (server5, other) = pipe();
 
         @string before = default;

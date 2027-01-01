@@ -74,7 +74,7 @@ internal static nint /*n*/ deferredNamedLen(params ꓸꓸꓸжbox bsʗp) { nint 
     n = len(bs);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return n; }
 
-internal static nint capturedLen(params ꓸꓸꓸжbox bsʗp) {
+internal static partial nint capturedLen(params ꓸꓸꓸжbox bsʗp) {
     var bs = bsʗp.slice();
 
     var bsʗ1 = bs;

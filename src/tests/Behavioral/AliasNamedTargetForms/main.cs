@@ -7,6 +7,7 @@ global using SeqInt = go.main_package.Seq<nint>;
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -28,7 +29,7 @@ partial struct Key /*num:uint32*/;
 
 public delegate void Seq<K>(Func<K, bool> yield);
 
-internal static void main() {
+internal static partial void main() {
     var m = new MA(0);
     fmt.Println("make alias:", m == nil, len(m));
     m["a"] = 1;
@@ -51,7 +52,7 @@ internal static void main() {
     var k = (KA)(uint32)h;
     fmt.Println("numeric wrapper:", k, ((Handle)(uint32)k) + 1);
 
-    var f = [GoFunc("main.func1")] (Func<nint, bool> yield) => {
+    var f = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] (Func<nint, bool> yield) => {
         for (nint i = 0; i < 3; i++) {
             if (!yield(i)) {
                 return;

@@ -67,7 +67,7 @@ internal static int64 through(ж<server> s) { return s.stats.hits.Add(1); }
 internal static ж<server> newServer(@string name) { return Ꮡ(new server(name: name)); }
 internal static ж<server> self(this ж<server> Ꮡs) { return Ꮡs; }
 
-internal static void recovered(@string what, Action f) { GoFrame ᒐ = default; try {
+internal static partial void recovered(@string what, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("recovered.func1")] () => {
         fmt.Println(what, recover());
     }, ref ᒐ);

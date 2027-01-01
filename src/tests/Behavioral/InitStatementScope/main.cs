@@ -48,7 +48,7 @@ internal static @string dropped(nint n) {
     return "small";
 }
 
-internal static @string describe(any x) {
+internal static partial @string describe(any x) {
     var y = x;
     switch (y.type()) {
     case {} Δv when Δv._<Shape>(out var v): {
@@ -110,7 +110,7 @@ internal static nint rebinding() {
     return main_package.limit;
 }
 
-internal static slice<nint> captures() {
+internal static partial slice<nint> captures() {
     slice<Func<nint>> fns = default;
     nint i = 0;
 loop:

@@ -37,7 +37,7 @@ internal partial struct main_own /*dyn*/ {
     public slice<nint> S;
 }
 
-internal static void main() {
+internal static partial void main() {
     var uuid = reflect.StructOf(slice<reflect.StructField>([field("ID", reflect.TypeOf(ж<array<byte>>.NilBoxOfDims(4L)).Elem()), field("N", reflect.TypeFor<nint>()), field("S", reflect.TypeFor<slice<nint>>())]));
     var (n, m) = new2(uuid);
     var (view, el) = (m.Field(0).Slice(0, 4).Bytes(), m.Field(0).Index(0).Addr().Interface()._<ж<byte>>());

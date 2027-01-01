@@ -14,7 +14,7 @@ internal static @string escaper(params ꓸꓸꓸany argsʗp) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object plainˢ = (@string)"plain"u8;
 
-internal static void main() {
+internal static partial void main() {
     Actionꓸꓸꓸ<@string, any> fn = [GoFunc("main.func1")] (@string format, params ꓸꓸꓸany argsʗp) => {
         var args = argsʗp;
         fmt.Printf(format + "\n"u8, args.ꓸꓸꓸ);

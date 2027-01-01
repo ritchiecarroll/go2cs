@@ -9,7 +9,7 @@ internal static partial void OnAdd⁔<T>(/*this*/ HandlerFunc<T> f, T o) { f(o);
 partial struct Handlers<T, TΔObject> /*map[@string, Handler<T>]*/
     where TΔObject : struct, ObjectΔshape<T>;
 
-internal static nint All⁔<T, TΔObject>(/*this*/ Handlers<T, TΔObject> s, T o)
+internal static partial nint All⁔<T, TΔObject>(/*this*/ Handlers<T, TΔObject> s, T o)
     where TΔObject : struct, ObjectΔshape<T>
 {
     o = o.ΔCopy();

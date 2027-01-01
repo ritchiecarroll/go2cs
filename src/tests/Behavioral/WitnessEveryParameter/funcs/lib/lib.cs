@@ -25,7 +25,7 @@ internal static ж<Mux<H, HΔHandler>> Add⁔<H, HΔHandler>(/*this*/ ж<Mux<H, 
     return Ꮡm;
 }
 
-internal static @string /*out*/ Run⁔<H, HΔHandler>(/*this*/ ref Mux<H, HΔHandler> m, @string s)
+internal static partial @string /*out*/ Run⁔<H, HΔHandler>(/*this*/ ref Mux<H, HΔHandler> m, @string s)
     where H : /* interface{~func(string) string} */ global::System.Delegate
     where HΔHandler : struct, HandlerΔshape<H>
 {
@@ -69,7 +69,7 @@ internal static partial nint Go⁔<D, DΔDoer>(/*this*/ Pool<D, DΔDoer> p)
 public static Pool<D, DΔDoer> Put<D, DΔDoer>(D d)
     where DΔDoer : struct, DoerΔshape<D>
 { return new Pool<D, DΔDoer>(d.ΔCopy()); }
-public static nint /*n*/ Do<D, DΔDoer>(slice<D> ds)
+public static partial nint /*n*/ Do<D, DΔDoer>(slice<D> ds)
     where DΔDoer : struct, DoerΔshape<D>
 {
     nint n = default;

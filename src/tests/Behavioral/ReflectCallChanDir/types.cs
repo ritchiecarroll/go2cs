@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using reflect = reflect_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -27,7 +28,7 @@ internal partial struct types_vals /*dyn*/ {
     internal @string dir;
 }
 
-internal static void types() {
+internal static partial void types() {
     var c = new channel<nint>(1);
     var h = new holder(c, c.AsSendOnly(), c.AsRecvOnly());
     var (st, rt, bt) = (reflect.TypeOf(global::go.golib.DeclaredType.Of(ж<channel/*<-*/<nint>>.NilBoxOfChan(ChanCargo.Of(GoChanDir.Send)), typeof(ж<global::go.golib.SendChanᴅ<nint>>))).Elem(), reflect.TypeOf(global::go.golib.DeclaredType.Of(ж</*<-*/channel<nint>>.NilBoxOfChan(ChanCargo.Of(GoChanDir.Recv)), typeof(ж<global::go.golib.RecvChanᴅ<nint>>))).Elem(), reflect.TypeOf((ж<channel<nint>>)nil).Elem());
@@ -81,7 +82,7 @@ internal static void types() {
                 });
                 var tʗ4 = t;
                 var xʗ4 = x;
-                @try("ConvertibleTo "u8 + n, [GoFunc("types.func4")] () => fmt.Sprint(xʗ4.v.Type().ConvertibleTo(tʗ4), xʗ4.v.Type().AssignableTo(tʗ4), xʗ4.v.CanConvert(tʗ4)));
+                @try("ConvertibleTo "u8 + n, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("types.func4")] () => fmt.Sprint(xʗ4.v.Type().ConvertibleTo(tʗ4), xʗ4.v.Type().AssignableTo(tʗ4), xʗ4.v.CanConvert(tʗ4)));
                 var tʗ5 = t;
                 @try("Zero "u8 + n, [GoFunc("types.func5")] () => reflect.Zero(tʗ5).Type());
             }
@@ -128,7 +129,7 @@ partial struct deep {
     public any I;
 }
 
-internal static reflect.Value clone(reflect.Value v) {
+internal static partial reflect.Value clone(reflect.Value v) {
     switch (v.Kind()) {
     case var ᴛ when ᴛ == reflect.Slice: {
         var @out = reflect.MakeSlice(v.Type(), v.Len(), v.Len());

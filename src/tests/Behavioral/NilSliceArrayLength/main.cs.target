@@ -199,7 +199,7 @@ internal static void kinds() {
     fmt.Println("gob", got.OrTypedNil(2L), err, evalᴛ2);
 }
 
-internal static void types() { GoFrame ᒐ = default; try {
+internal static partial void types() { GoFrame ᒐ = default; try {
     ref var x = ref heap<slice<array<nint>>>(out var Ꮡx);
     x = none();
     ref var y = ref heap<slice<array<nint>>>(out var Ꮡy);

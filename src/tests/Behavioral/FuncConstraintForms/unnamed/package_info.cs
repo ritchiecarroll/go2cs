@@ -56,7 +56,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("unnamed.go", "unnamed.cs", "AAoMkIKQwpCCotz4kNaCgoKC", "10-10:1;24-24:1;24-24:2;25-25:3;26-26:4")]
+[assembly: GoPositionMap("unnamed.go", "unnamed.cs", "AAsMkIKQwpCCotz4kNaCgoKC", "10-10:1;24-24:1;24-24:2;25-25:3;26-26:4")]
 // </GoSourcePositionMaps>
 
 namespace go.FuncConstraintForms;

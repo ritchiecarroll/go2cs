@@ -71,7 +71,7 @@ internal static void initᴛpkgAndCallee() { pkgAndCallee = sT && ((spick()) is 
 internal static bool pkgOrReceiver;
 internal static void initᴛpkgOrReceiver() { pkgOrReceiver = !sT || ((smk()) is var evalᴛ7 && sg() is var (ᴛ5, ᴛ6) && evalᴛ7.add(ᴛ5, ᴛ6)); }
 
-internal static void printShortCircuit() {
+internal static partial void printShortCircuit() {
     var evalᴛ1 = strings.Join(strace, ",");
     fmt.Printf("short-circuit package level %v %v: %s\n"u8, pkgAndCallee, pkgOrReceiver, evalᴛ1);
     strace = default;

@@ -21,7 +21,7 @@ partial struct header {
     public array<byte> Plain = new(4);
 }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panics:", r);
@@ -32,7 +32,7 @@ internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
 
 internal static reflect.Value at(any p) { return reflect.ValueOf(p).Elem(); }
 
-internal static void main() {
+internal static partial void main() {
     ref var h = ref heap<hash>(new hash(new byte[]{1, 2, 3, 4}.array()), out var Ꮡh);
     var s = at(Ꮡh).Slice(1, 3);
     s.Index(0).SetUint(20);

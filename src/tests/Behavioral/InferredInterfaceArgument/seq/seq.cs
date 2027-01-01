@@ -6,7 +6,7 @@ partial interface Source<E> {
     (E, bool) Next();
 }
 
-public static slice<E> Collect<E>(Source<E> s) {
+public static partial slice<E> Collect<E>(Source<E> s) {
     slice<E> all = default;
     for (var (v, ok) = s.Next(); ok; (v, ok) = s.Next()) {
         all = append(all, v.ΔCopy());

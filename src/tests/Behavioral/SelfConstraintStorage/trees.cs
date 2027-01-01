@@ -4,6 +4,7 @@ using cmp = cmp_package;
 using fmt = fmt_package;
 using iter = iter_package;
 using slices = slices_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -24,7 +25,7 @@ partial struct MethodTree<E, EΔComparer>
     internal ж<methodNode<E, EΔComparer>> root;
 }
 
-internal static ж<methodNode<E, EΔComparer>> insert<E, EΔComparer>(this ж<methodNode<E, EΔComparer>> Ꮡn, E v)
+internal static partial ж<methodNode<E, EΔComparer>> insert<E, EΔComparer>(this ж<methodNode<E, EΔComparer>> Ꮡn, E v)
     where EΔComparer : struct, ComparerΔshape<E, E>
 {
     v = v.ΔCopy();
@@ -112,10 +113,10 @@ partial interface Set<E> {
     iter.Seq<E> All();
 }
 
-public static void InsertAll<E>(Set<E> set, iter.Seq<E> seq) {
+public static partial void InsertAll<E>(Set<E> set, iter.Seq<E> seq) {
     // for v := range seq
     var rangeᴛ1 = new golib.RangeFuncState();
-    seq([GoFunc("InsertAll[...]-range1")] (E v) => {
+    seq([MethodImpl(MethodImplOptions.NoInlining), GoFunc("InsertAll[...]-range1")] (E v) => {
         rangeᴛ1.Enter();
         set.Insert(v);
         return rangeᴛ1.Continue();
@@ -139,7 +140,7 @@ partial struct money {
 
 internal static nint Compare(this money m, money n) { return cmp.Compare(m.cents, n.cents); }
 
-internal static void trees() {
+internal static partial void trees() {
     ref var t = ref heap(new MethodTree<ж<when>, whenжComparerΔshape>(), out var Ꮡt);
     foreach (var (_, vᴛ1) in range(slice<nint>([3, 1, 2]))) {
         ref var s = ref heap(new nint(), out var Ꮡs);

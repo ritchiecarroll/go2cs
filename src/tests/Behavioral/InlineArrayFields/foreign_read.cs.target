@@ -67,7 +67,7 @@ internal static nint /*n*/ sum<E>(/*[4]*/ array<E> a)
     return n;
 }
 
-internal static void foreignReads() { GoFrame ᒐ = default; try {
+internal static partial void foreignReads() { GoFrame ᒐ = default; try {
     ref var o = ref heap<owner>(new owner(name: "x"), out var Ꮡo);
     o.req.Address = new array4<byte>(1, 2, 3, 4);
     o.rows.Cells = new array2<array3<uint16>>(new array3<uint16>(1, 2, 3), new array3<uint16>(4, 5, 6));

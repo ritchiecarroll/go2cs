@@ -30,7 +30,7 @@ public static nint ΔMain(params ꓸꓸꓸstring argsʗp) {
     return depth;
 }
 
-internal static nint /*total*/ each(nint n, Funcꓸꓸꓸ<@string, nint> f) {
+internal static partial nint /*total*/ each(nint n, Funcꓸꓸꓸ<@string, nint> f) {
     nint total = default;
 
     foreach (var _ᴛ1 in range(n)) {
@@ -39,7 +39,7 @@ internal static nint /*total*/ each(nint n, Funcꓸꓸꓸ<@string, nint> f) {
     return total;
 }
 
-internal static @string shadow() {
+internal static partial @string shadow() {
     [GoFunc("shadow.func1")] @string Main(@string s) => "local "u8 + s;
     return Main("x");
 }

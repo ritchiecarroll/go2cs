@@ -59,7 +59,7 @@ internal static void shadowedLevels() {
     fmt.Println("level 0 again:", x);
 }
 
-internal static @string describe(any v) {
+internal static partial @string describe(any v) {
     switch (v.type()) {
     case nint w: {
         return fmt.Sprint("int ", w + 1);

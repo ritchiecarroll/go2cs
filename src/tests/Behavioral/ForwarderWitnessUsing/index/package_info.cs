@@ -124,13 +124,13 @@ public static partial class index_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class indexᴛCounted {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Count<T, TΔPostings, TΔloserꓸSequence>(this ref Counted<T, TΔPostings, TΔloserꓸSequence> c) where TΔPostings : struct, PostingsΔshape<T> where TΔloserꓸSequence : struct, loser.SequenceΔshape<T, uint64> => index_package.Count⁔<T, TΔPostings, TΔloserꓸSequence>(ref c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Count<T, TΔPostings, TΔloserꓸSequence>(this ref Counted<T, TΔPostings, TΔloserꓸSequence> c) where TΔPostings : struct, PostingsΔshape<T> where TΔloserꓸSequence : struct, loser.SequenceΔshape<T, uint64> => index_package.Count⁔<T, TΔPostings, TΔloserꓸSequence>(ref c);
 }
 partial class indexᴛMerged {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uint64 Sum<T, TΔPostings, TΔloserꓸSequence>(this ref Merged<T, TΔPostings, TΔloserꓸSequence> m) where TΔPostings : struct, PostingsΔshape<T> where TΔloserꓸSequence : struct, loser.SequenceΔshape<T, uint64> => index_package.Sum⁔<T, TΔPostings, TΔloserꓸSequence>(ref m);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Err<T, TΔPostings, TΔloserꓸSequence>(this Merged<T, TΔPostings, TΔloserꓸSequence> m) where TΔPostings : struct, PostingsΔshape<T> where TΔloserꓸSequence : struct, loser.SequenceΔshape<T, uint64> => index_package.Err⁔<T, TΔPostings, TΔloserꓸSequence>(m);
 }
 partial class indexᴛTop {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Best<T, TΔscored, TΔtreeꓸRanked>(this ref Top<T, TΔscored, TΔtreeꓸRanked> t) where TΔscored : struct, scoredΔshape<T> where TΔtreeꓸRanked : struct, tree.loserꓸRankedΔshape<T> => index_package.Best⁔<T, TΔscored, TΔtreeꓸRanked>(ref t);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Best<T, TΔscored, TΔtreeꓸRanked>(this ref Top<T, TΔscored, TΔtreeꓸRanked> t) where TΔscored : struct, scoredΔshape<T> where TΔtreeꓸRanked : struct, tree.loserꓸRankedΔshape<T> => index_package.Best⁔<T, TΔscored, TΔtreeꓸRanked>(ref t);
 }
 // </MethodForwarders>

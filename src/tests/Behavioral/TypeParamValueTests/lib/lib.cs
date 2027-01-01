@@ -14,7 +14,7 @@ partial struct Lib {
 
 internal static @string Error⁔(/*this*/ ref Lib _) { return "lib"; }
 
-public static @string Kind<E, EΔFailure>(Func<E> f, any x)
+public static partial @string Kind<E, EΔFailure>(Func<E> f, any x)
     where EΔFailure : struct, FailureΔshape<E>
 {
     switch (x.type()) {
@@ -28,7 +28,7 @@ public static @string Kind<E, EΔFailure>(Func<E> f, any x)
     return "no "u8 + EΔFailure.Error(f());
 }
 
-public static @string Self(any x) { return Kind<ж<Lib>, LibжFailureΔshape>([GoFunc("Self.func1")] ж<Lib> () => Ꮡ(new Lib()), x); }
+public static partial @string Self(any x) { return Kind<ж<Lib>, LibжFailureΔshape>([GoFunc("Self.func1")] ж<Lib> () => Ꮡ(new Lib()), x); }
 
 public static partial @string Find<E, EΔFailure>(Func<(E, error)> f, error err)
     where EΔFailure : struct, FailureΔshape<E>

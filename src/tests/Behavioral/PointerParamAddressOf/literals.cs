@@ -74,7 +74,7 @@ partial struct box {
     internal Func<ж<T>, ж<T>> fn;
 }
 
-internal static void literalUses() {
+internal static partial void literalUses() {
     ref var a = ref heap<ж<T>>(out var Ꮡa);
     a = Ꮡ(new T(1));
     var b = Ꮡ(new T(2));
@@ -176,7 +176,7 @@ internal static void literalUses() {
     }
     fmt.Println(conc(Ꮡ(new T(0))));
 
-    [GoFunc("literalUses.func8")] nint nest(ж<T> pΔ8ʗp) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("literalUses.func8")] nint nest(ж<T> pΔ8ʗp) {
         ref var pΔ8 = ref heap(pΔ8ʗp, out var ᏑpΔ8);
         [GoFunc("literalUses.func8.1")] nint f(ж<T> pΔ9ʗp) {
             ref var pΔ9 = ref heap(pΔ9ʗp, out var ᏑpΔ9);
@@ -204,7 +204,7 @@ internal static void literalUses() {
         return pΔ11;
     }};
 
-    each e = [GoFunc("literalUses.func11")] (ж<T> pΔ12ʗp, Action<ж<ж<T>>> use) => {
+    each e = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("literalUses.func11")] (ж<T> pΔ12ʗp, Action<ж<ж<T>>> use) => {
         ref var pΔ12 = ref heap(pΔ12ʗp, out var ᏑpΔ12);
         use(ᏑpΔ12);
         fmt.Println(pΔ12.N);
@@ -232,7 +232,7 @@ internal static void literalUses() {
     fmt.Println(arr(Ꮡ(new nint[]{}.array(2))), dbl(Ꮡa), a.N);
 
     ref var rec = ref heap<Func<ж<Node>, nint, nint>>(out var Ꮡrec);
-    rec = [GoFunc("literalUses.func15")] (ж<Node> pΔ15ʗp, nint d) => {
+    rec = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("literalUses.func15")] (ж<Node> pΔ15ʗp, nint d) => {
         ref var pΔ15 = ref heap(pΔ15ʗp, out var ᏑpΔ15);
         var q = ᏑpΔ15;
         if (d == 0) {

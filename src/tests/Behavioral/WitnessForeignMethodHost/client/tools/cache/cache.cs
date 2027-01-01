@@ -104,7 +104,7 @@ internal static partial void OnDelete⁔<T, TΔObject>(/*this*/ ref typedResourc
     h.handler.OnDelete(new DeletedObject<T, TΔObject>(OptionalObj: obj._<T>()));
 }
 
-public static @string Run() {
+public static partial @string Run() {
     ref var log = ref heap<slice<@string>>(out var Ꮡlog);
 
     ResourceEventHandler h = new typedResourceEventHandlerжResourceEventHandler<ж<WitnessForeignMethodHost.apimachinery.meta.v1_package.ObjectMeta>, v1ꓸObjectMetaжObjectΔshape>(Ꮡ(new typedResourceEventHandler<ж<metav1.ObjectMeta>, v1ꓸObjectMetaжObjectΔshape>(

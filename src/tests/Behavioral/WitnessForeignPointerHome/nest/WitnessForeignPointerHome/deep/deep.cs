@@ -19,7 +19,7 @@ internal static void Add⁔<T, TΔNamed>(/*this*/ ref Box<T, TΔNamed> b, T t)
     where TΔNamed : struct, NamedΔshape<T>
 { b.items = append(b.items, t.ΔCopy()); }
 
-internal static @string Names⁔<T, TΔNamed>(/*this*/ ref Box<T, TΔNamed> b)
+internal static partial @string Names⁔<T, TΔNamed>(/*this*/ ref Box<T, TΔNamed> b)
     where TΔNamed : struct, NamedΔshape<T>
 {
     @string @out = "";

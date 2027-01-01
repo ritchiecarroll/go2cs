@@ -37,7 +37,7 @@ internal static nint /*n*/ sum(this ref hdr h) {
     return n;
 }
 
-internal static nint /*n*/ after(ж<hdr> Ꮡh, bool first, ж<hdr> other) { nint n = default; GoFrame ᒐ = default; try {
+internal static partial nint /*n*/ after(ж<hdr> Ꮡh, bool first, ж<hdr> other) { nint n = default; GoFrame ᒐ = default; try {
     ref var h = ref Ꮡh.DerefOrNull();
 
     defer([GoFunc("after.func1")] () => {
@@ -107,7 +107,7 @@ internal static ж<hdr> calls() {
     return default;
 }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panic", r);
@@ -119,7 +119,7 @@ internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
 /* [len(h.a) + 1]nint */
 internal partial struct main_local /*[5]nint*/;
 
-internal static void main() {
+internal static partial void main() {
     ж<hdr> h = default;
     ж<array<nint>> pa = ж<array<nint>>.NilBoxOfDims(9L);
     ж<ж<hdr>> ph = default;
@@ -282,7 +282,7 @@ internal static @string kind(any v) {
 
 partial struct count /*num:nint*/;
 
-internal static void one(/*[9]*/ ж<array<nint>> p, nuint sh, nint big) { GoFrame ᒐ = default; try {
+internal static partial void one(/*[9]*/ ж<array<nint>> p, nuint sh, nint big) { GoFrame ᒐ = default; try {
     nint x = /* len(p) */ 9;
     fmt.Printf("%T %v\n"u8, x, x);
     x = (/* len(p) */ (nint)9).Lsh(sh);

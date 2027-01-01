@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -28,7 +29,7 @@ internal static ж<Δtypeᴛ3> d = @new<Δtypeᴛ3>();
 internal partial interface e_func_v /*dyn*/ {
     nint E();
 }
-[GoLazy] partial class lazyᴛe { internal static map<@string, Func<e_func_v, nint>> e = new map<@string, Func<e_func_v, nint>>{["e"] = [GoFunc("init.func1")] (e_func_v v) => v.E()}; }
+[GoLazy] partial class lazyᴛe { internal static map<@string, Func<e_func_v, nint>> e = new map<@string, Func<e_func_v, nint>>{["e"] = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func1")] (e_func_v v) => v.E()}; }
 
 partial interface Δtypeᴛ4 /*dyn*/ {
     nint F();

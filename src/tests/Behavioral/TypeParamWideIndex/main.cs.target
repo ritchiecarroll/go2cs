@@ -115,14 +115,14 @@ internal static V keyed<M, V>(M m, uint64 i)
     return m[i, builtin.GoZero<V>].ΔCopy();
 }
 
-internal static void caught(@string what, Action f) { GoFrame ᒐ = default; try {
+internal static partial void caught(@string what, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("caught.func1")] () => {
         fmt.Println(what, recover());
     }, ref ᒐ);
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void caughtConst(@string what, Action f) { GoFrame ᒐ = default; try {
+internal static partial void caughtConst(@string what, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("caughtConst.func1")] () => {
         var (text, _, _) = strings.Cut(fmt.Sprint(recover()), " [");
         fmt.Println(what, text);

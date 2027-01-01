@@ -8,7 +8,7 @@ partial interface Shower {
     @string Show();
 }
 
-public static @string /*r*/ Show<S, SΔShower>(slice<S> xs)
+public static partial @string /*r*/ Show<S, SΔShower>(slice<S> xs)
     where SΔShower : struct, ShowerΔshape<S>
 {
     @string r = default;

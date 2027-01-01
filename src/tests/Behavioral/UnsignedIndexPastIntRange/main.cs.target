@@ -8,7 +8,7 @@ partial struct bytes /*[]byte*/;
 partial struct path /*@string*/;
 partial struct block /*[4]byte*/;
 
-internal static void @try(@string name, Func<byte> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<byte> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%s: %v\n"u8, name, r);

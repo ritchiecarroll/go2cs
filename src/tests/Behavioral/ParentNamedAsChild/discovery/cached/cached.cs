@@ -53,7 +53,7 @@ public static slice<Item> Copy(ж<below.Store> Ꮡs) {
     return items;
 }
 
-public static slice<T> Map<T>(Func<Item, T> f, params ꓸꓸꓸItem itemsʗp) {
+public static partial slice<T> Map<T>(Func<Item, T> f, params ꓸꓸꓸItem itemsʗp) {
     var items = itemsʗp.sslice();
 
     slice<T> @out = default;

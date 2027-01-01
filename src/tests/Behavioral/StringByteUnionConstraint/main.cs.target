@@ -52,7 +52,7 @@ internal static void main() {
     fmt.Println("whole(string):", (@string)wholeSpan(str), "whole([]byte):", (@string)wholeSpan(bs));
 }
 
-internal static nint digitSum<T>(T s)
+internal static partial nint digitSum<T>(T s)
     where T : /* []byte | string */ IByteSeq<T, byte>, new()
 {
     [GoFunc("digitSum[...].func1")] nint parse(T part) {
@@ -76,7 +76,7 @@ internal static T trimHead<T>(T s, nint n)
     return s[0..];
 }
 
-internal static nint headSum<T>(T s)
+internal static partial nint headSum<T>(T s)
     where T : /* []byte | string */ IByteSeq<T, byte>, new()
 {
     return digitSum(trimHead(s, 1));

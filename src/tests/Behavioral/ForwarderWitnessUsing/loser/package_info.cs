@@ -111,6 +111,6 @@ public static partial class loser_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class loserᴛTree {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static E Sum<E, S, SΔSequence>(this ref Tree<E, S, SΔSequence> t) where E : /* int | uint64 */ IAdditionOperators<E, E, E>, ISubtractionOperators<E, E, E>, IMultiplyOperators<E, E, E>, IDivisionOperators<E, E, E>, IIncrementOperators<E>, IDecrementOperators<E>, IUnaryNegationOperators<E, E>, IModulusOperators<E, E, E>, IBitwiseOperators<E, E, E>, IShiftOperators<E, int, E>, IEqualityOperators<E, E, bool>, IComparisonOperators<E, E, bool>, new() where SΔSequence : struct, SequenceΔshape<S, E> => loser_package.Sum⁔<E, S, SΔSequence>(ref t);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static E Sum<E, S, SΔSequence>(this ref Tree<E, S, SΔSequence> t) where E : /* int | uint64 */ IAdditionOperators<E, E, E>, ISubtractionOperators<E, E, E>, IMultiplyOperators<E, E, E>, IDivisionOperators<E, E, E>, IIncrementOperators<E>, IDecrementOperators<E>, IUnaryNegationOperators<E, E>, IModulusOperators<E, E, E>, IBitwiseOperators<E, E, E>, IShiftOperators<E, int, E>, IEqualityOperators<E, E, bool>, IComparisonOperators<E, E, bool>, new() where SΔSequence : struct, SequenceΔshape<S, E> => loser_package.Sum⁔<E, S, SΔSequence>(ref t);
 }
 // </MethodForwarders>

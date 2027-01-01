@@ -43,7 +43,7 @@ internal static void waiting(ж<Δsync.WaitGroup> wg, uint64 n) {
     }
 }
 
-internal static void caught(@string what, Action f) { GoFrame ᒐ = default; try {
+internal static partial void caught(@string what, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("caught.func1")] () => {
         fmt.Println(what, "->", recover());
     }, ref ᒐ);

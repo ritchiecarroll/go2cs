@@ -435,7 +435,7 @@ internal static void genericInstances() {
     fmt.Println("generic instance in a field:", p, q);
 }
 
-internal static void forClauseArrays() {
+internal static partial void forClauseArrays() {
     slice<Func<array<nint>>> fs = default;
     for (var aᴛ1 = array<nint>([0, 0]); aᴛ1[0] < 3; aᴛ1[0]++) {
         ref var a = ref heap<array<nint>>(out var Ꮡa);

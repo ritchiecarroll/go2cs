@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -59,14 +60,14 @@ internal static void nestedDeferScopes() { GoFrame ᒐ = default; try {
     fmt.Println("nested body");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static nint mixedScopes() { GoFrame ᒐ = default; try {
+internal static partial nint mixedScopes() { GoFrame ᒐ = default; try {
     nint total = 0;
 
     defer(ᴛ1 => fmt.Println("mixed defer, total =", ᴛ1), total, ref ᒐ);
 
     [GoFunc("mixedScopes.func1")] nint add(nint n) => n * 2;
     var addʗ1 = add;
-    [GoFunc("mixedScopes.func2")] void bump() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("mixedScopes.func2")] void bump() {
         var evalᴛ1 = addʗ1(3);
         total += evalᴛ1;
     }

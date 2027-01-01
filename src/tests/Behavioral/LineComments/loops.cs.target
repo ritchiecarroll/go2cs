@@ -12,7 +12,7 @@ internal static partial void whereAt(@string tag) {
     fmt.Println(tag, Δruntime.FuncForPC(pc).Name(), @file.slice(strings.LastIndexByte(@file, (byte)'/') + 1), line);
 }
 
-internal static void twice(Func<nint, bool> yield) {
+internal static partial void twice(Func<nint, bool> yield) {
     foreach (var i in range(2)) {
         if (!yield(i)) {
             return;

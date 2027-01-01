@@ -104,7 +104,7 @@ internal static T span<T>(this Generic<T> _) {
     return zero;
 }
 
-internal static void @is(@string name, any v) {
+internal static partial void @is(@string name, any v) {
     var (s, ok) = v._<trace.Span>(ᐧ);
     fmt.Print(name, ": ", ok);
 

@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸany = variadic<any>;
 using ꓸꓸꓸnint = variadic<nint>;
 using ꓸꓸꓸstring = variadic<@string>;
@@ -40,7 +41,7 @@ internal static partial @string join(this ref Context c, params ꓸꓸꓸstring 
     return slashJoin(elem.ꓸꓸꓸ);
 }
 
-internal static void main() {
+internal static partial void main() {
     var ctxt = new Context(
         Name: "demo",
         JoinPath: slashJoin,
@@ -73,7 +74,7 @@ partial struct Level /*num:nint*/;
 
 partial struct Filters /*[]Funcꓸꓸꓸ<Level, @string, any, bool>*/;
 
-public static bool Any(this Filters fs, Level level, @string msg, params ꓸꓸꓸany argsʗp) {
+public static partial bool Any(this Filters fs, Level level, @string msg, params ꓸꓸꓸany argsʗp) {
     var args = argsʗp.slice();
 
     foreach (var (_, f) in range<Funcꓸꓸꓸ<Level, @string, any, bool>>(fs)) {
@@ -105,7 +106,7 @@ partial struct Runners /*[]Actionꓸꓸꓸ<Actionꓸꓸꓸ<ж<nint>>, slice<nint
 
 partial struct Table /*[]slice<Actionꓸꓸꓸ<any>>*/;
 
-internal static void namedLists() {
+internal static partial void namedLists() {
     var filters = new Filters(new Funcꓸꓸꓸ<Level, @string, any, bool>[]{
         [GoFunc("namedLists.func1")] (Level level, @string msg, params ꓸꓸꓸany argsʗp) => {
             var args = argsʗp.sslice();
@@ -137,7 +138,7 @@ internal static void namedLists() {
     }}}.slice());
     fmt.Println(counters[0]["len"](1, 2, 3));
 
-    var runners = new Runners(new Actionꓸꓸꓸ<Actionꓸꓸꓸ<ж<nint>>, slice<nint>>[]{[GoFunc("namedLists.func5")] (Actionꓸꓸꓸ<ж<nint>> run, params variadic<slice<nint>> valuesʗp) => {
+    var runners = new Runners(new Actionꓸꓸꓸ<Actionꓸꓸꓸ<ж<nint>>, slice<nint>>[]{[MethodImpl(MethodImplOptions.NoInlining), GoFunc("namedLists.func5")] (Actionꓸꓸꓸ<ж<nint>> run, params variadic<slice<nint>> valuesʗp) => {
         var values = valuesʗp.sslice();
         run(Ꮡ(values[0], 1), (ж<nint>)(nil));
     }

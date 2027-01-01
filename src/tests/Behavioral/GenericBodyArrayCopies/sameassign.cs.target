@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -275,10 +276,10 @@ internal static slice<P> /*r*/ sameLoopVar<P, Pᴀ>(slice<P> s)
     return r;
 }
 
-internal static P sameInLiteral<P>(P q, Func<P> mk)
+internal static partial P sameInLiteral<P>(P q, Func<P> mk)
     where P : /* triple */ IArray<nint>, new()
 {
-    [GoFunc("sameInLiteral[...].func1")] P f(P qΔ1) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("sameInLiteral[...].func1")] P f(P qΔ1) {
         qΔ1 = qΔ1.ΔCopy();
         var o = mk();
         swap(ref o, ref qΔ1);

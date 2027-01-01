@@ -30,7 +30,7 @@ internal partial struct makers_type /*dyn*/ {
     new("embedded", [GoFunc("init.func2")] (@string s) => new makers_type(new namedGreeter(s)))
 }.slice(); }
 
-internal static void main() {
+internal static partial void main() {
     foreach (var (_, m) in range(makers)) {
         fmt.Println(m.label, m.build("world").Greet());
     }

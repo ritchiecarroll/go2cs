@@ -80,7 +80,7 @@ partial interface markerM {
     @string Mark();
 }
 
-internal static void embeddedLocal() {
+internal static partial void embeddedLocal() {
     ref var t = ref heap(new topM(), out var Ꮡt);
     t.innerM.Mark = 3;
     var p = Ꮡt;

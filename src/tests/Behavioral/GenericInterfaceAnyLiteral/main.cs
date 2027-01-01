@@ -56,7 +56,7 @@ private static readonly object embeddedˢ = (@string)"embedded"u8;
 private static readonly object goneˢ = (@string)"gone"u8;
 private static readonly object boxedˢ = (@string)"boxed"u8;
 
-internal static void main() {
+internal static partial void main() {
     var c = Ꮡ(new counter());
 
     TypedLimiter<any> l = new counterжTypedLimiter(c);

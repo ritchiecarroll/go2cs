@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using Δsync = sync_package;
 using atomic = go.sync.atomic_package;
+using System.Runtime.CompilerServices;
 using go.sync;
 
 partial class main_package {
@@ -63,7 +64,7 @@ internal static partial void freeList() {
         nodes[i].id = i;
         Ꮡwg.Add(1);
         var pushʗ1 = push;
-        goǃ([GoFunc("freeList.func2")] () => { GoFrame ᒐ = default; try {
+        goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("freeList.func2")] () => { GoFrame ᒐ = default; try {
             defer(Ꮡwg.Done, ref ᒐ);
             pushʗ1(i);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });

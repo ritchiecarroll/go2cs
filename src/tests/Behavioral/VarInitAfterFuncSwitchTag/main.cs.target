@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -38,7 +39,7 @@ internal static @string viaPointer = func([GoFunc("init.func1")] @string () => {
     return r + fmt.Sprint(tag);
 })();
 
-internal static @string viaClosure = func([GoFunc("init.func2")] @string () => {
+internal static @string viaClosure = func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func2")] @string () => {
     @string r = default;
     nint tag = 1;
     [GoFunc("init.func2.1")] void set(nint v) {
@@ -79,7 +80,7 @@ internal static @string plain = func([GoFunc("init.func3")] @string () => {
     return "none";
 })();
 
-internal static nint onlyCalled = func([GoFunc("init.func4")] nint () => {
+internal static nint onlyCalled = func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func4")] nint () => {
     [GoFunc("init.func4.1")] nint @double(nint i) => i * 2;
     return @double(3);
 })();

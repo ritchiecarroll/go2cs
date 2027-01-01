@@ -37,7 +37,7 @@ internal static partial error /*err*/ ΔInvoke(this guard g) { error err = defau
 
 internal delegate nint bits();
 
-internal static bits ΔClone(this bits b) { return [GoFunc("bits.Clone.func1")] () => b() + 1; }
+internal static bits ΔClone(this bits b) { return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("bits.Clone.func1")] () => b() + 1; }
 
 internal static partial nint ΔDynamicInvoke(this bits b, params ꓸꓸꓸnint nʗp) {
     var n = nʗp.sslice();

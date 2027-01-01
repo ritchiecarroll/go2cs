@@ -49,7 +49,7 @@ internal static void fill<T>(ref lib.Holder<T> h, T vʗp) {
     h.All = append(h.All, h.Ref, (lib.Ref<T>)(nil), (lib.Ref<T>)(Ꮡv));
 }
 
-internal static void foreign() {
+internal static partial void foreign() {
     ref var r = ref heap<lib.Ref<nint>>(lib.New<nint>(3), out var Ꮡr);
     r.Value++;
     var evalᴛ1 = pass(r);

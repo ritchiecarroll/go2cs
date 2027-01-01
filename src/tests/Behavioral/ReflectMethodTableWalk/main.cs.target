@@ -36,7 +36,7 @@ partial struct outer {
 internal static @string Beta(this outer _) { return "beta"; }
 internal static @string Alpha(this outer _) { return "alpha"; }
 
-internal static slice<@string> names(reflect.Type t) {
+internal static partial slice<@string> names(reflect.Type t) {
     var @out = new slice<@string>(0, t.NumMethod());
     for (nint i = 0; i < t.NumMethod(); i++) {
         @out = append(@out, t.Method(i).Name);
@@ -44,7 +44,7 @@ internal static slice<@string> names(reflect.Type t) {
     return @out;
 }
 
-internal static void main() {
+internal static partial void main() {
     var c = Ꮡ(new counter());
     var pv = reflect.ValueOf(c.OrTypedNil());
     var pt = pv.Type();

@@ -43,7 +43,7 @@ public static @string Name(this ref Square s) {
     return "square";
 }
 
-internal static float64 totalArea<S, SΔShape>(slice<S> shapes)
+internal static partial float64 totalArea<S, SΔShape>(slice<S> shapes)
     where SΔShape : struct, ShapeΔshape<S>
 {
     float64 sum = default;

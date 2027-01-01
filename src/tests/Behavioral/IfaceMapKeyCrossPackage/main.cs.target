@@ -45,7 +45,7 @@ partial struct message {
 
 internal static partial @string describe(Type t) { return fmt.Sprint(t, "/", t.Protocol()); }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println("key:", names[new proto_ICMPTypeᴠType(((proto.ICMPType)8))], names[new proto_ICMPTypeᴠType(proto.TypeEchoReply)], names[((local)3)], len(names));
     var (_, missing) = names[new proto_ICMPTypeᴠType(((proto.ICMPType)9)), ꟷ];
     fmt.Println("missing:", missing);

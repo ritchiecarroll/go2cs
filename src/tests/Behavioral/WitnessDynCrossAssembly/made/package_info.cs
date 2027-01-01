@@ -114,7 +114,7 @@ public static partial class made_package
 // <MethodForwarders>
 partial class madeᴛShelf {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T, TΔNamed>(this ref Shelf<T, TΔNamed> s, T t) where TΔNamed : struct, NamedΔshape<T> => made_package.Add⁔<T, TΔNamed>(ref s, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> Labels<T, TΔNamed>(this ref Shelf<T, TΔNamed> s) where TΔNamed : struct, NamedΔshape<T> => made_package.Labels⁔<T, TΔNamed>(ref s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static slice<@string> Labels<T, TΔNamed>(this ref Shelf<T, TΔNamed> s) where TΔNamed : struct, NamedΔshape<T> => made_package.Labels⁔<T, TΔNamed>(ref s);
 }
 partial class madeᴛown {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Label(this ref own o) => made_package.Label⁔(ref o);

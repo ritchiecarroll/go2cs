@@ -10,7 +10,7 @@ internal partial struct more_pt /*dyn*/ {
     public Any X, Y;
 }
 
-internal static void more() { GoFrame ᒐ = default; try {
+internal static partial void more() { GoFrame ᒐ = default; try {
     ref var a = ref heap<slice<Any>>(append(slice<Any>([]), (Any)((nint)5), (Any)2.5D, (Any)((rune)'x'), (Any)((@string)"s")), out var Ꮡa);
     var (_, isInt) = a[0]._<nint>(ᐧ);
     fmt.Printf("%v %T %T %T %T\n"u8, isInt, a[0], a[1], a[2], a[3]);

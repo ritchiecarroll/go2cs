@@ -33,7 +33,7 @@ internal static nint sum(this payload p) {
     return t;
 }
 
-internal static nint nestedStructCapture() {
+internal static partial nint nestedStructCapture() {
     ref var p = ref heap<payload>(new payload(vals: [1, 2, 3, 4]), out var Ꮡp);
     var @out = new channel<nint>(1);
     var outʗ1 = @out;
@@ -52,7 +52,7 @@ internal static nint nestedStructCapture() {
 internal static partial nint selfRefCapture() {
     var done = new channel<nint>(1);
     var doneʗ1 = done;
-    [GoFunc("selfRefCapture.func1")] void worker(Action cb) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("selfRefCapture.func1")] void worker(Action cb) {
         cb();
         doneʗ1.ᐸꟷ(5);
     }
@@ -94,7 +94,7 @@ internal static nint nestedArgLiteralCapture() {
     return ᐸꟷ(total);
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var m = ref heap(new box(), out var Ꮡm);
     run([GoFunc("main.func1")] () => {
         set(ref (Ꮡm).DerefOrNull());

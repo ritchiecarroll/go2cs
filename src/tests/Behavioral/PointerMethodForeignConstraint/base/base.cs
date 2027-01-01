@@ -27,7 +27,7 @@ internal static @string Name⁔(/*this*/ ж<Proxy> Ꮡp) {
     return p.S;
 }
 
-public static (slice<ж<N>> @out, error err) All<N, TΔBuildable>(params ꓸꓸꓸstring keysʗp)
+public static partial (slice<ж<N>> @out, error err) All<N, TΔBuildable>(params ꓸꓸꓸstring keysʗp)
     /* where T : low.Buildable[N] (erased: T renders as ж<N>) */
     where TΔBuildable : struct, low.BuildableΔshape<ж<N>, N>
 {

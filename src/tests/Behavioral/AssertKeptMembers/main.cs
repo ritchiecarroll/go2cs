@@ -44,7 +44,7 @@ internal static partial (nint, bool) lenOf<T>(any v)
     return (0, false);
 }
 
-internal static (nint n, @string text) must<T, TΔlener>(any v)
+internal static partial (nint n, @string text) must<T, TΔlener>(any v)
     where TΔlener : struct, lenerΔshape<T> { nint n = default; @string text = default; GoFrame ᒐ = default; try
 {
     defer([GoFunc("must[...].func1")] () => {
@@ -102,7 +102,7 @@ internal partial struct kind_typeᴛ1 /*dyn*/ {
     public nint A;
 }
 
-internal static @string kind(any v) {
+internal static partial @string kind(any v) {
     switch (v.type()) {
     case null: {
         return "nil";

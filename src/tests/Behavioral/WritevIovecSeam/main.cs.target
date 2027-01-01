@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using Δio = io_package;
 using Δnet = net_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -17,7 +18,7 @@ internal static partial void main() { GoFrame ᒐ = default; try {
     var done = new channel<slice<byte>>(1);
     var doneʗ1 = done;
     var lnʗ1 = ln;
-    goǃ([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
         var (cΔ1, errΔ1) = lnʗ1.Accept();
         if (errΔ1 != nil) {
             doneʗ1.ᐸꟷ(default);

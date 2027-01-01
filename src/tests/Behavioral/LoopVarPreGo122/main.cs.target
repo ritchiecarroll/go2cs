@@ -5,7 +5,7 @@ using strings = strings_package;
 
 partial class main_package {
 
-internal static void threeClauseClosure() {
+internal static partial void threeClauseClosure() {
     slice<Func<nint>> fs = default;
     for (nint i = 0; i < 3; i++) {
         fs = append(fs, [GoFunc("threeClauseClosure.func1")] () => i);
@@ -28,7 +28,7 @@ internal static void threeClauseAddress() {
     fmt.Println("three-clause address:", ps[0].Value, ps[1].Value, ps[2].Value, ps[0] == ps[2]);
 }
 
-internal static void threeClauseBodyWrite() {
+internal static partial void threeClauseBodyWrite() {
     slice<Func<nint>> fs = default;
     for (nint i = 0; i < 9; i++) {
         fs = append(fs, [GoFunc("threeClauseBodyWrite.func1")] () => i);
@@ -41,7 +41,7 @@ internal static void threeClauseBodyWrite() {
     fmt.Println("three-clause body write:", r);
 }
 
-internal static void threeClauseLabeled() {
+internal static partial void threeClauseLabeled() {
     slice<Func<@string>> fs = default;
 outer:
     for (nint i = 0; i < 3; i++) {
@@ -89,7 +89,7 @@ internal static partial void goroutineCapture() {
     fmt.Println("goroutine capture:", r);
 }
 
-internal static void rangeSliceClosure() {
+internal static partial void rangeSliceClosure() {
     slice<Func<@string>> fs = default;
     {
         nint i = default;
@@ -121,7 +121,7 @@ internal static void rangeSliceAddress() {
     fmt.Println("range slice address:", ps[0].Value, ps[1].Value, ps[2].Value, ps[0] == ps[2]);
 }
 
-internal static void rangeArrayAndString() {
+internal static partial void rangeArrayAndString() {
     slice<Func<nint>> fs = default;
     {
         nint v = default;
@@ -155,7 +155,7 @@ internal static void rangeArrayAndString() {
     fmt.Println("range array and string:", r, (@string)(ps[0].Value), ps[0] == ps[1]);
 }
 
-internal static void rangeMapAndChan() {
+internal static partial void rangeMapAndChan() {
     var m = new map<@string, nint>{["k"] = 1};
     slice<Func<@string>> fs = default;
     {
@@ -184,7 +184,7 @@ internal static void rangeMapAndChan() {
     fmt.Println("range map and chan:", fs[0](), ps[0].Value, ps[2].Value, ps[0] == ps[2]);
 }
 
-internal static void rangeBodyWrite() {
+internal static partial void rangeBodyWrite() {
     slice<Func<nint>> fs = default;
     {
         nint v = default;
@@ -198,7 +198,7 @@ internal static void rangeBodyWrite() {
     fmt.Println("range body write:", fs[0](), fs[1](), fs[2]());
 }
 
-internal static void sameNameSiblings() {
+internal static partial void sameNameSiblings() {
     slice<Func<nint>> fs = default;
     for (nint i = 0; i < 2; i++) {
         fs = append(fs, [GoFunc("sameNameSiblings.func1")] () => i);

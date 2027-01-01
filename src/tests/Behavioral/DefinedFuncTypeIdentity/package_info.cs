@@ -55,9 +55,9 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("main.go", "main.cs", "ABAm7oKCpoKCgpKgpKDqloKC7IK4lIKCloKCgoKCgpSCgoKUlLS4goKCgoKCgoKCgoKCgoKiooKCgoKWgoKSgoKCgpaWgoKClIKC", "42-42:1;61-61:1;62-62:2;68-68:3;69-69:4;102-102:5;119-119:6;124-124:7", "100=main.stringer.check;101=main.stringer.check")]
-[assembly: GoPositionMap("methodvalue.go", "methodvalue.cs", "AAgS2JSUAAcQlKCAoqCAAAYQlIKm3qCAoqCApIKCooKUtLSCgpSCgoKWgoKClJSCgpS0tIKCloKCgoKCgqY=", "39-39:1", "54=main.counter.Get")]
+[assembly: GoPositionMap("methodvalue.go", "methodvalue.cs", "AAkS2JSUAAcQlKCAoqCAAAYQlIKm3qCAoqCApIKCooKUtLSCgpSCgoKWgoKClJSCgpS0tIKCloKCgoKCgqY=", "39-39:1", "54=main.counter.Get")]
 [assembly: GoPositionMap("statelocal.go", "statelocal.cs", "AAYSgpSkpKSkpoKClIKCpoKCAAcQgpSCgoKCpoKUgoKUgoKUgoKClIKCgpSCgpKWgoKCgoKCgoKClA==", "64-64:1")]
-[assembly: GoPositionMap("stores.go", "stores.cs", "ABk0lJSUgoKUgpSCuJSUsICApJSUuL6CgoKCgpSCgpSCgoKigoKUgoKCgoKCgpaCgoKCgoKCgoKCgoKUgoL4lIKCgpaSgpKWopSilICAgICCgpCCgoKCkpSWgJKAkoCSgJKAkoCAkIKUgoI=", "101-101:1;134-136:2;146-146:3;147-147:4;148-148:5;149-149:6;150-150:7;151-151:8;151-151:8.1", "98=main.counted.plus", "", "", "181:60,182:13")]
+[assembly: GoPositionMap("stores.go", "stores.cs", "ABo0lJSUgoKUgpSCuJSUsICApJSUuL6CgoKCgpSCgpSCgoKigoKUgoKCgoKCgpaCgoKCgoKCgoKCgoKUgoL4lIKCgpaSgpKWopSilICAgICCgpCCgoKCkpSWgJKAkoCSgJKAkoCAkIKUgoI=", "101-101:1;134-136:2;146-146:3;147-147:4;148-148:5;149-149:6;150-150:7;151-151:8;151-151:8.1", "98=main.counted.plus", "", "", "182:102,183:13")]
 // </GoSourcePositionMaps>
 
 namespace go;

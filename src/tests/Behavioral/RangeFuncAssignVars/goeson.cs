@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -27,7 +28,7 @@ internal static partial void keepYield(Func<nint, bool> yield) {
     yield(1);
 }
 
-internal static void swallows(Func<nint, bool> yield) { GoFrame ᒐ = default; try {
+internal static partial void swallows(Func<nint, bool> yield) { GoFrame ᒐ = default; try {
     defer([GoFunc("swallows.func1")] () => {
         recover();
     }, ref ᒐ);
@@ -35,7 +36,7 @@ internal static void swallows(Func<nint, bool> yield) { GoFrame ᒐ = default; t
     yield(5);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void attempt(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void attempt(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("attempt.func1")] () => {
         fmt.Println(name, "->", recover());
     }, ref ᒐ);
@@ -150,7 +151,7 @@ internal static void assignsBeforeTheCheck() {
         });
         rangeᴛ8.Exit();
     });
-    attempt("late", [GoFunc("assignsBeforeTheCheck.func9")] () => {
+    attempt("late", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("assignsBeforeTheCheck.func9")] () => {
         // for x = range keepYield
         var rangeᴛ9 = new golib.RangeFuncState();
         keepYield([GoFunc("assignsBeforeTheCheck.func9-range1")] (nint pᴛ9) => {

@@ -77,7 +77,7 @@ internal static void lifetime() {
     runtime.SetFinalizer(x.OrTypedNil(3L), default);
 }
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     ref var b = ref heap<arr>(new arr(new nint[]{4, 5, 6}.array()), out var Ꮡb);
     var p = Ꮡb.Reinterpret<arr, array<nint>>();
 

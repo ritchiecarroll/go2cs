@@ -2,6 +2,7 @@ namespace go;
 
 using errors = errors_package;
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -91,7 +92,7 @@ internal static void deeper() { GoFrame ᒐ = default; try {
     throw panic("deeper");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void value() { GoFrame ᒐ = default; try {
+internal static partial void value() { GoFrame ᒐ = default; try {
     [GoFunc("value.func1")] void f() { GoFrame ᒐ = default; try {
         defer(builtin.deferredRecoverChecked(), ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -100,12 +101,12 @@ internal static void value() { GoFrame ᒐ = default; try {
     throw panic("value");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void valueCalled() { GoFrame ᒐ = default; try {
+internal static partial void valueCalled() { GoFrame ᒐ = default; try {
     [GoFunc("valueCalled.func1")] void f() { GoFrame ᒐ = default; try {
         defer(builtin.deferredRecoverChecked(), ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     var fʗ1 = f;
-    defer([GoFunc("valueCalled.func2")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("valueCalled.func2")] () => {
         fʗ1();
     }, ref ᒐ);
     throw panic("value called");
@@ -152,7 +153,7 @@ internal partial interface iface_c /*dyn*/ {
     error Close();
 }
 
-internal static void iface() { GoFrame ᒐ = default; try {
+internal static partial void iface() { GoFrame ᒐ = default; try {
     iface_c c = new closerжiface_c(Ꮡ(new closer()));
     deferᶠ(c.Close, ref ᒐ, recovers: true);
     throw panic("interface");
@@ -195,7 +196,7 @@ internal partial struct main_type /*dyn*/ {
     internal Action f;
 }
 
-internal static void main() {
+internal static partial void main() {
     foreach (var (_, vᴛ1) in range(new main_type[]{
         new("literal", literal), new("own", own), new("replaced", replaced), new("replacedThenRecovered", replacedThenRecovered),
         new("twice", twice), new("recoveredBefore", recoveredBefore), new("named", named), new("calledByLiteral", calledByLiteral),
@@ -209,7 +210,7 @@ internal static void main() {
         t = vᴛ1;
 
         var tʗ1 = t;
-        func([GoFunc("main.func2")] () => { GoFrame ᒐ = default; try {
+        func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => { GoFrame ᒐ = default; try {
             var tʗ2 = tʗ1;
             defer([GoFunc("main.func2.1")] () => {
                 fmt.Println(tʗ2.name, "outer:", recover());

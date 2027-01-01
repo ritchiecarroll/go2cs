@@ -26,7 +26,7 @@ partial interface tagger :
     @string Tag();
 }
 
-internal static void outer() { GoFrame ᒐ = default; try {
+internal static partial void outer() { GoFrame ᒐ = default; try {
     ref var o = ref heap<lib.Outer>(new lib.Outer(Gen: new lib.Gen<@string>(Name: "a", Val: "v")), out var Ꮡo);
     fmt.Println(o.Get(), o.Value(), Ꮡo.of(lib.Outer.ᏑGen).Tag(), o.Join((@string)"x", (@string)"y"));
     var (ᴛ1, ᴛ2) = o.With((@string)"w", 1);

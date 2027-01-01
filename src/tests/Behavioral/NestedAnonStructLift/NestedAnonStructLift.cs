@@ -90,7 +90,7 @@ internal partial struct main_p /*dyn*/ {
     public @string E;
 }
 
-internal static void main() {
+internal static partial void main() {
     var h = new holder(f: [GoFunc("main.func1")] (holder_f s) => s.A * 2);
     fmt.Println("a1 field:", h.f(new holder_f(1)));
 

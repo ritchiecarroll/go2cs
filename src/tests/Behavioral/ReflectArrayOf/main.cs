@@ -17,7 +17,7 @@ internal static partial void describe(@string label, reflect.Type t) {
         label, t, t.Kind(), t.Len(), t.Elem(), t.Size(), t.Align(), t.Name());
 }
 
-internal static @string /*msg*/ recovered(Action fn) { @string msg = default; GoFrame ᒐ = default; try {
+internal static partial @string /*msg*/ recovered(Action fn) { @string msg = default; GoFrame ᒐ = default; try {
     defer([GoFunc("recovered.func1")] () => {
         var r = recover(); if (r != nil) {
             msg = fmt.Sprint(r);
@@ -34,7 +34,7 @@ internal static reflect.Type nest(nint depth, reflect.Type elem) {
     return elem;
 }
 
-internal static void main() {
+internal static partial void main() {
     var byteT = reflect.TypeOf((uint8)0);
 
     array<array<uint8>> nestedDecl = new(2, () => new(3));

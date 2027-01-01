@@ -118,7 +118,7 @@ public static partial void OrderLayers(ж<layer> l) {
     fmt.Println("local:", d.Area(), d.Name(), d.Scale(2), a.Area(), n.Name(), len(d.deps));
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var g = ref heap<shadowSig>(new shadowSig(new square(3), 2), out var Ꮡg);
 
     Areaer a = g, ap = new shadowSigжAreaer(Ꮡg);

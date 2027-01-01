@@ -43,7 +43,7 @@ internal static @string join<T, TΔNamed>(slice<T> xs, Func<T, T, nint> cmp)
     return strings.Join(sortedNames<T, TΔNamed>(xs, cmp), ",");
 }
 
-internal static slice<@string> sortedNames<T, TΔNamed>(slice<T> xs, Func<T, T, nint> cmp)
+internal static partial slice<@string> sortedNames<T, TΔNamed>(slice<T> xs, Func<T, T, nint> cmp)
     where TΔNamed : struct, NamedΔshape<T>
 {
     var ys = slices.Clone<slice<T>, T>(xs);
@@ -55,7 +55,7 @@ internal static slice<@string> sortedNames<T, TΔNamed>(slice<T> xs, Func<T, T, 
     return names;
 }
 
-internal static (T, bool) find<T, TΔNamed>(slice<T> xs, @string name)
+internal static partial (T, bool) find<T, TΔNamed>(slice<T> xs, @string name)
     where TΔNamed : struct, NamedΔshape<T>
 {
     foreach (var (_, vᴛ1) in range(xs)) {
@@ -76,7 +76,7 @@ internal static partial T firstOr<T>(slice<T> xs, Func<T> fallback) {
     return xs[0].ΔCopy();
 }
 
-internal static nint countLike<T, TΔNamed>(slice<T> xs, T like)
+internal static partial nint countLike<T, TΔNamed>(slice<T> xs, T like)
     where TΔNamed : struct, NamedΔshape<T>
 {
     like = like.ΔCopy();
@@ -105,7 +105,7 @@ partial struct step {
 
 internal static void Move(this step s, nint d) { s.at.Value += d; }
 
-internal static void reverse<M, MΔmover>(slice<M> ms)
+internal static partial void reverse<M, MΔmover>(slice<M> ms)
     where MΔmover : struct, moverΔshape<M>
 {
     for ((nint i, nint j) = (0, len(ms) - 1); i < j; (i, j) = (i + 1, j - 1)) {

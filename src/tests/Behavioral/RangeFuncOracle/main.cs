@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
@@ -29,12 +30,12 @@ public static void Errorf(this ref T t, @string format, params ꓸꓸꓸany args
     fmt.Printf("    ERROR: %s\n"u8, fmt.Sprintf(format, args.ꓸꓸꓸ));
 }
 
-internal static void run(@string name, Action<ж<T>> test) {
+internal static partial void run(@string name, Action<ж<T>> test) {
     var t = Ꮡ(new T());
     fmt.Printf("=== RUN   %s\n"u8, name);
 
     var tʗ1 = t;
-    func([GoFunc("run.func1")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("run.func1")] () => { GoFrame ᒐ = default; try {
         var tʗ2 = tʗ1;
         defer([GoFunc("run.func1.1")] () => {
             var r = recover(); if (r != nil) {

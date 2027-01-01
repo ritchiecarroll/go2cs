@@ -134,7 +134,7 @@ internal static partial void spawnedCalls() {
     fmt.Println(c.N, h.C.N, s[0].N);
 }
 
-internal static void values() { GoFrame ᒐ = default; try {
+internal static partial void values() { GoFrame ᒐ = default; try {
     ref var c = ref heap(new codec.Conn(), out var Ꮡc);
     var s = new slice<Server>(1, () => new(nil));
     var h = Ꮡ(new Holder());

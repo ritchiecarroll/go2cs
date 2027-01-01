@@ -1,5 +1,6 @@
 namespace go.ExportedFuncOfUnexportedFuncType;
 
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸlessFunc = variadic<lib_package.lessFunc>;
 
 partial class lib_package {
@@ -16,7 +17,7 @@ public static ж<sorter> OrderedBy(params ꓸꓸꓸlessFunc lessʗp) {
     return Ꮡ(new sorter(less: less));
 }
 
-internal static bool Less⁔(/*this*/ ref sorter s, nint a, nint b) {
+internal static partial bool Less⁔(/*this*/ ref sorter s, nint a, nint b) {
     foreach (var (_, f) in range(s.less)) {
         if (f(a, b)) {
             return true;
@@ -35,7 +36,7 @@ public static partial bool Apply(lessFunc f, nint a, nint b) {
 }
 
 public static lessFunc Reverse(lessFunc f) {
-    return [GoFunc("Reverse.func1")] (nint a, nint b) => f(b, a);
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Reverse.func1")] (nint a, nint b) => f(b, a);
 }
 
 partial struct Holder {

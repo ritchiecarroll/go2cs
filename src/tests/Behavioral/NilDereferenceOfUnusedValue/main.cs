@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸany = variadic<any>;
 using ꓸꓸꓸжnode = variadic<ж<main_package.node>>;
 
@@ -34,7 +35,7 @@ partial struct holder {
 internal static nint steps;
 internal static ж<node> gnil;
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     steps = 0;
     defer([GoFunc("try.func1")] () => {
         fmt.Println(name, "steps", steps, "recovered:", recover());
@@ -250,7 +251,7 @@ internal static void closure⁔(/*this*/ ж<node> Ꮡn) {
     steps++;
 }
 
-internal static void closureStar⁔(/*this*/ ж<node> Ꮡn) {
+internal static partial void closureStar⁔(/*this*/ ж<node> Ꮡn) {
     [GoFunc("(*node).closureStar.func1")] void f() {
         _ = Ꮡn.Value;
         steps++;
@@ -421,7 +422,7 @@ internal static ж<node> /*p*/ result() {
 
 internal static void use(params ꓸꓸꓸany ʗp) { }
 
-internal static void addresses(ж<node> p) {
+internal static partial void addresses(ж<node> p) {
     @try("address", [GoFunc("addresses.func1")] () => {
         var x = p.Ꮡw;
         _ = x;
@@ -516,11 +517,11 @@ internal static void main() {
         m = vᴛ1;
 
         var mʗ1 = m;
-        @try(m.name, [GoFunc("main.func1")] () => {
+        @try(m.name, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
             mʗ1.f(nil);
         });
         var mʗ2 = m;
-        @try(m.name + " ok"u8, [GoFunc("main.func2")] () => {
+        @try(m.name + " ok"u8, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => {
             mʗ2.f(Ꮡ(new node(v: 1, w: 2)));
         });
     }
@@ -631,7 +632,7 @@ internal static void main() {
             steps++;
         })(nil);
     });
-    @try("literalStar", [GoFunc("main.func36")] () => {
+    @try("literalStar", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func36")] () => {
         [GoFunc("main.func36.1")] void f(ж<node> p) {
             _ = p.Value;
             steps++;
@@ -677,30 +678,30 @@ internal static void main() {
         a = vᴛ2;
 
         var aʗ1 = a;
-        @try(a.name + " word"u8, [GoFunc("main.func42")] () => {
+        @try(a.name + " word"u8, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func42")] () => {
             aʗ1.f(nil);
         });
         var aʗ2 = a;
-        @try(a.name + " conversion"u8, [GoFunc("main.func43")] () => {
+        @try(a.name + " conversion"u8, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func43")] () => {
             aʗ2.f((ж<node>)nil);
         });
         var aʗ3 = a;
         var hʗ1 = h;
-        @try(a.name + " field"u8, [GoFunc("main.func44")] () => {
+        @try(a.name + " field"u8, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func44")] () => {
             aʗ3.f(hʗ1.p);
         });
         var aʗ4 = a;
         var rʗ1 = r;
-        @try(a.name + " named"u8, [GoFunc("main.func45")] () => {
+        @try(a.name + " named"u8, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func45")] () => {
             aʗ4.f(rʗ1);
         });
         var aʗ5 = a;
         var zʗ1 = z;
-        @try(a.name + " zero"u8, [GoFunc("main.func46")] () => {
+        @try(a.name + " zero"u8, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func46")] () => {
             aʗ5.f(zʗ1);
         });
         var aʗ6 = a;
-        @try(a.name + " ok"u8, [GoFunc("main.func47")] () => {
+        @try(a.name + " ok"u8, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func47")] () => {
             aʗ6.f(Ꮡ(new node()));
         });
     }

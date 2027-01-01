@@ -19,7 +19,7 @@ public static void Put(this Tri t, ж<@string> Ꮡs) {
     s = fmt.Sprint("tri:", t[0] + t[1] + t[2]);
 }
 
-internal static @string sumArray<T>(T v)
+internal static partial @string sumArray<T>(T v)
     where T : triple<T>, IArray<nint>, new()
 {
     v = v.ΔCopy();
@@ -47,7 +47,7 @@ public static void Put(this Ints l, ж<@string> Ꮡs) {
     s = fmt.Sprint("ints:", len(l));
 }
 
-internal static @string sumSlice<T>(T v)
+internal static partial @string sumSlice<T>(T v)
     where T : list<T>, ISlice<nint>, ISupportMake<T>, ISliceWrap<T, nint>, new()
 {
     ref var s = ref heap(new @string(), out var Ꮡs);

@@ -37,7 +37,7 @@ internal static partial @string elemLen(any v) {
     return fmt.Sprint(m, " ", m.Elem().Len());
 }
 
-internal static void keyedNamed() {
+internal static partial void keyedNamed() {
     var s = new sizes(
         list: [],
         both: GoReflect.WithElemKeyDims(slice<map<array<nint>, array<@string>>>([GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<array<nint>, array<@string>>{[array<nint>([1, 2])] = array<@string>(3, ["a"])}, 3), 2)]), 2),

@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -171,7 +172,7 @@ internal static void nested() {
 
     }
     var loopᴛ1 = new golib.RangeFuncLoop();
-    try { foreach (var (iᴛ6, vᴛ7) in range([GoFunc("nested.func1")] (Func<nint, nint, bool> y) => {
+    try { foreach (var (iᴛ6, vᴛ7) in range([MethodImpl(MethodImplOptions.NoInlining), GoFunc("nested.func1")] (Func<nint, nint, bool> y) => {
         _ = y(1, 2) && y(3, 4);
     }, loopᴛ1)) {
         o.Value.pair.x[0] = iᴛ6;

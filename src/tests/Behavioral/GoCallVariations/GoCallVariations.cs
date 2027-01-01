@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using time = time_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -68,7 +69,7 @@ internal static nint add(nint x, nint y) {
 
 internal static partial void runPair(channel<EmptyStruct> done) {
     @string tag = "pair";
-    [GoFunc("runPair.func1")] void handler(channel<EmptyStruct> ch, Action fn) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("runPair.func1")] void handler(channel<EmptyStruct> ch, Action fn) {
         fn();
         fmt.Println("handled:", tag);
         ch.ᐸꟷ(new EmptyStruct());

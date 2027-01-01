@@ -26,7 +26,7 @@ partial struct code /*num:nint*/;
 
 internal static @string Error(this code c) { return fmt.Sprint("code ", (nint)c); }
 
-internal static @string sw<E, EΔfailure>(Func<E> f, any x)
+internal static partial @string sw<E, EΔfailure>(Func<E> f, any x)
     where EΔfailure : struct, failureΔshape<E>
 {
     switch (x.type()) {
@@ -40,7 +40,7 @@ internal static @string sw<E, EΔfailure>(Func<E> f, any x)
     return "no "u8 + EΔfailure.Error(f());
 }
 
-internal static @string ctor<E, EΔfailure>(Func<(E, error)> f, any x)
+internal static partial @string ctor<E, EΔfailure>(Func<(E, error)> f, any x)
     where EΔfailure : struct, failureΔshape<E>
 {
     switch (x.type()) {
@@ -99,7 +99,7 @@ internal static partial @string asEmb<E, EΔemb>(E v, error err)
     return "not";
 }
 
-internal static @string swErr<E, EΔerror>(Func<E> f, any x)
+internal static partial @string swErr<E, EΔerror>(Func<E> f, any x)
     where EΔerror : struct, errorΔshape<E>
 {
     switch (x.type()) {
@@ -136,7 +136,7 @@ internal static (ж<APIError>, error) newAPI() { return (Ꮡ(new APIError("c")),
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string twoˢ = "two"u8;
 
-internal static void main() {
+internal static partial void main() {
     var mk = [GoFunc("main.func1")] () => Ꮡ(new APIError("x"));
     var mkc = [GoFunc("main.func2")] code () => 7;
     var mkf = [GoFunc("main.func3")] failure () => ((code)8);

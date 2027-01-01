@@ -41,7 +41,7 @@ partial struct stateHolder {
     internal Func<ж<lexer>, stateFn> unnamed;
 }
 
-internal static void stateLocals() {
+internal static partial void stateLocals() {
     var l = Ꮡ(new lexer());
 
     var st = lexStart;

@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using iter = iter_package;
 using reflect = reflect_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -54,13 +55,13 @@ internal static (/*<-*/channel<nint>, channel/*<-*/<nint>) fw(this ref N n) {
 }
 
 internal static iter.Seq<channel<nint>> seq() {
-    return [GoFunc("seq.func1")] (Func<channel<nint>, bool> y) => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("seq.func1")] (Func<channel<nint>, bool> y) => {
         y(new channel<nint>(0));
     };
 }
 
 internal static iter.Seq2<channel<nint>, C> seq2() {
-    return [GoFunc("seq2.func1")] (Func<channel<nint>, C, bool> y) => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("seq2.func1")] (Func<channel<nint>, C, bool> y) => {
         y(new channel<nint>(0), new C(0));
     };
 }

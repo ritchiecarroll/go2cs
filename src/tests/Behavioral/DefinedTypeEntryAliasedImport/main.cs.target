@@ -18,7 +18,7 @@ partial interface counted {
     nint Value();
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var l = ref heap<List>(new List(new meta.List(Items: ["a", "b"])), out var Ꮡl);
     l.Counter = Ꮡ(new inner.Counter());
 

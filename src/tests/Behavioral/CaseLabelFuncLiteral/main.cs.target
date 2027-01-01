@@ -158,7 +158,7 @@ internal static nint put(ref slice<nint> p) {
     return 9;
 }
 
-internal static void changed() {
+internal static partial void changed() {
     nint n = 1;
     ref var a = ref heap<array<nint>>(out var Ꮡa);
     a = array<nint>([1, 1]);

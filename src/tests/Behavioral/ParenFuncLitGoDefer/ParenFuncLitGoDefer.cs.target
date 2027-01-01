@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -13,7 +14,7 @@ partial struct runner {
 internal static partial nint fork(this ref runner r, nint c, Action<nint> dispatch) {
     var done = new channel<bool>(0);
     var doneʗ1 = done;
-    goǃ([GoFunc("(*runner).fork.func1")] () => { GoFrame ᒐ = default; try {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*runner).fork.func1")] () => { GoFrame ᒐ = default; try {
         var doneʗ2 = doneʗ1;
         defer([GoFunc("(*runner).fork.func1.1")] () => {
             doneʗ2.ᐸꟷ(true);

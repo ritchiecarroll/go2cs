@@ -72,7 +72,7 @@ internal partial struct use_holder<T> /*dyn*/ {
     internal T f;
 }
 
-internal static T use<T>(T v, params variadic<T> moreʗp)
+internal static partial T use<T>(T v, params variadic<T> moreʗp)
     where T : /* ~struct{X int; Y int} */ new() { GoFrame ᒐ = default; try
 {
     var more = moreʗp.sslice();

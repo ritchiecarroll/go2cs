@@ -109,7 +109,7 @@ internal static nint inClosure(channel<np> ch) {
     return q.val;
 }
 
-internal static nint captured(channel<np> ch) {
+internal static partial nint captured(channel<np> ch) {
     ref var q = ref heap<ж<node>>(out var Ꮡq);
     [GoFunc("captured.func1")] nint f() => Ꮡq.ValueSlot.val;
     var chᴛ1 = ch;
@@ -154,7 +154,7 @@ internal static bool toNilError(channel<ж<myErr>> ch) {
     return e == nil;
 }
 
-internal static @string toStringer(channel<pt> ch) {
+internal static partial @string toStringer(channel<pt> ch) {
     stringer s = default;
     var chᴛ1 = ch;
     switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
@@ -174,7 +174,7 @@ internal static void take(this ref holder h, channel<ж<myErr>> ch) {
     }}
 }
 
-internal static @string toMap(channel<ж<myErr>> ch) {
+internal static partial @string toMap(channel<ж<myErr>> ch) {
     var m = new map<@string, error>{};
     var chᴛ1 = ch;
     switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
@@ -185,7 +185,7 @@ internal static @string toMap(channel<ж<myErr>> ch) {
     return m["k"].Error();
 }
 
-internal static @string toDeref(channel<ж<myErr>> ch) {
+internal static partial @string toDeref(channel<ж<myErr>> ch) {
     ref var e = ref heap<error>(out var Ꮡe);
     var pe = Ꮡe;
     var chᴛ1 = ch;
@@ -294,7 +294,7 @@ internal static (bool, bool) nilIntoAnyOk(channel<ж<myErr>> ch) {
     return (b == nil, ok);
 }
 
-internal static nint toFunc(channel<fn> ch) {
+internal static partial nint toFunc(channel<fn> ch) {
     Func<nint> f = default;
     var chᴛ1 = ch;
     switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
@@ -305,7 +305,7 @@ internal static nint toFunc(channel<fn> ch) {
     return f();
 }
 
-internal static nint toFn(channel<Func<nint>> ch) {
+internal static partial nint toFn(channel<Func<nint>> ch) {
     fn f = default;
     var chᴛ1 = ch;
     switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {

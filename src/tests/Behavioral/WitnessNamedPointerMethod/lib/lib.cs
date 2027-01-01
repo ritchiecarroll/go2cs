@@ -13,7 +13,7 @@ partial interface MarkerPtr<T> :
     // Derived operators: none
 }
 
-public static slice<@string> Values<T, PΔMarkerPtr>(slice<T> xs)
+public static partial slice<@string> Values<T, PΔMarkerPtr>(slice<T> xs)
     /* where P : MarkerPtr[T] (erased: P renders as ж<T>) */
     where PΔMarkerPtr : struct, MarkerPtrΔshape<ж<T>, T>
 {
@@ -30,7 +30,7 @@ partial struct values<T, PΔMarkerPtr> /*[]T*/
     /* where P : MarkerPtr[T] (erased: P renders as ж<T>) */
     where PΔMarkerPtr : struct, MarkerPtrΔshape<ж<T>, T>;
 
-internal static slice<@string> /*out*/ marks⁔<T, PΔMarkerPtr>(/*this*/ values<T, PΔMarkerPtr> vs)
+internal static partial slice<@string> /*out*/ marks⁔<T, PΔMarkerPtr>(/*this*/ values<T, PΔMarkerPtr> vs)
     /* where P : MarkerPtr[T] (erased: P renders as ж<T>) */
     where PΔMarkerPtr : struct, MarkerPtrΔshape<ж<T>, T>
 {

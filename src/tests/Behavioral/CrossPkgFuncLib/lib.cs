@@ -10,7 +10,7 @@ public static bool Hot(CrossPkgLib.Status st) {
     return st.Code > 10;
 }
 
-public static nint Count(Picker pick) {
+public static partial nint Count(Picker pick) {
     nint n = 0;
 
     foreach (var (_, st) in range(slice<CrossPkgLib.Status>([new(Code: 5), new(Code: 15), new(Code: 25)]))) {

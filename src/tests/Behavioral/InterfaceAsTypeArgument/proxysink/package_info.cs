@@ -103,6 +103,6 @@ public static partial class proxysink_package
 // <MethodForwarders>
 partial class proxysinkᴛProxy {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Put<T>(this ref Proxy<T> p, context.Context ctx, T v) => proxysink_package.Put⁔<T>(ref p, ctx, v);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Run<T>(this ref Proxy<T> p, context.Context ctx) => proxysink_package.Run⁔<T>(ref p, ctx);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Run<T>(this ref Proxy<T> p, context.Context ctx) => proxysink_package.Run⁔<T>(ref p, ctx);
 }
 // </MethodForwarders>

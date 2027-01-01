@@ -4,7 +4,7 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     slice<Func<nint>> fs = default;
     for (nint i = 0; i < 3; i++) {
         fs = append(fs, [GoFunc("main.func1")] () => i);

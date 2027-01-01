@@ -39,7 +39,7 @@ internal static partial void rel(@string n, reflect.Type a, reflect.Type b) {
     fmt.Println(n, a, b, a.AssignableTo(b), b.AssignableTo(a), a.ConvertibleTo(b), AreEqual(a, b));
 }
 
-internal static void defined() {
+internal static partial void defined() {
     var c = new channel<nint>(1);
     foreach (var (_, xΔ1) in range(slice<any>([new SR(new /*<-*/channel<nint>[]{}.slice()), new MS(new map<@string, channel/*<-*/<nint>>{}), new MK(new map</*<-*/channel<nint>, Any>{}), new AR(new /*<-*/channel<nint>[2].array()), (CR)default, (CA)default, new SA(new Any[]{}.slice()), new MA(new map<@string, Any>{}), new AA(new Any[2].array()), new SA2(new Any[]{}.slice()), slice<SR>([]), new map<@string, SA>{}]))) {
         var t = reflect.TypeOf(xΔ1);

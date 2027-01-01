@@ -15,7 +15,7 @@ partial struct rack<T, TΔsizer>
     internal slice<T> items;
 }
 
-internal static nint total<T, TΔsizer>(this ref rack<T, TΔsizer> r)
+internal static partial nint total<T, TΔsizer>(this ref rack<T, TΔsizer> r)
     where TΔsizer : struct, sizerΔshape<T>
 {
     nint n = 0;

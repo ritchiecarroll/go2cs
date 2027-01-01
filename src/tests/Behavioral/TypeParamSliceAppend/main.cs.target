@@ -174,7 +174,7 @@ internal static void types(slice<any> xs) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string fiveˢ = "five"u8;
 
-internal static void main() {
+internal static partial void main() {
     types(constants(slice<any>([])));
     types(constants(new Named(new any[]{}.slice())));
     types(variables(slice<any>([]), 1, "s", (@string)"n", 4, 1.5F, new Pair(1, 2), new Row(new nint[]{3}.slice()), errors.New("e"), new Val(1)));

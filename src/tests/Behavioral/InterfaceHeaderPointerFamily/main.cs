@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -68,7 +69,7 @@ partial struct pointed {
     internal @string more;
 }
 
-internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%s: panic: %v\n"u8, name, r);
@@ -158,12 +159,12 @@ internal static void main() {
     });
 
     @unsafe.Pointer rtypeWord = unpackEFace(reflect.TypeOf((nint)0)).rtype;
-    @try("pack *rtype over int's type word", [GoFunc("main.func16")] () => {
+    @try("pack *rtype over int's type word", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func16")] () => {
         var t = packEFace(rtypeWord, unpackEFace((nint)42).rtype)._<reflect.Type>();
         return fmt.Sprint(t.String(), " ", AreEqual(t, reflect.TypeOf((nint)0)), " ", new map<reflect.Type, bool>{[reflect.TypeOf((nint)0)] = true}[t]);
     });
-    @try("pack *rtype over *int's type word", [GoFunc("main.func17")] () => packEFace(rtypeWord, unpackEFace(Ꮡn).rtype)._<reflect.Type>().String());
-    @try("pack *rtype over a map's type word", [GoFunc("main.func18")] () => {
+    @try("pack *rtype over *int's type word", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func17")] () => packEFace(rtypeWord, unpackEFace(Ꮡn).rtype)._<reflect.Type>().String());
+    @try("pack *rtype over a map's type word", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func18")] () => {
         var t = packEFace(rtypeWord, unpackEFace(Ꮡm.ValueSlot).rtype)._<reflect.Type>();
         return fmt.Sprint(t.String(), " ", t.Kind(), " ", t.Key(), " ", t.Elem());
     });
@@ -189,7 +190,7 @@ internal static void main() {
 
     @unsafe.Pointer kindWord = unpackEFace((kind)0).rtype;
     ref var r = ref heap<result>(new result(Type: 2, Value: (@string)"v"), out var Ꮡr);
-    @try("pack a struct's address under its first field's type", [GoFunc("main.func22")] () => {
+    @try("pack a struct's address under its first field's type", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func22")] () => {
         @string first = fmt.Sprint(packEFace(kindWord, @unsafe.Pointer.FromPinnedBox(Ꮡr)));
         Ꮡr.Value.Type = 3;
         return fmt.Sprint(first, " ", packEFace(kindWord, @unsafe.Pointer.FromPinnedBox(Ꮡr))._<fmt.Stringer>().String());

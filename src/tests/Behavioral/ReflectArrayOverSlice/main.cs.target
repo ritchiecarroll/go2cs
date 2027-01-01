@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -11,7 +12,7 @@ partial struct S {
     public @string B;
 }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             @string s = fmt.Sprint(r);
@@ -103,7 +104,7 @@ internal static void main() {
         a.Index(1).Interface()._<ж<nint>>().Value = 5;
         fmt.Println(Ꮡx.Value, Ꮡy.Value);
     });
-    @try("TypeFor", [GoFunc("main.func3")] () => {
+    @try("TypeFor", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => {
         var s = slice<nint>([1, 2, 3]);
         var t = reflect.TypeOf(ж<array<nint>>.NilBoxOfDims(3L)).Elem();
         fmt.Println(t, t.Len());

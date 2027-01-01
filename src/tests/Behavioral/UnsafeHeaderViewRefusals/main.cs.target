@@ -15,7 +15,7 @@ partial struct str {
 
 partial struct bytes /*[]byte*/;
 
-internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             @string text = fmt.Sprint(r);

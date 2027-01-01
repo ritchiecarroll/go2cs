@@ -416,7 +416,7 @@ internal static partial void leftCalls() {
     fmt.Println("left calls", r, a, f(), x, k(), q, lit.f(), trace);
 }
 
-internal static Func<nint> useLf(nint a, Func<nint> f) { return [GoFunc("useLf.func1")] () => a + f(); }
+internal static Func<nint> useLf(nint a, Func<nint> f) { return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("useLf.func1")] () => a + f(); }
 
 internal static partial void leftCalls2() {
     trace = default;
@@ -456,7 +456,7 @@ internal static ж<node> mkpn() {
     return Ꮡ(new node(2));
 }
 
-internal static void valuePromoted() {
+internal static partial void valuePromoted() {
     trace = default;
     var evalᴛ1 = hl();
     var recvʗ1 = mkvn();
@@ -572,7 +572,7 @@ internal static void copiedRight() {
     fmt.Println("copied right", a, b, d, e, g);
 }
 
-internal static void switchCopies() {
+internal static partial void switchCopies() {
     var c = new CI(1);
     var cʗ1 = c;
     switch (store([GoWrapper("CI.Get-fm")] () => cʗ1.Get())) {

@@ -6,6 +6,7 @@ using errors = errors_package;
 using fmt = fmt_package;
 using sort = sort_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸerror = variadic<main_package.Δerror>;
 using ꓸꓸꓸstring = variadic<main_package.Δstring>;
 
@@ -54,7 +55,7 @@ internal partial struct main_local /*dyn*/ {
     internal Δerror e;
 }
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     var l = new list(new Δstring[]{(Δstring)slice<uint8>((@string)"a"u8), default, top}.slice());
     var a = new errs(new Δerror[]{new text(top), default}.array());
     var t = new table(new map<nint, Δstring>{[1] = ((Δstring)slice<uint8>((@string)"one"u8))});
@@ -151,7 +152,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     }
     fmt.Println(std().err == nil);
     foreign();
-    defer([GoFunc("main.func4")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => {
         fmt.Println(recover() != nil, len(topErr.Fail()));
     }, ref ᒐ);
     topErr = new text((Δstring)slice<uint8>((@string)"later"u8));

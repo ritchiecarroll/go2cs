@@ -43,7 +43,7 @@ partial struct label {
     public nint Count;
 }
 
-internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%s: panic: %v\n"u8, name, r);

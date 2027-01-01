@@ -76,7 +76,7 @@ private static readonly object nextˢ = (@string)"next"u8;
 private static readonly object heldˢ = (@string)"held"u8;
 private static readonly object setˢ = (@string)"set"u8;
 
-internal static void main() {
+internal static partial void main() {
     any zero = default;
     fmt.Println(zero == nil, AreEqual(wrap<nint>(1), ((any)(nint)1)), AreEqual(wrap<@string>((@string)"a"), wrap<@string>((@string)"b")), AreEqual(wrap<nint>(1), ((any)(nint)1)));
 

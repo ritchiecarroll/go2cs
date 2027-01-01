@@ -5,6 +5,7 @@ using reflect = reflect_package;
 using runtime = runtime_package;
 using atomic = sync.atomic_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 using sync;
 
 partial class main_package {
@@ -40,7 +41,7 @@ internal static void collect() {
     }
 }
 
-internal static void sure(@string name, Func<bool> f) { GoFrame ᒐ = default; try {
+internal static partial void sure(@string name, Func<bool> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("sure.func1")] () => {
         var e = recover(); if (e != nil) {
             fmt.Println(name, "right or refused:", true);
@@ -51,7 +52,7 @@ internal static void sure(@string name, Func<bool> f) { GoFrame ᒐ = default; t
 
 internal static int64 value(@unsafe.Pointer w) { return ~@unsafe.Pointer.To<int64>(w); }
 
-internal static void main() {
+internal static partial void main() {
     ref var a1 = ref heap<int64>(out var Ꮡa1);
     a1 = (int64)11;
     ref var a2 = ref heap<int64>(out var Ꮡa2);
@@ -66,7 +67,7 @@ internal static void main() {
         @unsafe.Pointer pΔ2 = noescape(@unsafe.Pointer.FromBox(Ꮡx));
         return value(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(pΔ2))) == 11;
     });
-    sure("func value", [GoFunc("main.func4")] () => value(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(hide(@unsafe.Pointer.FromBox(Ꮡx))))) == 11);
+    sure("func value", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => value(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(hide(@unsafe.Pointer.FromBox(Ꮡx))))) == 11);
     sure("the number kept", [GoFunc("main.func5")] () => {
         var u = (uintptr)@unsafe.Pointer.FromBox(Ꮡx);
         runtime.GC();
@@ -101,7 +102,7 @@ internal static void main() {
         @unsafe.Pointer pΔ7 = noescape(@unsafe.Pointer.FromBox(Ꮡglobal));
         return value(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(pΔ7))) == 11;
     });
-    sure("atomic load", [GoFunc("main.func11")] () => value(atomic.LoadPointer(@unsafe.Pointer.To<@unsafe.Pointer>(hide(@unsafe.Pointer.FromBox(Ꮡx))))) == 11);
+    sure("atomic load", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func11")] () => value(atomic.LoadPointer(@unsafe.Pointer.To<@unsafe.Pointer>(hide(@unsafe.Pointer.FromBox(Ꮡx))))) == 11);
     foreach (var (_, between) in range(new Action[]{[GoFunc("main.func12")] () => {
     }, collect}.slice())) {
         var f = Ꮡ(new field(7, x, "s"));
@@ -172,8 +173,8 @@ internal static void main() {
     mw = ~Ꮡ(@unsafe.Pointer.OfWordValue(m));
     ref var cw = ref heap<@unsafe.Pointer>(out var Ꮡcw);
     cw = ~Ꮡ(@unsafe.Pointer.OfWordValue(c));
-    sure("a map's word", [GoFunc("main.func23")] () => (@unsafe.Pointer.To<map<@string, nint>>(hide(@unsafe.Pointer.FromBox(Ꮡmw)))).Value["a"] == 3);
-    sure("a channel's word", [GoFunc("main.func24")] () => cap(~@unsafe.Pointer.To<channel<nint>>(hide(@unsafe.Pointer.FromBox(Ꮡcw)))) == 4);
+    sure("a map's word", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func23")] () => (@unsafe.Pointer.To<map<@string, nint>>(hide(@unsafe.Pointer.FromBox(Ꮡmw)))).Value["a"] == 3);
+    sure("a channel's word", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func24")] () => cap(~@unsafe.Pointer.To<channel<nint>>(hide(@unsafe.Pointer.FromBox(Ꮡcw)))) == 4);
     collect();
 
     fmt.Println("direct", value(~Ꮡx), value(x), value(h.p), value(es[1]), value(global));

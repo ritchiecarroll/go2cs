@@ -117,7 +117,7 @@ internal static void main() {
     });
 }
 
-internal static void section(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void section(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("section.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name + ": panic:", r);

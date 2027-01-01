@@ -9,7 +9,7 @@ partial struct node {
     internal slice<ж<node>> kids;
 }
 
-internal static bool each(this ref node n, Func<ж<node>, bool> f) {
+internal static partial bool each(this ref node n, Func<ж<node>, bool> f) {
     foreach (var (_, k) in range(n.kids)) {
         if (f(k)) {
             return true;
@@ -31,7 +31,7 @@ internal static nint deepest(ж<node> n) {
     return -1;
 }
 
-internal static nint afterCall(ж<node> n) {
+internal static partial nint afterCall(ж<node> n) {
     [GoFunc("afterCall.func1")] void step() {
         n = n.DerefOrNull().kids[0];
     }
@@ -39,7 +39,7 @@ internal static nint afterCall(ж<node> n) {
     return n.DerefOrNull().val;
 }
 
-internal static void writeAfter(ж<node> n) {
+internal static partial void writeAfter(ж<node> n) {
     var root = n;
     [GoFunc("writeAfter.func1")] void step() {
         n = n.DerefOrNull().kids[0];
@@ -50,7 +50,7 @@ internal static void writeAfter(ж<node> n) {
     n.DerefOrNull().val -= 10;
 }
 
-internal static nint copyAfter(ж<node> n) {
+internal static partial nint copyAfter(ж<node> n) {
     [GoFunc("copyAfter.func1")] void step() {
         n = n.DerefOrNull().kids[0];
     }
@@ -80,7 +80,7 @@ internal static nint /*v*/ deferMoved(ж<node> n) { nint v = default; GoFrame �
     v = n.DerefOrNull().val;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return v; }
 
-internal static nint rangeMoved(ж<node> n) {
+internal static partial nint rangeMoved(ж<node> n) {
     [GoFunc("rangeMoved.func1")] void f() {
         foreach (var (_, vᴛ1) in range(n.DerefOrNull().kids)) {
             n = vᴛ1;
@@ -113,7 +113,7 @@ internal static nint lastKid(this ж<node> Ꮡn) {
     return nΔ1.val;
 }
 
-internal static nint mixed(ж<node> n) {
+internal static partial nint mixed(ж<node> n) {
     n = n.DerefOrNull().kids[0];
     [GoFunc("mixed.func1")] void step() {
         n = n.DerefOrNull().kids[0];
@@ -130,7 +130,7 @@ internal static nint last(this ж<node> Ꮡn) {
     return Ꮡn.DerefOrNull().val;
 }
 
-internal static bool errAfter(ж<error> e) {
+internal static partial bool errAfter(ж<error> e) {
     ref var other = ref heap<error>(out var Ꮡother);
     [GoFunc("errAfter.func1")] void set() {
         e = Ꮡother;
@@ -139,7 +139,7 @@ internal static bool errAfter(ж<error> e) {
     return e.DerefOrNull() == nil;
 }
 
-internal static (nint, nint) sliceAfter(ж<slice<nint>> s) {
+internal static partial (nint, nint) sliceAfter(ж<slice<nint>> s) {
     ref var other = ref heap<slice<nint>>(slice<nint>([7]), out var Ꮡother);
     [GoFunc("sliceAfter.func1")] void set() {
         s = Ꮡother;

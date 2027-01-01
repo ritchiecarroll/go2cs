@@ -35,7 +35,7 @@ internal static ж<vec<T, TΔvec_T>> newVec<T, TΔvec_T>(params variadic<T> vsʗ
     return Ꮡ(new vec<T, TΔvec_T>(vs));
 }
 
-internal static T /*s*/ sum⁔<T, TΔvec_T>(/*this*/ ref vec<T, TΔvec_T> v)
+internal static partial T /*s*/ sum⁔<T, TΔvec_T>(/*this*/ ref vec<T, TΔvec_T> v)
     where T : /* dec.Types = D32 | D64 | Pair */ new()
     where TΔvec_T : struct, vec_TΔshape<T, T>
 {

@@ -209,6 +209,6 @@ public static partial class main_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class mainᴛvec {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static T /*s*/ sum<T, TΔvec_T>(this ref vec<T, TΔvec_T> v) where T : /* dec.Types = D32 | D64 | Pair */ new() where TΔvec_T : struct, vec_TΔshape<T, T> => main_package.sum⁔<T, TΔvec_T>(ref v);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static T /*s*/ sum<T, TΔvec_T>(this ref vec<T, TΔvec_T> v) where T : /* dec.Types = D32 | D64 | Pair */ new() where TΔvec_T : struct, vec_TΔshape<T, T> => main_package.sum⁔<T, TΔvec_T>(ref v);
 }
 // </MethodForwarders>

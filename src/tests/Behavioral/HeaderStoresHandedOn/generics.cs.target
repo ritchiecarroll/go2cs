@@ -5,6 +5,7 @@ using generic = HeaderStoresHandedOn.generic_package;
 using reflect = reflect_package;
 using @unsafe = unsafe_package;
 using HeaderStoresHandedOn;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -45,12 +46,12 @@ internal static nint own(ж<array<nint>> pʗp, ж<array<nint>> o)
 
 internal static ж<ж<int32>> field(ж<msg> m) { return m.Reinterpret<msg, ж<int32>>(); }
 
-internal static void generics() {
-    [GoFunc("generics.func1")] void @try(@string name, Action<ж<ж<int32>>, ж<int32>> fΔ1) {
+internal static partial void generics() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("generics.func1")] void @try(@string name, Action<ж<ж<int32>>, ж<int32>> fΔ1) {
         ref var x = ref heap<Enum>((Enum)1, out var Ꮡx);
         ref var m = ref heap<msg>(new msg(e: Ꮡx, name: "m"), out var Ꮡm);
         ref var n = ref heap<int32>((int32)7, out var Ꮡn);
-        func([GoFunc("generics.func1.1")] () => { GoFrame ᒐ = default; try {
+        func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("generics.func1.1")] () => { GoFrame ᒐ = default; try {
             defer([GoFunc("generics.func1.1.1")] () => {
                 var r = recover(); if (r != nil) {
                     fmt.Println(name, "panic", r);
@@ -97,7 +98,7 @@ internal static void generics() {
     @try("each", [GoFunc("generics.func11")] (ж<ж<int32>> vp, ж<int32> n) => {
         generic.Each(slice<ж<ж<int32>>>([vp]), n);
     });
-    @try("later", [GoFunc("generics.func12")] (ж<ж<int32>> vp, ж<int32> n) => {
+    @try("later", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("generics.func12")] (ж<ж<int32>> vp, ж<int32> n) => {
         generic.Later(vp, n)();
     });
     @try("slot", [GoFunc("generics.func13")] (ж<ж<int32>> vp, ж<int32> n) => {

@@ -5,7 +5,7 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static (slice<nint> evens, slice<nint> odds, error err) parse(slice<nint> items) {
+internal static partial (slice<nint> evens, slice<nint> odds, error err) parse(slice<nint> items) {
     [GoFunc("parse.func1")] (slice<nint> e, slice<nint> o, error err) classify(slice<nint> vals) {
         slice<nint> e = default;
         slice<nint> o = default;

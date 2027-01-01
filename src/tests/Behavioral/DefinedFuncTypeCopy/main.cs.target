@@ -37,7 +37,7 @@ internal static Func<nint, nint> unwrap(Mapper m) { return (m is {} fnᴛ1 ? new
 
 internal static (Func<nint, nint>, bool) pair(Func<nint, nint> f) { return (f, f != nil); }
 
-internal static @string /*msg*/ callNil(Mapper m) { @string msg = default; GoFrame ᒐ = default; try {
+internal static partial @string /*msg*/ callNil(Mapper m) { @string msg = default; GoFrame ᒐ = default; try {
     defer([GoFunc("callNil.func1")] () => {
         var r = recover(); if (r != nil) {
             msg = fmt.Sprint(r);
@@ -49,7 +49,7 @@ internal static @string /*msg*/ callNil(Mapper m) { @string msg = default; GoFra
     msg = "no panic";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return msg; }
 
-internal static void deferred(Cleanup c) { GoFrame ᒐ = default; try {
+internal static partial void deferred(Cleanup c) { GoFrame ᒐ = default; try {
     defer((c is {} fnᴛ1 ? new Action<@string>(fnᴛ1) : null), (@string)"deferred", ref ᒐ);
     fmt.Println("defer: body runs first");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }

@@ -63,7 +63,7 @@ internal static Δbool first<Δbool, _Δt1>(this pair<Δbool, _Δt1> p) { return
 
 internal static @string outside(nint v) { return fmt.Sprint(len("abc"), v, (any)v); }
 
-internal static nint inner<Δstring>(Δstring v) {
+internal static partial nint inner<Δstring>(Δstring v) {
     v = v.ΔCopy();
 
     [GoFunc("inner[...].func1")] slice<Δstring> keep(Δstring x) => slice<Δstring>([x.ΔCopy(), v.ΔCopy()]);

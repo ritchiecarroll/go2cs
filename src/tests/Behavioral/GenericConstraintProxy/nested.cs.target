@@ -68,7 +68,7 @@ partial struct ints {
 
 internal static slice<slice<nint>> Each(this ints i) { return [[i.n], [i.n + 1]]; }
 
-internal static slice<E> /*out*/ flat<E, L>(L l)
+internal static partial slice<E> /*out*/ flat<E, L>(L l)
     where L : listed<slice<E>>
 {
     slice<E> @out = default;

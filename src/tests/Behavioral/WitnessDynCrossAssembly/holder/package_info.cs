@@ -102,7 +102,7 @@ public static partial class holder_package
 // <MethodForwarders>
 partial class holderᴛCache {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Put<T, TΔObject>(this ref Cache<T, TΔObject> c, T t) where TΔObject : struct, decl.ObjectΔshape<T> => holder_package.Put⁔<T, TΔObject>(ref c, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> Names<T, TΔObject>(this ref Cache<T, TΔObject> c) where TΔObject : struct, decl.ObjectΔshape<T> => holder_package.Names⁔<T, TΔObject>(ref c);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static slice<@string> Names<T, TΔObject>(this ref Cache<T, TΔObject> c) where TΔObject : struct, decl.ObjectΔshape<T> => holder_package.Names⁔<T, TΔObject>(ref c);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static any Store<T, TΔObject>(this ref Cache<T, TΔObject> c) where TΔObject : struct, decl.ObjectΔshape<T> => holder_package.Store⁔<T, TΔObject>(ref c);
 }
 // </MethodForwarders>

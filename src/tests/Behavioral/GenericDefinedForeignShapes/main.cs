@@ -115,7 +115,7 @@ internal static T same<T>(T x) {
     return x;
 }
 
-internal static void parenthesizedTypeArguments() {
+internal static partial void parenthesizedTypeArguments() {
     var a = new box<nint>(1);
     fmt.Println(a.get(), new box<Action<array<nint>>>().v == nil, new box</*<-*/channel<nint>>().v == nil, new box<ж<nint>>().v == nil);
     fmt.Println(new entry<@string, ж<nint>>(k: "k").k, new entry<nint, box<@string>>(1, new box<@string>("w")));

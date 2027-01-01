@@ -28,7 +28,7 @@ internal partial struct inClosure_s /*dyn*/ {
 
 internal partial struct inClosure_sPtr /*ж<inClosure_s>*/;
 
-internal static void inClosure() {
+internal static partial void inClosure() {
     [GoFunc("inClosure.func1")] void run() {
         var ps = Ꮡ(new inClosure_s(2));
         var dps = new inClosure_sPtr(ps);

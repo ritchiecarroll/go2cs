@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
@@ -179,14 +180,14 @@ internal static partial void main() {
 
     var done = new channel<nint>(0);
     var doneʗ1 = done;
-    goǃ([GoFunc("main.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
         var evalᴛ10 = pick();
         var (ᴛ24, ᴛ25) = g();
         doneʗ1.ᐸꟷ(evalᴛ10(ᴛ24, ᴛ25));
     });
     flush(fmt.Sprintf("go %d"u8, ᐸꟷ(done)));
 
-    func([GoFunc("main.func2")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("main.func2.1")] () => {
             flush("deferred ran");
         }, ref ᒐ);
@@ -203,7 +204,7 @@ internal static partial void main() {
     nint v = ᐸꟷ(ch);
     flush(fmt.Sprintf("go spread %d"u8, v));
 
-    func([GoFunc("main.func3")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("main.func3.1")] () => {
             flush("deferred spread ran");
         }, ref ᒐ);

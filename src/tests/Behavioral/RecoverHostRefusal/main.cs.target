@@ -12,7 +12,7 @@ partial struct handler {
     internal Func<nint> run;
 }
 
-internal static @string /*result*/ serve(handler h) { @string result = default; GoFrame ᒐ = default; try {
+internal static partial @string /*result*/ serve(handler h) { @string result = default; GoFrame ᒐ = default; try {
     defer([GoFunc("serve.func1")] () => {
         var r = recover();
         if (r == nil) {
@@ -27,7 +27,7 @@ internal static @string /*result*/ serve(handler h) { @string result = default; 
     result = fmt.Sprint("answered ", h.run());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return result; }
 
-internal static (nint n, error err) wrapped(Func<nint> run) { nint n = default; error err = default; GoFrame ᒐ = default; try {
+internal static partial (nint n, error err) wrapped(Func<nint> run) { nint n = default; error err = default; GoFrame ᒐ = default; try {
     defer([GoFunc("wrapped.func1")] () => {
         var r = recover(); if (r != nil) {
             (n, err) = (-1, errors.New("handler failed"));
@@ -41,7 +41,7 @@ internal static void order(Func<nint> run) { GoFrame ᒐ = default; try {
     defer(() => fmt.Println("order: deferred first"), ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static bool /*ok*/ recovered(Func<nint> run) { bool ok = default; GoFrame ᒐ = default; try {
+internal static partial bool /*ok*/ recovered(Func<nint> run) { bool ok = default; GoFrame ᒐ = default; try {
     defer([GoFunc("recovered.func1")] () => {
         ok = recover() != nil;
     }, ref ᒐ);

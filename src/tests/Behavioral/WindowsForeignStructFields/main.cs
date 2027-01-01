@@ -5,6 +5,7 @@ using reflect = reflect_package;
 using strings = strings_package;
 using syscall = syscall_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -106,7 +107,7 @@ internal static ж<Δrecord> fillRecord() {
     return p;
 }
 
-internal static bool /*named*/ refused(Action f) { bool named = default; GoFrame ᒐ = default; try {
+internal static partial bool /*named*/ refused(Action f) { bool named = default; GoFrame ᒐ = default; try {
     defer([GoFunc("refused.func1")] () => {
         var r = recover(); if (r != nil) {
             @string message = fmt.Sprint(r);
@@ -157,7 +158,7 @@ internal static partial void stored(@string form, @string want, Action<ж<creden
 internal static void kept(@string form, @string want, Action<ж<credential>> store) {
     var p = fill();
     var pʗ1 = p;
-    if (refused([GoFunc("kept.func1")] () => {
+    if (refused([MethodImpl(MethodImplOptions.NoInlining), GoFunc("kept.func1")] () => {
         store(pʗ1);
     })) {
         fmt.Println("kept", form, names(p) == "nu"u8);
@@ -192,7 +193,7 @@ internal static void main() {
     stored("swap", "un", [GoFunc("main.func3")] (ж<credential> pΔ3) => {
         (pΔ3.Name, pΔ3.User) = (pΔ3.User, pΔ3.Name);
     });
-    stored("two results", "uu", [GoFunc("main.func4")] (ж<credential> pΔ4) => {
+    stored("two results", "uu", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] (ж<credential> pΔ4) => {
         [GoFunc("main.func4.1")] (ж<uint16>, error) f() => (pΔ4.User, default);
         (pΔ4.Name, _) = f();
     });

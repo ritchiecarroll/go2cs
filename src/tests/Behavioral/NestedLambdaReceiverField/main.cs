@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -31,7 +32,7 @@ internal static partial void runWith(this ref stmt s, Action fn) { fn(); }
 internal static partial void exec(this ж<stmt> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
-    s.runWith([GoFunc("(*stmt).exec.func1")] () => {
+    s.runWith([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*stmt).exec.func1")] () => {
         Ꮡs.Value.d.note(Ꮡs.OrTypedNil());
         Ꮡs.runWith([GoFunc("(*stmt).exec.func1.1")] () => {
             Ꮡs.Value.d.note(Ꮡs.OrTypedNil());

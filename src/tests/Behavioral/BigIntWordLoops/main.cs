@@ -57,7 +57,7 @@ internal static void put(hash.Hash h, params ꓸꓸꓸжbigꓸInt xsʗp) {
     }
 }
 
-internal static void main() {
+internal static partial void main() {
     foreach (var (_, words) in range(slice<nint>([0, 1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33, 39, 40, 41, 64, 70]))) {
         var h = sha256.New();
         for (nint round = 0; round < 12; round++) {

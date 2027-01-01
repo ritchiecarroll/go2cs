@@ -57,7 +57,7 @@ internal static Func<nint, nint, nint> recoverR1(uintptr x) {
     return GoFuncCookie.Func<Func<nint, nint, nint>>(x);
 }
 
-internal static void main() {
+internal static partial void main() {
     var wAdd = ccgoFP(add);
     var wMul = ccgoFP(mul);
     fmt.Println("m1 add nonzero:", wAdd != 0);

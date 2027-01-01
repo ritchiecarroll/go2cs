@@ -69,7 +69,7 @@ internal static bool Equal<E, T>(this sets<E, T> _, T a, T b)
     return true;
 }
 
-internal static L common<E, L>(L x, L y)
+internal static partial L common<E, L>(L x, L y)
     where L : list<E>, ISlice<E>, ISupportMake<L>, ISliceWrap<L, E>, new()
 {
     L z = builtin.GoZero<L>();

@@ -1,11 +1,13 @@
 namespace go.ConstraintFuncType;
 
+using System.Runtime.CompilerServices;
+
 partial class lib_package {
 
 public static I Filter<T, I>(I seq, Func<T, bool> keep)
     where I : /* ~func(func(T) bool) */ global::System.Delegate
 {
-    return global::go.golib.GoFuncConversion.As<I>(new Action<Func<T, bool>>([GoFunc("Filter[...].func1")] (Func<T, bool> yield) => {
+    return global::go.golib.GoFuncConversion.As<I>(new Action<Func<T, bool>>([MethodImpl(MethodImplOptions.NoInlining), GoFunc("Filter[...].func1")] (Func<T, bool> yield) => {
         var loopᴛ1 = new golib.RangeFuncLoop();
         try { foreach (var v in range(global::go.golib.GoFuncConversion.As<Action<Func<T, bool>>>(seq), loopᴛ1)) {
             if (keep(v) && !yield(v)) {
@@ -20,7 +22,7 @@ partial interface Option<T> {
     // Derived operators: none
 }
 
-public static ж<T> Build<T, O>(params variadic<O> optionsʗp)
+public static partial ж<T> Build<T, O>(params variadic<O> optionsʗp)
     where O : /* Option[T] */ global::System.Delegate
 {
     var options = optionsʗp.sslice();

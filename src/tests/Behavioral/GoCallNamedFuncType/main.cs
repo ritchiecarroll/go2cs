@@ -62,7 +62,7 @@ internal static partial void main() {
     var done = new channel<EmptyStruct>(0);
     var ctxʗ1 = ctx;
     var doneʗ1 = done;
-    goǃ([GoFunc("main.func5")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func5")] () => {
         ᐸꟷ(ctxʗ1.Done());
         close(doneʗ1);
     });
@@ -73,7 +73,7 @@ internal static partial void main() {
 
     var f2ʗ2 = f2;
     var outʗ5 = @out;
-    func([GoFunc("main.func6")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6")] () => { GoFrame ᒐ = default; try {
         var outʗ6 = outʗ5;
         defer([GoFunc("main.func6.1")] () => {
             fmt.Println(ᐸꟷ(outʗ6));

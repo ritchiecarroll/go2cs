@@ -2,6 +2,7 @@ namespace go.TypeNamedSystem;
 
 using fmt = fmt_package;
 using sync = sync_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸAction = variadic<Action>;
 
 partial class api_package {
@@ -32,7 +33,7 @@ public static ж<Client> NewClient(nint n) {
 
 internal static ж<System> System⁔(/*this*/ ж<Client> Ꮡc) { return Ꮡc.Ꮡsystem; }
 
-internal static error /*err*/ Watch⁔(/*this*/ ж<Client> Ꮡc, Func<nint, error> f, params variadic<Action<nint>> optsʗp) { error err = default; GoFrame ᒐ = default; try {
+internal static partial error /*err*/ Watch⁔(/*this*/ ж<Client> Ꮡc, Func<nint, error> f, params variadic<Action<nint>> optsʗp) { error err = default; GoFrame ᒐ = default; try {
     var opts = optsʗp.sslice();
     ref var c = ref Ꮡc.DerefOrNull();
 
@@ -56,7 +57,7 @@ internal static Func<nint> Hook⁔(/*this*/ ж<Client> Ꮡc, @string name, Func<
     /* defer c.mu.Unlock() */ ᒐd1 = true;
     c.hooks[name] = f;
 
-    return [GoFunc("(*Client).Hook.func1")] () => Ꮡc.Value.hooks[name](Ꮡc.Value.n);
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Client).Hook.func1")] () => Ꮡc.Value.hooks[name](Ꮡc.Value.n);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 internal static partial /*<-*/channel<Func<@string>> Later⁔(/*this*/ ж<Client> Ꮡc, Func<@string> f) {
@@ -71,7 +72,7 @@ internal static partial /*<-*/channel<Func<@string>> Later⁔(/*this*/ ж<Client
 
 internal static Action Each⁔(/*this*/ System s, Func<@string, bool> f) {
     var sʗ1 = s;
-    return [GoFunc("System.Each.func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("System.Each.func1")] () => {
         f(sʗ1.Name);
     };
 }
@@ -99,7 +100,7 @@ partial struct runner {
     /*embed*/ public System System;
 }
 
-internal static Func<@string> Run⁔(/*this*/ runner r, Func<nint, nint> f, params ꓸꓸꓸAction gʗp) {
+internal static partial Func<@string> Run⁔(/*this*/ runner r, Func<nint, nint> f, params ꓸꓸꓸAction gʗp) {
     var g = gʗp.sslice();
 
     foreach (var (_, each) in range(g)) {
@@ -107,7 +108,7 @@ internal static Func<@string> Run⁔(/*this*/ runner r, Func<nint, nint> f, para
     }
 
     var rʗ1 = r;
-    return [GoFunc("runner.Run.func1")] () => fmt.Sprint(rʗ1.Name, f(2));
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("runner.Run.func1")] () => fmt.Sprint(rʗ1.Name, f(2));
 }
 
 public static Runner NewRunner(@string name) { return new runner(new System(Name: name)); }

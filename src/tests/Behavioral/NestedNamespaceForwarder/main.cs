@@ -17,7 +17,7 @@ partial interface errorCoder {
     nint ExitCode();
 }
 
-internal static void main() {
+internal static partial void main() {
     foreach (var (_, line) in range(lib.Probe())) {
         fmt.Println(line);
     }

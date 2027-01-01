@@ -81,7 +81,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("choices.go", "choices.cs", "AB84goKUgoKCgoKCgoKCgoKUgoKCgoKCgoKCgoKCgoI=")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABQioKKCAAsSgpSCgoKCgoKCgoKC2AAQFIKCgoKUgICigoKCgoKCwqKCgoKCgoKUgpSCgoLqgpSUgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCwoKCgoKCgpKAkoKCgg==", "63-63:1;64-64:1;83-83:1;128-131:1;129-129:1.1", "", "165=Invoke/1/1/3", "", "167:46,168:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABUioKKCAAsSgpSCgoKCgoKCgoKC2AAQFIKCgoKUgICigoKCgoKCwqKCgoKCgoKUgpSCgoLqgpSUgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCwoKCgoKCgpKAkoKCgg==", "63-63:1;64-64:1;83-83:1;128-131:1;129-129:1.1", "", "166=Invoke/1/1/3", "", "168:46,169:13")]
 [assembly: GoPositionMap("self.go", "self.cs", "AAwcAAoM+sCApIKCgoKCgoKCgoKi")]
 // </GoSourcePositionMaps>
 

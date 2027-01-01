@@ -11,7 +11,7 @@ internal static UntypedInt letter => /* 'c' */ 99;
 
 internal static (rune, bool) pair() { return ('p', true); }
 
-internal static void main() {
+internal static partial void main() {
     var noArgs = [GoFunc("main.func1")] () => {
     };
     var square = [GoFunc("main.func2")] (int32 x) => x * x;

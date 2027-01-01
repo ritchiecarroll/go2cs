@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸnint = variadic<nint>;
 using ꓸꓸꓸstring = variadic<@string>;
 
@@ -85,7 +86,7 @@ internal static partial void goroutines() {
 private static readonly object deferˢ = (@string)"defer"u8;
 private static readonly object fmtˢ = (@string)"fmt"u8;
 
-internal static void deferred() { GoFrame ᒐ = default; try {
+internal static partial void deferred() { GoFrame ᒐ = default; try {
     var ss = slice<@string>(["a", "b"]);
     defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer spread:", ss, ref ᒐ);
     defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer nil spread:", slice<@string>(default), ref ᒐ);
@@ -151,7 +152,7 @@ internal static Actionꓸꓸꓸ<channel<@string>, @string> getw(@string label) {
     };
 }
 
-internal static void deferredOperands() { GoFrame ᒐ = default; try {
+internal static partial void deferredOperands() { GoFrame ᒐ = default; try {
     var xs = slice<nint>([1, 2]);
     var ss = slice<@string>(["p", "q"]);
     ref var h = ref heap<holder>(new holder(@as: [new("as1")], m: new map<@string, acc>{["k"] = new("m1")}, ps: [Ꮡ(new acc(name: "ps1"))]), out var Ꮡh);
@@ -222,7 +223,7 @@ internal static Actionꓸꓸꓸ<@string> getv(@string label) {
     };
 }
 
-internal static void deferredCallees() { GoFrame ᒐ = default; try {
+internal static partial void deferredCallees() { GoFrame ᒐ = default; try {
     var ss = slice<@string>(["p", "q"]);
     var h = Ꮡ(new fns(f: shown("field before")));
     var hʗ1 = h;
@@ -300,7 +301,7 @@ internal static partial void goCallees() {
 
 internal delegate void cancel();
 
-internal static Actionꓸꓸꓸ<@string, @string> /*g*/ paramCallee(Actionꓸꓸꓸ<@string, @string> f, cancel c, Func<nint> r, Actionꓸꓸꓸ<@string> v) { Actionꓸꓸꓸ<@string, @string> g = default; GoFrame ᒐ = default; try {
+internal static partial Actionꓸꓸꓸ<@string, @string> /*g*/ paramCallee(Actionꓸꓸꓸ<@string, @string> f, cancel c, Func<nint> r, Actionꓸꓸꓸ<@string> v) { Actionꓸꓸꓸ<@string, @string> g = default; GoFrame ᒐ = default; try {
     g = shown("result before");
     defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2), g, (@string)"x", (@string)"1", ref ᒐ);
     defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2), f, (@string)"x", (@string)"1", ref ᒐ);
@@ -321,7 +322,7 @@ internal static Actionꓸꓸꓸ<@string, @string> /*g*/ paramCallee(Actionꓸꓸ
     g = shown("result after");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return g; }
 
-internal static void deferredLocalCallees() { GoFrame ᒐ = default; try {
+internal static partial void deferredLocalCallees() { GoFrame ᒐ = default; try {
     var ss = slice<@string>(["p", "q"]);
     paramCallee(shown("param before"),
         [GoFunc("deferredLocalCallees.func1")] () => {
@@ -336,7 +337,7 @@ internal static void deferredLocalCallees() { GoFrame ᒐ = default; try {
         });
 
     ref var f = ref heap<Actionꓸꓸꓸ<@string, @string>>(shown("literal reads before"), out var Ꮡf);
-    [GoFunc("deferredLocalCallees.func4")] void show() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("deferredLocalCallees.func4")] void show() {
         Ꮡf.ValueSlot("r");
     }
     show();
@@ -345,7 +346,7 @@ internal static void deferredLocalCallees() { GoFrame ᒐ = default; try {
 
     ref var o = ref heap<Actionꓸꓸꓸ<@string, @string>>(shown("outer before"), out var Ꮡo);
     var ssʗ1 = ss;
-    func([GoFunc("deferredLocalCallees.func5")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("deferredLocalCallees.func5")] () => { GoFrame ᒐ = default; try {
         defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), Ꮡo.ValueSlot, (@string)"x", ssʗ1, ref ᒐ);
         Ꮡo.ValueSlot = shown("outer after");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();

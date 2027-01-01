@@ -50,7 +50,7 @@ internal partial struct wordArm_held /*dyn*/ {
     internal stringptr p;
 }
 
-internal static void wordArm() {
+internal static partial void wordArm() {
     [GoFunc("wordArm.func1")] stringptr small(uintptr n) => (stringptr)(@unsafe.Pointer)(uintptr)(n + 8);
     var held = new wordArm_held(small(8));
     fmt.Println("word", (uintptr)(@unsafe.Pointer)(held.p), (uintptr)(((uintptr)(@unsafe.Pointer)(held.p)) & ~(uintptr)3) == 16, ((word)(uintptr)(@unsafe.Pointer)(held.p)) + 1, (uintptr)(@unsafe.Pointer)(((stringptr)(@unsafe.Pointer)(uintptr)(((word)3)))), ((uintptr)(@unsafe.Pointer)(small(1))) - 8);

@@ -45,7 +45,7 @@ internal static nint add(this ref level l, nint n) {
     return (nint)(l);
 }
 
-internal static nint total<T, TΔcounter>(params variadic<T> vʗp)
+internal static partial nint total<T, TΔcounter>(params variadic<T> vʗp)
     where TΔcounter : struct, counterΔshape<T, T>
 {
     var v = vʗp.sslice();
@@ -113,7 +113,7 @@ internal static partial (@string, any) fresh<T, TΔnamed, PΔadder>()
     return (TΔnamed.name(z), (z.ΔCopy()).OrTypedNilOf());
 }
 
-internal static nint /*n*/ every<S, T, TΔcounter, PΔadder>(S s)
+internal static partial nint /*n*/ every<S, T, TΔcounter, PΔadder>(S s)
     where S : /* ~[]T */ ISlice<T>, ISupportMake<S>, ISliceWrap<S, T>, new()
     /* where P : adder[T] (erased: P renders as ж<T>) */
     where TΔcounter : struct, counterΔshape<T, T>
@@ -198,7 +198,7 @@ partial struct kept<T, TΔcounter>
     internal T v;
 }
 
-internal static nint twice<T, TΔcounter>(this kept<T, TΔcounter> k)
+internal static partial nint twice<T, TΔcounter>(this kept<T, TΔcounter> k)
     where TΔcounter : struct, counterΔshape<T, T>
 { return total<T, TΔcounter>(k.v.ΔCopy(), k.v.ΔCopy()); }
 internal static partial nint keep<T, TΔcounter, PΔadder>(T v)

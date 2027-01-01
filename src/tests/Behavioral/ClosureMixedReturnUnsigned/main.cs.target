@@ -54,7 +54,7 @@ internal static partial void run() {
     fmt.Println(pick(true), pick(false));
 }
 
-internal static void main() {
+internal static partial void main() {
     run();
 }
 

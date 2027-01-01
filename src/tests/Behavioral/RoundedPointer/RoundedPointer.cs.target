@@ -78,7 +78,7 @@ internal static bool rounded(ж<byte> p) { return (uintptr)((uintptr)p & 15) == 
 
 internal static void show(@string name, @unsafe.Pointer p) { fmt.Println(name, (uintptr)((uintptr)p & 15) == 0, ~@unsafe.Pointer.To<byte>(p)); }
 
-internal static void places() { GoFrame ᒐ = default; try {
+internal static partial void places() { GoFrame ᒐ = default; try {
     var buf = new slice<byte>(200);
     foreach (var i in range(len(buf))) {
         buf[i] = 3;

@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using reflect = reflect_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
@@ -84,7 +85,7 @@ partial interface swapper {
     nint Swap(nint v);
 }
 
-internal static void @try(@string label, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string label, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%-36s PANIC %v\n"u8, label, r);
@@ -104,7 +105,7 @@ internal static @string show(slice<reflect.Value> results) {
     return s + "]"u8;
 }
 
-internal static @string names(reflect.Type t) {
+internal static partial @string names(reflect.Type t) {
     @string s = fmt.Sprint(t.NumMethod(), ":");
     for (nint i = 0; i < t.NumMethod(); i++) {
         s += " "u8 + t.Method(i).Name;
@@ -127,9 +128,9 @@ internal static void probe(@string name, any value, any pointer, map<@string, sl
     ref var pv = ref heap<reflect.Value>(reflect.ValueOf(pointer), out var Ꮡpv);
 
     var vʗ1 = v;
-    @try(name + " value methods"u8, [GoFunc("probe.func1")] () => names(vʗ1.Type()));
+    @try(name + " value methods"u8, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("probe.func1")] () => names(vʗ1.Type()));
     var pvʗ1 = pv;
-    @try(name + " pointer methods"u8, [GoFunc("probe.func2")] () => names(pvʗ1.Type()));
+    @try(name + " pointer methods"u8, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("probe.func2")] () => names(pvʗ1.Type()));
 
     foreach (var (i, n) in range(goSets[name, () => new array<slice<@string>>(2)][0])) {
         var inʗ1 = @in;
@@ -137,7 +138,7 @@ internal static void probe(@string name, any value, any pointer, map<@string, sl
         @try(fmt.Sprintf("%s v.Method(%d)"u8, name, i), [GoFunc("probe.func3")] () => n + " "u8 + show(vʗ2.Method(i).Call(args(inʗ1[n].ꓸꓸꓸ))));
         var inʗ2 = @in;
         var vʗ3 = v;
-        @try(fmt.Sprintf("%s T.Method(%d).Func"u8, name, i), [GoFunc("probe.func4")] () => {
+        @try(fmt.Sprintf("%s T.Method(%d).Func"u8, name, i), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("probe.func4")] () => {
             var m = vʗ3.Type().Method(i);
             return m.Name + " "u8 + show(m.Func.Call(appendꓸꓸꓸ(slice<reflect.Value>([vʗ3]), args(inʗ2[n].ꓸꓸꓸ))));
         });
@@ -152,7 +153,7 @@ internal static void probe(@string name, any value, any pointer, map<@string, sl
         @try(fmt.Sprintf("%s pv.Method(%d)"u8, name, i), [GoFunc("probe.func6")] () => n + " "u8 + show(pvʗ2.Method(i).Call(args(inʗ4[n].ꓸꓸꓸ))));
         var inʗ5 = @in;
         var pvʗ3 = pv;
-        @try(fmt.Sprintf("%s *T.Method(%d).Func"u8, name, i), [GoFunc("probe.func7")] () => {
+        @try(fmt.Sprintf("%s *T.Method(%d).Func"u8, name, i), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("probe.func7")] () => {
             var m = pvʗ3.Type().Method(i);
             return m.Name + " "u8 + show(m.Func.Call(appendꓸꓸꓸ(slice<reflect.Value>([pvʗ3]), args(inʗ5[n].ꓸꓸꓸ))));
         });
@@ -183,14 +184,14 @@ internal static void main() {
     @try("fmt *generic Stringer", [GoFunc("main.func2")] () => fmt.Sprint(Ꮡ(new Pair<@string, nint>(k: "y", v: 25))));
     @try("fmt non-generic Stringer", [GoFunc("main.func3")] () => fmt.Sprint(new Pair<@string, nint>(k: "x", v: 24).String()));
 
-    @try("assert generic to Stringer", [GoFunc("main.func4")] () => {
+    @try("assert generic to Stringer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => {
         var (s, ok) = ((any)new Pair<@string, nint>(k: "z", v: 26))._<fmt.Stringer>(ᐧ);
         if (!ok) {
             return "false";
         }
         return "true "u8 + s.String();
     });
-    @try("assert *generic to Stringer", [GoFunc("main.func5")] () => {
+    @try("assert *generic to Stringer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func5")] () => {
         var (s, ok) = ((any)(Ꮡ(new Pair<@string, nint>(k: "z", v: 26))))._<fmt.Stringer>(ᐧ);
         if (!ok) {
             return "false";
@@ -201,7 +202,7 @@ internal static void main() {
         var (_, ok) = ((any)new Pair<@string, nint>(k: "z", v: 26))._<swapper>(ᐧ);
         return fmt.Sprint(ok);
     });
-    @try("assert *generic to swapper", [GoFunc("main.func7")] () => {
+    @try("assert *generic to swapper", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7")] () => {
         var p = Ꮡ(new Pair<@string, nint>(k: "w", v: 1));
         var (s, ok) = ((any)p.OrTypedNil())._<swapper>(ᐧ);
         if (!ok) {
@@ -210,7 +211,7 @@ internal static void main() {
         nint old = s.Swap(2);
         return fmt.Sprint(ok, " ", old, " ", p.v);
     });
-    @try("assert generic Cell to valuer", [GoFunc("main.func8")] () => {
+    @try("assert generic Cell to valuer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] () => {
         var (c, ok) = ((any)new Cell<nuint>(V: 1, Valid: true))._<valuer>(ᐧ);
         if (!ok) {
             return "false";

@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using iter = iter_package;
 using maps = maps_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -14,7 +15,7 @@ partial struct M /*map[@string, ж<T>]*/;
 partial struct S /*[2]nint*/;
 partial struct P /*ж<T>*/;
 
-internal static (slice<@string> ks, slice<@string> vs) genRange<K, V>(map<K, V> m) {
+internal static partial (slice<@string> ks, slice<@string> vs) genRange<K, V>(map<K, V> m) {
     slice<@string> ks = default;
     slice<@string> vs = default;
 
@@ -45,7 +46,7 @@ internal static (slice<@string> ks, slice<@string> vs) genRange<K, V>(map<K, V> 
 }
 
 internal static iter.Seq2<ж<T>, F> seq() {
-    return [GoFunc("seq.func1")] (Func<ж<T>, F, bool> y) => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("seq.func1")] (Func<ж<T>, F, bool> y) => {
         y(nil, default);
     };
 }
@@ -65,7 +66,7 @@ internal static partial error /*err*/ set<X>(this ref G<X> g, Func<(X, error)> f
     return err;
 }
 
-internal static void kinds() {
+internal static partial void kinds() {
     ref var v = ref heap<any>(out var Ꮡv);
     ref var k = ref heap<any>(out var Ꮡk);
     foreach (var (_, vᴛ1) in range(slice<F>([default]))) {

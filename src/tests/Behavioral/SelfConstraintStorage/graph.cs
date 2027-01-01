@@ -25,7 +25,7 @@ public static ж<Graph<Node, Edge, NodeΔNodeC, EdgeΔEdgeC>> New<Node, Edge, No
     return Ꮡ(new Graph<Node, Edge, NodeΔNodeC, EdgeΔEdgeC>(nodes: nodes));
 }
 
-public static slice<Node> /*out*/ Reach<Node, Edge, NodeΔNodeC, EdgeΔEdgeC>(this ref Graph<Node, Edge, NodeΔNodeC, EdgeΔEdgeC> g, Node from)
+public static partial slice<Node> /*out*/ Reach<Node, Edge, NodeΔNodeC, EdgeΔEdgeC>(this ref Graph<Node, Edge, NodeΔNodeC, EdgeΔEdgeC> g, Node from)
     where NodeΔNodeC : struct, NodeCΔshape<Node, Edge>
     where EdgeΔEdgeC : struct, EdgeCΔshape<Edge, Node>
 {

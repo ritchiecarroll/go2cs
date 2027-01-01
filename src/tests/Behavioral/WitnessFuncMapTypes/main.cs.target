@@ -13,6 +13,7 @@ using geom = WitnessFuncMapTypes.geom_package;
 using loc = WitnessFuncMapTypes.loc_package;
 using mem = WitnessFuncMapTypes.mem_package;
 using store = WitnessFuncMapTypes.store_package;
+using System.Runtime.CompilerServices;
 using WitnessFuncMapTypes;
 using go.io;
 using ꓸꓸꓸioꓸReader = variadic<io_package.Reader>;
@@ -32,12 +33,12 @@ partial struct Service<R, RΔRepository>
     internal R repo;
 }
 
-public static error Run<R, RΔRepository>(this ж<Service<R, RΔRepository>> Ꮡs, context.Context ctx)
+public static partial error Run<R, RΔRepository>(this ж<Service<R, RΔRepository>> Ꮡs, context.Context ctx)
     where RΔRepository : struct, RepositoryΔshape<R>
 {
     ref var s = ref Ꮡs.DerefOrNull();
 
-    return RΔRepository.WithTx(s.repo, ctx, [GoFunc("(*Service[...]).Run.func1")] (context.Context ctxΔ1) => {
+    return RΔRepository.WithTx(s.repo, ctx, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Service[...]).Run.func1")] (context.Context ctxΔ1) => {
         fmt.Println("in", RΔRepository.Name(Ꮡs.Value.repo), len(RΔRepository.Steps(Ꮡs.Value.repo)), ctxΔ1.Err());
         return ctxΔ1.Err();
     });
@@ -55,7 +56,7 @@ internal static partial error WithTx(this ref memory m, context.Context ctx, Fun
 }
 
 internal static map<@string, Func<context.Context, error>> Steps(this ref memory m) {
-    return new map<@string, Func<context.Context, error>>{["one"] = [GoFunc("(*memory).Steps.func1")] (context.Context ctx) => ctx.Err()};
+    return new map<@string, Func<context.Context, error>>{["one"] = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*memory).Steps.func1")] (context.Context ctx) => ctx.Err()};
 }
 
 internal static error show(Δio.Reader rd) {
@@ -64,7 +65,7 @@ internal static error show(Δio.Reader rd) {
     return err;
 }
 
-internal static void backend() {
+internal static partial void backend() {
     var f = loc.New<ж<mem.Mem>, loc.storeꓸBackendΔshapeDyn<ж<mem.Mem>>>([GoFunc("backend.func1")] (ж<mem.Mem>, error) () => (Ꮡ(new mem.Mem(Text: "hello")), default));
     fmt.Println(f.Describe());
 
@@ -101,13 +102,13 @@ internal static void backend() {
     fmt.Println(b.Nest([GoFunc("backend.func8")] (Func<store.Info, slice<store.Info>> next, map<@string, fs.FileMode> modes, slice<fs.FileMode> all) => {
         fmt.Println(modes["handled"], all);
         var allʗ1 = all;
-        return [GoFunc("backend.func8.1")] () => next(new store.Info(N: len(allʗ1)))[1];
+        return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("backend.func8.1")] () => next(new store.Info(N: len(allʗ1)))[1];
     }).Value);
 
     fmt.Println(loc.New<ж<mem.Mem>, loc.storeꓸBackendΔshapeDyn<ж<mem.Mem>>>([GoFunc("backend.func9")] (ж<mem.Mem>, error) () => (default, errors.New("no store"))).Describe());
 }
 
-internal static void codec() {
+internal static partial void codec() {
     var r = Ꮡ(new loc.Reader<nint, ж<mem.Ints>, loc.storeꓸCodecΔshapeDyn<ж<mem.Ints>, nint>>(Codec: Ꮡ(new mem.Ints(Base: 5))));
     fmt.Println(r.Names(), r.Held().All()["sum"](slice<nint>([1, 2]), new os.FileжWriter(os.Stdout)));
     var (ᴛ3, ᴛ4) = r.Held().Decode([GoFunc("codec.func1")] (nint e, Δio.Reader rd) => {

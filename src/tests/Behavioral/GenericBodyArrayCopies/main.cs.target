@@ -340,7 +340,7 @@ internal static ж<T> switchAddress<T, Tᴀ>(any x)
     return default;
 }
 
-internal static slice<T> clauseCapture<T>(T start)
+internal static partial slice<T> clauseCapture<T>(T start)
     where T : /* ~[2]int */ IArray<nint>, new()
 {
     slice<Func<T>> fs = default;
@@ -360,7 +360,7 @@ internal static slice<T> clauseCapture<T>(T start)
 
 internal static void addTen(ref nint p) { p += 10; }
 
-internal static slice<T> clauseAddressWrite<T>(T start)
+internal static partial slice<T> clauseAddressWrite<T>(T start)
     where T : /* ~[2]int */ IArray<nint>, new()
 {
     slice<Func<T>> fs = default;
@@ -382,7 +382,7 @@ partial struct cell {
     internal nint i, n;
 }
 
-internal static slice<T> clauseElemField<T>(T start)
+internal static partial slice<T> clauseElemField<T>(T start)
     where T : /* ~[2]go2cs/GenericBodyArrayCopies.cell */ IArray<cell>, new()
 {
     slice<Func<T>> fs = default;
@@ -400,7 +400,7 @@ internal static slice<T> clauseElemField<T>(T start)
     return @out;
 }
 
-internal static slice<T> clauseElemFieldAddr<T>(T start)
+internal static partial slice<T> clauseElemFieldAddr<T>(T start)
     where T : /* ~[2]go2cs/GenericBodyArrayCopies.cell */ IArray<cell>, new()
 {
     slice<Func<T>> fs = default;
@@ -431,7 +431,7 @@ partial interface putter {
     void Put(ж<@string> @out);
 }
 
-internal static void deferRecv<T>(T a, Action w, ж<@string> @out)
+internal static partial void deferRecv<T>(T a, Action w, ж<@string> @out)
     where T : putter { GoFrame ᒐ = default; try
 {
     a = a.ΔCopy();
@@ -440,7 +440,7 @@ internal static void deferRecv<T>(T a, Action w, ж<@string> @out)
     w();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void deferBoundRecv<T>(slice<T> s, Action w, ж<@string> @out)
+internal static partial void deferBoundRecv<T>(slice<T> s, Action w, ж<@string> @out)
     where T : putter { GoFrame ᒐ = default; try
 {
     var x = s[0].ΔCopy();
@@ -512,7 +512,7 @@ internal static slice<ж<Cell<T>>> cellPtrs<T>(slice<Cell<T>> s) {
     return @out;
 }
 
-internal static void main() {
+internal static partial void main() {
     var m = GoReflect.WithMapElemDims(new map<@string, array<nint>>{["k"] = array<nint>([1, 2])}, 2);
     var r = lookup<@string, array<nint>, ᴀ2>(m, (@string)"k");
     r[0] = 9;

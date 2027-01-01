@@ -140,7 +140,7 @@ partial class libᴛEqual {
     [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool Equals2<T, TΔItem>(this ref Equal<T, TΔItem> e, T a, T b) where TΔItem : struct, ItemΔshape<T, T> => lib_package.Equals2⁔<T, TΔItem>(ref e, a, b);
 }
 partial class libᴛStore {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (T, bool) Put<T, C, CΔComparator>(this ref Store<T, C, CΔComparator> s, T v) where CΔComparator : struct, ComparatorΔshape<C, T> => lib_package.Put⁔<T, C, CΔComparator>(ref s, v);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static (T, bool) Put<T, C, CΔComparator>(this ref Store<T, C, CΔComparator> s, T v) where CΔComparator : struct, ComparatorΔshape<C, T> => lib_package.Put⁔<T, C, CΔComparator>(ref s, v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static C Comparator<T, C, CΔComparator>(this ref Store<T, C, CΔComparator> s) where CΔComparator : struct, ComparatorΔshape<C, T> => lib_package.Comparator⁔<T, C, CΔComparator>(ref s);
 }
 partial class libᴛWord {

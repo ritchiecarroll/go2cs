@@ -9,7 +9,7 @@ partial class main_package {
 
 partial struct mapping /*[]byte*/;
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     UntypedInt part = /* 16 << 20 */ 16777216;
     UntypedInt size = /* 5 << 30 */ 5368709120;
     var (f, _) = os.CreateTemp("", "mapped");

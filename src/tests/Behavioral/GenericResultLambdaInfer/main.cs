@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
@@ -8,7 +9,7 @@ partial class main_package {
 public static Func<T> Once<T>(Func<T> f) {
     ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
     bool done = default;
-    return [GoFunc("Once[...].func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Once[...].func1")] () => {
         if (!done) {
             assign(ref Ꮡv.ValueSlot, f());
             done = true;
@@ -21,7 +22,7 @@ public static Func<(A, B)> Once2<A, B>(Func<(A, B)> f) {
     ref var a = ref heap(builtin.GoZero<A>(), out var Ꮡa);
     ref var b = ref heap(builtin.GoZero<B>(), out var Ꮡb);
     bool done = default;
-    return [GoFunc("Once2[...].func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Once2[...].func1")] () => {
         if (!done) {
             (var aᴛ1, var bᴛ1) = f();
             assign(ref Ꮡa.ValueSlot, aᴛ1);
@@ -32,7 +33,7 @@ public static Func<(A, B)> Once2<A, B>(Func<(A, B)> f) {
     };
 }
 
-internal static E reduce<E>(slice<E> xs, Func<E, E, E> combine) {
+internal static partial E reduce<E>(slice<E> xs, Func<E, E, E> combine) {
     var acc = xs[0].ΔCopy();
     foreach (var (_, x) in range(xs[1..])) {
         acc = combine(acc, x);
@@ -40,7 +41,7 @@ internal static E reduce<E>(slice<E> xs, Func<E, E, E> combine) {
     return acc;
 }
 
-internal static E pick<E>(slice<E> xs, Func<E, E, bool> better) {
+internal static partial E pick<E>(slice<E> xs, Func<E, E, bool> better) {
     var best = xs[0].ΔCopy();
     foreach (var (_, vᴛ1) in range(xs[1..])) {
         var x = vᴛ1.ΔCopy();
@@ -61,7 +62,7 @@ internal static @string describe(any v) {
     return fmt.Sprintf("%v"u8, v);
 }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(fortyTwo(), fortyTwo());
 
     var nilOnce = Once([GoFunc("main.func1")] any () => default);
@@ -71,7 +72,7 @@ internal static void main() {
         throw panic("boom");
     });
     var panicOnceʗ1 = panicOnce;
-    func([GoFunc("main.func3")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("main.func3.1")] () => {
             fmt.Println("recovered:", describe(recover()));
         }, ref ᒐ);
@@ -97,7 +98,7 @@ internal static void main() {
 
 public delegate (T, error) Operation<T>();
 
-public static (T, error) Retry<T>(nint tries, Operation<T> operation, params ꓸꓸꓸnint waitsʗp) {
+public static partial (T, error) Retry<T>(nint tries, Operation<T> operation, params ꓸꓸꓸnint waitsʗp) {
     var waits = waitsʗp.sslice();
 
     foreach (var _ᴛ1 in range(tries - 1)) {

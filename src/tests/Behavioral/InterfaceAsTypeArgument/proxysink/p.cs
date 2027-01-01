@@ -17,7 +17,7 @@ public static ж<Proxy<T>> New<T>(Backend<T> b) { return Ꮡ(new Proxy<T>(backen
 
 internal static void Put⁔<T>(/*this*/ ref Proxy<T> p, context.Context ctx, T v) { p.queue = append(p.queue, v.ΔCopy()); }
 
-internal static nint Run⁔<T>(/*this*/ ref Proxy<T> p, context.Context ctx) {
+internal static partial nint Run⁔<T>(/*this*/ ref Proxy<T> p, context.Context ctx) {
     foreach (var (_, v) in range(p.queue)) {
         p.backend.Put(ctx, v);
     }

@@ -22,7 +22,7 @@ internal static ref @unsafe.Pointer globalUp => ref ((StaticBox<@unsafe.Pointer>
 internal static readonly ж<ж<node>> ᏑglobalNp = new StaticBox<ж<node>>(default(ж<node>));
 internal static ref ж<node> globalNp => ref ((StaticBox<ж<node>>)ᏑglobalNp).ValueSlot;
 
-internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "PANIC", r);

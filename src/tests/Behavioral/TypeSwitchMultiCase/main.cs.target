@@ -21,7 +21,7 @@ internal static @string name(this circle c) { return "circle"; }
 internal static @string name(this square s) { return "square"; }
 internal static @string name(this dot d) { return "dot"; }
 
-internal static @string describe(shape v) {
+internal static partial @string describe(shape v) {
     switch (v.type()) {
     case circle _:
     case square _: {

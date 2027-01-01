@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using Δsync = sync_package;
 using atomic = go.sync.atomic_package;
+using System.Runtime.CompilerServices;
 using go.sync;
 
 partial class main_package {
@@ -64,7 +65,7 @@ internal static void deferTwoFields() {
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 }
 
-internal static void closureTwoFields() {
+internal static partial void closureTwoFields() {
     ref var s = ref heap(new server(), out var Ꮡs);
     [GoFunc("closureTwoFields.func1")] void add() {
         Ꮡs.Ꮡst.Ꮡhits.Add(2);
@@ -74,7 +75,7 @@ internal static void closureTwoFields() {
     fmt.Println("closure, two fields:", Ꮡs.Ꮡst.Ꮡhits.Load(), s.st.n);
 }
 
-internal static void closureParens() {
+internal static partial void closureParens() {
     ref var s = ref heap(new server(), out var Ꮡs);
     [GoFunc("closureParens.func1")] void add() {
         Ꮡs.Ꮡst.Ꮡhits.Add(1);
@@ -84,7 +85,7 @@ internal static void closureParens() {
     fmt.Println("closure, parentheses:", Ꮡs.Ꮡst.Ꮡhits.Load(), Ꮡs.Ꮡhits.Load());
 }
 
-internal static void closureArrayElement() {
+internal static partial void closureArrayElement() {
     ref var s = ref heap(new server(), out var Ꮡs);
     [GoFunc("closureArrayElement.func1")] void add() {
         Ꮡs.at(server.Ꮡslots, 1).Ꮡhits.Add(3);
@@ -93,7 +94,7 @@ internal static void closureArrayElement() {
     fmt.Println("closure, array element:", Ꮡs.at(server.Ꮡslots, 0).Ꮡhits.Load(), Ꮡs.at(server.Ꮡslots, 1).Ꮡhits.Load());
 }
 
-internal static void closurePromotedLock() {
+internal static partial void closurePromotedLock() {
     ref var a = ref heap<app>(new app(name: "a", c: new lockedMap(m: new map<@string, nint>{})), out var Ꮡa);
     [GoFunc("closurePromotedLock.func1")] void set(@string k) {
         Ꮡa.Ꮡc.of(lockedMap.ᏑMutex).Lock();
@@ -109,7 +110,7 @@ internal static void closurePromotedLock() {
     }
 }
 
-internal static void closureLockReleasedOutside() {
+internal static partial void closureLockReleasedOutside() {
     ref var a = ref heap<app>(new app(c: new lockedMap(m: new map<@string, nint>{})), out var Ꮡa);
     [GoFunc("closureLockReleasedOutside.func1")] void @lock() {
         Ꮡa.Ꮡc.of(lockedMap.ᏑMutex).Lock();
@@ -120,7 +121,7 @@ internal static void closureLockReleasedOutside() {
     fmt.Println("closure lock, TryLock after Unlock:", Ꮡa.Ꮡc.of(lockedMap.ᏑMutex).TryLock());
 }
 
-internal static void closureThreeFields() {
+internal static partial void closureThreeFields() {
     outer o = default;
     [GoFunc("closureThreeFields.func1")] void inc() {
         o.@in.c.inc();
@@ -131,7 +132,7 @@ internal static void closureThreeFields() {
     fmt.Println("closure, three fields:", o.@in.c.n, evalᴛ1);
 }
 
-internal static void closureOneField() {
+internal static partial void closureOneField() {
     ref var s = ref heap(new server(), out var Ꮡs);
     [GoFunc("closureOneField.func1")] void add() {
         Ꮡs.Ꮡhits.Add(1);
@@ -140,7 +141,7 @@ internal static void closureOneField() {
     fmt.Println("closure, one field:", Ꮡs.Ꮡhits.Load());
 }
 
-internal static void nearMisses() {
+internal static partial void nearMisses() {
     ref var o = ref heap(new outer(), out var Ꮡo);
     [GoFunc("nearMisses.func1")] nint read() => Ꮡo.Value.@in.c.get();
     o.@in.c.n = 4;
@@ -171,9 +172,9 @@ partial struct gouter<T> {
     internal gmid<T> b;
 }
 
-internal static void closureMethodValue() {
+internal static partial void closureMethodValue() {
     ref var h = ref heap(new holder(), out var Ꮡh);
-    [GoFunc("closureMethodValue.func1")] void bump() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("closureMethodValue.func1")] void bump() {
         var f = Ꮡh.Ꮡin.inc;
         f();
     }
@@ -181,9 +182,9 @@ internal static void closureMethodValue() {
     fmt.Println("closure, method value:", h.@in.n);
 }
 
-internal static void nestedClosure() {
+internal static partial void nestedClosure() {
     holder h = new();
-    [GoFunc("nestedClosure.func1")] void outer() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("nestedClosure.func1")] void outer() {
         [GoFunc("nestedClosure.func1.1")] void inner() {
             h.@in.counter.inc();
         }
@@ -193,7 +194,7 @@ internal static void nestedClosure() {
     fmt.Println("nested closure:", h.@in.n);
 }
 
-internal static holder /*r*/ paramAndResult(holder h) {
+internal static partial holder /*r*/ paramAndResult(holder h) {
     holder r = new();
 
     [GoFunc("paramAndResult.func1")] void p() {
@@ -209,7 +210,7 @@ internal static holder /*r*/ paramAndResult(holder h) {
     return r;
 }
 
-internal static void genericStruct() {
+internal static partial void genericStruct() {
     gouter<@string> o = default;
     [GoFunc("genericStruct.func1")] void f() {
         o.b.c.inc();
@@ -218,7 +219,7 @@ internal static void genericStruct() {
     fmt.Println("generic struct:", o.b.c.n);
 }
 
-internal static void rangeVariable() {
+internal static partial void rangeVariable() {
     var hs = slice<holder>([new(), new()]);
     nint total = 0;
     foreach (var (_, vᴛ1) in range(hs)) {

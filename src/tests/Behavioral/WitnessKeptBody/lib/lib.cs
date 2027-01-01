@@ -74,17 +74,17 @@ internal static partial slice<@string> Views⁔<T, L, TΔnamed, LΔObject>(/*thi
 
 internal static partial @string nameOf(api.Object o) { return o.GetName(); }
 
-internal static slice<@string> names<T, TΔObject, TΔcheckꓸObject>(check.ListFunc<T> list)
+internal static partial slice<@string> names<T, TΔObject, TΔcheckꓸObject>(check.ListFunc<T> list)
     where TΔObject : struct, apiꓸObjectΔshape<T>
     where TΔcheckꓸObject : struct, check.apiꓸObjectΔshape<T>
 { return check.Names<T, TΔcheckꓸObject>(list); }
 
-public static slice<@string> ObjectNames(slice<api.Object> objs) {
+public static partial slice<@string> ObjectNames(slice<api.Object> objs) {
     var objsʗ1 = objs;
     return names<api.Object, apiꓸObjectΔshapeOf<api.Object>, check.apiꓸObjectΔshapeOf<api.Object>>([GoFunc("ObjectNames.func1")] () => objsʗ1);
 }
 
-public static slice<@string> PodNames(slice<ж<api.Pod>> pods) {
+public static partial slice<@string> PodNames(slice<ж<api.Pod>> pods) {
     var podsʗ1 = pods;
     return names<ж<api.Pod>, apiꓸPodжapiꓸObjectΔshape, check.apiꓸObjectΔshapeDyn<ж<api.Pod>>>([GoFunc("PodNames.func1")] () => podsʗ1);
 }

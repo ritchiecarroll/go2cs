@@ -85,7 +85,7 @@ internal static ж<node> orDefault(ж<node> p) {
     return p;
 }
 
-internal static void @try(@string label, Action fn) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string label, Action fn) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%s -> panic: %v\n"u8, label, r);

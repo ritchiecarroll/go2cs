@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using os = os_package;
 using time = time_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -15,7 +16,7 @@ internal static partial void main() {
     var done = new channel<@string>(1);
     var doneʗ1 = done;
     var rʗ1 = r;
-    goǃ([GoFunc("main.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
         ref var buf = ref heap(new array<byte>(16), out var Ꮡbuf);
         var (_, rerr) = rʗ1.Read(buf[..]);
         if (rerr != nil) {

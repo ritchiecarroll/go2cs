@@ -61,7 +61,7 @@ internal static void Add⁔<E, EΔerror>(/*this*/ ref Box<E, EΔerror> b, E e)
     b.Seen = append(b.Seen, e.ΔCopy());
 }
 
-internal static @string Text⁔<E, EΔerror>(/*this*/ ref Box<E, EΔerror> b)
+internal static partial @string Text⁔<E, EΔerror>(/*this*/ ref Box<E, EΔerror> b)
     where EΔerror : struct, errorΔshape<E>
 {
     @string s = EΔerror.Error(b.Err);

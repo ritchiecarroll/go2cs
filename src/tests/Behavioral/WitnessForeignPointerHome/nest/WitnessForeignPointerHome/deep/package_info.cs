@@ -112,6 +112,6 @@ public static partial class deep_package
 // <MethodForwarders>
 partial class deepᴛBox {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T, TΔNamed>(this ref Box<T, TΔNamed> b, T t) where TΔNamed : struct, NamedΔshape<T> => deep_package.Add⁔<T, TΔNamed>(ref b, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Names<T, TΔNamed>(this ref Box<T, TΔNamed> b) where TΔNamed : struct, NamedΔshape<T> => deep_package.Names⁔<T, TΔNamed>(ref b);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Names<T, TΔNamed>(this ref Box<T, TΔNamed> b) where TΔNamed : struct, NamedΔshape<T> => deep_package.Names⁔<T, TΔNamed>(ref b);
 }
 // </MethodForwarders>

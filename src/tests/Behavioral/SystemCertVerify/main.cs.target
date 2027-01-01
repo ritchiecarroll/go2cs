@@ -130,7 +130,7 @@ internal static void checkSSLPolicy(ж<syscall.CertChainContext> chainCtx) {
     fmt.Println("policy untrusted:", sslPolicyError(chainCtx, "go2cs.example", 0));
 }
 
-internal static @string sslPolicyError(ж<syscall.CertChainContext> chainCtx, @string serverName, uint32 flags) {
+internal static partial @string sslPolicyError(ж<syscall.CertChainContext> chainCtx, @string serverName, uint32 flags) {
     var (servernamep, err) = syscall.UTF16PtrFromString(serverName);
     if (err != nil) {
         return "utf16 error";

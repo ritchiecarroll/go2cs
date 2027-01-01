@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using iter = iter_package;
 using reflect = reflect_package;
 using slices = slices_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -93,7 +94,7 @@ internal static slice<slice<T>> nested<T>() {
     return s;
 }
 
-internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "PANIC", r);
@@ -176,54 +177,54 @@ internal static void arrayCacheArms() {
 
     var cʗ1 = c;
     var setʗ1 = set;
-    @try("cache miss, empty", [GoFunc("arrayCacheArms.func2")] () => {
+    @try("cache miss, empty", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("arrayCacheArms.func2")] () => {
         var (ᴛ1, ᴛ2) = cʗ1.Get((@string)"a");
         return setʗ1(ᴛ1, ᴛ2);
     });
     var cʗ2 = c;
     var setʗ2 = set;
-    @try("cache value, empty", [GoFunc("arrayCacheArms.func3")] () => setʗ2(cʗ2.Value((@string)"a"), false));
+    @try("cache value, empty", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("arrayCacheArms.func3")] () => setʗ2(cʗ2.Value((@string)"a"), false));
     var cʗ3 = c;
     var setʗ3 = set;
-    @try("cache named, empty", [GoFunc("arrayCacheArms.func4")] () => {
+    @try("cache named, empty", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("arrayCacheArms.func4")] () => {
         var (ᴛ3, ᴛ4) = cʗ3.Named((@string)"a");
         return setʗ3(ᴛ3, ᴛ4);
     });
     var cʗ4 = c;
     var setʗ4 = set;
-    @try("cache zero", [GoFunc("arrayCacheArms.func5")] () => setʗ4(cʗ4.Zero(), false));
+    @try("cache zero", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("arrayCacheArms.func5")] () => setʗ4(cʗ4.Zero(), false));
     var cʗ5 = c;
     var setʗ5 = set;
-    @try("cache closed channel", [GoFunc("arrayCacheArms.func6")] () => {
+    @try("cache closed channel", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("arrayCacheArms.func6")] () => {
         var (ᴛ5, ᴛ6) = cʗ5.Closed();
         return setʗ5(ᴛ5, ᴛ6);
     });
     var cʗ6 = c;
     var setʗ6 = set;
-    @try("cache failed assertion", [GoFunc("arrayCacheArms.func7")] () => {
+    @try("cache failed assertion", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("arrayCacheArms.func7")] () => {
         var (ᴛ7, ᴛ8) = cʗ6.Assert((nint)7);
         return setʗ6(ᴛ7, ᴛ8);
     });
     var cʗ7 = c;
     var setʗ7 = set;
-    @try("cache assertion", [GoFunc("arrayCacheArms.func8")] () => {
+    @try("cache assertion", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("arrayCacheArms.func8")] () => {
         var (ᴛ9, ᴛ10) = cʗ7.Assert(new row(array<nint>(3, [1])));
         return setʗ7(ᴛ9, ᴛ10);
     });
     var cʗ8 = c;
     var setʗ8 = set;
-    @try("cache new", [GoFunc("arrayCacheArms.func9")] () => setʗ8(cʗ8.New().Value, false));
+    @try("cache new", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("arrayCacheArms.func9")] () => setʗ8(cʗ8.New().Value, false));
     var cʗ9 = c;
     var setʗ9 = set;
-    @try("cache rows", [GoFunc("arrayCacheArms.func10")] () => setʗ9(cʗ9.Rows(2)[1], false));
+    @try("cache rows", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("arrayCacheArms.func10")] () => setʗ9(cʗ9.Rows(2)[1], false));
     var cʗ10 = c;
     var setʗ10 = set;
-    @try("cache select", [GoFunc("arrayCacheArms.func11")] () => setʗ10(cʗ10.Take(cʗ10.ch.AsRecvOnly()), false));
+    @try("cache select", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("arrayCacheArms.func11")] () => setʗ10(cʗ10.Take(cʗ10.ch.AsRecvOnly()), false));
 
     c.m["a"] = new row(array<nint>([1, 2, 3]));
     var cʗ11 = c;
     var setʗ11 = set;
-    @try("cache hit", [GoFunc("arrayCacheArms.func12")] () => {
+    @try("cache hit", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("arrayCacheArms.func12")] () => {
         var (ᴛ11, ᴛ12) = cʗ11.Get((@string)"a");
         return setʗ11(ᴛ11, ᴛ12);
     });
@@ -234,13 +235,13 @@ internal static void arrayCacheArms() {
     });
     var cʗ13 = c;
     var setʗ12 = set;
-    @try("cache miss", [GoFunc("arrayCacheArms.func14")] () => {
+    @try("cache miss", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("arrayCacheArms.func14")] () => {
         var (ᴛ13, ᴛ14) = cʗ13.Get((@string)"b");
         return setʗ12(ᴛ13, ᴛ14);
     });
     var cʗ14 = c;
     @try("cache miss ==", [GoFunc("arrayCacheArms.func15")] () => cʗ14.Value((@string)"b") == new row());
-    @try("cache pull", [GoFunc("arrayCacheArms.func16")] () => { GoFrame ᒐ = default; try {
+    @try("cache pull", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("arrayCacheArms.func16")] () => { GoFrame ᒐ = default; try {
         var (next, stop) = iter.Pull(slices.Values<slice<row>, row>(slice<row>([new(array<nint>(3, [4]))])));
         var stopʗ1 = stop;
         defer(stopʗ1, ref ᒐ);
@@ -262,40 +263,40 @@ internal static void namedArrayCacheArms() {
 
     var cʗ1 = c;
     var setʗ1 = set;
-    @try("named array miss", [GoFunc("namedArrayCacheArms.func2")] () => {
+    @try("named array miss", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("namedArrayCacheArms.func2")] () => {
         var (ᴛ15, ᴛ16) = cʗ1.Get((@string)"a");
         return setʗ1(ᴛ15, ᴛ16);
     });
     var cʗ2 = c;
     var setʗ2 = set;
-    @try("named array value", [GoFunc("namedArrayCacheArms.func3")] () => setʗ2(cʗ2.Value((@string)"a"), false));
+    @try("named array value", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("namedArrayCacheArms.func3")] () => setʗ2(cʗ2.Value((@string)"a"), false));
     var cʗ3 = c;
     var setʗ3 = set;
-    @try("named array result", [GoFunc("namedArrayCacheArms.func4")] () => {
+    @try("named array result", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("namedArrayCacheArms.func4")] () => {
         var (ᴛ17, ᴛ18) = cʗ3.Named((@string)"a");
         return setʗ3(ᴛ17, ᴛ18);
     });
     var cʗ4 = c;
     var setʗ4 = set;
-    @try("named array zero", [GoFunc("namedArrayCacheArms.func5")] () => setʗ4(cʗ4.Zero(), false));
+    @try("named array zero", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("namedArrayCacheArms.func5")] () => setʗ4(cʗ4.Zero(), false));
     var cʗ5 = c;
     var setʗ5 = set;
-    @try("named array closed channel", [GoFunc("namedArrayCacheArms.func6")] () => {
+    @try("named array closed channel", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("namedArrayCacheArms.func6")] () => {
         var (ᴛ19, ᴛ20) = cʗ5.Closed();
         return setʗ5(ᴛ19, ᴛ20);
     });
     var cʗ6 = c;
     var setʗ6 = set;
-    @try("named array failed assertion", [GoFunc("namedArrayCacheArms.func7")] () => {
+    @try("named array failed assertion", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("namedArrayCacheArms.func7")] () => {
         var (ᴛ21, ᴛ22) = cʗ6.Assert((nint)7);
         return setʗ6(ᴛ21, ᴛ22);
     });
     var cʗ7 = c;
     var setʗ7 = set;
-    @try("named array new", [GoFunc("namedArrayCacheArms.func8")] () => setʗ7(cʗ7.New().Value, false));
+    @try("named array new", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("namedArrayCacheArms.func8")] () => setʗ7(cʗ7.New().Value, false));
     var cʗ8 = c;
     var setʗ8 = set;
-    @try("named array rows", [GoFunc("namedArrayCacheArms.func9")] () => setʗ8(cʗ8.Rows(2)[1], false));
+    @try("named array rows", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("namedArrayCacheArms.func9")] () => setʗ8(cʗ8.Rows(2)[1], false));
 }
 
 internal static void typeArgArms() {

@@ -15,7 +15,7 @@ partial struct account {
     internal nint n;
 }
 
-internal static void fields(reflect.Type t, nint depth) {
+internal static partial void fields(reflect.Type t, nint depth) {
     for (nint i = 0; i < t.NumField(); i++) {
         var f = t.Field(i);
         fmt.Printf("%s%s %v size %d exported %v\n"u8, strings.Repeat("  ", depth), f.Name, f.Type, f.Type.Size(), f.IsExported());

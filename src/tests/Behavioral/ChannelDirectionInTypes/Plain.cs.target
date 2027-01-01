@@ -62,7 +62,7 @@ internal static T pass<T>(T v) {
     return v;
 }
 
-internal static void plain() {
+internal static partial void plain() {
     var c = new channel<lib.Msg>(0);
     ref var r = ref heap(/*<-*/channel<lib.Msg>.RecvOnly, out var Ꮡr);
 

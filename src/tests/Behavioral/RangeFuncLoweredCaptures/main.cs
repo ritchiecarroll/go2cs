@@ -20,7 +20,7 @@ partial struct pair {
 }
 
 internal static iter.Seq<nint> count(nint n) {
-    return [GoFunc("count.func1")] (Func<nint, bool> yield) => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("count.func1")] (Func<nint, bool> yield) => {
         for (nint i = 0; i < n; i++) {
             if (!yield(i)) {
                 return;
@@ -30,7 +30,7 @@ internal static iter.Seq<nint> count(nint n) {
 }
 
 internal static iter.Seq<nint> all(this ж<box> Ꮡb) {
-    return [GoFunc("(*box).all.func1")] (Func<nint, bool> yield) => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*box).all.func1")] (Func<nint, bool> yield) => {
         foreach (var (_, v) in range(Ꮡb.Value.seen)) {
             if (!yield(v)) {
                 return;
@@ -39,7 +39,7 @@ internal static iter.Seq<nint> all(this ж<box> Ꮡb) {
     };
 }
 
-internal static void each(this box b, Func<nint, bool> yield) {
+internal static partial void each(this box b, Func<nint, bool> yield) {
     foreach (var (_, v) in range(b.seen)) {
         if (!yield(v)) {
             return;
@@ -49,7 +49,7 @@ internal static void each(this box b, Func<nint, bool> yield) {
 
 internal static iter.Seq2<nint, T> items<T>(slice<T> s) {
     var sʗ1 = s;
-    return [GoFunc("items[...].func1")] (Func<nint, T, bool> yield) => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("items[...].func1")] (Func<nint, T, bool> yield) => {
         foreach (var (i, v) in range(sʗ1)) {
             if (!yield(i, v)) {
                 return;
@@ -58,7 +58,7 @@ internal static iter.Seq2<nint, T> items<T>(slice<T> s) {
     };
 }
 
-internal static slice<nint> loopVarWrite() {
+internal static partial slice<nint> loopVarWrite() {
     slice<nint> @out = default;
     foreach (var (_, vᴛ1) in range(slice<slice<nint>>([[1], [2, 3]]))) {
         ref var s = ref heap<slice<nint>>(out var Ꮡs);
@@ -107,7 +107,7 @@ internal static slice<nint> loopVarWrite() {
     return @out;
 }
 
-internal static nint pointerParam(ж<pair> Ꮡp, pair q) {
+internal static partial nint pointerParam(ж<pair> Ꮡp, pair q) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     // for v := range count(4)
@@ -123,7 +123,7 @@ internal static nint pointerParam(ж<pair> Ꮡp, pair q) {
     return p.a + q.b;
 }
 
-internal static nint escaping() {
+internal static partial nint escaping() {
     ref var x = ref heap<nint>(1, out var Ꮡx);
     var px = Ꮡx;
     ref var arr = ref heap<array<nint>>(array<nint>([1, 2, 3]), out var Ꮡarr);
@@ -146,7 +146,7 @@ internal static nint escaping() {
     return x + arr[0] + arr[1] + arr[2] + st.b + len(m) + m[3];
 }
 
-internal static (nint, nint, nint) methodValue(ж<box> Ꮡb) {
+internal static partial (nint, nint, nint) methodValue(ж<box> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     nint t1 = 0;
@@ -180,7 +180,7 @@ internal static (nint, nint, nint) methodValue(ж<box> Ꮡb) {
     return (t1, t2, t3);
 }
 
-internal static (T last, nint n) generic<T>(slice<T> s, nint stop) {
+internal static partial (T last, nint n) generic<T>(slice<T> s, nint stop) {
     T last = builtin.GoZero<T>();
     nint n = default;
 
@@ -206,13 +206,13 @@ internal static (T last, nint n) generic<T>(slice<T> s, nint stop) {
     return (last, n);
 }
 
-internal static nint closuresInBody() {
+internal static partial nint closuresInBody() {
     ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
     nint total = 0;
     // for i := range count(3)
     var seqᴛ1 = count(3);
     var rangeᴛ1 = new golib.RangeFuncState();
-    seqᴛ1([GoFunc("closuresInBody-range1")] (nint i) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("closuresInBody-range1")] (nint i) => {
         rangeᴛ1.Enter();
         // for j := range count(2)
         var seqᴛ2 = count(2);
@@ -232,8 +232,8 @@ internal static nint closuresInBody() {
     return total;
 }
 
-internal static (nint, error) inLiteral() {
-    [GoFunc("inLiteral.func1")] (nint, error) f(nint limit) {
+internal static partial (nint, error) inLiteral() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("inLiteral.func1")] (nint, error) f(nint limit) {
         nint retᴛ1 = default;
         ref var retᴛ2 = ref heap<error>(out var Ꮡretᴛ2);
         nint sum = 0;
@@ -263,7 +263,7 @@ internal static (nint, error) inLiteral() {
     return (a + b, err);
 }
 
-internal static @string switchInBody(nint n) {
+internal static partial @string switchInBody(nint n) {
     @string retᴛ1 = default;
     @string @out = "";
     // for v := range count(n)
@@ -301,7 +301,7 @@ internal static @string switchInBody(nint n) {
     return @out;
 }
 
-internal static (slice<nint>, pair) complexAssign() {
+internal static partial (slice<nint>, pair) complexAssign() {
     var a = new slice<nint>(2);
     ref var p = ref heap(new pair(), out var Ꮡp);
     nint i = 0;
@@ -320,13 +320,13 @@ internal static (slice<nint>, pair) complexAssign() {
     return (a, p);
 }
 
-internal static nint labeledNest() {
+internal static partial nint labeledNest() {
     nint total = 0;
     // outer: for i := range count(4)
     var seqᴛ1 = count(4);
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
-    seqᴛ1([GoFunc("labeledNest-range1")] (nint i) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("labeledNest-range1")] (nint i) => {
         rangeᴛ1.Enter();
         // for j := range count(4)
         var seqᴛ2 = count(4);
@@ -394,7 +394,7 @@ internal static partial nint keptPark() {
     return total;
 }
 
-internal static nint goInBody() {
+internal static partial nint goInBody() {
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     ref var mu = ref heap(new Δsync.Mutex(), out var Ꮡmu);
     nint total = 0;
@@ -417,7 +417,7 @@ internal static nint goInBody() {
     return total;
 }
 
-internal static any /*r*/ panics() { any r = default; GoFrame ᒐ = default; try {
+internal static partial any /*r*/ panics() { any r = default; GoFrame ᒐ = default; try {
     defer([GoFunc("panics.func1")] () => {
         r = recover();
     }, ref ᒐ);
@@ -435,7 +435,7 @@ internal static any /*r*/ panics() { any r = default; GoFrame ᒐ = default; try
     r = default;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
-internal static nint empty() {
+internal static partial nint empty() {
     nint n = 0;
     // for range count(0)
     var seqᴛ1 = count(0);

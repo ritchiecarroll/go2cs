@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using slices = slices_package;
 using Δsync = sync_package;
+using System.Runtime.CompilerServices;
 using iter = iter_package;
 
 partial class main_package {
@@ -17,7 +18,7 @@ partial struct Counter {
 
 internal static void inc(this ref Counter c) { c.n++; }
 
-internal static void structWrite() {
+internal static partial void structWrite() {
     slice<Func<nint>> fs = default;
     foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
         ref var t = ref heap(new T(), out var Ꮡt);
@@ -29,7 +30,7 @@ internal static void structWrite() {
     fmt.Println("struct written after capture:", fs[0](), fs[1]());
 }
 
-internal static void sliceAppend() {
+internal static partial void sliceAppend() {
     slice<Func<nint>> fs = default;
     foreach (var (_, vᴛ1) in range(slice<slice<nint>>([[1], [2]]))) {
         ref var s = ref heap<slice<nint>>(out var Ꮡs);
@@ -41,7 +42,7 @@ internal static void sliceAppend() {
     fmt.Println("slice appended after capture:", fs[0](), fs[1]());
 }
 
-internal static void mapReassign() {
+internal static partial void mapReassign() {
     slice<Func<nint>> fs = default;
     foreach (var (_, vᴛ1) in range(slice<map<@string, nint>>([new map<@string, nint>{["a"] = 1}, new map<@string, nint>{["a"] = 2}]))) {
         ref var m = ref heap<map<@string, nint>>(out var Ꮡm);
@@ -53,7 +54,7 @@ internal static void mapReassign() {
     fmt.Println("map reassigned after capture:", fs[0](), fs[1]());
 }
 
-internal static void pointerReassign() {
+internal static partial void pointerReassign() {
     slice<Func<nint>> fs = default;
     foreach (var (_, vᴛ1) in range(slice<ж<T>>([Ꮡ(new T(1)), Ꮡ(new T(2))]))) {
         ref var p = ref heap<ж<T>>(out var Ꮡp);
@@ -65,7 +66,7 @@ internal static void pointerReassign() {
     fmt.Println("pointer reassigned after capture:", fs[0](), fs[1]());
 }
 
-internal static void interfaceReassign() {
+internal static partial void interfaceReassign() {
     slice<Func<any>> fs = default;
     foreach (var (_, vᴛ1) in range(slice<any>([(nint)1, (@string)"b"]))) {
         ref var x = ref heap<any>(out var Ꮡx);
@@ -77,7 +78,7 @@ internal static void interfaceReassign() {
     fmt.Println("interface reassigned after capture:", fs[0](), fs[1]());
 }
 
-internal static void methodAfter() {
+internal static partial void methodAfter() {
     slice<Func<nint>> fs = default;
     foreach (var (_, vᴛ1) in range(slice<Counter>([new(1), new(5)]))) {
         var c = vᴛ1;
@@ -88,7 +89,7 @@ internal static void methodAfter() {
     fmt.Println("pointer method after capture:", fs[0](), fs[1]());
 }
 
-internal static void addressStored() {
+internal static partial void addressStored() {
     slice<Func<nint>> fs = default;
     slice<ж<T>> ps = default;
     foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
@@ -103,7 +104,7 @@ internal static void addressStored() {
     fmt.Println("address stored, written through:", fs[0](), fs[1]());
 }
 
-internal static void keyWrite() {
+internal static partial void keyWrite() {
     slice<Func<@string>> fs = default;
     foreach (var iᴛ1 in range(len(slice<T>([new(1), new(2)])))) {
         var k = iᴛ1;
@@ -149,7 +150,7 @@ internal static partial void goroutine() {
     fmt.Println("goroutine:", @out[0], @out[1]);
 }
 
-internal static void closureWrites() {
+internal static partial void closureWrites() {
     slice<Func<nint>> fs = default;
     foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
         ref var t = ref heap(new T(), out var Ꮡt);
@@ -164,7 +165,7 @@ internal static void closureWrites() {
     fmt.Println("another closure writes:", fs[0](), fs[1]());
 }
 
-internal static void rangeFunc() {
+internal static partial void rangeFunc() {
     ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
     // for _, t := range slices.All([]T{…})
     var seqᴛ1 = slices.All<slice<T>, T>(slice<T>([new(1), new(2)]));
@@ -179,7 +180,7 @@ internal static void rangeFunc() {
     fmt.Println("range over func:", fs[0](), fs[1]());
 }
 
-internal static void Δchannel() {
+internal static partial void Δchannel() {
     var ch = new channel<T>(2);
     ch.ᐸꟷ(new T(1));
     ch.ᐸꟷ(new T(2));
@@ -195,7 +196,7 @@ internal static void Δchannel() {
     fmt.Println("range over channel:", fs[0](), fs[1]());
 }
 
-internal static void clauseWrite() {
+internal static partial void clauseWrite() {
     slice<Func<nint>> fs = default;
     for (var tᴛ1 = (new T(0)); tᴛ1.n < 30; tᴛ1.n++) {
         ref var t = ref heap<T>(out var Ꮡt);
@@ -207,7 +208,7 @@ internal static void clauseWrite() {
     fmt.Println("for clause written after capture:", fs[0](), fs[1](), fs[2]());
 }
 
-internal static void clauseSlice() {
+internal static partial void clauseSlice() {
     slice<Func<nint>> fs = default;
     for (var sᴛ1 = slice<nint>([1]); len(sᴛ1) < 4; sᴛ1 = append(sᴛ1, (nint)0)) {
         ref var s = ref heap<slice<nint>>(out var Ꮡs);
@@ -219,7 +220,7 @@ internal static void clauseSlice() {
     fmt.Println("for clause slice appended after capture:", fs[0](), fs[1]());
 }
 
-internal static void writeBefore() {
+internal static partial void writeBefore() {
     slice<Func<nint>> fs = default;
     foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
         ref var t = ref heap(new T(), out var Ꮡt);
@@ -232,7 +233,7 @@ internal static void writeBefore() {
     fmt.Println("written before capture:", fs[0](), fs[1]());
 }
 
-internal static void readOnly() {
+internal static partial void readOnly() {
     slice<Func<nint>> fs = default;
     foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
         ref var t = ref heap(new T(), out var Ꮡt);
@@ -244,7 +245,7 @@ internal static void readOnly() {
     fmt.Println("read only:", fs[0](), fs[1]());
 }
 
-internal static void inLiteral() {
+internal static partial void inLiteral() {
     ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
     func([GoFunc("inLiteral.func1")] () => {
         foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
@@ -276,9 +277,9 @@ internal static partial void inGoroutine() {
     fmt.Println("in a goroutine:", fs[0](), fs[1]());
 }
 
-internal static void inLiteralClosureWrites() {
+internal static partial void inLiteralClosureWrites() {
     ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
-    func([GoFunc("inLiteralClosureWrites.func1")] () => {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("inLiteralClosureWrites.func1")] () => {
         foreach (var (_, vᴛ1) in range(slice<T>([new(1), new(2)]))) {
             ref var t = ref heap(new T(), out var Ꮡt);
             Ꮡt.Value = vᴛ1;
@@ -309,7 +310,7 @@ internal static void inLiteralDeferred() {
     fmt.Println();
 }
 
-internal static void inLiteralControls() {
+internal static partial void inLiteralControls() {
     ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
     ref var gs = ref heap<slice<Func<nint>>>(out var Ꮡgs);
     ref var h = ref heap<Func<nint>>(out var Ꮡh);
@@ -345,7 +346,7 @@ internal static void inLiteralControls() {
 
 internal static nint get(this Counter c) { return c.n; }
 
-internal static void clauseMethodWrite() {
+internal static partial void clauseMethodWrite() {
     slice<Func<nint>> fs = default;
     for (var cᴛ1 = (new Counter(0)); cᴛ1.n < 3; ) {
         var c = cᴛ1;
@@ -356,7 +357,7 @@ internal static void clauseMethodWrite() {
     fmt.Println("for clause written by a method:", len(fs), fs[0](), fs[1](), fs[2]());
 }
 
-internal static void clauseMethodPost() {
+internal static partial void clauseMethodPost() {
     slice<Func<nint>> fs = default;
     for (var cᴛ1 = (new Counter(0)); cᴛ1.get() < 30; cᴛ1.inc()) {
         var c = cᴛ1;
@@ -390,7 +391,7 @@ partial struct nested {
     internal counterPair mid;
 }
 
-internal static void clauseDeepMethod() {
+internal static partial void clauseDeepMethod() {
     slice<Func<nint>> fs = default;
     for (var tᴛ1 = (new nested()); tᴛ1.mid.@in.n < 3; ) {
         var t = tᴛ1;
@@ -402,7 +403,7 @@ internal static void clauseDeepMethod() {
     fmt.Println("for clause written by a deep method:", len(fs), fs[0](), fs[1]());
 }
 
-internal static void clauseParenMethod() {
+internal static partial void clauseParenMethod() {
     slice<Func<nint>> fs = default;
     for (var cᴛ1 = (new Counter(0)); cᴛ1.n < 2; ) {
         var c = cᴛ1;

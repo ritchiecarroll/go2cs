@@ -21,7 +21,7 @@ partial interface Greetable {
     @string Shout();
 }
 
-internal static void call(@string label, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void call(@string label, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("call.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(label, "panic:", r);

@@ -65,7 +65,7 @@ public static Func<Handler, Handler> Named(nint n) {
     return fn;
 }
 
-public static @string Called() {
+public static partial @string Called() {
     [GoFunc("Called.func1")] Handler fn(@string host) => new canonical(default, host);
     return fn("called").Serve();
 }
@@ -91,7 +91,7 @@ public static Func<Handler, Handler> VarForm(@string host) {
 private static readonly @string nextˢ = "next"u8;
 private static readonly @string endˢ = "end"u8;
 
-internal static void main() {
+internal static partial void main() {
     var middleware = slice<Func<Handler, Handler>>([Struct("example.org"), Generic<nint>(42), Generic((@string)"x"), Named(7), Pointer("p"), Same(), VarForm("var.example.org")]);
 
     foreach (var (_, m) in range(middleware)) {

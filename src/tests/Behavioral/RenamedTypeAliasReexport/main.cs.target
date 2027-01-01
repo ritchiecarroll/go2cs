@@ -21,7 +21,7 @@ internal static nint use(ж<lib.Encoder> Ꮡe) {
 
 internal static lib.Kind makeKind(nint n) { return (lib.Kind)(byte)n; }
 
-internal static void main() {
+internal static partial void main() {
     var s = new state(enc: wrap.NewEncoder(2), byKey: new map<@string, lib.Tok>{});
     s.enc.Bump();
     s.kinds = append(s.kinds, makeKind(1), (lib.Kind)4);

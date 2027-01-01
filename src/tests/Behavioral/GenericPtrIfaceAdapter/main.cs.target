@@ -122,7 +122,7 @@ internal static (V, bool) Next<K, V>(this ref pair<K, V> p) {
 
 internal static void Reset<K, V>(this ref pair<K, V> p) { p.i = 0; }
 
-internal static void drain<T>(@string name, Source<T> src) {
+internal static partial void drain<T>(@string name, Source<T> src) {
     src.Reset();
     nint n = 0;
     for (;;) {

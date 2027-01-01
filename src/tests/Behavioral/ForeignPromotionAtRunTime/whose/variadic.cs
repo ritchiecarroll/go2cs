@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using a = go.ForeignPromotionAtRunTime.whose.a_package;
 using b = go.ForeignPromotionAtRunTime.whose.b_package;
 using c = go.ForeignPromotionAtRunTime.whose.c_package;
+using System.Runtime.CompilerServices;
 using go.ForeignPromotionAtRunTime.whose;
 
 partial class whose_package {
@@ -25,10 +26,10 @@ partial struct Beside {
     /*embed*/ public go.ForeignPromotionAtRunTime.whose.b_package.W W;
 }
 
-internal static void askV(@string n, any v) {
+internal static partial void askV(@string n, any v) {
     foreach (var (_, f) in range(slice<Func<any, @string>>([a.Variadic, b.Variadic]))) {
         var fʗ1 = f;
-        func([GoFunc("askV.func1")] () => { GoFrame ᒐ = default; try {
+        func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("askV.func1")] () => { GoFrame ᒐ = default; try {
             defer([GoFunc("askV.func1.1")] () => {
                 if (recover() != nil) {
                     fmt.Println(n, "panic");

@@ -9,7 +9,7 @@ partial class main_package {
 
 public delegate nint cmpFunc(nint a, nint b);
 
-public static nint Pick(nint a, nint b, params ꓸꓸꓸcmpFunc cmpsʗp) {
+public static partial nint Pick(nint a, nint b, params ꓸꓸꓸcmpFunc cmpsʗp) {
     var cmps = cmpsʗp.sslice();
 
     foreach (var (_, c) in range(cmps)) {
@@ -21,7 +21,7 @@ public static nint Pick(nint a, nint b, params ꓸꓸꓸcmpFunc cmpsʗp) {
     return 0;
 }
 
-internal static void main() {
+internal static partial void main() {
     var byValue = [GoFunc("main.func1")] (nint a, nint b) => a < b;
     var byParity = [GoFunc("main.func2")] (nint a, nint b) => a % 2 == 0 && b % 2 != 0;
 

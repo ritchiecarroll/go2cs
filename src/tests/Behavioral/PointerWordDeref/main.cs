@@ -30,7 +30,7 @@ internal static void setWord(@unsafe.Pointer p, @unsafe.Pointer w) { @unsafe.Poi
 
 internal static ж<nint> number(uintptr u) { return @unsafe.Pointer.To<nint>((@unsafe.Pointer)u); }
 
-internal static void main() {
+internal static partial void main() {
     ref var r = ref heap(new rec(), out var Ꮡr);
     r.n = 9;
     ref var x = ref heap<nint>(5, out var Ꮡx);

@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -114,7 +115,7 @@ L:
 }
 
 internal static Action<Func<nint, bool>> count(nint n) {
-    return [GoFunc("count.func1")] (Func<nint, bool> yield) => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("count.func1")] (Func<nint, bool> yield) => {
         for (nint i = 0; i < n; i++) {
             if (!yield(i)) {
                 return;
@@ -143,7 +144,7 @@ L:
     } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
 }
 
-internal static nint rangeBodyBreaksSelect(channel<nint> c) {
+internal static partial nint rangeBodyBreaksSelect(channel<nint> c) {
 L:
     var cᴛ1 = c;
     switch (select(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {

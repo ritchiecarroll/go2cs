@@ -40,7 +40,7 @@ internal static nint Len(this byName b) { return len(b); }
 internal static partial bool Less(this byName b, nint i, nint j) { return b[i].Name() < b[j].Name(); }
 internal static void Swap(this byName b, nint i, nint j) { (b[i], b[j]) = (b[j], b[i]); }
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     var s = sys.New("unix");
     var (_, err) = sys.FS(s).Open("x");
     fmt.Println(s.Close(), err, sys.Wrap(s).Close(), sys.WrapPointer(s).Name());

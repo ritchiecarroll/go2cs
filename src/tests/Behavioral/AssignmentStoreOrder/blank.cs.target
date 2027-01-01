@@ -176,7 +176,7 @@ internal static void blankValue() {
 private static readonly object anyˢ = (@string)"any"u8;
 private static readonly @string nameˢ = "name"u8;
 
-internal static void blankBesideTypes() {
+internal static partial void blankBesideTypes() {
     var t = Ꮡ(new shelf(f: 1));
     (_, t.err) = (say("one", 1), new code(2));
     fmt.Println(t.err);

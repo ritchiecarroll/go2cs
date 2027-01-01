@@ -41,7 +41,7 @@ partial interface Lister<T>
     slice<T> List();
 }
 
-public static slice<@string> Names<T, TΔObject>(Lister<T> l)
+public static partial slice<@string> Names<T, TΔObject>(Lister<T> l)
     where TΔObject : struct, ObjectΔshape<T>
 {
     slice<@string> names = default;
@@ -51,7 +51,7 @@ public static slice<@string> Names<T, TΔObject>(Lister<T> l)
     return names;
 }
 
-public static void Notify<T, TΔObject>(Handler<T> h, params variadic<T> itemsʗp)
+public static partial void Notify<T, TΔObject>(Handler<T> h, params variadic<T> itemsʗp)
     where TΔObject : struct, ObjectΔshape<T>
 {
     var items = itemsʗp.sslice();
@@ -80,7 +80,7 @@ partial struct Printers<T, TΔStringer>
     public slice<Printer<T>> All;
 }
 
-internal static slice<@string> /*out*/ Print⁔<T, TΔStringer>(/*this*/ Printers<T, TΔStringer> p, T v)
+internal static partial slice<@string> /*out*/ Print⁔<T, TΔStringer>(/*this*/ Printers<T, TΔStringer> p, T v)
     where TΔStringer : struct, fmtꓸStringerΔshape<T>
 {
     slice<@string> @out = default;
@@ -98,7 +98,7 @@ partial interface Node<T>
     bool Next();
 }
 
-public static slice<@string> Walk<T, N, TΔObject, NΔNode>(N n)
+public static partial slice<@string> Walk<T, N, TΔObject, NΔNode>(N n)
     where TΔObject : struct, ObjectΔshape<T>
     where NΔNode : struct, NodeΔshape<N, T>
 {
@@ -127,7 +127,7 @@ internal static void OnAdd⁔<T, TΔObject>(/*this*/ ref Mem<T, TΔObject> m, T 
 internal static slice<T> List⁔<T, TΔObject>(/*this*/ ref Mem<T, TΔObject> m)
     where TΔObject : struct, ObjectΔshape<T>
 { return m.items; }
-internal static (T found, bool ok) Get⁔<T, TΔObject>(/*this*/ ref Mem<T, TΔObject> m, @string name)
+internal static partial (T found, bool ok) Get⁔<T, TΔObject>(/*this*/ ref Mem<T, TΔObject> m, @string name)
     where TΔObject : struct, ObjectΔshape<T>
 {
     T found = builtin.GoZero<T>();
@@ -174,7 +174,7 @@ partial struct Sinks<T, TΔSink_T>
     public slice<Sink<T>> All;
 }
 
-internal static nint /*sum*/ Put⁔<T, TΔSink_T>(/*this*/ ref Sinks<T, TΔSink_T> s, T o)
+internal static partial nint /*sum*/ Put⁔<T, TΔSink_T>(/*this*/ ref Sinks<T, TΔSink_T> s, T o)
     where TΔSink_T : struct, Sink_TΔshape<T>
 {
     nint sum = default;

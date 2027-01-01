@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -49,10 +50,10 @@ internal static ж<holder> newHolder() {
 internal static partial void seq1(Func<nint, bool> yield) { _ = yield(5) && yield(6); }
 internal static partial void seq2(Func<nint, nint, bool> yield) { _ = yield(5, 7) && yield(6, 8); }
 
-internal static void store(@string name, Action<ж<holder>> @do) {
+internal static partial void store(@string name, Action<ж<holder>> @do) {
     var c = newHolder();
     var cʗ1 = c;
-    func([GoFunc("store.func1")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("store.func1")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("store.func1.1")] () => {
             var r = recover(); if (r != nil) {
                 fmt.Print("panic ", r, " ");
@@ -389,7 +390,7 @@ internal static void targetsWithCalls() {
             (c.n, c.p.a[evalᴛ47][evalᴛ48]) = (keyᴛ28, valueᴛ23);
         }
     });
-    store("deref", [GoFunc("targetsWithCalls.func40")] (ж<holder> c) => {
+    store("deref", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("targetsWithCalls.func40")] (ж<holder> c) => {
         ref var p = ref heap<ж<nint>>(c.Ꮡn, out var Ꮡp);
         var q = @new<nint>();
         var qʗ1 = q;
@@ -403,7 +404,7 @@ internal static void targetsWithCalls() {
         var evalᴛ49 = fmt.Sprint(q.Value);
         trace += evalᴛ49;
     });
-    store("deref2", [GoFunc("targetsWithCalls.func41")] (ж<holder> c) => {
+    store("deref2", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("targetsWithCalls.func41")] (ж<holder> c) => {
         ref var p = ref heap<ж<nint>>(c.Ꮡn, out var Ꮡp);
         var q = @new<nint>();
         var qʗ2 = q;
@@ -418,7 +419,7 @@ internal static void targetsWithCalls() {
         var evalᴛ51 = fmt.Sprint(q.Value);
         trace += evalᴛ51;
     });
-    store("field", [GoFunc("targetsWithCalls.func42")] (ж<holder> c) => {
+    store("field", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("targetsWithCalls.func42")] (ж<holder> c) => {
         var d = newHolder();
         var e = c;
         var dʗ1 = d;
@@ -470,7 +471,7 @@ internal static void targetsWithCalls() {
         fill(c.s[2], slice<nint>([7, 8]), [GoFunc("targetsWithCalls.func46.1")] () => f(1));
         fillMap<map<nint, nint>, nint, nint>(c.m[2], new map<nint, nint>{[3] = 4}, [GoFunc("targetsWithCalls.func46.2")] nint () => f(1));
     });
-    store("captured", [GoFunc("targetsWithCalls.func47")] (ж<holder> c) => {
+    store("captured", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("targetsWithCalls.func47")] (ж<holder> c) => {
         slice<Func<nint>> get = default;
         foreach (var keyᴛ33 in range(3)) {
             var evalᴛ56 = f(1);
@@ -510,7 +511,7 @@ internal static void targetsWithCalls() {
         var evalᴛ63 = fmt.Sprint(oks);
         trace += evalᴛ63;
     });
-    store("select read by the call", [GoFunc("targetsWithCalls.func50")] (ж<holder> c) => {
+    store("select read by the call", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("targetsWithCalls.func50")] (ж<holder> c) => {
         var ch = new channel<nint>(1);
         ch.ᐸꟷ(5);
         var (oks, received) = (new slice<bool>(8), false);
@@ -584,7 +585,7 @@ break_out:;
     });
 }
 
-internal static void fill<S, E>(S s, slice<E> from, Func<nint> index)
+internal static partial void fill<S, E>(S s, slice<E> from, Func<nint> index)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     foreach (var (_, valueᴛ1) in range(from)) {
@@ -593,7 +594,7 @@ internal static void fill<S, E>(S s, slice<E> from, Func<nint> index)
     }
 }
 
-internal static void fillMap<M, K, V>(M m, M from, Func<K> index)
+internal static partial void fillMap<M, K, V>(M m, M from, Func<K> index)
     where M : /* ~map[K]V */ IMap<K, V>, ISupportMake<M>, new()
 {
     foreach (var (_, valueᴛ1) in from) {

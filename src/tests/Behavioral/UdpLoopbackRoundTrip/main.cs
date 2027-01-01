@@ -14,7 +14,7 @@ internal static void main() {
     fmt.Println("done");
 }
 
-internal static void unconnectedRoundTrip() { GoFrame ᒐ = default; try {
+internal static partial void unconnectedRoundTrip() { GoFrame ᒐ = default; try {
     var (server, err) = Δnet.ListenPacket("udp4", "127.0.0.1:0");
     if (err != nil) {
         fmt.Println("ipv4: listen failed");
@@ -60,7 +60,7 @@ internal static void unconnectedRoundTrip() { GoFrame ᒐ = default; try {
         ((sstring)(buf.slice(0, rn))) == "reply"u8, rfrom.String() == server.LocalAddr().String());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void zeroLengthDatagram() { GoFrame ᒐ = default; try {
+internal static partial void zeroLengthDatagram() { GoFrame ᒐ = default; try {
     var (server, err) = Δnet.ListenPacket("udp4", "127.0.0.1:0");
     if (err != nil) {
         fmt.Println("zerolen: listen failed");
@@ -86,7 +86,7 @@ internal static void zeroLengthDatagram() { GoFrame ᒐ = default; try {
         err == nil, n == 0, err == nil && from.String() == client.LocalAddr().String());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void connectedRoundTrip() { GoFrame ᒐ = default; try {
+internal static partial void connectedRoundTrip() { GoFrame ᒐ = default; try {
     var (server, err) = Δnet.ListenPacket("udp4", "127.0.0.1:0");
     if (err != nil) {
         fmt.Println("connected: listen failed");
@@ -124,7 +124,7 @@ internal static void connectedRoundTrip() { GoFrame ᒐ = default; try {
     fmt.Printf("connected: replyMatches=%v\n"u8, rerr == nil && ((sstring)(buf.slice(0, rn))) == "connected-reply"u8);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void ipv6RoundTrip() { GoFrame ᒐ = default; try {
+internal static partial void ipv6RoundTrip() { GoFrame ᒐ = default; try {
     var (server, err) = Δnet.ListenPacket("udp6", "[::1]:0");
     if (err != nil) {
         fmt.Println("ipv6: available=false");

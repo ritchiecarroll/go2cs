@@ -18,7 +18,7 @@ partial interface IntSetter<T> {
 
 internal static @string kinds(any a, any b) { return fmt.Sprintf("%T %v %T"u8, a, a == nil, b); }
 
-public static void IntoInterfaces<T, PTΔIntSetter>(@string label, ж<T> p)
+public static partial void IntoInterfaces<T, PTΔIntSetter>(@string label, ж<T> p)
     /* where PT : IntSetter[T] (erased: PT renders as ж<T>) */
     where PTΔIntSetter : struct, IntSetterΔshape<ж<T>, T> { GoFrame ᒐ = default; try
 {

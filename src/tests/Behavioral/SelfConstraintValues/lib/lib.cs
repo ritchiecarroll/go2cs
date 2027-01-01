@@ -15,7 +15,7 @@ partial struct Tree<E, EΔComparer>
     public slice<E> Items;
 }
 
-internal static void Insert⁔<E, EΔComparer>(/*this*/ ref Tree<E, EΔComparer> t, E v)
+internal static partial void Insert⁔<E, EΔComparer>(/*this*/ ref Tree<E, EΔComparer> t, E v)
     where EΔComparer : struct, ComparerΔshape<E, E>
 {
     v = v.ΔCopy();
@@ -27,7 +27,7 @@ internal static void Insert⁔<E, EΔComparer>(/*this*/ ref Tree<E, EΔComparer>
     t.Items = appendꓸꓸꓸ(t.Items.slice(0, i), appendꓸꓸꓸ(slice<E>([v]), t.Items.slice(i)));
 }
 
-public static E MaxOf<E, EΔComparer>(slice<E> s)
+public static partial E MaxOf<E, EΔComparer>(slice<E> s)
     where EΔComparer : struct, ComparerΔshape<E, E>
 {
     var m = s[0].ΔCopy();

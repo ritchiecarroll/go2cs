@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
@@ -59,7 +60,7 @@ partial struct box<T, TΔlogger>
 private static readonly object memberˢ = (@string)"member"u8;
 private static readonly object closureˢ = (@string)"closure"u8;
 
-internal static @string /*s*/ all<U, UΔlogger>(this ref box<U, UΔlogger> b)
+internal static partial @string /*s*/ all<U, UΔlogger>(this ref box<U, UΔlogger> b)
     where UΔlogger : struct, loggerΔshape<U>
 {
     @string s = default;
@@ -68,7 +69,7 @@ internal static @string /*s*/ all<U, UΔlogger>(this ref box<U, UΔlogger> b)
         var x = vᴛ1.ΔCopy();
 
         var xʗ1 = x;
-        s += UΔlogger.Logf(x, "%v,", memberˢ) + func([GoFunc("(*box[...]).all.func1")] @string () => {
+        s += UΔlogger.Logf(x, "%v,", memberˢ) + func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*box[...]).all.func1")] @string () => {
             return UΔlogger.Take(xʗ1, closureˢ);
         })();
     }
@@ -78,13 +79,13 @@ internal static @string /*s*/ all<U, UΔlogger>(this ref box<U, UΔlogger> b)
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object valueˢ = (@string)"value"u8;
 
-internal static slice<T> deferred<T, TΔlogger>(slice<T> xs, T x)
+internal static partial slice<T> deferred<T, TΔlogger>(slice<T> xs, T x)
     where TΔlogger : struct, loggerΔshape<T> { GoFrame ᒐ = default; try
 {
     x = x.ΔCopy();
 
     defer((ᴛ0, ᴛ1, ᴛ2) => TΔlogger.Logf(ᴛ0, ᴛ1, ᴛ2), x.ΔReceiver(), (@string)"%v", (@string)"deferred", ref ᒐ);
-    defer([GoFunc("deferred[...].func1")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("deferred[...].func1")] () => {
         fmt.Println(TΔlogger.Take(x, (@string)"d"));
     }, ref ᒐ);
     var xʗ1 = x.ΔReceiver();

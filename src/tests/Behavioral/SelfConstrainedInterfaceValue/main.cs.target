@@ -50,7 +50,7 @@ internal static partial T smaller<T>(T a, T b)
     return b;
 }
 
-internal static slice<@string> /*out*/ keys(params variadic<Keyed<SжKeyed>> ksʗp) {
+internal static partial slice<@string> /*out*/ keys(params variadic<Keyed<SжKeyed>> ksʗp) {
     slice<@string> @out = default;
     var ks = ksʗp.sslice();
 
@@ -125,7 +125,7 @@ internal static partial void imported() {
     fmt.Println(w.With((@string)"b").Get());
 }
 
-internal static void main() {
+internal static partial void main() {
     var s = Ꮡ(new S(7));
     Keyed<SжKeyed> p = new SжKeyed(s);
     var evalᴛ1 = p.Key();

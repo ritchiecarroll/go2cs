@@ -112,6 +112,6 @@ partial class rootedᴛICloneable {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ICloneable With(this ICloneable c, nint i, nint n) => rooted_package.With⁔(c, i, n);
 }
 partial class rootedᴛSystem {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static any /*recovered*/ Run(this ж<System> Ꮡs) => rooted_package.Run⁔(Ꮡs);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static any /*recovered*/ Run(this ж<System> Ꮡs) => rooted_package.Run⁔(Ꮡs);
 }
 // </MethodForwarders>

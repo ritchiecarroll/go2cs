@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -21,7 +22,7 @@ internal partial struct run_rep /*dyn*/ {
     internal @string label;
 }
 
-internal static (@string, nint) run() {
+internal static partial (@string, nint) run() {
     run_rep rep = new(nil);
     rep.label = "start";
 
@@ -33,7 +34,7 @@ internal static (@string, nint) run() {
 
     fmt.Println("inner:", build(), rep.label);
 
-    nint got = apply([GoFunc("run.func2")] () => {
+    nint got = apply([MethodImpl(MethodImplOptions.NoInlining), GoFunc("run.func2")] () => {
         [GoFunc("run.func2.1")] void touch() {
             rep.counter.bump();
             rep.label = "applied";

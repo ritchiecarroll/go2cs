@@ -53,7 +53,7 @@ partial struct own {
 
 internal static @string arg⁔(/*this*/ own _Δp0, nint _Δp1, @string _Δp2, params ꓸꓸꓸnint ʗp) { return "own"; }
 
-internal static void @try(@string n, Func<any> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string n, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var e = recover(); if (e != nil) {
             fmt.Println(n, "panic", e);

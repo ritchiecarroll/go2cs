@@ -64,7 +64,7 @@ internal static nint bump(this ref counter c, nint d) {
     return c.n;
 }
 
-internal static void blankFuncValues() {
+internal static partial void blankFuncValues() {
     _ = (Func<@string, nint, (@string, error)>)(pair);
     _ = (Action<nint>)(sink);
     _ = (Func<nint>)(count);

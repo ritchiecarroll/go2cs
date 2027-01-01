@@ -50,7 +50,7 @@ public static ж<Store<T, C, CΔComparator>> NewStore<T, C, CΔComparator>(C cmp
     return Ꮡ(new Store<T, C, CΔComparator>(by: new map<nint, slice<T>>{}, cmp: cmp.ΔCopy()));
 }
 
-internal static (T, bool) Put⁔<T, C, CΔComparator>(/*this*/ ref Store<T, C, CΔComparator> s, T v)
+internal static partial (T, bool) Put⁔<T, C, CΔComparator>(/*this*/ ref Store<T, C, CΔComparator> s, T v)
     where CΔComparator : struct, ComparatorΔshape<C, T>
 {
     v = v.ΔCopy();

@@ -15,7 +15,7 @@ partial interface Namer {
     @string Name();
 }
 
-internal static void showAll(params ꓸꓸꓸShower showsʗp) {
+internal static partial void showAll(params ꓸꓸꓸShower showsʗp) {
     var shows = showsʗp.sslice();
 
     foreach (var (_, s) in range(shows)) {

@@ -4,6 +4,7 @@ using tls = crypto.tls_package;
 using errors = errors_package;
 using fmt = fmt_package;
 using Δnet = net_package;
+using System.Runtime.CompilerServices;
 using crypto;
 
 partial class main_package {
@@ -26,7 +27,7 @@ internal static partial void main() {
     var serverʗ1 = server;
     var serverDoneʗ1 = serverDone;
     var serverEndʗ1 = serverEnd;
-    goǃ([GoFunc("main.func2")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => {
         serverDoneʗ1.ᐸꟷ(serverʗ1.Handshake());
         serverEndʗ1.Close();
     });
@@ -34,7 +35,7 @@ internal static partial void main() {
     var clientDone = new channel<error>(1);
     var clientDoneʗ1 = clientDone;
     var clientEndʗ1 = clientEnd;
-    goǃ([GoFunc("main.func3")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => {
         clientDoneʗ1.ᐸꟷ(tls.Client(clientEndʗ1, Ꮡ(new tls.Config(ServerName: "example.test"))).Handshake());
         clientEndʗ1.Close();
     });

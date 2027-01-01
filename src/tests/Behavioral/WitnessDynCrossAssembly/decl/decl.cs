@@ -42,7 +42,7 @@ internal static void Add⁔<T, TΔObject>(/*this*/ ref Store<T, TΔObject> s, T 
     where TΔObject : struct, ObjectΔshape<T>
 { s.items = append(s.items, t.ΔCopy()); }
 
-internal static slice<@string> Names⁔<T, TΔObject>(/*this*/ ref Store<T, TΔObject> s)
+internal static partial slice<@string> Names⁔<T, TΔObject>(/*this*/ ref Store<T, TΔObject> s)
     where TΔObject : struct, ObjectΔshape<T>
 {
     slice<@string> @out = default;

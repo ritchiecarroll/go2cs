@@ -43,7 +43,7 @@ partial struct EmbJ<E> {
     /*embed*/ public EmbA<E> EmbA;
 }
 
-internal static void @try(Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var e = recover(); if (e != nil) {
             fmt.Println("panic", e);

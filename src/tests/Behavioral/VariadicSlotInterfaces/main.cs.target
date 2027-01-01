@@ -30,7 +30,7 @@ internal static ж<Rect> newRect(nint w, nint h) {
     return Ꮡ(new Rect(w: w, h: h));
 }
 
-internal static nint totalArea(nint scale, params ꓸꓸꓸShape shapesʗp) {
+internal static partial nint totalArea(nint scale, params ꓸꓸꓸShape shapesʗp) {
     var shapes = shapesʗp.sslice();
 
     nint sum = 0;

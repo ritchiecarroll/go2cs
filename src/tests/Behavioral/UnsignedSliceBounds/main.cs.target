@@ -2,13 +2,14 @@ namespace go;
 
 using fmt = fmt_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
 partial struct idx /*num:uint64*/;
 partial struct off /*num:int64*/;
 
-internal static void @try(@string what, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string what, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         fmt.Println(what, recover());
     }, ref ᒐ);
@@ -62,7 +63,7 @@ private static readonly @string helloˢ = "hello"u8;
 private static readonly @string abcˢ = "abc"u8;
 private static readonly @string abcdˢ = "abcd"u8;
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     uint64 h = 9223372036854775813UL;
     uint64 g = (uint64)(4294967296L + 1);
     nuint u = unchecked((nuint)(9223372036854775813UL));
@@ -341,7 +342,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     @try("minus", [GoFunc("main.func68")] () => {
         _ = sʗ22.slice(0, (uint64)len(sʗ22) - 4);
     });
-    defer([GoFunc("main.func69")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func69")] () => {
         fmt.Println(recover()._<error>().Error());
     }, ref ᒐ);
     _ = str.slice(1, k());

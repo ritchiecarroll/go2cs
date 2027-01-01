@@ -40,7 +40,7 @@ internal static void main() {
     throw panic(mustOpen("final.txt"));
 }
 
-internal static @string /*msg*/ recoverText(Action f) { @string msg = default; GoFrame ᒐ = default; try {
+internal static partial @string /*msg*/ recoverText(Action f) { @string msg = default; GoFrame ᒐ = default; try {
     defer([GoFunc("recoverText.func1")] () => {
         var r = recover(); if (r != nil) {
             msg = fmt.Sprintf("%v"u8, r);

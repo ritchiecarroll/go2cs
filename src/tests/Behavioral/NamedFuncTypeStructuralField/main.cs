@@ -21,7 +21,7 @@ partial struct sorter {
     internal Func<ж<item>, ж<item>, bool> by;
 }
 
-internal static void run(this ref sorter s) {
+internal static partial void run(this ref sorter s) {
     nint n = len(s.items);
     for (nint i = 0; i < n; i++) {
         for (nint j = i + 1; j < n; j++) {
@@ -43,7 +43,7 @@ partial struct comparer {
     internal Func<ж<item>, ж<item>, bool> cmp;
 }
 
-internal static void main() {
+internal static partial void main() {
     var items = slice<item>([new("delta", 4), new("alpha", 1), new("charlie", 3), new("bravo", 2)]);
 
     new By([GoFunc("main.func1")] (ж<item> a, ж<item> b) => a.rank < b.rank).Sort(items);

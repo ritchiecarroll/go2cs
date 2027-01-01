@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -38,7 +39,7 @@ public static partial bool Each(this ref Impl p, @string label, Action<ж<Impl>>
 
 public static partial ж<Impl> Pick(this ref Impl p, Func<ж<Impl>> gen) { return gen(); }
 
-internal static void use<T>(T v)
+internal static partial void use<T>(T v)
     where T : Constrained<T>
 {
     v = v.ΔCopy();
@@ -46,12 +47,12 @@ internal static void use<T>(T v)
     var c = v.Clone();
     fmt.Println(c.Name(), c.Size(), v.Name(), v.Size());
 
-    var ok = v.Each("leaf", [GoFunc("use[...].func1")] (T child) => {
+    var ok = v.Each("leaf", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("use[...].func1")] (T child) => {
         child = child.ΔCopy();
         fmt.Println("each", child.Name(), child.Size());
     });
 
-    var picked = v.Pick([GoFunc("use[...].func2")] T () => v.Clone());
+    var picked = v.Pick([MethodImpl(MethodImplOptions.NoInlining), GoFunc("use[...].func2")] T () => v.Clone());
 
     fmt.Println(ok, picked.Name(), picked.Size());
 }

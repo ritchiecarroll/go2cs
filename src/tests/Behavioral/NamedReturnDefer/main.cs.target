@@ -29,7 +29,7 @@ internal static (nint a, nint b) swapAndBump() { nint a = default; nint b = defa
 
 internal static nint @double(nint n) { return n * 2; }
 
-internal static nint /*total*/ closures(nint n) { nint total = default; GoFrame ᒐ = default; try {
+internal static partial nint /*total*/ closures(nint n) { nint total = default; GoFrame ᒐ = default; try {
     defer([GoFunc("closures.func1")] () => {
         total += 1;
     }, ref ᒐ);

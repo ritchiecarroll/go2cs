@@ -71,7 +71,7 @@ partial struct outer {
 // below a struct embed of outer; the struct or a shallower embed supplies its other methods.
 [global::go.GoPromoted(Depth = 2)] internal static @string Name(this outer recvᴛ) => recvᴛ.Namer.Name();
 
-internal static void show(@string name, params ꓸꓸꓸlibꓸNamer valuesʗp) {
+internal static partial void show(@string name, params ꓸꓸꓸlibꓸNamer valuesʗp) {
     var values = valuesʗp.sslice();
 
     foreach (var (_, each) in range(values)) {

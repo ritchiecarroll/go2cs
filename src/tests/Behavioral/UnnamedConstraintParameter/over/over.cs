@@ -53,7 +53,7 @@ internal static ж<Reg<T, U, TΔFree>> Add⁔<T, U, TΔFree>(/*this*/ ж<Reg<T, 
     return Ꮡr;
 }
 
-internal static @string /*s*/ All⁔<T, U, TΔFree>(/*this*/ ref Reg<T, U, TΔFree> r)
+internal static partial @string /*s*/ All⁔<T, U, TΔFree>(/*this*/ ref Reg<T, U, TΔFree> r)
     where TΔFree : struct, apiꓸFreeΔshape<T, U>
 {
     @string s = default;

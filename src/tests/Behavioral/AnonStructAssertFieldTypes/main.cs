@@ -184,7 +184,7 @@ internal partial struct main_typeᴛ15 /*dyn*/ {
     public ж<main_typeᴛ15_Next> Next;
 }
 
-internal static void main() {
+internal static partial void main() {
     var (v, ok) = leaf()._<main_type>(ᐧ);
     fmt.Println("nil pointer", v.Val, v.Next == nil, ok);
     (_, ok) = leaf()._<main_typeᴛ1>(ᐧ);

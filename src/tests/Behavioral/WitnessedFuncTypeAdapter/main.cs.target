@@ -68,7 +68,7 @@ partial struct door /*num:nint*/;
 
 internal static error Close(this door d) { return default; }
 
-internal static void main() {
+internal static partial void main() {
     current = Ꮡ(new @file("a"));
     var c = bind<ж<@file>, @fileжModuleΔshape>([GoFunc("main.func1")] (ж<@file> f, nint n) => fmt.Sprint(f.name, n));
     fmt.Println(c.Call(3));

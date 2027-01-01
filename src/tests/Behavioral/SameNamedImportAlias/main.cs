@@ -48,7 +48,7 @@ partial struct nm {
 
 internal static @string Name(this nm _) { return "nm"; }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(one((nint)1), two((nint)2), ersatz.Of(1), ersatz0.Of(1), new ersatz.List(new nint[]{1}.slice()), new ersatz0.List(new @string[]{"a"}.slice()));
     var (ᴛ1, ᴛ2) = fn([GoFunc("main.func1")] (nint i) => i + 1, [GoFunc("main.func2")] (@string s) => s + "b"u8);
     fmt.Println(ᴛ1, ᴛ2);

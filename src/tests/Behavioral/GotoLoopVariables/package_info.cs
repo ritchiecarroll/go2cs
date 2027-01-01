@@ -48,9 +48,9 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 344, 9, 0, false)]
-[assembly: GoBoundedGoroutine("main.cs", 411, 9, 1)]
-[assembly: GoBoundedGoroutine("main.cs", 553, 9, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 345, 9, 0, false)]
+[assembly: GoBoundedGoroutine("main.cs", 412, 9, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 554, 9, 2)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -60,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwckoCAoqKClKaCgoKSgoKCgpS2goKCgoKSgoCAkoKClIKUgraCgoKSoqKCkICAkoKUkraCgpKSgoKSgoCAkoKClIKClMiCgoKigoKSgoKCgpS2goKCgoKCgoKClKaCgoKClIKCgpKCgoKUgpSCgraigoKCkoKCgpSClKSUgpKCgoKUgpTElIKSgoKCxqaCgoKCkqKCgoKU6oKCgoKCgoKCksKigoKUkpKCgoKUtoKCgoKSsoCitIKClKaClIKCgoKCgoKSgpKiwpCSgoKClIKSlIKCgoKCgpKCgoK2koKCgoK2poKCkoKCgoKAgKKCgpS2goKCkpKCgoKCgoKCgoKClIK2goKCgpKCgICSgoKClKSmgoKCgoKClIKUxIKCgpS2goKCgoKClKaCgoKSgoCAgIKClIKQgoKUtqKCgpKCkoKUgpQAChSAgICApoKCgoKCgoKCkqKClIKCgpSmgoKCgoKCgoKCgoKCgoKCgoKCgoKCgJKC", "28-28:1;40-40:1;43-43:2;62-62:1;66-66:2;75-75:1;78-78:2;99-99:1;113-113:1;132-132:1;150-150:1;164-164:2;178-178:3;258-258:1;276-276:1;284-284:2;299-299:1;314-319:1;330-341:1;334-334:1.1;359-359:1;382-387:1;386-386:1.1;399-399:1;461-461:1", "191=main.cell.get;211=main.cell.get;212=main.cell.get;217=main.cell.get;218=main.cell.get;232=main.cell.get;233=main.cell.get;257=main.cell.get", "428=Invoke/1/1/11", "327:17,332:17,387:21,388:21,553:19", "340:57,341:13,389:48,390:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0ckoCAoqKClKaCgoKSgoKCgpS2goKCgoKSgoCAkoKClIKUgraCgoKSoqKCkICAkoKUkraCgpKSgoKSgoCAkoKClIKClMiCgoKigoKSgoKCgpS2goKCgoKCgoKClKaCgoKClIKCgpKCgoKUgpSCgraigoKCkoKCgpSClKSUgpKCgoKUgpTElIKSgoKCxqaCgoKCkqKCgoKU6oKCgoKCgoKCksKigoKUkpKCgoKUtoKCgoKSsoCitIKClKaClIKCgoKCgoKSgpKiwpCSgoKClIKSlIKCgoKCgpKCgoK2koKCgoK2poKCkoKCgoKAgKKCgpS2goKCkpKCgoKCgoKCgoKClIK2goKCgpKCgICSgoKClKSmgoKCgoKClIKUxIKCgpS2goKCgoKClKaCgoKSgoCAgIKClIKQgoKUtqKCgpKCkoKUgpQAChSAgICApoKCgoKCgoKCkqKClIKCgpSmgoKCgoKCgoKCgoKCgoKCgoKCgoKCgJKC", "28-28:1;40-40:1;43-43:2;62-62:1;66-66:2;75-75:1;78-78:2;99-99:1;113-113:1;132-132:1;150-150:1;164-164:2;178-178:3;258-258:1;276-276:1;284-284:2;299-299:1;314-319:1;330-341:1;334-334:1.1;359-359:1;382-387:1;386-386:1.1;399-399:1;461-461:1", "191=main.cell.get;211=main.cell.get;212=main.cell.get;217=main.cell.get;218=main.cell.get;232=main.cell.get;233=main.cell.get;257=main.cell.get", "429=Invoke/1/1/11", "328:17,333:17,388:21,389:21,554:19", "341:99,342:13,390:48,391:13")]
 [assembly: GoPositionMap("scope.go", "scope.cs", "+oKCpqqCgoK4goKUgoKCpqaigoKmgoKUgoKUgqampqKigqaCgpSCgriUgoKmgpSCgqa2prKigIK2gpSCgqa0gqbYpoKSkpKCgpSCgqaCgpSCgoKm", "131-147:1", "", "153=Invoke/1/1/16")]
 // </GoSourcePositionMaps>
 

@@ -26,7 +26,7 @@ internal static T zeroNew<T>() {
     return @new<T>().ValueSlot;
 }
 
-internal static T zeroCaptured<T>() {
+internal static partial T zeroCaptured<T>() {
     T z = builtin.GoZero<T>();
     var zʗ1 = z;
     [GoFunc("zeroCaptured[...].func1")] T get() => zʗ1.ΔCopy();
@@ -39,7 +39,7 @@ internal static T zeroAddressed<T>() {
     return p.ValueSlot.ΔCopy();
 }
 
-internal static void arm(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void arm(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("arm.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "PANIC", r);

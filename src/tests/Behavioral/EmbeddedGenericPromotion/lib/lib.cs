@@ -47,7 +47,7 @@ public static Kinds<T, TΔObject> NewKinds<T, TΔObject>(params variadic<T> item
     return new Kinds<T, TΔObject>(items: items);
 }
 
-internal static slice<@string> KindNames⁔<T, TΔObject>(/*this*/ Kinds<T, TΔObject> k)
+internal static partial slice<@string> KindNames⁔<T, TΔObject>(/*this*/ Kinds<T, TΔObject> k)
     where TΔObject : struct, ObjectΔshape<T>
 {
     var @out = new slice<@string>(len(k.items));

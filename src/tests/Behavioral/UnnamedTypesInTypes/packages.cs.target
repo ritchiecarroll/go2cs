@@ -24,7 +24,7 @@ partial struct events {
     internal array<Pair<packages_type, error>> done = new(2);
 }
 
-internal static void each<K, V>(map<K, V> m, Action<K, V> f) {
+internal static partial void each<K, V>(map<K, V> m, Action<K, V> f) {
     foreach (var (k, v) in m) {
         f(k, v);
     }
@@ -68,7 +68,7 @@ internal partial struct packages_typeᴛ3 /*dyn*/ {
     public map<packages_typeᴛ3_F, Pair<packages_typeᴛ4, slice<UnnamedTypesInTypes.lib_package.Globalᴛ1>>> F;
 }
 
-internal static void packages() {
+internal static partial void packages() {
     var (p, l) = lib.Load(new map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, UnnamedTypesInTypes.lib_package.Page_Index>{[new(1)] = new("one")});
     fmt.Println(p.Rows, p.Index, l, p.Rows[0].Get().N);
     var (a, b) = p.Two(new UnnamedTypesInTypes.lib_package.Page_Two(5), new UnnamedTypesInTypes.lib_package.Page_Twoᴛ1([new(6)]));

@@ -60,7 +60,7 @@ internal static void put<T>(this ref cell<T> c, T v) {
 
 internal static void size<T>(this ref cell<T> c, nint n) { fmt.Println("size", n); }
 
-internal static void pushAll(ж<stack> s, nint n) { GoFrame ᒐ = default; try {
+internal static partial void pushAll(ж<stack> s, nint n) { GoFrame ᒐ = default; try {
     pusher p = new stackжpusher(s);
     var f = (nint p1) => s.push(p1);
     var g = (@string p1) => s.note(p1);

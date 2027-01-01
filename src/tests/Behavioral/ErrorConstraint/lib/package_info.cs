@@ -118,7 +118,7 @@ public static partial class lib_package
 // <MethodForwarders>
 partial class libᴛBox {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<E, EΔerror>(this ref Box<E, EΔerror> b, E e) where EΔerror : struct, errorΔshape<E> => lib_package.Add⁔<E, EΔerror>(ref b, e);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Text<E, EΔerror>(this ref Box<E, EΔerror> b) where EΔerror : struct, errorΔshape<E> => lib_package.Text⁔<E, EΔerror>(ref b);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Text<E, EΔerror>(this ref Box<E, EΔerror> b) where EΔerror : struct, errorΔshape<E> => lib_package.Text⁔<E, EΔerror>(ref b);
 }
 partial class libᴛLibErr {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this ж<LibErr> Ꮡe) => lib_package.Error⁔(Ꮡe);

@@ -6,6 +6,7 @@ using Δsync = sync_package;
 using time = time_package;
 using lib = RecoverAcrossPackages.lib_package;
 using RecoverAcrossPackages;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸAction = variadic<Action>;
 using ꓸꓸꓸnint = variadic<nint>;
 
@@ -69,7 +70,7 @@ internal static any with(@string name, any r) {
     return fmt.Sprint(name, ":", r);
 }
 
-internal static void closeAll(params ꓸꓸꓸAction fsʗp) {
+internal static partial void closeAll(params ꓸꓸꓸAction fsʗp) {
     var fs = fsʗp.sslice();
 
     foreach (var (_, f) in range(fs)) {
@@ -143,7 +144,7 @@ internal static partial void Do(this doFunc f) { f(); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object notRunˢ = (@string)"not run"u8;
 
-internal static @string /*text*/ answer(Action f) { @string text = default; GoFrame ᒐ = default; try {
+internal static partial @string /*text*/ answer(Action f) { @string text = default; GoFrame ᒐ = default; try {
     lib.Read = notRunˢ;
     defer([GoFunc("answer.func1")] () => {
         text = fmt.Sprint(lib.Read, ", then ", recover());
@@ -296,13 +297,13 @@ internal static void main() {
             defer(lib.CatchTwice, ref ᒐ);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("exported, func value", [GoFunc("main.func10")] () => { GoFrame ᒐ = default; try {
+        new("exported, func value", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func10")] () => { GoFrame ᒐ = default; try {
             var f = lib.CatchOf<@string>;
             var fʗ1 = f;
             defer(fʗ1, (@string)"v", ref ᒐ);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("exported, handler", [GoFunc("main.func11")] () => { GoFrame ᒐ = default; try {
+        new("exported, handler", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func11")] () => { GoFrame ᒐ = default; try {
             defer(lib.Handler(), ref ᒐ, recovers: true);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
@@ -325,15 +326,15 @@ internal static void main() {
             defer(wʗ1.Guard.ClosePtr, ref ᒐ);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("method, interface", [GoFunc("main.func16")] () => { GoFrame ᒐ = default; try {
+        new("method, interface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func16")] () => { GoFrame ᒐ = default; try {
             defer(closerʗ1.Close, ref ᒐ);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("method, name of a type", [GoFunc("main.func17")] () => { GoFrame ᒐ = default; try {
+        new("method, name of a type", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func17")] () => { GoFrame ᒐ = default; try {
             defer(resetterʗ1.Reset, ref ᒐ);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("method, name of a type, value", [GoFunc("main.func18")] () => { GoFrame ᒐ = default; try {
+        new("method, name of a type, value", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func18")] () => { GoFrame ᒐ = default; try {
             
             var resetterʗ3 = resetterʗ2;
             var f = resetterʗ3.Reset;
@@ -341,7 +342,7 @@ internal static void main() {
             defer(fʗ2, ref ᒐ, recovers: true);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("method, value", [GoFunc("main.func19")] () => { GoFrame ᒐ = default; try {
+        new("method, value", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func19")] () => { GoFrame ᒐ = default; try {
             var recvʗ1 = ~gʗ7;
             
             var gʗ8 = gʗ7;
@@ -350,7 +351,7 @@ internal static void main() {
             defer(fʗ3, (nint)4, ref ᒐ);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("method, interface's value", [GoFunc("main.func20")] () => { GoFrame ᒐ = default; try {
+        new("method, interface's value", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func20")] () => { GoFrame ᒐ = default; try {
             
             var closerʗ3 = closerʗ2;
             var f = closerʗ3.Close;
@@ -358,7 +359,7 @@ internal static void main() {
             defer(fʗ4, ref ᒐ, recovers: true);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("method, generic", [GoFunc("main.func21")] () => { GoFrame ᒐ = default; try {
+        new("method, generic", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func21")] () => { GoFrame ᒐ = default; try {
             
             var boxʗ2 = boxʗ1;
             var f = (@string p1) => boxʗ2.Put(p1);
@@ -366,7 +367,7 @@ internal static void main() {
             defer(fʗ5, (@string)"p", ref ᒐ);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("method, expression", [GoFunc("main.func22")] () => { GoFrame ᒐ = default; try {
+        new("method, expression", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func22")] () => { GoFrame ᒐ = default; try {
             
             var f = ((Func<lib.Guard, nint, error>)(global::go.RecoverAcrossPackages.libᴛGuard.CloseAs));
             var fʗ6 = f;
@@ -445,15 +446,15 @@ internal static void main() {
             }, ref ᒐ);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("method, called on an interface", [GoFunc("main.func36")] () => { GoFrame ᒐ = default; try {
+        new("method, called on an interface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func36")] () => { GoFrame ᒐ = default; try {
             var closerʗ5 = closerʗ4;
-            defer([GoFunc("main.func36.1")] () => {
+            defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func36.1")] () => {
                 closerʗ5.Close();
             }, ref ᒐ);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
 
-        new("hook", [GoFunc("main.func37")] () => { GoFrame ᒐ = default; try {
+        new("hook", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func37")] () => { GoFrame ᒐ = default; try {
             var hookʗ1 = Ꮡhook.ValueSlot;
             
             var f = [GoWrapper("Hook.Fire-fm", "RecoverAcrossPackages/lib")] () => hookʗ1.Fire();
@@ -461,13 +462,13 @@ internal static void main() {
             defer(fʗ7, ref ᒐ, recovers: true);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("hook, pointer", [GoFunc("main.func38")] () => { GoFrame ᒐ = default; try {
+        new("hook, pointer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func38")] () => { GoFrame ᒐ = default; try {
             var f = Ꮡhook.FirePtr;
             var fʗ8 = f;
             defer(fʗ8, ref ᒐ, recovers: true);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("hook, argument", [GoFunc("main.func39")] () => { GoFrame ᒐ = default; try {
+        new("hook, argument", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func39")] () => { GoFrame ᒐ = default; try {
             var hookʗ2 = Ꮡhook.ValueSlot;
             
             var f = [GoWrapper("Hook.With-fm", "RecoverAcrossPackages/lib")] (@string p1) => hookʗ2.With(p1);
@@ -475,7 +476,7 @@ internal static void main() {
             defer(fʗ9, (@string)"x", ref ᒐ);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("hook, interface", [GoFunc("main.func40")] () => { GoFrame ᒐ = default; try {
+        new("hook, interface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func40")] () => { GoFrame ᒐ = default; try {
             lib.Firer i = new lib_HookᴠFirer(Ꮡhook.ValueSlot);
             
             var iʗ1 = i;
@@ -489,37 +490,37 @@ internal static void main() {
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
 
-        new("reflect, called", [GoFunc("main.func42")] () => { GoFrame ᒐ = default; try {
+        new("reflect, called", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func42")] () => { GoFrame ᒐ = default; try {
             var f = byNameʗ1(rʗ1.Value, "Close")._ᶠ<Action>();
             var fʗ11 = f;
             defer(fʗ11, ref ᒐ, recovers: true);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("reflect, called with a result", [GoFunc("main.func43")] () => { GoFrame ᒐ = default; try {
+        new("reflect, called with a result", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func43")] () => { GoFrame ᒐ = default; try {
             var f = byNameʗ2(rʗ2.Value, "CloseAs")._ᶠ<Func<nint, nint>>();
             var fʗ12 = f;
             defer(fʗ12, (nint)3, ref ᒐ);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("reflect, called on a pointer", [GoFunc("main.func44")] () => { GoFrame ᒐ = default; try {
+        new("reflect, called on a pointer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func44")] () => { GoFrame ᒐ = default; try {
             var f = byNameʗ3(rʗ3.OrTypedNil(), "ClosePtr")._ᶠ<Action>();
             var fʗ13 = f;
             defer(fʗ13, ref ᒐ, recovers: true);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("reflect, recovers", [GoFunc("main.func45")] () => { GoFrame ᒐ = default; try {
+        new("reflect, recovers", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func45")] () => { GoFrame ᒐ = default; try {
             var f = byNameʗ4(rʗ4.Value, "Catch")._ᶠ<Action>();
             var fʗ14 = f;
             defer(fʗ14, ref ᒐ, recovers: true);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("reflect, recovers with a result", [GoFunc("main.func46")] () => { GoFrame ᒐ = default; try {
+        new("reflect, recovers with a result", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func46")] () => { GoFrame ᒐ = default; try {
             var f = byNameʗ5(rʗ5.OrTypedNil(), "CatchAs")._ᶠ<Func<nint, bool>>();
             var fʗ15 = f;
             defer(fʗ15, (nint)3, ref ᒐ, recovers: true);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("reflect, recovers, another package's", [GoFunc("main.func47")] () => { GoFrame ᒐ = default; try {
+        new("reflect, recovers, another package's", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func47")] () => { GoFrame ᒐ = default; try {
             var f = byNameʗ6(gʗ14.OrTypedNil(), "CloseAs")._ᶠ<Func<nint, error>>();
             var fʗ16 = f;
             defer(fʗ16, (nint)3, ref ᒐ);
@@ -531,95 +532,95 @@ internal static void main() {
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
 
-        new("variadic, called", [GoFunc("main.func49")] () => { GoFrame ᒐ = default; try {
+        new("variadic, called", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func49")] () => { GoFrame ᒐ = default; try {
             Actionꓸꓸꓸ<Action> f = closeAll;
             defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1), f, rec, ref ᒐ);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("variadic, helper", [GoFunc("main.func50")] () => { GoFrame ᒐ = default; try {
+        new("variadic, helper", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func50")] () => { GoFrame ᒐ = default; try {
             Actionꓸꓸꓸ<nint> f = helpAll;
             defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1), f, 1, ref ᒐ, recovers: true);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("variadic, recovers", [GoFunc("main.func51")] () => { GoFrame ᒐ = default; try {
+        new("variadic, recovers", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func51")] () => { GoFrame ᒐ = default; try {
             Actionꓸꓸꓸ<nint> f = recAll;
             defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2), f, 1, 2, ref ᒐ, recovers: true);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("variadic, of a defined type", [GoFunc("main.func52")] () => { GoFrame ᒐ = default; try {
+        new("variadic, of a defined type", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func52")] () => { GoFrame ᒐ = default; try {
             variadic f = recAll;
             defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1), f, 1, ref ᒐ, recovers: true);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
-        new("variadic, helper of a defined type", [GoFunc("main.func53")] () => { GoFrame ᒐ = default; try {
+        new("variadic, helper of a defined type", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func53")] () => { GoFrame ᒐ = default; try {
             variadic f = helpAll;
             defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1), f, 1, ref ᒐ, recovers: true);
             throw panic((nint)1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }),
 
-        new("handed", [GoFunc("main.func54")] () => {
+        new("handed", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func54")] () => {
             lib.Defer(rec);
         }),
-        new("handed, argument", [GoFunc("main.func55")] () => {
+        new("handed, argument", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func55")] () => {
             lib.DeferArg(recAs, "a");
         }),
-        new("handed, result", [GoFunc("main.func56")] () => {
+        new("handed, result", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func56")] () => {
             lib.DeferRet(recRet);
         }),
-        new("handed, variadic", [GoFunc("main.func57")] () => {
+        new("handed, variadic", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func57")] () => {
             lib.DeferAll(recAll);
         }),
-        new("handed, generic", [GoFunc("main.func58")] () => {
+        new("handed, generic", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func58")] () => {
             lib.DeferOf<nint>(recOf<nint>, 4);
         }),
-        new("handed, defer recover", [GoFunc("main.func59")] () => {
+        new("handed, defer recover", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func59")] () => {
             lib.Defer(recLater);
         }),
-        new("handed, field", [GoFunc("main.func60")] () => {
+        new("handed, field", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func60")] () => {
             new lib.Hooks(Done: rec).Run();
         }),
-        new("handed, method value", [GoFunc("main.func61")] () => {
+        new("handed, method value", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func61")] () => {
             var recvʗ2 = ~rʗ8;
             lib.Defer([GoWrapper("res.clean-fm")] () => recvʗ2.clean());
         }),
-        new("handed, method expression", [GoFunc("main.func62")] () => {
+        new("handed, method expression", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func62")] () => {
             lib.DeferOf<res>(((Action<res>)(main_package.clean)), rʗ9.Value);
         }),
-        new("handed, interface", [GoFunc("main.func63")] () => {
+        new("handed, interface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func63")] () => {
             lib.DeferDo(new resжDoer(rʗ10));
         }),
-        new("handed, promoted", [GoFunc("main.func64")] () => {
+        new("handed, promoted", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func64")] () => {
             lib.DeferDo(new outer(rʗ11));
         }),
-        new("handed, interface's method value", [GoFunc("main.func65")] () => {
+        new("handed, interface's method value", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func65")] () => {
             lib.DeferDoValue(new resжDoer(rʗ12));
         }),
-        new("handed, helper", [GoFunc("main.func66")] () => {
+        new("handed, helper", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func66")] () => {
             lib.Defer(help);
         }),
-        new("handed, helper with an argument", [GoFunc("main.func67")] () => {
+        new("handed, helper with an argument", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func67")] () => {
             lib.DeferArg(helpAs, "b");
         }),
-        new("handed, helper with a result", [GoFunc("main.func68")] () => {
+        new("handed, helper with a result", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func68")] () => {
             lib.DeferRet(helpRet);
         }),
-        new("handed, variadic helper", [GoFunc("main.func69")] () => {
+        new("handed, variadic helper", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func69")] () => {
             lib.DeferAll(helpAll);
         }),
-        new("handed, method value that calls", [GoFunc("main.func70")] () => {
+        new("handed, method value that calls", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func70")] () => {
             var recvʗ3 = ~rʗ13;
             lib.Defer([GoWrapper("res.calls-fm")] () => recvʗ3.calls());
         }),
-        new("handed, interface that calls", [GoFunc("main.func71")] () => {
+        new("handed, interface that calls", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func71")] () => {
             lib.DeferDo(new doFuncᴠDoer(new doFunc(rec)));
         }),
-        new("handed, called", [GoFunc("main.func72")] () => {
+        new("handed, called", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func72")] () => {
             lib.DeferLit(rec);
         }),
         new("handed, called by a helper", [GoFunc("main.func73")] () => {
             lib.DeferHelp(new resжDoer(rʗ14));
         }),
-        new("handed, sync.OnceFunc", [GoFunc("main.func74")] () => {
+        new("handed, sync.OnceFunc", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func74")] () => {
             lib.Defer(Δsync.OnceFunc(rec));
         })
     }.slice();

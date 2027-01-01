@@ -83,7 +83,7 @@ partial struct switches {
     internal bool async, generator;
 }
 
-internal static @string lower(ref bool isAsync, ж<bool> ᏑisGenerator, ж<bool> Ꮡprefer) {
+internal static partial @string lower(ref bool isAsync, ж<bool> ᏑisGenerator, ж<bool> Ꮡprefer) {
     ref var isGenerator = ref ᏑisGenerator.DerefOrNull();
     ref var prefer = ref Ꮡprefer.DerefOrNull();
 

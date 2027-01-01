@@ -71,7 +71,7 @@ internal static partial void run() { GoFrame ᒐ = default; try {
     ᐸꟷ(done);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void param(ж<lib.Say> Ꮡs, lib.Say h, ж<lib.D> d) { GoFrame ᒐ = default; try {
+internal static partial void param(ж<lib.Say> Ꮡs, lib.Say h, ж<lib.D> d) { GoFrame ᒐ = default; try {
     ref var s = ref Ꮡs.DerefOrNull();
 
     defer(Ꮡ(builtin.nonnilEmbed(Ꮡs.Value, "closer")).Say, (@string)"p", ref ᒐ);
@@ -83,7 +83,7 @@ internal static void param(ж<lib.Say> Ꮡs, lib.Say h, ж<lib.D> d) { GoFrame �
     fmt.Println(f("1"), g("2"), s.Say("3"), h.Say("4"));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void @try(@string n, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string n, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         fmt.Println(n, recover());
     }, ref ᒐ);

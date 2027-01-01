@@ -35,14 +35,14 @@ internal static @string name(this tag _) { return "tag"; }
 internal static @string Error(this tag _) { return "tag"; }
 internal static @string String(this tag _) { return "tag"; }
 
-internal static void panicText(Action f) { GoFrame ᒐ = default; try {
+internal static partial void panicText(Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("panicText.func1")] () => {
         fmt.Println(recover());
     }, ref ᒐ);
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void main() {
+internal static partial void main() {
     any i = new Compressor([GoFunc("main.func1")] (nint w) => w * 2);
     var c = lookup(i);
     fmt.Println(c(21));

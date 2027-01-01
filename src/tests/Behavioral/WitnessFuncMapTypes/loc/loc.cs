@@ -24,7 +24,7 @@ internal static partial (store.Backend, error) Create⁔<T, TΔBackend>(/*this*/
     return (((any)(ᴛ1).OrTypedNilOf())?._<store.Backend>(), ᴛ2);
 }
 
-internal static @string Describe⁔<T, TΔBackend>(/*this*/ ref factory<T, TΔBackend> f)
+internal static partial @string Describe⁔<T, TΔBackend>(/*this*/ ref factory<T, TΔBackend> f)
     where TΔBackend : struct, storeꓸBackendΔshape<T>
 {
     var (t, err) = f.create();
@@ -71,7 +71,7 @@ partial struct Held<S, SΔSurface>
     public S Surface;
 }
 
-internal static (nint sum, @string tag) Walk⁔<S, SΔSurface>(/*this*/ Held<S, SΔSurface> h)
+internal static partial (nint sum, @string tag) Walk⁔<S, SΔSurface>(/*this*/ Held<S, SΔSurface> h)
     where SΔSurface : struct, storeꓸSurfaceΔshape<S>
 {
     nint sum = default;

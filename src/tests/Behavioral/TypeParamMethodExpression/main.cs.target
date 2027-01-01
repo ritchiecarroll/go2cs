@@ -35,7 +35,7 @@ partial struct Box {
 
 public static nint Size(this Box b, nint scale) { return b.w * scale; }
 
-public static slice<@string> Names<T, TΔStringer>(slice<T> xs)
+public static partial slice<@string> Names<T, TΔStringer>(slice<T> xs)
     where TΔStringer : struct, StringerΔshape<T>
 {
     var f = ((Func<T, @string>)((p0) => TΔStringer.String(p0)));
@@ -50,7 +50,7 @@ public static @string Apply<T>(T x)
     where T : fmt.Stringer
 { return ((Func<T, @string>)((p0) => p0.String()))(x); }
 
-public static nint Total<T>(slice<T> xs, nint scale)
+public static partial nint Total<T>(slice<T> xs, nint scale)
     where T : Sizer
 {
     var size = ((Func<T, nint, nint>)((p0, p1) => p0.Size(p1)));
@@ -67,7 +67,7 @@ partial struct Bag<T, TΔStringer>
     internal slice<T> xs;
 }
 
-internal static slice<@string> Names⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
+internal static partial slice<@string> Names⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
     where TΔStringer : struct, StringerΔshape<T>
 {
     var f = ((Func<T, @string>)((p0) => TΔStringer.String(p0)));

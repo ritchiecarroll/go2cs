@@ -44,7 +44,7 @@ internal static valued mkv() { return new valued(new mid(Ꮡ(new under(new node(
 
 internal static one mk() { return new one(Ꮡ(new node("a"))); }
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     fmt.Println(mk().node.kind());
     var m = new map<@string, one>{["a"] = mk()};
     fmt.Println(m["a"].node.kind());

@@ -65,7 +65,7 @@ partial struct below {
 // below a struct embed of below; the struct or a shallower embed supplies its other methods.
 [global::go.GoPromoted(Depth = 3)] internal static (nint, error) Read(this below recvᴛ, slice<byte> p) => recvᴛ.ΔReadWriter.Read(p);
 
-internal static void aliased() {
+internal static partial void aliased() {
     [GoFunc("aliased.func1")] alias near() => new alias(ΔReadWriter: new bytes_BufferжReadWriter(bytes.NewBufferString("near near")));
     [GoFunc("aliased.func2")] deeper deep() => new deeper(new noop.Other(ReadWriter: new bytes_BufferжReadWriter(bytes.NewBufferString("deep deep"))));
     ref var n = ref heap<alias>(near(), out var Ꮡn);

@@ -81,7 +81,7 @@ internal static void add(this watchSet w, /*<-*/channel<EmptyStruct> c) {
     }
 }
 
-internal static void directionalKeys() {
+internal static partial void directionalKeys() {
     var w = new watchSet(new map</*<-*/channel<EmptyStruct>, EmptyStruct>{});
     var c = new channel<EmptyStruct>(0);
     w.add(c.AsRecvOnly());

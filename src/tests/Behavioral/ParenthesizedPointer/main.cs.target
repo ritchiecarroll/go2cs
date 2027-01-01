@@ -107,7 +107,7 @@ internal static partial @string composite(ж<box> p) {
     return fmt.Sprint(h.i.Name(), " ", k.i.Name(), " ", t[0].Name(), " ", m[p].Name());
 }
 
-internal static @string others(ж<box> Ꮡp, ж<box> q, named n) {
+internal static partial @string others(ж<box> Ꮡp, ж<box> q, named n) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     var ch = new channel<namer>(1);

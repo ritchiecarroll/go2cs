@@ -1,6 +1,7 @@
 namespace go.ErrorConstraintEmbedAndClosure;
 
 using errors = errors_package;
+using System.Runtime.CompilerServices;
 
 partial class lib_package {
 
@@ -14,7 +15,7 @@ internal static void Add⁔<E, EΔerror>(/*this*/ ref Errs<E, EΔerror> e, E v)
     where EΔerror : struct, errorΔshape<E>
 { e.list = append(e.list, v.ΔCopy()); }
 
-internal static @string Texts⁔<E, EΔerror>(/*this*/ ref Errs<E, EΔerror> e)
+internal static partial @string Texts⁔<E, EΔerror>(/*this*/ ref Errs<E, EΔerror> e)
     where EΔerror : struct, errorΔshape<E>
 {
     @string s = "";
@@ -40,7 +41,7 @@ public partial interface failure :
 {
 }
 
-public static bool In<E>(Func<E> f, any x) {
+public static partial bool In<E>(Func<E> f, any x) {
     [GoFunc("In[...].func1")] bool t() {
         var (_, ok) = x._<E>(ᐧ);
         return ok;
@@ -58,11 +59,11 @@ public static (E, bool) Named<E>(Func<E> f, any x) {
     return (e.ΔCopy(), ok);
 }
 
-public static @string Deep<E, EΔerror>(Func<E> f, any x)
+public static partial @string Deep<E, EΔerror>(Func<E> f, any x)
     where EΔerror : struct, errorΔshape<E>
 {
-    return func([GoFunc("Deep[...].func1")] @string () => {
-        return func([GoFunc("Deep[...].func1.1")] @string () => {
+    return func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("Deep[...].func1")] @string () => {
+        return func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("Deep[...].func1.1")] @string () => {
             switch (x.type()) {
             case {} Δv when Δv._<E>(out var v): {
                 v = v.ΔCopy();

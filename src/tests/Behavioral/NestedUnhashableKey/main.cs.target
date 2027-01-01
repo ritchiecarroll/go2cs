@@ -22,7 +22,7 @@ internal partial interface try_type /*dyn*/ {
     void RuntimeError();
 }
 
-internal static void @try(@string what, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string what, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             var (_, isRuntime) = r._<try_type>(ᐧ);

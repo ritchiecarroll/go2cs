@@ -187,7 +187,7 @@ internal static (nint, nint) lretPair() {
     return (evalᴛ1, lf(ᴛ13, ᴛ14));
 }
 
-internal static void printLeftCalls() {
+internal static partial void printLeftCalls() {
     lflush("left package level");
     fmt.Println(lpv, lpv2, lpr, lpp);
 

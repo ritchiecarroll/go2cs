@@ -13,7 +13,7 @@ partial struct W {
 
 internal static @inꓸB f(@inꓸA a) { return new @inꓸB(Y: a.X + 1); }
 
-internal static void main() {
+internal static partial void main() {
     ref var a = ref heap<@inꓸA>(new @inꓸA(X: 3, S: ["s"]), out var Ꮡa);
     var w = new W(@in.Of(f(a)), @in.Mk());
     ж<@inꓸA> p = Ꮡa;

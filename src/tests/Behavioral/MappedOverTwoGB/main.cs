@@ -16,7 +16,7 @@ internal static UntypedInt size => /* 5 << 30 */ 5368709120;
 
 partial struct mapping /*[]byte*/;
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panics:", r);

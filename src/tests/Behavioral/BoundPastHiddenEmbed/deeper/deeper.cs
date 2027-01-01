@@ -2,6 +2,7 @@ namespace go.BoundPastHiddenEmbed;
 
 using fmt = fmt_package;
 using lib = go.BoundPastHiddenEmbed.deeper.lib_package;
+using System.Runtime.CompilerServices;
 using go.BoundPastHiddenEmbed.deeper;
 
 partial class deeper_package {
@@ -32,7 +33,7 @@ internal static Func<@string> pkgRead = [GoWrapper("counter.Read-fm", "BoundPast
 internal static ж<lib.Two> recvᴛ2ʗ = Ꮡ(builtin.boundEmbed(pkg, "mid"));
 internal static Func<nint, nint> pkgInc = recvᴛ2ʗ.Inc;
 
-internal static void two() { GoFrame ᒐ = default; try {
+internal static partial void two() { GoFrame ᒐ = default; try {
     var t = new h(lib.NewTwo(1));
     var recvʗ1 = builtin.boundEmbed(t.Two, "mid", "counter");
     var recvʗ2 = Ꮡ(builtin.boundEmbed(t.Two, "mid"));
@@ -52,7 +53,7 @@ internal static void two() { GoFrame ᒐ = default; try {
     defer(Ꮡ(builtin.boundEmbed(pʗ1.Value, "mid")).Inc, (nint)1, ref ᒐ);
     var pʗ2 = p;
     var recvʗ4 = builtin.boundEmbed(p.Value, "mid", "counter");
-    defer([GoFunc("two.func1")] (Func<@string> s) => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("two.func1")] (Func<@string> s) => {
         fmt.Println("deferred", s(), pʗ2.Read());
     }, [GoWrapper("counter.Read-fm", "BoundPastHiddenEmbed/deeper/lib")] () => recvʗ4.Read(), ref ᒐ);
     p.Inc(3);
@@ -86,7 +87,7 @@ internal static partial void mixed() { GoFrame ᒐ = default; try {
     var c = new channel<nint>(0);
     var cʗ1 = c;
     var recvʗ4 = Ꮡ(builtin.nonnilEmbed(m.Mixed.Value, "wrap", "low", "counter")).nilcheck();
-    goǃ([GoFunc("mixed.func3")] (Func<nint, nint> f) => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("mixed.func3")] (Func<nint, nint> f) => {
         cʗ1.ᐸꟷ(f(1));
     }, recvʗ4.Inc);
     fmt.Println(ᐸꟷ(c));
@@ -94,7 +95,7 @@ internal static partial void mixed() { GoFrame ᒐ = default; try {
 
 internal static partial @string call(Func<@string> f) { return f(); }
 
-internal static void named() { GoFrame ᒐ = default; try {
+internal static partial void named() { GoFrame ᒐ = default; try {
     ref var n = ref heap<hn>(new hn(lib.NewNamed("a")), out var Ꮡn);
     var f = builtin.boundEmbed(n.Named, "holder", "Namer").Name;
     var g = builtin.boundEmbed(n.Named, "holder2", "hidden").Hid;
@@ -138,7 +139,7 @@ internal static partial void box() {
     fmt.Println(get(), x.Box.Value.Get());
 }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         fmt.Println(name, recover());
     }, ref ᒐ);
@@ -165,7 +166,7 @@ internal static void nils() {
         var f = [GoWrapper("counter.Read-fm", "BoundPastHiddenEmbed/deeper/lib")] () => recvʗ3.Read();
         _ = f;
     });
-    @try("zero mixed inc", [GoFunc("nils.func4")] () => {
+    @try("zero mixed inc", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("nils.func4")] () => {
         lib.Mixed m = new(nil);
         var recvʗ4 = Ꮡ(builtin.nonnilEmbed(m, "wrap", "low", "counter")).nilcheck();
         var f = recvʗ4.Inc;
@@ -177,7 +178,7 @@ internal static void nils() {
         var f = builtin.nonnil(builtin.boundEmbed(n, "holder", "Namer")).Name;
         _ = f;
     });
-    @try("zero box", [GoFunc("nils.func6")] () => {
+    @try("zero box", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("nils.func6")] () => {
         var b = Ꮡ(new lib.Box<nint>());
         var recvʗ5 = Ꮡ(b.Value);
         

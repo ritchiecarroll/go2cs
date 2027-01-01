@@ -16,7 +16,7 @@ partial struct nkBox {
     internal any v;
 }
 
-internal static void nkTry(@string what, Action f) { GoFrame ᒐ = default; try {
+internal static partial void nkTry(@string what, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("nkTry.func1")] () => {
         fmt.Println(what + ":", recover());
     }, ref ᒐ);

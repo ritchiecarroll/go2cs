@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -31,7 +32,7 @@ internal static @string inspect(any n) {
     }}
 }
 
-internal static (@string, @string) classifyVia(any v) {
+internal static partial (@string, @string) classifyVia(any v) {
     [GoFunc("classifyVia.func1")] any unwrap(any vΔ1) {
         var (p, ok) = vΔ1._<ж<node>>(ᐧ); if (ok) {
             return p.inner;
@@ -40,7 +41,7 @@ internal static (@string, @string) classifyVia(any v) {
     }
 
     var unwrapʗ1 = unwrap;
-    [GoFunc("classifyVia.func2")] @string pick(any vΔ2) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("classifyVia.func2")] @string pick(any vΔ2) {
         var switchᴛ1 = unwrapʗ1(vΔ2);
         switch (switchᴛ1.type()) {
         case nint vΔ3: {

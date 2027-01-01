@@ -43,7 +43,7 @@ partial struct Pool<T, TΔSystem>
 internal static void Add⁔<T, TΔSystem>(/*this*/ ref Pool<T, TΔSystem> p, T item)
     where TΔSystem : struct, SystemΔshape<T>
 { p.items = append(p.items, item.ΔCopy()); }
-internal static slice<@string> /*names*/ Names⁔<T, TΔSystem>(/*this*/ ref Pool<T, TΔSystem> p)
+internal static partial slice<@string> /*names*/ Names⁔<T, TΔSystem>(/*this*/ ref Pool<T, TΔSystem> p)
     where TΔSystem : struct, SystemΔshape<T>
 {
     slice<@string> names = default;

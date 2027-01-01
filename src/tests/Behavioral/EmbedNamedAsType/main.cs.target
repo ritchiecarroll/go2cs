@@ -46,7 +46,7 @@ partial struct Holder {
     public ж<Header> Ptr;
 }
 
-internal static void initInline(ж<Inline> Ꮡh) { GoFrame ᒐ = default; try {
+internal static partial void initInline(ж<Inline> Ꮡh) { GoFrame ᒐ = default; try {
     ref var h = ref Ꮡh.DerefOrNull();
 
     Ꮡh.of(Inline.ᏑHeader).of(mid.Header.ᏑΔHeader).Set("a", "1");
@@ -88,7 +88,7 @@ partial interface setter {
     nint Len();
 }
 
-internal static void main() {
+internal static partial void main() {
     var i = Ꮡ(new Inline());
     initInline(i);
     fmt.Println(i.Value.Header.ΔHeader.All(), i.of(Inline.ᏑHeader).Text());

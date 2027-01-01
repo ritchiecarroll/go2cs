@@ -150,7 +150,7 @@ internal partial struct main_local /*dyn*/ {
 // below a struct embed of main_local; the struct or a shallower embed supplies its other methods.
 [global::go.GoPromoted(Depth = 2)] internal static @string Speak(this main_local recvᴛ) => recvᴛ.Speaker.Speak();
 
-internal static void main() {
+internal static partial void main() {
     ref var w = ref heap<lib.Wrap>(new lib.Wrap(Speaker: new lib_SayᴠSpeaker(new lib.Say(S: "w"))), out var Ꮡw);
     ref var h = ref heap<lib.Hid>(lib.NewHid("h"), out var Ꮡh);
     ref var a = ref heap<A>(new A(Wrap: w), out var Ꮡa);

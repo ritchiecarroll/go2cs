@@ -10,7 +10,7 @@ internal static void setViaDefer(ж<nint> p) { GoFrame ᒐ = default; try {
     }, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void bumpInClosure(ж<nint> p) {
+internal static partial void bumpInClosure(ж<nint> p) {
     [GoFunc("bumpInClosure.func1")] void add() {
         p.Value = p.Value + 1;
     }

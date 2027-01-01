@@ -120,7 +120,7 @@ internal static partial (T, @string) inside<T>(T v) {
     return (o.Get(), n.Name());
 }
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     ref var m = ref heap<middle<nint>>(new middle<nint>(@base: new @base<nint>(Getter: new cellжGetter<nint>(Ꮡ(new cell<nint>(1))), Namer: new tag("m"))), out var Ꮡm);
     ref var o = ref heap<outer<nint>>(new outer<nint>(middle: m), out var Ꮡo);
     fmt.Println(m.Get(), o.Get(), m.Name(), o.Name());

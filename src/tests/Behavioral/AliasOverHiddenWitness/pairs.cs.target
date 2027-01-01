@@ -35,7 +35,7 @@ internal static partial T parse<T, PTΔsetter>(@string s)
     return t.ΔCopy();
 }
 
-internal static @string each<T, TΔshower>(params variadic<T> xsʗp)
+internal static partial @string each<T, TΔshower>(params variadic<T> xsʗp)
     where TΔshower : struct, showerΔshape<T>
 {
     var xs = xsʗp.sslice();

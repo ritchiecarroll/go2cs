@@ -21,7 +21,7 @@ partial struct holder {
 internal static nint First(this ref holder h) { return h.attrs.kind; }
 
 internal static Func<nint> viaParam(ж<holder> h) {
-    return [GoFunc("viaParam.func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("viaParam.func1")] () => {
         var recvʗ1 = h.Value.attrs;
         var f = () => recvʗ1.Kind();
         return f();
@@ -29,7 +29,7 @@ internal static Func<nint> viaParam(ж<holder> h) {
 }
 
 internal static Func<nint> valueThroughField(ж<holder> h) {
-    return [GoFunc("valueThroughField.func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("valueThroughField.func1")] () => {
         var recvʗ1 = ~h.Value.attrs;
         var f = [GoWrapper("node.Val-fm")] () => recvʗ1.Val();
         return f();
@@ -37,7 +37,7 @@ internal static Func<nint> valueThroughField(ж<holder> h) {
 }
 
 internal static Func<nint> valueOnParam(ж<node> n) {
-    return [GoFunc("valueOnParam.func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("valueOnParam.func1")] () => {
         var recvʗ1 = n.Value;
         var f = [GoWrapper("node.Val-fm")] () => recvʗ1.Val();
         return f();
@@ -45,7 +45,7 @@ internal static Func<nint> valueOnParam(ж<node> n) {
 }
 
 internal static Func<nint> viaReceiver(this ж<holder> Ꮡh) {
-    return [GoFunc("(*holder).viaReceiver.func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*holder).viaReceiver.func1")] () => {
         var recvʗ1 = Ꮡh.Value.attrs;
         var f = () => recvʗ1.Kind();
         return f();
@@ -53,8 +53,8 @@ internal static Func<nint> viaReceiver(this ж<holder> Ꮡh) {
 }
 
 internal static Func<nint> nested(ж<holder> h) {
-    return [GoFunc("nested.func1")] () => {
-        [GoFunc("nested.func1.1")] nint g() {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("nested.func1")] () => {
+        [MethodImpl(MethodImplOptions.NoInlining), GoFunc("nested.func1.1")] nint g() {
             var recvʗ1 = ~h.Value.attrs;
             var f = [GoWrapper("node.Val-fm")] () => recvʗ1.Val();
             return f();
@@ -64,7 +64,7 @@ internal static Func<nint> nested(ж<holder> h) {
 }
 
 internal static Func<nint> writeAfter(ж<holder> h) {
-    return [GoFunc("writeAfter.func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("writeAfter.func1")] () => {
         var recvʗ1 = ~h.Value.attrs;
         var f = [GoWrapper("node.Val-fm")] () => recvʗ1.Val();
         h.Value.attrs.kind = 99;
@@ -76,7 +76,7 @@ internal static Func<nint> boxedLocal() {
     ref var n = ref heap<node>(new node(kind: 5), out var Ꮡn);
     var p = Ꮡn;
     var pʗ1 = p;
-    return [GoFunc("boxedLocal.func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("boxedLocal.func1")] () => {
         var nʗ1 = Ꮡn.Value;
         var recvʗ1 = Ꮡn.Value;
         
@@ -87,14 +87,14 @@ internal static Func<nint> boxedLocal() {
 }
 
 internal static Func<nint> fieldAddress(ж<holder> h) {
-    return [GoFunc("fieldAddress.func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("fieldAddress.func1")] () => {
         var f = h.Ꮡinner.Kind;
         return f();
     };
 }
 
 internal static Func<nint> paramMethod(ж<holder> h) {
-    return [GoFunc("paramMethod.func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("paramMethod.func1")] () => {
         var f = () => h.First();
         return f();
     };

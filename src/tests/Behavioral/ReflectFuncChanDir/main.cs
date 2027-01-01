@@ -34,7 +34,7 @@ internal static /*<-*/channel<bool> mixed(nint a, channel/*<-*/<nint> c) { retur
 
 internal static void nestedDir(channel/*<-*/</*<-*/channel<nint>> c) { }
 
-internal static void main() {
+internal static partial void main() {
     Func<time.Duration, /*<-*/channel<time.Time>> after = time.After;
     fmt.Println("func value:", reflect.TypeOf(global::go.golib.DeclaredType.Of<Func<time.Duration, /*<-*/channel<time.Time>>>(after, typeof(Func<time.Duration, global::go.golib.RecvChanᴅ<time.Time>>))), reflect.TypeOf(global::go.golib.DeclaredType.Of<Func<time.Duration, /*<-*/channel<time.Time>>>(after, typeof(Func<time.Duration, global::go.golib.RecvChanᴅ<time.Time>>))).Out(0).ChanDir());
 

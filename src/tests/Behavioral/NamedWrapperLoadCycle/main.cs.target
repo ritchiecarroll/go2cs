@@ -162,7 +162,7 @@ internal static void printing() {
     fmt.Println("json back:", back.Name, evalᴛ1, back.Kids[0].Kids[1].Name, err, evalᴛ3);
 }
 
-internal static void channels() {
+internal static partial void channels() {
     ref var j = ref heap<Job>(new Job(id: 1, next: new Queue(2)), out var Ꮡj);
     j.next.ᐸꟷ(new Job(id: 2));
     j.next.ᐸꟷ(j);

@@ -51,7 +51,7 @@ internal static @string kind(any v) {
     return "other";
 }
 
-internal static void main() {
+internal static partial void main() {
     var maxFn = [GoFunc("main.func1")] rune (rune _) => maxRune;
     fmt.Println(apply(maxFn, 'a'));
 

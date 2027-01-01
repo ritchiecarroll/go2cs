@@ -24,7 +24,7 @@ internal static flags some() { return GoReflect.WithElemKeyDims(slice<map<array<
 
 internal static nint number(slice<map<array<nint>, bool>> xs) { return len(xs); }
 
-internal static @string keyLen(any v) {
+internal static partial @string keyLen(any v) {
     var t = reflect.TypeOf(v);
     while (t.Kind() != reflect.Map) {
         t = t.Elem();

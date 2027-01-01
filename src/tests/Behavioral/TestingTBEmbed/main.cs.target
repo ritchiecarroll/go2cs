@@ -521,7 +521,7 @@ internal partial struct main_v /*dyn*/ {
     /*embed*/ public testing_package.TB TB;
 }
 
-internal static void main() {
+internal static partial void main() {
     var f = Ꮡ(new fake());
     check(new fakeжTB(f), true, "first");
     check(new fakeжTB(f), false, "second");

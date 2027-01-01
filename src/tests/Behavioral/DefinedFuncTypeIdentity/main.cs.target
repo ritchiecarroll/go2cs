@@ -49,7 +49,7 @@ partial struct stringer {
 
 internal static (nint, F) pairF() { return (1, [GoFunc("pairF.func1")] (@string _) => default); }
 
-internal static @string /*out*/ deferF(F f) { @string @out = default; GoFrame ᒐ = default; try {
+internal static partial @string /*out*/ deferF(F f) { @string @out = default; GoFrame ᒐ = default; try {
     defer((f is {} fnᴛ1 ? new Func<@string, error>(fnᴛ1) : null), (@string)"deferred", ref ᒐ);
     @out = "deferred call";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return @out; }
@@ -65,7 +65,7 @@ internal delegate nint handler(ж<node> _Δp0, nint _Δp1);
 
 internal static error check(this stringer s, @string _) { return default; }
 
-internal static void main() {
+internal static partial void main() {
     F f = [GoFunc("main.func1")] (@string _Δp0) => default;
     var plain = [GoFunc("main.func2")] error (@string _Δp0) => default;
 

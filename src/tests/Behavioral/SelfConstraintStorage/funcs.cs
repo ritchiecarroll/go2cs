@@ -47,7 +47,7 @@ internal static Func<T> always<T>(T v) {
     return [GoFunc("always[...].func1")] () => v.ΔCopy();
 }
 
-internal static T /*low*/ lowest<T, TΔLesser>(params variadic<Func<T>> makersʗp)
+internal static partial T /*low*/ lowest<T, TΔLesser>(params variadic<Func<T>> makersʗp)
     where TΔLesser : struct, LesserΔshape<T, T>
 {
     T low = builtin.GoZero<T>();
@@ -71,7 +71,7 @@ internal static partial void lower<T, TΔLesser>(ж<T> p, T v)
     }
 }
 
-internal static void funcs() {
+internal static partial void funcs() {
     fmt.Println(madeBefore<ж<node>, nodeжLesserΔshape>([GoFunc("funcs.func1")] ж<node> () => numbered(1), numbered(2)), madeBefore<ж<node>, nodeжLesserΔshape>(seventh, numbered(2)));
     var before = madeBefore<ж<node>, nodeжLesserΔshape>;
     fmt.Println(before([GoFunc("funcs.func2")] () => numbered(3), numbered(2)), before(seventh, numbered(9)));

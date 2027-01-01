@@ -67,7 +67,7 @@ partial struct byAliasBelow {
 // below a struct embed of byAliasBelow; the struct or a shallower embed supplies its other methods.
 [global::go.GoPromoted(Depth = 2)] internal static @string Tell(this byAliasBelow recvᴛ) => recvᴛ.Teller.Tell();
 
-internal static void twoNames() {
+internal static partial void twoNames() {
     ref var near = ref heap<lib.Told>(new lib.Told(Teller: new lib.Voice(Text: "near", N: 1), K: 2), out var Ꮡnear);
     var far = new toldBelow(new lib.Told(Teller: new lib.Voice(Text: "far", N: 3), K: 4));
 

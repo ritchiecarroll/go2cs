@@ -17,7 +17,7 @@ partial struct Pair<K, V> {
 
 public delegate @string Func<T>(T _);
 
-internal static @string kind(any v) {
+internal static partial @string kind(any v) {
     switch (v.type()) {
     case Set<any> x: {
         return fmt.Sprint("set of any ", x.Len());

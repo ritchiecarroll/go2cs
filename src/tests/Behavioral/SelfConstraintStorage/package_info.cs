@@ -72,7 +72,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("main.go", "main.cs", "AAQYgoKCgoI=")]
 [assembly: GoPositionMap("slices.go", "slices.cs", "6qKCooKmpqKCgsqUgoK60qKCpsqUgoKCgoKCgoCSgoKC", "52-52:1")]
 [assembly: GoPositionMap("storage.go", "storage.cs", "AA4SoAAJDsKClKaQ2JCUgoKCgoKCgoKygoKkgoKCgoKCgoKSgoI=")]
-[assembly: GoPositionMap("trees.go", "trees.cs", "ABom0oKUpLS0ppCUooC2wgAPFqCU0oKUgpSCpqAABxCCgICAgoKQ6qDolIKCspSAgICAgoKCkIKCgoKClIKCgoCAgICCgpCC", "35-35:1;72-74:1;90-93:1;103-105:2")]
+[assembly: GoPositionMap("trees.go", "trees.cs", "ABsm0oKUpLS0ppCUooC2wgAPFqCU0oKUgpSCpqAABxCCgICAgoKQ6qDolIKCspSAgICAgoKCkIKCgoKClIKCgoCAgICCgpCC", "35-35:1;72-74:1;90-93:1;103-105:2")]
 // </GoSourcePositionMaps>
 
 namespace go;

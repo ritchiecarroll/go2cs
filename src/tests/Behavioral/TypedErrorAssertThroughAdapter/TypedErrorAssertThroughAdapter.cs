@@ -32,7 +32,7 @@ internal partial interface main_type /*dyn*/ {
     @string Error();
 }
 
-internal static void main() {
+internal static partial void main() {
     var err = pointerSourced();
     var p = err._<ж<myErr>>();
     p.code = 7;

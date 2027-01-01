@@ -25,7 +25,7 @@ partial struct stringer {
     /*embed*/ public go.BoundPastHiddenEmbed.flushed.lib_package.Get<@string> Get;
 }
 
-public static void Run() { GoFrame ᒐ = default; try {
+public static partial void Run() { GoFrame ᒐ = default; try {
     var f = lib.NewFlush();
     var (ᴛ1, ᴛ2) = f.Flush(1, 2);
     fmt.Println(ᴛ1, ᴛ2);

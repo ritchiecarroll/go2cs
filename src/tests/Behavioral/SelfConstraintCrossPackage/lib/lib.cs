@@ -17,7 +17,7 @@ partial struct Heap<T, TΔLesser>
     public slice<T> Items;
 }
 
-internal static void Push⁔<T, TΔLesser>(/*this*/ ref Heap<T, TΔLesser> h, T v)
+internal static partial void Push⁔<T, TΔLesser>(/*this*/ ref Heap<T, TΔLesser> h, T v)
     where TΔLesser : struct, LesserΔshape<T, T>
 {
     h.Items = append(h.Items, v.ΔCopy());
@@ -54,7 +54,7 @@ public static T MinOf<T, TΔLesser>(params variadic<T> sʗp)
     return m;
 }
 
-public static nint Sum<N, NΔTree>(N n)
+public static partial nint Sum<N, NΔTree>(N n)
     where NΔTree : struct, TreeΔshape<N, N>
 {
     n = n.ΔCopy();
@@ -75,7 +75,7 @@ internal static bool Less⁔<T>(/*this*/ ref Counted<T> c, T _) {
     return c.Calls > 1;
 }
 
-public static T Lowest<T, TΔLesser>(Func<T> next, Action<T> seen, nint n)
+public static partial T Lowest<T, TΔLesser>(Func<T> next, Action<T> seen, nint n)
     where TΔLesser : struct, LesserΔshape<T, T>
 {
     var low = next();

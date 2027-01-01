@@ -49,7 +49,7 @@ internal static @string describe(any v) {
 
 }
 
-internal static void main() {
+internal static partial void main() {
     var err = typedNilErr();
     fmt.Println("typed nil pointer in error != nil:", err != nil);
     fmt.Println("nil == typed nil pointer in error:", nil == err);

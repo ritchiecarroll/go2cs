@@ -39,7 +39,7 @@ internal static partial T twice<T, K, TΔPairing>(T x, K k)
     return TΔPairing.With(TΔPairing.With(x, k), k);
 }
 
-internal static T chain<K, T, TΔChained>(T x, params variadic<K> ksʗp)
+internal static partial T chain<K, T, TΔChained>(T x, params variadic<K> ksʗp)
     where TΔChained : struct, ChainedΔshape<T, T, K>
 {
     var ks = ksʗp.sslice();

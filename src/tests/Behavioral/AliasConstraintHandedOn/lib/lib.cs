@@ -48,7 +48,7 @@ public static partial T Get<T, H, HΔHolder>(slice<H> hs, Action f)
     return HΔHolder.Get(hs[len(hs) - 1]);
 }
 
-public static @string Join<S, SΔMessager>(slice<S> xs)
+public static partial @string Join<S, SΔMessager>(slice<S> xs)
     where SΔMessager : struct, MessagerΔshape<S>
 {
     slice<@string> ss = default;
@@ -58,7 +58,7 @@ public static @string Join<S, SΔMessager>(slice<S> xs)
     return strings.Join(ss, " ");
 }
 
-internal static @string /*r*/ texts<S, SΔMessager>(slice<S> xs)
+internal static partial @string /*r*/ texts<S, SΔMessager>(slice<S> xs)
     where SΔMessager : struct, MessagerΔshape<S>
 {
     @string r = default;
@@ -69,7 +69,7 @@ internal static @string /*r*/ texts<S, SΔMessager>(slice<S> xs)
     return r;
 }
 
-public static @string /*r*/ Names<S, SΔNamed>(slice<S> xs)
+public static partial @string /*r*/ Names<S, SΔNamed>(slice<S> xs)
     where SΔNamed : struct, NamedΔshape<S>
 {
     @string r = default;

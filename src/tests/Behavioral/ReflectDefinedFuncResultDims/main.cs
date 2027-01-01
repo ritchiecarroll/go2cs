@@ -110,12 +110,12 @@ internal partial struct locally_holder /*dyn*/ {
     internal locally_local f;
 }
 
-internal static void locally() {
+internal static partial void locally() {
     var f = new locally_local([GoFunc("locally.func1")] [return: GoSigDims("func()([3])")] (nint n) => array<nint>(3, [n]));
     fmt.Println(AreEqual(reflect.TypeOf(new locally_holder()).Field(0).Type, reflect.TypeOf((f).OrTypedNilFunc())), reflect.TypeOf((f).OrTypedNilFunc()), f(4));
 }
 
-internal static void main() {
+internal static partial void main() {
     hashFunc h = sha256.Sum256;
     ref var o = ref heap(new options(), out var Ꮡo);
     apply(Ꮡo, (h).OrTypedNilFunc(), "sum");

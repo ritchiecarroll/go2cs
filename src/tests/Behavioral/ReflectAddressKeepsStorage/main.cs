@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -10,7 +11,7 @@ partial struct pair {
     public nint A, B;
 }
 
-internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panic:", r);
@@ -40,7 +41,7 @@ internal static void main() {
         reflect.NewAt(f.Type(), (@unsafe.Pointer)f.UnsafeAddr()).Elem().SetInt(21);
         return fmt.Sprint(same, Ꮡx.Value);
     });
-    @try("unexported through its offset", [GoFunc("main.func2")] () => {
+    @try("unexported through its offset", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => {
         ref var x = ref heap<main_x>(new main_x(1, "b"), out var Ꮡx);
         var v = reflect.ValueOf(Ꮡx).Elem();
         var sf = v.Type().Field(1);

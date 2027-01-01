@@ -10,7 +10,7 @@ partial struct counter {
 
 internal static void addInt(ref nint x, nint d) { x += d; }
 
-internal static nint addInClosure(this ж<counter> Ꮡc, nint d) {
+internal static partial nint addInClosure(this ж<counter> Ꮡc, nint d) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     [GoFunc("(*counter).addInClosure.func1")] void apply() {
@@ -20,7 +20,7 @@ internal static nint addInClosure(this ж<counter> Ꮡc, nint d) {
     return c.n;
 }
 
-internal static nint addViaFieldPtr(this ж<counter> Ꮡc, nint d) {
+internal static partial nint addViaFieldPtr(this ж<counter> Ꮡc, nint d) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     [GoFunc("(*counter).addViaFieldPtr.func1")] void apply() {

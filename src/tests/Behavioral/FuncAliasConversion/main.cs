@@ -10,6 +10,7 @@ using fmt = fmt_package;
 using strings = strings_package;
 using lib = FuncAliasConversion.lib_package;
 using FuncAliasConversion;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸstring = variadic<@string>;
 
 partial class main_package {
@@ -21,7 +22,7 @@ public delegate (nint, error) MyP(nint _Δp0, params ꓸꓸꓸstring _ʗp);
 // type G[T any] = func(T) T
 public delegate nint MyG(nint _);
 
-internal static void main() {
+internal static partial void main() {
     var h = new MyH(strings.ToUpper);
     fmt.Println((h is {} fnᴛ1 ? new libꓸHandler(fnᴛ1) : null)("a"), (h is {} fnᴛ2 ? new Func<@string, @string>(fnᴛ2) : null)("b"), (h is {} fnᴛ3 ? new Own(fnᴛ3) : null)("c"), lib.Use((h is {} fnᴛ4 ? new libꓸHandler(fnᴛ4) : null)));
     var a = new MyA(strings.ToUpper);
@@ -66,7 +67,7 @@ internal static partial @string fromParam<F>(F f)
     where F : /* ~func(string) string */ global::System.Delegate
 { return global::go.golib.GoFuncConversion.As<libꓸHandler>(f)("p"); }
 
-internal static void others() { GoFrame ᒐ = default; try {
+internal static partial void others() { GoFrame ᒐ = default; try {
     var h = new MyH(strings.ToUpper);
     var evalᴛ1 = (h is {} fnᴛ1 ? new Again(fnᴛ1) : null)("a");
     var evalᴛ2 = (h is {} fnᴛ2 ? new AN(fnᴛ2) : null)("b");
@@ -75,7 +76,7 @@ internal static void others() { GoFrame ᒐ = default; try {
     fmt.Println(evalᴛ1, evalᴛ2, evalᴛ3, ((Again)([GoWrapper("MyH.Twice-fm")] (@string p1) => hʗ1.Twice(p1)))("t"), ((libꓸHandler)([GoFunc("others.func1")] (@string s) => s + "!"u8))("lit"));
     fmt.Println((h is {} fnᴛ3 ? new others_loc(fnᴛ3) : null)("l"), inGeneric([GoFunc("others.func2")] nint (nint i) => i * 2, 21), fromParam(h), fromParam<Func<@string, @string>>(strings.ToUpper));
     var hʗ2 = h;
-    func([GoFunc("others.func3")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("others.func3")] () => { GoFrame ᒐ = default; try {
         var hʗ3 = hʗ2;
         defer((hʗ3 is {} fnᴛ4 ? new libꓸHandler(fnᴛ4) : null), (@string)"deferred", ref ᒐ);
         (hʗ2 is {} fnᴛ5 ? new libꓸHandler(fnᴛ5) : null)("statement");

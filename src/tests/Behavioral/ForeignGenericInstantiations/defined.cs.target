@@ -46,7 +46,7 @@ partial interface getter {
     nint Add(nint _);
 }
 
-internal static (bool, nint) use<T>(ж<gdefined<T>> Ꮡg, T t) { GoFrame ᒐ = default; try {
+internal static partial (bool, nint) use<T>(ж<gdefined<T>> Ꮡg, T t) { GoFrame ᒐ = default; try {
     t = t.ΔCopy();
     ref var g = ref Ꮡg.DerefOrNull();
 
@@ -172,7 +172,7 @@ internal static partial nint total<E, TΔtotal_T>(nint n)
 private static readonly @string tagˢ = "tag"u8;
 private static readonly @string libˢ = "lib"u8;
 
-internal static void definedTypes() {
+internal static partial void definedTypes() {
     ref var g = ref heap(new gdefined<@string>(), out var Ꮡg);
     ref var h = ref heap(new gdefined<float64>(), out var Ꮡh);
     g.tag = "t";

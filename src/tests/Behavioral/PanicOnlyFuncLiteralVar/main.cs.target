@@ -4,7 +4,7 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static (any v, error err) call(Func<(any, error)> fn) { any v = default; error err = default; GoFrame ᒐ = default; try {
+internal static partial (any v, error err) call(Func<(any, error)> fn) { any v = default; error err = default; GoFrame ᒐ = default; try {
     defer([GoFunc("call.func1")] () => {
         var r = recover(); if (r != nil) {
             err = fmt.Errorf("recovered: %v"u8, r);

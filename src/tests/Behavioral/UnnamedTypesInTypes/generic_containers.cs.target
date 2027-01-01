@@ -85,7 +85,7 @@ internal partial struct locals_C<T> /*chan Gᴛ1<T>*/;
 
 [GoLocalName("F")] internal delegate embeds_Twoᴛ1<T> locals_F<T>(Gᴛ1<T> _);
 
-internal static void locals<T>(T v) {
+internal static partial void locals<T>(T v) {
     v = v.ΔCopy();
 
     locals_A<T> a = default;

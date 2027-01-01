@@ -11,7 +11,7 @@ partial struct stringer {
 
 internal static @string String(this stringer s) { return fmt.Sprint(s.n); }
 
-internal static @string /*msg*/ recovered(Action fn) { @string msg = default; GoFrame ᒐ = default; try {
+internal static partial @string /*msg*/ recovered(Action fn) { @string msg = default; GoFrame ᒐ = default; try {
     defer([GoFunc("recovered.func1")] () => {
         var r = recover(); if (r != nil) {
             msg = fmt.Sprint(r);
@@ -29,7 +29,7 @@ internal partial struct main_i /*dyn*/ {
     public int64 Q;
 }
 
-internal static void main() {
+internal static partial void main() {
     var intT = reflect.TypeOf((int64)0);
     var byteT = reflect.TypeOf((uint8)0);
     var strT = reflect.TypeOf("");

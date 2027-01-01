@@ -47,7 +47,7 @@ internal static partial nint total<T, S, SΔsizer>(this ref box<T, S, SΔsizer> 
     where SΔsizer : struct, sizerΔshape<S, T>
 { return SΔsizer.Size(b.s, b.v); }
 
-internal static nint /*n*/ measure<T, S>(S s, params variadic<T> vsʗp)
+internal static partial nint /*n*/ measure<T, S>(S s, params variadic<T> vsʗp)
     where S : sizer<T>
 {
     nint n = default;

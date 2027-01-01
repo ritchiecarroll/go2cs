@@ -25,7 +25,7 @@ internal partial interface main_d /*dyn*/ {
     nint Foo();
 }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(((main_type)(new v(1))).String());
 
     var (s, ok) = ((main_type)(new v(2)))._<fmt.Stringer>(ᐧ);
@@ -62,7 +62,7 @@ internal partial interface besideDefined_type /*dyn*/ {
     nint Sum();
 }
 
-internal static void besideDefined(total t) {
+internal static partial void besideDefined(total t) {
     adder a = t;
     fmt.Println(a.Sum(), ((besideDefined_type)(t)).Sum());
 

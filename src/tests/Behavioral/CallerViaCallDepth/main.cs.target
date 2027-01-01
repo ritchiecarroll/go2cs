@@ -7,6 +7,7 @@ using time = time_package;
 using logr = github.com.go_logr.logr_package;
 using kloglike = CallerViaCallDepth.kloglike_package;
 using CallerViaCallDepth;
+using System.Runtime.CompilerServices;
 using github.com.go_logr;
 using path;
 using ꓸꓸꓸany = variadic<any>;
@@ -61,7 +62,7 @@ internal static void logVerboseDepth(logr.Logger logger) {
     }
 }
 
-internal static void logBridge(logr.Logger logger, infoer b) {
+internal static partial void logBridge(logr.Logger logger, infoer b) {
     for (nint i = 0; i < 1; i++) {
         b.Info(logger, "bridge", "k", i);
     }
@@ -117,7 +118,7 @@ internal static void logLocate() {
     }
 }
 
-internal static void run(Action f) {
+internal static partial void run(Action f) {
     f();
     @string first = last;
     for (nint i = 0; i < 200; i++) {
@@ -146,7 +147,7 @@ internal static void main() {
     });
     var bʗ1 = b;
     var loggerʗ4 = logger;
-    run([GoFunc("main.func4")] () => {
+    run([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => {
         logBridge(loggerʗ4, new bridgeжinfoer(bʗ1));
     });
     var loggerʗ5 = logger;

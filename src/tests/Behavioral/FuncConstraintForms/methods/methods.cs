@@ -87,7 +87,7 @@ internal static partial @string iface<F, FΔMeth>(F f)
     return n.Name() + fmt.Sprintf("%T %v"u8, (f).OrTypedNilOf(), ok);
 }
 
-public static void Run() {
+public static partial void Run() {
     var a = new A([GoFunc("Run.func1")] (nint n) => n + 1);
     var b = new B([GoFunc("Run.func2")] (nint n) => n * 2);
     fmt.Println(use<A, MethΔshapeDyn<A>>(a, 1), use<B, MethΔshapeDyn<B>>(b, 5));

@@ -15,7 +15,7 @@ internal static bool keep(nint v, bool ok) { return ok; }
 
 internal static nint must(nint v, bool ok) { return v; }
 
-internal static void main() {
+internal static partial void main() {
     n = 0;
     nint count = 0;
     for (;;) {

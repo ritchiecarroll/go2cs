@@ -60,7 +60,7 @@ internal static Iter innerIter<T>(T v) { return new counterжIter<T>(Ꮡ(new cou
 
 internal static Iter outer<T>(T v) { return innerIter(v); }
 
-internal static void drain(@string name, Iter it) {
+internal static partial void drain(@string name, Iter it) {
     fmt.Print(name, ":");
     for (var (v, ok) = it.Next(); ok; (v, ok) = it.Next()) {
         fmt.Print(" ", v);

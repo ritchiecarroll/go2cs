@@ -131,7 +131,7 @@ partial class libᴛIndexer {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (T, error) Get<T>(this Indexer<T> r, nint i) => lib_package.Get⁔<T>(r, i);
 }
 partial class libᴛKinds {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> KindNames<T, TΔObject>(this Kinds<T, TΔObject> k) where TΔObject : struct, ObjectΔshape<T> => lib_package.KindNames⁔<T, TΔObject>(k);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static slice<@string> KindNames<T, TΔObject>(this Kinds<T, TΔObject> k) where TΔObject : struct, ObjectΔshape<T> => lib_package.KindNames⁔<T, TΔObject>(k);
 }
 partial class libᴛVal {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Encode(this Val v) => lib_package.Encode⁔(v);

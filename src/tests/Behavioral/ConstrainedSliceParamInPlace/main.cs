@@ -22,7 +22,7 @@ internal static void explicitReverseSeq<S, E>(S x)
     reverse(new slice<E>(x));
 }
 
-internal static void insertionSort<E>(slice<E> data, Func<E, E, bool> less) {
+internal static partial void insertionSort<E>(slice<E> data, Func<E, E, bool> less) {
     for (nint i = 1; i < len(data); i++) {
         for (nint j = i; j > 0 && less(data[j], data[j - 1]); j--) {
             swap(ref data[j], ref data[j - 1]);
@@ -30,7 +30,7 @@ internal static void insertionSort<E>(slice<E> data, Func<E, E, bool> less) {
     }
 }
 
-internal static void sortSeq<S, E>(S x, Func<E, E, bool> less)
+internal static partial void sortSeq<S, E>(S x, Func<E, E, bool> less)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     insertionSort(new slice<E>(x), less);

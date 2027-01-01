@@ -147,7 +147,7 @@ internal static (error inner, any outer) namedFunctionCalledNormally() { heap<er
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (Ꮡinner.ValueSlot, outer); }
 
-internal static error /*err*/ deferFuncValue() { heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+internal static partial error /*err*/ deferFuncValue() { heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
     ref var err = ref Ꮡerr.ValueSlot;
 
     var h = catchError;

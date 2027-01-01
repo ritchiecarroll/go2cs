@@ -11,6 +11,7 @@ using lib = DefinedOverForeignLiteralAlias.lib_package;
 using mid = DefinedOverForeignLiteralAlias.mid_package;
 using @unsafe = unsafe_package;
 using DefinedOverForeignLiteralAlias;
+using System.Runtime.CompilerServices;
 using encoding;
 using time = time_package;
 using Δio = io_package;
@@ -118,7 +119,7 @@ internal partial struct main_local /*dyn*/ {
 
 [GoLocalName("localF")] internal delegate (nint x, nint y) main_localF(nint a, nint b, @string _Δp2);
 
-internal static void main() {
+internal static partial void main() {
     nint n = 0;
     new D0([GoFunc("main.func1")] () => {
         n++;
@@ -181,8 +182,8 @@ internal static void main() {
         return (b, a);
     });
     var (x, y) = d6(1, 2, "");
-    fmt.Println(x, y, default(D5)! == nil, default(D4)! == nil, new D3([GoFunc("main.func7")] [return: GoSigDims("func()([2])")] (Func<nint, @string> fΔ1, map<@string, slice<far.Pair<nint, @string>>> _Δp1) => array<nint>(2, [len(fΔ1(1))]))([GoFunc("main.func8")] (nint _Δp0) => "abc", default));
-    var d7 = new D7([GoFunc("main.func9")] (DefinedOverForeignLiteralAlias.lib_package.S5ᴛ1_V g, nint rΔ1) => g.Get() + rΔ1);
+    fmt.Println(x, y, default(D5)! == nil, default(D4)! == nil, new D3([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7")] [return: GoSigDims("func()([2])")] (Func<nint, @string> fΔ1, map<@string, slice<far.Pair<nint, @string>>> _Δp1) => array<nint>(2, [len(fΔ1(1))]))([GoFunc("main.func8")] (nint _Δp0) => "abc", default));
+    var d7 = new D7([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func9")] (DefinedOverForeignLiteralAlias.lib_package.S5ᴛ1_V g, nint rΔ1) => g.Get() + rΔ1);
     var e5 = new E5(V: ((getter)3), Writer: new os.FileжWriter(os.Stderr));
     fmt.Println(d7((getter)4, 3), e5.V.Get(), AreEqual(e5.Writer, os.Stderr), lib.Get((libꓸS5)e5));
     var l = new main_local(A: 9);

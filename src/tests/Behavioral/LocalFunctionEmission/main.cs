@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -9,7 +10,7 @@ partial struct tally {
     internal @string log;
 }
 
-internal static void p1() {
+internal static partial void p1() {
     var ok = true;
     nint calls = 0;
     [GoFunc("p1.func1")] nint /*x*/ parseUint(@string s, nint min, nint max) {
@@ -34,14 +35,14 @@ internal static void p1() {
     fmt.Println("P1:", a, b, c, ok, calls);
 }
 
-internal static void p2() {
+internal static partial void p2() {
     nint @base = 10;
     [GoFunc("p2.func1")] nint add(nint a, nint b) => a + b + @base;
     @base = 20;
     fmt.Println("P2:", add(1, 2), add(3, 4));
 }
 
-internal static void p3() {
+internal static partial void p3() {
     ref var t = ref heap<tally>(new tally(1, "a"), out var Ꮡt);
     ref var arr = ref heap<array<nint>>(array<nint>([1, 2, 3]), out var Ꮡarr);
     [GoFunc("p3.func1")] void bump(nint k) {
@@ -55,7 +56,7 @@ internal static void p3() {
     fmt.Println("P3:", t.n, t.log, arr);
 }
 
-internal static void p4() {
+internal static partial void p4() {
     nint c = 0;
     var next = [GoFunc("p4.func1")] () => {
         c++;
@@ -66,14 +67,14 @@ internal static void p4() {
     fmt.Println("P4:", f(), next(), c);
 }
 
-internal static void p5() {
+internal static partial void p5() {
     var step = [GoFunc("p5.func1")] (nint n) => n + 1;
     fmt.Println("P5a:", step(1));
     step = [GoFunc("p5.func2")] (nint n) => n + 2;
     fmt.Println("P5b:", step(1));
 }
 
-internal static void p6() {
+internal static partial void p6() {
     [GoFunc("p6.func1")] nint /*r*/ guard(nint n) { nint r = default; GoFrame ᒐ = default; try {
         defer([GoFunc("p6.func1.1")] () => {
             var e = recover(); if (e != nil) {
@@ -88,9 +89,9 @@ internal static void p6() {
     fmt.Println("P6:", guard(3), guard(-1));
 }
 
-internal static void p7() {
+internal static partial void p7() {
     ref var fact = ref heap<Func<nint, nint>>(out var Ꮡfact);
-    fact = [GoFunc("p7.func1")] (nint n) => {
+    fact = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("p7.func1")] (nint n) => {
         if (n <= 1) {
             return 1;
         }
@@ -101,15 +102,15 @@ internal static void p7() {
 
 internal static partial nint apply(Func<nint, nint> f, nint v) { return f(v); }
 
-internal static void p8() {
+internal static partial void p8() {
     nint m = 3;
     var scale = [GoFunc("p8.func1")] (nint v) => v * m;
     fmt.Println("P8:", apply(scale, 5), scale(2));
 }
 
-internal static void p9() {
+internal static partial void p9() {
     nint total = 0;
-    [GoFunc("p9.func1")] nint outer(nint k) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("p9.func1")] nint outer(nint k) {
         [GoFunc("p9.func1.1")] nint inner(nint v) {
             total += v;
             return total;
@@ -121,7 +122,7 @@ internal static void p9() {
     fmt.Println("P9:", a, b, total);
 }
 
-internal static void p10() {
+internal static partial void p10() {
     [GoFunc("p10.func1")] nint pure(nint a, nint b) => a * b;
     nint sum = 0;
     [GoFunc("p10.func2")] void acc(nint v) {

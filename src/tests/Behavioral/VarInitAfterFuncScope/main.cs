@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -26,7 +27,7 @@ internal static nint add(this ref box s, nint by) {
     return s.n;
 }
 
-internal static nint reassigned = func([GoFunc("init.func3")] nint () => {
+internal static nint reassigned = func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func3")] nint () => {
     var f = [GoFunc("init.func3.1")] nint () => 1;
     var g = f;
     f = [GoFunc("init.func3.2")] nint () => 2;

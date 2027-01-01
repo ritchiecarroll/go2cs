@@ -28,7 +28,7 @@ internal partial interface sorted_T<ΔT> /*dyn; operators = Sum, Comparable, Ord
     // Derived operators: +, ==, !=, <, <=, >, >=
 }
 
-internal static @string /*s*/ sorted<T>(slice<T> xs)
+internal static partial @string /*s*/ sorted<T>(slice<T> xs)
     where T : sorted_T<T>, new()
 {
     @string s = default;
@@ -80,7 +80,7 @@ partial interface Num<ΔT> /*operators = Sum, Arithmetic, Comparable, Ordered*/ 
 internal static partial @string show<T>(T t)
     where T : fmt.Stringer
 { return "<"u8 + t.String() + ">"u8; }
-internal static (T t, @string s) sum<T>(params variadic<T> xsʗp)
+internal static partial (T t, @string s) sum<T>(params variadic<T> xsʗp)
     where T : Num<T>, new()
 {
     T t = builtin.GoZero<T>();

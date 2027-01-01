@@ -15,7 +15,7 @@ partial interface Temporaryᴛ1 /*dyn*/ :
     bool Temporary();
 }
 
-public static @string Kind(any v) {
+public static partial @string Kind(any v) {
     switch (v.type()) {
     case {} ΔvΔ1 when ΔvΔ1._<Temporary>(out var vΔ1): {
         return "temporary "u8 + vΔ1.Error();

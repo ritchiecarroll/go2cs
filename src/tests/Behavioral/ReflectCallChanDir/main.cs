@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using reflect = reflect_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
@@ -53,7 +54,7 @@ internal static @string @fixed(/*<-*/channel<nint> c, params ꓸꓸꓸnint nʗp)
 internal static /*<-*/channel<nint> give() { return default; }
 internal static @string two(channel/*<-*/<nint> a, /*<-*/channel<nint> b) { return kind(a.AsSendOnly()) + kind(b.AsRecvOnly()); }
 
-internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var e = recover(); if (e != nil) {
             fmt.Println(name, "panic:", e);
@@ -145,7 +146,7 @@ internal static void main() {
         @try("CallSlice of "u8 + a.n + ":"u8, [GoFunc("main.func7")] () => reflect.ValueOf(global::go.golib.DeclaredType.Of<Funcꓸꓸꓸ</*<-*/channel<nint>, nint, @string>>(@fixed, typeof(Funcꓸꓸꓸ<global::go.golib.RecvChanᴅ<nint>, nint, @string>))).CallSlice(slice<reflect.Value>([aʗ3.v, reflect.ValueOf(slice<nint>([3, 4]))]))[0]);
         var aʗ4 = a;
         var tʗ4 = t;
-        @try("Method.Func of "u8 + a.n + ":"u8, [GoFunc("main.func8")] () => {
+        @try("Method.Func of "u8 + a.n + ":"u8, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] () => {
             var (mΔ1, _) = reflect.TypeOf(tʗ4).MethodByName("Recv");
             return mΔ1.Func.Call(slice<reflect.Value>([reflect.ValueOf(tʗ4), aʗ4.v]))[0];
         });

@@ -20,7 +20,7 @@ internal static partial void describe(@string label, reflect.Type t) {
     fmt.Printf("%s: %v | dir=%v | kind=%v\n"u8, label, t, t.ChanDir(), t.Kind());
 }
 
-internal static @string walkRangeShape(reflect.Value v) {
+internal static partial @string walkRangeShape(reflect.Value v) {
     if (v.Kind() != reflect.Chan) {
         return "not a channel";
     }
@@ -54,7 +54,7 @@ internal static partial channel<@string> count(nint n) {
     return ch;
 }
 
-internal static @string /*msg*/ recovered(Action fn) { @string msg = default; GoFrame ᒐ = default; try {
+internal static partial @string /*msg*/ recovered(Action fn) { @string msg = default; GoFrame ᒐ = default; try {
     defer([GoFunc("recovered.func1")] () => {
         var r = recover(); if (r != nil) {
             msg = fmt.Sprint(r);

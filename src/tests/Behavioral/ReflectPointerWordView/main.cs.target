@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -75,12 +76,12 @@ partial struct Rec {
     public Func<nint> F;
 }
 
-internal static void fieldWords() {
+internal static partial void fieldWords() {
     var t = reflect.TypeOf(new Rec());
     var r = reflect.New(t);
     @unsafe.Pointer @base = r.UnsafePointer();
     var tʗ1 = t;
-    [GoFunc("fieldWords.func1")] ж<@unsafe.Pointer> word(@string name) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("fieldWords.func1")] ж<@unsafe.Pointer> word(@string name) {
         var (f, _) = tʗ1.FieldByName(name);
         return @unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Add(@base, f.Offset));
     }

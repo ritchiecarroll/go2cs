@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using sort = sort_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -59,7 +60,7 @@ internal static slice<entries_R0<K, V>> entries<K, V>(map<K, V> m, Func<K, K, bo
     }
 
     var outʗ1 = @out;
-    sort.Slice(@out, [GoFunc("entries[...].func1")] (nint i, nint j) => less(outʗ1[i].ΔK, outʗ1[j].ΔK));
+    sort.Slice(@out, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("entries[...].func1")] (nint i, nint j) => less(outʗ1[i].ΔK, outʗ1[j].ΔK));
 
     return @out;
 }
@@ -99,12 +100,12 @@ public static slice<Items_R0<A, B>> Items<A, B>(this ж<OM<A, B>> Ꮡo) {
     }
 
     var outʗ1 = @out;
-    sort.Slice(@out, [GoFunc("(*OM[...]).Items.func1")] (nint i, nint j) => Ꮡo.Value.less(outʗ1[i].Key, outʗ1[j].Key));
+    sort.Slice(@out, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*OM[...]).Items.func1")] (nint i, nint j) => Ꮡo.Value.less(outʗ1[i].Key, outʗ1[j].Key));
 
     return @out;
 }
 
-internal static void main() {
+internal static partial void main() {
     var n = new Named(new Pair<@string, slice<nint>>(new Box<slice<nint>>([1, 2]), "k"));
     n.Val = append(n.Val, (nint)3);
     fmt.Println(n.Key, n.Val, n.Pair.Box.Val);

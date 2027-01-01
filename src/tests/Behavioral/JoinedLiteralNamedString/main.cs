@@ -88,7 +88,7 @@ internal static nint same<T>(params variadic<T> vʗp)
     return len(v);
 }
 
-internal static void empties() { GoFrame ᒐ = default; try {
+internal static partial void empties() { GoFrame ᒐ = default; try {
     take((@string)"x", (name)((@string)("")));
     take(""u8, (@string)"x");
     take(""u8, (name)((@string)("")), (name)((@string)("a" + "b")), (name)((@string)("")));
@@ -145,7 +145,7 @@ internal static void positions() {
     fmt.Printf("%T\n"u8, boxed);
 }
 
-internal static void main() {
+internal static partial void main() {
     positions();
     var (a, b, c, d) = f();
     fmt.Println(a, b, c, d);

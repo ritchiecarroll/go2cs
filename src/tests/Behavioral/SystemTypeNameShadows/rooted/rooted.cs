@@ -30,7 +30,7 @@ partial struct String /*@string*/;
 
 public static partial void Report(Reporter r) { r(7); }
 
-internal static any /*recovered*/ Run⁔(/*this*/ ж<System> Ꮡs) { any recovered = default; GoFrame ᒐ = default; try {
+internal static partial any /*recovered*/ Run⁔(/*this*/ ж<System> Ꮡs) { any recovered = default; GoFrame ᒐ = default; try {
     ref var s = ref Ꮡs.DerefOrNull();
 
     defer([GoFunc("(*System).Run.func1")] () => {
@@ -40,7 +40,7 @@ internal static any /*recovered*/ Run⁔(/*this*/ ж<System> Ꮡs) { any recover
     recovered = default;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return recovered; }
 
-public static nint /*sum*/ Apply(Delegate d, Attribute attributes, Type t, Array a) {
+public static partial nint /*sum*/ Apply(Delegate d, Attribute attributes, Type t, Array a) {
     nint sum = default;
     a = a.Clone();
 

@@ -71,7 +71,7 @@ public static void Set(this ref Num n, @string tag, nint a0, nint a1, nint a2, n
     n.n += a16;
     fmt.Println("Set", tag, n.n);
 }
-internal static void viaPT<X, PTΔsetter>(ж<X> x)
+internal static partial void viaPT<X, PTΔsetter>(ж<X> x)
     /* where PT : setter[X] (erased: PT renders as ж<X>) */
     where PTΔsetter : struct, setterΔshape<ж<X>, X> { GoFrame ᒐ = default; try
 {
@@ -123,7 +123,7 @@ partial struct box {
     internal Gen<@string> g;
 }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "recovered:", r);
@@ -176,14 +176,14 @@ internal static partial void main() {
         defer(ᴛ1 => tʗ1.P("nil", ᴛ1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), x, ref ᒐ);
         t = pkg;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-    @try("nil interface", [GoFunc("main.func7")] () => { GoFrame ᒐ = default; try {
+    @try("nil interface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7")] () => { GoFrame ᒐ = default; try {
         I i = default;
         defer(() => fmt.Println("runs"), ref ᒐ);
         var iʗ1 = i;
         defer(ᴛ1 => ᴛ1.Item1.V(ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17, ᴛ1.Item18, ᴛ1.Item19), (builtin.nonnil(iʗ1), (@string)"nil", x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), ref ᒐ);
         fmt.Println("not reached");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-    @try("nil func", [GoFunc("main.func8")] () => { GoFrame ᒐ = default; try {
+    @try("nil func", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] () => { GoFrame ᒐ = default; try {
         Action<nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint> f = default;
         var fʗ1 = f;
         defer(ᴛ1 => ᴛ1.Item1(ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17, ᴛ1.Item18), (fʗ1, x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), ref ᒐ);
@@ -208,7 +208,7 @@ internal static partial void main() {
         r[0] = "A";
         bΔ1.t = Ꮡ(new T(s: "two"));
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-    @try("fields", [GoFunc("main.func11")] () => { GoFrame ᒐ = default; try {
+    @try("fields", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func11")] () => { GoFrame ᒐ = default; try {
         var bΔ2 = Ꮡ(new box(t: Ꮡ(new T(s: "one")), f: fn, g: new Gen<@string>("g")));
         var bʗ4 = bΔ2;
         defer(ᴛ1 => ᴛ1.Item1.P(ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17, ᴛ1.Item18, ᴛ1.Item19), (bʗ4.t, (@string)"field", x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), ref ᒐ);
@@ -226,7 +226,7 @@ internal static partial void main() {
         bΔ2.g.k = "changed";
         bΔ2.f = default;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-    @try("package", [GoFunc("main.func12")] () => { GoFrame ᒐ = default; try {
+    @try("package", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func12")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => ᴛ1.Item1.P(ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17, ᴛ1.Item18, ᴛ1.Item19), (pkg, (@string)"package", x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), ref ᒐ);
         defer(ᴛ1 => ᴛ1.Item1.V(ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17, ᴛ1.Item18, ᴛ1.Item19), ((~pkg).ΔClone(), (@string)"package", x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), ref ᒐ);
         defer(ᴛ1 => ᴛ1.Item1(ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17, ᴛ1.Item18), (fn, x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), ref ᒐ);
@@ -273,7 +273,7 @@ internal static partial void main() {
         defer((ᴛ1, ᴛ2, ᴛ3, ᴛ4, ᴛ5, ᴛ6, ᴛ7, ᴛ8, ᴛ9, ᴛ10, ᴛ11, ᴛ12, ᴛ13, ᴛ14) => floats(ᴛ1, 2F, 'a', ᴛ2, ᴛ3, ᴛ4, ᴛ5, ᴛ6, ᴛ7, ᴛ8, ᴛ9, ᴛ10, ᴛ11, ᴛ12, ᴛ13, ᴛ14, 1 << 3), f, 3F + f, 4F + f, 5F + f, 6F + f, 7F + f, 8F + f, 9F + f, 10F + f, 11F + f, 12F + f, 13F + f, 14F + f, 15F + f, ref ᒐ);
         s = "t";
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-    @try("boxed", [GoFunc("main.func16")] () => { GoFrame ᒐ = default; try {
+    @try("boxed", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func16")] () => { GoFrame ᒐ = default; try {
         ref var f = ref heap<Action<nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint>>(fn, out var Ꮡf);
         [GoFunc("main.func16.1")] void set() {
             Ꮡf.ValueSlot = default;
@@ -299,7 +299,7 @@ internal static partial void main() {
         viaPT<Num, NumжsetterΔshape>(Ꮡn);
         fmt.Println(n);
     });
-    @try("method values", [GoFunc("main.func18")] () => { GoFrame ᒐ = default; try {
+    @try("method values", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func18")] () => { GoFrame ᒐ = default; try {
         ref var t = ref heap<T>(new T(s: "mv"), out var Ꮡt);
         var recvʗ1 = t.ΔClone();
         

@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using reflect = reflect_package;
 using runtime = runtime_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -16,7 +17,7 @@ partial struct holder {
     public @unsafe.Pointer Up;
 }
 
-internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "PANIC", r);
@@ -34,12 +35,12 @@ internal static void main() {
     @unsafe.Pointer u = @unsafe.Pointer.FromPinnedBox(Ꮡn);
     var upT = reflect.TypeOf((UP)default);
     var upTʗ1 = upT;
-    @try("typeof kind", [GoFunc("main.func1")] () => fmt.Sprint(upTʗ1.Kind(), " ", upTʗ1, " ", upTʗ1.Name(), " ", upTʗ1.Size()));
+    @try("typeof kind", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => fmt.Sprint(upTʗ1.Kind(), " ", upTʗ1, " ", upTʗ1.Name(), " ", upTʗ1.Size()));
     var upTʗ2 = upT;
-    @try("comparable", [GoFunc("main.func2")] () => fmt.Sprint(upTʗ2.Comparable(), upTʗ2.Align(), upTʗ2.PkgPath()));
+    @try("comparable", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => fmt.Sprint(upTʗ2.Comparable(), upTʗ2.Align(), upTʗ2.PkgPath()));
     @try("valueof kind", [GoFunc("main.func3")] () => fmt.Sprint(reflect.ValueOf((UP)u).Kind()));
     var upTʗ3 = upT;
-    @try("convertible", [GoFunc("main.func4")] () => fmt.Sprint(reflect.TypeOf(@unsafe.Pointer.OrTypedNil(u)).ConvertibleTo(upTʗ3), upTʗ3.ConvertibleTo(reflect.TypeOf(@unsafe.Pointer.OrTypedNil(u))), upTʗ3.ConvertibleTo(reflect.TypeOf((UQ)default)), reflect.TypeOf(@unsafe.Pointer.OrTypedNil(u)).AssignableTo(upTʗ3), upTʗ3.AssignableTo(reflect.TypeOf((UQ)default))));
+    @try("convertible", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => fmt.Sprint(reflect.TypeOf(@unsafe.Pointer.OrTypedNil(u)).ConvertibleTo(upTʗ3), upTʗ3.ConvertibleTo(reflect.TypeOf(@unsafe.Pointer.OrTypedNil(u))), upTʗ3.ConvertibleTo(reflect.TypeOf((UQ)default)), reflect.TypeOf(@unsafe.Pointer.OrTypedNil(u)).AssignableTo(upTʗ3), upTʗ3.AssignableTo(reflect.TypeOf((UQ)default))));
     var upTʗ4 = upT;
     @try("convert kind", [GoFunc("main.func5")] () => fmt.Sprint(reflect.ValueOf(@unsafe.Pointer.OrTypedNil(u)).Convert(upTʗ4).Kind()));
     var upTʗ5 = upT;
@@ -172,11 +173,11 @@ internal static void main() {
         }}
         return "neither";
     });
-    @try("a struct of one unsafe.Pointer stays a struct", [GoFunc("main.func35")] () => {
+    @try("a struct of one unsafe.Pointer stays a struct", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func35")] () => {
         return fmt.Sprint(reflect.TypeOf(new main_one()).Kind(), reflect.TypeOf(new main_one()).NumField());
     });
     var upTʗ12 = upT;
-    @try("array and map of", [GoFunc("main.func36")] () => {
+    @try("array and map of", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func36")] () => {
         var t = reflect.ArrayOf(2, upTʗ12);
         var m = reflect.MakeMap(reflect.MapOf(upTʗ12, reflect.TypeOf((nint)0)));
         m.SetMapIndex(reflect.ValueOf((UP)u), reflect.ValueOf((nint)9));

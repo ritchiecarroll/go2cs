@@ -52,7 +52,7 @@ internal static void receiverReassignedNoLoop() { GoFrame ᒐ = default; try {
     _ = x;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void deferIndexedReceiverInLoop() { GoFrame ᒐ = default; try {
+internal static partial void deferIndexedReceiverInLoop() { GoFrame ᒐ = default; try {
     fmt.Println("-- red 1: defer c[i].Close() --");
     ref var c = ref heap(new array<closer>(3), out var Ꮡc);
     for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
@@ -91,7 +91,7 @@ internal static partial void goIndexedReceiverInLoop() {
     }
 }
 
-internal static void deferElementReassigned() { GoFrame ᒐ = default; try {
+internal static partial void deferElementReassigned() { GoFrame ᒐ = default; try {
     fmt.Println("-- red 3: defer c[0].Close(), then c[0] = other --");
     ref var c = ref heap(new array<closer>(2), out var Ꮡc);
     c[0] = new connжcloser(Ꮡ(new conn(name: "first")));

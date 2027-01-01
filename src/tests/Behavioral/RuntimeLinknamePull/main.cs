@@ -61,7 +61,7 @@ partial struct iface {
     return (uintptr)(uintptr)go.runtime_package.GoLinknameTypehash((uintptr)t, p, (uintptr)h);
 }
 
-internal static Func<T, uint64, uint64> defaultHasher<T>() {
+internal static partial Func<T, uint64, uint64> defaultHasher<T>() {
     ref var zero = ref heap(builtin.GoZero<T>(), out var Ꮡzero);
 
     if (reflect.TypeOf(Ꮡzero).Elem().Kind() == reflect.Interface) {
@@ -107,7 +107,7 @@ internal partial struct typeHashes_type /*dyn*/ {
     internal any a, b;
 }
 
-internal static void typeHashes() { GoFrame ᒐ = default; try {
+internal static partial void typeHashes() { GoFrame ᒐ = default; try {
     var (p, q) = (Ꮡ(new pair(1, "x")), Ꮡ(new pair(2, "x")));
     var (c, d) = (new channel<nint>(0), new channel<nint>(0));
     checkHash("int", [GoFunc("typeHashes.func1")] nint () => 7, 8);

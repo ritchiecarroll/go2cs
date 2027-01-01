@@ -78,7 +78,7 @@ partial struct w6 {
     /*embed*/ internal namer namer;
 }
 
-internal static void hidden() {
+internal static partial void hidden() {
     var s = new says();
     var a = new w1(new h1(new hDef(new hMid(new hInner("field")))), s);
     var d = new w4(new h4(lib.NewDef("field")), s);

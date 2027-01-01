@@ -63,7 +63,7 @@ internal partial interface twoPointers_type /*dyn*/ {
     @string Label();
 }
 
-internal static void twoPointers() {
+internal static partial void twoPointers() {
     var direct = Ꮡ(new holdsDirect());
     var holder = Ꮡ(new holdsHolder());
     var pointer = Ꮡ(new holdsPointer(Ꮡ(new lib.Other())));

@@ -403,7 +403,7 @@ internal static partial void show(@string name, any value) {
     fmt.Printf("%s: %t %s | %s | %s\n"u8, name, ok, text, embedded.Read(value), trace.ReadMark(value));
 }
 
-internal static void main() {
+internal static partial void main() {
     var t = trace.New("t");
     ref var s = ref heap<Span>(new Span(t), out var Ꮡs);
     ref var w = ref heap<wrap.Span>(new wrap.Span(ΔSpan: t), out var Ꮡw);

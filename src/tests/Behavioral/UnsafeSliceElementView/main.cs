@@ -107,7 +107,7 @@ partial struct ConfigB {
     public array<EnvB> Pair = new(2);
 }
 
-internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "PANIC", r);
@@ -116,9 +116,9 @@ internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; tr
     fmt.Println(name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static @string fourOrRefused(Func<nint> f) { return wantOrRefused(4, f); }
+internal static partial @string fourOrRefused(Func<nint> f) { return wantOrRefused(4, f); }
 
-internal static @string /*s*/ wantOrRefused(nint want, Func<nint> f) { @string s = default; GoFrame ᒐ = default; try {
+internal static partial @string /*s*/ wantOrRefused(nint want, Func<nint> f) { @string s = default; GoFrame ᒐ = default; try {
     @string same = fmt.Sprintf("%d or refused"u8, want);
     defer([GoFunc("wantOrRefused.func1")] () => {
         var r = recover(); if (r != nil) {

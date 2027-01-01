@@ -7,7 +7,7 @@ using ForeignPointerImplementSuppression;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     var t = Ꮡ(new tone.Tone(D: 3));
     tone.Level l = new tone.ToneжLevel(t);
 

@@ -96,7 +96,7 @@ internal static T div128<T>(T a, T b)
     return q;
 }
 
-internal static (nint, slice<T>) divTargets<T>(T a, T b)
+internal static partial (nint, slice<T>) divTargets<T>(T a, T b)
     where T : /* ~complex64 | ~complex128 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, new()
 {
     nint calls = 0;

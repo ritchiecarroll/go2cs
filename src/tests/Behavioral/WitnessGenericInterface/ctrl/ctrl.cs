@@ -49,7 +49,7 @@ internal static partial error Reconcile⁔<T>(/*this*/ ref adapter<T> a, Request
     return a.inner.Reconcile(o);
 }
 
-public static PlainReconciler AsReconciler<T, TΔObject>(Reconciler<T> inner, params variadic<T> objectsʗp)
+public static partial PlainReconciler AsReconciler<T, TΔObject>(Reconciler<T> inner, params variadic<T> objectsʗp)
     where TΔObject : struct, lib.ObjectΔshape<T>
 {
     var objects = objectsʗp.sslice();

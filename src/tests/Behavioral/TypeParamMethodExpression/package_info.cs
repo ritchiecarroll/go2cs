@@ -127,7 +127,7 @@ public static partial class main_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class mainᴛBag {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> Names<T, TΔStringer>(this Bag<T, TΔStringer> b) where TΔStringer : struct, StringerΔshape<T> => main_package.Names⁔<T, TΔStringer>(b);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static slice<@string> Names<T, TΔStringer>(this Bag<T, TΔStringer> b) where TΔStringer : struct, StringerΔshape<T> => main_package.Names⁔<T, TΔStringer>(b);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string First<T, TΔStringer>(this Bag<T, TΔStringer> b) where TΔStringer : struct, StringerΔshape<T> => main_package.First⁔<T, TΔStringer>(b);
 }
 // </MethodForwarders>

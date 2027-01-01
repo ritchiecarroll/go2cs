@@ -40,7 +40,7 @@ internal static partial void main() {
     ref var wait = ref heap(new Δsync.WaitGroup(), out var Ꮡwait);
     Ꮡwait.Add(1);
     var sendʗ2 = send;
-    goǃ([GoFunc("main.func3")] () => { GoFrame ᒐ = default; try {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => { GoFrame ᒐ = default; try {
         defer(Ꮡwait.Done, ref ᒐ);
         var sendʗ3 = sendʗ2;
         defer(sendʗ3, ref ᒐ);

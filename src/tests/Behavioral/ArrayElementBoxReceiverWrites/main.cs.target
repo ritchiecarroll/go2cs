@@ -241,7 +241,7 @@ internal static nint followNested<A, B>(A a, nint v)
     return a[1][2];
 }
 
-internal static nint followLit<A>(A ps, nint v)
+internal static partial nint followLit<A>(A ps, nint v)
     where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
 {
     nint got = 0;
@@ -321,7 +321,7 @@ internal static nint recvRange<A, Aᴀ>(nint v)
     return a[0].v * 100 + a[1].v;
 }
 
-internal static nint recvClosure<A, Aᴀ>(nint v)
+internal static partial nint recvClosure<A, Aᴀ>(nint v)
     where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
     where Aᴀ : IGoArrayDims
 {

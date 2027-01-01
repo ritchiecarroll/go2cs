@@ -18,7 +18,7 @@ internal static void main() {
     g11();
 }
 
-internal static void g1() {
+internal static partial void g1() {
     slice<Func<nint>> fs = default;
     for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
         var i = iᴛ1;
@@ -27,7 +27,7 @@ internal static void g1() {
     fmt.Println("g1:", fs[0](), fs[1](), fs[2]());
 }
 
-internal static void g2() {
+internal static partial void g2() {
     slice<Func<nint>> fs = default;
     for (nint iᴛ1 = 0; iᴛ1 < 6; iᴛ1++) {
         var i = iᴛ1;
@@ -56,7 +56,7 @@ internal static void g3() {
     fmt.Println("g3:", ps[0].Value, ps[1].Value, ps[2].Value);
 }
 
-internal static void g4() {
+internal static partial void g4() {
     slice<Action> fs = default;
     for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
         ref var i = ref heap<nint>(out var Ꮡi);
@@ -73,7 +73,7 @@ internal static void g4() {
     }
 }
 
-internal static void g5() {
+internal static partial void g5() {
     slice<Func<nint>> fs = default;
 outer:
     for (nint iᴛ1 = 0; iᴛ1 < 4; iᴛ1++) {
@@ -95,7 +95,7 @@ break_outer:;
     }
 }
 
-internal static void g6() {
+internal static partial void g6() {
     slice<Func<nint>> fs = default;
     for (nint iᴛ1 = 0; iᴛ1 < 2; iᴛ1++) {
         var i = iᴛ1;
@@ -110,7 +110,7 @@ internal static void g6() {
     }
 }
 
-internal static void g7() {
+internal static partial void g7() {
     slice<Func<nint>> fs = default;
     for ((nint iᴛ1, nint j) = (0, 100); iᴛ1 < 3; (iᴛ1, j) = (iᴛ1 + 1, j + 2)) {
         var i = iᴛ1;
@@ -124,7 +124,7 @@ partial struct pt {
     internal nint x, y;
 }
 
-internal static void g8() {
+internal static partial void g8() {
     slice<Func<nint>> fs = default;
     for (var sᴛ1 = (new pt(x: 1)); sᴛ1.x < 4; sᴛ1.x++) {
         ref var s = ref heap<pt>(out var Ꮡs);
@@ -151,7 +151,7 @@ internal static void g9() {
 
 internal static void addTen(ref nint p) { p += 10; }
 
-internal static void g10() {
+internal static partial void g10() {
     slice<Func<array<nint>>> fs = default;
     for (var aᴛ1 = array<nint>([0, 5]); aᴛ1[0] < 3; aᴛ1[0]++) {
         var a = aᴛ1.Clone();
@@ -166,7 +166,7 @@ partial struct cell {
     internal nint i, n;
 }
 
-internal static void g11() {
+internal static partial void g11() {
     slice<Func<cell>> fs = default;
     for (var cᴛ1 = (new cell()); cᴛ1.i < 3; cᴛ1.i++) {
         var c = cᴛ1;

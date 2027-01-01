@@ -13,7 +13,7 @@ public delegate bool ItemIteratorG<T>(T item);
 
 partial struct items<T> /*[]T*/;
 
-internal static (nint, bool) find<T>(this items<T> s, T item, Func<T, T, bool> less) {
+internal static partial (nint, bool) find<T>(this items<T> s, T item, Func<T, T, bool> less) {
     item = item.ΔCopy();
 
     foreach (var (i, vᴛ1) in range<T>(s)) {
@@ -65,13 +65,13 @@ internal static bool has<U>(this ref tree<U> t, U v) {
     return found;
 }
 
-internal static void forEach<T>(slice<T> vs, Action<T> f) {
+internal static partial void forEach<T>(slice<T> vs, Action<T> f) {
     foreach (var (_, v) in range(vs)) {
         f(v);
     }
 }
 
-internal static void ascend<T>(this ref tree<T> t, ItemIteratorG<T> iter) {
+internal static partial void ascend<T>(this ref tree<T> t, ItemIteratorG<T> iter) {
     foreach (var (_, v) in range<T>(t.items)) {
         if (!iter(v)) {
             return;
@@ -101,7 +101,7 @@ public delegate bool Visit<T>(T item);
 
 public delegate void Stop();
 
-internal static void main() {
+internal static partial void main() {
     var t = Ꮡ(new tree<nint>(less: [GoFunc("main.func1")] (nint aΔ1, nint b) => aΔ1 < b));
 
     foreach (var (_, v) in range(slice<nint>([5, 1, 4, 1, 3]))) {

@@ -80,7 +80,7 @@ internal static void places() {
     fmt.Println((nint)(typed), (nint)(/* 2.0/0.5 + typed */ 33L), (nint)(/* (0.5 * 4) * typed */ 58L));
 }
 
-internal static void quotients(nint x) {
+internal static partial void quotients(nint x) {
     nint a = (nint)(/* 6 / 2.0 */ 3L);
     uint8 b = (uint8)(/* 6.0 / 2 */ 3UL);
     percent c = (nint)(/* 8 / 2.0 * 3 */ 12L);

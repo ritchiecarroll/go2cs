@@ -53,7 +53,7 @@ public static void Add<T>(this ref Box<T> b, T t)
     where T : Show_T
 { b.items = append(b.items, t.ΔCopy()); }
 
-public static @string Names<T>(this ref Box<T> b)
+public static partial @string Names<T>(this ref Box<T> b)
     where T : Show_T
 {
     @string @out = "";

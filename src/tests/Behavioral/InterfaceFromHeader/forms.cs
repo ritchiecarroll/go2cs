@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -60,7 +61,7 @@ internal static void forms() {
     v = d.OrTypedNil();
     var t = (Ꮡv.Reinterpret<any, opaqueHeader>()).typ;
     var dʗ1 = d;
-    @try("speaker", [GoFunc("forms.func1")] () => {
+    @try("speaker", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("forms.func1")] () => {
         ref var s = ref heap<speaker>(out var Ꮡs);
 
         s = new dogжspeaker(dʗ1);
@@ -106,7 +107,7 @@ internal static void forms() {
     });
     var dʗ6 = d;
     var tʗ5 = t;
-    @try("switch", [GoFunc("forms.func7")] () => {
+    @try("switch", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("forms.func7")] () => {
         ref var h = ref heap<opaqueHeader>(new opaqueHeader(tʗ5, @unsafe.Pointer.FromPinnedBox(dʗ6)), out var Ꮡh);
         var switchᴛ1 = (~Ꮡh.Reinterpret<opaqueHeader, any>());
         switch (switchᴛ1.type()) {

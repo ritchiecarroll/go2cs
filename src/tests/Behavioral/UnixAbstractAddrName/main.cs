@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using Δnet = net_package;
 using os = os_package;
 using filepath = path.filepath_package;
+using System.Runtime.CompilerServices;
 using path;
 
 partial class main_package {
@@ -29,7 +30,7 @@ internal static partial void main() { GoFrame ᒐ = default; try {
     var lnʗ1 = ln;
     defer(() => lnʗ1.Close(), ref ᒐ);
     var lnʗ2 = ln;
-    goǃ([GoFunc("main.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
         var (cΔ1, e) = lnʗ2.Accept(); if (e == nil) {
             cΔ1.Close();
         }

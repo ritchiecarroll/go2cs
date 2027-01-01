@@ -20,7 +20,7 @@ public static @string Name<X>(this Tag<X> t) { return t.name; }
 
 public delegate nint Fn<_Δt0>(nint _);
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(first<bool, @string>(1, (@string)"v"), pair<nint, @string>());
     fmt.Println(new Tag<nint>("tag").Name(), new Tag<@string>("other").Name());
     Fn<@string> f = [GoFunc("main.func1")] (nint i) => i + 1;

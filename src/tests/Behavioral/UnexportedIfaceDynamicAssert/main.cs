@@ -11,7 +11,7 @@ partial interface buffersWriter {
 
 partial struct Buffers /*[]slice<byte>*/;
 
-public static (int64, error) WriteTo(this ж<Buffers> Ꮡv, Δio.Writer w) {
+public static partial (int64, error) WriteTo(this ж<Buffers> Ꮡv, Δio.Writer w) {
     ref var v = ref Ꮡv.DerefOrNull();
 
     var (wv, ok) = w._<buffersWriter>(ᐧ); if (ok) {

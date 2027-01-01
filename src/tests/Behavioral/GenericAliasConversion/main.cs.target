@@ -9,6 +9,7 @@ using reflect = reflect_package;
 using @unsafe = unsafe_package;
 using lib = GenericAliasConversion.lib_package;
 using GenericAliasConversion;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 // type Keyed[K comparable] = map[K]string
@@ -93,7 +94,7 @@ internal static partial void nils() {
     fmt.Println(a == nil, b == nil, h.m == nil);
 }
 
-internal static void values() {
+internal static partial void values() {
     fmt.Println((((map<nint, @string>)new map<nint, @string>{[1] = "x"}))[1], len((slice<nint>)slice<nint>([1, 2])));
     value("lib map", ((map<nint, @string>)new map<nint, @string>{[2] = "b"}));
     value("swapped", ((map<nint, @string>)new map<nint, @string>{[1] = "z"}));
@@ -127,7 +128,7 @@ internal static void values() {
     var (ᴛ3, ᴛ4) = through(new map<@string, nint>{["k"] = 5}, (@string)"k");
     fmt.Println(ᴛ3, ᴛ4);
 
-    var count = new lib.Seq<nint>([GoFunc("values.func3")] (Func<nint, bool> yield) => {
+    var count = new lib.Seq<nint>([MethodImpl(MethodImplOptions.NoInlining), GoFunc("values.func3")] (Func<nint, bool> yield) => {
         foreach (var iΔ3 in range(3)) {
             if (!yield(iΔ3)) {
                 return;

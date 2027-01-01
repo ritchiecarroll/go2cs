@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -19,7 +20,7 @@ internal static void swapAny<T>(ref T a, ref T b) { builtin.swap(ref a, ref b); 
 
 internal static (nint, nint) pair() { return (7, 8); }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panicked:", r);
@@ -252,7 +253,7 @@ internal static void loops() {
     }
     fmt.Println("range targets", n.val, n.arr, s);
     var loopᴛ1 = new golib.RangeFuncLoop();
-    try { foreach (var iᴛ4 in range([GoFunc("loops.func1")] (Func<nint, bool> yield) => {
+    try { foreach (var iᴛ4 in range([MethodImpl(MethodImplOptions.NoInlining), GoFunc("loops.func1")] (Func<nint, bool> yield) => {
         _ = yield(8) && yield(9);
     }, loopᴛ1)) {
         k = iᴛ4;
@@ -278,7 +279,7 @@ internal static void loops() {
     fmt.Println("receive", k, s, v, ok);
 }
 
-internal static void closures() {
+internal static partial void closures() {
     ref var a = ref heap<nint>(out var Ꮡa);
     a = 1;
     nint b = 2;

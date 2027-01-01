@@ -79,7 +79,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("ifaces.go", "ifaces.cs", "AAoY/pSygoKUgoKCgoKClJSCgoKC", "", "", "", "25:23")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAwa2Ja4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgoKCgoKC")]
 [assembly: GoPositionMap("onward.go", "onward.cs", "ABcogICigpKAgMiCgpKAgKTCgoKUpOCApuKCppCC4oKk4KTCgoKm0oKUggALEMKCggAMBuiUkJaQktCi8gAIDJCC4oKmgpKSgpKSgoKCgoKCgg==")]
-[assembly: GoPositionMap("shapes.go", "shapes.cs", "AAgYsoKCqLKCgoKCqNKCgoKCgoKqsoKCkJKCqrKCgoKooJSygoKCgoKUgpQACQyygpSCqKCW0oKWsoKCgoKCgoKC7IIACQS6goKCzoCAAAgSkJSQlIKikpKCgoKCgoKCgoKCgg==", "43-43:1;98-101:1", "", "", "119:23")]
+[assembly: GoPositionMap("shapes.go", "shapes.cs", "AAkYsoKCqLKCgoKCqNKCgoKCgoKqsoKCkJKCqrKCgoKooJSygoKCgoKUgpQACQyygpSCqKCW0oKWsoKCgoKCgoKC7IIACQS6goKCzoCAAAgSkJSQlIKikpKCgoKCgoKCgoKCgg==", "43-43:1;98-101:1", "", "", "120:23")]
 [assembly: GoPositionMap("typenames.go", "typenames.cs", "7oKCgoKCgoKCgoKCgoKCqsKCggAsNAAIDoKCgoKCgoKCAAoS+JCUgoKC", "63-63:1")]
 // </GoSourcePositionMaps>
 

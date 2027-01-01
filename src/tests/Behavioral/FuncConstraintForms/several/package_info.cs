@@ -49,7 +49,7 @@ using static go.FuncConstraintForms.several_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ranges.go", "ranges.cs", "6qKCgoCClKbCgoCClIKUAAgKooKCgIKUgIKUptKCgICAgIKSkIKAgICAgpKQgoCCpICCpIKAgqSogoKCgoKCgoKCgoKCgoKwkA==", "41-43:1;44-46:2;63-63:1;64-64:2;65-65:3;66-66:4;71-71:5;75-75:6;75-75:7")]
+[assembly: GoPositionMap("ranges.go", "ranges.cs", "+qKCgoCClKbCgoCClIKUAAgKooKCgIKUgIKUptKCgICAgIKSkIKAgICAgpKQgoCCpICCpIKAgqSogoKCgoKCgoKCgoKCgoKwkA==", "41-43:1;44-46:2;63-63:1;64-64:2;65-65:3;66-66:4;71-71:5;75-75:6;75-75:7")]
 [assembly: GoPositionMap("several.go", "several.cs", "AAgQkoCAopSggICikIKigoKCgqSgsICigpCSoLKQgtKClKSgstKClJCCwoKCgIKClJTkooiCgoKogoKCgoKCgoKCgg==", "8-8:1")]
 // </GoSourcePositionMaps>
 

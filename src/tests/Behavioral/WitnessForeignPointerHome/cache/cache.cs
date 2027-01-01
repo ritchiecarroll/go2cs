@@ -122,7 +122,7 @@ partial struct Wrapped<T, TΔObject>
     public Handler<T, TΔObject> Inner;
 }
 
-internal static void Add⁔<T, TΔObject>(/*this*/ Wrapped<T, TΔObject> w, params variadic<T> objsʗp)
+internal static partial void Add⁔<T, TΔObject>(/*this*/ Wrapped<T, TΔObject> w, params variadic<T> objsʗp)
     where TΔObject : struct, ObjectΔshape<T>
 {
     var objs = objsʗp.sslice();
@@ -156,7 +156,7 @@ partial interface Setter<T> {
     void SetNamespace(@string ns);
 }
 
-public static slice<T> Move<T, PTΔSetter>(slice<T> objs, @string ns)
+public static partial slice<T> Move<T, PTΔSetter>(slice<T> objs, @string ns)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {

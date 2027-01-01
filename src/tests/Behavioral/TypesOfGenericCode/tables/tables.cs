@@ -7,6 +7,8 @@ using fmt = fmt_package;
 using static reflect_package;
 using sort = sort_package;
 using sync = sync_package;
+using MethodImplAttribute = global::System.Runtime.CompilerServices.MethodImplAttribute;
+using MethodImplOptions = global::System.Runtime.CompilerServices.MethodImplOptions;
 using reflect = reflect_package;
 
 partial class tables_package {
@@ -33,7 +35,7 @@ internal static (nint, any, bool) bump<T>(ж<counter> Ꮡc, T v) {
     return (c.m[t], n, ok);
 }
 
-internal static slice<@string> /*r*/ keys(map<reflect.Type, nint> m) {
+internal static partial slice<@string> /*r*/ keys(map<reflect.Type, nint> m) {
     slice<@string> r = default;
 
     foreach (var (k, v) in m) {
@@ -113,7 +115,7 @@ internal static partial void syncs<T>(T v, Func<reflect.Type> g, reflect.Type n)
     ref var many = ref heap(new sync.Map(), out var Ꮡmany);
     foreach (var i in range(8)) {
         Ꮡw.Add(1);
-        goǃ([GoFunc("syncs[...].func3")] () => { GoFrame ᒐ = default; try {
+        goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("syncs[...].func3")] () => { GoFrame ᒐ = default; try {
             defer(Ꮡw.Done, ref ᒐ);
             var t = n;
             if (i % 2 == 0) {
@@ -139,7 +141,7 @@ partial struct info {
     internal reflect.Type t;
 }
 
-internal static void caches(reflect.Type b, reflect.Type g) {
+internal static partial void caches(reflect.Type b, reflect.Type g) {
     fmt.Println("== caches");
     foreach (var (_, vᴛ1) in range(GoReflect.WithElemDims(new array<reflect.Type>[]{array<reflect.Type>([b, g]), array<reflect.Type>([g, b])}.slice(), 2))) {
         var p = vᴛ1.Clone();

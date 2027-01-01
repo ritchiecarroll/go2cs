@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -29,7 +30,7 @@ internal static ж<V> shared = Ꮡ(new V(X: 1));
 
 internal static ж<V> current() { return shared; }
 
-internal static void main() {
+internal static partial void main() {
     var p = Ꮡ(new V(X: 1));
     var pʗ1 = p;
     [GoFunc("main.func1")] nint set(nint x) {
@@ -62,7 +63,7 @@ internal static void main() {
     }
     var qʗ1 = q;
     var sideʗ1 = side;
-    func([GoFunc("main.func5")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func5")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("main.func5.1")] () => {
             fmt.Println("nil pointer:", recover(), "| argument ran:", ran);
         }, ref ᒐ);

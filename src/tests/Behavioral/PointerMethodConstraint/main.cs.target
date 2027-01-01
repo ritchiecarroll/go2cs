@@ -18,7 +18,7 @@ partial struct Label {
 
 public static void Set(this ref Label l, @string s) { l.L = strings.ToUpper(s); }
 
-public static slice<T> FromStrings<T, PTΔinlineSet_PT>(slice<@string> @in)
+public static partial slice<T> FromStrings<T, PTΔinlineSet_PT>(slice<@string> @in)
     /* where PT : inlineSet_PT<T> (erased: PT renders as ж<T>) */
     where PTΔinlineSet_PT : struct, inlineSet_PTΔshape<ж<T>, T>
 {
@@ -60,7 +60,7 @@ partial interface Adder<T> {
     nint Get();
 }
 
-public static nint Sum<T, PTΔAdder>(params ꓸꓸꓸnint nsʗp)
+public static partial nint Sum<T, PTΔAdder>(params ꓸꓸꓸnint nsʗp)
     /* where PT : Adder[T] (erased: PT renders as ж<T>) */
     where PTΔAdder : struct, AdderΔshape<ж<T>, T>
 {

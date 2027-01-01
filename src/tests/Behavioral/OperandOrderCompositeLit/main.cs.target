@@ -8,7 +8,7 @@ partial struct pt {
     public nint A, B;
 }
 
-internal static void main() {
+internal static partial void main() {
     nint a = 1;
     [GoFunc("main.func1")] nint setA() {
         a = 10;

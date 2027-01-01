@@ -11,7 +11,7 @@ partial interface Shower<ΔT> /*operators = Sum, Arithmetic, Integer, Comparable
     @string String();
 }
 
-public static @string Join<T, TΔShower>(slice<T> xs)
+public static partial @string Join<T, TΔShower>(slice<T> xs)
     where T : /* interface{~int} */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
     where TΔShower : struct, ShowerΔshape<T>
 {
@@ -36,7 +36,7 @@ partial struct Tally /*num:nint*/;
 
 internal static @string String⁔(/*this*/ Tally t) { return fmt.Sprintf("t%d"u8, (nint)t); }
 
-public static @string Total<T, TΔshower>(slice<T> xs)
+public static partial @string Total<T, TΔshower>(slice<T> xs)
     where T : /* interface{~int} */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
     where TΔshower : struct, showerΔshape<T>
 {

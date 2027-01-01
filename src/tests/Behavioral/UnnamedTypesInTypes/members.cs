@@ -103,7 +103,7 @@ internal partial struct members_typeᴛ2 /*dyn*/ {
     public nint X, Z;
 }
 
-internal static void members() {
+internal static partial void members() {
     var k = (Ꮡ(new kennel(dogs: new map<kennel_dogsᴛ1, kennel_dogs>{}))).add(new Dog("rex"));
     foreach (var (a, b) in k.dogs) {
         Named n = a;

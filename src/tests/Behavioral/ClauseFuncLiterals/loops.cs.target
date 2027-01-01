@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -29,7 +30,7 @@ internal static void structCond() {
     }
 }
 
-internal static void structCondCaptured() {
+internal static partial void structCondCaptured() {
     slice<Func<nint>> fs = default;
     bool againᴛ1 = false;
     for (var tᴛ1 = (new T(0)); ; againᴛ1 = true) {
@@ -111,7 +112,7 @@ internal static void intCond() {
     }
 }
 
-internal static void continued() {
+internal static partial void continued() {
     slice<Func<nint>> fs = default;
     bool againᴛ1 = false;
     for ((nint iᴛ1, var tᴛ1) = (0, (new T(1))); ; againᴛ1 = true) {
@@ -194,9 +195,9 @@ internal static void sliceCond() {
     }
 }
 
-internal static void savedInCond() {
+internal static partial void savedInCond() {
     ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
-    [GoFunc("savedInCond.func1")] bool keep(Func<nint> f) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("savedInCond.func1")] bool keep(Func<nint> f) {
         Ꮡfs.ValueSlot = append(Ꮡfs.ValueSlot, f);
         return f() < 2;
     }
@@ -216,13 +217,13 @@ internal static void savedInCond() {
     }
 }
 
-internal static void savedBasic() {
+internal static partial void savedBasic() {
     ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
-    [GoFunc("savedBasic.func1")] bool keep(Func<nint> f, nint lim) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("savedBasic.func1")] bool keep(Func<nint> f, nint lim) {
         Ꮡfs.ValueSlot = append(Ꮡfs.ValueSlot, f);
         return f() < lim;
     }
-    [GoFunc("savedBasic.func2")] void show(@string name) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("savedBasic.func2")] void show(@string name) {
         fmt.Print("saved ", name);
         foreach (var (_, f) in range(Ꮡfs.ValueSlot)) {
             fmt.Print(" ", f());

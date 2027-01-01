@@ -204,7 +204,7 @@ internal static void rangeUnderOverwrite() {
     fmt.Println("interface range under overwrite: inconsistent", bad, "both orders seen", after > 0 && before > 0);
 }
 
-internal static void @try(@string label, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string label, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             var (_, isRuntimeError) = r._<runtime.Error>(ᐧ);

@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -115,7 +116,7 @@ internal static void nilPointer(this ж<server> Ꮡs) { GoFrame ᒐ = default; t
     fmt.Println("    body ran");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void funcField(this ж<server> Ꮡs) { GoFrame ᒐ = default; try {
+internal static partial void funcField(this ж<server> Ꮡs) { GoFrame ᒐ = default; try {
     ref var s = ref Ꮡs.DerefOrNull();
 
     s.fn();
@@ -245,7 +246,7 @@ partial struct box<T, TΔcloser>
     internal T c;
 }
 
-internal static void use<T, TΔcloser>(this ж<box<T, TΔcloser>> Ꮡb, T next)
+internal static partial void use<T, TΔcloser>(this ж<box<T, TΔcloser>> Ꮡb, T next)
     where TΔcloser : struct, closerΔshape<T> { GoFrame ᒐ = default; try
 {
     next = next.ΔCopy();
@@ -327,7 +328,7 @@ internal static ж<server> newServer() {
         m: new tags(new map<@string, nint>{["a"] = 1}), l: new list(new @string[]{"old"}.slice()), @in: new embedded(new conn("old"))));
 }
 
-internal static void run(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void run(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("run.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println("    panic:", r);
@@ -361,7 +362,7 @@ internal static void main() {
         s.pv = default;
         s.nilPointer();
     });
-    run("func field", [GoFunc("main.func8")] () => {
+    run("func field", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] () => {
         newServer().funcField();
     });
     run("map field", [GoFunc("main.func9")] () => {

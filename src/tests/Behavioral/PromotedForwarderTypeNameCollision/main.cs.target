@@ -63,7 +63,7 @@ internal static partial (driver.Conn, error) Connect⁔(/*this*/ ref fcounting c
 
 internal static partial @string use(Connector c) { return c.Name() + " / "u8 + c.Driver().name; }
 
-internal static void main() {
+internal static partial void main() {
     var c = Ꮡ(new counting(Connector: new baseжConnector(Ꮡ(new @base(tag: "t")))));
     fmt.Println(use(new countingжConnector(c)));
     fmt.Println((~c).Connector.Driver().name);

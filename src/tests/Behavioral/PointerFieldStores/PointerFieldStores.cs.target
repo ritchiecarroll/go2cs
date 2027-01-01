@@ -5,6 +5,7 @@ using strings = strings_package;
 using Δsync = sync_package;
 using atomic = go.sync.atomic_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 using go.sync;
 
 partial class main_package {
@@ -115,7 +116,7 @@ internal static void show(@string name, ref T t) { GoFrame ᒐ = default; try {
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void pin(@string name, @string refusal, Func<bool> works) { GoFrame ᒐ = default; try {
+internal static partial void pin(@string name, @string refusal, Func<bool> works) { GoFrame ᒐ = default; try {
     defer([GoFunc("pin.func1")] () => {
         var r = recover(); if (r != nil) {
             if (strings.Contains(fmt.Sprint(r), refusal)) {
@@ -202,29 +203,29 @@ internal static void refusals() {
     var c = slice<byte>("cd"u8);
     var atʗ1 = atΔ1;
     var kʗ2 = k;
-    pin("the word of a slice", alone, [GoFunc("refusals.func10")] () => {
+    pin("the word of a slice", alone, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("refusals.func10")] () => {
         @unsafe.Pointer.StoreWord(atʗ1(/* unsafe.Offsetof(k.ints) */ (uintptr)0), @unsafe.Pointer.FromPinnedBox(Ꮡ(slice<nint>([3, 4]), 0)));
         return kʗ2.ints[0] == 3;
     });
     var atʗ2 = atΔ1;
     var cʗ1 = c;
     var kʗ3 = k;
-    pin("the word of a string", alone, [GoFunc("refusals.func11")] () => {
+    pin("the word of a string", alone, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("refusals.func11")] () => {
         @unsafe.Pointer.StoreWord(atʗ2(/* unsafe.Offsetof(k.str) */ (uintptr)24), @unsafe.Pointer.FromPinnedBox(Ꮡ(cʗ1, 0)));
         return kʗ3.str == "cd"u8;
     });
     var atʗ3 = atΔ1;
     var kʗ4 = k;
-    pin("the word of an interface", "can be compared and not read", [GoFunc("refusals.func12")] () => {
+    pin("the word of an interface", "can be compared and not read", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("refusals.func12")] () => {
         _ = ~@unsafe.Pointer.To<uintptr>(@unsafe.Pointer.LoadWord(atʗ3(/* unsafe.Offsetof(k.any) */ (uintptr)40)));
         return true;
     });
     var atʗ4 = atΔ1;
     var kʗ5 = k;
-    pin("the second word of an interface", "with no address", [GoFunc("refusals.func13")] () => @unsafe.Pointer.LoadWord(atʗ4(/* unsafe.Offsetof(k.any) */ (uintptr)40 + 8)) == @unsafe.Pointer.FromPinnedBox(Ꮡa));
+    pin("the second word of an interface", "with no address", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("refusals.func13")] () => @unsafe.Pointer.LoadWord(atʗ4(/* unsafe.Offsetof(k.any) */ (uintptr)40 + 8)) == @unsafe.Pointer.FromPinnedBox(Ꮡa));
     var atʗ5 = atΔ1;
     var kʗ6 = k;
-    pin("an interface's word stored", alone, [GoFunc("refusals.func14")] () => {
+    pin("an interface's word stored", alone, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("refusals.func14")] () => {
         @unsafe.Pointer.StoreWord(atʗ5(/* unsafe.Offsetof(k.any) */ (uintptr)40), default);
         return kʗ6.any == nil;
     });
@@ -234,7 +235,7 @@ internal partial struct main_h /*dyn*/ {
     internal ж<ж<int32>> p;
 }
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     defer(refusals, ref ᒐ);
     ref var a = ref heap<int32>(out var Ꮡa);
     a = (int32)1;

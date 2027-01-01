@@ -20,7 +20,7 @@ internal static nint at(nint i) {
     return i;
 }
 
-internal static void evaluated(@string name, Func<nint> length) { GoFrame ᒐ = default; try {
+internal static partial void evaluated(@string name, Func<nint> length) { GoFrame ᒐ = default; try {
     asked = "";
     defer([GoFunc("evaluated.func1")] () => {
         var r = recover(); if (r != nil) {

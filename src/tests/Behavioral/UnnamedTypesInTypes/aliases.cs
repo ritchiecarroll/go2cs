@@ -70,7 +70,7 @@ internal partial interface gm_type<T> /*dyn*/ {
 
 internal static any gm<T>(map<@string, T> m) { return (gm_type<T>)(new box<T>(m["a", builtin.GoZero<T>].ΔCopy())); }
 
-internal static void aliases() {
+internal static partial void aliases() {
     BS b = default;
     b.V.X = 1;
     fmt.Println(b.V.X, b);

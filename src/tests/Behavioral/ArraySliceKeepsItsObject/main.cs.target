@@ -51,21 +51,21 @@ partial struct kept<T, K> {
     internal weak.Pointer<T> w;
 }
 
-internal static void watch<T, K>(@string name, Func<ж<T>> make, Func<ж<T>, K> take, Func<K, any> use) {
+internal static partial void watch<T, K>(@string name, Func<ж<T>> make, Func<ж<T>, K> take, Func<K, any> use) {
     ref var fin = ref heap(new atomic.Int32(), out var Ꮡfin);
     ref var clean = ref heap(new atomic.Int32(), out var Ꮡclean);
     var h = @new<kept<T, K>, K>();
     [MethodImpl(MethodImplOptions.NoInlining), GoFunc("watch[...].func1")] void each(Action f) {
         var done = Δchannel();
         var doneʗ1 = done;
-        goǃ([GoFunc("watch[...].func1.1")] () => {
+        goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("watch[...].func1.1")] () => {
             f();
             close(doneʗ1);
         });
         ᐸꟷ(done);
     }
     var hʗ1 = h;
-    each([GoFunc("watch[...].func2")] () => {
+    each([MethodImpl(MethodImplOptions.NoInlining), GoFunc("watch[...].func2")] () => {
         var p = make();
         runtime.SetFinalizer(p.OrTypedNil(), [GoFunc("watch[...].func2.1")] (ж<T> _) => {
             Ꮡfin.Add(1);
@@ -74,7 +74,7 @@ internal static void watch<T, K>(@string name, Func<ж<T>> make, Func<ж<T>, K> 
         assign(ref hʗ1.k, take(p));
     });
     var hʗ2 = h;
-    each([GoFunc("watch[...].func3")] () => {
+    each([MethodImpl(MethodImplOptions.NoInlining), GoFunc("watch[...].func3")] () => {
         var p = make();
         runtime.AddCleanup(p, [GoFunc("watch[...].func3.1")] (int32 n) => {
             Ꮡclean.Add(n);
@@ -83,7 +83,7 @@ internal static void watch<T, K>(@string name, Func<ж<T>> make, Func<ж<T>, K> 
     });
     collect();
     var hʗ3 = h;
-    each([GoFunc("watch[...].func4")] () => {
+    each([MethodImpl(MethodImplOptions.NoInlining), GoFunc("watch[...].func4")] () => {
         fmt.Println(name, "held:", Ꮡfin.Load(), Ꮡclean.Load(), hʗ3.w.Value() == nil, "value:", use(hʗ3.k), use(hʗ3.k2));
     });
     var hʗ4 = h;

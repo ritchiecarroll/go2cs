@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -29,13 +30,13 @@ public static @string Error(this ж<P> Ꮡp) {
     return fmt.Sprint("P(", p.n, ")");
 }
 
-internal static void main() {
+internal static partial void main() {
     any e = new E();
     fmt.Println(fmt.Sprintf("%v"u8, e));
     fmt.Println(fmt.Sprintf("%s"u8, e));
 
     var eʗ1 = e;
-    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("main.func1.1")] () => {
             fmt.Println("recovered:", recover());
         }, ref ᒐ);

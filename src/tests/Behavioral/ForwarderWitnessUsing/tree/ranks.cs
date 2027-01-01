@@ -15,7 +15,7 @@ public static ж<Ranks<R, RΔRanked>> NewRanks<R, RΔRanked>(slice<R> all)
     where RΔRanked : struct, loserꓸRankedΔshape<R>
 { return Ꮡ(new Ranks<R, RΔRanked>(all: all)); }
 
-internal static nint /*best*/ Best⁔<R, RΔRanked>(/*this*/ ref Ranks<R, RΔRanked> r)
+internal static partial nint /*best*/ Best⁔<R, RΔRanked>(/*this*/ ref Ranks<R, RΔRanked> r)
     where RΔRanked : struct, loserꓸRankedΔshape<R>
 {
     nint best = default;

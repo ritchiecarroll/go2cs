@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 using Δio = io_package;
 using ꓸꓸꓸstring = variadic<@string>;
 
@@ -106,7 +107,7 @@ partial struct recvKeep<T>
     internal nint n;
 }
 
-internal static void recvDeferElem<T>(T x)
+internal static partial void recvDeferElem<T>(T x)
     where T : recvCoreShower<T>, IArray<nint>, new() { GoFrame ᒐ = default; try
 {
     x = x.ΔCopy();
@@ -115,7 +116,7 @@ internal static void recvDeferElem<T>(T x)
     x[0] = 77;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void recvDeferInc<T>(T x)
+internal static partial void recvDeferInc<T>(T x)
     where T : recvCoreShower<T>, IArray<nint>, new() { GoFrame ᒐ = default; try
 {
     x = x.ΔCopy();
@@ -124,7 +125,7 @@ internal static void recvDeferInc<T>(T x)
     x[1]++;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void recvDeferWhole<T>(T x, T y)
+internal static partial void recvDeferWhole<T>(T x, T y)
     where T : recvCoreShower<T>, IArray<nint>, new() { GoFrame ᒐ = default; try
 {
     x = x.ΔCopy();
@@ -134,7 +135,7 @@ internal static void recvDeferWhole<T>(T x, T y)
     assign(ref x, y);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void recvDeferField<T>(recvKeep<T> k)
+internal static partial void recvDeferField<T>(recvKeep<T> k)
     where T : recvCoreShower<T>, IArray<nint>, new() { GoFrame ᒐ = default; try
 {
     k = k.ΔClone();
@@ -144,7 +145,7 @@ internal static void recvDeferField<T>(recvKeep<T> k)
     k.v[0] = 77;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void recvDeferFieldWhole<T>(recvKeep<T> k, recvKeep<T> l)
+internal static partial void recvDeferFieldWhole<T>(recvKeep<T> k, recvKeep<T> l)
     where T : recvCoreShower<T>, IArray<nint>, new() { GoFrame ᒐ = default; try
 {
     k = k.ΔClone();
@@ -155,7 +156,7 @@ internal static void recvDeferFieldWhole<T>(recvKeep<T> k, recvKeep<T> l)
     k.AssignFrom(l);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void recvDeferCall<T>(T xʗp, Action<ж<T>> f)
+internal static partial void recvDeferCall<T>(T xʗp, Action<ж<T>> f)
     where T : recvShower { GoFrame ᒐ = default; try
 {
     ref var x = ref heap(xʗp.ΔCopy(), out var Ꮡx);
@@ -164,7 +165,7 @@ internal static void recvDeferCall<T>(T xʗp, Action<ж<T>> f)
     f(Ꮡx);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void recvDeferCallField<T>(recvKeep<T> kʗp, Action<ж<T>> f)
+internal static partial void recvDeferCallField<T>(recvKeep<T> kʗp, Action<ж<T>> f)
     where T : recvShower { GoFrame ᒐ = default; try
 {
     ref var k = ref heap(kʗp.ΔClone(), out var Ꮡk);
@@ -172,7 +173,7 @@ internal static void recvDeferCallField<T>(recvKeep<T> kʗp, Action<ж<T>> f)
     defer(Ꮡk.Value.v.ΔCopy().show, (@string)"recvDeferCallField", ref ᒐ);
     f(Ꮡk.Ꮡv);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
-internal static void recvDeferLoop<T>(T x)
+internal static partial void recvDeferLoop<T>(T x)
     where T : recvCoreShower<T>, IArray<nint>, new() { GoFrame ᒐ = default; try
 {
     x = x.ΔCopy();
@@ -183,14 +184,14 @@ internal static void recvDeferLoop<T>(T x)
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void recvDeferPtr<T>(ref T p)
+internal static partial void recvDeferPtr<T>(ref T p)
     where T : recvCoreShower<T>, IArray<nint>, new() { GoFrame ᒐ = default; try
 {
     defer((p).ΔCopy().show, (@string)"recvDeferPtr", ref ᒐ);
     (p)[0] = 77;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void recvDeferSlice<T>(slice<T> s)
+internal static partial void recvDeferSlice<T>(slice<T> s)
     where T : recvCoreShower<T>, IArray<nint>, new() { GoFrame ᒐ = default; try
 {
     var sʗ1 = s;
@@ -198,7 +199,7 @@ internal static void recvDeferSlice<T>(slice<T> s)
     s[0][0] = 77;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void recvDeferLocal<T>(T x)
+internal static partial void recvDeferLocal<T>(T x)
     where T : recvCoreShower<T>, IArray<nint>, new() { GoFrame ᒐ = default; try
 {
     x = x.ΔCopy();
@@ -209,13 +210,13 @@ internal static void recvDeferLocal<T>(T x)
     o[0] = 77;
     x[1] = 78;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
-internal static @string recvDeferBuild<T>(T x)
+internal static partial @string recvDeferBuild<T>(T x)
     where T : recvCoreShower<T>, IArray<nint>, new()
 {
     x = x.ΔCopy();
 
     ref var b = ref heap(new strings.Builder(), out var Ꮡb);
-    func([GoFunc("recvDeferBuild[...].func1")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("recvDeferBuild[...].func1")] () => { GoFrame ᒐ = default; try {
         defer(x.ΔCopy().join, Ꮡb, ref ᒐ);
         x[0] = 77;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
@@ -256,7 +257,7 @@ internal static partial @string recvGoCall<T>(T xʗp, Action<ж<T>> f)
     return ᐸꟷ(c);
 }
 
-internal static void recvDeferVal<T>(T x)
+internal static partial void recvDeferVal<T>(T x)
     where T : recvCoreShower<T>, IArray<nint>, new() { GoFrame ᒐ = default; try
 {
     x = x.ΔCopy();
@@ -265,7 +266,7 @@ internal static void recvDeferVal<T>(T x)
     x[0] = 77;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void recvDeferMany<T>(T x, slice<@string> xs)
+internal static partial void recvDeferMany<T>(T x, slice<@string> xs)
     where T : recvCoreShower<T>, IArray<nint>, new() { GoFrame ᒐ = default; try
 {
     x = x.ΔCopy();
@@ -276,7 +277,7 @@ internal static void recvDeferMany<T>(T x, slice<@string> xs)
     x[0] = 77;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void recvDeferValField<T>(recvKeep<T> k)
+internal static partial void recvDeferValField<T>(recvKeep<T> k)
     where T : recvCoreShower<T>, IArray<nint>, new() { GoFrame ᒐ = default; try
 {
     k = k.ΔClone();
@@ -286,7 +287,7 @@ internal static void recvDeferValField<T>(recvKeep<T> k)
     k.v[0] = 77;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void recvDeferValCall<T>(T xʗp, Action<ж<T>> f)
+internal static partial void recvDeferValCall<T>(T xʗp, Action<ж<T>> f)
     where T : recvShower { GoFrame ᒐ = default; try
 {
     ref var x = ref heap(xʗp.ΔCopy(), out var Ꮡx);
@@ -303,7 +304,7 @@ internal static partial void recvGoVal<T>(T x, channel<bool> w)
 
     var done = new channel<bool>(0);
     var doneʗ1 = done;
-    goǃ([GoFunc("recvGoVal[...].func1")] (T v) => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("recvGoVal[...].func1")] (T v) => {
         v.many("in");
         close(doneʗ1);
     }, x.ΔCopy());
@@ -331,7 +332,7 @@ internal static partial void recvValueCall<T>(T xʗp, Action<ж<T>> f)
     g("recvValueCall");
 }
 
-internal static void recvValueDefer<T>(T x)
+internal static partial void recvValueDefer<T>(T x)
     where T : recvCoreShower<T>, IArray<nint>, new() { GoFrame ᒐ = default; try
 {
     x = x.ΔCopy();
@@ -342,7 +343,7 @@ internal static void recvValueDefer<T>(T x)
     x[0] = 77;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void recvIface<T>(T x)
+internal static partial void recvIface<T>(T x)
     where T : recvCoreShower<T>, IArray<nint>, new() { GoFrame ᒐ = default; try
 {
     x = x.ΔCopy();
@@ -353,12 +354,12 @@ internal static void recvIface<T>(T x)
     x[0] = 77;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void recvLiteral<T>(T x)
+internal static partial void recvLiteral<T>(T x)
     where T : recvCoreShower<T>, IArray<nint>, new() { GoFrame ᒐ = default; try
 {
     x = x.ΔCopy();
 
-    defer([GoFunc("recvLiteral[...].func1")] (T v) => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("recvLiteral[...].func1")] (T v) => {
         v.show("recvLiteral");
     }, x.ΔCopy(), ref ᒐ);
     x[0] = 77;

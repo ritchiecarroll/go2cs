@@ -78,7 +78,7 @@ internal static void unnamed() {
     fmt.Println(d, lit);
 }
 
-internal static void pointers() {
+internal static partial void pointers() {
     ref var u = ref heap<dom.User>(new dom.User(Name: "c"), out var Ꮡu);
     [GoFunc("pointers.func1")] void rename(ж<dom.PostUser> p) {
         p.Name += "!"u8;

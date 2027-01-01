@@ -30,7 +30,7 @@ partial struct Key {
     internal nint x, y;
 }
 
-internal static slice<@string> names<S>(S shapes)
+internal static partial slice<@string> names<S>(S shapes)
     where S : /* ~[]go2cs/TypeParamLocalElement.Shape */ ISlice<Shape>, ISupportMake<S>, ISliceWrap<S, Shape>, new()
 {
     slice<@string> @out = default;

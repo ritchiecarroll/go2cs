@@ -30,7 +30,7 @@ internal static System.Func<T> Get⁔<T>(/*this*/ Func<T> f) {
     return [GoFunc("Func[...].Get.func1")] () => fʗ1.Value.ΔCopy();
 }
 
-public static error /*err*/ Guard(System.Action f) { error err = default; GoFrame ᒐ = default; try {
+public static partial error /*err*/ Guard(System.Action f) { error err = default; GoFrame ᒐ = default; try {
     defer([GoFunc("Guard.func1")] () => {
         var r = recover(); if (r != nil) {
             err = new Exceptionжerror(Ꮡ(new Exception(fmt.Sprint("guarded ", r))));

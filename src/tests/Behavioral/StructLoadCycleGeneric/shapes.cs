@@ -79,7 +79,7 @@ partial struct Tree {
     public nint ID;
 }
 
-internal static void shapes() {
+internal static partial void shapes() {
     var f = new F(N: 1);
     f.M.Value.Back.Value = append(f.M.Value.Back.Value, new F(N: 2), new F(N: 3));
     f.M.Value.E.Value = ["s"];

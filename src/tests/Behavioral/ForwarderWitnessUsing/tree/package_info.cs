@@ -114,9 +114,9 @@ public static partial class tree_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class treeᴛRanks {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint /*best*/ Best<R, RΔRanked>(this ref Ranks<R, RΔRanked> r) where RΔRanked : struct, loserꓸRankedΔshape<R> => tree_package.Best⁔<R, RΔRanked>(ref r);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint /*best*/ Best<R, RΔRanked>(this ref Ranks<R, RΔRanked> r) where RΔRanked : struct, loserꓸRankedΔshape<R> => tree_package.Best⁔<R, RΔRanked>(ref r);
 }
 partial class treeᴛTree {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint /*n*/ Count<E, S, SΔSequence>(this ref Tree<E, S, SΔSequence> t) where E : /* int | uint64 */ IAdditionOperators<E, E, E>, ISubtractionOperators<E, E, E>, IMultiplyOperators<E, E, E>, IDivisionOperators<E, E, E>, IIncrementOperators<E>, IDecrementOperators<E>, IUnaryNegationOperators<E, E>, IModulusOperators<E, E, E>, IBitwiseOperators<E, E, E>, IShiftOperators<E, int, E>, IEqualityOperators<E, E, bool>, IComparisonOperators<E, E, bool>, new() where SΔSequence : struct, loser.SequenceΔshape<S, E> => tree_package.Count⁔<E, S, SΔSequence>(ref t);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint /*n*/ Count<E, S, SΔSequence>(this ref Tree<E, S, SΔSequence> t) where E : /* int | uint64 */ IAdditionOperators<E, E, E>, ISubtractionOperators<E, E, E>, IMultiplyOperators<E, E, E>, IDivisionOperators<E, E, E>, IIncrementOperators<E>, IDecrementOperators<E>, IUnaryNegationOperators<E, E>, IModulusOperators<E, E, E>, IBitwiseOperators<E, E, E>, IShiftOperators<E, int, E>, IEqualityOperators<E, E, bool>, IComparisonOperators<E, E, bool>, new() where SΔSequence : struct, loser.SequenceΔshape<S, E> => tree_package.Count⁔<E, S, SΔSequence>(ref t);
 }
 // </MethodForwarders>

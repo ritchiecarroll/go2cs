@@ -85,7 +85,7 @@ partial struct S {
     public channel/*<-*/<nint> W = channel/*<-*/<nint>.SendOnly;
 }
 
-internal static void slots() {
+internal static partial void slots() {
     typ("package", gen(P1), gen(P2), gen(D1), gen(D2), gen(P3));
     fmt.Println(gen(P1), gen(D1), cap(P1), cap(P2));
 

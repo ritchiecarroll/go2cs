@@ -65,7 +65,7 @@ internal static (ж<nint>, ж<nint>) addr<T>(slice<nint> s, /*[4]*/ ж<array<nin
     where T : /* Integer */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return (Ꮡ(s, (nint)(builtin.ConvertToUInt64<T>(i))), a.at<nint>((nint)(builtin.ConvertToUInt64<T>(i)))); }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         fmt.Println(name, recover());
     }, ref ᒐ);

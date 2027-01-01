@@ -9,7 +9,7 @@ internal partial struct closureReturningAnonStruct_func_R0 /*dyn*/ {
     internal nint size;
 }
 
-internal static void closureReturningAnonStruct() {
+internal static partial void closureReturningAnonStruct() {
     [GoFunc("closureReturningAnonStruct.func1")] closureReturningAnonStruct_func_R0 makeEntry(@string name, nint size) => new closureReturningAnonStruct_func_R0(name, size);
 
     var e1 = makeEntry("alpha", 10);
@@ -18,7 +18,7 @@ internal static void closureReturningAnonStruct() {
     fmt.Printf("entries: %s=%d %s=%d total=%d\n"u8, e1.name, e1.size, e2.name, e2.size, e1.size + e2.size);
 }
 
-internal static void main() {
+internal static partial void main() {
     closureReturningAnonStruct();
 }
 

@@ -197,7 +197,7 @@ internal static nint /*n*/ receivedInLoop(channel<nint> ch, slice<nint> ns) {
     return n;
 }
 
-internal static void call(slice<Func<nint>> fs) {
+internal static partial void call(slice<Func<nint>> fs) {
     foreach (var (_, f) in range(fs)) {
         fmt.Print(f(), " ");
     }

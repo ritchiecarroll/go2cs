@@ -26,7 +26,7 @@ internal static bool take(Reader1 l) { return l == nil; }
 
 internal static Reader1 give(Δio.Reader r) { return io_ReaderᴠReader1.ᐧFrom(r); }
 
-internal static void main() {
+internal static partial void main() {
     Δio.Reader r = default;
     Reader1 l = io_ReaderᴠReader1.ᐧFrom(r);
     fmt.Println("var nil:", l == nil);

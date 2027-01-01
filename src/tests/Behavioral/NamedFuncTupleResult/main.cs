@@ -35,7 +35,7 @@ internal static (nint, Action<error>) forwardNone() {
     return (ᴛ7, (ᴛ8 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null));
 }
 
-internal static void main() {
+internal static partial void main() {
     foreach (var (_, f) in range(slice<Func<context.Context, (context.Context, Action<error>)>>([unnamed, stdlib]))) {
         var (ctxΔ1, cancelΔ1) = f(context.Background());
         cancelΔ1(errors.New("boom"));

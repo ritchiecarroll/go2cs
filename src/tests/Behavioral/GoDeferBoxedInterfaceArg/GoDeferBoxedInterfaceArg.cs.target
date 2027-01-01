@@ -79,7 +79,7 @@ internal static void reportValue(ж<Δsync.WaitGroup> wg, any v) { GoFrame ᒐ =
     fmt.Println("go any", v);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void invokeAndDone(ж<Δsync.WaitGroup> wg, Invoker invoker) { GoFrame ᒐ = default; try {
+internal static partial void invokeAndDone(ж<Δsync.WaitGroup> wg, Invoker invoker) { GoFrame ᒐ = default; try {
     defer(wg.Done, ref ᒐ);
     invoker.Invoke();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }

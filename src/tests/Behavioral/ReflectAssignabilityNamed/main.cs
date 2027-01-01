@@ -8,7 +8,7 @@ partial class main_package {
 partial struct S /*@string*/;
 partial struct B /*[]byte*/;
 
-internal static void @try(@string label, Action set) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string label, Action set) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%s: PANIC %v\n"u8, label, r);
@@ -19,7 +19,7 @@ internal static void @try(@string label, Action set) { GoFrame ᒐ = default; tr
     set();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void main() {
+internal static partial void main() {
     ref var dstString = ref heap(new @string(), out var ᏑdstString);
     @try("S->string (must PANIC)", [GoFunc("main.func1")] () => {
         reflect.ValueOf(ᏑdstString).Elem().Set(reflect.ValueOf((S)(@string)"x"));

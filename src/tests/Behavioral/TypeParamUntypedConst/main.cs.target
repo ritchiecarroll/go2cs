@@ -18,7 +18,7 @@ internal static nuint nine = 9;
 internal static nuint forty = 40;
 internal static nint neg = -1;
 
-internal static void arm(@string @class, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void arm(@string @class, Func<@string> f) { GoFrame ᒐ = default; try {
     if (len(os.Args) > 1 && os.Args[1] != @class) {
         return;
     }

@@ -29,7 +29,7 @@ partial struct N /*[]L*/;
 
 public static @string Up(this Str s) { return strings.ToUpper((@string)s); }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "PANIC", r);
@@ -46,7 +46,7 @@ internal partial struct main_x /*dyn*/ {
     public L F;
 }
 
-internal static void main() {
+internal static partial void main() {
     var l = new L(new nint[]{1, 2, 3, 4, 5}.slice());
     ref var v = ref heap<reflect.Value>(reflect.ValueOf(l), out var Ꮡv);
     var s = v.Slice(1, 3);

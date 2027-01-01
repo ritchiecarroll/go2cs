@@ -6,6 +6,7 @@ using Δio = io_package;
 using utf8 = unicode.utf8_package;
 using hooks = DefinedFuncTypeIdentity.hooks_package;
 using DefinedFuncTypeIdentity;
+using System.Runtime.CompilerServices;
 using unicode;
 using ꓸꓸꓸany = variadic<any>;
 
@@ -66,7 +67,7 @@ internal static nint plus(this counted c, @string s) { return (nint)c + len(s); 
 
 internal delegate nint methodWidth(counted _Δp0, @string _Δp1);
 
-internal static void storeValues() {
+internal static partial void storeValues() {
     options o = default;
     o.defaults();
     var wrapped = o.Fail("wrapped: %w", Δio.EOF);
@@ -146,7 +147,7 @@ internal static void storeValues() {
     }
     // for x = range each
     var rangeᴛ1 = new golib.RangeFuncState();
-    each([GoFunc("storeValues-range1")] (Func<@string, nint> pᴛ1) => {
+    each([MethodImpl(MethodImplOptions.NoInlining), GoFunc("storeValues-range1")] (Func<@string, nint> pᴛ1) => {
         Ꮡx.ValueSlot = (pᴛ1 is {} fnᴛ12 ? new Width(fnᴛ12) : null);
         rangeᴛ1.Enter();
         fmt.Print("func ", Ꮡx.ValueSlot("é"), " ");
@@ -162,23 +163,23 @@ internal static void storeValues() {
     }
     fmt.Println();
 
-    func([GoFunc("storeValues.func2")] (Width w) => {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("storeValues.func2")] (Width w) => {
         fmt.Println("literal", w("é"));
     })(new Width(utf8.RuneCountInStringᶠ));
-    func([GoFunc("storeValues.func3")] (Width w, @string tag) => {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("storeValues.func3")] (Width w, @string tag) => {
         fmt.Println(tag, w("é"));
     })((unnamed is {} fnᴛ14 ? new Width(fnᴛ14) : null), "literal two");
     func([GoFunc("storeValues.func4")] (Width w) => {
         fmt.Println("literal nil", w == nil);
     })((none is {} fnᴛ15 ? new Width(fnᴛ15) : null));
-    func([GoFunc("storeValues.func5")] (methodWidth m) => {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("storeValues.func5")] (methodWidth m) => {
         fmt.Println("literal method", m(1, "ab"));
     })(new methodWidth(((Func<counted, @string, nint>)(main_package.plus))));
-    func([GoFunc("storeValues.func6")] (Func<@string, nint> g) => {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("storeValues.func6")] (Func<@string, nint> g) => {
         fmt.Println("literal back", g("é"));
     })((l is {} fnᴛ16 ? new Func<@string, nint>(fnᴛ16) : null));
-    func([GoFunc("storeValues.func7")] () => { GoFrame ᒐ = default; try {
-        defer([GoFunc("storeValues.func7.1")] (Width w) => {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("storeValues.func7")] () => { GoFrame ᒐ = default; try {
+        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("storeValues.func7.1")] (Width w) => {
             fmt.Println("deferred", w("é"));
         }, new Width(utf8.RuneCountInStringᶠ), ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();

@@ -51,7 +51,7 @@ using System.Runtime.CompilerServices;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("api.cs", 65, 5, 0)]
+[assembly: GoBoundedGoroutine("api.cs", 66, 5, 0)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -61,7 +61,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("api.go", "api.cs", "AA0cgICiAAkUgqaUsoKCuIKmpqKCgpSmooCkpoCQAAwWAA0YooKmtg==", "32-36:1;50-50:1;54-54:1;59-59:1;87-87:1", "", "", "", "39:51,40:9")]
+[assembly: GoPositionMap("api.go", "api.cs", "AA4cgICiAAkUgqaUsoKCuIKmpqKCgpSmooCkpoCQAAwWAA0YooKmtg==", "32-36:1;50-50:1;54-54:1;59-59:1;87-87:1", "", "", "", "40:51,41:9")]
 // </GoSourcePositionMaps>
 
 namespace go.TypeNamedSystem;
@@ -122,7 +122,7 @@ public static partial class api_package
 // <MethodForwarders>
 partial class apiᴛClient {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<System> System(this ж<Client> Ꮡc) => api_package.System⁔(Ꮡc);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error /*err*/ Watch(this ж<Client> Ꮡc, Func<nint, error> f, params variadic<Action<nint>> optsʗp) => api_package.Watch⁔(Ꮡc, f, optsʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static error /*err*/ Watch(this ж<Client> Ꮡc, Func<nint, error> f, params variadic<Action<nint>> optsʗp) => api_package.Watch⁔(Ꮡc, f, optsʗp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Func<nint> Hook(this ж<Client> Ꮡc, @string name, Func<nint, nint> f) => api_package.Hook⁔(Ꮡc, name, f);
     [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static /*<-*/channel<Func<@string>> Later(this ж<Client> Ꮡc, Func<@string> f) => api_package.Later⁔(Ꮡc, f);
 }
@@ -135,6 +135,6 @@ partial class apiᴛSystem {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Action Each(this System s, Func<@string, bool> f) => api_package.Each⁔(s, f);
 }
 partial class apiᴛrunner {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Func<@string> Run(this runner r, Func<nint, nint> f, params ꓸꓸꓸAction gʗp) => api_package.Run⁔(r, f, gʗp);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static Func<@string> Run(this runner r, Func<nint, nint> f, params ꓸꓸꓸAction gʗp) => api_package.Run⁔(r, f, gʗp);
 }
 // </MethodForwarders>

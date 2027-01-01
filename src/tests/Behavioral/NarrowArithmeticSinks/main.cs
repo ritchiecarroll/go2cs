@@ -4,6 +4,7 @@ namespace go;
 
 using fmt = fmt_package;
 using os = os_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
@@ -42,7 +43,7 @@ internal static @string gen<T>(T x) {
     return fmt.Sprintf("%v %T"u8, (x.ΔCopy()).OrTypedNilOf(), (x).OrTypedNilOf());
 }
 
-internal static void arm(@string @class, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void arm(@string @class, Func<@string> f) { GoFrame ᒐ = default; try {
     if (len(os.Args) > 1 && os.Args[1] != @class) {
         return;
     }
@@ -183,7 +184,7 @@ internal static void main() {
         return fmt.Sprint((uint8)(d / (uint8)(u + u)), " ", (uint8)(d % (uint8)(u + u)), " ", q);
     });
     arm("negated minimum", [GoFunc("main.func31")] () => fmt.Sprint((nint)((int8)(-m8)), " ", (int64)((int8)(-m8))));
-    arm("named func param", [GoFunc("main.func32")] () => {
+    arm("named func param", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func32")] () => {
 
         byteFunc f = [GoFunc("main.func32.1")] (byte b) => fmt.Sprint(b);
         return f((byte)(u + w8)) + " "u8 + f((byte)((u >> 1)));

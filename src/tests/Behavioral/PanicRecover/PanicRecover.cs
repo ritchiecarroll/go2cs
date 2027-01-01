@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -31,10 +32,10 @@ internal static void g(nint i) { GoFrame ᒐ = default; try {
     g(i + 1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static @string panicValueKind(Action f) {
+internal static partial @string panicValueKind(Action f) {
     @string @out = default;
-    func([GoFunc("panicValueKind.func1")] () => { GoFrame ᒐ = default; try {
-        defer([GoFunc("panicValueKind.func1.1")] () => {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("panicValueKind.func1")] () => { GoFrame ᒐ = default; try {
+        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("panicValueKind.func1.1")] () => {
             var p = recover();
             switch (p.type()) {
             case null: {

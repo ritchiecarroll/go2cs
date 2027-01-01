@@ -130,6 +130,6 @@ partial class cacheᴛinformer {
 partial class cacheᴛtypedInformer {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void AddTyped<T, TΔObject>(this typedInformer<T, TΔObject> s, T obj) where TΔObject : struct, ObjectΔshape<T> => cache_package.AddTyped⁔<T, TΔObject>(s, obj);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Item<T, TΔObject> First<T, TΔObject>(this typedInformer<T, TΔObject> s) where TΔObject : struct, ObjectΔshape<T> => cache_package.First⁔<T, TΔObject>(s);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Names<T, TΔObject>(this typedInformer<T, TΔObject> s) where TΔObject : struct, ObjectΔshape<T> => cache_package.Names⁔<T, TΔObject>(s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string Names<T, TΔObject>(this typedInformer<T, TΔObject> s) where TΔObject : struct, ObjectΔshape<T> => cache_package.Names⁔<T, TΔObject>(s);
 }
 // </MethodForwarders>

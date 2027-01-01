@@ -6,6 +6,7 @@ using exec = go.os.exec_package;
 using signal = go.os.signal_package;
 using syscall = syscall_package;
 using time = time_package;
+using System.Runtime.CompilerServices;
 using go.os;
 
 partial class main_package {
@@ -25,7 +26,7 @@ internal static partial void beside(@string what, Func<error> raise, Func<error>
 
     var stopʗ1 = stop;
     var stoppedʗ1 = stopped;
-    goǃ([GoFunc("beside.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("beside.func1")] () => {
         error errΔ1 = default;
 
         for (;;) {
@@ -73,7 +74,7 @@ internal static void receive(channel<Δos.Signal> c) {
     }}
 }
 
-internal static void main() {
+internal static partial void main() {
     if (len(Δos.Args) > 1) {
         afterIgnoringAll();
         return;

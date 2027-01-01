@@ -40,7 +40,7 @@ internal static nint add(nint a, nint b) { return a + b; }
 
 internal static partial nint pick(Func<nint> f) { return f(); }
 
-internal static void literals() {
+internal static partial void literals() {
     var xs = slice<nint>([0, 0, 0]);
     nint k = 1;
     xs[pick([GoFunc("literals.func1")] () => k)]++;
@@ -85,7 +85,7 @@ internal static void literals() {
     fmt.Println(xs);
 }
 
-internal static void main() {
+internal static partial void main() {
     literals();
     var xs = slice<nint>([0, 0, 0, 0, 0]);
     var o = new C(1);

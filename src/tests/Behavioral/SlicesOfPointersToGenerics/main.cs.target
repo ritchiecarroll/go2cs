@@ -5,6 +5,7 @@ using ast = global::go.go.ast_package;
 using parser = global::go.go.parser_package;
 using lib = SlicesOfPointersToGenerics.lib_package;
 using SlicesOfPointersToGenerics;
+using System.Runtime.CompilerServices;
 using global::go.go;
 
 partial class main_package {
@@ -75,11 +76,11 @@ internal static partial @string waits<T, TΔNamer>(slice<T> xs, channel<bool> go
     ᐸꟷ(done);
     return TΔNamer.Name(xs[0]);
 }
-internal static @string /*s*/ deferred<T, TΔNamer>(slice<T> xs, Action f)
+internal static partial @string /*s*/ deferred<T, TΔNamer>(slice<T> xs, Action f)
     where TΔNamer : struct, lib.NamerΔshape<T> { @string s = default; GoFrame ᒐ = default; try
 {
     var xsʗ1 = xs;
-    defer([GoFunc("deferred[...].func1")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("deferred[...].func1")] () => {
         s = TΔNamer.Name(xsʗ1[0]);
     }, ref ᒐ);
     defer(f, ref ᒐ);
@@ -89,7 +90,7 @@ internal static Func<@string> keeps<T, TΔNamer>(slice<T> xs)
     where TΔNamer : struct, lib.NamerΔshape<T>
 {
     var xsʗ1 = xs;
-    return [GoFunc("keeps[...].func1")] () => TΔNamer.Name(xsʗ1[0]);
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("keeps[...].func1")] () => TΔNamer.Name(xsʗ1[0]);
 }
 
 partial struct visitor {
@@ -133,7 +134,7 @@ internal static partial void main() {
     var (a, b) = (new channel<bool>(0), new channel<bool>(0));
     var aʗ1 = a;
     var bʗ1 = b;
-    goǃ([GoFunc("main.func2")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => {
         ᐸꟷ(aʗ1);
         Ꮡf.ValueSlot();
         bʗ1.ᐸꟷ(true);
