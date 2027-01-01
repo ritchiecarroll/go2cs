@@ -49,10 +49,10 @@ Hugo, Caddy and etcd run too.
 A few things that might surprise a Go developer:
 
 * Go's own parser and type checker run as C#. Give them a broken program and you get Go's error message, down to the column.
-* Deadlock a program and C# tells you so: `fatal error: all goroutines are asleep - deadlock!`
+* Deadlock a program on its channels and C# tells you so: `fatal error: all goroutines are asleep - deadlock!`
 * Maps and plain recursive calls often run faster than in Go. "Busy Map" and "Recursive Fibonacci" in the go2cs playground show it.
 * One of those two SQLites went from C to Go to C#, and needs no C compiler.
-* [EDIT: Add note about what parts of cgo port over]
+* Much of cgo comes along too: calls into C libraries, C code in the package's own files, structs, and callbacks from C into Go. That's how the go-sqlite3 driver above runs SQLite's own C code. Not there yet are unions, C++ files, and callbacks on a thread that C started.
 
 [Not everything converts yet](https://go2cs.net/Limitations.html), so if you try it on something of yours, I’d love to [hear about anything that breaks](https://github.com/ritchiecarroll/go2cs/issues):
 
@@ -63,34 +63,29 @@ Ritchie
 
 ---
 
-### Notes on your draft (COORD, January 1)
+### Notes on your draft, pass 2 (COORD, January 1)
 
-**Your two `EDIT:` marks** are filled with proposals. The facts are checked; please put them in your own voice.
+**Your `EDIT:` mark** has a proposal, in short words; the whole list is under [cgo](https://go2cs.net/Limitations.html#cgo). If somebody asks:
+it needs the `-cgo` switch and a C compiler at conversion. 110 of go-sqlite3's 110 tests match.
 
-1. **The scale.** 239 packages and about 80,000 results are on [the validated packages page](https://go2cs.net/ValidatedTestPackages.html)
-   (80,174 on Windows, 80,322 on Linux, 76,544 on macOS; 364 to 373 exceptions). "Thousands of behavioral tests" is not quite right: there are
-   1,875 folders of them today, so the text says "more than 1,800".
-2. **The surprises.** I ran the first two on the live playground today, and Go and C# printed the same message. For the third, both examples
-   are in the playground's list. More to choose from, all measured:
-   - `golang.org/x/crypto`: 1,031 of its 1,032 tests match. `protobuf`: 5,382 of 5,386. `klauspost/compress`: 501,461 results, none wrong.
-   - Hugo wrote each file of a small test site byte for byte as the Go version does.
-   - The twelve examples of Go's own playground run unchanged.
+**One correction of a line that came from me:** "Deadlock a program" is too wide. A deadlock on channels, a `select` or a `WaitGroup` is
+reported as in Go. One on a `sync.Mutex` hangs in C#, and the playground stops it after ten seconds (tried on January 1). Somebody would try just
+that, so the line says "on its channels" now.
 
-**Small things I corrected:** "like the Go it came from"; "and really started"; "can't be overstated" ("can't be underestimated" says the
-opposite); "In June 2026" in place of "June of this year", since the post goes out in January; and the code block, because old Reddit shows the
-three backticks as text.
+**Worth doing before the post:**
 
-**For you to decide:**
+1. **`client-go`** has run only against its fake client. Three words keep you safe: "(so far with its fake client)".
+2. **The install line** needs the .NET 10 SDK. Most Go developers do not have it. "With the .NET 10 SDK installed:" before it is enough.
+3. **A comma:** "on Windows, Linux and macOS, minus a few hundred exceptions".
+4. **"Thanks!" and "Ritchie"** land on one line on Reddit, unless an empty line stands between them.
 
-1. **"To assist on the project."** The history is public, and nine in ten commits name Claude. A reader who looks there first will say that
-   "assist" hides it. Half a sentence takes the sting out, such as "and under my direction it has written most of the new code since". Your own
-   page says the same.
-2. **`client-go`** has run only against its fake client so far. Somebody will ask, so "(so far against its fake client)" is safer.
-3. **The install line** needs the .NET 10 SDK, which a Go developer may not have. One clause would do. They do not need it for the playground.
-4. **Your ending** asks for what breaks, which is good. The older draft's question, "which corner of the language would you bet it gets wrong?",
-   may bring more answers. Both fit.
-5. **Left out against the older draft:** the `WaitGroup` example, and that a goroutine is a thread by default. The second is the first thing a
-   Go developer will ask in the comments, so have the link to [Limitations](https://go2cs.net/Limitations.html) at hand.
+**The title:** yours says what it does, but not why it can be trusted. This keeps your opening and adds that:
+
+    After 8 years of nights and weekends, my project converts Go to C# you can read, checked by Go's own tests
+
+**Questions to have an answer for:** "A goroutine is a thread?" Yes, by default; an experimental option runs waiting ones on a few threads
+([Async twins](https://go2cs.net/AsyncTwins.html)). "Why would I want this?" Your second paragraph answers it. "Is it AI slop?" Any package in
+the table can be checked with one command.
 
 ### Original
 I started this in May 2018, on nights and weekends: a converter that turns Go source into C# that still reads like the Go it came from, and
