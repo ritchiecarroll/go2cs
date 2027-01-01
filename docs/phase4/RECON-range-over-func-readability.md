@@ -342,3 +342,98 @@ apimachinery have almost none (1 loop, 2 iterators).
 ## 7. Not done
 
 Native AOT, windows and darwin, the async twins, `iter.Seq2` under (a), and stepping in a debugger.
+
+## 8. Added 2027-01-01: a crash trace, pair iterators and Native AOT
+
+Asked by COORD after reading the above. This replaces section 7's "Native AOT" and "`iter.Seq2` under (a)"; the rest of
+section 7 stands.
+
+### A crash trace, today and under (a)
+
+```go
+func stock() iter.Seq2[string, int] {
+	return func(yield func(string, int) bool) {
+		if !yield("apple", 1) {
+			return
+		}
+		if !yield("pear", 2) {
+			return
+		}
+	}
+}
+
+func check(name string, n int) {
+	if n > 1 {
+		panic("too many: " + name)
+	}
+}
+
+func report() {
+	for name, n := range stock() { // line 26
+		check(name, n)
+		fmt.Println(name, n)
+	}
+}
+
+func main() {
+	report() // line 33
+}
+```
+
+Release JIT. Each prints `apple 1` and then the panic.
+
+| Go | today | (a) |
+|:--|:--|:--|
+| `main.check` :21 | `main.check` :21 | `main.check` :21 |
+| `main.report-range1` :27 | `main.report-range1` :27 | *missing* |
+| `main.report.stock.func1` :13 | `main.stock.func1` :13 | *missing* |
+| `main.report` :26 | `main.report` :26 | `main.report` (its line would be 27) |
+| `main.main` :33 | `main.main` :33 | `main.main` :33 |
+
+The prototype was edited by hand, so its line map is the original one and it printed `report` at 26 and `main` at 29;
+a converter writes the map with the code. Under Native AOT neither form prints file lines and both stop at
+`main.report`; (a) is missing the same two frames.
+
+### Pair iterators (`iter.Seq2`)
+
+The same pattern works with a tuple. Built and run; it prints what Go prints.
+
+```csharp
+internal static iter.Seq2<@string, nint> stock() {
+    return iterator(stock_func1);
+
+    [GoFunc("stock.func1")] static IEnumerable<(@string, nint)> stock_func1() {
+        yield return ("apple", 1);
+        yield return ("pear", 2);
+    }
+}
+
+internal static void report() {
+    foreach (var (name, n) in stock()) {
+        check(name, n);
+        fmt.Println(name, n);
+    }
+}
+```
+
+Behind it: `PullSeq2<K, V>`, the same as `PullSeq<V>` over `IEnumerable<(K, V)>`, its `iterator` overload and its
+`GetEnumerator` extension.
+
+### Native AOT
+
+(a) works: both crash programs published with Native AOT and printed the same as under the JIT. **It is not faster
+there.** Nanoseconds an element, three rounds each, with the other long job on the box paused:
+
+| Loop | Go | today, JIT | (a), JIT | today, AOT | (a), AOT |
+|:--|:--|:--|:--|:--|:--|
+| one value, long | 2.0 | 2.0 to 2.1 | 1.5 to 1.6 | 2.3 to 2.4 | 3.3 to 3.4 |
+| one value, loops of 3 | 16 | 13 to 14 | 18 | 12 to 13 | 21 to 22 |
+| pairs, long | 2.0 | 2.0 to 2.1 | 1.8 | 2.3 to 2.4 | 2.4 to 2.5 |
+| pairs, loops of 3 | 16 | 14 | 18 | 12 to 13 | 20 to 22 |
+
+A direct call over an (a) iterator, which is what `slices.Collect` would do, costs 2.3 long under the JIT and 5.3 to
+5.5 under AOT for one value (3.2 and 4.7 to 5.1 for pairs), and 25 to 27 for loops of 3 under either. The AOT
+benchmark was published without golib's AOT defaults, which converted programs take.
+
+Section 1's figures were taken while other tests ran. Its "loops of 3" figures are high for that reason: Go's 26 is
+16 on a quiet box.
