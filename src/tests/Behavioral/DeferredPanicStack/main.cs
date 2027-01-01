@@ -154,6 +154,10 @@ internal static void note(this ref span s) { }
 
 internal static void send(channel/*<-*/<nint> done, nint v) { done.ᐸꟷ(v); }
 
+internal const bool debugging = false;
+
+internal static void generic<T>() { }
+
 internal static partial void numbered(ж<span> s) { GoFrame ᒐ = default; try {
     defer(() => handle("numbered"), ref ᒐ, recovers: true);
     defer([GoFunc("numbered.func1")] () => {
@@ -170,7 +174,20 @@ internal static partial void numbered(ж<span> s) { GoFrame ᒐ = default; try {
     foreach (var _ᴛ1 in range(1)) {
         defer(s.note, ref ᒐ);
     }
-    defer([GoFunc("numbered.deferwrap6")] (ᴛ1) => throw panic(ᴛ1), (@string)"numbered", ref ᒐ);
+    defer(generic<nint>, ref ᒐ);
+    if (debugging) {
+        defer(s.note, ref ᒐ);
+    }
+    while (false) {
+        defer(s.note, ref ᒐ);
+    }
+    switch (ᐧ) {
+    case {} when false: {
+        defer(s.note, ref ᒐ);
+        break;
+    }}
+
+    defer([GoFunc("numbered.deferwrap7")] (ᴛ1) => throw panic(ᴛ1), (@string)"numbered", ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {

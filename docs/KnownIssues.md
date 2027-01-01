@@ -4316,7 +4316,9 @@ func low() {
      2026-12-29 (P4, J584): cured for the deferred function, literal and `defer panic(v)` shapes. The behavioral rows
      DeferredPanicStack and CrashDeferringFrames compare them with go run; both are red without the cure.
      2027-01-01 (P4, J584, found by P3): the crash report was cured only where a function further out deferred. It now
-     reads the rest from the last re-raise; four more cases of CrashDeferringFrames have no such function. -->
+     reads the rest from the last re-raise; four more cases of CrashDeferringFrames have no such function.
+     2027-01-01 (P4, J584, found by G): under Native AOT a frame was compared by metadata token, which throws there, and
+     the program ended. Guard: TestDeferredPanicStackNativeAot, opt-in, red without the cure. -->
 
 ## <a id="a-recovered-stack-lacks-functions-after-a-deferred-panic"></a>A stack read in a `recover` lacks functions after a deferred call panics
 

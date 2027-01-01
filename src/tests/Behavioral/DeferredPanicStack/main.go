@@ -150,6 +150,12 @@ func (s *span) note() {}
 
 func send(done chan<- int, v int) { done <- v }
 
+const debugging = false
+
+// Go compiles the call of a generic function's instance into a wrapper too, and drops what a constant condition rules
+// out before it numbers the wrappers.
+func generic[T any]() {}
+
 //go:noinline
 func numbered(s *span) {
 	defer handle("numbered")
@@ -162,6 +168,17 @@ func numbered(s *span) {
 	<-done
 	func() { defer fmt.Print() }()
 	for range 1 {
+		defer s.note()
+	}
+	defer generic[int]()
+	if debugging {
+		defer s.note()
+	}
+	for false {
+		defer s.note()
+	}
+	switch {
+	case false:
 		defer s.note()
 	}
 	defer panic("numbered")
