@@ -94,7 +94,6 @@ public static class GoShapeWitness
     /// exported ones only. The package that names the witness records the conversion, whose adapter reaches the method.
     /// </summary>
     public static I As<T, [DynamicallyAccessedMembers(
-        DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
