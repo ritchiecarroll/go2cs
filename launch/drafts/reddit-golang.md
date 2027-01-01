@@ -11,6 +11,10 @@ Preferred:
 
     go2cs: my 8-year side project converts Go to C#, and Go's own test suites are the judge
 
+User Thought:
+
+    After 8 years of work, converting Go code to C# is now possible
+
 Others:
 
     After 8 years of nights and weekends: Go converted to C#, checked by Go's own tests
@@ -18,6 +22,34 @@ Others:
 
 ## Text
 
+### User Draft
+
+[go2cs](https://go2cs.net) takes Go source code and converts it to C# that still reads like Go it came from and behaves the same.
+
+If you only develop in Go and never have a need for .NET, go2cs provides you nothing that Go doesn't already do better. This tool is for the place where Go and .NET meet.
+
+You can try it out in the go2cs playground: https://play.go2cs.net
+
+I started this nights-and-weekends project in 2018 with the belief that Go's simplicity could be brought to .NET. The converter took two tries. I wasn't as familiar with Go when I started this project, so my first converter attempt was in C# using ANTLR grammar. This got surprisingly far, but grammar only knows what Go looks like, and a faithful conversion needs to know what the code means. So in January of 2025 I started over and started writing the converter in Go using `go/ast` and `go/types`. Turns out nobody understands Go quite like Go does. Writing the converter in Go made all the difference, but the scale of this effort can't be underestimated. Hundreds of Go standard libraries to be converted with all their tests, thousands of behavioral tests (EDIT: validate and add more here to describe scale). Starting in June of this year I started using Claude to assist on the project, which changed the pace of development -- but, even with Claude, this was no weekend project. It took directing multiple agents running 24x7 another half year before things took shape are really started working well. 
+
+C# has to emulate much of Go's runtime and core library, so you should expect converted code to usually run slower than Go. Matching Go's startup speed and memory utilization is not the current goal of go2cs. Behavioral parity with keeping code readable for a Go developer comes first -- you can let me know if the readability part succeeded. Wondering how Go constructs map to C#? See conversion strategies.
+
+Today, the whole Go standard library is converted, runs Go’s own tests in C#, and is on NuGet, along with a growing set of Go modules like cobra, zap and testify.
+
+Some bigger things converted so far, without any manual modification to the generated C#:
+
+* Microsoft's TypeScript compiler, from its native Go port tested against its own outputs
+* Kubernetes' client-go, from the Go code itself, not generated from OpenAPI
+* SQLite, twice: the pure-Go one and the cgo driver
+
+Hugo, Caddy and etcd run too. (EDIT: Add anything a typical Go user might find interesting or suprising)
+
+Not everything converts yet, so if you try it on something of yours, I’d love to hear about anything that breaks:
+```
+    dotnet tool install -g go2cs
+```
+
+### Original
 I started this in May 2018, on nights and weekends: a converter that turns Go source into C# that still reads like the Go it came from, and
 behaves the same. I work in C#, and Go kept showing up. The easiest way for me to learn something new is to wire it into code I already have.
 
