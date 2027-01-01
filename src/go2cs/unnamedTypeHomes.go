@@ -246,13 +246,11 @@ func writeSignatureKey(key *strings.Builder, signature *types.Signature) bool {
 
 // embeddedTypeName is the name an embedded field of type t has when it is not embedded through an alias.
 func embeddedTypeName(t types.Type) string {
-	t = types.Unalias(t)
-
-	if pointer, ok := t.(*types.Pointer); ok {
-		t = types.Unalias(pointer.Elem())
+	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
+		t = pointer.Elem()
 	}
 
-	switch t := t.(type) {
+	switch t := types.Unalias(t).(type) {
 	case *types.Named:
 		return t.Obj().Name()
 	case *types.Basic:
@@ -495,7 +493,8 @@ func publishedHomes(pkg *types.Package, meta importedPackageMeta, options Option
 
 // unnamedTypeHome returns the package and the C# name of t's home among this package's imports, or nil. The home is not taken where
 // its C# type would differ from what this package's code expects of t: one that holds another unnamed type which this
-// package takes from elsewhere, or an interface whose embedded interfaces the home's lift does not have as bases.
+// package takes from elsewhere or declares itself, as it does with a struct whose arrays it holds inline and the home does
+// not, or an interface whose embedded interfaces the home's lift does not have as bases.
 func (v *Visitor) unnamedTypeHome(t types.Type) (*types.Package, string) {
 	if t == nil || v.pkg == nil {
 		return nil, ""
@@ -545,8 +544,17 @@ func (v *Visitor) unnamedTypeHome(t types.Type) (*types.Package, string) {
 		}
 
 		// What the home's lift holds is the first home the home's own package sees, or its own lift.
-		if of := homes[heldKey]; len(of) == 0 || !closure[of[0].pkg] {
+		of := homes[heldKey]
+
+		if len(of) == 0 || !closure[of[0].pkg] {
 			agrees = false
+			return
+		}
+
+		if st, ok := held.(*types.Struct); ok {
+			if source, _ := v.importedStructLiftSource(st); source != of[0].pkg {
+				agrees = false
+			}
 		}
 	})
 

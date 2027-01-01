@@ -86,7 +86,9 @@ func TestEachNamedUnnamedStructMoveRecordsItsConversion(t *testing.T) {
 		"caseval": "func F(a ANON, n NAMED) int { switch n { case a: return 1 }; return 0 }",
 	}
 
-	// U2U: both sides are the unnamed type, under two lifts. Inside one function the converter makes one C#
+	// U2U: both sides are the unnamed type, under two lifts. Its field is not exported: a struct that another
+	// package can write has one lift in its package (unnamedTypeHomes.go), and the same sites over such a struct
+	// record nothing (`shared` below). Inside one function the converter makes one C#
 	// type of every place the type is written, a function declared LATER adopts a lift that a signature or a
 	// package-level declaration above it has registered, and a function adopts the lift of a field of a type
 	// declared BELOW it (the `declared` controls). So each site here has its slot written inside F and takes
@@ -156,7 +158,8 @@ func TestEachNamedUnnamedStructMoveRecordsItsConversion(t *testing.T) {
 	sites := map[string]map[string]string{"n2a": {}, "a2n": {}, "u2u": {}, "one": {}}
 
 	for kind, body := range lifts {
-		sites["u2u"][kind] = strings.ReplaceAll(body, "ANON", anon)
+		sites["u2u"][kind] = strings.NewReplacer("ANON", "struct{ hz int }", ".Hz", ".hz").Replace(body)
+		sites["one"]["shared"+kind] = strings.ReplaceAll(body, "ANON", anon)
 	}
 
 	for kind, body := range oneLift {
