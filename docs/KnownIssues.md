@@ -3635,7 +3635,7 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
      non-nil forms, the named array and the struct element match Go. Growth of a slice that is not nil is covered by
      AppendSpareArrayElements. -->
 
-## <a id="reflect-value-string-of-a-nil-pointer-says-invalid-value"></a>With go2cs 1.26.12.3 or earlier, `reflect.Value.String` of a nil pointer, func or interface says `<invalid Value>`
+## <a id="reflect-value-string-of-a-nil-pointer-says-invalid-value"></a>With go2cs 1.26.12.3 or earlier, `reflect.Value.String` of a nil pointer, func or interface says `<invalid Value>`, and of an interface that holds a string gives that string
 
 **Symptom.** `String()` of a `reflect.Value` that holds a nil pointer from a slice, a map, a struct field or an array returns
 `<invalid Value>`, the text of a `reflect.Value` that holds nothing. **Nothing reports it**:
@@ -3650,14 +3650,25 @@ A nil func and a nil interface from such a place give the same text, and so does
 `Type`, `IsNil`, `IsValid` and `IsZero` of the value are right, and so is what `fmt` prints for it. Right are also a nil pointer that is given to
 `reflect.ValueOf`, and a nil map, slice or channel.
 
-**Cause.** `String` in the `reflect` package takes a value that is nil inside for one that holds nothing.
+The same method on an interface that holds a string gives the string. Go gives the text for the interface's own type. **Nothing reports it**:
+
+```go
+var x any = "boxed"
+v := reflect.ValueOf(&x).Elem()
+fmt.Println(v.String()) // Go: <interface {} Value>; the converted program: boxed
+```
+
+So does an interface in a slice, a map or a struct field. `v.Elem().String()` is right.
+
+**Cause.** `String` in the `reflect` package looked at what the value holds and not at its kind.
 
 **Workaround.** Compare `v.Kind()` or `v.Type()`. For the text, write `"<" + v.Type().String() + " Value>"` where `v.IsValid()`.
 
 **Fixed in the release after 1.26.12.3.** Take that release; your code does not change.
 <!-- 2026-12-29 (P5, J618), found by validator's own test TestCrossNamespaceFieldValidation on the candidate for 1.26.12.3 (d3054267fd). Old: the
      same with nuget-1.26.12.2, linux/amd64, Release. Cured 2027-01-01 (P5, claude/p5-loud-on-both): String asks the
-     Value's flag instead of its live object. Guard: root 6 of the row ReflectValueSingles. -->
+     Value's flag instead of its live object. The interface that holds a string: found by C4's reading of that branch, cured on
+     claude/p5-ginkgo-v2-internal. Guard: root 6 of the row ReflectValueSingles. -->
 
 ## <a id="reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value"></a>Reflection refuses the length of an unnamed array type built without a value
 
@@ -15760,7 +15771,8 @@ it again.
 
 **Fixed in the release after 1.26.12.3.** Convert the tests again with that release.
 <!-- 2027-01-01 (P5), J663, linux/amd64: ginkgo v2.32.1's internal (244 CS0012; with the cures of J663 to J665 the 346 specs that run pass, as in
-     Go), graphql-go v1.11.3 (230 CS0012), controller-runtime v0.24.1's pkg/controller (45 CS0246), pgx v5.14.1's pgxpool (18 CS0246) and
+     Go), graphql-go v1.11.3 (230 CS0012), gonum v0.18.0's graph/multi (4 CS0246) and graph/layout (4 CS0103), lz4 v4.1.18 and ulid v2.1.2 (1 CS0246
+     each), controller-runtime v0.24.1's pkg/controller (45 CS0246), pgx v5.14.1's pgxpool (18 CS0246) and
      tracelog (66 CS0103, 1 CS1503).
      externalSuiteRecompiles (src/go2cs/testConversion.go): a module's suite refers to the package wherever its records change none of its types.
      TestAnExternalSuiteOfAModuleRefersToItsPackage. A standard library package keeps the model its row was validated with.

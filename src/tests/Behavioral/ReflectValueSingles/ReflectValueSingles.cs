@@ -45,6 +45,13 @@ partial struct IntChan /*chan nint*/;
 partial struct IntChanRecv /*<-chan nint*/;
 partial struct IntChanSend /*chan<- nint*/;
 
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly object boxedˢ = (@string)"boxed"u8;
+private static readonly @string namedˢ = "named"u8;
+private static readonly object inASliceˢ = (@string)"in a slice"u8;
+private static readonly object inAMapˢ = (@string)"in a map"u8;
+private static readonly object inAFieldˢ = (@string)"in a field"u8;
+
 internal partial struct main_S /*[]byte*/;
 
 internal partial struct main_A /*[4]byte*/;
@@ -80,6 +87,10 @@ internal partial struct main_nils /*dyn*/ {
     public channel<nint> C;
     public slice<@string> S;
     public @string T;
+}
+
+internal partial struct main_i /*dyn*/ {
+    public any A;
 }
 
 internal static void main() {
@@ -315,6 +326,23 @@ internal static void main() {
         reflect.New(reflect.TypeOf((ж<nint>)nil)).Elem().String());
     fmt.Println(reflect.ValueOf(default).String(), reflect.ValueOf(nilMap).MapIndex(reflect.ValueOf("absent")).String(),
         reflect.ValueOf((ж<nint>)nil).Elem().String(), reflect.ValueOf(new any[]{}.array(1)).Index(0).Elem().String());
+
+    ref var boxed = ref heap<any>(out var Ꮡboxed);
+    boxed = boxedˢ;
+    ref var named = ref heap<fmt.Stringer>(out var Ꮡnamed);
+    named = ((label)(@string)namedˢ);
+    var slots = slice<reflect.Value>([
+        reflect.ValueOf(Ꮡboxed).Elem(), reflect.ValueOf(Ꮡnamed).Elem(), reflect.ValueOf(slice<any>([inASliceˢ])).Index(0),
+        reflect.ValueOf(new map<nint, any>{[1] = inAMapˢ}).MapIndex(reflect.ValueOf((nint)1)), reflect.ValueOf(new main_i(inAFieldˢ)).Field(0)
+    ]);
+    foreach (var (_, slotΔ2) in range(slots)) {
+        fmt.Println("String of an interface slot:", slotΔ2.Kind(), slotΔ2.String(), slotΔ2.Elem().Kind(), slotΔ2.Elem().String());
+    }
+    fmt.Println(reflect.Zero(reflect.TypeOf("")).String() == ""u8, reflect.New(reflect.TypeOf((label)(@string)""u8)).Elem().String() == ""u8);
 }
+
+partial struct label /*@string*/;
+
+internal static @string String(this label l) { return "label "u8 + ((@string)l); }
 
 } // end main_package

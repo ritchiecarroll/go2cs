@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b4120616e797d", "main_i")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -37,6 +38,7 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<bytes_package.Buffer, io_package.Reader>(Pointer = true)]
+[assembly: GoImplement<label, fmt_package.Stringer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -54,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ReflectValueSingles.go", "ReflectValueSingles.cs", "AAtAgoKCgpSCAA4egoKCpoKCACoMhIKCgpCSkJKQkpCSkJKCgoKCgoKQkpCSgpCSkJSCgoSAkoCShIKCgoSAkoCSgoKEiIKCgoKAkoKCgoCmgoKCloKCgoKCgoKChIKCgoKEgpKEgoKYgoKCgoKIhIKCgpaCgoKCgoKCgoKCgoKCgoSCgoKCgpCUgpCSkJKWgoKCgoKCgoKGgoKCmoKCgqaCgoKCgoKCgoKGgoKCnIKClIKCgoKCgoKCioKCmoKCgoKCioKCmIIAABSCgpSUlA==", "33-37:1;55-59:1;73-73:1;74-74:2;75-75:3;76-76:4;77-77:5;84-84:6;85-85:7;87-87:8;88-88:9;94-94:10;95-95:11;103-103:12;104-104:13;117-117:14;121-121:15;194-194:16;197-197:17;198-198:18;221-230:19;222-226:19.1;249-251:20", "", "312=ValueOf/3/5/1,ValueOf/4/5/1,MapIndex/1/1/1,String/3/4/1,ValueOf/5/5/1,String/4/4/1;314=TypeOf/3/3/1,New/1/1/1,Elem/2/2/1,String/3/3/1;316=ValueOf/4/5/1,Elem/1/2/1,String/3/4/1,ValueOf/5/5/1,Index/1/1/1,Elem/2/2/1,String/4/4/1", "", "13:47,14:9,35:43,36:9,259:47,260:13")]
+[assembly: GoPositionMap("ReflectValueSingles.go", "ReflectValueSingles.cs", "AAtAgoKCgpSCAA4egoKCpoKCADUMhIKCgpCSkJKQkpCSkJKCgoKCgoKQkpCSgpCSkJSCgoSAkoCShIKCgoSAkoCSgoKEiIKCgoKAkoKCgoCmgoKCloKCgoKCgoKChIKCgoKEgpKEgoKYgoKCgoKIhIKCgpaCgoKCgoKCgoKCgoKCgoSCgoKCgpCUgpCSkJKWgoKCgoKCgoKGgoKCmoKCgqaCgoKCgoKCgoKGgoKCnIKClIKCgoKCgoKCioKCmoKCgoKCioKCmIIAABSCgpSUlKiSkriClMo=", "33-37:1;55-59:1;73-73:1;74-74:2;75-75:3;76-76:4;77-77:5;84-84:6;85-85:7;87-87:8;88-88:9;94-94:10;95-95:11;103-103:12;104-104:13;117-117:14;121-121:15;194-194:16;197-197:17;198-198:18;221-230:19;222-226:19.1;249-251:20", "", "323=ValueOf/3/5/1,ValueOf/4/5/1,MapIndex/1/1/1,String/3/4/1,ValueOf/5/5/1,String/4/4/1;325=TypeOf/3/3/1,New/1/1/1,Elem/2/2/1,String/3/3/1;327=ValueOf/4/5/1,Elem/1/2/1,String/3/4/1,ValueOf/5/5/1,Index/1/1/1,Elem/2/2/1,String/4/4/1;334=ValueOf/1/6/1,Elem/1/2/1,ValueOf/2/6/1,Elem/2/2/1,ValueOf/3/6/1,Index/1/1/1,ValueOf/4/6/2,ValueOf/5/6/2,MapIndex/1/1/2,ValueOf/6/6/2,Field/1/1/2", "", "13:47,14:9,35:43,36:9,270:47,271:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,6 +75,7 @@ public static partial class main_package
     internal partial struct gA {}
     internal partial struct gB<T> {}
     internal partial struct integer {}
+    internal partial struct label {}
     [GoLocalName("A")] internal partial struct main_A {}
     [GoLocalName("AB")] internal partial struct main_AB {}
     [GoLocalName("B")] internal partial struct main_B {}
@@ -81,6 +84,7 @@ public static partial class main_package
     [GoLocalName("SB")] internal partial struct main_SB {}
     [GoLocalName("chanSlots")] internal partial struct main_chanSlots {}
     [GoBoxViews] [GoLocalName("holder")] internal partial struct main_holder {}
+    internal partial struct main_i {}
     internal partial struct main_nils {}
     [GoLocalName("ptrSlots")] internal partial struct main_ptrSlots {}
     public partial struct IntChan {}
