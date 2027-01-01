@@ -236,7 +236,7 @@ internal static partial @string wholeMethodValue<E>(bay<E> x, bay<E> y) {
     var recvʗ1 = x.ΔClone();
     
     var xʗ1 = x;
-    var f = () => recvʗ1.shown();
+    var f = [GoWrapper("wholeMethodValue[...].func1")] () => recvʗ1.shown();
     x = y;
     return f();
 }
@@ -428,12 +428,12 @@ internal static partial (@string, @string) coreMethodValue<E>(gate<E> x, gate<E>
     var recvʗ1 = x.ΔClone();
     
     var xʗ1 = x;
-    var f = () => recvʗ1.shown();
+    var f = [GoWrapper("coreMethodValue[...].func1")] () => recvʗ1.shown();
     x.V[0] = 9;
     var recvʗ2 = x.ΔClone();
     
     var xʗ2 = x;
-    var g = () => recvʗ2.shown();
+    var g = [GoWrapper("coreMethodValue[...].func2")] () => recvʗ2.shown();
     x.AssignFrom(y);
     return (f(), g());
 }

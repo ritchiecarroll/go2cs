@@ -68,7 +68,7 @@ internal static partial void ownMethods() {
     @string @out = v.Kind();
     
     var vʗ1 = v;
-    var f = () => vʗ1.Kind();
+    var f = [GoWrapper("(*B19).Kind-fm", "ForeignDefinedEmbedNames/own")] () => vʗ1.Kind();
     @out += f();
     var recvʗ1 = ~v;
     
@@ -77,7 +77,7 @@ internal static partial void ownMethods() {
     fmt.Println(@out, g(), v.AD16.Kind, v.AD16.Tag);
     var b = own.NewBD18();
     var bʗ1 = b;
-        f = () => bʗ1.Kind();
+        f = [GoWrapper("(*BD18).Kind-fm", "ForeignDefinedEmbedNames/own")] () => bʗ1.Kind();
     fmt.Println(f(), b.Kind(), own.Method());
     ref var bb = ref heap<own.BD19>((own.BD19)(b.Value), out var Ꮡbb);
     bb.Kind += "?"u8;
@@ -112,7 +112,7 @@ internal static partial void ownMethods() {
     var recvʗ2 = p4.of(M40.ᏑB19);
     
     var p4ʗ1 = p4;
-    var h = () => recvʗ2.Kind();
+    var h = [GoWrapper("(*B19).Kind-fm", "ForeignDefinedEmbedNames/own")] () => recvʗ2.Kind();
     fmt.Println(f(), h(), m4.B19.AD16.Kind);
     ref var m5 = ref heap<M41>((M41)(v.Value), out var Ꮡm5);
     m5.Kind += "1"u8;
@@ -134,14 +134,14 @@ internal static partial void ownMethods() {
     var ps = Ꮡs;
     
     var psʗ1 = ps;
-    var k = () => psʗ1.Name();
+    var k = [GoWrapper("(*S).Name-fm")] () => psʗ1.Name();
     ref var t = ref heap<T>(new T(s), out var Ꮡt);
     var l = Ꮡt.Name;
     var pt = Ꮡt;
     var recvʗ3 = pt.of(T.ᏑS);
     
     var ptʗ1 = pt;
-    var n = () => recvʗ3.Name();
+    var n = [GoWrapper("(*S).Name-fm")] () => recvʗ3.Name();
     var evalᴛ1 = f();
     var evalᴛ2 = k();
     var evalᴛ3 = l();

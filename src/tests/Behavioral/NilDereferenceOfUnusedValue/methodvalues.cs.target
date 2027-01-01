@@ -308,7 +308,7 @@ internal static void methodValues() {
     @try("pointer method", [GoFunc("methodValues.func35")] () => {
         
         var nʗ4 = nʗ3;
-        var f = (nint p1) => nʗ4.Set(p1);
+        var f = [GoWrapper("(*Num).Set-fm")] (nint p1) => nʗ4.Set(p1);
         _ = f;
     });
     ж<S> sp = default;

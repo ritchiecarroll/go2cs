@@ -116,7 +116,7 @@ internal static partial void gen<T>(T a, T b) {
     var x = new hg<T>(lib.NewBox(a));
     var recvʗ1 = builtin.boundEmbed(x.Box.Value, "cell");
     var recvʗ2 = Ꮡ(x.Box.Value);
-    var get = () => recvʗ1.Get();
+    var get = [GoWrapper("gen[...].func1")] () => recvʗ1.Get();
     var put = recvʗ2.Put;
     x.Put(b);
     fmt.Println((get()).OrTypedNilOf(), (x.Box.Value.Get()).OrTypedNilOf());
@@ -182,7 +182,7 @@ internal static void nils() {
         var recvʗ5 = Ꮡ(b.Value);
         
         var bʗ1 = b;
-        var f = (nint p1) => recvʗ5.Put(p1);
+        var f = [GoWrapper("(*cell[...]).Put-fm", "BoundPastHiddenEmbed/deeper/lib", TypeArguments = "int")] (nint p1) => recvʗ5.Put(p1);
         fmt.Println("ok");
         f(1);
     });

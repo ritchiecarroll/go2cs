@@ -169,7 +169,7 @@ internal static partial void methodValues() {
     var q = Ꮡ(new A(array<nint>([1, 2])));
     
     var qʗ1 = q;
-    var pf = () => qʗ1.PtrFirst();
+    var pf = [GoWrapper("(*A).PtrFirst-fm")] () => qʗ1.PtrFirst();
     q.Arr[0] = 10;
     fmt.Println("pointer-receiver method value:", pf());
 }

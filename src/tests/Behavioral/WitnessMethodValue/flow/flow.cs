@@ -31,14 +31,14 @@ internal static bool ΔEquals⁔<K, E, L, LΔSemilattice>(/*this*/ MapLattice<K,
     m = m.ΔClone();
 
     var recvʗ1 = m.l.ΔReceiver();
-    return maps.EqualFunc<map<K, E>, map<K, E>, K, E, E>(a, b, (E p1, E p2) => LΔSemilattice.ΔEquals(recvʗ1, p1, p2));
+    return maps.EqualFunc<map<K, E>, map<K, E>, K, E, E>(a, b, [GoWrapper("MapLattice[...].Equals.func1")] (E p1, E p2) => LΔSemilattice.ΔEquals(recvʗ1, p1, p2));
 }
 
 internal static Func<E, E, E> Merge⁔<K, E, L, LΔSemilattice>(/*this*/ ref MapLattice<K, E, L, LΔSemilattice> m)
     where LΔSemilattice : struct, SemilatticeΔshape<L, E>
 {
     var recvʗ1 = m.l.ΔReceiver();
-    return (E p1, E p2) => LΔSemilattice.Merge(recvʗ1, p1, p2);
+    return [GoWrapper("(*MapLattice[...]).Merge.func1")] (E p1, E p2) => LΔSemilattice.Merge(recvʗ1, p1, p2);
 }
 
 internal static void Replace⁔<K, E, L, LΔSemilattice>(/*this*/ ref MapLattice<K, E, L, LΔSemilattice> m, L l)
@@ -72,9 +72,9 @@ public static (slice<Func<@string>>, map<nint, Funcꓸꓸꓸ<@string, nint, (@st
         var slot = vᴛ1.ΔCopy();
 
         var slotʗ1 = slot.ΔReceiver();
-        names = append(names, () => TΔSlot.Name(slotʗ1));
+        names = append(names, [GoWrapper("Names[...].func1")] () => TΔSlot.Name(slotʗ1));
         var recvʗ1 = slots[i].ΔReceiver();
-        logs[i] = (@string p1, params ꓸꓸꓸnint p2) => TΔSlot.Log(recvʗ1, p1, p2);
+        logs[i] = [GoWrapper("Names[...].func2")] (@string p1, params ꓸꓸꓸnint p2) => TΔSlot.Log(recvʗ1, p1, p2);
     }
 
     return (names, logs);

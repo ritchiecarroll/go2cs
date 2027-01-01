@@ -142,7 +142,7 @@ internal static void methodLitP() { GoFrame ᒐ = default; try {
     var t = Ꮡ(new U(1));
     
     var tʗ1 = t;
-    var f = () => tʗ1.viaLitP();
+    var f = [GoWrapper("(*U).viaLitP-fm")] () => tʗ1.viaLitP();
     var fʗ1 = f;
     defer(fʗ1, ref ᒐ, recovers: true);
     throw panic("method literal pointer");

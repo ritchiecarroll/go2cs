@@ -139,7 +139,7 @@ internal static void main() {
         var cleanup = [GoFunc("main.func11.1")] (nint _Δp0) => {
         };
         var vʗ4 = v;
-                cleanup = (nint p1) => vʗ4.release(p1);
+                cleanup = [GoWrapper("(*T).release-fm")] (nint p1) => vʗ4.release(p1);
         runtime.AddCleanup(v, cleanup, 0, new object?[] { v });
     });
 

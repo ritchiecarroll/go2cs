@@ -441,7 +441,7 @@ internal static void throughStored(ж<outer> o) { GoFrame ᒐ = default; try {
     }, ref ᒐ);
     var evalᴛ1 = say("f");
     var recvʗ1 = o.of(outer.Ꮡpart);
-    var f = (nint p1) => recvʗ1.m(p1);
+    var f = [GoWrapper("(*part).m-fm")] (nint p1) => recvʗ1.m(p1);
     nint x = evalᴛ1;
     f(x);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }

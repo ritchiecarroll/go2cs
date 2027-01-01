@@ -76,7 +76,7 @@ internal static void blankFuncValues() {
     var c = Ꮡ(new counter());
     
     var cʗ1 = c;
-    _ = (Func<nint, nint>)((nint p1) => cʗ1.bump(p1));
+    _ = (Func<nint, nint>)([GoWrapper("(*counter).bump-fm")] (nint p1) => cʗ1.bump(p1));
     _ = (Func<@string, nint>)([GoFunc("blankFuncValues.func1")] (@string sΔ1) => len(sΔ1));
 
     var f = pair;

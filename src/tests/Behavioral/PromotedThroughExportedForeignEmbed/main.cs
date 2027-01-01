@@ -288,7 +288,7 @@ internal static partial void main() {
     var q = Ꮡ(new Outer(lib.NewHandle("q")));
     
     var qʗ1 = q;
-    var bump = () => qʗ1.Bump();
+    var bump = [GoWrapper("(*holder).Bump-fm", "PromotedThroughExportedForeignEmbed/lib")] () => qʗ1.Bump();
     fmt.Println(q.Bump(), bump(), q.Value.Handle.Decode());
     fmt.Println(((Func<Outer, nint>)((p0) => p0.Handle.N()))(ov), ((Func<ж<Outer>, nint>)([GoWrapper("(*Outer).N")] (p0) => builtin.wrapperRecv(p0).Value.Handle.N()))(o), ((Func<Outer, @string>)((p0) => p0.Handle.Decode()))(ov), ((Func<ж<Outer>, @string>)([GoWrapper("(*Outer).Decode")] (p0) => builtin.wrapperRecv(p0).Value.Handle.Decode()))(o), ((Func<ж<Outer>, nint>)([GoWrapper("(*Outer).Bump")] (p0) => builtin.wrapperRecv(p0).of(Outer.ᏑHandle).Bump()))(q), ((Func<BoxOuter, @string>)((p0) => p0.Box.Name()))(b));
 

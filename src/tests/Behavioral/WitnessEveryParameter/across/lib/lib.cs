@@ -87,7 +87,7 @@ public static partial ж<T> Last<T, PTΔCount_PT>(ж<T> p)
     where PTΔCount_PT : struct, Count_PTΔshape<ж<T>, T, ж<T>>
 {
     var pʗ1 = p;
-    var next = () => PTΔCount_PT.Next(pʗ1);
+    var next = [GoWrapper("Last[...].func1")] () => PTΔCount_PT.Next(pʗ1);
     var q = next(); if (q != nil) {
         return Last<T, PTΔCount_PT>(q);
     }

@@ -57,7 +57,7 @@ public static partial @string Identity<T, U, TΔMarker>(T t, U u)
     var (_, isItem) = ((any)(t.ΔCopy()).OrTypedNilOf())._<ж<item>>(ᐧ);
     var (_, other) = ((any)(t.ΔCopy()).OrTypedNilOf())._<Marker<bool>>(ᐧ);
     var tʗ1 = t.ΔReceiver();
-    var f = () => TΔMarker.Name(tʗ1);
+    var f = [GoWrapper("Identity[...].func1")] () => TΔMarker.Name(tʗ1);
     return m.Name() + fmt.Sprint(isItem, other) + f();
 }
 

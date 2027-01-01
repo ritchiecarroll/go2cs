@@ -61,7 +61,7 @@ internal static partial void main() { GoFrame ᒐ = default; try {
     var a = Ꮡ(new app("a"));
     
     var aʗ1 = a;
-    var run = (nint p1) => aʗ1.ΔMain(p1);
+    var run = [GoWrapper("(*app).Main-fm")] (nint p1) => aʗ1.ΔMain(p1);
     fmt.Println(a.ΔMain(1), run(2), ((Func<ж<app>, nint, nint>)(mainᴛapp.ΔMain))(a, 3));
     os.Exit(ΔMain("exit"));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }

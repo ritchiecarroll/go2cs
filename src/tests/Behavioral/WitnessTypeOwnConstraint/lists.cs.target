@@ -23,7 +23,7 @@ internal static void promotedLists() {
     var recvʗ1 = tags.Value.View.Value.FilteredList;
     
     var tagsʗ1 = tags;
-    var items = () => recvʗ1.Items();
+    var items = [GoWrapper("(*FilteredList[...]).Items-fm", "WitnessTypeOwnConstraint/lib", TypeArguments = "WitnessTypeOwnConstraint/models.Tag")] () => recvʗ1.Items();
     fmt.Println(tags.IsFiltering(), tags.SelectedID(), items());
 
     var hidden = lib.NewHidden("a", "b");

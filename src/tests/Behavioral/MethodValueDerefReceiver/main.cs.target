@@ -136,7 +136,7 @@ internal static plain /*x*/ only(this ref plain p) {
 
 internal static partial void addr(this ж<plain> Ꮡp, nint v) {
     var recvʗ1 = (Ꮡp.nilcheck());
-    var f = (nint p1) => recvʗ1.Set(p1);
+    var f = [GoWrapper("(*plain).Set-fm")] (nint p1) => recvʗ1.Set(p1);
     f(v);
 }
 

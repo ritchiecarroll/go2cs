@@ -24,7 +24,7 @@ internal static partial @string use<F, FΔMeth>(F f, nint n)
 {
     var (v, err) = FΔMeth.Twice(f, n);
     var fʗ1 = f.ΔReceiver();
-    var g = () => FΔMeth.Name(fʗ1);
+    var g = [GoWrapper("use[...].func1")] () => FΔMeth.Name(fʗ1);
     return fmt.Sprint(FΔMeth.Name(f), global::go.golib.GoFuncConversion.As<Func<nint, nint>>(f)(n), v, err, g());
 }
 internal partial interface inline_F /*dyn*/ {

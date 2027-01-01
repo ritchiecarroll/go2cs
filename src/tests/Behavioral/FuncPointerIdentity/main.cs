@@ -196,7 +196,7 @@ internal partial struct inside_key<T> /*dyn*/ {
 internal static (uintptr, @string) inside<T>(T x) {
     var c = new cell<inside_key<T>>(new inside_key<T>(x.ΔCopy()));
     var cʗ1 = c.ΔClone();
-    return (pc(() => cʗ1.Get()), fmt.Sprint(c.Get()));
+    return (pc([GoWrapper("inside[...].func1")] () => cʗ1.Get()), fmt.Sprint(c.Get()));
 }
 
 internal partial struct instances_type /*dyn*/ {

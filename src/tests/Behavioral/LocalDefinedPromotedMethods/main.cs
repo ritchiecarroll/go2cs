@@ -62,7 +62,7 @@ internal static void values() { GoFrame ᒐ = default; try {
     var lʗ1 = l;
     var g = [GoWrapper("inner.Get-fm")] () => recvʗ1.Get();
     var recvʗ2 = (Ꮡl).of(values_local.Ꮡinner);
-    var h = (nint p1) => recvʗ2.Set(p1);
+    var h = [GoWrapper("(*inner).Set-fm")] (nint p1) => recvʗ2.Set(p1);
     var evalᴛ1 = g();
     fmt.Println(l.v, evalᴛ1);
     h(5);
@@ -72,7 +72,7 @@ internal static void values() { GoFrame ᒐ = default; try {
     var recvʗ3 = p.of(values_local.Ꮡinner);
     
     var pʗ1 = p;
-    var k = (nint p1) => recvʗ3.Set(p1);
+    var k = [GoWrapper("(*inner).Set-fm")] (nint p1) => recvʗ3.Set(p1);
     k(7);
     var recvʗ4 = p.Value.inner;
     var m = [GoWrapper("inner.Get-fm")] () => recvʗ4.Get();

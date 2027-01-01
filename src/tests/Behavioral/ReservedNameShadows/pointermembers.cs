@@ -119,7 +119,7 @@ internal static void funcPointers() { GoFrame ᒐ = default; try {
     fmt.Println("variable and local:", Ꮡs.ΔValue(), p.ΔValue(), ((Func<ж<slot>, @string>)(main_package.ΔValue))(p));
     
     var pʗ1 = p;
-    var m = () => pʗ1.ΔValue();
+    var m = [GoWrapper("(*slot).Value-fm")] () => pʗ1.ΔValue();
     fmt.Println("method value:", m());
 
     ref var h = ref heap<slotted>(new slotted(p, "h"), out var Ꮡh);
@@ -234,7 +234,7 @@ internal static void pointerMembers() { GoFrame ᒐ = default; try {
     fmt.Println("element and result:", list[0].ΔGoValue(), get().ΔGoValue());
     
     var pʗ2 = p;
-    var m = () => pʗ2.ΔGoValue();
+    var m = [GoWrapper("(*table).GoValue-fm")] () => pʗ2.ΔGoValue();
     
     var x = ((Func<ж<table>, @string>)(mainᴛtable.ΔGoValue));
     fmt.Println("method value and expression:", m(), x(p));
