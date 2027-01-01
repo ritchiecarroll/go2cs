@@ -472,6 +472,7 @@ the adapter, the pointer overload, the forwarder and the body. What go2cs-gen wr
 (`MarkedMethodBodies`): the `ж<T>` overload, the interface adapter of a pointer or a value, and a struct's own interface member. For gin's response writer,
 whose methods call through an interface and are marked for that:
 
+<!-- illustration: what go2cs-gen writes for gin's `responseWriter`, a package outside this tree -->
 ```csharp
 (nint n, global::go.error err) global::go.io_package.Writer.Write(global::go.slice<byte> p) => gin_package.Write⁔(ref m_box.DerefOrNull(), p);
 ```
@@ -665,7 +666,7 @@ both, a foreign value's adapter registered by a third assembly runs, and a regis
 run.
 <!-- The queueing initializer: src/gen/go2cs-gen/DeferredRegistration.cs:22
      (`public static string Initializer(string registry, string name)`). Its callers:
-     src/gen/go2cs-gen/ImplementGenerator.cs:2694 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
+     src/gen/go2cs-gen/ImplementGenerator.cs:2713 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
      src/gen/go2cs-gen/TypeGenerator.cs:983 (`DeferredRegistration.Initializer("ZeroFactories", "GoZeroFactories")`),
      src/gen/go2cs-gen/EscapeRegistryGenerator.cs:504 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
      src/gen/go2cs-gen/NativeArrayOpenerGenerator.cs:221
