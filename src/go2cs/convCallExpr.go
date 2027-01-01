@@ -4221,6 +4221,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					panicValue = v.applyUntypedConstBoxCast(callExpr.Args[0], panicValue)
 				}
 
+				// A nil has no type: the registration's type parameter cannot be inferred from `default` alone (CS1593). It takes
+				// `any`, as every other eager nil argument does.
+				if v.info.Types[callExpr.Args[0]].IsNil() {
+					panicValue = "(any)(default)"
+				}
+
 				deferCallArgs[0] = panicValue
 
 				return fmt.Sprintf("throw %s(%s1)", v.golibCall("panic"), TempVarMarker)
