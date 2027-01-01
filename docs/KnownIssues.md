@@ -796,6 +796,10 @@ In 1.26.12.1 and earlier the distance is wrong for every number field of a struc
 channel, a func, an interface or an array: `uintptr(unsafe.Pointer(&t.b)) - uintptr(unsafe.Pointer(t))` is not 8 for
 `type T struct { a int32; b int64; p *int }`, and the first field's number is not the struct's.
 
+A number of such an array's element that is rounded down to find the struct finds the array: for `type header struct { tag byte; pad [3]byte; n int32 }`
+and `b := &h.pad[2]`, `(*header)(unsafe.Pointer(uintptr(unsafe.Pointer(b)) &^ 3))` is not `h`. Its `tag` reads 0, with no message, and its `n` panics. After
+1.26.12.3 the way back is the offset, `(*header)(unsafe.Add(unsafe.Pointer(b), -int(unsafe.Offsetof(h.pad)+2)))`; in 1.26.12.3 that panics too. Keep `h` there.
+
 **Keep a pointer to the element while you compare numbers.** The .NET garbage collector may move a struct whose arrays lie in it, as any
 variable of numbers. Where a number was taken from a pointer that the program dropped, `uintptr(unsafe.Pointer(&t.arr[0]))`, and a
 collection runs before the next one is taken, the distance between the two is wrong. Two lines keep it right:
