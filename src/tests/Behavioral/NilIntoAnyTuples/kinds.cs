@@ -22,8 +22,8 @@ internal static partial (slice<@string> ks, slice<@string> vs) genRange<K, V>(ma
     any k = default;
     ref var v = ref heap<any>(out var Ꮡv);
     foreach (var (kᴛ1, vᴛ1) in m) {
-        k = (kᴛ1).OrTypedNilOf();
-        v = (vᴛ1).OrTypedNilOf();
+        k = (kᴛ1.ΔCopy()).OrTypedNilOf();
+        v = (vᴛ1.ΔCopy()).OrTypedNilOf();
 
         ks = append(ks, fmt.Sprintf("%T %v"u8, k, k == nil));
         var evalᴛ1 = v == nil;
@@ -75,7 +75,7 @@ internal static partial void kinds() {
         fmt.Printf("%T %v\n"u8, v, v == nil);
     }
     foreach (var (_, vᴛ2) in range(new S[]{new nint[]{1, 2}.array(), new nint[]{3, 4}.array()}.array())) {
-        v = vᴛ2;
+        v = vᴛ2.Clone();
 
         fmt.Printf("%T %v\n"u8, v, v);
     }
