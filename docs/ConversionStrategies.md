@@ -5197,7 +5197,7 @@ some library functions. Each is shown in its own rule in this section.
 read while its bytes cannot change. The converter does the same where it can prove it. Here each
 converted string is compared once and then discarded:
 
-<!-- source: src/tests/Behavioral/SStringElision/main.go:281-289 -->
+<!-- source: src/tests/Behavioral/SStringElision/main.go:287-295 -->
 ```go
 func prefix(buf []byte) bool {
 	if len(buf) < 6 {
@@ -5209,7 +5209,7 @@ func prefix(buf []byte) bool {
 	return string(buf[3:6]) == " /x"
 }
 ```
-<!-- source: src/tests/Behavioral/SStringElision/main.cs.target:213-221 -->
+<!-- source: src/tests/Behavioral/SStringElision/main.cs.target:217-225 -->
 ```csharp
 internal static bool prefix(slice<byte> buf) {
     if (len(buf) < 6) {
@@ -5227,7 +5227,7 @@ internal static bool prefix(slice<byte> buf) {
 Where the converter cannot prove it, the conversion stays the copying `(@string)` cast. Here the string
 is returned, so it must own its bytes:
 
-<!-- source: src/tests/Behavioral/SStringElision/main.go:241-245 -->
+<!-- source: src/tests/Behavioral/SStringElision/main.go:247-251 -->
 ```go
 func returnedString() string {
 	b := []byte("returned")
@@ -5235,7 +5235,7 @@ func returnedString() string {
 	return r
 }
 ```
-<!-- source: src/tests/Behavioral/SStringElision/main.cs.target:179-183 -->
+<!-- source: src/tests/Behavioral/SStringElision/main.cs.target:183-187 -->
 ```csharp
 internal static @string returnedString() {
     var b = slice<byte>("returned"u8);
@@ -10916,7 +10916,7 @@ to a pointer is a box that holds a box. Go's `int` is `nint`
 
 A local that a closure, a `go` statement or a `defer` statement shares with the function that declares
 the local can also get this form, so both sides see one variable. [Function Values and Closures](#function-values-and-closures)
-covers captures. <!-- other routes to the box: `&a`, a method that keeps its receiver's address, a pointer-method value: src/go2cs/escapeAnalysisOperations.go:1373,1380#e568f1. rule: src/go2cs/escapeAnalysisOperations.go:1357-1359 (`escapes = (closureContainsIdent && !isValueType(...)) || takesAddress || usedAsRef`; isValueType is true only for basic types, variableAnalysisOperations.go:3255-3264#4ff829); go/defer arms: escapeAnalysisOperations.go:1212,1256#49f594; written-after-capture picks box versus snapshot routing: variableAnalysisOperations.go:2274-2281#08bf74. reference-shaped types: escapeAnalysisOperations.go:2554-2562,2218-2238#a1be01; probeI1 src/tests/Behavioral/ClosureWriteVisibility/main.go:152#ddb363 -> main.cs.target:144#25037b. Examples in src/tests/Behavioral/ClosureWriteVisibility: probeA1 boxed and written through the box, main.cs.target:18-21 (`ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);` … `Ꮡt.Value.total += 100;`); probeA3 boxed but read-only after all writes, so the closure takes a snapshot, main.cs.target:37-41 (`var tʗ1 = t;`); probeN1 captured int stays plain, main.go:193-197#2efa30 -> main.cs.target:188-193 (`nint n = 0; [GoFunc("probeN1.func1")] void inc() { n++; }`). Reference: pointers.md:490#ca6b44. heap overloads: src/core/golib/builtin.cs:3251#f029f1 (zero value) and :3330#1853dd (starting value). -->
+covers captures. <!-- other routes to the box: `&a`, a method that keeps its receiver's address, a pointer-method value: src/go2cs/escapeAnalysisOperations.go:1373,1380#e568f1. rule: src/go2cs/escapeAnalysisOperations.go:1357-1359 (`escapes = (closureContainsIdent && !isValueType(...)) || takesAddress || usedAsRef`; isValueType is true only for basic types, variableAnalysisOperations.go:3255-3264#4ff829); go/defer arms: escapeAnalysisOperations.go:1212,1256#49f594; written-after-capture picks box versus snapshot routing: variableAnalysisOperations.go:2274-2281#08bf74. reference-shaped types: escapeAnalysisOperations.go:2558-2566,2222-2242#a1be01; probeI1 src/tests/Behavioral/ClosureWriteVisibility/main.go:152#ddb363 -> main.cs.target:144#25037b. Examples in src/tests/Behavioral/ClosureWriteVisibility: probeA1 boxed and written through the box, main.cs.target:18-21 (`ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);` … `Ꮡt.Value.total += 100;`); probeA3 boxed but read-only after all writes, so the closure takes a snapshot, main.cs.target:37-41 (`var tʗ1 = t;`); probeN1 captured int stays plain, main.go:193-197#2efa30 -> main.cs.target:188-193 (`nint n = 0; [GoFunc("probeN1.func1")] void inc() { n++; }`). Reference: pointers.md:490#ca6b44. heap overloads: src/core/golib/builtin.cs:3251#f029f1 (zero value) and :3330#1853dd (starting value). -->
 
 A package-level variable whose address is taken is declared the same way, as a static box `ᏑX` and a `ref`
 property `X => ref ((StaticBox<T>)ᏑX).ValueSlot` that reads and writes through it, so `&X` is `ᏑX`. Every exported
