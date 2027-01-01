@@ -574,3 +574,7 @@ COMING: P5 d191af81a6 (all but J663, by Sat 16:00Z), J690 e0197bd877 (C4 reads),
 
 ## 2027-01-01 22:52Z (clock about)
 FOURTH d9a5f7ef7d: + C4 J672 2ab8b8b0d7; slnx without DefinedStructSyscall (Linux only). Converter h/go2cs-un21. All rows not yet converted with it: do that before testing the round. c1-reh is back on claude/c1-union-second and free.
+
+## 2027-01-01 23:20Z
+CONTAINER RESTART 23:10Z; tests resumed: un19b (rest of the rows, GolibTests) + un20 in one job. 135 of 135 rows EQUAL before it.
+FOURTH b5b37a856e: + G 03a6087734 (J658 J662). un22.sh converts all rows with h/go2cs-un22 in c1-gt as soon as un19 is done.
