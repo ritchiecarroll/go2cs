@@ -3137,7 +3137,7 @@ func Apply[T fmt.Stringer](x T) string { return T.String(x) }
 
 <!-- source: src/tests/Behavioral/TypeParamMethodExpression/main.cs.target:49-51 -->
 ```csharp
-public static @string Apply<T>(T x)
+public static partial @string Apply<T>(T x)
     where T : fmt.Stringer
 { return ((Func<T, @string>)((p0) => p0.String()))(x); }
 ```
@@ -3150,7 +3150,7 @@ through the witness. The method expression does the same:
 
 <!-- source: src/tests/Behavioral/TypeParamMethodExpression/main.cs.target:81-83 -->
 ```csharp
-internal static @string First⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
+internal static partial @string First⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
     where TΔStringer : struct, StringerΔshape<T>
 { return ((Func<T, @string>)((p0) => TΔStringer.String(p0)))(b.xs[0]); }
 ```
