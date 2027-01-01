@@ -18,6 +18,8 @@
 # recipe on its pages has them.
 # ProofOptions: options for the tests alone, where a module that this one needs is converted from its source: as its package was.
 # Unvalidated names the packages whose tests do not validate; each stands in ExcludePackage too, so the package leaves it out.
+# GoLine raises the module's go line too, where the raised version asks for a newer Go than the module does. From 1.22 on a loop has a new
+# variable in each round, so a row that crosses it says that somebody has read the module's loops.
 # OwnFolder: the module is taken from a copy in a folder of its own name, where its tests need one; nothing in it changes.
 @{
     'github.com/ritchiecarroll/hashset@v1.0.0' = @{
@@ -338,7 +340,7 @@
         Kit               = 'claude/c2-nugetgo-new-term'
         ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0')
-        Expect            = @{ }
+        Expect            = @{ 'golang.org/x/term' = @(13, 0) }
     }
     # Without its commands and message/pipeline, the library of the gotext command: they need golang.org/x/tools.
     'golang.org/x/text@v0.45.0' = @{
@@ -584,8 +586,10 @@
         Kit               = 'claude/c2-nugetgo-new-isatty'
         ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
         RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0' }
+        # Its loops have been read: none of their variables is kept by a closure or by its address, so the new rule of Go 1.22 changes nothing.
+        GoLine            = '1.26.0'
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0')
-        Expect            = @{ }
+        Expect            = @{ 'github.com/mattn/go-isatty' = @(2, 0) }
     }
     'github.com/mattn/go-colorable@v0.1.16' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/go-colorable-cs'
@@ -596,6 +600,8 @@
         Kit               = 'claude/c2-nugetgo-new-colorable'
         ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
         RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0'; 'github.com/mattn/go-isatty' = 'v0.0.24' }
+        # Its loops have been read: none of their variables is kept by a closure or by its address, so the new rule of Go 1.22 changes nothing.
+        GoLine            = '1.26.0'
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0', 'github.com/mattn/go-isatty=nugetgo.github.com.mattn.go-isatty@0.0.24')
         Expect            = @{ }
     }
@@ -608,8 +614,9 @@
         Kit               = 'claude/c2-nugetgo-new-color'
         ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
         RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0'; 'github.com/mattn/go-isatty' = 'v0.0.24'; 'github.com/mattn/go-colorable' = 'v0.1.16' }
+        GoLine            = '1.26.0'
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0', 'github.com/mattn/go-isatty=nugetgo.github.com.mattn.go-isatty@0.0.24', 'github.com/mattn/go-colorable=nugetgo.github.com.mattn.go-colorable@0.1.16')
-        Expect            = @{ }
+        Expect            = @{ 'github.com/fatih/color' = @(27, 0) }
     }
     'github.com/sirupsen/logrus@v1.10.2' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/logrus-cs'
@@ -620,9 +627,10 @@
         Kit               = 'claude/c2-nugetgo-new-logrus'
         ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
         RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0' }
+        GoLine            = '1.26.0'
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0')
         Expect            = @{
-            'github.com/sirupsen/logrus' = @(198, 1)
+            'github.com/sirupsen/logrus' = @(199, 0)
             'github.com/sirupsen/logrus/hooks/slog' = @(72, 0)
             'github.com/sirupsen/logrus/hooks/syslog' = @(1, 0)
             'github.com/sirupsen/logrus/hooks/test' = @(4, 0)
@@ -638,6 +646,7 @@
         Kit               = 'claude/c2-nugetgo-new-fsnotify'
         ProofOptions      = @('-inline-arrays=+golang.org/x/sys/...')
         RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0' }
+        GoLine            = '1.26.0'
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0')
         Expect            = @{
             'github.com/fsnotify/fsnotify' = @(119, 0)

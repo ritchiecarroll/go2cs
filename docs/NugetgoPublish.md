@@ -116,6 +116,23 @@ and every platform's flavor in the pack (`-ModuleSource`), which refuses a copy 
 `go.sum`. The package's page and the conversion README say so. Without it the pack refuses: it compares the version each
 package was compiled against with the version `-ThirdPartyPackage` names.
 
+Where the raised version asks for a newer Go than the module does, the row's `GoLine` raises the module's `go` line with it. From Go 1.22
+on a loop has a new variable in each round, so a row that crosses that version says that somebody has read the module's loops.
+
+**A package that only some systems have** (golang.org/x/sys: `windows` on Windows, `windows/registry` under it). Go has no file of it on the
+others. The pack gives it a place there all the same (`NugetgoAbsent.psm1`): the same project with one C# file, which declares the
+package's class without a member, as the `go.*` release does it. A `using` of it then compiles everywhere. `VALIDATION.md` names the
+packages that the tests' system does not have as built and not tested. A package that differs by system is described for each of them
+in `go2cs/source-metadata.txt`, in the sections that the converter reads for its target.
+
+**Options of go2cs for one module.** The row's `Options` go to the tests, the conversion and every system's conversion in the pack, and the
+recipe on the module's pages has them (`Options` in its `page.psd1`, which the pack compares). x/sys has
+`-inline-arrays=+golang.org/x/sys/...`: without it, reading a socket address panics on Linux. `ProofOptions` are for the tests alone,
+where a module that this one needs is converted from its source: as its package was.
+
+**A package that does not validate** is left out: the row names it in `ExcludePackage` and in `Unvalidated`, and the run must name
+exactly those. A command with tests, and a folder that holds tests alone, need no such entry: `VALIDATION.md` says what they are.
+
 **A module whose tests need a server** (COORD ruling 2026-12-26: lib/pq, go-sql-driver/mysql). No server is installed on a
 lane's machine. The hosted stage `nugetgo-repack` ([CIMatrix.md](CIMatrix.md)) starts it and runs `Invoke-NugetgoRepack.ps1`
 beside it; its artifact holds the kit's parts. The page names the server.

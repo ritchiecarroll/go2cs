@@ -229,6 +229,12 @@ if ($row.RaisedRequirement -or $row.OwnFolder) {
     Copy-Item -LiteralPath $SRC -Destination $copy -Recurse
     if (-not $IsWindows) { chmod -R u+w $copy } else { Get-ChildItem -LiteralPath $copy -Recurse -File | ForEach-Object { $_.IsReadOnly = $false } }
     if (-not $row.RaisedRequirement) { Say 'SRC      a copy in a folder of the module''s own name, nothing changed' }
+    if ($row.GoLine) {
+        $was = [regex]::Match([IO.File]::ReadAllText((Join-Path $copy 'go.mod')), '(?m)^go (\S+)').Groups[1].Value
+        if (-not $row.RaisedRequirement -or -not $was -or [version]$was -ge [version]$row.GoLine) { Refuse "GoLine $($row.GoLine) raises nothing: the module's go line is '$was'" }
+        go mod edit "-go=$($row.GoLine)" (Join-Path $copy 'go.mod'); if ($LASTEXITCODE) { Refuse "go mod edit -go=$($row.GoLine) exited $LASTEXITCODE" }
+        Say "SRC      a copy: its go line raised from $was to $($row.GoLine)"
+    }
     foreach ($dependency in @($row.RaisedRequirement.Keys | Where-Object { $_ } | Sort-Object)) {
         $version = $row.RaisedRequirement[$dependency]
         $got = go mod download -json "$dependency@$version" | ConvertFrom-Json

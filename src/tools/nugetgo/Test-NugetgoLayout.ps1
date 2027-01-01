@@ -86,6 +86,19 @@ try {
     $joined = Join-NugetgoFlavorTrees -Folders (Trees { param($f) $n = @{ 'm.csproj' = (& $project $f 'go.lib'); 'm.slnx' = "<Solution>`n  <Project Path=`"a`" />`n</Solution>" }; if ($f -like 'linux*') { $n['m.slnx'] = "<Solution>`n  <Project Path=`"a`" />`n  <Project Path=`"b`" />`n</Solution>" }; $n })
     Check 'a solution lists every target''s projects' ((& $textOf $joined 'm.slnx') -ceq "<Solution>`n  <Project Path=`"a`" />`n  <Project Path=`"b`" />`n</Solution>") (& $textOf $joined 'm.slnx')
 
+    Write-Host 'a module like golang.org/x/sys'
+    $section = { param($file, $goos) "[/$file]`n# CS0219: $goos`ndotnet_diagnostic.CS0219.severity = none`n" }
+    $joined = Join-NugetgoFlavorTrees -Folders (Trees { param($f) $goos = ($f -split '/')[0]
+        $n = @{ 'm.csproj' = (& $project $f 'go.lib'); 'same.cs' = 's'; 'own.cs' = $goos }
+        if ($goos -ne 'windows') { $n['m.csproj'] = $n['m.csproj'].Replace("</PropertyGroup>`n", "</PropertyGroup>`n  <!-- Same-package Go tests run in a separate assembly. -->`n  <ItemGroup>`n    <InternalsVisibleTo Include=`"m.tests`" />`n  </ItemGroup>`n`n") }
+        if ($goos -ne 'linux') { $n['.editorconfig'] = "# go2cs`n`n$(& $section 'own.cs' $goos)`n$(& $section 'same.cs' $goos)" }
+        if ($goos -eq 'windows') { $n['tool/tool.csproj'] = (& $project $f 'go.lib'); $n['tool/main.cs'] = 'm'; $n['tool/Properties/PublishProfiles/x.pubxml'] = 'x' }
+        $n })
+    Check 'a warning that is off in a file is off where the file went' ((& $textOf $joined '.editorconfig') -ceq "# go2cs`n`n$(& $section 'darwin/own.cs' 'darwin')`n[/same.cs]`n# CS0219: windows`ndotnet_diagnostic.CS0219.severity = none`n# CS0219: darwin`n`n$(& $section 'windows/own.cs' 'windows')") (& $textOf $joined '.editorconfig')
+    $text = & $textOf $joined 'm.csproj'
+    Check 'the internals are open to the tests on the systems that have some' (@([regex]::Matches($text, 'InternalsVisibleTo')).Count -eq 1 -and $text.Contains("<ItemGroup Condition=`"'`$(GoTargetOS)' == 'linux' or '`$(GoTargetOS)' == 'darwin'`">`n    <InternalsVisibleTo")) $text
+    Check 'the files beside a command of one system stay with it' ($joined.Files.Contains('tool/Properties/PublishProfiles/x.pubxml')) (@($joined.Files.Keys) -join ' ')
+
     Write-Host 'what is refused'
     $why = Refused { Join-NugetgoFlavorTrees -Folders (Trees { param($f) $text = & $project $f 'go.lib'; if ($f -like 'darwin*') { $text = $text.Replace('Microsoft.NET.Sdk', 'Other') }; @{ 'm.csproj' = $text } }) }
     Check 'projects that differ in more than references and digest' ($why -like '*m.csproj differs between*') $why

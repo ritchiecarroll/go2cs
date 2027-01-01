@@ -80,7 +80,7 @@ function Add-NugetgoAbsentPackages {
         foreach ($name in @($Roots.Keys | Where-Object { $have[$project] -cnotcontains $_ })) {
             $to = Join-Path $Roots[$name] $folder
             New-Item -ItemType Directory -Force $to | Out-Null
-            foreach ($file in Get-ChildItem -LiteralPath $from -File | Where-Object { $_.Extension -notin '.cs', '.csproj' }) { [System.IO.File]::Copy($file.FullName, (Join-Path $to $file.Name), $true) }
+            foreach ($file in Get-ChildItem -LiteralPath $from -File | Where-Object { $_.Extension -notin '.cs', '.csproj', '.editorconfig' }) { [System.IO.File]::Copy($file.FullName, (Join-Path $to $file.Name), $true) }
             [System.IO.File]::WriteAllText((Join-Path $to 'package_info.cs'), $info, $script:Utf8)
             [System.IO.File]::WriteAllText((Join-Path $to $leaf), $text, $script:Utf8)
         }
