@@ -1028,6 +1028,26 @@ html[data-theme="light"] .output-tabs .go-actions .go-run.kill {
 }
 
 @container pane (max-width: 480px) {
+  /* The C# side's title has to fit beside the checkbox and both buttons. */
+  .pane-toolbar {
+    padding: 0 8px;
+    gap: 6px;
+  }
+
+  .actions {
+    gap: 4px;
+  }
+
+  .sync-run {
+    margin-right: 2px;
+    gap: 4px;
+  }
+
+  .button {
+    min-width: 0;
+    padding: 0 8px;
+  }
+
   .example-picker > span {
     display: none;
   }
