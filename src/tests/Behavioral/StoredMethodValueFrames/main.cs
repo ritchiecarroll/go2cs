@@ -2,15 +2,21 @@ namespace go;
 
 using fmt = fmt_package;
 using Δlog = log_package;
+using Δos = os_package;
+using exec = go.os.exec_package;
 using filepath = path.filepath_package;
 using reflect = reflect_package;
 using runtime = runtime_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
+using go.os;
 using path;
 using Δio = io_package;
 using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
+
+internal static bool lines = true;
 
 internal static partial @string frames(nint skip) {
     var pc = new slice<uintptr>(20);
@@ -21,7 +27,11 @@ internal static partial @string frames(nint skip) {
         if (strings.HasPrefix(f.Function, "runtime.")) {
             break;
         }
-        s = append(s, fmt.Sprintf("%s:%s:%d"u8, f.Function, filepath.Base(f.File), f.Line));
+        if (lines) {
+            s = append(s, fmt.Sprintf("%s:%s:%d"u8, f.Function, filepath.Base(f.File), f.Line));
+        } else {
+            s = append(s, f.Function);
+        }
         if (!more) {
             break;
         }
@@ -115,11 +125,123 @@ internal static partial void call(Action<nint> f) { f(1); }
 
 internal static @string name(any f) { return runtime.FuncForPC(reflect.ValueOf(f).Pointer()).Name(); }
 
+internal static partial F through<F>(F f) {
+    f = f.ΔCopy();
+
+    return f;
+}
+
+internal static partial void run(Action<nint> f) { f(1); }
+
+internal static E id<E>(E e) {
+    e = e.ΔCopy();
+
+    return e;
+}
+
+internal static void inGeneric<E>(E e) {
+    e = e.ΔCopy();
+
+    var g = Ꮡ(new G<E>());
+    var lit = [GoFunc("inGeneric[...].func1")] () => {
+    };
+    fmt.Println("  ", name((lit).OrTypedNilFunc()));
+    var set = through<Action<E>>(g.Set);
+    set(e);
+    
+    var gʗ1 = g;
+    var f = [GoWrapper("inGeneric[...].func3")] (E p1) => gʗ1.Set(p1);
+    f = through(f);
+    f(e);
+    var recvʗ1 = (~g).ΔClone();
+    
+    var gʗ2 = g;
+    var v = [GoWrapper("inGeneric[...].func4")] (E p1) => recvʗ1.Get(p1);
+    v = through(v);
+    v(e);
+    var t = Ꮡ(new T());
+    
+    var tʗ1 = t;
+    var p = [GoWrapper("(*T).Ptr-fm")] (nint p1) => tʗ1.Ptr(p1);
+    run(p);
+    var gi = Ꮡ(new G<nint>());
+    
+    var giʗ1 = gi;
+    var i = [GoWrapper("(*G[...]).Set-fm", TypeArguments = "int")] (nint p1) => giʗ1.Set(p1);
+    run(i);
+    var recvʗ2 = (~g).ΔClone();
+    
+    var gʗ3 = g;
+    _ = (Action<E>)([GoWrapper("inGeneric[...].func5")] (E p1) => recvʗ2.Get(p1));
+    
+    _ = (Action<ж<G<E>>, E>)((Action<ж<G<E>>, E>)(main_package.Set));
+    
+    _ = (Action<G<E>, E>)((Action<G<E>, E>)(main_package.Get));
+    _ = (Func<E, E>)(id<E>);
+    id(e);
+    var last = [GoFunc("inGeneric[...].func9")] () => {
+    };
+    fmt.Println("  ", name((f).OrTypedNilFunc()), name((v).OrTypedNilFunc()), name((p).OrTypedNilFunc()), name((i).OrTypedNilFunc()), name((last).OrTypedNilFunc()));
+}
+
+internal static partial void keep<E>(this ж<G<E>> Ꮡg, E e) {
+    e = e.ΔCopy();
+
+    var f = [GoWrapper("(*G[...]).keep.func1")] (E p1) => Ꮡg.Set(p1);
+    f = through(f);
+    f(e);
+    fmt.Println("  ", name((f).OrTypedNilFunc()));
+}
+
+internal static void constrained<X>(X x)
+    where X : I
+{
+    x = x.ΔCopy();
+
+    var f = x.ΔCopy().Ptr;
+    run(f);
+    var h = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("constrained[...].func2")] () => {
+        run(x.ΔCopy().Ptr);
+    };
+    h();
+    fmt.Println("  ", name((h).OrTypedNilFunc()));
+}
+
+internal static void generics() {
+    lines = false;
+    fmt.Println("in a generic function");
+    inGeneric((@string)"s");
+    inGeneric<nint>(1);
+    fmt.Println("in a method of a generic type");
+    (Ꮡ(new G<@string>())).keep((@string)"s");
+    fmt.Println("of a type parameter");
+    constrained<TжIᴾ>(Ꮡ(new T()));
+    constrained((I)new TжI(Ꮡ(new T())));
+}
+
+internal static void main() {
+    forms();
+    generics();
+    if (Δos.Getenv("STORED_METHOD_VALUE_FRAMES") != ""u8) {
+        return;
+    }
+    var (exe, err) = Δos.Executable();
+    if (err != nil) {
+        fmt.Println(err);
+        return;
+    }
+    var cmd = exec.Command(exe);
+    cmd.Env = append(Δos.Environ(), (@string)"STORED_METHOD_VALUE_FRAMES=1", (@string)"DOTNET_TieredCompilation=0");
+    (var @out, err) = cmd.CombinedOutput();
+    fmt.Println("optimized", err);
+    fmt.Print((@string)@out);
+}
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object entryˢ = (@string)"entry"u8;
 private static readonly object warmˢ = (@string)"warm"u8;
 
-internal static void main() {
+internal static void forms() {
     var t = Ꮡ(new T());
     fmt.Println("variable");
     

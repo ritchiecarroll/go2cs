@@ -1,16 +1,27 @@
 // A method value of a pointer receiver that is kept in a variable or a field, f := t.Ptr, is a lambda in the C#, and Go has
 // no frame there: runtime.Callers does not see it, its name is Go's, main.(*T).Ptr-fm, and two values of one method are
 // one function. zap's NewStdLog keeps logger.Info this way, and its log lines named a function of package log.
+//
+// In a generic function, a method value that depends on the type parameters is a function of that one, g[...].func2. It has
+// no frame either, and it takes a number that the function literals after it count on from.
+//
+// The program runs itself a second time, where .NET compiles every method optimized from its first call.
 package main
 
 import (
 	"fmt"
 	"log"
+	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"runtime"
 	"strings"
 )
+
+// lines is off in the generic functions: C# can keep a func value on its evaluation stack from one statement to the next, and
+// both then have the first one's line, method value or not.
+var lines = true
 
 func frames(skip int) string {
 	pc := make([]uintptr, 20)
@@ -21,7 +32,11 @@ func frames(skip int) string {
 		if strings.HasPrefix(f.Function, "runtime.") {
 			break
 		}
-		s = append(s, fmt.Sprintf("%s:%s:%d", f.Function, filepath.Base(f.File), f.Line))
+		if lines {
+			s = append(s, fmt.Sprintf("%s:%s:%d", f.Function, filepath.Base(f.File), f.Line))
+		} else {
+			s = append(s, f.Function)
+		}
 		if !more {
 			break
 		}
@@ -72,7 +87,86 @@ func call(f func(int)) { f(1) }
 
 func name(f any) string { return runtime.FuncForPC(reflect.ValueOf(f).Pointer()).Name() }
 
+// through keeps Go from inlining the func value into the generic function, which moves the line that Go reports.
+//
+//go:noinline
+func through[F any](f F) F { return f }
+
+//go:noinline
+func run(f func(int)) { f(1) }
+
+func id[E any](e E) E { return e }
+
+func inGeneric[E any](e E) {
+	g := &G[E]{}
+	lit := func() {}
+	fmt.Println("  ", name(lit))
+	set := through(g.Set)
+	set(e)
+	f := g.Set
+	f = through(f)
+	f(e)
+	v := g.Get
+	v = through(v)
+	v(e)
+	t := &T{}
+	p := t.Ptr
+	run(p)
+	gi := &G[int]{}
+	i := gi.Set
+	run(i)
+	_, _, _, _ = g.Get, (*G[E]).Set, G[E].Get, id[E]
+	id(e)
+	last := func() {}
+	fmt.Println("  ", name(f), name(v), name(p), name(i), name(last))
+}
+
+func (g *G[E]) keep(e E) {
+	f := g.Set
+	f = through(f)
+	f(e)
+	fmt.Println("  ", name(f))
+}
+
+func constrained[X I](x X) {
+	f := x.Ptr
+	run(f)
+	h := func() { run(x.Ptr) }
+	h()
+	fmt.Println("  ", name(h))
+}
+
+func generics() {
+	lines = false
+	fmt.Println("in a generic function")
+	inGeneric("s")
+	inGeneric(1)
+	fmt.Println("in a method of a generic type")
+	(&G[string]{}).keep("s")
+	fmt.Println("of a type parameter")
+	constrained(&T{})
+	constrained(I(&T{}))
+}
+
 func main() {
+	forms()
+	generics()
+	if os.Getenv("STORED_METHOD_VALUE_FRAMES") != "" {
+		return
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	cmd := exec.Command(exe)
+	cmd.Env = append(os.Environ(), "STORED_METHOD_VALUE_FRAMES=1", "DOTNET_TieredCompilation=0")
+	out, err := cmd.CombinedOutput()
+	fmt.Println("optimized", err)
+	fmt.Print(string(out))
+}
+
+func forms() {
 	t := &T{}
 	fmt.Println("variable")
 	f := t.Ptr

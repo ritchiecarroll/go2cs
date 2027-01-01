@@ -38,6 +38,10 @@ import (
 // initializer reads a later one takes the later number (measured across two files). A `func init` is numbered among
 // the package's `func init` declarations in compile order, which is pkg.Syntax order.
 //
+// In a generic function, Go also makes a function of its own for a VALUE that depends on the type parameters: a method
+// value `b.Ptr` of a `*B[T]` or of a `T`, a method expression `(*B[T]).Ptr` and an instance `id[T]`. Each takes a number
+// of the same counter, so a literal after it has the number Go gives it, and the lambda of such a value has Go's name.
+//
 // The name is the DECLARED one, Go's name with inlining off: Go renames a literal by its inlining (a literal in a method
 // inlined into main is main.main.(*T).M.func1), which no conversion can predict. A literal this pass names nothing for
 // is emitted without the attribute and the runtime falls back to the name it derives from the frame.
@@ -45,6 +49,10 @@ import (
 // packageFuncLitGoNames maps each function literal of the package being converted to its Go name without the package.
 // Filled by collectFuncLitGoNames, which every driver runs from collectMovedInitVars, and reset per package.
 var packageFuncLitGoNames = map[*ast.FuncLit]string{}
+
+// packageClosureValueNames maps the selection of each method value and method expression that Go makes a function of its
+// own, in a generic function, to that function's name: `g[...].func2`.
+var packageClosureValueNames = map[*types.Selection]string{}
 
 // keptRangeBody is the Go name of the body of a range-over-func loop kept on the coroutine, which has no function of
 // its own here, and the Go name of the function literal whose method it is part of ("" for a declaration's).
@@ -58,6 +66,7 @@ var packageKeptRangeBodies = map[*ast.RangeStmt]keptRangeBody{}
 func collectFuncLitGoNames(info *types.Info, syntax []*ast.File) {
 	names := map[*ast.FuncLit]string{}
 	kept := map[*ast.RangeStmt]keptRangeBody{}
+	values := map[*types.Selection]string{}
 	initIndex := 0
 
 	for _, file := range syntax {
@@ -80,7 +89,7 @@ func collectFuncLitGoNames(info *types.Info, syntax []*ast.File) {
 			}
 
 			counter, ranges := 0, 0
-			numberFuncLits(info, funcDecl.Body, false, outer, ".func", "", &counter, &ranges, names, kept)
+			numberFuncLits(info, funcDecl.Body, false, outer, ".func", "", &counter, &ranges, names, kept, values)
 		}
 	}
 
@@ -89,7 +98,7 @@ func collectFuncLitGoNames(info *types.Info, syntax []*ast.File) {
 
 		for _, initializer := range info.InitOrder {
 			if initializer.Rhs != nil {
-				numberFuncLits(info, initializer.Rhs, true, "init", ".func", "", &counter, &ranges, names, kept)
+				numberFuncLits(info, initializer.Rhs, true, "init", ".func", "", &counter, &ranges, names, kept, values)
 			}
 		}
 	}
@@ -97,6 +106,7 @@ func collectFuncLitGoNames(info *types.Info, syntax []*ast.File) {
 	packageLock.Lock()
 	packageFuncLitGoNames = names
 	packageKeptRangeBodies = kept
+	packageClosureValueNames = values
 	packageLock.Unlock()
 }
 
@@ -112,8 +122,37 @@ func collectFuncLitGoNames(info *types.Info, syntax []*ast.File) {
 // name goes into kept with holder, the Go name of the literal whose method the body is part of ("" for the
 // declaration's own), so that a frame on the body's lines can answer it (GoPositionMapAttribute.RangeBodies).
 func numberFuncLits(info *types.Info, root ast.Node, self bool, outer, infix, holder string, counter, ranges *int,
-	names map[*ast.FuncLit]string, kept map[*ast.RangeStmt]keptRangeBody) {
+	names map[*ast.FuncLit]string, kept map[*ast.RangeStmt]keptRangeBody, values map[*types.Selection]string) {
+	called := map[ast.Node]bool{}
+	generic := info != nil && strings.Contains(outer, "[...]")
+
 	ast.Inspect(root, func(node ast.Node) bool {
+		if call, ok := node.(*ast.CallExpr); ok {
+			called[ast.Unparen(call.Fun)] = true
+			return true
+		}
+
+		if expr, ok := node.(ast.Expr); ok && generic {
+			if isDerivedInstance(info, expr) {
+				if !called[expr] {
+					*counter++
+				}
+
+				return false // a name and its type arguments hold no literal
+			}
+
+			if selectorExpr, ok := expr.(*ast.SelectorExpr); ok {
+				if selection := info.Selections[selectorExpr]; isDerivedMethod(selection) && (selection.Kind() == types.MethodExpr || !called[expr]) {
+					// The receiver is evaluated first, and a literal in it takes the earlier number.
+					numberFuncLits(info, selectorExpr.X, true, outer, infix, holder, counter, ranges, names, kept, values)
+					*counter++
+					values[selection] = outer + infix + strconv.Itoa(*counter)
+
+					return false
+				}
+			}
+		}
+
 		if rangeStmt, ok := node.(*ast.RangeStmt); ok && info != nil {
 			if t := info.TypeOf(rangeStmt.X); rangeFuncYieldSignature(t) != nil || rangeFuncTypeParamOverFunc(t) {
 				*ranges++
@@ -132,7 +171,7 @@ func numberFuncLits(info *types.Info, root ast.Node, self bool, outer, infix, ho
 		if isRangeFuncLit(lit) {
 			*ranges++
 			names[lit] = outer + "-range" + strconv.Itoa(*ranges)
-			numberFuncLits(info, lit.Body, false, outer, infix, names[lit], counter, ranges, names, kept)
+			numberFuncLits(info, lit.Body, false, outer, infix, names[lit], counter, ranges, names, kept, values)
 
 			return false
 		}
@@ -142,10 +181,126 @@ func numberFuncLits(info *types.Info, root ast.Node, self bool, outer, infix, ho
 		names[lit] = name
 
 		nested, nestedRanges := 0, 0
-		numberFuncLits(info, lit, false, name, ".", name, &nested, &nestedRanges, names, kept)
+		numberFuncLits(info, lit, false, name, ".", name, &nested, &nestedRanges, names, kept, values)
 
 		return false // the recursion above owns this literal's children
 	})
+}
+
+// isDerivedInstance reports whether expr names an instance of a generic function whose type arguments depend on the type
+// parameters of the function that expr stands in, written out (`id[T]`, `pkg.Clone[[]T]`) or inferred (`id`).
+func isDerivedInstance(info *types.Info, expr ast.Expr) bool {
+	switch index := expr.(type) {
+	case *ast.IndexExpr:
+		expr = ast.Unparen(index.X)
+	case *ast.IndexListExpr:
+		expr = ast.Unparen(index.X)
+	}
+
+	if selectorExpr, ok := expr.(*ast.SelectorExpr); ok {
+		expr = selectorExpr.Sel
+	}
+
+	ident, ok := expr.(*ast.Ident)
+
+	if !ok {
+		return false
+	}
+
+	instance, ok := info.Instances[ident]
+
+	if _, isFunc := info.Uses[ident].(*types.Func); !ok || !isFunc {
+		return false
+	}
+
+	return anyDerived(instance.TypeArgs)
+}
+
+// isDerivedMethod reports whether selection is a method value or a method expression whose receiver, the type that
+// declares the method, depends on the type parameters of the function the selection stands in. A method of an interface is
+// none: Go has one wrapper for it, as it has for a type without type arguments. A method expression of a type parameter,
+// `T.M`, is the method itself.
+func isDerivedMethod(selection *types.Selection) bool {
+	if selection == nil || selection.Kind() == types.FieldVal {
+		return false
+	}
+
+	if _, ok := types.Unalias(selection.Recv()).(*types.TypeParam); ok {
+		return selection.Kind() == types.MethodVal
+	}
+
+	recv := types.Unalias(selection.Obj().Type().(*types.Signature).Recv().Type())
+
+	if pointer, ok := recv.(*types.Pointer); ok {
+		recv = types.Unalias(pointer.Elem())
+	}
+
+	named, ok := recv.(*types.Named)
+
+	return ok && !types.IsInterface(named) && anyDerived(named.TypeArgs())
+}
+
+// anyDerived reports whether a type argument depends on the type parameters of the function it is written in.
+func anyDerived(typeArgs *types.TypeList) bool {
+	for i := range typeArgs.Len() {
+		if isDerivedType(typeArgs.At(i), map[types.Type]bool{}) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// isDerivedType reports whether t uses a type parameter, or a type declared in a function: a local type of a generic
+// function is another type in each instance, whether or not it names a type parameter. The caller's names are only counted
+// in a generic function, where such a type is that function's own.
+func isDerivedType(t types.Type, seen map[types.Type]bool) bool {
+	t = types.Unalias(t)
+
+	if seen[t] {
+		return false
+	}
+
+	seen[t] = true
+
+	switch typed := t.(type) {
+	case *types.TypeParam:
+		return true
+	case *types.Named:
+		if pkg := typed.Obj().Pkg(); pkg != nil && typed.Obj().Parent() != nil && typed.Obj().Parent() != pkg.Scope() {
+			return true
+		}
+
+		return anyDerived(typed.TypeArgs())
+	case *types.Map:
+		return isDerivedType(typed.Key(), seen) || isDerivedType(typed.Elem(), seen)
+	case interface{ Elem() types.Type }:
+		return isDerivedType(typed.Elem(), seen)
+	case *types.Signature:
+		for _, tuple := range []*types.Tuple{typed.Params(), typed.Results()} {
+			for i := range tuple.Len() {
+				if isDerivedType(tuple.At(i).Type(), seen) {
+					return true
+				}
+			}
+		}
+	case *types.Struct:
+		for i := range typed.NumFields() {
+			if isDerivedType(typed.Field(i).Type(), seen) {
+				return true
+			}
+		}
+	}
+
+	return literalMentionsTypeParam(t)
+}
+
+// closureValueGoName answers the name of the function that Go makes of the method value or method expression, or "".
+func closureValueGoName(selection *types.Selection) string {
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	return packageClosureValueNames[selection]
 }
 
 // funcDeclGoName spells a declaration the way Go names it in a literal's name: `outer`, `Map[...]`, `(*ring).init`,

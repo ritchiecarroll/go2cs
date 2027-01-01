@@ -6378,7 +6378,7 @@ func (v *Visitor) shapeWitnessMethodValue(selectorExpr *ast.SelectorExpr) (strin
 		receiver += ", "
 	}
 
-	return fmt.Sprintf("(%s) => %s.%s(%s%s)", paramDecls, witness, getSanitizedFunctionName(selectorExpr.Sel.Name), receiver, paramUses), true
+	return fmt.Sprintf("%s(%s) => %s.%s(%s%s)", v.methodSelectionWrapperMark(selection), paramDecls, witness, getSanitizedFunctionName(selectorExpr.Sel.Name), receiver, paramUses), true
 }
 
 // shapeWitnessBoundReceiver is the receiver a method value through a witnessed type parameter saves: the box of a

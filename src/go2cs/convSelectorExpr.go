@@ -4847,10 +4847,20 @@ func (v *Visitor) methodExpressionWrapperReceiver(sel *types.Selection) string {
 // the package that declares the receiver type, so a foreign type's path rides along. A receiver with
 // no declared name (an interface literal) has no name to spell, and the lambda keeps its own.
 func (v *Visitor) methodExpressionWrapperMark(sel *types.Selection, pointer bool) string {
+	// In a generic function, one that depends on the type parameters is a closure of that function (funcLitGoNames.go).
+	if goName := closureValueGoName(sel); goName != "" {
+		return fmt.Sprintf("[GoWrapper(%q)] ", goName)
+	}
+
 	recv := types.Unalias(sel.Recv())
 
 	if ptr, ok := recv.(*types.Pointer); ok {
 		recv = types.Unalias(ptr.Elem())
+	}
+
+	// Go hands out the method of the type argument, which has no wrapper; its name is not known here.
+	if typeParam, ok := recv.(*types.TypeParam); ok {
+		return fmt.Sprintf("[GoWrapper(%q)] ", typeParam.Obj().Name()+"."+sel.Obj().Name())
 	}
 
 	named, ok := recv.(*types.Named)
@@ -4886,18 +4896,24 @@ func (v *Visitor) methodExpressionWrapperMark(sel *types.Selection, pointer bool
 // on: a promoted `e.M` is T's. The name of a generic receiver, `G[...]`, does not say which instantiation, so its type
 // arguments go with it, as Go's text (goTypeListIdentity) and not as a C# type: C# has one type for G[[3]int] and
 // G[[4]int], and the receiver can be another package's unexported type. Where they depend on a type parameter, Go makes
-// the value an ordinary closure of the function it stands in, and the lambda is left as it is. So is a method group,
-// which binds the method itself.
+// the value a closure of the function it stands in, `[GoWrapper("g[...].func2")] () => bʗ1.M()` (funcLitGoNames.go), whose
+// frame it leaves out too. A method group binds the method itself and has no mark.
 func (v *Visitor) methodValueWrapperMark(selectorExpr *ast.SelectorExpr) string {
-	selection, ok := v.info.Selections[selectorExpr]
+	return v.methodSelectionWrapperMark(v.info.Selections[selectorExpr])
+}
 
-	if !ok || selection.Kind() != types.MethodVal {
+func (v *Visitor) methodSelectionWrapperMark(selection *types.Selection) string {
+	if selection == nil || selection.Kind() != types.MethodVal {
 		return ""
+	}
+
+	if goName := closureValueGoName(selection); goName != "" {
+		return fmt.Sprintf("[GoWrapper(%q)] ", goName)
 	}
 
 	recv := selection.Obj().Type().(*types.Signature).Recv()
 
-	if recv == nil || types.IsInterface(recv.Type()) {
+	if recv == nil {
 		return ""
 	}
 
@@ -4920,14 +4936,12 @@ func (v *Visitor) methodValueWrapperMark(selectorExpr *ast.SelectorExpr) string 
 	goName, typeArguments := named.Obj().Name(), ""
 
 	if named.TypeArgs().Len() > 0 {
-		identity, ok := v.goTypeListIdentity(named.TypeArgs())
-
-		if !ok {
-			return ""
-		}
-
 		goName += "[...]"
-		typeArguments = fmt.Sprintf(", TypeArguments = %q", identity)
+
+		// Without the type arguments the lambda keeps a number of its own.
+		if identity, ok := v.goTypeListIdentity(named.TypeArgs()); ok {
+			typeArguments = fmt.Sprintf(", TypeArguments = %q", identity)
+		}
 	}
 
 	if isPointer {

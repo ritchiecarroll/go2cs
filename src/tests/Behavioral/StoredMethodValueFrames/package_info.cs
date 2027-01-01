@@ -38,6 +38,7 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<Outer, I>]
+[assembly: GoImplement<T, I>(ConstraintProxy = true)]
 [assembly: GoImplement<T, I>(Pointer = true)]
 [assembly: GoImplement<writer, io_package.Writer>(Pointer = true)]
 // </InterfaceImplementations>
@@ -48,6 +49,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(Outer))]
+[assembly: GoFieldAccess(typeof(go.os.exec_package.Cmd))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -57,7 +59,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4egoKCgoKCgpSCgqbqgICyoICygICygICimIKCuNiAgAATFoCAsqD+lNSCgoKigoKCooKCgqKCgqKCgoKSkoKCgoKCgoKCgoKCgoKCgrKCgoKigoKCgpKCgoKCsoKCgqKCsoKCkoKClIKCgpSi", "", "110=main.T.Val;130=main.G[...].Get")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABQ0goKCgoKCgpSClJSCpuqAgLKggLKAgLKAgKKYgoK42ICAABMWgICyoP6UmqCmlKCkooKSgoKCooKCsoKCgqKCgqKCAAgCgpKmooKCgqbCgoKAkoKmgoKCgoKCgoKCpoKCgoKUgoKClIKCgoLmgoKCooKCgqKCgoKigoKigoKCkpKCgoKCgoKCgoKCgoKCgoKygoKCooKCgoKSgoKCgrKCgoKigrKCgpKCgpSCgoKUog==", "102-102:1;120-120:2;134-134:1", "109=main.G[...].Get;118=main.G[...].Get;204=main.T.Val;224=main.G[...].Get")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -91,6 +93,8 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸlog() => builtin.initPackage(typeof(log_package));
+    [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
+    [GoInit] internal static void initᴛᴛimportꓸosꓸexec() => builtin.initPackage(typeof(go.os.exec_package));
     [GoInit] internal static void initᴛᴛimportꓸpathꓸfilepath() => builtin.initPackage(typeof(path.filepath_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
