@@ -2492,7 +2492,7 @@ The declaring file, `batch.cs`:
 
 <!-- source: src/core/internal/trace/batch.cs:49-53 -->
 ```csharp
-internal partial interface readBatch_r /*dyn*/ :
+public partial interface readBatch_r /*dyn*/ :
     io.Reader,
     io.ByteReader
 {
@@ -2508,7 +2508,7 @@ The cast site in another file, `generation.cs`:
 
 And the record in `package_info.cs`:
 
-<!-- source: src/core/internal/trace/package_info.cs:47 -->
+<!-- source: src/core/internal/trace/package_info.cs:48 -->
 ```csharp
 [assembly: GoImplement<bufio_package.Reader, readBatch_r>(Pointer = true)]
 ```

@@ -82,7 +82,7 @@ argument, the `GoImplement` recordings, and the pointer-adapter names all resolv
 `liftedTypeMap`:
 <!-- source: src/core/go/internal/gccgoimporter/parser.cs:531-554 -->
 ```csharp
-partial struct reservedᴛ1 /*dyn*/ {
+public partial struct reservedᴛ1 /*dyn*/ {
     /*embed*/ public global::go.go.types_package.Type Type;
 }
 internal static ж<reservedᴛ1> reserved = @new<reservedᴛ1>();
@@ -114,6 +114,7 @@ package main
 _, ok := lib.Pointer().(*struct{ X int })            // true
 ```
 
+<!-- illustration: the output for the two packages above, in a module named unn; the rows cite longer programs -->
 ```csharp
 public partial struct Pointer_type /*dyn*/ {
     public nint X;
@@ -121,7 +122,7 @@ public partial struct Pointer_type /*dyn*/ {
 
 public static any Pointer() { return Ꮡ(new Pointer_type(10)); }
 
-var (_, ok) = lib.Pointer()._<ж<lib_package.Pointer_type>>(ᐧ);
+var (_, ok) = lib.Pointer()._<ж<unn.lib_package.Pointer_type>>(ᐧ);
 ```
 
 - **What has a home:** a struct or an interface with methods that another package can write too. Every field and method name is
@@ -1225,7 +1226,7 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
 
   <!-- source: src/tests/Behavioral/AnonTypeInsideAssertion/main.cs.target:113-114 -->
   ```csharp
-      case slice<ask_type> x: {
+      case {} Δx when Δx._<slice<ask_type>>(out var x): {
           return fmt.Sprint("slice ", len(x), x[0].N);
   ```
   <!-- source: src/tests/Behavioral/AnonTypeInsideAssertion/zmakers.cs.target:14 -->

@@ -184,7 +184,7 @@ conversion written. The result shares an array with the operand, so a struct tha
 
 <!-- source: src/tests/Behavioral/StructTypeParameterForms/main.cs.target:41 -->
 ```csharp
-{ return builtin.structcast<farther_type, T>(new farther_type(X: 5)); }
+{ return builtin.structcast<StructTypeParameterForms.lib_package.Make_type, T>(new StructTypeParameterForms.lib_package.Make_type(X: 5)); }
 ```
 
 <!-- source: src/tests/Behavioral/StructTypeParameterForms/main.cs.target:71 -->
