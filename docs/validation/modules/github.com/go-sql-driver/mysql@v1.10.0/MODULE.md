@@ -7,7 +7,7 @@ Both sides of every reading were built with `-tags purego,safe,noasm`; the conve
 
 | Package | Matched | Disclosed | Input digest | Proof |
 |:--|--:|--:|:--|:--|
-| `github.com/go-sql-driver/mysql` | 397 | 0 | `sha256-5b9be69eb4a7f1d9b89b256f2d1ba9d0c45ada44588d473178f515607f4db528` | [index.md](index.md) |
+| `github.com/go-sql-driver/mysql` | 397 | 0 | `sha256-417346b3ca0a86cb2424bc0f45c36ee65e4a2a263aa19d7ede44555b0a4d1b25` | [index.md](index.md) |
 
 **Total: 397 matched · 0 disclosed** across 1 package(s).
 

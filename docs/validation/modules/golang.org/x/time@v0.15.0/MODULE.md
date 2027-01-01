@@ -7,7 +7,7 @@ Both sides of every reading were built with `-tags purego,safe,noasm`; the conve
 
 | Package | Matched | Disclosed | Input digest | Proof |
 |:--|--:|--:|:--|:--|
-| `golang.org/x/time/rate` | 32 | 0 | `sha256-94a21617366cf4bd0a2c80be9e71b9bb46a139667494127b8494591816cff897` | [rate.md](rate.md) |
+| `golang.org/x/time/rate` | 32 | 0 | `sha256-76da13fe7d1e3cdf72bdaaf5a5f8894a1a9579b48e624a1642bc15499fa41db5` | [rate.md](rate.md) |
 
 **Total: 32 matched · 0 disclosed** across 1 package(s).
 

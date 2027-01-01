@@ -7,14 +7,14 @@ Both sides of every reading were built with `-tags purego,safe,noasm`; the conve
 
 | Package | Matched | Disclosed | Input digest | Proof |
 |:--|--:|--:|:--|:--|
-| `github.com/stretchr/testify` | 1 | 0 | `sha256-a2b6b2881bf2b1ad0ca46ffef94e79e1df348cc03c42706598bf635e6a65c999` | [index.md](index.md) |
-| `github.com/stretchr/testify/assert` | 588 | 1 | `sha256-d57218d122190406ca4d1ab3e2316994f8e0c638ea547bc445a542782cbfde52` | [assert.md](assert.md) |
-| `github.com/stretchr/testify/assert/internal/unsafetests` | 1 | 0 | `sha256-b14b625889043dead0496962407a41b40b1a37eb39648bda4541819ff66d5947` | [assert/internal/unsafetests.md](assert/internal/unsafetests.md) |
-| `github.com/stretchr/testify/internal/difflib` | 11 | 0 | `sha256-3062fee5198d027788a6ac97ee3ab97e5b770234233fe62422fda41e1191913a` | [internal/difflib.md](internal/difflib.md) |
-| `github.com/stretchr/testify/internal/spew` | 9 | 0 | `sha256-746467094b4241e1fc3099940a2369e023dbf2f6b73d56909748ce9c46107a7e` | [internal/spew.md](internal/spew.md) |
-| `github.com/stretchr/testify/mock` | 119 | 0 | `sha256-19d92e712492d89a638f0824f256f297a5880ab6814ee6d7159833971878c2c7` | [mock.md](mock.md) |
-| `github.com/stretchr/testify/require` | 116 | 0 | `sha256-96abacbe3e9758d6bd2640c657bdf5f40585478a122704f82638a454559e1f3e` | [require.md](require.md) |
-| `github.com/stretchr/testify/suite` | 63 | 0 | `sha256-9a548a9217753480359f67957358209a6324c0fec5d36f7ee0fcd37c542a7740` | [suite.md](suite.md) |
+| `github.com/stretchr/testify` | 1 | 0 | `sha256-188b4c1688f13bd2dd37f414e24fd6d9f880859e18dae9ed473fce27d7cfc370` | [index.md](index.md) |
+| `github.com/stretchr/testify/assert` | 588 | 1 | `sha256-39a03d765332ed2a7d0cfbe1e332dbb3a0a1242a3bd952ecdb8d96a8acfe2716` | [assert.md](assert.md) |
+| `github.com/stretchr/testify/assert/internal/unsafetests` | 1 | 0 | `sha256-df8ef511f3e74a50ecfaf44ac3f33d64f41ae5503d5c82f91b8844dd08d0dccf` | [assert/internal/unsafetests.md](assert/internal/unsafetests.md) |
+| `github.com/stretchr/testify/internal/difflib` | 11 | 0 | `sha256-6a8d71412cd2bb511da57a4699818f3fd94e0d28252546bdca5af974fbdffaad` | [internal/difflib.md](internal/difflib.md) |
+| `github.com/stretchr/testify/internal/spew` | 9 | 0 | `sha256-b14f75042a9fb5d5259a64df56e6ecbac685e8802061c06d8317e1758ff8c057` | [internal/spew.md](internal/spew.md) |
+| `github.com/stretchr/testify/mock` | 119 | 0 | `sha256-8c7ff16dcd855926471fb97da5f3170e5081dee697782e9b8726483f62d16c07` | [mock.md](mock.md) |
+| `github.com/stretchr/testify/require` | 116 | 0 | `sha256-4d9f20af56d062d51f7712e34ea1da5753a82c9aa74a22cab204daf1c0c08447` | [require.md](require.md) |
+| `github.com/stretchr/testify/suite` | 63 | 0 | `sha256-b599c3616b16bb7991a55846d8190cd9b2629deb4f832fadb4193f051d1e691a` | [suite.md](suite.md) |
 
 **Total: 908 matched · 1 disclosed** across 8 package(s).
 
