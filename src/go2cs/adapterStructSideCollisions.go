@@ -90,7 +90,7 @@ func adapterRecordSpelling(pairs [][2]string, side int, spelling string) string 
 	rooted := RootNamespace + "." + spelling
 
 	for _, pair := range pairs {
-		if pair[side] == rooted {
+		if stripAdapterInterfaceTypeArgs(pair[side]) == stripAdapterInterfaceTypeArgs(rooted) {
 			return rooted
 		}
 	}

@@ -321,8 +321,8 @@ of 20 runs of the program.
 | second | 3.2 | 4.3 | 90 | 67 |
 | fortieth | 3.3 | 4.5 | 41 | 27 |
 
-- **Now** is a build after 1.26.12.2 in which the innermost loop of RSA works on the numbers in place. **Before** is the same
-  build without that change. No release has it yet.
+- **Now** is a build on the way to 1.26.12.3 in which the innermost loop of RSA works on the numbers in place. **Before** is the same
+  build without that change. 1.26.12.3 is the first release with it.
 - **`purego`** is Go without its assembly code, which is the source go2cs converts.
 - The first handshake is slow for another reason, and is [a known issue](KnownIssues.md#the-first-tls-handshake-in-a-process-is-slow).
 

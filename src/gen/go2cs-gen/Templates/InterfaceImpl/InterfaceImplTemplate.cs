@@ -7,6 +7,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using static go2cs.Common;
 using static go2cs.Symbols;
 
@@ -203,7 +204,7 @@ internal class InterfaceImplTemplate : TemplateBase
     {
         get
         {
-            string twins = PromotedExtensionMethods;
+            string twins = QualifyOwnProxies(PromotedExtensionMethods);
 
             if (twins.Length == 0)
                 return "";
@@ -234,6 +235,8 @@ internal class InterfaceImplTemplate : TemplateBase
             // The interface half is the simple name unless the struct promotes two interfaces of that name, net.Conn and
             // syscall.Conn (PromotedNameQualifier): then each half is the interface's full name. Only that case, which
             // could not compile before, so no published class of a public struct changes its name.
+            // golib reads the interface half where a struct embeds interfaces of two packages with one unexported method
+            // name (IsTwinClassOf), to know whose the twin is.
             string packagePart = PackageName.Replace("@", "");
             string structPart = StructName.Split('<')[0].Replace("@", "");
             string interfacePart = PromotedNameQualifier.Length == 0 ?
@@ -245,9 +248,9 @@ internal class InterfaceImplTemplate : TemplateBase
             // The `ж<S>` forms are the one source-level call these twins serve (see PointerFormMethods), from the struct's
             // OWN package and any other, so the class takes the struct's accessibility when it holds one; otherwise it
             // stays `internal`, as above.
-            string pointerForms = PointerFormMethods;
+            string pointerForms = QualifyOwnProxies(PointerFormMethods);
 
-            string methodSource = PromotedMethodSource;
+            string methodSource = QualifyOwnProxies(PromotedMethodSource);
 
             PromotedMethodSourceHost = methodSource.Length > 0 ? $"global::{PackageNamespace}.{className}" : null;
 
@@ -261,6 +264,13 @@ internal class InterfaceImplTemplate : TemplateBase
             return $"\r\n\r\n[{GeneratedCodeAttribute}, {NonUserCodeAttribute}, {HiddenAttribute}]\r\npublic static class {className}\r\n{{{twins}{pointerForms}{methodSource}\r\n}}";
         }
     }
+
+    // A constraint proxy of this package, `SжI`, is written in the same pass, so its name has no symbol to qualify it by: the package
+    // class of this file finds it as it stands, and the class of promoted methods beside it finds it through the package class.
+    private static readonly Regex s_ownProxyName = new($@"(?<![\w.:])\w+{PointerPrefix}\w+", RegexOptions.Compiled);
+
+    private string QualifyOwnProxies(string declarations) =>
+        s_ownProxyName.Replace(declarations, match => $"{PackageName}_package.{match.Value}");
 
     // A PROMOTED interface method is a Go method of the struct, and it is the ONE kind of Go method
     // that never became an extension method — the member above satisfies the C# interface, but

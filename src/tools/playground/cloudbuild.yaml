@@ -1,0 +1,13 @@
+# cloudbuild.yaml - Gbtc
+# Copyright © 2026 The go2cs Authors. All rights reserved.
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Builds the container on Google's machines. cloud.sh starts it, gives _IMAGE and _GO2CS, and names the bucket for the log.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, --build-arg, 'GO2CS=${_GO2CS}', -t, '${_IMAGE}', .]
+images: ['${_IMAGE}']
+serviceAccount: projects/$PROJECT_ID/serviceAccounts/playground-builder@$PROJECT_ID.iam.gserviceaccount.com
+options:
+  logging: GCS_ONLY
+timeout: 3600s

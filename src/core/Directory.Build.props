@@ -109,6 +109,20 @@
     <AssemblyMetadata Include="IsTrimmable" Value="True" />
   </ItemGroup>
 
+  <!-- With the mark, a publish prints IL2026 for each place in these assemblies that reads .NET's own reflection data (45 for
+       a program that uses fmt), where it collapses every other warning to one IL2104 for an assembly: the trimmer takes an
+       IL2026 in a marked assembly as meant for the program's author. These are not: they stand in golib, runtime and
+       reflect, which are run trimmed beside Go in every release (check-full-trim.ps1), and an author can do nothing about
+       them. So each assembly answers for its own. A program's own IL2026 is printed as before, and so is each IL2104. -->
+  <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('.tests'))">
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessageAttribute">
+      <_Parameter1>Trimming</_Parameter1>
+      <_Parameter2>IL2026</_Parameter2>
+      <Scope>module</Scope>
+      <Justification>Run trimmed beside Go in every go2cs release</Justification>
+    </AssemblyAttribute>
+  </ItemGroup>
+
   <!-- Shared NuGet version for every converted stdlib package (single source: src/version.props) -->
   <Import Project="$(MSBuildThisFileDirectory)../version.props" />
 

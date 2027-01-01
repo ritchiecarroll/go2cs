@@ -213,6 +213,10 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		renderLambdaParams = true
 	}
 
+	if paramCount > 0 && v.calleeTakesProxy(deferStmt.Call) {
+		renderLambdaParams = true
+	}
+
 	// An INTERFACE or POINTER receiver reached through an expression that is not a plain identifier (an
 	// array, slice or map element, a field, a call result) is evaluated at the defer statement too. The
 	// method-group form binds it there; the LAMBDA form read it when the thunk ran: `() => cʗ1[i].Close()`

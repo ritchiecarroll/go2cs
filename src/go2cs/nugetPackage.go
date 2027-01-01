@@ -129,6 +129,10 @@ type nugetPackageChoice struct {
 	packageVersion string
 	contentHash    string
 	description    sourcemeta.Description
+
+	// builtFor, where no version qualifies, is the go2cs release the highest one was built for, when that alone is why: each
+	// describes this module, for another release. After a go2cs release every module's packages are so until they are made again.
+	builtFor string
 }
 
 // selectNuGetPackage selects the published version a mapped module is referenced as. It returns no choice
@@ -152,7 +156,7 @@ func selectNuGetPackage(nugetID string, mod thirdPartyModule, locked nugetLockEn
 		choice, reason := qualifyNuGetPackage(nugetID, locked.packageVersion, data, mod)
 
 		if reason != "" {
-			return nugetPackageChoice{}, []string{reason + " (the locked version)"}, nil
+			return nugetPackageChoice{builtFor: choice.builtFor}, []string{reason + " (the locked version)"}, nil
 		}
 
 		return choice, nil, nil
@@ -175,6 +179,7 @@ func selectNuGetPackage(nugetID string, mod thirdPartyModule, locked nugetLockEn
 	}
 
 	var notes []string
+	var builtFor []string
 
 	for _, version := range candidates {
 		data, err := readNuGetPackage(nugetID, version)
@@ -188,10 +193,19 @@ func selectNuGetPackage(nugetID string, mod thirdPartyModule, locked nugetLockEn
 
 		if reason != "" {
 			notes = append(notes, reason)
+
+			if choice.builtFor != "" {
+				builtFor = append(builtFor, choice.builtFor)
+			}
+
 			continue
 		}
 
 		return choice, notes, nil
+	}
+
+	if len(builtFor) == len(notes) {
+		return nugetPackageChoice{builtFor: builtFor[0]}, notes, nil
 	}
 
 	return nugetPackageChoice{}, notes, nil
@@ -244,7 +258,7 @@ func qualifyNuGetPackage(nugetID, version string, data []byte, mod thirdPartyMod
 	}
 
 	if description.Go2csRelease != corpusRelease() {
-		return nugetPackageChoice{}, fmt.Sprintf("%s was built for go2cs %s, and this converter maps packages built for %s (the strict match: a package is rebuilt for each release)",
+		return nugetPackageChoice{builtFor: description.Go2csRelease}, fmt.Sprintf("%s was built for go2cs %s, and this converter maps packages built for %s (the strict match: a package is rebuilt for each release)",
 			label, description.Go2csRelease, corpusRelease())
 	}
 

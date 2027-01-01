@@ -708,7 +708,9 @@ var options = []Option{
 			"On by default: a converted position map records a main-module source the way `go build -trimpath` bakes " +
 			"it, as `<module path>/<path in module>`, so a converted stack trace names the file in that form and the " +
 			"output names no directory of this machine. `-trimpath=false` records the absolute source path, as an " +
-			"untrimmed `go build` does. A standard-library or module-cache source is recorded the same way either " +
+			"untrimmed `go build` does. A `-tests` run of a module's package records it that way too, as `go test` " +
+			"does, so the tests find files beside their sources; name `-trimpath` for a test conversion whose output " +
+			"leaves this machine. A standard-library or module-cache source is recorded the same way either " +
 			"way. `-trimpath=false` also records the Go installation of the conversion in the program, as an untrimmed " +
 			"`go build` does: `runtime.GOROOT()` returns it when `GOROOT` is not set, and on Windows " +
 			"`time.LoadLocation` finds its zone file.",
@@ -728,9 +730,12 @@ var options = []Option{
 			"`array<T>`. With no override the rule is automatic: a struct is admitted when its own package's " +
 			"non-test files convert it whole through `unsafe.Pointer`, together with every struct it holds by value, " +
 			"each within the caps (4096 bytes and 4096 elements per array, 4096 bytes per struct), unless those " +
-			"files use one of its arrays in a way an inline array cannot express (a pointer method called " +
-			"on an element, or an array of arrays or of a defined type addressed, " +
-			"sliced or used as a whole value). A pattern (an import path, or a `/...` prefix) forces " +
+			"files use one of its arrays other than by element, `len`, `cap` and `range`, passed whole as an interface " +
+			"argument, or through a method. `+<pattern>` is a preview of a wider rule for its packages (`+...` for all of them): the array may " +
+			"then also be addressed, sliced, copied, stored, compared and passed, and only a use that an inline array cannot " +
+			"express keeps the struct out (an array of arrays, addressed or sliced). In 1.26.12.3 do not use the preview for a package " +
+			"that compares the addresses of fields inside its arrays, or uses them as map keys: two pointers to one field can be " +
+			"unequal, with no message. A pattern (an import path, a `/...` prefix, or `...` for every package) forces " +
 			"its packages ON with every struct they declare or spell that holds an " +
 			"array; `-<pattern>` turns the rule OFF for them. An entry `<import path>#<TypeName>` seeds ONE type " +
 			"instead: that package admits the named type or alias as if its own files converted it whole through " +

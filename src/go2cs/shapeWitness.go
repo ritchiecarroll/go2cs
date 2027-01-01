@@ -3099,7 +3099,10 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 		// A GENERIC constraint's nominal record is closed over this instantiation (`GoImplement<Ptr<u8, …>, Δwrap<…>>`),
 		// so the use site makes it; a non-generic one is recorded declaration-driven with its interface.
 		if iface.TypeArgs() != nil && iface.TypeArgs().Len() > 0 && !types.IsInterface(x) {
+			converting := v.convertingToConstraint
+			v.convertingToConstraint = true
 			v.convertToInterfaceType(iface, x, "")
+			v.convertingToConstraint = converting
 		}
 
 		// The cut makes the nominal record DECLARATION-driven for a selected interface (recordShapeWitnessImplementations):
@@ -4821,12 +4824,12 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 
 			if implementation, isMethod := found.(*types.Func); isMethod {
 				forwardName = getMethodName(implementation, method.Name())
-				target = v.shapeWitnessPromotionTarget(pair, implementation, index)
+				target = shapeWitnessNilCheckedTarget(v.shapeWitnessPromotionTarget(pair, implementation, index), pair, implementation, index)
 
 				// `self.Value()` on a pointer to a func type calls the func (getMethodName), so a method Value declared
 				// on the func type itself, which keeps its name, is called on the func.
 				if pair.pointer && forwardName == "Value" && isFuncTypeMethod(implementation) {
-					target = "(~self)"
+					target = "(~" + target + ")"
 				}
 			}
 		}

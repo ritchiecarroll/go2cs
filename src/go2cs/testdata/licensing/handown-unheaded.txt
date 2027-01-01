@@ -27,6 +27,7 @@ own internal/buildcfg/darwin-amd64/zbootstrap_darwin_impl.cs
 own internal/buildcfg/windows/zbootstrap_windows_impl.cs
 own internal/bytealg/bytealg_impl.cs
 own internal/coverage/cfile/emit_impl.cs
+own internal/cpu/arm64/cpu_arm64_impl.cs
 own internal/cpu/darwin/cpu_darwin_impl.cs
 own internal/poll/darwin/runtime_netpoll_impl.cs
 own internal/poll/deadline_prepay_impl.cs
@@ -59,6 +60,7 @@ own os/tempfile_impl.cs
 own os/windows/exec_windows_impl.cs
 own runtime/amd64/cputicks_impl.cs
 own runtime/amd64/test_amd64_impl.cs
+own runtime/arm64/stubs_arm64_impl.cs
 own runtime/cpusampler_impl.cs
 own runtime/darwin-amd64/goarch_darwin_impl.cs
 own runtime/darwin/lock_sema_impl.cs
@@ -108,3 +110,4 @@ own testing/TestRegistry.cs
 own testing/TestReporter.cs
 own testing/TestRunner.cs
 own time/time_impl.cs
+own vendor/golang.org/x/sys/cpu/arm64/cpu_gc_arm64_impl.cs

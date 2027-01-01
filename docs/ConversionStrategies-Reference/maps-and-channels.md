@@ -672,8 +672,8 @@ type binds the parameters it does not name too, because in Go each instantiation
 its own local type: `localOneOfTwo[int, string]` and `localOneOfTwo[bool, string]` declare two different
 `vs` types although both are `[]string`, and a lift over `V` alone would merge them into one C# type, so a
 type switch or `reflect` comparison would answer differently from Go. A local type naming no parameter
-binds them all the same way (a pointer type, and a type with type parameters of its own, do not: see
-[Known issues](../KnownIssues.md#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type)):
+binds them all the same way, and so do a pointer type and a type with type parameters of its own, which lists the
+function's parameters ahead of them:
 
 <!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localtypes.go:14-15, 36-39 -->
 ```go
@@ -741,10 +741,11 @@ internal static partial (bool, T) localIface<T>(T v) {
 A local interface binds the parameters its implementer does not, so a pointer to a package-level generic type
 can implement one that has more parameters than the type: `setter` in `localIfaceSecond[K comparable, V any]`
 is `localIfaceSecond_setter<K, V>`, while `&gval[V]{}` is a `ж<gval<V>>`. The implementation record then
-carries `TargetArguments`, the position among the interface's parameters of each of the implementer's own
-(here `V` is the interface's second), and the source generator builds an adapter generic over the
-interface's parameters that holds the implementer constructed from them,
-`gvalжlocalIfaceSecond_setter<K, V>` over a `ж<gval<V>>`:
+carries `InterfaceTypeArguments`, the interface's arguments in order. golib's placeholders stand in them for the
+adapter's parameters: the implementer's own first (here `V`, `GoTypeParameter0`), then those of the interface that the implementer
+does not have (`K`, `GoTypeParameter1`). The source generator builds an adapter generic over them,
+`gvalжlocalIfaceSecond_setter<V, K>`, that holds a `ж<gval<V>>`. It is the adapter of
+[any type that leaves an interface's parameter open](generic-constraints.md):
 
 <!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localiface.go:22-24 -->
 ```go
@@ -755,14 +756,14 @@ func localIfaceSecond[K comparable, V any](k K, v V) V {
 <!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localiface.cs.target:30-31 -->
 ```csharp
 internal static partial V localIfaceSecond<K, V>(K k, V v) {
-    localIfaceSecond_setter<K, V> s = new gvalжlocalIfaceSecond_setter<K, V>(Ꮡ(new gval<V>()));
+    localIfaceSecond_setter<K, V> s = new gvalжlocalIfaceSecond_setter<V, K>(Ꮡ(new gval<V>()));
 ```
 <!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:47 -->
 ```csharp
-[assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecond_setter<,>), Pointer = true, TargetArguments = new[] { 1 })]
+[assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecond_setter<,>), Pointer = true, InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1), typeof(go.golib.GoTypeParameter0) })]
 ```
 A value converted to such an interface takes the value adapter the same way, `new
-gvalᴠlocalIfaceSecondValue_getter<K, V>(new gval<V>(v.ΔCopy()))` for `var g getter = gval[V]{v}`, since a partial
+gvalᴠlocalIfaceSecondValue_getter<V, K>(new gval<V>(v.ΔCopy()))` for `var g getter = gval[V]{v}`, since a partial
 of `gval<V>` could not implement an interface over a parameter it does not have; its record is the same without
 `Pointer`, and a type assertion back to `gval[V]` unwraps the copy. (Guarded by `GenericLiftAndDeepEmbed`,
 output-compared against `go run`, by the generator tests in `WiderInterfaceAdapterTests` and by the converter test

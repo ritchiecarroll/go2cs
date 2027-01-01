@@ -203,7 +203,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// This disjunct never admits a candidate with no record (declared internal, or not yet seen).
 		if anonLiftKey != "" {
 			existing := lookupDynamicTypeName(liftSignature(structSignatureType))
-			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing) || noPublicMemberNames(structSignatureType))
+			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing) || v.liftMayBeInternal(name, structSignatureType))
 
 			// The literal of a package variable's value, `&struct{ N int }{1}`, has no name for that rule to read. A type
 			// that an assertion names too (collectSharedAnonTypes) is public already where an exported declaration needs it.
@@ -233,7 +233,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			if existing == "" {
 				existing = lookupProductionDynamicTypeName(liftSignature(structSignatureType))
 				admissible = productionLiftReuseReachable(existing, v.options) &&
-					(v.inFunction || !liftNameNeedsPublicType(name))
+					(v.inFunction || !liftNameNeedsPublicType(name) || v.productionLiftFitsLiteral(name, liftSignature(structSignatureType), structSignatureType))
 			}
 
 			// An IMPORTED package's public lift of an identical struct (importedStructLift): Go calls the

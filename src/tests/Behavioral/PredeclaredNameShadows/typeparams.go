@@ -58,4 +58,5 @@ func typeParams() {
 	p := newPair("e", 7)
 	fmt.Println(p.first(), p.error, p.b)
 	fmt.Println(outside(5), inner("q"), convert[int32, int64](9))
+	ownNames()
 }

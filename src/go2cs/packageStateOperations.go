@@ -110,7 +110,8 @@ func resetPackageState(pkg *packages.Package) {
 	closedCarrierImplementations = hashset.HashSet[string]{}
 	closedAdapterSites = map[string]string{}
 	genericInterfaceRecordArguments = map[string][]int{}
-	genericInterfaceRecordTargetArguments = map[string][]int{}
+	interfaceRecordTypeArguments = map[string][]string{}
+	structRecordTypeArguments = map[string][]string{}
 	foreignPromotionRecords = map[string][]foreignPromotionRecord{}
 	foreignPromotionWarnings = map[string]*foreignPromotionWarning{}
 	genericInterfaceRecordChoices = map[string]string{}
@@ -158,6 +159,7 @@ func resetPackageState(pkg *packages.Package) {
 	productionLiftedTypeNames = nil
 	productionAliasLiftedTypes = nil
 	productionDynamicTypeNames = nil
+	productionPublicLiftSignatures = nil
 	packageHoistedConstOrdinals = nil
 	packageInlineAdmission = nil
 	packageInlineArrayRecords = nil

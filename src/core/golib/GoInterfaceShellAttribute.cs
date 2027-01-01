@@ -107,5 +107,14 @@ namespace go;
     /// order: the type golib's reflect builds for the member's signature without its receiver, which is the type a
     /// generated method-set arm's bound delegate has. The binder takes a delegate only when its type is exactly this.
     /// </summary>
+    /// <remarks>
+    /// <c>null</c> for a generic interface with such a member: the type names the interface's type arguments, and the shell gives it at the call.
+    /// </remarks>
     public Type[]? VariadicDelegates { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the object shell takes the delegate of a variadic member from <see cref="GoShellBinding.Variadic"/> at each call. A shell
+    /// compiled with go2cs 1.26.12.2 or earlier does not, and cannot call a variadic method of a type that the value embeds.
+    /// </summary>
+    public bool BindsAtCall { get; set; }
 }

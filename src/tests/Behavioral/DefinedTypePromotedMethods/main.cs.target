@@ -208,6 +208,7 @@ internal static void main() {
 
     hiddenInterfaces();
     genericEmbeds();
+    embeddedExpressions();
 }
 
 } // end main_package

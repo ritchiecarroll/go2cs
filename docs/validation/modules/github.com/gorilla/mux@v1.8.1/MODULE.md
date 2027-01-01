@@ -7,7 +7,7 @@ Both sides of every reading were built with `-tags purego,safe,noasm`; the conve
 
 | Package | Matched | Disclosed | Input digest | Proof |
 |:--|--:|--:|:--|:--|
-| `github.com/gorilla/mux` | 320 | 0 | `sha256-6d48173845e67cb4b9fca02f8f526f9cca303972d66e3fd64bed3d243bd9bac2` | [index.md](index.md) |
+| `github.com/gorilla/mux` | 320 | 0 | `sha256-42568cad2cf647fa2fb50f01c2c39eecf16f41762e84c95755c0b5b043618400` | [index.md](index.md) |
 
 **Total: 320 matched · 0 disclosed** across 1 package(s).
 

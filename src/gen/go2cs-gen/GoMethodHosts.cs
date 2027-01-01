@@ -108,6 +108,17 @@ internal static class GoMethodHosts
     }
 
     /// <summary>
+    /// Whether <paramref name="type"/> itself declares the method <paramref name="name"/> with a value receiver. One it
+    /// promotes from an embed is not such a method, nor is one with a pointer receiver.
+    /// </summary>
+    public static bool DeclaresValueMethod(INamedTypeSymbol type, string name) =>
+        type.ContainingType is { } packageClass && DeclaredMethods(packageClass, type, name).Any(method =>
+            method is { IsStatic: true, Parameters.Length: > 0 } &&
+            method.Parameters[0].RefKind == RefKind.None &&
+            SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type.OriginalDefinition, type.OriginalDefinition) &&
+            MethodSyntaxExtensions.EntryDepthOf(method) == 0 && !IsPromotedMark(method) && !IsPromotedHostShim(method));
+
+    /// <summary>
     /// Gets the methods <paramref name="type"/> declares (<see cref="DeclaredMethods(INamedTypeSymbol, ITypeSymbol)"/>)
     /// followed by the promoted methods its own class holds, when it has one.
     /// </summary>

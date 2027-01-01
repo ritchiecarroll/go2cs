@@ -500,6 +500,52 @@ namespace go.golib;
         }
     }
 
+    // The function Go's traceback ends this goroutine with, which a host stands in for: testing.tRunner under a test,
+    // testing.(*M).Run under the tests of the main goroutine. Null on every other goroutine.
+    internal System.Reflection.MethodBase? RunsIn => m_runsIn;
+
+    private volatile System.Reflection.MethodBase? m_runsIn;
+
+    /// <summary>
+    /// Says, until the returned scope is disposed, that the calling goroutine runs inside <paramref name="function"/>.
+    /// </summary>
+    /// <remarks>
+    /// For a host that stands in for a Go function on a thread of its own. A traceback of all goroutines cannot walk another thread,
+    /// and Go's ends a test's goroutine with <c>testing.tRunner</c> and shows <c>testing.(*M).Run</c> beneath the tests of the main
+    /// one: leak checkers pass over the test framework's goroutines by those names. It changes no other answer of the runtime.
+    /// </remarks>
+    public static RunsInScope EnterFunction(System.Reflection.MethodBase function)
+    {
+        if (t_current is not { } goroutine)
+            return default;
+
+        System.Reflection.MethodBase? previous = goroutine.m_runsIn;
+        goroutine.m_runsIn = function;
+
+        return new RunsInScope(goroutine, previous);
+    }
+
+    /// <summary>
+    /// Restores what a matching <see cref="EnterFunction"/> replaced.
+    /// </summary>
+    public readonly struct RunsInScope : IDisposable
+    {
+        private readonly Goroutine? m_goroutine;
+        private readonly System.Reflection.MethodBase? m_previous;
+
+        internal RunsInScope(Goroutine goroutine, System.Reflection.MethodBase? previous)
+        {
+            m_goroutine = goroutine;
+            m_previous = previous;
+        }
+
+        public void Dispose()
+        {
+            if (m_goroutine is not null)
+                m_goroutine.m_runsIn = m_previous;
+        }
+    }
+
     // Go's isSystemGoroutine (runtime/traceback.go): a goroutine whose start function lives in the
     // runtime package -- less runtime.main, which has no creator here and is never system. Decided
     // from the START FUNCTION (Entry), as Go decides from gp.startpc, and from the creator only where

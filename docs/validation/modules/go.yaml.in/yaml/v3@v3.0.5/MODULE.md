@@ -7,7 +7,7 @@ Both sides of every reading were built with `-tags purego,safe,noasm`; the conve
 
 | Package | Matched | Disclosed | Input digest | Proof |
 |:--|--:|--:|:--|:--|
-| `go.yaml.in/yaml/v3` | 704 | 0 | `sha256-b1fc8f1d9552ef847a1dfff98e811355e8f7284a4bb1f83e876fe5f00b26cf77` | [index.md](index.md) |
+| `go.yaml.in/yaml/v3` | 704 | 0 | `sha256-7e99f5ea026aee5634185c1c9e6a73c24f6965b1f66520fa48919e6e43f06b53` | [index.md](index.md) |
 
 **Total: 704 matched · 0 disclosed** across 1 package(s).
 

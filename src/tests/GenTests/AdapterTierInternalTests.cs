@@ -249,8 +249,32 @@ public class AdapterTierInternalTests
         }
         """;
 
+    // What a package's own C# adds to one of its adapters, as reflect does to rtypeжType.
+    private const string AdapterPart =
+        """
+        namespace go;
+
+        public static partial class main_package
+        {
+            partial class lib_OuterжGetter
+            {
+                internal object? Held() => Box;
+            }
+        }
+        """;
+
     [TestMethod]
-    public void APointerAdapterWithPublicSidesStaysPublic()
+    public void APointerAdapterWithPublicSidesStaysPublic() =>
+        ReadPointerAdapter("public sealed class lib_OuterжGetter", PointerConsumingSource);
+
+    /// <summary>
+    /// A library built without twins, as deploy-core's is, stopped with CS0260: only the twins made an adapter partial.
+    /// </summary>
+    [TestMethod]
+    public void AnAdapterThePackageAddsAPartToIsPartialWithoutTwins() =>
+        ReadPointerAdapter("public sealed partial class lib_OuterжGetter", PointerConsumingSource, AdapterPart);
+
+    private static void ReadPointerAdapter(string declaration, params string[] consumingSources)
     {
         CSharpParseOptions parseOptions = new(LanguageVersion.Latest);
         CSharpCompilationOptions libraryOptions = new(OutputKind.DynamicallyLinkedLibrary);
@@ -263,7 +287,7 @@ public class AdapterTierInternalTests
         Assert.IsTrue(emitted.Success, string.Join("; ", emitted.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)));
 
         CSharpCompilation consuming = CSharpCompilation.Create("tier-pointer-consumer",
-            [CSharpSyntaxTree.ParseText(PointerConsumingSource, parseOptions)],
+            consumingSources.Select(source => CSharpSyntaxTree.ParseText(source, parseOptions)),
             CoreReferences().Append(MetadataReference.CreateFromImage(image.ToArray())), libraryOptions);
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new ImplementGenerator());
@@ -280,7 +304,7 @@ public class AdapterTierInternalTests
         List<Diagnostic> errors = updated.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToList();
         Assert.AreEqual(0, errors.Count, $"the adapter must compile: {string.Join("; ", errors.Select(error => $"{error.Id} {error.GetMessage()}"))}\n{adapters[0]}");
 
-        StringAssert.Contains(adapters[0], "public sealed class lib_OuterжGetter", adapters[0]);
-        Assert.IsFalse(adapters[0].Contains("internal sealed class lib_OuterжGetter"), adapters[0]);
+        StringAssert.Contains(adapters[0], declaration, adapters[0]);
+        Assert.IsFalse(adapters[0].Contains(declaration.Replace("public", "internal")), adapters[0]);
     }
 }

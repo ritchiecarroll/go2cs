@@ -7,7 +7,7 @@ A package the Go type checker could not fully resolve **still converts**, best-e
 The rules, in the order they matter:
 
 * **Report, don't abort.** `processConversion` logs one
-  `WARNING: <import path> did not fully type-check; converting best-effort — code depending on the following is emitted untyped: <errors>`
+  `WARNING: <import path> did not fully type-check; converting best-effort — code depending on the following is emitted untyped: <errors>. Go does not compile this package either, with the build tags and the cgo setting of this run`
   naming the package and listing the loader's errors, reports each error as a diagnostic line
   (`<file>(<line>,<col>): error GO2CS1003: undefined: undefinedName` for a type error), then converts. A load *failure*
   (the package could not be read at all) is different — that is returned as an error, and the batch drivers record the

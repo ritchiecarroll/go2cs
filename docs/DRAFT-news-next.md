@@ -96,8 +96,8 @@
   and "Recursive module conversion failed".
   <!-- src/go2cs/moduleInputRefusal.go; TestModuleInputRefusalsStandAlone. The exit code is 1 as before. -->
 - SEAT claude/i9-trimmable-packages-merge — **A published program is smaller, because the `go.*` packages are trimmed too.**
-  Until now a publish kept golib and every `go.*` package whole. On `win-x64` the README walkthrough's program is 11%
-  smaller as a ReadyToRun publish and 21% smaller as Native AOT. Your own code, your modules and other .NET libraries are
+  Until now a publish kept golib and every `go.*` package whole. On `win-x64` the README walkthrough's program is 12%
+  smaller as a ReadyToRun publish and 18% smaller as Native AOT. Your own code, your modules and other .NET libraries are
   still kept whole. `GoTrimPackages=false` in the project file keeps the packages whole as before
   ([what a trimmed publish removes](Tuning.md#what-a-trimmed-publish-removes)).
   <!-- src/core/Directory.Build.props, src/core/golib/buildTransitive/go.lib.trim.targets, go2cs-gen TypeGenerator (every
@@ -139,7 +139,7 @@
   that folder, and then the go command's own words. A private repository without credentials is the usual case.
   <!-- goModDownloadFailure; TestDownloadFailureAsksForGoModDownload. -->
 - SEAT claude/c5-newcomers-ten — **A converted file that you changed by hand is no longer lost at the next conversion.** `go2cs -recurse`
-  wrote over it with no word, and over a package that `dotnet add package` had put into the project. The changed text is kept beside the
+  wrote over it with no word. The changed text is kept beside the
   new file as `<name>.edited`, and the run names it. The new file `go2cs.outputs.lock` in the output folder makes that possible: commit
   it with the C#. An output of 1.26.12.2 or before has none until it is converted again
   ([Convert again after a change](ConvertingAModule.md#convert-again-after-a-change)).
@@ -147,3 +147,18 @@
 - SEAT claude/c5-newcomers-ten — **Fixed: the second conversion into a folder changed the projects of dependencies once more.** go2cs took
   its own copy of a dependency's `LICENSE` for a file of yours, and wrote the project in another form.
   <!-- src/go2cs/licensing.go, isModuleLicenseCopy; TestSecondConversionWritesTheSameBytes. -->
+- SEAT claude/c5-own-csharp-file — **Fixed: a C# file of your own in a converted project builds.** A line such as
+  `Console.WriteLine("hi")` in it stopped with `GO2CS0006`, a method with `[GeneratedRegex]` with `CS0757`, and a class of yours with a
+  name such as `gift_package` with `CS0260`. Your file is ordinary C# now. A text that you pass from it to a Go function still arrives as
+  a Go string.
+  <!-- Issue 243. src/gen/go2cs-gen/Common.cs, IsUserSourceFile; OwnCSharpFileTests. -->
+- SEAT claude/c5-newcomers-ten — **A package that you add to a converted project stays in it.** `go2cs -recurse` wrote the project anew
+  without what `dotnet add package` or `dotnet add reference` had put there.
+  <!-- src/go2cs/userReferences.go; TestAddedReferenceStaysInItsProject. By go2cs.outputs.lock, so from the second conversion with this release on. -->
+- SEAT claude/c5-newcomers-ten — **The output folder has a `.gitignore`** for `.artifacts`, where the build output goes. `git add` took it
+  along with the C#. One of your own is left as it is.
+  <!-- writeOutputGitIgnore; TestOutputHasAGitIgnore. -->
+- SEAT claude/c5-newcomers-ten — **Shorter, clearer messages.** Where no Go is installed, the advice to run `go mod tidy` names the `go`
+  command that go2cs brought. A module whose NuGet package is for another go2cs release takes one line, in place of a warning for each
+  version of it. The license of a package is asked for when you make the package, not at each conversion.
+  <!-- goCommandForUser; nugetMapDecision.builtFor; GoWarnUnspecifiedLicense in the output's Directory.Build.targets. newcomerHour_test.go. -->

@@ -651,12 +651,12 @@ type Page struct {
 	z := map[struct{ L local }]struct{ M local }{{local{1}}: {local{2}}}
 ```
 
-<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/packages.cs.target:112 -->
+<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/packages.cs.target:108 -->
 ```csharp
     var z = new map<packages_typeᴛ5, packages_z>{[new(new packages_local(1))] = new(new packages_local(2))};
 ```
 
-<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/packages.cs.target:122-124 -->
+<!-- source: src/tests/Behavioral/UnnamedTypesInTypes/packages.cs.target:118-120 -->
 ```csharp
 partial struct packages_typeᴛ5 /*dyn*/ {
     public packages_local L;
@@ -1260,15 +1260,14 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
 - **A named type written in a generic function prints with its type arguments.** Go makes a type for each
   instantiation, and `%T` of `type item struct{ V T }` in `one[T any]` is `main.item[int]`. The lift is
   `one_item<T>`, stamped `[GoLocalName("item")]`, and golib writes the name from the stamp and the arguments from the
-  C# type. The lift binds every parameter of the function, mentioned or not, except for a pointer type
-  ([KnownIssues.md](../KnownIssues.md#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type)).
+  C# type. The lift binds every parameter of the function, mentioned or not.
   (Guarded by `GenericLocalTypeNames` and `GenericFuncLocalIdentity`.)
 - **A local type with parameters of its own lists the function's first.** `type box[K any] struct{ k K }` in `boxOf[T any]`
   is `boxOf_box<T, K>`, and `box[int]{1}` is `new boxOf_box<T, nint>(1)`. Go writes the two groups with a semicolon between
   them, `main.box[string;int]`, so the stamp says how many come from the function: `[GoLocalName("box", Enclosing = 1)]`.
-  An interface, and a struct that has a promoted method over its own parameters, list only the function's parameters that
-  they name: the implement record of `getter[int]` or of `wrap[string]` could not name `T`.
-  (Guarded by `LocalGenericTypeIdentity`.)
+  An interface, `type getter[E any]`, lists them too, `boxOf_getter<T, E>`; a type converted to it takes the adapter of
+  [a type that leaves an interface's parameter open](generic-constraints.md).
+  (Guarded by `LocalGenericTypeIdentity` and `ParameterizedInterfaceAdapters`.)
 - **A local type in a type argument prints with Go's number.** `%T` of `G[loc]{}` is `main.G[main.loc·1]`: Go numbers the
   defined types of the package's function bodies in file order, and writes the number only inside a type argument. The
   converter stamps it, `[GoLocalName("loc", Number = 1)]`, on the types the package uses as a type argument.

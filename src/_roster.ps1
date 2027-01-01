@@ -2181,8 +2181,11 @@ function Test-HostConditionalDelta {
     }
 
     # A moved disclosed count shifts the same arithmetic this check relies on, and a disclosure
-    # appearing or retiring is roster maintenance, never host capability.
-    $liveDisclosed = if ($null -eq $Comparison.disclosed) { 0 } else { @($Comparison.disclosed).Count }
+    # appearing or retiring is roster maintenance, never host capability. A test withdrawn from both
+    # sides (host-fatal, with no verdict on either) is in the record's list and in no banked count.
+    $liveDisclosed = @($Comparison.disclosed | Where-Object {
+        $null -ne $_ -and -not ($_ -match '^(\S+) \(host-fatal\): ' -and
+            -not $Comparison.go.ContainsKey($Matches[1]) -and -not $Comparison.csharp.ContainsKey($Matches[1])) }).Count
     if ($liveDisclosed -ne $Disclosed) {
         return New-HostConditionalVerdictResult $false @() "disclosed count moved ($liveDisclosed live vs $Disclosed banked) -- not a host-conditional shape"
     }
