@@ -603,7 +603,7 @@
         # Its loops have been read: none of their variables is kept by a closure or by its address, so the new rule of Go 1.22 changes nothing.
         GoLine            = '1.26.0'
         ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0', 'github.com/mattn/go-isatty=nugetgo.github.com.mattn.go-isatty@0.0.24')
-        Expect            = @{ }
+        Expect            = @{ 'github.com/mattn/go-colorable' = @(6, 0) }
     }
     'github.com/fatih/color@v1.19.0' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/fatih-color-cs'
