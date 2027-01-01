@@ -1610,7 +1610,13 @@ func (v *Visitor) dotImportCollisionQualifier(pkg *types.Package) (string, bool)
 
 	bound, taken := v.importAliasTargets[getSanitizedImport(importQualifier(pkg.Name()))]
 
-	if !taken || bound == target {
+	if taken && bound == target {
+		return "", false
+	}
+
+	// With no import that binds the name, the short form takes the using visitFile supplies for it, ahead of a
+	// package of that name this file only reaches (transitiveImportCollisionQualifier).
+	if !taken && v.claimSuppliedAlias(pkg.Name(), target) {
 		return "", false
 	}
 

@@ -175,8 +175,89 @@ namespace go;
         }
     }
 
+    /// <summary>
+    /// The bytes <c>(*[N]byte)(unsafe.Pointer(&amp;s))[low:high:max]</c> views, as a slice with memory of its own, for a struct
+    /// variable that the program does not look at again: nothing can tell such a slice from Go's view of the variable. A nil
+    /// pointer is 0, and a pointer to memory with an address is that address, which stays true for as long as the slice is
+    /// kept. New after 1.26.12.3.
+    /// </summary>
+    internal static slice<byte> Bytes(ж<S>? box, nint low, nint? high, nint? max)
+    {
+        if (box is null || box.IsNilPointer)
+            throw RuntimeErrorPanic.NilPointerDereference();
+
+        NativeStructMarshal.ImagePlan<S> plan = NativeStructMarshal.ImagePlan<S>.Instance;
+
+        if (plan.NoBytes is not null)
+            throw builtin.panic(plan.NoBytes);
+
+        nint end = high ?? plan.Size;
+        nint limit = max ?? plan.Size;
+
+        if ((nuint)limit > (nuint)plan.Size || (nuint)end > (nuint)limit || (nuint)low > (nuint)end)
+            throw max is null ? RuntimeErrorPanic.LengthSliceBoundsOutOfRange(low, end, plan.Size) : RuntimeErrorPanic.LengthSliceBoundsOutOfRange(low, end, limit, plan.Size);
+
+        byte[] image = new byte[(int)plan.Size];
+        object? kept = null;
+
+        plan.Encode(ref box.ValueSlot, image, ref kept);
+
+        // The boxes that hold the pointed-to memory still live as long as the slice's own array does.
+        if (kept is not null)
+            GoImageWords.Keep(image, kept);
+
+        return new slice<byte>(image, low, end, limit);
+    }
+
     // Above this the image is rented rather than stack-allocated. darwin's Dirent is 1048 bytes.
     private const int StackImageLimit = 4096;
+}
+
+// The pointer words of an image that is kept (GoImage<S>.Bytes), and what each one needs alive.
+internal static class GoImageWords
+{
+    private static readonly ConditionalWeakTable<byte[], object> s_kept = new();
+
+    internal static void Keep(byte[] image, object kept) => s_kept.Add(image, kept);
+
+    /// <summary>The number of a pointer field's value, a real address or 0, with what keeps it true added to <paramref name="kept"/>.</summary>
+    internal static nuint NumberOf(object? pointer, Type owner, string field, ref object? kept)
+    {
+        nuint number = 0;
+
+        if (pointer is not null && KindOf(pointer.GetType()) == GoReflect.UnsafePointer)
+        {
+            Span<nuint> word = [golib.CgoPointerWords.NumberOf(pointer)];
+
+            if (golib.FieldPlaces.HoldArguments(word) is { } holds)
+                kept = (kept, holds);
+
+            number = word[0];
+        }
+        else if (pointer is IGoReflectBox { IsNilPointer: false } box)
+        {
+            if (golib.FieldPlaces.HoldOf(box) is { } hold)
+            {
+                number = hold.Address;
+                kept = (kept, hold);
+            }
+            else
+            {
+                number = box.NativeArgumentAddress();
+            }
+        }
+
+        if (ManagedPointerTokens.IsTaggedToken(number))
+        {
+            throw builtin.panic($"go2cs: a byte view of a Go {GoTypeName(owner)}: its field {field} points to a Go value that holds " +
+                                "references, which has no address to write into the view");
+        }
+
+        if (number != 0)
+            kept = (kept, pointer);
+
+        return number;
+    }
 }
 
 public static partial class builtin
@@ -212,8 +293,11 @@ public static unsafe partial class NativeStructMarshal
         /// <summary>Go's size of the struct: the image's length.</summary>
         public readonly nint Size;
 
-        /// <summary>Why the struct has no image, or null when it has one.</summary>
+        /// <summary>Why the struct has no image a <c>copy</c> can read and write, or null when it has one.</summary>
         public readonly string? Refusal;
+
+        /// <summary>Why the struct's bytes cannot be written out either, or null when they can: pointers are written by address.</summary>
+        public readonly string? NoBytes;
 
         private readonly ImagePlan.Segment[] m_segments = [];
 
@@ -223,7 +307,7 @@ public static unsafe partial class NativeStructMarshal
 
             if (!type.IsValueType || KindOf(type) != GoReflect.Struct || !TryGoSizeOf(type, null, out nuint size))
             {
-                Refusal = ImagePlan.refusal(type, "its Go layout is not known");
+                Refusal = NoBytes = ImagePlan.refusal(type, "its Go layout is not known");
                 return;
             }
 
@@ -241,18 +325,24 @@ public static unsafe partial class NativeStructMarshal
             System.Collections.Generic.List<ImagePlan.Segment> segments = [];
             System.Collections.Generic.List<FieldInfo[]> paths = [];
 
-            if (!ImagePlan.plan(type, [], 0, segments, paths, out string? why))
+            string? pointers = null;
+
+            if (!ImagePlan.plan(type, [], 0, segments, paths, ref pointers, out string? why))
             {
-                Refusal = ImagePlan.refusal(type, why!);
+                Refusal = ImagePlan.refusal(type, pointers ?? why!);
+                NoBytes = ImagePlan.refusal(type, why!);
                 return;
             }
+
+            if (pointers is not null)
+                Refusal = ImagePlan.refusal(type, pointers);
 
             // A boxed zero S: the instance whose field addresses measure the CLR offsets.
             object zero = default(S)!;
 
             if (!ImagePlan.measure(zero, segments, paths, out why))
             {
-                Refusal = ImagePlan.refusal(type, why!);
+                Refusal = NoBytes = ImagePlan.refusal(type, why!);
                 return;
             }
 
@@ -262,13 +352,22 @@ public static unsafe partial class NativeStructMarshal
         /// <summary>Writes <paramref name="value"/>'s Go-layout image into the zeroed <paramref name="image"/>.</summary>
         public void Encode(ref S value, Span<byte> image)
         {
+            object? kept = null;
+            Encode(ref value, image, ref kept);
+        }
+
+        /// <summary>The same, with what the pointers written into the image need alive added to <paramref name="kept"/>.</summary>
+        public void Encode(ref S value, Span<byte> image, ref object? kept)
+        {
             ref byte data = ref Unsafe.As<S, byte>(ref value);
 
             foreach (ImagePlan.Segment segment in m_segments)
             {
                 Span<byte> target = image.Slice((int)segment.GoOffset, (int)segment.Size);
 
-                if (segment.Array is { } array)
+                if (segment.Pointer is { } pointer)
+                    MemoryMarshal.Write(target, GoImageWords.NumberOf(Unsafe.As<byte, object?>(ref Unsafe.Add(ref data, segment.ClrOffset)), typeof(S), pointer, ref kept));
+                else if (segment.Array is { } array)
                     array.CopyOut(ref Unsafe.Add(ref data, segment.ClrOffset), target, segment.Length);
                 else
                     MemoryMarshal.CreateReadOnlySpan(ref Unsafe.Add(ref data, segment.ClrOffset), (int)segment.Size).CopyTo(target);
@@ -297,7 +396,7 @@ public static unsafe partial class NativeStructMarshal
     /// </summary>
     private static class ImagePlan
     {
-        internal readonly record struct Segment(nint GoOffset, nint ClrOffset, nint Size, IArrayImage? Array, nint Length);
+        internal readonly record struct Segment(nint GoOffset, nint ClrOffset, nint Size, IArrayImage? Array, nint Length, string? Pointer = null);
 
         internal static string refusal(Type type, string why) =>
             $"go2cs: copy through a byte view of a Go {GoTypeName(type)}: {why}, so it has no Go-layout image to copy " +
@@ -305,7 +404,7 @@ public static unsafe partial class NativeStructMarshal
 
         // The segments of `type` reached by `path` from S, at Go offset `goBase`; their CLR offsets are filled in by measure.
         internal static bool plan(Type type, FieldInfo[] path, nint goBase, System.Collections.Generic.List<Segment> segments,
-            System.Collections.Generic.List<FieldInfo[]> paths, out string? why)
+            System.Collections.Generic.List<FieldInfo[]> paths, ref string? pointers, out string? why)
         {
             GoFieldInfo[] fields = GoFields(type);
             nint[]? offsets = GoFieldOffsets(type);
@@ -332,6 +431,14 @@ public static unsafe partial class NativeStructMarshal
                 nint goOffset = goBase + offsets[i];
                 int kind = KindOf(field.Type);
 
+                if (kind is GoReflect.Pointer or GoReflect.UnsafePointer && !field.Type.IsValueType)
+                {
+                    pointers ??= $"field {field.Name} holds a managed reference (a pointer, string, slice, map, channel, func or interface)";
+                    segments.Add(new Segment(goOffset, 0, IntPtr.Size, null, 0, field.Name));
+                    paths.Add(memberPath);
+                    continue;
+                }
+
                 if (isReferenceKind(kind))
                 {
                     why = $"field {field.Name} holds a managed reference (a pointer, string, slice, map, channel, func or interface)";
@@ -341,7 +448,7 @@ public static unsafe partial class NativeStructMarshal
                 switch (kind)
                 {
                     case GoReflect.Struct:
-                        if (!field.Type.IsValueType || !plan(field.Type, memberPath, goOffset, segments, paths, out why))
+                        if (!field.Type.IsValueType || !plan(field.Type, memberPath, goOffset, segments, paths, ref pointers, out why))
                         {
                             why ??= $"field {field.Name} is a struct this view cannot lay out";
                             return false;

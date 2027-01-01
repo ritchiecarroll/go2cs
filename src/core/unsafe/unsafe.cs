@@ -3475,4 +3475,11 @@ public static class ArrayPointer<T> {
 // the order-token refusal by name.
 public static global::go.GoImage<S> GoImage<S>(ж<S> p) => global::go.GoImage<S>.Of(p);
 
+// The same view where it is no argument of copy and the program does not look at s again (x/net's setAttachFilter:
+// `b := (*[unix.SizeofSockFprog]byte)(unsafe.Pointer(&prog))[:unix.SizeofSockFprog]; return so.Set(c, b)`): the bytes of s in
+// memory of their own. The converter proves that s is finished with (goImageFinishedStruct), so no write is lost and none is
+// missed. New after 1.26.12.3.
+[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+public static slice<byte> GoImageBytes<S>(ж<S> p, nint low = 0, nint? high = null, nint? max = null) => global::go.GoImage<S>.Bytes(p, low, high, max);
+
 } // end unsafe_package

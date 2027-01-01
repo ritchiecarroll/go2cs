@@ -88,8 +88,9 @@ var packageImportLeadingSegments map[string]bool
 // unit means and rewrites tracked corpus bytes on every -tests run.
 //
 // The one case where the production files DO belong to the test assembly is testProjectRecompile,
-// which makes them compile items of it; there the union IS the production unit's closure and the
-// caller passes true.
+// which makes them compile items of it; there the union IS the production unit's closure. Which
+// model a package takes is known only after its production files are written, so a -recurse -tests
+// conversion of a module passes true for every package.
 func computeImportAliasRenames(files []FileEntry, pkg *types.Package, packageNS string, corpusRoot string, goos string, includeSiblingClosure bool) {
 	closure := make(map[string]bool)
 

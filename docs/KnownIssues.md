@@ -1250,8 +1250,8 @@ Go.
 [Validated Modules](ValidatedModules.md).
 
 **Modules that need care.** `golang.org/x/net` and `golang.org/x/sys` build, but some of their own tests for socket
-addresses, socket control messages and BPF filters do not pass yet. If your program uses those on Linux, compare what it
-does with what Go does before you rely on it.
+addresses and socket control messages do not pass yet, nor do those for BPF filters with go2cs 1.26.12.3 or earlier. If your
+program uses those on Linux, compare what it does with what Go does before you rely on it.
 <!-- 2026-12-22 (P4, COORD order 2026-12-22T17:00:39Z, T39 docs seat). Refusals: P4's linux/amd64 -recurse readings at
      coord/t39-assembly f006e61039 (antlr v4.13.0, ginkgo v2.32.1, samber/lo and entgo.io/ent v0.14.6, the latest
      releases that day). Converts and builds: P5's hosted linux/amd64 table (2026-12-22T20:10:21Z), 4ed7b24529 and
@@ -3810,7 +3810,7 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
      non-nil forms, the named array and the struct element match Go. Growth of a slice that is not nil is covered by
      AppendSpareArrayElements. -->
 
-## <a id="reflect-value-string-of-a-nil-pointer-says-invalid-value"></a>`reflect.Value.String` of a nil pointer, func or interface says `<invalid Value>`
+## <a id="reflect-value-string-of-a-nil-pointer-says-invalid-value"></a>With go2cs 1.26.12.3 or earlier, `reflect.Value.String` of a nil pointer, func or interface says `<invalid Value>`
 
 **Symptom.** `String()` of a `reflect.Value` that holds a nil pointer from a slice, a map, a struct field or an array returns
 `<invalid Value>`, the text of a `reflect.Value` that holds nothing. **Nothing reports it**:
@@ -3828,8 +3828,11 @@ A nil func and a nil interface from such a place give the same text, and so does
 **Cause.** `String` in the `reflect` package takes a value that is nil inside for one that holds nothing.
 
 **Workaround.** Compare `v.Kind()` or `v.Type()`. For the text, write `"<" + v.Type().String() + " Value>"` where `v.IsValid()`.
+
+**Fixed in the release after 1.26.12.3.** Take that release; your code does not change.
 <!-- 2026-12-29 (P5, J618), found by validator's own test TestCrossNamespaceFieldValidation on the candidate for 1.26.12.3 (d3054267fd). Old: the
-     same with nuget-1.26.12.2, linux/amd64, Release. -->
+     same with nuget-1.26.12.2, linux/amd64, Release. Cured 2027-01-01 (P5, claude/p5-loud-on-both): String asks the
+     Value's flag instead of its live object. Guard: root 6 of the row ReflectValueSingles. -->
 
 ## <a id="reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value"></a>Reflection refuses the length of an unnamed array type built without a value
 
@@ -5798,6 +5801,109 @@ of the `package x_test` files, where the type's methods cannot be seen.
      experimental. The converter of 1.26.12.2 gives the errors above; the workaround builds with it and its two tests pass.
      Cured on the branch claude/p2-internal-test-type-outside, with its guards; J594. -->
 
+## <a id="a-function-literal-with-one-blank-parameter-can-fail-to-build"></a>With go2cs 1.26.12.3 or earlier, a function literal with one blank parameter can fail to build
+
+**Symptom.** The build stops with CS1503, "cannot convert from 'out nint' to 'out go.EmptyStruct'", or with CS0029. A function literal
+has one parameter with no name or the name `_`, and its body drops a value: `case <-c:` in a `select`, or `_ = x`. The literal stands in
+the initializer of a package variable, as in every `var _ = Describe(...)` of a `ginkgo` test, or it is called where it is written:
+
+```go
+var wait = func(_ context.Context, c chan struct{}) {
+	select {
+	case <-c:
+	}
+}
+```
+
+**Cause.** C# writes a dropped value as `_` too, and where a parameter has that name `_` is the parameter. go2cs gives such a parameter
+another name, but it looked for the dropped values in the function declaration around the literal only. It also missed one way to drop
+a value, in a literal and in a declared function: a `for range m` over a map or a string, with no variable.
+
+**Workaround.** Name the parameter: `func(ctx context.Context, c chan struct{})`.
+
+**Fixed in the release after 1.26.12.3.** Convert again with that release.
+<!-- 2027-01-01 (P5), J649: ginkgo v2.32.1's internal/internal_integration tests, 14 errors on linux/amd64 with 1.26.12.2 and with the
+     candidate of 1.26.12.3. Rows ImmediatelyInvokedFunc, (11) and `waits`. Cured on the branch claude/p5-loud-on-both. -->
+
+## <a id="a-file-that-imports-a-package-by-a-dot-beside-another-of-its-name-can-fail-to-build"></a>With go2cs 1.26.12.3 or earlier, a file that imports a package by a dot and reaches another of the same name can fail to build
+
+**Symptom.** The build stops with CS0246, "The type or namespace name 'types' could not be found". The file has `import . "app/types"`,
+names a type of it, and calls something that returns a type of another package named `types`, which the file does not import. The tests
+of `github.com/onsi/ginkgo` v1 do so: they import `ginkgo/types` by a dot, and `gomega.Expect` returns a type of `gomega/types`.
+
+**Cause.** The C# names the first package's types through its name, `types.State`. go2cs writes a `using` for that name unless two packages
+could claim it, and it counted the second package, whose types it writes in full.
+
+**Workaround.** Import the package by its name.
+
+**Fixed in the release after 1.26.12.3.** Convert again with that release.
+<!-- 2027-01-01 (P5), J650: ginkgo v1.16.5's types tests, lines 14 and 23 of types_test.cs, linux/amd64, with 1.26.12.2 and with the
+     candidate of 1.26.12.3. Row DotImportNameCollision, reached.go. Cured on the branch claude/p5-loud-on-both. -->
+
+## <a id="the-tests-of-a-package-that-name-its-struct-by-an-alias-of-their-own-can-fail-to-build"></a>With go2cs 1.26.12.3 or earlier, tests that name the tested package's struct by an alias of their own can fail to build
+
+**Symptom.** With `-tests`, the build stops with CS0426, "The type name 'TreeNode' does not exist in the type 'internal_test_package'", in
+`package_info_external_test.cs` or `package_test_info.cs`. The tests are in the package `internal_test`, declare `type TreeNode = internal.TreeNode`, and read a
+field through a `*TreeNode`. A program that is not a test is not affected.
+
+**Workaround.** Write `*internal.TreeNode` where the tests read its fields.
+
+**Fixed in the release after 1.26.12.3.** Convert the tests again with that release.
+<!-- 2027-01-01 (P5), J651: ginkgo v2.32.1's internal tests, linux/amd64, with 1.26.12.2 and with the candidate of 1.26.12.3. The record
+     [GoFieldAccess] named the alias, which is a `global using` and no member of the class.
+     TestFieldAccessRecordOfATestPackagesAliasNamesTheStruct. Cured on the branch claude/p5-loud-on-both. -->
+
+## <a id="the-test-project-of-a-package-whose-tests-import-below-its-own-import-can-fail-to-build"></a>With go2cs 1.26.12.3 or earlier, the test project of a package whose tests import a package below one of its imports can fail to build
+
+**Symptom.** With `-recurse -tests`, the build of a test project stops with CS0576, "Namespace 'go.sigs.k8s.io.controller_runtime.pkg' contains a
+definition conflicting with alias 'manager'". The package imports `pkg/manager`, and only its tests reach `pkg/manager/signals`, as in
+`sigs.k8s.io/controller-runtime/pkg/controller`. The package itself builds, and most test projects do, since they refer to the package and do not
+compile its files again.
+
+**Cause.** A package below `manager` makes `manager` a namespace in C#, and an alias of that name is an error beside it. go2cs renames the alias
+then, to `Δmanager`. It wrote the package's own files without a look at what the tests import.
+
+**Workaround.** Give the import a name in the package's file: `import mgr "sigs.k8s.io/controller-runtime/pkg/manager"`.
+
+**Fixed in the release after 1.26.12.3.** Convert the tests again with that release.
+<!-- 2027-01-01 (P5), J655: controller-runtime v0.24.1 pkg/controller, linux/amd64, with the candidate of 1.26.12.3. The production conversion of
+     `-recurse -tests` computes its renames over the union with the test half (computeImportAliasRenames, includeSiblingClosure).
+     TestTestsRecurseEscapesTheRootAProductionFileSharesWithItsTests, package f. Cured on the branch claude/p5-loud-on-both. -->
+
+## <a id="a-switch-case-made-of-another-packages-untyped-constant-can-fail-to-build"></a>With go2cs 1.26.12.3 or earlier, a `switch` case made of another package's untyped constant can fail to build
+
+**Symptom.** The build stops with CS9135, "A constant value of type 'ushort' is expected". Every case of a `switch` is a constant, and one
+joins an untyped constant of another package with a typed one: `case nl.IPSET_ATTR_DATA | nl.NLA_F_NESTED:`, as in
+`github.com/vishvananda/netlink` v1.3.1.
+
+**Cause.** An untyped constant is no C# constant, so such a case needs a comparison. go2cs saw that for a constant of the package itself
+and for a case that is the constant alone.
+
+**Workaround.** Write the case as an `if`, or give the package a typed constant of its own for the value.
+
+**Fixed in the release after 1.26.12.3.** Convert again with that release.
+<!-- 2027-01-01 (P5), J652: netlink v1.3.1, ipset_linux.go:582, which docker builds, linux/amd64, with 1.26.12.2 and with the candidate of
+     1.26.12.3. Row SwitchLabelBeyondCSharpConstant, flaggedLabels. Cured on the branch claude/p5-loud-on-both. -->
+
+## <a id="a-function-pulled-by-name-from-another-package-of-a-module-stops-at-its-first-call"></a>With go2cs 1.26.12.3 or earlier, a function pulled by name from another package of a module stops at its first call
+
+**Symptom.** A package declares a function with no body and `//go:linkname` to a function of another package that is not the standard
+library's. It converts with `warning GO2CS2012` and builds, and the first call throws a `NotImplementedException` that says
+`isSyntactic: no implementation reached this compilation`. `golang.org/x/tools` does so in `go/ssa/ssautil`, so `go/callgraph`,
+`go/callgraph/cha` and the programs over them stop there.
+
+**Cause.** go2cs joined such a declaration to its function for a list of the standard library's functions only.
+
+**Fix.** Use a go2cs after 1.26.12.3. It joins the two where the package that has the function opens it, with `//go:linkname name` or
+`//go:linkname name its/own/path.name`, where the puller imports that package, if only through another one, and where the two signatures
+are the same and name exported types, numbers, strings, slices, arrays and pointers only. Any other pull keeps the warning and the
+exception.
+
+**Workaround.** Export a function in the other package that calls it, and call that.
+<!-- 2027-01-01 (P5), J653: x/tools v0.49.0, linux/amd64, with 1.26.12.2 and with the candidate of 1.26.12.3.
+     openedModuleFuncs and moduleLinknameForward (src/go2cs/linknameOperations.go); rows LinknameVarPull and LinknameVarPullLib, `advance`
+     and `level`. Cured on the branch claude/p5-loud-on-both. -->
+
 ## <a id="a-slice-a-func-variable-or-a-maps-type-read-through-a-type-of-the-programs-own-panics"></a>With go2cs 1.26.12.3 or earlier, a slice, a func variable or a map's type read through a type of the program's own panics
 
 **Symptom.** A program that reads one of these three through `unsafe` panics by name, "runtime error: dereference of a managed pointer
@@ -6599,6 +6705,40 @@ element and finds the one beside it. The one that `reflect` gives is moved by it
      this branch, both alike but for the text of the panic: the program, the array, the move forward, the number, [][2]string, the move inside the
      element (read and written; it is unequal to &s[2][1]), and the workarounds. The candidate of 1.26.12.3 had it right while reflect's pointer moved
      with its variable; see the note of the entry above for why that is out. -->
+
+## <a id="the-bytes-of-a-struct-that-holds-a-pointer-panic-at-the-first-read"></a>With go2cs 1.26.12.3 or earlier, the bytes of a struct that holds a pointer panic at the first read
+
+**Symptom.** A program hands a struct on as its bytes, and the struct holds a pointer:
+
+```go
+prog := unix.SockFprog{Len: uint16(len(f)), Filter: &f[0]}
+b := (*[unix.SizeofSockFprog]byte)(unsafe.Pointer(&prog))[:]
+return setsockopt(fd, unix.SOL_SOCKET, unix.SO_ATTACH_FILTER, b)
+```
+
+The view panics with `runtime error: dereference of a managed pointer with no address (*uint8 over 0x…`. `SetBPF` of `golang.org/x/net/ipv4` and
+`golang.org/x/net/ipv6` does this on Linux, so a packet filter cannot be set on their connections.
+
+**Cause.** A struct that holds a pointer has no address in .NET, so there is no memory for the view to show.
+
+**Fix.** Use a go2cs after 1.26.12.3, for the case above: the view is of the whole struct, the struct is a variable of the function, and the function
+does not look at it again. The slice is then memory of its own with the struct's bytes, which nothing can tell from the struct's. A nil pointer is
+written as zeros and any other as the address it points to, which stays right for as long as the slice is kept.
+
+These still panic in every release, since a copy would not be what Go has:
+
+- The function uses the variable after the view, or takes its address in another place too, calls a method of it that has a pointer receiver, or
+  uses it in a function literal.
+- The view is made in a loop from a variable declared outside the loop, or from the loop's own variable.
+- The struct is no variable of the function: a package variable, `new(T)`, or a pointer the function was given.
+- The struct holds a string, a slice, a map, a channel, a function, an interface, an embedded struct, or an array of anything but plain numbers.
+- The pointer points to a struct that holds a reference itself. That one is named: `its field Filter points to a Go value that holds references`.
+
+**Workaround.** Hand the struct itself to the system call, as `unix.SetsockoptSockFprog(fd, level, opt, &prog)` does, or copy it into a new variable
+in a function that does nothing but make the view.
+<!-- 2027-01-01 (P5), J654: x/net v0.65.0, linux/amd64, with 1.26.12.2 and the candidate of 1.26.12.3: the 45 rows of x/net's bpf and ipv4's
+     TestBPF. The struct form was right before. goImageFinishedView and structIsFinishedAt (src/go2cs/goImageFinishedStruct.go), golib's
+     GoImage<S>.Bytes; GoImageCopyThroughView (fprog), TestAByteViewBecomesACopyOnlyOfAFinishedStruct, GolibTests GoImageCopyTests. -->
 
 ## <a id="a-byte-view-of-a-struct-with-an-array-and-a-reference-is-a-copy"></a>An array view of a struct with an array and a string or pointer in it is a copy with wrong bytes
 

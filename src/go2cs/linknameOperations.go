@@ -14,6 +14,7 @@ import (
 	"go/parser"
 	"go/token"
 	"go/types"
+	"path/filepath"
 	"strings"
 
 	"github.com/ritchiecarroll/hashset"
@@ -33,6 +34,9 @@ var linknameHandles hashset.HashSet[string]
 // local name, wherever in the package's files they sit. Populated by collectLinknameHandles, reset per
 // package by resetPackageState.
 var linknamePullDirectives map[string]string
+
+// moduleOpenedFuncs is openedModuleFuncs of the package being converted.
+var moduleOpenedFuncs hashset.HashSet[string]
 
 // conversionGraph is the CONVERT-SET dependency graph, built by the -stdlib and -recurse drivers and
 // nil for a single-package or -tests conversion. Set once the graph is built; read by
@@ -235,6 +239,135 @@ func collectLinknameHandles(files []*ast.File) {
 	}
 }
 
+// openedModuleFuncs returns the functions of a MODULE's package that the package opens to a pull by name from another
+// one: a function with a body, and a directive for it, either the one-argument handle or the two-argument form that
+// names the function itself. golang.org/x/tools' go/ssa writes the second, `//go:linkname isSyntactic
+// golang.org/x/tools/go/ssa.isSyntactic`, for go/ssa/ssautil, which declares isSyntactic with no body. Such a function
+// is emitted `public` and keeps its parameters' boxes, and the pull forwards to it (moduleLinknameForward). Only a
+// signature of types another assembly can name qualifies.
+//
+// The standard library is left to the registries below (linknameForwardTargets and its siblings): most of its
+// handles open functions no pull the converter emits reaches.
+func openedModuleFuncs(pkg *packages.Package, goRoot string) hashset.HashSet[string] {
+	opened := hashset.NewHashSet([]string{})
+
+	if pkg == nil || pkg.Types == nil || len(pkg.GoFiles) == 0 || isGoRootSourceDir(filepath.Dir(pkg.GoFiles[0]), goRoot) {
+		return opened
+	}
+
+	directives := openingLinknames(pkg.Syntax, pkg.Types.Path())
+
+	if directives.IsEmpty() {
+		return opened
+	}
+
+	for _, file := range pkg.Syntax {
+		for _, decl := range file.Decls {
+			funcDecl, ok := decl.(*ast.FuncDecl)
+
+			if !ok || funcDecl.Recv != nil || funcDecl.Body == nil || !directives.Contains(funcDecl.Name.Name) {
+				continue
+			}
+
+			if fn, ok := pkg.Types.Scope().Lookup(funcDecl.Name.Name).(*types.Func); ok && signatureIsPubliclyAccessible(fn.Signature()) {
+				opened.Add(funcDecl.Name.Name)
+			}
+		}
+	}
+
+	return opened
+}
+
+// openingLinknames returns the names that a package's own directives open to a pull: `//go:linkname name`, and
+// `//go:linkname name pkgPath.name` in the package at pkgPath.
+func openingLinknames(files []*ast.File, pkgPath string) hashset.HashSet[string] {
+	names := hashset.NewHashSet([]string{})
+
+	for _, file := range files {
+		for _, group := range file.Comments {
+			for _, comment := range group.List {
+				fields := strings.Fields(comment.Text)
+
+				if len(fields) < 2 || fields[0] != "//go:linkname" {
+					continue
+				}
+
+				if len(fields) == 2 || len(fields) == 3 && fields[2] == pkgPath+"."+fields[1] {
+					names.Add(fields[1])
+				}
+			}
+		}
+	}
+
+	return names
+}
+
+// signatureIsPubliclyAccessible reports whether another assembly can name every type of a function's signature. A
+// generic function is not one a pull can name.
+func signatureIsPubliclyAccessible(signature *types.Signature) bool {
+	if signature.TypeParams().Len() > 0 {
+		return false
+	}
+
+	for _, tuple := range []*types.Tuple{signature.Params(), signature.Results()} {
+		for i := range tuple.Len() {
+			if !typeIsPubliclyAccessible(tuple.At(i).Type()) {
+				return false
+			}
+		}
+	}
+
+	return true
+}
+
+// moduleLinknameForward answers a pull (`//go:linkname local pkgpath.remote` over a function with no body) of a function
+// that another package of a module opens (openedModuleFuncs). Go's linker asks for no more than the name; the forwarder
+// also needs the two signatures to be the same, and the target in this package's import closure, where the reference it
+// adds cannot close a cycle. Any other pull keeps the stub that names it.
+func (v *Visitor) moduleLinknameForward(funcDecl *ast.FuncDecl, target string) (alias string, targetFunc string, ok bool) {
+	dot := strings.LastIndex(target, ".")
+	pull, isFunc := v.info.ObjectOf(funcDecl.Name).(*types.Func)
+
+	if dot < 0 || !isFunc || currentLoadedPackage == nil {
+		return "", "", false
+	}
+
+	pkgPath, name := target[:dot], target[dot+1:]
+	source := importedPackageAt(currentLoadedPackage, pkgPath)
+
+	if source == nil || !openedModuleFuncs(source, v.options.goRoot).Contains(name) {
+		return "", "", false
+	}
+
+	if !types.Identical(pull.Signature(), source.Types.Scope().Lookup(name).Type()) {
+		return "", "", false
+	}
+
+	return v.linknameTargetAlias(pkgPath), getSanitizedFunctionName(name), true
+}
+
+// importedPackageAt is the package at pkgPath among those pkg reaches through its imports, or nil.
+func importedPackageAt(pkg *packages.Package, pkgPath string) *packages.Package {
+	seen := map[*packages.Package]bool{pkg: true}
+
+	for pending := []*packages.Package{pkg}; len(pending) > 0; pending = pending[1:] {
+		for _, imported := range pending[0].Imports {
+			if seen[imported] {
+				continue
+			}
+
+			if imported.Types != nil && imported.Types.Path() == pkgPath {
+				return imported
+			}
+
+			seen[imported] = true
+			pending = append(pending, imported)
+		}
+	}
+
+	return nil
+}
+
 // packageVarAccess returns the C# access modifier for a package-level var. It is normally the Go
 // name's exported-ness (getAccess), but a var carrying a definition-side one-arg //go:linkname handle
 // is emitted `public`: Go 1.23 has deliberately opened it to cross-package linkname pulls, so a
@@ -319,6 +452,11 @@ func packageFuncAccess(goIDName string, isFreeFunction bool) string {
 		if _, jumpedTo := asmJumpForwardTargets[currentPackagePath+"."+goIDName]; jumpedTo {
 			return "public"
 		}
+	}
+
+	// A module's own opened function, which another of its packages pulls (openedModuleFuncs).
+	if isFreeFunction && moduleOpenedFuncs.Contains(goIDName) {
+		return "public"
 	}
 
 	return getGoAccess(goIDName)

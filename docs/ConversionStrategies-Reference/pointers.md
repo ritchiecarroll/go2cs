@@ -5614,6 +5614,43 @@ dereference here, a fabricated reference in general); the dereferenced form copi
 capacity is the array's, `N - lo`, where the span it replaced gave `hi - lo`. (Guarded by the
 `PointerArrayViewForms` behavioral output test, which prints what Go prints.)
 
+## The bytes of a struct that holds a pointer, where the function is finished with it, are a slice of their own
+A struct that holds a pointer has no address, so a byte view of it has nothing to show and panics by name at its first read. Where the function
+does not look at the struct again, the view is made as a slice with the same bytes in its own memory, which the program cannot tell from Go's:
+
+<!-- source: src/tests/Behavioral/GoImageCopyThroughView/main.go:42-49 -->
+```go
+	prog := Prog{Len: uint16(len(f))}
+
+	if len(f) > 0 {
+		prog.Filter = &f[0]
+	}
+
+	b := (*[unsafe.Sizeof(prog)]byte)(unsafe.Pointer(&prog))[:unsafe.Sizeof(prog)]
+	return b
+```
+<!-- source: src/tests/Behavioral/GoImageCopyThroughView/main.cs.target:33-40 -->
+```csharp
+    ref var prog = ref heap<Prog>(new Prog(Len: (uint16)len(f)), out var Ꮡprog);
+
+    if (len(f) > 0) {
+        prog.Filter = Ꮡ(f, 0);
+    }
+
+    var b = @unsafe.GoImageBytes(Ꮡprog, 0, (nint)(/* unsafe.Sizeof(prog) */ (uintptr)16));
+    return b;
+```
+A nil pointer is written as zeros, and any other as the address it points to; the slice keeps what holds that address still. A pointer to a value with no
+address is refused by name.
+
+**When.** The view is `(*[N]byte)(unsafe.Pointer(&x))`, or its dereference, sliced; `N` is the size of `x`; `x` is a variable of the function, with no
+address in C#, whose fields are numbers, unnamed arrays of numbers, pointers, or structs of those. The function's text has to show that it is finished with `x`:
+no use of it after the view, no loop that comes round to the view with the same `x`, no `goto`, no function literal around a use of it, no named result,
+and no other place that takes its address or the address of a part of it. Anything else keeps the view that panics: a copy would miss a later write to
+the struct, or lose one made through the view. <!-- 2027-01-01 (P5): golang.org/x/net's setAttachFilter, 45 rows of its bpf package. goImageFinishedStruct.go. -->
+(Guarded by the `GoImageCopyThroughView` behavioral output test, by `TestAByteViewBecomesACopyOnlyOfAFinishedStruct`, which has the forms that stay, and by
+GolibTests' `GoImageCopyTests`.)
+
 ## A store through an EXPLICIT dereference of a pointer conversion reaches the pointee
 `(*(*T)(p)).F = x` and `(*(*[N]T)(p))[i] = x` are the same stores as `(*T)(p).F = x` and
 `(*[N]T)(p)[i] = x`. The conversion's dereference used to render as a copy, `~cast`, so the

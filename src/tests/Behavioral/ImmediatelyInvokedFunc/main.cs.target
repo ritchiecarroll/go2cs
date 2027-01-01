@@ -13,6 +13,38 @@ internal static @string drain(@string _Δp0, channel<EmptyStruct> ch) {
     return default;
 }
 
+internal static nint /*n*/ pairs(@string _Δp0) {
+    nint n = default;
+
+    foreach ((_, _) in new map<nint, bool>{[1] = true, [2] = false}) {
+        n++;
+    }
+    foreach ((_, _) in (@string)"añb") {
+        n++;
+    }
+    return n;
+}
+
+[GoLazy] partial class lazyᴛwaits { internal static slice<Func<channel<nint>, @string, @string>> waits = new Func<channel<nint>, @string, @string>[]{
+    [GoFunc("init.func1")] (channel<nint> ch, @string _Δp1) => {
+        var chᴛ1 = ch;
+        switch (builtin.trySelect(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+        case 0 when chᴛ1.ꟷᐳ(out _): {
+            return "received";
+        }
+        default: {
+            return "empty";
+        }}
+    },
+    [GoFunc("init.func2")] (channel<nint> ch, @string _Δp1) => {
+        _ = cap(ch);
+        return func([GoFunc("init.func2.1")] @string () => {
+            var (_, err) = fmt.Sscan("7", @new<nint>());
+            return fmt.Sprint("nested ", err);
+        })();
+    }
+}.slice(); }
+
 internal static partial void main() {
     func([GoFunc("main.func1")] () => {
         fmt.Println("a");
@@ -87,6 +119,27 @@ internal static partial void main() {
     var done = new channel<EmptyStruct>(0);
     close(done);
     fmt.Println(drain("unused", done));
+
+    var ch = new channel<nint>(1);
+    ch.ᐸꟷ(1);
+    foreach (var (_, wait) in range(waits)) {
+        fmt.Println(wait(ch, "unused"), len(ch));
+    }
+    var doneʗ1 = done;
+    func([GoFunc("main.func12")] (nint _Δp0, @string name) => {
+        var doneᴛ1 = doneʗ1;
+        switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
+        case 0 when doneᴛ1.ꟷᐳ(out _): {
+            fmt.Println(name);
+            break;
+        }}
+        _ = "text"u8;
+    })(1, "closed");
+    fmt.Println(pairs("unused"));
+    fmt.Println(func([GoFunc("main.func13")] nint (@string _Δp0) => {
+        _ = 1.5D;
+        return 2;
+    })("unused"));
 }
 
 } // end main_package

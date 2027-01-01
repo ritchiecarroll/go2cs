@@ -31,6 +31,11 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 		return view
 	}
 
+	// A byte view of a struct with no address that the function is finished with (goImageFinishedStruct.go).
+	if view, ok := v.goImageFinishedView(sliceExpr); ok {
+		return view
+	}
+
 	// An array field reached through a local reinterpreted from unsafe.Pointer slices through the field's
 	// view, which is a native window when the struct lies in native memory (see fieldAccess.go).
 	if selectorExpr, ok := ast.Unparen(sliceExpr.X).(*ast.SelectorExpr); ok {

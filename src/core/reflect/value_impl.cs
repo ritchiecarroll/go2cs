@@ -693,7 +693,8 @@ public static @string String(this Value v) {
     if (live is not null && GoReflect.TryUnwrapWrapperValue(live, out object? unwrapped) && unwrapped is @string us) {
         return us;
     }
-    if (live is null) {
+    // Only the zero Value is invalid. A nil pointer, func or interface also has no live object, and it has its type.
+    if (v.flag == 0) {
         return "<invalid Value>";
     }
     return (@string)("<" + v.Type().String().ToString() + " Value>");

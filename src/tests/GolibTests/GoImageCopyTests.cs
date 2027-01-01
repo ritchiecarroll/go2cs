@@ -154,6 +154,86 @@ public class GoImageCopyTests
         StringAssert.Contains(refusal.Message, "no Go-layout image");
     }
 
+    // linux's unix.SockFprog: Len 0, padding 2..7, Filter 8 -> size 16. Filter points to a number, whose memory has an address.
+    public struct FprogLike
+    {
+        public ushort Len;
+        public ж<ulong> Filter;
+    }
+
+    // A pointer to a struct that holds a reference: what it points to has no address.
+    public struct ToPairLike
+    {
+        public ж<PairLike> P;
+    }
+
+    // `b := (*[16]byte)(unsafe.Pointer(&prog))[:]`, where nothing looks at prog again (goImageFinishedStruct.go).
+    [TestMethod]
+    public void TheBytesOfAFinishedStructHoldItsPointersAddresses()
+    {
+        slice<ulong> filters = new([7UL, 0x1122334455667788UL]);
+        heap(new FprogLike { Len = 2, Filter = Ꮡ(filters, 1) }, out ж<FprogLike> prog);
+
+        slice<byte> view = GoImage<FprogLike>.Bytes(prog, 0, null, null);
+
+        Assert.AreEqual((nint)16, len(view));
+        CollectionAssert.AreEqual(new byte[] { 2, 0, 0, 0, 0, 0, 0, 0 }, view[..8].ToArray());
+
+        // The address is the element's own, and is held for as long as the view is: what is read there after a collection is it.
+        filters = default;
+        prog = null!;
+        Collect();
+        Assert.AreEqual(0x1122334455667788UL, ReadAt(view));
+
+        heap(new FprogLike { Len = 1 }, out ж<FprogLike> none);
+        CollectionAssert.AreEqual(new byte[] { 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, GoImage<FprogLike>.Bytes(none, 0, null, null).ToArray(), "a nil pointer is 0");
+
+        static unsafe ulong ReadAt(slice<byte> view)
+        {
+            ulong value = *(ulong*)BitConverter.ToUInt64(view[8..].ToArray());
+            GC.KeepAlive(view.Source);
+            return value;
+        }
+    }
+
+    [TestMethod]
+    public void TheBytesOfAFinishedStructWithAnArrayAreGosLayout()
+    {
+        PairLike pair = new() { A = 0x0102, C = 0x1122334455667788 };
+        pair.B[0] = 5;
+        pair.B[1] = 6;
+        heap(pair, out ж<PairLike> p);
+
+        CollectionAssert.AreEqual(new byte[] { 2, 1, 5, 6, 0, 0, 0, 0, 136, 119, 102, 85, 68, 51, 34, 17 }, GoImage<PairLike>.Bytes(p, 0, null, null).ToArray());
+
+        slice<byte> window = GoImage<PairLike>.Bytes(p, 2, 4, 8);
+        CollectionAssert.AreEqual(new byte[] { 5, 6 }, window.ToArray());
+        Assert.AreEqual((nint)6, cap(window));
+
+        Assert.ThrowsException<PanicException>(() => GoImage<PairLike>.Bytes(p, 0, 17, null), "[0:17] of a 16-byte view");
+        Assert.ThrowsException<PanicException>(() => GoImage<PairLike>.Bytes(null, 0, null, null), "a nil pointer");
+    }
+
+    [TestMethod]
+    public void APointerToAValueWithNoAddressIsRefusedByName()
+    {
+        heap(new PairLike(), out ж<PairLike> pair);
+        heap(new ToPairLike { P = pair }, out ж<ToPairLike> p);
+
+        PanicException refusal = Assert.ThrowsException<PanicException>(() => GoImage<ToPairLike>.Bytes(p, 0, null, null));
+
+        StringAssert.Contains(refusal.Message, "its field P points to a Go value that holds references");
+    }
+
+    private static void Collect()
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
+            GC.WaitForPendingFinalizers();
+        }
+    }
+
     [TestMethod]
     public void TheViewsBoundsPanicAsGosDo()
     {

@@ -205,6 +205,7 @@
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="a/keys/DotImportNameCollision.a.keys.csproj" />
     <ProjectReference Include="b/keys/DotImportNameCollision.b.keys.csproj" />
+    <ProjectReference Include="c/door/DotImportNameCollision.c.door.csproj" />
   </ItemGroup>
 
   <ItemGroup>

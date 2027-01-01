@@ -316,6 +316,8 @@ func analyzeRefLowering(fset *token.FileSet, syntax []*ast.File, pkg *types.Pack
 
 	// Pass 1: collect package-level function candidates (and the X5 function-level exclusions that
 	// are visible from the declaration alone — including the hand-own arms).
+	analysis.opened = openingLinknames(syntax, pkg.Path())
+
 	for _, file := range syntax {
 		fileIsHandOwned := manualFiles[file]
 
@@ -380,7 +382,10 @@ type refLoweringAnalysis struct {
 	pkg     *types.Package
 	info    *types.Info
 	handles hashset.HashSet[string]
-	result  *refLoweringPackageResult
+	// opened is openingLinknames of the package's files: the handles, and the two-argument directives that name the
+	// package's own function (openedModuleFuncs).
+	opened hashset.HashSet[string]
+	result *refLoweringPackageResult
 
 	// fset is optional — the census driver provides it for line-accurate shape records; the
 	// wired-in driver pass leaves it nil (the -debug census aggregates by shape, not by line).
@@ -538,7 +543,7 @@ func (a *refLoweringAnalysis) collectFunc(funcDecl *ast.FuncDecl, fileIsHandOwne
 // own one-arg handles, the curated forward-target list and the definitions it forwards to, or either
 // side of the curated push registry (§3.2 X5's linkname strip rule).
 func (a *refLoweringAnalysis) isLinknameExposed(name string) bool {
-	if a.handles.Contains(name) {
+	if a.handles.Contains(name) || a.opened.Contains(name) {
 		return true
 	}
 

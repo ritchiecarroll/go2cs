@@ -59,22 +59,28 @@ func hasDuplicateBlankParams(parameters *types.Tuple) bool {
 }
 
 // bodyUsesBlankDiscard reports whether the function's body emits a bare C# `_` discard: a
-// `_ = …` assignment (single or tuple position), or a select case that receives and drops the
-// value (`case <-ch:`, emitted `selᴛN.ꟷᐳ(out _)`). A LONE blank param normally keeps the
+// `_ = …` assignment (single or tuple position), a select case that receives and drops the
+// value (`case <-ch:`, emitted `selᴛN.ꟷᐳ(out _)`), or a range over pairs that names neither
+// (`for range m`, m a map, emitted `foreach ((_, _) in m)`). A LONE blank param normally keeps the
 // literal `_` name (visually Go-like), but a parameter named `_` HIJACKS the body's C# discards —
 // encoding/binary's bounds-check hints (`_ = b[7]`) assigned a byte to the blank
 // littleEndian receiver (CS0029 ×12), and net/http's transport_dial_test closure
 // `func(_ context.Context, …)` bound `out _` to that Context (CS1503) — so such functions
 // synthesize blank names instead. The walk includes nested function literals, which are
 // emitted inside the function and see its parameters.
-func bodyUsesBlankDiscard(funcDecl *ast.FuncDecl) bool {
-	if funcDecl == nil || funcDecl.Body == nil {
+func bodyUsesBlankDiscard(info *types.Info, funcDecl *ast.FuncDecl) bool {
+	return funcDecl != nil && blockUsesBlankDiscard(info, funcDecl.Body)
+}
+
+// blockUsesBlankDiscard is bodyUsesBlankDiscard for the body of a function literal.
+func blockUsesBlankDiscard(info *types.Info, body *ast.BlockStmt) bool {
+	if body == nil {
 		return false
 	}
 
 	found := false
 
-	ast.Inspect(funcDecl.Body, func(node ast.Node) bool {
+	ast.Inspect(body, func(node ast.Node) bool {
 		switch node := node.(type) {
 		case *ast.AssignStmt:
 			for _, lhs := range node.Lhs {
@@ -90,12 +96,40 @@ func bodyUsesBlankDiscard(funcDecl *ast.FuncDecl) bool {
 					return false
 				}
 			}
+		case *ast.RangeStmt:
+			if isNilOrBlank(node.Key) && isNilOrBlank(node.Value) && rangesOverPairs(info.TypeOf(node.X)) {
+				found = true
+				return false
+			}
 		}
 
 		return !found
 	})
 
 	return found
+}
+
+func isNilOrBlank(expr ast.Expr) bool {
+	ident, ok := expr.(*ast.Ident)
+
+	return expr == nil || ok && ident.Name == "_"
+}
+
+// rangesOverPairs reports whether a range over t with no variable still takes its pairs apart in C#: a map or a string.
+// A range over a function names the parameters of its own literal.
+func rangesOverPairs(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	switch u := t.Underlying().(type) {
+	case *types.Map:
+		return true
+	case *types.Basic:
+		return u.Info()&types.IsString != 0
+	}
+
+	return false
 }
 
 // variadicElementType returns the C# element type name for a variadic parameter, the ellipsis alias
@@ -1459,7 +1493,7 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 
 		if implicitPointers.Len() > 0 || paramHeapBoxes.Len() > 0 || skippedDeadPointerAlias || hasRefLoweredParams || namelessFuncReceiver || directBoxReceiver && v.pointerParamIsLocal(signature.Recv()) {
 			updatedSignature := strings.Builder{}
-			dupBlankParams := hasDuplicateBlankParams(parameters) || bodyUsesBlankDiscard(funcDecl)
+			dupBlankParams := hasDuplicateBlankParams(parameters) || bodyUsesBlankDiscard(v.info, funcDecl)
 
 			for i := 0; i < parameters.Len(); i++ {
 				param := parameters.At(i)
@@ -2300,7 +2334,7 @@ func (v *Visitor) generateParametersSignature(signature *types.Signature, addRec
 
 	result := strings.Builder{}
 	var receiverAccess string
-	dupBlankParams := hasDuplicateBlankParams(parameters) || bodyUsesBlankDiscard(v.currentFuncDecl)
+	dupBlankParams := hasDuplicateBlankParams(parameters) || bodyUsesBlankDiscard(v.info, v.currentFuncDecl) || blockUsesBlankDiscard(v.info, v.packageLevelFuncLitBody)
 
 	for i := 0; i < parameters.Len(); i++ {
 		param := parameters.At(i)
@@ -3504,7 +3538,7 @@ func (v *Visitor) funcLinknameForward(funcDecl *ast.FuncDecl) (alias string, tar
 		}
 
 		if !linknameForwardTargets[target] {
-			return "", "", false
+			return v.moduleLinknameForward(funcDecl, target)
 		}
 
 		// A package that answers this pull in its own companion keeps that body.
@@ -3748,7 +3782,7 @@ func (v *Visitor) linknameForwardArgName(param *types.Var, i int, dupBlank bool,
 // structs, and trailing target results the local signature does not return.
 func (v *Visitor) writeLinknameForwarder(signature *types.Signature, alias string, targetFunc string, forward asmForward) {
 	params := signature.Params()
-	dupBlank := hasDuplicateBlankParams(params) || bodyUsesBlankDiscard(v.currentFuncDecl)
+	dupBlank := hasDuplicateBlankParams(params) || bodyUsesBlankDiscard(v.info, v.currentFuncDecl)
 	args := make([]string, params.Len())
 	locals := make([]string, params.Len())
 

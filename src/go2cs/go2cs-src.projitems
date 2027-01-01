@@ -540,6 +540,8 @@
     <None Include="$(MSBuildThisFileDirectory)goFrameLayout_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goFrameOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)goImageCopyView.go" />
+    <None Include="$(MSBuildThisFileDirectory)goImageFinishedStruct.go" />
+    <None Include="$(MSBuildThisFileDirectory)goImageFinishedStruct_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goroutineStackAnalysis.go" />
     <None Include="$(MSBuildThisFileDirectory)goroutineStackAnalysis_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goroutineStackRecords.go" />

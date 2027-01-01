@@ -89,6 +89,17 @@ internal static @string signedLabels(int64 v) {
     return "no case";
 }
 
+internal const uint16 flag = /* 1 << 15 */ 32768;
+
+internal static @string flaggedLabels(uint16 v) {
+    switch (v) {
+    case var ᴛ when ᴛ == (uint16)((uint16)Δmath.MaxInt8 | flag): {
+        return "MaxInt8 | flag";
+    }}
+
+    return "no case";
+}
+
 internal static @string plainLabels(nint v) {
     switch (v) {
     case var ᴛ when ᴛ == ~0: {
@@ -126,6 +137,10 @@ internal static void main() {
 
     foreach (var (_, v) in range(slice<int64>([0, 9223372036854775806L, -Δmath.MaxInt64, -(1099511627776L)]))) {
         fmt.Println("signed", v, signedLabels(v));
+    }
+
+    foreach (var (_, v) in range(slice<uint16>([Δmath.MaxInt8, (uint16)((uint16)Δmath.MaxInt8 | flag)]))) {
+        fmt.Println("flagged", v, flaggedLabels(v));
     }
 
     foreach (var (_, v) in range(slice<nint>([0, -1, -6, 16, -7]))) {
