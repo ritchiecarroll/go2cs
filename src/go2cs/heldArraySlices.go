@@ -65,12 +65,17 @@ func sliceHeldArraysThroughTheirPointers(pkg *packages.Package) {
 		return
 	}
 
-	owners := heldArrayOwners{}
+	// What a package converted before it finds is found in this one's variables too. pointed are those a `p *[4]int` of this
+	// package may point into.
+	owners, pointed := heldArrayOwners{}, heldArrayOwners{}
 
-	// What a package converted before it finds is found in this one's variables too.
 	packages.Visit([]*packages.Package{pkg}, nil, func(from *packages.Package) {
 		for key, found := range ownersFoundBy(from) {
 			owners[key] = append(owners[key], found...)
+
+			if from == pkg || namedByAnImporter(found[0].owner, from.Types, pkg.Types) {
+				pointed[key] = append(pointed[key], found...)
+			}
 		}
 	})
 
@@ -90,7 +95,7 @@ func sliceHeldArraysThroughTheirPointers(pkg *packages.Package) {
 
 			array := slice.X
 
-			if pointer, ok := pointerToHeldArray(slice.X, owners, info); ok {
+			if pointer, ok := pointerToHeldArray(slice.X, owners, pointed, info); ok {
 				// `p[:]` is `(*p)[:]`.
 				target, _ := pointerOf(info.TypeOf(pointer))
 				array = &ast.StarExpr{Star: pointer.Pos(), X: pointer}
@@ -160,6 +165,21 @@ func ownersFoundBy(pkg *packages.Package) heldArrayOwners {
 	}
 
 	return owners
+}
+
+// namedByAnImporter reports whether pkg has a name for t, which an imported package finds, and so can take the address of an array in
+// it: every program imports runtime at some distance, whose own structs have arrays of every common type. (A method that gives
+// the address of an array in a struct that is not exported is not seen.)
+func namedByAnImporter(t types.Type, foundBy, pkg *types.Package) bool {
+	named, ok := types.Unalias(t).(*types.Named)
+
+	if !ok {
+		return slices.Contains(pkg.Imports(), foundBy)
+	}
+
+	declaring := named.Obj().Pkg()
+
+	return declaring == pkg || named.Obj().Exported() && slices.Contains(pkg.Imports(), declaring)
 }
 
 // ownerKey is inlineTypeKey, where the instances of a generic type are one.
@@ -301,8 +321,8 @@ func pointerOf(t types.Type) (*types.Pointer, bool) {
 	return pointer, ok
 }
 
-// pointerToHeldArray is the pointer p of `p[:]` or `(*p)[:]` where the array has the type of one in one of owners.
-func pointerToHeldArray(expr ast.Expr, owners heldArrayOwners, info *types.Info) (ast.Expr, bool) {
+// pointerToHeldArray is the pointer p of `p[:]` or `(*p)[:]` where the array has the type of one in one of pointed.
+func pointerToHeldArray(expr ast.Expr, owners, pointed heldArrayOwners, info *types.Info) (ast.Expr, bool) {
 	if star, ok := ast.Unparen(expr).(*ast.StarExpr); ok {
 		expr = star.X
 	}
@@ -343,7 +363,7 @@ func pointerToHeldArray(expr ast.Expr, owners heldArrayOwners, info *types.Info)
 
 	open := typeContainsTypeParams(array.Elem())
 
-	for _, found := range owners {
+	for _, found := range pointed {
 		for _, owner := range found {
 			if inlineArrayHeld(owner.owner) || owner.from != nil && !open && !holdsByValue(array.Elem(), owner.from, 0) {
 				continue
