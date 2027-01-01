@@ -92,11 +92,13 @@ try {
         $n = @{ 'm.csproj' = (& $project $f 'go.lib'); 'same.cs' = 's'; 'own.cs' = $goos }
         if ($goos -ne 'windows') { $n['m.csproj'] = $n['m.csproj'].Replace("</PropertyGroup>`n", "</PropertyGroup>`n  <!-- Same-package Go tests run in a separate assembly. -->`n  <ItemGroup>`n    <InternalsVisibleTo Include=`"m.tests`" />`n  </ItemGroup>`n`n") }
         if ($goos -ne 'linux') { $n['.editorconfig'] = "# go2cs`n`n$(& $section 'own.cs' $goos)`n$(& $section 'same.cs' $goos)" }
+        if ($goos -eq 'linux') { $n['only_tests/go2cs.ico'] = 'i' }
         if ($goos -eq 'windows') { $n['tool/tool.csproj'] = (& $project $f 'go.lib'); $n['tool/main.cs'] = 'm'; $n['tool/Properties/PublishProfiles/x.pubxml'] = 'x' }
         $n })
     Check 'a warning that is off in a file is off where the file went' ((& $textOf $joined '.editorconfig') -ceq "# go2cs`n`n$(& $section 'darwin/own.cs' 'darwin')`n[/same.cs]`n# CS0219: windows`ndotnet_diagnostic.CS0219.severity = none`n# CS0219: darwin`n`n$(& $section 'windows/own.cs' 'windows')") (& $textOf $joined '.editorconfig')
     $text = & $textOf $joined 'm.csproj'
     Check 'the internals are open to the tests on the systems that have some' (@([regex]::Matches($text, 'InternalsVisibleTo')).Count -eq 1 -and $text.Contains("<ItemGroup Condition=`"'`$(GoTargetOS)' == 'linux' or '`$(GoTargetOS)' == 'darwin'`">`n    <InternalsVisibleTo")) $text
+    Check 'the icon in a folder of tests, without a project, is left out' (-not @($joined.Files.Keys | Where-Object { $_ -like 'only_tests/*' }).Count) (@($joined.Files.Keys) -join ' ')
     Check 'the files beside a command of one system stay with it' ($joined.Files.Contains('tool/Properties/PublishProfiles/x.pubxml')) (@($joined.Files.Keys) -join ' ')
 
     Write-Host 'what is refused'

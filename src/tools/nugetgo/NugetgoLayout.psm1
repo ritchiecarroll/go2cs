@@ -203,6 +203,8 @@ function Join-NugetgoFlavorTrees {
     $result = [ordered]@{}; $keysOf = @{}; $projects = [ordered]@{}; $entries = [ordered]@{}
     foreach ($path in @($trees.Values | ForEach-Object { $_.Keys } | Sort-Object -Unique -CaseSensitive)) {
         $at = & $folderOf $path; $leaf = $path.Substring($path.LastIndexOf('/') + 1)
+        # go2cs puts its icons into the folder of a package that holds tests alone, and no project (xxhash's dynamic): nothing uses them.
+        if (-not $packages[$at] -and $leaf -cin 'go2cs.ico', 'go2cs.png') { continue }
         # A folder that is no package, a command's Properties/, belongs to the nearest one above it: where that is for some systems alone, so is this.
         $near = $at; while (-not $packages[$near] -and $near) { $near = & $folderOf $near }
         $all = if ($packages[$near]) { @($packages[$near]) } else { @($trees.Keys) }
