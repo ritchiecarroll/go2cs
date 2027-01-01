@@ -2707,8 +2707,9 @@ The lowest byte of the field is zero: 257 becomes 256, a `bool` becomes false, a
 `&lib.Counter{N: 1}`, for an element of a slice or a map, for a conversion from a type defined as `lib.Counter`, and where the empty struct stands in
 the middle, `struct{ A byte; noCopy; B byte }`, for `B`.
 
-It takes a struct with no pointer, string, slice, map, interface, channel or func in it. Right are a literal inside `lib`, a literal that leaves no
-field of the type unexported, an empty field with a name, `noCopy noCopy` or `_ struct{}`, and a store, `c.N = 1`.
+It takes a struct with no pointer, string, slice, map, interface, channel or func in it. Right are a literal inside `lib`, an embedded empty struct whose
+name is exported, an empty field with a name, `noCopy noCopy` or `_ struct{}`, and a store, `c.N = 1`. An unexported field with a name loses its
+neighbour too where its type is an empty struct that embeds another one.
 
 **Cause.** An empty struct has no bytes in Go and one byte in C#, and the converted struct places both at Go's offset. The constructor that the literal calls stored the
 empty struct after the field, over its first byte. No constructor stores one now.
@@ -2716,7 +2717,7 @@ empty struct after the field, over its first byte. No constructor stores one now
 **Fix.** Fixed on master after go2cs 1.26.12.3, in the packages: build `lib` again with them. Converted code need not be converted again.
 
 **Workaround.** Set the fields one by one, `var c lib.Counter; c.N = 1`, or make the value by a function of `lib`. If `lib` is yours, give the empty
-field a name.
+field a name, `noCopy noCopy`.
 <!-- 2027-01-01 (C4, claude/c4-fix-empty-struct-store-order; J667). Found while P5's eight cures were read. go1.26.12, linux/amd64: the program above with the
      published 1.26.12.2 and 1.26.12.3 prints 0; the store, the function of lib and the named field were run with 1.26.12.3. Of 160 structs of random
      layout 21 were wrong there and none is now. The cure: StructTypeTemplate stores no member of ReadOnlyZeroSizeMembers in a constructor. Rows
