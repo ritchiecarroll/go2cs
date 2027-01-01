@@ -551,6 +551,23 @@ func recordsRequireProductionAnchor(productionClassName, productionPackageName s
 	return false
 }
 
+// externalSuiteRecompiles reports whether the records of a suite whose tests are all in the external package need the
+// recompile model. In a module they need it only where they change a type of the package (recordsRequireProductionMutation),
+// as in a mixed suite: every other record is a class of the test assembly. The recompile model gives the suite a copy of the
+// package's types beside those that another package of its closure refers to (ginkgo's internal tests, CS0012), and it writes
+// such a class where a test does not see it (controller-runtime's pkg/controller and pgx's pgxpool, CS0246). A standard
+// library package, which has no module, keeps the model that its row was validated with.
+func externalSuiteRecompiles(production *packages.Package, handOwnHost bool) bool {
+	productionClassName := getSanitizedImport(production.Name + PackageSuffix)
+
+	if !recordsRequireProductionAnchor(productionClassName, production.Name, handOwnHost) {
+		return false
+	}
+
+	return production.Module == nil || recordsRequireProductionMutation(productionClassName, production.Name) ||
+		nominalConstraintsRequireProductionMutation()
+}
+
 // recordsRequireProductionMutation reports records that a white-box reference project cannot
 // relocate into its test-owned metadata anchor. Interface implementation records are relocatable:
 // qualified production structs are foreign to the test compilation, so go2cs-gen emits value or
@@ -1776,7 +1793,7 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 			}
 		} else if variant == external {
 			if model.referencesProduction() {
-				if model == testProjectReference && recordsRequireProductionAnchor(getSanitizedImport(production.Name+PackageSuffix), production.Name, options.testHandOwnHost) {
+				if model == testProjectReference && externalSuiteRecompiles(production, options.testHandOwnHost) {
 					return result, errProductionAnchoredRecords
 				}
 

@@ -840,6 +840,13 @@ A `-tests` model that recompiles the production `.cs` into the test assembly dup
 - **`whitebox-reference`** — a suite with an internal variant still references production, but emits the internal `_test.go` declarations into a separate friend-assembly bridge. This keeps the production assembly as the sole identity while preserving access to Go-unexported members.
 - **`recompile`** — the same-assembly shape, used only as the deterministic fallback when test-contributed metadata genuinely has to mutate a closed production type.
 
+The fallback gives the suite a copy of the package's types. Where another package of the tests' closure imports the package under test, the two
+meet: `ginkgo/v2`'s `internal_test` reads `internal.Labels` and `ginkgo.Labels`, an alias of it (CS0012). It also writes the class of a
+conversion into the production class, where a test file does not see it (controller-runtime's `pkg/controller`, pgx's `pgxpool`, CS0246). A
+module's black-box-only suite (`externalSuiteRecompiles`) therefore takes the fallback only where its records mutate a production type, by the
+predicate that the white-box model uses: the generator writes every other adapter into the test's own class. A standard library package keeps the
+model its row was validated with. Guard: `TestAnExternalSuiteOfAModuleRefersToItsPackage`.
+
 Both reference models bind the package under test as an ordinary imported package: exported aliases and implementation metadata load from the colocated `package_info.cs`, its types render package-qualified, and `isSameAssemblyPkg` is false. Their `package_test_info.cs` is a **test-class-only metadata anchor**; it never declares a local production partial.
 
 The white-box extension has five coupled parts:

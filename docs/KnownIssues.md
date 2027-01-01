@@ -15728,3 +15728,42 @@ it, as at the end of the text. The report shows for the other goroutines what th
 <!-- 2027-01-01 (P5), J665: two specs of ginkgo v2.32.1's internal tests (ProgressReport), linux/amd64. In 1.26.12.2 and earlier the line
      `[stack unavailable: ...]` under each header gave the same error. Row GoroutineDumpParses, `read`, which reads as ginkgo does.
      Cured on the branch claude/p5-ginkgo-v2-internal. -->
+
+## <a id="a-test-project-and-a-package-that-its-tests-import-can-disagree-about-a-type"></a>With go2cs 1.26.12.3 or earlier, a module's test project can fail to build where all its tests are in the package `x_test`
+
+**Symptom.** With `-tests`, the build of a module's test project stops. The tests are all in the package `x_test`, and they use a type of `x`, or
+a generic func type of a third package, as an interface. The errors are some of these:
+
+- CS0012, "The type 'Labels' is defined in an assembly that is not referenced", or CS0029 or CS1503 between two types of one name, where the
+  tests also import a package that imports `x` and hands one of its types on;
+- CS0246, "The type or namespace name 'Conn' could not be found", in a generated file, or for a name such as
+  `reconcile_TypedFuncᴠTypedReconciler<>` in the test file;
+- CS0103, "The name 'testing_TBᴠTestingT' does not exist in the current context";
+- CS1503 from a func type of `x` to an interface.
+
+```go
+package internal_test
+
+import (
+	"github.com/onsi/ginkgo/v2"          // type Labels = internal.Labels
+	"github.com/onsi/ginkgo/v2/internal"
+)
+
+var labels internal.Labels = ginkgo.Label("slow")
+```
+
+**Cause.** go2cs compiled the files of `x` into the test project a second time. So the test project had its own `Labels`, the package it imports
+refers to the one of `x`, and some of the generated classes were written where the tests do not see them.
+
+**Workaround.** Move one of the tests into the package `x` itself: a test project with such a file refers to the package and does not compile
+it again.
+
+**Fixed in the release after 1.26.12.3.** Convert the tests again with that release.
+<!-- 2027-01-01 (P5), J663, linux/amd64: ginkgo v2.32.1's internal (244 CS0012; with the cures of J663 to J665 the 346 specs that run pass, as in
+     Go), graphql-go v1.11.3 (230 CS0012), controller-runtime v0.24.1's pkg/controller (45 CS0246), pgx v5.14.1's pgxpool (18 CS0246) and
+     tracelog (66 CS0103, 1 CS1503).
+     externalSuiteRecompiles (src/go2cs/testConversion.go): a module's suite refers to the package wherever its records change none of its types.
+     TestAnExternalSuiteOfAModuleRefersToItsPackage. A standard library package keeps the model its row was validated with.
+     Not covered: a suite whose records do change a type of the package (a conversion between two struct types of which one is the package's)
+     is compiled with the package's files as before.
+     Cured on the branch claude/p5-ginkgo-v2-internal. -->
