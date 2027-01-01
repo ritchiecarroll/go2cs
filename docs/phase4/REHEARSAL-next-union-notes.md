@@ -551,3 +551,7 @@ BATTERY 2 RED, true: go-test-programs linux shard 2/3, fixedbugs/issue4252 (`typ
 ## 2027-01-01 20:55Z (clock about)
 COORD's answers: converter pieces to me by Sat 20:00Z. J632 sentence dropped (entry is complete). VERSION: release script, nobody touches it. NEWS + release page: P6, a docs piece for me by Sun 04:00Z. MINE in the candidate: Known issues "after 1.26.12.3" -> "fixed in 1.26.12.4", and the entries that move below the line (as at the last candidate).
 claude/c1-union-third: f3210a85b8 (texts about PublicMethods), then the seven Performance programs (script perfrows.sh CONVERTER, MW=tree). P5 cures issue4252.
+
+## 2027-01-01 21:13Z
+P5: issue4252 cured at claude/p5-own-type-over-interface 17dba46d21 (on 1b80e17967), NOT yet SEAT READY (gates about 2 h). Then P5's claude/p5-ginkgo-v2-internal (J664, J618 second half, J665, J663, J681). un17 so far: converter package, internal, GenTests green on e05d43f4b6.
+claude/c1-union-third tip 9ef2444640.
