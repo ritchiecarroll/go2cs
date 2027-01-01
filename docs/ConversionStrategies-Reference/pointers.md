@@ -207,8 +207,8 @@ chunk, not its length. Only the object count changes, never Go's semantics. (Gua
 `ElemBoxPersistTests`: identity across expressions and all three index overloads, the view cache hitting
 with zero bytes allocated, Go's aliasing and equality, the chunk cost, a type with no field view keeping
 fresh boxes, and a dropped backing being collected.)
-<!-- The table: src/core/golib/ж.ElemRefBox.cs:174 (`internal static ж<T> OfArrayElement(array<T> array, int index)`),
-     the chunk: src/core/golib/ж.ElemRefBox.cs:166 (`private const int ElementBoxChunk = 64;`), the first of the
+<!-- The table: src/core/golib/ж.ElemRefBox.cs:212 (`internal static ж<T> OfArrayElement(array<T> array, int index)`),
+     the chunk: src/core/golib/ж.ElemRefBox.cs:204 (`private const int ElementBoxChunk = 64;`), the first of the
      three Ꮡ(array<T>, …) overloads: src/core/golib/builtin.cs:2976 (`return ElemRefBox<T>.OfArrayElement(target, index);`).
      Commits 8a714cf6dd, edb753ebca, 29d469bc11. The slice<T> overloads keep a fresh box per expression. -->
 
@@ -975,7 +975,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2610-2618 -->
+<!-- source: src/core/unsafe/unsafe.cs:2729-2737 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -2138,7 +2138,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:847 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1234 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`, which is `PointerNumbers.FromNumber` for every T. <!-- src/core/unsafe/unsafe.cs:903 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1255 `return FromNumber(value, carried: null, bare: false);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -2185,7 +2185,10 @@ there by Go's offsets, however deep it lies. For `t.rows[1].a[2]`, `t.m[1][2]`, 
 defined type the rule is the same (`HeldArrays`). Places decide `==`, the key of a map, and what a moved pointer names:
 - `unsafe.Add(unsafe.Pointer(&t.arr[3]), 8)` is `unsafe.Pointer(&t.n)`, where n follows arr, and reads and writes t.n;
 - `*(*int)(unsafe.Add(unsafe.Pointer(&m[0][0]), i*8))` walks a `[3][4]int` through all of its rows;
-- `(*T)(unsafe.Pointer(&t.arr[0]))` is `t`, where arr is T's first field (`ж<T>.Around`).
+- `(*T)(unsafe.Pointer(&t.arr[0]))` is `t`, where arr is T's first field (`PointerNumbers.Around`).
+
+**An array of arrays over memory of another kind**, `(*[2][3]byte)(unsafe.Pointer(&flat))` with flat a `[6]byte`, or the field of a struct laid over
+a `[]uint64`, is an array of rows that lie in those bytes (`InlineRows.OverMemory`): a write through either is seen through the other.
 
 The record of a storage's place is kept with the storage's identity (`ManagedPointerTokens.PlaceOfStorage`) and holds the variable weakly. The first
 question about a place settles it. A pointer that was made through the array's field knows the variable; an element of a slice,
@@ -2203,7 +2206,8 @@ structs with arrays in them, in a variable that holds references, have places fo
 number as a number field's is.
 
 Guarded by the behavioral rows `FieldNumberPlaces` and `FieldNumberSyscalls` (linux: read, write, ioctl, clock_gettime, socket options,
-readv, writev, sendmsg, recvmsg, futex, a moved number, a pinned one) and by GolibTests' `FieldPlacesTests` and `HeldArraysTests`.
+readv, writev, sendmsg, recvmsg, futex, a moved number, a pinned one) and by GolibTests' `FieldPlacesTests`, `HeldArraysTests` and `OnePlaceTests`, and by the rows
+`ManyWaysToAnElement`, `InlineMatrixPlaces` and `MatrixInOtherMemory`.
 <!-- 2026-12-27 (P6, issue 72). golib: FieldPlaces.cs, FieldHold.cs, ж.cs's NumberIsItsPlace. 2026-12-28: HeldArrays.cs.
      2026-12-28 (P6, issues 72, 101 and 201): one rule for every array, in place of one for arrays of structs with arrays. Checked with
      C3's generated programs, 24 seeds of pointers into structs and arrays beside go run. -->
