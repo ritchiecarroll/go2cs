@@ -80,10 +80,10 @@ partial struct KeyB {
 }
 
 [global::go.golib.GoInlineLayout(Size = 6, Align = 1), StructLayout(LayoutKind.Explicit, Size = 6)] partial struct Grid23 {
-    [FieldOffset(0)] public array2<array3<byte>> K;
+    [FieldOffset(0)] [GoInlineArrayNamed<array<array<byte>>>] public array2<array3<byte>> K;
 }
 [global::go.golib.GoInlineLayout(Size = 8, Align = 1), StructLayout(LayoutKind.Explicit, Size = 8)] partial struct Grid24 {
-    [FieldOffset(0)] public array2<array4<byte>> K;
+    [FieldOffset(0)] [GoInlineArrayNamed<array<array<byte>>>] public array2<array4<byte>> K;
 }
 partial struct Grid32 {
     public array<array<byte>> K = new(3, () => new(2));

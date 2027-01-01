@@ -11,6 +11,7 @@ package main
 import (
 	"fmt"
 	"testing"
+	"unsafe"
 )
 
 type words []uint64
@@ -49,6 +50,12 @@ func besideElem(s []int) bool {
 	p := &elem
 	*p = 2
 	return &s[0] == &s[0] && &s[0] != &s[1] && elem == 2
+}
+
+// A struct laid over a slice's memory: its array's elements are the slice's.
+type frame struct {
+	head uint64
+	body [3]uint64
 }
 
 type empty struct{}
@@ -100,6 +107,13 @@ func main() {
 	fmt.Println("named slice:", &m[0] == &n[1], &n[0] == &base[0], alias(n, m), alias(n, make(words, 1)))
 	fmt.Println("overlaps   :", overlaps(base, base), overlaps(base[1:], base))
 	fmt.Println("elem name  :", besideElem(s))
+
+	// a struct laid over a slice
+	mem := make([]uint64, 8)
+	fr := (*frame)(unsafe.Pointer(&mem[2]))
+	body := &fr.body
+	rest := fr.body[1:]
+	fmt.Println("overlay    :", &fr.body[0] == &mem[3], &mem[4] == &fr.body[1], &body[2] == &mem[5], &rest[0] == &mem[4], &fr.body[0] == &mem[2])
 
 	// named array types, receiver fields and a parameter
 	var hv holder

@@ -5129,7 +5129,7 @@ v := reflect.ValueOf(x).Elem()
 fmt.Println(v.Field(1).Len())        // Go prints 4
 ```
 
-`v.Field(1)`, or the first use of it, panics with one of two texts:
+`v.Field(1)`, or the first use of it, panics with one of three texts:
 
 - `go2cs: reflect: the address of a [4][2]float64 held in its struct is not supported: its elements are arrays held there too`. This one
   comes for a `packet` in a variable of its own too, and from what uses `reflect`: `fmt.Printf("%+v", &p)`, `json.Marshal(&p)`,
@@ -5137,13 +5137,18 @@ fmt.Println(v.Field(1).Len())        // Go prints 4
 - `cannot read native memory as [?][?]float64: its CLR layout is not its Go layout`, where the program uses the field as a whole or takes an
   address in it (`m := x.Rows`, `&x.Rows[1]`), which the conversion names in the warning [`GO2CS2009`](DiagnosticCodes.md). In 1.26.12.2 the
   program goes on there while the memory is all zeros. With other bytes `Len()` is a wrong number, and the next use panics.
+- ``go2cs: this Native AOT program holds no compiled code for the types this operation needs: 'go.array`1[go.array`1[System.Double]]'``, in a
+  program published with Native AOT. There it comes for a `packet` passed by value too, `fmt.Println(*x)`.
 
 **Cause.** For the first text see [the entry above](#a-pointer-into-an-array-of-arrays-of-a-struct-panics). For the second, `reflect` reads
-the array in order to learn its lengths, and the bytes there are not a .NET array.
+the array in order to learn its lengths, and the bytes there are not a .NET array. For the third, golib makes the array's .NET type at run
+time, and a Native AOT program has code only for the types that its build saw.
 
-**Fix.** Use the `go.*` packages of a release after 1.26.12.3.
+**Fix.** Use the `go.*` packages of a release after 1.26.12.3. For the third text convert the package again too, with that release's `go2cs`. There
+`reflect.New(v.Field(1).Index(0).Type())` still panics with it where the field has three dimensions or more, `[4][3][2]float64`: use
+`reflect.New` with the field's own type.
 
-**Workaround.** For the first text, give `reflect` a struct type of its own, with the same fields, that no `unsafe` conversion names, and copy
+**Workaround.** For the first text and the third, give `reflect` a struct type of its own, with the same fields, that no `unsafe` conversion names, and copy
 the elements:
 
 ```go
@@ -5168,7 +5173,10 @@ For the second text, copy the struct, `y := *x`, and ask `reflect.ValueOf(&y)`. 
      run with the published 1.26.12.2 and with a19966cbf5. The wrong Len was 1074003968. The cure, the lengths from the type and not from the
      memory, is for the release after 1.26.12.3 (COORD).
      2027-01-01 (P1, one place with one name, step 1): cured. The sentences of this entry, run as the published 1.26.12.3 program with the new
-     golib, unsafe and reflect beside it, and converted again, equal go run. -->
+     golib, unsafe and reflect beside it, and converted again, equal go run.
+     The third text, 2027-01-01 (P6), linux-x64: a program of 9 reads by value and by pointer, all 9 panic with the published 1.26.12.3; after,
+     the row ReflectArrayOverSlice published the same way equals go run in 213 of 215 lines. The two are reflect.New of the type of an array
+     of arrays that is an element itself: the attribute names the field's type and not that of its elements. -->
 
 ## <a id="reflect-convert-of-a-pointer-to-a-defined-array-type-inside-a-struct-panics"></a>With go2cs 1.26.12.3 or earlier, `reflect.Value.Convert` of a pointer to an array inside a struct, from its defined type to the plain one, can panic
 
@@ -5438,6 +5446,82 @@ read the header of a local copy, `s := g`, before any header of `g` is read, or 
      docs/phase4/DESIGN-sqlite-ccgo-ts.md, section 11. A program of 38 lines at 73a99b3765, linux/amd64: a local, a field, package variables of
      every making, an element of an array, a slice and a pointer in one, another package's, kept numbers, stores. Guards: row HeaderReadBack,
      GolibTests StringHeaderNumberTests. -->
+
+## <a id="an-array-pointer-moved-inside-a-struct-over-a-slices-memory-panics"></a>With go2cs 1.26.12.3 or earlier, an array pointer that `unsafe.Add` computes inside a struct read from a slice's memory panics
+
+**Symptom.** With `type Shelf struct { N int64; W [2]int64 }` and `h := (*Shelf)(unsafe.Pointer(&b[0]))`, `b` a `[]byte` or a slice of numbers, the
+conversion
+
+```go
+q := (*[2]int64)(unsafe.Add(unsafe.Pointer(h), 8)) // h.W
+```
+
+panics with `cannot view native memory as array<Int64>: the address has no managed element storage behind it`. So does
+`(*[2]int64)(unsafe.Pointer(uintptr(unsafe.Pointer(h)) + 8))`, an array of another element type there, and an array inside an element of a struct's
+array. With `h := new(Shelf)`, or `h` over an array, `(*Shelf)(unsafe.Pointer(&a))`, it works.
+
+**Fix.** Use the `go.*` packages of a release after 1.26.12.3.
+
+**Workaround.** Take the elements as a slice, `unsafe.Slice((*int64)(unsafe.Add(unsafe.Pointer(h), 8)), 2)`, or start from the slice itself,
+`(*[2]int64)(unsafe.Pointer(&b[8]))`. Both read and write `h.W`.
+<!-- 2027-01-01 (P6), linux/amd64, 1.26.12.2 and the published 1.26.12.3 beside go1.26.12: a []byte, a []int64 and a []uint64 under the
+     struct, four conversions each, all 12 panic; the same over a *[12]int64 and new(Shelf) is right. The workarounds ran with 1.26.12.3 over the same memories.
+     Cured by one place with one name, step 1 (P1). Guard: behavioral ReflectArrayOverSlice, moved. -->
+
+## <a id="reflects-pointer-to-an-array-in-an-element-is-unequal-to-the-one-from-unsafe-add"></a>With go2cs 1.26.12.3 or earlier, a pointer that `reflect` gives to an array in an element of a struct's array is unequal to the one from `unsafe.Add`
+
+**Symptom.** With `type Cell struct { ID int64; V [2]int64 }`, `type Shelf struct { N int64; Cells [3]Cell }` and an `h` of type `*Shelf`:
+
+```go
+at := unsafe.Add(unsafe.Pointer(h), 40) // h.Cells[1].V
+p := reflect.ValueOf(h).Elem().Field(1).Index(1).Field(1).Addr().Interface().(*[2]int64)
+fmt.Println(at == unsafe.Pointer(p)) // Go prints true
+```
+
+Here it prints `false`, and a `map[unsafe.Pointer]T` finds no entry for one that was stored under the other, **with no message**. The numbers of the
+two are equal. From then on `at` is also unequal to `unsafe.Pointer((*[2]int64)(at))` and to the address of the array's first element. It takes a
+struct that the program also converts whole through `unsafe`, such as `(*Shelf)(unsafe.Pointer(&b[0]))`, and an array whose address the program
+does not take itself.
+
+**Fix.** Use the `go.*` packages of a release after 1.26.12.3.
+
+**Workaround.** Compare the numbers, `uintptr(at) == uintptr(unsafe.Pointer(p))`, while both pointers are in use, or the typed pointers,
+`p == (*[2]int64)(at)`.
+<!-- 2027-01-01 (P6), linux/amd64, 1.26.12.2 and the published 1.26.12.3 beside go1.26.12. Found while curing a loss that P3's programs XR32 and XR36
+     showed on an unreleased tip. A generated program of 12,908 answers, 19 places of a struct in seven memories, 14 pointers to each: 3,604 are not
+     Go's with 1.26.12.3, 1,963 of them in silence. Cured by one place with one name, step 1 (P1): 231 are left, every one a refusal by name of
+     unsafe.Slice over a number, and none that was right is lost. Guards: rows ManyWaysToAnInlineArray, and ReflectArrayOverSlice, places. -->
+
+## <a id="an-element-of-a-struct-over-a-slices-memory-is-unequal-to-the-slices"></a>With go2cs 1.26.12.3 or earlier, `&p[1] == &b[2]` is false where `p` points to an array of a struct laid over the slice `b`
+
+**Symptom.** A program lays a struct over the elements of a slice, and compares the address of an element of the struct's array, through a pointer
+to the array or a slice of it, with the address of the slice's element that lies there:
+
+```go
+type frame struct {
+	Head uint64
+	Body [3]uint64
+}
+
+b := make([]uint64, 8)
+x := (*frame)(unsafe.Pointer(&b[0]))
+p := &x.Body
+fmt.Println(&p[1] == &b[2])          // Go: true, go2cs: false
+fmt.Println(&x.Body[1:][0] == &b[2]) // Go: true, go2cs: false
+```
+
+It is `false` here, **with no message**, where both sides of `==` or `!=` are written as the address of an element. `&x.Body[1] == &b[2]` is right,
+and so are reads, stores, map keys, `any` and `unsafe.Pointer`.
+
+**Cause.** Two such addresses are compared without making a pointer of either. The struct's element is known by its address and the slice's by its
+array and index, and the comparison did not ask whether that is one place.
+
+**Fix.** Use the `go.*` packages of a release after 1.26.12.3.
+
+**Workaround.** Keep one of the two in a variable first, `q := &b[2]`, and compare with that: `&p[1] == q`.
+<!-- 2027-01-01 (P6), linux/amd64, the published 1.26.12.3 beside go1.26.12. Found with a generated program of 12,908 answers. golib's
+     ElementAddress<T>: a native element never met a managed one. Guards: row ElementAddressCompare (overlay), GolibTests
+     ElementAddressCompareTests. The example, &x.Body[1] and the variable: run with 1.26.12.3. -->
 
 ## <a id="reflect-newat-with-an-array-type-over-a-slices-element-reads-zeros"></a>With go2cs 1.26.12.3 or earlier, `reflect.NewAt` with an array type over a slice's elements reads zeros or panics
 

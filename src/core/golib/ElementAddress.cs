@@ -8,6 +8,7 @@
 
 using System;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace go;
 
@@ -26,7 +27,8 @@ namespace go;
 /// <para>
 /// It answers exactly what <see cref="ElemRefBox{T}"/>'s <c>Equals</c> answers, in the same order: every
 /// zerobase element is one address; a NATIVE element is its address; a managed element is its canonical
-/// (backing, absolute index) pair. The one difference is stated: <c>Ꮡ</c> mints a <see cref="NativeBox{T}"/> for a
+/// (backing, absolute index) pair; and a native element is a managed one where the memory was cut over its array
+/// (<c>&amp;x.C[1] == &amp;b[2]</c>, x a struct laid over b). The one difference is stated: <c>Ꮡ</c> mints a <see cref="NativeBox{T}"/> for a
 /// native SLICE element, which compares false against an element box over the same address taken through a
 /// native array view, where two <see cref="ElementAddress{T}"/> values over one address compare true, which is
 /// Go's answer.
@@ -59,6 +61,9 @@ namespace go;
     internal static ElementAddress<T> Native(nuint address) => new(null, (nint)address);
 
     internal static ElementAddress<T> Managed(object storage, nint index) => new(storage, index);
+
+    /// <summary>The element <paramref name="pointer"/> is to: an element box, or the pointer to memory where the element is a window on it.</summary>
+    internal static ElementAddress<T> OfPointer(ж<T> pointer) => pointer is ElemRefBox<T> element ? element.Identity() : Native(pointer.NativeIdentity);
 
     /// <summary>The element <paramref name="index"/> of <paramref name="target"/>, index already checked.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -97,16 +102,35 @@ namespace go;
         if ((GoZeroSizeFacts<T>.IsZeroSize && ReferenceEquals(backing, GoZeroSizeFacts<T>.Storage)) || ReferenceEquals(backing, GoZeroCapacitySlot<T>.Backing))
             return Zerobase;
 
+        // A row of an array of arrays that its struct holds inline is where it lies, whichever window on it is asked.
+        if (ж<T>.IsArrayPointee && golib.GoArrayShape<T>.Of?.PointerToMemory(ref backing[absoluteIndex]) is { NativeIdentity: var address and not 0 })
+            return Native(address);
+
         return new ElementAddress<T>(backing, absoluteIndex);
     }
 
     /// <inheritdoc/>
-    public bool Equals(ElementAddress<T> other) => ReferenceEquals(m_storage, other.m_storage) && m_index == other.m_index;
+    public bool Equals(ElementAddress<T> other) => ReferenceEquals(m_storage, other.m_storage)
+        ? m_index == other.m_index
+        : (m_storage is null || other.m_storage is null) && equalsNative(other);
+
+    // One of the two is native. Its memory may have been cut over the other's array, and holds that array still as long as it is
+    // used, so the two are one element where the addresses are the same. An array that nothing holds is at no such address.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private bool equalsNative(ElementAddress<T> other)
+    {
+        (object? storage, nint index, nint address) = m_storage is null ? (other.m_storage, other.m_index, m_index) : (m_storage, m_index, other.m_index);
+
+        return storage is T[] backing && (nuint)index < (nuint)backing.Length &&
+               Unsafe.AreSame(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(backing), index), ref Unsafe.AddByteOffset(ref Unsafe.NullRef<T>(), address));
+    }
 
     /// <inheritdoc/>
     public override bool Equals(object? obj) => obj is ElementAddress<T> other && Equals(other);
 
     /// <inheritdoc/>
+    // Two managed elements, or two native ones, that are equal hash alike. A native one that is a managed one does not: no
+    // table is keyed on this type.
     public override int GetHashCode() => HashCode.Combine(m_storage is null ? 0 : RuntimeHelpers.GetHashCode(m_storage), m_index);
 
     public static bool operator ==(ElementAddress<T> left, ElementAddress<T> right) => left.Equals(right);

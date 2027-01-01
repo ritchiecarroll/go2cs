@@ -317,6 +317,7 @@ public static partial class GoReflect
         {
             IsInlineArray = InlineArrayLength(type) > 0;
             InlineArrayName = IsInlineArray ? path[^1].GetCustomAttribute<GoInlineArrayNamedAttribute>(false) : null;
+            InlineArrayName?.RegisterOps();
             IsAlignmentCarrier = alignmentCarrier;
             IsTwin = twin;
             Name = name;
@@ -356,8 +357,8 @@ public static partial class GoReflect
 
             if (IsInlineArray && current is not null)
             {
-                object copy = InlineArrayDoorOf(this).CopyOf(current);
-                return InlineArrayName is null ? copy : InlineArrayName.ValueOf(copy);
+                GoInlineArrayDoor door = InlineArrayDoorOf(this);
+                return InlineArrayName is null ? door.CopyOf(current) : door.CopyAs(InlineArrayName.Shape, current);
             }
 
             // A twin's C# field holds the cell; the Go field is the generic struct it stores.
@@ -652,8 +653,8 @@ public static partial class GoReflect
         if (!field.IsInlineArray)
             return box;
 
-        object pointer = InlineArrayDoorOf(field).PointerTo(box);
-        return field.InlineArrayName is null ? pointer : field.InlineArrayName.PointerTo(pointer);
+        GoInlineArrayDoor door = InlineArrayDoorOf(field);
+        return field.InlineArrayName is null ? door.PointerTo(box) : field.InlineArrayName.PointerTo(door, box);
     }
 
     // Whether FieldAliasBox answers: not for an array of arrays held inline (GoInlineArrayDoor.PointerTo), nor for a field that a

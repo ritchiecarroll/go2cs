@@ -78,6 +78,10 @@ internal static class NativeDerivation
     // loop serves a chain no mint makes now (one built link by link).
     internal static object? Kept(object? root)
     {
+        // The pointer to an array of arrays held inline is made of windows on its rows: the field it is to knows the place.
+        if (root is IArrayPointer { RowsIn: { } rows })
+            root = rows;
+
         if (root is INativeRooted { NativeRetainedInItsPlace: { } source })
         {
             while (source is INativeRooted { NativeRetainedInItsPlace: { } next })
@@ -179,6 +183,11 @@ internal static class NativeDerivation
 
         return null;
     }
+
+    // The length of an array of `asked` elements of `size` bytes at `address`, where an array of `own` lies that was cut over
+    // `kept`: in a Go value it ends where the value does. It stands here and not on the box, so that it is compiled once.
+    internal static nint LengthHeld(object? kept, nuint address, nint own, nint asked, int size) =>
+        asked > own && HeldSource(kept) is { } origin && origin.TryHeldExtent(out _, out nuint end) ? Math.Clamp((nint)((end - address) / (nuint)size), own, asked) : asked;
 
     // THE ORDER TOKEN OF A DERIVED BOX (2026-11-14), read by unsafe.Pointer's equality and hash and by nothing else.
     //

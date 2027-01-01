@@ -609,7 +609,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             return ElementAddress<Telem>.OfArray(storage, index);
         }
 
-        return ((ElemRefBox<Telem>)at<Telem>(index)).Identity();
+        return ElementAddress<Telem>.OfPointer(at<Telem>(index));
     }
 
     /// <inheritdoc cref="Ꮡelem{Telem}(nint)"/>
@@ -628,7 +628,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             return ElementAddress<Telem>.OfArray(storage, (nint)index);
         }
 
-        return ((ElemRefBox<Telem>)at<Telem>(index)).Identity();
+        return ElementAddress<Telem>.OfPointer(at<Telem>(index));
     }
 
     public ж<TElem> at<TElem>(FieldRefFunc<T, array<TElem>> fieldRefFunc, int index) => of(fieldRefFunc).at<TElem>(index);

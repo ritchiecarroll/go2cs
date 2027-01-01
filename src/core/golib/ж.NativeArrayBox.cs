@@ -255,6 +255,20 @@ internal sealed class NativeArrayBox<T> : ж<array<T>>, IGoReflectBox, INativeRo
     internal nint Length => m_length;
 
     /// <summary>
+    /// The pointer to <paramref name="length"/> elements where this block starts: Go's <c>(*[2]int32)(p)</c>, p reflect's pointer to
+    /// a <c>[8]int32</c> held inline in a struct. In a Go value it ends where the value does.
+    /// </summary>
+    internal ж<array<T>> OfLength(nint length)
+    {
+        if (length == m_length || IsNilPointer)
+            return this;
+
+        object? kept = NativeSliceAnchors<T>.OfAnchor(m_anchor);
+
+        return Over(m_nativeAddr, NativeDerivation.LengthHeld(kept, m_nativeAddr, m_length, length, Unsafe.SizeOf<T>()), kept);
+    }
+
+    /// <summary>
     /// Whether the block has more elements than one span can hold: Go's <c>*[0xFFFFFFFFFFFF]byte</c> over a mapped file,
     /// whose length is a bound and not the size of the mapping. An element box's index is an Int32, so <c>&amp;p[i]</c> is
     /// taken through <see cref="WideElement"/>.

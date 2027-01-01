@@ -645,6 +645,7 @@
     <Project Path="tests/Behavioral/LocalGenericTypeIdentity/LocalGenericTypeIdentity.csproj" />
     <Project Path="tests/Behavioral/LocalTypeLift/LocalTypeLift.csproj" />
     <Project Path="tests/Behavioral/MakeFuncGoroutine/MakeFuncGoroutine.csproj" />
+    <Project Path="tests/Behavioral/ManyWaysToAnInlineArray/ManyWaysToAnInlineArray.csproj" />
     <Project Path="tests/Behavioral/MapTypeHashFunc/MapTypeHashFunc.csproj" />
     <Project Path="tests/Behavioral/MathExpBits/MathExpBits.csproj" />
     <Project Path="tests/Behavioral/MathFusedBits/MathFusedBits.csproj" />
