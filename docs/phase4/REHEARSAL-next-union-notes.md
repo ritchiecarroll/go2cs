@@ -508,3 +508,7 @@ NOT: 635f542e94, 0cf0371216, 56047fc288.
 
 ## 2027-01-01 16:53Z
 claude/c1-union-second f4bb1fcc2d: goldens of eight programs and docs lines done, repoguard green. Running un9.sh (libraries linux+windows, 75 rows; log un9.log); then start un10.sh by hand (converter package, internal, GenTests, GolibTests, std conversion; log un10.log).
+
+## 2027-01-01 18:02Z
+COORD's small ones on claude/c1-union-second-small (tree c1-union): .editorconfig of NilInterfaceMethodValue/bind, P4 fd2b604a98 (pick), P1 6a230e19a1, P1 56047fc288 (J644), docs lines. C4 043836af9a (J667) only when hosted runs 53176193840 and 53176196646 are green (waiting, task bsltl1oxd). un9 green (75 rows, libs), un10 runs on f4bb1fcc2d in c1-reh. Then: GolibTests RuntimeMetricsHeapTests + row ZeroSizeEmbedOfOtherPackage + GenTests ZeroSize on the new tip, push to claude/c1-next-union, mail COORD the tip.
+Coming after the battery: P5 fb86db5983, R 23e5731b15 (J626), G J658 J662, H J628.
