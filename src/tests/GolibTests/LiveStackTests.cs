@@ -94,7 +94,7 @@ namespace GolibTests
         public void ThisDotNetHasWhatReadingTheTopNeeds() =>
             Assert.IsNull(runtime_package.GoCallersTopOfStackMissing(),
                 $".NET {Environment.Version} lacks a member that src/core/runtime/livestack_impl.cs reads the top of the stack through: " +
-                $"{runtime_package.GoCallersTopOfStackMissing()}. runtime.Callers still answers right, by taking the whole stack each time.");
+                $"{runtime_package.GoCallersTopOfStackMissing()} runtime.Callers still answers right, by taking the whole stack each time.");
 
         [TestMethod]
         public void TheTopHasTheFramesOfTheWhole()
