@@ -1,0 +1,11 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/pkg/">
+    <Project Path="field/filippo.io.edwards25519.field.csproj" />
+    <Project Path="filippo.io.edwards25519.csproj" DefaultStartup="true" />
+  </Folder>
+</Solution>

@@ -1,0 +1,14 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="github.com.go-sql-driver.mysql.csproj" DefaultStartup="true" />
+  </Folder>
+  <Folder Name="/pkg/">
+    <Project Path="../../../../pkg/filippo.io/edwards25519/field/filippo.io.edwards25519.field.csproj" />
+    <Project Path="../../../../pkg/filippo.io/edwards25519/filippo.io.edwards25519.csproj" />
+  </Folder>
+</Solution>
