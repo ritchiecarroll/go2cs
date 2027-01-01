@@ -505,3 +505,6 @@ UNION bd9762f346 = 71fc23d905 + G 45cbc49eb0. NOT yet (COORD): P2 0cf0371216, P5
 ## 2027-01-01 17:50Z
 SECOND ROUND (COORD): branch claude/c1-union-second fb8f084987 = union bd9762f346 + P4's five (merge of ec0611c9f1, cherry-picks of 92736060ff 5ee693a50e 8e33653afb) + P1 f7f8685153 (J573) + P5 d41a468801. Running: un8.sh (all rows, converter h/go2cs-un8, tree c1-reh). Then: goldens, recite, docsamples (-base fb8f084987 -target HEAD after the commit), internal tests, libraries linux+windows, GolibTests, GenTests, caller rows, std conversion; P1's and P5's docs sentence on top of their branches (mail expected); then push claude/c1-next-union and mail COORD the tip with what ran.
 NOT: 635f542e94, 0cf0371216, 56047fc288.
+
+## 2027-01-01 18:45Z
+claude/c1-union-second f4bb1fcc2d: goldens of eight programs and docs lines done, repoguard green. Running un9.sh (libraries linux+windows, 75 rows; log un9.log); then start un10.sh by hand (converter package, internal, GenTests, GolibTests, std conversion; log un10.log).
