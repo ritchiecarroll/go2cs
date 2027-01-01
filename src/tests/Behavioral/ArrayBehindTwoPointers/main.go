@@ -47,7 +47,11 @@ func of[T any](p unsafe.Pointer) *[2]T { return *(**[2]T)(p) }
 
 func word(p unsafe.Pointer) unsafe.Pointer { return p }
 
-func up(n uintptr) unsafe.Pointer { return unsafe.Pointer(&n) }
+// up is kept from being read as the address of its argument, which parameter.go is about.
+func up(n uintptr) unsafe.Pointer {
+	p := unsafe.Pointer(&n)
+	return p
+}
 
 var mem uintptr
 
@@ -154,4 +158,5 @@ func main() {
 		return fmt.Sprint((**(**[4]int)(unsafe.Add(base, 8)))[1], *(**[4]int)(unsafe.Add(base, 8)) == ps[1])
 	})
 	try("bytes", func() any { return fmt.Sprint(b[67], b[204], b[512], b[700+2]) })
+	parameter()
 }

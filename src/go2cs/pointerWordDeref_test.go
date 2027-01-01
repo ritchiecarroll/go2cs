@@ -36,6 +36,14 @@ type held struct {
 	n    int32
 }
 
+func up(n uintptr) unsafe.Pointer { return unsafe.Pointer(&n) }
+
+func upPointer(p unsafe.Pointer) unsafe.Pointer { return (unsafe.Pointer(&p)) }
+
+func other(n uintptr) unsafe.Pointer { return unsafe.Pointer(&word) }
+
+var word uintptr
+
 func main() {}
 
 `
@@ -53,6 +61,11 @@ func main() {}
 		{`func f(w unsafe.Pointer) *[2]rec { return *(**[2]rec)(w) }`, `func f(w unsafe.Pointer) *[2]rec { return (*[2]rec)(*(*unsafe.Pointer)(w)) }`},
 		{`func f(w unsafe.Pointer) uint8 { return (**(**held)(w)).name[1] }`, `func f(w unsafe.Pointer) uint8 { return (*(*held)(*(*unsafe.Pointer)(w))).name[1] }`},
 		{`func f(p unsafe.Pointer) { (*(**rec)(unsafe.Pointer(&p))).name = "a" }`, `func f(p unsafe.Pointer) { ((*rec)(p)).name = "a" }`},
+		{`func f(bp uintptr) int32 { return **(**int32)(up(bp + 8)) }`, `func f(bp uintptr) int32 { return *(*int32)(unsafe.Pointer(bp + 8)) }`},
+		{`func f(bp uintptr) { **(**int32)(up(bp)) += 2 }`, `func f(bp uintptr) { *(*int32)(unsafe.Pointer(bp)) += 2 }`},
+		{`func f(bp uintptr) *rec { return *(**rec)((up)(bp)) }`, `func f(bp uintptr) *rec { return (*rec)(unsafe.Pointer(bp)) }`},
+		{`func f(bp uintptr) uint8 { return (**(**held)(up(bp))).name[1] }`, `func f(bp uintptr) uint8 { return (*(*held)(unsafe.Pointer(bp))).name[1] }`},
+		{`func f(p unsafe.Pointer) string { return **(**string)(upPointer(p)) }`, `func f(p unsafe.Pointer) string { return *(*string)(p) }`},
 	}
 
 	emission := func(text string) string {
@@ -69,6 +82,8 @@ func main() {}
 	for text, want := range map[string]string{
 		`func f(w unsafe.Pointer, q *[4]int) { *(**[4]int)(w) = q }`:     "array<nint>",
 		`func f(w unsafe.Pointer) string { return (**(**rec)(w)).name }`: "To<\u0436<rec>>(w)",
+		`func f() int32 { return **(**int32)(up(0)) }`:                   "To<\u0436<int32>>(up(0))",
+		`func f(n uintptr) int32 { return **(**int32)(other(n)) }`:       "To<\u0436<int32>>(other(n))",
 	} {
 		if text := emission(text); !strings.Contains(text, want) || strings.Contains(text, "LoadWord") {
 			t.Errorf("want %s and no load of a word:\n%s", want, text)

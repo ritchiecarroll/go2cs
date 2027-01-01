@@ -49,7 +49,8 @@ internal static @unsafe.Pointer word(@unsafe.Pointer p) { return p; }
 internal static @unsafe.Pointer up(uintptr nʗp) {
     ref var n = ref heap(nʗp, out var Ꮡn);
 
-    return @unsafe.Pointer.FromBox(Ꮡn);
+    @unsafe.Pointer p = @unsafe.Pointer.FromBox(Ꮡn);
+    return p;
 }
 
 internal static uintptr mem;
@@ -213,6 +214,7 @@ internal static void main() {
     });
     var bʗ1 = b;
     @try("bytes", [GoFunc("main.func30")] () => fmt.Sprint(bʗ1[67], bʗ1[204], bʗ1[512], bʗ1[700 + 2]));
+    parameter();
 }
 
 } // end main_package

@@ -51,9 +51,10 @@ using static go.main_package;
 // <InlineArrays>
 [assembly: go.golib.GoInlineArrayAnonymous("b01c1a52238a60b9")]
 [assembly: go.golib.GoInlineArrayAnonymous("e341d68d617dffe9")]
-[assembly: go.golib.GoInlineArrayKeys(4, "c61b947698ed5e4d")]
+[assembly: go.golib.GoInlineArrayKeys(5, "78878011274c81d1")]
 [assembly: go.golib.GoInlineArrayType("Named")]
 [assembly: go.golib.GoInlineArrayType("Ts")]
+[assembly: go.golib.GoInlineArrayType("rec")]
 // </InlineArrays>
 
 // <ImplicitConversions>
@@ -63,6 +64,8 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(Held))]
 [assembly: GoFieldAccess(typeof(Named))]
+[assembly: GoFieldAccess(typeof(holder))]
+[assembly: GoFieldAccess(typeof(rec))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -72,7 +75,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACxclJSgyIKCgqaC1IKCgpSCgoCAkoCAkoCAkoKAgJKAgICSgoKClICAkoKCgpSUgICAkoCAkoCAkoCAkoCAkoCAkoKClIKCgpSAgJKCgoKUgoSWgoKCgsSCgoKUgoKCgrSCgpSA0oaCkoKCtIKClIKCgpQ=", "55-59:1;70-70:1;71-71:2;72-72:3;73-73:4;74-74:5;75-75:6;76-80:7;81-81:8;82-88:9;89-89:10;90-90:11;91-91:12;92-92:13;93-93:14;94-94:15;95-98:16;99-103:17;104-104:18;105-109:19;110-114:20;117-121:21;122-126:22;128-132:23;133-136:24;137-137:25;138-140:26;142-146:27;147-150:28;151-155:29;156-156:30", "", "", "", "58:39,59:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACxclJaigsqCgoKmgtSCgoKUgoKAgJKAgJKAgJKCgICSgICAkoKCgpSAgJKCgoKUlICAgJKAgJKAgJKAgJKAgJKAgJKCgpSCgoKUgICSgoKClIKEloKCgoLEgoKClIKCgoK0goKUgNKGgpKCgrSCgpSCgoKUkg==", "59-63:1;74-74:1;75-75:2;76-76:3;77-77:4;78-78:5;79-79:6;80-84:7;85-85:8;86-92:9;93-93:10;94-94:11;95-95:12;96-96:13;97-97:14;98-98:15;99-102:16;103-107:17;108-108:18;109-113:19;114-118:20;121-125:21;126-130:22;132-136:23;137-140:24;141-141:25;142-144:26;146-150:27;151-154:28;155-159:29;160-160:30", "", "", "", "59:39,60:9")]
+[assembly: GoPositionMap("parameter.go", "parameter.cs", "ABUuoKSgyICA5IKCgpSCgoKCgICSgoKCgoKCgoKCgoKCgoKCgoKSgpKSgoKC", "38-38:1;39-39:2;40-40:3;44-44:4;48-48:5;51-51:6;52-52:7;53-53:8;55-55:9;58-58:10;60-60:11;61-61:12;64-64:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -89,7 +93,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct holder {}
     [GoLocalName("h")] internal partial struct main_h {}
+    internal partial struct parameter_type {}
+    internal partial struct rec {}
     public partial struct Arr {}
     [GoBoxViews] [GoValueClone("a")] public partial struct Held {}
     public partial struct Named {}
