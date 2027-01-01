@@ -59,8 +59,8 @@ internal static class HeldArrays
     // it, also where an element of a slice of it asks next, which knows the storage alone.
     internal static void Settle(object array)
     {
-        if (array is IArrayPointer pointer && pointer.ArrayStorage is { } storage && pointer.PlaceInVariable(storage) != 0)
-            ManagedPointerTokens.PlaceOfStorage(storage, array);
+        if (array is IArrayPointer pointer && pointer.ArrayStorage is { } storage && pointer.PlaceInVariable(storage) is var place and not 0)
+            ManagedPointerTokens.PlaceOfStorage(storage, array, place);
     }
 
     // The variable or the element that a pointer's number counts from.

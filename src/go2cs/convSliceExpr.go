@@ -22,6 +22,11 @@ import (
 )
 
 func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
+	// An array of a struct the package finds from a pointer to an element, sliced through its own pointer (heldArraySlices.go).
+	if heldArraySlices[sliceExpr] != nil {
+		return v.heldArraySlice(sliceExpr)
+	}
+
 	if sliceExpr.High != nil {
 		v.markBoundedArrayView(sliceExpr.X)
 	}
@@ -245,6 +250,11 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 		}
 	}
 
+	return v.sliceOf(ident, sliceExpr)
+}
+
+// sliceOf renders the bounds of a slice expression on ident, the converted operand.
+func (v *Visitor) sliceOf(ident string, sliceExpr *ast.SliceExpr) string {
 	// sliceExpr[:] => sliceExpr[..]
 	if sliceExpr.Low == nil && sliceExpr.High == nil && !sliceExpr.Slice3 {
 		return ident + "[..]"

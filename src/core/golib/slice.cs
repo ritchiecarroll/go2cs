@@ -2431,6 +2431,15 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
         return array.Slice2(low, high);
     }
 
+    // `pointer`, to an array in a struct, as the operand of a slice the program finds the struct from:
+    //      s := t.arr[:]; u := (*T)(unsafe.Pointer(&s[0]))  => s = Ꮡt.of(T.Ꮡarr).inPlace().slice()
+    // The array's storage is told where in the variable it is (HeldArrays), which an element of the slice cannot tell it.
+    public static ж<T> inPlace<T>(this ж<T> pointer)
+    {
+        HeldArrays.Settle(pointer);
+        return pointer;
+    }
+
     // Go's slice of a POINTER-TO-ARRAY, `p[low:high:max]` with p a `*[N]T`, which Go dereferences for
     // the expression: the converter emits these for an anonymous array's box (`p.slice(…)`), every
     // form a call. A box over NATIVE memory answers its element window (TryGetNativeArrayView) and is

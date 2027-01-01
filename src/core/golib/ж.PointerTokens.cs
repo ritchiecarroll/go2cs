@@ -452,13 +452,17 @@ namespace go;
     /// </summary>
     internal static nuint PlaceOfStorage(object storage, object? array)
     {
-        IdentityCell cell = s_identities.GetValue(storage, static _ => new IdentityCell(NextIdentity()));
-        nuint place = Volatile.Read(ref cell.Place);
-
-        if (place != 0 && array is null)
+        if (array is null && KnownPlaceOfStorage(storage) is var place and not 0)
             return place;
 
-        nuint known = storage is Array elements ? HeldArrays.PlaceIn(array, elements) : 0;
+        return PlaceOfStorage(storage, array, storage is Array elements ? HeldArrays.PlaceIn(array, elements) : 0);
+    }
+
+    // The same, where the place `array` has in the variable is known, or 0.
+    internal static nuint PlaceOfStorage(object storage, object? array, nuint known)
+    {
+        IdentityCell cell = s_identities.GetValue(storage, static _ => new IdentityCell(NextIdentity()));
+        nuint place = Volatile.Read(ref cell.Place);
 
         if (place != 0 && (known == 0 || known == Volatile.Read(ref cell.HolderPlace)))
             return place;

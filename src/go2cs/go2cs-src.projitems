@@ -575,6 +575,8 @@
     <None Include="$(MSBuildThisFileDirectory)hostLaunchLoadTime_test.go" />
     <None Include="$(MSBuildThisFileDirectory)headerStore.go" />
     <None Include="$(MSBuildThisFileDirectory)headerStore_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)heldArraySlices.go" />
+    <None Include="$(MSBuildThisFileDirectory)heldArraySlices_test.go" />
     <None Include="$(MSBuildThisFileDirectory)headerValueStore.go" />
     <None Include="$(MSBuildThisFileDirectory)headerValueStore_test.go" />
     <None Include="$(MSBuildThisFileDirectory)hoistedLiteralOperations.go" />

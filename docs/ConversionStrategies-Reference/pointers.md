@@ -2207,6 +2207,13 @@ has named it. Until then a move out of the array panics by name, and two moved e
 ([Known issues](../KnownIssues.md#a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it)). The numbers are
 at no distance from the variable's.
 
+**A slice of an array from which the program finds the struct** tells golib where the array is. For `s := t.arr[:]` and
+`(*T)(unsafe.Pointer(&s[0]))`, which is `t`, the slice is emitted as the slice of the field's pointer, `t.Ꮡarr.inPlace().slice()`, in place of
+`t.arr[..]`: in Go `t.arr[:]` is `(&t.arr)[:]`, and that pointer knows the variable. `sliceHeldArraysThroughTheirPointers`
+(`heldArraySlices.go`) does so where the package, or one it imports, converts an `unsafe.Pointer` to a pointer to the struct or to one that
+holds it, from an element of such an array or from a pointer of unknown type; also for `p[:]`, p a pointer to an array of the field's type.
+Every other slice stays as it was, since the record costs about 70 ns for a slice. (Guarded by the behavioral `StructFromFieldSlice`.)
+
 **The exception is the number of an array whose elements have an address.** `uintptr(unsafe.Pointer(&t.buf[1]))` with buf a `[64]byte`
 is where the byte lies in memory and not a place, because a program may leave the number in memory that the kernel or C reads. So the
 number of such an array is not the struct's plus the offset

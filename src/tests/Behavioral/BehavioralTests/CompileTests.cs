@@ -4747,6 +4747,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckStructFieldNamedOther() => CheckTarget("StructFieldNamedOther");
 
     [TestMethod]
+    public void CheckStructFromFieldSlice() => CheckTarget("StructFromFieldSlice");
+
+    [TestMethod]
     public void CheckStructFromFirstElement() => CheckTarget("StructFromFirstElement");
 
     [TestMethod]

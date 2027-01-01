@@ -519,6 +519,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticInlineArrayMixedPair, err)
 		}
 
+		// A struct found through a slice of an array in it (heldArraySlices.go): after the inline arrays, which need nothing of it.
+		sliceHeldArraysThroughTheirPointers(pkg)
+
 		// A WARNING, never a refusal: a type argument that meets its constraint only as a closed pair (closedCarrier.go).
 		warnClosedCarrierTypeArguments(pkg)
 

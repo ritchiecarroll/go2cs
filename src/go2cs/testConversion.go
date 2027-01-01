@@ -3569,6 +3569,8 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		packageInlineArrayRecords = inlineArrayStampRecords(admission, inlineArrayMode(pkg.Types.Path(), pkg.Dir, stampedOptions(options, pkg.Types.Path(), stamp.mode, stamp.seeds)))
 	}
 
+	sliceHeldArraysThroughTheirPointers(pkg)
+
 	// After the inline arrays, as in processConversion: a method that slices an array its receiver holds inline takes the box,
 	// and asked before, the suite named x/sys/unix's FdSet.Zero as a method over a ref (CS1929).
 	collectCaptureModeMethods(pkg)

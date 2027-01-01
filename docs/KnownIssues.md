@@ -668,9 +668,10 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
 It is the same for a pointer moved back to before the array's first element.
 
 **A struct found through a slice of its first field.** For `type T struct { arr [4]int; n int }` and `s := t.arr[:]`,
-`(*T)(unsafe.Pointer(&s[0]))` is `t` in Go, and so is the one from `unsafe.SliceData(s)`. Here it is unequal to `t`, in silence, and its `n`
-panics as above; in 1.26.12.3 and earlier `n` reads a wrong value in silence, and a store to it is lost. `p.arr[1]` is right, with `p` the
-pointer.
+`(*T)(unsafe.Pointer(&s[0]))` is `t` in Go, and so is the one from `unsafe.SliceData(s)`. After 1.26.12.3 it is so here too where the package
+that slices the array, or one that it imports, directly or not, makes the conversion to `*T`. Where only some other package makes it,
+the pointer is unequal to `t`, in silence, and its `n` panics as above. In 1.26.12.3 and earlier it is so everywhere, or `n` reads a
+wrong value in silence, and a store to it is lost. `p.arr[1]` is right, with `p` the pointer.
 
 **One case stays silent**, in a struct that also holds a string, a pointer or another reference, or whose arrays the conversion leaves
 apart with warning `GO2CS2009`: a struct found by rounding a number down from a byte of its own array field. For
@@ -721,7 +722,9 @@ Tracked in [#101](https://github.com/ritchiecarroll/go2cs/issues/101).
      and 10, and those are what the entry names here and the numbers of issue 72. Random struct layouts, 391,000 answers: no pointer
      made through the variable differs. Behavioral row FieldNumberPlaces, GolibTests HeldArraysTests.
      2027-01-01 (P2, J636): the slice of the first field. The slice knows the array's storage and not the struct. GolibTests'
-     StructFromFirstElementTests pins the panic. -->
+     StructFromFirstElementTests pins the panic for a slice that golib is told nothing of. The same day: the converter tells it, where
+     the struct is found from such a pointer (heldArraySlices.go). Not for every array: a slice then costs 70 ns in place of 2, and
+     1 to 2 us for the first of each variable (Release, linux/amd64, a box under load). Behavioral row StructFromFieldSlice. -->
 
 ## <a id="a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it"></a>A pointer moved out of an array through a slice of it can be unequal to the pointer of what lies beside it
 

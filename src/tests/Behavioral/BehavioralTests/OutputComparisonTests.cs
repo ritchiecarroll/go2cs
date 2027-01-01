@@ -4679,6 +4679,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckStructFieldNamedOther() => CheckTarget("StructFieldNamedOther");
 
     [TestMethod]
+    public void CheckStructFromFieldSlice() => CheckTarget("StructFromFieldSlice");
+
+    [TestMethod]
     public void CheckStructFromFirstElement() => CheckTarget("StructFromFirstElement");
 
     [TestMethod]

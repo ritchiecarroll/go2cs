@@ -2400,6 +2400,8 @@
     <Project Path="tests/Behavioral/StructConversionCopy/StructConversionCopy.csproj" />
     <Project Path="tests/Behavioral/StructConversionCopy/lib/StructConversionCopy.lib.csproj" />
     <Project Path="tests/Behavioral/StructConversionCopy/other/StructConversionCopy.other.csproj" />
+    <Project Path="tests/Behavioral/StructFromFieldSlice/StructFromFieldSlice.csproj" />
+    <Project Path="tests/Behavioral/StructFromFieldSlice/nodes/StructFromFieldSlice.nodes.csproj" />
     <Project Path="tests/Behavioral/StructFromFirstElement/StructFromFirstElement.csproj" />
     <Project Path="tests/Behavioral/StructLoadCycleGeneric/StructLoadCycleGeneric.csproj" />
     <Project Path="tests/Behavioral/StructLoadCycleGeneric/lib/StructLoadCycleGeneric.lib.csproj" />
