@@ -721,6 +721,9 @@ func TestTestsRecurseRootsTheImportOfAPackageNamedUnlikeItsDirectory(t *testing.
 // or a module whose host begins `go.`, as go.opentelemetry.io reaches grpc's internal/stats tests). A production
 // using written `go.<path>` then bound its `go` to that one (CS0234). The using escapes the root, `global::go.`, which
 // binds the same in the production assembly. Package c is the control: nothing its tests reach is under go.go.
+//
+// Package f's tests import a package below the one that f imports, as controller-runtime's pkg/controller does with
+// pkg/manager/signals. `b` is a namespace in that test assembly, so the alias is renamed in the production file (CS0576).
 func TestTestsRecurseEscapesTheRootAProductionFileSharesWithItsTests(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test: builds the converter and converts a module with its tests")
@@ -733,7 +736,9 @@ func TestTestsRecurseEscapesTheRootAProductionFileSharesWithItsTests(t *testing.
 	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/rooted\n\ngo 1.23\n")
 	writeModuleFile(t, filepath.Join(moduleDir, "b", "b.go"), "package b\n\nfunc B() int { return 2 }\n")
 
-	for _, pkg := range []string{"a", "c"} {
+	writeModuleFile(t, filepath.Join(moduleDir, "b", "sig", "sig.go"), "package sig\n\nfunc Four() int { return 4 }\n")
+
+	for _, pkg := range []string{"a", "c", "f"} {
 		writeModuleFile(t, filepath.Join(moduleDir, pkg, pkg+".go"),
 			"package "+pkg+"\n\nimport \"example.test/rooted/b\"\n\nfunc Twice() int { return 2 * b.B() }\n")
 	}
@@ -742,6 +747,9 @@ func TestTestsRecurseEscapesTheRootAProductionFileSharesWithItsTests(t *testing.
 		"func TestTwice(t *testing.T) {\n\tif Twice() != 4 || token.ADD.String() != \"+\" {\n\t\tt.Fatal(Twice())\n\t}\n}\n")
 	writeModuleFile(t, filepath.Join(moduleDir, "c", "c_test.go"), "package c\n\nimport \"testing\"\n\n"+
 		"func TestTwice(t *testing.T) {\n\tif Twice() != 4 {\n\t\tt.Fatal(Twice())\n\t}\n}\n")
+
+	writeModuleFile(t, filepath.Join(moduleDir, "f", "f_test.go"), "package f_test\n\nimport (\n\t\"testing\"\n\n\t\"example.test/rooted/b/sig\"\n\t\"example.test/rooted/f\"\n)\n\n"+
+		"func TestTwice(t *testing.T) {\n\tif f.Twice() != sig.Four() {\n\t\tt.Fatal(f.Twice())\n\t}\n}\n")
 
 	// Packages d and e/d both publish an alias `d.D`, so the external test constructs the alias's target by its full
 	// name, and that name is rooted the same way.
@@ -765,7 +773,7 @@ func TestTestsRecurseEscapesTheRootAProductionFileSharesWithItsTests(t *testing.
 		t.Errorf("d_test.cs: want %s\n%s", want, emitted)
 	}
 
-	for pkg, want := range map[string]string{"a": "using b = global::go.example.test.rooted.b_package;", "c": "using b = go.example.test.rooted.b_package;"} {
+	for pkg, want := range map[string]string{"a": "using b = global::go.example.test.rooted.b_package;", "c": "using b = go.example.test.rooted.b_package;", "f": "using Δb = go.example.test.rooted.b_package;"} {
 		if emitted := readGenerated(t, filepath.Join(outRoot, "src", "example.test", "rooted", pkg, pkg+".cs")); !strings.Contains(emitted, want) {
 			t.Errorf("%s.cs: want %s\n%s", pkg, want, emitted)
 		}

@@ -5609,6 +5609,23 @@ field through a `*TreeNode`. A program that is not a test is not affected.
      [GoFieldAccess] named the alias, which is a `global using` and no member of the class.
      TestFieldAccessRecordOfATestPackagesAliasNamesTheStruct. Cured on the branch claude/p5-loud-on-both. -->
 
+## <a id="the-test-project-of-a-package-whose-tests-import-below-its-own-import-can-fail-to-build"></a>With go2cs 1.26.12.3 or earlier, the test project of a package whose tests import a package below one of its imports can fail to build
+
+**Symptom.** With `-recurse -tests`, the build of a test project stops with CS0576, "Namespace 'go.sigs.k8s.io.controller_runtime.pkg' contains a
+definition conflicting with alias 'manager'". The package imports `pkg/manager`, and only its tests reach `pkg/manager/signals`, as in
+`sigs.k8s.io/controller-runtime/pkg/controller`. The package itself builds, and most test projects do, since they refer to the package and do not
+compile its files again.
+
+**Cause.** A package below `manager` makes `manager` a namespace in C#, and an alias of that name is an error beside it. go2cs renames the alias
+then, to `Δmanager`. It wrote the package's own files without a look at what the tests import.
+
+**Workaround.** Give the import a name in the package's file: `import mgr "sigs.k8s.io/controller-runtime/pkg/manager"`.
+
+**Fixed in the release after 1.26.12.3.** Convert the tests again with that release.
+<!-- 2027-01-01 (P5), J655: controller-runtime v0.24.1 pkg/controller, linux/amd64, with the candidate of 1.26.12.3. The production conversion of
+     `-recurse -tests` computes its renames over the union with the test half (computeImportAliasRenames, includeSiblingClosure).
+     TestTestsRecurseEscapesTheRootAProductionFileSharesWithItsTests, package f. Cured on the branch claude/p5-loud-on-both. -->
+
 ## <a id="a-switch-case-made-of-another-packages-untyped-constant-can-fail-to-build"></a>With go2cs 1.26.12.3 or earlier, a `switch` case made of another package's untyped constant can fail to build
 
 **Symptom.** The build stops with CS9135, "A constant value of type 'ushort' is expected". Every case of a `switch` is a constant, and one
