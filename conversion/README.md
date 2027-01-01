@@ -81,6 +81,8 @@ A rebuild of the same Go version adds a fourth, revision part: `2.0.7.N`, where 
 
 ## Differences and limits
 
+- A build of the C# source in the conversion repository warns twice, `CS8714`, in the code that go2cs generates. It is
+  about the nullability of a type parameter. The program is the same with it, and the NuGet package gives no warning.
 - The C# API is the Go API. Methods are extension methods: the package brings the `using` for its own, and the methods
   of another package need the `using` of its namespace. A pointer is `ж<T>`, and `.Value` reads through it. A Go
   string is `@string`. A Go error is a result, not an exception, so check it.
@@ -133,7 +135,7 @@ pins the go2cs standard-library release the package was built against; without i
 
 ### How it was made
 
-Converted with `go2cs -recurse=nuget -platforms linux/amd64` at go2cs commit `cf3e8194e1`, against the `go.*` packages
+Converted with `go2cs -recurse=nuget -platforms linux/amd64` at go2cs commit `e1ec41c243`, against the `go.*` packages
 of release 1.26.12.3. Built and packed with the .NET SDK 10.0.405. The module's Go tests were converted and compared
 at the same commit: `github.com/hashicorp/golang-lru/v2` 19 matched, 0 disclosed;
 `github.com/hashicorp/golang-lru/v2/expirable` 11 matched, 0 disclosed; `github.com/hashicorp/golang-lru/v2/simplelru`
