@@ -11,7 +11,7 @@ partial class main_package {
 
 internal static map<@string, ж<keys.Key>> names = new map<@string, ж<keys.Key>>{};
 
-internal static (@string, nint, keys.Count) opened(Func<ж<keys.Key>, @string> named, params variadic<keys.Count> countsʗp) {
+internal static partial (@string, nint, keys.Count) opened(Func<ж<keys.Key>, @string> named, params variadic<keys.Count> countsʗp) {
     var counts = countsʗp.sslice();
 
     var k = NewKey("reached");

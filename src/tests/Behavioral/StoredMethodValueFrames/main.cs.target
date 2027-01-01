@@ -262,10 +262,6 @@ internal static partial void main() {
     fmt.Print((@string)@out);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object entryˢ = (@string)"entry"u8;
-private static readonly object warmˢ = (@string)"warm"u8;
-
 internal static partial void forms() {
     var t = Ꮡ(new T());
     fmt.Println("variable");
@@ -350,11 +346,11 @@ internal static partial void forms() {
     fmt.Println("a writer that counts frames");
     var recvʗ5 = (Ꮡ(new T()));
     Actionꓸꓸꓸ<@string, nint> w1 = [GoWrapper("(*T).Line-fm")] (@string p1, params ꓸꓸꓸnint p2) => recvʗ5.Line(p1, p2);
-    Δlog.New(new writerжWriter(Ꮡ(new writer(w1))), "", 0).Print(entryˢ);
+    Δlog.New(new writerжWriter(Ꮡ(new writer(w1))), "", 0).Print((@string)"entry");
     for (nint iΔ1 = 0; iΔ1 < 200; iΔ1++) {
-        Δlog.New(new writerжWriter(Ꮡ(new writer(quiet.Line))), "", 0).Print(warmˢ);
+        Δlog.New(new writerжWriter(Ꮡ(new writer(quiet.Line))), "", 0).Print((@string)"warm");
     }
-    Δlog.New(new writerжWriter(Ꮡ(new writer(w1))), "", 0).Print(entryˢ);
+    Δlog.New(new writerжWriter(Ꮡ(new writer(w1))), "", 0).Print((@string)"entry");
     fmt.Println("names");
     foreach (var (_, x) in range(slice<any>([(f).OrTypedNilFunc(), (Actionꓸꓸꓸ<nint>)((v).OrTypedNilFunc()), (n).OrTypedNilFunc(), (r).OrTypedNilFunc(), (d).OrTypedNilFunc(), (wf).OrTypedNilFunc(), (vf).OrTypedNilFunc(), (ifn).OrTypedNilFunc(), (of).OrTypedNilFunc(), (oi).OrTypedNilFunc(), (pf).OrTypedNilFunc(), (gs).OrTypedNilFunc(), (gg).OrTypedNilFunc()]))) {
         fmt.Println("  ", name(x));
