@@ -12848,6 +12848,14 @@ func runCommandWithTimeoutEnv(timeout time.Duration, workingDir string, options 
 	// the starting value is pinned, which is what TestHost.Run was already trying to do.
 	cmd.Env = append(cmd.Env, "TZ=UTC")
 
+	// PWD names the directory the child starts in, as os/exec sets it for a command that is given no environment. Behind a
+	// symbolic link the go command otherwise finds the real directory, and no file of an -overlay, which has the names the
+	// package was loaded by, is one it builds: Go's side of a -portable-files comparison then ran the assembly, and said
+	// nothing. Windows has no such variable. The converted host sets its own once it stands in its sandbox.
+	if dir, err := filepath.Abs(workingDir); err == nil && runtime.GOOS != "windows" {
+		cmd.Env = append(cmd.Env, "PWD="+dir)
+	}
+
 	// The child is spawned into its OWN killable unit — a process group on unix, a job object on
 	// Windows — so the deadline kill below can name that unit instead of the single process. What
 	// it fixes: the converted host RE-EXECS ITSELF for the subprocess-style rows Go's suites carry,
