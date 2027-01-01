@@ -9,7 +9,7 @@
 
 Final (the owner's word, January 1):
 
-    After 8 years of nights and weekends, my project converts Go to C# you can read, checked by Go's own tests
+    After 8 years of effort, a tool to convert Go to C# you can read, checked by Go's own tests
 
 Others:
 
@@ -29,7 +29,7 @@ If you only develop in Go and never have a need for .NET, go2cs provides you not
 
 You can try it out in the go2cs playground: https://play.go2cs.net
 
-I started this nights-and-weekends project in 2018 with the belief that Go's simplicity could be brought to .NET. The converter took two tries. I wasn't as familiar with Go when I started this project, so my first converter attempt was in C# using ANTLR grammar. This got surprisingly far, but grammar only knows what Go looks like, and a faithful conversion needs to know what the code means. So in January of 2025 I started over and started writing the converter in Go using `go/ast` and `go/types`. Turns out nobody understands Go quite like Go does. Writing the converter in Go made all the difference, but the scale of this effort can't be overstated. Hundreds of Go standard library packages had to be converted, along with their tests.
+I started this nights-and-weekends project in 2018 with the belief that Go's simplicity could be brought to .NET. The converter took two tries. I wasn't as familiar with Go when I started this project, so my first converter attempt was in C# using ANTLR grammar. This got surprisingly far, but grammar only knows what Go looks like, and a faithful conversion needs to know what the code means. So in January of 2025 I started over and began writing the converter in Go using `go/ast` and `go/types`. Turns out nobody understands Go quite like Go does. Writing the converter in Go made all the difference, but the scale of this effort can't be overstated. Hundreds of Go standard library packages had to be converted, along with their tests.
 
 Today, all [239 standard library packages that can be tested](https://go2cs.net/ValidatedTestPackages.html) match `go test` in C#: about 80,000 test results, compared one by one on Windows, Linux and macOS, minus a few hundred exceptions that are listed by name and reason. There are also more than 1,800 small Go programs, behavioral tests, that check the language itself, construct by construct. In June 2026 I started using [Claude to assist on the project](https://go2cs.net/AIAssistance.html), which changed the pace of development -- but, even with Claude now writing most of the code, this was no weekend project. It took directing multiple agents running 24x7 another half year before things took shape and really started working well.
 
@@ -51,15 +51,15 @@ A few things that might surprise a Go developer:
 * Deadlock a program on its channels and C# tells you so: `fatal error: all goroutines are asleep - deadlock!`
 * Maps and plain recursive calls often run faster than in Go. "Busy Map" and "Recursive Fibonacci" in the go2cs playground show it.
 * One of those two SQLites went from C to Go to C#, and needs no C compiler.
-* Much of cgo comes along too: calls into C libraries, C code in the package's own files, structs, and callbacks from C into Go. That's how the go-sqlite3 driver above runs SQLite's own C code. Not there yet are unions, C++ files, and callbacks on a thread that C started.
+* Much of cgo works: calls into C libraries, C code in the package's own files, structs, and callbacks from C into Go. Not working yet: unions, C++ files, and callbacks on a thread that C started.
 
-[Not everything converts yet](https://go2cs.net/Limitations.html), so if you try it on something of yours, I’d love to [hear about anything that breaks](https://github.com/ritchiecarroll/go2cs/issues). With the .NET 10 SDK installed:
+[Not everything converts yet](https://go2cs.net/Limitations.html), so if you try it on something of yours, I’d love to [hear about anything that breaks](https://github.com/ritchiecarroll/go2cs/issues). 
+
+With the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) installed:
 
     dotnet tool install -g go2cs
 
-Thanks!
-
-Ritchie
+Let me know how it goes.
 
 ---
 
