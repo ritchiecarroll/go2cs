@@ -140,6 +140,8 @@ internal static partial void main() {
     fmt.Println(new @file(size: 21).Size());
     fmt.Println(new Δextension(n: 5).n, pass<nint>(42));
     fmt.Println((Δclosed)6, new Δunion(a: 3, b: 4).a + new Δunion(a: 3, b: 4).b, keep((@string)"s"));
+
+    composedNames();
 }
 
 } // end main_package

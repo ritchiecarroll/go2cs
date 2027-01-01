@@ -149,4 +149,6 @@ func main() {
 	fmt.Println(file{size: 21}.Size())
 	fmt.Println(extension{n: 5}.n, pass(42))
 	fmt.Println(closed(6), union{a: 3, b: 4}.a+union{a: 3, b: 4}.b, keep("s"))
+
+	composedNames()
 }

@@ -9120,6 +9120,38 @@ Fixed in go2cs 1.26.12.3, in the converter: convert the module again.
 <!-- 2026-12-27 (C4, claude/c4-fix-names-of-golib; issue 123): row PredeclaredTypeNames; ten random programs with their types
      renamed to predeclared names, none of which built before. -->
 
+## <a id="three-uses-of-a-type-named-by-a-csharp-keyword-do-not-build"></a>With go2cs 1.26.12.3 or earlier, three uses of a type named by a C# keyword do not build
+
+**Symptom.** A type has a name that is a keyword in C# and not in Go, such as `object`, `static`, `do` or `params`, and the C# build
+stops. It takes one of these:
+
+- an interface of such a name is the constraint of a type parameter, and go2cs passes the methods in a hidden parameter:
+  `type object[T any] interface{ *T; Set(string) }` with `func build[T any, P object[T]](s string) T` (`CS1001`, `CS1003`);
+- an empty struct of such a name is embedded beside another field, `struct{ static; n int32 }`, and a method with a pointer receiver
+  is called on that field, `x.static.Size()`, or the field gets a value, `x.static = static{}` (`CS0192`, `CS0191`). The same holds for a
+  field `params` of an empty struct type;
+- a function calls a promoted method on a struct of such a name and has a variable of the same name further down:
+
+  ```go
+  type do struct{ base }
+
+  func main() {
+  	d := &do{}
+  	fmt.Println(d.Inc()) // base's method
+  	do := 2              // CS0841, two lines up
+  	fmt.Println(do)
+  }
+  ```
+
+**Cause.** C# writes such a name with an `@` in front. The converter put it into the middle of a longer name, or looked for the
+name with the `@` where the list has Go's names.
+
+**Workaround.** Give the type, or the variable, another name.
+**Fix.** Convert the program again with a go2cs after 1.26.12.3.
+<!-- 2026-12-29 (P5, J608), found by giving 78 behavioral tests C# keywords as names. Old: the same with the converter of 1.26.12.2. Cures in
+     shapeWitness.go (shapeWitnessNamePart), zeroSizeFieldLayout.go (zeroSizeFieldStoreTarget) and convUnaryExpr.go
+     (boxAccessorType); row KeywordNamedTypes, composed.go. -->
+
 ## <a id="generic-element-named-like-a-net-generic-type"></a>With go2cs 1.26.12.2 or earlier, a generic element named like a .NET generic type is ambiguous
 
 **Symptom.** A test project fails to build with CS0104 (an ambiguous reference) when an internal `_test.go` file
