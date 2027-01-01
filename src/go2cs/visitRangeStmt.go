@@ -511,18 +511,33 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 	// strongly-typed `.Clone()` when it is copied into the variable. A channel range is
 	// excluded: the SEND site clones (see visitSendStmt), and a buffered element is received
 	// exactly once, so the received struct copy is already unaliased.
+	//
+	// What is copied has the type the range gives. An existing variable can have another: an interface
+	// takes the element itself (`for _, x = range grids`, x an any), and then held the slice's own array.
 	arrayCloneArm := isSlice || isArray || isMap
-	keyIsArrayValue := arrayCloneArm && rangeStmt.Key != nil && keyExpr != "_" && typeMayNeedValueClone(v.getExprType(rangeStmt.Key)) && !v.genericBindUnobservable(rangeStmt.Key, rangeStmt.Body.Lbrace)
-	valIsArrayValue := arrayCloneArm && rangeStmt.Value != nil && len(valExpr) > 0 && valExpr != "_" && typeMayNeedValueClone(v.getExprType(rangeStmt.Value)) && !v.genericBindUnobservable(rangeStmt.Value, rangeStmt.Body.Lbrace)
+	rangedValueType := func(goExpr ast.Expr) types.Type {
+		declared := v.getExprType(goExpr)
+
+		if isIface, _ := isInterface(declared); isIface && !typeIsTypeParam(declared) && rangeStmt.Tok == token.ASSIGN {
+			if source := rangedType(rangeStmt, goExpr, v.info.TypeOf(rangeStmt.X)); source != nil {
+				return source
+			}
+		}
+
+		return declared
+	}
+
+	keyIsArrayValue := arrayCloneArm && rangeStmt.Key != nil && keyExpr != "_" && typeMayNeedValueClone(rangedValueType(rangeStmt.Key)) && !v.genericBindUnobservable(rangeStmt.Key, rangeStmt.Body.Lbrace)
+	valIsArrayValue := arrayCloneArm && rangeStmt.Value != nil && len(valExpr) > 0 && valExpr != "_" && typeMayNeedValueClone(rangedValueType(rangeStmt.Value)) && !v.genericBindUnobservable(rangeStmt.Value, rangeStmt.Body.Lbrace)
 
 	keyCloneSuffix, valCloneSuffix := "", ""
 
 	if keyIsArrayValue {
-		keyCloneSuffix = valueCloneSuffix(v.getExprType(rangeStmt.Key))
+		keyCloneSuffix = valueCloneSuffix(rangedValueType(rangeStmt.Key))
 	}
 
 	if valIsArrayValue {
-		valCloneSuffix = valueCloneSuffix(v.getExprType(rangeStmt.Value))
+		valCloneSuffix = valueCloneSuffix(rangedValueType(rangeStmt.Value))
 	}
 
 	// Go evaluates the range EXPRESSION once before the loop, so ranging an array VALUE iterates a

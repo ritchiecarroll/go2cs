@@ -38,8 +38,11 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<board, measured>]
+[assembly: GoImplement<grid, measured>]
 [assembly: GoImplement<number, measured>]
 [assembly: GoImplement<pair, ofKeys_T>]
+[assembly: GoImplement<table, measured>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -53,7 +56,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABUggoKigpSo0sSU0rSUwrSU0rSUwqTkyLSUwoCAkICCkILUooK0lKKCgsSUwpKigrioorSUwrSmooKilILKgoKCkoKCgoKClIKCgoKC", "60-61:1;78-84:1", "", "154=Invoke/1/1/6")]
+[assembly: GoPositionMap("copies.go", "copies.cs", "AA8YoKKgoqD2goKClIKCgoKClIKCtLS0tLS0tNiIgrS0tLTIgoKygriCgoKCgpaCgsSC")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABUggoKigpSo0sSU0rSUwrSU0rSUwqTkyLSUwoCAkICCkILUooK0lKKCgsSUwpKigrioorSUwrSmooKilILKgoKCkoKCgoKClIKCgoKClA==", "60-61:1;78-84:1", "", "154=Invoke/1/1/6")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,11 +75,15 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface measured {}
     internal partial interface ofKeys_T {}
+    [GoValueClone("cells")] internal partial struct board {}
     internal partial struct cell {}
+    internal partial struct copies_held {}
+    internal partial struct grid {}
     internal partial struct number {}
     internal partial struct numbers {}
     internal partial struct ofField_held {}
     internal partial struct pair {}
+    [GoValueClone("top")] internal partial struct table {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -38,7 +38,7 @@ internal static (nint k, measured v) ofSlice<T, TΔmeasured>(slice<T> s)
 
     foreach (var (iᴛ1, vᴛ1) in range(s)) {
         kΔ1 = iᴛ1;
-        vΔ1 = ((any)(vᴛ1).OrTypedNilOf())?._<measured>();
+        vΔ1 = ((any)(vᴛ1.ΔCopy()).OrTypedNilOf())?._<measured>();
 
     }
     return (kΔ1, vΔ1);
@@ -50,7 +50,7 @@ internal static measured /*v*/ ofArray<T>(/*[3]*/ array<T> s)
     s = s.Clone();
 
     foreach (var (_, vᴛ1) in range(s.ΔRangeSnapshot())) {
-        vΔ1 = vᴛ1;
+        vΔ1 = vᴛ1.ΔCopy();
 
     }
     return vΔ1;
@@ -61,7 +61,7 @@ internal static measured /*v*/ ofArrayPointer<T>(ref array<T> s)
     measured vΔ1 = default;
 
     foreach (var (_, vᴛ1) in range(s)) {
-        vΔ1 = vᴛ1;
+        vΔ1 = vᴛ1.ΔCopy();
 
     }
     return vΔ1;
@@ -73,7 +73,7 @@ internal static measured /*v*/ ofCore<S, T, TΔmeasured>(S s)
     measured vΔ1 = default;
 
     foreach (var (_, vᴛ1) in range(s)) {
-        vΔ1 = ((any)(vᴛ1).OrTypedNilOf())?._<measured>();
+        vΔ1 = ((any)(vᴛ1.ΔCopy()).OrTypedNilOf())?._<measured>();
 
     }
     return vΔ1;
@@ -99,7 +99,7 @@ internal static measured /*k*/ ofKeys<T>(map<T, bool> m)
     measured kΔ1 = default;
 
     foreach (var (kᴛ1, _) in m) {
-        kΔ1 = kᴛ1;
+        kΔ1 = kᴛ1.ΔCopy();
 
     }
     return kΔ1;
@@ -129,7 +129,7 @@ internal static measured ofField<T>(slice<T> s)
 {
     ofField_held held = default;
     foreach (var (_, vᴛ1) in range(s)) {
-        held.last = vᴛ1;
+        held.last = vᴛ1.ΔCopy();
 
     }
     return held.last;
@@ -140,7 +140,7 @@ internal static slice<measured> ofElement<T>(slice<T> s)
     var @out = new slice<measured>(len(s));
     nint i = 0;
     foreach (var (iᴛ1, vᴛ1) in range(s)) {
-        @out[len(s) - 1 - i] = vᴛ1;
+        @out[len(s) - 1 - i] = vᴛ1.ΔCopy();
         i = iᴛ1;
 
     }
@@ -154,7 +154,7 @@ internal static partial measured /*v*/ inClosure<T>(slice<T> s)
     var sʗ1 = s;
     func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("inClosure[...].func1")] () => {
         foreach (var (_, vᴛ1) in range(sʗ1)) {
-            v = vᴛ1;
+            v = vᴛ1.ΔCopy();
 
             if (v.M() > 3) {
                 break;
@@ -168,7 +168,7 @@ internal static any /*v*/ ofAny<T>(slice<T> s) {
     any vΔ1 = default;
 
     foreach (var (_, vᴛ1) in range(s)) {
-        vΔ1 = (vᴛ1).OrTypedNilOf();
+        vΔ1 = (vᴛ1.ΔCopy()).OrTypedNilOf();
 
     }
     return vΔ1;
@@ -179,7 +179,7 @@ internal static any /*v*/ ofCoreAny<S, T>(S s)
     any vΔ1 = default;
 
     foreach (var (_, vᴛ1) in range(s)) {
-        vΔ1 = (vᴛ1).OrTypedNilOf();
+        vΔ1 = (vᴛ1.ΔCopy()).OrTypedNilOf();
 
     }
     return vΔ1;
@@ -218,6 +218,8 @@ internal static partial void main() {
     fmt.Println("nil", ofAny(slice<ж<cell>>([default])) == nil, ofCoreAny<slice<ж<cell>>, ж<cell>>(slice<ж<cell>>([default])) == nil, ofCore<slice<ж<cell>>, ж<cell>, cellжmeasuredΔshape>(slice<ж<cell>>([default])) == nil);
     var (_, i) = ofSlice<measured, measuredΔshapeOf<measured>>(slice<measured>([((number)1), default]));
     fmt.Println("interface", i == nil);
+
+    copies();
 }
 
 } // end main_package

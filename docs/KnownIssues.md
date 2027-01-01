@@ -5964,6 +5964,31 @@ first and assign that: `at, ok := points["a"]`, then `p = at`.
 <!-- 2026-12-28 (P5, J565), found by random programs of types with no name in two packages. go1.26.12, linux/amd64. The cure is
      ready for the release after 1.26.12.3. -->
 
+## <a id="an-array-that-a-range-stores-in-an-interface-variable-follows-the-slice"></a>With go2cs 1.26.12.3 or earlier, an array that a range stores in an interface variable changes with the slice
+
+**Symptom.** The value in the variable changes after the loop, and nothing is said. It needs a range with `=`, not `:=`, a variable of an interface
+type, and an element that is an array or a struct with an array in it:
+
+```go
+grids := [][2]int{{1, 2}}
+var x any
+for _, x = range grids {
+}
+grids[0][0] = 9
+fmt.Println(x) // Go prints [1 2], the converted program [9 2]
+```
+
+The same for an array and a map, its keys included, for the elements of a type parameter, and where the range assigns to a field, `for _, s.x = range`,
+or to an element of a slice or a map. Writing the element inside the loop shows in the variable too. A channel and an iterator are right.
+
+**Cause.** In C# an array value shares its elements when it is copied, so go2cs writes a copy where Go makes one. At a range it asked the type of the
+variable, and an interface does not show that it receives an array.
+
+**Workaround.** Give the element a variable of its own: `for _, e := range grids { x = e }`.
+<!-- 2027-01-01 (G, J662), found by a program written for the entry below. The program above prints [9 2] with the published 1.26.12.3,
+     windows/amd64. The workaround was run with it for a slice of arrays, of structs, a map and a type parameter. The cure:
+     src/go2cs/visitRangeStmt.go, rangedValueType. Guard: behavioral row RangeIntoInterface, copies.go. -->
+
 ## <a id="a-range-over-type-parameter-elements-into-an-interface-variable-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a range that stores elements of a type parameter in an interface variable does not build
 
 **Symptom.** The build stops with `CS0266`, "Cannot implicitly convert type 'T'", at a range with `=` whose variable has an interface type:
