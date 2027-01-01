@@ -2936,6 +2936,51 @@ Tracked in [#208](https://github.com/ritchiecarroll/go2cs/issues/208).
      could be copied, what its inliner adds could not. Of the 120 calls that go build -gcflags=-m std turns into direct
      calls on a pointer type, none calls a value method. -->
 
+## <a id="a-value-stored-by-a-package-variables-initializer-can-be-lost"></a>A value that a package variable's initializer stores in a later variable can be lost
+
+**Symptom.** An initializer calls an interface method, and the method stores into package variables that are declared below it. The converted
+program runs to its end with the old values, **with no message**:
+
+```go
+type setter interface{ Set() bool }
+
+type config struct{}
+
+func (config) Set() bool {
+	limit = 9
+	sizes = [2]int{7, 8}
+	modes = append(modes, "b")
+	return true
+}
+
+func apply(s setter) bool { return s.Set() }
+
+var ready = apply(config{})
+
+var limit = 5
+var sizes = [2]int{1, 2}
+var modes = []string{"a"}
+
+func main() { fmt.Println(limit, sizes, modes) }
+// Go:    9 [7 8] [a b]
+// go2cs: 5 [1 2] [a]
+```
+
+It needs variables with a constant value or a literal, or an array or a struct with an array in it, without a value too. They stand below the
+initializer, or in another file of the package. A store into one element, `sizes[0] = 7`, stops the program at its start with
+`index out of range [0] with length 0`. A method that reads such a variable finds its zero value, where Go finds `5`. A function that is
+called by its name is not affected.
+
+**Cause.** The values of `limit`, `sizes` and `modes` are in place in Go before any initializer runs. The C# class sets its fields in text order,
+so `ready` runs first, and the later fields then write over what it stored.
+
+**Workaround.** Declare the variables above the initializer, in the same file. Or make the call in an `init` function, which runs after all of
+them: `var ready bool` and `func init() { ready = apply(config{}) }`. Go prints the same with either.
+<!-- 2027-01-02 (P6, J694), found reading e64fe854cf. Old: 1.26.12.3 does the same as the seat's converter. The symptom (with a string variable besides),
+     the element store, both ways round, the second with the variables in another file, and the reading method were run on
+     linux-x64 with the published 1.26.12.3 beside go1.26.12. The cure is written and goes with the seat of the relocated initializers,
+     after 1.26.12.4. -->
+
 ## <a id="package-initialization-outside-the-standard-library"></a>Package initialization outside the standard library: the limits
 A package outside the standard library initializes as Go does: package `main`'s entry point
 initializes every package of the program in Go's order before `main`
