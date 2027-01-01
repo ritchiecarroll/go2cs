@@ -96,7 +96,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("generic.go", "generic.cs", "ACUuAAwSgoKmgpKCgoKSgtiCgoKCgoKCgoKCgpKCgg==")]
+[assembly: GoPositionMap("generic.go", "generic.cs", "ACUuAAwSgoKmgpKCgoKSgqiCgoKCgoKCgoKCgpKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go.SealedInterfaceHiddenField;

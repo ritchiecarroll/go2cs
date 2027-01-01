@@ -56,14 +56,11 @@ partial struct Outer {
     public Expected<Inner> M;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string pkgˢ = "pkg"u8;
-
 internal static void fieldsShape() {
     Fields f = default;
     fmt.Println("zero:", f.Name.IsPresent(), f.ContentMapper.IsPresent(), f.ContentMapper.Value.DynamicConfig.Valid);
 
-    f.Name = present<@string>(pkgˢ, "string");
+    f.Name = present<@string>((@string)"pkg", "string");
     f.ContentMapper = present<ContentMapperFields>(new ContentMapperFields(
         Exec: present<slice<@string>>(slice<@string>(["node", "main.js"]), "array"),
         DynamicConfig: present<bool>(true, "boolean")

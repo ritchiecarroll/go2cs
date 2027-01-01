@@ -4,9 +4,6 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object abcˢ = (@string)"abc"u8;
-
 internal static partial void main() {
     [GoFunc("main.func1")] @string pick(any v) {
         switch (v.type()) {
@@ -22,7 +19,7 @@ internal static partial void main() {
         }}
     }
 
-    fmt.Println(pick(abcˢ));
+    fmt.Println(pick((@string)"abc"));
     fmt.Println(pick((nint)42));
     fmt.Println(pick(true));
 

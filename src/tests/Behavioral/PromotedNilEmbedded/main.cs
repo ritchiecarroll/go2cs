@@ -87,9 +87,6 @@ internal static partial void @try(@string name, Func<any> f) { GoFrame ᒐ = def
     fmt.Println(name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object ranˢ = (@string)"ran"u8;
-
 internal static void main() {
     @try("one", [GoFunc("main.func1")] () => new one().node.kind());
     @try("one var", [GoFunc("main.func2")] () => {
@@ -105,13 +102,13 @@ internal static void main() {
     @try("one nop", [GoFunc("main.func5")] () => {
         one o = new(nil);
         o.nop();
-        return ranˢ;
+        return (@string)"ran";
     });
     @try("one label", [GoFunc("main.func6")] () => new one().node.label());
     @try("one set", [GoFunc("main.func7")] () => {
         one o = new(nil);
         o.set("x");
-        return ranˢ;
+        return (@string)"ran";
     });
     @try("one byValue", [GoFunc("main.func8")] () => new one().byValue());
     @try("one filled", [GoFunc("main.func9")] () => {
@@ -153,7 +150,7 @@ internal static void main() {
         ref var o = ref heap<one>(new one(), out var Ꮡo);
         var oʗ1 = o;
         defer(oʗ1.node.nop, ref ᒐ);
-        return ranˢ;
+        return (@string)"ran";
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
 
     @try("service enabled", [GoFunc("main.func26")] () => new service().Logger.Enabled());

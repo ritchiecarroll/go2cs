@@ -319,9 +319,6 @@ public static partial void TestNoVars(ж<T> Ꮡt) {
     }
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object wantedToSeeAFailureˢ = (@string)"Wanted to see a failure"u8;
-
 public static partial void TestCheck(ж<T> t) { GoFrame ᒐ = default; try {
     nint i = 0;
     defer([GoFunc("TestCheck.func1")] () => {
@@ -332,7 +329,7 @@ public static partial void TestCheck(ж<T> t) { GoFrame ᒐ = default; try {
                 t.Errorf("Saw wrong panic '%v'", r);
             }
         } else {
-            t.Error(wantedToSeeAFailureˢ);
+            t.Error((@string)"Wanted to see a failure");
         }
     }, ref ᒐ);
     // for _, x := range Check2(BadOfSliceIndex([]int{…}))
@@ -374,7 +371,7 @@ public static partial void TestCooperativeBadOfSliceIndex(ж<T> Ꮡt) {
             t.Errorf("Saw wrong panic '%v'", r);
         }
     } else {
-        t.Error(wantedToSeeAFailureˢ);
+        t.Error((@string)"Wanted to see a failure");
     }
     if (i != 36) {
         t.Errorf("Expected i == 36, saw %d instead", i);
@@ -408,7 +405,7 @@ public static partial void TestCooperativeBadOfSliceIndexCheck(ж<T> Ꮡt) {
             t.Errorf("Saw wrong panic '%v'", r);
         }
     } else {
-        t.Error(wantedToSeeAFailureˢ);
+        t.Error((@string)"Wanted to see a failure");
     }
     if (i != 36) {
         t.Errorf("Expected i == 36, saw %d instead", i);
@@ -449,7 +446,7 @@ public static partial void TestTrickyIterAll(ж<T> Ꮡt) { GoFrame ᒐ = default
                 Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
         } else {
-            Ꮡt.Error(wantedToSeeAFailureˢ);
+            Ꮡt.Error((@string)"Wanted to see a failure");
         }
     }, ref ᒐ);
 
@@ -484,7 +481,7 @@ public static partial void TestTrickyIterOne(ж<T> Ꮡt) { GoFrame ᒐ = default
                 Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
         } else {
-            Ꮡt.Error(wantedToSeeAFailureˢ);
+            Ꮡt.Error((@string)"Wanted to see a failure");
         }
     }, ref ᒐ);
 
@@ -519,7 +516,7 @@ public static partial void TestTrickyIterZero(ж<T> Ꮡt) { GoFrame ᒐ = defaul
                 Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
         } else {
-            Ꮡt.Error(wantedToSeeAFailureˢ);
+            Ꮡt.Error((@string)"Wanted to see a failure");
         }
     }, ref ᒐ);
 
@@ -554,7 +551,7 @@ public static partial void TestTrickyIterZeroCheck(ж<T> Ꮡt) { GoFrame ᒐ = d
                 Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
         } else {
-            Ꮡt.Error(wantedToSeeAFailureˢ);
+            Ꮡt.Error((@string)"Wanted to see a failure");
         }
     }, ref ᒐ);
 
@@ -594,7 +591,7 @@ public static partial void TestTrickyIterEcho(ж<T> Ꮡt) { GoFrame ᒐ = defaul
                 Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
         } else {
-            Ꮡt.Error(wantedToSeeAFailureˢ);
+            Ꮡt.Error((@string)"Wanted to see a failure");
         }
     }, ref ᒐ);
 
@@ -627,7 +624,7 @@ public static partial void TestTrickyIterEcho2(ж<T> Ꮡt) { GoFrame ᒐ = defau
                 Ꮡt.Errorf("Saw wrong panic '%v'", r);
             }
         } else {
-            Ꮡt.Error(wantedToSeeAFailureˢ);
+            Ꮡt.Error((@string)"Wanted to see a failure");
         }
     }, ref ᒐ);
 
@@ -853,7 +850,7 @@ public static partial void TestBreak1BadA(ж<T> t) { GoFrame ᒐ = default; try 
                 t.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            t.Error(wantedToSeeAFailureˢ);
+            t.Error((@string)"Wanted to see a failure");
         }
     }, ref ᒐ);
 
@@ -899,7 +896,7 @@ public static partial void TestBreak1BadB(ж<T> t) { GoFrame ᒐ = default; try 
                 t.Errorf("Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            t.Error(wantedToSeeAFailureˢ);
+            t.Error((@string)"Wanted to see a failure");
         }
     }, ref ᒐ);
 
@@ -2084,7 +2081,7 @@ public static void TestVeryBad1(ж<T> t) { GoFrame ᒐ = default; try {
                 t.Errorf("(Inner) Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            t.Error(wantedToSeeAFailureˢ);
+            t.Error((@string)"Wanted to see a failure");
         }
     }, ref ᒐ);
 
@@ -2123,7 +2120,7 @@ public static void TestVeryBad2(ж<T> t) { GoFrame ᒐ = default; try {
                 t.Errorf("(Inner) Expected %v, got %v", expectʗ1, Ꮡresult.ValueSlot);
             }
         } else {
-            t.Error(wantedToSeeAFailureˢ);
+            t.Error((@string)"Wanted to see a failure");
         }
     }, ref ᒐ);
 
@@ -2172,7 +2169,7 @@ internal static partial slice<nint> /*result*/ testBreak1BadDefer(ж<T> t) { sli
                 t.Errorf("(Inner) Expected %v, got %v", expectʗ1, result);
             }
         } else {
-            t.Error(wantedToSeeAFailureˢ);
+            t.Error((@string)"Wanted to see a failure");
         }
     }, ref ᒐ);
 
@@ -2743,15 +2740,12 @@ internal static @string f() { GoFrame ᒐ = default; try {
     return "f not reached";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string gReturnˢ = "g return"u8;
-
 internal static partial @string g() { @string retᴛ1 = default; GoFrame ᒐ = default; try {
     defer([GoFunc("g.func1")] () => {
         recover();
     }, ref ᒐ);
     // for s := range terrify("g panic", once("g return"))
-    var seqᴛ1 = terrify<@string>("g panic", once<@string>(gReturnˢ));
+    var seqᴛ1 = terrify<@string>("g panic", once<@string>((@string)"g return"));
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
     seqᴛ1([GoFunc("g-range1")] (@string s) => {
@@ -2767,15 +2761,12 @@ internal static partial @string g() { @string retᴛ1 = default; GoFrame ᒐ = d
     return "g not reached";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return retᴛ1; } finally { ᒐ.Run(); } }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string hReturnˢ = "h return"u8;
-
 internal static partial @string /*hashS*/ h() { @string hashS = default; GoFrame ᒐ = default; try {
     defer([GoFunc("h.func1")] () => {
         recover();
     }, ref ᒐ);
     // for s := range terrify("h panic", once("h return"))
-    var seqᴛ1 = terrify<@string>("h panic", once<@string>(hReturnˢ));
+    var seqᴛ1 = terrify<@string>("h panic", once<@string>((@string)"h return"));
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
     seqᴛ1([GoFunc("h-range1")] (@string s) => {
@@ -2793,15 +2784,12 @@ internal static partial @string /*hashS*/ h() { @string hashS = default; GoFrame
     hashS = "h not reached";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return hashS; }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string jReturnˢ = "j return"u8;
-
 internal static partial @string /*hashS*/ j() { @string hashS = default; GoFrame ᒐ = default; try {
     defer([GoFunc("j.func1")] () => {
         recover();
     }, ref ᒐ);
     // for s := range terrify("j panic", once("j return"))
-    var seqᴛ1 = terrify<@string>("j panic", once<@string>(jReturnˢ));
+    var seqᴛ1 = terrify<@string>("j panic", once<@string>((@string)"j return"));
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
     seqᴛ1([GoFunc("j-range1")] (@string s) => {
@@ -2817,9 +2805,6 @@ internal static partial @string /*hashS*/ j() { @string hashS = default; GoFrame
     hashS = "j not reached";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return hashS; }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string kReturnˢ = "k return"u8;
-
 internal static partial @string /*hashS*/ k() { @string hashS = default; GoFrame ᒐ = default; try {
     [GoFunc("k.func1")] void _return(@string s) {
         hashS = s;
@@ -2829,7 +2814,7 @@ internal static partial @string /*hashS*/ k() { @string hashS = default; GoFrame
         recover();
     }, ref ᒐ);
     // for s := range terrify("k panic", once("k return"))
-    var seqᴛ1 = terrify<@string>("k panic", once<@string>(kReturnˢ));
+    var seqᴛ1 = terrify<@string>("k panic", once<@string>((@string)"k return"));
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
     var _returnʗ1 = _return;
@@ -2846,9 +2831,6 @@ internal static partial @string /*hashS*/ k() { @string hashS = default; GoFrame
     hashS = "k not reached";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return hashS; }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string mReturnˢ = "m return"u8;
-
 internal static partial @string /*hashS*/ m() { @string hashS = default; GoFrame ᒐ = default; try {
     [GoFunc("m.func1")] void _return(@string s) {
         hashS = s;
@@ -2859,7 +2841,7 @@ internal static partial @string /*hashS*/ m() { @string hashS = default; GoFrame
     }, ref ᒐ);
     // range over func on a coroutine: defer in body
     var loopᴛ1 = new golib.RangeFuncLoop();
-    try { foreach (var s in range<@string>(terrify<@string>("m panic", once<@string>(mReturnˢ)).Invoke, loopᴛ1)) {
+    try { foreach (var s in range<@string>(terrify<@string>("m panic", once<@string>((@string)"m return")).Invoke, loopᴛ1)) {
         var _returnʗ1 = _return;
         defer(_returnʗ1, s, ref ᒐ);
         hashS = s + ", but should be replaced in a defer"u8; goto ᒐdone;
@@ -2867,15 +2849,12 @@ internal static partial @string /*hashS*/ m() { @string hashS = default; GoFrame
     hashS = "m not reached";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return hashS; }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string nReturnˢ = "n return"u8;
-
 internal static partial @string n() { @string retᴛ2 = default; GoFrame ᒐ = default; try {
     defer([GoFunc("n.func1")] () => {
         recover();
     }, ref ᒐ);
     // for s := range terrify("n panic", once("n return"))
-    var seqᴛ1 = terrify<@string>("n panic", once<@string>(nReturnˢ));
+    var seqᴛ1 = terrify<@string>("n panic", once<@string>((@string)"n return"));
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ2 = default;
     seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("n-range1")] (@string s) => {

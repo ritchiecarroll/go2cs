@@ -82,10 +82,6 @@ internal static partial void goroutines() {
     _ = ys;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object deferˢ = (@string)"defer"u8;
-private static readonly object fmtˢ = (@string)"fmt"u8;
-
 internal static partial void deferred() { GoFrame ᒐ = default; try {
     var ss = slice<@string>(["a", "b"]);
     defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer spread:", ss, ref ᒐ);
@@ -111,7 +107,7 @@ internal static partial void deferred() { GoFrame ᒐ = default; try {
     Actionꓸꓸꓸ<@string, @string> f = show;
     defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), f, (@string)"defer func value spread:", ss, ref ᒐ);
 
-    var args = slice<any>([deferˢ, fmtˢ, (nint)1]);
+    var args = slice<any>([(@string)"defer", (@string)"fmt", (nint)1]);
     defer(ᴛ1 => fmt.Println(ᴛ1.ꓸꓸꓸ), args, ref ᒐ);
 
     defer(ᴛ1 => ((Actionꓸꓸꓸ<nint>)([GoFunc("deferred.func1")] (params ꓸꓸꓸnint xsʗp) => {

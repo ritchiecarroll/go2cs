@@ -852,11 +852,11 @@ pointer-receiver `List` promoted from it. The pointer embed's value already is t
 pointer-receiver method the converter calls the method on that field whenever any later hop is an unexported
 embed of a foreign package, and the foreign package's own descent shim does the rest; an exported tail keeps the
 `.of(…)` view:
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:123-127, 143-150 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:116-120, 136-143 -->
 ```csharp
-    e.Client.Add(podAˢ);
-    e.Client.Add(nodeBˢ);
-    e.Client.Add(podCˢ);
+    e.Client.Add((@string)"pod-a");
+    e.Client.Add((@string)"node-b");
+    e.Client.Add((@string)"pod-c");
     var evalᴛ1 = e.Client.Count();
     var evalᴛ2 = e.Client.List();
 …
@@ -2891,7 +2891,7 @@ map, pointer, channel or func that is not nil, because a copy would no longer sh
 
 A type-switch label takes the assertion's guard form for the same reason, since a C# type pattern matches one lift only:
 
-<!-- source: src/tests/Behavioral/AnonStructAssertIdentity/main.cs.target:315-316 -->
+<!-- source: src/tests/Behavioral/AnonStructAssertIdentity/main.cs.target:312-313 -->
 ```csharp
         case {} Δv when Δv._<main_type>(out var v): {
             fmt.Println("case X, Y", v.X, v.Y);

@@ -36,12 +36,9 @@ internal static @string kind(any v) {
 
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object podAˢ = (@string)"pod/a"u8;
-
 internal static partial void main() {
     var l = lib.NewLimiter();
-    any key = podAˢ;
+    any key = (@string)"pod/a";
     fmt.Println(l.When(key), l.When(key), use(l, key));
     l.Forget(key);
     fmt.Println(l.When(key));

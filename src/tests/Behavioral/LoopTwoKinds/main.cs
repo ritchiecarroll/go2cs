@@ -82,9 +82,6 @@ internal static void values() {
     fmt.Println(arr);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object textˢ = (@string)"text"u8;
-
 internal static partial void interfaces() {
     {
         ref var e = ref heap<error>(out var Ꮡe);
@@ -100,7 +97,7 @@ internal static partial void interfaces() {
         ref var v = ref heap<any>(out var Ꮡv);
         for ((v, nint i) = ((any)((nint)1), 0); i < 2; i++) {
             func([GoFunc("interfaces.func2")] () => {
-                Ꮡv.ValueSlot = textˢ;
+                Ꮡv.ValueSlot = (@string)"text";
             })();
             fmt.Println(v);
         }

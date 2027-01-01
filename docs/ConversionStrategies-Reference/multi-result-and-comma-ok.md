@@ -247,7 +247,7 @@ func ab() (A, *B) { return A{"a"}, &B{2} }
 var x, y I = ab()
 ```
 
-<!-- source: src/tests/Behavioral/MultiVarDeclTuple/main.cs.target:98-100 -->
+<!-- source: src/tests/Behavioral/MultiVarDeclTuple/main.cs.target:95-97 -->
 ```csharp
 var (xᴛ1, yᴛ1) = ab();
 I x = xᴛ1;
@@ -256,7 +256,7 @@ I y = new BжI(yᴛ1);
 
 Each result goes through the conversion its own type needs. A pointer to an interface goes through its adapter (`BжI` above). A value of `any` takes the empty-interface boxing. A func value of another func type takes the nil-safe delegate copy ([A wrapped func value is nil-safe](struct-types.md#a-wrapped-func-value-is-nil-safe-and-a-same-delegate-value-is-not-wrapped)), so a nil func value stays nil:
 
-<!-- source: src/tests/Behavioral/MultiVarDeclTuple/main.cs.target:108-110 -->
+<!-- source: src/tests/Behavioral/MultiVarDeclTuple/main.cs.target:105-107 -->
 ```csharp
 var (fᴛ1, gᴛ1) = funcs();
 Action<error> f = (fᴛ1 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null);
@@ -267,7 +267,7 @@ Without this form, the declaration assigned the whole result tuple to the first 
 
 The same form takes Go's comma-ok expressions, which go/types types as a two-result tuple in a declaration exactly as in `:=`. A map index and a channel receive render their two-value forms, and a type assertion renders its tuple as it does anywhere:
 
-<!-- source: src/tests/Behavioral/MultiVarDeclTuple/main.cs.target:138-140 -->
+<!-- source: src/tests/Behavioral/MultiVarDeclTuple/main.cs.target:135-137 -->
 ```csharp
 var (mvᴛ1, mokᴛ1) = m["k", ꟷ];
 any mv = mvᴛ1;
@@ -276,7 +276,7 @@ any mok = mokᴛ1;
 
 A name whose address is taken is declared through its heap box and then assigned from its temporary, so a write through the pointer is seen by the name:
 
-<!-- source: src/tests/Behavioral/MultiVarDeclTuple/main.cs.target:121-124 -->
+<!-- source: src/tests/Behavioral/MultiVarDeclTuple/main.cs.target:118-121 -->
 ```csharp
 var (hᴛ1, kᴛ1) = pair();
 ref var h = ref heap<any>(out var Ꮡh);
@@ -304,7 +304,7 @@ internal static any gmok = tupleᴛ3ʗ.Item2;
 
 An UNTYPED function-local spec goes through the same branch, each name typed by its own result. With no address-taken name it is the plain deconstruction, the same as the `:=` form; with one it takes the temporaries and the box:
 
-<!-- source: src/tests/Behavioral/MultiVarDeclTuple/main.cs.target:181-183 -->
+<!-- source: src/tests/Behavioral/MultiVarDeclTuple/main.cs.target:178-180 -->
 ```csharp
 var (baᴛ1, bbᴛ1) = anys();
 ref var ba = ref heap<any>(out var Ꮡba);

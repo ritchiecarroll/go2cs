@@ -28,12 +28,9 @@ internal static void report(@string label, @string s, bool ok) {
     fmt.Println(label, ok, s);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string rootˢ = "root"u8;
-
 internal static void main() {
     ref var d = ref heap(new dirLike(), out var Ꮡd);
-    d = rootˢ;
+    d = (@string)"root";
 
     var (s, ok) = latelib.TryTop(d);
     report("Top-dirLike    ", s, ok);

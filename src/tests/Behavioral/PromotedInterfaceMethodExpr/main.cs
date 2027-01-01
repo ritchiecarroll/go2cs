@@ -74,9 +74,6 @@ partial struct Q {
     /*embed*/ public ж<PromotedInterfaceMethodExpr.lib_package.Open> Open;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string renamedˢ = "renamed"u8;
-
 internal static partial void local() {
     ref var s = ref heap<S>(new S(new impl("s")), out var Ꮡs);
     var byValue = ((Func<S, @string>)((p0) => p0.namer.Name()));
@@ -92,7 +89,7 @@ internal static partial void local() {
     ref var p = ref heap<P>(new P(Ꮡ(new wrap(new impl("p")))), out var Ꮡp);
     fmt.Println(((Func<D, @string>)((p0) => p0.wrap.namer.Name()))(d), ((Func<ж<D>, @string>)([GoWrapper("(*D).Name")] (p0) => builtin.wrapperRecv(p0).Value.wrap.namer.Name()))(Ꮡd), ((Func<P, @string>)((p0) => p0.wrap.Value.namer.Name()))(p), ((Func<ж<P>, @string>)([GoWrapper("(*P).Name")] (p0) => builtin.wrapperRecv(p0).Value.wrap.Value.namer.Name()))(Ꮡp), ((Func<P, @string, @string>)((p0, p1) => p0.wrap.Value.namer.Greet(p1)))(p, "embed"));
 
-    fmt.Println(((Func<Stringer, @string>)((p0) => p0.ΔStringer.String()))(new Stringer((str)(@string)renamedˢ)));
+    fmt.Println(((Func<Stringer, @string>)((p0) => p0.ΔStringer.String()))(new Stringer((str)(@string)"renamed")));
 }
 
 internal static partial void crossPackage() {

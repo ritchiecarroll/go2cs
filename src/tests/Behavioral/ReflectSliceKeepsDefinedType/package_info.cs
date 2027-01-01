@@ -50,7 +50,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0eooKUAAkUlIKCgqaCggAIBIKCgoKCgoKCgoKCgoKCgoKCwoKCgoKCgoKCgoKCkoKCgqKCgpKQkpCSgJKClIKCgoKCgtqAgA==", "32-36:1;78-78:1;79-79:2;80-80:3;81-83:4", "", "", "", "33:39,34:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0eooKUAAkUlIKCgqaCgtSCgoKCgoKCgoKCgoKCgoKCgsKCgoKCgoKCgoKCgpKCgoKigoKSkJKQkoCSgpSCgoKCgoLagIA=", "32-36:1;78-78:1;79-79:2;80-80:3;81-83:4", "", "", "", "33:39,34:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

@@ -28,10 +28,6 @@ internal static @string describe(relationship r) {
     return "other";
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string opLoadˢ = "opLoad"u8;
-private static readonly @string opLocalˢ = "opLocal"u8;
-
 internal static void main() {
     fmt.Println(describe(equivalent));
     fmt.Println(describe(moreGeneral));
@@ -45,11 +41,11 @@ internal static void main() {
     @string plain = "plain";
     fmt.Println(plain);
 
-    fmt.Println(opLoad == ((relationship)(@string)opLoadˢ), opStore == opLoad, opStore.tag(), opDelete.tag());
+    fmt.Println(opLoad == ((relationship)(@string)"opLoad"), opStore == opLoad, opStore.tag(), opDelete.tag());
     fmt.Println(describe(opLoad));
 
     relationship localOp = "opLocal"u8;
-    fmt.Println(localOp.tag(), localOp == ((relationship)(@string)opLocalˢ));
+    fmt.Println(localOp.tag(), localOp == ((relationship)(@string)"opLocal"));
 
     @string untypedOp = "opUntyped";
     fmt.Println(untypedOp, len(untypedOp));

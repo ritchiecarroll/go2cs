@@ -360,7 +360,7 @@ alone; a short literal passes its declared length first, and the builtin zero-fi
 	grid := [2][3]int{{1, 2, 3}, {4}}
 	fmt.Println(grid, len(grid[1]))
 ```
-<!-- source: src/tests/Behavioral/ArrayLiteralBuiltin/main.cs.target:34-55 -->
+<!-- source: src/tests/Behavioral/ArrayLiteralBuiltin/main.cs.target:31-52 -->
 ```csharp
     fmt.Println(primes, len(primes));
     var @short = array<byte>(8, [1, 2]);
@@ -379,7 +379,7 @@ alone; a short literal passes its declared length first, and the builtin zero-fi
 
     var keyed = new array<nint>(5){[1] = 10, [3] = 30};
     var empty = new nint[]{}.array(4);
-    var mixed = array<any>([(nint)1, oneˢ]);
+    var mixed = array<any>([(nint)1, (@string)"one"]);
     fmt.Println(keyed.Clone(), empty.Clone(), mixed.Clone());
 
     var grid = new array<nint>[]{array<nint>([1, 2, 3]), array<nint>(3, [4])}.array();

@@ -1255,7 +1255,7 @@ internal static partial @string Value(this plain p) { return "plain Value of "u8
 ## A Go name spelled with a go2cs marker letter refuses its package
 
 go2cs and go2cs-gen name what they generate with marker letters: `Ꮡx` (the address of `x`), `ᴛ1` (a temporary),
-`seedˢ` (the hoisted literal `"seed"`), `SжI` (an adapter), `Lockꞏtwin` (an M:N twin), and the rest of the glyph table.
+`seedˢ` (the literal `"seed"`, hoisted in the standard library and under `-hoist-literals`), `SжI` (an adapter), `Lockꞏtwin` (an M:N twin), and the rest of the glyph table.
 Every one is a Unicode letter (Lu, Ll, Lm or Lo), and Go's identifier rule accepts any letter, so a Go name can contain
 one and equal a generated name. A package that declares such a name is refused before any file is written, and the
 diagnostic names each identifier and the letter:
@@ -1267,7 +1267,7 @@ import "fmt"
 
 func main() {
 	seedˢ := "x"
-	var v any = "seed" // go2cs hoists the literal "seed" into a field named seedˢ
+	var v any = "seed" // -hoist-literals moves the literal "seed" into a field named seedˢ
 	fmt.Println(v, seedˢ)
 }
 ```
@@ -1276,7 +1276,7 @@ func main() {
 main.go(6,2): error GO2CS2015: hoist.seedˢ contains ˢ (U+02E2), a letter go2cs writes into the names it generates (HoistedLiteralMarker); rename it
 ```
 
-Without the refusal, that body converts to `@string seedˢ = "x"; any v = seedˢ;`, with the local bound where the
+Without the refusal, under `-hoist-literals` that body converts to `@string seedˢ = "x"; any v = seedˢ;`, with the local bound where the
 hoisted literal was meant: Go prints `seed x`, and the C# would print `x x`, with no compile error. A user method `func (S) ΔClone() S` would lose the same way to the
 generated instance member of that name.
 

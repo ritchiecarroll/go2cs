@@ -58,9 +58,6 @@ partial interface local<R, E>
     E Read(R _);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string fourˢ = "four"u8;
-
 internal static partial void readers() {
     iterators.Reader<cells, nint> r = new first(1);
     fmt.Println(r.Read(new cells(new nint[]{3, 4}.slice())), r.Sum(new cells(new nint[]{1}.slice()), new cells(new nint[]{2, 3}.slice())));
@@ -73,7 +70,7 @@ internal static partial void readers() {
     var at = Ꮡ(new last());
     var (ᴛ5, ᴛ6) = iterators.ReadBy<names, @string, iterators.textꓸRowΔshapeDyn<names, names, @string>>(at.OrTypedNil(), new names(new @string[]{"a", "b"}.slice()));
     fmt.Println(ᴛ5, ᴛ6);
-    fmt.Println(iterators.WalkBy(at.OrTypedNil(), fourˢ), iterators.WalkBy(at.OrTypedNil(), slice<byte>("x"u8)), at.calls);
+    fmt.Println(iterators.WalkBy(at.OrTypedNil(), (@string)"four"), iterators.WalkBy(at.OrTypedNil(), slice<byte>("x"u8)), at.calls);
 }
 
 } // end main_package

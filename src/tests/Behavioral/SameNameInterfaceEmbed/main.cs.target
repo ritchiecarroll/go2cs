@@ -72,9 +72,6 @@ internal static partial void useConn(@string name, shapes.Conn c) {
     fmt.Println(name, "close", first, c.Close());
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string missingˢ = "missing"u8;
-
 internal static partial void main() {
     useConn("value", new Conn(ΔConn: new shapes.PipeжConn(shapes.NewPipe("v")), label: "val"));
 
@@ -91,7 +88,7 @@ internal static partial void main() {
 
     var @base = new Context(ΔContext: context.Background(), tag: "t1");
     var derived = context.WithValue(@base, (ctxKey)(@string)"k", "v");
-    fmt.Println(derived.Value(tagKey), derived.Value((ctxKey)(@string)"k"), derived.Value((ctxKey)(@string)missingˢ));
+    fmt.Println(derived.Value(tagKey), derived.Value((ctxKey)(@string)"k"), derived.Value((ctxKey)(@string)"missing"));
 
     var (_, has) = @base.ΔContext.Deadline();
     fmt.Println("deadline", has, @base.ΔContext.Done() == nil, @base.ΔContext.Err());

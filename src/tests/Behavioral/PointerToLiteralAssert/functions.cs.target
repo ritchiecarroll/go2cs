@@ -198,9 +198,6 @@ internal static bool askSecond(any a) {
     return ok;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object panicˢ = (@string)"panic"u8;
-
 internal static void functions() {
     fmt.Println("ptr", askPtr(makePtr()), "val", askVal(makeVal()));
     fmt.Println("plain", askPlain(makePlain()), "plainptr", askPlainPtr(makePlainPtr()));
@@ -213,7 +210,7 @@ internal static void functions() {
     fmt.Println(func([GoFunc("functions.func1")] any () => { any r = default; GoFrame ᒐ = default; try {
         defer([GoFunc("functions.func1.1")] () => {
             var e = recover(); if (e != nil) {
-                r = panicˢ;
+                r = (@string)"panic";
             }
         }, ref ᒐ);
         r = makePtr()._<ж<askPtr_type>>().Value.ΔClone(); goto ᒐdone;

@@ -70,7 +70,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("element_chain.go", "element_chain.cs", "ABUcABkkoICkooKCgoKmooKCgoKCgoKmooKCgqaigoKCpqKCgoKCpqKCgoKmooKmgoKmooKCpqCkooKCspSigqSmooKCgoCAkoKCgqaigoKCgoKmgoCSgoLkooiCgqqCgoKCgoKCgoKCgoKCgoKCgoKC", "117-117:1;127-127:1;134-134:1", "", "", "", "190:46,191:9")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAoWuNgAERyUpIKCpoKCpqKCgoLKAAwSlAAWGoKCAAkOgoIADBCCktqigtaEgoKCloKCgoKCgpaCgoKCgoKWgoKWgoKCgoKCgpaCopSCgoKUloKCgpaCgoKCloKCgoKWgoKCloKCgoKCgoKAkoKCgoKCgoKCgoKClA==", "122-124:1;197-197:2", "", "158=Invoke/1/1/2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoWuNgAERyUpIKCpoKCpqKCgoLKAAwSlAAWGoKCAAkOgoIADBCCktqigqaEgoKCloKCgoKCgpaCgoKCgoKWgoKWgoKCgoKCgpaCopSCgoKUloKCgpaCgoKCloKCgoKWgoKCloKCgoKCgoKAkoKCgoKCgoKCgoKClA==", "122-124:1;197-197:2", "", "155=Invoke/1/1/2")]
 // </GoSourcePositionMaps>
 
 namespace go;

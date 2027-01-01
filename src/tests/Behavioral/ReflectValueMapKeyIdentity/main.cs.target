@@ -11,11 +11,8 @@ partial struct pair {
     public nint B;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object fooˢ = (@string)"foo"u8;
-
 internal static void main() {
-    var m = new map<@string, any>{["vstring"] = fooˢ, ["Vint"] = (nint)42, ["vbool"] = true};
+    var m = new map<@string, any>{["vstring"] = (@string)"foo", ["Vint"] = (nint)42, ["vbool"] = true};
     var dataVal = reflect.ValueOf(m);
     var keys = new map<reflect.Value, EmptyStruct>();
     foreach (var (_, k) in range(dataVal.MapKeys())) {

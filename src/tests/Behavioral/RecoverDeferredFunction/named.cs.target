@@ -412,14 +412,11 @@ internal static partial void param(hook h, Func<nint> r) { GoFrame ᒐ = default
     throw panic("param");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object wrongˢ = (@string)"wrong"u8;
-
 internal static partial void assigned() { GoFrame ᒐ = default; try {
     var h = new hook(rec);
     defer((h is {} fnᴛ1 ? new Action(fnᴛ1) : null), ref ᒐ, recovers: true);
     h = [GoFunc("assigned.func1")] () => {
-        inner = wrongˢ;
+        inner = (@string)"wrong";
     };
     throw panic("assigned");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -515,12 +512,9 @@ internal static partial void repanic() { GoFrame ᒐ = default; try {
     throw panic("repanic");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object noneˢ = (@string)"none"u8;
-
 internal static partial void nested() { GoFrame ᒐ = default; try {
     [MethodImpl(MethodImplOptions.NoInlining), GoFunc("nested.func1")] void f() { GoFrame ᒐ = default; try {
-        inner = noneˢ;
+        inner = (@string)"none";
         defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("nested.func1.1")] (Action g) => {
             g();
         }, [GoFunc("nested.func1.2")] () => { GoFrame ᒐ = default; try {

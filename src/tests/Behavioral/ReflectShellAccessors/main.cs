@@ -79,9 +79,6 @@ internal static void each(@string label, namer n) {
     round(label, n);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string heyˢ = "hey"u8;
-
 internal static void main() {
     namer vaList = new typelib_Listᴠnamer(typelib.NewList());
     each("va-slice", vaList);
@@ -101,11 +98,11 @@ internal static void main() {
     each("va-pointer", vaBox);
     each("sh-pointer", viaAny(typelib.NewBox().OrTypedNil()));
 
-    namer vaLabel = new typelib_Labelᴠnamer(((typelib.Label)(@string)heyˢ));
+    namer vaLabel = new typelib_Labelᴠnamer(((typelib.Label)(@string)"hey"));
     each("va-string", vaLabel);
-    each("sh-string", viaAny((typelib.Label)(@string)heyˢ));
+    each("sh-string", viaAny((typelib.Label)(@string)"hey"));
     original("va-string", vaLabel);
-    original("sh-string", viaAny((typelib.Label)(@string)heyˢ));
+    original("sh-string", viaAny((typelib.Label)(@string)"hey"));
 
     namer vaCount = new typelib_Countᴠnamer(((typelib.Count)7));
     each("va-int", vaCount);

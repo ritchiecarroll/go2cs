@@ -85,15 +85,12 @@ internal static void add<K>(this set<K> s, K k) {
     s[k] = true;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string sevenˢ = "seven"u8;
-
 internal static void main() {
     var s = new set<@string>(new map<@string, bool>{});
     s.add((@string)"a");
     s.add((@string)"a");
     var p = Ꮡ(new label("x"));
-    fmt.Println(eqAlias<nint>(1, 1), eqAlias((@string)"a", (@string)"b"), show<nint>(7), show(sevenˢ));
+    fmt.Println(eqAlias<nint>(1, 1), eqAlias((@string)"a", (@string)"b"), show<nint>(7), show((@string)"seven"));
     fmt.Println(eqWrap<nint>(1, 2), eqWrapAlias(p, p), eqNamed<nint>(3, 3), eqNamedAlias((@string)"x", (@string)"x"), eqDefined(2.5D, 2.5D));
     fmt.Println(sum<nint>(1, 2), sum(1.5D, (float64)2D), sumInline<nint>(3, 4), len(s));
     fmt.Println(str((Celsius)21), str<labelжStringerᴾ>(p), describe((Celsius)9), describeInline((Celsius)4));

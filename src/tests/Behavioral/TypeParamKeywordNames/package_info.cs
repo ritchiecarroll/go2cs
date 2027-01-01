@@ -70,9 +70,9 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("containers.go", "containers.cs", "ABQokqD+goC2ogAMCIKKiIKCooKSgoKCkpiUgqCSyqKilKaCysKClKaippCUgoKUAAgSsoKCgpSCgqaCgpSUAAgM+JCCwoKU1oKCkpKClIKCgoKCgoKCgoKCgpSCgpSkkpKCkoKAkoKC", "29-29:1;51-60:1;63-63:2;114-118:1;153-153:1;154-154:2;164-169:3;175-175:4", "", "72=Invoke/1/1/3", "", "147:53,148:9")]
+[assembly: GoPositionMap("containers.go", "containers.cs", "ABQokqD+goC2ogAMCIKKiIKCooKSgoKCkpiUgqCSyqKilKaCysKClKaippCUgoKUAAgSsoKCgpSCgqaCgpSUAAgM+JCCwoKUpoKCkpKClIKCgoKCgoKCgoKCgpSCgpSkkpKCkoKAkoKC", "29-29:1;51-60:1;63-63:2;114-118:1;153-153:1;154-154:2;164-169:3;175-175:4", "", "72=Invoke/1/1/3", "", "147:53,148:9")]
 [assembly: GoPositionMap("forms.go", "forms.cs", "AAsWlLD+lKLCqNKCgoKCooKClJSigpSCgoKClISClIKUgqaCpKSklIKU/tKClAAIDpSigoKUAAwWlLKCguqUwoKigqYADByUgoKCgpQAChLCgpSCpqKCgpSSugAJDICApKKClKaCgpKCgoKCgoKCgoKCgoCAgIKCkIKCgoKCgoI=", "33-39:1;173-173:1;179-179:1;195-195:1;195-195:2;199-199:3;201-201:4;203-203:5;208-210:6;215-215:7;215-215:8")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABUwooKC2pSUooKCgoCSpqCk0pTSlOKU4pTClOKU4pQACwKksNSCgpSCgoKSgoKCgoKCgpKSgoKCkg==", "40-40:1;76-76:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABUwooKC2pSUooKCgoCSpqCk0pTSlOKU4pTClOKU4pQACwKksKSCgpSCgoKSgoKCgoKCgpKSgoKCkg==", "40-40:1;76-76:1")]
 [assembly: GoPositionMap("words.go", "words.cs", "ABcqgoKCsoKAkoKCgoKCkICSgoKCgpTUtKQ=", "26-26:1;32-32:2")]
 // </GoSourcePositionMaps>
 

@@ -208,7 +208,7 @@ on `ж<T>`. A `Δ` marks a renamed name, such as `xΔ1` for a shadowing variable
 `ꟷ` picks the comma-ok form of a map index or channel receive, and `ᐧ` does the same for a type assertion.
 
 `ᒐ` is the frame that runs a function's deferred calls, and `goǃ` starts a goroutine. `ᐸꟷ`, drawn to look
-like Go's `<-`, sends to or receives from a channel. `ˢ` marks a string literal stored once.
+like Go's `<-`, sends to or receives from a channel. `ˢ` marks a string literal the standard library, or `-hoist-literals`, stores once.
 [Reading Converted Code](#reading-converted-code-names-and-glyphs) lists every glyph with an example.
 
 **Every construct, in one table.** Each row pairs a Go construct with the C# form it takes, and its first
@@ -321,11 +321,11 @@ one, and they never clash with a Go name. `Δ` is the exception, because numeric
 Go types such as `slice<T>`, `@string` (Go's `string`) and `ж<T>` (Go's pointer) come from golib, the
 runtime library every converted project uses: see [The golib Runtime Library](#the-golib-runtime-library).
 
-<!-- sources, in row order (behavioral paths under src/tests/Behavioral/): GoCallVariations/GoCallVariations.cs.target:53#51e395; UnsafeOperations/UnsafeOperations.cs.target:26#216378; GoCallVariations.cs.target:37#201bcf and UnsafeOperations.cs.target:26#216378; NilPointerValueReceiverCall/main.cs.target:56#ab0ed0; ReservedNameShadows/main.cs.target:40#2637bd, src/core/bufio/bufio_test.cs:11#7868e5; ExprSwitch/ExprSwitch.cs.target:106#61b3ba, MultiFileInitOrder/a_first.cs.target:11#70e40c; GoCallVariations.cs.target:15#4eac1e; src/core/errors/join.cs:20#a521f0 (heap-moved value parameter: AddressOfParamWrite/main.cs.target:50-51#2aa7b7); GoCallVariations.cs.target:20#4be793, ChannelRendezvous/main.cs.target:22#073f72, InitOrderTupleSpecs/main.cs.target:8#8f2783, src/core/time/linux/package_info.cs:198#16fcf7; StringLiteralHoisting/main.cs.target:48#b6f816, src/core/internal/strconv/atoi.cs:261-262#a94661; SStringTwinPilot/main.cs.target:29#034d50; src/core/database/sql/package_info.cs:13#b75403;
-src/core/errors/join.cs:7#200dca, ExprSwitch.cs.target:27#81f5dd (also src/core/flag/flag.cs:1120#a8d8ac), ChannelRendezvous/main.cs.target:23#210966; AnyStringLitChanSend/main.cs.target:51#b6232f, GoCallVariations.cs.target:35#6193c1, ChannelRendezvous/main.cs.target:24#cd4d47; GoCallVariations.cs.target:10#e0e8ae; ChannelCapLen/main.cs.target:31#2585d6, AnonymousStructs/AnonymousStructs.cs.target:40#af46cf; src/core/io/fs/sub.cs:79#6201ad, ExprSwitch.cs.target:91#7667f8, src/core/strings/iter.cs:48#810daf; ExprSwitch.cs.target:245#743672; AppendOfMake/AppendOfMake.cs.target:65#39ae11; src/core/errors/join.cs:40#46725d, CaptureHoistThroughConversion/main.cs.target:34#81928d;
+<!-- sources, in row order (behavioral paths under src/tests/Behavioral/): GoCallVariations/GoCallVariations.cs.target:53#51e395; UnsafeOperations/UnsafeOperations.cs.target:26#216378; GoCallVariations.cs.target:37#201bcf and UnsafeOperations.cs.target:26#216378; NilPointerValueReceiverCall/main.cs.target:56#ab0ed0; ReservedNameShadows/main.cs.target:40#2637bd, src/core/bufio/bufio_test.cs:11#7868e5; ExprSwitch/ExprSwitch.cs.target:106#61b3ba, MultiFileInitOrder/a_first.cs.target:11#70e40c; GoCallVariations.cs.target:15#4eac1e; src/core/errors/join.cs:20#a521f0 (heap-moved value parameter: AddressOfParamWrite/main.cs.target:50-51#2aa7b7); GoCallVariations.cs.target:20#4be793, ChannelRendezvous/main.cs.target:22#073f72, InitOrderTupleSpecs/main.cs.target:8#8f2783, src/core/time/linux/package_info.cs:198#16fcf7; src/core/net/linux/conf.cs:82#bc922a, src/core/internal/strconv/atoi.cs:261-262#a94661; SStringTwinPilot/main.cs.target:23#034d50; src/core/database/sql/package_info.cs:13#b75403;
+src/core/errors/join.cs:7#200dca, ExprSwitch.cs.target:27#81f5dd (also src/core/flag/flag.cs:1120#a8d8ac), ChannelRendezvous/main.cs.target:23#210966; AnyStringLitChanSend/main.cs.target:46#07de54, GoCallVariations.cs.target:35#6193c1, ChannelRendezvous/main.cs.target:24#cd4d47; GoCallVariations.cs.target:10#e0e8ae; ChannelCapLen/main.cs.target:31#2585d6, AnonymousStructs/AnonymousStructs.cs.target:40#af46cf; src/core/io/fs/sub.cs:79#6201ad, ExprSwitch.cs.target:91#7667f8, src/core/strings/iter.cs:48#810daf; ExprSwitch.cs.target:245#743672; AppendOfMake/AppendOfMake.cs.target:65#39ae11; src/core/errors/join.cs:40#46725d, CaptureHoistThroughConversion/main.cs.target:34#81928d;
 DefinedTypeOverInterface/package_info.cs:74#c8300a; GenericTypeNameCompanion/main.cs.target:17#e2ad19; GenericTypeInstantiation/GenericTypeInstantiation.cs.target:45#f1c413 and AnonymousInterfaces/AnonymousInterfaces.cs.target:38#eed889; AdapterNameInterfaceCollision/main.cs.target:25#b09b5a; GoCallVariations.cs.target:44#1baedb; GoCallVariations.cs.target:45#f6bd07; UnsafeOperations.cs.target:4#8d3d6c and 23; src/core/strings/strings.cs:19#4df4b0; src/core/strings/export_test.cs:8#4db4a3 and strings_test.cs:26#ee31f6.
 Box kinds: src/core/golib/ж.ElemRefBox.cs:43#cb86e8, ж.FieldRefBox.cs:127#be4b34, ж.NativeBox.cs:41#764098, ж.NativeArrayBox.cs:54#d45d21 derive from ж<T>; ж.SliceHeaderBox.cs:592#7fb36b, ж.HeaderSliceBox.cs:55#0a77f2, ж.StringHeaderBox.cs:45#99e583 derive from it through ж.HeaderViewBox.cs:30#1ed616.
-appendꓸꓸꓸ: InterfaceCasting/InterfaceCasting.cs.target:282#b7f5f6 (Funcꓸꓸꓸ: BlankIdentifierCollision/main.cs.target:73#c69f13).
+appendꓸꓸꓸ: InterfaceCasting/InterfaceCasting.cs.target:279#b7f5f6 (Funcꓸꓸꓸ: BlankIdentifierCollision/main.cs.target:73#c69f13).
 Buffer.Ꮡoff: PointerToPointer/PointerToPointer.cs.target:47 `PrintValPtr(Ꮡb.Ꮡoff);` for Go PointerToPointer.go:49 `PrintValPtr(&b.off)`; the static field-reference members are generated by src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:3471#94522c (FieldReferences). ᒐdone: NamedReturnDefer/main.cs.target:51#333a45; [GoRecv]: ReservedNameShadows/main.cs.target:56#635aba.
 /*<-*/: SelectStatement/SelectStatement.cs.target:65#02eb99; _<T>(): TypeAssert/TypeAssert.cs.target:60#73a99c (comma-ok: src/core/io/fs/sub.cs:79#6201ad); ᴋ: src/core/internal/syscall/unix/linux/getrandom.cs:39#63d00a; break_/continue_: ForVariants/ForVariants.cs.target:61#c4196f (goto break_scan;) and :65#108b29 (continue_scan:;); main_point: LiftedLocalTypes/main.cs.target:17#023ae0.
 Glyph constants: src/go2cs/symbols.go, generated from src/core/go2cs/symbols.json (DescriptorCarrierSuffix in src/go2cs/visitTypeSpec.go, DescriptorCompanionSuffix in src/go2cs/descriptorCompanion.go). Values of ᐧ, ᐧᐧ, ꟷ and ꓸꓸꓸ: src/core/golib/builtin.cs:180-216#3c2428. The slice spread s.ꓸꓸꓸ: src/core/golib/slice.cs:890#81596c.
@@ -442,11 +442,11 @@ code, and the section that explains it in full.
 | `ʗp` suffix | The raw incoming parameter, when the body copies it into a local of the Go name: a variadic pack becomes a slice, or a value whose address is taken moves into a heap box with `heap(…)` | `params ꓸꓸꓸerror errsʗp`; `readOnlyParam(Rect rʗp)` then `ref var r = ref heap(rʗp, out var Ꮡr);` | [Slices and Arrays](#slices-and-arrays) (variadic); [Pointers](#pointers) (address taken, the same `heap(…)` pattern as a local) |
 | `ᴛ` | A name the converter makes up: a temporary, a lambda parameter, an init helper, a lazy var's holder class, or the class that holds a type's method forwarders | `ᴛ1`, `chᴛ2`, `initᴛsingle`, `lazyᴛ_Lu`, `timeᴛTime` | [Multi-Assignment](#multi-assignment-and-evaluation-order); init helpers: [Initialization Order](#package-level-variable-initialization-order); method holders: [Functions and Methods](#functions-and-methods) |
 | `⁔` suffix | A Go method's body, in its package class beside its type. No Go identifier can spell U+2054, so the body's name never meets a Go name; the Go-named method is a one-line forwarder to it, in `package_info.cs` | `Month⁔(/*this*/ Time t)`, `len⁔(/*this*/ ref box b)` | [Functions and Methods](#functions-and-methods) |
-| `ˢ`, `ᶜ` suffix | A string literal (`ˢ`) or a local constant (`ᶜ`), stored once in a static field whose declaration sits in the same file | `namedStringConversionˢ`, `fnAtoiᶜ` | [Strings](#strings-string-and-sstring) |
+| `ˢ`, `ᶜ` suffix | A string literal (`ˢ`) or a local constant (`ᶜ`), stored once in a static field whose declaration sits in the same file; a string takes one in the standard library and under `-hoist-literals` only | `resOptionsˢ`, `fnAtoiᶜ` | [Strings](#strings-string-and-sstring) |
 | `ꓸ` | A dot inside one name, such as a package-qualified alias | `driverꓸValue` | [Type Aliasing](#type-aliasing) |
 | `ꓸꓸꓸ` in a type or name | Go's `...`: `ꓸꓸꓸT` aliases golib's `variadic<T>` pack for a variadic parameter; `s.ꓸꓸꓸ` and `appendꓸꓸꓸ` spread a slice; `Funcꓸꓸꓸ<…>` is a variadic func type | `using ꓸꓸꓸerror = variadic<error>;`, `fmt.Sprintf(format, a.ꓸꓸꓸ)`, `appendꓸꓸꓸ(all, batch)` | [Slices and Arrays](#slices-and-arrays) |
 | `ꓸꓸꓸ` as an argument | A channel send or receive that registers with a `select` instead of running at once | `ᐸꟷ(chᴛ2, ꓸꓸꓸ)` | [Channels and `select`](#channels-and-select) |
-| `ᐸꟷ`, `ꟷᐳ` | Channel send, receive, and receive inside `select` | `ch.ᐸꟷ(textˢ)`, `ᐸꟷ(done)`, `chᴛ2.ꟷᐳ(out var v)` | [Channels and `select`](#channels-and-select) |
+| `ᐸꟷ`, `ꟷᐳ` | Channel send, receive, and receive inside `select` | `ch.ᐸꟷ((@string)"text")`, `ᐸꟷ(done)`, `chᴛ2.ꟷᐳ(out var v)` | [Channels and `select`](#channels-and-select) |
 | `/*<-*/` | A channel's direction, kept as a comment: `/*<-*/channel<T>` is `<-chan T`, `channel/*<-*/<T>` is `chan<- T` | `/*<-*/channel<nint> src` | [Channels and `select`](#channels-and-select) |
 | `goǃ` | The `go` statement; the `ǃ` keeps the method's name apart from `go`, the namespace every converted file lives in | `goǃ(() => fmt.Println("First"))` | [Goroutines](#goroutines) |
 | `ꟷ` | golib's `const bool ꟷ = false`. As an extra argument it picks the overload that returns `(value, ok)`, for a comma-ok receive or map lookup; its value is not used | `var (v, ok) = ᐸꟷ(d, ꟷ);`, `var (_, before) = seen[memo, ꟷ];` | [Comma-Ok Forms](#multi-result-values-and-comma-ok-forms) |
@@ -1918,7 +1918,7 @@ rules further down this section):
   reference it can inline; every use still spells the constant's name. Other packages keep the one field.
 <!-- forms: src/go2cs/visitValueSpec.go:1665 `else if constExpr == "const"`, :1688 `static %s %s =>%s %s;`,
      :1469 `structStaticReadAccessorDecl(access, strTypeName, csIDName`; the accessor:
-     src/go2cs/hoistedLiteralOperations.go:1960 `func structStaticReadAccessorDecl(`; the GoBigConst field, for an
+     src/go2cs/hoistedLiteralOperations.go:1972 `func structStaticReadAccessorDecl(`; the GoBigConst field, for an
      int-kind value that fits neither int64 nor uint64: src/go2cs/visitValueSpec.go:1410-1419 `writeUntypedConst()`, e.g.
      src/core/math/big/arith.cs:23-24 `internal static ref readonly GoBigConst _B => ref _Bᵇ;` … `private static readonly GoBigConst _Bᵇ`
      (the accessor over its backing field); the alias: src/go2cs/csproj-template.xml:172 `Alias="GoBigConst"`. -->
@@ -2258,7 +2258,7 @@ func main() {
 	const plain = "plain"
 	fmt.Println(plain)
 ```
-<!-- source: src/tests/Behavioral/NamedStringConsts/main.cs.target:35-46 -->
+<!-- source: src/tests/Behavioral/NamedStringConsts/main.cs.target:31-42 -->
 ```csharp
 internal static void main() {
 …
@@ -2322,7 +2322,7 @@ Its use with `unsafe.Pointer` is covered in [`unsafe.Pointer` and `uintptr`](#un
 <!-- uintptr: a distinct golib struct, not an alias of nuint, so an alias cannot erase the uint/uintptr
      difference (src/core/golib/uintptr.cs:16-20#ce6348, :39#d446ed). Goldens:
      src/tests/Behavioral/SwitchPointerSentinelCase/main.cs.target:98#bb1f41;
-     src/tests/Behavioral/TypeSwitch/TypeSwitch.cs.target:80 (`case uintptr:` beside `case nuint:`). -->
+     src/tests/Behavioral/TypeSwitch/TypeSwitch.cs.target:77 (`case uintptr:` beside `case nuint:`). -->
 
 **Narrow arithmetic is cast back to its type.** Go computes `int8`, `uint8`, `int16` and `uint16` arithmetic at
 that width, so the `uint8` sum `200 + 100` wraps to 44. C# promotes these types to `int` first, so the sum is 300.
@@ -3510,24 +3510,19 @@ would panic. The same rule lets a [type switch](#type-switch-statements) pick `c
 **A string literal boxes as a Go `string`.** Go's `string` is golib's
 [`@string`](#strings-string-and-sstring), a byte string; the `@` only escapes the C# keyword. A literal
 stored in an `any` holds an `@string`, never a C# `string`, so `x.(string)` and `case string:` match it.
-Where the converter writes that value out inline, it is `(@string)"hi"`: the cast turns the C# literal into a
-Go string, which golib converts once and shares. The next two paragraphs say where that form appears.
+The converter writes that value as `(@string)"hello"`: the cast turns the C# literal into a Go string, which
+golib converts once and shares. C# boxes the value at each use.
 
-**A literal stored in an `any` is also boxed only once when its words name it.** The converter
-[hoists](#strings-string-and-sstring) it into one `static readonly` field. The field is declared just above
-the first function in the package that uses it, and its generated name ends in `ˢ`. So `"hello"` becomes the
-field `helloˢ`, initialized once from `(@string)"hello"u8`, a C# UTF-8 literal cast to a Go string, and an
-element of a composite literal reads its field too: `[]any{"keep"}` reads `keepˢ`. A literal whose name
-would say less than its value, such as `"hi"`, stays inline as `(@string)"hi"` and is boxed at
-each use. The generated comment gives the reason for hoisting. Go keeps string literals in read-only memory
-(RODATA) at no run-time cost, so the C# allocates each hoisted literal only once.
+**The literals passed to `fmt.Println`, whose parameter is `...any`, need no cast.** They stay plain C#
+literals, and go2cs-gen, go2cs's [source generators](#source-generators), intercepts each of those calls at
+compile time and passes the literal as a boxed `@string`, made once.
 
-**A hoisted literal whose every use in the package is an `any` is stored already boxed.** Its field has
-type `object`. If any use needs a plain `string`, the field is a `@string` instead
-([Strings](#strings-string-and-sstring)). Here `"hello"` feeds only `var i interface{}`, so `helloˢ` is an
-`object`. Outside the standard library, the literals passed to `fmt.Println`, whose parameter is `...any`,
-are not hoisted. They stay plain C# literals, and go2cs-gen, go2cs's [source generators](#source-generators),
-intercepts each of those calls at compile time and passes the literal as a boxed `@string`:
+**The standard library boxes a literal only once when its words name it.** There, and under `-hoist-literals`,
+the converter [hoists](#strings-string-and-sstring) it into one `static readonly` field, whose generated name
+ends in `ˢ`. A hoisted literal whose every use in the package is an `any` is stored already boxed, in a field of
+type `object` ([Strings](#strings-string-and-sstring)).
+
+Here `i` holds the Go string `"hello"`:
 
 <!-- source: src/tests/Behavioral/TypeAssert/TypeAssert.go:34-50 -->
 ```go
@@ -3549,13 +3544,10 @@ func safeAssertions() {
 	}
 }
 ```
-<!-- source: src/tests/Behavioral/TypeAssert/TypeAssert.cs.target:32-49 -->
+<!-- source: src/tests/Behavioral/TypeAssert/TypeAssert.cs.target:32-46 -->
 ```csharp
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object helloˢ = (@string)"hello"u8;
-
 internal static void safeAssertions() {
-    any i = helloˢ;
+    any i = (@string)"hello";
 
     if (i._<@string>(out var s)) {
         fmt.Println("Value is a string:", s);
@@ -4496,9 +4488,8 @@ inside the name is part of the name, not the comma-ok argument
 
 **Type assertion:** `ok` reports whether the interface holds the asserted type. `x.(T)` becomes golib's
 `x._<T>()`, and the extra `ᐧ` picks the comma-ok form. `any` is Go's empty interface, an alias for C#'s
-`object` ([Empty Interface](#empty-interface-any)). `helloˢ` is the literal `"hello"`, stored once in a
-`static readonly` field typed `object`, because it is used only as an `any` value, so the field holds it
-already boxed ([Strings](#strings-string-and-sstring)):
+`object` ([Empty Interface](#empty-interface-any)). The cast on `"hello"` makes the boxed value a Go string,
+not a C# one ([Strings](#strings-string-and-sstring)):
 
 <!-- source: src/tests/Behavioral/TypeAssert/TypeAssert.go:34-50 -->
 ```go
@@ -4520,12 +4511,10 @@ func safeAssertions() {
 	}
 }
 ```
-<!-- source: src/tests/Behavioral/TypeAssert/TypeAssert.cs.target:33-49 -->
+<!-- source: src/tests/Behavioral/TypeAssert/TypeAssert.cs.target:32-46 -->
 ```csharp
-private static readonly object helloˢ = (@string)"hello"u8;
-
 internal static void safeAssertions() {
-    any i = helloˢ;
+    any i = (@string)"hello";
 
     if (i._<@string>(out var s)) {
         fmt.Println("Value is a string:", s);
@@ -5054,7 +5043,8 @@ the same name: `return "zero value return"` becomes `return zeroValueReturnˢ;`.
 cache lookup a plain literal makes, so `-hoist-literals` gives any other package this form, and it is
 recommended for performance-critical code ([Command Line](CommandLine.md)). Every other value site, a
 composite element or an `init` body among them, takes the cached plain form in both modes, and a format string
-at an `sstring` twin keeps its `u8` span, so no literal is copied on each evaluation. By default the
+at an `sstring` twin keeps its `u8` span. Only a raw string that spans lines is copied on each evaluation, when it
+is not in a field. By default the
 same function reads as Go does:
 
 <!-- source: src/tests/Behavioral/StringLiteralHoisting/main.go:12-18 -->
@@ -5067,7 +5057,7 @@ func kind(n int) string {
 	return "other value return"
 }
 ```
-<!-- source: src/tests/Behavioral/StringLiteralHoisting/main.cs.target:6-14 and :103 -->
+<!-- source: src/tests/Behavioral/StringLiteralHoisting/main.cs.target:6-14 and :99 -->
 ```csharp
 partial class main_package {
 
@@ -5096,7 +5086,7 @@ nothing ([Source Generators](#source-generators), [Empty Interface (`any`)](#emp
 ```go
 fmt.Println("pre boxed any target")
 ```
-<!-- source: src/tests/Behavioral/StringLiteralHoisting/main.cs.target:51, 70, 101 -->
+<!-- source: src/tests/Behavioral/StringLiteralHoisting/main.cs.target:47, 66, 97 -->
 ```csharp
 internal static void main() {
 …
@@ -5254,7 +5244,7 @@ with no copy:
 ```go
 fmt.Println(fmt.Sprintf("xxx"))
 ```
-<!-- source: src/tests/Behavioral/SStringTwinPilot/main.cs.target:21 -->
+<!-- source: src/tests/Behavioral/SStringTwinPilot/main.cs.target:15 -->
 ```csharp
 fmt.Println(fmt.Sprintf("xxx"u8));
 ```
@@ -5289,7 +5279,7 @@ defer fmt.Println("deferred count", utf8.RuneCountInString(string(raw)))
 raw[1] = 'e'
 fmt.Println(utf8.RuneCountInString(string(raw)))
 ```
-<!-- source: src/tests/Behavioral/SStringTwinPilot/main.cs.target:48-54 -->
+<!-- source: src/tests/Behavioral/SStringTwinPilot/main.cs.target:42-48 -->
 ```csharp
 var raw = slice<byte>("héllo, 世界"u8);
 fmt.Println(utf8.RuneCountInString((sstring)raw), utf8.RuneCount(raw[1..]));
@@ -5319,7 +5309,7 @@ Go uses the function as a value:
 f := fmt.Sprintf
 fmt.Println(f("via local %s", "ok"))
 ```
-<!-- source: src/tests/Behavioral/SStringTwinPilot/main.cs.target:29-30 -->
+<!-- source: src/tests/Behavioral/SStringTwinPilot/main.cs.target:23-24 -->
 ```csharp
 Funcꓸꓸꓸ<@string, any, @string> f = fmt.Sprintfᶠ;
 fmt.Println(f("via local %s", (@string)"ok"));
@@ -5871,7 +5861,7 @@ the source generator adds for the zero value, which takes golib's `nil` as its a
 	val, _ := intStack.Pop()
 	fmt.Printf("Popped from int stack: %d\n", val)
 ```
-<!-- source: src/tests/Behavioral/GenericTypeInstantiation/GenericTypeInstantiation.cs.target:63-67 -->
+<!-- source: src/tests/Behavioral/GenericTypeInstantiation/GenericTypeInstantiation.cs.target:58-62 -->
 ```csharp
     var intStack = new Stack<nint>();
     intStack.Push(10);
@@ -5969,7 +5959,7 @@ func describe[T any](label string) string {
 …
 	fmt.Println(describe[fmt.Stringer]("stringer"))
 ```
-<!-- source: src/tests/Behavioral/GenericTypeInstantiation/GenericTypeInstantiation.cs.target:51-78 -->
+<!-- source: src/tests/Behavioral/GenericTypeInstantiation/GenericTypeInstantiation.cs.target:51-73 -->
 ```csharp
 internal static @string describe<T>(@string label) {
     T zero = builtin.GoZero<T>();
@@ -8183,10 +8173,8 @@ whatAmI(uint64(2))
 whatAmI("hey")
 whatAmI(nil)
 ```
-<!-- source: src/tests/Behavioral/TypeSwitch/TypeSwitch.cs.target:8, 11-39 (the function body is shown without the four spaces of its enclosing Main) -->
+<!-- source: src/tests/Behavioral/TypeSwitch/TypeSwitch.cs.target:8-36 (the function body is shown without the four spaces of its enclosing Main) -->
 ```csharp
-private static readonly object heyˢ = (@string)"hey"u8;
-…
 [GoFunc("main.func1")] void whatAmI(any i) {
     switch (i.type()) {
     case null: {
@@ -8214,7 +8202,7 @@ whatAmI(true);
 whatAmI((nint)1);
 whatAmI((int64)2);
 whatAmI((uint64)2);
-whatAmI(heyˢ);
+whatAmI((@string)"hey");
 whatAmI(default);
 ```
 
@@ -8224,12 +8212,12 @@ type names, so a C# `nint` prints as `int`. A few names in the C# need a word of
 
 - The literals passed to `fmt.Println` stay plain C# literals: [go2cs-gen](#source-generators) intercepts each of those calls and
   passes the literal as a boxed Go string. `whatAmI` is a variable, not a declared
-  function or method, and go2cs-gen intercepts only calls to those, so `"hey"` is created once in the static field `heyˢ` instead, already boxed as an `object`. The
-  `ˢ` suffix marks such a generated name, and the field holds a golib `@string`, Go's byte string
+  function or method, and go2cs-gen intercepts only calls to those, so `"hey"` is cast instead: `(@string)"hey"` is
+  a golib `@string`, Go's byte string, and C# boxes it
   ([Strings](#strings-string-and-sstring)).
 - `"…"u8` is a C# UTF-8 literal. A format string, like the one passed to `Printf`, keeps that form. In the
-  standard library every other literal that becomes a string value moves into a `ˢ` field, but a format
-  string stays inline: a field name made from it would not read well, and the formatting itself costs far
+  standard library a literal that becomes a string value moves into a static field, whose name ends in `ˢ`, but a
+  format string stays inline: a field name made from it would not read well, and the formatting itself costs far
   more than the literal.
 - `(nint)1` boxes the untyped constant `1` at Go's default type `int`, which is C#
   [`nint`](#integer-types-and-arithmetic). A bare C# `1` would box as a 32-bit `int` instead
@@ -8259,7 +8247,7 @@ func sizeOf(v any) int {
 	return 0
 }
 ```
-<!-- source: src/tests/Behavioral/TypeSwitch/TypeSwitch.cs.target:154-165 -->
+<!-- source: src/tests/Behavioral/TypeSwitch/TypeSwitch.cs.target:151-162 -->
 ```csharp
 internal static nint sizeOf(any v) {
     switch (v.type()) {
@@ -8297,7 +8285,7 @@ func scanInto(v any) {
 	}
 }
 ```
-<!-- source: src/tests/Behavioral/TypeSwitch/TypeSwitch.cs.target:142-152 -->
+<!-- source: src/tests/Behavioral/TypeSwitch/TypeSwitch.cs.target:139-149 -->
 ```csharp
 internal static void scanInto(any v) {
     switch (v.type()) {
@@ -10183,7 +10171,7 @@ type rdCloser interface {
 	clsr
 }
 ```
-<!-- source: src/tests/Behavioral/InterfaceCasting/InterfaceCasting.cs.target:234-245 -->
+<!-- source: src/tests/Behavioral/InterfaceCasting/InterfaceCasting.cs.target:231-242 -->
 ```csharp
 partial interface rdr {
     @string read();
@@ -10480,7 +10468,7 @@ func checkErr(n int) {
 	}
 }
 ```
-<!-- source: src/tests/Behavioral/InterfaceImplementation/InterfaceImplementation.cs.target:61-101 -->
+<!-- source: src/tests/Behavioral/InterfaceImplementation/InterfaceImplementation.cs.target:58-98 -->
 ```csharp
 partial struct errno /*num:uintptr*/;
 
@@ -10529,7 +10517,7 @@ internal static error release(errno e) {
 and each case compares through `AreEqual` in the same way, `case var ᴛ when AreEqual(ᴛ, errAgain):`
 ([Expression Switch Statements](#expression-switch-statements)).
 
-<!-- adapter unwrap: src/core/golib/builtin.cs:4878-4899#e98a08 (IInterfaceAdapter.Value, IжAdapter.Box); interface-vs-pointer example: src/tests/Behavioral/InterfaceImplementation/InterfaceImplementation.go:29 `zoo[0] == f` -> InterfaceImplementation.cs.target:33 `AreEqual(zoo[0], f)` -->
+<!-- adapter unwrap: src/core/golib/builtin.cs:4878-4899#e98a08 (IInterfaceAdapter.Value, IжAdapter.Box); interface-vs-pointer example: src/tests/Behavioral/InterfaceImplementation/InterfaceImplementation.go:29 `zoo[0] == f` -> InterfaceImplementation.cs.target:30 `AreEqual(zoo[0], f)` -->
 `AreEqual` unwraps adapters first, so an interface holding a pointer equals that pointer: Go's
 `zoo[0] == f`, where `zoo[0]` is an interface holding the pointer `f`, becomes `AreEqual(zoo[0], f)`.
 Comparing two values of a type Go cannot compare, such as a slice or map, panics as it does in Go.
@@ -13036,7 +13024,7 @@ result is unpacked with `var (p, err) = …`. `crypto/elliptic`'s `ScalarBaseMul
      asm ordinv and returns a valid inverse; crypto/ecdsa handles the same error with a fallback, so
      ECDSA is unaffected. Inverse is reached via the deprecated `invertible` interface. The inline panic
      literal is deliberate: the converter exempts `panic`'s argument from literal hoisting
-     (src/go2cs/hoistedLiteralOperations.go:978-980#0b8d4e), since it costs nothing until a panic fires. -->
+     (src/go2cs/hoistedLiteralOperations.go:990-992#0b8d4e), since it costs nothing until a panic fires. -->
 
 **A module converts with `-tags safe,purego,noasm`.** `purego` and `noasm` are the module-side twin of the
 standard library's `purego`: libraries name their pure-Go fallback for hand-written assembly with one or the
@@ -13107,7 +13095,7 @@ internal static UntypedInt gamesPerSeries => 10;
 The header lands above the `namespace` line. The `using` lines for the imports follow it, then `partial class main_package`, the class that holds the package's members ([Package Conversion](#package-conversion)). `ꓸꓸꓸnint` names the type of a variadic `...int` parameter used later in the file ([Slices and Arrays](#slices-and-arrays)). `UntypedInt` is the type golib, the go2cs runtime library, uses for an untyped Go constant ([Constant Values](#constant-values)).
 
 **The converter's own notes always appear.** They are written with or without `-comments`, because they explain the C# rather than repeat the Go. <!-- Before 2026-11-23 this paragraph's first example was the note a defined func type with no methods left in place of its declaration (`// type action is a methodless func type — rendered inline as its base delegate`, FirstClassFunctions); every defined func type now declares a delegate, so that note is gone. -->
-One such note, `// Hoisted @string literals (single allocation; Go keeps these in RODATA)`, heads a group of [hoisted string literals](#strings-string-and-sstring). A hoisted literal is a string literal stored once in a `static readonly` field, whose generated name ends in `ˢ`. The standard library hoists every literal used as a value, and `-hoist-literals` does the same for any package. Elsewhere a literal in a `string` slot is a plain C# literal, as in `joinPair`, and so is one in an `any` slot, where go2cs-gen's `LiteralInterceptorGenerator` passes a boxed Go string in its place ([Source Generators](#source-generators)). Only an `any` slot that generator cannot reach keeps a hoisted, pre-boxed field. Here is `joinPair`:
+One such note, `// Hoisted @string literals (single allocation; Go keeps these in RODATA)`, heads a group of [hoisted string literals](#strings-string-and-sstring). A hoisted literal is a string literal stored once in a `static readonly` field, whose generated name ends in `ˢ`. The standard library hoists every literal used as a value, and `-hoist-literals` does the same for any package. Elsewhere a literal in a `string` slot is a plain C# literal, as in `joinPair`, and so is one in an `any` slot, where go2cs-gen's `LiteralInterceptorGenerator` passes a boxed Go string in its place ([Source Generators](#source-generators)). An `any` slot that generator cannot reach takes the cast `(@string)"text"`. Here is `joinPair`:
 
 <!-- source: src/tests/Behavioral/FirstClassFunctions/FirstClassFunctions.go:189-194 -->
 ```go

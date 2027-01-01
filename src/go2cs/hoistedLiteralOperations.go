@@ -49,16 +49,17 @@ import (
 // (StringLiteralCache.cs), so the slot still costs 0 B per evaluation. Such a literal claims no field,
 // so it has no init order and no name, which is why the init, init-reachable and degenerate-slug
 // exclusions below do not apply to it. Every slot where a bare C# string would bind the wrong C#
-// type keeps the hoisted (or inline) form: an `any` slot (System.String is the wrong dynamic type),
-// a named string type (no single conversion reaches the wrapper, CS0029), an argument of a generic
-// callee (C# would infer T = string), an sstring twin (a bare C# string binds the twin's sstring
-// overload through a conversion that transcodes on every call, where today's form is a zero-copy
-// view), and a multi-line raw literal (`.Raw()` must strip the checkout's CRs). A go/defer argument
-// claims no field either: it moves into the thunk's call and takes that call's rule there, or, when it
-// stays an eager argument, renders `(@string)"…"` so the capture list infers @string (seat #33,
-// goDeferConstArgs.go). A use that keeps no field in plain mode (a degenerate slug, a named string
-// type's composite element, an append argument, a field-less function) renders the cached cast
-// `(@string)"…"` rather than `"…"u8`, which built an @string per evaluation (packageCastLits, seat #51).
+// type keeps a typed form, the cached cast `(@string)"…"` in plain mode (J626) and the field in hoist
+// mode: an `any` slot (System.String is the wrong dynamic type), a named string type (no single
+// conversion reaches the wrapper, CS0029), an argument of a generic callee (C# would infer T = string),
+// an sstring twin (a bare C# string binds the twin's sstring overload through a conversion that
+// transcodes on every call, where today's form is a zero-copy view), and a multi-line raw literal
+// (`.Raw()` must strip the checkout's CRs). A go/defer argument claims no field either: it moves into
+// the thunk's call and takes that call's rule there, or, when it stays an eager argument, renders
+// `(@string)"…"` so the capture list infers @string (seat #33, goDeferConstArgs.go). The cached cast
+// stands where `"…"u8` built an @string per evaluation (packageCastLits, seat #51). Plain mode claims no
+// field anywhere, so a default conversion reads as the Go source does and hoisting is -hoist-literals'
+// alone (J626, asked for by the owner).
 
 // packageHoistsLiterals is the literal mode of the package being converted: true is hoist mode, the hybrid,
 // false emits plain literals. It is a property of the PACKAGE, never of the invocation (see
@@ -84,9 +85,9 @@ var packagePlainLits map[*ast.BasicLit]bool
 // a value slot costs 0 B per evaluation where `"…"u8` built a fresh @string, and the cast fixes the C# type
 // at @string (seat #51, COORD rulings A and B). The sites: an append argument (a bare C# string would bind
 // append's ISlice overload with T = System.String); a named string type's composite element, map key or
-// field value; a value slot whose literal has a degenerate slug or sits where no field may be claimed; and,
-// boxed per evaluation (32 B where `(@string)"…"u8` cost 72), an `any` slot that would take a pre-boxed
-// field but whose slug is degenerate. A literal spread into append, `append(b, "x"...)`, takes it too, its
+// field value; every other value slot the bare literal would bind wrongly; and, boxed per evaluation (32 B where
+// `(@string)"…"u8` cost 72), an `any` slot no interceptor reaches. Hoist mode takes the cast there only where the
+// slug is degenerate or no field may be claimed. A literal spread into append, `append(b, "x"...)`, takes it too, its
 // `.ꓸꓸꓸ` projecting the cached @string's bytes, and so do a print or println builtin's argument and a range
 // over a literal. An sstring twin's position keeps `"…"u8`, a zero-copy view, and a
 // literal with no bare C# form keeps its own. convExpr's BasicLit arm consults it through isCastStringLiteral.
@@ -797,6 +798,17 @@ func (c *hoistCollector) consider(lit *ast.BasicLit, stack []ast.Node) {
 	if (plainSlot || plainAnySlot) && (!packageHoistsLiterals || c.plainOnly) {
 		packagePlainLits[lit] = true
 		packageBoxesBareLiterals = packageBoxesBareLiterals || plainAnySlot
+
+		return
+	}
+
+	// Plain mode claims no field (owner's request, J626): every other slot takes the cached cast where it stands,
+	// `any i = (@string)"hey"`, as a literal whose words name nothing always did. An sstring twin's position keeps
+	// `"…"u8`, and the empty literal and one with no bare C# form keep their own.
+	if !packageHoistsLiterals {
+		if value != "" && hasBareCSharpForm(lit) && !c.atSStringTwinPosition(lit, stack) {
+			packageCastLits[lit] = true
+		}
 
 		return
 	}

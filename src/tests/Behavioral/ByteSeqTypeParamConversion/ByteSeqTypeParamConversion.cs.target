@@ -46,12 +46,8 @@ internal static T fromRaw<T>(Raw r)
     where T : /* string | []byte */ IByteSeq<T, byte>, new()
 { return builtin.ByteSeqToType<T>((slice<byte>)(r)); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string xyzˢ = "xyz"u8;
-private static readonly @string namedˢ = "named"u8;
-
 internal static void main() {
-    var (h, r) = split(xyzˢ);
+    var (h, r) = split((@string)"xyz");
     fmt.Println(h, r);
 
     var (hb, rb) = split(slice<byte>("uvw"u8));
@@ -73,8 +69,8 @@ internal static void main() {
     fmt.Println(str, (@string)b);
 
     fmt.Println(fromString<Label>("label"), fromBytes<Label>(slice<byte>("bytes"u8)), constant<@string>(), (@string)constant<slice<byte>>());
-    var evalᴛ1 = fromLabel<@string>(namedˢ);
-    var evalᴛ2 = fromLabel<slice<byte>>(namedˢ);
+    var evalᴛ1 = fromLabel<@string>((@string)"named");
+    var evalᴛ2 = fromLabel<slice<byte>>((@string)"named");
     var evalᴛ3 = ((Raw)slice<byte>((@string)"raw"u8));
     var evalᴛ4 = fromRaw<@string>(evalᴛ3);
     var evalᴛ5 = ((Raw)slice<byte>((@string)"raw"u8));

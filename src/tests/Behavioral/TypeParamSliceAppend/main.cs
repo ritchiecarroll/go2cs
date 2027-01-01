@@ -171,9 +171,6 @@ internal static void types(slice<any> xs) {
     }
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string fiveˢ = "five"u8;
-
 internal static partial void main() {
     types(constants(slice<any>([])));
     types(constants(new Named(new any[]{}.slice())));
@@ -185,7 +182,7 @@ internal static partial void main() {
         fmt.Printf("  %d %T nil=%v\n"u8, i, xΔ1, xΔ1 == nil);
     }
     types(pointers(new Named(new any[]{}.slice()), Ꮡ(new Pair(1, 2)), nil, slice<nint>([1]), new map<nint, nint>{[1] = 2}, new channel<nint>(0), [GoFunc("main.func1")] () => 1)[2..4]);
-    var o = ofT(new Named(new any[]{}.slice()), fiveˢ, nil);
+    var o = ofT(new Named(new any[]{}.slice()), (@string)"five", nil);
     fmt.Printf("%T %T %T %v\n"u8, o[0], o[1], o[2], o[1] == nil);
     var x = @new<@string>();
     x.Value = "deep";

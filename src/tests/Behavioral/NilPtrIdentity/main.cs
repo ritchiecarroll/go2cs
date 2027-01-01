@@ -56,14 +56,11 @@ internal static any asAny<T>(T v) {
     return (v).OrTypedNilOf();
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object nilˢ = (@string)"nil"u8;
-
 internal static any code(ж<lib.Message> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     if (Ꮡm == nil) {
-        return nilˢ;
+        return (@string)"nil";
     }
 
     return m.Code;
@@ -73,7 +70,7 @@ internal static any nodeCode(ж<node> Ꮡn) {
     ref var n = ref Ꮡn.DerefOrNull();
 
     if (Ꮡn == nil) {
-        return nilˢ;
+        return (@string)"nil";
     }
 
     return n.Code;

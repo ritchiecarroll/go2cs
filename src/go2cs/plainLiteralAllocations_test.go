@@ -12,6 +12,7 @@ import (
 	"go/build"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -159,29 +160,29 @@ func TestValueSitesWithNoPlainFormTakeTheCachedCast(t *testing.T) {
 	}
 }
 
-// TestAnyShapedSitesTakeThePreBoxedField (COORD ruling B, 2026-10-30): an `any` slot no interceptor reaches
-// keeps a pre-boxed `static readonly object` field, as an un-interceptable `any` argument already does in plain
-// mode. That extends to a composite's `any` element, map value and struct field value, and to an argument
-// appended onto `[]any`; a composite gains a field only in its `any` slots. A degenerate slug claims no field
-// (the §4.10 floor stands) and renders `(@string)"…"`, the cached @string boxed per evaluation: 32 B where
-// `(@string)"…"u8` cost 72.
-func TestAnyShapedSitesTakeThePreBoxedField(t *testing.T) {
+// TestAnyShapedSitesTakeThePreBoxedFieldOnlyInHoistMode (COORD ruling B, 2026-10-30, and J626): an `any` slot no
+// interceptor reaches (a composite's element, map value or struct field value, an argument appended onto `[]any`,
+// a func value's argument) keeps a pre-boxed `static readonly object` field in hoist mode. Plain mode renders
+// `(@string)"…"` there, the cached @string boxed per evaluation: 32 B where `(@string)"…"u8` cost 72. So does a
+// degenerate slug in either mode (the §4.10 floor stands).
+func TestAnyShapedSitesTakeThePreBoxedFieldOnlyInHoistMode(t *testing.T) {
+	hoisted := convertPlainAllocationFixture(t, true)
+
+	for _, want := range append([]string{`private static readonly object boxedCompositeElementˢ = (@string)"boxed composite element"u8;`, `(@string)"ef")`}, hoistedOnlyForms...) {
+		if !strings.Contains(hoisted, want) {
+			t.Errorf("-hoist-literals: want %q:\n%s", want, hoisted)
+		}
+	}
+
 	emitted := convertPlainAllocationFixture(t, false)
 
-	for _, want := range []string{
-		`private static readonly object boxedCompositeElementˢ = (@string)"boxed composite element"u8;`,
-		`slice<any>([boxedCompositeElementˢ, (@string)"%v", `,
-		`appendedAnyElementˢ`, `(@string)"ef")`,
-		`["plain bag key"] = boxedMapValueˢ`,
-		`v: boxedFieldValueˢ`,
-		`f((@string)"OK");`,
-	} {
+	for _, want := range append([]string{`(@string)"ef")`, `f((@string)"OK");`}, plainOnlyForms...) {
 		if !strings.Contains(emitted, want) {
 			t.Errorf("want %q:\n%s", want, emitted)
 		}
 	}
 
-	for _, value := range []string{"%v", "ef", "OK"} {
+	for _, value := range []string{"%v", "ef", "OK", "boxed composite element", "appended any element", "boxed map value", "boxed field value"} {
 		if unwanted := `(@string)"` + value + `"u8`; strings.Contains(emitted, unwanted) {
 			t.Errorf("%s still converts and boxes per evaluation:\n%s", unwanted, emitted)
 		}
@@ -189,7 +190,7 @@ func TestAnyShapedSitesTakeThePreBoxedField(t *testing.T) {
 }
 
 // The forms both modes share: every site that takes no field reads the cached plain or cast form, never a per-evaluation
-// copy, and an any-shaped site with a healthy slug takes the pre-boxed field.
+// copy.
 var sharedCachedForms = []string{
 	`l.logf("method format position %d", `,
 	`myf("function format position %v", `,
@@ -208,23 +209,38 @@ var sharedCachedForms = []string{
 	`fmt.Println("hi");`,
 	`takeName((@string)"from init")`,
 	`"package greeting";`,
-	`takeName(hybridNamedValueˢ)`,
 	`append(buf, ((@string)"spread literal").ꓸꓸꓸ)`,
 	`print((@string)"print literal ", `,
 	`println((@string)"println literal")`,
 	` in (@string)"range literal")`,
+	`f((@string)"OK");`,
+}
+
+// The sites where the modes differ: a literal whose words name it takes a field in hoist mode and the cached cast, or
+// the bare literal, in plain mode (J626).
+var hoistedOnlyForms = []string{
+	`return hoistedInHybridˢ;`,
+	`takeName(hybridNamedValueˢ)`,
 	`slice<any>([boxedCompositeElementˢ, (@string)"%v", `,
 	`appendedAnyElementˢ`,
 	`["plain bag key"] = boxedMapValueˢ`,
 	`v: boxedFieldValueˢ`,
-	`f((@string)"OK");`,
 }
 
-// TestPlainModeSharedForms: plain mode's side of the shared table, plus its bare literal where hoist mode keeps a field.
+var plainOnlyForms = []string{
+	`return "hoisted in hybrid";`,
+	`takeName((@string)"hybrid named value")`,
+	`slice<any>([(@string)"boxed composite element", (@string)"%v", `,
+	`(@string)"appended any element"`,
+	`["plain bag key"] = (@string)"boxed map value"`,
+	`v: (@string)"boxed field value"`,
+}
+
+// TestPlainModeSharedForms: plain mode's side of the shared table, plus its own forms where hoist mode keeps a field.
 func TestPlainModeSharedForms(t *testing.T) {
 	emitted := convertPlainAllocationFixture(t, false)
 
-	for _, want := range append(sharedCachedForms, `return "hoisted in hybrid";`) {
+	for _, want := range slices.Concat(sharedCachedForms, plainOnlyForms) {
 		if !strings.Contains(emitted, want) {
 			t.Errorf("want %q:\n%s", want, emitted)
 		}
@@ -239,7 +255,7 @@ func TestPlainModeSharedForms(t *testing.T) {
 func TestHybridHoistModeTakesTheCachedForms(t *testing.T) {
 	emitted := convertPlainAllocationFixture(t, true)
 
-	for _, want := range append(sharedCachedForms, `return hoistedInHybridˢ;`) {
+	for _, want := range slices.Concat(sharedCachedForms, hoistedOnlyForms) {
 		if !strings.Contains(emitted, want) {
 			t.Errorf("-hoist-literals: want %q:\n%s", want, emitted)
 		}

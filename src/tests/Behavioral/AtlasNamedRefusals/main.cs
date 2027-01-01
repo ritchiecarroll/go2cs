@@ -121,10 +121,6 @@ internal static partial void served(@string label, Func<(any, any)> f) { pin(lab
 
 internal static @unsafe.Pointer dataOf(ж<any> p) { return (p.Reinterpret<any, eface>()).data; }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object mapStringInt1ˢ = (@string)"map[string]int 1"u8;
-private static readonly object mainLabels1ˢ = (@string)"main.Labels 1"u8;
-
 internal static partial void main() {
     var ns = slice<node>([new(kind: 1, child: 2), new(kind: 2, data: slice<byte>("x"u8)), new(kind: 3)]);
     var nsʗ1 = ns;
@@ -185,7 +181,7 @@ internal static partial void main() {
         ref var w = ref heap<@unsafe.Pointer>(out var Ꮡw);
         Ꮡw.ValueSlot = @unsafe.Pointer.LoadWord(evalᴛ1);
         var mf = evalᴛ2;
-        return (fmt.Sprint(mf.Type, reflect.NewAt(mf.Type, @unsafe.Pointer.FromBox(Ꮡw)).Elem().Len()), mapStringInt1ˢ);
+        return (fmt.Sprint(mf.Type, reflect.NewAt(mf.Type, @unsafe.Pointer.FromBox(Ꮡw)).Elem().Len()), (@string)"map[string]int 1");
     });
     var fieldWordʗ5 = fieldWord;
     var rtʗ3 = rt;
@@ -195,7 +191,7 @@ internal static partial void main() {
         ref var w = ref heap<@unsafe.Pointer>(out var Ꮡw);
         Ꮡw.ValueSlot = @unsafe.Pointer.LoadWord(evalᴛ3);
         var lf = evalᴛ4;
-        return (fmt.Sprint(lf.Type, reflect.NewAt(lf.Type, @unsafe.Pointer.FromBox(Ꮡw)).Elem().Len()), mainLabels1ˢ);
+        return (fmt.Sprint(lf.Type, reflect.NewAt(lf.Type, @unsafe.Pointer.FromBox(Ꮡw)).Elem().Len()), (@string)"main.Labels 1");
     });
     var fieldWordʗ6 = fieldWord;
     var rpʗ1 = rp;

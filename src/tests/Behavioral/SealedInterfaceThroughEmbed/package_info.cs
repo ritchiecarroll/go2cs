@@ -255,7 +255,7 @@ using static go.main_package;
 [assembly: GoPositionMap("behind.go", "behind.cs", "AF9KAAkKAEZEAAkKoAAfHKAAGwSCgpSCgoKCgoKCgoKCgoKCgoKCgoKEhJqCgpSCgoKClIKClIKClJQ=")]
 [assembly: GoPositionMap("beside.go", "beside.cs", "ACcsgoKCgoIAHiSCgoKCgoKUgqiCpoKCgoKCgoKClIKCgoKCgoKCgoKClIKUgoKmppQ=")]
 [assembly: GoPositionMap("main.go", "main.cs", "ACs2gtoAGzIAESYAFSoANFKCgoLmgpSCgoKCgpSCgpSCgoKUgoKCgoKUgoKClIKSgoKCgoKUgoKCgoKCgoKCgoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKUgoKChISUgpSCgpSCggANFoKCgoKC")]
-[assembly: GoPositionMap("unnamed.go", "unnamed.cs", "ABAWADkgooKCgoiCgpaCgoKUgoKCgoKCgpSIgoKCgoKCABEIooiIgoI=")]
+[assembly: GoPositionMap("unnamed.go", "unnamed.cs", "ABAWADYgooKCgoiCgpaCgoKUgoKCgoKCgpSIgoKCgoKCABEIooiIgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;

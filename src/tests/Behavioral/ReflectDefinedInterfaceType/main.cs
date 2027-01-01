@@ -89,9 +89,6 @@ internal static partial void fields() {
     }
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object throughˢ = (@string)"through"u8;
-
 internal static partial void composites() {
     var t = reflect.TypeFor<rec>();
     var (at, rt) = (t.Field(0).Type, t.Field(3).Type);
@@ -161,7 +158,7 @@ internal static partial void composites() {
         p.Elem().Set(reflect.ValueOf((nint)4));
         var q = p.Interface().AsGoType(typeof(ж<Anyᴅ>))._<ж<Any>>();
         fmt.Println(q.ValueSlot);
-        q.ValueSlot = throughˢ;
+        q.ValueSlot = (@string)"through";
         fmt.Println(p.Elem());
     });
 }
@@ -230,9 +227,6 @@ internal static partial void fill() {
         AreEqual(rv.Field(0).Type(), rv.Field(1).Type()), AreEqual(rv.Field(3).Type(), rv.Field(4).Type()));
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object libˢ = (@string)"lib"u8;
-
 internal static void main() {
     fields();
     composites();
@@ -241,7 +235,7 @@ internal static void main() {
     set<Any, Anyᴅ>((nint)1);
     set<Rd2, Rd2ᴅ>(new @file("generic"));
     set<Rd2, Rd2ᴅ>((nint)1);
-    set<libꓸAny, go.ReflectDefinedInterfaceType.lib_package.Anyᴅ>(libˢ);
+    set<libꓸAny, go.ReflectDefinedInterfaceType.lib_package.Anyᴅ>((@string)"lib");
     kinds();
 }
 

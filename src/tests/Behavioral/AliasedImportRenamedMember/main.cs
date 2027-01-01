@@ -33,9 +33,6 @@ internal static @string keyKinds(slice<cryptoꓸPublicKey> keys) {
     return @out;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object ed25519ˢ = (@string)"ed25519"u8;
-
 internal static void main() {
     var z = new tzLocation(tz: "UTC", loc: gotime.UTC);
     fmt.Println(z.tz, z.loc.String());
@@ -58,7 +55,7 @@ internal static void main() {
     fmt.Println(m, t.Month() == m, (gotime.Month)12);
 
     slice<cryptoꓸPublicKey> keys = default;
-    keys = append(keys, (cryptoꓸPublicKey)(ed25519ˢ), (cryptoꓸPublicKey)(nint)3);
+    keys = append(keys, (cryptoꓸPublicKey)((@string)"ed25519"), (cryptoꓸPublicKey)(nint)3);
     any priv = 2.5D;
     var s = new signer(pub: keys[0]);
     fmt.Println(len(keys), keyKinds(keys), s.pub, priv);

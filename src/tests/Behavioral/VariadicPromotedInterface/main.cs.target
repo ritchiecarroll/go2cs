@@ -83,9 +83,6 @@ internal static partial void start(this ref server s) {
     s.Logf("ready");
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object twoˢ = (@string)"two"u8;
-
 internal static partial void main() {
     ref var b = ref heap<@base>(new @base(new sum(100), 1), out var Ꮡb);
     fmt.Println(b.Adder.Add(1), b.Adder.Add(), b.Adder.Join("-", "x", "y"));
@@ -111,7 +108,7 @@ internal static partial void main() {
 
     var s = Ꮡ(new server(new logs.Base(Logger: new @out("[srv] "), ID: 7), 80));
     s.start();
-    s.Logf("%v %v"u8, slice<any>([(nint)1, twoˢ]).ꓸꓸꓸ);
+    s.Logf("%v %v"u8, slice<any>([(nint)1, (@string)"two"]).ꓸꓸꓸ);
     fmt.Println(s.Count("a", "b"), s.Count());
 
     var x = new proxy(s);

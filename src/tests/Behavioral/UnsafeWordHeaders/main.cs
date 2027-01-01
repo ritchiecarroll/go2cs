@@ -316,16 +316,13 @@ internal static Func<uintptr> hasher<K>(K key) {
     return [GoFunc("hasher[...].func1")] () => iʗ1.typ;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string keyˢ = "key"u8;
-
 internal partial struct readers_header /*dyn*/ {
     internal ж<byte> data;
     internal nint len, cap;
 }
 
 internal static partial void readers() {
-    var hash = hasher(keyˢ);
+    var hash = hasher((@string)"key");
     var want = hash();
     var hashʗ1 = hash;
     four("xsync", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("readers.func1")] () => hashʗ1() == want && want != 0);

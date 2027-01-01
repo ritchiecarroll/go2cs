@@ -25,19 +25,15 @@ done
 
 internal static readonly @string quote = "`"u8;
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string lineOneLineTwoˢ = """
+internal static void main() {
+    @string plain = """
 line one
 line two
 """u8.Raw();
-private static readonly @string endsWithANewlineˢ = """
+    @string trailing = """
 ends with a newline
 
 """u8.Raw();
-
-internal static void main() {
-    @string plain = lineOneLineTwoˢ;
-    @string trailing = endsWithANewlineˢ;
     @string chain = """
 head
 

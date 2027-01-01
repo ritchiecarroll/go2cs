@@ -147,14 +147,11 @@ internal static void fields() {
     fmt.Println("reversed");
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object textˢ = (@string)"text"u8;
-
 internal static void panics() {
     var a = slice<nint>([1, 2]);
     nint i = 9;
     nint zero = 0;
-    any e = textˢ;
+    any e = (@string)"text";
     ж<nint> none = default;
     var p = @new<nint>();
     nint y = 2;

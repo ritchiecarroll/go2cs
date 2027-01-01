@@ -88,7 +88,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("generic_struct.go", "generic_struct.cs", "AEyIAaKClKaygoKmgoKCgpSCgoL2iIKUgtaCgoKCgoKCgoKClIKCgoKUgoKCgoKClIKCgoKCkoKCgoKUgpSCgoKCgoKCgpSCgpSClIKCgv6goqA=")]
+[assembly: GoPositionMap("generic_struct.go", "generic_struct.cs", "AEyIAaKClKaygoKmgoKCgpSCgoL2iIKUgqaCgoKCgoKCgoKClIKCgoKUgoKCgoKClIKCgoKCkoKCgoKUgpSCgoKCgoKCgpSCgpSClIKCgv6goqA=")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAwW2gA7WgAJEIKCgoKCtIKClIKCloKClIKUgpSCmIKCgoKSloKCgoKCgpKWgoKCgoKWgoKCgoKUgg==")]
 [assembly: GoPositionMap("repeated_embed.go", "repeated_embed.cs", "AFykAYKCgpSkpKaCooKUsoKygqKCsoKygg==")]
 // </GoSourcePositionMaps>

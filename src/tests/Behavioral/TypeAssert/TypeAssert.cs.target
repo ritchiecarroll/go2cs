@@ -29,11 +29,8 @@ internal static void pointerAssertion() {
     fmt.Println("Pointer value:", b.n);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object helloˢ = (@string)"hello"u8;
-
 internal static void safeAssertions() {
-    any i = helloˢ;
+    any i = (@string)"hello";
 
     if (i._<@string>(out var s)) {
         fmt.Println("Value is a string:", s);
@@ -55,7 +52,7 @@ internal static void assertionsWithPanic() { GoFrame ᒐ = default; try {
         }
     }, ref ᒐ);
 
-    any i = helloˢ;
+    any i = (@string)"hello";
 
     @string s = i._<@string>();
     fmt.Println("String value:", s);

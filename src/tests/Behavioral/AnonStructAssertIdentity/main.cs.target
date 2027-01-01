@@ -28,14 +28,11 @@ internal partial struct three_type /*dyn*/ {
 }
 
 internal static any three() { return new three_type(1, 2, 3); }
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object dynamicˢ = (@string)"dynamic"u8;
-
 internal partial struct anyField_type /*dyn*/ {
     public any V;
 }
 
-internal static any anyField() { return new anyField_type(dynamicˢ); }
+internal static any anyField() { return new anyField_type((@string)"dynamic"); }
 internal partial struct strField_type /*dyn*/ {
     public @string V;
 }

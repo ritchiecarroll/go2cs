@@ -111,9 +111,6 @@ internal static partial @string generic<T>(T h, Path p)
     where T : EmitHost
 { return h.Ref(p); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string anonˢ = "anon"u8;
-
 internal partial interface anon_h /*dyn*/ :
     PrinterHost,
     SpecifierHost
@@ -122,20 +119,8 @@ internal partial interface anon_h /*dyn*/ :
 }
 
 internal static partial @string anon(anon_h h) {
-    return ((PrinterHost)(h)).Ref(anonˢ) + h.Dir();
+    return ((PrinterHost)(h)).Ref((@string)"anon") + h.Dir();
 }
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string aTsˢ = "a.ts"u8;
-private static readonly @string bTsˢ = "b.ts"u8;
-private static readonly @string sharedˢ = "shared"u8;
-private static readonly @string nestedˢ = "nested"u8;
-private static readonly @string aliasˢ = "alias"u8;
-private static readonly @string ownˢ = "own"u8;
-private static readonly @string bigˢ = "big"u8;
-private static readonly @string assertˢ = "assert"u8;
-private static readonly @string assert2ˢ = "assert2"u8;
-private static readonly @string localˢ = "local"u8;
 
 internal partial interface main_local /*dyn*/ :
     PrinterHost,
@@ -146,32 +131,32 @@ internal partial interface main_local /*dyn*/ :
 
 internal static partial void main() {
     EmitHost h = new host();
-    fmt.Println(((PrinterHost)(h)).Ref(aTsˢ), emit(EmitHostᴠMayBeEmittedHost.ᐧFrom(h), bTsˢ), h.Dir());
+    fmt.Println(((PrinterHost)(h)).Ref((@string)"a.ts"), emit(EmitHostᴠMayBeEmittedHost.ᐧFrom(h), (@string)"b.ts"), h.Dir());
 
     shared s = new host();
-    fmt.Println(s.Ref(sharedˢ), emit(sharedᴠMayBeEmittedHost.ᐧFrom(s), (@string)"s2"));
+    fmt.Println(s.Ref((@string)"shared"), emit(sharedᴠMayBeEmittedHost.ᐧFrom(s), (@string)"s2"));
 
     LabeledHost lh = new host();
-    fmt.Println(((PrinterHost)(lh)).Ref(nestedˢ), lh.Label(), emit(LabeledHostᴠMayBeEmittedHost.ᐧFrom(lh), (@string)"n2"), viaEmit(lh, (@string)"n3"));
+    fmt.Println(((PrinterHost)(lh)).Ref((@string)"nested"), lh.Label(), emit(LabeledHostᴠMayBeEmittedHost.ᐧFrom(lh), (@string)"n2"), viaEmit(lh, (@string)"n3"));
 
     AliasedHost ah = new host();
-    fmt.Println(((PrinterHost)(ah)).Ref(aliasˢ), ah.Root(), emit(AliasedHostᴠMayBeEmittedHost.ᐧFrom(ah), (@string)"a2"));
+    fmt.Println(((PrinterHost)(ah)).Ref((@string)"alias"), ah.Root(), emit(AliasedHostᴠMayBeEmittedHost.ᐧFrom(ah), (@string)"a2"));
 
     OwnHost oh = new host();
-    fmt.Println(oh.Ref(ownˢ), emit(OwnHostᴠMayBeEmittedHost.ᐧFrom(oh), (@string)"o2"), oh.Dir());
+    fmt.Println(oh.Ref((@string)"own"), emit(OwnHostᴠMayBeEmittedHost.ᐧFrom(oh), (@string)"o2"), oh.Dir());
 
     Big b = new host();
-    fmt.Println(viaEmit(BigᴠEmitHost.ᐧFrom(b), bigˢ), b.Extra());
+    fmt.Println(viaEmit(BigᴠEmitHost.ᐧFrom(b), (@string)"big"), b.Extra());
 
     EmitHost ph = new phostжEmitHost(Ꮡ(new phost()));
     fmt.Println(((PrinterHost)(ph)).Ref((@string)"p1"), emit(EmitHostᴠMayBeEmittedHost.ᐧFrom(ph), (@string)"p2"), ph.Blocked("q"));
 
     any a = new host();
     if (a._<EmitHost>(out var eh)) {
-        fmt.Println(((PrinterHost)(eh)).Ref(assertˢ), eh.Blocked("x"));
+        fmt.Println(((PrinterHost)(eh)).Ref((@string)"assert"), eh.Blocked("x"));
     }
     if (a._<LabeledHost>(out var lh2)) {
-        fmt.Println(((PrinterHost)(lh2)).Ref(assert2ˢ));
+        fmt.Println(((PrinterHost)(lh2)).Ref((@string)"assert2"));
     }
 
     fmt.Println(generic(h, (@string)"g1"), generic<EmitHost>(new host(), (@string)"g2"));
@@ -180,7 +165,7 @@ internal static partial void main() {
     var f = hʗ1.Ref;
     fmt.Println(f((@string)"mv"));
     main_local l = new host();
-    fmt.Println(((PrinterHost)(l)).Ref(localˢ), l.Label());
+    fmt.Println(((PrinterHost)(l)).Ref((@string)"local"), l.Label());
 
     fmt.Println(anon(new host()), anon(EmitHostᴠanon_h.ᐧFrom(h)));
 }

@@ -265,23 +265,17 @@ internal static V value<K, V>(this entry<K, V> e)
     where V : /* any | string */ new()
 { return e.val.ΔCopy(); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string goneˢ = "gone"u8;
-
 internal static void unionWithAny() {
     var (a, ok) = lookupAny(new map<@string, any>{["a"] = (nint)3}, "a");
     var (s, _) = lookupAny(new map<@string, @string>{["a"] = "b"}, "a");
     var (c, _) = lookupAny(new map<@string, Celsius>{["a"] = 1.5D}, "a");
     fmt.Println(a, ok, s, c);
-    fmt.Println(twice<any>((nint)5), twice((@string)"y"), twice((nint)6), zeroOf<nint>(7), zeroOf(goneˢ) == ""u8);
+    fmt.Println(twice<any>((nint)5), twice((@string)"y"), twice((nint)6), zeroOf<nint>(7), zeroOf((@string)"gone") == ""u8);
     fmt.Println(count<any>((nint)1, (@string)"2"), count<nint>(1, 2, 3), count((@string)"a"));
     fmt.Println(show<any>((nint)8), show(slice<nint>([1, 2])), show((@string)"s"), show(true));
     fmt.Println(same<any>((nint)9), same((@string)"z"), same(1.5D), same((Count)3));
     fmt.Println(new entry<@string, any>("k", (nint)14).value(), new entry<nint, @string>(1, "v").value(), new entry<nint, Celsius>(1, 4D).value());
 }
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string hLloˢ = "héllo"u8;
 
 internal static void main() {
     fmt.Println(isZero<nint>(0), isZero((int8)0), isZero((uint64)3), isZero((float32)0F), isZero(0.5D), isZero((Count)0), isZero((Celsius)0D));
@@ -294,7 +288,7 @@ internal static void main() {
     fmt.Println(firstThree<nint>(), firstThree<int8>(), firstThree<uint64>(), firstThree<Count>());
     fmt.Println(least<nint>(3, 2), least((int8)(-1), (int8)1), least((uint64)7, (uint64)9), least((float32)2.5F, (float32)1.5F), least((Celsius)5D, (Celsius)6D), least((@string)"b", (@string)"a"));
     fmt.Println(head(slice<nint>([4, 5])), lookup(new map<@string, nint>{["a"] = 7}));
-    fmt.Println(firstByte((@string)"go"), firstByte(slice<byte>("x"u8)), size(hLloˢ), size(slice<byte>([1, 2])));
+    fmt.Println(firstByte((@string)"go"), firstByte(slice<byte>("x"u8)), size((@string)"héllo"), size(slice<byte>([1, 2])));
     fmt.Println(toInt<nint>(7), toInt((int8)(-2)), toInt((uint64)9), toInt((float32)(-2.5F)), toInt(-3.7D), toInt((Count)4), toInt((Celsius)2.9D));
     fmt.Println(toInt8<nint>(100), toInt8(-1.5D), toInt8((Celsius)(-7.9D)), toInt8((uint64)12));
     fmt.Println(convert<nint, float64>(-3.7D), convert<float32, nint>(5), convert<Count, Celsius>((Celsius)2.5D), convert<Celsius, Count>((Count)(-4)), convert<uint64, float32>((float32)8.75F));

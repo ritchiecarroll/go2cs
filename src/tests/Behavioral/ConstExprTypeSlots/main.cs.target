@@ -118,10 +118,6 @@ internal static void narrowIntegers() {
     show("a36", x);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string nmiˢ = "nmi"u8;
-private static readonly @string nmQˢ = "nm\nq"u8;
-
 internal partial struct namedStrings_holder /*dyn*/ {
     internal Name f;
 }
@@ -154,7 +150,7 @@ internal static void namedStrings() {
     fmt.Println("e12", fmt.Sprint(nm + "x"u8), fmt.Sprintf("%v|%T"u8, nm + "x"u8, nm + "x"u8), errors.New((@string)(nm + "e"u8)));
     any ia = nm + "i"u8;
     var (_, isName) = ia._<Name>(ᐧ);
-    fmt.Println("e13", isName, AreEqual(ia, ((any)((Name)(@string)nmiˢ))), AreEqual(ia, nm + "i"u8));
+    fmt.Println("e13", isName, AreEqual(ia, ((any)((Name)(@string)"nmi"))), AreEqual(ia, nm + "i"u8));
     fmt.Printf("e14 %T %q\n"u8, (any)(nm + ((Name)"""
 
 r
@@ -198,7 +194,7 @@ x
 """u8.Raw()) + "y"u8), nm + ((Name)"""
 
 q
-"""u8.Raw()) == ((Name)(@string)nmQˢ));
+"""u8.Raw()) == ((Name)(@string)"nm\nq"));
 }
 
 internal partial struct moreSlots_pt /*dyn*/ {

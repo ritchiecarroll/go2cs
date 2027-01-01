@@ -11,9 +11,6 @@ internal static @string escaper(params ꓸꓸꓸany argsʗp) {
     return fmt.Sprint(args.ꓸꓸꓸ);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object plainˢ = (@string)"plain"u8;
-
 internal static partial void main() {
     Actionꓸꓸꓸ<@string, any> fn = [GoFunc("main.func1")] (@string format, params ꓸꓸꓸany argsʗp) => {
         var args = argsʗp;
@@ -27,7 +24,7 @@ internal static partial void main() {
         fmt.Println("no match");
     }
 
-    any notFn = plainˢ;
+    any notFn = (@string)"plain";
     if (notFn._ᶠ<Actionꓸꓸꓸ<@string, any>>(out _)) {
         fmt.Println("unexpected match");
     } else {

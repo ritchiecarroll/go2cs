@@ -4,9 +4,6 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object heyˢ = (@string)"hey"u8;
-
 internal static partial void main() {
     [GoFunc("main.func1")] void whatAmI(any i) {
         switch (i.type()) {
@@ -35,7 +32,7 @@ internal static partial void main() {
     whatAmI((nint)1);
     whatAmI((int64)2);
     whatAmI((uint64)2);
-    whatAmI(heyˢ);
+    whatAmI((@string)"hey");
     whatAmI(default);
 
     [GoFunc("main.func2")] void classify(any i) {

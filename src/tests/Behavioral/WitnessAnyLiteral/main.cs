@@ -24,16 +24,13 @@ internal static @string Logf(this ref std s, @string f, params ꓸꓸꓸany aʗp
 
 internal static @string Take(this ref std s, any x) { return fmt.Sprintf("%T %v"u8, x, x); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object litˢ = (@string)"lit"u8;
-
 internal static partial slice<T> grow<T, TΔlogger>(slice<T> xs, T x)
     where TΔlogger : struct, loggerΔshape<T>
 {
     x = x.ΔCopy();
 
-    fmt.Println(TΔlogger.Logf(x, "%s %v %T", litˢ, (nint)3, (@string)"t"));
-    fmt.Println(TΔlogger.Take(x, litˢ), TΔlogger.Take(x, (nint)4), TΔlogger.Take(x, 2.5D), TΔlogger.Take(x, (rune)'r'), TΔlogger.Take(x, default));
+    fmt.Println(TΔlogger.Logf(x, "%s %v %T", (@string)"lit", (nint)3, (@string)"t"));
+    fmt.Println(TΔlogger.Take(x, (@string)"lit"), TΔlogger.Take(x, (nint)4), TΔlogger.Take(x, 2.5D), TΔlogger.Take(x, (rune)'r'), TΔlogger.Take(x, default));
     return append(xs, x.ΔCopy());
 }
 
@@ -56,10 +53,6 @@ partial struct box<T, TΔlogger>
     internal slice<T> xs;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object memberˢ = (@string)"member"u8;
-private static readonly object closureˢ = (@string)"closure"u8;
-
 internal static partial @string /*s*/ all<U, UΔlogger>(this ref box<U, UΔlogger> b)
     where UΔlogger : struct, loggerΔshape<U>
 {
@@ -69,15 +62,12 @@ internal static partial @string /*s*/ all<U, UΔlogger>(this ref box<U, UΔlogge
         var x = vᴛ1.ΔCopy();
 
         var xʗ1 = x;
-        s += UΔlogger.Logf(x, "%v,", memberˢ) + func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*box[...]).all.func1")] @string () => {
-            return UΔlogger.Take(xʗ1, closureˢ);
+        s += UΔlogger.Logf(x, "%v,", (@string)"member") + func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*box[...]).all.func1")] @string () => {
+            return UΔlogger.Take(xʗ1, (@string)"closure");
         })();
     }
     return s;
 }
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object valueˢ = (@string)"value"u8;
 
 internal static partial slice<T> deferred<T, TΔlogger>(slice<T> xs, T x)
     where TΔlogger : struct, loggerΔshape<T> { GoFrame ᒐ = default; try
@@ -90,7 +80,7 @@ internal static partial slice<T> deferred<T, TΔlogger>(slice<T> xs, T x)
     }, ref ᒐ);
     var xʗ1 = x.ΔReceiver();
     var f = [GoWrapper("deferred[...].func2")] (any p1) => TΔlogger.Take(xʗ1, p1);
-    fmt.Println(f(valueˢ));
+    fmt.Println(f((@string)"value"));
     return append(xs, x.ΔCopy());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 

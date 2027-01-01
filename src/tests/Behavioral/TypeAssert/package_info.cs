@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("TypeAssert.go", "TypeAssert.cs", "AAoOhJaWlKyClIKmgtaCloKUqIKUuISCgriWgpaWgg==", "54-58:1", "", "", "", "52:55,53:9")]
+[assembly: GoPositionMap("TypeAssert.go", "TypeAssert.cs", "AAoOhJaWlKyClIKmgqaCloKUqIKUuISCgriWgpaWgg==", "54-58:1", "", "", "", "49:55,50:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

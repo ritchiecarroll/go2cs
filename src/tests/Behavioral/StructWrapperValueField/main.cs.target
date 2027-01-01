@@ -32,11 +32,8 @@ partial struct Pair {
 
 partial struct Swapped /*Pair*/;
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object ageˢ = (@string)"age"u8;
-
 internal static partial void main() {
-    ref var g = ref heap<Gt>(new Gt(new Eq(Column: ageˢ, Value: (nint)18)), out var Ꮡg);
+    ref var g = ref heap<Gt>(new Gt(new Eq(Column: (@string)"age", Value: (nint)18)), out var Ꮡg);
     fmt.Println(g.Build(), g.Value);
 
     g.Value = (nint)21;

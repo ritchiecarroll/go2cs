@@ -15,14 +15,10 @@ partial struct row {
 
 internal static @string describe(this SE s) { return fmt.Sprint(len(s), ":", s); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object twoˢ = (@string)"two"u8;
-private static readonly object cdeˢ = (@string)"cde"u8;
-
 internal static void main() {
     var rows = slice<row>([
         new("%d", new SE(new any[]{(nint)1}.slice())),
-        new("%d %s", new SE(new any[]{(nint)2, twoˢ}.slice())),
+        new("%d %s", new SE(new any[]{(nint)2, (@string)"two"}.slice())),
         new("%6.2f", new SE(new any[]{12.0D}.slice()))
     ]);
     foreach (var (_, r) in range(rows)) {
@@ -30,7 +26,7 @@ internal static void main() {
     }
 
     SE s = default;
-    s = append(s, (any)((nint)1), (any)(twoˢ), (any)3.5D);
+    s = append(s, (any)((nint)1), (any)((@string)"two"), (any)3.5D);
     fmt.Println(len(s), cap(s) >= 3, s);
     fmt.Println(s[0], s[1], s[2]);
     fmt.Println(s[1..], s.describe());
@@ -44,7 +40,7 @@ internal static void main() {
     t = appendꓸꓸꓸ(t, s);
     fmt.Println(len(t), t);
 
-    var ops = new fileOps(new any[]{(@string)"ab", (int64)3, cdeˢ}.slice());
+    var ops = new fileOps(new any[]{(@string)"ab", (int64)3, (@string)"cde"}.slice());
     fmt.Println(len(ops), ops, ops[1..2]);
 
     SE zero = default;

@@ -141,11 +141,8 @@ internal delegate void doFunc();
 
 internal static partial void Do(this doFunc f) { f(); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object notRunˢ = (@string)"not run"u8;
-
 internal static partial @string /*text*/ answer(Action f) { @string text = default; GoFrame ᒐ = default; try {
-    lib.Read = notRunˢ;
+    lib.Read = (@string)"not run";
     defer([GoFunc("answer.func1")] () => {
         text = fmt.Sprint(lib.Read, ", then ", recover());
     }, ref ᒐ);

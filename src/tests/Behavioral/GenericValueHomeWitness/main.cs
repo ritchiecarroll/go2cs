@@ -12,9 +12,6 @@ partial struct builder {
     internal ж<dirty.Map<@string, dirty.CloneableMap<@string, nint>, dirty.CloneableΔshapeDyn<dirty.CloneableMap<@string, nint>, dirty.CloneableMap<@string, nint>>>> idx;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string mainˢ = "main"u8;
-
 internal static partial void main() {
     builder b = default;
     fmt.Println(b.dirs == nil);
@@ -42,7 +39,7 @@ internal static partial void main() {
     fmt.Println(own.Copy());
 
     mid.Mark = dirty.Tagged();
-    mid.Mark.V = mainˢ;
+    mid.Mark.V = (@string)"main";
     var evalᴛ1 = mid.Mark.Name();
     var evalᴛ2 = dirty.Tagged();
     var evalᴛ3 = evalᴛ2.Name();

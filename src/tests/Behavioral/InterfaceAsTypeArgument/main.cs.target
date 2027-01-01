@@ -93,10 +93,6 @@ internal static partial void put<T, S, SΔBackend>(this ref sink<T, S, SΔBacken
     SΔBackend.Put(k.s, ctx, v);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string concreteˢ = "concrete"u8;
-private static readonly @string pointerˢ = "pointer"u8;
-
 internal static partial void main() { GoFrame ᒐ = default; try {
     var ctx = context.Background();
 
@@ -121,8 +117,8 @@ internal static partial void main() { GoFrame ᒐ = default; try {
     f(ctx, (count)3, "d");
     fmt.Println(len(tr.lines));
 
-    putAll<@string, count, proxysinkꓸBackendΔshapeOf<count, @string>>(ctx, (count)7, concreteˢ);
-    putAll<@string, ж<trace>, traceжproxysinkꓸBackendΔshape>(ctx, tr, pointerˢ);
+    putAll<@string, count, proxysinkꓸBackendΔshapeOf<count, @string>>(ctx, (count)7, (@string)"concrete");
+    putAll<@string, ж<trace>, traceжproxysinkꓸBackendΔshape>(ctx, tr, (@string)"pointer");
     var r = setupSink<@string, count, proxysinkꓸBackendΔshapeOf<count, @string>>(ctx, (count)9, [GoFunc("main.func5")] (count c) => c == 0);
     r.Put(ctx, (@string)"e");
     fmt.Println(r.Run(ctx), tr.lines);

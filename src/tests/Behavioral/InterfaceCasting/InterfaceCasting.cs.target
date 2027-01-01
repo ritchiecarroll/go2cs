@@ -193,12 +193,9 @@ internal static partial void main() {
     fmt.Println("any-string:", av, describe(false), @as, aok);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object textValueˢ = (@string)"text-value"u8;
-
 internal static any describe(bool b) {
     if (b) {
-        return textValueˢ;
+        return (@string)"text-value";
     }
     return (nint)99;
 }

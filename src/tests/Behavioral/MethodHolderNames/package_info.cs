@@ -73,7 +73,7 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("embeds.go", "embeds.cs", "ABMskoCAogAKEICAogAGEIKSoIDqggAJFKCAooCA/gAMCPSKgqaCgoKCgpSCxIKUgoLUgoLC")]
 [assembly: GoPositionMap("forms.go", "forms.cs", "ABUolpaigpSUgoKUgpSClIKUgpSUlMS2lLbcgoKC7oKCgqaCgpSCgpSCgg==")]
-[assembly: GoPositionMap("main.go", "main.cs", "AA4clNiUgoKmlIKCpoKUpKaCpqiClLSm7JSaAAYQxIKCgoKCgoKCgpSClJSCloKCopSCgoI=", "", "103=main.Box.Scale")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4clNiUgoKmlIKCpoKUpKaCpqiClLSm7JSaAAYQlIKCgoKCgoKCgpSClJSCloKCopSCgoI=", "", "103=main.Box.Scale")]
 [assembly: GoPositionMap("others.go", "others.cs", "AAscgoKUgpaU2pSUmIKCpoKClIKClII=")]
 [assembly: GoPositionMap("shadow.go", "shadow.cs", "AAoSgoKolpaUgoKC")]
 // </GoSourcePositionMaps>

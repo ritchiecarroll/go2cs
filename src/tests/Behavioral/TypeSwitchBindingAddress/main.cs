@@ -145,9 +145,6 @@ internal static void typeParamArm<T>(any x, T next) {
     }}
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object multiChangedˢ = (@string)"multi changed"u8;
-
 internal static void rebindArms(any x) {
     switch (x.type()) {
     case @string v: {
@@ -158,7 +155,7 @@ internal static void rebindArms(any x) {
     case int8 _: {
         ref var v = ref heap(x, out var Ꮡv);
         var p = Ꮡv;
-        p.ValueSlot = multiChangedˢ;
+        p.ValueSlot = (@string)"multi changed";
         fmt.Println(v);
         break;
     }

@@ -1484,7 +1484,7 @@ a cast: `(f.fn)()` was CS1525, `(f.add)(2)` CS0118, and `(strings.ToUpper)("q")`
 generic reached C# as `(gen<nint>)<nint>(9)`, CS0119, and `(two[string, int])("k", 1)` was CS1002 and CS1525.
 Each now emits as its plain twin:
 
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:109, 196, 201 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:109, 189, 194 -->
 ```csharp
     defer(Ꮡr.Move, (nint)100, ref ᒐ);
 …

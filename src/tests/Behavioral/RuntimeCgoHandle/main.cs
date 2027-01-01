@@ -36,9 +36,6 @@ internal static partial void attempt(@string name, Action f) { GoFrame ᒐ = def
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object textˢ = (@string)"text"u8;
-
 internal static partial void main() {
     var p = Ꮡ(new point(1, 2));
     ref var h = ref heap<cgo.Handle>(cgo.NewHandle(p.OrTypedNil()), out var Ꮡh);
@@ -48,7 +45,7 @@ internal static partial void main() {
     var evalᴛ1 = callback(@unsafe.Pointer.FromBox(Ꮡh));
     fmt.Println(p.Value, evalᴛ1._<ж<point>>().x);
 
-    foreach (var (_, vΔ1) in range(slice<any>([textˢ, (nint)42, 1.5D, slice<nint>([1, 2]), new map<@string, nint>{["a"] = 1}, errors.New("boom"), default, new point(3, 4), array<bool>([true, false])]))) {
+    foreach (var (_, vΔ1) in range(slice<any>([(@string)"text", (nint)42, 1.5D, slice<nint>([1, 2]), new map<@string, nint>{["a"] = 1}, errors.New("boom"), default, new point(3, 4), array<bool>([true, false])]))) {
         var hΔ1 = cgo.NewHandle(vΔ1);
         fmt.Printf("%v %T\n"u8, hΔ1.Value(), hΔ1.Value());
         hΔ1.Delete();

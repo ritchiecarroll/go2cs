@@ -18,9 +18,6 @@ internal static slice<byte> appendAll<S>(slice<byte> buf, S s)
     return append(buf, s.ꓸꓸꓸ);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string genericˢ = "generic"u8;
-
 internal static void main() {
     var buf = slice<byte>("a"u8);
     Path p = (Path)(@string)"bc";
@@ -42,7 +39,7 @@ internal static void main() {
     }
     fmt.Println((@string)@out, len(@out));
 
-    @out = appendAll(@out[..0], (Path)(@string)genericˢ);
+    @out = appendAll(@out[..0], (Path)(@string)"generic");
     fmt.Println((@string)@out);
 
     fmt.Println((@string)append(slice<byte>((@string)p), p.ꓸꓸꓸ));

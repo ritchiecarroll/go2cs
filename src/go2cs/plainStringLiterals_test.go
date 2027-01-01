@@ -174,24 +174,24 @@ func TestPlainLiteralsAtStringSlots(t *testing.T) {
 	}
 }
 
-// TestPlainLiteralsKeepTheHoistWhereABareStringBindsWrong: every slot where a bare C# string would bind
-// the wrong C# type keeps today's form. An inferred generic call keeps its field, since C# would infer
-// T = System.String: `Pair("generic map key", 1)` would make a map<string, nint>, which compiles and
-// diverges (G's review, 2026-10-18). So do a generic method on a generic type, a named string slot
-// (CS0029) and a multi-line raw literal (`.Raw()` strips the checkout's CRs). A go or defer argument
-// claims no field (TestGoDeferConstantArgumentsMoveIntoTheThunk).
-func TestPlainLiteralsKeepTheHoistWhereABareStringBindsWrong(t *testing.T) {
+// TestPlainLiteralsTakeTheCastWhereABareStringBindsWrong: every slot where a bare C# string would bind
+// the wrong C# type takes the cached cast where it stands, and no field (J626). C# would infer
+// T = System.String in an inferred generic call: `Pair("generic map key", 1)` would make a map<string, nint>,
+// which compiles and diverges (G's review, 2026-10-18). The same holds for a generic method on a generic type
+// and a named string slot (CS0029). A multi-line raw literal keeps `.Raw()`, which strips the checkout's CRs.
+// A go or defer argument: TestGoDeferConstantArgumentsMoveIntoTheThunk.
+func TestPlainLiteralsTakeTheCastWhereABareStringBindsWrong(t *testing.T) {
 	emitted := convertPlainLiteralFixture(t, false)
 
 	for _, want := range []string{
-		`Echo(echoThroughAGenericˢ);`,
-		`Pair(genericMapKeyˢ, `,
-		`b.Set(genericMethodValueˢ);`,
-		`token(namedStringSlotˢ);`,
-		".Raw();",
+		`Echo((@string)"echo through a generic");`,
+		`Pair((@string)"generic map key", `,
+		`b.Set((@string)"generic method value");`,
+		`token((@string)"named string slot");`,
+		"note(\"\"\"\nraw line one\nraw line two\n\"\"\"u8.Raw());",
 	} {
 		if !strings.Contains(emitted, want) {
-			t.Errorf("want today's form %q:\n%s", want, emitted)
+			t.Errorf("want %q:\n%s", want, emitted)
 		}
 	}
 
@@ -237,28 +237,43 @@ func TestPlainLiteralsAtInterceptableAnySlots(t *testing.T) {
 	}
 }
 
-// TestAnySlotsGoInterceptorsCannotReachKeepTheHoist: an any slot the generator cannot intercept keeps the
-// pre-boxed field: a func value (a delegate Invoke), a generic function and a method of a generic type (their
+// TestPlainModeClaimsNoField (J626, asked for by the owner): outside the standard library and without
+// -hoist-literals a literal renders where Go has it, in every slot, and no file declares a field for one.
+func TestPlainModeClaimsNoField(t *testing.T) {
+	for name, emitted := range map[string]string{
+		"plainLiteralFixture":    convertPlainLiteralFixture(t, false),
+		"plainAllocationFixture": convertPlainAllocationFixture(t, false),
+	} {
+		for _, line := range strings.Split(emitted, "\n") {
+			if strings.Contains(line, HoistedLiteralMarker) || strings.Contains(line, "Hoisted @string literals") {
+				t.Errorf("%s: a default conversion hoisted a literal: %s", name, line)
+			}
+		}
+	}
+}
+
+// TestAnySlotsGoInterceptorsCannotReachTakeTheCast: an any slot the generator cannot intercept takes the
+// cached cast: a func value (a delegate Invoke), a generic function and a method of a generic type (their
 // interceptor would itself be generic, deferred), an instantiated generic interface's included, called on the
 // interface itself or promoted through a non-generic interface that embeds it (GO2CS0004/0005 otherwise). A composite's any element is not a call, so it takes the
-// pre-boxed field too (seat #51, COORD ruling B; before, it built and boxed a Go string per evaluation). A go
+// cast too. A go
 // or defer argument never reaches a capture list bare (TestGoDeferConstantArgumentsMoveIntoTheThunk).
-func TestAnySlotsGoInterceptorsCannotReachKeepTheHoist(t *testing.T) {
+func TestAnySlotsGoInterceptorsCannotReachTakeTheCast(t *testing.T) {
 	emitted := convertPlainLiteralFixture(t, false)
 
 	for _, want := range []string{
-		`f(funcValueAnyˢ);`,
-		`Tag<nint>(1, genericFunctionAnySlotˢ);`,
-		`b.Note(genericTypeAnySlotˢ);`,
-		`lim.When(genericInterfaceAnySlotˢ);`,
-		`pl.When(embeddedGenericInterfaceˢ);`,
-		`x.M(anonWithTˢ, t);`,
-		`l.Log(methodVariadicAnyˢ, (nint)1);`,
-		`.Store(fieldReceiverMethodˢ, (nint)2);`,
-		`slice<any>([compositeAnyElementˢ])`,
+		`f((@string)"func value any");`,
+		`Tag<nint>(1, (@string)"generic function any slot");`,
+		`b.Note((@string)"generic type any slot");`,
+		`lim.When((@string)"generic interface any slot");`,
+		`pl.When((@string)"embedded generic interface any slot");`,
+		`x.M((@string)"anon with T", t);`,
+		`l.Log((@string)"method variadic any", (nint)1);`,
+		`.Store((@string)"field receiver method", (nint)2);`,
+		`slice<any>([(@string)"composite any element"])`,
 	} {
 		if !strings.Contains(emitted, want) {
-			t.Errorf("want the pre-boxed form %q:\n%s", want, emitted)
+			t.Errorf("want the cached cast %q:\n%s", want, emitted)
 		}
 	}
 

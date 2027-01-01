@@ -79,26 +79,18 @@ internal static partial @string /*out*/ each<T>(params variadic<T> itemsʗp)
     return @out;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string twoˢ = "two"u8;
-private static readonly @string fourˢ = "four"u8;
-private static readonly @string fiveˢ = "five"u8;
-private static readonly @string sevenˢ = "seven"u8;
-private static readonly @string tenˢ = "ten"u8;
-private static readonly @string elevenˢ = "eleven"u8;
-
 internal static partial void main() {
     var n = Ꮡ(new note("one"));
     Messager m = new noteжMessagerᴛ1(n);
     Pair p = new noteжPairᴛ1(n);
-    fmt.Println(say(default), say(m), say(p, new mid_TextᴠMessagerᴛ1(((mid.Text)(@string)twoˢ)), m));
-    fmt.Println(p.Set("three"), m.Message(), AreEqual(m, ((Messager)p)), pick(false, m, new mid_TextᴠMessagerᴛ1(((mid.Text)(@string)fourˢ))).Message());
+    fmt.Println(say(default), say(m), say(p, new mid_TextᴠMessagerᴛ1(((mid.Text)(@string)"two")), m));
+    fmt.Println(p.Set("three"), m.Message(), AreEqual(m, ((Messager)p)), pick(false, m, new mid_TextᴠMessagerᴛ1(((mid.Text)(@string)"four"))).Message());
 
-    var h = new holder(Messager: p, list: [m, new mid_TextᴠMessagerᴛ1(((mid.Text)(@string)fiveˢ))], byKey: new map<@string, Pair>{["k"] = p});
+    var h = new holder(Messager: p, list: [m, new mid_TextᴠMessagerᴛ1(((mid.Text)(@string)"five"))], byKey: new map<@string, Pair>{["k"] = p});
     h.next = Ꮡ(new holder(Messager: h.list[1]));
     fmt.Println(h.Messager.Message(), (~h.next).Messager.Message(), len(h.list), h.byKey["k"].Set("six"), h.list[0].Message());
 
-    fmt.Println(kind(n.OrTypedNil()), "|", kind((mid.Text)(@string)sevenˢ), "|", kind(default), "|", kind((nint)8));
+    fmt.Println(kind(n.OrTypedNil()), "|", kind((mid.Text)(@string)"seven"), "|", kind(default), "|", kind((nint)8));
 
     var (v, ok) = ((any)n.OrTypedNil())._<Messager>(ᐧ);
     var (_, isPair) = ((any)((mid.Text)(@string)""u8))._<Pair>(ᐧ);
@@ -111,10 +103,10 @@ internal static partial void main() {
     var mʗ1 = m;
     var f = mʗ1.Message;
     n.text = "nine";
-    Named d = new mid_TextᴠMessagerᴛ1(((mid.Text)(@string)tenˢ));
+    Named d = new mid_TextᴠMessagerᴛ1(((mid.Text)(@string)"ten"));
     None none = d;
     fmt.Println(f(), ((Func<Messager, @string>)((p0) => builtin.wrapperRecv(p0).Message()))(new noteжMessagerᴛ1(n)), d.Message(), none._<Messager>().Message());
-    fmt.Println(each<Messager>(new noteжMessagerᴛ1(n), new mid_TextᴠMessagerᴛ1(((mid.Text)(@string)elevenˢ))));
+    fmt.Println(each<Messager>(new noteжMessagerᴛ1(n), new mid_TextᴠMessagerᴛ1(((mid.Text)(@string)"eleven"))));
     fmt.Printf("%T %T\n"u8, h.list, h.byKey);
 
     var nʗ1 = n;

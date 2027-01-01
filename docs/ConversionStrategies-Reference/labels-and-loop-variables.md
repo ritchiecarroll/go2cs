@@ -1122,14 +1122,14 @@ func g() string {
 	return "g not reached"
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.cs.target:2749-2768 -->
+<!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.cs.target:2743-2762 -->
 ```csharp
 internal static partial @string g() { @string retᴛ1 = default; GoFrame ᒐ = default; try {
     defer([GoFunc("g.func1")] () => {
         recover();
     }, ref ᒐ);
     // for s := range terrify("g panic", once("g return"))
-    var seqᴛ1 = terrify<@string>("g panic", once<@string>(gReturnˢ));
+    var seqᴛ1 = terrify<@string>("g panic", once<@string>((@string)"g return"));
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
     seqᴛ1([GoFunc("g-range1")] (@string s) => {
@@ -1146,7 +1146,7 @@ internal static partial @string g() { @string retᴛ1 = default; GoFrame ᒐ = d
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return retᴛ1; } finally { ᒐ.Run(); } }
 ```
 
-`gReturnˢ` is the hoisted string literal `"g return"`. Here `terrify` panics after the body returned, the
+Here `terrify` panics after the body returned, the
 deferred function recovers the panic, and `g` returns `"g return"`, as it does in Go.
 
 **Limits.** A function with a result named `_`, such as `(n int, _ error)`, has no single place for the

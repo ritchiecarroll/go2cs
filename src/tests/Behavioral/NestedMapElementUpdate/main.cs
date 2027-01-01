@@ -47,9 +47,6 @@ internal static partial void @try(@string name, Action f) { GoFrame ᒐ = defaul
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string bumpedˢ = "bumped"u8;
-
 internal static void main() {
     var m = new map<@string, map<@string, nint>>{["a"] = new map<@string, nint>{}, ["b"] = new map<@string, nint>{["x"] = 5}};
     var inner = m["b"];
@@ -111,7 +108,7 @@ internal static void main() {
 
     var g = new map<@string, map<point, nint>>{["g"] = new map<point, nint>{}};
     bump<map<point, nint>, point, nint>(g, new point(1, 2));
-    bump<counts, @string, nint>(new map<@string, counts>{["g"] = t["t"]}, bumpedˢ);
+    bump<counts, @string, nint>(new map<@string, counts>{["g"] = t["t"]}, (@string)"bumped");
     fmt.Println(g, t);
 
     var mʗ1 = m;

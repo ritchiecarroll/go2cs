@@ -80,9 +80,6 @@ partial struct Shelf {
 
 internal static nint Limit⁔(/*this*/ Shelf s) { return s.Box.Limit() + s.extra + (nint)Limit; }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object textˢ = (@string)"text"u8;
-
 internal static partial void main() {
     ref var b = ref heap<Box>(new Box(n: 1), out var Ꮡb);
     fmt.Println("const", b.Limit(), (nint)(Limit));
@@ -91,7 +88,7 @@ internal static partial void main() {
     fmt.Println("func", b.Scale(), Scale(4));
     fmt.Println(b.Describe((Kind)2));
     fmt.Println(b.Describe(new Box(n: 9)));
-    fmt.Println(b.Describe(textˢ));
+    fmt.Println(b.Describe((@string)"text"));
     fmt.Println("cases", b.Class((Kind)1), b.Class(b), b.Class(Ꮡb), b.Class((nint)1));
 
     var p = new Pair<@string>("x", "y");

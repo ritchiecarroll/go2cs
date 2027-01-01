@@ -211,9 +211,6 @@ internal static partial (T, bool) first<T>(slice<T> xs, T want, Func<T> next) {
     return (cur.ΔCopy(), matched);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object textˢ = (@string)"text"u8;
-
 internal static partial void moreTypes() {
     uint8 small = 250;
     [GoFunc("moreTypes.func1")] uint8 step() {
@@ -231,7 +228,7 @@ internal static partial void moreTypes() {
     ref var v = ref heap<any>(out var Ꮡv);
     v = (nint)1;
     [GoFunc("moreTypes.func3")] any get() => Ꮡv.ValueSlot;
-    (v, var old) = (textˢ, get());
+    (v, var old) = ((@string)"text", get());
     fmt.Println("any", v, old);
     ref var m = ref heap<map<@string, nint>>(new map<@string, nint>{["k"] = 1}, out var Ꮡm);
     [GoFunc("moreTypes.func4")] nint look() => Ꮡm.ValueSlot["k"];

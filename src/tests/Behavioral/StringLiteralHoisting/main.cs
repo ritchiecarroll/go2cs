@@ -44,10 +44,6 @@ internal static nint mutableBytes() {
     return len(b);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string namedStringConversionˢ = "named string conversion"u8;
-private static readonly object anyCompositeElementˢ = (@string)"any composite element"u8;
-
 internal static void main() {
     fmt.Println(kind(0), kind(1));
 
@@ -60,7 +56,7 @@ internal static void main() {
     b.tag = "struct field second";
     fmt.Println(b.name, b.tag);
 
-    fmt.Println((@string)((label)(@string)namedStringConversionˢ));
+    fmt.Println((@string)((label)(@string)"named string conversion"));
 
     var counts = new map<@string, nint>{};
     counts["standalone map key"]++;
@@ -88,7 +84,7 @@ internal static void main() {
     var table = new map<@string, @string>{["composite key"] = "composite value"};
     fmt.Println(parts[0], parts[1], boxed.name, boxed.tag, table["composite key"]);
 
-    var anys = slice<any>([anyCompositeElementˢ, (nint)7]);
+    var anys = slice<any>([(@string)"any composite element", (nint)7]);
     fmt.Println(anys[0], anys[1]);
 
     fmt.Println(pkgLevelLiteral);

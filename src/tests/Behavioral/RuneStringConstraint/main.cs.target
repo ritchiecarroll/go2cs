@@ -64,12 +64,8 @@ internal static @string reversed<T>(this buffer<T> b)
     return (@string)result;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string hLloˢ = "héllo"u8;
-private static readonly @string abcˢ = "abc"u8;
-
 internal static void main() {
-    fmt.Println(containsAny((rune)'é', hLloˢ), containsAny((rune)'x', hLloˢ), containsAny((rune)'b', slice<rune>(['a', 'b'])));
+    fmt.Println(containsAny((rune)'é', (@string)"héllo"), containsAny((rune)'x', (@string)"héllo"), containsAny((rune)'b', slice<rune>(['a', 'b'])));
 
     var source = slice<rune>((@string)"日本é");
     fmt.Println(toRunes((@string)"日本é"), toRunes(source), toRunes((named)(@string)"n"), toRunes((runes)source));
@@ -88,7 +84,7 @@ internal static void main() {
 
     fmt.Println(toRunes(((@string)(new byte[]{0x61, 0xff, 0x62}))), toRunes((@string)""), toRunes((@string)"") == nil, toRunes(slice<rune>(default)) == nil, toRunes((runes)default) == nil);
     fmt.Printf("%q %q\n"u8, toString(slice<rune>(['a', 0xD800, 0x110000, -1])), toString(slice<rune>(default)));
-    fmt.Println(weigh(abcˢ), weigh(slice<rune>((@string)"abc")), weigh((named)(@string)"é"));
+    fmt.Println(weigh((@string)"abc"), weigh(slice<rune>((@string)"abc")), weigh((named)(@string)"é"));
     fmt.Println(new buffer<@string>("héllo").reversed(), new buffer<runes>((runes)slice<rune>((@string)"abc"u8)).reversed());
 }
 

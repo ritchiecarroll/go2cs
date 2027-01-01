@@ -75,11 +75,8 @@ partial struct tag /*@string*/;
 
 internal static partial void show⁔(/*this*/ tag t) { at((@string)t); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string aMethodValueˢ = "a method value"u8;
-
 internal static partial void values() { GoFrame ᒐ = default; try {
-    var f = [GoWrapper("tag.show-fm")] () => ((tag)(@string)aMethodValueˢ).show();
+    var f = [GoWrapper("tag.show-fm")] () => ((tag)(@string)"a method value").show();
     var fʗ1 = f;
     defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("values.func1")] () => {
         fʗ1();

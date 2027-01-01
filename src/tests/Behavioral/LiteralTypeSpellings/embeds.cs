@@ -115,9 +115,6 @@ partial struct nest {
     public Func<take_ms, slice<take_ms>> G;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object shownˢ = (@string)"shown"u8;
-
 internal partial struct nestedEmbedSpellings_type /*dyn*/ {
     public slice<take_ms> F;
 }
@@ -137,7 +134,7 @@ internal static partial void nestedEmbedSpellings() {
     Rows r = Shown;
     r = append(r, n.F);
     Shown = r;
-    Shown[0].M(shownˢ);
+    Shown[0].M((@string)"shown");
     Take(r[0]);
     two(r[0], r[0]);
     fmt.Println(ok, len(r));

@@ -57,10 +57,10 @@ using System.Runtime.CompilerServices;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 161, 5, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 188, 5, 3)]
-[assembly: GoBoundedGoroutine("main.cs", 197, 5, 4)]
-[assembly: GoBoundedGoroutine("main.cs", 208, 5, 5)]
+[assembly: GoBoundedGoroutine("main.cs", 157, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 184, 5, 3)]
+[assembly: GoBoundedGoroutine("main.cs", 193, 5, 4)]
+[assembly: GoBoundedGoroutine("main.cs", 204, 5, 5)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -70,7 +70,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ADJuoICkoKKCgoKCkoCAkICSgICitpSCgoKCgoKClIKUgoKClIKUgpSC5oKCgoKCgoKCgoKQtoKClIKCgoKUooKCgJKCgpSCgoKCgICAgoKCgoKSgqKClJSCqIKCgpCSxJCSksSQgICSkpKSkqaCgICSksaCgoKUgpKCgoKCyoKmgoKQkpCSgJKAkpC2goKClIKmABw+koCAooCAopKggICikoCAopKgpIKCgoKCgoKCgoKCgoKUgoKUgoK41oKCgqaCgoKCgoKCgoI=", "63-63:1;107-107:1;120-125:1;123-123:1.1;132-132:2;139-144:3;153-153:1;156-156:2;160-160:3;162-162:4;169-169:5;180-187:1;196-196:1;197-197:2;198-198:3;199-199:4;200-200:5", "", "145=Invoke/1/1/5", "170:15", "71:45,72:9,150:47,151:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ADJuoICkoKKCgoKCkoCAkICSgICitpSCgoKCgoKClIKUgoKClIKUgpSCpoKCgoKCgoKCgoKQtoKClIKCgoKUooKCgJKCgpSCgoKCgICAgoKCgoKSgqKClJSCqIKCgpCSxJCSksSQgICSkpKSkqaCgICSksaCgoKUgpKCgoKCyoKmgoKQkpCSgJKAkpC2goKClIKmABw+koCAooCAopKggICikoCAopKgpIKCgoKCgoKCgoKCgoKUgoKUgoK4poKCgqaCgoKCgoKCgoI=", "63-63:1;107-107:1;120-125:1;123-123:1.1;132-132:2;139-144:3;153-153:1;156-156:2;160-160:3;162-162:4;169-169:5;180-187:1;196-196:1;197-197:2;198-198:3;199-199:4;200-200:5", "", "141=Invoke/1/1/5", "166:15", "71:45,72:9,146:47,147:13")]
 // </GoSourcePositionMaps>
 
 namespace go;

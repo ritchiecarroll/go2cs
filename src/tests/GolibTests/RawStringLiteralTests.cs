@@ -32,6 +32,16 @@ public class RawStringLiteralTests
     }
 
     [TestMethod]
+    public void RawRemovesCarriageReturnsAtTheEndsAndNextToEachOther()
+    {
+        @string value = "\rline one\r\r\nline two\r"u8.Raw();
+
+        Assert.AreEqual((nint)17, len(value));
+        Assert.AreEqual("line one\nline two", value.ToString());
+        Assert.AreEqual((nint)0, len("\r\r"u8.Raw()));
+    }
+
+    [TestMethod]
     public void AnInterpretedCrWithoutRawKeepsItsCr()
     {
         @string value = "keeps\r\nits CR"u8;

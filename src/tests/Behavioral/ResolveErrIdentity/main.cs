@@ -6,11 +6,6 @@ using reflect = reflect_package;
 
 partial class main_package {
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string l2tpˢ = "l2tp"u8;
-private static readonly @string l2tpGreˢ = "l2tp:gre"u8;
-private static readonly @string tcpˢ = "tcp"u8;
-
 internal partial struct main_rows /*dyn*/ {
     internal @string network;
     internal @string addr;
@@ -19,9 +14,9 @@ internal partial struct main_rows /*dyn*/ {
 
 internal static partial void main() {
     var rows = slice<main_rows>([
-        new("l2tp", "127.0.0.1", new net_UnknownNetworkErrorᴠerror(((Δnet.UnknownNetworkError)(@string)l2tpˢ))),
-        new("l2tp:gre", "127.0.0.1", new net_UnknownNetworkErrorᴠerror(((Δnet.UnknownNetworkError)(@string)l2tpGreˢ))),
-        new("tcp", "1.2.3.4:123", new net_UnknownNetworkErrorᴠerror(((Δnet.UnknownNetworkError)(@string)tcpˢ)))
+        new("l2tp", "127.0.0.1", new net_UnknownNetworkErrorᴠerror(((Δnet.UnknownNetworkError)(@string)"l2tp"))),
+        new("l2tp:gre", "127.0.0.1", new net_UnknownNetworkErrorᴠerror(((Δnet.UnknownNetworkError)(@string)"l2tp:gre"))),
+        new("tcp", "1.2.3.4:123", new net_UnknownNetworkErrorᴠerror(((Δnet.UnknownNetworkError)(@string)"tcp")))
     ]);
     foreach (var (_, r) in range(rows)) {
         var (addr, err) = Δnet.ResolveIPAddr(r.network, r.addr);

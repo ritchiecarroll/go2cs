@@ -58,7 +58,7 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("declaredvalue.go", "declaredvalue.cs", "AAsaooKCpoKCgoKmwoKAkqaigoKmspKCgqbCgoKC6qKCgqaCgsKCgpI=", "28-28:1")]
 [assembly: GoPositionMap("elements.go", "elements.cs", "AAsckNKggKKQkqCAgKKggMKggKKQgpCSwKKQgpCCkIKUoICkoAAKCKKCiIKmooKm0qKClKbCpqKCqJCUwoLSgoLCgtaCgoKCgoKCloKCgoKC", "62-62:1")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAwkooKC5qKCqMKowoLsooKmoqbigpSmqsKEpsKE1oKCgoKCgoLGgoKUgpSClIKUgoKUlIKCgoKCgoKYgoKUgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwkooKC5qKCqMKowoLsooKmoqbigpSmqsKEpsKEpoKCgoKCgoLGgoKUgpSClIKUgoKUlIKCgoKCgoKYgoKUgoKC")]
 [assembly: GoPositionMap("stores.go", "stores.cs", "AAsU7qKChIKmwoSCpsKEgqbChKbChISCpqKChIKmooSCpsKEgqaihIKmooSCpsKCgoKCpsKChIKmgoKEgqaigoKSgpKCgpKCgoKCkoKSgoKSgpKCgMaCgJKAkoCSgJKAkoA=", "136-136:1;140-140:1;140-140:2;141-141:3;141-141:4;142-142:5;142-142:6;143-143:7;143-143:8;144-144:9;144-144:10;145-145:11;145-145:12")]
 // </GoSourcePositionMaps>
 
