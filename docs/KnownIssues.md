@@ -5593,6 +5593,19 @@ could claim it, and it counted the second package, whose types it writes in full
 <!-- 2027-01-01 (P5), J650: ginkgo v1.16.5's types tests, lines 14 and 23 of types_test.cs, linux/amd64, with 1.26.12.2 and with the
      candidate of 1.26.12.3. Row DotImportNameCollision, reached.go. Cured on the branch claude/p5-loud-on-both. -->
 
+## <a id="the-tests-of-a-package-that-name-its-struct-by-an-alias-of-their-own-can-fail-to-build"></a>With go2cs 1.26.12.3 or earlier, tests that name the tested package's struct by an alias of their own can fail to build
+
+**Symptom.** With `-tests`, the build stops with CS0426, "The type name 'TreeNode' does not exist in the type 'internal_test_package'", in
+`package_info_external_test.cs` or `package_test_info.cs`. The tests are in the package `internal_test`, declare `type TreeNode = internal.TreeNode`, and read a
+field through a `*TreeNode`. A program that is not a test is not affected.
+
+**Workaround.** Write `*internal.TreeNode` where the tests read its fields.
+
+**Fixed in the release after 1.26.12.3.** Convert the tests again with that release.
+<!-- 2027-01-01 (P5), J651: ginkgo v2.32.1's internal tests, linux/amd64, with 1.26.12.2 and with the candidate of 1.26.12.3. The record
+     [GoFieldAccess] named the alias, which is a `global using` and no member of the class.
+     TestFieldAccessRecordOfATestPackagesAliasNamesTheStruct. Cured on the branch claude/p5-loud-on-both. -->
+
 ## <a id="a-slice-a-func-variable-or-a-maps-type-read-through-a-type-of-the-programs-own-panics"></a>With go2cs 1.26.12.3 or earlier, a slice, a func variable or a map's type read through a type of the program's own panics
 
 **Symptom.** A program that reads one of these three through `unsafe` panics by name, "runtime error: dereference of a managed pointer
