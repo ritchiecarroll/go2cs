@@ -5197,7 +5197,7 @@ some library functions. Each is shown in its own rule in this section.
 read while its bytes cannot change. The converter does the same where it can prove it. Here each
 converted string is compared once and then discarded:
 
-<!-- source: src/tests/Behavioral/SStringElision/main.go:287-295 -->
+<!-- source: src/tests/Behavioral/SStringElision/main.go:290-298 -->
 ```go
 func prefix(buf []byte) bool {
 	if len(buf) < 6 {
@@ -5209,7 +5209,7 @@ func prefix(buf []byte) bool {
 	return string(buf[3:6]) == " /x"
 }
 ```
-<!-- source: src/tests/Behavioral/SStringElision/main.cs.target:217-225 -->
+<!-- source: src/tests/Behavioral/SStringElision/main.cs.target:219-227 -->
 ```csharp
 internal static bool prefix(slice<byte> buf) {
     if (len(buf) < 6) {
@@ -5227,7 +5227,7 @@ internal static bool prefix(slice<byte> buf) {
 Where the converter cannot prove it, the conversion stays the copying `(@string)` cast. Here the string
 is returned, so it must own its bytes:
 
-<!-- source: src/tests/Behavioral/SStringElision/main.go:247-251 -->
+<!-- source: src/tests/Behavioral/SStringElision/main.go:250-254 -->
 ```go
 func returnedString() string {
 	b := []byte("returned")
@@ -5235,7 +5235,7 @@ func returnedString() string {
 	return r
 }
 ```
-<!-- source: src/tests/Behavioral/SStringElision/main.cs.target:183-187 -->
+<!-- source: src/tests/Behavioral/SStringElision/main.cs.target:185-189 -->
 ```csharp
 internal static @string returnedString() {
     var b = slice<byte>("returned"u8);
