@@ -91,8 +91,8 @@ func main() {
 	// CONTROLS: an elided literal of a concrete element type, and a typed `[]any` literal, keep their emission.
 	for _, want := range []string{
 		`slice<slice<nint>>([[1, 2]])`,
-		`slice<slice<@string>>([["x"]])`, // a `string` element takes the plain literal (hoistedLiteralOperations.go)
-		`slice<any>([flatˢ, (nint)3])`,   // a healthy slug's any element takes the pre-boxed field (seat #51)
+		`slice<slice<@string>>([["x"]])`,         // a `string` element takes the plain literal (hoistedLiteralOperations.go)
+		`slice<any>([(@string)"flat", (nint)3])`, // the element of a flat []any, in a program converted without -hoist-literals
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("control: want %q unchanged:\n%s", want, mainCs)
