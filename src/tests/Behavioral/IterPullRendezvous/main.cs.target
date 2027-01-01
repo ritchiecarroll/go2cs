@@ -3,28 +3,27 @@ namespace go;
 using fmt = fmt_package;
 using iter = iter_package;
 using runtime = runtime_package;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 
 partial class main_package {
 
 internal static iter.Seq<nint> count(nint n) {
-    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("count.func1")] (Func<nint, bool> yield) => {
+    return iter.Iterator(count_func1);
+    [GoFunc("count.func1")] IEnumerable<nint> count_func1() {
         for (nint i = 0; i < n; i++) {
-            if (!yield(i)) {
-                return;
-            }
+            yield return i;
         }
-    };
+    }
 }
 
 internal static iter.Seq2<nint, int64> squares(nint n) {
-    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("squares.func1")] (Func<nint, int64, bool> yield) => {
+    return iter.Iterator2(squares_func1);
+    [GoFunc("squares.func1")] IEnumerable<(nint, int64)> squares_func1() {
         for (nint i = 0; i < n; i++) {
-            if (!yield(i, (int64)i * (int64)i)) {
-                return;
-            }
+            yield return (i, (int64)i * (int64)i);
         }
-    };
+    }
 }
 
 internal static partial void @catch(@string label, Action f) { GoFrame ᒐ = default; try {

@@ -55,15 +55,16 @@ internal static (/*<-*/channel<nint>, channel/*<-*/<nint>) fw(this ref N n) {
 }
 
 internal static iter.Seq<channel<nint>> seq() {
-    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("seq.func1")] (Func<channel<nint>, bool> y) => {
+    var walk = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("seq.func1")] (Func<channel<nint>, bool> y) => {
         y(new channel<nint>(0));
     };
+    return (walk is {} fnᴛ1 ? new iter.Seq<channel<nint>>(fnᴛ1) : null);
 }
-
 internal static iter.Seq2<channel<nint>, C> seq2() {
-    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("seq2.func1")] (Func<channel<nint>, C, bool> y) => {
+    var walk = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("seq2.func1")] (Func<channel<nint>, C, bool> y) => {
         y(new channel<nint>(0), new C(0));
     };
+    return (walk is {} fnᴛ1 ? new iter.Seq2<channel<nint>, C>(fnᴛ1) : null);
 }
 
 internal static void show(/*<-*/channel<nint> r, channel/*<-*/<nint> w) { fmt.Println(gen(r), gen(w), kind(r), kind(w), len(r), cap(w)); }

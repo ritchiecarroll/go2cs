@@ -16,13 +16,15 @@ import (
 )
 
 func count(n int) iter.Seq[int] {
-	return func(yield func(int) bool) {
+	// Returned by name, so a loop over a call of it stays a lowered loop, which this program tests.
+	seq := func(yield func(int) bool) {
 		for i := 0; i < n; i++ {
 			if !yield(i) {
 				return
 			}
 		}
 	}
+	return seq
 }
 
 // breakOuter breaks out of the outer range-over-func loop from the inner one.

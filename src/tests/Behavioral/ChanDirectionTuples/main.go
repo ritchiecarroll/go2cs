@@ -38,9 +38,15 @@ func fwd[T any](n int) (<-chan T, chan<- T) { return par[T](n) }
 func (n *N) both() (chan int, C)            { return make(chan int), make(C) }
 func (n *N) fw() (<-chan int, chan<- int)   { return n.both() }
 
-func seq() iter.Seq[chan int] { return func(y func(chan int) bool) { y(make(chan int)) } }
+func seq() iter.Seq[chan int] {
+	// Returned by name, so a loop over a call of it stays a lowered loop, which this program tests.
+	walk := func(y func(chan int) bool) { y(make(chan int)) }
+	return walk
+}
 func seq2() iter.Seq2[chan int, C] {
-	return func(y func(chan int, C) bool) { y(make(chan int), make(C)) }
+	// Returned by name, so a loop over a call of it stays a lowered loop, which this program tests.
+	walk := func(y func(chan int, C) bool) { y(make(chan int), make(C)) }
+	return walk
 }
 
 func show(r <-chan int, w chan<- int) { fmt.Println(gen(r), gen(w), kind(r), kind(w), len(r), cap(w)) }

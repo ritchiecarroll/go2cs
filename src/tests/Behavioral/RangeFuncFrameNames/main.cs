@@ -8,13 +8,14 @@ using System.Runtime.CompilerServices;
 partial class main_package {
 
 internal static partial iter.Seq<nint> count(nint n) {
-    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("count.func1")] (Func<nint, bool> yield) => {
+    var walk = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("count.func1")] (Func<nint, bool> yield) => {
         foreach (var i in range(n)) {
             if (!yield(i)) {
                 return;
             }
         }
     };
+    return (walk is {} fnᴛ1 ? new iter.Seq<nint>(fnᴛ1) : null);
 }
 
 internal static partial @string here() {

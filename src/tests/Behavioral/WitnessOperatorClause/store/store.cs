@@ -77,13 +77,14 @@ internal static iter.Seq2<K, V> All⁔<K, V, VΔKeyer>(/*this*/ ж<Store<K, V, V
     where K : /* cmp.Ordered */ IAdditionOperators<K, K, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new()
     where VΔKeyer : struct, KeyerΔshape<V, K>
 {
-    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Store[...]).All.func1")] (Func<K, V, bool> yield) => {
+    var walk = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Store[...]).All.func1")] (Func<K, V, bool> yield) => {
         foreach (var (_, k) in range(Ꮡs.Keys())) {
             if (!yield(k, Ꮡs.Value.items[k])) {
                 return;
             }
         }
     };
+    return (walk is {} fnᴛ1 ? new iter.Seq2<K, V>(fnᴛ1) : null);
 }
 
 public static partial slice<R> /*out*/ Map<K, V, R, VΔKeyer>(ж<Store<K, V, VΔKeyer>> s, Func<V, R> f)

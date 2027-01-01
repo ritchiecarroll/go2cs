@@ -167,10 +167,10 @@ internal static partial void closureWrites() {
 
 internal static partial void rangeFunc() {
     ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
-    // for _, t := range slices.All([]T{…})
-    var seqᴛ1 = slices.All<slice<T>, T>(slice<T>([new(1), new(2)]));
+    var items = slices.All<slice<T>, T>(slice<T>([new(1), new(2)]));
+    // for _, t := range items
     var rangeᴛ1 = new golib.RangeFuncState();
-    seqᴛ1([GoFunc("rangeFunc-range1")] (nint _, T t) => {
+    items([GoFunc("rangeFunc-range1")] (nint _, T t) => {
         rangeᴛ1.Enter();
         Ꮡfs.ValueSlot = append(Ꮡfs.ValueSlot, [GoFunc("rangeFunc.func1")] () => t.n);
         t.n += 40;
