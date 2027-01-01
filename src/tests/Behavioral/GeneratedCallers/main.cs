@@ -115,7 +115,7 @@ internal static slice<reflect.Value> values(@string s, params ꓸꓸꓸany more�
     return v;
 }
 
-internal static void main() {
+internal static partial void main() {
     var r = Ꮡ(new Ref(1));
     fmt.Println(callP<Ref, RefжcallP_PΔshape>(r), callT<RefжSinkᴾ>(r), callT(new Val(2)));
     (Ꮡ(new List<Ref, RefжcallP_PΔshape>([r]))).each();
@@ -139,7 +139,7 @@ internal static void main() {
     reflect.ValueOf([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] (@string sΔ1) => {
         who(sΔ1);
     }).Call(values("literal"));
-    var made = reflect.MakeFunc(reflect.TypeOf(plain), [GoFunc("main.func2")] (slice<reflect.Value> a) => {
+    var made = reflect.MakeFunc(reflect.TypeOf(plain), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] (slice<reflect.Value> a) => {
         who(a[0].String());
         return default;
     });
