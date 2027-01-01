@@ -489,3 +489,6 @@ UNION 5faaf34acc: + master 7ab52ba792, J638/639, J624, J387 (both), J541, J595. 
 
 ## 2027-01-01 14:20Z
 UNION 5faaf34acc: un1.sh green (GoWarningsAsErrors linux+windows 0/0, 53 caller rows equal Go). J637 tip 2ceed79600 (P3's two forms); asked COORD whether it may go in now, asked P3 for XC29 once more. Running j637b.sh. Later idea: 12 ns in a small loop over interface values (P3 note 3). User asked to approve clearing /root/.cache/go-build (12 GB): no answer yet.
+
+## 2027-01-01 14:55Z
+UNION 382fd16f37 = everything named in COORD's list up to 13:20Z, J637 2ceed79600 and master 16ac030dfd included; reported as the tip for the first whole battery. Here: un3.sh (53+ caller rows, log un3.log), un4.sh (converter package, GenTests, GolibTests Release, std conversion; log un4.log). Open: C2's sentence (J632), C2 tools 893357ce60 (H), P2 tip, P5 tip, R J626 J631, H J628. J645 known-issues entry is in.
