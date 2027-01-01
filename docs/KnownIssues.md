@@ -2672,13 +2672,15 @@ A loop whose body has no `defer` and cannot block is right.
 A range that assigns an interface variable declared before it has the same fault over a slice, an array or a map as well: after
 `var v any; for _, v = range s`, `v` shares its array with the element of `s`. With `for _, v := range s` it is right.
 
+**Fix.** Convert the program with a go2cs after 1.26.12.3.
+
 **Workaround.** Let the iterator yield a copy, `c := g; yield(c)`, or start the loop's body with `x := x`. For the interface, declare the
 variable in the loop and assign it in the body: `for _, e := range s { v = e }`.
 <!-- 2026-12-29 (P5, J581), found by random programs of ranges over functions: 2 of 4 differed, by this alone. Measured on linux/amd64 beside
      go1.26.12 with the converter and the corpus of nuget-1.26.12.2: 28 of the 28 lines of a program were wrong; both workarounds right.
      A loop that becomes a call of the iterator copies its parameter, and a range over a slice, an array or a map its element; the loop that
      stays a foreach did not. For an interface variable the converter asked the interface's type, which owns no array, and not the
-     value. The cure is written, for the release after 1.26.12.3. -->
+     value. Row RangeFuncAssignVars, valuecopies.go: 33 lines differ without the cure. -->
 
 ## <a id="caller-depth-through-an-inlined-local-function"></a>A caller depth counted through inlined functions can land one or more frames off
 

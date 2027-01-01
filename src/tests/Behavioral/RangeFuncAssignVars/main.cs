@@ -110,7 +110,7 @@ internal static void elements() { GoFrame ᒐ = default; try {
     var loopᴛ3 = new golib.RangeFuncLoop();
     try { foreach (var (iᴛ3, vᴛ2) in range<nint, array<nint>>(arrays, loopᴛ3)) {
         list[1] = iᴛ3;
-        held[((@string)b)] = vᴛ2;
+        held[((@string)b)] = vᴛ2.Clone();
         defer(ᴛ1 => fmt.Println("deferred", ᴛ1), held.OrTypedNil(2L), ref ᒐ);
     } } catch (Exception ᒐe) when (loopᴛ3.Unwinds(ᒐe)) { throw; }
     // range over func on a coroutine: defer in body
@@ -146,6 +146,7 @@ internal static void main() {
     pointer(Ꮡ(new cell(n: 1)));
 
     assignsBeforeTheCheck();
+    valueCopies();
 }
 
 } // end main_package

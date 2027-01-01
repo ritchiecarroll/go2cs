@@ -7,7 +7,8 @@ public static I Filter<T, I>(I seq, Func<T, bool> keep)
 {
     return global::go.golib.GoFuncConversion.As<I>(new Action<Func<T, bool>>([GoFunc("Filter[...].func1")] (Func<T, bool> yield) => {
         var loopᴛ1 = new golib.RangeFuncLoop();
-        try { foreach (var v in range(global::go.golib.GoFuncConversion.As<Action<Func<T, bool>>>(seq), loopᴛ1)) {
+        try { foreach (var iᴛ1 in range(global::go.golib.GoFuncConversion.As<Action<Func<T, bool>>>(seq), loopᴛ1)) {
+            var v = iᴛ1.ΔCopy();
             if (keep(v) && !yield(v)) {
                 return;
             }
