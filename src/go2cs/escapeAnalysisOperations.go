@@ -15,6 +15,7 @@ import (
 	"go/types"
 	"os"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -1655,13 +1656,14 @@ func containsIdentInValueCalc(node ast.Expr, targetObj types.Object, info *types
 // as a stack-only sstring — a zero-copy view over x's bytes — instead of the heap @string. The
 // predicate is deliberately CONSERVATIVE (the MVP's safest idiom): it fires only for a plain-string
 // local that does not escape, is never returned, is used only through safe reads (len/cap, byte
-// index, or comparison against a string literal), and whose conversion source is never written for
-// the lifetime of the view. Any uncertainty leaves the local as @string.
+// index, or comparison against a string literal), and whose bytes cannot be written for the lifetime
+// of the view. Any uncertainty leaves the local as @string.
 //
 // sstring is a ref struct, so most missed escapes (storing into a field/slice/map, boxing to an
-// interface, sending on a channel, capturing in a closure) become COMPILE errors rather than silent
-// bugs. The two vectors that would be silently wrong — the local escaping via `return`, and mutation
-// of the source buffer while the view is alive — are guarded explicitly below.
+// interface, sending on a channel) become COMPILE errors rather than silent bugs. A capture is one too,
+// but ordinary Go has it, so sstringUsesAreSafe refuses it. The two vectors that would be silently
+// wrong — the local escaping via `return`, and mutation of the source buffer while the view is alive —
+// are guarded explicitly below.
 func (v *Visitor) markSStringEligible(ident *ast.Ident, rhs ast.Expr, body *ast.BlockStmt) {
 	obj := v.info.ObjectOf(ident)
 
@@ -1700,8 +1702,13 @@ func (v *Visitor) markSStringEligible(ident *ast.Ident, rhs ast.Expr, body *ast.
 		return
 	}
 
-	// The source must not be written anywhere in the function (strongest form of the guard for now).
+	// The source must not be written anywhere in the function.
 	if v.objectIsWritten(srcRoot, body) {
+		return
+	}
+
+	// Nor may its bytes be written through another name while the view is read (sstringViewLifetime.go).
+	if v.viewMayGoStale(obj, ident, body) {
 		return
 	}
 
@@ -1716,7 +1723,8 @@ func (v *Visitor) markSStringEligible(ident *ast.Ident, rhs ast.Expr, body *ast.
 // sstringUsesAreSafe reports whether every use of the sstring-candidate local `obj` (other than its
 // declaring occurrence `declIdent`) is a safe read: an argument to len/cap, the base of a byte index
 // `s[i]`, or an operand of a comparison against a string literal (`s == "x"`). Any other use — passed
-// to a function, stored, ranged, concatenated, converted, returned, reassigned — makes it ineligible.
+// to a function, stored, ranged, converted, returned, reassigned, captured by a func literal — makes it
+// ineligible.
 func (v *Visitor) sstringUsesAreSafe(obj types.Object, declIdent *ast.Ident, body *ast.BlockStmt) bool {
 	// Pass 1: collect the identifier nodes that sit in a safe-read slot.
 	safeIdents := map[*ast.Ident]bool{}
@@ -1743,8 +1751,7 @@ func (v *Visitor) sstringUsesAreSafe(obj types.Object, declIdent *ast.Ident, bod
 			// sstring/@string operators — a heap @string, with no heap copy of `s` (concatenation still
 			// allocates the RESULT @string, but not the operand). The local never escapes through
 			// either — a comparison yields a bool, a concatenation a fresh @string, neither aliasing
-			// `s` — and a safe local's source is proven never-written for the whole function, so
-			// evaluating the other operand cannot mutate the view.
+			// `s`. An operand that may write the bytes, `s == next()`, takes the view away later (viewMayGoStale).
 			if isComparisonOp(e.Op) || e.Op == token.ADD {
 				if id, ok := e.X.(*ast.Ident); ok && v.isPlainStringOperand(e.Y) {
 					safeIdents[id] = true
@@ -1765,24 +1772,59 @@ func (v *Visitor) sstringUsesAreSafe(obj types.Object, declIdent *ast.Ident, bod
 		return true
 	})
 
-	// Pass 2: every occurrence of the local must be the declaration or one of those safe slots.
+	// Pass 2: every occurrence of the local must be the declaration or one of those safe slots. A read in a C# lambda
+	// the declaration is not in, sort.Search(n, func(i int) bool { return words[i] >= s }), is a capture, and a lambda
+	// cannot hold an sstring, a ref struct (CS8175).
 	allSafe := true
+	var stack, declaredIn []ast.Node
 
 	ast.Inspect(body, func(n ast.Node) bool {
+		if n == nil {
+			stack = stack[:len(stack)-1]
+			return true
+		}
+
 		if !allSafe {
 			return false
 		}
 
-		if id, ok := n.(*ast.Ident); ok && id != declIdent && v.info.ObjectOf(id) == obj {
-			if !safeIdents[id] {
-				allSafe = false
+		if id, ok := n.(*ast.Ident); ok {
+			if id == declIdent {
+				declaredIn = slices.Clone(stack)
+			} else if v.info.ObjectOf(id) == obj {
+				captured := slices.ContainsFunc(stack, func(outer ast.Node) bool {
+					return v.emitsLambda(outer) && !slices.Contains(declaredIn, outer)
+				})
+
+				allSafe = safeIdents[id] && !captured
 			}
 		}
 
+		stack = append(stack, n)
 		return true
 	})
 
 	return allSafe
+}
+
+// emitsLambda reports whether n's body is a lambda in C#: a func literal, and a range over a func, whose body is the
+// yield function.
+func (v *Visitor) emitsLambda(n ast.Node) bool {
+	switch n := n.(type) {
+	case *ast.FuncLit:
+		return true
+	case *ast.RangeStmt:
+		rangeType := v.info.TypeOf(n.X)
+
+		if rangeType == nil {
+			return false
+		}
+
+		_, overFunc := rangeType.Underlying().(*types.Signature)
+		return overFunc
+	}
+
+	return false
 }
 
 // objectIsWritten reports whether `root`'s storage is (potentially) written anywhere in the body:
@@ -2068,6 +2110,11 @@ func (v *Visitor) allCaseLabelsSafe(body *ast.BlockStmt) bool {
 
 		for _, label := range caseClause.List {
 			if !v.sstringOtherOperandSafe(label) {
+				return false
+			}
+
+			// The tag is read again for each label: `case string(r.change())` may write its bytes first.
+			if call := v.unnamedByteSliceStringConv(label); call != nil && !isPureReadExpr(call.Args[0]) {
 				return false
 			}
 

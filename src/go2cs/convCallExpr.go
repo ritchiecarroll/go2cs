@@ -3447,6 +3447,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	}
 
 	callExprContext.replacementArgs = replacementArgs
+
+	v.castUnsafeBuiltinArgs(callExpr, callExprContext)
 	// ---- Phase 4: Go universe built-ins ----
 
 	// Every arm below is keyed on a built-in's NAME; a shadowing declaration of that name makes the
@@ -9016,6 +9018,49 @@ func unsafeBuiltin(info *types.Info, callExpr *ast.CallExpr) *types.Builtin {
 	}
 
 	return builtin
+}
+
+// castUnsafeBuiltinArgs gives the arguments of unsafe.Slice, SliceData, String and Add their underlying type where Go
+// declares another: `unsafe.SliceData(d)` with d of `type Units []uint16` is `@unsafe.SliceData((slice<uint16>)(d))`. In C#
+// these are generic methods, and a named type's wrapper says nothing about T to the inference (CS0411) and is no
+// IBinaryInteger for a length (CS0315). A length of a type parameter's type goes through its number, as `int(n)` does.
+func (v *Visitor) castUnsafeBuiltinArgs(callExpr *ast.CallExpr, context *CallExprContext) {
+	builtin := unsafeBuiltin(v.info, callExpr)
+
+	if builtin == nil {
+		return
+	}
+
+	switch builtin.Name() {
+	case "Slice", "SliceData", "String", "Add":
+	default:
+		return
+	}
+
+	for i, arg := range callExpr.Args {
+		switch argType := types.Unalias(v.info.TypeOf(arg)).(type) {
+		case *types.Named:
+			if isExactUnsafePointer(argType.Underlying()) {
+				continue
+			}
+
+			if context.castArgToType == nil {
+				context.castArgToType = make(map[int]string)
+			}
+
+			context.castArgToType[i] = convertToCSTypeName(v.getAliasQualifiedTypeName(argType.Underlying(), false))
+		case *types.TypeParam:
+			if !typeParamIsInteger(argType) {
+				continue
+			}
+
+			for len(context.replacementArgs) <= i {
+				context.replacementArgs = append(context.replacementArgs, "")
+			}
+
+			context.replacementArgs[i] = fmt.Sprintf("(nint)builtin.ConvertToUInt64<%s>(%s)", v.getCSharpTypeName(argType), DynamicCastArgMarker)
+		}
+	}
 }
 
 // unsafeConstBuiltinName reports which of Go's constant-valued `unsafe` builtins a call names —

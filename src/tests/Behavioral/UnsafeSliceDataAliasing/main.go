@@ -80,4 +80,6 @@ func main() {
 	b := []byte("hello")
 	fmt.Println("bytes:", string(unsafe.Slice(unsafe.SliceData(b), len(b))))
 	fmt.Println("bytes tail:", string(unsafe.Slice(unsafe.SliceData(b[2:]), 3)))
+
+	named()
 }
