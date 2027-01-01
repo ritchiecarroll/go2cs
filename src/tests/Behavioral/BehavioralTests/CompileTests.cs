@@ -4039,6 +4039,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
 
     [TestMethod]
+    public void CheckReflectMakeFuncCopies() => CheckTarget("ReflectMakeFuncCopies");
+
+    [TestMethod]
     public void CheckReflectNeighbourTypes() => CheckTarget("ReflectNeighbourTypes");
 
     [TestMethod]

@@ -969,6 +969,7 @@
     <Project Path="tests/Behavioral/ReflectDefinedInterfaceType/ReflectDefinedInterfaceType.csproj" />
     <Project Path="tests/Behavioral/ReflectDefinedInterfaceType/lib/ReflectDefinedInterfaceType.lib.csproj" />
     <Project Path="tests/Behavioral/ReflectFieldByNameFunc/ReflectFieldByNameFunc.csproj" />
+    <Project Path="tests/Behavioral/ReflectMakeFuncCopies/ReflectMakeFuncCopies.csproj" />
     <Project Path="tests/Behavioral/ReflectStructOfArrays/ReflectStructOfArrays.csproj" />
     <Project Path="tests/Behavioral/ReflectStructOfUnexported/ReflectStructOfUnexported.csproj" />
     <Project Path="tests/Behavioral/ReflectStructOfUnexported/other/ReflectStructOfUnexported.other.csproj" />

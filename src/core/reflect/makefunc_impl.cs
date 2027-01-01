@@ -117,7 +117,7 @@ public static Value MakeFunc(Type typ, Func<slice<Value>, slice<Value>> fn) {
             if (dir is GoChanDir.Send or GoChanDir.Recv && arg is IChannel { Direction: GoChanDir.Unstamped } given) {
                 arg = GoReflect.WithChanCargo(arg, ChanCargo.Of([dir], given.Cargo?.ElemDims));
             }
-            args[i] = makeTypedValue(arg, ins[i], dims, default, dir);
+            args[i] = makeTypedValue(ownCopy(arg, ins[i]), ins[i], dims, default, dir);
         }
         slice<Value> results = fn(args);
         if (len(results) != outs.Length) {
@@ -232,7 +232,15 @@ private static object? marshalMakeFuncResult(Value result, System.Type want, GoC
         throw panic("reflect.MakeFunc: value of type " + sourceTypeName(result) +
                     " is not assignable to type " + GoReflect.GoTypeName(want, null, wantDir));
     }
-    return marshalled;
+    // An addressable result was copied out of its variable just now (transferDatum). Any other still has the storage of the
+    // Value, which fn may keep: a Value it returns on every call is not the caller's to write.
+    return result.addrBox is null ? ownCopy(marshalled, want) : marshalled;
 }
+
+// The copy Go makes of an argument or a result between the caller and fn. An array, or a struct with one, is a handle on
+// shared storage here, and neither the delegate nor the boxing copies it. What an interface holds is never written in
+// place, so a slot of an interface type needs none.
+private static object? ownCopy(object? datum, System.Type slot) =>
+    !slot.IsInterface && slot != typeof(object) && ownsArrayStorage(datum) ? ((ICloneable)datum).Clone() : datum;
 
 } // end reflect_package
