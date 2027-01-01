@@ -26,7 +26,7 @@ internal static void main() {
     fmt.Println(/* n == xi */ false, /* xi == n */ false, /* n == two */ true, /* two != n */ false, /* 2+0i == n */ true, /* tenth == 0.1+0i */ true, /* xi == tenth */ false);
 
     fmt.Println(/* typed == complex(0, tenth*3) */ true, /* typed != complex(0, 0.1+0.2) */ false, /* complex64(0.1i) == complex(0, tenth) */ true);
-    fmt.Println((complex128)xi == typed, typed != (complex128)xc, (complex128)two == typed, cc == (C)(1D + 2D.i()), cc != (C)xi, /* cc == C(complex(1, n)) */ true, (complex128)(/* tenth * 3 */ 0.3D + 0D.i()) == typed);
+    fmt.Println((complex128)xi == typed, typed != (complex128)xc, (complex128)two == typed, cc == (C)(1D + 2D.i()), cc != (C)xi, /* cc == C(complex(1, n)) */ true, (complex128)(/* tenth * 3 */ 0.3D) == typed);
 
     fmt.Println(/* C(complex(1, tenth*3)) == 1+0.3i */ true, /* complex128(tenth*3) == 0.3+0i */ true, /* C(tenth*3) == 0.3 */ true, /* complex128((complex(tenth*3, 0))) != 0.3 */ false);
 

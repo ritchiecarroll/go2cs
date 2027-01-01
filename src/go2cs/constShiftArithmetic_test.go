@@ -130,7 +130,7 @@ func main() {
 		"uint64 wrapped = 3221225472UL;",
 		"nuint native = (nuint)(3221225472UL);",
 		"uintptr address = (uintptr)(3221225472UL);",
-		"float64 complement = -9223372036854775808D;",
+		"float64 complement = /* ^(1 << b63) */ -9.223372036854776e+18D;",
 		"nint masked = (nint)(0L);",
 		"uint32 step = (uint32)(2147483648UL);",
 		"U bitwise = (U)(1073741832UL);",

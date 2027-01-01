@@ -21,8 +21,9 @@ public static ж<MessageInfo> LoadMessageInfo(this ж<messageState> Ꮡms) {
     return @unsafe.Pointer.To<MessageInfo>(atomic.LoadPointer(Ꮡms.of(messageState.ᏑatomicMessageInfo)));
 }
 
-public static void StoreMessageInfo(this ref messageState ms, ж<MessageInfo> mi) {
-    ms.atomicMessageInfo = mi;
+public static void StoreMessageInfo(this ж<messageState> ms, ж<MessageInfo> mi) {
+    ms.Value.atomicMessageInfo = mi;
+    global::go.golib.HeaderStore.Commit(ms);
 }
 
 partial struct Pointer /*global::go.unsafe_package.Pointer*/;

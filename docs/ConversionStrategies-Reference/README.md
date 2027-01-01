@@ -466,6 +466,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [Pointer DISPLAY never dereferences out-of-range; `unsafe.StringData("")` is nil](pointers.md#pointer-display-never-dereferences-out-of-range-unsafestringdata-is-nil)
   - [Reinterpreting a pointer to a defined type with identical underlying — `(*Base)(p)`](pointers.md#reinterpreting-a-pointer-to-a-defined-type-with-identical-underlying--basep)
   - [A prefix upcast to the first field's DEFINED type views that field — `(*messageState)(unsafe.Pointer(m))`](pointers.md#a-prefix-upcast-to-the-first-fields-defined-type-views-that-field--messagestateunsafepointerm)
+  - [The pointer to an array's first element is the pointer to the struct that begins with the array — `(*record)(unsafe.Pointer(&r.arr[0]))`](pointers.md#the-pointer-to-an-arrays-first-element-is-the-pointer-to-the-struct-that-begins-with-the-array--recordunsafepointerrarr0)
   - [An interface's (Type, Data) header read through `unsafe` — `(*eface)(unsafe.Pointer(&i))`](pointers.md#an-interfaces-type-data-header-read-through-unsafe--efaceunsafepointeri)
   - [Nine coupled rules from the flag, flate, binary and syntax packages](pointers.md#nine-coupled-rules-from-the-flag-flate-binary-and-syntax-packages)
   - [Slice-to-array: the VALUE form copies, the POINTER form ALIASES](pointers.md#slice-to-array-the-value-form-copies-the-pointer-form-aliases)

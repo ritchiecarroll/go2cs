@@ -146,7 +146,7 @@ public static partial class GoReflect
             else
             {
                 // The field's own storage cannot be read as the destination: the nearest container that can be is, outward.
-                for (object? parent = (src as IFirstFieldView)?.FirstFieldParent; parent is not null; parent = (parent as IFirstFieldView)?.FirstFieldParent)
+                for (object? parent = PointerNumbers.StartsIn(src); parent is not null; parent = PointerNumbers.StartsIn(parent))
                 {
                     if (tryConvertPointer(parent, dstPointerType, view: true, out result))
                         return true;
@@ -256,7 +256,7 @@ public static partial class GoReflect
     // The nearest first-field container, outward, that is a box of exactly the destination box type, or null.
     private static object? firstFieldContainerOf(object src, Type dstBoxType)
     {
-        for (object? parent = (src as IFirstFieldView)?.FirstFieldParent; parent is not null; parent = (parent as IFirstFieldView)?.FirstFieldParent)
+        for (object? parent = PointerNumbers.StartsIn(src); parent is not null; parent = PointerNumbers.StartsIn(parent))
         {
             if (dstBoxType.IsInstanceOfType(parent))
                 return parent;

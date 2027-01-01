@@ -428,7 +428,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
             if (length > available && length <= outer * backing.Length)
                 return new RefusedArrayBox<array<T>>(element, length);
 
-            return new StandardBox<array<T>>(new array<T>(backing, (int)index, (int)(length < available ? length : available)));
+            return windowBox(backing, index, length < available ? length : available, PointerNumbers.StartsIn(element));
         }
 
         // An element in NATIVE memory -- a native box, or an element of a native window such as an array field of a
@@ -490,7 +490,21 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
         nint window = Math.Min(length, available);
 
-        return window == array.Length ? p : SharedArrayBox<array<T>>.Shorter(p, new array<T>(backing, (int)low, (int)window));
+        return window == array.Length ? p :
+               p is SharedArrayBox<array<T>> ? SharedArrayBox<array<T>>.Shorter(p, new array<T>(backing, (int)low, (int)window)) :
+               windowBox(backing, low, window, p is IInsideAnother { Outer: var outer } ? outer : p);
+    }
+
+    // The pointer to `length` elements of `backing` from `low`. Where the element there is the first one of an array, `outer` is the
+    // pointer to that array (PointerNumbers.StartsIn), and the new pointer keeps it: for
+    // `p := (*[2]int64)(unsafe.Pointer(&t.a[0]))`, `(*more)(unsafe.Pointer(p))` is t. A pointer to the same array is that pointer.
+    private static ж<array<T>> windowBox(T[] backing, nint low, nint length, object? outer)
+    {
+        array<T> window = new(backing, (int)low, (int)length);
+
+        return outer is null ? new StandardBox<array<T>>(window) :
+               outer is ж<array<T>> whole && whole.TryArrayStart(out IArray array, out _, out _) && array.Length == length ? whole :
+               new StandardBox<array<T>>.InsideAnother(window, outer);
     }
 
     private static nuint nativeElementAddress(ж<T> element) =>

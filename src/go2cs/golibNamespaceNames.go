@@ -278,6 +278,7 @@ var golibGenericNamespaceTypes = nameSet(
 	"FieldRefBox",
 	"FieldRefFunc",
 	"Func",
+	"FuncViewBox",
 	"Funcꓸꓸꓸ",
 	"GoArrayElement",
 	"GoGrowthFacts",

@@ -33,7 +33,8 @@ internal sealed class InterfaceHeaderShape
     private readonly Type m_header;
     private readonly FieldInfo m_typeField;
     private readonly FieldInfo m_dataField;
-    private readonly MethodInfo m_fromBox;
+    private readonly Func<object?, object?> m_toWord;       // an unsafe.Pointer of an interface's word
+    private readonly Func<object?, object?>? m_toDataField; // the Data field of a word's box, where the field is a pointer to a type
     private readonly bool m_typeIsNumber; // the Type word is declared uintptr
 
     // The itab header: the struct the first word points at, its type word, and the one pointer per (interface type,
@@ -47,12 +48,13 @@ internal sealed class InterfaceHeaderShape
     private readonly Type? m_typePointer;
     private readonly ConcurrentDictionary<object, object>? m_typePointers;
 
-    private InterfaceHeaderShape(Type header, FieldInfo typeField, FieldInfo dataField, MethodInfo fromBox, Type? typePointer, Type? itab, FieldInfo[]? itabFields)
+    private InterfaceHeaderShape(Type header, FieldInfo typeField, FieldInfo dataField, Func<object?, object?> toWord, Func<object?, object?>? toDataField, Type? typePointer, Type? itab, FieldInfo[]? itabFields)
     {
         m_header = header;
         m_typeField = typeField;
         m_dataField = dataField;
-        m_fromBox = fromBox;
+        m_toWord = toWord;
+        m_toDataField = toDataField;
         m_typePointer = typePointer;
         m_typePointers = typePointer is null ? null : new ConcurrentDictionary<object, object>(ReferenceEqualityComparer.Instance);
         m_typeIsNumber = typeField.FieldType == typeof(uintptr);
@@ -64,9 +66,6 @@ internal sealed class InterfaceHeaderShape
     /// <summary>The shape of the struct <paramref name="header"/>, or null where it is not an interface's header.</summary>
     /// <param name="header">The type a pointer is cast from or to.</param>
     /// <param name="zeroOf">Its zero value as the converter makes it, asked only of a struct with blank fields.</param>
-    [DynamicDependency("FromInterfaceWord", "go.unsafe_package.Pointer", "go.unsafe")]
-    [UnconditionalSuppressMessage("Trimming", "IL2075",
-        Justification = "The word type is unsafe.Pointer, whose FromInterfaceWord the DynamicDependency on this method keeps.")]
     internal static InterfaceHeaderShape? Read(Type header, Func<object> zeroOf)
     {
         if (!header.IsValueType || header.IsPrimitive || header.IsEnum)
@@ -79,7 +78,7 @@ internal sealed class InterfaceHeaderShape
         foreach (FieldInfo field in fields)
         {
             if (typeof(IUnsafePointer).IsAssignableFrom(field.FieldType) && field.FieldType.IsClass ||
-                words.Count == 0 && (field.FieldType == typeof(uintptr) || PointeeOf(field.FieldType) is not null))
+                words.Count == 0 && field.FieldType == typeof(uintptr) || words.Count < 2 && PointeeOf(field.FieldType) is not null)
                 words.Add(field);
             else if (field.Name.TrimStart('_').Length == 0 && typeof(IArray).IsAssignableFrom(field.FieldType))
                 blanks.Add(field);
@@ -96,12 +95,13 @@ internal sealed class InterfaceHeaderShape
 
         // Without an itab a pointer is the type word itself. The standard library's own headers, whose first word is an
         // *abi.Type, are left to the code written by hand for them.
-        Type? typePointer = itab is null && words[0].FieldType != typeof(uintptr) && words[0].FieldType != word ? words[0].FieldType : null;
+        bool typedData = !typeof(IUnsafePointer).IsAssignableFrom(word);
+        Type? typePointer = itab is null && words[0].FieldType != typeof(uintptr) && !typeof(IUnsafePointer).IsAssignableFrom(words[0].FieldType) ? words[0].FieldType : null;
 
         if (typePointer is not null && (PointeeOf(typePointer) is not { } pointee || pointee.FullName == "go.internal.abi_package+Type"))
             return null;
 
-        if (itabWords is not null && (itabWords[0].FieldType != word || itabWords[1].FieldType != word))
+        if (itabWords is not null && !typedData && (itabWords[0].FieldType != word || itabWords[1].FieldType != word))
             return null;
 
         // A blank array takes Go storage unless it is empty; the converter initializes it with its length.
@@ -116,19 +116,18 @@ internal sealed class InterfaceHeaderShape
             }
         }
 
-        MethodInfo? fromBox = word.GetMethod("FromInterfaceWord", BindingFlags.Public | BindingFlags.Static, [typeof(object)]);
+        // `struct{ typ *maptype; val *hmap }`, dolthub/maphash's: the word is the same, held as a pointer to a type.
+        Func<object?, object?>? toDataField = typedData ? HeaderPointer.FactoryOf(word) : null;
+        Func<object?, object?>? toWord = !typedData ? WordFactoryOf(word) : toDataField is null ? null : PointerWords.Of;
 
-        if (fromBox is null || !word.IsAssignableFrom(fromBox.ReturnType))
-            return null;
-
-        return new InterfaceHeaderShape(header, words[0], words[1], fromBox, typePointer, itab, itabWords);
+        return toWord is null ? null : new InterfaceHeaderShape(header, words[0], words[1], toWord, toDataField, typePointer, itab, itabWords);
     }
 
     /// <summary>Whether a variable of the interface type <paramref name="face"/> reads as this header.</summary>
     internal bool AppliesTo(Type face) => face == typeof(object) ? m_itab is null : face.IsInterface && !m_typeIsNumber;
 
     /// <summary>Whether the header is two bare <c>unsafe.Pointer</c> words: no itab in front, and no type word declared as a number or as a pointer to a type.</summary>
-    internal bool IsBare => m_itab is null && !m_typeIsNumber && m_typePointer is null;
+    internal bool IsBare => m_itab is null && !m_typeIsNumber && m_typePointer is null && m_toDataField is null;
 
     /// <summary>Whether the Type word is declared as a number.</summary>
     internal bool TypeIsNumber => m_typeIsNumber;
@@ -136,6 +135,9 @@ internal sealed class InterfaceHeaderShape
     internal object? TypeField(object header) => m_typeField.GetValue(header);
 
     internal object? DataField(object header) => m_dataField.GetValue(header);
+
+    /// <summary>The Data word of what <see cref="DataField"/> answers: the field itself, or the word that the pointer in it was made from.</summary>
+    internal object? DataWordOf(object? field) => InterfaceHeaderBox.DataWordOf(field, m_toWord, m_toDataField);
 
     internal void SetTypeField(object header, object? word) => m_typeField.SetValue(header, word);
 
@@ -147,8 +149,8 @@ internal sealed class InterfaceHeaderShape
     /// </summary>
     internal object Name(object header, object? descriptor, object? data)
     {
-        m_typeField.SetValue(header, m_fromBox.Invoke(null, [descriptor]));
-        m_dataField.SetValue(header, m_fromBox.Invoke(null, [data]));
+        m_typeField.SetValue(header, m_toWord(descriptor));
+        m_dataField.SetValue(header, m_toWord(data));
         return header;
     }
 
@@ -161,12 +163,12 @@ internal sealed class InterfaceHeaderShape
             (object descriptor, object? dataBox) = InterfaceHeaders.WordSourcesOf(value, m_header, face);
 
             m_typeField.SetValue(header, TypeFieldOf(face, descriptor));
-            m_dataField.SetValue(header, m_fromBox.Invoke(null, [dataBox]));
+            m_dataField.SetValue(header, DataFieldOf(dataBox, m_toWord, m_toDataField));
         }
         else
         {
             m_typeField.SetValue(header, TypeFieldOf(face, null));
-            m_dataField.SetValue(header, m_fromBox.Invoke(null, [null]));
+            m_dataField.SetValue(header, DataFieldOf(null, m_toWord, m_toDataField));
         }
 
         return header;
@@ -175,7 +177,7 @@ internal sealed class InterfaceHeaderShape
     /// <summary>Stores the interface that the boxed <paramref name="header"/> names to <paramref name="variable"/>, of type <paramref name="face"/>, or refuses by name.</summary>
     internal void Store(IGoReflectBox variable, Type face, object header)
     {
-        if (Commit(variable, face, TypeWordOf(TypeField(header)), DataField(header)) is { } reason)
+        if (Commit(variable, face, TypeWordOf(TypeField(header)), DataWordOf(DataField(header))) is { } reason)
             throw Refusal(face, reason);
     }
 
@@ -188,11 +190,11 @@ internal sealed class InterfaceHeaderShape
     internal object? TypeWordOf(object? field)
     {
         if (m_typePointer is not null)
-            return m_fromBox.Invoke(null, [field is IGoReflectBox { IsNilPointer: false } ? DescriptorIn(field) : null]);
+            return m_toWord(field is IGoReflectBox { IsNilPointer: false } ? DescriptorIn(field) : null);
 
         // A number that names no descriptor stays a number, which Commit refuses.
         if (m_typeIsNumber)
-            return InterfaceHeaders.DescriptorNamed(((uintptr)field!).Value) is { } named ? m_fromBox.Invoke(null, [named]) : new StandardBox<uintptr>((uintptr)field);
+            return InterfaceHeaders.DescriptorNamed(((uintptr)field!).Value) is { } named ? m_toWord(named) : new StandardBox<uintptr>((uintptr)field);
 
         if (m_itab is null)
             return field;
@@ -209,7 +211,7 @@ internal sealed class InterfaceHeaderShape
                 ((GoTypeOps.IStorageViews)GoTypeOps.Of(PointeeOf(m_typePointer)!)).CarriedView(descriptor));
         }
 
-        object? word = m_fromBox.Invoke(null, [descriptor]);
+        object? word = m_toWord(descriptor);
 
         if (m_typeIsNumber)
             return word is ж<uintptr> { IsNull: false } number ? number.Value : default(uintptr);
@@ -220,7 +222,7 @@ internal sealed class InterfaceHeaderShape
         return descriptor is null ? null : m_itabs!.GetOrAdd((face, descriptor), (_, typeWord) =>
         {
             object itab = GoReflect.DefaultValueOf(m_itab)!;
-            m_itabFields![0].SetValue(itab, m_fromBox.Invoke(null, [null]));
+            m_itabFields![0].SetValue(itab, m_toWord(null));
             m_itabFields[1].SetValue(itab, typeWord);
             return GoReflect.NewPointerBox(m_itab, itab);
         }, word);

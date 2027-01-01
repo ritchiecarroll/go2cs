@@ -299,7 +299,11 @@ internal sealed class NativePointerWords<E> : IArray<ж<E>>, INativeWordArray<ж
 
     private unsafe nuint readWord(nint index) => *(nuint*)ElementAddress(index);
 
-    private static ж<E> mint(nuint word) => word == 0 ? null! : new NativeBox<E>(word);
+    // A word in a Go buffer can be the number of a Go pointer, and is that pointer: equal to it, and over the same storage.
+    private static ж<E> mint(nuint word) =>
+        word == 0 ? null! :
+        ManagedPointerTokens.IsTaggedToken(word) || ManagedPointerTokens.Resolve(word) is not null ? ж<E>.FromNumber(new uintptr(word), carried: null, bare: true) :
+        new NativeBox<E>(word);
 
     // No managed T[] backs these elements: the members that would hand one out refuse by name.
     private InvalidOperationException noManagedBacking() =>

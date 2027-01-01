@@ -53,7 +53,11 @@ partial struct Δtype /*dyn*/ {
 }
 [GoLazy] partial class lazyᴛtable { internal static map<@string, Box<Δtype>> table = new map<@string, Box<Δtype>>{["a"] = new(new Δtype(1, 2))}; }
 
-[GoLazy] partial class lazyᴛlookup { internal static Func<map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m>, members_m> lookup = [GoFunc("init.func1")] (map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m> m) => m[new UnnamedTypesInTypes.lib_package.Page_Indexᴛ1(1)]; }
+
+public partial struct lookupᴛ1 /*dyn*/ {
+    public nint B;
+}
+[GoLazy] partial class lazyᴛlookup { internal static Func<map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1>, lookupᴛ1> lookup = [GoFunc("init.func1")] (map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1> m) => m[new UnnamedTypesInTypes.lib_package.Page_Indexᴛ1(1)]; }
 
 internal static slice<K> /*r*/ keys<M, K, V>(M m)
     where M : /* ~map[K]V */ IMap<K, V>, ISupportMake<M>, new()
@@ -91,10 +95,6 @@ internal partial struct members_typeᴛ1 /*dyn*/ {
     public nint Hits;
 }
 
-public partial struct members_m /*dyn*/ {
-    public nint B;
-}
-
 internal partial struct members_pair /*dyn*/ {
     internal map<UnnamedTypesInTypes.lib_package.Page_Twoᴛ2, UnnamedTypesInTypes.lib_package.Page_Twoᴛ3> a;
 }
@@ -123,17 +123,17 @@ internal static void members() {
     error e = k.errs[new kennel_errsᴛ1(1)];
     fmt.Println(e.Error());
     fmt.Println(reflect.TypeOf(k.Value).Field(1).Type, reflect.TypeOf(new tree()).Field(0).Type);
-    var evalᴛ2 = lookup(new map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m>{[new(1)] = new(5)});
+    var evalᴛ2 = lookup(new map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1>{[new(1)] = new(5)});
     fmt.Println(table["a"].V.Y, evalᴛ2);
-    var ks = keys<map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m>, UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m>(new map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m>{[new(2)] = new(), [new(1)] = new()});
+    var ks = keys<map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1>, UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1>(new map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1>{[new(2)] = new(), [new(1)] = new()});
     var ksʗ1 = ks;
     sort.Slice(ks, [GoFunc("members.func1")] (nint i, nint j) => ksʗ1[i].A < ksʗ1[j].A);
     fmt.Println(ks);
     fmt.Println(generic((nint)4)[new generic_R0("g")]);
     ref var m = ref heap(new Δsync.Map(), out var Ꮡm);
-    Ꮡm.Store(new UnnamedTypesInTypes.lib_package.Page_Indexᴛ1(1), new members_m(2));
+    Ꮡm.Store(new UnnamedTypesInTypes.lib_package.Page_Indexᴛ1(1), new lookupᴛ1(2));
     var (v, ok) = Ꮡm.Load(new UnnamedTypesInTypes.lib_package.Page_Indexᴛ1(1));
-    fmt.Println(v._<members_m>().B, ok);
+    fmt.Println(v._<lookupᴛ1>().B, ok);
     var t = new tree(kids: new map<tree_kids, Box<ж<tree_kidsᴛ1>>>{[new(1, 2)] = new()}
     );
     fmt.Println(len(t.kids), t.kids[new tree_kids(1, 2)].V == nil);
@@ -142,8 +142,8 @@ internal static void members() {
         p.a[new UnnamedTypesInTypes.lib_package.Page_Twoᴛ2(3)] = new UnnamedTypesInTypes.lib_package.Page_Twoᴛ3(4);
         fmt.Println(p);
     })();
-    var c = new channel<map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m>>(1);
-    c.ᐸꟷ(new map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, members_m>{[new(9)] = new(9)});
+    var c = new channel<map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1>>(1);
+    c.ᐸꟷ(new map<UnnamedTypesInTypes.lib_package.Page_Indexᴛ1, lookupᴛ1>{[new(9)] = new(9)});
     foreach (var (kᴛ1, vᴛ1) in ᐸꟷ(c)) {
         var kΔ1 = kᴛ1;
         var vΔ1 = vᴛ1;

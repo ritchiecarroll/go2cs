@@ -21,8 +21,8 @@ heap, so any test that counts allocations reads more than Go does.
 allocation reports at least 1, whether or not golib's counter sees it. So parity means removing the allocation. Taking
 it out of the counter changes nothing: an allocation the counter does not charge still fails a want-zero assert on
 its bytes. `AllocsPerRun` also calls the function once before it measures, so storage that is created on first use
-and reused afterwards does not show in the reading. <!-- src/core/testing/testing.cs:1306 (`if (allocated == 0L)`),
-:1289 (`initialization — and JIT compilation here — must not count against f.`). The floor: src/core/testing/testing.cs:1211
+and reused afterwards does not show in the reading. <!-- src/core/testing/testing.cs:1105 (`if (allocated == 0L)`),
+:1088 (`initialization — and JIT compilation here — must not count against f.`). The floor: src/core/testing/testing.cs:1010
 (`nonzero bytes with a nonzero count ⟹ the COUNT is reported, floored at 1;`). -->
 
 **Where Go decides.** Go makes the decision at one of two places:
@@ -144,7 +144,7 @@ Three facts about C# decide the design:
 
 An `array<T>` value is a wrapper over its own `T[]`, so every `[N]T` value Go keeps inline needs a separate array on
 the managed heap. That is [REC-A, the array-value storage record](phase4/DESIGN-array-value-storage.md), and this
-record does not replace it. <!-- src/core/golib/array.cs:160 (`public readonly partial struct array<T>`), :173
+record does not replace it. <!-- src/core/golib/array.cs:167 (`public readonly partial struct array<T>`), :180
 (`internal readonly T[] m_array;`). -->
 
 ## The options

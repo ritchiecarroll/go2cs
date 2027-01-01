@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("LiteralFloatConstFold.go", "LiteralFloatConstFold.cs", "AAYSgoKCgoKCgoKWgoKCgoKCgg==")]
+[assembly: GoPositionMap("LiteralFloatConstFold.go", "LiteralFloatConstFold.cs", "AAcYgoKCgoKCgoKWgoKCgoKCgpSCAA4emIKCgoKUgoKWgqqCgoKClIKClpKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +65,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct degrees {}
+    internal partial struct point {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -75,5 +77,6 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸmath() => builtin.initPackage(typeof(math_package));
     // </ImportInitializers>
 }

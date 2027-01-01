@@ -105,7 +105,7 @@ internal static class HeldArrays
     }
 
     // The pointer to an element of the array that `held` points to, or that is in no other value (ж<T>.ReflectElementAt).
-    internal static object ElementAt(IArray array, nint index, object? held)
+    internal static object ElementAt(IArray array, nint index, object? held, object? variable)
     {
         if (!array.IndexIsValid(index))
             throw RuntimeErrorPanic.IndexOutOfRange(index, array.Length);
@@ -114,6 +114,8 @@ internal static class HeldArrays
 
         if (held is not null)
             Join(element, held);
+        else if (index == 0 && variable is not null && element is IHeldElement first)
+            first.StartOf(variable);
 
         return element is IGoReflectBox box ? box.InMemory() : element;
     }
@@ -167,12 +169,18 @@ internal enum ElementFacts : byte
     Counts = 4,
 
     /// <summary>They count from the storage itself.</summary>
-    CountsNot = 8
+    CountsNot = 8,
+
+    /// <summary>It is the first element of an array that is a variable itself, and keeps the pointer to that (StartOf).</summary>
+    StartsVariable = 16
 }
 
 /// <summary>An element of a storage that a field may hold (<see cref="HeldArrays"/>).</summary>
 internal interface IHeldElement
 {
+    // The pointer to the array that the element was made through, where it knows one.
+    object? MadeThrough { get; }
+
     // The storage, where its elements have an address and their numbers are places all the same.
     Array? HeldStorage { get; }
 
@@ -194,6 +202,10 @@ internal interface IHeldElement
     object? Step(ref nuint offset);
 
     void Join(object array);
+
+    // This is the first element of `variable`, a pointer to an array that is no part of another value. They are at one address:
+    // `(*[2]row)(unsafe.Pointer(&v[0].n))` is v (PointerNumbers.StartsIn).
+    void StartOf(object variable);
 
     // Whether `other` is a pointer to this element too, told by the storage and the index alone; null where those do not tell.
     bool? IsElement(object other);

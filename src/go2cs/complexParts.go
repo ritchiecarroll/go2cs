@@ -55,15 +55,21 @@ func (v *Visitor) constantComplexPart(name string, callExpr *ast.CallExpr) (stri
 // foldedComplexArgument renders an argument of complex(re, im) that is a constant expression whose C# form would give the
 // part another value than Go, and returns "" where the form Go wrote is right. go/types gives such an argument no type,
 // so the folds of the other float constants, which go by the type, do not take it. A name or a literal rounds once as it
-// stands, and so does a part of a named constant, `real(c)`. An integer expression is exact in C#, but two of them take
-// the float32 form of complex: one that float32 does not hold is cast to float64. Any other expression folds unless its
-// C# steps are known to give Go's value.
+// stands, and so does a part of a named constant, `real(c)`. An integer expression in a complex128 is exact in C#, but two
+// of them take the float32 form of complex: one that float32 does not hold is cast to float64. In a complex64 its literals
+// are float32 ones, and it folds where their steps miss Go's value. Any other expression folds unless its C# steps are
+// known to give Go's value.
 func (v *Visitor) foldedComplexArgument(arg ast.Expr, isFloat32 bool) string {
 	operand := ast.Unparen(arg)
 
 	switch e := operand.(type) {
-	case *ast.BasicLit, *ast.Ident, *ast.SelectorExpr:
+	case *ast.BasicLit:
 		return ""
+	case *ast.Ident, *ast.SelectorExpr:
+		// A negative constant that rounds to zero is 0, without the sign C# would leave on it.
+		if !v.namesNegativeUntypedConst(operand) || roundedConstFloat(v.info.Types[operand].Value, isFloat32) != 0 {
+			return ""
+		}
 	case *ast.CallExpr:
 		if v.isComplexPartOfName(e) {
 			return ""
@@ -79,8 +85,10 @@ func (v *Visitor) foldedComplexArgument(arg ast.Expr, isFloat32 bool) string {
 
 	value := roundedConstFloat(tv.Value, isFloat32)
 
-	if basic.Info()&types.IsInteger != 0 {
-		if isFloat32 || value == roundedConstFloat(tv.Value, true) {
+	isInteger := basic.Info()&types.IsInteger != 0
+
+	if isInteger && !isFloat32 {
+		if value == roundedConstFloat(tv.Value, true) {
 			return ""
 		}
 
@@ -93,6 +101,10 @@ func (v *Visitor) foldedComplexArgument(arg ast.Expr, isFloat32 bool) string {
 		stepped, ok = v.steppedLiteralValue(operand, isFloat32)
 	} else if !isFloat32 {
 		stepped, ok = v.steppedEmittedValue(operand)
+	}
+
+	if isInteger && !ok {
+		return ""
 	}
 
 	if ok && math.Float64bits(stepped) == math.Float64bits(value) {

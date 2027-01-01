@@ -551,6 +551,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         ElemRefBox<Telem> element = IsArrayPointee && ArrayInVariable is { } held ? new ElemRefBox<Telem>(array, index, held) :
             new ElemRefBox<Telem>(array, index) { IsOfPackageVariable = IsArrayPointee && isOfPackageVariable };
 
+        if (index == 0 && IsArrayPointee && typeof(Telem).IsValueType && !typeof(Telem).IsPrimitive)
+            ((IHeldElement)element).StartOf(this);
+
         return ж<Telem>.IsArrayPointee ? ж<Telem>.PlaceInMemory(element) : element;
     }
 
@@ -1127,7 +1130,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     object IGoReflectBox.ReflectElementAt(nint index, Type elementType)
     {
         IArray array = arrayView(new RuntimeArrayViewCheck(elementType));
-        return HeldArrays.ElementAt(array, index, ArrayInVariable);
+        return HeldArrays.ElementAt(array, index, ArrayInVariable, IsArrayPointee && !elementType.IsPrimitive ? this : null);
     }
 
     // ---- the dereference operator and equality operators ----
@@ -1266,7 +1269,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // MEMORY NO GO VALUE OWNS, the usual case of a converted C library: a number that carries nothing and lies outside
         // every address of Go's that the program took. Every arm of the method below that is not its fall-through asks for a
         // box registered at the number, an order token, Go memory or an array pointee, so this is the fall-through, reached at once.
-        if (carried is null && !s_isArrayShaped && !Q44RegistryCensus.Enabled && ManagedPointerTokens.IsNeverRegistered((nuint)value.Value))
+        if (carried is null && !s_isArrayShaped && !(PointerWordView.Fits<T>() && Pointee<T>.Instance.IsWord) && !Q44RegistryCensus.Enabled && ManagedPointerTokens.IsNeverRegistered((nuint)value.Value))
             return new NativeBox<T>((nuint)value.Value);
 
         return FromNumber(value, carried, 0, null, bare);

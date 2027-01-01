@@ -26,7 +26,7 @@ internal abstract class Pointee(Type type, int size, bool holdsReferences, bool 
     // Decided at the first question, by the type alone.
     private volatile int m_kind;
 
-    private const int Known = 1, Struct = 2, BeginsInArray = 4, GoArray = 8;
+    private const int Known = 1, Struct = 2, BeginsInArray = 4, GoArray = 8, Word = 16, OneField = 32;
 
     /// <summary>golib's own array&lt;E&gt;.</summary>
     internal bool IsGoArray => (kind() & GoArray) != 0;
@@ -35,6 +35,15 @@ internal abstract class Pointee(Type type, int size, bool holdsReferences, bool 
 
     /// <summary>A struct whose first field is an array, or a struct that begins with one.</summary>
     internal bool BeginsWithArray => (kind() & BeginsInArray) != 0;
+
+    /// <summary>One reference that a number can name, a pointer or a func, or a struct of one (PointerWordViews.cs).</summary>
+    internal bool IsWord => (kind() & Word) != 0;
+
+    /// <summary>
+    /// Whether <c>(*T)(p)</c> asks first for the T around what p names (PointerExtensions.HolderOf): an array, a struct that begins
+    /// with one, and a struct of one field.
+    /// </summary>
+    internal bool IsHolder => IsArray || (kind() & (BeginsInArray | OneField)) != 0;
 
     /// <summary>The bytes that a read through the pointer is sure to use (NativeBox&lt;T&gt;.s_used).</summary>
     internal nuint Used => HoldsReferences || IsStruct ? 1 : (nuint)Size;
@@ -49,7 +58,15 @@ internal abstract class Pointee(Type type, int size, bool holdsReferences, bool 
             kind |= GoArray;
 
         if (Type.IsValueType && !Type.IsPrimitive && GoReflect.KindOf(Type) is GoReflect.Struct)
+        {
             kind |= GoReflect.BeginsWithArray(Type) ? Struct | BeginsInArray : Struct;
+
+            if (ReinterpretAliasing.FieldTypes(Type).Length == 1)
+                kind |= OneField;
+        }
+
+        if (HoldsReferences && PointerWordView.WordOf(Type) is not null)
+            kind |= Word;
 
         return kind;
     }
@@ -71,6 +88,9 @@ internal abstract class Pointee(Type type, int size, bool holdsReferences, bool 
     /// <summary>A pointer that reads the storage of <paramref name="root"/>, an <see cref="IReinterpretSource"/>, as a T.</summary>
     internal abstract object NewView(object root);
 
+    /// <summary>The pointer to what <paramref name="storage"/>, a <see cref="PointerWordView"/>, answers.</summary>
+    internal abstract object NewWordView(IReinterpretSource storage);
+
     internal object NewNative(nuint address, object? source, bool aliasesAnOrderToken = false) =>
         NewNative(address, source is null || aliasesAnOrderToken ? null : NativeDerivation.ExtentOf(source), source, aliasesAnOrderToken);
 }
@@ -85,6 +105,8 @@ internal sealed class Pointee<T>() : Pointee(typeof(T), Unsafe.SizeOf<T>(), Runt
 
     internal override object NewNative(nuint address, NativeExtent? extent, object? source, bool aliasesAnOrderToken) =>
         new NativeBox<T>(address, null, source, aliasesAnOrderToken, extent);
+
+    internal override object NewWordView(IReinterpretSource storage) => PointerWordView.PointerTo<T>(storage);
 
     internal override object NewView(object root) => new FieldRefBox<T>(root, ж<T>.RootReinterpretRef);
 }

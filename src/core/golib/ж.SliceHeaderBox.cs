@@ -70,14 +70,11 @@ namespace go;
 /// <para>
 /// SCOPE. The source is exactly a box of a <c>slice&lt;X&gt;</c>, read through its untyped slot, so one box per header
 /// type serves every slice type (2026-12-13, the slice-header view seat); <typeparamref name="TDst"/> is a
-/// value type whose three instance fields are, in declaration order, a class implementing
-/// <see cref="IUnsafePointer"/> (the <c>unsafe.Pointer</c> class; golib cannot name that assembly, so
-/// the factory is resolved by reflection once per pair and pinned by a guard), then two <c>nint</c>s;
+/// value type whose three instance fields are, in declaration order, a pointer (<see cref="HeaderPointer"/>: an
+/// <c>unsafe.Pointer</c>, or the <c>*T</c> of <c>struct{ Data *byte; Len, Cap int }</c>), then two <c>nint</c>s;
 /// or a <c>uintptr</c> then two <c>nint</c>s, <c>reflect.SliceHeader</c>: the NUMBER shape, whose Data is the
 /// element-0 box's pinned, registered address, the box kept (docs/phase4/DESIGN-sqlite-ccgo-ts.md, QW-8).
-/// A header whose first field is a typed <c>ж&lt;…&gt;</c> (<c>notInHeapSlice</c>) is NOT admitted —
-/// every corpus site that takes that view of a managed slice is a WRITER (the field-by-field family,
-/// hand-owned; the whole-header family, unreached), so there is no reaching READ for it to serve. The STRING header
+/// The STRING header
 /// (<c>@string</c> → <c>stringStruct</c>, two fields) is its own box, <see cref="StringHeaderBox{TDst}"/>.
 /// </para>
 /// </remarks>
@@ -278,11 +275,24 @@ internal static class HeaderData
         address = 0;
         referent = null;
 
+        // A `*T` is itself the box of what it points at, or a view of that box as another type.
+        if (data is not IUnsafePointer && data is IGoReflectBox { IsNilPointer: false } typed)
+        {
+            if (typed.NativeAddress is var number && ManagedPointerTokens.IsTaggedToken(number))
+                return ResolveNumber(number, null, out backing, out index, out address, out referent);
+
+            Kind kind = ResolveNumber(1, data, out backing, out index, out address, out referent);
+
+            return kind == Kind.Other && ReinterpretAliasing.UltimateRoot(data) is IElementRun root
+                ? ResolveNumber(1, root, out backing, out index, out address, out referent)
+                : kind;
+        }
+
         if (data is not ж<uintptr> word || word.IsNull)
             return Kind.Nil;
 
         // The box the pointer was minted from (FromPinnedBox, FromBox) rides along as the referent.
-        return ResolveNumber(word.Value.Value, ((IUnsafePointer)data).RetainedSource, out backing, out index, out address, out referent);
+        return ResolveNumber(word.Value.Value, (data as IUnsafePointer)?.RetainedSource, out backing, out index, out address, out referent);
     }
 
     /// <summary>
@@ -594,7 +604,7 @@ internal sealed class SliceHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCar
     // ---- the shape, resolved once per header type ----
 
     private static readonly FieldInfo[]? s_fields;      // [0] pointer, [1] len, [2] cap — declaration order
-    private static readonly MethodInfo? s_fromBox;      // <pointer type>.FromBoxObject(object box) → pointer object
+    private static readonly Func<object?, object?>? s_pointerTo; // element-0 box → the header's Data; null for a number
 
     /// <summary>
     /// Whether <typeparamref name="TDst"/> is a header shape this box serves. The SOURCE is not part of the test: it is a
@@ -606,13 +616,6 @@ internal sealed class SliceHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCar
     // Whether the header's Data is a uintptr (reflect.SliceHeader) rather than the unsafe.Pointer class.
     private static readonly bool s_dataIsNumber;
 
-    // The header's pointer type is unsafe.Pointer, the one IUnsafePointer (no generated type implements it), in an
-    // assembly golib cannot reference; its FromBoxObject is found by name. The dependency keeps that method in a
-    // trimmed publish (trim stage 1, docs/PLAN-golib-full-trim.md). The trimmer reads its type name as a
-    // documentation ID, so the nested type is unsafe_package.Pointer, not unsafe_package+Pointer.
-    [System.Diagnostics.CodeAnalysis.DynamicDependency("FromBoxObject", "go.unsafe_package.Pointer", "go.unsafe")]
-    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075",
-        Justification = "pointerType is unsafe.Pointer, whose FromBoxObject the DynamicDependency on this constructor keeps.")]
     static SliceHeaderBox()
     {
         Type header = typeof(TDst);
@@ -634,29 +637,17 @@ internal sealed class SliceHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCar
         // heap memory, so route (H) only).
         bool number = pointerType == typeof(uintptr);
 
-        if (!number && (!pointerType.IsClass || !typeof(IUnsafePointer).IsAssignableFrom(pointerType)))
-            return;
-
         if (fields[1].FieldType != typeof(nint) || fields[2].FieldType != typeof(nint))
             return;
 
-        // The pointer type's own retaining factory for a box known only as an object:
-        // `public static <Pointer> FromBoxObject(object box)` (unsafe.Pointer's untyped twin of FromBox<X>; trim stage
-        // 3c-2a, so nothing here closes a generic method over the element). Resolved by name because the marker interface
-        // is empty and golib cannot reference the assembly that defines the class; the contract is pinned by
-        // SliceHeaderReinterpretTests. The number shape needs none.
-        MethodInfo? fromBox = null;
+        // Nothing here closes a generic method over the element (trim stage 3c-2a): the factory takes the box as an object.
+        Func<object?, object?>? pointerTo = number ? null : HeaderPointer.FactoryOf(pointerType);
 
-        if (!number)
-        {
-            fromBox = pointerType.GetMethod("FromBoxObject", BindingFlags.Public | BindingFlags.Static, [typeof(object)]);
-
-            if (fromBox is null || !pointerType.IsAssignableFrom(fromBox.ReturnType))
-                return;
-        }
+        if (!number && pointerTo is null)
+            return;
 
         s_fields = fields;
-        s_fromBox = fromBox;
+        s_pointerTo = pointerTo;
         s_dataIsNumber = number;
         Applies = true;
     }
@@ -788,16 +779,13 @@ internal sealed class SliceHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCar
     /// <inheritdoc/>
     public nuint HeaderDataWord(out object? carried)
     {
-        object data = s_fields![0].GetValue(Value)!;
+        object? data = s_fields![0].GetValue(Value);
 
+        // A pointer already carries its box.
         if (!s_dataIsNumber)
-        {
-            // The unsafe.Pointer shape: its pointer object already carries its box.
-            carried = (data as IUnsafePointer)?.RetainedSource;
-            return data is ж<uintptr> { IsNull: false } word ? word.Value.Value : 0;
-        }
+            return HeaderPointer.WordOf(data, out carried);
 
-        nuint number = ((uintptr)data).Value;
+        nuint number = ((uintptr)data!).Value;
 
         // The kept box carries an exact word, and a word inside the run it pins.
         carried = number != 0 && m_pointer is not null && (number == m_mintNumber || HeaderData.TryInterior(m_pointer, m_mintNumber, number, out _, out _)) ? m_pointer : null;
@@ -883,7 +871,7 @@ internal sealed class SliceHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCar
 
         // An array's address is its element 0's: the array reflect.New(reflect.ArrayOf(n, t)) made, or a whole `&arr`.
         if (kind == HeaderData.Kind.Other && owner is IGoReflectBox { IsNilPointer: false, NativeAddress: 0 } && GoReflect.ElementType(m_sliceType) is { } elementType &&
-            GoReflect.ResolveNewAtSource(owner, s_dataIsNumber ? word : ((ж<uintptr>)data!).Value.Value, elementType) is IElementRun { RunBacking: { } first } start)
+            GoReflect.ResolveNewAtSource(owner, s_dataIsNumber ? word : HeaderPointer.WordOf(data, out _), elementType) is IElementRun { RunBacking: { } first } start)
         {
             kind = HeaderData.Kind.Run;
             backing = first;
@@ -901,7 +889,7 @@ internal sealed class SliceHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCar
                 break;
 
             case HeaderData.Kind.Run:
-                object? holder = s_dataIsNumber ? keep : (data as IUnsafePointer)?.RetainedSource;
+                object? holder = s_dataIsNumber ? keep : data is IUnsafePointer carrier ? carrier.RetainedSource : owner;
 
                 // Another element type, fsnotify's `sh.Data = uintptr(unsafe.Pointer(&raw.FileName))` over a []uint16 with the
                 // name in a []byte: the array's memory, viewed in place and held still by the box the slice keeps.
@@ -1083,7 +1071,7 @@ internal sealed class SliceHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCar
             }
             else
             {
-                m_pointer = s_fromBox!.Invoke(null, [elementZero]);
+                m_pointer = s_pointerTo!(elementZero);
             }
 
             m_pointerBacking = backing;

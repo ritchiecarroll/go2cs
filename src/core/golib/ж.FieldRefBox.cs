@@ -174,7 +174,6 @@ internal interface IFirstFieldView
     public override ref T ValueSlot => ref m_accessor(m_source);
 
     /// <inheritdoc/>
-    // A pointer variable viewed as a pointer of another type writes the store back (PointerWordViews.cs).
     // A field of a slice, string or interface header is the header's to commit, as the generated field setter does.
     public override void OnHeaderStore() => CommitHeader(m_source);
 

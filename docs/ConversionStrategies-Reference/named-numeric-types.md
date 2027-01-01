@@ -120,9 +120,22 @@ U32 b = (U32)(((uint32)1).Lsh(s33));
 U32 o = (U32)(((uint32)(bias + 1)).Lsh(s33));
 ```
 
-A count the converter can prove is below the width keeps C#'s own shift. The constant written with the named type,
+A count the converter can prove is below the width keeps C#'s own shift, and a constant computed from literals takes
+the underlying type first (`namedComputedConstShiftOperand`, `convBinaryExpr.go`), or C# would shift it in 32 bits:
+
+<!-- source: src/tests/Behavioral/NamedContextUntypedShift/main.go:89 -->
+```go
+var a I64 = 6 / 2 << (s40 & 63)
+```
+<!-- source: src/tests/Behavioral/NamedContextUntypedShift/main.cs.target:86 -->
+```csharp
+I64 a = (I64)((int64)(6 / 2) << (int)(s40 & 63));
+```
+
+The constant written with the named type,
 `U32(1) << s`, is a typed operand, so it shifts through the wrapper's operator above instead. (Guarded by the
-`NamedContextUntypedShift` behavioral test and `TestUntypedShiftInANamedContextTakesTheGuard`.)<!-- 2026-12-02 (R,
+`NamedContextUntypedShift` behavioral test, `TestUntypedShiftInANamedContextTakesTheGuard` and
+`TestComputedConstantShiftedInANamedContextTakesItsType`.)<!-- 2026-12-02 (R,
 claude/r-named-shift): before this rule the converter wrote `(U32)((uint32)1 << (int)(s33))`, C#'s count-masking
 shift, so U32 1 << 33 read 2 where Go reads 0, and the computed form did not compile (CS0019); KnownIssues.md keeps
 the entry for go2cs 1.26.11.1 and earlier. -->

@@ -37,6 +37,7 @@ internal static void main() {
 
     var evalᴛ1 = varFirst.Greet();
     fmt.Println(varFirstLabel, evalᴛ1);
+    showResults();
 }
 
 } // end main_package

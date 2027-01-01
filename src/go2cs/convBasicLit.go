@@ -349,6 +349,11 @@ func exactFloatText(val constant.Value, lit string, isFloat32 bool) string {
 		target = float64(f32)
 	}
 
+	// A negative constant that rounds to zero is 0 in Go.
+	if target == 0 {
+		target = 0
+	}
+
 	// Equal by bit pattern: a Go constant has no negative zero, so a `-0.0` source literal does not denote the value 0
 	// even though the two compare equal as floats.
 	if lit != "" && isValidCSharpRealLiteral(lit) {

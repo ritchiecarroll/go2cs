@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using Δmath = math_package;
 
 partial class main_package {
 
@@ -81,7 +82,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     }}
 
     C typed = /* 2i */ 2D.i();
-    fmt.Println(c == typed, typed * c, /* typed + magic */ 1D + 4D.i(), x == (complex128)typed, (complex128)complex((float64)(half), (float64)(n)) == x);
+    fmt.Println(c == typed, typed * c, (C)(/* typed + magic */ 1D + 4D.i()), x == (complex128)typed, (complex128)complex((float64)(half), (float64)(n)) == x);
     c = -magic;
     x = -x + (complex128)magic;
     fmt.Println(c == (C)(-magic), x, c - (C)(-magic), real(c) * (float64)half);
@@ -92,6 +93,58 @@ internal static void main() { GoFrame ᒐ = default; try {
     }, (C)(magic), ref ᒐ);
     c++;
     fmt.Println(c);
+    zeroParts();
+    negated(1D + 2D.i(), 1F + 2F.i(), 1D + 2D.i());
+    converted(1D + 2D.i(), 1D + 2D.i());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static complex128 typedHalf => /* 0.5 */ 0.5D + 0D.i();
+internal static complex64 narrowHalf => /* 0.5 */ 0.5F + 0F.i();
+internal static C ownHalf => /* 0.5 */ 0.5D + 0D.i();
+
+internal static void negated(complex128 z, complex64 w, C c) {
+    fmt.Println(/* -typedHalf */ (-0.5D + 0D.i()) * z, z * /* -typedHalf */ (-0.5D + 0D.i()), quo(z, /* -typedHalf */ (-0.5D + 0D.i())), z - /* -typedHalf */ (-0.5D + 0D.i()), /* -typedHalf */ (-0.5D + 0D.i()) * z * /* -typedHalf */ (-0.5D + 0D.i()), z == /* -typedHalf */ (-0.5D + 0D.i()) * z);
+    fmt.Println(/* -complex128(0.5) */ (-0.5D + 0D.i()) * z, /* -complex(0.5, 0) */ (-0.5D + 0D.i()) * z, /* -(1 + 0i) */ (-1D + 0D.i()) * z, /* -2i */ (-2D).i() * z, /* - -typedHalf */ (0.5D + 0D.i()) * z);
+    fmt.Println(/* -narrowHalf */ (-0.5F + 0F.i()) * w, w - /* -narrowHalf */ (-0.5F + 0F.i()), /* -ownHalf */ (C)(-0.5D + 0D.i()) * c, c - /* -ownHalf */ (C)(-0.5D + 0D.i()), /* -C(2i) */ (C)((-2D).i()) * c);
+    any own = /* -C(0.5) */ (C)(-0.5D + 0D.i());
+    fmt.Printf("%T %v %T %T\n"u8, own, own, /* -ownHalf */ (C)(-0.5D + 0D.i()), /* -C(2i) */ (C)((-2D).i()));
+
+    var h = (complex64)0.75F;
+    var list = slice<any>([(complex64)(/* complex64(max(narrowParts, 1)) */ 1.5F), (complex128)(-1.5D), (C)1.5D, h]);
+    complex64 slot = 2F;
+    foreach (var (_, x) in range(list)) {
+        fmt.Printf("%T %v "u8, x, x);
+    }
+    fmt.Println(slot, z * (complex128)1.5D);
+}
+
+internal const uint8 count = 9;
+internal static UntypedFloat tenth => 0.1;
+
+internal static void converted(complex128 z, C c) {
+    fmt.Println((complex128)(/* complex128(count) */ 9D), (complex128)(/* complex128(count) */ 9D) * z, /* float32(complex64(0.5)) */ 0.5F, (int8)((int8)(/* int8(complex128(count)) */ 9L) + 1), (C)(/* C(count) */ 9D) - c);
+    foreach (var (_, x) in range(slice<any>([(C)(/* C(n) * 2i */ 4D.i()), (C)(1D.i()), (C)(/* C(count) */ 9D), (C6)(/* C6(count) */ 9F), (uint8)10]))) {
+        fmt.Printf("%T %v "u8, x, x);
+    }
+    fmt.Println();
+    fmt.Println(c * (C)complex(2D, 1D), c == (C)complex((float64)(half), (float64)(n)), z - (complex128)(/* -(0.1 * 0.1) */ -0.01D), z + (complex128)(/* tenth * 3 */ 0.3D), z * ((complex128)(/* tenth + 0.2 */ 0.3D)), (complex64)z + (complex64)(/* tenth * 3 */ 0.3F));
+    c *= (C)complex(2D, 1D);
+    fmt.Println(c, quo(z, ((complex128)(/* -2 * (n / 3) */ 0D))), (complex64)z - (complex64)(/* +(2i) */ 2F.i()));
+}
+
+internal const float32 narrowParts = 1.5f;
+
+internal static void zeroParts() {
+    foreach (var (_, z) in range(slice<complex128>([complex(-2.5D, Δmath.Copysign(0D, -1D)), 1D, /* -1i */ (-1D).i(), complex(Δmath.Inf(1), 1D)]))) {
+        fmt.Println(z * (complex128)3D, (complex128)(-2D) * z, z + (complex128)3D, (complex128)1D + z, z - 3D, (complex128)3D - z, quo(z, 2D), quo(2D, z), z * (complex128)(1D + n), z * (complex128)n);
+        var (w, a) = (z, slice<complex128>([z]));
+        w *= (complex128)2D;
+        w += (complex128)1D;
+        a[0] *= (complex128)1.5D;
+        a[0] -= 1D;
+        var (c, x) = ((C)z, (complex64)z);
+        fmt.Println(w, a[0], c * 3D, 3D - c, c + 1D, x * 3F, 3F - x, x + 1F);
+    }
+}
 
 } // end main_package

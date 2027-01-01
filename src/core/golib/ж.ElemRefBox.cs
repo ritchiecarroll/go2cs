@@ -53,6 +53,9 @@ namespace go;
     // The foreign collection, or in the fast arm the pointer to the array that this element was made through (HeldArrays.cs).
     private object? m_other;
 
+    // That pointer where the array is in a struct or in another array, and not a variable itself.
+    private object? arrayInVariable => m_backing is null || (m_facts & ElementFacts.StartsVariable) != 0 ? null : m_other;
+
     private readonly nint m_index;
 
     // What this box has learnt, in the one byte that is free beside the base's fields: a field more is 8 bytes of every element's pointer.
@@ -371,10 +374,12 @@ namespace go;
 
     object? IHeldElement.Holder => holderOf(counted: false);
 
+    object? IHeldElement.MadeThrough => m_backing is null ? null : m_other;
+
     // An element with parts is a struct or an array.
     bool IHeldElement.KnowsVariable(bool aroundArray) =>
         m_backing is not null && (aroundArray || typeof(T).IsValueType && !typeof(T).IsPrimitive) &&
-        (m_other is not null || ManagedPointerTokens.HolderOf(m_backing, counted: false) is not null);
+        (arrayInVariable is not null || ManagedPointerTokens.HolderOf(m_backing, counted: false) is not null);
 
     object? IHeldElement.CountedFrom => holderOf(counted: true);
 
@@ -393,16 +398,25 @@ namespace go;
         offset = (nuint)(distance - step * size);
 
         object sibling = s_element(m_backing, m_index + step);
-        return m_other is null ? sibling : HeldArrays.Join(sibling, m_other);
+        return arrayInVariable is { } array ? HeldArrays.Join(sibling, array) : sibling;
     }
 
-    void IHeldElement.Join(object array)
+    void IHeldElement.StartOf(object variable)
     {
         if (m_backing is null || m_other is not null)
             return;
 
+        m_other = variable;
+        m_facts |= ElementFacts.StartsVariable;
+    }
+
+    void IHeldElement.Join(object array)
+    {
+        if (m_backing is null || arrayInVariable is not null)
+            return;
+
         m_other = array;
-        m_facts &= ~ElementFacts.Told;
+        m_facts &= ~(ElementFacts.Told | ElementFacts.StartsVariable);
     }
 
     bool? IHeldElement.IsElement(object other) =>
@@ -512,7 +526,7 @@ namespace go;
         remainder = (nuint)(distance - step * size);
 
         object sibling = s_element(m_backing, index);
-        return m_other is null ? sibling : HeldArrays.Join(sibling, m_other);
+        return arrayInVariable is { } array ? HeldArrays.Join(sibling, array) : sibling;
     }
 
     object? IArrayElementStep.StepInto(nuint offset, out nuint remainder)
@@ -740,8 +754,12 @@ namespace go;
             return null;
         }
 
+        // A struct that begins with an array, over an element whose struct is not known (PointerNumbers.StartsIn): `s := h.a[:]`, then
+        // `(*holder)(unsafe.Pointer(&s[0])).n`. The array's storage ends before the field n, so that field is refused by name.
+        NativeExtent? extent = Pointee<TDst>.Instance.BeginsWithArray ? pin.Extent : null;
+
         // §4's uniform retention: a native box minted from managed storage retains its source.
-        return new NativeBox<TDst>((nuint)referent, pin, retainedSource: this);
+        return new NativeBox<TDst>((nuint)referent, pin, retainedSource: this, false, extent ?? NativeDerivation.ExtentOf(this));
     }
 
     // The canonical (storage, absolute index) pair: the stored fast pair when the constructor

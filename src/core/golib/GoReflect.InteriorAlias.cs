@@ -411,6 +411,14 @@ public static partial class GoReflect
     }
 
     /// <summary>
+    /// The pointer to the <paramref name="target"/> that <paramref name="baseBox"/>'s variable begins with, or <c>null</c>. It
+    /// is a question, where <see cref="ResolveInteriorAlias(object, nuint, Type, out string)"/> is a conversion: a field on the
+    /// way whose address cannot be made is a no and not a panic.
+    /// </summary>
+    internal static object? StartOfType(object baseBox, Type target) =>
+        resolveInteriorNode(baseBox, 0, target, out _, out _, out _, asks: true);
+
+    /// <summary>
     /// <see cref="ResolveInteriorAlias(object, nuint, Type, out string)"/>, also reporting in
     /// <paramref name="scalarTerminal"/> the alias box of the SCALAR node the walk refused as a type mismatch at
     /// offset 0 (null for every other outcome), for the size-equal pun the caller decides (header, C45-INTERIOR-REACH (b)).
@@ -486,7 +494,7 @@ public static partial class GoReflect
     }
 
     // The walk both resolutions share. `target` is the pointee type asked for, or null for the func-or-word slot.
-    private static object? resolveInteriorNode(object baseBox, nuint offset, Type? target, out Type? found, out string shape, out object? scalarTerminal, PlainNode? plain = null, bool inlineRows = false)
+    private static object? resolveInteriorNode(object baseBox, nuint offset, Type? target, out Type? found, out string shape, out object? scalarTerminal, PlainNode? plain = null, bool inlineRows = false, bool asks = false)
     {
         shape = "";
         found = null;
@@ -575,6 +583,9 @@ public static partial class GoReflect
                         shape += $" refused: box hop at .{field.Name}";
                         return null;
                     }
+
+                    if (asks && !HasFieldAliasBox(node, field))
+                        return null;
 
                     // An inline array of arrays has no pointer for reflection. The walk goes on to an element of one.
                     node = field.IsInlineArray && InlineArrayLength(ElementType(field.Type)) > 0 ? inlineRows ? fieldBox(node, field) : inlineElements(fieldBox(node, field), field.Type) : FieldAliasBox(node, field);

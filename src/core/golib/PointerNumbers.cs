@@ -58,7 +58,7 @@ internal static class PointerNumbers
         if (resolved is null && carried is null && number != 0 && !ManagedPointerTokens.NamesNoUserMemory(number))
         {
             // The table a program reads by such numbers, one after another.
-            if (bare && arrayOpener is null && !pointee.IsGoArray && !Q44RegistryCensus.Enabled && PinnedRuns.NamedAt(number) is { } named)
+            if (bare && arrayOpener is null && !pointee.IsGoArray && !pointee.IsWord && !Q44RegistryCensus.Enabled && PinnedRuns.NamedAt(number) is { } named)
                 return pointee.NewNative(number, null, named, aliasesAnOrderToken: false); // names its storage by the number, and answers no extent
 
             carried = PinnedRuns.SourceOf(number, out NativeExtent? past);
@@ -67,7 +67,7 @@ internal static class PointerNumbers
             if (past is not null)
                 return FromNumber(number, NativeBox<byte>.AtTheEndOf(past, carried!), arrayLength, arrayOpener, bare, pointee);
 
-            if (arrayOpener is null && !pointee.IsGoArray && !Q44RegistryCensus.Enabled && carried is not NativeBox<byte>)
+            if (arrayOpener is null && !pointee.IsGoArray && !pointee.IsWord && !Q44RegistryCensus.Enabled && carried is not NativeBox<byte>)
             {
                 if (carried is null)
                     return pointee.NewNative(number, null);
@@ -113,6 +113,10 @@ internal static class PointerNumbers
 
             return shared;
         }
+
+        // The number of what a T begins with, a field or an array's first element: the pointer to the T (PointerExtensions.HolderOf).
+        if (resolved is not null && PointerExtensions.HolderByNumber(number, resolved, pointee) is { } holder)
+            return holder;
 
         // The zerobase's address, read back as a pointer to a zero-size type: a zerobase pointer of
         // that type, exactly what converting one to a number and back is in Go. The box answers the
@@ -386,6 +390,22 @@ internal static class PointerNumbers
         if (resolved is null && number != 0 && pointee.IsGoArray)
             throw RuntimeErrorPanic.NativeArrayViewWithoutElementStorage(pointee.Type);
 
+        // A **T made from the address of a variable that holds a pointer's number, or a *func() from one that holds a func's word
+        // (PointerWordViews.cs). The address route below refuses every read of it.
+        if (pointee.IsWord && resolved is not null &&
+            ManagedPointerTokens.ResolveWhere(number, resolved, box => Interior(box, 0, pointee, fromArm3: false)) is { } held)
+        {
+            return held;
+        }
+
+        // Or of any other place in memory without references, an element of a [3]uintptr, eight bytes of a buffer, or C's memory: what
+        // such a word can hold of a pointer or a func is its number.
+        if (pointee.IsWord && !aliasesAnOrderToken && number != 0 && !ManagedPointerTokens.NamesNoUserMemory(number) &&
+            PointerWordView.OverMemory(number, NativeDerivation.KeptResolved(resolved, false) ?? NativeDerivation.Kept(carried), pointee.Type) is { } word)
+        {
+            return pointee.NewWordView(word);
+        }
+
         // The fall-through, carrying arm 2a's verdict IN THE BOX. `aliasesAnOrderToken` is false for
         // every other arrival, so an ordinary native pointer's dereference gains a branch on a
         // readonly field and NOTHING ELSE -- no registry lookup, no resolve, no work the census-off
@@ -462,6 +482,26 @@ internal static class PointerNumbers
     }
 
     /// <summary>
+    /// The pointer to what begins with what <paramref name="pointer"/> names, and is at the same address: to the struct of a first
+    /// field, to the array of a first element. Null where the pointer knows none.
+    /// </summary>
+    internal static object? StartsIn(object pointer) => pointer switch
+    {
+        IInsideAnother { Outer: var outer } => outer,
+        IFirstFieldView { FirstFieldParent: { } parent } => parent,
+        IHeldElement { MadeThrough: { } array } => IsFirstOf(pointer, array) ? array : null,
+        _ => null
+    };
+
+    private static bool IsFirstOf(object element, object array) =>
+        array is IArrayPointer pointer && pointer.TryElements(out _, out Array storage, out nint low, out _) &&
+        element is IReinterpretSource source && source.TryGetElementArray(out Array? backing, out nint index) && index == low && ReferenceEquals(backing, storage);
+
+    /// <summary>The pointer that places an array's elements where the array is in a struct or in another array, or null.</summary>
+    internal static object? InVariable(object array) =>
+        array is IArrayPointer pointer && pointer.TryElements(out _, out _, out _, out object? variable) ? variable : null;
+
+    /// <summary>
     /// The struct around an array, by a pointer to an element: `(*T)(unsafe.Pointer(&amp;t.a[0]))` is &amp;t where a is t's first field.
     /// Null for a T that is no struct, or none that starts there, and where the array's variable is not known.
     /// </summary>
@@ -491,7 +531,7 @@ internal static class PointerNumbers
         if (alias is null && scalarTerminal is not null &&
             PointerWordView.RootFor(scalarTerminal, pointee.Type, pointee.Size, pointee.HoldsReferences) is { } root)
         {
-            alias = pointee.IsPointer(root) ? root : pointee.NewView(root);
+            alias = pointee.NewWordView(root);
             shape += " (size-equal pun)";
         }
 
@@ -512,4 +552,10 @@ internal static class PointerNumbers
 
         return pointee.IsPointer(alias) ? alias : null;
     }
+}
+
+/// <summary>A pointer made from the pointer to what begins at its address.</summary>
+internal interface IInsideAnother
+{
+    object Outer { get; }
 }

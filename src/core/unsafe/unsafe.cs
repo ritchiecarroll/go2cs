@@ -847,7 +847,13 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         // A moved pointer names no managed box, which is all that the arms before the number ask.
         if (p.m_retainedSource is NativeBox<byte> { NativeAddress: var at and not 0 } && at == (nuint)p.Value.Value)
+        {
+            // Moved by nothing, `unsafe.Add(unsafe.Pointer(&t.n), 0)`, from a field that only its hold keeps still: the field's pointer.
+            if (typeof(T).IsValueType && NativeDerivation.HeldFieldOf(p.m_retainedSource) is { } hold && hold.Address == at && PointerExtensions.IsHolder(Pointee<T>.Instance))
+                return To<T>(FromBoxObject(hold.Pointer));
+
             return PointerVariableView<T>(at) ?? ж<T>.FromNumber(p.Value, p.m_retainedSource);
+        }
 
         bool atOffsetZero = NamesAManagedSourceAtOffsetZero(p, out IGoReflectBox? source);
 
@@ -856,6 +862,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         if (atOffsetZero && PointerExtensions.FirstFieldDefinitionOf<T>(source!) is { } definitionView)
             return definitionView;
+
+        // A pointer to what a struct begins with, a field or an array's first element, is the pointer to the struct.
+        if (atOffsetZero && PointerExtensions.HolderOf<T>(source!) is { } holder)
+            return holder;
 
         // The pointer to the slice or string a header names (HeaderValueBox, below), converted back, is the pointer to the header.
         if (atOffsetZero && source is IPointerNumberForwarder and IReinterpretView { ReinterpretRoot: ж<T> header })
@@ -885,6 +895,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (typeof(T).IsValueType && atOffsetZero && SliceElementViewBox<T>.IsTarget && SliceElementViewBox<T>.TryMint(source) is { } elements)
             return elements;
 
+        // A pointer to a func variable read as a pointer to a func of another type (FuncViewBox).
+        if (!typeof(T).IsValueType && atOffsetZero && FuncViewBox<T>.IsTarget && FuncViewBox<T>.TryMint(source) is { } func)
+            return func;
+
         // A pointer to a []byte variable read as a pointer to a string, `*(*string)(p)`, as the direct conversion reads it
         // (SliceAsStringBox): the slice's data and length.
         if (typeof(T) == typeof(@string) && atOffsetZero && BytesVariable(source!) is { } bytes)
@@ -894,6 +908,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         // `*(*map[K]V)(unsafe.Pointer(&word))`, the word an interface's data word (GoReflect.BoxOfWordSlot).
         if (atOffsetZero && source is ж<Pointer> && GoReflect.BoxOfWordSlot(source, typeof(T)) is ж<T> held)
             return held;
+
+        // Any other struct out of its first field, after the header forms above: `(*event)(p)`, p the pointer to e.kind from a function.
+        if (typeof(T).IsValueType && atOffsetZero && PointerExtensions.HolderByNumber(source!, Pointee<T>.Instance) is { } whole)
+            return (ж<T>)whole;
 
         uintptr number = BaseOf(p);
 
@@ -2003,11 +2021,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         if (slot is IUntypedSlotAccess func && slotType is not null)
         {
-            // The slot's own delegate type: a func of another type with the same signature is rebound to it, and one
-            // that cannot be is refused by name there.
-            Delegate? value = fn is null || fn.GetType() == slotType ? fn : GoFuncCookie.ResolveAs(GoFuncCookie.Of(fn), slotType);
-
-            if (func.TryStoreThrough(value))
+            // The slot's own delegate type: a func of another type is stored as Go's word calls it (GoFuncViews), and
+            // one that cannot be called so is refused by name there.
+            if (func.TryStoreThrough(GoFuncViews.As(fn, slotType)))
                 return;
         }
 
@@ -2961,6 +2977,12 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     // native (every pin registers; the audit's five uintptr-shaped watch sites never do, so they
     // surface at first read, named, rather than as corruption), and the mapping arm proceeds
     // exactly as before for the audit's 13 native sites, mmap first among them.
+    //
+    // A pointer that reads a number as a pointer, `unsafe.Slice((**T)(unsafe.Pointer(&words[0])), n)`, names no address: the slice
+    // is over the words it reads.
+    if (NativePointerElement<T>.Is && PointerWordView.WordsOf(ptr) is { } overWords)
+        ptr = overWords;
+
     if (ptr.IsNative && ManagedPointerTokens.Resolve(ptr.NativeAddress) is null)
     {
         // C memory alone, over plain numbers: nothing holds it and nothing knows its end, so no question below has an answer.

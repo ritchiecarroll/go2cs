@@ -31,7 +31,7 @@ using static go.main_package;
 [assembly: GoDynamicTypeLift("696e746572666163657b42282920696e747d", "Δtypeᴛ1")]
 [assembly: GoDynamicTypeLift("696e746572666163657b43282920696e747d", "Δtypeᴛ2")]
 [assembly: GoDynamicTypeLift("696e746572666163657b44282920696e747d", "Δtypeᴛ3")]
-[assembly: GoDynamicTypeLift("696e746572666163657b45282920696e747d", "e_func_v")]
+[assembly: GoDynamicTypeLift("696e746572666163657b45282920696e747d", "eᴛ1")]
 [assembly: GoDynamicTypeLift("696e746572666163657b46282920696e747d", "Δtypeᴛ4")]
 [assembly: GoDynamicTypeLift("696e746572666163657b47282920696e747d", "Δtypeᴛ5")]
 [assembly: GoDynamicTypeLift("696e746572666163657b48282920696e747d", "Δtypeᴛ6")]
@@ -49,7 +49,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<n, e_func_v>]
+[assembly: GoImplement<n, eᴛ1>]
 [assembly: GoImplement<n, local_type>]
 [assembly: GoImplement<n, local_typeᴛ1>]
 [assembly: GoImplement<n, Δtype>]
@@ -91,7 +91,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial interface e_func_v {}
+    internal partial interface eᴛ1 {}
     internal partial interface local_type {}
     internal partial interface local_typeᴛ1 {}
     internal partial struct n {}

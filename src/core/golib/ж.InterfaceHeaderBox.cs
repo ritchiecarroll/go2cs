@@ -145,7 +145,7 @@ internal sealed class InterfaceHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderVie
     {
         object boxed = m_value!;
 
-        if (Commit(m_source, m_face, Shape.TypeWordOf(Shape.TypeField(boxed)), Shape.DataField(boxed)) is { } reason)
+        if (Commit(m_source, m_face, Shape.TypeWordOf(Shape.TypeField(boxed)), Shape.DataWordOf(Shape.DataField(boxed))) is { } reason)
             throw Refusal(reason);
 
         Release();
@@ -190,6 +190,7 @@ internal sealed class InterfaceHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderVie
         }
 
         object? typeWord = Shape.TypeWordOf(typeField);
+        dataWord = Shape.DataWordOf(dataWord);
         bool again = (dataStored && m_dataStored || typeStored && m_typeStored) && m_held && !IsNilWord(typeWord) && !IsNilWord(dataWord);
         m_typeStored |= typeStored;
         m_dataStored |= dataStored;

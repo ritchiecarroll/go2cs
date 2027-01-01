@@ -37,6 +37,7 @@
     <None Include="$(MSBuildThisFileDirectory)aliasTargetLiteral.go" />
     <None Include="$(MSBuildThisFileDirectory)allocInliningFrames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)ambiguousQualifiers.go" />
+    <None Include="$(MSBuildThisFileDirectory)externalTestInternalType_test.go" />
     <None Include="$(MSBuildThisFileDirectory)knownIssuePins_test.go" />
     <None Include="$(MSBuildThisFileDirectory)laterDeclaredAnonStruct_test.go" />
     <None Include="$(MSBuildThisFileDirectory)bridgeTypeAccess_test.go" />
@@ -70,6 +71,8 @@
     <None Include="$(MSBuildThisFileDirectory)boolTypeParam.go" />
     <None Include="$(MSBuildThisFileDirectory)constShiftArithmetic_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constSlotKind.go" />
+    <None Include="$(MSBuildThisFileDirectory)constStepOutOfReach.go" />
+    <None Include="$(MSBuildThisFileDirectory)constStepOutOfReach_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constSlotKind_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift_test.go" />

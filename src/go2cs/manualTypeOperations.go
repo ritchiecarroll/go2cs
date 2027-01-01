@@ -2928,6 +2928,23 @@ var manualConversionFuncs = map[string]map[string]goosScope{
 		// zsyscall_windows_version_impl.cs.
 		"rtlGetVersion": goosWindows,
 	},
+	"math": {
+		// Go computes these three with fused operations on arm64 (Exp2 in assembly, Log and Hypot by its
+		// compiler), and the last digit is another one than with two roundings. The choice is by the PROCESS:
+		// Windows on Arm64 runs the windows/amd64 build, where no per-architecture file could make it. Only
+		// the exported wrappers are displaced; the portable log, exp2 and hypot stay converted, and Exp needs
+		// no entry, since archExp is bodyless on both architectures. Bodies in math/fused_impl.cs.
+		"Exp2":  goosAny,
+		"Hypot": goosAny,
+		"Log":   goosAny,
+
+		// Go's compiler writes a call of these as one instruction (cmd/compile/internal/ssagen/intrinsics.go), and never runs the
+		// bodies in sqrt.go, fma.go and floor.go. The instruction makes other NaNs than the bodies, and is up to 30 times as fast.
+		// math/math_impl.cs has them as the .NET methods that are the same instructions, beside archFloor, archCeil and archTrunc.
+		"sqrt":        goosAny,
+		"FMA":         goosAny,
+		"RoundToEven": goosAny,
+	},
 	// The three WORD-SIZE leaves of math/bits, and only those three. math/big calls Mul and Add from
 	// the innermost loop of Montgomery multiplication -- every RSA private-key operation -- and the
 	// converter emits each as a TWO-LEVEL body: a `UintSize == 32` branch, a nested call to the
@@ -2957,16 +2974,6 @@ var manualConversionFuncs = map[string]map[string]goosScope{
 	// nistec's P-256 ScalarMult 1470 -> 1295 us (min over seven processes, linux/amd64).
 	// Bodies in core/math/bits/bits_impl.cs, where Add carries the one AggressiveInlining the
 	// measurement showed it needs and Mul deliberately does not.
-	"math": {
-		// Go computes these three with fused operations on arm64 (Exp2 in assembly, Log and Hypot by its
-		// compiler), and the last digit is another one than with two roundings. The choice is by the PROCESS:
-		// Windows on Arm64 runs the windows/amd64 build, where no per-architecture file could make it. Only
-		// the exported wrappers are displaced; the portable log, exp2 and hypot stay converted, and Exp needs
-		// no entry, since archExp is bodyless on both architectures. Bodies in math/fused_impl.cs.
-		"Exp2":  goosAny,
-		"Hypot": goosAny,
-		"Log":   goosAny,
-	},
 	"math/bits": {
 		"Add":   goosAny,
 		"Add64": goosAny,

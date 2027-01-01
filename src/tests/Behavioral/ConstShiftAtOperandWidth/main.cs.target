@@ -90,7 +90,7 @@ internal static void main() {
     fmt.Println("k1", b, c, d, e, g, n64 + ((int64)300 >> 40));
     fmt.Println("k2", (nint)(300 >> 31), (nint)(300 >> 8), (nint)(-300 >> 31), (nint)(0x7fffffff >> 31), (nint)(unchecked((nint)0x100000000L) >> 32), (nint)(unchecked((nint)0x100000000L) >> 40), (nint)(unchecked((nint)0x4000000000000000L) >> 62), (nint)(-unchecked((nint)0x4000000000000000L) >> 63));
     UntypedInt sm = 300;
-    fmt.Println("k3", (nint)(/* big >> 70 */ 0L), (nint)(sm >> 40), (nint)(-sm >> 40), (nint)(big >> 62), (nint)(unchecked((nuint)0xFFFFFFFFFFFFFFFFUL) >> 60), ((rune)(rune)'a').Rsh((uint64)40));
+    fmt.Println("k3", (nint)(/* big >> 70 */ 0L), (nint)(sm >> 40), (nint)(-sm >> 40), (nint)(big >> 62), (nint)(unchecked((nuint)0xFFFFFFFFFFFFFFFFUL) >> 60), (rune)(/* 'a' >> 40 */ 0L));
     int32 q1 = (int32)((2147483648L >> 2));
     int16 q2 = ((1 << 20) >> 10);
     int8 q3 = (int8)((-(1099511627776L)).Rsh((uint64)36));

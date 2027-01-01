@@ -627,7 +627,7 @@ internal static void mallocinit() {
             switch (ᐧ) {
             case {} when raceenabled && GOARCH == "riscv64"u8 && vmaSize == 39: {
                 p = (uintptr)((uintptr)i << 28 | (uintptr)(uintptr)((uintptr)uintptrMask & (uintptr)(5100273664L)));
-                if (p >= (uintptr)((uintptr)uintptrMask & (uintptr)unchecked((nint)0x000f00000000L))) {
+                if (p >= (uintptr)((uintptr)uintptrMask & (uintptr)unchecked((nuint)0x000f00000000UL))) {
                     continue;
                 }
                 break;
@@ -637,7 +637,7 @@ internal static void mallocinit() {
                 // to be in the range [0x00c000000000,
                 // 0x00e000000000).
                 p = (uintptr)((uintptr)i << 32 | (uintptr)(uintptr)((uintptr)uintptrMask & (uintptr)(824633720832L)));
-                if (p >= (uintptr)((uintptr)uintptrMask & (uintptr)unchecked((nint)0x00e000000000L))) {
+                if (p >= (uintptr)((uintptr)uintptrMask & (uintptr)unchecked((nuint)0x00e000000000UL))) {
                     continue;
                 }
                 break;
@@ -971,7 +971,7 @@ mapped:
                 @throw(outOfMemoryAllocatingˢ3);
             }
             var oldSlice = (arenaList);
-            (ᏑarenaList.nilcheck().Reinterpret<slice<arenaIdx>, notInHeapSlice>()).Value = new notInHeapSlice(newArray, len((arenaList)), (nint)(sizeΔ1 / (uintptr)goarch.PtrSize));
+            global::go.golib.HeaderStore.Store(ᏑarenaList.nilcheck().Reinterpret<slice<arenaIdx>, notInHeapSlice>(), new notInHeapSlice(newArray, len((arenaList)), (nint)(sizeΔ1 / (uintptr)goarch.PtrSize)));
             copy((arenaList), oldSlice);
             // Do not free the old backing array because
             // there may be concurrent readers. Since we

@@ -441,6 +441,7 @@
     <Project Path="tests/Behavioral/ChildProcessNulInText/ChildProcessNulInText.csproj" />
     <Project Path="tests/Behavioral/ClauseFuncLiterals/ClauseFuncLiterals.csproj" />
     <Project Path="tests/Behavioral/ClosedChannelArrayElem/ClosedChannelArrayElem.csproj" />
+    <Project Path="tests/Behavioral/Complex64Product/Complex64Product.csproj" />
     <Project Path="tests/Behavioral/ComplexConstCompare/ComplexConstCompare.csproj" />
     <Project Path="tests/Behavioral/ComplexConstOperand/ComplexConstOperand.csproj" />
     <Project Path="tests/Behavioral/ComplexConstantParts/ComplexConstantParts.csproj" />
@@ -598,6 +599,7 @@
     <Project Path="tests/Behavioral/FuncLitTupleResultInfer/FuncLitTupleResultInfer.csproj" />
     <Project Path="tests/Behavioral/FuncLiteralAfterCallInSlice/FuncLiteralAfterCallInSlice.csproj" />
     <Project Path="tests/Behavioral/FuncNamedMain/FuncNamedMain.csproj" />
+    <Project Path="tests/Behavioral/FuncReadAsOtherFunc/FuncReadAsOtherFunc.csproj" />
     <Project Path="tests/Behavioral/GeneratedSuffixGoFile/GeneratedSuffixGoFile.csproj" />
     <Project Path="tests/Behavioral/GenericArrayStores/GenericArrayStores.csproj" />
     <Project Path="tests/Behavioral/GenericCallOfLiteralAddress/GenericCallOfLiteralAddress.csproj" />
@@ -643,8 +645,10 @@
     <Project Path="tests/Behavioral/LocalGenericTypeIdentity/LocalGenericTypeIdentity.csproj" />
     <Project Path="tests/Behavioral/LocalTypeLift/LocalTypeLift.csproj" />
     <Project Path="tests/Behavioral/MakeFuncGoroutine/MakeFuncGoroutine.csproj" />
+    <Project Path="tests/Behavioral/MapTypeHashFunc/MapTypeHashFunc.csproj" />
     <Project Path="tests/Behavioral/MathExpBits/MathExpBits.csproj" />
     <Project Path="tests/Behavioral/MathFusedBits/MathFusedBits.csproj" />
+    <Project Path="tests/Behavioral/MathInstructions/MathInstructions.csproj" />
     <Project Path="tests/Behavioral/MathLogBits/MathLogBits.csproj" />
     <Project Path="tests/Behavioral/MethodExprArguments/MethodExprArguments.csproj" />
     <Project Path="tests/Behavioral/MethodsWithUnnamedTypes/MethodsWithUnnamedTypes.csproj" />
@@ -2395,6 +2399,7 @@
     <Project Path="tests/Behavioral/StructConversionCopy/StructConversionCopy.csproj" />
     <Project Path="tests/Behavioral/StructConversionCopy/lib/StructConversionCopy.lib.csproj" />
     <Project Path="tests/Behavioral/StructConversionCopy/other/StructConversionCopy.other.csproj" />
+    <Project Path="tests/Behavioral/StructFromFirstElement/StructFromFirstElement.csproj" />
     <Project Path="tests/Behavioral/StructLoadCycleGeneric/StructLoadCycleGeneric.csproj" />
     <Project Path="tests/Behavioral/StructLoadCycleGeneric/lib/StructLoadCycleGeneric.lib.csproj" />
     <Project Path="tests/Behavioral/StructTypeParameterForms/StructTypeParameterForms.csproj" />
@@ -2454,6 +2459,7 @@
     <Project Path="tests/Behavioral/TermMethodIndirectBinding/lib/TermMethodIndirectBinding.lib.csproj" />
     <Project Path="tests/Behavioral/TestingStructZeroLiteral/TestingStructZeroLiteral.csproj" />
     <Project Path="tests/Behavioral/TerminatingSwitchDefaultFallthrough/TerminatingSwitchDefaultFallthrough.csproj" />
+    <Project Path="tests/Behavioral/TestingBenchmark/TestingBenchmark.csproj" />
     <Project Path="tests/Behavioral/TestingInProgram/TestingInProgram.csproj" />
     <Project Path="tests/Behavioral/TestingTBAssert/TestingTBAssert.csproj" />
     <Project Path="tests/Behavioral/TestingTBEmbed/TestingTBEmbed.csproj" />
@@ -2496,6 +2502,7 @@
     <Project Path="tests/Behavioral/TypeAssertionSource/mid/TypeAssertionSource.mid.csproj" />
     <Project Path="tests/Behavioral/TypeConversion/TypeConversion.csproj" />
     <Project Path="tests/Behavioral/TypeConversionInterfaceParam/TypeConversionInterfaceParam.csproj" />
+    <Project Path="tests/Behavioral/TypedSliceHeaders/TypedSliceHeaders.csproj" />
     <Project Path="tests/Behavioral/TypeNamedAsWrapperMember/TypeNamedAsWrapperMember.csproj" />
     <Project Path="tests/Behavioral/TypeParamArrayLengths/TypeParamArrayLengths.csproj" />
     <Project Path="tests/Behavioral/TypeParamArrayConstraint/TypeParamArrayConstraint.csproj" />
