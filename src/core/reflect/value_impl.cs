@@ -1663,7 +1663,10 @@ public static @unsafe.Pointer UnsafePointer(this Value v) {
     uintptr token = reflectPointerToken(v);
     // An unsafe.Pointer value IS the answer, as in Go. Its number alone drops the storage it retains: rebuilt from the
     // number, a pointer to a pointer variable had only native memory to read (`**(**int)(v.UnsafePointer())`).
-    return unsafePointerOf(v.live) ?? ((@unsafe.Pointer)token);
+    // A pointer value carries its box, as `unsafe.Pointer(p)` does: `(*[2]string)(v.Index(1).Addr().UnsafePointer())`.
+    return unsafePointerOf(v.live) ?? (unwrapAdapters(v.live) is INilPointer box && typeDescriptorNumber(box) is null
+        ? @unsafe.Pointer.FromReflectPointer(box, token)
+        : ((@unsafe.Pointer)token));
 }
 
 // The kinds that have a pointer, in Go's switch of Pointer and UnsafePointer. Any other is refused under the method's name.

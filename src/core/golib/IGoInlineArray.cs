@@ -5,7 +5,9 @@
 // that can be found in the LICENSE file.
 
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace go.golib;
@@ -49,6 +51,15 @@ namespace go.golib;
 
     /// <summary>Go's <c>&amp;x.f</c>, a <c>*[N]T</c>, from the pointer to the field in its struct.</summary>
     internal abstract object PointerTo(object fieldBox);
+
+    /// <summary>
+    /// The pointer that converted code reaches an element through, <c>Ꮡx.of(X.Ꮡf).ΔInlineArray&lt;E&gt;()</c>: E is the member's own
+    /// element type, an inline array where the array holds arrays.
+    /// </summary>
+    internal abstract object ElementsOf(object box);
+
+    /// <summary>golib's array over the member's own bytes, boxed: a store into an element of it is one into the struct.</summary>
+    internal abstract IArray WindowOver(object fieldBox);
 }
 
 /// <inheritdoc cref="GoInlineArrayDoor"/>
@@ -88,9 +99,80 @@ namespace go.golib;
 
     internal override object PointerTo(object fieldBox)
     {
-        if (s_element is not null)
-            throw new PanicException($"go2cs: reflect: the address of a {GoReflect.GoTypeName(typeof(TArray))} held in its struct is not supported: its elements are arrays held there too");
+        // The elements of a *[N][M]T are arrays, which golib holds as values of their own: each is a window on its row in the struct. A store
+        // of a whole row, or of the whole array, copies into them (IGoValueAssign), as it does for every array of arrays.
+        ж<array<T>> elements = ((ж<TArray>)fieldBox).ΔInlineArray<T>();
 
-        return ((ж<TArray>)fieldBox).ΔInlineArray<T>();
+        return s_element is null ? elements : InlineRows.PointerAt(fieldBox, elements.NativeAddress, GoArrayType, () => WindowOver(fieldBox));
+    }
+
+    internal override object ElementsOf(object box) => ((ж<TArray>)box).ΔInlineArray<T>();
+
+    internal override IArray WindowOver(object fieldBox)
+    {
+        ж<array<T>> elements = ((ж<TArray>)fieldBox).ΔInlineArray<T>();
+
+        if (s_element is null)
+            return elements.Value;
+
+        IArray rows = (IArray)GoReflect.ZeroValueOf(GoArrayType, GoReflect.DeclaredArrayDims(typeof(TArray)))!;
+        Array storage = rows.Source!;
+
+        for (int i = 0; i < storage.Length; i++)
+            storage.SetValue(s_element.WindowOver(elements.at<T>(i)), i);
+
+        return rows;
+    }
+}
+
+// The pointers to arrays of arrays held inline that are alive, one for each place: `&x.m == &x.m` is true in Go, and golib tells pointers to arrays
+// apart by the storage of their elements, which is made for the pointer here. Kept by the variable the struct is in, and only as long as a
+// program has the pointer: it holds the struct still, so while it lives its address is its place.
+internal static class InlineRows
+{
+    private static readonly ConditionalWeakTable<object, Dictionary<(nuint Address, Type Array), WeakReference<object>>> s_pointers = new();
+
+    // The pointers of defined types, `type grid [2]row`, by the unnamed pointer each was made of, and that one by them: either keeps the other.
+    private static readonly ConditionalWeakTable<object, Dictionary<GoArrayShape, object>> s_named = new();
+
+    private static readonly ConditionalWeakTable<object, object> s_unnamed = new();
+
+    internal static object NamedOver(object pointer, GoArrayShape shape)
+    {
+        Dictionary<GoArrayShape, object> known = s_named.GetValue(pointer, static _ => new());
+
+        lock (known)
+        {
+            if (!known.TryGetValue(shape, out object? named))
+            {
+                known[shape] = named = shape.NewNamedPointer(pointer);
+                s_unnamed.Add(named, pointer);
+            }
+
+            return named;
+        }
+    }
+
+    internal static object PointerAt(object fieldBox, nuint address, Type arrayType, Func<IArray> rows)
+    {
+        object variable = (NativeDerivation.SourceOf(fieldBox) ?? (INilPointer)fieldBox).ReferentObject;
+        Dictionary<(nuint, Type), WeakReference<object>> places = s_pointers.GetValue(variable, static _ => new());
+
+        lock (places)
+        {
+            if (places.TryGetValue((address, arrayType), out WeakReference<object>? known) && known.TryGetTarget(out object? live))
+                return live;
+
+            object pointer = GoReflect.NewPointerBox(arrayType, rows());
+
+            foreach ((var place, WeakReference<object> made) in places)
+            {
+                if (!made.TryGetTarget(out _))
+                    places.Remove(place);
+            }
+
+            places[(address, arrayType)] = new WeakReference<object>(pointer);
+            return pointer;
+        }
     }
 }

@@ -148,6 +148,20 @@ internal static class NativeDerivation
                 continue;
             }
 
+            // A field of an element of such a view, `&o.rows[1].n`.
+            if (ViewUnder(kept) is { } view)
+            {
+                kept = view;
+                continue;
+            }
+
+            // A field of a struct laid over a Go value's bytes, `&h.rows` with h over a []byte: the struct's own pointer was derived from it.
+            if (kept is INativeIdentity { NativeIdentityOrZero: not 0 } and IFieldHolder { FieldSource: { } over })
+            {
+                kept = over;
+                continue;
+            }
+
             // A slice over a field of a struct that holds references: the hold answers for the field's bytes.
             if (kept is FieldHold field)
                 return field;
@@ -186,6 +200,24 @@ internal static class NativeDerivation
         INativeViewAnchor { AnchoredRoot: { } root } and INativeIdentity { NativeIdentityOrZero: var address } => token(address, root),
         _ => 0
     };
+
+    // The variable or the element that a field view is a view of, however many fields deep, or the pointer itself.
+    internal static object OutermostSource(object pointer)
+    {
+        while (pointer is IFieldHolder { FieldSource: { } source })
+            pointer = source;
+
+        return pointer;
+    }
+
+    // The element that a field view is a view of, however many fields deep, where the element is one of a view that was cut over
+    // a Go value: `&o.rows[1]` for `&o.rows[1].n`, rows held inline in o. Null for any other pointer.
+    internal static INativeIdentity? ViewUnder(object pointer)
+    {
+        object root = OutermostSource(pointer);
+
+        return !ReferenceEquals(root, pointer) && root is INativeViewAnchor { AnchoredRoot: not null } and INativeIdentity { NativeIdentityOrZero: not 0 } view ? view : null;
+    }
 
     // The hold on the number field a pointer to native memory was cut or moved from, or null. Such a pointer's number is its
     // place in the field's variable, as the field's own is (FieldPlaces.cs).
