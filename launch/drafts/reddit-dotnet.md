@@ -95,5 +95,5 @@ https://github.com/ritchiecarroll/go2cs · https://go2cs.net
 3. **`uuid` is left out on purpose:** .NET has `Guid`, and that would be the first comment.
 4. **Headings** inside a Reddit post can look heavy. "Play with it" and "What to expect" may become bold lines.
 5. **`fzf` and `gron`** are likely first tries. Read Known issues for both on the day.
-6. **The playground** must run 1.26.12.3 before the post, and we decide whether to raise its limit for the first days. The recorded examples
-   always run.
+6. **The playground** runs 1.26.12.3 since January 1. On the day of the first post you double its daily limit with one command. The recorded
+   examples always run.

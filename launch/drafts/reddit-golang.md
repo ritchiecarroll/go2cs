@@ -24,30 +24,65 @@ Others:
 
 ### User Draft
 
-[go2cs](https://go2cs.net) takes Go source code and converts it to C# that still reads like Go it came from and behaves the same.
+[go2cs](https://go2cs.net) ([source](https://github.com/ritchiecarroll/go2cs)) takes Go source code and converts it to C# that still reads like the Go it came from and behaves the same.
 
 If you only develop in Go and never have a need for .NET, go2cs provides you nothing that Go doesn't already do better. This tool is for the place where Go and .NET meet.
 
 You can try it out in the go2cs playground: https://play.go2cs.net
 
-I started this nights-and-weekends project in 2018 with the belief that Go's simplicity could be brought to .NET. The converter took two tries. I wasn't as familiar with Go when I started this project, so my first converter attempt was in C# using ANTLR grammar. This got surprisingly far, but grammar only knows what Go looks like, and a faithful conversion needs to know what the code means. So in January of 2025 I started over and started writing the converter in Go using `go/ast` and `go/types`. Turns out nobody understands Go quite like Go does. Writing the converter in Go made all the difference, but the scale of this effort can't be underestimated. Hundreds of Go standard libraries to be converted with all their tests, thousands of behavioral tests (EDIT: validate and add more here to describe scale). Starting in June of this year I started using Claude to assist on the project, which changed the pace of development -- but, even with Claude, this was no weekend project. It took directing multiple agents running 24x7 another half year before things took shape are really started working well. 
+I started this nights-and-weekends project in 2018 with the belief that Go's simplicity could be brought to .NET. The converter took two tries. I wasn't as familiar with Go when I started this project, so my first converter attempt was in C# using ANTLR grammar. This got surprisingly far, but grammar only knows what Go looks like, and a faithful conversion needs to know what the code means. So in January of 2025 I started over and started writing the converter in Go using `go/ast` and `go/types`. Turns out nobody understands Go quite like Go does. Writing the converter in Go made all the difference, but the scale of this effort can't be overstated. Hundreds of Go standard library packages had to be converted, along with their tests. Today [all 239 packages that can be tested this way](https://go2cs.net/ValidatedTestPackages.html) match `go test` in C#: about 80,000 test results, compared one by one on Windows, Linux and macOS, with the few hundred exceptions listed by name and reason. On top of that, more than 1,800 small Go programs check the language itself, construct by construct. In June 2026 I started using [Claude to assist on the project](https://go2cs.net/AIAssistance.html), which changed the pace of development -- but, even with Claude, this was no weekend project. It took directing multiple agents running 24x7 another half year before things took shape and really started working well.
 
-C# has to emulate much of Go's runtime and core library, so you should expect converted code to usually run slower than Go. Matching Go's startup speed and memory utilization is not the current goal of go2cs. Behavioral parity with keeping code readable for a Go developer comes first -- you can let me know if the readability part succeeded. Wondering how Go constructs map to C#? See conversion strategies.
+C# has to emulate much of Go's runtime and core library, so you should expect converted code to [usually run slower than Go](https://go2cs.net/Performance.html). Matching Go's startup speed and memory utilization is not the current goal of go2cs. Behavioral parity with keeping code readable for a Go developer comes first -- you can let me know if the readability part succeeded. Wondering how Go constructs map to C#? See [conversion strategies](https://go2cs.net/ConversionStrategies.html).
 
-Today, the whole Go standard library is converted, runs Go’s own tests in C#, and is on NuGet, along with a growing set of Go modules like cobra, zap and testify.
+Today, the whole Go standard library is converted, runs Go’s own tests in C#, and is [on NuGet](https://www.nuget.org/packages?q=go2cs%20ritchiecarroll), along with [a growing set of Go modules](https://nugetgo.net) like cobra, zap and testify.
 
 Some bigger things converted so far, without any manual modification to the generated C#:
 
-* Microsoft's TypeScript compiler, from its native Go port tested against its own outputs
-* Kubernetes' client-go, from the Go code itself, not generated from OpenAPI
-* SQLite, twice: the pure-Go one and the cgo driver
+* [Microsoft's TypeScript compiler](https://github.com/ritchiecarroll/typescript-go-cs), from its native Go port, tested against its own outputs
+* [Kubernetes' client-go](https://github.com/ritchiecarroll/client-go-cs), from the Go code itself, not generated from OpenAPI
+* SQLite, twice: [the pure-Go one](https://github.com/ritchiecarroll/sqlite-cs) and [the cgo driver](https://github.com/ritchiecarroll/go-sqlite3-cs)
 
-Hugo, Caddy and etcd run too. (EDIT: Add anything a typical Go user might find interesting or suprising)
+[Hugo, Caddy and etcd](https://go2cs.net/news/release-1-26-12-1.html#converting-and-testing-modules) run too.
 
-Not everything converts yet, so if you try it on something of yours, I’d love to hear about anything that breaks:
-```
-    dotnet tool install -g go2cs
-```
+A few things that might surprise a Go developer:
+
+* Go's own parser and type checker run as C#. Give them a broken program and you get Go's error message, down to the column.
+* Deadlock a program and C# tells you so: `fatal error: all goroutines are asleep - deadlock!`
+* Maps and plain recursive calls often run faster than in Go. "Busy Map" and "Recursive Fibonacci" in the playground show it.
+* One of those two SQLites went from C to Go to C#, and needs no C compiler.
+
+[Not everything converts yet](https://go2cs.net/Limitations.html), so if you try it on something of yours, I’d love to [hear about anything that breaks](https://github.com/ritchiecarroll/go2cs/issues):
+
+    dotnet tool install -g go2cs
+
+### Notes on your draft (COORD, January 1)
+
+**Your two `EDIT:` marks** are filled with proposals. The facts are checked; please put them in your own voice.
+
+1. **The scale.** 239 packages and about 80,000 results are on [the validated packages page](https://go2cs.net/ValidatedTestPackages.html)
+   (80,174 on Windows, 80,322 on Linux, 76,544 on macOS; 364 to 373 exceptions). "Thousands of behavioral tests" is not quite right: there are
+   1,875 folders of them today, so the text says "more than 1,800".
+2. **The surprises.** I ran the first two on the live playground today, and Go and C# printed the same message. For the third, both examples
+   are in the playground's list. More to choose from, all measured:
+   - `golang.org/x/crypto`: 1,031 of its 1,032 tests match. `protobuf`: 5,382 of 5,386. `klauspost/compress`: 501,461 results, none wrong.
+   - Hugo wrote each file of a small test site byte for byte as the Go version does.
+   - The twelve examples of Go's own playground run unchanged.
+
+**Small things I corrected:** "like the Go it came from"; "and really started"; "can't be overstated" ("can't be underestimated" says the
+opposite); "In June 2026" in place of "June of this year", since the post goes out in January; and the code block, because old Reddit shows the
+three backticks as text.
+
+**For you to decide:**
+
+1. **"To assist on the project."** The history is public, and nine in ten commits name Claude. A reader who looks there first will say that
+   "assist" hides it. Half a sentence takes the sting out, such as "and under my direction it has written most of the new code since". Your own
+   page says the same.
+2. **`client-go`** has run only against its fake client so far. Somebody will ask, so "(so far against its fake client)" is safer.
+3. **The install line** needs the .NET 10 SDK, which a Go developer may not have. One clause would do. They do not need it for the playground.
+4. **Your ending** asks for what breaks, which is good. The older draft's question, "which corner of the language would you bet it gets wrong?",
+   may bring more answers. Both fit.
+5. **Left out against the older draft:** the `WaitGroup` example, and that a goroutine is a thread by default. The second is the first thing a
+   Go developer will ask in the comments, so have the link to [Limitations](https://go2cs.net/Limitations.html) at hand.
 
 ### Original
 I started this in May 2018, on nights and weekends: a converter that turns Go source into C# that still reads like the Go it came from, and
@@ -109,8 +144,8 @@ https://github.com/ritchiecarroll/go2cs
    end feels led there.
 3. **"With the existential crisis"** is a small joke on your own page. Keep it only if you like it.
 4. **"I'd love to try it"** is a promise. Somebody will name a corner; the lanes can answer such a program within the hour.
-5. **The playground link** is the third thing a reader meets. The page takes one file and the standard library only. Before the post: the
-   playground runs 1.26.12.3, and we decide whether to raise its limit for the first days. The recorded examples always run.
+5. **The playground link** is the third thing a reader meets. The page takes one file and the standard library only. It runs
+   1.26.12.3 since January 1. On the day of the post you double its daily limit with one command. The recorded examples always run.
 6. **What is left out on purpose:** stars, counts of commits, NuGet, the license, and any word like "revolutionary".
 
 ## If it is removed, or goes badly
