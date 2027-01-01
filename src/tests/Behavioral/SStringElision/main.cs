@@ -75,6 +75,8 @@ internal static void main() {
     writes();
 
     places();
+
+    captures();
 }
 
 internal static @string concatObj(slice<byte> b) {

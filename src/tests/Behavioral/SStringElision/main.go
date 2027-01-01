@@ -123,6 +123,9 @@ func main() {
 
 	// (26) The places that read string(b) at once and keep nothing (places.go): a writer stands beside each.
 	places()
+
+	// (27) CAPTURED by a func literal or the body of a range over a func (captures.go): an @string there.
+	captures()
 }
 
 // concatObj concatenates into an object context (fmt.Sprint's `...any`), which u8-suppresses the string

@@ -13,6 +13,7 @@ import (
 	"go/ast"
 	"go/types"
 	"os"
+	"slices"
 )
 
 // sstringHoist records one function-scope stack-string temp to inject: the temp's C# name and a
@@ -26,11 +27,11 @@ type sstringHoist struct {
 // function body plus the context needed to decide whether lifting them to a single temp is both safe
 // and worthwhile.
 type sstringHoistGroup struct {
-	obj       types.Object
-	calls     []*ast.CallExpr
-	anchor    ast.Stmt // first TOP-LEVEL body statement containing a use — inject the temp before it
-	inLoop    bool     // some use sits inside a for/range loop (re-materialized every iteration)
-	inFuncLit bool     // some use sits inside a nested func literal — disqualifies (ref struct can't cross)
+	obj      types.Object
+	calls    []*ast.CallExpr
+	anchor   ast.Stmt // first TOP-LEVEL body statement containing a use — inject the temp before it
+	inLoop   bool     // some use sits inside a for/range loop (re-materialized every iteration)
+	inLambda bool     // some use sits inside a nested C# lambda (emitsLambda) — disqualifies (ref struct can't cross)
 }
 
 // planSStringHoists is the per-FuncDecl pre-pass for the loop-invariant / repeated-conversion hoisting
@@ -47,8 +48,8 @@ type sstringHoistGroup struct {
 //   - `x` must NEVER be written anywhere in the body (objectIsWritten == false), so a function-top view
 //     observes exactly the same bytes every inline view would.
 //   - `x` must be declared strictly before the injection point (so it is in scope there).
-//   - No use may sit inside a nested func literal: an sstring is a `ref struct` and cannot cross a
-//     closure boundary. (That is a compile error, so the gate keeps it a loud impossibility rather than
+//   - No use may sit inside a nested func literal or the body of a range over a func: an sstring is a
+//     `ref struct` and cannot cross a closure boundary. (That is a compile error, so the gate keeps it a loud impossibility rather than
 //     relying on the guarantee — but excluding those groups keeps the emitted code valid up front.)
 //
 // The maps it populates (sstringHoistedConvExprs, sstringHoistsByStmt) are reset here per function and
@@ -95,8 +96,8 @@ func (v *Visitor) planSStringHoists(funcDecl *ast.FuncDecl) {
 
 					grp.calls = append(grp.calls, call)
 
-					if stackHasFuncLit(stack) {
-						grp.inFuncLit = true
+					if slices.ContainsFunc(stack, v.emitsLambda) {
+						grp.inLambda = true
 					}
 
 					if stackHasLoop(stack) {
@@ -116,7 +117,7 @@ func (v *Visitor) planSStringHoists(funcDecl *ast.FuncDecl) {
 
 		// A use crosses a closure boundary, or the source is not a plain local/param, or the source
 		// may be mutated during the view's now-extended lifetime — any of these makes hoisting unsafe.
-		if grp.inFuncLit || !objectIsFunctionLocal(obj) || v.objectIsWritten(obj, funcDecl.Body) {
+		if grp.inLambda || !objectIsFunctionLocal(obj) || v.objectIsWritten(obj, funcDecl.Body) {
 			continue
 		}
 

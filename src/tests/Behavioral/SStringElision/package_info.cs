@@ -50,6 +50,8 @@ using System.Runtime.CompilerServices;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
+[assembly: GoBoundedGoroutine("captures.cs", 75, 5, 0)]
+[assembly: GoBoundedGoroutine("captures.cs", 78, 5, 1)]
 [assembly: GoBoundedGoroutine("writes.cs", 118, 5, 0)]
 [assembly: GoBoundedGoroutine("writes.cs", 194, 5, 1)]
 
@@ -61,7 +63,8 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "6oaCgoKogoKYgoKCgqiClpqSgq6Cgq6YmpiWmJiYlpqYmJaWlpiclpaqgqqCgqiCqIKogqqCuoKkpKSqgoKUpKQABRKCpKSkqoKkpKYABRKCgqqCgqqCrIK2goKCqoKSgoKUgpSCpqqSgpSClK6CgpSClA==", "80-80:1;113-113:2")]
+[assembly: GoPositionMap("captures.go", "captures.cs", "AAcUloKCgoKUqIKCgLiCgoKogpKClKiCkoKClKiCgqaCgoCSpoKCgoKUlIKCgoKCkJKmlIKCgsqggOaCgoKAgICCgpSCkIKAgICAgoKUkIKogoKAgJCCgoKUkIKmgoKCgqS0xqaCgoKCpoKUpoKCgvikgpTKgoKSgoKmqIKCgICQgoKUkIKClKiCgoCAkIKCgqaQgqiigoCAgIKktLSQgqiCgqaCgoKCgoKWgoKCpoKC", "15-15:1;25-25:1;31-31:1;31-31:1.1;37-40:1;46-50:1;48-48:1.1;62-62:1;79-79:1;93-93:1;99-104:1;105-109:2;116-121:1;128-135:1;141-145:1;171-171:1;183-187:1;197-203:1;210-217:1;244-244:1", "", "153=Invoke/1/1/7", "66:27", "58:44,59:9,171:44,172:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "6oaCgoKogoKYgoKCgqiClpqSgq6Cgq6YmpiWmJiYlpqYmJaWlpiclpaWqoKqgoKogqiCqIKqgrqCpKSkqoKClKSkAAUSgqSkpKqCpKSmAAUSgoKqgoKqgqyCtoKCgqqCkoKClIKUgqaqkoKUgpSugoKUgpQ=", "80-80:1;113-113:2")]
 [assembly: GoPositionMap("places.go", "places.cs", "AAcUgoKCgoKCpoCAooLmgoKCgoKCgoKCgoKCgoKSgoKKgoKCgoKCgqiCgoKCgoKUgoKCgpSCgpSCgpSogoKCgoKCkoKCgoKCkoKCgoKSgoKCooKCgqiCgqSkgoKkpKSkgoKUgrS0grTagoKSgpKCgoKCgoKCgoKCgoKCgoKCpoKCgoKCgoKCgoKCgoKCgoKCgg==")]
 [assembly: GoPositionMap("writes.go", "writes.cs", "AAwalqKCgoKogpCSooKClKiCgoKmlJSCgoKogoKCgoKoopKCgoKooraAgKaygoKCgpSUqIKCgoKCgoKCqIKCgrCAgJKCgoKoooKCgoKCgoKCpoCA5oKCgoKCgoKCgoKCgoKCgqiigoKU5qiCgoKCgqKCgoKUgoKCqKKCgoCAkoKogoKCgoKogoKCgoKCgpSCgoKCppS0poKCgoKCgoKCkoKCkpKSkoKCgoKC", "25-25:1;26-30:2;105-105:1;164-169:1;180-180:1;219-219:1", "", "", "", "211:58,212:9")]
 // </GoSourcePositionMaps>
@@ -95,6 +98,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸsort() => builtin.initPackage(typeof(sort_package));
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     // </ImportInitializers>

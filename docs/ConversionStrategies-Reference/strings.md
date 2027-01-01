@@ -503,7 +503,7 @@ Performance: `src/tests/Performance/PerfStringView` measures the view on keyword
 
 Go skips the copy in `string(b)` when the string is only read while `b` cannot change. The converter recovers that for five shapes (`markSStringEligible` and the `markSString…` passes in the escape analysis):
 
-- **A local** `s := string(b)`, where `b` is an unnamed `[]byte` that the function never writes, and every use of `s` is `len`, an index, a comparison, a `switch` tag or a concatenation operand. It is never passed on, stored, ranged, returned or reassigned, and nothing that could write the bytes runs between the conversion and its last read (below).
+- **A local** `s := string(b)`, where `b` is an unnamed `[]byte` that the function never writes, and every use of `s` is `len`, an index, a comparison, a `switch` tag or a concatenation operand. It is never passed on, stored, ranged, returned or reassigned, no func literal and no body of a range over a func reads it from outside, and nothing that could write the bytes runs between the conversion and its last read (below).
 - **A comparison operand**: `string(b) == other`.
 - **A `switch` tag**: `switch string(b) { … }`. A string switch lowers to a temp and `==` comparisons.
 - **A concatenation operand**: `string(b) + other`. The result is a new `@string`; only the operand's copy is skipped.
@@ -540,6 +540,8 @@ var b = r.buf;
 r.next();
 return s == "fig"u8;
 ```
+
+Both bodies are lambdas in C#, and a lambda cannot hold a `ref struct` (CS8175): after `s := string(key)`, the `s` in `sort.Search(n, func(i int) bool { return words[i] >= s })` is an `@string`. A temp that repeated conversions share stays out of them too.
 
 The other shapes read the bytes where they stand and keep nothing. So does a map lookup, `m[string(b)]`, whose key is gone when the lookup returns.
 
