@@ -4033,6 +4033,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReexecArgv0Token() => CheckTarget("ReexecArgv0Token");
 
     [TestMethod]
+    public void CheckReflectConvertCopies() => CheckTarget("ReflectConvertCopies");
+
+    [TestMethod]
     public void CheckReflectDefinedInterfaceType() => CheckTarget("ReflectDefinedInterfaceType");
 
     [TestMethod]

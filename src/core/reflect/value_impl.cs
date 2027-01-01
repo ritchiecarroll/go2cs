@@ -514,7 +514,13 @@ internal static object? transferDatum(Value x, System.Type slotType, GoChanDir s
         x.kind() == Chan && chanDirChainOfReflectType(x.Type()) is { Length: > 0 } chain && chain[0] is GoChanDir.Send or GoChanDir.Recv) {
         return GoReflect.WithChanCargo(cur, ChanCargo.Of(chain, channel.Cargo?.ElemDims));
     }
-    return x.addrBox is not null && ownsArrayStorage(cur) ? ((ICloneable)cur!).Clone() : cur;
+    return copiedDatum(x);
+}
+
+// copiedDatum is x's datum as Go reads it out of the variable x is: an array, or a struct with one, in storage of its own.
+internal static object? copiedDatum(Value x) {
+    object? cur = x.live;
+    return x.addrBox is not null && ownsArrayStorage(cur) ? ((ICloneable)cur).Clone() : cur;
 }
 
 // refusesInterfaceSource reports whether Go refuses to assign x to a slot of slotType because of x's DECLARED type.
@@ -5364,7 +5370,8 @@ public static Value Convert(this Value v, Type t) {
     if (tryConvertOnlyShape(v, t, dstType, out Value only)) {
         return only;
     }
-    object? src = v.live;
+    // The result is a new value: converting the variable x must not hand out its array.
+    object? src = copiedDatum(v);
     if (!GoReflect.TryConvertTo(src, dstType, out object? converted)) {
         throw panic("reflect.Value.Convert: value of type " + GoReflect.GoTypeName(src is null ? null : GoReflect.GoDynamicTypeOf(src)) +
                     " cannot be converted to type " + t.String());
@@ -5537,7 +5544,7 @@ internal static bool tryConvertOnlyShape(Value v, Type t, System.Type dstType, o
     // DEFINED struct converts to the anonymous struct of its own shape (`MyStruct` to
     // `struct { x int "some:\"foo\"" }`), which haveIdenticalType -- names first -- refuses (7d).
     if (srcKind == Struct && dstKind == Struct && v.live is not null && haveIdenticalUnderlyingType(t.common(), v.typ(), false)) {
-        if (GoReflect.TryReinterpretValue(v.live, dstType, out object? retyped) && retyped is not null) {
+        if (GoReflect.TryReinterpretValue(copiedDatum(v), dstType, out object? retyped) && retyped is not null) {
             result = makeTypedValue(retyped, dstType, arrayDimsOfReflectType(t), v.flag.ro());
             return true;
         }

@@ -3971,6 +3971,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReexecArgv0Token() => CheckTarget("ReexecArgv0Token");
 
     [TestMethod]
+    public void CheckReflectConvertCopies() => CheckTarget("ReflectConvertCopies");
+
+    [TestMethod]
     public void CheckReflectDefinedInterfaceType() => CheckTarget("ReflectDefinedInterfaceType");
 
     [TestMethod]
