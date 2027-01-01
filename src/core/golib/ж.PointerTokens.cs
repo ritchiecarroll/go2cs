@@ -488,7 +488,7 @@ namespace go;
     // band. The band tells it from the number of a pointer variable or a field, which reflect.NewAt refuses where nothing holds
     // the variable any more. An element with no token (native memory, the zerobase) answers its address.
     internal static nuint ElementWord(INilPointer element) =>
-        element.PointerOrderToken is var token && IsTaggedToken(token) ? token | (nuint)IdentityBand : token;
+        element.PointerOrderToken is var token && IsTaggedToken(token) ? token | unchecked((nuint)IdentityBand) : token;
 
     // Whether number is the ElementWord of source.
     internal static bool IsElementWord(object? source, nuint number) =>
@@ -499,7 +499,7 @@ namespace go;
     internal static object? ElementOfWord(nuint number, out nuint inside) =>
         ElementStorages.Element(orderTokenOfWord(number), out inside);
 
-    private static nuint orderTokenOfWord(nuint number) => number & ~(nuint)(IdentityBand & ~TagBit);
+    private static nuint orderTokenOfWord(nuint number) => number & ~unchecked((nuint)(IdentityBand & ~TagBit));
 
     // The next id of the ONE id space identity tokens and ж tokens share: 29 bits, never 0.
     internal static ulong NextIdentity()

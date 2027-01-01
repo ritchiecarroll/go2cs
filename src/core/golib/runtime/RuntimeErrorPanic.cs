@@ -955,6 +955,7 @@ namespace go.golib;
     public static Func<Type?, object?, Type, string, nint[]?, nint[]?, GoSigDims?, object>? SizedTypeAssertionErrorValue { get; set; }
 
     // The function gc calls when an assertion to a concrete type fails: by whether the interface has methods.
+    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = GoTypeRegistry.RegisteredTypeJustification)]
     private static PanicFaultKind AssertionOf(Type source) =>
         source == typeof(object) || source.GetMethods().Length == 0 && source.GetInterfaces().Length == 0 ? PanicFaultKind.AssertEmpty : PanicFaultKind.AssertMethods;
 

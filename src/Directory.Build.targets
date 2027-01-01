@@ -110,4 +110,15 @@
   <ItemGroup Condition="'$(GoTwinsRefuse)' != ''">
     <AdditionalFiles Include="$(GoTwinsRefuse)" />
   </ItemGroup>
+
+  <!--
+    GoWarningsAsErrors=true is the guard: a warning in golib, a generator (src/gen) or a standard library package then
+    fails the build at its line. The hosted census, golib-tests and gen-tests stages set it; a local build and the
+    release's pack do not, so a newer SDK with a new warning stops neither. NuGet's own advisories (NU19xx) depend on
+    the day, not on the code.
+  -->
+  <PropertyGroup Condition="'$(GoWarningsAsErrors)' == 'true' and ($(MSBuildProjectName.StartsWith('go2cs-')) or ('$(GoStandardLibrary)' == 'true' and !$(MSBuildProjectName.EndsWith('.tests'))))">
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);GO2CS0014;GO2CS0015;GO2CS0020;NU1900;NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
 </Project>

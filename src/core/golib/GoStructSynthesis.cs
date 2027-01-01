@@ -763,6 +763,8 @@ namespace go;
     //
     //   object ICloneable.Clone() { Self copy = this; copy.f = GoValueAssign.Copy(this.f); … return copy; }
     //   Self IGoValueAssign<Self>.AssignedFrom(in Self source) { Self target = source; target.f = this.f; GoValueAssign.CopyInto(ref target.f, source.f); … return target; }
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2060", Justification = GoTypeRegistry.RegisteredGenericJustification)]
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Writes the body of a type that is itself emitted at run time, which only a runtime with dynamic code does.")]
     private static void emitValueCopy(TypeBuilder tb, List<FieldBuilder> owning)
     {
         tb.AddInterfaceImplementation(typeof(IGoValueClone));

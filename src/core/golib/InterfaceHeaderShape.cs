@@ -19,6 +19,7 @@ namespace go.golib;
 /// <see cref="InterfaceHeaderShape"/>, which is compiled once, and a cast names <see cref="InterfaceHeaderBox{TDst}"/> only
 /// where its source is an interface.
 /// </remarks>
+[UnconditionalSuppressMessage("Trimming", "IL2091", Justification = GoTypeRegistry.RegisteredTypeJustification)]
 internal static class HeaderShape<H>
 {
     internal static readonly InterfaceHeaderShape? Of = typeof(H).IsValueType ? InterfaceHeaderShape.Read(typeof(H), static () => Activator.CreateInstance<H>()!) : null;

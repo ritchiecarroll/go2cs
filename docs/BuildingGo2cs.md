@@ -169,6 +169,11 @@ faster local loop on code that does not touch the twins, build it plain with `-p
 command line, for example `dotnet build src/go2cs-stdlib.slnx -p:GoStdlibTwins=false`. A plain build is for your own
 loop only: what the tests validate and the packages carry is the twinned build.
 
+The standard library, golib and the source generators build without a warning. Add `-p:GoWarningsAsErrors=true` to make
+a new one fail the build at its line, as the hosted builds do. The functions that block a scheduler thread where their
+func value parks (`GO2CS0014`, `GO2CS0015`, `GO2CS0020`) are a stated limit of the [async twins](AsyncTwins.md), so the
+library's own build does not print them; `-p:GoTwinNotices=true` does.
+
 In VS Code, open the repository root: the committed `.vscode/settings.json` selects `src/go2cs.slnx` as
 the C# Dev Kit's solution (opening `src/` selects it too), and **Terminal > Run Build Task** builds it. The Go
 extension's language server leaves out the behavioral tests, the converted standard library, the archived examples

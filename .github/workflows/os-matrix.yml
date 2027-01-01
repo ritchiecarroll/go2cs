@@ -1408,6 +1408,7 @@ jobs:
               'build', 'src/go2cs-stdlib.slnx',
               '-c', 'Debug', '-m', '--no-incremental',
               "-p:GoTargetOS=$goos",
+              '-p:GoWarningsAsErrors=true',
               '-p:UseSharedCompilation=false',
               '-clp:ErrorsOnly'
           )
@@ -1787,7 +1788,7 @@ jobs:
           try {
               # The arch axis beside the OS axis, when the leg binds one (seat S5b).
               $archArgs = @(if ($env:GoTargetArch) { "-p:GoTargetArch=$($env:GoTargetArch)" })
-              & dotnet build -c Release "-p:GoTargetOS=$goos" @archArgs -nologo -v q *>&1 | Tee-Object -FilePath $log
+              & dotnet build -c Release "-p:GoTargetOS=$goos" -p:GoWarningsAsErrors=true @archArgs -nologo -v q *>&1 | Tee-Object -FilePath $log
               $runExit = $LASTEXITCODE
 
               if ($runExit -eq 0) {
@@ -1961,7 +1962,7 @@ jobs:
           Push-Location 'src/tests/GenTests'
           try {
               $archArgs = @(if ($env:GoTargetArch) { "-p:GoTargetArch=$($env:GoTargetArch)" })
-              & dotnet build -c Release "-p:GoTargetOS=$goos" @archArgs -nologo -v q *>&1 | Tee-Object -FilePath $log
+              & dotnet build -c Release "-p:GoTargetOS=$goos" -p:GoWarningsAsErrors=true @archArgs -nologo -v q *>&1 | Tee-Object -FilePath $log
               $runExit = $LASTEXITCODE
 
               if ($runExit -eq 0) {
