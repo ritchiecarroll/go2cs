@@ -5292,6 +5292,10 @@ q := (*int32)(unsafe.Add(e.UnsafePointer(), 8))
 fmt.Println(&s[2] == q) // Go: true, go2cs: false
 ```
 
+It is the same where the program moves its own pointer and `reflect` names the element. With `type item struct { F0 int8; F1 int16 }` and
+`x` a pointer to a `struct { A0 float64; M [3]item }`, `(*int8)(unsafe.Add(unsafe.Pointer(x), 8))` is unequal to
+`reflect.ValueOf(x).Elem().Field(1).Index(0).Field(0).Addr().Interface().(*int8)`.
+
 The same holds for the number that `reflect` gives of a slice of arrays. With `m` a `[][3]uint32`, `&m[0][0]` is unequal to
 `(*uint32)(unsafe.Pointer(reflect.ValueOf(m).Pointer()))`, and a read through that pointer panics.
 
@@ -5318,7 +5322,9 @@ of each line is also found as a key of a map:
      own: the two examples, both as map keys, the slice of arrays, the reads and writes, NewAt and the array pointer (a panic by name in 1.26.12.2, false
      now), and each workaround by == ; as map keys Index(1).Addr() of the array, the moved slice pointer and UnsafePointer of the slice of arrays.
      2027-01-01 (P1, one place with one name, step 1): cured. The sentences of this entry, run as the published 1.26.12.3 program with the new
-     golib, unsafe and reflect beside it, and converted again, equal go run. -->
+     golib, unsafe and reflect beside it, and converted again, equal go run.
+     2027-01-01 (P2's five forms): the program's own pointer moved, beside reflect's pointer to a field in an array of structs: ==, both ways round, and a
+     map key, false in all five with the published 1.26.12.3, equal to Go with step 1. -->
 
 ## <a id="a-pointer-moved-from-reflects-pointer-to-a-slice-element-is-not-found-as-a-map-key"></a>With go2cs 1.26.12.3 or earlier, a pointer moved from `reflect`'s pointer to a slice element is not found as a map key
 
