@@ -9066,7 +9066,8 @@ no platform is named there, so the figure is kept here rather than in the text. 
 
 **`runtime` keeps Go's goroutine contracts on top of threads.** `runtime.Goexit` runs the goroutine's
 deferred calls and ends only that goroutine. Called from `main`, it runs main's deferred calls and ends `main`
-without returning: the other goroutines keep running, and once none can run the program dies with Go's
+without returning: the other goroutines keep running and a pending `time.AfterFunc` still runs, and once no
+goroutine can run and no such timer is pending the program dies with Go's
 `fatal error: no goroutines (main called runtime.Goexit) - deadlock!`, exit status 2. By default, `runtime.LockOSThread` holds because each goroutine already owns its thread; under
 async twins it takes the thread out of the shared pool until `UnlockOSThread`. A goroutine
 that ends while locked retires its thread instead of handing it to the next goroutine.

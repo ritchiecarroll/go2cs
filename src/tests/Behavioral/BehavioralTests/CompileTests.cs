@@ -2023,6 +2023,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGoexitFromMain() => CheckTarget("GoexitFromMain");
 
     [TestMethod]
+    public void CheckGoexitFromMainTimers() => CheckTarget("GoexitFromMainTimers");
+
+    [TestMethod]
     public void CheckGolibIntrinsicShadow() => CheckTarget("GolibIntrinsicShadow");
 
     [TestMethod]

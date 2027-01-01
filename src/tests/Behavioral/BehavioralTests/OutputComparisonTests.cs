@@ -1982,6 +1982,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGoexitFromMain() => CheckTarget("GoexitFromMain");
 
     [TestMethod]
+    public void CheckGoexitFromMainTimers() => CheckTarget("GoexitFromMainTimers");
+
+    [TestMethod]
     public void CheckGolibIntrinsicShadow() => CheckTarget("GolibIntrinsicShadow");
 
     [TestMethod]

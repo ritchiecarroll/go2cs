@@ -58,16 +58,15 @@ namespace go.golib;
     }
 
     /// <summary>
-    /// Parks the thread main's Goexit ended on until no other user goroutine is left, then reports Go's fatal error and
-    /// exits with status 2. Never returns.
+    /// Parks the thread main's Goexit ended on until no other user goroutine is left and no timer is pending that
+    /// could start one, then reports Go's fatal error and exits with status 2. Never returns.
     /// </summary>
     [DoesNotReturn]
     public static void Park()
     {
         Goroutine.MarkMainExited();
 
-        // main's registry entry is never removed, so the other user goroutines are the user count less one.
-        while (Goroutine.UserCount > 1 || MainExit.Panicking)
+        while (!NothingLeft() || MainExit.Panicking)
         {
             // A fatal report has begun on another goroutine (a panic, a deadlock, a throw): its owner ends the process,
             // and Go's checkdead never runs beside it.
@@ -94,5 +93,30 @@ namespace go.golib;
         CrashReport.WriteToCrashOutput(report);
         MainExit.FatalReported();
         MainExit.Exit(2);
+    }
+
+    /// <summary>
+    /// Whether, at one instant, no user goroutine but main is left and no timer is pending that Go would hold in a
+    /// timer heap: Go does not run its dead-program check while a heap holds a timer, so a pending
+    /// <c>time.AfterFunc</c> (a context's deadline is one) or an armed I/O deadline keeps the program running until it
+    /// has fired. A channel timer nobody can be waiting on does not
+    /// (<see cref="GoTimer.AnyPendingBesideChannelTimers"/>).
+    /// </summary>
+    /// <remarks>
+    /// The goroutine count is read first and the timers after it, between two equal readings of the deadlock epoch,
+    /// which every goroutine's registration moves inside the <c>go</c> statement that creates it. None was left at
+    /// the first read and none was registered up to the last, so none was there when the timers were read: the
+    /// goroutine a timer starts as it fires, and the timer a goroutine arms before it ends, are each seen by one of
+    /// the two reads or by the epoch.
+    /// </remarks>
+    internal static bool NothingLeft()
+    {
+        long epoch = Goroutine.DeadlockEpoch;
+
+        // main's registry entry is never removed, so the other user goroutines are the user count less one.
+        if (Goroutine.UserCount > 1 || GoTimer.AnyPendingBesideChannelTimers)
+            return false;
+
+        return epoch == Goroutine.DeadlockEpoch;
     }
 }

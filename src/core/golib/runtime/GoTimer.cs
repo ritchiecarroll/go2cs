@@ -68,6 +68,9 @@ namespace go.golib;
     private readonly Action<object?> m_callback;
     private readonly object? m_state;
 
+    // Go's t.isChan: the callback only offers a value to the timer's own channel.
+    private readonly bool m_channelTimer;
+
     // Guarded by s_lock. m_index is the timer's slot in s_heap, or -1 when it is not armed.
     private long m_when;
     private long m_sequence;
@@ -81,6 +84,23 @@ namespace go.golib;
     {
         m_callback = callback ?? throw new ArgumentNullException(nameof(callback));
         m_state = state;
+    }
+
+    /// <summary>
+    /// Creates a stopped timer as <see cref="GoTimer(Action{object?}, object?)"/> does, and says whether it is a
+    /// CHANNEL timer: one whose callback only offers a value to the timer's own channel (package time's
+    /// <c>NewTimer</c>, <c>NewTicker</c>, <c>After</c> and <c>Tick</c>; Go's <c>t.isChan</c>).
+    /// </summary>
+    /// <remarks>
+    /// Go keeps a channel timer in its heap only while a goroutine waits on the channel
+    /// (<c>timer.needsAdd</c>: <c>!t.isChan || t.blocked &gt; 0</c>), so with no goroutine left it is not a pending
+    /// timer and cannot keep the program running. golib keeps every armed timer in its one heap, and counts the
+    /// channel timers apart (<see cref="AnyPendingBesideChannelTimers"/>) for the one reader that runs when no
+    /// goroutine is left: the park of a main that called <c>runtime.Goexit</c> (<see cref="MainGoexit.Park"/>).
+    /// </remarks>
+    public GoTimer(Action<object?> callback, object? state, bool channelTimer) : this(callback, state)
+    {
+        m_channelTimer = channelTimer;
     }
 
     /// <summary>
@@ -140,6 +160,10 @@ namespace go.golib;
     private static readonly object s_lock = new();
     private static GoTimer[] s_heap = new GoTimer[16];
     private static int s_count;
+
+    // How many of the s_count armed timers are channel timers (m_channelTimer). Guarded by s_lock.
+    private static int s_channelCount;
+
     private static long s_sequence;
     private static Thread? s_service;
 
@@ -154,6 +178,9 @@ namespace go.golib;
     // The callbacks of the batch the service thread is running that have not yet returned; set with the
     // batch under s_lock, counted down as each returns.
     private static int s_running;
+
+    // How many of s_running are not channel timers. Set and counted down with s_running.
+    private static int s_runningBesideChannelTimers;
 
     /// <summary>The number of armed timers in the heap (a test-visible observation point).</summary>
     internal static int Count
@@ -176,6 +203,21 @@ namespace go.golib;
         {
             lock (s_lock)
                 return s_count > 0 || Volatile.Read(ref s_running) > 0;
+        }
+    }
+
+    /// <summary>
+    /// Whether any timer that is not a channel timer is armed, or any such callback is still running: what Go's
+    /// timer heaps hold when no goroutine is left, since a channel timer is in a heap only while a goroutine
+    /// waits on its channel. A running callback counts as it does for <see cref="AnyPending"/>: the goroutine
+    /// it starts is registered before it returns.
+    /// </summary>
+    internal static bool AnyPendingBesideChannelTimers
+    {
+        get
+        {
+            lock (s_lock)
+                return s_count > s_channelCount || Volatile.Read(ref s_runningBesideChannelTimers) > 0;
         }
     }
 
@@ -226,6 +268,7 @@ namespace go.golib;
         while (true)
         {
             int dueCount = 0;
+            int dueBesideChannelTimers = 0;
             long next;
 
             lock (s_lock)
@@ -237,12 +280,16 @@ namespace go.golib;
                     if (dueCount == due.Length)
                         Array.Resize(ref due, due.Length * 2);
 
+                    if (!s_heap[0].m_channelTimer)
+                        dueBesideChannelTimers++;
+
                     due[dueCount++] = s_heap[0];
                     removeAt(0);
                 }
 
                 next = s_count > 0 ? s_heap[0].m_when : long.MaxValue;
                 Volatile.Write(ref s_running, dueCount);
+                Volatile.Write(ref s_runningBesideChannelTimers, dueBesideChannelTimers);
                 Volatile.Write(ref s_wakeRequested, 0);
             }
 
@@ -254,6 +301,9 @@ namespace go.golib;
                 }
                 finally
                 {
+                    if (!due[i].m_channelTimer)
+                        Interlocked.Decrement(ref s_runningBesideChannelTimers);
+
                     Interlocked.Decrement(ref s_running);
                 }
 
@@ -378,6 +428,9 @@ namespace go.golib;
 
         place(timer, s_count++);
         siftUp(timer.m_index);
+
+        if (timer.m_channelTimer)
+            s_channelCount++;
     }
 
     private static void removeAt(int index)
@@ -393,6 +446,9 @@ namespace go.golib;
 
         s_heap[last] = null!;
         removed.m_index = -1;
+
+        if (removed.m_channelTimer)
+            s_channelCount--;
     }
 
     private static void fix(int index)
