@@ -99,9 +99,6 @@ internal static Action<Func<T, bool>> seqAny<T>(T v) {
     };
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string figˢ = "fig"u8;
-
 internal static nint rangeFunc(slice<byte> key) {
     @string s = (@string)key;
     nint n = 0;
@@ -117,7 +114,7 @@ internal static nint rangeFunc(slice<byte> key) {
     });
     rangeᴛ1.Exit();
     // for w := range seqAny("fig")
-    var seqᴛ1 = seqAny(figˢ);
+    var seqᴛ1 = seqAny((@string)"fig");
     var rangeᴛ2 = new golib.RangeFuncState();
     seqᴛ1([GoFunc("rangeFunc-range2")] (@string w) => {
         rangeᴛ2.Enter();

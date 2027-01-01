@@ -64,9 +64,6 @@ partial struct holder {
     internal size n;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string worldˢ = "world"u8;
-
 internal static void named() {
     var d = new units(new uint16[]{1, 2, 3}.slice());
     var p = @unsafe.SliceData((slice<uint16>)(d));
@@ -94,7 +91,7 @@ internal static void named() {
     ptrB q = Ꮡ(b, 1);
     fmt.Println(@unsafe.String((ж<byte>)(q), 2), len(@unsafe.Slice((ж<byte>)(q), 3)));
 
-    name s = (name)(@string)worldˢ;
+    name s = (name)(@string)"world";
     var evalᴛ5 = str(s);
     fmt.Println(@unsafe.StringData((@string)s).Value, evalᴛ5.Value);
 
