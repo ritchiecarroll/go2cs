@@ -3141,6 +3141,39 @@ Tracked in [#112](https://github.com/ritchiecarroll/go2cs/issues/112).
      signatures: the shells of InterfaceShellEmitter.cs take one method per name, and without a shell an assertion would be false
      with no message, so they stay loud. Measured on linux/amd64 beside go run at 1.26.12. -->
 
+## <a id="a-method-named-by-a-csharp-keyword-below-a-pointer-embed-can-fail-to-build"></a>With go2cs 1.26.12.3 or earlier, a method named by a C# keyword and promoted through a pointer embed can fail to build
+
+**Symptom.** The build stops with `CS1929` in a generated file. A struct embeds a pointer, the struct behind that pointer embeds others
+by value, and an interface gets a method from two or more embeds down. The method has the name of a C# keyword, such as `lock`, `checked`
+or `base`, and a pointer receiver whose address it keeps:
+
+```go
+type gate struct{ self *gate }
+
+func (g *gate) lock() { g.self = g }
+
+type inner struct{ gate }
+type outer struct{ inner }
+type over struct{ *outer }
+
+type locker interface{ lock() }
+
+func main() {
+	var l locker = over{&outer{}}
+	l.lock()
+}
+```
+
+**Cause.** C# writes such a name with an `@`. go2cs-gen looked for the embed that Go selects under the name with the `@`, found none,
+and called the method on the value behind the pointer.
+
+**Workaround.** Give the method another name.
+**Fix.** Build the program with the packages after 1.26.12.3.
+<!-- 2026-12-29 (P5, J609), found by converting the behavioral tests again with C# keywords as names. Old: the same call is in go2cs-gen 1.26.12.2.
+     One embed down it fails as well where the embedded type has a name that C# has taken, such as bool. The cure is one name in go2cs-gen
+     (ImplementGenerator.cs, addDeepValueEmbedPaths), so a program converted before needs no new conversion. Row EmbedAtTwoDepths,
+     keywordmethods.go. -->
+
 ## <a id="an-embedded-interface-named-by-a-csharp-keyword-can-fail-to-build"></a>With go2cs 1.26.12.3 or earlier, a struct that embeds an interface named by a C# keyword can fail to build
 
 **Symptom.** The build stops with `CS0501` and `CS1520` in a generated file, where a struct embeds an interface that has the name of a C# keyword,

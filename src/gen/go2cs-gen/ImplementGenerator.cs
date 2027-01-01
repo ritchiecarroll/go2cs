@@ -1175,7 +1175,7 @@ public class ImplementGenerator : ISourceGenerator
                                 // not enter: `top struct{ *leaf; mid }` over `mid struct{ leaf }` promotes *leaf's method.
                                 string first = (path.Length == 0 ? embedName : firstEmbed(path)).TrimStart('@');
 
-                                if (GoSelectedEmbed(hopSymbol, boxMethod, currentAssembly) is (true, var selected) && selected != first)
+                                if (GoSelectedEmbed(hopSymbol, GetUnsanitizedIdentifier(boxMethod), currentAssembly) is (true, var selected) && selected != first)
                                     continue;
 
                                 levelNames.Add(boxMethod);
