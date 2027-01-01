@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using Δmath = math_package;
 using path = path_package;
 using runtime = runtime_package;
 using sort = sort_package;
@@ -122,6 +123,12 @@ internal partial interface main_w /*dyn*/ {
 
 internal static partial void main() {
     look("plain");
+    foreach (var (_, skip) in range(slice<nint>([-1, -2, unchecked((nint)(-4611686018427387904L)), Δmath.MaxInt32, unchecked((nint)(9223372036854775806L)), Δmath.MaxInt64]))) {
+        show("plain", skip, 3);
+        show("plain", skip, 2000);
+        var (pc, _, _, ok) = runtime.Caller(skip);
+        fmt.Println("Caller", skip, runtime.FuncForPC(pc).Name(), ok);
+    }
     down(2500, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
         look("2500 deep");
     });

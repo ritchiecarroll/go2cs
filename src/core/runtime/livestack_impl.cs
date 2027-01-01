@@ -56,14 +56,15 @@ partial class runtime_package
             m_frames = new StackFrame?[NumberOfFrames(helper) - first];
         }
 
-        // The top of the calling goroutine's stack, whose first frame is captureCallers' own, or null when this process takes the whole.
+        // The top of the calling goroutine's stack, whose first frame is captureCallers' own, or null when the whole is to be taken: in a
+        // process that always does, and for a walk that wants more than LargestBound, which would pay for both.
         // wanted: the frames the walk is to skip and to return.
         public static LiveStack? Top(nint wanted)
         {
-            if (!ReadsTheTop)
+            if (wanted > LargestBound || !ReadsTheTop)
                 return null;
 
-            int bound = (int)Math.Min(wanted, LargestBound) + Spare;
+            int bound = (int)wanted + Spare;
 
             return Capture(bound) is { } helper && FirstOf(helper) is >= 0 and int first ? new LiveStack(helper, first, bound) : null;
         }

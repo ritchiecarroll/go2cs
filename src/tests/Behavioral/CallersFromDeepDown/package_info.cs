@@ -51,7 +51,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwigoKUgqSCgpSCuIKCgpSCgoKmgpSCpoKmpqaCgoK4goKCpoKCgpSmgoKCkoKClLiCkoKUgpSCgoKUgt6AgPSCgoCSgJKAgLSCgJKCgMiCgoKCgJKClII=", "24-31:1;85-91:1;95-95:1;103-106:1;115-115:1;119-119:1;120-120:2;121-121:3;121-121:3.1;124-124:4;125-127:5;126-126:5.1;132-135:6;134-134:6.1", "", "", "", "93:40,102:43,103:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0kgoKUgqSCgpSCuIKCgpSCgoKmgpSCpoKmpqaCgoK4goKCpoKCgpSmgoKCkoKClLiCkoKUgpSCgoKUgt6AgPSCgoKCgoKUgJKAkoCAtIKAkoKAyIKCgoKAkoKUgg==", "25-32:1;86-92:1;96-96:1;104-107:1;116-116:1;126-126:1;127-127:2;128-128:3;128-128:3.1;131-131:4;132-134:5;133-133:5.1;139-142:6;141-141:6.1", "", "", "", "94:40,103:43,104:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -79,6 +79,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸmath() => builtin.initPackage(typeof(math_package));
     [GoInit] internal static void initᴛᴛimportꓸpath() => builtin.initPackage(typeof(path_package));
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     [GoInit] internal static void initᴛᴛimportꓸsort() => builtin.initPackage(typeof(sort_package));

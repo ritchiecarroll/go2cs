@@ -6,6 +6,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"path"
 	"runtime"
 	"sort"
@@ -116,6 +117,12 @@ func (w *walker) Walk() { down(w.depth, func() { look("a method through an inter
 
 func main() {
 	look("plain")
+	for _, skip := range []int{-1, -2, -1 << 62, math.MaxInt32, math.MaxInt64 - 1, math.MaxInt64} {
+		show("plain", skip, 3)
+		show("plain", skip, 2000)
+		pc, _, _, ok := runtime.Caller(skip)
+		fmt.Println("Caller", skip, runtime.FuncForPC(pc).Name(), ok)
+	}
 	down(2500, func() { look("2500 deep") })
 	sorting(func() { look("a literal called by sort") })
 	down(300, func() { sorting(func() { look("a literal called by sort, 300 deep") }) })

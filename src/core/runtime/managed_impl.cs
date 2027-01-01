@@ -5144,7 +5144,7 @@ partial class runtime_package
 
         // +1 drops captureCallers' own frame, so Go's skip==0 lands on THIS frame — which is
         // exactly what "0 identifies the frame for Callers itself" means.
-        return captureCallers(skip + 1, pc);
+        return captureCallers(framesToSkip(skip) + 1, pc);
     }
 
     // callers is the runtime-internal funnel every other traceback entry point goes through
@@ -5158,8 +5158,11 @@ partial class runtime_package
     internal static nint callers(nint skip, slice<uintptr> pcbuf)
     {
         // +2 drops captureCallers' frame and this one, so Go's skip==0 lands on the caller.
-        return captureCallers(skip + 2, pcbuf);
+        return captureCallers(framesToSkip(skip) + 2, pcbuf);
     }
+
+    // Go counts a negative skip as 0, and no stack is deeper than an int32, so the frames that are added to skip do not overflow it.
+    private static nint framesToSkip(nint skip) => Math.Clamp(skip, 0, int.MaxValue);
 
     // The walk itself. What counts as a frame is what Go's unwinder reports: functions the GO
     // SOURCE declares. Converted declarations count — free functions and [GoRecv] receivers on
