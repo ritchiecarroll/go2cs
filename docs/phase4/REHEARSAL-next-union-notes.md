@@ -477,3 +477,6 @@ J637 (COORD 08:0xZ: take hasInlineBarrier out, A/B first, over 2 % anywhere: sho
 
 ## 2027-01-01 09:35Z
 COORD's order for the union: J620 783b7ea02e when 53106011067, 53106007609 and the rerun of Windows shard 4 are green; then J632 (13296e713b plus C2's sentence, wait for the push); then J635 06c0576d6b and f0ad1ef0f2 after P3; later J387 f7e0089a45 (G, when its nine hosted runs are green), J638/J639 791605afba, J624 d9da19d80c (C2). NOT da3dc1cf10.
+
+## 2027-01-01 11:50Z
+J637 written: claude/c1-calls-through-a-value 06d94d81b6, reported; battery j637.sh (log j637.log). In the union LAST: take its code, row and docs, convert the rows anew (allrows.sh, winrows.sh), goldens from that, recite4.py BASE LOG for the docs. COORD's union list: J620 783b7ea02e, J632 13296e713b + sentence, J635 06c0576d6b, f0ad1ef0f2, C2 J638/J639 e8a63a356c, C2 J624 2dfc7344b4, G J387 f7e0089a45 + 30d0569e4c, C2 tools claude/c2-nugetgo-tools-next 893357ce60 after H's reading (keep 8286790499 9c424c12b6 1621b1e4e0 in history), P2, P5, H as before. NOT da3dc1cf10.
