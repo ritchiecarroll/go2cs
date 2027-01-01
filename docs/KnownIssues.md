@@ -77,8 +77,8 @@ return sort.Search(len(names), func(i int) bool { return names[i] > s })
 ```
 
 It builds where the string is also printed, passed to a function or used as the key of a map, and where it is made from a `[]rune`.
-A `defer` with such a func literal is hit too. `scc` does not build for this reason: `github.com/mark3labs/mcp-go`, which it uses, has
-this code.
+A `defer` with such a func literal is hit too. `scc` does not build because of
+such code in `github.com/mark3labs/mcp-go`.
 
 **Workaround.** Write `s := "" + string(key)`.
 
