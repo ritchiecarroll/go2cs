@@ -1036,6 +1036,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDefinedStructConversionCopy() => CheckTarget("DefinedStructConversionCopy");
 
     [TestMethod]
+    public void CheckDefinedStructSyscall() => CheckTarget("DefinedStructSyscall");
+
+    [TestMethod]
     public void CheckDefinedTypeChain() => CheckTarget("DefinedTypeChain");
 
     [TestMethod]

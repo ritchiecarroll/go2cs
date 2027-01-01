@@ -485,6 +485,9 @@ namespace go;
         if (depth > MaxDepth || KindOf(type) != GoReflect.Struct || !TryGoSizeOf(type, null, out nuint size) || GoFieldOffsets(type) is not { } offsets)
             return Unsupported;
 
+        if (DefinedStructField(type) is { } valueField)
+            return classify(valueField.FieldType, depth + 1, nilPointersAsZero, nestedArrays, cgoWords);
+
         GoFieldInfo[] fields = GoFields(type);
 
         // A LAST field of size zero (x/sys's `[0]uint8` flexible-array tails, InotifyEvent's Name) takes a
@@ -500,8 +503,8 @@ namespace go;
 
         foreach (GoFieldInfo field in fields)
         {
-            // Only a plain field is read and written through its one FieldInfo; an embed's box hop or
-            // a defined-type wrapper's descent is a path this class does not follow.
+            // Only a plain field is read and written through its one FieldInfo; an embed's box hop is a path this
+            // class does not follow.
             if (field.Path.Length != 1 || field.BoxHop[0])
                 return Unsupported;
 
@@ -629,6 +632,12 @@ namespace go;
 
     private static void encode(object structValue, Type type, byte* destination)
     {
+        if (DefinedStructField(type) is { } valueField)
+        {
+            encode(valueField.GetValue(structValue)!, valueField.FieldType, destination);
+            return;
+        }
+
         GoFieldInfo[] fields = GoFields(type);
         nint[] offsets = GoFieldOffsets(type)!;
 
@@ -787,6 +796,14 @@ namespace go;
     // so the result shares no storage with the value it started from.
     private static void decode(object structValue, Type type, byte* source, bool fresh = false, bool cgoWords = false)
     {
+        if (DefinedStructField(type) is { } valueField)
+        {
+            object defined = valueField.GetValue(structValue)!;
+            decode(defined, valueField.FieldType, source, fresh, cgoWords);
+            valueField.SetValue(structValue, defined);
+            return;
+        }
+
         GoFieldInfo[] fields = GoFields(type);
         nint[] offsets = GoFieldOffsets(type)!;
 

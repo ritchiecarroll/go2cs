@@ -232,7 +232,13 @@ public static unsafe partial class NativeStructMarshal
             // A struct whose arrays are held inline ([GoInlineLayout], docs/phase4/DESIGN-array-value-storage.md 7.7) and whose
             // CLR layout the gate proves IS its Go layout at every level is its own image: one copy of all its bytes, padding
             // included, as Go's copy is. A struct that fails the gate keeps the per-field plan below, or its refusal.
-            if (type.IsDefined(typeof(global::go.golib.GoInlineLayoutAttribute), false) && InlineLayoutMismatch(type) is null)
+            // A type defined over such a struct holds that struct and nothing else, so the struct decides.
+            Type held = type;
+
+            while (DefinedStructField(held) is { } valueField)
+                held = valueField.FieldType;
+
+            if (held.IsDefined(typeof(global::go.golib.GoInlineLayoutAttribute), false) && InlineLayoutMismatch(held) is null)
             {
                 m_segments = [new ImagePlan.Segment(0, 0, Size, null, 0)];
                 return;
@@ -307,6 +313,9 @@ public static unsafe partial class NativeStructMarshal
         internal static bool plan(Type type, FieldInfo[] path, nint goBase, System.Collections.Generic.List<Segment> segments,
             System.Collections.Generic.List<FieldInfo[]> paths, out string? why)
         {
+            if (DefinedStructField(type) is { } valueField)
+                return plan(valueField.FieldType, [.. path, valueField], goBase, segments, paths, out why);
+
             GoFieldInfo[] fields = GoFields(type);
             nint[]? offsets = GoFieldOffsets(type);
             why = null;

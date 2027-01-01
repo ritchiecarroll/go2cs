@@ -5918,6 +5918,38 @@ own for an unnamed struct. It does not look whether they have.
 <!-- 2026-12-28 (P5, J562), found by random programs of types with no name in two packages. go1.26.12, linux/amd64. The cure is
      ready for the release after 1.26.12.3; two packages that each write the unnamed struct stay refused. -->
 
+## <a id="a-system-call-with-a-type-defined-over-a-struct-with-an-array-gives-bad-address"></a>With go2cs 1.26.12.3 or earlier, a system call given a type defined over a struct with an array gives `bad address`
+
+**Symptom.** A system call answers `bad address` (`EFAULT`) and the struct stays as it was, where Go fills it:
+
+```go
+type termios syscall.Termios
+
+var t termios
+syscall.Syscall(syscall.SYS_IOCTL, fd, syscall.TCGETS, uintptr(unsafe.Pointer(&t)))
+```
+
+It takes a type of the program defined over a struct type, where that struct holds an array, such as `syscall.Termios` and `syscall.Utsname`, or a
+pointer, such as `syscall.Iovec` and `syscall.Msghdr`. `nsf/termbox-go` does this on Linux, so a program on it, such as `jid`, cannot set up the
+terminal. A variable of the type `syscall.Termios` itself is right, and so is a struct with the same fields written out.
+
+On Windows and macOS such a struct is not copied for the call either.
+
+`copy` into or out of the bytes of such a struct, `(*[60]byte)(unsafe.Pointer(&t))[:]`, ends with a panic that says `field Iflag is reached
+through an embed`.
+
+A pointer of such a type to memory that Go's collector does not own, `(*termios)(unsafe.Pointer(&mem[0]))` with `mem` from `syscall.Mmap`, ends the
+program with `AccessViolationException` at the first use of an array through it.
+
+**Cause.** An array in a struct is an object of its own in go2cs, so a system call is given a copy of the struct laid out as in Go. The step that
+makes the copy did not know a type defined over another struct.
+
+**Workaround.** Convert the pointer to the struct that the type is defined over: `unsafe.Pointer((*syscall.Termios)(&t))`.
+<!-- 2027-01-01 (J676), found by C5 with jid, go1.26.12, linux/amd64; the published 1.26.12.2 and 1.26.12.3 fail. Measured by P6 with the published
+     1.26.12.3: uname, sysinfo, fstat, TCGETS, TCSETS, bind, getsockname, readv, sendmsg and recvmsg fail; gettimeofday, getrusage, epoll_wait and
+     clock_gettime, whose structs hold no array and no pointer, are right. Windows and macOS by the same copying step (the unit tests
+     NativeStructMarshalTests), not by a run there. The cure is ready for the release after 1.26.12.3. Row DefinedStructSyscall. -->
+
 ## <a id="the-empty-struct-and-another-packages-empty-type-do-not-convert"></a>With go2cs 1.26.12.3 or earlier, `struct{}{}` does not convert to another package's `type E struct{}`
 
 **Symptom.** The build stops with `CS0029`, `CS1503` or `CS0030`, "cannot convert", where a program gives `struct{}{}`, or another value of the

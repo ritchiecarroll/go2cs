@@ -511,6 +511,9 @@ public static partial class GoReflect
         if (depth > MaxLayoutDepth || KindOf(t) != Struct || !t.IsValueType)
             return null;
 
+        if (DefinedStructField(t) is { } valueField)
+            return clrLayoutMismatch(valueField.FieldType, depth + 1);
+
         // A struct held with inline arrays measures its own managed layout, so it is PROVEN either way: the gate of
         // InlineLayoutMismatch, which also compares size and alignment and fails where Go's offsets are unknown.
         if (typeof(IGoManagedLayout).IsAssignableFrom(t))
@@ -672,6 +675,9 @@ public static partial class GoReflect
 
         if (depth > MaxLayoutDepth)
             return new StructLayout([], 0, 8, false);
+
+        if (DefinedStructField(t) is { } valueField)
+            return structLayoutOf(valueField.FieldType, depth + 1);
 
         GoFieldInfo[] fields = GoFields(t);
         nint[] offsets = new nint[fields.Length];

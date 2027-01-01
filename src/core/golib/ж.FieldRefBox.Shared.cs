@@ -44,7 +44,7 @@ internal static class FieldRefBox
             GoReflect.GoFieldInfo[] fields = GoReflect.GoFields(key.Item1);
             int index = IndexOfAccessorField(fields, fields.Length, key.Item2);
 
-            return index >= 0 && fields[index].Path.Length == 1 && fields[index].ArrayDims is { Length: > 0 } dims ? dims : null;
+            return index >= 0 && fields[index].ArrayDims is { Length: > 0 } dims ? dims : null;
         });
     }
 

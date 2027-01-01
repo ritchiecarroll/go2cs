@@ -162,6 +162,43 @@ public unsafe class NativeStructMarshalTests
         public InotifyLike() => Name = new array<byte>(0);
     }
 
+    // Types defined over those structs, as go2cs-gen writes `type T syscall.Termios`: the struct in one field (J676).
+    [GoType("Termios")] public struct DefinedTermios
+    {
+        private Termios m_value;
+
+        public DefinedTermios() => m_value = new Termios();
+
+        [System.Diagnostics.CodeAnalysis.UnscopedRef] public ref uint Lflag => ref m_value.Lflag;
+        [System.Diagnostics.CodeAnalysis.UnscopedRef] public ref array<byte> Cc => ref m_value.Cc;
+        [System.Diagnostics.CodeAnalysis.UnscopedRef] public ref uint Ispeed => ref m_value.Ispeed;
+    }
+
+    [GoType("DefinedTermios")] public struct DefinedTwice
+    {
+        private DefinedTermios m_value;
+
+        public DefinedTwice() => m_value = new DefinedTermios();
+
+        [System.Diagnostics.CodeAnalysis.UnscopedRef] public ref array<byte> Cc => ref m_value.Cc;
+    }
+
+    [GoType("Msghdr")] public struct DefinedMsghdr
+    {
+        private Msghdr m_value;
+
+        [System.Diagnostics.CodeAnalysis.UnscopedRef] public ref ж<byte> Name => ref m_value.Name;
+        [System.Diagnostics.CodeAnalysis.UnscopedRef] public ref uint Namelen => ref m_value.Namelen;
+    }
+
+    public struct HoldsDefined
+    {
+        public uint Head;
+        public DefinedTwice Settings;
+
+        public HoldsDefined() => Settings = new DefinedTwice();
+    }
+
     private const uint InotifyLikeGoSizeof = 20;
 
     private static readonly uintptr Zero = new(0);
@@ -739,5 +776,80 @@ public unsafe class NativeStructMarshalTests
         });
 
         Assert.AreEqual(5u, box.Value.Iflag);
+    }
+
+    [TestMethod]
+    public void ATypeDefinedOverAStructCrossesAsThatStruct()
+    {
+        ref DefinedTermios termios = ref heap(new DefinedTermios(), out ж<DefinedTermios> box);
+        termios.Cc[5] = 7;
+        termios.Ispeed = 0xCAFE;
+
+        Assert.AreEqual(NativeStructMarshal.MarshalledSizeOf(typeof(Termios)), NativeStructMarshal.MarshalledSizeOf(typeof(DefinedTermios)));
+
+        NativeStructMarshal.Call(new uintptr(16), new uintptr(1), new uintptr(0x5401), box, Zero, Zero, Zero, (num, a1, a2, a3, a4, a5, a6) =>
+        {
+            Assert.IsFalse(ManagedPointerTokens.IsTaggedToken((nuint)a3), "the kernel receives an address");
+            byte* p = (byte*)(nuint)a3;
+            Assert.AreEqual((byte)7, p[17 + 5], "Cc[5] at 22");
+            Assert.AreEqual(0xCAFEu, *(uint*)(p + 36), "Ispeed at 36");
+            *(uint*)(p + 12) = 0x8A3B;
+            p[17] = 3;
+            return (Zero, Zero, Zero);
+        });
+
+        Assert.AreEqual(0x8A3Bu, box.Value.Lflag);
+        Assert.AreEqual((byte)3, box.Value.Cc[0]);
+        Assert.AreEqual((byte)7, box.Value.Cc[5]);
+    }
+
+    [TestMethod]
+    public void AFieldOfADefinedTypeLiesAtGoOffsets()
+    {
+        ref HoldsDefined holder = ref heap(new HoldsDefined(), out ж<HoldsDefined> box);
+        holder.Head = 1;
+        holder.Settings.Cc[2] = 4;
+
+        NativeStructMarshal.Call(new uintptr(1), box, Zero, Zero, Zero, Zero, Zero, (num, a1, a2, a3, a4, a5, a6) =>
+        {
+            byte* p = (byte*)(nuint)a1;
+            Assert.AreEqual(1u, *(uint*)p);
+            Assert.AreEqual((byte)4, p[4 + 17 + 2]);
+            p[4 + 17 + 18] = 9;
+            return (Zero, Zero, Zero);
+        });
+
+        Assert.AreEqual((byte)9, box.Value.Settings.Cc[18]);
+        Assert.AreEqual(1u, box.Value.Head);
+    }
+
+    [TestMethod]
+    public void ADefinedMessageHeaderCrossesWithWhatItsPointersName()
+    {
+        slice<byte> name = new slice<byte>(16);
+        ref DefinedMsghdr h = ref heap(new DefinedMsghdr(), out ж<DefinedMsghdr> box);
+        h.Name = new ElemRefBox<byte>(name, 0);
+        h.Namelen = 16;
+
+        NativeStructMarshal.Call(new uintptr(47), new uintptr(5), box, Zero, Zero, Zero, Zero, (num, a1, a2, a3, a4, a5, a6) =>
+        {
+            byte* m = (byte*)(nuint)a2;
+            Assert.AreEqual(16u, *(uint*)(m + 8), "Namelen at 8");
+            **(byte**)m = 2;
+            *(uint*)(m + 8) = 7;
+            return (Zero, Zero, Zero);
+        });
+
+        Assert.AreEqual((byte)2, name[0]);
+        Assert.AreEqual(7u, box.Value.Namelen);
+    }
+
+    [TestMethod]
+    public void MemoryIsNotReadAsADefinedTypeWhoseStructHoldsReferences()
+    {
+        // (*termios)(unsafe.Pointer(p)) over bytes: the array is bytes there and a reference in the CLR value, so a read decodes.
+        Assert.IsNotNull(GoReflect.ClrLayoutMismatch(typeof(Termios)));
+        Assert.AreEqual(GoReflect.ClrLayoutMismatch(typeof(Termios)), GoReflect.ClrLayoutMismatch(typeof(DefinedTermios)));
+        Assert.AreEqual(GoReflect.ClrLayoutMismatch(typeof(Termios)), GoReflect.ClrLayoutMismatch(typeof(DefinedTwice)));
     }
 }
