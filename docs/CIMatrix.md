@@ -328,7 +328,7 @@ gh workflow run os-matrix.yml -f stage=nugetgo-behavior \
 
 A driver's own Go tests need its server, and none is installed on the machines that pack the other modules. This stage
 starts the server on the hosted ubuntu runner and then runs `src/tools/nugetgo/Invoke-NugetgoRepack.ps1` for one row of
-`nugetgo-modules.psd1`: the module's tests with Go and as C#, and both packs at revision 0. It runs on linux x64 only.
+`nugetgo-modules.psd1`: the module's tests with Go and as C#, and both packs at the next revision of that version. It runs on linux x64 only.
 `.github/nugetgo-servers.sh` sets each server up as the module's own CI does:
 - `github.com/lib/pq`: PostgreSQL 18 from the module's `compose.yaml`, with its roles, `pg_hba.conf` and TLS files;
 - `github.com/go-sql-driver/mysql`: the runner image's own MySQL, with that module's settings, user and database.

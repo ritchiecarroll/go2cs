@@ -182,6 +182,56 @@ func TestParseAcceptsCommentsAndBlankLines(t *testing.T) {
 	}
 }
 
+// The pack's own words, in both of its scripts, are what the converter reads: a -Cgo pack's note begins with "a6: ", and Generate
+// writes a note as a comment line.
+func TestAPackMadeWithCgoIsReadFromItsNote(t *testing.T) {
+	if PackedWithCgo([]byte(Magic + "\n# Cgo: a word on the platforms\nmodule a6: x\n")) {
+		t.Error("a description without the note reads as a -Cgo pack")
+	}
+
+	if !PackedWithCgo([]byte(Magic + "\n" + comment + "\n# a6: the go.lib this package was packed against\nmodule example.com/m\n")) {
+		t.Error("a -Cgo pack's description is not read as one")
+	}
+
+	script, err := os.ReadFile(filepath.Join("..", "..", "..", "tools", "nugetgo", "NugetgoCgo.psm1"))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(string(script), "\n    \""+strings.TrimPrefix(cgoPackPrefix, "# ")) {
+		t.Errorf("NugetgoCgo.psm1 writes no note that begins with %q", strings.TrimPrefix(cgoPackPrefix, "# "))
+	}
+}
+
+// The build tags a pack was converted with are a note too, in the pack script's own words.
+func TestAPacksBuildTagsAreReadFromItsNote(t *testing.T) {
+	for _, c := range []struct {
+		text  string
+		tags  string
+		named bool
+	}{
+		{Magic + "\n" + comment + "\nmodule example.com/m\n", "", false},
+		{Magic + "\n" + comment + "\n# tags: safe,purego,noasm\nmodule example.com/m\n", "safe purego noasm", true},
+		{Magic + "\r\n# tags: safe\r\nmodule example.com/m\r\n", "safe", true},
+		{Magic + "\n# tags: none\nmodule example.com/m\n", "", true},
+	} {
+		if tags, named := PackedTags([]byte(c.text)); strings.Join(tags, " ") != c.tags || named != c.named {
+			t.Errorf("%q: read %q, %t; want %q, %t", c.text, tags, named, c.tags, c.named)
+		}
+	}
+
+	script, err := os.ReadFile(filepath.Join("..", "..", "..", "tools", "nugetgo", "NugetgoFlavors.psm1"))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(string(script), "\n    \""+strings.TrimPrefix(packTagsPrefix, "# ")) {
+		t.Errorf("NugetgoFlavors.psm1 writes no note that begins with %q", strings.TrimPrefix(packTagsPrefix, "# "))
+	}
+}
+
 // A malformed self-description makes the consumer fall back to local conversion (COORD ruling 2026-10-02),
 // and the warning must say WHAT is malformed -- so every refusal names its line and its fault.
 func TestParseNamesWhatIsMalformed(t *testing.T) {

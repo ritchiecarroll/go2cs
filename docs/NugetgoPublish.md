@@ -163,7 +163,7 @@ RID's flavor, with every flavor's `go.*` dependencies. The pack prints which it 
 the pack builds a converter from its own tree. That matches `G` only when `G` was built from the same directory with
 the same toolchain.
 
-**Cgo** (COORD's ruling (a), 2026-11-21; *not yet publishable*). A module with a cgo package packs with
+**Cgo** (COORD's ruling (a), 2026-11-21). A module with a cgo package packs with
 `-Cgo -Zig <zig>`, where `<zig>` is the pinned zig of `.github/cgo-toolchain.ps1` (0.17.0), and `PR` converted with
 `-recurse=nuget -cgo`. Each flavor converts with `-cgo`, and its `CC` is that zig with the flavor's target
 (`x86_64-windows-gnu`, `x86_64-linux-gnu`, `x86_64-macos`, `aarch64-linux-gnu`, `aarch64-macos`). A cgo package's C binding is per
@@ -189,10 +189,24 @@ target, so the package is always RID-specific, and differs from the layout above
 
 The read-back also checks R7: each RID's assembly has exactly the public surface of `lib/`'s reference assembly
 (ApiCompat, strict mode). **A `-Cgo` pack is pushed only when the `go.lib` it was packed against carries the run-time
-target check**, which its `go2cs/source-metadata.txt` records (`a6:`). Before it pushes anything, `src/_nugetpush.ps1`
+target check**, which its `go2cs/source-metadata.txt` records (`a6:`). The published `go.lib` 1.26.12.2 carries it. Before it pushes anything, `src/_nugetpush.ps1`
 refuses a `-Cgo` package without that record: one whose `build/<id>.targets` carries `NUGETGOCGO001`, or whose `lib/`
 holds a reference assembly beside `runtimes/`. `-Cgo` runs under
 PowerShell 7 only.
+
+**What a program converts against a `-Cgo` package with.** The same record tells the converter that the package was converted with cgo
+on. A program converted with `-cgo` is served by it. In a run without `-cgo`, Go sees the module's other files, if it has any: a program that
+names the package is refused with `GO2CS2001`, by the file that names it, and one that imports it for its registration alone, `_ "..."`, is
+served. A package of a substituted module that names such a package counts as one itself, and so on up, because it was compiled over the
+cgo files. A package made without `-Cgo` is refused under `-cgo` when its module has other files for cgo.
+
+**The build tags.** `go2cs/source-metadata.txt` also records the tags the module was converted with (`tags: safe,purego,noasm`), read from what the
+five conversions said. A program converted with other `-tags` takes the package only where Go builds the module's packages from the same files
+under both. Where a file differs, as with `-tags sqlite_fts5` for go-sqlite3, whose tags choose what its SQLite can do, the run converts the module
+from its source and says so in a warning. A package without the record is from before it, and has the default tags.
+<!-- 2026-12-28 (C2): go2cs up to 1.26.12.2 refuses every published package with such files under -cgo, a -Cgo one too, so go-sqlite3's
+     package waits for the release after it (docs/PLAN-nugetgo-sqlite.md; COORD's ruling of 2026-12-28). GoCgoRunTimeTargetCheck was read in
+     buildTransitive/go.lib.targets of go.lib 1.26.12.2 from nuget.org. -->
 
 **A local closure** (`-LocalClosure <folder>`; COORD's ruling (1) for the cgo item's hosted proof, 2026-11-22). Before a
 published `go.lib` declares A6, a `-Cgo` pack can be made only against `go.*` packages built from the tree. The folder
@@ -241,7 +255,8 @@ For a new module, write the parts; look for the module's own differences before 
    one the page shows. The record, `kit/example-run.txt`, holds for this program, this output, this version of the module and this
    go2cs release.
 3. The release pack takes that record.
-4. `New-NugetgoConversionRepository.ps1` writes `kit/conversion`: the conversion commit of section 4, step 5, with its README.md.
+4. `New-NugetgoConversionRepository.ps1` writes `kit/conversion`: the conversion commit of section 4, step 5, with its README.md. It joins
+   the release pack's conversions for the five targets (`-Flavors`), so that the repository has every system's C#.
 
 To try a page's example by hand, with a published package or the converted source:
 
@@ -466,7 +481,19 @@ COORD rules sections 1-3 green before this step. The owner works this step from 
    package that references more (cobra/doc: go-md2man, blackfriday, yaml.v3) does not build from the repository, and the
    README says so.
 
-   Before pushing, run `src/tools/nugetgo/Assert-NugetgoConversionRepository.ps1 <ID>.<PV>.nupkg <folder>`, which refuses a
+   **A module whose C# differs by system (owner's find, 2026-12-29; COORD's J614).** Until then the repository held `PR`'s one target,
+   and mousetrap-cs had no `trap_windows.cs`: a build of it on Windows compiled the wrong file with no message, while the package was
+   right. The repository now holds the C# of all five targets, in the layout of the converted standard library: a file that is the same
+   everywhere at its place, any other in `windows/`, `linux/` or `darwin/` beside it, or, where the processors differ too, in
+   `linux-arm64/` and so on. The project names its files one by one in the order of their names, because that is the order in which
+   Go runs a package's `init` functions and C# its module initializers. The root `Directory.Build.props` takes the machine's own system
+   unless `-p:GoTargetOS=` and `-p:GoTargetArch=` name another. What differs is read from the C#, not from Go's file lists:
+   `runtime.GOOS` and `runtime.GOARCH` are constants, so go-sql-driver/mysql's one `const.go` is a different `const.cs` for each target. Five of
+   the 25 modules differ (mousetrap, cobra, lib/pq, mysql, and gojq's `cli`); the others' repositories are as before.
+
+   Before pushing, run `src/tools/nugetgo/Assert-NugetgoRepositorySource.ps1 <ID>.<PV>.nupkg <folder> -Build`. It refuses a folder that
+   lacks the C# of a Go file for one of the targets, or whose projects do not build the package's assemblies for each of them.
+   And run `src/tools/nugetgo/Assert-NugetgoConversionRepository.ps1 <ID>.<PV>.nupkg <folder>`, which refuses a
    folder without a license or NOTICE file of the package, and build a fresh copy with
    `dotnet build -c Release -p:GoStdLibVersion=R`. For hashset (2026-10-09)
    the dll it built carried the same version and copyright attributes as the packed one, which is what lets a rebuild

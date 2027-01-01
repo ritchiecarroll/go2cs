@@ -9,7 +9,9 @@
     from the packed proof pages and the caller; the checksum from the Go module proxy; the example's run from its record.
     A module whose projects reference other conversions keeps the converter's own layout, src/ and pkg/, with those beside it; a
     module with no Directory.Build.targets of its own lies flat; every other lies one directory below the root build files.
-    Assert-NugetgoConversionRepository.ps1 reads the finished folder. Exit code 0 when it accepts it.
+    A module whose C# differs by system gets the files of every system the package has, joined from the pack's own conversions
+    (-Flavors; NugetgoLayout.psm1). Assert-NugetgoRepositorySource.ps1 and Assert-NugetgoConversionRepository.ps1 read the finished
+    folder. Exit code 0 when both accept it.
 
 .PARAMETER Module
     A key of nugetgo-modules.psd1, <module path>@v<version>.
@@ -17,6 +19,9 @@
     The release <ID>.nupkg.
 .PARAMETER RecurseRoot
     The converted tree the package was packed from (PR).
+.PARAMETER Flavors
+    The pack's conversions of the module for each target: <the pack's -Scratch>/flavors. Without it the folder holds the one target
+    of -RecurseRoot, which is refused for a package that differs by system.
 .PARAMETER Folder
     The folder to write. It must not exist.
 .PARAMETER Commit
@@ -30,6 +35,7 @@ param(
     [Parameter(Mandatory)][string]$Module,
     [Parameter(Mandatory)][string]$Package,
     [Parameter(Mandatory)][string]$RecurseRoot,
+    [string]$Flavors,
     [Parameter(Mandatory)][string]$Folder,
     [Parameter(Mandatory)][string]$Commit,
     [Parameter(Mandatory)][string]$SdkVersion,
@@ -41,7 +47,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-foreach ($name in 'NugetgoReadme', 'NugetgoPages') { Import-Module (Join-Path $PSScriptRoot "$name.psm1") -Force }
+foreach ($name in 'NugetgoReadme', 'NugetgoPages', 'NugetgoFlavors', 'NugetgoLayout') { Import-Module (Join-Path $PSScriptRoot "$name.psm1") -Force }
 function Refuse([string]$why) { throw "REFUSED: $why" }
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 
@@ -82,6 +88,16 @@ $rids = @($names | Where-Object { $_ -match '^runtimes/[^/]+/.*\.dll$' } | ForEa
 $dependencies = @{}
 foreach ($node in $metadata.SelectNodes("//*[local-name()='dependency']")) { if ($node.id.StartsWith('nugetgo.')) { $dependencies[$node.id] = $node.version } }
 
+if ($rids.Count -and -not $Flavors) { Refuse "$id differs by system, and -Flavors is not given: a folder with one system's C# is the wrong source on the others" }
+$roots = [ordered]@{}
+if ($Flavors) {
+    foreach ($flavor in Get-NugetgoFlavors) {
+        $roots[$flavor] = Join-Path $Flavors (Get-NugetgoFlavorFolder $flavor)
+        if (-not (Test-Path -LiteralPath (Join-Path $roots[$flavor] "src/$modPath") -PathType Container)) { Refuse "$Flavors has no conversion of $modPath for $flavor" }
+        $roots[$flavor] = (Resolve-Path -LiteralPath $roots[$flavor]).Path
+    }
+}
+
 # ---- the files -----------------------------------------------------------------------------------------------------------
 $skip = @('bin', 'obj', '.artifacts', 'Generated')
 function Get-Tree([string]$Root) {
@@ -108,25 +124,50 @@ foreach ($name in 'Directory.Build.props', 'Directory.Build.targets') {
 }
 & $put '.gitignore' $null $utf8.GetBytes(".artifacts/`nbin/`nobj/`n")
 & $put '.gitattributes' $null $utf8.GetBytes("# The C# is CRLF as go2cs writes it, and VALIDATION.md and its proof pages are the packed bytes: no conversion.`n* -text`n")
-foreach ($file in $moduleFiles) { & $put (& $place (& $relative $moduleRoot $file)) $file }
+$bySystem = $false
+if ($Flavors) {
+    $folders = [ordered]@{}; foreach ($flavor in $roots.Keys) { $folders[$flavor] = Join-Path $roots[$flavor] "src/$modPath" }
+    $joined = Join-NugetgoFlavorTrees -Folders $folders
+    $bySystem = $joined.Folders.Count -gt 0
+    foreach ($path in $joined.Files.Keys) { & $put (& $place $path) $null $joined.Files[$path] }
+    # What the pack wrote beside the module, which no conversion has.
+    foreach ($file in $moduleFiles) { $path = & $relative $moduleRoot $file; if ($path -notmatch '\.(cs|csproj|slnx)$' -and -not $joined.Files.Contains($path)) { & $put (& $place $path) $file } }
+}
+else { foreach ($file in $moduleFiles) { & $put (& $place (& $relative $moduleRoot $file)) $file } }
 & $put (& $place 'nuget/README.md') $null $packed['README.md']
 foreach ($name in @($licenseName) + $notices + $proofPages) { & $put $name $null $packed[$name] }
 
 # The other conversions a packed project references, at the paths the conversion gave them, so that the repository builds as it is.
 $beside = [ordered]@{}
-$todo = [System.Collections.Generic.Queue[string]]::new([string[]]$projects); $seen = @{}
-while ($todo.Count) {
-    $project = [System.IO.Path]::GetFullPath($todo.Dequeue())
-    if ($seen[$project] -or -not (Test-Path -LiteralPath $project)) { continue }
-    $seen[$project] = $true
-    foreach ($match in [regex]::Matches([System.IO.File]::ReadAllText($project), '<ProjectReference Include="([^"$]+)"')) { $todo.Enqueue((Join-Path (Split-Path $project) $match.Groups[1].Value.Replace('\', '/'))) }
-    $at = & $relative $RecurseRoot (Split-Path $project)
-    if (-not $at.StartsWith('pkg/')) { continue }
-    $as = 'nugetgo.' + $at.Substring(4).Replace('/', '.')
-    $owner = @($dependencies.Keys | Where-Object { $as -eq $_ -or $as.StartsWith("$_.", [StringComparison]::OrdinalIgnoreCase) } | Sort-Object Length -Descending)
-    if (-not $owner.Count) { Refuse "a packed project references $at, which is no dependency of $id" }
-    $beside[$at] = $owner[0]
-    foreach ($file in Get-ChildItem -LiteralPath (Split-Path $project) -File -Force) { & $put "$at/$($file.Name)" $file.FullName }
+foreach ($root in $(if ($Flavors) { @($roots.Values) } else { $RecurseRoot })) {
+    $own = Join-Path $root "src/$modPath"
+    $todo = [System.Collections.Generic.Queue[string]]::new([string[]]@($projects | ForEach-Object { Join-Path $own (& $relative $moduleRoot $_) })); $seen = @{}
+    while ($todo.Count) {
+        $project = [System.IO.Path]::GetFullPath($todo.Dequeue())
+        if ($seen[$project] -or -not (Test-Path -LiteralPath $project)) { continue }
+        $seen[$project] = $true
+        foreach ($match in [regex]::Matches([System.IO.File]::ReadAllText($project), '<ProjectReference Include="([^"$]+)"')) { $todo.Enqueue((Join-Path (Split-Path $project) $match.Groups[1].Value.Replace('\', '/'))) }
+        $at = & $relative $root (Split-Path $project)
+        if (-not $at.StartsWith('pkg/') -or $beside.Contains($at)) { continue }
+        $as = 'nugetgo.' + $at.Substring(4).Replace('/', '.')
+        $owner = @($dependencies.Keys | Where-Object { $as -eq $_ -or $as.StartsWith("$_.", [StringComparison]::OrdinalIgnoreCase) } | Sort-Object Length -Descending)
+        if (-not $owner.Count) { Refuse "a packed project references $at, which is no dependency of $id" }
+        $beside[$at] = $owner[0]
+    }
+}
+foreach ($at in @($beside.Keys)) {
+    if ($Flavors) {
+        $folders = [ordered]@{}; foreach ($flavor in $roots.Keys) { $there = Join-Path $roots[$flavor] $at; if (Test-Path -LiteralPath $there) { $folders[$flavor] = $there } }
+        $joined = Join-NugetgoFlavorTrees -Folders $folders -OnePackage
+        if ($joined.Folders.Count) { $bySystem = $true }
+        foreach ($path in $joined.Files.Keys) { & $put "$at/$path" $null $joined.Files[$path] }
+    }
+    else { foreach ($file in Get-ChildItem -LiteralPath (Join-Path $RecurseRoot $at) -File -Force) { & $put "$at/$($file.Name)" $file.FullName } }
+}
+if ($bySystem) {
+    $props, $targets = 'Directory.Build.props', 'Directory.Build.targets' | ForEach-Object { Join-Path $Folder $_ }
+    & $put 'Directory.Build.props' $null $utf8.GetBytes((Set-NugetgoTargetProps ([System.IO.File]::ReadAllText($props))))
+    & $put 'Directory.Build.targets' $null $utf8.GetBytes((Set-NugetgoTargetTargets ([System.IO.File]::ReadAllText($targets))))
 }
 
 # ---- the page ------------------------------------------------------------------------------------------------------------
@@ -156,6 +197,7 @@ $code = { param($text) '`' + $text + '`' }
 $table = [System.Collections.Generic.List[string]]::new()
 $table.AddRange([string[]]@('| Path | What it is |', '|:--|:--|'))
 $table.Add("| $(if ($base) { & $code "$base/" } else { '`*.cs`, `*.csproj` and the folders beside them' }) | C# generated by go2cs from the Go source, with one project for each Go package. Do not edit it: change the Go module and convert again. |")
+if ($bySystem) { $table.Add('| `windows/`, `linux/`, `darwin/` in a package''s folder | the C# files that differ by system. A name such as `linux-arm64/` has the files of one processor. The project compiles the common files and those of the system it is built for |') }
 if ($nested) { $table.Add("| $(& $code (& $place 'Directory.Build.targets')) | written by the nugetgo pack: the assembly's copyright names the upstream holder |") }
 $table.Add("| $(& $code (& $place 'nuget/README.md')) | the package's page on nuget.org, as packed |")
 $table.Add('| `Directory.Build.props`, `Directory.Build.targets` | the build settings go2cs generated; `GoStdLibVersion` is set here |')
@@ -169,9 +211,11 @@ elseif ($nested) { $here += "`n`n" + (Format-NugetgoPageText "The module sits on
 
 $shown = @(if ((Split-Path $projects[0]) -ceq $moduleRoot -or $projects.Count -gt 4) { $projects[0] } else { $projects })
 $build = '```' + "`n" + $(if ($base) { "cd $base`n" }) + (@($shown | ForEach-Object { "dotnet build $(& $relative $moduleRoot $_) -c Release -p:GoStdLibVersion=$release" }) -join "`n") + "`n" + '```' + "`n`n" +
-    (Format-NugetgoPageText "This needs the .NET 10 SDK alone. The restore takes the ``go.*`` packages from nuget.org. ``-p:GoStdLibVersion=$release`` pins the go2cs standard-library release the package was built against; without it the build takes the newest ``$(($release -split '\.')[0..1] -join '.').*``.")
+    (Format-NugetgoPageText "This needs the .NET 10 SDK alone. The restore takes the ``go.*`` packages from nuget.org. ``-p:GoStdLibVersion=$release`` pins the go2cs standard-library release the package was built against; without it the build takes the newest ``$(($release -split '\.')[0..1] -join '.').*``.") +
+    $(if ($bySystem) { "`n`n" + (Format-NugetgoPageText 'The build takes the files of the system it runs on. For another system, add for example `-p:GoTargetOS=linux -p:GoTargetArch=arm64`. The systems are `windows`, `linux` and `darwin`, which is macOS; the processors are `amd64` and `arm64`, and `windows` has `amd64` alone.') })
 
-$made = "Converted with ``go2cs -recurse=nuget -platforms linux/amd64`` at go2cs commit ``$($Commit.Substring(0, 10))``, against the ``go.*`` packages of release $release. Built and packed with the .NET SDK $SdkVersion."
+$how = if ($bySystem) { "$(& $code 'go2cs -recurse=nuget'), once for each target ($(@($roots.Keys | ForEach-Object { & $code $_ }) -join ', ')), and joined into one tree," } else { & $code 'go2cs -recurse=nuget -platforms linux/amd64' }
+$made = "Converted with $how at go2cs commit ``$($Commit.Substring(0, 10))``, against the ``go.*`` packages of release $release. Built and packed with the .NET SDK $SdkVersion."
 $made += if ($behavior) { ' The package ships the runs of the sample program as `VALIDATION.md`.' }
          else { " The module's Go tests were converted and compared at the same commit: $(@($counts | ForEach-Object { "``$($_.Path)`` $($_.Matched) matched, $($_.Disclosed) disclosed" }) -join '; ').$(if ($both) { " $both of the matched tests fail in Go as well: *$(if ((@($read.Parts.Tested) -join ' ') -match "\b$both of the") { 'What was tested' } else { 'Differences and limits' })* says why." }) The package ships that report as ``VALIDATION.md``." }
 
@@ -207,8 +251,11 @@ $named = Join-Path ([System.IO.Path]::GetTempPath()) "nugetgo-$([guid]::NewGuid(
 [void](New-Item -ItemType Directory -Force -Path (Split-Path $named))
 try {
     Copy-Item -LiteralPath $Package -Destination $named
-    & (Get-Command pwsh -CommandType Application | Select-Object -First 1).Source -NoProfile -File (Join-Path $PSScriptRoot 'Assert-NugetgoConversionRepository.ps1') -Package $named -Folder $Folder
-    $findings = $LASTEXITCODE
+    $findings = 0
+    foreach ($check in 'Assert-NugetgoRepositorySource.ps1', 'Assert-NugetgoConversionRepository.ps1') {
+        & (Get-Command pwsh -CommandType Application | Select-Object -First 1).Source -NoProfile -File (Join-Path $PSScriptRoot $check) -Package $named -Folder $Folder
+        $findings += $LASTEXITCODE
+    }
 }
 finally { Remove-Item -Recurse -Force -LiteralPath (Split-Path $named) -ErrorAction SilentlyContinue }
 exit $findings

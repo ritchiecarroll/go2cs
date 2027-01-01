@@ -79,10 +79,29 @@ function Get-NugetgoCgoCompiler([Parameter(Mandatory)][string]$Zig, [Parameter(M
     "$path cc -target $(Get-NugetgoCgoTriple $Flavor)"
 }
 
+# The date a C build of ours carries, in seconds since 1970: 1980-01-01. A Windows library's header holds the time it was linked,
+# and zig takes that from SOURCE_DATE_EPOCH. With one date two builds of a module's C are the same bytes on all five platforms (go-sqlite3
+# v1.14.55, 2026-12-28), so a reader can build a package's native libraries again and compare them.
+$script:SourceDate = '315532800'
+function Get-NugetgoCgoSourceDate { $script:SourceDate }
+
+# The native libraries that go2cs built from a project's own C, name to path: the items it labels GoCgoSideLibrary. A module that only calls
+# a library of the system (go-pointer) has none. NuGet puts a package's runtimes/<rid>/native beside the program, where golib loads them from.
+function Get-NugetgoCgoSideLibraries([Parameter(Mandatory)][string]$ProjectFile) {
+    [xml]$project = [System.IO.File]::ReadAllText($ProjectFile)
+    $found = [ordered]@{}
+    foreach ($item in @($project.Project.ItemGroup | Where-Object { $_.Label -ceq 'GoCgoSideLibrary' } | ForEach-Object { $_.None } | Where-Object { $_ })) {
+        $path = Join-Path (Split-Path $ProjectFile) ($item.Include -replace '\\', [string][System.IO.Path]::DirectorySeparatorChar)
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "REFUSED: $(Split-Path -Leaf $ProjectFile) names the side-built library $($item.Include), and it is not there" }
+        $found[(Split-Path -Leaf $path)] = $path
+    }
+    $found
+}
+
 # Is -Zig the pinned zig? Returns the reason it is not, or $null.
 function Test-NugetgoCgoZig([Parameter(Mandatory)][string]$Zig) {
     if (-not (Test-Path -LiteralPath $Zig -PathType Leaf)) { return "-Zig: no file at $Zig" }
-    $version = "$(& $Zig version 2>&1 | Select-Object -First 1)".Trim()
+    $version = "$(@(& $Zig version 2>&1)[0])".Trim()
     if ($LASTEXITCODE -ne 0) { return "-Zig: $Zig version exited $LASTEXITCODE" }
     if ($version -cne $script:ZigVersion) { return "-Zig: $Zig is zig $version, not the pinned $($script:ZigVersion) (.github/cgo-toolchain.ps1)" }
     $null
@@ -222,4 +241,4 @@ function Test-NugetgoCgoSurface {
 }
 
 Export-ModuleMember -Function Get-NugetgoCgoExcludedRids, Get-NugetgoCgoRidFlavors, Get-NugetgoCgoZigVersion, Get-NugetgoCgoTriple,
-    Get-NugetgoCgoCompiler, Test-NugetgoCgoZig, Get-NugetgoCgoStatement, New-NugetgoCgoRidGuard, Test-NugetgoReferenceAssembly, Test-NugetgoCgoSurface, Test-NugetgoCgoGoLibFloor, Get-NugetgoCgoA6Note
+    Get-NugetgoCgoCompiler, Get-NugetgoCgoSourceDate, Get-NugetgoCgoSideLibraries, Test-NugetgoCgoZig, Get-NugetgoCgoStatement, New-NugetgoCgoRidGuard, Test-NugetgoReferenceAssembly, Test-NugetgoCgoSurface, Test-NugetgoCgoGoLibFloor, Get-NugetgoCgoA6Note

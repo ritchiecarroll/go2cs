@@ -153,6 +153,49 @@ Check 'no alternate: the one count, as before' ($p.Met) "met $($p.Met)"
 $p = Test-NugetgoPrediction -Want @(37, 0) -Matched 38 -Disclosed 0 -Orphaned @('TestX')
 Check 'no alternate: an orphan excuses nothing' (-not $p.Met) "met $($p.Met)"
 
+Write-Host 'a validation of an earlier run is taken only when all it is of is the same'
+$stampRoot = Join-Path ([System.IO.Path]::GetTempPath()) "nugetgo-stamp-$([guid]::NewGuid().ToString('N'))"
+try {
+    New-Item -ItemType Directory $stampRoot | Out-Null
+    foreach ($name in 'tool', 'other') { [System.IO.File]::WriteAllText((Join-Path $stampRoot $name), "the bytes of $name") }
+    $same = @{ Module = 'example.com/m@v1.2.3'; ModuleSum = 'h1:aaa='; ToolCommit = 'a' * 40; Converter = (Join-Path $stampRoot 'tool'); ConverterVersion = @('go2cs.release=1.26.12.3', 'go2cs.converter=exe-1'); Release = '1.26.12.3'; Platform = 'linux/amd64'; TestTimeout = '' }
+    $file = Join-Path $stampRoot 'section1.json'
+    [System.IO.File]::WriteAllText($file, (New-NugetgoValidationStamp @same | ConvertTo-Json))
+    $why = @(Test-NugetgoValidationStamp -File $file -Now (New-NugetgoValidationStamp @same))
+    Check 'the same module, converter, commit and options: taken' ($why.Count -eq 0) ($why -join ' | ')
+    $others = [ordered]@{
+        'another version of the module' = @('Module', 'example.com/m@v1.2.4'); 'other files under the same version' = @('ModuleSum', 'h1:bbb='); 'another commit of the tools' = @('ToolCommit', ('b' * 40))
+        'another converter that says the same of itself' = @('Converter', (Join-Path $stampRoot 'other')); 'a converter that says something else of itself' = @('ConverterVersion', @('go2cs.release=1.26.12.3', 'go2cs.converter=exe-2'))
+        'another release' = @('Release', '1.26.12.2'); 'another platform' = @('Platform', 'linux/arm64'); 'another time limit' = @('TestTimeout', '30m')
+    }
+    foreach ($name in $others.Keys) {
+        $key, $value = $others[$name][0], $others[$name][1]; $now = $same.Clone(); $now[$key] = $value
+        $why = @(Test-NugetgoValidationStamp -File $file -Now (New-NugetgoValidationStamp @now))
+        Check "$name`: refused, for that alone" ($why.Count -eq 1 -and $why[0].StartsWith("its $key is ", [StringComparison]::Ordinal)) ($why -join ' | ')
+    }
+    Check 'every part of the stamp has its case here' (@($others.Values | ForEach-Object { $_[0] } | Sort-Object -Unique).Count -eq (New-NugetgoValidationStamp @same).Count) 'a part was added without one'
+    foreach ($key in 'Module', 'Converter', 'ToolCommit') {
+        $short = New-NugetgoValidationStamp @same; $short.Remove($key); [System.IO.File]::WriteAllText((Join-Path $stampRoot 'short.json'), ($short | ConvertTo-Json))
+        $why = @(Test-NugetgoValidationStamp -File (Join-Path $stampRoot 'short.json') -Now (New-NugetgoValidationStamp @same))
+        Check "a stamp that does not name its $key`: refused" ($why.Count -eq 1 -and $why[0] -ceq "it does not say its $key") ($why -join ' | ')
+    }
+    Check 'no stamp, so a run that did not pass: refused' (@(Test-NugetgoValidationStamp -File (Join-Path $stampRoot 'none.json') -Now (New-NugetgoValidationStamp @same)).Count -eq 1) 'taken'
+    [System.IO.File]::WriteAllText((Join-Path $stampRoot 'bad.json'), 'not json')
+    Check 'a stamp that cannot be read: refused' (@(Test-NugetgoValidationStamp -File (Join-Path $stampRoot 'bad.json') -Now (New-NugetgoValidationStamp @same)).Count -eq 1) 'taken'
+
+    $tree = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path; $head = git -C $tree rev-parse HEAD
+    $says = { param($revision, $modified) @('go2cs.release=1.26.12.3', "vcs.revision=$revision", "vcs.modified=$modified") }
+    Check 'a converter of a clean commit of the tree''s history: the published tool' (@(Test-NugetgoPublishedConverter -ConverterVersion (& $says $head 'false') -Tree $tree).Count -eq 0) 'refused'
+    Check 'one built from changed files: refused' (@(Test-NugetgoPublishedConverter -ConverterVersion (& $says $head 'true') -Tree $tree).Count -eq 1) 'taken'
+    Check 'one that names no commit, as a build by hand does: refused' (@(Test-NugetgoPublishedConverter -ConverterVersion (& $says 'unknown' 'unknown') -Tree $tree).Count -eq 1) 'taken'
+    Check 'one of a commit the tree does not have: refused' (@(Test-NugetgoPublishedConverter -ConverterVersion (& $says ('0' * 39 + '1') 'false') -Tree $tree).Count -eq 1) 'taken'
+    $repack = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Invoke-NugetgoRepack.ps1'))
+    $asked = $repack.IndexOf('Test-NugetgoValidationStamp -File'); $refused = $repack.IndexOf('if ($reasons.Count) { Refuse', $asked + 1); $taken = $repack.IndexOf('Copy-Item -LiteralPath (Join-Path $Validated ''VR'')')
+    Check 'Invoke-NugetgoRepack.ps1 stops on any reason before it takes the validation' ($asked -ge 0 -and $refused -gt $asked -and $taken -gt $refused) "asked at $asked, refused at $refused, taken at $taken"
+    Check 'and a release pack asks for the published tool' ($repack.Contains('if ($Packs -contains ''release'') { $reasons += @(Test-NugetgoPublishedConverter')) 'it does not'
+}
+finally { if (Test-Path -LiteralPath $stampRoot) { Remove-Item -Recurse -Force -LiteralPath $stampRoot } }
+
 Write-Host 'the pack uses it'
 $pack = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'nugetgo-pack.ps1'))
 Check 'nugetgo-pack.ps1 passes -Excluded to the binding and packs the selected summary' (

@@ -553,11 +553,11 @@ foreach ($flavor in Get-NugetgoFlavors -RidFlavors $ridFlavors) {
     $log = Join-Path $flavorDir "$(Get-NugetgoFlavorFolder $flavor).log"
     $target = if ($flavor -ceq $proofFlavor) { $proofTarget } else { $flavor }
     $cgoArgs = @()
-    $savedCc = @{ GoStdLibVersion = $env:GoStdLibVersion; CC = $env:CC; CGO_ENABLED = $env:CGO_ENABLED; CGO_CFLAGS = $env:CGO_CFLAGS; CGO_CPPFLAGS = $env:CGO_CPPFLAGS; CGO_CXXFLAGS = $env:CGO_CXXFLAGS; CGO_LDFLAGS = $env:CGO_LDFLAGS }
+    $savedCc = @{ GoStdLibVersion = $env:GoStdLibVersion; SOURCE_DATE_EPOCH = $env:SOURCE_DATE_EPOCH; CC = $env:CC; CGO_ENABLED = $env:CGO_ENABLED; CGO_CFLAGS = $env:CGO_CFLAGS; CGO_CPPFLAGS = $env:CGO_CPPFLAGS; CGO_CXXFLAGS = $env:CGO_CXXFLAGS; CGO_LDFLAGS = $env:CGO_LDFLAGS }
     if ($Cgo) {
         # The flavor's own C compiler: the converter's R3 reads its triple back and refuses one that is not the target's.
         # No flag the caller's shell carries reaches a flavor (P3's INC 2b read, NIT 5): each converts with the pin alone.
-        $cgoArgs = @('-cgo=true'); $env:CC = Get-NugetgoCgoCompiler -Zig $Zig -Flavor $flavor; $env:CGO_ENABLED = '1'
+        $cgoArgs = @('-cgo=true'); $env:CC = Get-NugetgoCgoCompiler -Zig $Zig -Flavor $flavor; $env:CGO_ENABLED = '1'; $env:SOURCE_DATE_EPOCH = Get-NugetgoCgoSourceDate
         foreach ($flag in 'CGO_CFLAGS', 'CGO_CPPFLAGS', 'CGO_CXXFLAGS', 'CGO_LDFLAGS') { Remove-Item "env:$flag" -ErrorAction SilentlyContinue }
         Write-Host "  cgo: $flavor converts at $target with CC=$env:CC"
     }
@@ -589,6 +589,7 @@ $flavorConfig = Join-Path $flavorDir 'nuget.config'
 [System.IO.File]::WriteAllText($flavorConfig, (Get-NugetgoRestoreConfig -Feed $Feed -LocalClosure $LocalClosure), (New-Object System.Text.UTF8Encoding($false)))
 $flavorAssemblies = @{}
 $flavorRefs = @{}   # -Cgo: each flavor's reference assemblies, by file name; lib/ takes the reference flavor's
+$flavorNatives = @{}   # -Cgo: each flavor's native libraries, built from the module's own C, by file name; runtimes/<rid>/native/ takes them
 $flavorPdbs = New-Object System.Collections.Generic.List[string]
 $isolated = Join-Path $Scratch 'nuget-packages'
 New-Item -ItemType Directory -Force $isolated | Out-Null
@@ -612,6 +613,9 @@ try {
                 $refPath = (& dotnet msbuild $p.FullName -getProperty:TargetRefPath -p:Configuration=Release | Out-String).Trim()
                 if (-not $refPath -or -not (Test-Path -LiteralPath $refPath -PathType Leaf)) { throw "the $flavor flavor of $($p.Name) built no reference assembly at '$refPath' (a -Cgo pack's lib/ is reference assemblies)" }
                 $flavorRefs[$flavor][(Split-Path -Leaf $targetPath)] = [System.IO.File]::ReadAllBytes($refPath)
+                if (-not $flavorNatives.Contains($flavor)) { $flavorNatives[$flavor] = @{} }
+                $sideLibraries = Get-NugetgoCgoSideLibraries -ProjectFile $p.FullName
+                foreach ($name in $sideLibraries.Keys) { $flavorNatives[$flavor][$name] = [System.IO.File]::ReadAllBytes($sideLibraries[$name]) }
             }
             $flavorPdbs.Add([System.IO.Path]::ChangeExtension($targetPath, '.pdb'))
         }
@@ -629,7 +633,7 @@ if ($Cgo) {
 }
 # A cgo package's C binding is per target, so a -Cgo pack is RID-specific whatever the material check reads.
 $ridSpecific = $flavorDecision.RidSpecific -or $Cgo
-$layoutArgs = if ($Cgo) { @{ RidFlavors = $ridFlavors; LibAssemblies = $flavorRefs[(Get-NugetgoReferenceFlavor)] } } else { @{} }
+$layoutArgs = if ($Cgo) { @{ RidFlavors = $ridFlavors; LibAssemblies = $flavorRefs[(Get-NugetgoReferenceFlavor)]; Natives = $flavorNatives } } else { @{} }
 # Third-party requires, per TFM: the union of every flavor's (COORD ruling 2026-10-12). A neutral package's flavors agree,
 # so for one the union is -RecurseRoot's own list.
 $flavorRequires = @{}
@@ -681,6 +685,7 @@ $genArgs = @('run', './internal/gensourcemeta', '-src', (Join-Path $RecurseRoot 
     '-go2cs-release', $ClosureVersion, '-out', $selfDescription)
 foreach ($p in $packed) { $genArgs += @('-package', "$($p.ImportPath)=$($p.Assembly)") }
 foreach ($r in $requires) { $genArgs += @('-require', "$($r.Module)@$($r.Version)=$($r.NuGetId)") }
+$genArgs += @('-note', (Get-NugetgoTagsNote -Logs @(Get-NugetgoFlavors -RidFlavors $ridFlavors | ForEach-Object { Join-Path $flavorDir "$(Get-NugetgoFlavorFolder $_).log" })))
 if ($cgoStatement) { $genArgs += @('-note', $cgoStatement, '-note', (Get-NugetgoCgoA6Note -Version $ClosureVersion)) }
 if ($LocalClosure) { $genArgs += @('-note', (Get-NugetgoLocalClosureNote -Version $ClosureVersion)) }
 Push-Location $converterDir
@@ -868,7 +873,7 @@ try {
     New-Item -ItemType Directory -Force $libDir | Out-Null
     $libFiles = @($zip.Entries | Where-Object { $_.FullName -like 'lib/*.dll' } | ForEach-Object {
         $out = Join-Path $libDir $_.Name; [System.IO.Compression.ZipFileExtensions]::ExtractToFile($_, $out, $true); $out })
-    $runtimeFiles = @($zip.Entries | Where-Object { $_.FullName -like 'runtimes/*.dll' } | ForEach-Object {
+    $runtimeFiles = @($zip.Entries | Where-Object { $_.FullName -like 'runtimes/*/lib/*.dll' } | ForEach-Object {
         $out = Join-Path $libDir ($_.FullName -replace '[\\/]', '_'); [System.IO.Compression.ZipFileExtensions]::ExtractToFile($_, $out, $true); $out })
 }
 finally { $zip.Dispose() }
@@ -945,6 +950,9 @@ if ($Cgo) {
     if ($surface.Compared -ne $expectedSurface) { $cgoReasons.Add("R7 compared $($surface.Compared) of $expectedSurface assemblies") }
     if ($cgoReasons.Count) { Remove-Item -LiteralPath $nupkg; throw "REFUSED: the -Cgo pack -- $($cgoReasons -join '; ')" }
     Write-Host "    cgo: lib/ reference assemblies only; build/ and buildTransitive/$($id.Id).targets packed; R7 clean, $($surface.Compared) assemblies compared with lib/"
+    foreach ($rid in $ridFlavors.Keys) { foreach ($name in @($flavorNatives[$ridFlavors[$rid]].Keys | Sort-Object)) {
+        $bytes = $flavorNatives[$ridFlavors[$rid]][$name]; $sha = [System.Security.Cryptography.SHA256]::Create()
+        try { Write-Host "    native: runtimes/$rid/native/$name  $($bytes.Length) bytes  sha256 $(-join ($sha.ComputeHash($bytes) | ForEach-Object { $_.ToString('x2') }))" } finally { $sha.Dispose() } } }
 }
 if (@($entries | Where-Object { $_ -like 'lib/*.dll' }).Count -ne $libraries.Count) { throw "lib/ carries $(@($entries | Where-Object { $_ -like 'lib/*.dll' }).Count) assemblies for $($libraries.Count) packages" }
 # Each assembly's copyright and company, read from the dll taken back OUT of the nupkg: its version resource, the

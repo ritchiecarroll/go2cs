@@ -31,6 +31,7 @@ import (
 	"bytes"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -171,6 +172,34 @@ func Generate(d Description) ([]byte, error) {
 	}
 
 	return out.Bytes(), nil
+}
+
+// cgoPackPrefix begins the note that nugetgo-pack.ps1 writes into the self-description of a -Cgo pack and of no other
+// (Get-NugetgoCgoA6Note, src/tools/nugetgo/NugetgoCgo.psm1). src/_nugetpush.ps1 reads the same prefix.
+const cgoPackPrefix = "# a6: "
+
+// PackedWithCgo reports whether a self-description is that of a package converted with cgo on (nugetgo-pack.ps1 -Cgo).
+func PackedWithCgo(data []byte) bool {
+	return slices.ContainsFunc(strings.Split(string(data), "\n"), func(line string) bool { return strings.HasPrefix(line, cgoPackPrefix) })
+}
+
+// packTagsPrefix begins the note that names the build tags a package was converted with, "none" for no tag
+// (Get-NugetgoTagsNote, src/tools/nugetgo/NugetgoFlavors.psm1).
+const packTagsPrefix = "# tags: "
+
+// PackedTags returns the build tags that a self-description says its package was converted with, and whether it says so.
+func PackedTags(data []byte) ([]string, bool) {
+	for _, line := range strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n") {
+		if tags, found := strings.CutPrefix(line, packTagsPrefix); found {
+			if strings.TrimSpace(tags) == "none" {
+				return nil, true
+			}
+
+			return strings.FieldsFunc(tags, func(r rune) bool { return r == ',' || r == ' ' }), true
+		}
+	}
+
+	return nil, false
 }
 
 // Parse reads a self-description strictly. Every refusal says what is malformed and, where it is one line's

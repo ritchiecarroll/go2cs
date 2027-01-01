@@ -163,6 +163,39 @@ try {
     $noArmWhy = @(Test-NugetgoRidLayout -Package $noArmPack -Assemblies $flavorSets -TargetFramework 'net10.0' -RidFlavors $cgo -LibAssemblies $libSet)
     Check 'a -Cgo layout without runtimes/osx-arm64 is refused, naming it, and nothing else' ($noArmWhy.Count -ge 1 -and @($noArmWhy | Where-Object { $_ -notlike 'runtimes/osx-arm64/*' }).Count -eq 0) "reasons: $($noArmWhy -join ' | ')"
 
+    Write-Host 'native: the libraries built from the module''s own C lie in runtimes/<rid>/native, each platform''s own'
+    $side = Join-Path $work 'side'; New-Item -ItemType Directory -Force (Join-Path $side 'cgo/linux-amd64') | Out-Null
+    $sideProject = Join-Path $side 'side.csproj'
+    Set-Content -LiteralPath $sideProject -Value '<Project><ItemGroup><None Include="other.txt" /></ItemGroup><ItemGroup Label="GoCgoSideLibrary"><None Include="cgo\linux-amd64\libside.so" Link="libside.so" /></ItemGroup></Project>'
+    $why = ''; try { [void](Get-NugetgoCgoSideLibraries -ProjectFile $sideProject) } catch { $why = $_.Exception.Message }
+    Check 'a library the project names and does not have is refused by name' ($why -like 'REFUSED: side.csproj names the side-built library*libside.so*') $why
+    Set-Content -LiteralPath (Join-Path $side 'cgo/linux-amd64/libside.so') -Value 'side'
+    $sideFound = Get-NugetgoCgoSideLibraries -ProjectFile $sideProject
+    Check 'the project''s side-built library is found, and nothing else of it' ((@($sideFound.Keys) -join '|') -ceq 'libside.so' -and (Test-Path -LiteralPath $sideFound['libside.so'])) "found $(@($sideFound.Keys) -join ', ')"
+    $natives = @{}; foreach ($flavor in Get-NugetgoFlavors) { $natives[$flavor] = @{ "side-$($flavor -replace '/', '-').so" = [System.Text.Encoding]::UTF8.GetBytes("C of $flavor") } }
+    $nativePack = Join-Path $work 'layout-native.nupkg'
+    $zip = [System.IO.Compression.ZipFile]::Open($nativePack, 'Create')
+    try {
+        [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $same.Impl, 'lib/net10.0/Probe.dll')
+        $typesPath = Join-Path $work 'types.xml'; Set-Content -LiteralPath $typesPath -Value '<Types><Default Extension="dll" ContentType="application/octet" /></Types>'
+        [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $typesPath, '[Content_Types].xml')
+    } finally { $zip.Dispose() }
+    $withNatives = @{ Package = $nativePack; Assemblies = $flavorSets; TargetFramework = 'net10.0'; RidFlavors = $cgo; LibAssemblies = $libSet }
+    Set-NugetgoRidAssets @withNatives -Natives $natives
+    $nativeWhy = @(Test-NugetgoRidLayout @withNatives -Natives $natives)
+    Check 'each platform''s library reads back as its own' ($nativeWhy.Count -eq 0) "reasons: $($nativeWhy -join ' | ')"
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($nativePack)
+    try { $r = New-Object System.IO.StreamReader($zip.GetEntry('[Content_Types].xml').Open()); $typesText = $r.ReadToEnd(); $r.Dispose(); $nativeNames = @($zip.Entries | Where-Object { $_.FullName -like 'runtimes/*/native/*' }) } finally { $zip.Dispose() }
+    Check 'the package names a content type for the new extension, once' ([regex]::Matches($typesText, 'Extension="so"').Count -eq 1 -and $typesText.Contains('Extension="dll"')) $typesText
+    Check 'every platform has one library' ($nativeNames.Count -eq $cgo.Count) "$($nativeNames.Count) of $($cgo.Count)"
+    $bare = @(Test-NugetgoRidLayout -Package $layoutPack -Assemblies $flavorSets -TargetFramework 'net10.0' -RidFlavors $cgo -LibAssemblies $libSet -Natives $natives)
+    Check 'a pack without the libraries its module built is refused, for each platform' (@($bare | Where-Object { $_ -like 'runtimes/*/native/ holds `[`], not*' }).Count -eq $cgo.Count) "reasons: $($bare -join ' | ')"
+    $foreign = @(Test-NugetgoRidLayout @withNatives)
+    Check 'a library that no flavor built is refused' (@($foreign | Where-Object { $_ -like 'runtimes/*/native/*' }).Count -eq $cgo.Count) "reasons: $($foreign -join ' | ')"
+    $mixed = $natives.Clone(); $mixed['linux/amd64'] = @{ 'side-linux-amd64.so' = [System.Text.Encoding]::UTF8.GetBytes('other bytes') }
+    $mixedWhy = @(Test-NugetgoRidLayout @withNatives -Natives $mixed)
+    Check 'a library with other bytes than its flavor''s is refused by its platform' ($mixedWhy.Count -eq 1 -and $mixedWhy[0] -like 'runtimes/linux-x64/native/side-linux-amd64.so*') "reasons: $($mixedWhy -join ' | ')"
+
     Write-Host 'guard: a consumer build of a pack outside its RIDs fails by name'
     # The probe pack never carries this host's RID, so every host reads condition 2's arms with the host standing in for
     # an unpacked RID (until the cgo arm, osx-arm64 read them as the RID a -Cgo pack left out by name). The second pack

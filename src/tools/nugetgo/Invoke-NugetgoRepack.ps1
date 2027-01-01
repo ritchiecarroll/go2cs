@@ -53,6 +53,11 @@
 .PARAMETER Packs
     Which packs to make: int1, release, or both (the default). none stops after section 1, the counts and the bindings: a check of
     the modules against a converter whose packages are not published yet.
+.PARAMETER Validated
+    The -Work folder of an earlier run of this module with -Packs none, whose validation (1.2) is taken instead of a new one. Section 1
+    reads the converter and T alone, so it can be done when the release's tool is public and before every go.* package is listed. The
+    earlier run must have passed for the same module files, at this T, with this converter and these options (its section1.json says so), and a
+    release pack also asks that the converter is the published tool. Anything else stops the run. 1.3 and 1.5 are read again here.
 .PARAMETER TestTimeout
     Passed to -tests as -test-timeout when given; state it beside the proof.
 .PARAMETER FloorGB
@@ -74,6 +79,9 @@
     For a module with no Go tests: the directory of its hosted behavior rows (<rid>.md, one per shipped RID), run
     against this module's rehearsal package. Required for its release pack; refused for a module with Go tests, whose
     proof is the test comparison.
+.PARAMETER Zig
+    For a cgo module (its row's Cgo): the pinned zig (.github/cgo-toolchain.ps1). It compiles the module's C for the proof, for Go's
+    side of it, for the conversion and for every platform of the package. Refused for any other module.
 .PARAMETER ApiCompatSuppressions
     A same-floor deliberate break: the CompatibilitySuppressions.xml file passed to the pack, which lists each member
     the revision removes from its previous revision's surface (an announced break). A previous revision built below
@@ -92,6 +100,7 @@ param(
     [string]$Converter,
     [string]$Platform,
     [ValidateSet('int1', 'release', 'none')][string[]]$Packs = @('int1', 'release'),
+    [string]$Validated,
     [string]$TestTimeout,
     [int]$FloorGB = 10,
     [string]$PackageReadme,
@@ -100,6 +109,7 @@ param(
     [string]$ConversionReadme,
     [string]$ExampleRun,
     [string]$BehaviorProofDir,
+    [string]$Zig,
     [string]$ApiCompatSuppressions,
     [string]$ModulesFile = (Join-Path $PSScriptRoot 'nugetgo-modules.psd1')
 )
@@ -125,6 +135,13 @@ if ($ApiCompatSuppressions) { $ApiCompatSuppressions = (Resolve-Path -LiteralPat
 $table = Import-PowerShellDataFile -LiteralPath $ModulesFile
 if (-not $table.ContainsKey($Module)) { Refuse "$Module is not in $ModulesFile ($($table.Keys -join ', '))" }
 $row = $table[$Module]
+if ($row.Cgo) {
+    Import-Module (Join-Path $PSScriptRoot 'NugetgoCgo.psm1') -Force
+    if (-not $Zig) { Refuse "$Module is a cgo module: -Zig names the pinned zig its C is compiled with (.github/cgo-toolchain.ps1)" }
+    $zigProblem = Test-NugetgoCgoZig -Zig $Zig
+    if ($zigProblem) { Refuse $zigProblem }
+    $Zig = (Resolve-Path -LiteralPath $Zig).Path
+} elseif ($Zig) { Refuse "-Zig: $Module is not a cgo module (its row has no Cgo)" }
 $modPath, $goVersion = $Module -split '@', 2
 # The hand-written parts of the module's pages, in T as the pack reads them. Refused here, before the long steps.
 $parts = Join-Path $T "src/tools/nugetgo/pages/$($row.RepositoryUrl.TrimEnd('/').Split('/')[-1])"
@@ -168,6 +185,13 @@ if (-not $Platform) {
     $Platform = "$os/$arch"
 }
 
+# A cgo module is proved, converted and packed with one C compiler: the input digest holds what it says of the C, so the pack's own
+# conversion would not reproduce one made with another. Go's side of the proof builds its C with it too.
+$cgoArgs = @()
+if ($row.Cgo) {
+    $env:CC = Get-NugetgoCgoCompiler -Zig $Zig -Flavor $Platform; $env:CGO_ENABLED = '1'; $env:SOURCE_DATE_EPOCH = Get-NugetgoCgoSourceDate; $cgoArgs = @('-cgo')
+}
+
 function Get-FreeBytes { [IO.DriveInfo]::new([IO.Path]::GetPathRoot((Resolve-Path -LiteralPath $Work).Path)).AvailableFreeSpace }
 New-Item -ItemType Directory -Path $Work | Out-Null
 $Work = (Resolve-Path -LiteralPath $Work).Path
@@ -200,6 +224,15 @@ Say "tools    go $goVer, dotnet $dotnetVer, pwsh $($PSVersionTable.PSVersion)"
 $SRC = (go mod download -json $Module | ConvertFrom-Json).Dir
 if (-not $SRC -or -not (Test-Path -LiteralPath $SRC)) { Refuse "go mod download $Module gave no module directory" }
 Say "SRC      the module cache directory of $Module"
+# What a validation is of (NugetgoValidationBinding.psm1). An earlier one is taken only when all of it is the same; anything else stops here.
+$source = go mod download -json $Module | ConvertFrom-Json
+$stamp = New-NugetgoValidationStamp -Module $Module -ModuleSum $source.Sum -ToolCommit $tHead -Converter $G -ConverterVersion $gVersion -Release $Release -Platform $Platform -TestTimeout "$TestTimeout"
+if ($Validated) {
+    if ($noGoTests) { Refuse "-Validated: $Module has no Go tests" }
+    $reasons = @(Test-NugetgoValidationStamp -File (Join-Path $Validated 'section1.json') -Now $stamp)
+    if ($Packs -contains 'release') { $reasons += @(Test-NugetgoPublishedConverter -ConverterVersion $gVersion -Tree $T) }
+    if ($reasons.Count) { Refuse "-Validated ${Validated}: $($reasons -join '; ')" }
+}
 $disclosures = @('-module-disclosures', (Join-Path $T 'src/tests/ModuleDisclosures'))
 # RaisedRequirement: the module is converted, tested and packed from a copy with these requirements raised. The copy is in
 # a folder of the module's own name, not NAME@VERSION: zap's tests look for zap/config_test.go in a caller's path, and
@@ -268,9 +301,14 @@ try {
         Say "1.2-1.3  not run: $noGoTests"
     } else {
         # 1.2 and 1.3: the proof, and the prediction.
-        $vrArgs = @('-recurse', '-tests', '-test-action', 'all', '-platforms', $Platform, '-go2cspath', (Join-Path $T 'src')) + $disclosures
+        if ($Validated) {
+            Copy-Item -LiteralPath (Join-Path $Validated 'VR') -Destination $VR -Recurse
+            Say 'VR       of the earlier run, at this T and with this G'
+            $rc = 0
+        }
+        $vrArgs = @('-recurse', '-tests', '-test-action', 'all', '-platforms', $Platform, '-go2cspath', (Join-Path $T 'src')) + $cgoArgs + $disclosures
         if ($TestTimeout) { $vrArgs += @('-test-timeout', $TestTimeout) }
-        $rc = Invoke-Watched 'VR' ($vrArgs + @($SRC, $VR)) (Join-Path $Work 'VR')
+        if (-not $Validated) { $rc = Invoke-Watched 'VR' ($vrArgs + @($SRC, $VR)) (Join-Path $Work 'VR') }
         if ($rc) { $failures.Add("1.2: -tests exited $rc (a tested package that did not validate is named in MODULE.md)") }
         $moduleMd = Join-Path $VR "validation/$modPath/MODULE.md"
         if (-not (Test-Path -LiteralPath $moduleMd)) { Refuse "1.3: $moduleMd was not written" }
@@ -305,7 +343,7 @@ try {
     $provenanceArgs = @(if (Test-NugetgoProvenanceLicense $row.LicenseSpdx) { '-provenance' })
     # -stack-append=on packs the emission 1.2 validated (-tests resolves it on, -recurse=nuget off); 1.5 binds the two by
     # GoInputDigest, which records the mode (owner ruling, 2026-11-24).
-    $rc = Invoke-Watched 'PR' (@('-recurse=nuget', '-stack-append=on') + $provenanceArgs + @('-platforms', $Platform, '-go2cspath', (Join-Path $T 'src'), $SRC, $PR)) (Join-Path $Work 'PR')
+    $rc = Invoke-Watched 'PR' (@('-recurse=nuget', '-stack-append=on') + $provenanceArgs + @('-platforms', $Platform, '-go2cspath', (Join-Path $T 'src')) + $cgoArgs + @($SRC, $PR)) (Join-Path $Work 'PR')
     if ($rc) { Refuse "1.4: -recurse=nuget exited $rc" }
     $prModule = Join-Path $PR "src/$modPath"
     $excluded = @($row.ExcludePackage)
@@ -328,6 +366,8 @@ try {
     if ($failures.Count) { Refuse "section 1 failed; no pack made:`n  $($failures -join "`n  ")" }
 
     if ($Packs -contains 'none') {
+        # Last, so that it stands for a section 1 that passed.
+        Set-Content -LiteralPath (Join-Path $Work 'section1.json') -Value ($stamp | ConvertTo-Json)
         Say ("min free during run: {0:N1} GB" -f ($script:minFree / 1GB))
         Say 'DONE: section 1 only, no pack: every count matched the kit''s.'
         return
@@ -363,6 +403,7 @@ try {
                      elseif ($pack -eq 'int1') { @('-UnvalidatedReason', $noGoTests) }
                      else { @('-BehaviorProofDir', $BehaviorProofDir) }
         if ($row.RaisedRequirement -or $row.OwnFolder) { $packArgs += @('-ModuleSource', $SRC) }
+        if ($row.Cgo) { $packArgs += @('-Cgo', '-Zig', $Zig) }
         if ($row.UpstreamPublishes) { $packArgs += '-UpstreamPublishes' }
         # A license with no Copyright line (cobra): the row states the holder, one of the module's source-header lines.
         if ($row.Copyright) { $packArgs += @('-Copyright', $row.Copyright) }
@@ -413,7 +454,7 @@ try {
     if ($Packs -contains 'release') {
         $releaseKit = Join-Path $kitDir 'release'
         $folderArgs = @('-Module', $Module, '-Package', @(Get-ChildItem -LiteralPath $releaseKit -Filter '*.nupkg')[0].FullName, '-RecurseRoot', $PR,
-            '-Folder', (Join-Path $Work 'kit/conversion'), '-Commit', $tHead, '-SdkVersion', $dotnetVer)
+            '-Flavors', (Join-Path $Work 'scratch-release/flavors'), '-Folder', (Join-Path $Work 'kit/conversion'), '-Commit', $tHead, '-SdkVersion', $dotnetVer)
         if ($ExampleRun) { $folderArgs += @('-ExampleRun', $ExampleRun) }
         & $pwsh -NoProfile -NonInteractive -File (Join-Path $T 'src/tools/nugetgo/New-NugetgoConversionRepository.ps1') @folderArgs | ForEach-Object { Say "conversion  $_" }
         if ($LASTEXITCODE) { Refuse "the conversion repository's folder is not complete" }
