@@ -12,6 +12,7 @@
 #   bash cloud.sh close <project>                                 removes the open one
 #   bash cloud.sh down <project>                                  removes the closed one; the image and the count stay
 # "up" can be run again: what is there already is used again, and a new version replaces the running one. So can "open".
+# To double the day's limit for a while, run "open" with the option -daily=60000s, and without it to go back.
 # A new version goes to the closed one first, and to everybody only after "check". The two share the day's count.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -31,7 +32,7 @@ deploy() {
   shift 3
   for option in "$@"; do args+=",$option"; done
   gcloud run deploy "$service" --image "$image" --region $REGION --execution-environment gen2 --cpu 2 --memory 2Gi \
-    --concurrency 16 --min-instances 0 --max-instances 2 --timeout 300 --cpu-throttling --no-cpu-boost \
+    --concurrency 16 --min-instances 0 --max-instances 3 --timeout 300 --cpu-throttling --cpu-boost \
     "$who" --service-account "playground-server@$P.iam.gserviceaccount.com" --args="$args" && return
   say "The server did not start. What it said:"
   sleep 15; logs "$service"
@@ -80,7 +81,7 @@ up() {
       exit 1
     }
   fi
-  say "5 of 5: the server, closed to the public, with at most 2 instances"
+  say "5 of 5: the server, closed to the public, with at most 3 instances"
   deploy playground "$version" --no-allow-unauthenticated "$@" || exit 1
   say "It runs. Next: bash $0 check $P"
 }

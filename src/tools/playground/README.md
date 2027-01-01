@@ -61,15 +61,6 @@ gcloud artifacts docker images list us-central1-docker.pkg.dev/<project>/playgro
 gcloud artifacts docker images delete us-central1-docker.pkg.dev/<project>/playground/server:<old version> --delete-tags
 ```
 
-### To do once, at 1.26.12.3
-
-Try more processor power while a server starts, which would shorten the wait of the first visitor after a quiet time:
-
-1. Look up its price for Cloud Run.
-2. Run `update`, and note the lines `warm after`. With 1.26.12.2 a server was warm after 14 to 16 seconds.
-3. Run `gcloud run services update playground --region us-central1 --cpu-boost`, then `check`, and compare the lines.
-4. If it is worth the price, change `--no-cpu-boost` to `--cpu-boost` in `cloud.sh` and run `update` again.
-
 ## When something is wrong
 
 | | |
@@ -78,6 +69,7 @@ Try more processor power while a server starts, which would shorten the wait of 
 | Take the server away at once | `cloud.sh close <project>`. The page stays, and says that the playground does not answer. |
 | See what the server says | `gcloud run services logs read play --region us-central1 --limit 40` |
 | Build the same version again | Put `REBUILD=1` before the command. |
+| Many visitors are expected | `cloud.sh open <project> <version> https://play.go2cs.net -daily=60000s` doubles the day's limit, and its price. The same line without the option takes it back. Look at the spend cap first. |
 
 `bash cloud.sh` lists all its commands. Each can be run again: what is there already is used.
 
@@ -91,8 +83,10 @@ Try more processor power while a server starts, which would shorten the wait of 
 
 ## What holds it in
 
-- **Money.** The servers share one count of busy time a day (`-daily`), each visitor has a share an hour (`-visitor`), and at most two servers
+- **Money.** The servers share one count of busy time a day (`-daily`), each visitor has a share an hour (`-visitor`), and at most three servers
   run. A busy server costs the same whether it works or waits, so the count is of time, not of programs. `limits.go`.
+- **The first visitor after a quiet time** waits for a server to start. Google gives it more processors while it starts (`--cpu-boost`). On
+  December 31, 2026 three such starts took 5, 5 and 15 seconds, and one without it, a version earlier, took 30.
 - **Hostile programs.** No network, no lasting files, no other processes, and limits on time, memory and output. The server tries to break
   its own sandbox each time it starts, and ends if it can. `sandbox.go`, `group.go`.
 - **Other sites.** The open server answers only its page. `routes` in `main.go`.

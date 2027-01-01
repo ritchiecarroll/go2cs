@@ -139,12 +139,12 @@ def public(url, page):
     see(code == 403, "it refuses another site's page", code)
     code, _, _ = request("GET", "/app.js")
     see(code == 404, "it gives out no files", code)
-    # One visitor may have two requests at a time on each of two servers. The fifth must be refused, whatever address it claims.
-    codes = [0] * 5
+    # One visitor may have two requests at a time on each of three servers. The seventh must be refused, whatever address it claims.
+    codes = [0] * 7
     def sleeper(i): codes[i] = request("POST", "/api/run", page, program("time", "	time.Sleep(4 * time.Second)") + "// %d %d\n" % (time.time_ns(), i), "192.0.2.%d" % (i + 1))[0]
-    threads = [threading.Thread(target=sleeper, args=(i,)) for i in range(5)]
+    threads = [threading.Thread(target=sleeper, args=(i,)) for i in range(7)]
     [t.start() for t in threads]; [t.join() for t in threads]
-    see(set(codes) == {200, 429}, "it knows a visitor who claims five addresses", codes)
+    see(set(codes) == {200, 429}, "it knows a visitor who claims seven addresses", codes)
     sys.exit(bad > 0)
 
 def fine(url, what):
