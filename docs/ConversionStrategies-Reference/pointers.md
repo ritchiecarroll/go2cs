@@ -1664,9 +1664,15 @@ loaded syntax, so every rule sees the conversion. A dereference that is itself w
 variable `p` and is left as it is. (Guarded by the behavioral `PointerWordDeref` and
 `TestAPointerReadByItsVariablesAddressEmitsAsTheConversion`.)
 
+A function whose one statement returns its parameter's address is that address: with
+`func up(n uintptr) unsafe.Pointer { return unsafe.Pointer(&n) }`, `**(**int32)(up(bp + 8)) = 1` is converted as
+`*(*int32)(unsafe.Pointer(bp + 8)) = 1`, `(@unsafe.Pointer.To<int32>((@unsafe.Pointer)(bp + 8))).Value = 1`. Code that ccgo translated
+from C in 2026 names every variable through such a function, and each read boxed the parameter and looked its number up, 40 times the
+time. A constant argument, `up(0)`, keeps the call. (Guarded by `parameter.go` of the behavioral `ArrayBehindTwoPointers`.)
+
 For a `T` that is an array or a struct that holds one, `*(**T)(w)` is rewritten for every `w`, to `(*T)(*(*unsafe.Pointer)(w))`. That names
 the array's length, which a pointer to a pointer has no place for, and it is a conversion of the whole struct, so the struct can hold its
-arrays inline. Code that ccgo translated from C reads its variables so, `(**(**[70]int8)(p))[i]`. (Guarded by the behavioral
+arrays inline. (Guarded by the behavioral
 `ArrayBehindTwoPointers`.)
 
 Where the address was taken earlier, `w := &u` and then `*(**T)(unsafe.Pointer(w))`, comes out of a function, or is that of a field, an
@@ -2213,7 +2219,7 @@ has named it. Until then a move out of the array panics by name, and two moved e
 at no distance from the variable's.
 
 **A slice of an array from which the program finds the struct** tells golib where the array is. For `s := t.arr[:]` and
-`(*T)(unsafe.Pointer(&s[0]))`, which is `t`, the slice is emitted as the slice of the field's pointer, `t.Ꮡarr.inPlace().slice()`, in place of
+`(*T)(unsafe.Pointer(&s[0]))`, which is `t`, the slice is emitted as the slice of the field's pointer, `t.Ꮡarr.inItsPlace().slice()`, in place of
 `t.arr[..]`: in Go `t.arr[:]` is `(&t.arr)[:]`, and that pointer knows the variable. `sliceHeldArraysThroughTheirPointers`
 (`heldArraySlices.go`) does so where the package, or one it imports, converts an `unsafe.Pointer` to a pointer to the struct or to one that
 holds it, from an element of such an array or from a pointer of unknown type; also for `p[:]`, p a pointer to an array of the field's type.

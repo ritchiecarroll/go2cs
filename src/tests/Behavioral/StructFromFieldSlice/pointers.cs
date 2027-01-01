@@ -13,25 +13,25 @@ partial class main_package {
     [FieldOffset(32)] internal nint n;
 }
 
-internal static slice<nint> all(this ж<D> Ꮡd) { return Ꮡd.inPlace().Value[..]; }
+internal static slice<nint> all(this ж<D> Ꮡd) { return Ꮡd.inItsPlace().Value[..]; }
 
-internal static slice<nint> sliceOf(/*[4]*/ ж<array<nint>> p) { return p.inPlace().slice(); }
+internal static slice<nint> sliceOf(/*[4]*/ ж<array<nint>> p) { return p.inItsPlace().slice(); }
 
-internal static slice<nint> sliceOfStar(/*[4]*/ ж<array<nint>> p) { return ((p.nilcheck()).inPlace()).slice(1, 3); }
+internal static slice<nint> sliceOfStar(/*[4]*/ ж<array<nint>> p) { return ((p.nilcheck()).inItsPlace()).slice(1, 3); }
 
 internal static slice<nint> addressOf(/*[4]*/ ж<array<nint>> p) {
-    var s = p.inPlace().slice();
+    var s = p.inItsPlace().slice();
     return s;
 }
 
 internal static slice<nint> typed(ж<array<nint>> p)
     /* where P : *[4]int (erased: P renders as ж<array<nint>>) */
-{ return p.inPlace().slice(); }
+{ return p.inItsPlace().slice(); }
 
 internal static void pointers() {
     var t = Ꮡ(new T(n: 7));
     var p = t.Ꮡarr;
-    var s = p.inPlace().slice();
+    var s = p.inItsPlace().slice();
     fmt.Println("variable", first(s) == t, first(s).n);
     t = Ꮡ(new T(n: 7));
     fmt.Println("parameter", first(sliceOf(t.Ꮡarr)) == t, first(sliceOf(t.Ꮡarr)).n);
@@ -46,11 +46,11 @@ internal static void pointers() {
     fmt.Println("typed", first(typed(t.Ꮡarr)) == t);
     t = Ꮡ(new T(n: 7));
     var q = t.Ꮡarr;
-    var r = q.inPlace().slice();
+    var r = q.inItsPlace().slice();
     fmt.Println("dereferenced", first(r) == t);
     var ps = GoReflect.WithElemDims(slice<ж<array<nint>>>([(Ꮡ(new T(n: 9))).Ꮡarr]), 4);
-    fmt.Println("element", first(ps[0].inPlace().slice()).n);
-    foreach (var i in range(len(p.inPlace().slice()))) {
+    fmt.Println("element", first(ps[0].inItsPlace().slice()).n);
+    foreach (var i in range(len(p.inItsPlace().slice()))) {
         fmt.Print(i);
     }
     fmt.Println();
@@ -65,7 +65,7 @@ internal static void nilPointer() { GoFrame ᒐ = default; try {
         fmt.Println("nil", recover());
     }, ref ᒐ);
     ж<array<nint>> p = ж<array<nint>>.NilBoxOfDims(4L);
-    fmt.Println(len(p.inPlace().slice()));
+    fmt.Println(len(p.inItsPlace().slice()));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 /*[4]*/ partial struct P /*ж<array<nint>>*/;
@@ -75,16 +75,16 @@ internal static slice<nint> rest(this ж<M> Ꮡx) { return Ꮡx.Ꮡd.ΔInlineArr
 internal static void pointerTypes() {
     var t = Ꮡ(new T(n: 11));
     P p = t.Ꮡarr;
-    fmt.Println("defined pointer", first((((ж<array<nint>>)p).inPlace()).slice()).n);
+    fmt.Println("defined pointer", first((((ж<array<nint>>)p).inItsPlace()).slice()).n);
     t = Ꮡ(new T(n: 21));
     var r = @unsafe.Pointer.ToArray<nint>(@unsafe.Pointer.FromPinnedBox(t), 4);
-    fmt.Println("converted, kept", first(r.inPlace().slice()).n);
+    fmt.Println("converted, kept", first(r.inItsPlace().slice()).n);
     t = Ꮡ(new T(n: 22));
     fmt.Println("converted", first(@unsafe.Pointer.View<nint>(@unsafe.Pointer.FromPinnedBox(t), 0, 4)).n);
     t = Ꮡ(new T(n: 24));
-    fmt.Println("converted from an element", first(array<nint>.AliasPointer(t.at(T.Ꮡarr, 0), 2).inPlace().slice()).n);
+    fmt.Println("converted from an element", first(array<nint>.AliasPointer(t.at(T.Ꮡarr, 0), 2).inItsPlace().slice()).n);
     t = Ꮡ(new T(n: 23));
-    fmt.Println("converted to its own type", first(((t.Ꮡarr).inPlace()).slice(0, 2)).n);
+    fmt.Println("converted to its own type", first(((t.Ꮡarr).inItsPlace()).slice(0, 2)).n);
     ref var a = ref heap<array<nint>>(array<nint>(4, [1, 2]), out var Ꮡa);
     fmt.Println("alone", len(sliceOf(Ꮡa)), sliceOf(Ꮡa)[1]);
     var x = Ꮡ(new M(n: 12));
@@ -92,11 +92,11 @@ internal static void pointerTypes() {
     fmt.Println("rest", (@unsafe.Pointer.To<M>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 0)), -8))).n);
 }
 
-internal static slice<E> every<E>(/*[4]*/ ж<array<E>> p) { return p.inPlace().slice(); }
+internal static slice<E> every<E>(/*[4]*/ ж<array<E>> p) { return p.inItsPlace().slice(); }
 
 internal static slice<E> tilde<Q, E>(Q q)
     where Q : /* ~*[4]E */ ICorePointer<Q, array<E>>
-{ return ((q?.Box).inPlace()).slice(0, 3); }
+{ return ((q?.Box).inItsPlace()).slice(0, 3); }
 
 internal static ж<T> temp() { return Ꮡ(new T(n: 15)); }
 
@@ -110,9 +110,9 @@ internal static void typeParameters() {
     var evalᴛ4 = first(evalᴛ3);
     fmt.Println("tilde", evalᴛ2.n, evalᴛ4.n);
     var p = temp().Ꮡarr;
-    fmt.Println("temp", first(p.inPlace().slice()).n);
+    fmt.Println("temp", first(p.inItsPlace().slice()).n);
     p = (Ꮡ(new T(n: 16))).Ꮡarr;
-    fmt.Println("literal", first(p.inPlace().slice()).n);
+    fmt.Println("literal", first(p.inItsPlace().slice()).n);
 }
 
 internal static void literals() {
@@ -122,7 +122,7 @@ internal static void literals() {
     var m = (Ꮡ(new T(arr: array<nint>(4, [1, 2]), n: 18))).Ꮡn;
     var u = @unsafe.Pointer.To<T>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(m), -32));
     u.of(T.Ꮡarr).ElementRef(1)++;
-    var evalᴛ1 = q.inPlace().slice();
+    var evalᴛ1 = q.inItsPlace().slice();
     var evalᴛ2 = first(evalᴛ1);
     fmt.Println("through an address", v.arr.Clone(), evalᴛ2.n, m.Value, u.arr.Clone());
 }

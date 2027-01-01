@@ -20,7 +20,7 @@ type Ring struct {
 
 type Digest [4]uint32
 
-func (d *Digest) inPlace() []uint32 { return d[:] }
+func (d *Digest) inItsPlace() []uint32 { return d[:] }
 
 type Hash struct {
 	d    Digest
@@ -110,7 +110,7 @@ func structs() {
 		s := h.words()
 		t := h.d[1:3]
 		s[1] = 5
-		fmt.Println("defined", (*Hash)(unsafe.Pointer(&s[0])).name, t, len(h.d.inPlace()), (*Hash)(unsafe.Add(unsafe.Pointer(&t[0]), -4)) == h)
+		fmt.Println("defined", (*Hash)(unsafe.Pointer(&s[0])).name, t, len(h.d.inItsPlace()), (*Hash)(unsafe.Add(unsafe.Pointer(&t[0]), -4)) == h)
 	})
 	try("generic", func() {
 		p := &Pair[int64]{note: "i"}

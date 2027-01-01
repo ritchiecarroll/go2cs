@@ -12,12 +12,12 @@ partial struct Node {
 
 public static ж<Node> Of(ж<int32> c) { return c.Reinterpret<int32, Node>(); }
 
-internal static slice<int32> All⁔(/*this*/ ж<Node> Ꮡn) { return Ꮡn.ᏑCells.inPlace().slice(); }
+internal static slice<int32> All⁔(/*this*/ ж<Node> Ꮡn) { return Ꮡn.ᏑCells.inItsPlace().slice(); }
 
 internal static slice<int32> Tail⁔(/*this*/ Node nʗp) {
     ref var n = ref heap(nʗp.ΔClone(), out var Ꮡn);
 
-    return Ꮡn.ᏑCells.inPlace().slice(1);
+    return Ꮡn.ᏑCells.inItsPlace().slice(1);
 }
 
 } // end nodes_package

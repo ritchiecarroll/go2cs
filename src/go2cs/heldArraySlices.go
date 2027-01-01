@@ -21,10 +21,10 @@ import (
 // A STRUCT FOUND THROUGH A SLICE OF ITS ARRAY: for `type T struct { arr [4]int; n int }` and `s := t.arr[:]`,
 // `(*T)(unsafe.Pointer(&s[0]))` is t. An array that is not held inline has storage of its own, and a slice has that storage
 // alone, so the pointer to its element did not lead to t. Nothing at the cast can tell; the slice expression can, since it
-// names t. In Go `t.arr[:]` is `(&t.arr)[:]`, and golib's pointer to the field knows the variable: `inPlace()` says where the
+// names t. In Go `t.arr[:]` is `(&t.arr)[:]`, and golib's pointer to the field knows the variable: `inItsPlace()` says where the
 // array is, and golib answers every later question about its elements from there (HeldArrays.cs).
 //
-// So the slice expression is converted as the slice of the field's pointer, `Ꮡt.of(T.Ꮡarr).inPlace().slice()`, where a package
+// So the slice expression is converted as the slice of the field's pointer, `Ꮡt.of(T.Ꮡarr).inItsPlace().slice()`, where a package
 // of the load converts an unsafe.Pointer to a pointer to the struct the array is in, or to one that holds it, and that pointer may
 // come from an element of such an array. So is a slice of a pointer to an array of the type of such a field, `p[:]` after
 // `p := &t.arr`. Everywhere else a slice stays as it is written, `t.arr[..]`.
@@ -399,7 +399,7 @@ func holdsByValue(t, part types.Type, depth int) bool {
 // heldArraySlice converts a slice expression whose operand sliceHeldArraysThroughTheirPointers made the array's pointer.
 func (v *Visitor) heldArraySlice(sliceExpr *ast.SliceExpr) string {
 	// The slice panics for a nil pointer itself.
-	pointer := strings.TrimSuffix(v.convExpr(sliceExpr.X, nil), ".nilcheck()") + ".inPlace()"
+	pointer := strings.TrimSuffix(v.convExpr(sliceExpr.X, nil), ".nilcheck()") + ".inItsPlace()"
 	array := types.Unalias(v.info.TypeOf(sliceExpr.X).Underlying().(*types.Pointer).Elem())
 
 	if _, isNamed := array.(*types.Named); isNamed {

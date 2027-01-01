@@ -41,14 +41,14 @@ func main() {}
 	const fromElement = "func of(s []int) *T { return (*T)(unsafe.Pointer(&s[0])) }\n"
 
 	cases := []struct{ name, source, want string }{
-		{"a field", fromElement + `func f(t *T) []int { return t.arr[:] }`, ".inPlace().slice()"},
-		{"a field with bounds", fromElement + `func f(t *T) []int { return t.arr[1:3] }`, ".inPlace().slice(1, 3)"},
-		{"a local", fromElement + `func f() []int { var t T; return t.arr[:] }`, ".inPlace().slice()"},
-		{"a pointer to one", fromElement + `func f(p *[4]int) []int { return p[:] }`, "p.inPlace().slice()"},
-		{"its dereference", fromElement + `func f(p *[4]int) []int { return (*p)[1:] }`, "p.inPlace().slice(1)"},
-		{"a pointer from elsewhere", "func of(p unsafe.Pointer) *T { return (*T)(p) }\n" + `func f(t *T) []int8 { return t.rows[1][:] }`, ".inPlace().slice()"},
-		{"converted to its own type", fromElement + `func f(t *T) []int { return (*[4]int)(unsafe.Pointer(&t.arr))[:2] }`, ".inPlace()).slice(0, 2)"},
-		{"converted from an element", fromElement + `func f(t *T) []int { return (*[2]int)(unsafe.Pointer(&t.arr[0]))[:] }`, ".inPlace().slice()"},
+		{"a field", fromElement + `func f(t *T) []int { return t.arr[:] }`, ".inItsPlace().slice()"},
+		{"a field with bounds", fromElement + `func f(t *T) []int { return t.arr[1:3] }`, ".inItsPlace().slice(1, 3)"},
+		{"a local", fromElement + `func f() []int { var t T; return t.arr[:] }`, ".inItsPlace().slice()"},
+		{"a pointer to one", fromElement + `func f(p *[4]int) []int { return p[:] }`, "p.inItsPlace().slice()"},
+		{"its dereference", fromElement + `func f(p *[4]int) []int { return (*p)[1:] }`, "p.inItsPlace().slice(1)"},
+		{"a pointer from elsewhere", "func of(p unsafe.Pointer) *T { return (*T)(p) }\n" + `func f(t *T) []int8 { return t.rows[1][:] }`, ".inItsPlace().slice()"},
+		{"converted to its own type", fromElement + `func f(t *T) []int { return (*[4]int)(unsafe.Pointer(&t.arr))[:2] }`, ".inItsPlace()).slice(0, 2)"},
+		{"converted from an element", fromElement + `func f(t *T) []int { return (*[2]int)(unsafe.Pointer(&t.arr[0]))[:] }`, ".inItsPlace().slice()"},
 		{"converted from another element", fromElement + `func f(s []int) []int { return (*[2]int)(unsafe.Pointer(&s[0]))[:] }`, ""},
 		{"converted from an unsafe.Pointer", fromElement + `func f(p unsafe.Pointer) []int { return (*[4]int)(p)[:] }`, ""},
 		{"no struct is found", `func f(t *T) []int { return t.arr[:] }`, ""},
@@ -62,7 +62,7 @@ func main() {}
 		t.Run(c.name, func(t *testing.T) {
 			generated := readGenerated(t, filepath.Join(convertKnownIssueModule(t, "held", map[string]string{"main.go": prologue + c.source}), "main.cs"))
 
-			if c.want == "" && strings.Contains(generated, "inPlace") || !strings.Contains(generated, c.want) {
+			if c.want == "" && strings.Contains(generated, "inItsPlace") || !strings.Contains(generated, c.want) {
 				t.Errorf("want %q in\n%s", c.want, generated)
 			}
 		})

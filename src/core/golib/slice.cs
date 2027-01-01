@@ -2432,9 +2432,9 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
     }
 
     // `pointer`, to an array in a struct, as the operand of a slice the program finds the struct from:
-    //      s := t.arr[:]; u := (*T)(unsafe.Pointer(&s[0]))  => s = Ꮡt.of(T.Ꮡarr).inPlace().slice()
+    //      s := t.arr[:]; u := (*T)(unsafe.Pointer(&s[0]))  => s = Ꮡt.of(T.Ꮡarr).inItsPlace().slice()
     // The array's storage is told where in the variable it is (HeldArrays), which an element of the slice cannot tell it.
-    public static ж<T> inPlace<T>(this ж<T> pointer)
+    public static ж<T> inItsPlace<T>(this ж<T> pointer)
     {
         HeldArrays.Settle(pointer);
         return pointer;
