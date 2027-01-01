@@ -693,7 +693,7 @@
     hint.querySelector("span").textContent = hints[example.name];
     hint.hidden = false;
     placeHint();
-    hintEnds = setTimeout(hideHint, 10000);
+    hintEnds = setTimeout(hideHint, 20000);
   }
 
   // The arrow ends at the box, and leaves the hint near its middle.
@@ -702,8 +702,8 @@
     const arrow = hint.querySelector("svg");
     const at = twins.getBoundingClientRect();
     const end = at.left + at.width / 2;
-    placeInWindow(hint, end - hint.offsetWidth / 2 - 30, at.bottom + 42);
-    arrow.style.left = `${end - 35 - hint.getBoundingClientRect().left}px`;
+    placeInWindow(hint, end - hint.offsetWidth / 2 - 30, Math.round(at.bottom + 42));
+    arrow.style.left = `${end - 35 - hint.clientLeft - hint.getBoundingClientRect().left}px`;
   }
 
   function hideHint() {

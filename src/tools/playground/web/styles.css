@@ -762,15 +762,16 @@ html[data-theme="light"] .tip a {
 .twins-hint {
   max-width: min(330px, calc(100vw - 16px));
   white-space: normal;
-  border-color: var(--cs-light);
+  border: 2px solid var(--cs-light);
 }
 
+/* The arrow starts in the middle of the border's line and is as thick, so that it grows out of the border. */
 .twins-hint svg {
   position: absolute;
   bottom: 100%;
   fill: none;
   stroke: var(--cs-light);
-  stroke-width: 2.5;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
