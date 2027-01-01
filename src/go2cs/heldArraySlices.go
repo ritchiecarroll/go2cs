@@ -275,6 +275,11 @@ func pointerToHeldArray(expr ast.Expr, owners heldArrayOwners, info *types.Info)
 		expr = star.X
 	}
 
+	// `(*[N]byte)(p)[:n:n]`, p an unsafe.Pointer, is a view of the memory p names (arrayPointerViewDoor.go).
+	if call, ok := ast.Unparen(expr).(*ast.CallExpr); ok && len(call.Args) == 1 && info.Types[call.Fun].IsType() && isUnsafePointerType(info.TypeOf(call.Args[0])) {
+		return nil, false
+	}
+
 	t := info.TypeOf(expr)
 
 	if t == nil {

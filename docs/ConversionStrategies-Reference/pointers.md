@@ -1664,6 +1664,11 @@ loaded syntax, so every rule sees the conversion. A dereference that is itself w
 variable `p` and is left as it is. (Guarded by the behavioral `PointerWordDeref` and
 `TestAPointerReadByItsVariablesAddressEmitsAsTheConversion`.)
 
+For a `T` that is an array or a struct that holds one, `*(**T)(w)` is rewritten for every `w`, to `(*T)(*(*unsafe.Pointer)(w))`. That names
+the array's length, which a pointer to a pointer has no place for, and it is a conversion of the whole struct, so the struct can hold its
+arrays inline. Code that ccgo translated from C reads its variables so, `(**(**[70]int8)(p))[i]`. (Guarded by the behavioral
+`ArrayBehindTwoPointers`.)
+
 Where the address was taken earlier, `w := &u` and then `*(**T)(unsafe.Pointer(w))`, comes out of a function, or is that of a field, an
 element, eight bytes of a buffer or a word of C memory, the word holds the pointer's number. golib reads it as `(*T)(unsafe.Pointer(u))` does
 and writes a stored pointer's number back (`PointerWordView`'s number view). The view follows the variable, and its own number is the

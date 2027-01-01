@@ -6527,6 +6527,8 @@ Go stores words)`. It is the same
 - where the address comes out of a function, `*(**function)(at(p))` with `func at(p uintptr) unsafe.Pointer`;
 - where the number lies in memory from C, from `mmap`, or in a slice of numbers;
 - for a func read so, `*(*func(int) int)(at(p))`;
+- for an array, or a struct that holds one, behind such a number, `(**(**[8]int8)(p))[i]` and `(**(**stat)(p)).dev`. `modernc.org/sqlite`
+  reads its variables so;
 - for a struct of one pointer or one func, `(*struct{ f func(int) int })(at(p)).f(1)`.
 
 wazero's interpreter calls the functions of a WebAssembly table this way, so a WebAssembly program that calls through a table ends with it.
@@ -6557,7 +6559,10 @@ once, into a new variable.
 `*(*func(int) int)(unsafe.Pointer(&struct{ uintptr }{u}))`.
 <!-- 2026-12-29 (P2), found in wazero v1.12.0's own tests (functionFromUintptr, internal/engine/interpreter). Every form above and the way
      round run beside go1.26.12, linux/amd64, with the published 1.26.12.2 and with the rehearsal of 1.26.12.3 at f43c991f31.
-     J592. -->
+     J592.
+     2027-01-01 (P2): the array behind two pointers, found in modernc.org/sqlite v1.57.0's own tests by P5. Three forms over a []uintptr
+     panic with the published 1.26.12.3 beside go1.26.12, linux/amd64; over a pointer variable they are right there. The cure:
+     src/go2cs/pointerWordDeref.go, wordOfArrayPointer. Guard: the behavioral row ArrayBehindTwoPointers. -->
 <!-- 2026-12-29 (P2), found in wazero v1.12.0's own tests (functionFromUintptr, internal/engine/interpreter). The program above, with an
      []uintptr of three functions, and the way round run with the published 1.26.12.2 beside go1.26.12, linux/amd64. The cure:
      src/core/golib/PointerWordViews.cs, NumberView; src/go2cs/headerStore.go for a store through a defined pointer type. Guards: the behavioral
