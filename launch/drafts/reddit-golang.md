@@ -24,36 +24,44 @@ Others:
 
 ### User Draft
 
-[go2cs](https://go2cs.net) ([source](https://github.com/ritchiecarroll/go2cs)) takes Go source code and converts it to C# that still reads like the Go it came from and behaves the same.
+[go2cs](https://go2cs.net) takes Go source code and converts it to C# that still reads like the Go it came from and behaves the same.
 
 If you only develop in Go and never have a need for .NET, go2cs provides you nothing that Go doesn't already do better. This tool is for the place where Go and .NET meet.
 
 You can try it out in the go2cs playground: https://play.go2cs.net
 
-I started this nights-and-weekends project in 2018 with the belief that Go's simplicity could be brought to .NET. The converter took two tries. I wasn't as familiar with Go when I started this project, so my first converter attempt was in C# using ANTLR grammar. This got surprisingly far, but grammar only knows what Go looks like, and a faithful conversion needs to know what the code means. So in January of 2025 I started over and started writing the converter in Go using `go/ast` and `go/types`. Turns out nobody understands Go quite like Go does. Writing the converter in Go made all the difference, but the scale of this effort can't be overstated. Hundreds of Go standard library packages had to be converted, along with their tests. Today [all 239 packages that can be tested this way](https://go2cs.net/ValidatedTestPackages.html) match `go test` in C#: about 80,000 test results, compared one by one on Windows, Linux and macOS, with the few hundred exceptions listed by name and reason. On top of that, more than 1,800 small Go programs check the language itself, construct by construct. In June 2026 I started using [Claude to assist on the project](https://go2cs.net/AIAssistance.html), which changed the pace of development -- but, even with Claude, this was no weekend project. It took directing multiple agents running 24x7 another half year before things took shape and really started working well.
+I started this nights-and-weekends project in 2018 with the belief that Go's simplicity could be brought to .NET. The converter took two tries. I wasn't as familiar with Go when I started this project, so my first converter attempt was in C# using ANTLR grammar. This got surprisingly far, but grammar only knows what Go looks like, and a faithful conversion needs to know what the code means. So in January of 2025 I started over and started writing the converter in Go using `go/ast` and `go/types`. Turns out nobody understands Go quite like Go does. Writing the converter in Go made all the difference, but the scale of this effort can't be overstated. Hundreds of Go standard library packages had to be converted, along with their tests.
 
-C# has to emulate much of Go's runtime and core library, so you should expect converted code to [usually run slower than Go](https://go2cs.net/Performance.html). Matching Go's startup speed and memory utilization is not the current goal of go2cs. Behavioral parity with keeping code readable for a Go developer comes first -- you can let me know if the readability part succeeded. Wondering how Go constructs map to C#? See [conversion strategies](https://go2cs.net/ConversionStrategies.html).
+Today, all [239 standard library packages that can be tested](https://go2cs.net/ValidatedTestPackages.html) match `go test` in C#: about 80,000 test results, compared one by one on Windows, Linux and macOS minus a few hundred exceptions that are listed by name and reason. There are also more than 1,800 small Go programs, behavioral tests, that check the language itself, construct by construct. In June 2026 I started using [Claude to assist on the project](https://go2cs.net/AIAssistance.html), which changed the pace of development -- but, even with Claude now writing most of the code, this was no weekend project. It took directing multiple agents running 24x7 another half year before things took shape and really started working well.
 
-Today, the whole Go standard library is converted, runs Go’s own tests in C#, and is [on NuGet](https://www.nuget.org/packages?q=go2cs%20ritchiecarroll), along with [a growing set of Go modules](https://nugetgo.net) like cobra, zap and testify.
+C# has to emulate much of Go's runtime and core library, so you should expect converted code to [usually run slower than Go](https://go2cs.net/Performance.html). Matching Go's startup speed and memory utilization is not the current goal of go2cs. Behavioral parity while keeping code readable for a Go developer comes first -- you can let me know if the readability part succeeded. Wondering how Go constructs map to C#? See [conversion strategies](https://go2cs.net/ConversionStrategies.html).
 
-Some bigger things converted so far, without any manual modification to the generated C#:
+The entire Go standard library is [on NuGet](https://www.nuget.org/packages?q=go2cs%20ritchiecarroll), along with [a growing set of Go modules](https://nugetgo.net) like cobra, zap and testify.
+
+Some bigger Go projects converted so far, without any manual modification to the generated C#:
 
 * [Microsoft's TypeScript compiler](https://github.com/ritchiecarroll/typescript-go-cs), from its native Go port, tested against its own outputs
 * [Kubernetes' client-go](https://github.com/ritchiecarroll/client-go-cs), from the Go code itself, not generated from OpenAPI
 * SQLite, twice: [the pure-Go one](https://github.com/ritchiecarroll/sqlite-cs) and [the cgo driver](https://github.com/ritchiecarroll/go-sqlite3-cs)
 
-[Hugo, Caddy and etcd](https://go2cs.net/news/release-1-26-12-1.html#converting-and-testing-modules) run too.
+Hugo, Caddy and etcd run too.
 
 A few things that might surprise a Go developer:
 
 * Go's own parser and type checker run as C#. Give them a broken program and you get Go's error message, down to the column.
 * Deadlock a program and C# tells you so: `fatal error: all goroutines are asleep - deadlock!`
-* Maps and plain recursive calls often run faster than in Go. "Busy Map" and "Recursive Fibonacci" in the playground show it.
+* Maps and plain recursive calls often run faster than in Go. "Busy Map" and "Recursive Fibonacci" in the go2cs playground show it.
 * One of those two SQLites went from C to Go to C#, and needs no C compiler.
+* [EDIT: Add note about what parts of cgo port over]
 
 [Not everything converts yet](https://go2cs.net/Limitations.html), so if you try it on something of yours, I’d love to [hear about anything that breaks](https://github.com/ritchiecarroll/go2cs/issues):
 
     dotnet tool install -g go2cs
+
+Thanks!
+Ritchie
+
+---
 
 ### Notes on your draft (COORD, January 1)
 
