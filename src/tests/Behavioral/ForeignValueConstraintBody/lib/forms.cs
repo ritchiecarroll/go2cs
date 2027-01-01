@@ -43,7 +43,7 @@ public static partial nint At<K, KΔKeyed>(slice<K> ks, K k)
 public static partial @string Expr<K, KΔKeyed>(K k)
     where KΔKeyed : struct, KeyedΔshape<K>
 {
-    var f = ((Func<K, @string>)([GoWrapper("K.String")] (p0) => KΔKeyed.String(p0)));
+    var f = ((Func<K, @string>)([GoWrapper("Expr[...].K.String")] (p0) => KΔKeyed.String(p0)));
     return f(k);
 }
 

@@ -207,6 +207,28 @@ internal static void constrained<X>(X x)
     fmt.Println("  ", name((h).OrTypedNilFunc()));
 }
 
+partial interface stringer {
+    @string String();
+}
+
+partial struct first {
+}
+
+partial struct second {
+}
+
+internal static @string String(this first _) { return "first "u8 + frames(0); }
+internal static @string String(this second _) { return "second "u8 + frames(0); }
+
+internal static partial @string text<E>(Func<E, @string> f, E e) { return f(e); }
+
+internal static uintptr expression<E>(E e)
+    where E : stringer
+{
+    fmt.Println("  ", text<E>(((Func<E, @string>)([GoWrapper("expression[...].E.String")] (p0) => p0.String())), e));
+    return reflect.ValueOf(((Func<E, @string>)([GoWrapper("expression[...].E.String")] (p0) => p0.String()))).Pointer();
+}
+
 internal static void generics() {
     lines = false;
     fmt.Println("in a generic function");
@@ -217,6 +239,9 @@ internal static void generics() {
     fmt.Println("of a type parameter");
     constrained<TжIᴾ>(Ꮡ(new T()));
     constrained((I)new TжI(Ꮡ(new T())));
+    fmt.Println("a method expression of a type parameter");
+    var (one, two) = (expression(new first()), expression(new second()));
+    fmt.Println("  ", one == two, one == expression(new first()));
 }
 
 internal static void main() {

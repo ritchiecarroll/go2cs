@@ -88,7 +88,7 @@ internal static T apply<T, TΔcolumn_T>(T a, params variadic<T> bsʗp)
         var b = vᴛ1.ΔCopy();
 
         add(b);
-        a = ((Func<T, T, T>)([GoWrapper("T.Add")] (p0, p1) => TΔcolumn_T.Add(p0, p1)))(a, b);
+        a = ((Func<T, T, T>)([GoWrapper("apply[...].T.Add")] (p0, p1) => TΔcolumn_T.Add(p0, p1)))(a, b);
     }
     return a;
 }

@@ -136,6 +136,24 @@ func constrained[X I](x X) {
 	fmt.Println("  ", name(h))
 }
 
+type stringer interface{ String() string }
+
+type first struct{}
+
+type second struct{}
+
+func (first) String() string  { return "first " + frames(0) }
+func (second) String() string { return "second " + frames(0) }
+
+//go:noinline
+func text[E any](f func(E) string, e E) string { return f(e) }
+
+// expression uses the method of a type parameter as a function: each type's own.
+func expression[E stringer](e E) uintptr {
+	fmt.Println("  ", text(E.String, e))
+	return reflect.ValueOf(E.String).Pointer()
+}
+
 func generics() {
 	lines = false
 	fmt.Println("in a generic function")
@@ -146,6 +164,9 @@ func generics() {
 	fmt.Println("of a type parameter")
 	constrained(&T{})
 	constrained(I(&T{}))
+	fmt.Println("a method expression of a type parameter")
+	one, two := expression(first{}), expression(second{})
+	fmt.Println("  ", one == two, one == expression(first{}))
 }
 
 func main() {

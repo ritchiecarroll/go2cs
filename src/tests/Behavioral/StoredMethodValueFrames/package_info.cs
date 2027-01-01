@@ -40,6 +40,8 @@ using static go.main_package;
 [assembly: GoImplement<Outer, I>]
 [assembly: GoImplement<T, I>(ConstraintProxy = true)]
 [assembly: GoImplement<T, I>(Pointer = true)]
+[assembly: GoImplement<first, stringer>]
+[assembly: GoImplement<second, stringer>]
 [assembly: GoImplement<writer, io_package.Writer>(Pointer = true)]
 // </InterfaceImplementations>
 
@@ -59,7 +61,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABQ0goKCgoKCgpSClJSCpuqAgLKggLKAgLKAgKKYgoK42ICAABMWgICyoP6UmqCmlKCkooKSgoKCooKCsoKCgqKCgqKCAAgCgpKmooKCgqbCgoKAkoKmgoKCgoKCgoKCpoKCgoKUgoKClIKCgoLmgoKCooKCgqKCgoKigoKigoKCkpKCgoKCgoKCgoKCgoKCgoKygoKCooKCgoKSgoKCgrKCgoKigrKCgpKCgpSCgoKUog==", "102-102:1;120-120:2;134-134:1", "109=main.G[...].Get;118=main.G[...].Get;204=main.T.Val;224=main.G[...].Get")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABQ0goKCgoKCgpSClJSCpuqAgLKggLKAgLKAgKKYgoK42ICAABMWgICyoP6UmqCmlKCkooKSgoKCooKCsoKCgqKCgqKCAAgCgpKmooKCgqbCgoKAkoIADBKClpaigqaCgoKCgoKCgoKCgoKmgoKCgpSCgoKUgoKCguaCgoKigoKCooKCgqKCgqKCgoKSkoKCgoKCgoKCgoKCgoKCgrKCgoKigoKCgpKCgoKCsoKCgqKCsoKCkoKClIKCgpSi", "102-102:1;120-120:2;134-134:1", "109=main.G[...].Get;118=main.G[...].Get;225=main.T.Val;245=main.G[...].Get")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,7 +77,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface stringer {}
+    internal partial struct first {}
     internal partial struct holder {}
+    internal partial struct second {}
     internal partial struct writer {}
     public partial interface I {}
     [GoValueClone("e")] public partial struct G<E> {}

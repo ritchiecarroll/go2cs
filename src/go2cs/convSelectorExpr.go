@@ -4858,9 +4858,18 @@ func (v *Visitor) methodExpressionWrapperMark(sel *types.Selection, pointer bool
 		recv = types.Unalias(ptr.Elem())
 	}
 
-	// Go hands out the method of the type argument, which has no wrapper; its name is not known here.
+	// Go hands out the method of the type argument, which has no wrapper; its name is not known here. The name of the generic
+	// function in front, `show[...].T.String`, keeps the number of each instance its own (golib's WrapperKey).
 	if typeParam, ok := recv.(*types.TypeParam); ok {
-		return fmt.Sprintf("[GoWrapper(%q)] ", typeParam.Obj().Name()+"."+sel.Obj().Name())
+		if v.currentFuncDecl == nil {
+			return ""
+		}
+
+		if function := funcDeclGoName(v.info, v.currentFuncDecl); strings.Contains(function, "[...]") {
+			return fmt.Sprintf("[GoWrapper(%q)] ", function+"."+typeParam.Obj().Name()+"."+sel.Obj().Name())
+		}
+
+		return ""
 	}
 
 	named, ok := recv.(*types.Named)

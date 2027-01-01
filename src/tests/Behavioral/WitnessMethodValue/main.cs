@@ -146,7 +146,7 @@ internal static void values<T, TΔslot>(this ж<keep<T, TΔslot>> Ꮡk, T other)
     defer(ᴛ1 => fmt.Println("argument", ᴛ1), twice([GoWrapper("(*keep[...]).values.func16")] () => TΔslot.Name(recvʗ8)), ref ᒐ);
     other = k.all[1].ΔCopy();
 
-    var expr = ((Func<T, @string>)([GoWrapper("T.Name")] (p0) => TΔslot.Name(p0)));
+    var expr = ((Func<T, @string>)([GoWrapper("(*keep[...]).values.T.Name")] (p0) => TΔslot.Name(p0)));
     fmt.Println("expression", expr(other));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
