@@ -529,3 +529,6 @@ claude/c1-union-third e38c0b8005: + R 23e5731b15 (J626). un15.sh converts all ro
 
 ## 2027-01-01 19:34Z (clock)
 UNION claude/c1-next-union = 1b80e17967, reported to COORD as the tip for the second whole battery. Next: claude/c1-union-third e38c0b8005 (un15.sh running).
+
+## 2027-01-01 20:05Z (clock about)
+claude/c1-union-third 92019f953e: goldens (2 programs), docs lines; repoguard docs tests green. Running un16.sh (tree c1-gt: libraries, 129 rows; log un16.log); then un17.sh (converter package, internal, GenTests, GolibTests, std conversion; log un17.log). Lesson: docsamples with a base older than the merge of a branch that rewrote samples moves right references; use -recite alone.
