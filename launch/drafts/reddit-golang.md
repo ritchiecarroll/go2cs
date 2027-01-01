@@ -50,7 +50,6 @@ A few things that might surprise a Go developer:
 * Go's own parser and type checker run as C#. Give them a broken program and you get Go's error message, down to the column.
 * Deadlock a program on its channels and C# tells you so: `fatal error: all goroutines are asleep - deadlock!`
 * Maps and plain recursive calls often run faster than in Go. "Busy Map" and "Recursive Fibonacci" in the go2cs playground show it.
-* One of those two SQLites went from C to Go to C#, and needs no C compiler.
 * Much of cgo works: calls into C libraries, C code in the package's own files, structs, and callbacks from C into Go. Not working yet: unions, C++ files, and callbacks on a thread that C started.
 
 [Not everything converts yet](https://go2cs.net/Limitations.html), so if you try it on something of yours, I’d love to [hear about anything that breaks](https://github.com/ritchiecarroll/go2cs/issues). 
