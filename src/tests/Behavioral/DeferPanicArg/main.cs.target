@@ -76,6 +76,28 @@ internal static void multiple() { GoFrame ᒐ = default; try {
     b = "B-changed";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
+internal static void nilValue() { GoFrame ᒐ = default; try {
+    defer([GoFunc("nilValue.func1")] () => {
+        fmt.Println("nilValue recovered:", recover());
+    }, ref ᒐ);
+    defer([GoFunc("nilValue.deferwrap1")] (ᴛ1) => throw panic(ᴛ1), (any)(default), ref ᒐ);
+    fmt.Println("nilValue body");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void nilInGoroutine() {
+    var done = new channel<bool>(0);
+    var doneʗ1 = done;
+    goǃ([GoFunc("nilInGoroutine.func1")] () => { GoFrame ᒐ = default; try {
+        var doneʗ2 = doneʗ1;
+        defer([GoFunc("nilInGoroutine.func1.1")] () => {
+            fmt.Println("nilInGoroutine recovered:", recover());
+            doneʗ2.ᐸꟷ(true);
+        }, ref ᒐ);
+        defer([GoFunc("nilInGoroutine.func1.deferwrap1")] (ᴛ1) => throw panic(ᴛ1), (any)(default), ref ᒐ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    ᐸꟷ(done);
+}
+
 internal static void main() {
     valueCapture();
     reassignedAfterDefer();
@@ -83,6 +105,8 @@ internal static void main() {
     pointerValue();
     replacesInFlight();
     multiple();
+    nilValue();
+    nilInGoroutine();
 }
 
 } // end main_package

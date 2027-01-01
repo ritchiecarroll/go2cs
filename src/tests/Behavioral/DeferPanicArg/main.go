@@ -75,6 +75,26 @@ func multiple() {
 	b = "B-changed"
 }
 
+// A nil argument has no type of its own in C#. Go raises *runtime.PanicNilError for it.
+func nilValue() {
+	defer func() { fmt.Println("nilValue recovered:", recover()) }()
+	defer panic(nil)
+	fmt.Println("nilValue body")
+}
+
+// The same for a goroutine's panic: the recover is in the goroutine itself.
+func nilInGoroutine() {
+	done := make(chan bool)
+	go func() {
+		defer func() {
+			fmt.Println("nilInGoroutine recovered:", recover())
+			done <- true
+		}()
+		defer panic((nil))
+	}()
+	<-done
+}
+
 func main() {
 	valueCapture()
 	reassignedAfterDefer()
@@ -82,4 +102,6 @@ func main() {
 	pointerValue()
 	replacesInFlight()
 	multiple()
+	nilValue()
+	nilInGoroutine()
 }
