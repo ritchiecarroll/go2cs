@@ -205,12 +205,14 @@ public class SyncMutexProfileTests
     // wait whose fast path failed, so every Unlock that releases a waiter PARKED in Lock must be a mutex
     // event, and the parked waiters must leave block events. Whether the two workers contend is the
     // scheduler's call, so, as in the racing guard below, each holder looks for up to 10 ms before its
-    // Unlock for the other worker Parked, and only those Unlocks are asserted. Fewer than 10 sightings is
-    // Inconclusive with the counts, never red.
+    // Unlock for the other worker Parked, and only those Unlocks are asserted. The workers go on past their
+    // 50 rounds until 10 sightings are made, for up to 30 s (a hosted osx-x64 machine made 6 in 100 rounds);
+    // fewer by then is Inconclusive with the counts, never red.
     [TestMethod]
     public void AWorkerThatReLocksRightAfterUnlockStillRecordsItsContention()
     {
         const int iterations = 50, MinSeen = 10;
+        TimeSpan budget = TimeSpan.FromSeconds(30);
         long window = System.Diagnostics.Stopwatch.Frequency / 100;   // 10 ms
         WithRates(1, 1, () =>
         {
@@ -222,7 +224,8 @@ public class SyncMutexProfileTests
             int64 blockBefore = Total(mutex: false);
             var missed = new System.Collections.Generic.List<string>();
             int[] inLock = new int[2];
-            int seen = 0;
+            int seen = 0, locks = 0;
+            var elapsed = System.Diagnostics.Stopwatch.StartNew();
             using var start = new ManualResetEventSlim();
             Thread[] workers = new Thread[2];
             for (int w = 0; w < workers.Length; w++)
@@ -231,8 +234,9 @@ public class SyncMutexProfileTests
                 workers[w] = new Thread(() =>
                 {
                     start.Wait();
-                    for (int i = 0; i < iterations; i++)
+                    for (int i = 0; i < iterations || (Volatile.Read(ref seen) < MinSeen && elapsed.Elapsed < budget); i++)
                     {
+                        Interlocked.Increment(ref locks);
                         Volatile.Write(ref inLock[self], 1);
                         shared.M.Lock();
                         Volatile.Write(ref inLock[self], 0);
@@ -260,8 +264,7 @@ public class SyncMutexProfileTests
                 Assert.IsTrue(worker.Join(ParkBound), "a worker did not finish");
 
             int64 blockEvents = Total(mutex: false) - blockBefore;
-            int locks = iterations * workers.Length;
-            string counts = $"{seen} of {locks} Unlocks released a waiter seen Parked; {blockEvents} block events";
+            string counts = $"{seen} of {locks} Unlocks released a waiter seen Parked in {elapsed.Elapsed.TotalSeconds:F1} s; {blockEvents} block events";
             Console.WriteLine(counts);
             Assert.AreEqual(0, missed.Count, $"{missed.Count} Unlock(s) released a waiter parked in Lock and recorded no mutex event (worker.iteration): {string.Join(", ", missed)}; {counts}");
             Assert.IsTrue(seen == 0 || blockEvents >= 1, $"waiters were seen Parked in Lock and no block event was recorded; {counts}");
