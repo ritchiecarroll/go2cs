@@ -130,4 +130,25 @@ func main() {
 		s := make([]Mixed[int64], 3)
 		return &s[1], func() *int16 { return &s[1].Arr[2] }
 	}, offset)
+	structsInAnArray()
+}
+
+type item struct {
+	F0 int8
+	F1 int16
+}
+
+// The program's own pointer, moved from the struct, beside reflect's pointer to the same field of a struct in an array.
+func structsInAnArray() {
+	x := new(struct {
+		A0 float64
+		M  [3]item
+	})
+
+	for i := range x.M {
+		p := (*int8)(unsafe.Add(unsafe.Pointer(x), 8+uintptr(i)*unsafe.Sizeof(item{})))
+		q := reflect.ValueOf(x).Elem().Field(1).Index(i).Field(0).Addr().Interface().(*int8)
+		*p = int8(i) + 1
+		fmt.Println("a struct in an array:", p == q, q == p, map[*int8]int{q: 1}[p], *q)
+	}
 }
