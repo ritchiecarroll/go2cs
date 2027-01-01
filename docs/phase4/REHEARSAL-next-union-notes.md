@@ -567,3 +567,7 @@ J691 cured 501d8c2b8b (range over a method value takes no number; row FuncLitera
 
 ## 2027-01-01 22:05Z (clock about)
 claude/c1-union-third 43d585d4d4 (goldens of C3's three programs, docs lines; integrity 2593 ok). un19.sh: libraries, 140 rows, GolibTests (log un19.log); then start un20.sh by hand (converter package, internal, GenTests, std conversion; log un20.log). Tree c1-union: frozen meanwhile; new merges in c1-reh.
+
+## 2027-01-01 22:50Z (clock about)
+THIRD round 43d585d4d4 closed, under test (un19 in c1-union, then un20.sh by hand). FOURTH claude/c1-union-fourth 15c98ea49c (tree c1-gt) = + H J683 1d60c07d7d, P6 J676 053bfce499 (C5's Termios entry out). Next: C4 J672 2ab8b8b0d7 when runs 53210741995 53210747747 are green. c1-reh is DETACHED at e0197bd877 for probes (bq20k6fpi): put it back to claude/c1-union-second later.
+COMING: P5 d191af81a6 (all but J663, by Sat 16:00Z), J690 e0197bd877 (C4 reads), R's stack 0e4cf1d0b0 (J685 J677 J678), P3 J674, G's join (J658 J662), C3 goroutine-init, P1's join before Sat 06:00Z, P4's loops before 10:00Z. P6 wants: list of what is in when closed; runtime.Caller deep number on the candidate (mine).
