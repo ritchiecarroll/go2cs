@@ -15315,6 +15315,39 @@ Tracked in [#230](https://github.com/ritchiecarroll/go2cs/issues/230).
      and 1.26.11.1, linux/amd64; the workaround equals go1.26.12 with both. The cure: src/go2cs/dynamicTypeOperations.go, dynamicStructTypeName. Guard: behavioral row
      ForeignUnnamedStructInterface, fields.go. -->
 
+## <a id="a-pointer-to-a-generic-type-under-an-interface-with-a-constrained-parameter-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a pointer to a generic type under a generic interface whose own parameter has a constraint does not build
+
+**Symptom.** The C# build stops in `package_info.cs` with `CS0315`: the type `go.golib.GoTypeParameter0` cannot be used as type parameter `T`. It needs three
+things together: a generic function whose type parameter has a generic interface as its constraint, a constraint with types or
+methods on that interface's own type parameter, and a pointer to a generic type as the type argument:
+
+```go
+type Number interface{ ~int | ~float64 }
+
+type Acc[T Number] interface {
+	Add(T) Acc[T]
+	Sum() T
+}
+
+type Running[T Number] struct{ total T } // Add and Sum have pointer receivers
+
+func Fold[T Number, A Acc[T]](a A, vs ...T) T { … }
+
+Fold(&Running[int]{}, 1, 1, 1)
+```
+
+One such call gives up to eighteen errors, all at one line. With `any` as the constraint of `T`, with a type that is not generic, or with a value
+instead of a pointer, it builds.
+
+**Cause.** go2cs records the pair of the two types for its code generator, with a placeholder type in place of `T`. C# checked the placeholder
+against the constraint.
+
+**Fix.** Convert the program with a go2cs after 1.26.12.3.
+
+**Workaround.** Name the interface as the type argument: `Fold[int, Acc[int]](&Running[int]{}, 1, 1, 1)`.
+<!-- 2026-12-28 (P1, J573; COORD 20261228T213007Z, found by the reader of 6e27e20590). The cure: src/go2cs/packageInfoWriter.go, the record names the
+     interface's definition and its arguments beside it. Guard: behavioral row GenericConstraintProxy, numeric.go. -->
+
 ## <a id="a-named-array-in-a-struct-laid-over-bytes-loses-its-name"></a>With go2cs 1.26.12.2 or earlier, a field of a named array type loses its name in a struct laid over bytes
 
 **Symptom.** A program lays a struct over a byte slice, as code for packets and file formats does, and a field of the struct is an array type

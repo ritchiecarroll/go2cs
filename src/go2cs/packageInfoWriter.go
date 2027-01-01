@@ -872,6 +872,13 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 					interfaceRef += "<>"
 				}
 
+				if strings.HasPrefix(key, nonSelfSpelledConstraintProxyKey) {
+					if notation, ok := definitionNotation(proxy[1]); ok {
+						interfaceRef = escapedLocalTypeRef(qualifyLocalTypeRef(notation[0]))
+						closed = strings.TrimPrefix(recordTypeArgumentList("InterfaceTypeArguments", notation[1:], qualifyLocalTypeRef), ", ") + ", " + closed
+					}
+				}
+
 				lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, typeof(%s), %sConstraintProxy = true%s)]", elementRef, interfaceRef, closed, proxyName))
 				continue
 			}
