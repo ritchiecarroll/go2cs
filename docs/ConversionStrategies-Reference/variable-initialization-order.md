@@ -225,7 +225,7 @@ the package's static constructor never builds it.
      pinned by src/tests/GenTests/LazyHolderGeneratorTests.cs:165 (`"internal static ref Box _Lu => ref lazyᴛ_Lu._Lu;",`);
      a readonly box's by-value accessor src/gen/go2cs-gen/LazyHolderGenerator.cs:135 (`source.Append($"{memberIndent}{Accessibility(field)} static {type} {fieldName} => {holderName}.{fieldName};\r\n");`).
      The marker: src/core/golib/GoLazyAttribute.cs. Kept out of the ordered ctor:
-     src/go2cs/initOrderOperations.go:211 (`if len(initializer.Lhs) == 1 && isLazyPackageVar(initializer.Lhs[0]) {`). -->
+     src/go2cs/initOrderOperations.go:204 (`if len(initializer.Lhs) == 1 && isLazyPackageVar(initializer.Lhs[0]) {`). -->
 
 **Which initializers are eligible.** Building the value later must not change it, and building it must do nothing
 anyone could see. `lazyInitializerRefusal` accepts:
@@ -323,7 +323,7 @@ per allocation, func literal values, and an address taken before a var's first r
      the list :38 (`var lazyPackageVars = map[string]map[string]bool{`). The refusals: src/go2cs/visitValueSpec.go:911
      (`cannot be built on its first read: %s`), :931 (`its initializer spills a hoisted holder`). The reader's gate, at
      go1.26.10: GOROOT/src/runtime/malloc.go:1039 (`const sizeSpecializedMallocEnabled = goexperiment.SizeSpecializedMalloc`).
-     package_init.cs: src/go2cs/initOrderOperations.go:574 (`func retireStalePackageInitFile(outputDir string) error {`),
+     package_init.cs: src/go2cs/initOrderOperations.go:558 (`func retireStalePackageInitFile(outputDir string) error {`),
      src/go2cs/platformEmit.go:1796 (`func retireUnemittedPackageInitFiles(coreDir string, targets []string, emissions []*platformEmission, emitted map[string]bool) (int, error) {`).
      Guards: src/go2cs/lazyPackageVar_test.go:158 (`func TestLazyPackageVarIsBuiltOnFirstRead(t *testing.T) {`), :502
      (`func TestLazyPackageVarRefusesByName(t *testing.T) {`), :412 (`func TestLazyPackageVarCarriesItsBox(t *testing.T) {`);
