@@ -1,0 +1,15 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="../github.com.google.go-cmp.cmp.csproj" />
+    <Project Path="../internal/diff/github.com.google.go-cmp.cmp.internal.diff.csproj" />
+    <Project Path="../internal/flags/github.com.google.go-cmp.cmp.internal.flags.csproj" />
+    <Project Path="../internal/function/github.com.google.go-cmp.cmp.internal.function.csproj" />
+    <Project Path="../internal/value/github.com.google.go-cmp.cmp.internal.value.csproj" />
+    <Project Path="github.com.google.go-cmp.cmp.cmpopts.csproj" DefaultStartup="true" />
+  </Folder>
+</Solution>
