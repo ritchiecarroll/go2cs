@@ -470,3 +470,7 @@ Not in J635: hasInlineBarrier (dynamic-call forwarders with a loop or switch sta
 
 ## 2027-01-01 06:20Z
 UNION: claude/c1-next-union b5408557c9 (worktree c1-reh) = master c60bca05fb + J625. COORD's order of pieces, each after its reader's word: J619 (P3), C2 J632 (P3), C2 module tools (1621b1e4e0 holds 8a2ebe5c96 84ea8ae1ef; 9c424c12b6), P2 pointer tip (P1), P2 J595 ad7f72bf91, P6 da3dc1cf10 (P3, P1), P5's one tip, H J541, later R J626 J631, H J628, G J387. Keep commits 8286790499 9c424c12b6 1621b1e4e0 in history. J620's remaining library builds: task b4y0k56wh, then j635.sh.
+
+## 2027-01-01 09:30Z
+J620 small branch: claude/c1-callers-read-the-top-2 f0ad1ef0f2 (needs a reader). J635 06c0576d6b: hosted runs going, P3 reads it. Trial of all: claude/c1-trial-who-called e953789fef, 52 of 52 rows equal Go.
+J637 (COORD 08:0xZ: take hasInlineBarrier out, A/B first, over 2 % anywhere: show COORD): claude/c1-calls-through-a-value, work in progress. Running ab.sh then abrun.sh (log task output, results tmp/ab.*.res). Owed: GenTests with the new testdata/markercomments/main.cs, row, docs (source-generators.md:509), KnownIssues, all rows, go test.
