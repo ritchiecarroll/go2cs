@@ -5180,8 +5180,11 @@ partial class runtime_package
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static nint captureCallers(nint skip, slice<uintptr> pc)
     {
-        StackTrace stack = new(skipFrames: 0, fNeedFileInfo: false);
-        StackFrame[] frames = stack.GetFrames();
+        if (len(pc) == 0)
+            return 0;
+
+        // The whole stack has to be taken here: StackTrace's first frame is then this method's, as LiveStack's is.
+        LiveStack frames = LiveStack.Top(skip + len(pc)) ?? new LiveStack(new StackTrace(skipFrames: 0, fNeedFileInfo: false).GetFrames());
         nint remainingSkip = skip;
         nint count = 0;
 
@@ -5191,7 +5194,7 @@ partial class runtime_package
         int sequencesMet = 0;
         uintptr? owner = null;
 
-        for (int i = 0; i < frames.Length; i++)
+        for (int i = 0; frames.Has(i); i++)
         {
             StackFrame frame = frames[i];
             System.Reflection.MethodBase? method = frame.GetMethod();
@@ -5216,10 +5219,10 @@ partial class runtime_package
                             continue;
                         }
 
-                        if (count >= len(pc))
-                            return count;
-
                         pc[count++] = spliced;
+
+                        if (count == len(pc))
+                            return count;
                     }
                 }
 
@@ -5252,13 +5255,13 @@ partial class runtime_package
                 continue;
             }
 
-            // A full buffer ends the walk from the top, as Go's does: no root is forced in at the
-            // cost of a real frame.
-            if (count >= len(pc))
-                return count;
-
             pc[count++] = root is not null ? internRootFrame(root.Function, root.File, root.Line) :
                 panickedAt ?? internCallerFrame(method, frame, callee: i > 0 ? frames[i - 1].GetMethod() : null);
+
+            // A full buffer ends the walk from the top, as Go's does: no root is forced in at the
+            // cost of a real frame, and no frame is read that nobody gets.
+            if (count == len(pc))
+                return count;
         }
 
         // GO'S BOTTOM FRAME. Go's unwinder ends every goroutine at runtime.goexit, the return address
@@ -5664,12 +5667,12 @@ partial class runtime_package
 
     // wanted: how many frames the caller still takes, skipped ones included. A deferred function that asks for its caller while a
     // panic leaves a deep recursion needs one, and every level below it is in the site.
-    private static List<uintptr> splicePanic(PanicException panic, long activation, StackFrame[] live, int runIndex, nint wanted, out uintptr? ownerFrame)
+    private static List<uintptr> splicePanic(PanicException panic, long activation, LiveStack live, int runIndex, nint wanted, out uintptr? ownerFrame)
     {
         System.Reflection.MethodBase? owner = null;
         ownerFrame = null;
 
-        for (int j = runIndex + 1; j < live.Length && owner is null; j++)
+        for (int j = runIndex + 1; owner is null && live.Has(j); j++)
         {
             if (live[j].GetMethod() is { } liveMethod && isGoSourceFrame(liveMethod))
                 owner = liveMethod;
