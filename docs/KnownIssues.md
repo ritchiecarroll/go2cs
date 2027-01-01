@@ -2760,7 +2760,7 @@ type Named struct {
 	N int
 }
 
-for _, x.E = range []Empty{{}, {}} { // CS0191
+for _, x.E = range xs { // CS0191, xs is a []Empty
 }
 
 select {
