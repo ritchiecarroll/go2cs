@@ -49,6 +49,12 @@ namespace go.golib;
     /// <summary>The Go value of a boxed <paramref name="member"/>: its elements, copied.</summary>
     internal abstract object CopyOf(object member);
 
+    /// <summary>
+    /// The same as a value of the type with <paramref name="shape"/>, a defined array type or an array of arrays. Every type it
+    /// makes is one that the shape was compiled with, so a Native AOT program has the code.
+    /// </summary>
+    internal abstract object CopyAs(GoArrayShape shape, object member);
+
     /// <summary>Go's <c>&amp;x.f</c>, a <c>*[N]T</c>, from the pointer to the field in its struct.</summary>
     internal abstract object PointerTo(object fieldBox);
 
@@ -60,6 +66,12 @@ namespace go.golib;
 
     /// <summary>golib's array over the member's own bytes, boxed: a store into an element of it is one into the struct.</summary>
     internal abstract IArray WindowOver(object fieldBox);
+
+    /// <summary>The same as a value of the type with <paramref name="shape"/>, made of the types that the shape was compiled with.</summary>
+    internal abstract object WindowAs(GoArrayShape shape, object fieldBox);
+
+    /// <summary>The pointer to an array of arrays as one to <paramref name="type"/>, Go's type of the field, with its <paramref name="shape"/>.</summary>
+    internal abstract object PointerAs(Type type, GoArrayShape shape, object fieldBox);
 }
 
 /// <inheritdoc cref="GoInlineArrayDoor"/>
@@ -74,9 +86,18 @@ namespace go.golib;
     /// <summary>The one instance for the member.</summary>
     public static readonly GoInlineArrayDoor Instance = new GoInlineArrayDoor<TArray, T>();
 
-    private GoInlineArrayDoor() {}
+    private GoInlineArrayDoor()
+    {
+        // As [GoInlineArrayNamed<T>] does for a defined type or an array of arrays.
+        if (s_element is null)
+            GoTypeOps.Register(GoTypeOps<array<T>>.Instance);
+    }
 
-    internal override Type GoArrayType { get; } = GoArrayTypeOf();
+    // Made when asked for: a read of a field whose type is written out ([GoInlineArrayNamed<T>]) needs none, and a Native AOT
+    // program may hold no code for an array<array<T>> that is made here.
+    internal override Type GoArrayType => m_goArrayType ??= GoArrayTypeOf();
+
+    private Type? m_goArrayType;
 
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = GoTypeRegistry.AotReflectOnlyJustification)]
     private static Type GoArrayTypeOf() => s_element is null ? typeof(array<T>) : typeof(array<>).MakeGenericType(s_element.GoArrayType);
@@ -95,6 +116,22 @@ namespace go.golib;
             copy[i] = s_element.CopyOf(elements[i]);
 
         return copy;
+    }
+
+    internal override object CopyAs(GoArrayShape shape, object member)
+    {
+        TArray value = (TArray)member;
+        ReadOnlySpan<T> elements = MemoryMarshal.Cast<TArray, T>(new ReadOnlySpan<TArray>(in value));
+
+        if (s_element is null)
+            return shape.ValueOver(new array<T>(elements));
+
+        object[] rows = new object[elements.Length];
+
+        for (int i = 0; i < rows.Length; i++)
+            rows[i] = s_element.CopyAs(shape.ElementShape!, elements[i]);
+
+        return shape.ValueOfElements(rows);
     }
 
     internal override object PointerTo(object fieldBox)
@@ -123,6 +160,24 @@ namespace go.golib;
 
         return rows;
     }
+
+    internal override object WindowAs(GoArrayShape shape, object fieldBox)
+    {
+        ж<array<T>> elements = ((ж<TArray>)fieldBox).ΔInlineArray<T>();
+
+        if (s_element is null)
+            return shape.ValueOver(elements.Value);
+
+        object[] rows = new object[Unsafe.SizeOf<TArray>() / Unsafe.SizeOf<T>()];
+
+        for (int i = 0; i < rows.Length; i++)
+            rows[i] = s_element.WindowAs(shape.ElementShape!, elements.at<T>(i));
+
+        return shape.ValueOfElements(rows);
+    }
+
+    internal override object PointerAs(Type type, GoArrayShape shape, object fieldBox) =>
+        InlineRows.PointerAt(fieldBox, ((ж<TArray>)fieldBox).ΔInlineArray<T>().NativeAddress, type, () => (IArray)WindowAs(shape, fieldBox));
 }
 
 // The pointers to arrays of arrays held inline that are alive, one for each place: `&x.m == &x.m` is true in Go, and golib tells pointers to arrays
@@ -131,27 +186,6 @@ namespace go.golib;
 internal static class InlineRows
 {
     private static readonly ConditionalWeakTable<object, Dictionary<(nuint Address, Type Array), WeakReference<object>>> s_pointers = new();
-
-    // The pointers of defined types, `type grid [2]row`, by the unnamed pointer each was made of, and that one by them: either keeps the other.
-    private static readonly ConditionalWeakTable<object, Dictionary<GoArrayShape, object>> s_named = new();
-
-    private static readonly ConditionalWeakTable<object, object> s_unnamed = new();
-
-    internal static object NamedOver(object pointer, GoArrayShape shape)
-    {
-        Dictionary<GoArrayShape, object> known = s_named.GetValue(pointer, static _ => new());
-
-        lock (known)
-        {
-            if (!known.TryGetValue(shape, out object? named))
-            {
-                known[shape] = named = shape.NewNamedPointer(pointer);
-                s_unnamed.Add(named, pointer);
-            }
-
-            return named;
-        }
-    }
 
     /// <summary>
     /// The pointer to an array of arrays held inline that an <c>unsafe.Pointer</c> names: <paramref name="address"/>, and what it

@@ -218,6 +218,12 @@ internal static void main() {
         fmt.Println(Ꮡh.Value.ΔClone(), evalᴛ5);
     });
     @try("laid", laid);
+    @try("rows", rows);
+    @try("longer", longer);
+    @try("moved", moved);
+    @try("places", places);
+    @try("crew", crew);
+    @try("named", named);
 }
 
 partial struct pair /*[2]@string*/;

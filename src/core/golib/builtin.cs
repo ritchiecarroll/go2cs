@@ -2788,7 +2788,7 @@ public static partial class builtin
         }
 
         AllocationCounter.Count();
-        return new ElemRefBox<T>(target, index);
+        return PointerToElement(new ElemRefBox<T>(target, index));
     }
 
     /// <summary>
@@ -2824,8 +2824,12 @@ public static partial class builtin
 
         // The caller's boxing temp, exactly as in the int overload above.
         AllocationCounter.Count();
-        return new ElemRefBox<T>(target, (int)index);
+        return PointerToElement(new ElemRefBox<T>(target, (int)index));
     }
+
+    // A row of an array of arrays that its struct holds inline lies in the struct, and a slice of that array knows its windows alone.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ж<T> PointerToElement<T>(ж<T> element) => go.ж<T>.IsArrayPointee ? go.ж<T>.PlaceInMemory(element) : element;
 
     /// <summary>
     /// Gets a pointer to slice or array element at an UNSIGNED <paramref name="index"/>, checked at its
@@ -2921,7 +2925,7 @@ public static partial class builtin
             return GoZeroCapacityElement<T>.Element;
 
         // ONE object: the box (charged in its ctor). No header temp exists to charge.
-        return new ElemRefBox<T>(target, index);
+        return PointerToElement(new ElemRefBox<T>(target, index));
     }
 
     /// <summary>
@@ -2946,7 +2950,7 @@ public static partial class builtin
             }
         }
 
-        return new ElemRefBox<T>(target, (int)index);
+        return PointerToElement(new ElemRefBox<T>(target, (int)index));
     }
 
     /// <summary>
@@ -2973,7 +2977,7 @@ public static partial class builtin
     public static ж<T> Ꮡ<T>(array<T> target, int index)
     {
         CheckElementIndex(index, target.Length);
-        return ElemRefBox<T>.OfArrayElement(target, index);
+        return PointerToElement(ElemRefBox<T>.OfArrayElement(target, index));
     }
 
     /// <summary>
@@ -2986,7 +2990,7 @@ public static partial class builtin
     public static ж<T> Ꮡ<T>(array<T> target, nint index)
     {
         CheckElementIndex(index, target.Length);
-        return ElemRefBox<T>.OfArrayElement(target, (int)index);
+        return PointerToElement(ElemRefBox<T>.OfArrayElement(target, (int)index));
     }
 
     /// <summary>
@@ -3000,7 +3004,7 @@ public static partial class builtin
     public static ж<T> Ꮡ<T>(array<T> target, ulong index)
     {
         CheckElementIndex(index, target.Length);
-        return ElemRefBox<T>.OfArrayElement(target, (int)index);
+        return PointerToElement(ElemRefBox<T>.OfArrayElement(target, (int)index));
     }
 
     // ---- the ELEMENT-ADDRESS COMPARE (1.26.10.2 seat #10, docs/phase4/DESIGN-element-address-compare.md) ----

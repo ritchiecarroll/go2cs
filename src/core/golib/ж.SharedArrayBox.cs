@@ -55,17 +55,17 @@ internal sealed class SharedArrayBox<T> : ж<T>, IArrayPointer, IReinterpretView
 
     /// <summary><paramref name="box"/>, not nil, as a pointer to <typeparamref name="T"/>, an array type of the same elements.</summary>
     internal static ж<T>? TryOver<TSrc>(ж<TSrc> box) =>
-        TryOver(ReinterpretAliasing.UltimateRoot(box), GoArrayShape<TSrc>.Of!.Share(ref box.Value));
+        TryOver(ReinterpretAliasing.UltimateRoot(box), GoArrayShape<TSrc>.Of!.Share(ref box.Value), box is SharedArrayBox<TSrc> { m_ofInlineRows: true });
 
     /// <summary>
     /// The pointer <paramref name="root"/> as a pointer to <typeparamref name="T"/> over <paramref name="elements"/>, or null
     /// where <typeparamref name="T"/> is not an array of those elements or declares another length, which Go's own pointer
     /// conversion never asks for.
     /// </summary>
-    internal static ж<T>? TryOver(object root, in SharedElements elements) =>
+    internal static ж<T>? TryOver(object root, in SharedElements elements, bool ofInlineRows = false) =>
         GoArrayShape<T>.Of is { } shape && elements.Backing?.GetType().GetElementType() == shape.Element &&
         (shape.DeclaredLength < 0 || shape.DeclaredLength == elements.Length)
-            ? new SharedArrayBox<T>(root, shape.FromElements(elements))
+            ? new SharedArrayBox<T>(root, shape.FromElements(elements), ofInlineRows)
             : null;
 
     /// <summary>The pointer to an array of arrays that <paramref name="fieldBox"/>'s struct holds inline, with <paramref name="rows"/>, windows on them.</summary>

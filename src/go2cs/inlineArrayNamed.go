@@ -25,7 +25,9 @@ import (
 //   - its address: `h.ᏑSrc.ΔInlineArray<byte>().Reinterpret<array<byte>, addr>()`, a *addr over the struct's own bytes, which
 //     is what a pointer method's call takes;
 //   - a value stored into it: `h.Src = (array<byte>)a`;
-//   - reflection, which reads the field itself: the attribute [GoInlineArrayNamed<addr>] on it.
+//   - reflection, which reads the field itself: the attribute [GoInlineArrayNamed<addr>] on it. An array of arrays has one with no
+//     name in it too, [GoInlineArrayNamed<array<array<int32>>>]: nothing else in the program may use that type, and a Native AOT
+//     program holds no code for a type that it only meets at run time.
 //
 // Before, the box of such a field in an interface was a plain [4]byte with nothing said: fmt.Println(h.Src) printed the bytes
 // where Go calls addr's String.
@@ -212,22 +214,20 @@ func (v *Visitor) inlineArrayMemberValue(t types.Type, rendered string, depth in
 	return fmt.Sprintf("%s.ΔSelect(static %s => (%s)%s)", rendered, element, v.inlineArrayTypeName(inner), v.inlineArrayMemberValue(array.Elem(), element, depth+1))
 }
 
-// inlineArrayNameAttribute is the attribute that tells reflection the Go type of the inline array field fieldType declares, or "" when
-// no array in it is of a defined type: `[2]mac` has one below.
+// inlineArrayNameAttribute is the attribute that tells reflection the Go type of the inline array field fieldType declares, or "" for
+// an array with no name whose elements are no arrays: the member alone says what that is.
 func (v *Visitor) inlineArrayNameAttribute(fieldType types.Type) string {
-	for t := fieldType; ; {
-		array, isArray := inlineArrayTypeOf(t)
+	array, isArray := inlineArrayTypeOf(fieldType)
 
-		if !isArray {
-			return ""
-		}
-
-		if inlineArrayIsDefined(t) {
-			return fmt.Sprintf("[GoInlineArrayNamed<%s>] ", v.scopeCheckedCSTypeName(types.Unalias(fieldType)))
-		}
-
-		t = array.Elem()
+	if !isArray {
+		return ""
 	}
+
+	if inner, nested := inlineArrayTypeOf(array.Elem()); !inlineArrayIsDefined(fieldType) && (!nested || inner.Len() == 0) {
+		return ""
+	}
+
+	return fmt.Sprintf("[GoInlineArrayNamed<%s>] ", v.scopeCheckedCSTypeName(types.Unalias(fieldType)))
 }
 
 // inlineArrayEmbedded says that the struct t embeds an array, which a struct that holds its arrays inline cannot: the embed keeps
