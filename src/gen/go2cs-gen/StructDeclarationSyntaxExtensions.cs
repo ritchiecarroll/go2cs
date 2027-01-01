@@ -510,6 +510,13 @@ public static class StructDeclarationSyntaxExtensions
         return members;
     }
 
+    // The metadata twin of GetReadOnlyExplicitLayoutMembers: a readonly INSTANCE field of a converted struct can only be a
+    // zero-size one that shares its offset. By C# name, escaped as GetForeignStructMembers gives it.
+    public static HashSet<string> GetReadOnlyInstanceFields(INamedTypeSymbol structType) =>
+        new(structType.GetMembers().OfType<IFieldSymbol>()
+            .Where(field => field.IsReadOnly && !field.IsStatic)
+            .Select(field => Common.EscapeCsKeyword(field.Name)), StringComparer.Ordinal);
+
     // A Go interface value: a C# interface, or `object` — which is how `any` is spelled.
     private static bool IsGoInterfaceValue(ITypeSymbol? type)
     {

@@ -50,6 +50,12 @@ public class ZeroSizeFieldAccessorTests
                     [FieldOffset(0)] public nint N;
                 }
 
+                [GoType("Headed")] partial struct OverHeaded;
+
+                [GoType("OverHeaded")] partial struct OverOver;
+
+                [GoType("Plain")] partial struct OverPlain;
+
                 [GoType] partial struct Plain {
                     internal noCopy marker;
                     internal ulong value;
@@ -115,5 +121,27 @@ public class ZeroSizeFieldAccessorTests
         Assert.IsFalse(headed.Contains("this.noCopy = "), headed);
         Assert.IsFalse(GeneratedFor(sources, "Carrier").Contains("this.marker = "), "a field with a name is no different");
         StringAssert.Contains(GeneratedFor(sources, "Plain"), "this.marker = marker;");
+    }
+
+    // A type defined over such a struct forwards each of its fields by reference, and the one to the readonly field was CS8160 (J672).
+    [TestMethod]
+    public void ATypeDefinedOverTheStructForwardsTheSharedSlot()
+    {
+        Dictionary<string, string> sources = RunTypeGenerator();
+
+        foreach (string type in new[] { "OverHeaded", "OverOver" })
+        {
+            string over = GeneratedFor(sources, type);
+
+            Assert.AreEqual(2, over.Split("=> ref global::go.GoZeroSizeSlot<global::go.demo_package.noCopy>.Ref;").Length - 1, "the property and the reference:\r\n" + over);
+            Assert.IsFalse(over.Contains("m_value.noCopy"), over);
+            StringAssert.Contains(over, "=> ref m_value.N;");
+            StringAssert.Contains(over, "=> ref instance.m_value.N;");
+        }
+
+        string plain = GeneratedFor(sources, "OverPlain");
+
+        StringAssert.Contains(plain, "=> ref m_value.marker;");
+        Assert.IsFalse(plain.Contains("GoZeroSizeSlot"), plain);
     }
 }
