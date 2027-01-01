@@ -26,7 +26,7 @@ try {
         Put "$at/cpu/m.test.sys.cpu.csproj" (Project 'm.test.sys.cpu' @() "$digest$digest"); Put "$at/cpu/package_info.cs" (Info 'cpu' ''); Put "$at/cpu/cpu.cs" "// cpu`n"
         if ($flavor -eq 'windows/amd64') {
             Put "$at/windows/m.test.sys.windows.csproj" (Project 'm.test.sys.windows' @('<PackageReference Include="go.syscall" Version="1" />', '<ProjectReference Include="../cpu/m.test.sys.cpu.csproj" />') '01')
-            Put "$at/windows/package_info.cs" (Info 'windows' "[assembly: GoTypeAlias(`"A`", `"B`")]`n[assembly: GoDynamicTypeLift(`"6162`", `"Report_r`")]`n"); Put "$at/windows/dll_windows.cs" "// dll`n"; Put "$at/windows/go2cs.ico" 'icon'
+            Put "$at/windows/package_info.cs" (Info 'windows' "[assembly: GoTypeAlias(`"A`", `"B`")]`n[assembly: GoDynamicTypeLift(`"6162`", `"Report_r`")]`n    public partial interface Report_r {}`n    public partial struct Other {}`n"); Put "$at/windows/dll_windows.cs" "// dll`n"; Put "$at/windows/go2cs.ico" 'icon'
         } else {
             Put "$at/unix/m.test.sys.unix.csproj" (Project 'm.test.sys.unix' @('<PackageReference Include="go.syscall" Version="1" />') '02')
             Put "$at/unix/package_info.cs" (Info 'unix' "[assembly: GoTypeAlias(`"C`", `"$($flavor.Split('/')[1])`")]`n"); Put "$at/unix/unix.cs" "// $flavor`n"
@@ -65,7 +65,7 @@ try {
     $sections = @([regex]::Matches($text, '(?m)^##(\S+)') | ForEach-Object { $_.Groups[1].Value }) -join ' '
     Check 'the converter''s reader takes the description, with a section for each system that differs' ($sections -ceq 'm.test.sys.cpu m.test.sys.unix m.test.sys.unix@linux-amd64 m.test.sys.unix@linux-arm64 m.test.sys.windows m.test.sys.windows@linux') "$sections // $text"
     Check 'Windows'' own stands in the section without a system' ($text -match '(?s)##m\.test\.sys\.windows\r?\n[^#]*GoTypeAlias\("A"') $text
-    Check 'the name of an unnamed type of the API is described, which a program that passes a value to it needs' ($text -match '(?s)##m\.test\.sys\.windows\r?\n[^#]*GoDynamicTypeLift\("6162", "Report_r"\)') $text
+    Check 'the name of an unnamed type of the API is described, which a program that passes a value to it needs' ($text -match '(?s)##m\.test\.sys\.windows\r?\n[^#]*GoDynamicTypeLift\("6162", "Report_r"\)[^#]*public partial interface Report_r \{\}' -and $text -notmatch 'Other \{') $text
 }
 finally { if (Test-Path -LiteralPath $root) { Remove-Item -Recurse -Force -LiteralPath $root } }
 

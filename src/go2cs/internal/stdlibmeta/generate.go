@@ -20,6 +20,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -92,6 +93,14 @@ const implementPrefix = "[assembly: GoImplement<"
 // `func Reporter(r interface{ … })` of github.com/google/go-cmp/cmp needs it: without the record the call has no name to write, and the
 // conversion is refused. The converter reads it in the alias section only, where package_info.cs has it.
 const dynamicTypeLiftPrefix = "[assembly: GoDynamicTypeLift("
+
+// dynamicTypeLiftName reads that C# name, and publicTypeRecord the line of package_info.cs that declares a type public. The converter
+// gives a type of a program the name of a package's twin only when that twin is public: google.golang.org/protobuf's
+// `Resolver interface{ protoregistry.MessageTypeResolver; … }` has no method of its own that says whose it is.
+var (
+	dynamicTypeLiftName = regexp.MustCompile(`^\[assembly: GoDynamicTypeLift\("[0-9a-f]+", "([^"]+)"\)\]`)
+	publicTypeRecord    = regexp.MustCompile(`^(?:\[(?:[^\]"]|"(?:[^"\\]|\\.)*")*\]\s*)*public partial (?:struct|interface) ([^\s<]+)(?:<[^{}]*>)? \{\}$`)
+)
 
 // refPrimaryPrefix is the cross-package lowering contract's record (refVerdictPublication.go in
 // the converter, which keys its own reader on the same spelling): the third record family a
@@ -319,6 +328,7 @@ func extract(packageInfoFile string) ([]string, error) {
 
 	var lines []string
 	inAliasSection := false
+	lifts := map[string]bool{}
 
 	scanner := bufio.NewScanner(file)
 
@@ -337,6 +347,10 @@ func extract(packageInfoFile string) ([]string, error) {
 			lines = append(lines, trimmed)
 		case inAliasSection && strings.HasPrefix(trimmed, dynamicTypeLiftPrefix):
 			lines = append(lines, trimmed)
+
+			if name := dynamicTypeLiftName.FindStringSubmatch(trimmed); name != nil {
+				lifts[name[1]] = true
+			}
 		case strings.HasPrefix(trimmed, implementPrefix):
 			lines = append(lines, trimmed)
 		case strings.HasPrefix(trimmed, refPrimaryPrefix):
@@ -345,6 +359,10 @@ func extract(packageInfoFile string) ([]string, error) {
 			lines = append(lines, trimmed)
 		case strings.HasPrefix(trimmed, arrayDimsCompanionPrefix):
 			lines = append(lines, trimmed)
+		default:
+			if record := publicTypeRecord.FindStringSubmatch(trimmed); record != nil && lifts[record[1]] {
+				lines = append(lines, trimmed)
+			}
 		}
 	}
 
