@@ -1675,6 +1675,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckFuncWordShapes() => CheckTarget("FuncWordShapes");
 
     [TestMethod]
+    public void CheckGeneratedCallers() => CheckTarget("GeneratedCallers");
+
+    [TestMethod]
     public void CheckGeneratedSuffixGoFile() => CheckTarget("GeneratedSuffixGoFile");
 
     [TestMethod]

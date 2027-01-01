@@ -102,6 +102,8 @@ public static Value MakeFunc(Type typ, Func<slice<Value>, slice<Value>> fn) {
     GoChanDir[]? inDirs = Ꮡt.Value.funcInChanDirs;
     GoChanDir[]? outDirs = Ꮡt.Value.funcOutChanDirs;
 
+    // Go has no frame between the caller of the func and fn: makeFuncStub and callReflect are wrappers.
+    [System.Diagnostics.StackTraceHidden]
     object? invoke(object?[] rawArgs) {
         var args = new slice<Value>(ins.Length);
         for (int i = 0; i < ins.Length; i++) {

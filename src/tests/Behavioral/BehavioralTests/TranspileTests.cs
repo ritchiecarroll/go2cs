@@ -1675,6 +1675,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckFuncWordShapes() => CheckTarget("FuncWordShapes");
 
     [TestMethod]
+    public void CheckGeneratedCallers() => CheckTarget("GeneratedCallers");
+
+    [TestMethod]
     public void CheckGeneratedSuffixGoFile() => CheckTarget("GeneratedSuffixGoFile");
 
     [TestMethod]

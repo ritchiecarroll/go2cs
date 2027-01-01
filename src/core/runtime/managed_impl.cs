@@ -6012,6 +6012,9 @@ partial class runtime_package
                 return false;
         }
 
+        if (isShapeWitnessMember(method, declaring) || isMethodSetLambda(method))
+            return false;
+
         // An sstring twin's canonical value delegate (its lambda carries GoTwinForwarderAttribute) is
         // the same kind of machinery: a call through it shows the frames a direct call shows. The
         // twin's @string forwarder is go2cs-gen output, skipped by the check above
@@ -6050,6 +6053,31 @@ partial class runtime_package
         // A go/defer THUNK is elided as a wrapper is: Go's deferwrap/gowrap closure (isRecordedThunk).
         return keepWrapper || !isRecordedThunk(method);
     }
+
+    // A call through a type parameter that C# cannot constrain, `p.Info(msg)` with `P interface{ *E; Sink }`, goes through a shape
+    // witness: a struct in package_info.cs whose static `Info(self, msg) => self.Info(msg)` implements a static abstract member. Go
+    // calls the method itself. No Go method is a static member of a struct: each is an extension method of a static class.
+    private static bool isShapeWitnessMember(System.Reflection.MethodBase method, Type declaring)
+    {
+        if (!method.IsStatic || !declaring.IsValueType || declaring.DeclaringType is null)
+            return false;
+
+        foreach (Type implemented in declaring.GetInterfaces())
+        {
+            foreach (System.Reflection.MemberInfo member in implemented.GetMember(method.Name, System.Reflection.MemberTypes.Method, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic))
+            {
+                if (member is System.Reflection.MethodInfo { IsAbstract: true })
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    // The func that reflect hands out for a method is a lambda of the method set that go2cs-gen writes for the type (IGoMethodSet), and a
+    // lambda does not carry the mark of the code it stands in. Go calls the method itself.
+    private static bool isMethodSetLambda(System.Reflection.MethodBase method) =>
+        method.Name.StartsWith('<') && method.Name.Contains($"{nameof(IGoMethodSet)}.{nameof(IGoMethodSet.ᴛMethod)}>", StringComparison.Ordinal);
 
     // Whether a converted lambda is a go/defer THUNK, the converter's wrapper around a go or defer call
     // (`defer(() => where("x"), ref ᒐ)`). Go compiles such a call into a deferwrap/gowrap closure marked as a

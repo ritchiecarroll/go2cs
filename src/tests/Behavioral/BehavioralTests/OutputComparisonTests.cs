@@ -1640,6 +1640,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFuncWordShapes() => CheckTarget("FuncWordShapes");
 
     [TestMethod]
+    public void CheckGeneratedCallers() => CheckTarget("GeneratedCallers");
+
+    [TestMethod]
     public void CheckGeneratedSuffixGoFile() => CheckTarget("GeneratedSuffixGoFile");
 
     [TestMethod]
