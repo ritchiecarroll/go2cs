@@ -1,11 +1,11 @@
-# PIN session: sign and push eight new nugetgo packages, built on go.* 1.26.12.3
+# PIN session: sign and push nine new nugetgo packages, built on go.* 1.26.12.3
 
-> **FILLED (C2, 2027-01-01), for eight of the twenty new modules (the owner's yes of 2027-01-01). The nine that need golang.org/x/sys wait for the next go2cs release.**
+> **FILLED (C2, 2027-01-01), for nine of the twenty new modules (the owner's yes of 2027-01-01). The nine that need golang.org/x/sys wait for the next go2cs release.**
 > The signer is the record commit of the release, `f23b0523c34301816f6d480017045285bb724975`, whose `src/sign-nupkgs.ps1` signs and whose
 > `src/_nugetpush.ps1` pushes. Each kit is pinned to its full commit on its `claude/c2-nugetgo-new-<name>` ref.
 > `Test-SheetPaste.ps1` has read this copy. Block 1 refuses a kit ref that has moved since. **It waits for COORD's word to start.**
 
-One `dotnet nuget sign` process (**one PIN**) over all 8, pushed in the order below. Nothing is edited at the table. None of these package IDs exists yet, so:
+One `dotnet nuget sign` process (**one PIN**) over all 9, pushed in the order below. Nothing is edited at the table. None of these package IDs exists yet, so:
 
 - **The API key must allow new packages** (below). The key of the wave before may not.
 - Block 2 also checks that each ID is still free on nuget.org.
@@ -20,8 +20,9 @@ One `dotnet nuget sign` process (**one PIN**) over all 8, pushed in the order be
 | 4 | nugetgo.github.com.cespare.xxhash.v2 | 2.3.0 | MIT | claude/c2-nugetgo-new-xxhash |
 | 5 | nugetgo.github.com.go-chi.chi.v5 | 5.5.0 | MIT | claude/c2-nugetgo-new-chi |
 | 6 | nugetgo.github.com.google.go-cmp | 0.7.0 | BSD-3-Clause | claude/c2-nugetgo-new-go-cmp |
-| 7 | nugetgo.github.com.hashicorp.golang-lru.v2 | 2.0.7 | MPL-2.0 | claude/c2-nugetgo-new-lru |
-| 8 | nugetgo.github.com.hashicorp.go-version | 1.9.0 | MPL-2.0 | claude/c2-nugetgo-new-go-version |
+| 7 | nugetgo.github.com.robfig.cron.v3 | 3.0.1 | MIT | claude/c2-nugetgo-new-cron |
+| 8 | nugetgo.github.com.hashicorp.golang-lru.v2 | 2.0.7 | MPL-2.0 | claude/c2-nugetgo-new-lru |
+| 9 | nugetgo.github.com.hashicorp.go-version | 1.9.0 | MPL-2.0 | claude/c2-nugetgo-new-go-version |
 
 golang-lru and go-version are under the MPL-2.0, by the owner's yes of 2027-01-01: each package carries the license file, and its page says what that means.
 
@@ -29,7 +30,7 @@ golang-lru and go-version are under the MPL-2.0, by the owner's yes of 2027-01-0
 
 **If COORD says that a package is not ready**, leave off its one line in block 1. Every other block counts the list, so nothing else changes. With go-cmp, leave off protobuf too, which needs it.
 
-**Do not start it until COORD says so.** COORD says so only after COORD has read every kit, and the eight conversion repositories exist with their
+**Do not start it until COORD says so.** COORD says so only after COORD has read every kit, and the nine conversion repositories exist with their
 source and their `nuget-<version>` tags, and after `Invoke-NugetgoLinkCheck.ps1` has opened every link of every page from outside and found none dead.
 
 **A version pushed to nuget.org is permanent, and so is a new package ID.** A version can be unlisted, but never deleted or replaced. Every block below stops
@@ -43,7 +44,7 @@ fix printed: a Windows PowerShell 5.1 window, and a window outside the go2cs clo
 
 ## First: the nugetgo NuGet API key
 
-This sheet creates eight package IDs, so the key needs the wider scope. On nuget.org: your account, **API Keys**. Look at the nugetgo key; if its scope is
+This sheet creates nine package IDs, so the key needs the wider scope. On nuget.org: your account, **API Keys**. Look at the nugetgo key; if its scope is
 *Push only new package versions*, **Create** another:
 
 - **Glob pattern:** ONE pattern per entry. Type `nugetgo.*` (or `*`). A comma-separated list in that field fails.
@@ -108,6 +109,7 @@ This block uses only Windows PowerShell 5.1 syntax, so it runs (and refuses) in 
         [ordered]@{ Name = 'xxhash';       Base = '2.3.0'; Rev = '0'; Id = 'nugetgo.github.com.cespare.xxhash.v2';        CsRepo = 'ritchiecarroll/xxhash-cs';             Sha = 'c1c10568c2e2b615b7ebd90daf84f3d426a4fe1e'; Requires = @(); Published = @() }
         [ordered]@{ Name = 'chi';          Base = '5.5.0'; Rev = '0'; Id = 'nugetgo.github.com.go-chi.chi.v5';            CsRepo = 'ritchiecarroll/chi-cs';                Sha = '1e9f4981268b3a23b8bb4f5432545f54f4444854'; Requires = @(); Published = @() }
         [ordered]@{ Name = 'go-cmp';       Base = '0.7.0'; Rev = '0'; Id = 'nugetgo.github.com.google.go-cmp';            CsRepo = 'ritchiecarroll/go-cmp-cs';             Sha = 'b6a665bbce154e4b9b443b335e458bd568a54d2b'; Requires = @(); Published = @() }
+        [ordered]@{ Name = 'cron';         Base = '3.0.1'; Rev = '0'; Id = 'nugetgo.github.com.robfig.cron.v3';           CsRepo = 'ritchiecarroll/robfig-cron-cs';        Sha = 'f53c713fead912e5a6fe023fd48d3f6a78054636'; Requires = @(); Published = @() }
         [ordered]@{ Name = 'lru';          Base = '2.0.7'; Rev = '0'; Id = 'nugetgo.github.com.hashicorp.golang-lru.v2';  CsRepo = 'ritchiecarroll/golang-lru-cs';         Sha = '93faa8a5e5dc2488c046db2451525923ad5cd0ee'; Requires = @(); Published = @() }
         [ordered]@{ Name = 'go-version';   Base = '1.9.0'; Rev = '0'; Id = 'nugetgo.github.com.hashicorp.go-version';     CsRepo = 'ritchiecarroll/go-version-cs';         Sha = '2146ab80a67afaf7e4d22cff6c643a247304ff51'; Requires = @(); Published = @() }
     )
