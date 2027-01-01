@@ -292,7 +292,9 @@ partial class runtime_package
     // EVERY DEFERRING FRAME (#59). A panic that goes from one deferring function to the next is caught and raised again at
     // each, and golib records the stretch between the two (PanicException.ExtendSite), as runtime.Callers needs. So the
     // site runs from the throw to the outermost deferring function, and the exception that reached the crash carries the
-    // rest, from that function down to the goroutine's root. Returns the two together, or null. ReRaisedBy is set only
+    // rest, from that function down to the goroutine's root. Where a deferred call raised the panic and nothing further
+    // out defers, the site ends at that call, and the rest starts at the deferring function. Returns the two together, or
+    // null. ReRaisedBy is set only
     // when the last Run to raise the panic owned its site, and ExtendSite adds a stretch only when the re-raise it read
     // starts at that owner, so a stretch that is not known leaves the older report: a frame may be missing, none is wrong.
     // A chain's frames are the oldest panic's (the one the deferred calls were raised beneath), which PanicTrace starts.
@@ -306,12 +308,42 @@ partial class runtime_package
         for (int links = 0; oldest.SiteEndsAtRun && oldest.Beneath is { } beneath && links < 64; links++)
             oldest = beneath;
 
-        if (oldest.SiteEndsAtRun || oldest.SiteOwner != panic.SiteOwner || !ReferenceEquals(oldest.SiteTrace, panic.PanicTrace))
+        if (oldest.SiteOwner != panic.SiteOwner || !ReferenceEquals(oldest.SiteTrace, panic.PanicTrace))
             return null;
 
         StackFrame[] site = oldest.SiteFrames();
 
-        return site.Length > 0 && framesBelow(thrown, site[^1].GetMethod()) is { } below ? [.. site, .. below] : null;
+        if (site.Length == 0)
+            return null;
+
+        if (!oldest.SiteEndsAtRun)
+            return framesBelow(thrown, site[^1].GetMethod()) is { } below ? [.. site, .. below] : null;
+
+        // A deferred call raised the oldest panic and no deferring function stands further out to move the site on: the
+        // site ends at that call, and the deferring function and its callers are in the last re-raise. The call is judged
+        // as for a splice.
+        return spliceableSite(oldest, printed: true) is not null && framesFromRaiser(thrown) is { } rest ? [.. site, .. rest] : null;
+    }
+
+    // The frames of the last re-raise from the function whose Run made it, that function listed once: its finally, as
+    // ExtendSite keeps it, and then its callers. Null when the re-raised trace has no Go frame.
+    private static StackFrame[]? framesFromRaiser(Exception thrown)
+    {
+        StackFrame[] reRaised = new StackTrace(thrown, fNeedFileInfo: false).GetFrames();
+        int first = 0;
+
+        while (first < reRaised.Length && reRaised[first].GetMethod() is { } golibFrame && !isGoSourceFrame(golibFrame))
+            first++;
+
+        if (first == reRaised.Length || reRaised[first].GetMethod() is not { } raiser)
+            return null;
+
+        int below = first + 1;
+
+        while (below < reRaised.Length && reRaised[below].GetMethod() == raiser)
+            below++;
+
+        return [reRaised[first], .. reRaised[below..]];
     }
 
     // THE FRAMES BELOW THE FIRST DEFERRING FRAME (COORD 2026-10-24, S1). PanicTrace runs from the throw to the panic's

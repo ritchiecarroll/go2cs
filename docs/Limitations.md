@@ -180,7 +180,7 @@ What to know before you start:
   <!-- The waits checked: src/core/golib/runtime/Goroutine.Deadlock.cs:60 `internal static bool IsAsleepWait(WaitReason reason) =>`;
        where it runs: :144 `internal static bool DeadlockDetectionEnabled(string? setting, bool multiplexed, bool goProgram) =>`
        and src/core/golib/runtime/GoCgoLibraries.cs:65 `System.Threading.Volatile.Write(ref s_anyRegistered, true);`;
-       the frames: src/core/runtime/managed_impl.cs:2128 `private static bool appendForeignFrames(StringBuilder trace, Goroutine goroutine)`. The forever
+       the frames: src/core/runtime/managed_impl.cs:2160 `private static bool appendForeignFrames(StringBuilder trace, Goroutine goroutine)`. The forever
        rule, which also runs in a test host: src/core/golib/runtime/Goroutine.cs:1225
        `internal static bool IsForeverWait(WaitReason reason) =>`. Rows: Behavioral DeadlockAsleepShapes and
        DeadlockNearMisses, GolibTests AsleepDeadlockDecisionTests (G, 2026-12-01). -->
@@ -299,7 +299,7 @@ What to know before you start:
   until the function returns, so "drop the reference, call `runtime.GC()`, expect the finalizer" can
   wait forever. `GOGC` and `GOMEMLIMIT` are read and reported, by `debug.SetGCPercent` for example, but
   .NET's collector does not follow them.
-  <!-- src/core/runtime/managed_impl.cs:1796 `internal static void gcinitController() => ᏑgcController.init(readGOGC(), readGOMEMLIMIT());`;
+  <!-- src/core/runtime/managed_impl.cs:1828 `internal static void gcinitController() => ᏑgcController.init(readGOGC(), readGOMEMLIMIT());`;
        nothing in src/core/runtime or src/core/golib sets a GCSettings value or a GC heap limit from them. -->
 * **Runtime introspection is thinner than Go's.** A dump of all goroutines lists each one and what it waits on,
   with all frames for the calling goroutine and one, the function it started in, for each other. `pprof.StartCPUProfile` gives a profile with no samples (profile with
