@@ -6,6 +6,7 @@
     NewCode = 'New C# tests have the assertions of xUnit, NUnit or MSTest.'
     Limits  = @(
         'Where the keys of a map are pointers, `cmp.Diff` can show them in another order than Go: an object in .NET has no address that stays. One test compares such a text, and it is disclosed.'
+        'A build of the C# source in the conversion repository warns once, `CS8794`, in report_reflect.cs. It is a test of a number that is always true. The program is the same with it, and the NuGet package gives no warning.'
     )
     Tested  = @(
         'The 2 disclosed tests are that one and the test that holds it.'

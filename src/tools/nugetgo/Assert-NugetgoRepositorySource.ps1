@@ -58,6 +58,9 @@ if ($Build) {
     $hashed = '(?<=^<\w+_)[0-9a-f]{8}(_Interceptors_g>F)[0-9A-F]{64}'
     # A goroutine's start names the C# file it stands in, and a file of one system stands in that system's folder here.
     $foldered = '(?<=^/_/.*/)(windows|linux|darwin)(-(amd64|arm64))?/(?=[^/]+\.cs$)'
+    # The compiler numbers its closures and lambdas by the place of their method in the class, over all of its files in the order it gets them:
+    # the packed build reads a folder, and the project here names its files one by one.
+    $numbered = '(?<=^<>c__DisplayClass|^<>9__|^<[^>]*>[bg]__(\w+\|)?)\d+(?=_\d+$)'
     $names = @($assemblies.Keys | ForEach-Object { ($_ -split '/')[-1] } | Sort-Object -Unique)
     $rids = Get-NugetgoRidFlavors
     $warned = [System.Collections.Generic.SortedSet[string]]::new([StringComparer]::Ordinal)
@@ -86,16 +89,16 @@ if ($Build) {
                 $why = Get-GoLibEntryDifference -Name $name -A $packed -B $built
                 if (-not $why) { $equal++; continue }
                 $first, $second = $packed, $built | ForEach-Object { Get-GoLibEntryNames -Bytes $_ }
-                if (@($first.Names | Where-Object { $_ -match $hashed }).Count -or @($second.Literals | Where-Object { $_ -match $foldered }).Count) {
+                if (@(@($first.Names) + @($second.Literals) | Where-Object { $_ -match $hashed -or $_ -match $foldered -or $_ -match $numbered }).Count) {
                     $why = @(foreach ($set in 'Names', 'Literals') {
-                        $a, $b = $first.$set, $second.$set | ForEach-Object { , @($_ | ForEach-Object { $_ -replace $hashed, '$1' -replace $foldered } | Sort-Object -Unique -CaseSensitive) }
+                        $a, $b = $first.$set, $second.$set | ForEach-Object { , @($_ | ForEach-Object { $_ -replace $hashed, '$1' -replace $foldered -replace $numbered } | Sort-Object -Unique -CaseSensitive) }
                         Compare-Object $a $b -CaseSensitive | Select-Object -First 6 | ForEach-Object { "$(if ($_.SideIndicator -eq '<=') { 'the package' } else { 'the folder' }) alone has '$($_.InputObject)'" }
                     }) -join ', '
                     if (-not $why) { $alike++; continue }
                 }
                 $findings.Add("${rid}: $name, first the package's: $why")
             }
-            Write-Host "  $rid ($($rids[$rid])): of $($names.Count) assemblies built from the folder $equal are the package's$(if ($alike) { ", and $alike more but for a path: the hash of one in their names, or the folder of a system in one" })"
+            Write-Host "  $rid ($($rids[$rid])): of $($names.Count) assemblies built from the folder $equal are the package's$(if ($alike) { ", and $alike more but for a path or for the numbers of the compiler's own names" })"
             Remove-Item -Recurse -Force -LiteralPath $copy
         }
     }
