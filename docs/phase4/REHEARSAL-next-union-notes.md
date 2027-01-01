@@ -483,3 +483,6 @@ J637 written: claude/c1-calls-through-a-value 06d94d81b6, reported; battery j637
 
 ## 2027-01-01 12:30Z
 UNION d11d859e73 = J625 J619 J620 (both parts) J632 J635, equal to the trial tree but for 3 cites. Waiting for hosted: J387 (53115620260 53115622850), J638/639 (53118865621 53127822937), J624 (53123327433). After J387: build with GoWarningsAsErrors=true.
+
+## 2027-01-01 13:10Z
+UNION 5faaf34acc: + master 7ab52ba792, J638/639, J624, J387 (both), J541, J595. J637 tip 6dad6e6fdc (samples). Running j637.sh; then un1.sh on the union (GoWarningsAsErrors libraries, caller rows). docsamples reads HEAD: run it AFTER the commit, with -base = the commit before the goldens.
