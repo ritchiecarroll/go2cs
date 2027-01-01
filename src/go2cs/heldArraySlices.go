@@ -86,6 +86,7 @@ func sliceHeldArraysThroughTheirPointers(pkg *packages.Package) {
 
 	info := pkg.TypesInfo
 	usedUp := map[ast.Expr]bool{}
+	views := memoryViews(pkg)
 
 	for _, file := range pkg.Syntax {
 		ast.Inspect(file, func(n ast.Node) bool {
@@ -101,7 +102,7 @@ func sliceHeldArraysThroughTheirPointers(pkg *packages.Package) {
 
 			array := slice.X
 
-			if pointer, ok := pointerToHeldArray(slice.X, owners, pointed, info); ok {
+			if pointer, ok := pointerToHeldArray(slice.X, owners, pointed, info); ok && !views[usedObject(pointer, info)] {
 				// `p[:]` is `(*p)[:]`.
 				target, _ := pointerOf(info.TypeOf(pointer))
 				array = &ast.StarExpr{Star: pointer.Pos(), X: pointer}
@@ -123,6 +124,62 @@ func sliceHeldArraysThroughTheirPointers(pkg *packages.Package) {
 			return true
 		})
 	}
+}
+
+// memoryViews are the variables that are given one value, where they are declared, by a conversion of an unsafe.Pointer that says
+// nothing of an array: `q := (*[4]byte)(p)` is a view of the memory at p, as `(*[4]byte)(p)[:]` is.
+func memoryViews(pkg *packages.Package) map[types.Object]bool {
+	info, views, given := pkg.TypesInfo, map[types.Object]bool{}, map[types.Object]bool{}
+
+	give := func(name ast.Expr) {
+		if object := usedObject(name, info); object != nil {
+			given[object] = true
+		}
+	}
+
+	for _, file := range pkg.Syntax {
+		ast.Inspect(file, func(n ast.Node) bool {
+			switch node := n.(type) {
+			case *ast.AssignStmt:
+				for i, left := range node.Lhs {
+					name, _ := left.(*ast.Ident)
+
+					if name == nil || info.Defs[name] == nil {
+						give(left)
+					} else if len(node.Lhs) == len(node.Rhs) {
+						if word, ok := unsafePointerOperand(node.Rhs[i], info); ok {
+							_, converted := unsafePointerOperand(word, info)
+							views[info.Defs[name]] = !converted
+						}
+					}
+				}
+			case *ast.RangeStmt:
+				give(node.Key)
+				give(node.Value)
+			case *ast.UnaryExpr:
+				if node.Op == token.AND {
+					give(node.X)
+				}
+			}
+
+			return true
+		})
+	}
+
+	for object := range given {
+		delete(views, object)
+	}
+
+	return views
+}
+
+// usedObject is the variable that expr names, or nil.
+func usedObject(expr ast.Expr, info *types.Info) types.Object {
+	if name, ok := ast.Unparen(expr).(*ast.Ident); ok {
+		return info.Uses[name]
+	}
+
+	return nil
 }
 
 // elementsOnlyOperands are the operands of n that n takes the elements or the length of, and nothing else: no pointer to an element
