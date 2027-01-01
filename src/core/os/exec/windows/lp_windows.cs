@@ -117,24 +117,19 @@ internal static ref readonly @string pathextˢ => ref pathextˢᵇ;
 private static readonly @string pathextˢᵇ = @"PATHEXT"u8;
 
 internal static slice<@string> pathExt() {
-    ref var exts = ref heap<slice<@string>>(out var Ꮡexts);
+    slice<@string> exts = default;
     @string x = os.Getenv(pathextˢ);
     if (x != ""u8) {
-        // for e := range strings.SplitSeq(strings.ToLower(x), `;`)
-        var seqᴛ1 = strings.SplitSeq(strings.ToLower(x), @";");
-        var rangeᴛ1 = new golib.RangeFuncState();
-        seqᴛ1([GoFunc("pathExt-range1")] (@string e) => {
-            rangeᴛ1.Enter();
+        foreach (var iᴛ1 in strings.SplitSeq(strings.ToLower(x), @";")) {
+            var e = iᴛ1;
             if (e == ""u8) {
-                return rangeᴛ1.Continue();
+                continue;
             }
             if (e[0] != '.') {
                 e = "."u8 + e;
             }
-            Ꮡexts.ValueSlot = append(Ꮡexts.ValueSlot, e);
-            return rangeᴛ1.Continue();
-        });
-        rangeᴛ1.Exit();
+            exts = append(exts, e);
+        }
     } else {
         exts = [".com", ".exe", ".bat", ".cmd"];
     }
