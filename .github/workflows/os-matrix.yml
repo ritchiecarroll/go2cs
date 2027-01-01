@@ -806,9 +806,9 @@ jobs:
                                          # trim. Measured on a lane box held to 4 cores: 34-45 s a JIT publish, 177-195 s a
                                          # Native AOT one, 8.3 GB at the native compiler's peak. The script starts no program
                                          # after 265 minutes, so the summary and the artifact fit. PROVISIONAL until the first run.
-              'go-test-programs' = 90    # ONE shard: one converter go build, about 190 programs built and run with Go, converted one
-                                         # after another, and built and run as C#, the standard library from cold. The whole
-                                         # folder takes 45 min on a 12-core lane box. PROVISIONAL until the first run (G).
+              'go-test-programs' = 90    # ONE shard: one converter go build, about 280 programs on windows and 375 on linux built and
+                                         # run with Go, converted one after another, and built and run as C#, the standard
+                                         # library from cold: about 30 min ($programShards, below) (G, 2027-01-01).
               'mn-platform'      = 150   # the Q1 kit (22 Release builds of small programs, one at a time, about 20 min on a
                                          # 4-core cloud box) then the closure: one converter go build, a -recurse
                                          # conversion and a twinned build of its ~186-package standard library closure
@@ -864,8 +864,10 @@ jobs:
           if ($filter -ceq 'all') { $trimShards = 48 }
           if ($env:INPUT_STAGE -eq 'behavioral-trim' -and $trimParts.Count -and $trimParts[-1] -gt $trimShards) { throw "behavioral-trim has $trimShards parts here; got part $($trimParts[-1])." }
 
-          # go-test-programs': a job takes every sixth program. A filter names a few programs, so it runs in one job.
-          $programShards = 6
+          # go-test-programs': a job takes every third program on linux and every fourth elsewhere. Of six jobs one took 10 to 16
+          # minutes on linux and 15 to 22 on windows (runs 53158213954 and 53158217453), and COORD asked for less than 40.
+          # A filter names a few programs, so it runs in one job.
+          $programShards = if ($env:INPUT_GOOS -eq 'linux') { 3 } else { 4 }
           if ($env:INPUT_STAGE -eq 'go-test-programs' -and $filter) {
               if ($filter -cnotmatch '^[\w./,-]+$') { throw "go-test-programs takes a comma-separated list of programs or folders of Go's test folder; got '$filter'." }
               $programShards = 1

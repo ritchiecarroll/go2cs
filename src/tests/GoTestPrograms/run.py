@@ -32,6 +32,8 @@ The result of a known program is how it differs, and has to stay so too:
   refused       the converter stops with a message
   varies        it ends with Go's status, and Go prints another text each time, so there is no text to compare
   not-here      Go does not build or run it on this system: nothing to compare, whatever its state
+  go-died       Go's own program died of golang/go#81238, a fault of Go on some Windows machines, and died again when it was
+                built with a larger stack reserve. Nothing was compared, so the run is red, but it is no difference
 
 Writes DIR/results.tsv (name, result, state, detail) and keeps both outputs of every program that is not as in Go in
 DIR/kept. Exit code: 0 when every program is in its state, 1 when one has changed, for better or worse, or has no line, 2 when
@@ -68,7 +70,7 @@ temp = os.path.join(out, 'tmp')
 env = dict(os.environ, CGO_ENABLED='0', GOFLAGS='-mod=mod', GOWORK='off', GOPROXY='off', GOTOOLCHAIN='local', TMP=temp, TEMP=temp, TMPDIR=temp,
            DOTNET_DbgEnableMiniDump='0', DOTNET_CLI_TELEMETRY_OPTOUT='1', DOTNET_NOLOGO='1')
 place, importcfg = os.path.join(out, 'test'), os.path.join(out, 'importcfg')  # where the programs run
-program_env = dict(env, GOFLAGS='', GOENV='off', PWD=place, STDLIB_IMPORTCFG=importcfg,
+program_env = dict(env, GOROOT=goroot, GOFLAGS='', GOENV='off', PWD=place, STDLIB_IMPORTCFG=importcfg,
                    DOTNET_GCHeapHardLimit='0x140000000')  # 5 GB: a program that runs away ends before the machine does
 
 
@@ -179,6 +181,28 @@ def copy_sources(p):
     write(os.path.join(p.go, 'go.mod'), f'module {p.module}\n\ngo 1.26\n')
 
 
+def go_died(answer):
+    message = b'fatal error: exception dispatched below goroutine stack bottom'  # src/tests/Behavioral has the whole story: GoHostFatal.cs
+    return WINDOWS and answer[0] is not None and (answer[0] == 4 and answer[2].startswith(message) or b'exit 4: ' + message in answer[1])
+
+
+def larger_reserve():
+    """The go build arguments that give Go's runtime a larger reserve below each goroutine's stack."""
+    stack, reserve = os.path.join(goroot, 'src', 'runtime', 'stack.go'), 'goos.IsWindows*4096'
+    text = read(stack)
+    if text.count(reserve) != 1:
+        stop_run(f'{stack} does not have {reserve} exactly once')
+    changed_stack, listing = os.path.join(out, 'stack.go.overlay'), os.path.join(out, 'overlay.json')
+    with open(changed_stack, 'w', encoding='utf-8', newline='\n') as file:
+        file.write(text.replace(reserve, 'goos.IsWindows*32768'))
+    with open(listing, 'w', encoding='utf-8') as file:
+        json.dump({'Replace': {stack: changed_stack}}, file)
+    return ['-overlay', listing]
+
+
+rebuilt = []
+
+
 def with_go(p):
     remove(p.folder)
     os.makedirs(p.go)
@@ -190,6 +214,12 @@ def with_go(p):
     p.want = run([p.binary] + p.argv, place, GO_LIMIT, program_env)
     if p.want[0] is None:
         p.ends('not-here', 'Go does not end')
+    elif go_died(p.want):
+        rebuilt.append(p.name)
+        status, _, errors = run(['go', 'build'] + overlay + ['-o', p.binary, '.'], p.go, 600)
+        p.want = run([p.binary] + p.argv, place, GO_LIMIT, program_env)
+        if status != 0 or p.want[0] is None or go_died(p.want):
+            p.ends('go-died', errors.decode(errors='replace'))
 
 
 def convert(p):
@@ -381,6 +411,7 @@ print(f'{len(programs)} programs, {len(taken)} taken here, {len(left)} to do', f
 if left:
     remove(place)
     shutil.copytree(tests, place)
+    overlay = larger_reserve() if WINDOWS else []
     with open(importcfg, 'w', encoding='utf-8', newline='\n') as file:
         file.write(subprocess.run(['go', 'list', '-export', '-f', '{{if .Export}}packagefile {{.ImportPath}}={{.Export}}{{end}}', 'std'],
                                   env=dict(env, GOFLAGS='', GOENV='off'), stdout=subprocess.PIPE, text=True, check=True).stdout)
@@ -414,6 +445,8 @@ if not opt.names and opt.shard == '1/1':
     changed += [f'{n}: docs/KnownIssues.md has no entry {reason}' for n, (_, _, reason) in states.items()
                 if reason.startswith('#') and f'<a id="{reason[1:]}">' not in issues]
 print(', '.join(f'{n} {result}' for result, n in sorted(count.items())))
+if rebuilt:
+    print(f'{len(rebuilt)} compared with a Go program built with a larger stack reserve (golang/go#81238): {" ".join(sorted(rebuilt))}')
 by_state = {s: sum(state_of(p)[0] == s for p in programs) for s in ('go', 'known', 'out', 'none')}
 print(f'states.tsv: {by_state["go"]} as in Go, {by_state["known"]} known, {by_state["out"]} out of scope, {by_state["none"]} without a line')
 for line in changed:

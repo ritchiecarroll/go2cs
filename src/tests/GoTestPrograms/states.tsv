@@ -925,7 +925,7 @@ recover	go
 recover1	go
 recover2	go
 recover3	go
-recover4	out		Unmaps a page and turns the memory fault into a panic (`debug.SetPanicOnFault`); .NET ends the process.
+recover4	known	stops	A fault on unmapped memory ends the program where `debug.SetPanicOnFault` asks for a panic.
 reflectmethod1	go
 reflectmethod2	go
 reflectmethod3	go
