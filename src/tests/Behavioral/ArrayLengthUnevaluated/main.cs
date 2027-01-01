@@ -218,7 +218,7 @@ internal static void main() {
     });
     const nint c = /* len(hdr{}.a) */ 4;
     const nint c2 = /* len([3]int{}) */ 3;
-    fmt.Println((nint)(c), (nint)(c2));
+    fmt.Println(c, c2);
     array<nint> arr2 = new(4); /* len(h.a) */
     array<byte> bytes = new(32); /* unsafe.Sizeof(arr2) */
     fmt.Println(len(arr2), new main_local(new nint[5].array()), len(bytes));
@@ -317,7 +317,7 @@ internal static void one(/*[9]*/ ж<array<nint>> p, nuint sh, nint big) { GoFram
         fmt.Printf("%T "u8, i);
     }
     const nint c = /* len(p) * 2 */ 18;
-    fmt.Println((nint)(c));
+    fmt.Println(c);
     var ch = new channel<any>(1);
     ch.ᐸꟷ(/* len(p) */ (nint)9);
     fmt.Println(kind(ᐸꟷ(ch)));

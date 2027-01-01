@@ -6177,6 +6177,11 @@ func (v *Visitor) untypedConstBoxCast(arg ast.Expr) string {
 		return ""
 	}
 
+	// A name declared at Go's own type boxes as that type already: `const nint col = 30;`.
+	if v.isTypedConstName(arg) {
+		return ""
+	}
+
 	wrapped := v.exprRendersUntypedConstWrapper(arg)
 
 	switch basic.Kind() {
@@ -6207,6 +6212,37 @@ func (v *Visitor) untypedConstBoxCast(arg ast.Expr) string {
 	}
 
 	return ""
+}
+
+// isTypedConstName reports whether expr is the bare name of a constant whose C# declaration carries its concrete
+// type: one Go declares with a type (`const col int = 30`), or a function-local one tightened to the single type of
+// its uses (`const nint col = 30;`, performUntypedConstAnalysis). Every other named numeric constant is an Untyped*
+// wrapper.
+func (v *Visitor) isTypedConstName(expr ast.Expr) bool {
+	var ident *ast.Ident
+
+	switch name := ast.Unparen(expr).(type) {
+	case *ast.Ident:
+		ident = name
+	case *ast.SelectorExpr:
+		ident = name.Sel
+	default:
+		return false
+	}
+
+	constObj, ok := v.info.Uses[ident].(*types.Const)
+
+	if !ok {
+		return false
+	}
+
+	if _, tightened := v.tightenedConsts[constObj]; tightened {
+		return true
+	}
+
+	basic, ok := constObj.Type().(*types.Basic)
+
+	return ok && basic.Info()&types.IsUntyped == 0
 }
 
 // constExprIsStringLiteralConcat reports whether expr is built exclusively from STRING literals

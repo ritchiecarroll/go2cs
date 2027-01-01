@@ -37,7 +37,7 @@ internal static void tightenGuards() { GoFrame ᒐ = default; try {
 
     UntypedFloat feeder = 3.5;
     const float64 derived = /* feeder * 2 */ 7;
-    fmt.Println((float64)(derived));
+    fmt.Println(derived);
 
     UntypedInt repetitions = 100000;
     nint loopBound = repetitions;
@@ -82,7 +82,7 @@ internal static void tightenGuards() { GoFrame ᒐ = default; try {
     }
 
     const nint localDefer = 42;
-    defer(() => fmt.Println((nint)(localDefer)), ref ᒐ);
+    defer(() => fmt.Println(localDefer), ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static float64 localPrecision(float64 x) {

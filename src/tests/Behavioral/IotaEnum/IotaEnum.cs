@@ -215,7 +215,7 @@ internal static @string stateMachine(nint step) {
 
 internal static void main() {
     fmt.Printf("Slice Kind Value: %s [%d]\n"u8, Slice.String(), (nint)Slice);
-    fmt.Println((nint)(seqFirst), (nint)(seqSecond), (nint)(seqAgain));
+    fmt.Println(seqFirst, seqSecond, seqAgain);
     fmt.Println(wideFirst, wideNext);
     fmt.Println((nint)(rawZero), (nint)(rawOne));
     fmt.Println(stateMachine(0));

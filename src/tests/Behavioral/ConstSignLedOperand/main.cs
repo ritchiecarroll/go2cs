@@ -53,7 +53,7 @@ internal static void main() {
     float64 f = (unchecked((nint)(-9223372036854775808L)) >> 62);
     D16 d16 = (D16)(int16)(unchecked((nint)(-9223372036854775808L)) >> 50);
     const nint c = /* -0x8000000000000000 >> 63 */ -1;
-    fmt.Println("m4", j32, j64, s8, b8, f, d16, (nint)(c));
+    fmt.Println("m4", j32, j64, s8, b8, f, d16, c);
     show("m5", (nint)(unchecked((nint)(-9223372036854775808L)) >> 63));
     var buf = new nint[]{}.array(2);
     fmt.Println("m6", len(buf), n + (unchecked((nint)(-9223372036854775808L)) >> 63), n << (int)(-(unchecked((nint)(-9223372036854775808L)) >> 63)));

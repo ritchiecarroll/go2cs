@@ -844,6 +844,7 @@
     <None Include="$(MSBuildThisFileDirectory)typeParamCompositeLit_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typeParamCompositeLitOmitted_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typeParamUntypedConst_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)typedConstBoxing_test.go" />
     <None Include="$(MSBuildThisFileDirectory)managedSliceViewRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)markerComments_test.go" />
     <None Include="$(MSBuildThisFileDirectory)memberMarkGuard_test.go" />
