@@ -434,7 +434,7 @@ func (v *Visitor) nonSelfConstraintProxyFor(funIdent *ast.Ident, typeParams *typ
 	// it by the record, where two pairs would share it (proxyNameCollisions.go). The suffix keeps it distinct from the
 	// same-package pointer adapter, element + ж + interface. A generic element's proxy is generic over its parameters
 	// (genericElementProxy.go).
-	proxyName, recordedName := v.proxyElementName(elemNamed)+PointerPrefix+constraint.constraint.Obj().Name()+NonSelfConstraintProxySuffix, ""
+	proxyName, recordedName := v.proxyElementName(elemNamed)+PointerPrefix+v.declaredSimpleName(constraint.constraint)+NonSelfConstraintProxySuffix, ""
 
 	if name, collides := collidingProxyName(elemNamed.Origin().Obj(), constraint.constraint.Origin().Obj(), v.proxyElementName(elemNamed), v.pkg); collides {
 		proxyName = name + NonSelfConstraintProxySuffix

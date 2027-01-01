@@ -2940,6 +2940,10 @@ path stands for it where two of the packages have one name), and the record give
 converter reads the pairs off the package's instantiations before it writes anything (`proxyNameCollisions.go`), so every other
 proxy keeps the plain name. Row: `PointerUnderConstraintsOfOneName`.
 
+Both halves of the name are the C# names, also where go2cs renames a type because C# keeps its name: `*record` under the constraint
+`safe` has the proxy `ΔrecordжΔsafeᴾ`, and `*Main` under `counted` has `ΔMainжcountedᴾ` (`declaredSimpleName`). Row: `ReservedNameShadows`, file
+`renamedtypes.go`.
+
 A value of an instantiation under a SELF-referential constraint is wrapped the same way when the type parameter is a
 direct parameter. The lambda passes the box, which converts to the self-referential proxy, and casts the result back,
 as a call does:

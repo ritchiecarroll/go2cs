@@ -656,6 +656,9 @@ A type named like one of golib's namespace keeps its class, because `using go;` 
 the record. (`respellHolderRecords` in `methodHolder.go`; guarded by the behavioral project
 `TransitiveImportNameCollision`, file `wrap/hidden.go`.)
 
+A name that C# reserves is looked up without its `@`: a type `internal` is `main_package.@internal` there, beside the
+standard library's namespace `go.@internal`. Row: `ReservedNameShadows`, file `renamedtypes.go`.
+
 A forwarder of a method the type gets from an embedded field names the type the same way (`enterForwarderHolder`).
 go2cs-gen reads `store_package.store` and `store` as one type when it collects the methods a struct declares, which hide
 the promoted methods of the same name (`ReceiverIs`). A type of the same name in another package class stays another

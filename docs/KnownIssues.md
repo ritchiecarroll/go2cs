@@ -5821,6 +5821,7 @@ The same holds when the constraint itself has such a name.
 function named the type as Go does.
 
 **Workaround.** Give the type another name.
+**Fix.** Convert the program with a go2cs after 1.26.12.3.
 <!-- 2026-12-29 (P5, J599), found by converting the behavioral tests again with other names. Old: the same with the converter of 1.26.12.2. A value
      as the type argument builds there. -->
 
@@ -5841,6 +5842,7 @@ func (i internal) size() int { return i.n * size }
 named like another package, such as `hash` or `path`, builds.
 
 **Workaround.** Give the type another name, or the method.
+**Fix.** Convert the program with a go2cs after 1.26.12.3.
 <!-- 2026-12-29 (P5, J600), found by converting the behavioral tests again with other names. Old: the same with the converter of 1.26.12.2. The
      types hash, path and 30 more named like packages were run with such methods and print what Go prints. -->
 
