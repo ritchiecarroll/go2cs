@@ -90,13 +90,21 @@ public class ArrayPointerLengthTests
     }
 
     [TestMethod]
-    public void AnArrayOfArraysOverOtherStorageIsRefused()
+    public void AnArrayOfArraysOverOtherStorageIsItsMemory()
     {
         ж<array<byte>> flat = new StandardBox<array<byte>>(new array<byte>([1, 2, 3, 4, 5, 6]));
 
-        // Its bytes were read as an array<array<byte>>, a managed reference made of content.
+        // (*[2][3]byte)(unsafe.Pointer(&flat)). Its bytes were once read as an array<array<byte>>, a managed reference made of
+        // content, and then the read was refused. Its rows lie over the bytes now, as in Go.
         ж<array<array<byte>>> v = Pointer.ToArrayOf<array<byte>>(Pointer.FromPinnedBox(flat), 2, 3);
-        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => _ = v.Value.Length).Message, "cannot view native memory as array<");
+        Assert.AreEqual(2, v.Value.Length);
+        CollectionAssert.AreEqual(new byte[] { 4, 5, 6 }, v.Value[1].ToArray());
+
+        v.Value[1][0] = 40;
+        flat.Value[2] = 30;
+        Assert.AreEqual(40, flat.Value[3]);
+        Assert.AreEqual(30, v.Value[0][2]);
+        Assert.AreEqual(v, Pointer.ToArrayOf<array<byte>>(Pointer.FromPinnedBox(flat), 2, 3));
         Assert.AreEqual(flat, Pointer.ToArray<byte>(Pointer.FromPinnedBox(v), 6), "converting back is the source");
     }
 

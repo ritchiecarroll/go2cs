@@ -54,12 +54,21 @@ internal interface IElementStorageAnchor
 internal interface IRunElements
 {
     /// <summary>What makes the box of an element of <paramref name="run"/>, or null where this box is not in that array.</summary>
-    Func<Array, nint, object>? ElementsOf(Array run);
+    /// <remarks>A pointer to an array: the array's own elements. A field of an element: what the element answers.</remarks>
+    Func<Array, nint, object>? ElementsOf(Array run) =>
+        (this is IArrayPointer pointer && pointer.TryElements(out IArray array, out Array storage, out _, out _) && ReferenceEquals(storage, run) ? array.ElementBoxes : null) ??
+        (this is IFieldHolder { FieldSource: { } source } ? (source as IRunElements)?.ElementsOf(run) : OwnElements(run));
+
+    /// <summary>The same for a pointer to an element of <paramref name="run"/>.</summary>
+    Func<Array, nint, object>? OwnElements(Array run) => null;
 
     /// <summary>
     /// Whether the box is a package variable's, or that of a field or an array element of one: storage Go never moves nor frees.
     /// </summary>
-    bool IsOfPackageVariable { get; }
+    bool IsOfPackageVariable => this is IFieldHolder { FieldSource: { } source } ? source is IRunElements { IsOfPackageVariable: true } : IsPackageVariables;
+
+    /// <summary>The same for a box that is no view of a field.</summary>
+    bool IsPackageVariables { get; }
 }
 
 /// <summary>

@@ -110,32 +110,46 @@ public abstract partial class ж<T>
 
     // This pointer, where it is one to an array in a struct or in another array: its elements' places count from it (HeldArrays.cs).
     private protected virtual object? ArrayInVariable => null;
-
-    // The order token that such a pointer has, where the way to the array is known by Go's layout.
-    private protected nuint placeInVariable(Array storage, bool exact) =>
-        IsArrayPointee && exact && NativeIdentity == 0 && TryArrayStart(out _, out Array backing, out nint low) && low == 0 && ReferenceEquals(backing, storage) &&
-        PointerOrderToken is var place && ManagedPointerTokens.IsTaggedToken(place) ? place : 0;
-
-    private protected virtual nuint PlaceInVariable(Array storage) => 0;
 }
 
 public abstract partial class ж<T> : IPointerBoxType, IArrayPointer, IRunElements
 {
-    Func<Array, nint, object>? IRunElements.ElementsOf(Array run) => elementsOf(run);
-
-    bool IRunElements.IsOfPackageVariable => isOfPackageVariable;
+    bool IRunElements.IsPackageVariables => isOfPackageVariable;
 
     private protected virtual bool isOfPackageVariable => false;
 
-    // A pointer to an array: the array's own elements, where run is its backing.
-    private protected virtual Func<Array, nint, object>? elementsOf(Array run) =>
-        IsArrayPointee && !NamesZeroBase && TryArrayStart(out IArray array, out Array backing, out _) && ReferenceEquals(backing, run) ? array.ElementBoxes : null;
+    // Decided once for each pointee, and only for one that holds a reference, as every array does.
+    private static class PointeeArraysOf
+    {
+        internal static readonly PointeeArrays? Value = PointeeArrays.Of(typeof(T));
+    }
 
-    nuint IArrayPointer.ArrayToken => IsNilPointer || NamesZeroBase ? 0 : ArrayStartToken;
+    PointeeArrays? IArrayPointer.Arrays => typeof(T).IsValueType && RuntimeHelpers.IsReferenceOrContainsReferences<T>() ? PointeeArraysOf.Value : null;
 
-    Array? IArrayPointer.ArrayStorage => IsArrayPointee && !NamesZeroBase && TryArrayStart(out _, out Array backing, out _) ? backing : null;
+    bool IArrayPointer.TryElements(out IArray array, out Array storage, out nint low, out object? inVariable)
+    {
+        Unsafe.SkipInit(out array);
+        Unsafe.SkipInit(out storage);
+        Unsafe.SkipInit(out low);
+        inVariable = null;
 
-    nuint IArrayPointer.PlaceInVariable(Array storage) => PlaceInVariable(storage);
+        if (!IsArrayPointee || NamesZeroBase || !TryArrayStart(out array, out storage, out low))
+            return false;
+
+        inVariable = ArrayInVariable;
+        return true;
+    }
+
+    bool IArrayPointer.TryFieldViews(out object? views)
+    {
+        views = null;
+
+        if (!typeof(T).IsValueType || IsArrayPointee || !RuntimeHelpers.IsReferenceOrContainsReferences<T>() || NamesZeroBase || IsNilPointer || IsNative || NativeIdentity != 0 || HasNoArrayStart)
+            return false;
+
+        views = viewsHead();
+        return true;
+    }
 
     Type IPointerBoxType.PointerBoxType => this is IUnsafePointer ? GetType() : typeof(ж<T>);
 }

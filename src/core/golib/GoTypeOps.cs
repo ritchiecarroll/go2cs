@@ -105,9 +105,10 @@ public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.INa
 
     bool GoTypeOps.IDimsBox.ZeroIsBuilt => builtin.ZeroIsConstructed<T>();
 
-    object? GoTypeOps.ISharedArrayBoxes.NewSharedArrayBox(object root, in SharedElements elements) => SharedArrayBox<T>.TryOver(root, elements);
+    // Only an array has such a box: asked first, so that no other type's is compiled.
+    object? GoTypeOps.ISharedArrayBoxes.NewSharedArrayBox(object root, in SharedElements elements) => ж<T>.IsArrayPointee ? SharedArrayBox<T>.TryOver(root, elements) : null;
 
-    object GoTypeOps.ISharedArrayBoxes.NewInlineRowsBox(object fieldBox, object rows) => SharedArrayBox<T>.OfInlineRows(fieldBox, (T)rows);
+    object? GoTypeOps.ISharedArrayBoxes.NewInlineRowsBox(object fieldBox, object rows) => ж<T>.IsArrayPointee ? SharedArrayBox<T>.OfInlineRows(fieldBox, (T)rows) : null;
 
     bool GoTypeOps.IStorageViews.Aliases(object box) => box is IReinterpretSource source && AliasesStorage(source);
 
@@ -282,7 +283,7 @@ public interface IGoMethodSet
         object? NewSharedArrayBox(object root, in SharedElements elements);
 
         /// <summary><see cref="SharedArrayBox{T}.OfInlineRows"/>.</summary>
-        object NewInlineRowsBox(object fieldBox, object rows);
+        object? NewInlineRowsBox(object fieldBox, object rows);
     }
 
     /// <summary>

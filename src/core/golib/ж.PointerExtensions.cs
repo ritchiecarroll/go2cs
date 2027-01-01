@@ -332,7 +332,7 @@ namespace go;
         // forms are not one layout, so the pointer made here holds a value of the other form over the same elements and
         // answers the source's identity (SharedArrayBox). Not one of the arms reflect.NewAt shares: a `[2]int` and a `[3]int`
         // are one C# type, and only the converter's own site knows that the two lengths agree.
-        if (SharedArrayPair<T, TDst>.Applies && SharedArrayBox<TDst>.TryOver(box) is { } shared)
+        if (ж<TDst>.IsArrayPointee && SharedArrayPair<T, TDst>.Applies && SharedArrayBox<TDst>.TryOver(box) is { } shared)
             return shared;
 
         // A variable of type unsafe.Pointer that holds the word of a map, a channel, a func or a one-pointer struct, read as
@@ -413,7 +413,7 @@ namespace go;
             return elements;
 
         // The struct that the element's array is in, `(*T)(unsafe.Pointer(&t.a[0]))` with a the first field of t.
-        if (ж<TDst>.Around(box) is { } around)
+        if (PointerNumbers.Around(box, Pointee<TDst>.Instance) is ж<TDst> around)
             return around;
 
         // Not representable as an alias, so the derived pointer has to name the source's storage by

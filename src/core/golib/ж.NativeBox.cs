@@ -65,16 +65,10 @@ namespace go;
     {
     }
 
-    /// <summary>
-    /// The pointer at a number the program computed inside the storage <paramref name="source"/> holds still, where that box is
-    /// what the pointer keeps and answers no extent, the program naming the storage by its number (PinnedRuns.Named).
-    /// </summary>
-    internal static NativeBox<T> InNamedStorage(nuint nativeAddress, object source) => new(nativeAddress, null, source, false, null);
-
     /// <summary>The pointer at the end of the memory <paramref name="extent"/> spans, which <paramref name="source"/> holds still.</summary>
     internal static NativeBox<T> AtTheEndOf(NativeExtent extent, object source) => new(extent.End, null, NativeDerivation.Kept(source), false, extent);
 
-    private NativeBox(nuint nativeAddress, PinnedBuffer? pin, object? retainedSource, bool aliasesAnOrderToken, NativeExtent? extent)
+    internal NativeBox(nuint nativeAddress, PinnedBuffer? pin, object? retainedSource, bool aliasesAnOrderToken, NativeExtent? extent)
         : base(isNull: nativeAddress == 0)
     {
         m_nativeAddr = nativeAddress;
@@ -143,20 +137,20 @@ namespace go;
     }
 
     /// <summary>
-    /// Whether a <typeparamref name="TOther"/> at <paramref name="address"/>, where this pointer was moved, is not all inside the
+    /// Whether the <paramref name="used"/> bytes at <paramref name="address"/>, where this pointer was moved, are not all inside the
     /// Go value that it was made from.
     /// </summary>
-    internal bool IsOutside<TOther>(nuint address) => m_extent is not null && !m_extent.Covers(address, NativeBox<TOther>.s_used);
+    internal bool IsOutside(nuint address, nuint used) => m_extent is not null && !m_extent.Covers(address, used);
 
     /// <summary>
-    /// This pointer moved to <paramref name="address"/> and read as a <typeparamref name="TOther"/>: it keeps what this one
+    /// This pointer moved to <paramref name="address"/> and read as a <paramref name="pointee"/>: it keeps what this one
     /// keeps and knows the same memory. Null for a pointer that has more to hand on than its source (a pin, a token, nil), whose
     /// move takes the ordinary way (NativeDerivation.Kept).
     /// </summary>
-    internal NativeBox<TOther>? Onward<TOther>(nuint address) =>
+    internal object? Onward(nuint address, Pointee pointee) =>
         m_retainedSource is null || m_pin is not null || m_aliasesAnOrderToken || address == 0 || ManagedPointerTokens.IsTaggedToken(address) || ManagedPointerTokens.IsTaggedToken(m_nativeAddr)
             ? null
-            : new NativeBox<TOther>(address, null, m_retainedSource, false, m_extent);
+            : pointee.NewNative(address, m_extent, m_retainedSource, false);
 
     // The address of a WHOLE-struct read or write (Value, ValueSlot): DereferenceableAddress, refused first when T is a
     // Go struct whose CLR layout is provably not its Go layout. Such a read would land Go's bytes in the wrong fields,
@@ -514,8 +508,7 @@ namespace go;
     // for; this box is one conversion's. Without a source, an order token still says which object it is. C memory has none.
     public override object ReferentObject => ((IConvertedPointer)this).ConvertedFrom is { } source ? source.ReferentObject : this;
 
-    INilPointer? IConvertedPointer.ConvertedFrom => !m_aliasesAnOrderToken ? NativeDerivation.SourceOf(this) :
-        (m_retainedSource ?? ManagedPointerTokens.Resolve(m_nativeAddr)) is INilPointer { IsNilPointer: false } source && !ReferenceEquals(source, this) ? source : null;
+    INilPointer? IConvertedPointer.ConvertedFrom => m_aliasesAnOrderToken ? NativeDerivation.SourceOfToken(this, m_retainedSource, m_nativeAddr) : NativeDerivation.SourceOf(this);
 
     private protected override object CopyOver(object? source, nuint address) => new NativeBox<T>(address, retainedSource: source);
 

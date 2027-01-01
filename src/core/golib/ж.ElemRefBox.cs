@@ -40,7 +40,7 @@ namespace go;
 /// canonicalization that halved the token/hash workloads in the design's §2.2 measurement.
 /// </para>
 /// </remarks>
-[EditorBrowsable(EditorBrowsableState.Never)] public sealed partial class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun, INativeRooted, INativeViewAnchor, IHeldElement, ICgoWordElement, IElementStorageAnchor, IArrayElementStep, IConvertedPointer
+[EditorBrowsable(EditorBrowsableState.Never)] public sealed partial class ElemRefBox<T> : ж<T>, IArrayPointer, IRunElements, IInteriorPointer, IElementRun, INativeRooted, INativeViewAnchor, IHeldElement, ICgoWordElement, IElementStorageAnchor, IArrayElementStep, IConvertedPointer
 {
     // The FAST arm: canonical backing + ABSOLUTE index, deref-equivalent by the indexer
     // definitions of the three arms that populate it. Null when the foreign arm is in effect.
@@ -411,7 +411,7 @@ namespace go;
     // `&o.rows[1]` with rows an array of arrays.
     private protected override object? ArrayInVariable => this;
 
-    private protected override nuint PlaceInVariable(Array storage) => placeInVariable(storage, m_backing is not null && StrideOf(m_backing) is not 0);
+    bool IArrayPointer.IsPlaceExact => m_backing is not null && StrideOf(m_backing) is not 0;
 
     private protected override bool RootHoldsReferences => RuntimeHelpers.IsReferenceOrContainsReferences<T>() || HeldStorage is not null;
 
@@ -528,7 +528,7 @@ namespace go;
 
     internal static Func<Array, nint, object> ElementBoxes => s_element;
 
-    private protected override Func<Array, nint, object>? elementsOf(Array run) => base.elementsOf(run) ?? (ReferenceEquals(m_backing, run) ? s_element : null);
+    Func<Array, nint, object>? IRunElements.OwnElements(Array run) => ReferenceEquals(m_backing, run) ? s_element : null;
 
     // Whether s_goStride is T's Go size, and T is not zero-size.
     private static readonly bool s_goStrideKnown = GoReflect.TryGoSizeOf(typeof(T), null, out nuint goSize) && goSize != 0;

@@ -31,7 +31,7 @@ namespace go;
 /// is made.
 /// </para>
 /// </remarks>
-internal sealed class SharedArrayBox<T> : ж<T>, IReinterpretView, IPointerNumberForwarder
+internal sealed class SharedArrayBox<T> : ж<T>, IArrayPointer, IReinterpretView, IPointerNumberForwarder
 {
     // The pointer converted: the first box of the chain that is not itself a conversion.
     private readonly object m_source;
@@ -117,17 +117,19 @@ internal sealed class SharedArrayBox<T> : ж<T>, IReinterpretView, IPointerNumbe
             return place;
 
         if (m_ofInlineRows && other is SharedArrayBox<T> { m_ofInlineRows: true } same)
-            return m_source.Equals(same.m_source) && SameArrayLength(same);
+            return PointerOrderToken == same.PointerOrderToken && SameArrayLength(same);
 
         return TryArrayEquals(other, out bool sameArray) ? sameArray : other is SharedArrayBox<T> view && m_source.Equals(view.m_source);
     }
 
     /// <inheritdoc/>
-    public override int GetHashCode() => !m_ofInlineRows && TryArrayHash(out int hash) ? hash : m_source.GetHashCode();
+    public override int GetHashCode() => m_ofInlineRows ? PointerOrderToken.GetHashCode() : TryArrayHash(out int hash) ? hash : m_source.GetHashCode();
 
     private protected override object? ArrayInVariable => m_ofInlineRows ? this : null;
 
-    private protected override nuint PlaceInVariable(Array storage) => placeInVariable(storage, m_ofInlineRows);
+    bool IArrayPointer.IsPlaceExact => m_ofInlineRows;
+
+    object? IArrayPointer.RowsIn => m_ofInlineRows ? m_source : null;
 
     // The number is forwarded, and the value is an array in storage all the same.
     private protected override bool HasNoArrayStart => false;

@@ -57,17 +57,7 @@ public sealed partial class FieldRefBox<T>
 
     private protected override bool NumberIsItsPlace => IsHeldField;
 
-    private protected override nuint registerPlace()
-    {
-        if (IsNativeRootedView)
-            return unchecked(((INilPointer)m_source).Number() + (nuint)GoFieldOffsetOf(m_source, m_token));
-
-        // A field of an element of a view: from the element's number on.
-        if (NativeDerivation.ViewUnder(this) is { } view)
-            return unchecked(((INilPointer)view).Number() + (PointerOrderToken - view.NativeIdentityOrZero));
-
-        return FieldPlaces.Register(PointerOrderToken, this);
-    }
+    private protected override nuint registerPlace() => RegisterPlace(this, m_source, m_token, IsNativeRootedView);
 
     // Whether T is an array whose elements hold arrays inline and no reference.
     private static class HeldElements
@@ -89,58 +79,11 @@ public sealed partial class FieldRefBox<T>
 
     private protected override object? ArrayInVariable => this;
 
-    private protected override nuint PlaceInVariable(Array storage) => placeInVariable(storage, OrderTokenIsExact && !IsNativeRootedView);
-
     private protected override FieldHold? HoldField(object pointer, nuint wanted = 0)
     {
         if (NamesHeldArray(out IArray array, out Array storage, out nint low))
             return HeldArrays.Hold(pointer, storage, low, array.Length, low);
 
-        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>() || !(RootHoldsReferences || IsInHeldArray) || NativeIdentity != 0 || NativeDerivation.ViewUnder(this) is not null || StorageKind is PointerStorage.None)
-            return null;
-
-        object target = ReferentObject;
-        ObjectPin pin = ObjectPin.Of(target);
-        ((IFieldHolder)this).Slot(out nuint address, out nuint end);
-        nuint start = address;
-        IFieldHolder? holder = null;
-
-        // Out to the largest value around the field that holds no reference. A view on the way, `(*pair)(unsafe.Pointer(&x))`,
-        // is asked as what it is a view of, which knows its own size.
-        for (object? outer = m_source; outer is not null;)
-        {
-            if (ReinterpretAliasing.UltimateRoot(outer) is not IFieldHolder { PointeeHoldsReferences: false } plain)
-            {
-                holder = ReinterpretAliasing.UltimateRoot(outer) as IFieldHolder;
-                break;
-            }
-
-            plain.Slot(out nuint first, out nuint last);
-
-            if (first <= start && last >= end)
-                (start, end) = (first, last);
-
-            outer = plain.FieldSource;
-        }
-
-        // The elements of an array lie one after another, as Go's do.
-        if (NativeDerivation.OutermostSource(this) is IHeldElement { HeldStorage: { } elements })
-            (start, end) = HeldArrays.Extent(elements);
-
-        if (end - address < wanted && holder is not null)
-            end = FieldPlaces.EndOfRun(holder, start, end, address + wanted);
-
-        // The referent is the object the field is in for every pointer the converter makes. It is checked, because a hold on
-        // another object would let this one move under the slice.
-        bool inside = target switch
-        {
-            Array { Length: > 0 } backing =>
-                start >= (nuint)Marshal.UnsafeAddrOfPinnedArrayElement(backing, 0) &&
-                end <= (nuint)Marshal.UnsafeAddrOfPinnedArrayElement(backing, backing.Length),
-            IFieldHolder variable => Inside(variable, start, end),
-            _ => false
-        };
-
-        return inside ? pin.HoldOn(pointer, target, address, start, end) : null;
+        return RuntimeHelpers.IsReferenceOrContainsReferences<T>() || StorageKind is PointerStorage.None ? null : FieldRefBox.HoldField(this, m_source, pointer, wanted);
     }
 }

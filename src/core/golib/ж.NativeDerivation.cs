@@ -117,6 +117,10 @@ internal static class NativeDerivation
         _ => null
     };
 
+    // The same for a pointer whose number is an order token.
+    internal static INilPointer? SourceOfToken(object box, object? source, nuint token) =>
+        (source ?? ManagedPointerTokens.Resolve(token)) is INilPointer { IsNilPointer: false } named && !ReferenceEquals(named, box) ? named : null;
+
     // unsafe.Add over an unsafe.Pointer that carries its box: the box the moved pointer carries, a native box AT the
     // new value that retains what the pointer carried. Null where there is nothing to keep (the pointer carried
     // nothing, or C memory alone), and for a token, whose arithmetic keeps its own route and which no door lets

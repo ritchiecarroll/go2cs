@@ -9,9 +9,6 @@ using atomic = sync.atomic_package;
 using syscall = syscall_package;
 using time = time_package;
 using @unsafe = unsafe_package;
-using System.Runtime.InteropServices;
-using go.arrays;
-using go.golib;
 using sync;
 
 partial class main_package {
@@ -244,9 +241,9 @@ internal static void firsts() {
     fmt.Println("atomic", b.last, a.last);
 }
 
-[global::go.golib.GoInlineLayout(Size = 16, Align = 4), StructLayout(LayoutKind.Explicit, Size = 16)] partial struct packet_rows /*dyn*/ {
-    [FieldOffset(0)] internal uint32 id;
-    [FieldOffset(4)] internal array12<byte> data;
+partial struct packet_rows /*dyn*/ {
+    internal uint32 id;
+    internal array<byte> data = new(12);
 }
 
 partial struct packet {
@@ -262,10 +259,10 @@ internal static void rows() {
     syscall.Write(p[1], slice<byte>("abcdefghijklmnopqrstuvwxyzABCDEF"u8));
     fmt.Println("rows", call("rows", syscall.SYS_READ, (uintptr)p[0], (uintptr)k.Ꮡrows, 8), k.rows.Clone());
     fmt.Println("rows", call("rows", syscall.SYS_READ, (uintptr)p[0], (uintptr)k.at(packet.Ꮡrows, 1), 16), k.rows.Clone());
-    fmt.Println("rows", call("rows", syscall.SYS_READ, (uintptr)p[0], (uintptr)k.at(packet.Ꮡrows, 0).of(packet_rows.Ꮡdata).ΔInlineArray<byte>(), 2), k.rows[0].data.ΔCopy());
-    var word = (uintptr)k.at(packet.Ꮡrows, 1).of(packet_rows.Ꮡdata).ΔInlineArray<byte>().at<byte>(8);
-    fmt.Println("rows", call("rows", syscall.SYS_READ, (uintptr)p[0], word, 4), k.rows[1].data.ΔCopy());
-    ref var io = ref heap<array<iovec>>(array<iovec>([new(k.at(packet.Ꮡrows, 1).Reinterpret<packet_rows, byte>(), 1), new(k.at(packet.Ꮡrows, 1).of(packet_rows.Ꮡdata).ΔInlineArray<byte>().at<byte>(8), 4)]), out var Ꮡio);
+    fmt.Println("rows", call("rows", syscall.SYS_READ, (uintptr)p[0], (uintptr)k.at(packet.Ꮡrows, 0).of(packet_rows.Ꮡdata), 2), k.rows[0].data.Clone());
+    var word = (uintptr)k.at(packet.Ꮡrows, 1).at(packet_rows.Ꮡdata, 8);
+    fmt.Println("rows", call("rows", syscall.SYS_READ, (uintptr)p[0], word, 4), k.rows[1].data.Clone());
+    ref var io = ref heap<array<iovec>>(array<iovec>([new(k.at(packet.Ꮡrows, 1).Reinterpret<packet_rows, byte>(), 1), new(k.at(packet.Ꮡrows, 1).at(packet_rows.Ꮡdata, 8), 4)]), out var Ꮡio);
     fmt.Println("rows", call("rows", syscall.SYS_WRITEV, (uintptr)p[1], (uintptr)Ꮡio.at<iovec>(0), 2));
     var buf = new slice<byte>(7);
     syscall.Read(p[0], buf);

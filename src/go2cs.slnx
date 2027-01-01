@@ -957,6 +957,9 @@
     <Project Path="tests/Behavioral/InlineArrayWholeUses/kept/InlineArrayWholeUses.kept.csproj" />
     <Project Path="tests/Behavioral/InlineArrayWholeUses/sockaddr/InlineArrayWholeUses.sockaddr.csproj" />
     <Project Path="tests/Behavioral/InlineArrayWholeUses/views/InlineArrayWholeUses.views.csproj" />
+    <Project Path="tests/Behavioral/InlineMatrixPlaces/InlineMatrixPlaces.csproj" />
+    <Project Path="tests/Behavioral/ManyWaysToAnElement/ManyWaysToAnElement.csproj" />
+    <Project Path="tests/Behavioral/MatrixInOtherMemory/MatrixInOtherMemory.csproj" />
     <Project Path="tests/Behavioral/InlineConstraintLift/InlineConstraintLift.csproj" />
     <Project Path="tests/Behavioral/NewExpr/NewExpr.csproj" />
     <Project Path="tests/Behavioral/RawStringLineEndings/RawStringLineEndings.csproj" />

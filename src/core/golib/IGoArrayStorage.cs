@@ -96,6 +96,12 @@ internal abstract class GoArrayShape<T> : GoArrayShape
     // A value over the DeclaredLength elements at address, which root keeps where it is.
     internal abstract T OverMemory(nuint address, object? root);
 
+    // The array of arrays at address, in memory that root keeps where it is: each of its arrays is a window on that memory. Go's lengths, outermost first.
+    internal abstract T RowsOverMemory(nuint address, ReadOnlySpan<long> lengths, object? root);
+
+    // The bytes that Go's array of these lengths has, or 0 where its last element is not bytes.
+    internal abstract nuint SizeOf(ReadOnlySpan<long> lengths);
+
     // The pointer to value's elements where they lie in memory of another kind, else null.
     internal abstract ж<T>? PointerToMemory(ref T value);
 
@@ -139,6 +145,40 @@ internal sealed class GoArrayShape<T, E> : GoArrayShape<T> where T : struct, IGo
     internal override bool FitsMemory => !RuntimeHelpers.IsReferenceOrContainsReferences<E>();
 
     internal override T OverMemory(nuint address, object? root) => T.FromElements(array<E>.OverMemory(address, (int)DeclaredLength, root));
+
+    // Go's length of this array: lengths' first, or, where those end, what the type declares; -1 where neither says it.
+    private long LengthIn(ref ReadOnlySpan<long> lengths)
+    {
+        if (lengths.IsEmpty)
+            return DeclaredLength;
+
+        long length = lengths[0];
+        lengths = lengths[1..];
+        return length;
+    }
+
+    internal override nuint SizeOf(ReadOnlySpan<long> lengths)
+    {
+        long length = LengthIn(ref lengths);
+
+        return length < 0 ? 0 : (nuint)length * (GoArrayShape<E>.Of is { } row ? row.SizeOf(lengths) : FitsMemory ? (nuint)Unsafe.SizeOf<E>() : 0);
+    }
+
+    internal override T RowsOverMemory(nuint address, ReadOnlySpan<long> lengths, object? root)
+    {
+        long length = LengthIn(ref lengths);
+
+        if (GoArrayShape<E>.Of is not { } row)
+            return T.FromElements(array<E>.OverMemory(address, (int)length, root));
+
+        E[] rows = AllocationCounter.NewArray<E>((nint)length);
+        nuint size = row.SizeOf(lengths);
+
+        for (int i = 0; i < rows.Length; i++)
+            rows[i] = row.RowsOverMemory(address + (nuint)i * size, lengths, root);
+
+        return T.FromElements(new array<E>(rows));
+    }
 
     internal override object? PointerToMemoryOf(object value)
     {

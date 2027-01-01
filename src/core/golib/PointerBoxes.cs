@@ -8,31 +8,47 @@ using System;
 
 namespace go.golib;
 
-// A pointer to an array: the order token of the array's element 0, or 0 for a pointer to anything else. An array inside a
-// struct keeps its elements outside the struct, so its field's own token does not say where they are.
+// A pointer to an array, or to a struct that holds one. An array inside a struct keeps its elements outside the struct, so its
+// field's own token does not say where they are.
+//
+// A box class implements the first four and no more. Each is compiled once for every pointer type of a program, and what stands below
+// them once.
 internal interface IArrayPointer
 {
-    nuint ArrayToken { get; }
+    // What the pointee's type says of its arrays, or null where it is none and holds none by value (PointeeArrays.cs).
+    PointeeArrays? Arrays { get; }
 
-    // The storage of that array, or null.
-    Array? ArrayStorage { get; }
+    // For a pointer to an array: the array, the storage of its elements, the index of element 0 there, and this pointer where the
+    // array is in a struct or in another array. False for any other pointer, and where no storage is known.
+    bool TryElements(out IArray array, out Array storage, out nint low, out object? inVariable);
+
+    // For a pointer to a struct whose fields are read where they stand: what its box keeps of its fields' pointers.
+    bool TryFieldViews(out object? views);
 
     // The order token of a pointer to an array that is in a struct or in another array, where `storage` holds its elements; 0
     // where the elements' place is not that token (HeldArrays.cs).
-    nuint PlaceInVariable(Array storage);
+    nuint PlaceInVariable(Array storage) =>
+        TryElements(out _, out Array backing, out nint low, out object? inVariable) && inVariable is not null && low == 0 && ReferenceEquals(backing, storage) &&
+        (this is IExactOrderToken field ? field.OrderTokenIsExact && this is not INativeRooted { IsNativeRooted: true } : IsPlaceExact) &&
+        this is INativeIdentity { NativeIdentityOrZero: 0 } and INilPointer { PointerOrderToken: var place } && ManagedPointerTokens.IsTaggedToken(place) ? place : 0;
+
+    // Whether the way to the array is known by Go's layout, for a pointer that is no view of a field.
+    bool IsPlaceExact => false;
+
+    // For a pointer to an array of arrays that is made of windows on them (InlineRows): the pointer to where they lie, which has its identity.
+    object? RowsIn => null;
+
+    // The order token of the array's element 0, or 0 for a pointer to anything else.
+    nuint ArrayToken => TryElements(out IArray array, out Array storage, out nint low, out object? inVariable) ? array.ElementToken(storage, low, inVariable) : 0;
+
+    // The storage of that array, or null.
+    Array? ArrayStorage => TryElements(out _, out Array storage, out _, out _) ? storage : null;
 
     // Whether what the pointer names is an array, or a struct that holds one by value (GoReflect.ArrayPlaces.cs).
-    bool HoldsArrays { get; }
+    bool HoldsArrays => Arrays is not null;
 
     // Whether the way into what the pointer names, at its first byte, enters such an array.
-    bool StartsWithArray { get; }
-
-    // The order token of the place `offset` bytes into an array whose elements hold no array, or into a struct's field that a
-    // walk has been through: the common cases, with no walk. False says only that the walk decides.
-    bool TryElementPlace(nuint offset, out nuint place);
-
-    // Remembers how `view`, this pointer's pointer to the field at those bytes, reads the field, for every pointer of this type.
-    void LearnArrayField(nuint start, nuint size, object view);
+    bool StartsWithArray => Arrays is { AtStart: true };
 }
 
 // A pointer that names a Go value by a number, `(*byte)(unsafe.Pointer(p))`, or an element of a slice or an array over its memory,

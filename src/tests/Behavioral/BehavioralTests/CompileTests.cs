@@ -2179,6 +2179,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckInlineConstraintLift() => CheckTarget("InlineConstraintLift");
 
     [TestMethod]
+    public void CheckInlineMatrixPlaces() => CheckTarget("InlineMatrixPlaces");
+
+    [TestMethod]
     public void CheckInterfaceAsTypeArgument() => CheckTarget("InterfaceAsTypeArgument");
 
     [TestMethod]
@@ -2515,6 +2518,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckManualConversionSiblingState() => CheckTarget("ManualConversionSiblingState");
 
     [TestMethod]
+    public void CheckManyWaysToAnElement() => CheckTarget("ManyWaysToAnElement");
+
+    [TestMethod]
     public void CheckMapAliasElementNames() => CheckTarget("MapAliasElementNames");
 
     [TestMethod]
@@ -2579,6 +2585,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMathLogBits() => CheckTarget("MathLogBits");
+
+    [TestMethod]
+    public void CheckMatrixInOtherMemory() => CheckTarget("MatrixInOtherMemory");
 
     [TestMethod]
     public void CheckMemProfileAllocFrames() => CheckTarget("MemProfileAllocFrames");

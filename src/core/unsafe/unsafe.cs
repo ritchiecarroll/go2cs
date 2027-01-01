@@ -415,7 +415,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     {
         if (other is not Pointer pointer)
             return base.Equals(other);
-        nuint number = Value.Value, theirNumber = pointer.Value.Value;
+        nuint number = PointerOrderToken, theirNumber = pointer.PointerOrderToken;
         bool tagged = ManagedPointerTokens.IsTaggedToken(number);
 
         // What one look at the two tells, in a program that compares in a loop. A token is a place, and its upper half the
@@ -516,6 +516,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         return referent switch
         {
             INativeRooted { NativeRootAddress: not 0 } derived => NativeDerivation.Token(derived),
+            IArrayPointer { RowsIn: { } rows } => ReferentToken(rows),
             INativeIdentity { NativeIdentityOrZero: var at and not 0 } when DerivedPlaces.TryToken(referent, at, out nuint place) => place,
             INilPointer box => GoReflect.ArrayPlaceToken(box, 0),
             IChannel channel => channel.PointerOrderToken,
@@ -1343,7 +1344,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (!RuntimeHelpers.IsReferenceOrContainsReferences<E>())
             return ToArray<E>(p, lengths[0]);
 
-        ж<array<E>> array = ConvertedFrom<E>(p) ?? ArrayOnElement<E>(p, (nint)lengths[0]) ?? InlineRowsOf<E>(p) ?? To<array<E>>(p);
+        ж<array<E>> array = ConvertedFrom<E>(p) ?? ArrayOnElement<E>(p, (nint)lengths[0]) ?? InlineRowsOf<E>(p) ?? RowsOverMemory<E>(p, lengths) ?? To<array<E>>(p);
 
         // A native box over pinned Go storage of another type. An order token refuses its reads itself.
         if (array.NativeAddress is var address and not 0 && !ManagedPointerTokens.IsTaggedToken(address))
@@ -1355,6 +1356,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // The pointer to an array of arrays that a struct holds inline, where p names one.
     private static ж<array<E>>? InlineRowsOf<E>(Pointer p) =>
         typeof(E).IsValueType && default(E) is IArray ? InlineRows.At(p.m_retainedSource, (nuint)p.Value.Value, typeof(array<E>)) as ж<array<E>> : null;
+
+    // The pointer to an array of arrays of bytes that lies in memory no Go array has (InlineRows.OverMemory).
+    private static ж<array<E>>? RowsOverMemory<E>(Pointer p, ReadOnlySpan<long> lengths) =>
+        typeof(E).IsValueType && default(E) is IArray ? InlineRows.OverMemory<array<E>>((nuint)p.Value.Value, p.m_retainedSource, lengths) : null;
 
     // The pointer to an array of length E that starts at the element p names, the element being one of a slice's or an array's
     // own: `(*[2]string)(reflect.ValueOf(s).UnsafePointer())`, s a []string, whose pointer carries &s[0]. Null for any other p.
@@ -1449,9 +1454,14 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
                 // A Go value of another type: a window only over the bytes it holds still from this address, or, for a
                 // number the program made, over as many as the program names, as unsafe.Slice does.
-                return holder is IHeldStorage storage && storage.HeldBytesFrom(address) is var room and not 0 && (room >= bytes || storage.NamedByNumber)
-                    ? builtin.NativeArrayPointer<E>(address, length, holder)
-                    : null;
+                if (holder is IHeldStorage storage && storage.HeldBytesFrom(address) is var room and not 0)
+                    return room >= bytes || storage.NamedByNumber ? builtin.NativeArrayPointer<E>(address, length, holder) : null;
+
+                // A place in a struct laid over other memory, `&x.M[1]`: that pointer holds nothing itself, and the value it was cut over does.
+                carried ??= holder;
+
+                if (NativeDerivation.HeldSource(NativeDerivation.Kept(carried)) is null)
+                    return null;
             }
 
             object? kept = NativeDerivation.Kept(carried);
@@ -1624,7 +1634,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                 // The Go value holds nothing still at this address (it cannot be pinned, or it has other storage
                 // now): no window is cut over it, and the copy arm below answers.
             }
-            else if (resolved is ж<array<E>> { IsNilPointer: false } arrayBox && arrayBox.ValueSlot is { Source: { } source } whole)
+            else if (resolved is ж<array<E>> { IsNilPointer: false } arrayBox && arrayBox.ValueSlot is { IsMemoryWindow: false, Source: { } source } whole)
             {
                 // V1, a Go array of E named by its own address (`unsafe.Pointer(&a)`, or that number): the address
                 // is the array's element 0, so the view is a window on the array.
@@ -1853,7 +1863,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             PlaceMoved((INilPointer)before, offset, field.Pointer, field.Extent.Covers(before.NativeAddress + offset, 0)) is { } beyond)
             return beyond;
 
-        if (ptr.m_retainedSource is NativeBox<byte> step && step.NativeAddress == (nuint)ptr.Value.Value && step.Onward<byte>(step.NativeAddress + offset) is { } next)
+        if (ptr.m_retainedSource is NativeBox<byte> step && step.NativeAddress == (nuint)ptr.Value.Value && step.Onward(step.NativeAddress + offset, Pointee<byte>.Instance) is NativeBox<byte> next)
             return new Pointer((uintptr)next.NativeAddress, next);
 
         // A number field of a struct that holds references, `unsafe.Add(unsafe.Pointer(&t.n), -8)`: no box can pin the struct,

@@ -148,7 +148,8 @@ internal interface IFirstFieldView
 
     // Only a typed accessor's wrapper reads the field of any box of its struct (ж<T>.FieldRefWrappers).
     ArrayFieldStep? IFirstFieldView.ArrayFieldStep(object source, nuint start, nuint size) =>
-        ReferenceEquals(m_source, source) && !ReferenceEquals(m_token, m_accessor) ? new ArrayFieldStep<T>(m_accessor, m_token, start, size) : null;
+        !typeof(T).IsValueType || !RuntimeHelpers.IsReferenceOrContainsReferences<T>() || !ReferenceEquals(m_source, source) || ReferenceEquals(m_token, m_accessor) ? null :
+        IsArrayPointee ? new ArrayInFieldStep<T>(m_accessor, m_token, start, size, readInPlace: !s_publishArrayBacking) : NewStep(m_token, start, size);
 
     // Create a new reference to a field in a heap allocated struct. fieldIdentity carries the
     // original accessor delegate when fieldRefFunc is a per-call closure wrapper (see the typed
@@ -175,13 +176,7 @@ internal interface IFirstFieldView
     /// <inheritdoc/>
     // A pointer variable viewed as a pointer of another type writes the store back (PointerWordViews.cs).
     // A field of a slice, string or interface header is the header's to commit, as the generated field setter does.
-    public override void OnHeaderStore()
-    {
-        if (m_source is golib.PointerWordView view)
-            view.Commit();
-        else
-            (m_source as IHeaderCommit)?.CommitField();
-    }
+    public override void OnHeaderStore() => CommitHeader(m_source);
 
     // A field reference resolves through Value without a null check — the base's IsNull default
     // (m_isNull, always false for this kind) is exactly the pre-split predicate's answer.
@@ -297,37 +292,7 @@ internal interface IFirstFieldView
         if (other is not FieldRefBox<T> fr)
             return false;
 
-        // The same Go address reached through DIFFERENT sources: converted code's flat promoted `&o.X` is one view over
-        // `o`, the nested `&o.Inner.X` (and reflect's FieldByName("X").Addr(), which builds the nested chain) a view over
-        // `o`'s view of Inner. Go says they are one pointer.
-        if (!SameSource(m_source, fr.m_source))
-            return SameGoAddress(fr);
-
-        if (m_token.Equals(fr.m_token))
-            return true;
-
-        // Two REINTERPRET views of one source are one Go address: each is its source's own storage at offset 0, whatever
-        // accessor spelled it -- ReinterpretRef<TDst> for a direct `(*U)(p)`, RootReinterpretRef for a chain re-viewed at
-        // its root, UnaliasedRef for a pair that cannot alias (its reads refuse; its address does not change). Go's `==` on
-        // pointers is address equality, so no field offset is needed, and SameGoAddress below would need an EXACT order
-        // token the source may not have (a field whose Go offset cannot be resolved).
-        if (IsReinterpretAccessor(m_token) && IsReinterpretAccessor(fr.m_token))
-            return true;
-
-        // The same field reached by the OTHER construction path: converted code's `&s.A` carries go2cs-gen's
-        // generated `ᏑA` accessor, reflect's `Field(i).Addr()` carries GoReflect's `goref_A`. Over the same
-        // source they are one Go pointer, so compare by the Go field NAME each token spells -- the key
-        // PointerOrderToken already resolves both spellings by, which is why their uintptrs always agreed
-        // while == answered false and a map keyed by one missed the other (box-equality census, 2026-09-29).
-        // "Same declaring type" holds by construction: both tokens are resolved against the one source's pointee.
-        // (A PROMOTED field reached two ways has two SOURCES, a flat view over the outer box and a nested chain;
-        // the different-sources arm above, SameGoAddress, answers it.)
-        if (FieldNameOf(m_token) is { } name && name == FieldNameOf(fr.m_token))
-            return true;
-
-        // Two DIFFERENT fields of one source sit at one Go offset only when one is zero-size; Go's comparison then may
-        // answer either way, and the address it compares answers equal (SameGoAddress).
-        return SameGoAddress(fr);
+        return SameField(this, m_source, m_token, fr, fr.m_source, fr.m_token);
     }
 
     // Apart, so that the compare of two views does not carry it.
@@ -339,17 +304,7 @@ internal interface IFirstFieldView
     // by (NativeBox hashes the same number), every other one by its source identity.
     public override int GetHashCode() =>
         NativeSlotAddress is var address and not 0 ? golib.DerivedPlaces.HashOf(this, address) : IsArrayPointee && TryArrayHash(out int hash) ? hash :
-        !IsManagedExact && NativeDerivation.ViewUnder(this) is { } view && !TargetsSharedZeroSizeSlot ? inlineElementHash(view) : SourceIdentityHash(m_source);
-
-    // A field of an element of an array held inline, `&h.rows[1].n`, hashes by its own address, as the moved pointer does that equals it.
-    // Its element's hash is the hash of the place where the element starts: over a []byte, that of another byte.
-    private unsafe int inlineElementHash(INativeIdentity view)
-    {
-        nuint address = (nuint)Unsafe.AsPointer(ref ValueSlot);
-        int hash = golib.DerivedPlaces.HashOf(view, address);
-        GC.KeepAlive(this);
-        return hash;
-    }
+        IsManagedExact || TargetsSharedZeroSizeSlot ? SourceIdentityHash(m_source) : HashOfUnexact(this, m_source);
 
     /// <inheritdoc/>
     bool INativeRooted.IsNativeRooted => IsNativeRootedView;
@@ -421,7 +376,7 @@ internal interface IFirstFieldView
         // there; else a box over the number that refuses by name when read. A box over the bare number read as the nil
         // pointer (`&v.b`, where Go reads v.b; COORD 005734Z NIT 3a).
         if (ManagedPointerTokens.IsTaggedToken(root))
-            return OfDeclaredLength(source, token, ж<T>.TokenField(root, (nuint)offset)) ??
+            return OfDeclaredLength(source, token, (ж<T>?)PointerNumbers.TokenField(root, (nuint)offset, Pointee<T>.Instance)) ??
                    new NativeBox<T>(address, retainedSource: NativeDerivation.Kept(source), aliasesAnOrderToken: true);
 
         return NativeArrayWindowAt(source, token, address) ?? new NativeBox<T>(address, retainedSource: NativeDerivation.Kept(source));
@@ -480,10 +435,6 @@ internal interface IFirstFieldView
         internal static readonly Type? Element =
             typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() == typeof(array<>) ? typeof(T).GetGenericArguments()[0] : null;
     }
-
-    private protected override bool isOfPackageVariable => (m_source as go.golib.IRunElements)?.IsOfPackageVariable is true;
-
-    private protected override Func<Array, nint, object>? elementsOf(Array run) => base.elementsOf(run) ?? (m_source as go.golib.IRunElements)?.ElementsOf(run);
 
     /// <inheritdoc/>
     // A field reference's storage is its container's, recursively: `Ꮡo.of(Ꮡin).of(Ꮡv)` hangs off
@@ -546,41 +497,6 @@ internal interface IFirstFieldView
         return copy;
     }
 
-    // ---- the promoted-field identity arm (COORD 2026-10-12) ----
-
-    // Two managed-rooted field views of ONE root allocation at ONE Go offset are one Go pointer: the same allocation
-    // (ReferentObject resolves an of() chain to its root) and the same order token (allocation base plus the Go offset,
-    // composed down the chain). The root itself is asked and not its number: the numbers start again after 2^29
-    // allocations, so two live variables can hold one (J455; GolibTests PointerNumberReuseTests). T is the same by construction (Equals(ж<T>)), and a pointer of another type at that
-    // offset is another Go type, never compared equal. Both tokens must be EXACT -- every hop's offset resolved from the
-    // Go layout -- since an unresolved hop falls to a hash displacement that could agree by accident. A native-rooted view
-    // keeps its address comparison above. Two zero-size fields at one offset compare equal here, which Go allows: "Pointers
-    // to distinct zero-size variables may or may not be equal" (The Go Programming Language Specification, Comparison
-    // operators).
-    private bool SameGoAddress(FieldRefBox<T> other) =>
-        NativeSlotAddress == 0 && other.NativeSlotAddress == 0 &&
-        OrderTokenIsExact && other.OrderTokenIsExact &&
-        (PointerOrderToken == other.PointerOrderToken && ReferenceEquals(ReferentObject, other.ReferentObject) ||
-         isPlaceInInlineArray(other) || IsPlaceInAView(this, other) || IsPlaceInAView(other, this));
-
-    // Whether `inView`, a field of an element of a view that was cut over a Go value (`&o.rows[1].n`, rows held inline in o),
-    // is `other`, which names the variable itself: a pointer that was moved there (`unsafe.Add(unsafe.Pointer(o), 40)`). The
-    // first one's token is an address, and the other's is the variable's token and Go's offset.
-    private static bool IsPlaceInAView(FieldRefBox<T> inView, FieldRefBox<T> other) =>
-        ManagedPointerTokens.IsTaggedToken(other.PointerOrderToken) && !ManagedPointerTokens.IsTaggedToken(inView.PointerOrderToken) &&
-        NativeDerivation.ViewUnder(inView) is { } view && NativeDerivation.TryOrigin(view, out INilPointer origin, out _) &&
-        ReferenceEquals(origin.ReferentObject, other.ReferentObject) && GoReflect.OrderPlace(inView) == other.PointerOrderToken;
-
-    // `(*int32)(unsafe.Pointer(&o.tail))` is `&o.tail.rows[0].n` where tail begins with rows, an array held inline. The field of the element
-    // counts from the address of o's memory (NativeDerivation.ViewUnder) and the other pointer from o's token, so the place is asked.
-    // Two pointers that count from one kind of number are settled by it.
-    private bool isPlaceInInlineArray(FieldRefBox<T> other) =>
-        ManagedPointerTokens.IsTaggedToken(PointerOrderToken) != ManagedPointerTokens.IsTaggedToken(other.PointerOrderToken) &&
-        (ManagedPointerTokens.IsTaggedToken(PointerOrderToken) ? other.isPlaceOf(this) : isPlaceOf(other));
-
-    private bool isPlaceOf(FieldRefBox<T> managed) =>
-        NativeDerivation.ViewUnder(this) is { } view && golib.DerivedPlaces.IsPlaceOf(view, PointerOrderToken, managed);
-
     // Whether this view's order token is base plus Go offsets all the way down: its own field's offset resolved, and its
     // source's token exact in turn (a root box's base is; an element view's index times the Go stride is).
     bool IExactOrderToken.OrderTokenIsExact => OrderTokenIsExact;
@@ -600,9 +516,7 @@ internal interface IFirstFieldView
     // The identity facts, computed on first use and kept in m_identityFacts (ж.cs). Each is a pure function of this view's
     // source and field, both immutable, and of its source's own facts, so a chain computes each hop once rather than
     // re-walking every hop below it on every compare. A racing first read computes the same byte twice, harmlessly.
-    private const byte FactsKnown = 1, FactNativeRooted = 2, FactExact = 4, FactManagedExact = 8, FactHeldField = 16, FactHeldKnown = 32;
-
-    private byte IdentityFacts => m_identityFacts != 0 ? m_identityFacts : m_identityFacts = ComputeIdentityFacts();
+    private byte IdentityFacts => m_identityFacts != 0 ? m_identityFacts : m_identityFacts = ComputeIdentityFacts(m_source, m_token);
 
     // Whether the field's number is its place, asked where a number is made and not by a compare, which would pay for it on
     // every new view. A racing read that loses this answer computes it again.
@@ -619,48 +533,13 @@ internal interface IFirstFieldView
         }
     }
 
-    private byte ComputeIdentityFacts()
-    {
-        byte facts = FactsKnown;
-
-        // Native memory, recursively through an of() chain (INativeRooted).
-        bool nativeRooted = m_source is INativeRooted { IsNativeRooted: true };
-
-        // Base plus Go offsets all the way down: this field's offset resolved, and its source's token exact in turn (a root
-        // box's base is; an element view's index times the Go stride is).
-        bool exact = GoFieldOffsetOf(m_source, m_token) >= 0 && (m_source is not IExactOrderToken source || source.OrderTokenIsExact);
-
-        if (nativeRooted)
-            facts |= FactNativeRooted;
-
-        if (exact)
-            facts |= FactExact;
-
-        if (!nativeRooted && exact && m_source switch
-            {
-                IExactOrderToken view => view.IsManagedExact,
-                IPlainHeapRoot root => root.IsPlainHeapRoot,
-                _ => false
-            })
-        {
-            facts |= FactManagedExact;
-        }
-
-        return facts;
-    }
-
     // A field with no reference in it, of a variable or an element that holds one: its number is its place there
     // (FieldPlaces.cs). So is that of a field of a view cut over such a field while it was held still, and of a field of an element
     // of one.
     private bool NamesHeldField() =>
         OrderTokenIsExact && (IsNativeRootedView
             ? NumbersItsPlace(m_source)
-            : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && StorageKind is not PointerStorage.None && (NativeDerivation.ViewUnder(this) is { } view
-                ? NumbersItsPlace(view)
-                : IsHeldRoot(m_source) || IsInHeldArray && m_source is not INativeIdentity { NativeIdentityOrZero: not 0 }));
-
-    // Whether this is a field of an element of an array whose numbers are places (HeldArrays.cs). The element settles that.
-    private bool IsInHeldArray => NativeDerivation.OutermostSource(this) is IHeldElement element && NumbersItsPlace(element);
+            : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && StorageKind is not PointerStorage.None && IsInHeldStorage(this, m_source));
 
     // A REINTERPRET view -- Reinterpret's aliasing kind, whose accessor is ж<TSource>.ReinterpretRef<T> -- is its source's
     // own storage read as another type: `(*U)(unsafe.Pointer(p))` is p's address, so the hop is Go offset 0 whatever the
@@ -673,5 +552,5 @@ internal interface IFirstFieldView
     object? IReinterpretView.ReinterpretRoot => ReinterpretRoot;
 
     // ReinterpretUnaliased's accessor refuses every read, so such a view names no array that can be asked for its start.
-    private protected override bool HasNoArrayStart => m_token.Method.Name == nameof(ж<byte>.UnaliasedRef);
+    private protected override bool HasNoArrayStart => IsUnaliasedAccessor(m_token);
 }

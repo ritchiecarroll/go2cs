@@ -96,6 +96,20 @@ internal static class HeldArrays
         return pin.HoldOn(pointer, storage, addressOf(storage, index), addressOf(storage, low), addressOf(storage, low + length));
     }
 
+    // The pointer to an element of the array that `held` points to, or that is in no other value (ж<T>.ReflectElementAt).
+    internal static object ElementAt(IArray array, nint index, object? held)
+    {
+        if (!array.IndexIsValid(index))
+            throw RuntimeErrorPanic.IndexOutOfRange(index, array.Length);
+
+        object element = GoReflect.ElementAliasAt((IGoReflectSequence)array, index);
+
+        if (held is not null)
+            Join(element, held);
+
+        return element is IGoReflectBox box ? box.InMemory() : element;
+    }
+
     // Where all of a storage that is held still lies.
     internal static (nuint Start, nuint End) Extent(Array storage) => (addressOf(storage, 0), addressOf(storage, storage.Length));
 

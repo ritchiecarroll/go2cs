@@ -265,9 +265,9 @@ element read as a wider type, such as `reflect.NewAt(reflect.TypeOf(uint32(0)), 
 `encoding/binary` instead: `binary.LittleEndian.Uint32(b[1:])`.
 
 A pointer rebuilt from a number, `unsafe.Pointer(uintptr(unsafe.Pointer(&x)))`, no longer carries the variable it
-came from. NewAt over it still finds `x` when `t` is `x`'s own type. With any
-other type it returns a pointer to a new zero value, with no panic, and a write through it does not reach `x`. Where `x` holds
-a pointer, or is a field of a struct that holds one, it reads `x` as `t` or panics, naming both types. Keep the
+came from. NewAt over it finds `x` by the number. In 1.26.12.3 and earlier it finds `x` only when `t` is `x`'s own type: with any
+other type it returns a pointer to a new zero value, **with no message**, and a write through it does not reach `x`. Where `x` holds
+a pointer, or is a field of a struct that holds one, it reads `x` as `t` or panics, naming both types. On those versions keep the
 `unsafe.Pointer` rather than going through a `uintptr`.
 
 Where `x` is an `unsafe.Pointer` that holds the word of a map or a channel, reading the map or the channel through a pointer to
@@ -305,7 +305,10 @@ Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
      refuses it. Probe: 20 forms, Go against 1.26.12.1 and against the cure. segmentio/encoding v0.5.4 json:
      a pointer to a struct marshals as in Go, a map panics as before.
      2026-12-27 (P2, issue 155): the helper and the word are cured (noEscapeIdentity.go; GoReflect.BoxOfWordSlot); held by the
-     behavioral row UnsafeWordHeaders. The entry stays for the number. -->
+     behavioral row UnsafeWordHeaders. The entry stays for the number.
+     2026-12-28 (P6, issue 70): a number is looked up in the arrays and variables whose address was taken (golib PinnedRuns.cs), by its
+     place and not by the type asked for, so NewAt over it reads and writes the variable. Probe: a local, a field, a package
+     variable, an element and eight bytes of a []byte, each read as another type and written: Go's. -->
 <!-- 2026-12-07, claude/i9-newat-cross (I9-NEWAT-CROSS, COORD ruling): the reinterpret arm reads a carried source
      through GoReflect.TryConvertPointer; a bare number has no source to view, so NewAt's last arm is still the zero
      box. Filed by COORD as I9-NEWAT-BARE; the coordinator opens its issue on the release day that publishes it.
@@ -648,31 +651,45 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
 <!-- 2026-12-25 (C4, J337): the third case. In 1.26.11.1 two nil array pointers of any lengths were equal, but for the zero
      value beside one that was passed in, which is the regression: 3 of 9,145 random questions. Measured on linux/amd64. -->
 
-## <a id="a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written"></a>A pointer moved from an array to the field beside it cannot be read or written
+## <a id="a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written"></a>A pointer moved out of an array can be refused where it was made from a slice or from a kept number
 
-**Symptom.** For `type T struct { tag byte; arr [4]int; n int }` and `t` a `*T`, Go's
-`(*int)(unsafe.Add(unsafe.Pointer(&t.arr[3]), 8))` is `&t.n`. Here a read or a write through it panics with
-`a *int that pointer arithmetic moved outside the Go array or variable it was made from cannot be read or written`. So does a
-pointer moved from the array field itself, `(*int)(unsafe.Add(unsafe.Pointer(&t.arr), 32))`. In 1.26.12.1 and earlier so does a
-pointer moved the other way, from `&t.n` down into `t.arr`, and one moved from field to field in a struct that holds an array,
-a string, a slice, a map or a pointer. The pointer itself works as in Go: it is compared, moved on and moved back in. Against
-the pointer of the field that it has reached it is unequal, in silence: see
-[the next entry](#a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it).
+**Symptom.** For `type T struct { arr [4]int; n int; s string }` and `t` a `*T`, Go's
+`(*int)(unsafe.Add(unsafe.Pointer(&t.arr[3]), 8))` is `&t.n`. After 1.26.12.3 it is so here too, and a matrix can be walked flat: for
+`var m [3][4]int`, `*(*int)(unsafe.Add(unsafe.Pointer(&m[0][0]), i*8))`. Two ways of making such a pointer still panic:
+- **from a slice of the array**: `s := t.arr[:]` and then `*(*int)(unsafe.Add(unsafe.Pointer(&s[3]), 8))`, or `r := m[0][:]` and a move
+  from `&r[3]` into the next row: `a *int that pointer arithmetic moved outside the Go array or variable it was made from cannot be read
+  or written`. It can work where the program has used a pointer that it made through the variable before, such as
+  `unsafe.Pointer(&t.arr[0])` as a map key;
+- **from a number that the program keeps**, or one from `reflect`: `b := uintptr(unsafe.Pointer(&m[0][0]))` and later
+  `*(*int)(unsafe.Pointer(b + 40))`, and `unsafe.Pointer(v.Index(2).Addr().Pointer() - 8)` for `v` the `reflect.Value` of `m`:
+  `the number is in the garbage collector's memory and no Go value whose address was taken is there`. In one expression,
+  `unsafe.Pointer(uintptr(unsafe.Pointer(&m[0][0])) + 40)`, it works, and so does `unsafe.Add(v.Index(2).Addr().UnsafePointer(), -8)`.
 
-The commonest case is a matrix walked flat. For `var m [3][4]int`, `*(*int)(unsafe.Add(unsafe.Pointer(&m[0][0]), i*8))` is
-refused from `i` 4 on, since each row is an array with storage of its own.
+It is the same for a pointer moved back to before the array's first element.
 
-**One case stays silent.** A struct found by rounding down from a byte of its own array field: for
-`type Hdr struct { tag byte; pad [3]byte; n int32 }`, `h := (*Hdr)(unsafe.Pointer(uintptr(unsafe.Pointer(&hd.pad[2])) &^ 3))`
-is `hd` in Go. Here the address is the start of `pad`'s own storage, so `h.tag` reads `pad[0]`, and `h == hd` is false. A
-later field, `h.n`, panics. go2cs cannot tell this from a struct read over the first bytes of a buffer, which is right.
+**Two cases are silent**, both in a struct that also holds a string, a pointer or another reference, or whose arrays the conversion leaves
+apart with warning `GO2CS2009`:
+- a struct found by rounding a number down from a byte of its own array field: for
+  `type Hdr struct { tag byte; pad [3]byte; n int32; s string }`, `h := (*Hdr)(unsafe.Pointer(uintptr(unsafe.Pointer(&hd.pad[2])) &^ 3))`
+  is `hd` in Go. Here the address is the start of `pad`'s own storage, so `h.tag` reads `pad[0]`, and `h == hd` is false. A later field,
+  `h.n`, panics. go2cs cannot tell this from a struct read over the first bytes of a buffer, which is right;
+- a struct found from the first element of a slice of its first field: for `type In struct { a [4]int32; n int32; s string }`, `v` an `In`
+  and `s := v.a[:]`, `p := (*In)(unsafe.Pointer(&s[0]))` is `&v` in Go. Here `p == &v` is false, and `p.n = 4` does not reach `v.n`.
 
-**Cause.** go2cs keeps every array in storage of its own, also one inside a struct, so the field beside it is not beside it in
-memory. .NET may also lay out a struct that holds references in another order.
+**In 1.26.12.3 and earlier** every pointer moved out of an array from one of its elements is refused, a matrix walked flat among them, and so
+is one moved from the array field itself, `(*int)(unsafe.Add(unsafe.Pointer(&t.arr), 32))`. In 1.26.12.1 and earlier so is one moved the
+other way, from `&t.n` down into `t.arr`, and one moved from field to field in a struct that holds an array, a string, a slice, a map or a
+pointer. The move made on a kept number is silent in these versions: a load answers a wrong number, and a store does not reach `t.n` and can
+damage another object of the .NET heap. So is the struct found from its first array's first element, `(*In)(unsafe.Pointer(&v.a[0]))`, for
+any struct, and the one found by rounding down.
 
-**Workaround.** Start from the struct: `(*int)(unsafe.Add(unsafe.Pointer(t), unsafe.Offsetof(t.n)))` works as in Go. In a
-struct of numbers alone, pointers move from field to field as in Go. Walk a matrix row by row, from `&m[i][0]`, or declare it as
-one array, `[3 * 4]int`. Keep the pointer to the struct rather than finding it from a field.
+**Cause.** go2cs keeps most arrays in storage of their own, also one inside a struct, so the field beside it is not beside it in memory. A
+pointer made through the variable knows the variable. A slice knows its array's storage alone, and a number knows nothing.
+
+**Workaround.** Make the pointer from the variable and move it with `unsafe.Add`:
+`(*int)(unsafe.Add(unsafe.Pointer(t), unsafe.Offsetof(t.n)))` works in every version. Keep the `unsafe.Pointer` in place of its number, and the
+pointer to the struct rather than finding it from a field. With 1.26.12.3 or earlier walk a matrix row by row, from `&m[i][0]`, or declare it
+as one array, `[3 * 4]int`.
 
 Tracked in [#101](https://github.com/ritchiecarroll/go2cs/issues/101).
 <!-- 2026-12-22, claude/g-outside-its-array (the account-A reviewer's find at the close of claude/g-rounded-pointer, COORD's
@@ -685,149 +702,62 @@ Tracked in [#101](https://github.com/ritchiecarroll/go2cs/issues/101).
      probes, 41 comparisons: 19 false where Go says true with issue 71 cured. A struct that does not begin with an array answers
      right from a field to the next element.
      2026-12-28 (P6, on COORD's line for issues 100 and 120), a probe of 25 moves with the published packages against go run: 17 panic
-     with 1.26.12.1, 12 with 1.26.12.2. The cure for a move from the array field (b9bd82fcaa) is out of 1.26.12.3 again, 2026-12-29 (P1). -->
+     with 1.26.12.1, 12 with 1.26.12.2. The cure for a move from the array field (b9bd82fcaa) is out of 1.26.12.3 again, 2026-12-29 (P1).
+     2026-12-28 (P6, on COORD's line for issues 100 and 120): from the array field to the field beside it, cured, golib
+     ж.FromNumber's resolveBeside; the row InlineArrayWholeUses, offsets.go, and golib InlineElementPlaceTests. A probe of 25 moves
+     with the published packages against go run: 17 panic with 1.26.12.1, 12 with 1.26.12.2, 5 with the cure, all five from an
+     element or past the end of the struct. The two sentences that name releases are read off that probe.
+     2026-12-28 (P6, COORD 20261228T142652Z): from an element of an array of structs with arrays, golib HeldArrays.cs. A probe of
+     22 forms against go run: 1.26.12.2 wrong in 18, each == false and each load a panic; with the cure wrong in 10: from an element
+     of a plain array, of an array of strings and of the inner array, two unsafe.Pointers, and unsafe.Slice past the field.
+     2026-12-28 (P6): the struct from its first array's first element, found beside issues 100 and 120. Run with the published
+     1.26.12.2 and with the inline arrays of those issues: a local, an element of an array and of a slice, a struct with a string.
+     2026-12-28 (P6, issue 70): the kept number, a probe of ten moves with 1.26.12.1, 1.26.12.2 and the cure. golib PinnedRuns.SourceOf
+     tells a number at the end of an array from one in it; GolibTests ComputedNumberTests.AtTheEndItIsAPointerToNoElement.
+     2026-12-28 (P6, COORD 20261228T163012Z): one rule in place of the cases, golib HeldArrays.cs: every place is the variable's, by whichever way
+     the pointer was made. Two converted programs of 27 and of 19 lines, linux/amd64, beside go run: 1.26.12.2 differs in 26 and in 19, the cure in 5
+     and 10, and those are what the entry names here and the numbers of issue 72. Random struct layouts, 391,000 answers: no pointer
+     made through the variable differs. Behavioral row FieldNumberPlaces, GolibTests HeldArraysTests. -->
 
-## <a id="a-pointer-into-an-array-of-arrays-of-a-struct-panics"></a>A pointer computed into a struct's array of arrays can panic
+## <a id="a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it"></a>A pointer moved out of an array through a slice of it can be unequal to the pointer of what lies beside it
 
-**Symptom.** With `type U struct{ F0 int16; F1 [3][2]float32 }` and an `s` of type `struct{ P *int; U U }`, the store
-`*(*float32)(unsafe.Add(unsafe.Pointer(&s), 16)) = 3`, which Go makes to `s.U.F1[0][1]`, panics with `reflect: the address of a
-[3][2]float32 held in its struct is not supported: its elements are arrays held there too`. It takes an array of arrays, in a struct that the
-program also reads through `unsafe`, in a struct that holds a pointer, a string, a slice, a map or an interface as well.
-
-**Cause.** The arrays of a struct that is read through `unsafe` lie inside it, as in Go. The library then finds the elements of an array of
-numbers there, but not yet the arrays in an array.
-
-**Workaround.** Take the inner array's own pointer, `&s.U.F1[0]`, and count from there, or write `s.U.F1[0][1] = 3`.
-<!-- 2026-12-29 (P6), linux/amd64, 1.26.12.2 beside go1.26.12, found by P1's gate. A cure was on the union of 1.26.12.3 (b4141fbfcc) and is
-     out again the same day (P1, COORD's order): with it and nine changes beside it many answers of generated programs went from a panic, or
-     from right, to wrong in silence. It is to come back with the one rule for the numbers of such pointers. -->
-
-## <a id="reflect-on-an-array-of-arrays-of-a-struct-panics"></a>`reflect` on a struct's array of arrays panics where the program also reads the struct through `unsafe`
-
-**Symptom.** With 1.26.12.3 or earlier, `reflect` cannot reach a field that is an array of arrays, in a struct that the program also reads
-through `unsafe`:
-
-```go
-type packet struct {
-	Kind int64
-	Rows [4][2]float64
-}
-
-x := (*packet)(unsafe.Pointer(&b[0])) // b is a []float64 of 12 elements
-v := reflect.ValueOf(x).Elem()
-fmt.Println(v.Field(1).Len())        // Go prints 4
-```
-
-`v.Field(1)`, or the first use of it, panics with one of two texts:
-
-- `go2cs: reflect: the address of a [4][2]float64 held in its struct is not supported: its elements are arrays held there too`. This one
-  comes for a `packet` in a variable of its own too, and from what uses `reflect`: `fmt.Printf("%+v", &p)`, `json.Marshal(&p)`,
-  `json.Unmarshal`, `reflect.DeepEqual`.
-- `cannot read native memory as [?][?]float64: its CLR layout is not its Go layout`, where the program uses the field as a whole or takes an
-  address in it (`m := x.Rows`, `&x.Rows[1]`), which the conversion names in the warning [`GO2CS2009`](DiagnosticCodes.md). In 1.26.12.2 the
-  program goes on there while the memory is all zeros. With other bytes `Len()` is a wrong number, and the next use panics.
-
-**Cause.** For the first text see [the entry above](#a-pointer-into-an-array-of-arrays-of-a-struct-panics). For the second, `reflect` reads
-the array in order to learn its lengths, and the bytes there are not a .NET array.
-
-**Workaround.** For the first text, give `reflect` a struct type of its own, with the same fields, that no `unsafe` conversion names, and copy
-the elements:
-
-```go
-type packetValues struct {
-	Kind int64
-	Rows [4][2]float64
-}
-
-d := packetValues{Kind: x.Kind}
-for i := range d.Rows {
-	for j := range d.Rows[i] {
-		d.Rows[i][j] = x.Rows[i][j]
-	}
-}
-fmt.Println(reflect.ValueOf(&d).Elem().Field(1).Len())
-```
-
-Or make the inner array a struct, `Rows [4]pair` with `type pair struct{ A, B float64 }`.
-
-For the second text, copy the struct, `y := *x`, and ask `reflect.ValueOf(&y)`. An element read through `x` panics there as well.
-<!-- J616, 2026-12-29 (C1), linux/amd64, beside go1.26.12, the slice filled with numbers. Both texts, the variable of its own, both workarounds:
-     run with the published 1.26.12.2 and with a19966cbf5. The wrong Len was 1074003968. The cure, the lengths from the type and not from the
-     memory, is for the release after 1.26.12.3 (COORD). -->
-
-## <a id="reflect-convert-of-a-pointer-to-a-defined-array-type-inside-a-struct-panics"></a>`reflect.Value.Convert` of a pointer to an array inside a struct, from its defined type to the plain one, can panic
-
-**Symptom.** With `type key [8]int32`, `type slot struct { First key; Mark uint16 }` and `s := new(slot)`, this works in Go and panics in the
-converted program, at the conversion or at the first use of `p`:
-
-```go
-v := reflect.ValueOf(s).Elem().Field(0).Addr()
-p := v.Convert(reflect.TypeFor[*[8]int32]()).Interface().(*[8]int32)
-p[1]++
-```
-
-It takes a program that also reads such a struct through `unsafe`, as `*(*int32)(unsafe.Pointer(s))` does.
-
-**Cause.** The arrays of such a struct lie inside it, as in Go, and the conversion does not yet know such an array.
-
-**Workaround.** Use a slice of the field instead, `b := s.First[:]`. With that line in the package go2cs keeps the array apart from the struct,
-and the conversion works as well.
-<!-- 2026-12-29 (P1), linux/amd64: the program with 1.26.12.2 and with the union of 1.26.12.3. P6's cure (bf251793e1) is out of 1.26.12.3 with
-     the entry above. -->
-
-## <a id="a-pointer-moved-past-the-end-of-an-array-is-unequal-to-the-pointer-of-what-lies-beside-it"></a>A pointer moved past the end of an array is unequal to the pointer of what lies beside it
-
-**Symptom.** A pointer is made from an element of an array and moved with `unsafe.Add` past the array's last element. In Go
-it then equals the pointer of the field that follows the array. Here the two are unequal. **It is silent**, and a map or a
-visited set keyed by `unsafe.Pointer` misses it:
+**Symptom.** In Go an element's pointer that is moved past the end of its array equals the pointer of the field that follows the array. Here
+two such pointers can be unequal where both were made from slices, or where one is the key of a map. **It is silent**, and a visited set
+keyed by `unsafe.Pointer` misses:
 
 ```go
 type rec struct {
 	A [4]int32
 	B [2]string
-	N int64
 }
 
-var v rec
-end := unsafe.Add(unsafe.Pointer(&v.A[0]), 16) // one past A's last element
-fmt.Println(end == unsafe.Pointer(&v.B), end == unsafe.Pointer(&v.B[0])) // Go: true true, go2cs: false false
+v := new(rec)
+s, b := v.A[:], v.B[:]
+fmt.Println(unsafe.Add(unsafe.Pointer(&s[3]), 4) == unsafe.Pointer(&b[0])) // Go: true, go2cs: false
+
+seen := map[unsafe.Pointer]bool{unsafe.Pointer(&v.B): true}
+fmt.Println(seen[unsafe.Add(unsafe.Pointer(&s[0]), 16)]) // Go: true, go2cs: false
 ```
 
-The same holds for:
-- a pointer moved from the last element: `unsafe.Add(unsafe.Pointer(&v.A[3]), 4)` against `unsafe.Pointer(&v.B)`;
-- an array of any element type, and a field that is no array: `unsafe.Add(unsafe.Pointer(&v.B[0]), 32)` against
-  `unsafe.Pointer(&v.N)`;
-- the rows of an array of arrays: for `var aa [2][3]int16`, `unsafe.Add(unsafe.Pointer(&aa[0][0]), 8)` against
-  `unsafe.Pointer(&aa[1][1])`, and `unsafe.Add(unsafe.Pointer(&aa[0][2]), 2)` against `unsafe.Pointer(&aa[1][0])`;
-- the elements of a slice of arrays: for `xs` a `[][3]int16`, `unsafe.Add(unsafe.Pointer(&xs[0][0]), 6)` against
-  `unsafe.Pointer(&xs[1][0])` and against `unsafe.Pointer(&xs[1])`;
-- a pointer moved from a field to the next element, where the struct begins with an array: `unsafe.Add(unsafe.Pointer(&s[0].n), 4)`
-  against `unsafe.Pointer(&s[1])`, for `s` a `[]struct{ a [2]int32; n int32 }`. So is one moved back from `&s[0].n` to `s[0].a`;
-- a pointer moved from anywhere in the last element of an array field to the field after the array:
-  `unsafe.Add(unsafe.Pointer(&o.rows[1].n), 4)` against `unsafe.Pointer(&o.tail)`, for `o` a `struct{ rows [2]row; tail int32 }`,
-  also when `row` holds no array.
-
-A pointer moved from the array field or from the struct is equal as in Go:
-`unsafe.Add(unsafe.Pointer(&v.A), 16) == unsafe.Pointer(&v.B)` and `unsafe.Add(unsafe.Pointer(&v), 48) == unsafe.Pointer(&v.N)`.
-So is one row against the next, `unsafe.Add(unsafe.Pointer(&aa[0]), 6) == unsafe.Pointer(&aa[1])`, from go2cs 1.26.12.1 on.
-The moved pointer also comes back as in Go: `unsafe.Add(end, -4) == unsafe.Pointer(&v.A[3])`.
-
-A read or a write through the moved pointer is not silent. It panics by name, as
+It can be equal where the program has used a pointer to that array before that it made through the variable, such as
+`unsafe.Pointer(&v.A)` as a map key. A read or a write through the moved pointer is not silent. It panics by name, as
 [the entry above](#a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written) says.
 
-**Cause.** go2cs keeps an array's elements in storage of their own, outside the struct or the array that holds it. A pointer
-made from an element is a place in that storage. Moved past the last element it is a place behind that storage, and not the
-place of the next field in the struct.
+**In 1.26.12.3 and earlier** it is so for every pointer moved out of an array from one of its elements, also where the element is `&v.A[3]`:
+- against the field after the array, also from anywhere in the last element of an array of structs;
+- from one row of an array of arrays to the next: for `var aa [2][3]int16`, `unsafe.Add(unsafe.Pointer(&aa[0][2]), 2)` against
+  `unsafe.Pointer(&aa[1][0])`, and likewise in a slice of arrays;
+- from a field to the next element, where the struct begins with an array, and from a field back into the array before it.
 
-**Workaround.** Make the pointer from the struct, or from the array field:
+**Cause.** go2cs keeps an array's elements in storage of their own, outside the struct or the array that holds it. A slice knows that storage and
+not the variable that the array is in.
+
+**Workaround.** Make the pointer from the struct, or from the array field. That works in every version:
 
 ```go
-unsafe.Add(unsafe.Pointer(&v), unsafe.Offsetof(v.B))   // equals unsafe.Pointer(&v.B)
-unsafe.Add(unsafe.Pointer(&v.A), unsafe.Sizeof(v.A))   // equals unsafe.Pointer(&v.B)
+unsafe.Add(unsafe.Pointer(v), unsafe.Offsetof(v.B)) // equals unsafe.Pointer(&v.B)
+unsafe.Add(unsafe.Pointer(&v.A), unsafe.Sizeof(v.A)) // equals unsafe.Pointer(&v.B)
 ```
-
-Both can be read and written through as well: `(*[2]string)(unsafe.Add(unsafe.Pointer(&v), unsafe.Offsetof(v.B)))` is
-`&v.B`. In an array of arrays, move from one row to the next and not from an element.
 
 Tracked in [#201](https://github.com/ritchiecarroll/go2cs/issues/201).
 <!-- 2026-12-27 (P3, J476, COORD 20261227T135215Z; found in the last hunt before 1.26.12.2, with programs for issue 71).
@@ -838,45 +768,9 @@ Tracked in [#201](https://github.com/ritchiecarroll/go2cs/issues/201).
      On b097a82c07 `unsafe.Add(unsafe.Pointer(&aa), 8) == unsafe.Pointer(&aa[1][1])` is true as well (issue 71's cure);
      on 1.26.12.1 it is false, which the entry for issue 71 above covers. On 1.26.11.1 a write through the moved pointer
      went to another place in silence; from 1.26.12.1 on it panics by name.
-     The two last forms of the list were in the entry above (P6, 2026-12-27, measured there with issue 71 cured). -->
-
-## <a id="a-pointer-moved-back-past-the-start-of-an-array-is-unequal-or-panics"></a>A pointer moved back past the start of an array is unequal to the pointer of what lies there, or panics
-
-**Symptom.** A pointer is made from an element of an array and moved with `unsafe.Add` to before the array's first element. Go
-allows it as long as the pointer stays inside the variable that holds the array. Here it is unequal to the pointer of the field
-that it has reached, **in silence**, and misses it in a map:
-
-```go
-type box struct {
-	Name string
-	ID   int
-	Rows [4][]int
-}
-
-b := new(box)
-p := unsafe.Add(unsafe.Pointer(&b.Rows[0]), -8)
-fmt.Println(p == unsafe.Pointer(&b.ID)) // Go: true, go2cs: false
-fmt.Println((*int)(p) == &b.ID)         // Go: true, go2cs: a panic, or false
-```
-
-The second line, which converts the moved pointer to `*int`, panics with `runtime error: unsafe pointer arithmetic on a managed
-pointer with no address (…)` where the elements hold a pointer, a string, a slice, a map, an interface, a channel or a func. **Now and
-then it does not panic**, and the answer is false: at most 5 times in 1,000 for each of these kinds, in a loop. Which of the two
-happens hangs on what the program allocated before. In the same way two pointers moved to one place from two arrays can be unequal.
-Where the elements are numbers it never panics, and the answer is false. A read or a write through the pointer panics.
-
-**Cause.** An array has storage of its own, as in the entry above. Storage that holds references has no fixed address, so go2cs gives
-its places numbers. The numbers just below an array's belong to another object. The conversion panics where go2cs finds that object,
-and does not find it where it is gone or no pointer to it was ever turned into a number.
-
-**Workaround.** Make the pointer from the struct or from the array field: `unsafe.Add(unsafe.Pointer(b), unsafe.Offsetof(b.ID))` and
-`unsafe.Add(unsafe.Pointer(&b.Rows), -8)` equal `unsafe.Pointer(&b.ID)`.
-
-<!-- 2026-12-29 (P1, J601), found by the gate of 1.26.12.3 with random programs for issue 221: 45 answers of 50,500 changed between a panic and
-     a silent false with nothing but the object's history. Measured on linux/amd64 beside go run at 1.26.12, Release, with the published
-     packages of 1.26.12.2 and with the libraries of 575c28ff26, both alike but for one answer in 40,000: a program with each sentence of
-     this entry, and one with 2,000 conversions for each of ten kinds of element, in a struct that holds a string and in one that does
-     not. The panic is ManagedPointerTokens.IsTokenArithmetic's: it asks for a live registered object in the block of the number. -->
+     The two last forms of the list were in the entry above (P6, 2026-12-27, measured there with issue 71 cured).
+     2026-12-28 (P6, COORD 20261228T163012Z): cured for every pointer made through the variable, golib HeldArrays.cs, and for a slice's element
+     against a pointer that was. The note of the entry above has the measurements; the two lines of the program are false with 1.26.12.2 too. -->
 
 ## <a id="the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong"></a>The number of an array field's address is not the struct's plus the offset
 
@@ -884,16 +778,39 @@ and does not find it where it is gone or no pointer to it was ever turned into a
 is 16 in Go. Here it is a very large number, with no panic and no warning, and so is the distance to an element of the array, and to
 a field of an element. So a `map[uintptr]string` whose key was made from the struct,
 `uintptr(unsafe.Add(unsafe.Pointer(t), unsafe.Offsetof(t.arr)))`, has no entry for `uintptr(unsafe.Pointer(&t.arr))`. The distances of
-the other fields are as in Go, and so are those within the array.
+the other fields are as in Go, and so are those within the array, but for the rows of an array of arrays: with `m [2][3]int32`,
+`&m[1]` less `&m[0]` is not 12, in a struct or out of one.
+
+After 1.26.12.3 an array of structs that hold arrays themselves is as in Go, and so are its elements and their fields that are no arrays:
+with `type Row struct { a [3]int32; n int32 }` and a field `rows [2]Row`, the distances to `&t.rows[1]` and to `&t.rows[1].n` are Go's, and
+the one to `&t.rows[1].a` is not. In 1.26.12.3 and earlier the distance to `&t.rows` is Go's and the ones to its elements are not. One order still gives another number: when the first
+number taken in the array is that of an element of a slice of it, `&s[0]` for `s := t.rows[:]`, before the program takes the address of
+the field or, through the field, of an element, the elements' numbers count from their own storage for as long as the array lives.
 
 It is so for a struct that holds a string, a pointer or another reference, and for one whose arrays the conversion leaves apart with
 warning `GO2CS2009`. In a struct of numbers whose own package converts it whole, as `unsafe.Pointer(t)` does, the arrays lie in the
 struct and every distance is Go's, but not where the package keeps or passes the address of such an array, or takes the address of a field
 of an element: then the array is apart too, with that warning.
 
-In 1.26.12.1 and earlier the same is true of every number field of a struct that holds a pointer, a string, a slice, a map, a
+In 1.26.12.1 and earlier the distance is wrong for every number field of a struct that holds a pointer, a string, a slice, a map, a
 channel, a func, an interface or an array: `uintptr(unsafe.Pointer(&t.b)) - uintptr(unsafe.Pointer(t))` is not 8 for
 `type T struct { a int32; b int64; p *int }`, and the first field's number is not the struct's.
+
+**Keep a pointer to the element while you compare numbers.** The .NET garbage collector may move a struct whose arrays lie in it, as any
+variable of numbers. Where a number was taken from a pointer that the program dropped, `uintptr(unsafe.Pointer(&t.arr[0]))`, and a
+collection runs before the next one is taken, the distance between the two is wrong. Two lines keep it right:
+
+```go
+p := unsafe.Pointer(&t.arr[0]) // and base := uintptr(p)
+runtime.KeepAlive(p)           // after the last use of base
+```
+
+**One way from `reflect` was right up to 1.26.12.3, and is no more.** A struct of numbers is concerned whose arrays lie apart, such as a generic one,
+`type cell[T any] struct { id T; arr [4]int16 }`. Here `UnsafeAddr` of the whole array field was the struct's number plus the offset, and with it
+`reflect.ValueOf(x).Elem().Field(1).UnsafeAddr() + 2` was the number of `x.arr[1]` in Go's distance from `x`. All other ways to `x.arr[1]` gave the
+number of the array's own storage: `&x.arr[1]`, `unsafe.Add`, and `Index(1).UnsafeAddr()`. After 1.26.12.3 every way gives that one number. So a
+distance from `x` is wrong for this way too, and the number, kept while no pointer is, can name another value after a garbage collection, where
+1.26.12.3 panicked. Take the distance with `unsafe.Offsetof(x.arr)`, and keep the pointer, `unsafe.Pointer(&x.arr[1])`, in place of the number.
 
 The pointers themselves are right in every version: `unsafe.Pointer(&t.a) == unsafe.Pointer(t)` is true, they read and write the
 field, and `unsafe.Offsetof` gives Go's numbers.
@@ -919,7 +836,17 @@ storage.
      holds its arrays inline, whatever addresses are taken of them, so `&w.arr[0].a` less `w` is Go's 56 where 1.26.12.1 gave
      4294967312. Row InlineArrayWholeUses, distances(). A struct with a string beside the array: as before.
      2026-12-29 (R): that holds with -inline-arrays=+... only. By default the address keeps the array apart, as in 1.26.12.2: a [4]int16 whose
-     method returns &p.arr, and &w.arr[1].b, each a very large number for 8 and 20. -->
+     method returns &p.arr, and &w.arr[1].b, each a very large number for 8 and 20.
+     2026-12-28 (P6, the account-A reviewer's find, COORD 20261228T142652Z): an array of structs that hold arrays, golib
+     HeldArrays.cs. With inline arrays its storage had an address, so &o.Rows less &o, 0 in 1.26.12.2, was huge. Two programs beside
+     1.26.12.2 and go run, over a var, a new, a package variable and an element. Left: arrays of plain elements and of arrays.
+     2026-12-28 (P6, COORD 20261228T191119Z): the paragraph on keeping a pointer. Of the random layouts C3 made (seeds 1 to 24), eleven number
+     checks right with 1.26.12.2 were wrong with the arrays inline, each a number of a pointer that was dropped, compared over a
+     collection. A program with a slice of structs, linux/amd64: the number of an element, its pointer dropped, a collection, the number of the
+     element's array field: 0 of 50 distances right with 1.26.12.2 and after. Fifty structs with the pointer kept: 50 right in both.
+     2027-01-01 (P1, COORD 20270101T092404Z): the paragraph on reflect. Of 25 ways to an element, 1.26.12.3 gives two numbers, a place for two ways
+     and the storage's address for 23; now one for all, since the kernel and C read such numbers. Behavioral row ManyWaysToAnElement,
+     GolibTests OnePlaceTests. -->
 <!-- 2026-12-22, P1 (COORD 20261222T224526Z, the account-A reviewer's find): the first field, the nested field and the map.
      Run beside go run at d6674f77b3 over the library of 3103e696db, linux: a struct with a pointer, one with a string and
      one with a [3]int32, each as new(T), a local, a package variable or a slice element: every number form false, every
@@ -961,38 +888,33 @@ Tracked in [#82](https://github.com/ritchiecarroll/go2cs/issues/82).
      held, and NewAt was taught to resolve an address plus an offset), and left for the reason above: 6,000 live []struct,
      the first element of each asked, a collection every 500; with the token 0. Guard: row ReflectUnsafeAddrDeref, "one number each". -->
 
-## <a id="a-pointer-made-from-a-number-kept-in-a-variable-is-not-equal-to-the-variables-own-pointer"></a>A pointer made from a number kept in a variable is not equal to the variable's own pointer
-
-**Symptom.** With `s` a `[]int64`, `n := uintptr(unsafe.Pointer(&s[0])) + 16` and `y := (*int64)(unsafe.Pointer(n))`, Go's
-`y == &s[2]` is true. Here it is false, although `y` reads and writes `s[2]`. A `map[*int64]string` finds no entry for `y`
-that was stored under `&s[2]`, and a loop that adds 8 to a `uintptr` until it reaches the pointer of an element never finds
-it. Nothing reports it. It is the same with an array, and with a field of a struct of numbers.
-
-**Cause.** A pointer here knows the variable it points to, and a `uintptr` is a number alone, as in Go. The pointer made from
-it knows the place in memory and not the variable, so the two pointers compare unequal. Go's own rules do not allow a
-`uintptr` kept in a variable to be converted back, and `go vet` reports it (`possible misuse of unsafe.Pointer`).
-
-**Workaround.** Keep the pointer and not the number: `(*int64)(unsafe.Add(unsafe.Pointer(&s[0]), 16))`, or both conversions in
-one expression, `unsafe.Pointer(uintptr(unsafe.Pointer(&s[0])) + 16)`, as Go's rules ask. Both equal `&s[2]`.
-
-Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
-<!-- 2026-12-22, P1 (COORD 20261222T224526Z, the account-A reviewer's find on a new([4]pt)). Run beside go run at d6674f77b3
-     over the library of 3103e696db, linux: false for an array of structs, an array and a slice of int64, a slice element
-     that is a struct, and two fields of a struct of numbers; the views of the array the reviewer kept alive make no
-     difference. As Go: both workarounds, the numbers of the two pointers, and a number converted back unchanged from
-     &arr[2].y. A walk from the struct's own number in a struct that holds a pointer is as Go too. -->
-
 ## <a id="the-number-of-a-go-variable-is-wrong-after-a-garbage-collection"></a>The number of a Go variable, kept as a `uintptr`, is wrong after a garbage collection
 
-**Symptom.** `u := uintptr(unsafe.Pointer(&a[3]))`, a garbage collection, then `*(*int)(unsafe.Pointer(u))`, in a Release build:
-the load answers a wrong number, and a store goes to other memory of the .NET heap, which can end the program later. Neither
-gives a message. It is the same with `&x` of a local variable, and with a number stepped from `&a[0]`. In Go the number stays
-right for as long as `a` is in use. Here it stays right while the program still uses the pointer it was made from, a
-`p := &a[3]` read later on, unless the variable itself is a `uintptr` or an `unsafe.Pointer`. For such a variable the
-collection can even fall between the two halves of `*(*uintptr)(unsafe.Pointer(uintptr(unsafe.Pointer(p))))` when other
-goroutines allocate: of 800,000 such stores in eight goroutines, one to three were lost. From 1.26.12.2 on, the
-number of a field in a struct that holds a pointer, a string, a slice or an array stays right too, for as long as the struct is
-in use; the number of an array field, or of its elements, does not.
+**Symptom.** `u := uintptr(unsafe.Pointer(&a[3]))`, a garbage collection, then `*(*int)(unsafe.Pointer(u))`, in a Release build,
+panics once the collection has moved `a`:
+
+```text
+go2cs: unsafe.Pointer(uintptr(0x…)): the number is in the garbage collector's memory and no Go value whose address was taken is there.
+```
+
+In Go the number stays right for as long as `a` is in use. It is the same with `&x` of a local variable, and with a number stepped
+from `&a[0]`. Here the number stays right while the program still uses the pointer it was made from, a `p := &a[3]` read later on.
+The number of a package variable of numbers, of its elements and of its fields stays right for as long as the program runs, as in
+Go. One case is left where nothing is reported: another variable whose address the program took later is now where `a` was. The
+load then answers that variable's value, and a store changes it.
+
+A number that is still right is refused with the same message in one case: the variable is smaller than 64 bytes, no pointer to it
+is in use, and the program took the addresses of 256 others since. A larger one, such as a buffer that the system filled with
+pointers into itself, is found for as long as it is alive and has not moved.
+
+**In 1.26.12.3 and earlier no case is reported**: the load answers a wrong number, and a store goes to other memory of the .NET
+heap, which can end the program later. There the number of a package variable goes wrong too, and that of a `uintptr` or an
+`unsafe.Pointer` variable can go wrong even while the pointer is in use.
+
+The number of a field in a struct that holds a pointer, a string or a slice, or an array that go2cs keeps apart from the struct, stays right
+for as long as the struct is in use; the number of an array field, or of its elements, does not. A struct of numbers whose arrays lie in it,
+which after 1.26.12.3 is most of those that their own package converts with `unsafe.Pointer`, is one variable of numbers: all its numbers
+go wrong together.
 
 Two numbers of one variable can differ for the same reason, taken before and after a collection, even in one expression, and
 two variables that are both in use can have had one number in turn. Code that orders two locks by such numbers, or keys a map
@@ -1022,7 +944,12 @@ Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
      numbers of one pointer variable differed 14 times of 672,000.
      2026-12-27 (C3, issue 167): from 1.26.12.2 on, pointers to one element share one pin (ж.SharedPin.cs). Eight goroutines that convert one
      address beside runtime.GC() in a loop, no pointer kept: the number changed in 23 of 60 runs, with the sharing switched
-     off in 0 of 60, with the released 1.26.12.1 in 1 of 24. With the pointer kept, 0 of 80 runs. -->
+     off in 0 of 60, with the released 1.26.12.1 in 1 of 24. With the pointer kept, 0 of 80 runs.
+     2026-12-28 (P6, issue 70): the array behind a package variable is held still from the first time an address in it is taken
+     (PinnedRuns.Lasting); nine such numbers of tables, a table of tables, a number, a struct and an array of structs, no pointer kept, two
+     rounds of collections: wrong before, equal to go run after.
+     2026-12-28 (P6, COORD 20261228T151954Z): the 256 are PinnedRuns' last arrays; one of 64 bytes or more that is alive goes to a
+     second list, 4,096 long, when its turn is over (PinnedRuns.KeepBuffer). -->
 
 ## <a id="a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced"></a>A large array pointer over a slice of another type, kept in a variable, cannot be sliced
 
@@ -5587,6 +5514,444 @@ library's `hash/maphash`.
      The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
      Cured on the branch claude/p2-j536-on-the-union, with its guards; J536. -->
 
+## <a id="a-pointer-into-an-array-of-arrays-of-a-struct-panics"></a>With go2cs 1.26.12.3 or earlier, a pointer computed into a struct's array of arrays can panic
+
+**Symptom.** With `type U struct{ F0 int16; F1 [3][2]float32 }` and an `s` of type `struct{ P *int; U U }`, the store
+`*(*float32)(unsafe.Add(unsafe.Pointer(&s), 16)) = 3`, which Go makes to `s.U.F1[0][1]`, panics with `reflect: the address of a
+[3][2]float32 held in its struct is not supported: its elements are arrays held there too`. It takes an array of arrays, in a struct that the
+program also reads through `unsafe`, in a struct that holds a pointer, a string, a slice, a map or an interface as well.
+
+**Cause.** The arrays of a struct that is read through `unsafe` lie inside it, as in Go. The library then finds the elements of an array of
+numbers there, but not yet the arrays in an array.
+
+**Fix.** Use the `go.*` packages of a release after 1.26.12.3.
+
+**Workaround.** Take the inner array's own pointer, `&s.U.F1[0]`, and count from there, or write `s.U.F1[0][1] = 3`.
+<!-- 2026-12-29 (P6), linux/amd64, 1.26.12.2 beside go1.26.12, found by P1's gate. A cure was on the union of 1.26.12.3 (b4141fbfcc) and is
+     out again the same day (P1, COORD's order): with it and nine changes beside it many answers of generated programs went from a panic, or
+     from right, to wrong in silence. It is to come back with the one rule for the numbers of such pointers.
+     2027-01-01 (P1, one place with one name, step 1): cured. The sentences of this entry, run as the published 1.26.12.3 program with the new
+     golib, unsafe and reflect beside it, and converted again, equal go run. -->
+
+## <a id="reflect-on-an-array-of-arrays-of-a-struct-panics"></a>With go2cs 1.26.12.3 or earlier, `reflect` on a struct's array of arrays panics where the program also reads the struct through `unsafe`
+
+**Symptom.** With 1.26.12.3 or earlier, `reflect` cannot reach a field that is an array of arrays, in a struct that the program also reads
+through `unsafe`:
+
+```go
+type packet struct {
+	Kind int64
+	Rows [4][2]float64
+}
+
+x := (*packet)(unsafe.Pointer(&b[0])) // b is a []float64 of 12 elements
+v := reflect.ValueOf(x).Elem()
+fmt.Println(v.Field(1).Len())        // Go prints 4
+```
+
+`v.Field(1)`, or the first use of it, panics with one of two texts:
+
+- `go2cs: reflect: the address of a [4][2]float64 held in its struct is not supported: its elements are arrays held there too`. This one
+  comes for a `packet` in a variable of its own too, and from what uses `reflect`: `fmt.Printf("%+v", &p)`, `json.Marshal(&p)`,
+  `json.Unmarshal`, `reflect.DeepEqual`.
+- `cannot read native memory as [?][?]float64: its CLR layout is not its Go layout`, where the program uses the field as a whole or takes an
+  address in it (`m := x.Rows`, `&x.Rows[1]`), which the conversion names in the warning [`GO2CS2009`](DiagnosticCodes.md). In 1.26.12.2 the
+  program goes on there while the memory is all zeros. With other bytes `Len()` is a wrong number, and the next use panics.
+
+**Cause.** For the first text see [the entry above](#a-pointer-into-an-array-of-arrays-of-a-struct-panics). For the second, `reflect` reads
+the array in order to learn its lengths, and the bytes there are not a .NET array.
+
+**Fix.** Use the `go.*` packages of a release after 1.26.12.3.
+
+**Workaround.** For the first text, give `reflect` a struct type of its own, with the same fields, that no `unsafe` conversion names, and copy
+the elements:
+
+```go
+type packetValues struct {
+	Kind int64
+	Rows [4][2]float64
+}
+
+d := packetValues{Kind: x.Kind}
+for i := range d.Rows {
+	for j := range d.Rows[i] {
+		d.Rows[i][j] = x.Rows[i][j]
+	}
+}
+fmt.Println(reflect.ValueOf(&d).Elem().Field(1).Len())
+```
+
+Or make the inner array a struct, `Rows [4]pair` with `type pair struct{ A, B float64 }`.
+
+For the second text, copy the struct, `y := *x`, and ask `reflect.ValueOf(&y)`. An element read through `x` panics there as well.
+<!-- J616, 2026-12-29 (C1), linux/amd64, beside go1.26.12, the slice filled with numbers. Both texts, the variable of its own, both workarounds:
+     run with the published 1.26.12.2 and with a19966cbf5. The wrong Len was 1074003968. The cure, the lengths from the type and not from the
+     memory, is for the release after 1.26.12.3 (COORD).
+     2027-01-01 (P1, one place with one name, step 1): cured. The sentences of this entry, run as the published 1.26.12.3 program with the new
+     golib, unsafe and reflect beside it, and converted again, equal go run. -->
+
+## <a id="reflect-convert-of-a-pointer-to-a-defined-array-type-inside-a-struct-panics"></a>With go2cs 1.26.12.3 or earlier, `reflect.Value.Convert` of a pointer to an array inside a struct, from its defined type to the plain one, can panic
+
+**Symptom.** With `type key [8]int32`, `type slot struct { First key; Mark uint16 }` and `s := new(slot)`, this works in Go and panics in the
+converted program, at the conversion or at the first use of `p`:
+
+```go
+v := reflect.ValueOf(s).Elem().Field(0).Addr()
+p := v.Convert(reflect.TypeFor[*[8]int32]()).Interface().(*[8]int32)
+p[1]++
+```
+
+It takes a program that also reads such a struct through `unsafe`, as `*(*int32)(unsafe.Pointer(s))` does.
+
+**Cause.** The arrays of such a struct lie inside it, as in Go, and the conversion does not yet know such an array.
+
+**Fix.** Use the `go.*` packages of a release after 1.26.12.3.
+
+**Workaround.** Use a slice of the field instead, `b := s.First[:]`. With that line in the package go2cs keeps the array apart from the struct,
+and the conversion works as well.
+<!-- 2026-12-29 (P1), linux/amd64: the program with 1.26.12.2 and with the union of 1.26.12.3. P6's cure (bf251793e1) is out of 1.26.12.3 with
+     the entry above.
+     2027-01-01 (P1, one place with one name, step 1): cured. The sentences of this entry, run as the published 1.26.12.3 program with the new
+     golib, unsafe and reflect beside it, and converted again, equal go run. -->
+
+## <a id="a-pointer-to-a-field-of-an-element-of-an-array-view-is-unequal"></a>With go2cs 1.26.12.3 or earlier, a pointer to a field of an element, taken through an array pointer into a struct, is unequal to the same pointer moved there
+
+**Symptom.** A program computes a pointer to an array field with `unsafe.Add` and takes the address of a field of one of its elements through
+it. That pointer is unequal, **with no message**, to the pointer that `unsafe.Add` moves to the same place, and a map keyed by one misses the
+other. Reads and writes through both are right:
+
+```go
+type point struct{ X, Y int64 }
+
+type track struct {
+	Kind   int64
+	Points [3]point
+}
+
+t := new(track)
+p := (*int64)(unsafe.Add(unsafe.Pointer(t), 24))
+a := (*[3]point)(unsafe.Add(unsafe.Pointer(t), 8))
+q := &a[1].X
+fmt.Println(p == q) // Go: true, go2cs: false
+```
+
+The pointer to the element itself, `&a[1]`, is equal. With an array type that has a name, `(*points)(...)` for `type points [3]point`, 1.26.12.2
+stops at the conversion with `cannot view native memory as points`. 1.26.12.3 converts, and `q` is unequal as above. After that two pointers to
+the element, both made with `unsafe.Add`, can be unequal as `unsafe.Pointer` and as map keys too.
+
+**Cause.** The arrays of such a struct lie in the struct's own memory. The pointer to a field of an element made through `a` knows its element
+and no address, so it is not compared by address.
+
+**Fix.** Use the `go.*` packages of a release after 1.26.12.3.
+
+**Workaround.** Slice the array first: `&a[:][1].X` is equal to `p`.
+<!-- 2026-12-29 (P1), found by the generated programs npl172 and nrf168 of the inline array gate. Run on linux-x64, Release, beside go1.26.12
+     with the published 1.26.12.2, with a program that it converted beside the libraries of this branch, and converted anew: the example as
+     written is false in all three, and the workaround, &a[1] and the reads and stores are right in all three. The named type: a panic by name in
+     1.26.12.2, false in the other two, and there unsafe.Pointer(x) == unsafe.Pointer(&a[:][1]) false after q was made. COORD 203431Z: not a
+     reason to hold 1.26.12.3, since 1.26.12.2 stops there.
+     2027-01-01 (P1, one place with one name, step 1): cured. The sentences of this entry, run as the published 1.26.12.3 program with the new
+     golib, unsafe and reflect beside it, and converted again, equal go run. -->
+
+## <a id="a-pointer-moved-back-past-the-start-of-an-array-is-unequal-or-panics"></a>With go2cs 1.26.12.3 or earlier, a pointer moved back past the start of an array is unequal to the pointer of what lies there, or panics
+
+**Symptom.** A pointer is made from an element of an array and moved with `unsafe.Add` to before the array's first element. Go
+allows it as long as the pointer stays inside the variable that holds the array. Here it is unequal to the pointer of the field
+that it has reached, **in silence**, and misses it in a map:
+
+```go
+type box struct {
+	Name string
+	ID   int
+	Rows [4][]int
+}
+
+b := new(box)
+p := unsafe.Add(unsafe.Pointer(&b.Rows[0]), -8)
+fmt.Println(p == unsafe.Pointer(&b.ID)) // Go: true, go2cs: false
+fmt.Println((*int)(p) == &b.ID)         // Go: true, go2cs: a panic, or false
+```
+
+The second line, which converts the moved pointer to `*int`, panics with `runtime error: unsafe pointer arithmetic on a managed
+pointer with no address (…)` where the elements hold a pointer, a string, a slice, a map, an interface, a channel or a func. **Now and
+then it does not panic**, and the answer is false: at most 5 times in 1,000 for each of these kinds, in a loop. Which of the two
+happens hangs on what the program allocated before. In the same way two pointers moved to one place from two arrays can be unequal.
+Where the elements are numbers it never panics, and the answer is false. A read or a write through the pointer panics.
+
+**Cause.** An array has storage of its own, outside the struct that holds it. Storage that holds references has no fixed address, so go2cs gives
+its places numbers. The numbers just below an array's belong to another object. The conversion panics where go2cs finds that object,
+and does not find it where it is gone or no pointer to it was ever turned into a number.
+
+**Fix.** Use the `go.*` packages of a release after 1.26.12.3.
+
+**Workaround.** Make the pointer from the struct or from the array field: `unsafe.Add(unsafe.Pointer(b), unsafe.Offsetof(b.ID))` and
+`unsafe.Add(unsafe.Pointer(&b.Rows), -8)` equal `unsafe.Pointer(&b.ID)`.
+
+<!-- 2026-12-29 (P1, J601), found by the gate of 1.26.12.3 with random programs for issue 221: 45 answers of 50,500 changed between a panic and
+     a silent false with nothing but the object's history. Measured on linux/amd64 beside go run at 1.26.12, Release, with the published
+     packages of 1.26.12.2 and with the libraries of 575c28ff26, both alike but for one answer in 40,000: a program with each sentence of
+     this entry, and one with 2,000 conversions for each of ten kinds of element, in a struct that holds a string and in one that does
+     not. The panic is ManagedPointerTokens.IsTokenArithmetic's: it asks for a live registered object in the block of the number.
+     2027-01-01 (P1, one place with one name, step 1): cured. The sentences of this entry, run as the published 1.26.12.3 program with the new
+     golib, unsafe and reflect beside it, and converted again, equal go run. Left: a read or a write through
+     a pointer that was made from a slice of an array of numbers still panics; that is in the entry of issue 101. -->
+
+## <a id="a-pointer-moved-from-a-pointer-of-reflect-is-unequal-to-the-variables-own"></a>With go2cs 1.26.12.3 or earlier, a pointer moved from a pointer that `reflect` gave is unequal to the variable's own pointer
+
+**Symptom.** A program takes a pointer from `reflect`, moves it with `unsafe.Add`, and compares it with `&x[i]`. They are unequal, **with no
+message**, and a map keyed by one misses the other. Reads and writes through the moved pointer are right:
+
+```go
+x := new([4]int64)
+p := (*int64)(unsafe.Add(reflect.ValueOf(x).UnsafePointer(), 8))
+fmt.Println(&x[1] == p) // Go: true, go2cs: false
+
+s := make([]int32, 6)
+e := reflect.ValueOf(s).Index(0).Addr()
+q := (*int32)(unsafe.Add(e.UnsafePointer(), 8))
+fmt.Println(&s[2] == q) // Go: true, go2cs: false
+```
+
+The same holds for the number that `reflect` gives of a slice of arrays. With `m` a `[][3]uint32`, `&m[0][0]` is unequal to
+`(*uint32)(unsafe.Pointer(reflect.ValueOf(m).Pointer()))`, and a read through that pointer panics.
+
+**From 1.26.12.3 on, more programs meet it.** 1.26.12.2 stopped where a program makes an array pointer over a slice with `reflect.NewAt`, or
+one over a slice of arrays with `(*[4][3]uint32)(v.UnsafePointer())`. 1.26.12.3 makes it, and it is equal to the slice's own pointers. It is
+unequal to the pointers above, as those own pointers are.
+
+**Cause.** `&x[1]` knows its variable and its element. A pointer moved from a pointer of `reflect` knows an address alone, and the comparison
+does not always find that the two are one place.
+
+**Fix.** Use the `go.*` packages of a release after 1.26.12.3.
+
+**Workaround.** Let `reflect` name the element, or move the slice's pointer. Each of these is equal to the variable's own pointer, and the first
+of each line is also found as a key of a map:
+
+- for an array, `reflect.ValueOf(x).Elem().Index(1).Addr().UnsafePointer()`, or, where the type is known, move
+  `unsafe.Pointer(v.Interface().(*[4]int64))`;
+- for a slice, `unsafe.Add(reflect.ValueOf(s).UnsafePointer(), 8)`, or `Index(2).Addr().UnsafePointer()`;
+- for a slice of arrays, `reflect.ValueOf(m).UnsafePointer()` in place of the number of `Pointer()`.
+<!-- 2026-12-30 (P1), at COORD's question (20261230T040008Z) on the 34,900 answers of the gate's generated programs that 1.26.12.2 refuses by name and
+     1.26.12.3 gives wrong: 34,038 of them compare a pointer that is new in 1.26.12.3 with one that already was unequal to the variable's own
+     in 1.26.12.2. The rest ask for a number after a collection, a distance, or a pointer rebuilt from a number.
+     Run on linux/amd64, Release, beside go1.26.12, converted with the published 1.26.12.2 and for this release, each question in a run of its
+     own: the two examples, both as map keys, the slice of arrays, the reads and writes, NewAt and the array pointer (a panic by name in 1.26.12.2, false
+     now), and each workaround by == ; as map keys Index(1).Addr() of the array, the moved slice pointer and UnsafePointer of the slice of arrays.
+     2027-01-01 (P1, one place with one name, step 1): cured. The sentences of this entry, run as the published 1.26.12.3 program with the new
+     golib, unsafe and reflect beside it, and converted again, equal go run. -->
+
+## <a id="a-pointer-moved-from-reflects-pointer-to-a-slice-element-is-not-found-as-a-map-key"></a>With go2cs 1.26.12.3 or earlier, a pointer moved from `reflect`'s pointer to a slice element is not found as a map key
+
+**Symptom.** A program takes the pointer of a slice's element from `reflect` and moves it with `unsafe.Add`. The moved pointer is equal to
+one that was moved from the slice's own pointer, but a map keyed by `unsafe.Pointer` holds the two as two keys, **with no message**:
+
+```go
+v := reflect.ValueOf(make([]int32, 8))
+p := unsafe.Add(v.Index(0).Addr().UnsafePointer(), 8)
+q := unsafe.Add(unsafe.Pointer(v.Pointer()), 8)
+seen := map[unsafe.Pointer]bool{p: true}
+fmt.Println(p == q, seen[q]) // Go: true true, go2cs: true false
+```
+
+The same holds for `reflect.ValueOf(&s[0]).UnsafePointer()` moved, and for a `q` that is moved from `v.UnsafePointer()` or from
+`unsafe.Pointer(&s[0])`. It takes a slice whose elements hold no pointers: numbers, or structs of numbers. With strings or pointers as elements,
+and for an array that is a variable, the key is found. So is a pointer that is not moved.
+
+In 1.26.12.2 the key is not found either, and `p == q` is false as well where `q` comes from `v.Pointer()`.
+
+**Cause.** The library knows a pointer by its variable or by its address alone. The one moved from `reflect`'s element pointer has only its
+address. The comparison finds the same place for both, but a map key is hashed from what each pointer carries.
+
+**Fix.** Use the `go.*` packages of a release after 1.26.12.3.
+
+**Workaround.** Take the element itself, `v.Index(2).Addr().UnsafePointer()`, or move the slice's pointer, `unsafe.Add(v.UnsafePointer(), 8)`.
+Where only the element's `reflect.Value` is at hand and the type is known, `unsafe.Add(unsafe.Pointer(v.Index(0).Addr().Interface().(*int32)), 8)`
+works too.
+<!-- 2026-12-29 (J615, found by P3, measured by C1). Run on linux/amd64 beside go1.26.12, converted for this release and with the published 1.26.12.2:
+     the program; q from each of the three pointers; elements byte, int32, int64, a struct of two int32, string and *int; an array variable of int32
+     and of string; the pointers not moved; and each workaround against all of &s[2] and the three moved pointers, stored first and looked up first.
+     The hash: src/core/unsafe/unsafe.cs, the asymmetric pair in the comment over Pointer.Equals.
+     2027-01-01 (P1, one place with one name, step 1): cured. The sentences of this entry, run as the published 1.26.12.3 program with the new
+     golib, unsafe and reflect beside it, and converted again, equal go run. -->
+
+## <a id="a-pointer-from-reflect-moved-in-an-array-of-arrays-reads-zero"></a>With go2cs 1.26.12.3 or earlier, a pointer from `reflect` to an element of an array of arrays, moved into another element, reads zero
+
+**Symptom.** The elements of a slice or an array are arrays themselves. A program takes the pointer of one element from `reflect` and moves it
+with `unsafe.Add` into another element. A read gives 0 and a write is lost, **with no message**:
+
+```go
+s := [][2]int32{
+	{1, 2}, {3, 4}, {5, 6},
+}
+v := reflect.ValueOf(s)
+p := (*int32)(unsafe.Add(v.Index(2).Addr().UnsafePointer(), -4))
+fmt.Println(*p, p == &s[1][1]) // Go: 4 true, go2cs: 0 false
+*p = 9
+fmt.Println(s[1][1]) // Go: 9, go2cs: 4
+```
+
+The same holds for `var x [3][2]int32` with `reflect.ValueOf(&x).Elem().Index(2)`, for a move forward, and for the number,
+`unsafe.Pointer(v.Index(2).Addr().Pointer() - 4)`. Over a `[][2]string` the program panics.
+
+A move that stays inside the element reads and writes the right place, and its pointer is unequal to `&s[2][1]`. A move from the pointer of
+the whole slice or array is right in all.
+
+**Cause.** Each inner array has storage of its own, so the elements do not follow one another in memory. A pointer made in Go code knows its
+element and finds the one beside it. The one that `reflect` gives is moved by its number alone.
+
+**Fix.** Use the `go.*` packages of a release after 1.26.12.3. The last form, a number made smaller or larger before it is a
+pointer again, then panics with `no Go value whose address was taken is there` in place of the silent zero.
+
+**Workaround.** Move the pointer of the variable, `unsafe.Add(unsafe.Pointer(&s[2]), -4)`, or that of the whole,
+`unsafe.Add(reflect.ValueOf(s).UnsafePointer(), 12)`. Where only the `reflect.Value` is at hand and the type is known,
+`unsafe.Add(unsafe.Pointer(v.Index(2).Addr().Interface().(*[2]int32)), -4)` works too.
+<!-- 2026-12-29 (found by P3, measured by P1). Run on linux-x64, Release, beside go1.26.12 with the published 1.26.12.2 and with the libraries of
+     this branch, both alike but for the text of the panic: the program, the array, the move forward, the number, [][2]string, the move inside the
+     element (read and written; it is unequal to &s[2][1]), and the workarounds. The candidate of 1.26.12.3 had it right while reflect's pointer moved
+     with its variable; see the note of the entry above for why that is out.
+     2027-01-01 (P1, one place with one name, step 1): cured. The sentences of this entry, run as the published 1.26.12.3 program with the new
+     golib, unsafe and reflect beside it, and converted again, equal go run. But for
+     the number, unsafe.Pointer(v.Index(2).Addr().Pointer() - 4): that panics by name now, and is in the entry of issue 101. -->
+
+## <a id="a-pointer-made-from-a-number-kept-in-a-variable-is-not-equal-to-the-variables-own-pointer"></a>With go2cs 1.26.12.3 or earlier, a pointer made from a number kept in a variable is not equal to the variable's own pointer
+
+**Symptom.** With `s` a `[]int64`, `n := uintptr(unsafe.Pointer(&s[0])) + 16` and `y := (*int64)(unsafe.Pointer(n))`, Go's
+`y == &s[2]` is true. In those releases it is false, although `y` reads and writes `s[2]`. A `map[*int64]string` finds no entry for `y`
+that was stored under `&s[2]`, and a loop that adds 8 to a `uintptr` until it reaches the pointer of an element never finds
+it. Nothing reports it. It is the same with an array, and with a field of a struct of numbers.
+
+**Cause.** A pointer in go2cs knows the variable it points to, and a `uintptr` is a number alone, as in Go. The pointer made from
+it knew the place in memory and not the variable, so the two pointers compared unequal. Go's own rules do not allow a
+`uintptr` kept in a variable to be converted back, and `go vet` reports it (`possible misuse of unsafe.Pointer`).
+
+**Fix.** A later go2cs, with the `go.*` packages of its release, finds the variable from the number for as long as a pointer to the variable is in
+use. After that, see [the entry on a garbage collection](#the-number-of-a-go-variable-is-wrong-after-a-garbage-collection).
+
+**Workaround on 1.26.12.3.** Keep the pointer and not the number: `(*int64)(unsafe.Add(unsafe.Pointer(&s[0]), 16))`, or both conversions in
+one expression, `unsafe.Pointer(uintptr(unsafe.Pointer(&s[0])) + 16)`, as Go's rules ask. Both equal `&s[2]`.
+<!-- 2026-12-22, P1 (COORD 20261222T224526Z, the account-A reviewer's find on a new([4]pt)). Run beside go run at d6674f77b3
+     over the library of 3103e696db, linux: false for an array of structs, an array and a slice of int64, a slice element
+     that is a struct, and two fields of a struct of numbers; the views of the array the reviewer kept alive make no
+     difference. As Go: both workarounds, the numbers of the two pointers, and a number converted back unchanged from
+     &arr[2].y. A walk from the struct's own number in a struct that holds a pointer is as Go too.
+     2026-12-27 (P6, issue 70): cured in golib PinnedRuns.cs, which keeps the arrays whose address a program took, by range. Guards:
+     row ComputedNumbers, GolibTests ComputedNumberTests. -->
+
+## <a id="the-header-of-a-package-level-string-has-another-number-than-the-string"></a>With go2cs 1.26.12.3 or earlier, the header of a package-level string gives another `Data` than `unsafe.StringData`
+
+**Symptom.** With `var g = "alpha"` at package level and `h := (*reflect.StringHeader)(unsafe.Pointer(&g))`, Go's
+`h.Data == uintptr(unsafe.Pointer(unsafe.StringData(g)))` is true. In those releases it is false, with no message, although `h.Data` reads
+the right bytes. A test whether two strings share their bytes says no where Go says yes, and a map keyed by the number has no entry. It is
+the same with a string field of any struct, with a variable of another package, and with a header type of the program's own whose first
+word is a `uintptr`. A string in a local variable is right, and so is every slice.
+
+Where such a string shares the bytes of a `[]byte` and the program changed them, the next read of the header panics:
+`string header refused: the bytes behind a package-level string changed after go2cs copied them`. And the string of every such field stays in
+memory for as long as the program runs, with a second copy of its bytes.
+
+**Cause.** The number named a copy of the bytes that is never moved, since `modernc.org/sqlite` takes such a number once and reads
+from it for the program's life.
+
+**Fix.** A later go2cs, with the `go.*` packages of its release: the string's own bytes are held still, and there is one number. With an older one,
+read the header of a local copy, `s := g`, before any header of `g` is read, or call `unsafe.StringData(g)`.
+<!-- 2026-12-28 (P6, J526; found by P3 at 1.26.12.1, 1.26.12.2 and 35a7529ae6). golib StringHeaderBox.NumberFor, PinnedRuns.HoldForGood;
+     docs/phase4/DESIGN-sqlite-ccgo-ts.md, section 11. A program of 38 lines at 73a99b3765, linux/amd64: a local, a field, package variables of
+     every making, an element of an array, a slice and a pointer in one, another package's, kept numbers, stores. Guards: row HeaderReadBack,
+     GolibTests StringHeaderNumberTests. -->
+
+## <a id="reflect-newat-with-an-array-type-over-a-slices-element-reads-zeros"></a>With go2cs 1.26.12.3 or earlier, `reflect.NewAt` with an array type over a slice's elements reads zeros or panics
+
+**Symptom.** A pointer to a slice's element, read as an array through `reflect.NewAt`, does not view the slice:
+
+```go
+s := []int{1, 2, 3}
+a := reflect.NewAt(reflect.TypeOf([2]int{}), reflect.ValueOf(s).Index(0).Addr().UnsafePointer()).Elem()
+fmt.Println(a.Interface()) // Go prints [1 2]
+a.Index(1).SetInt(9)       // Go writes s[1]
+```
+
+With 1.26.12.1 this prints `[0 0]` and the write is lost, both **with no message**, for every element type, and so does
+`reflect.ValueOf(s).UnsafePointer()` in place of the element's pointer. In 1.26.12.2 the slice's own pointer panics with
+`go2cs: reflect.NewAt: a pointer to int read as *[?]int`, and in 1.26.12.3 it is right. In both an element's pointer panics so when the element
+is a string, a pointer or a struct that holds one, and the pointer of an element that is a number reads zeros.
+
+In 1.26.12.2 `(*[2]string)(reflect.ValueOf(s).UnsafePointer())` over a slice of strings panics too. Without reflect, `(*[2]string)(unsafe.Pointer(&s[0]))`
+is right.
+
+**Cause.** An array in go2cs is a view of an array object, and `reflect.NewAt` did not find the slice's storage behind the pointer to an
+element.
+
+**Fix.** A later go2cs, with the `go.*` packages of its release. With an older one, convert the slice to an array pointer, as Go allows since 1.17: `(*[2]int)(s)`, or through reflect
+`reflect.ValueOf(s).Slice(0, 2).Convert(reflect.TypeFor[*[2]int]())`. Both read and write the slice.
+
+Tracked in [#210](https://github.com/ritchiecarroll/go2cs/issues/210).
+<!-- 2026-12-27 (J485, COORD 20261227T153150Z), measured by P6, linux-x64, go1.26.12. go2cs 1.26.12.1 as published: int, byte, string and a
+     struct with a string: zeros and a lost write over both pointers; a slice of pointers, a nil dereference. The same program at the tree
+     of the release after 1.26.12.2: the panics above; int and byte over the element's pointer, zeros. Convert equals go run in both.
+     2026-12-27 (P6): cured, with it the pointer of a [4]int read as a *[2]int through NewAt, which had four elements, and
+     whose Set of a [2]string emptied the other two. Row ReflectArrayOverSlice.
+     2026-12-29 (P1): the half for the element's pointer was out of 1.26.12.3. 2027-01-01 (P1): back, with one place and one name. -->
+
+## <a id="a-weak-pointer-made-from-a-converted-pointer-is-lost-at-once"></a>With go2cs 1.26.12.3 or earlier, a weak pointer, a cleanup or a finalizer over a converted pointer ends too early
+
+**Symptom.** A converted pointer is one that a conversion makes from another: `(*byte)(unsafe.Pointer(p))` and every other
+conversion through `unsafe.Pointer`, `(*[4]int)(s)` from a slice, and `&b[i]` where `b` comes from `unsafe.Slice`. Given to `weak.Make`,
+`runtime.AddCleanup` or `runtime.SetFinalizer`, it stands for the object only as long as the program holds that same pointer:
+
+```go
+p := &rec{name: "x"}
+x, y := (*byte)(unsafe.Pointer(p)), (*byte)(unsafe.Pointer(p))
+fmt.Println(x == y)                       // true, as in Go
+fmt.Println(weak.Make(x) == weak.Make(y)) // Go: true; the converted program: false
+
+s := []int{1, 2, 3, 4}
+runtime.AddCleanup((*[4]int)(s), release, id) // Go: runs when s is gone; the converted program: at the next collection
+```
+
+- Two weak pointers made from equal converted pointers are unequal, so a map or a set keyed by them finds nothing.
+- `Value` of such a weak pointer gives nil after a garbage collection, although the object is in use.
+- The cleanup or the finalizer runs after a garbage collection, although the object is in use. If it closes or frees something, the
+  program goes on with a closed thing.
+
+Nothing reports any of it. The pointer from `new`, `&x` or `&T{}`, the address of a field, and the address of an element of an ordinary
+slice or array are right.
+
+`Value` can also give nil later than in Go: in the function that made the weak pointer, used the object or called `Value`, .NET
+[can keep the object until the function returns](#converted-tests-that-check-collection). Asked in a function of its own, it answers as in Go.
+
+**Fix.** Re-convert with a later go2cs. The three functions then use the object that the pointer points into, however the
+pointer was made, and two equal pointers give two equal weak pointers.
+
+**Workaround on 1.26.12.3 or earlier.** Give these functions the object's own pointer, `weak.Make(p)`, and convert what `Value` returns. If only the converted
+pointer is at hand, convert it back first: `(*rec)(unsafe.Pointer(x))` is `p` again. For an array made from a slice, or where the type
+of the object is not known, convert once, keep the result in a field beside the object, and use that one pointer each time.
+
+**`go-deadlock`.** `github.com/sasha-s/go-deadlock` keeps the order of locks in a map keyed by such weak pointers. With 1.26.12.3 it
+runs and reports no wrong order of locks. With 1.26.12.2 or earlier it stops before that,
+[at its first lock](#a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation), and `deadlock.Opts.Disable = true` is the
+way round there. With a release after 1.26.12.3 it finds a wrong order of locks as in Go.
+
+**Cause.** go2cs makes a new object for a converted pointer. The weak pointer, cleanup or finalizer was tied to that object, and not to
+the one it points into.
+
+<!-- 2026-12-28 (P2, J524), found when go-deadlock v0.3.9 no longer stopped (issue 97's work) and then found no wrong order of locks. Measured on
+     linux/amd64, Debug, with the published packages of 1.26.12.2 and 1.26.12.1 beside go run at 1.26.12, 11 forms each: a byte of a
+     struct with and without references and of an array, an array over a slice, a struct over an array, a struct and a string over a
+     slice's header, and an element of unsafe.Slice are unequal, nil after a collection, and cleaned up early; a field, an element and a
+     whole array are right. SetFinalizer the same for two of the forms. The program does not build with 1.26.11.1. A second program has
+     the ways round of this entry, all as Go: the own pointer, one kept view, the view converted back. Golib: weak/pointer.cs and
+     runtime/mfinal.cs hold the box of the pointer, and each conversion makes one.
+     2026-12-28 (P2, claude/p2-weak-converted-pointer): cured, with the entry moved here. ReferentObject of a converted pointer
+     is that of the pointer it was made from; golib KeptPointers.cs keeps a pointer without holding its object still. go-deadlock v0.3.9 with
+     goid from its Go file: two programs with a wrong order of locks print as go run. Guards: the behavioral test
+     WeakPointersOfConvertedPointers and KeptPointersTests.
+     2026-12-29 (P1): out of 1.26.12.3. 2027-01-01 (P1): back, with one place and one name.
+     2026-12-28 (C3, J563): Value later than in Go, on linux-x64: a pointer to a field kept and dropped in one function, 1.26.12.2 and the
+     converter of b6329a8cd2; right with each step in a function of its own, for a slice, an element and a weak pointer made twice at the
+     latter, and the memory of 600 arrays of 1 MiB came back. -->
+
+Tracked in [#221](https://github.com/ritchiecarroll/go2cs/issues/221).
+
 ## <a id="a-standard-library-deployed-with-deploy-core-has-no-twins"></a>With go2cs 1.26.12.3 or earlier, a standard library staged by `deploy-core.ps1` has no async twins and is not trimmed
 
 **Symptom.** A program is converted against a root that `deploy-core.ps1` made. It prints what it does with a go2cs clone, but:
@@ -5946,197 +6311,6 @@ first and assign that: `at, ok := points["a"]`, then `p = at`.
 <!-- 2026-12-28 (P5, J565), found by random programs of types with no name in two packages. go1.26.12, linux/amd64. The cure is
      ready for the release after 1.26.12.3. -->
 
-## <a id="reflect-newat-with-an-array-type-over-a-slices-element-reads-zeros"></a>`reflect.NewAt` with an array type over a slice's elements reads zeros or panics
-
-**Symptom.** A pointer to a slice's element, read as an array through `reflect.NewAt`, does not view the slice:
-
-```go
-s := []int{1, 2, 3}
-a := reflect.NewAt(reflect.TypeOf([2]int{}), reflect.ValueOf(s).Index(0).Addr().UnsafePointer()).Elem()
-fmt.Println(a.Interface()) // Go prints [1 2]
-a.Index(1).SetInt(9)       // Go writes s[1]
-```
-
-This prints `[0 0]` and the write is lost, both **with no message**, for an element that is a number. For an element that is a string, a pointer
-or a struct that holds one, it panics with `go2cs: reflect.NewAt: a pointer to string read as *[?]string`. An element of an array is the same.
-
-The pointer of the slice itself, `reflect.ValueOf(s).UnsafePointer()` in place of the element's, panics in this way with go2cs 1.26.12.2, and
-`(*[2]string)(reflect.ValueOf(s).UnsafePointer())` panics too. Both are right in later releases, with the `go.*` packages of the release.
-Without reflect, `(*[2]string)(unsafe.Pointer(&s[0]))` is right.
-
-**Cause.** An array in go2cs is a view of an array object, and the pointer that `reflect` gives for an element is a number, from which
-`reflect.NewAt` does not find the slice's storage.
-
-**Workaround.** Convert the slice to an array pointer, as Go allows since 1.17: `(*[2]int)(s)`, or through reflect
-`reflect.ValueOf(s).Slice(0, 2).Convert(reflect.TypeFor[*[2]int]())`. Both read and write the slice.
-
-Tracked in [#210](https://github.com/ritchiecarroll/go2cs/issues/210).
-<!-- 2026-12-27 (J485, COORD 20261227T153150Z), measured by P6, linux-x64, go1.26.12. go2cs 1.26.12.1 as published: int, byte, string and a
-     struct with a string: zeros and a lost write over both pointers; a slice of pointers, a nil dereference. The same program at the tree
-     of the release after 1.26.12.2: the panics above; int and byte over the element's pointer, zeros. Convert equals go run in both.
-     2026-12-27 (P6): cured, with it the pointer of a [4]int read as a *[2]int through NewAt, which had four elements, and
-     whose Set of a [2]string emptied the other two. Row ReflectArrayOverSlice.
-     2026-12-29 (P1): the element's pointer is a number again, with it this half of the cure is out (see #237's note above); the slice's own stays. -->
-
-## <a id="a-pointer-to-a-field-of-an-element-of-an-array-view-is-unequal"></a>A pointer to a field of an element, taken through an array pointer into a struct, is unequal to the same pointer moved there
-
-**Symptom.** A program computes a pointer to an array field with `unsafe.Add` and takes the address of a field of one of its elements through
-it. That pointer is unequal, **with no message**, to the pointer that `unsafe.Add` moves to the same place, and a map keyed by one misses the
-other. Reads and writes through both are right:
-
-```go
-type point struct{ X, Y int64 }
-
-type track struct {
-	Kind   int64
-	Points [3]point
-}
-
-t := new(track)
-p := (*int64)(unsafe.Add(unsafe.Pointer(t), 24))
-a := (*[3]point)(unsafe.Add(unsafe.Pointer(t), 8))
-q := &a[1].X
-fmt.Println(p == q) // Go: true, go2cs: false
-```
-
-The pointer to the element itself, `&a[1]`, is equal. With an array type that has a name, `(*points)(...)` for `type points [3]point`, 1.26.12.2
-stops at the conversion with `cannot view native memory as points`. 1.26.12.3 converts, and `q` is unequal as above. After that two pointers to
-the element, both made with `unsafe.Add`, can be unequal as `unsafe.Pointer` and as map keys too.
-
-**Cause.** The arrays of such a struct lie in the struct's own memory. The pointer to a field of an element made through `a` knows its element
-and no address, so it is not compared by address.
-
-**Workaround.** Slice the array first: `&a[:][1].X` is equal to `p`.
-<!-- 2026-12-29 (P1), found by the generated programs npl172 and nrf168 of the inline array gate. Run on linux-x64, Release, beside go1.26.12
-     with the published 1.26.12.2, with a program that it converted beside the libraries of this branch, and converted anew: the example as
-     written is false in all three, and the workaround, &a[1] and the reads and stores are right in all three. The named type: a panic by name in
-     1.26.12.2, false in the other two, and there unsafe.Pointer(x) == unsafe.Pointer(&a[:][1]) false after q was made. COORD 203431Z: not a
-     reason to hold 1.26.12.3, since 1.26.12.2 stops there. -->
-
-## <a id="a-pointer-moved-from-a-pointer-of-reflect-is-unequal-to-the-variables-own"></a>A pointer moved from a pointer that `reflect` gave is unequal to the variable's own pointer
-
-**Symptom.** A program takes a pointer from `reflect`, moves it with `unsafe.Add`, and compares it with `&x[i]`. They are unequal, **with no
-message**, and a map keyed by one misses the other. Reads and writes through the moved pointer are right:
-
-```go
-x := new([4]int64)
-p := (*int64)(unsafe.Add(reflect.ValueOf(x).UnsafePointer(), 8))
-fmt.Println(&x[1] == p) // Go: true, go2cs: false
-
-s := make([]int32, 6)
-e := reflect.ValueOf(s).Index(0).Addr()
-q := (*int32)(unsafe.Add(e.UnsafePointer(), 8))
-fmt.Println(&s[2] == q) // Go: true, go2cs: false
-```
-
-The same holds for the number that `reflect` gives of a slice of arrays. With `m` a `[][3]uint32`, `&m[0][0]` is unequal to
-`(*uint32)(unsafe.Pointer(reflect.ValueOf(m).Pointer()))`, and a read through that pointer panics.
-
-**From 1.26.12.3 on, more programs meet it.** 1.26.12.2 stopped where a program makes an array pointer over a slice with `reflect.NewAt`, or
-one over a slice of arrays with `(*[4][3]uint32)(v.UnsafePointer())`. 1.26.12.3 makes it, and it is equal to the slice's own pointers. It is
-unequal to the pointers above, as those own pointers are.
-
-**Cause.** `&x[1]` knows its variable and its element. A pointer moved from a pointer of `reflect` knows an address alone, and the comparison
-does not always find that the two are one place.
-
-**Workaround.** Let `reflect` name the element, or move the slice's pointer. Each of these is equal to the variable's own pointer, and the first
-of each line is also found as a key of a map:
-
-- for an array, `reflect.ValueOf(x).Elem().Index(1).Addr().UnsafePointer()`, or, where the type is known, move
-  `unsafe.Pointer(v.Interface().(*[4]int64))`;
-- for a slice, `unsafe.Add(reflect.ValueOf(s).UnsafePointer(), 8)`, or `Index(2).Addr().UnsafePointer()`;
-- for a slice of arrays, `reflect.ValueOf(m).UnsafePointer()` in place of the number of `Pointer()`.
-<!-- 2026-12-30 (P1), at COORD's question (20261230T040008Z) on the 34,900 answers of the gate's generated programs that 1.26.12.2 refuses by name and
-     1.26.12.3 gives wrong: 34,038 of them compare a pointer that is new in 1.26.12.3 with one that already was unequal to the variable's own
-     in 1.26.12.2. The rest ask for a number after a collection, a distance, or a pointer rebuilt from a number.
-     Run on linux/amd64, Release, beside go1.26.12, converted with the published 1.26.12.2 and for this release, each question in a run of its
-     own: the two examples, both as map keys, the slice of arrays, the reads and writes, NewAt and the array pointer (a panic by name in 1.26.12.2, false
-     now), and each workaround by == ; as map keys Index(1).Addr() of the array, the moved slice pointer and UnsafePointer of the slice of arrays. -->
-
-## <a id="a-pointer-moved-from-reflects-pointer-to-a-slice-element-is-not-found-as-a-map-key"></a>A pointer moved from `reflect`'s pointer to a slice element is not found as a map key
-
-**Symptom.** A program takes the pointer of a slice's element from `reflect` and moves it with `unsafe.Add`. The moved pointer is equal to
-one that was moved from the slice's own pointer, but a map keyed by `unsafe.Pointer` holds the two as two keys, **with no message**:
-
-```go
-v := reflect.ValueOf(make([]int32, 8))
-p := unsafe.Add(v.Index(0).Addr().UnsafePointer(), 8)
-q := unsafe.Add(unsafe.Pointer(v.Pointer()), 8)
-seen := map[unsafe.Pointer]bool{p: true}
-fmt.Println(p == q, seen[q]) // Go: true true, go2cs: true false
-```
-
-The same holds for `reflect.ValueOf(&s[0]).UnsafePointer()` moved, and for a `q` that is moved from `v.UnsafePointer()` or from
-`unsafe.Pointer(&s[0])`. It takes a slice whose elements hold no pointers: numbers, or structs of numbers. With strings or pointers as elements,
-and for an array that is a variable, the key is found. So is a pointer that is not moved.
-
-In 1.26.12.2 the key is not found either, and `p == q` is false as well where `q` comes from `v.Pointer()`.
-
-**Cause.** The library knows a pointer by its variable or by its address alone. The one moved from `reflect`'s element pointer has only its
-address. The comparison finds the same place for both, but a map key is hashed from what each pointer carries.
-
-**Workaround.** Take the element itself, `v.Index(2).Addr().UnsafePointer()`, or move the slice's pointer, `unsafe.Add(v.UnsafePointer(), 8)`.
-Where only the element's `reflect.Value` is at hand and the type is known, `unsafe.Add(unsafe.Pointer(v.Index(0).Addr().Interface().(*int32)), 8)`
-works too.
-<!-- 2026-12-29 (J615, found by P3, measured by C1). Run on linux/amd64 beside go1.26.12, converted for this release and with the published 1.26.12.2:
-     the program; q from each of the three pointers; elements byte, int32, int64, a struct of two int32, string and *int; an array variable of int32
-     and of string; the pointers not moved; and each workaround against all of &s[2] and the three moved pointers, stored first and looked up first.
-     The hash: src/core/unsafe/unsafe.cs, the asymmetric pair in the comment over Pointer.Equals. -->
-
-## <a id="a-weak-pointer-made-from-a-converted-pointer-is-lost-at-once"></a>A weak pointer, a cleanup or a finalizer over a converted pointer ends too early
-
-**Symptom.** A converted pointer is one that a conversion makes from another: `(*byte)(unsafe.Pointer(p))` and every other
-conversion through `unsafe.Pointer`, `(*[4]int)(s)` from a slice, and `&b[i]` where `b` comes from `unsafe.Slice`. Given to `weak.Make`,
-`runtime.AddCleanup` or `runtime.SetFinalizer`, it stands for the object only as long as the program holds that same pointer:
-
-```go
-p := &rec{name: "x"}
-x, y := (*byte)(unsafe.Pointer(p)), (*byte)(unsafe.Pointer(p))
-fmt.Println(x == y)                       // true, as in Go
-fmt.Println(weak.Make(x) == weak.Make(y)) // Go: true; the converted program: false
-
-s := []int{1, 2, 3, 4}
-runtime.AddCleanup((*[4]int)(s), release, id) // Go: runs when s is gone; the converted program: at the next collection
-```
-
-- Two weak pointers made from equal converted pointers are unequal, so a map or a set keyed by them finds nothing.
-- `Value` of such a weak pointer gives nil after a garbage collection, although the object is in use.
-- The cleanup or the finalizer runs after a garbage collection, although the object is in use. If it closes or frees something, the
-  program goes on with a closed thing.
-
-Nothing reports any of it. The pointer from `new`, `&x` or `&T{}`, the address of a field, and the address of an element of an ordinary
-slice or array are right.
-
-`Value` can also give nil later than in Go: in the function that made the weak pointer, used the object or called `Value`, .NET
-[can keep the object until the function returns](#converted-tests-that-check-collection). Asked in a function of its own, it answers as in Go.
-
-**Workaround.** Give these functions the object's own pointer, `weak.Make(p)`, and convert what `Value` returns. If only the converted
-pointer is at hand, convert it back first: `(*rec)(unsafe.Pointer(x))` is `p` again. For an array made from a slice, or where the type
-of the object is not known, convert once, keep the result in a field beside the object, and use that one pointer each time.
-
-**`go-deadlock`.** `github.com/sasha-s/go-deadlock` keeps the order of locks in a map keyed by such weak pointers, so it runs and reports
-no wrong order of locks. With go2cs 1.26.12.2 or earlier it stops before that,
-[at its first lock](#a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation), and `deadlock.Opts.Disable = true` is the
-way round there.
-
-**Cause.** go2cs makes a new object for a converted pointer. The weak pointer, cleanup or finalizer is tied to that object, and not to
-the one it points into.
-
-<!-- 2026-12-28 (P2, J524), found when go-deadlock v0.3.9 no longer stopped (issue 97's work) and then found no wrong order of locks. Measured on
-     linux/amd64, Debug, with the published packages of 1.26.12.2 and 1.26.12.1 beside go run at 1.26.12, 11 forms each: a byte of a
-     struct with and without references and of an array, an array over a slice, a struct over an array, a struct and a string over a
-     slice's header, and an element of unsafe.Slice are unequal, nil after a collection, and cleaned up early; a field, an element and a
-     whole array are right. SetFinalizer the same for two of the forms. The program does not build with 1.26.11.1. A second program has
-     the ways round of this entry, all as Go: the own pointer, one kept view, the view converted back. Golib: weak/pointer.cs and
-     runtime/mfinal.cs hold the box of the pointer, and each conversion makes one.
-     2026-12-28 (P2, claude/p2-weak-converted-pointer, 2d23aeff93): cured, by a ReferentObject that is that of the pointer it was made from,
-     and golib's KeptPointers.cs. Taken out again 2026-12-29 (P1, the way back): two places in arrays compared or hashed wrong with it.
-     2026-12-28 (C3, J563): Value later than in Go, on linux-x64: a pointer to a field kept and dropped in one function, 1.26.12.2 and the
-     converter of b6329a8cd2; right with each step in a function of its own, for a slice, an element and a weak pointer made twice at the
-     latter, and the memory of 600 arrays of 1 MiB came back. -->
-
-Tracked in [#221](https://github.com/ritchiecarroll/go2cs/issues/221).
-
 ## <a id="on-linux-reading-a-socket-address-through-golang-org-x-sys-panics"></a>On Linux, reading a socket address through golang.org/x/sys panics
 
 A call of `golang.org/x/sys/unix` that returns a socket address, `Getsockname`, `Getpeername`, `Accept`, `Recvfrom` and
@@ -6275,40 +6449,7 @@ Tracked in [#237](https://github.com/ritchiecarroll/go2cs/issues/237).
      kept by `v.UnsafePointer()` (395f8f5504) is out too, 2026-12-29 (P1, on P3's find): the pointer to a named array in a struct, made from it by a
      program that 1.26.12.2 converted, was unequal in silence to the one made from the variable's number. -->
 
-## <a id="a-pointer-from-reflect-moved-in-an-array-of-arrays-reads-zero"></a>A pointer from `reflect` to an element of an array of arrays, moved into another element, reads zero
-
-**Symptom.** The elements of a slice or an array are arrays themselves. A program takes the pointer of one element from `reflect` and moves it
-with `unsafe.Add` into another element. A read gives 0 and a write is lost, **with no message**:
-
-```go
-s := [][2]int32{
-	{1, 2}, {3, 4}, {5, 6},
-}
-v := reflect.ValueOf(s)
-p := (*int32)(unsafe.Add(v.Index(2).Addr().UnsafePointer(), -4))
-fmt.Println(*p, p == &s[1][1]) // Go: 4 true, go2cs: 0 false
-*p = 9
-fmt.Println(s[1][1]) // Go: 9, go2cs: 4
-```
-
-The same holds for `var x [3][2]int32` with `reflect.ValueOf(&x).Elem().Index(2)`, for a move forward, and for the number,
-`unsafe.Pointer(v.Index(2).Addr().Pointer() - 4)`. Over a `[][2]string` the program panics.
-
-A move that stays inside the element reads and writes the right place, and its pointer is unequal to `&s[2][1]`. A move from the pointer of
-the whole slice or array is right in all.
-
-**Cause.** Each inner array has storage of its own, so the elements do not follow one another in memory. A pointer made in Go code knows its
-element and finds the one beside it. The one that `reflect` gives is moved by its number alone.
-
-**Workaround.** Move the pointer of the variable, `unsafe.Add(unsafe.Pointer(&s[2]), -4)`, or that of the whole,
-`unsafe.Add(reflect.ValueOf(s).UnsafePointer(), 12)`. Where only the `reflect.Value` is at hand and the type is known,
-`unsafe.Add(unsafe.Pointer(v.Index(2).Addr().Interface().(*[2]int32)), -4)` works too.
-<!-- 2026-12-29 (found by P3, measured by P1). Run on linux-x64, Release, beside go1.26.12 with the published 1.26.12.2 and with the libraries of
-     this branch, both alike but for the text of the panic: the program, the array, the move forward, the number, [][2]string, the move inside the
-     element (read and written; it is unequal to &s[2][1]), and the workarounds. The candidate of 1.26.12.3 had it right while reflect's pointer moved
-     with its variable; see the note of the entry above for why that is out. -->
-
-## <a id="a-byte-view-of-a-struct-with-an-array-and-a-reference-is-a-copy"></a>An array view of a struct with an array and a string or pointer in it is a copy with wrong bytes
+## <a id="a-byte-view-of-a-struct-with-an-array-and-a-reference-is-a-copy"></a>An array view of a struct with an array and a string or pointer in it is a copy with wrong bytes, or panics
 
 **Symptom.** A program reads the first bytes of a struct through `(*[N]byte)(unsafe.Pointer(p))`, and the struct holds an array and also a
 string, a slice, a pointer or another reference:
@@ -6338,8 +6479,12 @@ It takes a struct whose first field is of the view's element type. With another 
 A struct without a reference is affected as well, where the conversion warns with [`GO2CS2009`](DiagnosticCodes.md) that
 it "keeps array<T> storage".
 
-**Cause.** The arrays of such a struct lie outside it, so no memory holds the bytes that Go has there. The view was made as a copy of the memory
-behind the first field.
+**After 1.26.12.3 it is not silent.** The view shows the fields in place as far as they lie together as in Go: numbers, and structs of numbers. One
+that goes on over an array, a string or a pointer, as all of this program's do, panics by name: `(*[4]uint8)(p)[0:4] passes the end of the
+field p points to`.
+
+**Cause.** The arrays of such a struct lie outside it, so no memory holds the bytes that Go has there. In 1.26.12.3 and earlier the view is a
+copy of the memory behind the first field.
 
 **Workaround.** Take the fields one by one:
 
@@ -6354,7 +6499,8 @@ Tracked in [#238](https://github.com/ritchiecarroll/go2cs/issues/238).
      two other forms and the way round, the same with 1.26.11.1, 1.26.12.1 and 1.26.12.2. The struct without a reference (its array's address
      taken) and the panics: 1.26.12.2. The cure of the same day (52ce73f5c9, J550) is out of 1.26.12.3 again, 2026-12-29 (P1, on P3's find):
      with it a pointer from such a view, `&(*[4]screw)(unsafe.Pointer(&b.stern))[1].N`, was unequal in silence to the one moved from b, which
-     1.26.12.2 has equal where a number of the field was asked first. -->
+     1.26.12.2 has equal where a number of the field was asked first. 2027-01-01 (P1): back with one place and one name, which has the two
+     equal. The program of this entry then panics in each of its forms, so the entry stays and issue 238 is open. -->
 
 ## <a id="issues-in-older-versions"></a>Issues in older versions
 

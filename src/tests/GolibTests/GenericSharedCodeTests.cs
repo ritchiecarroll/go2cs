@@ -38,7 +38,6 @@ public class GenericSharedCodeTests
         ["StringHeaderBox`1.get_LenIsUnsigned"] = "how TDst declares its length",
         ["array`1.get_ElementAssignsInPlace"] = "how an element of type T is assigned",
         ["array`1.get_ElementNeedsDeepCopy"] = "how an element of type T is copied",
-        ["ж`1.KnowsVariable"] = "whether T begins with an array",
     };
 
     [TestMethod]
@@ -78,7 +77,6 @@ public class GenericSharedCodeTests
     // The compiler answers the question for each T, and leaves out what follows. The same question where such a method is called
     // is no replacement: with whole assemblies in the program, not trimmed ones, the method was still compiled for each T.
     [TestMethod]
-    [DataRow("LearnArrayField")]
     [DataRow("TryStoreOneWord")]
     public void AMethodForReferencesAsksForOneFirst(string name)
     {

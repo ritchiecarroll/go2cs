@@ -179,6 +179,33 @@ internal static class InlineRows
         return ManagedPointerTokens.CarriedAt(source, number, out nuint offset) is { } root ? GoReflect.ResolveInlineRows(root, offset, arrayType) : null;
     }
 
+    /// <summary>
+    /// The pointer to an array of arrays of bytes, Go's <paramref name="lengths"/>, at <paramref name="address"/>, where no Go array has one: in a
+    /// struct laid over other memory, or in C memory. <paramref name="carried"/> is what the <c>unsafe.Pointer</c> kept. Null where a pointer of
+    /// the type was made the number from, which is the pointer, and where not all of the array's bytes are held still.
+    /// </summary>
+    internal static ж<T>? OverMemory<T>(nuint address, object? carried, ReadOnlySpan<long> lengths)
+    {
+        if (address == 0 || ManagedPointerTokens.NamesNoUserMemory(address) || GoArrayShape<T>.Of is not { } shape || shape.SizeOf(lengths) is not (var size and > 0))
+            return null;
+
+        object? known = ManagedPointerTokens.Resolve(address);
+
+        if (known is ж<T>)
+            return null;
+
+        object? root = NativeDerivation.Kept(carried ?? PinnedRuns.SourceOf(address, out _) ?? known);
+
+        if (NativeDerivation.HeldSource(root) is { } held
+            ? !held.TryHeldExtent(out nuint start, out nuint end) || address < start || address > end || end - address < size
+            : root is not null || known is not null && NativeDerivation.Kept(known) is not null)
+        {
+            return null;
+        }
+
+        return SharedArrayBox<T>.OfInlineRows(builtin.NativeArrayPointer<byte>(address, (nint)size, root), shape.RowsOverMemory(address, lengths, root));
+    }
+
     internal static object PointerAt(object fieldBox, nuint address, Type arrayType, Func<IArray> rows)
     {
         object variable = (NativeDerivation.SourceOf(fieldBox) ?? (INilPointer)fieldBox).ReferentObject;
@@ -189,7 +216,11 @@ internal static class InlineRows
             if (places.TryGetValue((address, arrayType), out WeakReference<object>? known) && known.TryGetTarget(out object? live))
                 return live;
 
-            object pointer = ((GoTypeOps.ISharedArrayBoxes)GoTypeOps.Of(arrayType)).NewInlineRowsBox(fieldBox, rows());
+            IArray windows = rows();
+            object pointer = ((GoTypeOps.ISharedArrayBoxes)GoTypeOps.Of(arrayType)).NewInlineRowsBox(fieldBox, windows)!;
+
+            // The rows' places count from the matrix, also those of a slice of it, which knows the windows alone.
+            HeldArrays.PlaceOfStart(windows.Source!, pointer);
 
             foreach ((var place, WeakReference<object> made) in places)
             {
