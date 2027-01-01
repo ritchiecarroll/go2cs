@@ -45,7 +45,7 @@ partial struct twoCases {
 // below a struct embed of twoCases; the struct or a shallower embed supplies its other methods.
 [global::go.GoPromoted(Depth = 3)] [global::go.golib.GoPromotedFrom(typeof(global::go.PromotedForeignDepth.lib_package.Sealed))] internal static @string seal(this twoCases recvᴛ) => recvᴛ.Sealed.seal();
 
-internal static void recorded() {
+internal static partial void recorded() {
     var near = new lib.Case(Box: new lib.Box(Sealed: new lib.Stamp()), Label: "near");
     ref var s = ref heap<stamped>(new stamped(Case: near, Stamp: new lib.Stamp(N: 1)), out var Ꮡs);
     ref var p = ref heap<stampedPointer>(new stampedPointer(Case: near), out var Ꮡp);

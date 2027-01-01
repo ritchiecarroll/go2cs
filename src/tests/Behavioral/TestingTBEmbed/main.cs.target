@@ -3,6 +3,7 @@ namespace go;
 using lib = TestingTBEmbed.lib_package;
 using fmt = fmt_package;
 using testing = testing_package;
+using System.Runtime.CompilerServices;
 using TestingTBEmbed;
 using context = context_package;
 using Δio = io_package;
@@ -556,7 +557,7 @@ internal static partial void main() {
     fmt.Println(r.Name(), r.Count(), lib.Run(new lib.RecorderжTB(r), "helper"));
     testing.TB w = new wrapped(r);
     fmt.Println(w.Name(), isTB(w));
-    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("main.func1.1")] () => {
             fmt.Println("nil TB:", recover() != nil);
         }, ref ᒐ);

@@ -2,6 +2,7 @@ namespace go.BoundPastHiddenEmbed;
 
 using fmt = fmt_package;
 using lib = go.BoundPastHiddenEmbed.closers.lib_package;
+using System.Runtime.CompilerServices;
 using go.BoundPastHiddenEmbed.closers;
 
 partial class closers_package {
@@ -64,7 +65,7 @@ internal static partial void run() { GoFrame ᒐ = default; try {
     var done = new channel<bool>(0);
     var doneʗ1 = done;
     var sʗ2 = s;
-    goǃ([GoFunc("run.func1")] () => { GoFrame ᒐ = default; try {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("run.func1")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
         deferᶠ(builtin.nonnilEmbed(sʗ2.Value, "closer").Close, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
@@ -96,33 +97,33 @@ public static void Run() {
     var s = lib.NewSay("P");
     var evalᴛ1 = lib.NewD("Q");
     param(s, s.Value, evalᴛ1);
-    @try("a", [GoFunc("Run.func1")] () => { GoFrame ᒐ = default; try {
+    @try("a", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func1")] () => { GoFrame ᒐ = default; try {
         ref var h = ref heap(new lib.H(), out var Ꮡh);
         deferᶠ(builtin.nonnilEmbed(h, "hold", "closer").Close, ref ᒐ);
         fmt.Println("in");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-    @try("b", [GoFunc("Run.func2")] () => { GoFrame ᒐ = default; try {
+    @try("b", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func2")] () => { GoFrame ᒐ = default; try {
         ref var h = ref heap(new lib.PH(), out var Ꮡh);
         deferᶠ(builtin.boundEmbed(h, "hold", "closer").Close, ref ᒐ);
         fmt.Println("in");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-    @try("c", [GoFunc("Run.func3")] () => { GoFrame ᒐ = default; try {
+    @try("c", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func3")] () => { GoFrame ᒐ = default; try {
         ref var h = ref heap(new lib.Say(), out var Ꮡh);
         deferᶠ(builtin.nonnilEmbed(h, "closer").Close, ref ᒐ);
         fmt.Println("in");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-    @try("d", [GoFunc("Run.func4")] () => { GoFrame ᒐ = default; try {
+    @try("d", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func4")] () => { GoFrame ᒐ = default; try {
         ж<lib.Say> h = default;
         var hʗ1 = h;
         defer(Ꮡ(builtin.nonnilEmbed(hʗ1.Value, "closer")).Say, (@string)"x", ref ᒐ);
         fmt.Println("in");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-    @try("e", [GoFunc("Run.func5")] () => { GoFrame ᒐ = default; try {
+    @try("e", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func5")] () => { GoFrame ᒐ = default; try {
         ref var h = ref heap(new o(), out var Ꮡh);
         deferᶠ(builtin.nonnilEmbed(h.H, "hold", "closer").Close, ref ᒐ);
         fmt.Println("in");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-    @try("f", [GoFunc("Run.func6")] () => { GoFrame ᒐ = default; try {
+    @try("f", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func6")] () => { GoFrame ᒐ = default; try {
         ref var h = ref heap<op>(new op(Ꮡ(new lib.PH())), out var Ꮡh);
         deferᶠ(builtin.boundEmbed(h.PH.Value, "hold", "closer").Close, ref ᒐ);
         fmt.Println("in");

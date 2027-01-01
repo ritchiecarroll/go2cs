@@ -303,7 +303,7 @@ partial struct wrap {
     /*embed*/ internal recoverer recoverer;
 }
 
-internal static void embeddedRecover() { GoFrame ᒐ = default; try {
+internal static partial void embeddedRecover() { GoFrame ᒐ = default; try {
     ref var w = ref heap<wrap>(new wrap(new guard("local")), out var Ꮡw);
     defer(w.recoverer.Recover, ref ᒐ, recovers: true);
     throw panic("p1");
@@ -313,7 +313,7 @@ partial struct nested {
     internal ж<wrap> w;
 }
 
-internal static void fieldRecover(this ж<nested> Ꮡn) { GoFrame ᒐ = default; try {
+internal static partial void fieldRecover(this ж<nested> Ꮡn) { GoFrame ᒐ = default; try {
     ref var n = ref Ꮡn.DerefOrNull();
 
     defer((~Ꮡn.Value.w).recoverer.Recover, ref ᒐ, recovers: true);
@@ -406,7 +406,7 @@ internal static void main() {
         (Ꮡ(new sharing(Ꮡ(new common(new conn("old")))))).promotedField();
     });
     run("embedded recover", embeddedRecover);
-    run("field recover", [GoFunc("main.func22")] () => {
+    run("field recover", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func22")] () => {
         (Ꮡ(new nested(Ꮡ(new wrap(new guard("field")))))).fieldRecover();
     });
 }

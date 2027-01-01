@@ -16,7 +16,7 @@ partial struct holder {
     /*embed*/ internal decoderI decoderI;
 }
 
-internal static nint N⁔(/*this*/ holder h) { return len(h.decoderI.Decode()); }
+internal static partial nint N⁔(/*this*/ holder h) { return len(h.decoderI.Decode()); }
 
 internal static nint Bump⁔(/*this*/ ж<holder> Ꮡh) {
     ref var h = ref Ꮡh.DerefOrNull();

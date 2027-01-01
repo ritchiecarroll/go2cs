@@ -47,7 +47,7 @@ partial struct shadowSig {
 // interface field in *shadowSig's method set; see the pointer-only satisfaction record.
 [global::go.GoPromoted(Depth = 1)] internal static @string Name(this shadowSig recvᴛ) => recvᴛ.Shape.Name();
 
-internal static nint Scale(this ref shadowSig s, nint k) { return s.Shape.Area() * k * s.k; }
+internal static partial nint Scale(this ref shadowSig s, nint k) { return s.Shape.Area() * k * s.k; }
 
 partial struct shadowVal {
     /*embed*/ public Shape Shape;

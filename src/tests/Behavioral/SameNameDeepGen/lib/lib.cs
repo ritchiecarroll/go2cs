@@ -45,7 +45,7 @@ partial struct Wrapper {
 
 public static ж<Wrapper> NewWrapper(shapes.Addrer a) { return Ꮡ(new Wrapper(new inner(a))); }
 
-public static @string LocalOf(ж<Wrapper> Ꮡw) {
+public static partial @string LocalOf(ж<Wrapper> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     return w.LocalAddr();

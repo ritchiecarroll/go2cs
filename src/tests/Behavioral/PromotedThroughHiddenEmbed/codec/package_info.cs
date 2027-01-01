@@ -123,7 +123,7 @@ public static partial class codec_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class codecᴛDecoder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Bytes(this ref Decoder d) => codec_package.Bytes⁔(ref d);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool Bytes(this ref Decoder d) => codec_package.Bytes⁔(ref d);
 }
 partial class codecᴛStamp {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Show(this Stamp s) => codec_package.Show⁔(s);

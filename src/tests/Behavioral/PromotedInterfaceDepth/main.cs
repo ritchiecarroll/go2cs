@@ -199,14 +199,14 @@ partial struct said {
     /*embed*/ internal deep3 deep3;
 }
 
-internal static @string Speak(this said s) { return "said "u8 + s.Hid.Speak(); }
+internal static partial @string Speak(this said s) { return "said "u8 + s.Hid.Speak(); }
 
 partial struct saidByPointer {
     /*embed*/ public ж<PromotedInterfaceDepth.lib_package.Wrap> Wrap;
     /*embed*/ internal deep3 deep3;
 }
 
-internal static @string Speak(this ref saidByPointer s) { return "said by pointer "u8 + (~s.Wrap).Speaker.Speak(); }
+internal static partial @string Speak(this ref saidByPointer s) { return "said by pointer "u8 + (~s.Wrap).Speaker.Speak(); }
 
 internal static partial void declared() {
     ref var a = ref heap<said>(out var Ꮡa);

@@ -384,7 +384,7 @@ internal static partial void methodExpressionInterface() { GoFrame ᒐ = default
     throw panic("method expression of an interface");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void methodExpressionInterfaceDirect() { GoFrame ᒐ = default; try {
+internal static partial void methodExpressionInterfaceDirect() { GoFrame ᒐ = default; try {
     recer r = new targetжrecer(Ꮡ(new target(13)));
     defer(((Action<recer>)([GoWrapper("recer.rec")] (p0) => builtin.wrapperRecv(p0).rec())), r, ref ᒐ, recovers: true);
     throw panic("method expression of an interface, deferred");
@@ -410,7 +410,7 @@ internal static partial void interfaceMethodValue() { GoFrame ᒐ = default; try
     throw panic("method value of an interface");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void embeddedInterfaceMethod() { GoFrame ᒐ = default; try {
+internal static partial void embeddedInterfaceMethod() { GoFrame ᒐ = default; try {
     ref var h = ref heap<holdsInterface>(new holdsInterface(new targetжrecer(Ꮡ(new target(16)))), out var Ꮡh);
     defer(h.recer.rec, ref ᒐ, recovers: true);
     throw panic("method of an embedded interface");

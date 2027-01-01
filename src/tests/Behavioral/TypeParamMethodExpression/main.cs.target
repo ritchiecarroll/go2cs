@@ -46,7 +46,7 @@ public static partial slice<@string> Names<T, TΔStringer>(slice<T> xs)
     return @out;
 }
 
-public static @string Apply<T>(T x)
+public static partial @string Apply<T>(T x)
     where T : fmt.Stringer
 { return ((Func<T, @string>)((p0) => p0.String()))(x); }
 
@@ -78,7 +78,7 @@ internal static partial slice<@string> Names⁔<T, TΔStringer>(/*this*/ Bag<T, 
     return @out;
 }
 
-internal static @string First⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
+internal static partial @string First⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
     where TΔStringer : struct, StringerΔshape<T>
 { return ((Func<T, @string>)((p0) => TΔStringer.String(p0)))(b.xs[0]); }
 

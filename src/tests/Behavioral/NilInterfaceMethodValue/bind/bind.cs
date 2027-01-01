@@ -291,7 +291,7 @@ public static void Run() {
             return Ꮡd.Value.S.Speaker.Speak;
         })();
     });
-    @try("defer", [GoFunc("Run.func46")] () => { GoFrame ᒐ = default; try {
+    @try("defer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func46")] () => { GoFrame ᒐ = default; try {
         deferᶠ(Ꮡst.Value.Speaker.Speak, ref ᒐ);
         fmt.Print("after ");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });

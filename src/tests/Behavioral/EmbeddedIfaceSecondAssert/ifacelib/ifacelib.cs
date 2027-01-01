@@ -42,7 +42,7 @@ partial struct Failure {
 
 public static Failure NewFailure(error err) { return new Failure(err); }
 
-internal static @string Text⁔(/*this*/ Failure f) { return "failure: "u8 + f.error.Error(); }
+internal static partial @string Text⁔(/*this*/ Failure f) { return "failure: "u8 + f.error.Error(); }
 
 partial interface Registry {
     @string Entry();

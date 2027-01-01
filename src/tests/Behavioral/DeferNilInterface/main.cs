@@ -149,26 +149,26 @@ internal static void main() {
             s[0] = new fileжCloser(Ꮡ(new @file("other")));
             fmt.Println("  committed");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-        run("embedded", [GoFunc("main.func7")] () => { GoFrame ᒐ = default; try {
+        run("embedded", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7")] () => { GoFrame ᒐ = default; try {
             var (c, _) = open(name);
             ref var w = ref heap<wrap>(new wrap(c), out var Ꮡw);
             deferᶠ(w.Closer.Close, ref ᒐ);
             fmt.Println("  committed");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-        run("embedded pointer", [GoFunc("main.func8")] () => { GoFrame ᒐ = default; try {
+        run("embedded pointer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] () => { GoFrame ᒐ = default; try {
             var (c, _) = open(name);
             var w = Ꮡ(new wrap(c));
             deferᶠ((~w).Closer.Close, ref ᒐ);
             fmt.Println("  committed");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-        run("embedded twice", [GoFunc("main.func9")] () => { GoFrame ᒐ = default; try {
+        run("embedded twice", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func9")] () => { GoFrame ᒐ = default; try {
             var (c, _) = open(name);
             ref var o = ref heap<outer>(new outer(Ꮡ(new wrap(c))), out var Ꮡo);
             deferᶠ(o.wrap.Value.Closer.Close, ref ᒐ);
             o.wrap.Closer = new fileжCloser(Ꮡ(new @file("other")));
             fmt.Println("  committed");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-        run("embedded twice, no result", [GoFunc("main.func10")] () => { GoFrame ᒐ = default; try {
+        run("embedded twice, no result", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func10")] () => { GoFrame ᒐ = default; try {
             var (c, _) = open(name);
             var o = Ꮡ(new outerValue(new wrap(c)));
             defer(o.Value.wrap.Closer.Reset, ref ᒐ);
