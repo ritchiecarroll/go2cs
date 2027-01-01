@@ -125,6 +125,7 @@ public class RecvGenerator : ISourceGenerator
                 NoInlining = HasNoInliningMark(methodSyntax, semanticModel),
                 CallerFrame = callerFrame,
                 OverloadResolutionPriority = GetOverloadResolutionPriority(methodSyntax),
+                BodyCall = HasNoInliningMark(methodSyntax, semanticModel) ? BodyCallOf(methodSyntax) : null,
                 GoName = GetGoNameStamp(methodSyntax.AttributeLists),
                 UsingStatements = usingStatements
             }
@@ -323,6 +324,13 @@ public class RecvGenerator : ISourceGenerator
 
         return null;
     }
+
+    // The call a one-line forwarder makes, `pkg.M⁔(ref w, data)`, or null for a method that is no forwarder.
+    private static string? BodyCallOf(MethodDeclarationSyntax methodSyntax) =>
+        methodSyntax.ExpressionBody?.Expression is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax callee } call &&
+        callee.Name.Identifier.Text.EndsWith(GeneratedPartials.MethodBodySuffix, StringComparison.Ordinal)
+            ? call.ToString()
+            : null;
 
     // The converter's frame-preserving mark, read as it is SPELLED in the emission --
     // `[MethodImpl(MethodImplOptions.NoInlining)]` (computeNoInliningClosure), or the no-inline

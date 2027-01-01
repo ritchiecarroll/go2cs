@@ -1283,6 +1283,14 @@ public class ImplementGenerator : ISourceGenerator
                     forwardReceivers[structMethod.Name] = structMethod.IsRefRecv
                         ? "m_box"
                         : $"{ValueMethodRecvCall(structMethod.Name)}.Value";
+
+                    // PROTOTYPE J619: a marked method is called at its body, past the forwarder and its pointer overload.
+                    if (structMethod.IsRefRecv && structMethod.KeepsCallerFrame && structType.ContainingType is INamedTypeSymbol holderPackage &&
+                        holderPackage.GetMembers(structMethod.Name + GeneratedPartials.MethodBodySuffix).Length == 1)
+                    {
+                        forwardStaticCalls[structMethod.Name] = $"{holderPackage.Name}.{structMethod.Name}{GeneratedPartials.MethodBodySuffix}";
+                        forwardReceivers[structMethod.Name] = "ref m_box.DerefOrNull()";
+                    }
                 }
 
                 foreach (string boxReceiverName in structDecl?.GetBoxReceiverMethodNames(compilation!) ?? [])

@@ -53,6 +53,9 @@ internal class ReceiverMethodTemplate : TemplateBase
     // rather than `(~p).M()` (convSelectorExpr.go, the value-receiver-through-pointer call).
     public bool ValueReceiver;
 
+    // The call of the method's body that a marked method's forwarder makes, `pkg.M⁔(ref w, data)`, or null.
+    public string? BodyCall;
+
     private string ForwarderAttributes
     {
         get
@@ -133,7 +136,7 @@ internal class ReceiverMethodTemplate : TemplateBase
             {{TargetScope}} static {{Method.ReturnType}} {{Method.Name}}{{Method.GetGenericSignature()}}({{DeclParams}}){{Method.GetWhereConstraints()}}
             {
                 ref var {{ReceiverParamName}} = ref {{ReceiverBoxName}}.{{NilDeferringDerefAccessor}};
-                {{ReturnStatement}}{{ReceiverParamName}}.{{Method.Name}}({{CallParams}});
+                {{ReturnStatement}}{{BodyCall ?? $"{ReceiverParamName}.{Method.Name}({CallParams})"}};
             }
         """;
 
