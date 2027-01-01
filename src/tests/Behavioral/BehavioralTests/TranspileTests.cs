@@ -487,6 +487,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckCallerLineStackLocal() => CheckTarget("CallerLineStackLocal");
 
     [TestMethod]
+    public void CheckCallerThroughEveryForm() => CheckTarget("CallerThroughEveryForm");
+
+    [TestMethod]
     public void CheckCallersBelowMain() => CheckTarget("CallersBelowMain");
 
     [TestMethod]

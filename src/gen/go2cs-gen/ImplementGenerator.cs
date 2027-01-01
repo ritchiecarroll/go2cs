@@ -2126,6 +2126,23 @@ public class ImplementGenerator : ISourceGenerator
                 // The collision key drops the list too (PointerAdapterGroupKey), as the converter's does.
                 string adapterInterfaceName = GetUnsanitizedIdentifier(GetSimpleName(StripGenericTypeArguments(interfaceName)));
 
+                // A marked method the struct declares is called at its body, past its forwarder and the forwarder's pointer overload
+                // (MarkedMethodBodies). A value receiver keeps the box check above.
+                foreach (KeyValuePair<string, (string Target, MarkedMethodBodies.Receiver Receiver)> body in MarkedMethodBodies.Of(structType, context.Compilation))
+                {
+                    if (!forwardReceivers.TryGetValue(body.Key, out string? boxReceiver) || forwardStaticCalls.ContainsKey(body.Key))
+                        continue;
+
+                    forwardStaticCalls[body.Key] = body.Value.Target;
+
+                    forwardReceivers[body.Key] = body.Value.Receiver switch
+                    {
+                        MarkedMethodBodies.Receiver.Reference => $"ref m_box.{NilDeferringDerefAccessor}",
+                        MarkedMethodBodies.Receiver.Box => "m_box",
+                        _ => boxReceiver
+                    };
+                }
+
                 AdapterImplTemplate adapterTemplate = new()
                 {
                     PackageNamespace = packageNamespace,
@@ -2408,6 +2425,7 @@ public class ImplementGenerator : ISourceGenerator
                     AdapterScope = valueAdapterScope,
                     ImplementsFormattable = implementsFormattable,
                     Methods = methods,
+                    MarkedValueBodies = MarkedMethodBodies.ValueTargets(structType, context.Compilation),
                     UsingStatements = usingStatements
                 }
                 .Generate();
@@ -2487,6 +2505,7 @@ public class ImplementGenerator : ISourceGenerator
 
             InterfaceImplTemplate implTemplate = new()
             {
+                MarkedValueBodies = MarkedMethodBodies.ValueTargets(structType, context.Compilation),
                 PackageNamespace = packageNamespace,
                 PackageName = packageName,
                 // A bare SYMBOL name arrives UNescaped (unlike display strings) — a keyword-named

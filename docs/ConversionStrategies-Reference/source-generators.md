@@ -467,6 +467,20 @@ no Roslyn symbol shows the flag of the other mark. Without this, `log.Lshortfile
 had optimized the program ([issue 232](https://github.com/ritchiecarroll/go2cs/issues/232)). Guards: `TestTheForwarderOfACallerReportingMethodIsMarked`; GenTests'
 `…IsMarked` tests; GolibTests' `MarkedCalleeKeepsItsCallerFromBeingInlined`.
 
+**A marked method is called at its body.** With the marks .NET merges none of these methods, so a call through an interface would be four real calls:
+the adapter, the pointer overload, the forwarder and the body. What go2cs-gen writes in front of a marked method therefore calls the body itself
+(`MarkedMethodBodies`): the `ж<T>` overload, the interface adapter of a pointer or a value, and a struct's own interface member. For gin's response writer,
+whose methods call through an interface and are marked for that:
+
+<!-- illustration: what go2cs-gen writes for gin's `responseWriter`, a package outside this tree -->
+```csharp
+(nint n, global::go.error err) global::go.io_package.Writer.Write(global::go.slice<byte> p) => gin_package.Write⁔(ref m_box.DerefOrNull(), p);
+```
+
+None of the methods left out is a Go frame, and the Go caller still calls a marked method, so no reported caller changes. A body is `internal`: another package's
+method is called through its forwarder. Guards: GenTests `MarkedMethodBodyTests`; the behavioral row `CallerThroughEveryForm`, which asks for the caller through each kind of
+receiver, interface and promotion, once and after the program is optimized.
+
 **Readers of the mark.** `RecvGenerator` makes a pointer-receiver method's `ж<T>` overload no-inline when
 the method is, and `StrGenerator` does the same for an `sstring` twin's `@string` forwarder
 (`RecvGenerator.HasNoInliningMark`); both forwarders carry `DynamicSecurityMethod` beside the mark under the same
@@ -652,7 +666,7 @@ both, a foreign value's adapter registered by a third assembly runs, and a regis
 run.
 <!-- The queueing initializer: src/gen/go2cs-gen/DeferredRegistration.cs:22
      (`public static string Initializer(string registry, string name)`). Its callers:
-     src/gen/go2cs-gen/ImplementGenerator.cs:2694 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
+     src/gen/go2cs-gen/ImplementGenerator.cs:2713 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
      src/gen/go2cs-gen/TypeGenerator.cs:983 (`DeferredRegistration.Initializer("ZeroFactories", "GoZeroFactories")`),
      src/gen/go2cs-gen/EscapeRegistryGenerator.cs:504 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
      src/gen/go2cs-gen/NativeArrayOpenerGenerator.cs:221
