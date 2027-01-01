@@ -52,4 +52,5 @@ func main() {
 	p := &null
 	*p = append(*p, '!')
 	fmt.Println(string(null), string(*p))
+	packageVars()
 }

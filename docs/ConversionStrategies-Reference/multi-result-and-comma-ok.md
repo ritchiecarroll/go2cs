@@ -117,7 +117,10 @@ aliased to the caller's backing array as Go requires. The proof is intentionally
 window, so `cap` read through it would be the length (Go reads the caller's capacity, 7 for
 `make([]int, 2, 7)`), and a pack whose `cap` is read binds `.slice()`. Passing or spreading the slice, assigning
 or returning it, `append`, address-taking, slicing, interface boxing, channel/go use, or a nested function
-literal falls back to the heap `slice<T>`. A function that defers or recovers runs its body inline in
+literal falls back to the heap `slice<T>`. Address-taking is every use that needs a pointer into an element: `&in[0]`, a
+field or an array's element of it (`&in[0].f`, `&in[0].a[1]`), and a pointer method that keeps its receiver, is
+deferred or is a value (`in[0].mu.Lock()`, `defer in[0].inc()`, `f := in[0].inc`), guarded by `VariadicParamAddress`
+(`fields.go`). A function that defers or recovers runs its body inline in
 the `try` of its `GoFrame` (see [Defer / Panic / Recover](defer-panic-recover.md)), so the slice
 rebinding is the first statement inside that `try`. No delegate captures the ref-like `params`
 parameter, and an otherwise-eligible body keeps `.sslice()` plus Go spread aliasing. Uses that genuinely

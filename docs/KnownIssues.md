@@ -5757,6 +5757,7 @@ A pointer to the whole variable builds, and so does the same code with a local v
 **Cause.** C# writes such a name with an @ in front. go2cs put the @ in the middle of the name of the variable's box.
 
 **Workaround.** Give the variable another name, or take the pointer in two steps: `a := &params; p := &a[1]`, `l := &lock; q := &l.n`.
+**Fix.** Convert the program with a go2cs after 1.26.12.3.
 <!-- 2026-12-29 (P5, J585), found by comparison programs with other names. Old: the same with the converter of 1.26.12.2. Both workarounds were
      run with it and print what Go prints. -->
 
@@ -5780,6 +5781,7 @@ A method value such as `f := conf.inc` and a deferred call `defer conf.inc()` of
 **Cause.** In such a function go2cs writes the package's class before the variable, and it put the mark of the variable's box before the class.
 
 **Workaround.** Give the local variable another name.
+**Fix.** Convert the program with a go2cs after 1.26.12.3.
 <!-- 2026-12-29 (P5, J586), found by comparison programs with other names. Old: the same with the converter of 1.26.12.2. -->
 
 ## <a id="the-address-of-a-field-of-a-variadic-argument-does-not-build"></a>With go2cs 1.26.12.3 or earlier, the address of a field of a variadic argument does not build
@@ -5791,6 +5793,7 @@ argument, for a method value such as `f := in[0].inc`, and for a pointer method 
 **Cause.** go2cs keeps the arguments of such a call on the stack where the function only reads them. It took these forms for reads.
 
 **Workaround.** Take the pointer to the argument first: `q := &in[0]`, then `p := &q.n` and `f := q.inc`.
+**Fix.** Convert the program with a go2cs after 1.26.12.3.
 <!-- 2026-12-29 (P5, J587), found by a hand-written comparison program. Old: the same with the converter of 1.26.12.2. The workaround was run
      with it and prints what Go prints. -->
 

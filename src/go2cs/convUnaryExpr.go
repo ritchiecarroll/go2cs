@@ -1111,7 +1111,7 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 							if obj := v.info.ObjectOf(baseIdent); obj != nil && (obj.Pkg() == nil || obj.Parent() != obj.Pkg().Scope()) {
 								boxExpr = v.boxBaseName(baseIdent)
 							} else {
-								boxExpr = v.globalBoxOperand(baseIdent, boxExpr)
+								return v.globalBoxName(baseIdent, boxExpr) + step
 							}
 						}
 
@@ -1541,6 +1541,11 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 						}
 					}
 
+					// A package-level array: the element is reached through the variable's static box.
+					if ident, ok := indexExpr.X.(*ast.Ident); ok && v.identIsPackageVar(ident) {
+						return fmt.Sprintf("%s.at<%s>(%s)", v.globalBoxName(ident, v.convExpr(ident, nil)), csTypeName, v.convArrayIndex(indexExpr.Index))
+					}
+
 					return fmt.Sprintf("%s%s.at<%s>(%s)", AddressPrefix, v.convExpr(indexExpr.X, nil), csTypeName, v.convArrayIndex(indexExpr.Index))
 				}
 			}
@@ -1608,7 +1613,7 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 		// Strip a leading '@' keyword-escape: the box name is `Ꮡ`+raw (e.g. `Ꮡbase`), since
 		// `Ꮡ@base` is not a valid identifier (a '@' is only valid as a leading prefix).
 		if v.isAddressedGlobal(ident) {
-			return AddressPrefix + strings.TrimPrefix(v.globalBoxOperand(ident, v.convExpr(unaryExpr.X, nil)), "@")
+			return v.globalBoxName(ident, v.convExpr(unaryExpr.X, nil))
 		}
 
 		if hasHeapBox {
