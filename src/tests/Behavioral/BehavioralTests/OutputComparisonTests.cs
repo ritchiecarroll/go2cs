@@ -467,6 +467,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckCalleeValueOrder() => CheckTarget("CalleeValueOrder");
 
     [TestMethod]
+    public void CheckCallerAcrossAnInterface() => CheckTarget("CallerAcrossAnInterface");
+
+    [TestMethod]
     public void CheckCallerLineCallSite() => CheckTarget("CallerLineCallSite");
 
     [TestMethod]
