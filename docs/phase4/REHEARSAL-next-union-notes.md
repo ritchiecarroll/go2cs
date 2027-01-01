@@ -462,3 +462,8 @@ J620: cause = new StackTrace of the whole stack in captureCallers; StackFrameHel
 ## 2027-01-01 04:10Z
 J619 cure done: claude/c1-marked-method-bodies c97699c808, reported (COORD mail 20270101T032301Z), hosted runs asked. Still to do: together with C2's J632 (claude/c2-variadic-method-value-frame, not on the server yet). Five caller rows differ with TieredCompilation=0, the same without the cure.
 J620: claude/c1-callers-read-the-top e8eff43046 (src/core/runtime/livestack_impl.cs, switch GO2CS_WHOLE_STACK=1, GolibTests LiveStackTests, row CallersFromDeepDown). Running: cb.sh (speed JIT and AOT, log cb.log), then j620.sh (log j620.log). Later: skip+1 in a helper names a wrong caller (converter), offered to COORD.
+
+## 2027-01-01 05:00Z
+J635 (COORD 04:0xZ): claude/c1-skip-in-a-sum e9ed7cb509: callerInliningAnalysis.go (caller path closure, literals, handOnParamSkips), row CallerSkipInASum, KnownIssues entry widened. Running: j620.sh (log j620.log), then j635.sh (log j635.log: go test, all rows, std conversion). Owed after: gin speed y27 vs sk, client-go mark count, hosted runs for J620 and J635.
+Hosted J619 runs read: log/internal was no roster row; new sweeps 53088201317 53088204054 53088206943.
+Not in J635: hasInlineBarrier (dynamic-call forwarders with a loop or switch stay unmarked, and .NET with PGO inlines those too): tell COORD.
