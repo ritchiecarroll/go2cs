@@ -813,7 +813,9 @@ defer([GoFunc("reassignedAfterDefer.deferwrap1")] (ᴛ1) => throw panic(ᴛ1), e
 The thunk carries Go's own name for it. Go elides the `deferwrap` wrapper of an ordinary deferred call, but here the
 wrapper is the function that panics, so a stack lists it as `<function>.deferwrapN`. `N` counts the `go` and `defer`
 statements of the enclosing function that Go wraps, in source order: every call except a function value or a function
-with no parameters and no results (a method call and a built-in are wrapped).
+with no parameters and no results (a method call, a built-in and an instance of a generic function are wrapped). A
+statement that Go drops before it counts is not counted: a branch a constant condition rules out, and what follows a
+`return` or a `panic` (`inspectLive`, funcLitGoNames.go; guarded by `DeferredPanicStack`).
 
 Capturing the expression in the thunk body instead — dropping the parameter — also compiles, and is
 **wrong** for exactly the shape above: it would report whatever the variable held when the frame

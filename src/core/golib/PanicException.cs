@@ -534,11 +534,12 @@ public class PanicException(object? state, Exception? innerException = null) :
         }
     }
 
-    // A generic function's frame may name its definition where a delegate names the instance, so the two are compared by token.
+    // A generic function's frame may name its definition where a delegate names the instance, so the two are compared as one
+    // definition. Not by MetadataToken: under Native AOT its getter throws, out of GoFrame.Run.
     [UnconditionalSuppressMessage("Trimming", "IL2026",
         Justification = "Compares frame methods by identity. Without their metadata (Native AOT) the site stays where it was, and a trace omits the frames.")]
     private static bool IsFrameOf(StackFrame frame, System.Reflection.MethodBase function) =>
-        frame.GetMethod() is { } method && method.MetadataToken == function.MetadataToken && method.Module == function.Module;
+        frame.GetMethod() is { } method && method.HasSameMetadataDefinitionAs(function);
 
     /// <summary>
     /// Gets the runtime frames Go's unwinder shows between <c>runtime.gopanic</c> and the panic site:

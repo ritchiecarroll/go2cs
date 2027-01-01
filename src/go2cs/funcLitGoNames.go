@@ -10,6 +10,8 @@ package main
 
 import (
 	"go/ast"
+	"go/constant"
+	"go/token"
 	"go/types"
 	"strconv"
 	"strings"
@@ -126,7 +128,8 @@ func collectFuncLitGoNames(info *types.Info, syntax []*ast.File) {
 
 // namePanicThunks names the wrapper of each `defer panic(v)` standing directly in body, the body of the function Go
 // calls outer. Go numbers a function's wrapped go and defer statements together, in source order; a nested literal has
-// a count of its own, and the body of a range-over-func loop counts with the function around it.
+// a count of its own, and the body of a range-over-func loop counts with the function around it. A statement in code Go
+// drops is not counted (inspectLive).
 func namePanicThunks(info *types.Info, body *ast.BlockStmt, outer string, thunks map[*ast.DeferStmt]string) {
 	if info == nil {
 		return
@@ -134,7 +137,7 @@ func namePanicThunks(info *types.Info, body *ast.BlockStmt, outer string, thunks
 
 	wrapped := 0
 
-	ast.Inspect(body, func(node ast.Node) bool {
+	inspectLive(info, body, func(node ast.Node) bool {
 		switch stmt := node.(type) {
 		case *ast.FuncLit:
 			return isRangeFuncLit(stmt)
@@ -156,6 +159,212 @@ func namePanicThunks(info *types.Info, body *ast.BlockStmt, outer string, thunks
 	})
 }
 
+// inspectLive is ast.Inspect over the code Go compiles: its front end drops the branch a constant condition rules out and
+// the statements after a terminating one before it numbers a function's wrapped calls (cmd/compile/internal/noder,
+// writer.go: stmts, ifStmt, forStmt, switchStmt).
+func inspectLive(info *types.Info, root ast.Node, visit func(ast.Node) bool) {
+	walk := func(nodes ...ast.Node) {
+		for _, node := range nodes {
+			if node != nil {
+				inspectLive(info, node, visit)
+			}
+		}
+	}
+
+	statements := func(list []ast.Stmt) {
+		lastLabel := -1
+
+		for i, stmt := range list {
+			if _, labeled := stmt.(*ast.LabeledStmt); labeled {
+				lastLabel = i
+			}
+		}
+
+		dead := false
+
+		for i, stmt := range list {
+			if dead && i > lastLabel {
+				continue
+			}
+
+			walk(stmt)
+			dead = goDropsWhatFollows(info, stmt)
+		}
+	}
+
+	ast.Inspect(root, func(node ast.Node) bool {
+		if node == nil || !visit(node) {
+			return false
+		}
+
+		switch stmt := node.(type) {
+		case *ast.BlockStmt:
+			statements(stmt.List)
+			return false
+		case *ast.CaseClause:
+			for _, expr := range stmt.List {
+				walk(expr)
+			}
+
+			statements(stmt.Body)
+			return false
+		case *ast.CommClause:
+			walk(stmt.Comm)
+			statements(stmt.Body)
+			return false
+		case *ast.IfStmt:
+			cond := staticBool(info, stmt.Cond)
+			walk(stmt.Init, stmt.Cond)
+
+			if cond >= 0 {
+				walk(stmt.Body)
+			}
+
+			if cond <= 0 {
+				walk(stmt.Else)
+			}
+
+			return false
+		case *ast.ForStmt:
+			if stmt.Cond != nil && staticBool(info, stmt.Cond) < 0 {
+				walk(stmt.Init, stmt.Cond)
+				return false
+			}
+		case *ast.SwitchStmt:
+			if target, constant := constantSwitchTarget(info, stmt); constant {
+				walk(stmt.Init, stmt.Tag)
+
+				if target != nil {
+					statements(target.Body)
+				}
+
+				return false
+			}
+		}
+
+		return true
+	})
+}
+
+// staticBool is the compiler's own reading of a condition: 1 always true, -1 always false, 0 unknown.
+func staticBool(info *types.Info, cond ast.Expr) int {
+	if value := info.Types[cond].Value; value != nil && value.Kind() == constant.Bool {
+		if constant.BoolVal(value) {
+			return 1
+		}
+
+		return -1
+	}
+
+	switch expr := cond.(type) {
+	case *ast.UnaryExpr:
+		if expr.Op == token.NOT {
+			return -staticBool(info, expr.X)
+		}
+	case *ast.BinaryExpr:
+		if expr.Op != token.LAND && expr.Op != token.LOR {
+			return 0
+		}
+
+		// The value that decides the operator alone: false for &&, true for ||.
+		decides := -1
+
+		if expr.Op == token.LOR {
+			decides = 1
+		}
+
+		x := staticBool(info, expr.X)
+
+		if x == decides {
+			return x
+		}
+
+		if y := staticBool(info, expr.Y); x == -decides || y == decides {
+			return y
+		}
+	}
+
+	return 0
+}
+
+// goDropsWhatFollows answers the compiler's terminates (writer.go): the statements after this one are dropped, up to the
+// last label of the list.
+func goDropsWhatFollows(info *types.Info, stmt ast.Stmt) bool {
+	switch stmt := stmt.(type) {
+	case *ast.BranchStmt:
+		return stmt.Tok == token.GOTO
+	case *ast.ReturnStmt:
+		return true
+	case *ast.ExprStmt:
+		if call, ok := ast.Unparen(stmt.X).(*ast.CallExpr); ok {
+			ident, ok := ast.Unparen(call.Fun).(*ast.Ident)
+			return ok && info.Uses[ident] == types.Universe.Lookup("panic")
+		}
+	case *ast.IfStmt:
+		cond := staticBool(info, stmt.Cond)
+		return (cond < 0 || goDropsWhatFollows(info, stmt.Body)) &&
+			(cond > 0 || stmt.Else != nil && goDropsWhatFollows(info, stmt.Else))
+	case *ast.BlockStmt:
+		for i := len(stmt.List) - 1; i >= 0; i-- {
+			if _, empty := stmt.List[i].(*ast.EmptyStmt); !empty {
+				return goDropsWhatFollows(info, stmt.List[i])
+			}
+		}
+	}
+
+	return false
+}
+
+// constantSwitchTarget answers the one clause the compiler keeps of a switch whose tag is constant (none is nil), and
+// false where it keeps them all: the tag or a case before the match is not constant, or the match falls through.
+func constantSwitchTarget(info *types.Info, stmt *ast.SwitchStmt) (*ast.CaseClause, bool) {
+	tag := constant.MakeBool(true)
+
+	if stmt.Tag != nil {
+		if tag = info.Types[stmt.Tag].Value; tag == nil {
+			return nil, false
+		}
+	}
+
+	var target *ast.CaseClause
+
+clauses:
+	for _, node := range stmt.Body.List {
+		clause := node.(*ast.CaseClause)
+
+		if clause.List == nil {
+			target = clause
+		}
+
+		for _, expr := range clause.List {
+			value := info.Types[expr].Value
+
+			if value == nil {
+				return nil, false
+			}
+
+			if constant.Compare(tag, token.EQL, value) {
+				target = clause
+				break clauses
+			}
+		}
+	}
+
+	if target != nil && len(target.Body) > 0 {
+		last := target.Body[len(target.Body)-1]
+
+		for labeled, ok := last.(*ast.LabeledStmt); ok; labeled, ok = last.(*ast.LabeledStmt) {
+			last = labeled.Stmt
+		}
+
+		if branch, ok := last.(*ast.BranchStmt); ok && branch.Tok == token.FALLTHROUGH {
+			return nil, false
+		}
+	}
+
+	return target, true
+}
+
 // goWrapsCall answers whether Go compiles a go or defer statement's call into a wrapper closure: every call but that of
 // a function value or a function with neither parameters nor results (typecheck.normalizeGoDeferCall). A method call and
 // a builtin are wrapped.
@@ -170,6 +379,26 @@ func goWrapsCall(info *types.Info, call *ast.CallExpr) bool {
 
 	if selector, ok := fun.(*ast.SelectorExpr); ok {
 		if selection := info.Selections[selector]; selection != nil && selection.Kind() == types.MethodVal {
+			return true
+		}
+	}
+
+	// An instance of a generic function is not a plain function name to the compiler, so it is wrapped.
+	var generic ast.Expr
+
+	switch instance := fun.(type) {
+	case *ast.IndexExpr:
+		generic = ast.Unparen(instance.X)
+	case *ast.IndexListExpr:
+		generic = ast.Unparen(instance.X)
+	}
+
+	if selector, ok := generic.(*ast.SelectorExpr); ok {
+		generic = selector.Sel
+	}
+
+	if ident, ok := generic.(*ast.Ident); ok {
+		if _, instantiated := info.Instances[ident]; instantiated {
 			return true
 		}
 	}
