@@ -16,7 +16,7 @@
                  On the reference platform (windows) there is nothing to swap FROM, so the control is
                  the no-op proof instead: the runtimes/<rid> twin is byte-identical to lib/.
                  Windows on Arm64 runs the Windows build and has no twin of its own, so there the proof reads
-                 runtimes/win-x64, and the RID-less build must also warn GO2CS3004 naming win-arm64.
+                 runtimes/win-x64, and the RID-less build must not warn GO2CS3004.
       UNSHIPPED  a build for a RID no go.* package ships (-UnshippedRid, linux-riscv64 by default) must FAIL
                  with GO2CS3003 naming that RID, instead of compiling the reference (Windows) flavour.
                  It must fail the same way with the compile swap off (-p:GoRidCompileAssets=false).
@@ -25,8 +25,9 @@
                  (Directory.Build.props) instead, it must change nothing.
       ALPINE     -r linux-musl-x64 must build against the linux surface: the RID resolves to linux-x64
                  through the RID graph, as the host resolves it at run time.
-      WIN-ARM64  -r win-arm64 must build with warning GO2CS3004: the Windows flavour is that platform's
-                 operating system.
+      WIN-ARM64  -r win-arm64 must build without warning GO2CS3004: the Windows flavour is its build.
+      WIN-X86    -r win-x86 must build with warning GO2CS3004: the Windows flavour is that platform's
+                 operating system, and no reading of Go's tests stands behind it.
       OTHER-PLATFORM
                  a portable program compiled for another shipped platform must run and warn on standard error
                  that files can be emptied; with -p:GoAllowReferenceFlavor=true, and built for its host,
@@ -118,7 +119,7 @@ if ($TargetsFile) {
     else { $common += "-p:GoLibTargets=$tf" }
 }
 
-function Invoke-Arm([string] $Name, [string[]] $Extra, [bool] $ExpectBuild, [string] $ExpectError, [string] $ExpectText = '', [switch] $BuildOnly, [string] $ExpectWarning = '') {
+function Invoke-Arm([string] $Name, [string[]] $Extra, [bool] $ExpectBuild, [string] $ExpectError, [string] $ExpectText = '', [switch] $BuildOnly, [string] $ExpectWarning = '', [string] $RefuseWarning = '') {
     Remove-Item -Recurse -Force (Join-Path $work 'bin'), (Join-Path $work 'obj') -ErrorAction SilentlyContinue
     $log = & dotnet build (Join-Path $work 'RidCompileAsset.csproj') -c Debug @common @Extra 2>&1 | ForEach-Object { "$_" }
     $built = $LASTEXITCODE -eq 0
@@ -128,6 +129,7 @@ function Invoke-Arm([string] $Name, [string[]] $Extra, [bool] $ExpectBuild, [str
     if ($ExpectBuild) {
         if (-not $built) { $log | Select-String ' error ' | Select-Object -First 5 | ForEach-Object { Write-Host "    $_" }; return "FAIL ($Name): expected a green build" }
         if ($ExpectWarning -and -not ($log -match "warning $ExpectWarning.*$([regex]::Escape($ExpectText))")) { return "FAIL ($Name): built, but without warning $ExpectWarning naming '$ExpectText'" }
+        if ($RefuseWarning -and ($log -match "warning $RefuseWarning")) { return "FAIL ($Name): built, with warning $RefuseWarning" }
         if ($BuildOnly) { return "PASS ($Name): built$(if ($ExpectWarning) { " with $ExpectWarning" }) (compile-only arm, not run)" }
         $run = & dotnet run --project (Join-Path $work 'RidCompileAsset.csproj') -c Debug --no-build @Extra 2>&1 | ForEach-Object { "$_" }
         $runCode = $LASTEXITCODE
@@ -167,7 +169,7 @@ $verdicts += Invoke-PublishArm
 $servedRid = if ($isReferencePlatform -and -not (Test-Path (Join-Path $env:NUGET_PACKAGES "go.syscall/$Version/runtimes/$rid"))) { 'win-x64' } else { $rid }
 
 if ($servedRid -ne $rid) {
-    $verdicts += Invoke-Arm "RUNS THE WINDOWS BUILD rid-less on $rid" @() $true '' $rid -ExpectWarning 'GO2CS3004'
+    $verdicts += Invoke-Arm "RUNS THE WINDOWS BUILD rid-less on $rid" @() $true '' $rid -RefuseWarning 'GO2CS3004'
 }
 
 if ($isReferencePlatform) {
@@ -246,12 +248,14 @@ else {
     $verdicts += Invoke-OtherPlatformArm 'OTHER-PLATFORM built for its host' @() $false
 }
 
-# WIN-ARM64: an unshipped RID of the reference flavour's own operating system builds, with warning GO2CS3004.
+# WIN-ARM64 and WIN-X86: an unshipped RID of the reference flavour's own operating system builds. win-arm64, whose readings
+# are the Windows flavour's own (docs/ValidatedTestPackages.md), builds without warning GO2CS3004, win-x86 with it.
 if (& $ships 'win-arm64') {
     $verdicts += "FAIL (WIN-ARM64): go.syscall $Version ships runtimes/win-arm64, so this arm proves nothing"
 }
 else {
-    $verdicts += Invoke-Arm 'WIN-ARM64 -r win-arm64' (@('-r', 'win-arm64') + $noHost) $true '' 'win-arm64' -BuildOnly -ExpectWarning 'GO2CS3004'
+    $verdicts += Invoke-Arm 'WIN-ARM64 -r win-arm64' (@('-r', 'win-arm64') + $noHost) $true '' 'win-arm64' -BuildOnly -RefuseWarning 'GO2CS3004'
+    $verdicts += Invoke-Arm 'WIN-X86 -r win-x86' (@('-r', 'win-x86') + $noHost) $true '' 'win-x86' -BuildOnly -ExpectWarning 'GO2CS3004'
 }
 
 # SPLIT-HOOK: a nugetgo.* package takes the same swap. The failure it guards is at RUN time (the build is clean), so the
