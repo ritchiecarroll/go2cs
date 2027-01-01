@@ -116,11 +116,14 @@ public static partial class lib_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
+    public interface KeyedΔshape<T, K, V> { static abstract K Key(T self); static abstract nint Put(T self, K p0, V p1); }
     public interface LenerΔshape<T> { static abstract nint Len(T self); }
     public interface MarkedΔshape<T> { static abstract nint Open(T self); static abstract void mark(T self, @string note); }
     public interface OrderedΔshape<TΔself, T> { static abstract bool Before(TΔself self, T p0); static abstract void mark(TΔself self, @string note); }
     public interface SealedΔshape<TΔself, T> { static abstract T Open(TΔself self); static abstract T seal(TΔself self, T p0); }
     public interface fmtꓸStringerΔshape<T> { static abstract @string String(T self); }
+    public readonly partial struct KeyedΔshapeDyn<T, K, V> : KeyedΔshape<T, K, V> { static global::System.Func<T, K> ᴛKey; public static K Key(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛKey, typeof(T), "Key")(self); static global::System.Func<T, K, V, nint> ᴛPut; public static nint Put(T self, K p0, V p1) => global::go.golib.GoShapeWitness.Bind(ref ᴛPut, typeof(T), "Put")(self, p0, p1); }
+    public readonly partial struct KeyedΔshapeOf<T, K, V> : KeyedΔshape<T, K, V> where T : Keyed<K, V> where V : /* Number */ IAdditionOperators<V, V, V>, ISubtractionOperators<V, V, V>, IMultiplyOperators<V, V, V>, IDivisionOperators<V, V, V>, IIncrementOperators<V>, IDecrementOperators<V>, IUnaryNegationOperators<V, V>, IEqualityOperators<V, V, bool>, IComparisonOperators<V, V, bool>, new() { public static K Key(T self) => self.Key(); public static nint Put(T self, K p0, V p1) => self.Put(p0, p1); }
     public readonly partial struct LenerΔshapeDyn<T> : LenerΔshape<T> { static global::System.Func<T, nint> ᴛLen; public static nint Len(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛLen, typeof(T), "Len")(self); }
     public readonly partial struct LenerΔshapeOf<T> : LenerΔshape<T> where T : Lener { public static nint Len(T self) => self.Len(); }
     public readonly partial struct MarkedΔshapeDyn<T> : MarkedΔshape<T> { public static nint Open(T self) => global::go.golib.GoShapeWitness.As<T, Marked>(self).Open(); public static void mark(T self, @string note) => global::go.golib.GoShapeWitness.As<T, Marked>(self).mark(note); }

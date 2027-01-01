@@ -60,13 +60,13 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement(typeof(cell<>), typeof(setter<go.golib.GoTypeParameter0>), Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement(typeof(go.GenericConstraintProxy.lib_package.Num<>), typeof(fmt_package.Stringer))]
 [assembly: GoImplement(typeof(go.GenericConstraintProxy.lib_package.Running<>), typeof(go.GenericConstraintProxy.lib_package.Acc<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
-[assembly: GoImplement(typeof(go.GenericConstraintProxy.lib_package.Table<,>), typeof(go.GenericConstraintProxy.lib_package.Keyed<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1), typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
+[assembly: GoImplement(typeof(go.GenericConstraintProxy.lib_package.Table<,>), typeof(stocker<,>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter1), typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement(typeof(go.GenericConstraintProxy.lib_package.Walker<>), typeof(go.GenericConstraintProxy.lib_package.Each<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement(typeof(sum<>), typeof(adder<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement(typeof(sum<>), typeof(go.GenericConstraintProxy.lib_package.Acc<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement(typeof(sum<>), typeof(go.GenericConstraintProxy.lib_package.Acc<>), Pointer = true)]
 [assembly: GoImplement(typeof(sum<>), typeof(taker<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
-[assembly: GoImplement(typeof(tagged<>), typeof(go.GenericConstraintProxy.lib_package.Keyed<,>), InterfaceTypeArguments = new[] { typeof(go.GenericConstraintProxy.lib_package.Num<>), typeof(go.golib.GoTypeParameter0), typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
+[assembly: GoImplement(typeof(tagged<>), typeof(stocker<,>), InterfaceTypeArguments = new[] { typeof(go.GenericConstraintProxy.lib_package.Num<>), typeof(go.golib.GoTypeParameter0), typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement<boxed<@string>, go.GenericConstraintProxy.lib_package.Marked>(Pointer = true)]
 [assembly: GoImplement<boxed<nint>, go.GenericConstraintProxy.lib_package.Marked>]
 [assembly: GoImplement<crate, into<nint>>(Closed = true, ConstraintProxy = true)]
@@ -134,7 +134,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("holder.go", "holder.cs", "ABYugoKChNSCgpaCgoKUgpSCgoKkgJKCgg==", "48-48:1", "", "", "", "51:43,52:9")]
 [assembly: GoPositionMap("main.go", "main.cs", "ABAegIDokNjYkNSQ1JCUgoKCgoKCgoKC")]
 [assembly: GoPositionMap("nested.go", "nested.cs", "AAwUlJC4goKmAAwSgpSCpqbApJAACQyUwoKm6oKUkPiQlIKCgg==")]
-[assembly: GoPositionMap("numeric.go", "numeric.cs", "AA4YwICikJKggKKggMjo0ID40IAACAqggICikJSigsaCgoKCkoKSkoKCgoKCgg==")]
+[assembly: GoPositionMap("numeric.go", "numeric.cs", "AA4YwICikJKggKKggMjo0ID40IAACAqggICikAAHEuKCpqKCxoKCgoKSgpKSgpKCkoKCgoKCgg==")]
 [assembly: GoPositionMap("self.go", "self.cs", "AA8aoKTSgpQACAqQlIKCgoKmgoKCgoKCgoKCkg==")]
 // </GoSourcePositionMaps>
 
@@ -165,6 +165,7 @@ public static partial class main_package
     internal partial interface mover<T> {}
     internal partial interface moverBy<T> {}
     internal partial interface setter<T> {}
+    internal partial interface stocker<K, V> {}
     internal partial interface taker<T> {}
     internal partial struct box<T> {}
     [GoValueClone("item")] internal partial struct boxed<E> {}

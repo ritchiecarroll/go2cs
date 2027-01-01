@@ -3118,7 +3118,7 @@ the interface's definition and writes the arguments beside it, each generic type
 
 <!-- source: src/tests/Behavioral/GenericConstraintProxy/package_info.cs:69 -->
 ```csharp
-[assembly: GoImplement(typeof(tagged<>), typeof(go.GenericConstraintProxy.lib_package.Keyed<,>), InterfaceTypeArguments = new[] { typeof(go.GenericConstraintProxy.lib_package.Num<>), typeof(go.golib.GoTypeParameter0), typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
+[assembly: GoImplement(typeof(tagged<>), typeof(stocker<,>), InterfaceTypeArguments = new[] { typeof(go.GenericConstraintProxy.lib_package.Num<>), typeof(go.golib.GoTypeParameter0), typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
 ```
 
 (Guard: `GenericConstraintProxy`, `numeric.go`.)

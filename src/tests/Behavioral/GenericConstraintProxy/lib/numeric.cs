@@ -87,16 +87,16 @@ internal static V Total⁔<V, K>(/*this*/ ref Table<V, K> t)
     where V : /* Number */ IAdditionOperators<V, V, V>, ISubtractionOperators<V, V, V>, IMultiplyOperators<V, V, V>, IDivisionOperators<V, V, V>, IIncrementOperators<V>, IDecrementOperators<V>, IUnaryNegationOperators<V, V>, IEqualityOperators<V, V, bool>, IComparisonOperators<V, V, bool>, new()
 { return t.sum; }
 
-public static partial (nint, K) Fill<K, V, M, KΔStringer>(M m, K k, V v)
+public static partial (nint, K) Fill<K, V, M, KΔStringer, MΔKeyed>(M m, K k, V v)
     where V : /* Number */ IAdditionOperators<V, V, V>, ISubtractionOperators<V, V, V>, IMultiplyOperators<V, V, V>, IDivisionOperators<V, V, V>, IIncrementOperators<V>, IDecrementOperators<V>, IUnaryNegationOperators<V, V>, IEqualityOperators<V, V, bool>, IComparisonOperators<V, V, bool>, new()
-    where M : Keyed<K, V>
     where KΔStringer : struct, fmtꓸStringerΔshape<K>
+    where MΔKeyed : struct, KeyedΔshape<M, K, V>
 {
     m = m.ΔCopy();
     k = k.ΔCopy();
 
-    m.Put(k, v);
-    return (m.Put(k, v), m.Key());
+    MΔKeyed.Put(m, k, v);
+    return (MΔKeyed.Put(m, k, v), MΔKeyed.Key(m));
 }
 
 partial interface Each<E> 
