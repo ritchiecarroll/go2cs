@@ -455,3 +455,6 @@ J625 ready: claude/c1-copyright-2027 02764ed900, reported. Issues: all done, 58 
 
 ## 2027-01-01 00:20Z
 J619: cause = the marks of 179ea8a690 on forwarders; prototype claude/c1-j619-prototype (adapter and pointer overload call the body) gives the time back. Reported, waits for COORD. Scripts gm.sh gmx.sh gmy.sh gmsum.py; go.gen overlay in nupk. Next J620.
+
+## 2027-01-01 00:30Z
+J620: cause = new StackTrace of the whole stack in captureCallers; StackFrameHelper.iFrameCount bounds it (probe sfh/p.cs). Reported; J619 cure and J620 wait for COORD.
