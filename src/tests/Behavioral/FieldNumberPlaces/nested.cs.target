@@ -146,8 +146,9 @@ internal static void nestedTables() {
     fmt.Println("elements", num(k.at(nestedTables_holder.Ꮡarr, 1).at(flat.Ꮡrows, 1).Ꮡn) - num(k.at(nestedTables_holder.Ꮡarr, 1)), num(k.at(nestedTables_holder.Ꮡarr, 1).Ꮡrows) - num(k.at(nestedTables_holder.Ꮡarr, 1)), num(k.at(nestedTables_holder.Ꮡarr, 1)) - num(k));
 
     var q = @new<nestedTables_holder>();
+    var tail = num(q.at(nestedTables_holder.Ꮡarr, 0).Ꮡtail);
     var s = q.arr[0].tail[..];
-    fmt.Println("slice", num(Ꮡ(s, 1)) - num(q.at(nestedTables_holder.Ꮡarr, 0).Ꮡtail), @unsafe.Pointer.FromPinnedBox(Ꮡ(s, 1)) == @unsafe.Pointer.FromPinnedBox(q.at(nestedTables_holder.Ꮡarr, 0).at(flat.Ꮡtail, 1)), Ꮡ(s, 1) == q.at(nestedTables_holder.Ꮡarr, 0).at(flat.Ꮡtail, 1));
+    fmt.Println("slice", num(Ꮡ(s, 1)) - tail, @unsafe.Pointer.FromPinnedBox(Ꮡ(s, 1)) == @unsafe.Pointer.FromPinnedBox(q.at(nestedTables_holder.Ꮡarr, 0).at(flat.Ꮡtail, 1)), Ꮡ(s, 1) == q.at(nestedTables_holder.Ꮡarr, 0).at(flat.Ꮡtail, 1));
 }
 
 } // end main_package

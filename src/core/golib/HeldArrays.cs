@@ -55,6 +55,14 @@ internal static class HeldArrays
     internal static nuint PlaceOfStart(object storage, object? array) =>
         storage is IAllocationIdentity ? PointerHelpers.AllocationBase(ManagedPointerTokens.AllocationIdOf(storage)) : ManagedPointerTokens.PlaceOfStorage(storage, array);
 
+    // The program asked for the number of `array`, a pointer to an array that is in a variable: what is in the array counts on from
+    // it, also where an element of a slice of it asks next, which knows the storage alone.
+    internal static void Settle(object array)
+    {
+        if (array is IArrayPointer pointer && pointer.ArrayStorage is { } storage && pointer.PlaceInVariable(storage) != 0)
+            ManagedPointerTokens.PlaceOfStorage(storage, array);
+    }
+
     // The variable or the element that a pointer's number counts from.
     internal static object RootOf(object pointer)
     {

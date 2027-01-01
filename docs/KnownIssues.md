@@ -784,8 +784,8 @@ the other fields are as in Go, and so are those within the array, but for the ro
 After 1.26.12.3 an array of structs that hold arrays themselves is as in Go, and so are its elements and their fields that are no arrays:
 with `type Row struct { a [3]int32; n int32 }` and a field `rows [2]Row`, the distances to `&t.rows[1]` and to `&t.rows[1].n` are Go's, and
 the one to `&t.rows[1].a` is not. In 1.26.12.3 and earlier the distance to `&t.rows` is Go's and the ones to its elements are not. One order still gives another number: when the first
-number taken in the array is that of an element of a slice of it, `&s[0]` for `s := t.rows[:]`, before the program takes the address of
-the field or, through the field, of an element, the elements' numbers count from their own storage for as long as the array lives.
+number taken in the array is that of an element of a slice of it, `&s[0]` for `s := t.rows[:]`, before the program takes the number of
+the field's address or, through the field, of an element's, the elements' numbers count from their own storage for as long as the array lives.
 
 It is so for a struct that holds a string, a pointer or another reference, and for one whose arrays the conversion leaves apart with
 warning `GO2CS2009`. In a struct of numbers whose own package converts it whole, as `unsafe.Pointer(t)` does, the arrays lie in the

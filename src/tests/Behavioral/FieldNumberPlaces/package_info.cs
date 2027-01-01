@@ -82,8 +82,8 @@ using static go.main_package;
 [assembly: GoPositionMap("defined.go", "defined.cs", "AB48soKCpoKCgpSCgoKCgoKCgoKCgoKC", "31-35:1", "", "", "", "35:49,36:9")]
 [assembly: GoPositionMap("flat.go", "flat.cs", "AA8iooKCpqaigpQACgqCgpSCgpSIgpSCgpSCgpSCgpaCgg==")]
 [assembly: GoPositionMap("main.go", "main.cs", "ABs8lKKClIKCyoKClIKCgoKUgoKCgoKClIKUgqqUloKygoKCgoKUgoKCgpSCgoIACQaCgoKCgoKCgoKCgoKC", "", "", "62=Sprintf/1/2/1,Sprintf/2/2/1")]
-[assembly: GoPositionMap("nested.go", "nested.cs", "ACxaAA0egqKCgoKCgoKCgpSCgoKktLS0tLSCgoLKAAoKgoKAgJKClpKAooCigKSYioKCloKC", "101-101:1;102-102:2;103-103:3;104-104:4;108-108:5;109-109:6;110-110:7")]
-[assembly: GoPositionMap("rows.go", "rows.cs", "ABk6ooKSgoKUgpSCgoKCgoKmooKCggAIDoKCgoKCgpSCgoKCgg==")]
+[assembly: GoPositionMap("nested.go", "nested.cs", "ACxaAA0egqKCgoKCgoKCgpSCgoKktLS0tLSCgoLKAAoKgoKAgJKClpKAooCigKSYioKCloKCgg==", "101-101:1;102-102:2;103-103:3;104-104:4;108-108:5;109-109:6;110-110:7")]
+[assembly: GoPositionMap("rows.go", "rows.cs", "ABk8ooKSgoKUgpSCgoKCgoKmooKCggAIDoKCgoKCgpSCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;

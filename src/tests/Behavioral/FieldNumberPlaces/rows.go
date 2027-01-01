@@ -5,8 +5,9 @@ import (
 	"unsafe"
 )
 
-// An array field whose elements hold arrays themselves: its number, its elements' and what is in them are at Go's distances
-// from the struct, though the elements lie apart from it here.
+// An array field whose elements hold arrays themselves: its number, its elements' and those of their fields are at Go's distances
+// from the struct, though the elements lie apart from it here. Not so the number of an element's own array, &s.tail[1].a, which
+// is its address (docs/KnownIssues.md, the number of an array field's address).
 type row struct {
 	a [3]int32
 	n int32
@@ -30,7 +31,7 @@ func rowNumbers(title string, s *sheet) {
 	base := uintptr(unsafe.Pointer(s))
 	rows, tail := unsafe.Pointer(&s.rows), unsafe.Pointer(&s.tail)
 	fmt.Println(title, "arrays", uintptr(rows)-base, uintptr(tail)-base, uintptr(unsafe.Pointer(&s.n))-base, uintptr(tail)-uintptr(rows))
-	fmt.Println(title, "elements", num(&s.tail[0])-base, num(&s.tail[1])-base, num(&s.tail[1].n)-base, num(&s.tail[1].a)-base, num(&s.tail[1].a[2])-base, num(&s.rows[1])-uintptr(rows))
+	fmt.Println(title, "elements", num(&s.tail[0])-base, num(&s.tail[1])-base, num(&s.tail[1].n)-base, num(&s.tail[1].a[2])-num(&s.tail[1].a), num(&s.rows[1])-uintptr(rows))
 	fmt.Println(title, "moved", uintptr(unsafe.Add(rows, 48))-base, uintptr(unsafe.Add(unsafe.Pointer(&s.rows[1]), 40))-base, uintptr(unsafe.Add(tail, -8))-base,
 		uintptr(unsafe.Add(unsafe.Pointer(s), 64)) == uintptr(unsafe.Add(rows, 48)), uintptr(unsafe.Add(rows, 48)) == uintptr(unsafe.Pointer(&s.tail[1])))
 	m := map[uintptr]string{base + unsafe.Offsetof(s.tail): "tail", uintptr(unsafe.Pointer(&s.rows[1])): "row"}

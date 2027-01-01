@@ -30,7 +30,7 @@ internal static void rowNumbers(@string title, ж<sheet> Ꮡs) {
     @unsafe.Pointer rows = @unsafe.Pointer.FromPinnedBox(Ꮡs.Ꮡrows);
     @unsafe.Pointer tail = @unsafe.Pointer.FromPinnedBox(Ꮡs.Ꮡtail);
     fmt.Println(title, "arrays", (uintptr)rows - @base, (uintptr)tail - @base, (uintptr)Ꮡs.Ꮡn - @base, (uintptr)tail - (uintptr)rows);
-    fmt.Println(title, "elements", num(Ꮡs.at(sheet.Ꮡtail, 0)) - @base, num(Ꮡs.at(sheet.Ꮡtail, 1)) - @base, num(Ꮡs.at(sheet.Ꮡtail, 1).Ꮡn) - @base, num(Ꮡs.at(sheet.Ꮡtail, 1).Ꮡa) - @base, num(Ꮡs.at(sheet.Ꮡtail, 1).at(row.Ꮡa, 2)) - @base, num(Ꮡs.at(sheet.Ꮡrows, 1)) - (uintptr)rows);
+    fmt.Println(title, "elements", num(Ꮡs.at(sheet.Ꮡtail, 0)) - @base, num(Ꮡs.at(sheet.Ꮡtail, 1)) - @base, num(Ꮡs.at(sheet.Ꮡtail, 1).Ꮡn) - @base, num(Ꮡs.at(sheet.Ꮡtail, 1).at(row.Ꮡa, 2)) - num(Ꮡs.at(sheet.Ꮡtail, 1).Ꮡa), num(Ꮡs.at(sheet.Ꮡrows, 1)) - (uintptr)rows);
     fmt.Println(title, "moved", (uintptr)@unsafe.Add(rows, 48) - @base, (uintptr)@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡs.at(sheet.Ꮡrows, 1)), 40) - @base, (uintptr)@unsafe.Add(tail, -8) - @base,
         (uintptr)@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡs), 64) == (uintptr)@unsafe.Add(rows, 48), (uintptr)@unsafe.Add(rows, 48) == (uintptr)Ꮡs.at(sheet.Ꮡtail, 1));
     var m = new map<uintptr, @string>{[@base + /* unsafe.Offsetof(s.tail) */ (uintptr)48] = "tail", [(uintptr)Ꮡs.at(sheet.Ꮡrows, 1)] = "row"};

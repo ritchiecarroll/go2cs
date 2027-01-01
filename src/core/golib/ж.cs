@@ -1367,6 +1367,10 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (value.StorageKind is PointerStorage.None)
         {
             nuint token = value.PointerOrderToken;
+
+            if (s_isArrayShaped)
+                HeldArrays.Settle(value);
+
             FieldPlaces.NoteWhole(token, value);
             ManagedPointerTokens.Register(token, value);
             return token;

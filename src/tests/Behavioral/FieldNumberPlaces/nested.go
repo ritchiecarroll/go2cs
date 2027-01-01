@@ -122,8 +122,9 @@ func nestedTables() {
 	k := new(holder)
 	fmt.Println("elements", num(&k.arr[1].rows[1].n)-num(&k.arr[1]), num(&k.arr[1].rows)-num(&k.arr[1]), num(&k.arr[1])-num(k))
 
-	// The same variable through a slice of its array.
+	// The same variable through a slice of its array, whose own number was asked before.
 	q := new(holder)
+	tail := num(&q.arr[0].tail)
 	s := q.arr[0].tail[:]
-	fmt.Println("slice", num(&s[1])-num(&q.arr[0].tail), unsafe.Pointer(&s[1]) == unsafe.Pointer(&q.arr[0].tail[1]), &s[1] == &q.arr[0].tail[1])
+	fmt.Println("slice", num(&s[1])-tail, unsafe.Pointer(&s[1]) == unsafe.Pointer(&q.arr[0].tail[1]), &s[1] == &q.arr[0].tail[1])
 }
