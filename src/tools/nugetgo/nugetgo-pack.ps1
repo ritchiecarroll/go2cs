@@ -877,7 +877,7 @@ try {
     foreach ($entry in $zip.Entries) {
         $stream = $entry.Open(); $buffer = New-Object System.IO.MemoryStream
         try { $stream.CopyTo($buffer) } finally { $stream.Dispose() }
-        foreach ($root in @(Find-NugetgoHostPaths -Bytes $buffer.ToArray() -Roots $hostRoots)) { $hostPathHits.Add("$($entry.FullName) names $root") }
+        foreach ($root in @(Find-NugetgoHostPaths -Bytes $buffer.ToArray() -Roots $hostRoots -Page:($entry.FullName -like '*.md'))) { $hostPathHits.Add("$($entry.FullName) names $root") }
         foreach ($marker in @(Find-NugetgoTempMarkers -Bytes $buffer.ToArray())) { $hostPathHits.Add("$($entry.FullName) names the converter's temp $marker") }
         if ($entry.FullName -like '*.dll') {
             foreach ($why in @(Find-NugetgoPositionMapIdentityHits -Bytes $buffer.ToArray())) { $identityHits += "$($entry.FullName) records $why" }
