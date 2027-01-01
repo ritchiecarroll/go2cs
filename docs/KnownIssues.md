@@ -6416,6 +6416,9 @@ function of the same function, so the literal is `each[...].func2` there, and wa
 values as a C# lambda. The one of a pointer receiver had no mark that says what it is, and the one of a value receiver was left out by name only.
 
 **Fixed in the release after 1.26.12.3.** Every such lambda has the mark and the name Go gives the function.
+One line stays different: in a generic function, for a method value that depends on the type parameters, such as `f := g.Say` with `g` a `*G[T]`, Go's
+`runtime.Caller` names the line where the value is written, when its compiler inlines it, and the converted program always the line of the call. Built
+with `-gcflags=-l`, Go names the line of the call too.
 
 **Workaround on 1.26.12.3 or earlier.** Make the method value from an interface: `var s interface{ Say(string) } = l`, then `f := s.Say`. For a pointer receiver, giving
 the variable its type is enough: `var f func(string) = l.Say`. In place of `zap.NewStdLog(l)`, call `zap.NewStdLogAt(l, zap.InfoLevel)`.
