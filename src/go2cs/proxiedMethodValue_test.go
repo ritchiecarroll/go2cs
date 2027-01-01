@@ -107,9 +107,9 @@ func main() { println(same(&S{}), kept(nil)) }
 
 	for _, arm := range []struct{ function, want string }{
 		{"assigned", "var recvʗ1 = builtin.nonnil(w);"},
-		{"assigned", "var f = (ж<S> p1) => recvʗ1.Same(p1);"},
-		{"argument", "return ask((ж<S> p1) => recvʗ1.Same(p1));"},
-		{"result", "var f = () => ((ж<S>)(recvʗ1.Next()));"},
+		{"assigned", `var f = [GoWrapper("I[...].Same-fm", TypeArguments = "*example.com/proxiedvalue.S")] (ж<S> p1) => recvʗ1.Same(p1);`},
+		{"argument", `return ask([GoWrapper("I[...].Same-fm", TypeArguments = "*example.com/proxiedvalue.S")] (ж<S> p1) => recvʗ1.Same(p1));`},
+		{"result", `var f = [GoWrapper("I[...].Next-fm", TypeArguments = "*example.com/proxiedvalue.S")] () => ((ж<S>)(recvʗ1.Next()));`},
 		{"promoted", "= builtin.nonnil(p.I);"},
 		{"deferred", "defer((ᴛ0, ᴛ1) => ᴛ0.Same(ᴛ1), builtin.nonnil("},
 		{"spawned", "(ж<S>)(nil)"},
@@ -120,7 +120,7 @@ func main() { println(same(&S{}), kept(nil)) }
 		}
 	}
 
-	if want := "kept = (ж<S> p1) => recvᴛ1ʗ.Same(p1);"; !strings.Contains(mainCs, want) {
+	if want := `kept = [GoWrapper("I[...].Same-fm", TypeArguments = "*example.com/proxiedvalue.S")] (ж<S> p1) => recvᴛ1ʗ.Same(p1);`; !strings.Contains(mainCs, want) {
 		t.Errorf("want %q in\n%s", want, mainCs)
 	}
 }

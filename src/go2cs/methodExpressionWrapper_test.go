@@ -161,10 +161,11 @@ func TestMethodExpressionWrapperMark(t *testing.T) {
 	}
 }
 
-// A value-receiver method value is a lambda at each place it is written, and Go runs all of them through one wrapper,
+// A method value of a value receiver is a lambda at each place it is written, as is that of a pointer receiver that a
+// variable takes, and Go runs all of them through one wrapper,
 // `T.M-fm`: the lambda carries that name, from the receiver the method is declared on and its package, and the type of a
-// generic receiver, whose name does not say the instantiation. In generic code the value is an ordinary closure in Go
-// and has no such name, and a method group needs none. The behavioral program FuncPointerIdentity compares the numbers.
+// generic receiver, whose name does not say the instantiation. In generic code the value is a closure in Go, and the lambda
+// has that one's name, `inside[...].func1`. A method group needs none. The behavioral program FuncPointerIdentity compares the numbers.
 func TestMethodValueLambdaCarriesTheWrappersName(t *testing.T) {
 	dir := convertKnownIssueFixture(t, "example.com/methodvalue", map[string]string{
 		"lib/lib.go": "package lib\n\ntype L int\n\nfunc (l L) Get() int { return int(l) }\n",
@@ -203,7 +204,12 @@ func values(t T, e E, i I, g G[int], l lib.L) {
 	_ = list
 }
 
-func main() { values(T{}, E{}, T{}, G[int]{}, 1); inside(G[int]{}) }
+func stored(t *T) func() int {
+	p := t.P
+	return p
+}
+
+func main() { values(T{}, E{}, T{}, G[int]{}, 1); inside(G[int]{}); stored(&T{}) }
 `})
 
 	mainCs := readGenerated(t, filepath.Join(dir, "main.cs"))
@@ -216,15 +222,13 @@ func main() { values(T{}, E{}, T{}, G[int]{}, 1); inside(G[int]{}) }
 		`take([GoWrapper("L.Get-fm", "example.com/methodvalue/lib")] () => lʗ`,
 		"take(i.M);",
 		"take(Ꮡt.P);",
+		`var p = [GoWrapper("(*T).P-fm")] () => `,
+		`return [GoWrapper("inside[...].func1")] () => gʗ`,
 		// The attribute of a first element would be read as the collection's own bracket.
 		`new Func<nint>[]{[GoWrapper("T.M-fm")] () => tʗ`,
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("missing %q in:\n%s", want, mainCs)
 		}
-	}
-
-	if inside := mainCs[strings.Index(mainCs, " inside<X>("):strings.Index(mainCs, " take(")]; strings.Contains(inside, "GoWrapper") {
-		t.Errorf("a method value in generic code carries a wrapper's name:\n%s", inside)
 	}
 }
