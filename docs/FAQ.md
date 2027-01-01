@@ -126,7 +126,7 @@ on. [Requirements](DotnetTool.md#requirements) says how to require .NET 10 inste
 
 Windows and Linux, on x64 and Arm64, and macOS on Intel and Apple silicon: the converted standard
 library is validated against Go's own tests on each, and the [roster](ValidatedTestPackages.md) shows
-each package's counts. Windows on Arm64 runs the
+each package's counts. On Windows on Arm64 those are 238 of 239 packages (`runtime` is open), read with the
 [Windows build of the packages](Limitations.md#platforms-and-toolchain). One conversion targets one operating system, so you convert
 once for each. [Platforms](Roadmap.md#platforms) has the rest.
 

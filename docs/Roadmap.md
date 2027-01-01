@@ -466,7 +466,7 @@ runs. A Native AOT publish compiles them even for a program that never opts in t
 ## Platforms
 
 **In short.** go2cs is validated on Windows and Linux, x64 and Arm64, and on macOS, Intel and Apple
-silicon. Other platforms are not supported yet.
+silicon; on Windows on Arm64 that is 238 of 239 packages, without `runtime`. Other platforms are not supported yet.
 
 **Windows and Linux.** The converter runs on both, and the standard library is multi-target on disk:
 platform-shared files sit flat, and a package whose Go source varies by platform keeps one folder per target.
