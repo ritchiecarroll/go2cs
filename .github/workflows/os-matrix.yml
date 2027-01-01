@@ -522,7 +522,7 @@ jobs:
               $nugetgoModule = $Matches['module']; $nugetgoVersion = $Matches['version']
               if (-not (Test-Path -LiteralPath "src/tests/ModuleBehavior/$spec/main.go" -PathType Leaf)) { throw "nugetgo_module: no sample program at src/tests/ModuleBehavior/$spec/main.go on this ref." }
           }
-          # nugetgo-repack takes the module alone: it makes the package, at revision 0, from the row of nugetgo-modules.psd1.
+          # nugetgo-repack takes the module alone: it makes the package, at the next revision of that version, from the row of nugetgo-modules.psd1.
           if ($stage -eq 'nugetgo-repack') {
               if (@($nugetgoGiven).Count -ne 1) { throw "nugetgo-repack takes nugetgo_module alone: it makes the package the other nugetgo_ inputs name." }
               if ($env:INPUT_GOOS -ne 'linux') { throw "nugetgo-repack runs on goos linux only, where the runner has the servers; got goos '$($env:INPUT_GOOS)'." }
@@ -3861,7 +3861,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Write-Host "::error::git worktree add failed"; exit 1 }
           $release = [System.IO.File]::ReadAllText((Join-Path $T 'src/go2cs/corpus-release.txt')).Trim()
           $work = Join-Path $env:RUNNER_TEMP 'nugetgo-work'
-          $argv = @('-Module', $spec, '-Revision', '0', '-T', $T, '-Release', $release, '-Work', $work)
+          # The next revision of this module version: 0 for a new one, else one more than nuget.org's last.
+          $id = "nugetgo.$($env:NUGETGO_MODULE -replace '/', '.')".ToLowerInvariant(); $base = $env:NUGETGO_VERSION.TrimStart('v')
+          $answer = Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/$id/index.json" -SkipHttpErrorCheck
+          if ($answer.StatusCode -notin 200, 404) { Write-Host "::error::nuget.org answered $($answer.StatusCode) for the versions of $id"; exit 1 }
+          $revisions = @(if ($answer.StatusCode -eq 200) { ($answer.Content | ConvertFrom-Json).versions | Where-Object { $_ -match "^$([regex]::Escape($base))(\.(\d+))?$" } | ForEach-Object { [int]"0$($_.Substring($base.Length).TrimStart('.'))" } })
+          $revision = if ($revisions.Count) { ($revisions | Measure-Object -Maximum).Maximum + 1 } else { 0 }
+          Write-Host "$id $base revision $revision"
+          $argv = @('-Module', $spec, '-Revision', "$revision", '-T', $T, '-Release', $release, '-Work', $work)
           # The converter is the published tool, so that a lane's box can pack over this validation: the input digests name the converter's binary.
           & dotnet tool install go2cs --version $release --tool-path (Join-Path $env:RUNNER_TEMP 'go2cs-tool') --source https://api.nuget.org/v3/index.json
           if ($LASTEXITCODE -ne 0) { Write-Host "::error::the go2cs tool $release did not install"; exit 1 }

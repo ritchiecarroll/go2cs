@@ -249,7 +249,8 @@ For a new module, write the parts; look for the module's own differences before 
    one the page shows. The record, `kit/example-run.txt`, holds for this program, this output, this version of the module and this
    go2cs release.
 3. The release pack takes that record.
-4. `New-NugetgoConversionRepository.ps1` writes `kit/conversion`: the conversion commit of section 4, step 5, with its README.md.
+4. `New-NugetgoConversionRepository.ps1` writes `kit/conversion`: the conversion commit of section 4, step 5, with its README.md. It joins
+   the release pack's conversions for the five targets (`-Flavors`), so that the repository has every system's C#.
 
 To try a page's example by hand, with a published package or the converted source:
 
@@ -474,7 +475,19 @@ COORD rules sections 1-3 green before this step. The owner works this step from 
    package that references more (cobra/doc: go-md2man, blackfriday, yaml.v3) does not build from the repository, and the
    README says so.
 
-   Before pushing, run `src/tools/nugetgo/Assert-NugetgoConversionRepository.ps1 <ID>.<PV>.nupkg <folder>`, which refuses a
+   **A module whose C# differs by system (owner's find, 2026-12-29; COORD's J614).** Until then the repository held `PR`'s one target,
+   and mousetrap-cs had no `trap_windows.cs`: a build of it on Windows compiled the wrong file with no message, while the package was
+   right. The repository now holds the C# of all five targets, in the layout of the converted standard library: a file that is the same
+   everywhere at its place, any other in `windows/`, `linux/` or `darwin/` beside it, or, where the processors differ too, in
+   `linux-arm64/` and so on. The project names its files one by one in the order of their names, because that is the order in which
+   Go runs a package's `init` functions and C# its module initializers. The root `Directory.Build.props` takes the machine's own system
+   unless `-p:GoTargetOS=` and `-p:GoTargetArch=` name another. What differs is read from the C#, not from Go's file lists:
+   `runtime.GOOS` and `runtime.GOARCH` are constants, so go-sql-driver/mysql's one `const.go` is a different `const.cs` for each target. Five of
+   the 25 modules differ (mousetrap, cobra, lib/pq, mysql, and gojq's `cli`); the others' repositories are as before.
+
+   Before pushing, run `src/tools/nugetgo/Assert-NugetgoRepositorySource.ps1 <ID>.<PV>.nupkg <folder> -Build`. It refuses a folder that
+   lacks the C# of a Go file for one of the targets, or whose projects do not build the package's assemblies for each of them.
+   And run `src/tools/nugetgo/Assert-NugetgoConversionRepository.ps1 <ID>.<PV>.nupkg <folder>`, which refuses a
    folder without a license or NOTICE file of the package, and build a fresh copy with
    `dotnet build -c Release -p:GoStdLibVersion=R`. For hashset (2026-10-09)
    the dll it built carried the same version and copyright attributes as the packed one, which is what lets a rebuild

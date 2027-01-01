@@ -53,6 +53,11 @@
 .PARAMETER Packs
     Which packs to make: int1, release, or both (the default). none stops after section 1, the counts and the bindings: a check of
     the modules against a converter whose packages are not published yet.
+.PARAMETER Validated
+    The -Work folder of an earlier run of this module with -Packs none, whose validation (1.2) is taken instead of a new one. Section 1
+    reads the converter and T alone, so it can be done when the release's tool is public and before every go.* package is listed. The
+    earlier run must have passed for the same module files, at this T, with this converter and these options (its section1.json says so), and a
+    release pack also asks that the converter is the published tool. Anything else stops the run. 1.3 and 1.5 are read again here.
 .PARAMETER TestTimeout
     Passed to -tests as -test-timeout when given; state it beside the proof.
 .PARAMETER FloorGB
@@ -95,6 +100,7 @@ param(
     [string]$Converter,
     [string]$Platform,
     [ValidateSet('int1', 'release', 'none')][string[]]$Packs = @('int1', 'release'),
+    [string]$Validated,
     [string]$TestTimeout,
     [int]$FloorGB = 10,
     [string]$PackageReadme,
@@ -218,6 +224,15 @@ Say "tools    go $goVer, dotnet $dotnetVer, pwsh $($PSVersionTable.PSVersion)"
 $SRC = (go mod download -json $Module | ConvertFrom-Json).Dir
 if (-not $SRC -or -not (Test-Path -LiteralPath $SRC)) { Refuse "go mod download $Module gave no module directory" }
 Say "SRC      the module cache directory of $Module"
+# What a validation is of (NugetgoValidationBinding.psm1). An earlier one is taken only when all of it is the same; anything else stops here.
+$source = go mod download -json $Module | ConvertFrom-Json
+$stamp = New-NugetgoValidationStamp -Module $Module -ModuleSum $source.Sum -ToolCommit $tHead -Converter $G -ConverterVersion $gVersion -Release $Release -Platform $Platform -TestTimeout "$TestTimeout"
+if ($Validated) {
+    if ($noGoTests) { Refuse "-Validated: $Module has no Go tests" }
+    $reasons = @(Test-NugetgoValidationStamp -File (Join-Path $Validated 'section1.json') -Now $stamp)
+    if ($Packs -contains 'release') { $reasons += @(Test-NugetgoPublishedConverter -ConverterVersion $gVersion -Tree $T) }
+    if ($reasons.Count) { Refuse "-Validated ${Validated}: $($reasons -join '; ')" }
+}
 $disclosures = @('-module-disclosures', (Join-Path $T 'src/tests/ModuleDisclosures'))
 # RaisedRequirement: the module is converted, tested and packed from a copy with these requirements raised. The copy is in
 # a folder of the module's own name, not NAME@VERSION: zap's tests look for zap/config_test.go in a caller's path, and
@@ -286,9 +301,14 @@ try {
         Say "1.2-1.3  not run: $noGoTests"
     } else {
         # 1.2 and 1.3: the proof, and the prediction.
+        if ($Validated) {
+            Copy-Item -LiteralPath (Join-Path $Validated 'VR') -Destination $VR -Recurse
+            Say 'VR       of the earlier run, at this T and with this G'
+            $rc = 0
+        }
         $vrArgs = @('-recurse', '-tests', '-test-action', 'all', '-platforms', $Platform, '-go2cspath', (Join-Path $T 'src')) + $cgoArgs + $disclosures
         if ($TestTimeout) { $vrArgs += @('-test-timeout', $TestTimeout) }
-        $rc = Invoke-Watched 'VR' ($vrArgs + @($SRC, $VR)) (Join-Path $Work 'VR')
+        if (-not $Validated) { $rc = Invoke-Watched 'VR' ($vrArgs + @($SRC, $VR)) (Join-Path $Work 'VR') }
         if ($rc) { $failures.Add("1.2: -tests exited $rc (a tested package that did not validate is named in MODULE.md)") }
         $moduleMd = Join-Path $VR "validation/$modPath/MODULE.md"
         if (-not (Test-Path -LiteralPath $moduleMd)) { Refuse "1.3: $moduleMd was not written" }
@@ -346,6 +366,8 @@ try {
     if ($failures.Count) { Refuse "section 1 failed; no pack made:`n  $($failures -join "`n  ")" }
 
     if ($Packs -contains 'none') {
+        # Last, so that it stands for a section 1 that passed.
+        Set-Content -LiteralPath (Join-Path $Work 'section1.json') -Value ($stamp | ConvertTo-Json)
         Say ("min free during run: {0:N1} GB" -f ($script:minFree / 1GB))
         Say 'DONE: section 1 only, no pack: every count matched the kit''s.'
         return
@@ -432,7 +454,7 @@ try {
     if ($Packs -contains 'release') {
         $releaseKit = Join-Path $kitDir 'release'
         $folderArgs = @('-Module', $Module, '-Package', @(Get-ChildItem -LiteralPath $releaseKit -Filter '*.nupkg')[0].FullName, '-RecurseRoot', $PR,
-            '-Folder', (Join-Path $Work 'kit/conversion'), '-Commit', $tHead, '-SdkVersion', $dotnetVer)
+            '-Flavors', (Join-Path $Work 'scratch-release/flavors'), '-Folder', (Join-Path $Work 'kit/conversion'), '-Commit', $tHead, '-SdkVersion', $dotnetVer)
         if ($ExampleRun) { $folderArgs += @('-ExampleRun', $ExampleRun) }
         & $pwsh -NoProfile -NonInteractive -File (Join-Path $T 'src/tools/nugetgo/New-NugetgoConversionRepository.ps1') @folderArgs | ForEach-Object { Say "conversion  $_" }
         if ($LASTEXITCODE) { Refuse "the conversion repository's folder is not complete" }
