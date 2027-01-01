@@ -848,6 +848,9 @@ jobs:
 
           # behavioral-full's shard count (below, and the verdict job reads it back from this matrix).
           $bfShards = 4
+          # Six on windows: with 1,875 programs, shard 4 of 4 took 75 minutes on one runner and met the 90-minute limit on
+          # others three times in one night (runs 53110285919, 53105989236 and 53123327433, 2027-01-01), with no test failed.
+          if ($env:INPUT_GOOS -eq 'windows') { $bfShards = 6 }
 
           # behavioral-trim's: about 27 programs a job, two publishes each. The run job's max-parallel holds it to six at a time.
           $trimShards = 12
