@@ -21,6 +21,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/tools/go/packages"
 )
@@ -850,6 +851,18 @@ func TestPortableFilesOfATestClosure(t *testing.T) {
 		writeModuleFile(t, filepath.Join(root, filepath.FromSlash(name)), content)
 	}
 
+	// The module is reached through a link, as every temporary directory of macOS is. Windows gives the right to make one
+	// to few accounts, and has no PWD to go wrong.
+	if runtime.GOOS != "windows" {
+		link := filepath.Join(t.TempDir(), "link")
+
+		if err := os.Symlink(root, link); err != nil {
+			t.Fatal(err)
+		}
+
+		root = link
+	}
+
 	options := godebugTestOptions()
 	options.goPath = build.Default.GOPATH
 	options.go2csPath = filepath.Join(root, "runtime")
@@ -885,15 +898,14 @@ func TestPortableFilesOfATestClosure(t *testing.T) {
 		t.Fatalf("overlay %q, %v", overlay, err)
 	}
 
-	command := exec.Command("go", "test", "-overlay", overlay, "-v", ".")
-	command.Dir = filepath.Join(root, "app")
-	command.Env = append(os.Environ(), "GOOS="+runtime.GOOS, "GOARCH=amd64", "GOFLAGS=")
-
 	if runtime.GOARCH != "amd64" {
 		return // the overlay is linux/amd64's
 	}
 
-	if output, err := command.CombinedOutput(); err != nil || !strings.Contains(string(output), "PASS: TestHalf") || strings.Contains(string(output), "TestAssembly") {
+	options.targetPlatform = runtime.GOOS + "/amd64"
+	output, err := runCommandWithTimeoutEnv(5*time.Minute, filepath.Join(root, "app"), options, []string{"GOFLAGS="}, "go", "test", "-overlay", overlay, "-v", ".")
+
+	if err != nil || !strings.Contains(output, "PASS: TestHalf") || strings.Contains(output, "TestAssembly") {
 		t.Errorf("go test must run the portable files' test alone (%v):\n%s", err, output)
 	}
 }

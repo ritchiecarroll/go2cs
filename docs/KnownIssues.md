@@ -2589,6 +2589,22 @@ to `x` is nil after it. Move the use of the object into a helper function here t
      and collect in the same function, with and without the tie of ArrayOwners.cs; the helper equals Go in every mode. new(T), new([N]T) and an
      escaping variable leave nothing in the frame (AddressOfRvalueRootingTests). -->
 
+## <a id="gos-side-of-a-test-comparison-behind-a-link-runs-the-assembly"></a>On Linux and macOS, Go's side of a test comparison behind a symbolic link can run the assembly
+
+**Symptom.** None that names it. You convert a module with its tests (`-tests`), the path you give goes through a symbolic link, and
+go2cs converts one of the module's own packages [from its portable Go files](ConvertingAModule.md#another-modules-portable-files)
+in place of its assembly. Go's side should then be built from the same files. It is built with the assembly, so the two sides
+run different code: a test that only one set of files has is missing on the other side, and where the names agree nothing tells you.
+On macOS `/tmp` and `/var` are such links. go2cs 1.26.12.3 has it. Windows does not, and neither does a package that converts from the
+files Go chooses itself.
+
+**Workaround.** Give go2cs the real path. In the module's directory, `cd "$(pwd -P)"` and start go2cs there.
+
+**Fix.** Fixed in the release after 1.26.12.3.
+<!-- 2027-01-01 (H, J683). Found by a hosted osx-x64 run of TestPortableFilesOfATestClosure. The go command resolves its directory
+     unless PWD names it, and PWD named the caller's; no name in the -overlay file matched. Red without the cure and green with
+     it on linux/amd64, go 1.26.11. testConversion.go runCommandWithTimeoutEnv. -->
+
 ## <a id="a-goroutine-that-reads-a-weak-pointer-in-a-loop-keeps-the-object-alive"></a>A goroutine that reads a weak pointer in a loop keeps the object alive
 
 **Symptom.** A cache, a pool or a client starts a goroutine that holds it by a `weak.Pointer` alone, so that the goroutine ends when the program
