@@ -2526,7 +2526,7 @@ helper converts the tuple, item by item. A nil func stays nil.
 	show(fixedAndVariadic(func(p string, n ...int) (*Local, error) { return &Local{fmt.Sprint(p, n)}, nil }))
 ```
 
-<!-- source: src/tests/Behavioral/FuncResultShapes/main.cs:235-238 -->
+<!-- source: src/tests/Behavioral/FuncResultShapes/main.cs:231-234 -->
 ```csharp
     show(fixedAndVariadic(builtin.widenVariadicResult<@string, nint, (ж<Local>, error), (Backend, error)>([GoFunc("parameters.func6")] (ж<Local>, error) (@string p, params ꓸꓸꓸnint nʗp) => {
         var n = nʗp.slice();
@@ -2967,7 +2967,7 @@ over the interface that `w` holds at that point, and a nil `w` panics there, as 
 ```go
 	f := w.Is
 ```
-<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/methodvalue.cs.target:72-73 -->
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/methodvalue.cs.target:69-70 -->
 ```csharp
     var recvʗ1 = builtin.nonnil(w);
     var f = [GoWrapper("chain[...].Is-fm", TypeArguments = "*go2cs/ParameterizedInterfaceAdapters.node")] (ж<node> p1) => recvʗ1.Is(p1);
