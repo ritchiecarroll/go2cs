@@ -2023,8 +2023,9 @@ func makesDynamicCall(info *types.Info, body *ast.BlockStmt) bool {
 		case *ast.SelectorExpr:
 			if selection := info.Selections[fun]; selection != nil {
 				switch selection.Kind() {
-				case types.MethodVal:
-					found = types.IsInterface(selection.Recv())
+				case types.MethodVal, types.MethodExpr:
+					// The method's own receiver: a struct that embeds an interface selects the interface's method too.
+					found = types.IsInterface(selection.Obj().(*types.Func).Signature().Recv().Type())
 				case types.FieldVal:
 					found = true
 				}

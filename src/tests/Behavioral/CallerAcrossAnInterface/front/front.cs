@@ -41,4 +41,18 @@ public static partial void Each(nint n, Action<nint> f) {
     }
 }
 
+public static partial @string Expression(Sink s, @string msg) {
+    @string r = ((Func<Sink, @string, @string>)([GoWrapper("Sink.Info")] (p0, p1) => builtin.wrapperRecv(p0).Info(p1)))(s, msg);
+    return r;
+}
+
+partial struct Wrap {
+    /*embed*/ public Sink Sink;
+}
+
+public static partial @string Embedded(Wrap w, @string msg) {
+    @string r = w.Sink.Info(msg);
+    return r;
+}
+
 } // end front_package

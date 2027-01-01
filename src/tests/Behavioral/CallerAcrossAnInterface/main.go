@@ -16,10 +16,12 @@ var ss = []front.Sink{s}
 
 // Each front end is small, and goes on after the call.
 
-func usePlain() string    { r := front.Plain(s, "x"); return r }
-func useLoop() string     { r := front.Loop(ss, "x"); return r }
-func useSwitch() string   { r := front.Switch(s, 0, "x"); return r }
-func useDeferred() string { r := front.Deferred(s, "x"); return r }
+func usePlain() string           { r := front.Plain(s, "x"); return r }
+func useLoop() string            { r := front.Loop(ss, "x"); return r }
+func useSwitch() string          { r := front.Switch(s, 0, "x"); return r }
+func useFrontExpression() string { r := front.Expression(s, "x"); return r }
+func useEmbedded() string        { r := front.Embedded(front.Wrap{Sink: s}, "x"); return r }
+func useDeferred() string        { r := front.Deferred(s, "x"); return r }
 
 func literal() func() string { return func() string { r := s.Info("x"); return r } }
 
@@ -74,7 +76,8 @@ func main() {
 	for _, u := range []struct {
 		name string
 		use  func() string
-	}{{"plain", usePlain}, {"loop", useLoop}, {"switch", useSwitch}, {"deferred", useDeferred}, {"literal", useLiteral}, {"literal with a loop", useLoopLiteral}, {"in place", useInPlace}, {"expression", useExpression}, {"closure beside", useWhere}, {"each", useEach}} {
+	}{{"plain", usePlain}, {"loop", useLoop}, {"switch", useSwitch}, {"deferred", useDeferred}, {"literal", useLiteral}, {"literal with a loop", useLoopLiteral}, {"in place", useInPlace}, {"expression", useExpression}, {"closure beside", useWhere}, {"each", useEach},
+		{"expression in the front end", useFrontExpression}, {"embedded interface", useEmbedded}} {
 		seen := map[string]int{}
 		for range 30000 {
 			seen[u.use()]++

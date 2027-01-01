@@ -2744,11 +2744,14 @@ Convert the module again. With 1.26.12.3 or earlier, write `//go:noinline` on th
 
 **The same happens with a logger in another package** that is reached through an interface or a function value, as logr reaches its sinks. With go2cs
 1.26.12.3 or earlier, the logger names a place further up when the call to it stands in a loop or a `switch`, beside a `defer` or a function literal, or in a
-function literal. This is also fixed after 1.26.12.3; convert the module that makes the call again. Until then, write `//go:noinline` above the function that makes it.
-<!-- 2027-01-01 (C1, J637). The row CallerAcrossAnInterface beside go1.26.12, linux/amd64, .NET 10.0.15, Release, normal mode: seven of ten forms
-     named another function in 25,000 to 29,000 of 30,000 calls; all right after. -->
+function literal, and when it is written as a method expression, `Sink.Info(s, "x")`, or goes to a struct that embeds the interface. This is also fixed after 1.26.12.3; convert the module that makes the call again. Until then, write `//go:noinline` above the function that makes it.
+<!-- 2027-01-01 (C1, J637). The row CallerAcrossAnInterface beside go1.26.12, linux/amd64, .NET 10.0.15, Release, normal mode: nine of twelve forms
+     named another function in 25,000 to 29,000 of 30,000 calls; all right after. P3's program of 255 forms: 196 wrong before have the right names after. -->
 
-What follows is the general case, and what is left of it: code that go2cs did not convert can still lose a frame.
+What follows is the general case, and what is left of it. Code that go2cs did not convert can still lose a frame. So can a function of yours that calls a function of
+another package directly, when what asks for the callers is one call further away: of `main.run`, `main.use`, `front.F` and `sink.Plain`, where the last one
+reads the three frames above it, `main.use` can be missing.
+<!-- P3, 20270101T124735Z, note 1c: in 13 of 17 bodies, with 1.26.12.3 and with J637 alike. -->
 
 `runtime.Caller(skip)` and a logger's call depth, such as klog's or logr's `WithCallDepth`, count frames. With
 `DOTNET_TieredCompilation=0` the optimizing JIT can inline one or more small functions in the chain, such as a local

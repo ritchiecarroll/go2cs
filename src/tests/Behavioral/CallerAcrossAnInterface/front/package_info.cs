@@ -36,6 +36,8 @@ using static go.CallerAcrossAnInterface.front_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Wrap, Sink>(Promoted = true)]
+[assembly: GoImplement<Wrap, Sink>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -49,7 +51,7 @@ using static go.CallerAcrossAnInterface.front_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("front.go", "front.cs", "AAgMgICkgoKClKaClKSmgoCSgpiCgg==", "25-25:1", "", "", "", "32:44,33:9")]
+[assembly: GoPositionMap("front.go", "front.cs", "AAgMgICkgoKClKaClKSmgoCSgpiCgriAgOqAgA==", "25-25:1", "", "", "", "32:44,33:9")]
 // </GoSourcePositionMaps>
 
 namespace go.CallerAcrossAnInterface;
@@ -65,6 +67,7 @@ public static partial class front_package
 
     // <TypeAccessibility>
     public partial interface Sink {}
+    public partial struct Wrap {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

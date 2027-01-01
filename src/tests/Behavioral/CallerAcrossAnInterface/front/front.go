@@ -33,3 +33,10 @@ func Each(n int, f func(i int)) {
 		f(i)
 	}
 }
+
+func Expression(s Sink, msg string) string { r := Sink.Info(s, msg); return r }
+
+// Wrap has the sink's methods by embedding it.
+type Wrap struct{ Sink }
+
+func Embedded(w Wrap, msg string) string { r := w.Info(msg); return r }

@@ -27,6 +27,16 @@ internal static @string useSwitch() {
     return r;
 }
 
+internal static @string useFrontExpression() {
+    @string r = front.Expression(s, "x");
+    return r;
+}
+
+internal static @string useEmbedded() {
+    @string r = front.Embedded(new front.Wrap(Sink: s), "x");
+    return r;
+}
+
 internal static @string useDeferred() {
     @string r = front.Deferred(s, "x");
     return r;
@@ -110,7 +120,8 @@ internal partial struct main_type /*dyn*/ {
 }
 
 internal static partial void main() {
-    foreach (var (_, u) in range(slice<main_type>([new("plain", usePlain), new("loop", useLoop), new("switch", useSwitch), new("deferred", useDeferred), new("literal", useLiteral), new("literal with a loop", useLoopLiteral), new("in place", useInPlace), new("expression", useExpression), new("closure beside", useWhere), new("each", useEach)]))) {
+    foreach (var (_, u) in range(slice<main_type>([new("plain", usePlain), new("loop", useLoop), new("switch", useSwitch), new("deferred", useDeferred), new("literal", useLiteral), new("literal with a loop", useLoopLiteral), new("in place", useInPlace), new("expression", useExpression), new("closure beside", useWhere), new("each", useEach),
+        new("expression in the front end", useFrontExpression), new("embedded interface", useEmbedded)]))) {
         var seen = new map<@string, nint>{};
         foreach (var _ᴛ1 in range(30000)) {
             seen[u.use()]++;

@@ -505,7 +505,8 @@ on a perf A/B --> Outside the standard library (`callerPathClosureApplies`: the 
 side of a call the converter cannot follow:
 
 * **A dynamic-call forwarder**: a function, or a function literal, whose own body (not a nested literal) calls an interface
-  method, a function value, a field of function type or a call result (`makesDynamicCall`). logr's `Logger.Info` calls
+  method, as a method expression and through a struct that embeds the interface too, a function value, a field of function type or a call result
+  (`makesDynamicCall`). logr's `Logger.Info` calls
   `LogSink.Info` this way; with the JIT inlining `Info` into its caller, klog's `runtime.Caller(depth)` named the
   caller's caller. Built-in calls, conversions and instantiations of a declared generic function are not dynamic. A function that calls
   a marked literal on the spot, or defers it, is marked as well: .NET reaches the literal through a delegate, whose own call has no mark.
