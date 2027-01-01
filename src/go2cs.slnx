@@ -1093,6 +1093,7 @@
     <Project Path="tests/Behavioral/DotImportNameCollision/DotImportNameCollision.csproj" />
     <Project Path="tests/Behavioral/DotImportNameCollision/a/keys/DotImportNameCollision.a.keys.csproj" />
     <Project Path="tests/Behavioral/DotImportNameCollision/b/keys/DotImportNameCollision.b.keys.csproj" />
+    <Project Path="tests/Behavioral/DotImportNameCollision/c/door/DotImportNameCollision.c.door.csproj" />
     <Project Path="tests/Behavioral/DotImportRenamedPackage/DotImportRenamedPackage.csproj" />
     <Project Path="tests/Behavioral/DotImportRenamedType/DotImportRenamedType.csproj" />
     <Project Path="tests/Behavioral/DotImportRenamedType/renamedlib/DotImportRenamedType.renamedlib.csproj" />

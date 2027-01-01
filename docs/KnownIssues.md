@@ -5578,6 +5578,21 @@ a value, in a literal and in a declared function: a `for range m` over a map or 
 <!-- 2027-01-01 (P5), J649: ginkgo v2.32.1's internal/internal_integration tests, 14 errors on linux/amd64 with 1.26.12.2 and with the
      candidate of 1.26.12.3. Rows ImmediatelyInvokedFunc, (11) and `waits`. Cured on the branch claude/p5-loud-on-both. -->
 
+## <a id="a-file-that-imports-a-package-by-a-dot-beside-another-of-its-name-can-fail-to-build"></a>With go2cs 1.26.12.3 or earlier, a file that imports a package by a dot and reaches another of the same name can fail to build
+
+**Symptom.** The build stops with CS0246, "The type or namespace name 'types' could not be found". The file has `import . "app/types"`,
+names a type of it, and calls something that returns a type of another package named `types`, which the file does not import. The tests
+of `github.com/onsi/ginkgo` v1 do so: they import `ginkgo/types` by a dot, and `gomega.Expect` returns a type of `gomega/types`.
+
+**Cause.** The C# names the first package's types through its name, `types.State`. go2cs writes a `using` for that name unless two packages
+could claim it, and it counted the second package, whose types it writes in full.
+
+**Workaround.** Import the package by its name.
+
+**Fixed in the release after 1.26.12.3.** Convert again with that release.
+<!-- 2027-01-01 (P5), J650: ginkgo v1.16.5's types tests, lines 14 and 23 of types_test.cs, linux/amd64, with 1.26.12.2 and with the
+     candidate of 1.26.12.3. Row DotImportNameCollision, reached.go. Cured on the branch claude/p5-loud-on-both. -->
+
 ## <a id="a-slice-a-func-variable-or-a-maps-type-read-through-a-type-of-the-programs-own-panics"></a>With go2cs 1.26.12.3 or earlier, a slice, a func variable or a map's type read through a type of the program's own panics
 
 **Symptom.** A program that reads one of these three through `unsafe` panics by name, "runtime error: dereference of a managed pointer

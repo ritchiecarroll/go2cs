@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using static TransitiveImportNameCollision.forked.reflect_package;
 using TransitiveImportNameCollision.forked;
+using reflect = TransitiveImportNameCollision.forked.reflect_package;
 
 partial class main_package {
 

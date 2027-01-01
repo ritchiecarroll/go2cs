@@ -33,6 +33,8 @@ internal static void main() {
     var evalᴛ5 = f.Name();
     var evalᴛ6 = other.ID();
     fmt.Println(evalᴛ1, v, evalᴛ2, m["x"], evalᴛ3, h.v, evalᴛ4, evalᴛ5, evalᴛ6);
+    var (ᴛ1, ᴛ2, ᴛ3) = opened([GoFunc("main.func1")] (ж<global::go.DotImportNameCollision.a.keys_package.Key> kΔ1) => "<"u8 + kΔ1.Name() + ">"u8, 1, v);
+    fmt.Println(ᴛ1, ᴛ2, ᴛ3);
 }
 
 } // end main_package

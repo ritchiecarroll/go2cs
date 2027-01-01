@@ -30,4 +30,5 @@ func main() {
 	other := keys.NewKey(7)
 
 	fmt.Println(k.Name(), v, len(ks), m["x"], h.k.Name(), h.v, b.V.Name(), f.Name(), other.ID())
+	fmt.Println(opened(func(k *Key) string { return "<" + k.Name() + ">" }, 1, v))
 }
