@@ -536,3 +536,8 @@ claude/c1-union-third 92019f953e: goldens (2 programs), docs lines; repoguard do
 ## 2027-01-01 20:22Z (clock about)
 claude/c1-union-third 4f84620644 = 92019f953e + claude/tour-j630 9caf68cafb (src/tour alone; its tests green). Merged in c1-union; c1-gt stays at 92019f953e while un16/un17 run there (ff afterwards). Battery 2 runs on 1b80e17967 since 19:57Z.
 NOT yet (COORD names each): G J658 J662 (joined with P5's J581 by G), C3 f1ff2ea701 (J668 J669), P1 c07edd4098, H 147d2252c8 (J666).
+
+## 2027-01-01 20:40Z (clock about) THE LINE (COORD, owner's wish: 1.26.12.4 as soon as it is good)
+SEAT READY with reader's word by Sat Jan 2 24:00Z; then I close the branch; candidate about Sun 04:00Z as claude/c1-candidate-1-26-12-4, two fixed points: library converted anew on all targets = committed; all goldens converted anew, P2's seven stale Performance programs (src/tests/Performance) among them. P1's join with P2 and P6 by Sat 12:00Z with P3's word or not at all: a round of its own. 
+claude/c1-union-third e05d43f4b6 = 4f84620644 + i9 8754738f54 (option A; comes out if native parts are red because of it). When un16 ends: ff c1-gt to it, then un17.sh, plus libraries again.
+Asked COORD: converter pieces by Sat 20:00Z; C2's J632 sentence; who writes version/NEWS.
