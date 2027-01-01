@@ -48,7 +48,7 @@ internal static @string text<T>(slice<T> b)
     return s;
 }
 
-internal static void section(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void section(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("section.func1")] () => {
         var e = recover(); if (e != nil) {
             fmt.Println(name, "panic:", e);
