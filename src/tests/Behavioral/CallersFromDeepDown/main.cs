@@ -81,7 +81,7 @@ internal static void sorting(Action once) {
     var data = slice<nint>([2, 1]);
     var done = false;
     var dataʗ1 = data;
-    sort.Slice(data, [GoFunc("sorting.func1")] (nint i, nint j) => {
+    sort.Slice(data, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("sorting.func1")] (nint i, nint j) => {
         if (!done) {
             done = true;
             once();
@@ -100,7 +100,7 @@ internal static void fail(nint n) { GoFrame ᒐ = default; try {
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void handled(nint n, Action handler) { GoFrame ᒐ = default; try {
-    defer([GoFunc("handled.func1")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("handled.func1")] () => {
         handler();
         fmt.Println("recovered:", recover());
     }, ref ᒐ);
@@ -154,7 +154,7 @@ internal static partial void main() {
 
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     Ꮡwg.Add(1);
-    goǃ([GoFunc("main.func6")] () => { GoFrame ᒐ = default; try {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6")] () => { GoFrame ᒐ = default; try {
         defer(Ꮡwg.Done, ref ᒐ);
         down(20, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6.1")] () => {
             look("a goroutine");

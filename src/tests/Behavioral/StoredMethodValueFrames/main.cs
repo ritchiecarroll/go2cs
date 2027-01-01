@@ -43,13 +43,13 @@ partial struct T {
     internal nint n;
 }
 
-public static void Ptr(this ref T t, nint a) {
+public static partial void Ptr(this ref T t, nint a) {
     t.n += a;
     var evalᴛ1 = frames(0);
     fmt.Println("  ", t.n, evalᴛ1);
 }
 
-public static void Var(this ref T t, params ꓸꓸꓸnint aʗp) {
+public static partial void Var(this ref T t, params ꓸꓸꓸnint aʗp) {
     var a = aʗp.sslice();
 
     t.n += len(a);
@@ -57,18 +57,18 @@ public static void Var(this ref T t, params ꓸꓸꓸnint aʗp) {
     fmt.Println("  ", t.n, evalᴛ1);
 }
 
-public static void None(this ref T t) {
+public static partial void None(this ref T t) {
     t.n++;
     var evalᴛ1 = frames(0);
     fmt.Println("  ", t.n, evalᴛ1);
 }
 
-public static nint Ret(this ref T t, nint a, nint b) {
+public static partial nint Ret(this ref T t, nint a, nint b) {
     fmt.Println("  ", frames(0));
     return t.n + a + b;
 }
 
-public static void Val(this T t, nint a) { fmt.Println("  ", t.n + a, frames(0)); }
+public static partial void Val(this T t, nint a) { fmt.Println("  ", t.n + a, frames(0)); }
 
 public static partial void Line(this ж<T> Ꮡt, @string msg, params ꓸꓸꓸnint _ʗp) {
     var (_, @file, line, ok) = runtime.Caller(4); if (ok && Ꮡt != quiet) {
@@ -104,13 +104,13 @@ partial struct G<E> {
     internal E e;
 }
 
-public static void Set<E>(this ref G<E> g, E e) {
+public static partial void Set<E>(this ref G<E> g, E e) {
     assign(ref g.e, e);
     var evalᴛ1 = frames(0);
     fmt.Println("  ", (g.e.ΔCopy()).OrTypedNilOf(), evalᴛ1);
 }
 
-public static void Get<E>(this G<E> g, E e) {
+public static partial void Get<E>(this G<E> g, E e) {
     e = e.ΔCopy();
 
     fmt.Println("  ", (e).OrTypedNilOf(), frames(0));
@@ -139,7 +139,7 @@ internal static E id<E>(E e) {
     return e;
 }
 
-internal static void inGeneric<E>(E e) {
+internal static partial void inGeneric<E>(E e) {
     e = e.ΔCopy();
 
     var g = Ꮡ(new G<E>());
@@ -193,7 +193,7 @@ internal static partial void keep<E>(this ж<G<E>> Ꮡg, E e) {
     fmt.Println("  ", name((f).OrTypedNilFunc()));
 }
 
-internal static void constrained<X>(X x)
+internal static partial void constrained<X>(X x)
     where X : I
 {
     x = x.ΔCopy();
@@ -217,8 +217,8 @@ partial struct first {
 partial struct second {
 }
 
-internal static @string String(this first _) { return "first "u8 + frames(0); }
-internal static @string String(this second _) { return "second "u8 + frames(0); }
+internal static partial @string String(this first _) { return "first "u8 + frames(0); }
+internal static partial @string String(this second _) { return "second "u8 + frames(0); }
 
 internal static partial @string text<E>(Func<E, @string> f, E e) { return f(e); }
 
@@ -229,7 +229,7 @@ internal static uintptr expression<E>(E e)
     return reflect.ValueOf(((Func<E, @string>)([GoWrapper("expression[...].E.String")] (p0) => p0.String()))).Pointer();
 }
 
-internal static void generics() {
+internal static partial void generics() {
     lines = false;
     fmt.Println("in a generic function");
     inGeneric((@string)"s");
@@ -244,7 +244,7 @@ internal static void generics() {
     fmt.Println("  ", one == two, one == expression(new first()));
 }
 
-internal static void main() {
+internal static partial void main() {
     forms();
     generics();
     if (Δos.Getenv("STORED_METHOD_VALUE_FRAMES") != ""u8) {
@@ -266,7 +266,7 @@ internal static void main() {
 private static readonly object entryˢ = (@string)"entry"u8;
 private static readonly object warmˢ = (@string)"warm"u8;
 
-internal static void forms() {
+internal static partial void forms() {
     var t = Ꮡ(new T());
     fmt.Println("variable");
     
