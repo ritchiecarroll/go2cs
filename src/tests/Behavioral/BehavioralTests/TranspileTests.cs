@@ -3430,6 +3430,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPackageVarBlankImportInit() => CheckTarget("PackageVarBlankImportInit");
 
     [TestMethod]
+    public void CheckPackageVarBuiltLater() => CheckTarget("PackageVarBuiltLater");
+
+    [TestMethod]
     public void CheckPackageVarConstImportInit() => CheckTarget("PackageVarConstImportInit");
 
     [TestMethod]

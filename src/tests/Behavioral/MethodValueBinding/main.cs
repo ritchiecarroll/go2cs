@@ -806,7 +806,8 @@ internal static void commaOkCopies() {
     fmt.Println("comma ok", v, isInt, w, has, got);
 }
 
-internal static channel<bool> spreadDone = new channel<bool>(4);
+internal static channel<bool> spreadDone;
+internal static void initᴛspreadDone() { spreadDone = new channel<bool>(4); }
 
 internal static (nint, nint) two() { return (1, 2); }
 

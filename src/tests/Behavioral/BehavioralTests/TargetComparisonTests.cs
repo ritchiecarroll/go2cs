@@ -3433,6 +3433,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPackageVarBlankImportInit() => CheckTarget("PackageVarBlankImportInit");
 
     [TestMethod]
+    public void CheckPackageVarBuiltLater() => CheckTarget("PackageVarBuiltLater");
+
+    [TestMethod]
     public void CheckPackageVarConstImportInit() => CheckTarget("PackageVarConstImportInit");
 
     [TestMethod]

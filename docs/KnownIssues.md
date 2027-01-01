@@ -2956,6 +2956,12 @@ a goroutine on first use rather than from `init`.
 `init` functions when the program's module initializers force it, before the program's other packages and so
 before Go would. *Cause.* Such a package has no `ᴛᴛinit` for the program to call, so the program falls back to
 forcing its module, as before. *Workaround.* Convert the dependency again with the same go2cs as the program.
+**An initializer that reads a later variable through an interface method or a func value can find it zero.**
+*Symptom.* With `func (loud) name(s string) string { return s + suffix }` called through an interface,
+`var title = call(loud{})` above `var suffix = "!"` gives `go` where Go gives `go!`, with no message. Go's order does not follow such a call
+either, but its linker has set `suffix`, a constant, before any initializer runs. *Cause.* The C# class sets its fields in text order, and in no
+fixed order across the package's files. An initializer that starts a goroutine is not affected, as it runs after the fields.
+*Workaround.* Declare the variable above the initializer, in the same file.
 **In a converted test package, a test file's relocated initializers run after the package's `init` functions.**
 *Symptom.* A package variable declared in a `_test.go` file, whose initializer reads a variable declared later or in
 another file, is assigned only after the package's own `init` functions have run; Go assigns it before them. An
@@ -2984,7 +2990,9 @@ Tracked in [#105](https://github.com/ritchiecarroll/go2cs/issues/105).
      limit now covers them too, as its Symptom line says: .NET's order, and the goroutine that waits from `init`.
      2026-12-27 (P1, claude/p1-i62-indirect-goroutine-init): the first limit, an initializer that reaches its goroutine
      indirectly, is cured and stands at the end of the page, under 1.26.12.3 or earlier. What is left of it is the limit "Without a
-     converted Go program". The limit "With tiered compilation off" stands there too, under 1.26.12.1 or earlier. -->
+     converted Go program". The limit "With tiered compilation off" stands there too, under 1.26.12.1 or earlier.
+     2027-01-01 (P1): the limit on a later variable read through an interface method: random programs of C3's initgen.py (claude/c3-probe-programs 3913c5fcc4)
+     with `hidden`, and the program here, run on linux-x64 beside go1.26.12 with 1.26.12.3; the workaround too. -->
 
 ## <a id="another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused"></a>Another package's unexported interface method, met through an embedded struct, is refused
 
@@ -15513,6 +15521,44 @@ outside the type initializer. Or pass the goroutine the values it needs as argum
      start a goroutine that runs code of the package. Beside go1.26.12, 25 programs of these shapes, linux-x64,
      Debug: at 9cd44078ba 23 wait for ever, with the cure all 25 print what Go prints.
      Guards: the behavioral row PackageVarGoroutineIndirectStart, the converter test TestInitializerMayStartAGoroutine. -->
+
+## <a id="a-package-variables-initializer-finds-a-later-variable-set"></a>With go2cs 1.26.12.3 or earlier, a package variable's initializer finds a later variable set, where Go finds it `nil`
+
+**Symptom.** An initializer that starts a goroutine reads a variable that Go initializes after it, through an interface method or a
+func value. Go finds the variable `nil`; the converted program finds it set, **with no message**:
+
+```go
+func (plain) encode(s string) string {
+	if spaces == nil {
+		return s
+	}
+	return spaces.ReplaceAllString(s, "_")
+}
+
+func title(c codec) string {
+	done := make(chan string)
+	go func() { done <- c.encode("a b c") }()
+	return <-done
+}
+
+var banner = title(plain{}) // codec is an interface with the method encode
+var spaces = regexp.MustCompile(`\s+`)
+// banner: Go "a b c", go2cs "a_b_c"
+```
+
+It needs a later variable that is a `make`, a `new`, a map literal, or a `regexp.MustCompile`, `fmt.Errorf` or the like over constants. If the
+initializer calls a method that names the variable directly, Go initializes the variable first, and so does go2cs.
+
+**Cause.** go2cs runs an initializer that starts a goroutine after all of the class's field initializers, and the later variable was one of them.
+
+**Fix.** Convert again with a later release.
+
+**Workaround.** Set the later variable in an `init` function: `var spaces *regexp.Regexp` and
+``func init() { spaces = regexp.MustCompile(`\s+`) }``. Go prints the same with it.
+<!-- 2027-01-01 (P1, claude/p1-indirect-goroutine-init-3). Found by C3 reading 635f542e94: programs initpat, initmap and inithid on
+     claude/c3-probe-programs 3913c5fcc4. The cure: src/go2cs/initOrderRunTime.go. Guards: the behavioral row PackageVarBuiltLater, the converter
+     test TestInitializersThatTheLinkerLaysOut. The program and its workaround were run on linux-x64 beside go1.26.12 with the published 1.26.12.3
+     and with the cure. -->
 
 ## <a id="with-tiered-compilation-off-a-package-whose-init-waits-for-a-goroutine-hangs"></a>With go2cs 1.26.12.1 or earlier, with tiered compilation off, a package whose `init` starts a goroutine and waits for it hangs
 

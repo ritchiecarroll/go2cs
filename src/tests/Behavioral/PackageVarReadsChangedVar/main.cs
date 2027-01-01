@@ -55,11 +55,11 @@ internal static float64 asFloat;
 internal static void initᴛasFloat() { asFloat = (float64)count / 4D; }
 internal static slice<nint> list;
 internal static void initᴛlist() { list = [count, level, 7]; }
-internal static ж<nint> pointer;
-internal static void initᴛpointer() { pointer = Ꮡcount; }
+internal static ж<nint> pointer = Ꮡcount;
 
 internal static nint @fixed = 3;
-internal static nint fromFixed = @fixed + 1;
+internal static nint fromFixed;
+internal static void initᴛfromFixed() { fromFixed = @fixed + 1; }
 
 partial struct ticker {
     internal nint at;

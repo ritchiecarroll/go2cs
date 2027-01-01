@@ -740,6 +740,7 @@
     <Project Path="tests/Behavioral/PackageVarBlankImportInit/PackageVarBlankImportInit.csproj" />
     <Project Path="tests/Behavioral/PackageVarBlankImportInit/plugin/PackageVarBlankImportInit.plugin.csproj" />
     <Project Path="tests/Behavioral/PackageVarBlankImportInit/registry/PackageVarBlankImportInit.registry.csproj" />
+    <Project Path="tests/Behavioral/PackageVarBuiltLater/PackageVarBuiltLater.csproj" />
     <Project Path="tests/Behavioral/PackageVarConstImportInit/PackageVarConstImportInit.csproj" />
     <Project Path="tests/Behavioral/PackageVarConstImportInit/lib/PackageVarConstImportInit.lib.csproj" />
     <Project Path="tests/Behavioral/PackageVarDriverInit/PackageVarDriverInit.csproj" />

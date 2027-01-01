@@ -15,7 +15,8 @@ internal static void lflush(@string label) {
 }
 
 internal static slice<nint> lslice = [1];
-internal static channel<nint> lch = new channel<nint>(1);
+internal static channel<nint> lch;
+internal static void initᴛlch() { lch = new channel<nint>(1); }
 
 internal static (nint, nint) lg() {
     lnote("g");

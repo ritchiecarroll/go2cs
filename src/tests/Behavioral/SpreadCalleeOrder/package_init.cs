@@ -13,6 +13,7 @@ partial class main_package {
         initᴛpkgRelocated();
         initᴛpkgAndCallee();
         initᴛpkgOrReceiver();
+        initᴛlch();
         initᴛlpv();
         initᴛlpv2();
         initᴛlpp();

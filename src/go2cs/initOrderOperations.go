@@ -184,6 +184,10 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 
 	movedVars := map[*types.Var]bool{}
 
+	// Whether an initializer that runs something has been relocated. From then on every var that Go builds at run time
+	// has to follow it, and one that the linker lays out does not (initOrderRunTime.go).
+	movedObservable := false
+
 	// A package outside GOROOT also keeps the ORDER of its observable initializers (W2). Go runs every initializer in
 	// InitOrder, so an initializer whose computation can be seen (observableInitializer) must not run before one that
 	// precedes it. C# runs the field initializers of one file in text order, in an unspecified order across the files
@@ -247,15 +251,28 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 		// package initialization outside the standard library).
 		startsGoroutine := observable && goroutines.mayStart(initializer.Rhs)
 
-		if len(deps) == 0 && len(constDeps) == 0 && !readsHoisted && !observable {
+		laidOut, builtLater := false, false
+
+		if movedObservable {
+			parts := initParts{}
+
+			for _, lhs := range initializer.Lhs {
+				parts = parts.and(initPartsOf(info, initializer.Rhs, lhs.Type()))
+			}
+
+			laidOut = !parts.runTime
+			builtLater = parts.runTime && !parts.linked
+		}
+
+		if len(deps) == 0 && len(constDeps) == 0 && !readsHoisted && !observable && !builtLater {
 			continue
 		}
 
 		// A hoisted-field reader on its own forces the move — the initializer need not depend on
 		// any package var at all (`var greeting = greet()` where greet returns a hoisted literal).
-		mustMove := readsHoisted || startsGoroutine
+		mustMove := readsHoisted || startsGoroutine || builtLater
 
-		if observable {
+		if observable && !laidOut {
 			lhsFile := fileOf(initializer.Lhs[0].Pos())
 
 			if firstObservableFile == "" {
@@ -271,7 +288,7 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 			lhsFile := fileOf(lhs.Pos())
 
 			for dep := range deps {
-				if movedVars[dep] {
+				if movedVars[dep] && !laidOut {
 					mustMove = true // depends on a relocated var — only the ctor assigns it
 				} else if fileOf(dep.Pos()) != lhsFile {
 					mustMove = true // cross-file: C# cross-part initializer order is undefined
@@ -298,6 +315,8 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 		if !mustMove {
 			continue
 		}
+
+		movedObservable = movedObservable || observable
 
 		for _, lhs := range initializer.Lhs {
 			movedVars[lhs] = true

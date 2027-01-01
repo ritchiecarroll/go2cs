@@ -25,7 +25,7 @@ partial class main_package {
         initᴛheld();
         initᴛasFloat();
         initᴛlist();
-        initᴛpointer();
+        initᴛfromFixed();
         initᴛotherCount();
         initᴛotherName();
     });

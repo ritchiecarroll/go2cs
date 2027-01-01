@@ -15,5 +15,6 @@ partial class main_package {
         initᴛpkgPromoted();
         initᴛpkgForward();
         initᴛpkgRight();
+        initᴛspreadDone();
     });
 } // end main_package

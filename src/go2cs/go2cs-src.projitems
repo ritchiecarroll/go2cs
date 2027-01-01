@@ -611,6 +611,8 @@
     <None Include="$(MSBuildThisFileDirectory)initOrderOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)initOrderReach.go" />
     <None Include="$(MSBuildThisFileDirectory)initOrderReach_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)initOrderRunTime.go" />
+    <None Include="$(MSBuildThisFileDirectory)initOrderRunTime_test.go" />
     <None Include="$(MSBuildThisFileDirectory)initOrderTupleSpec_test.go" />
     <None Include="$(MSBuildThisFileDirectory)initScopeOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)initScope_test.go" />

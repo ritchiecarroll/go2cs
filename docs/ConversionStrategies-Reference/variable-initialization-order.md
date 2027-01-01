@@ -92,6 +92,14 @@ internal static ж<Δregexp.Regexp> bad;
 internal static void initᴛbad() { bad = Δregexp.MustCompile("("); }
 ```
 
+**What follows a relocated initializer.** Every field initializer runs before the first `initᴛ` method. So once an initializer that
+runs code has relocated, each later variable that Go builds at run time relocates too (`initOrderRunTime.go`): a map, a `make`, a `new`, a
+compiled pattern, a value computed from another variable. As a field it would be set too early, and the relocated initializer could find it
+set through an interface method, a read that Go's order does not follow. What Go's linker lays out stays a field, because in Go every
+initializer finds it set: a constant, a function, the address of a variable, `errors.New` over a constant, and a composite literal of these.
+A composite literal with both kinds of parts keeps the place that the other rules give it, since the C# text sets it in one assignment.
+Guarded by the behavioral test `PackageVarBuiltLater` and the converter test `TestInitializersThatTheLinkerLaysOut`.
+
 An initializer that only copies variables (`var total = count`, `2 * count`, `[]int{count}`) runs nothing itself, but what it copies depends on when it runs, if the package's code changes one of them. It then keeps its order too (`initializerIsOrdered`): with `var _ = register("first")` before it, where `register` increments `count`, `total` is 11 and not 10. A variable that nothing assigns, takes the address of or slices leaves its readers plain field initializers:
 
 <!-- source: src/tests/Behavioral/PackageVarReadsChangedVar/main.cs.target:13-14 -->
@@ -225,7 +233,7 @@ the package's static constructor never builds it.
      pinned by src/tests/GenTests/LazyHolderGeneratorTests.cs:165 (`"internal static ref Box _Lu => ref lazyᴛ_Lu._Lu;",`);
      a readonly box's by-value accessor src/gen/go2cs-gen/LazyHolderGenerator.cs:135 (`source.Append($"{memberIndent}{Accessibility(field)} static {type} {fieldName} => {holderName}.{fieldName};\r\n");`).
      The marker: src/core/golib/GoLazyAttribute.cs. Kept out of the ordered ctor:
-     src/go2cs/initOrderOperations.go:204 (`if len(initializer.Lhs) == 1 && isLazyPackageVar(initializer.Lhs[0]) {`). -->
+     src/go2cs/initOrderOperations.go:208 (`if len(initializer.Lhs) == 1 && isLazyPackageVar(initializer.Lhs[0]) {`). -->
 
 **Which initializers are eligible.** Building the value later must not change it, and building it must do nothing
 anyone could see. `lazyInitializerRefusal` accepts:
@@ -323,7 +331,7 @@ per allocation, func literal values, and an address taken before a var's first r
      the list :38 (`var lazyPackageVars = map[string]map[string]bool{`). The refusals: src/go2cs/visitValueSpec.go:911
      (`cannot be built on its first read: %s`), :931 (`its initializer spills a hoisted holder`). The reader's gate, at
      go1.26.10: GOROOT/src/runtime/malloc.go:1039 (`const sizeSpecializedMallocEnabled = goexperiment.SizeSpecializedMalloc`).
-     package_init.cs: src/go2cs/initOrderOperations.go:558 (`func retireStalePackageInitFile(outputDir string) error {`),
+     package_init.cs: src/go2cs/initOrderOperations.go:577 (`func retireStalePackageInitFile(outputDir string) error {`),
      src/go2cs/platformEmit.go:1796 (`func retireUnemittedPackageInitFiles(coreDir string, targets []string, emissions []*platformEmission, emitted map[string]bool) (int, error) {`).
      Guards: src/go2cs/lazyPackageVar_test.go:158 (`func TestLazyPackageVarIsBuiltOnFirstRead(t *testing.T) {`), :502
      (`func TestLazyPackageVarRefusesByName(t *testing.T) {`), :412 (`func TestLazyPackageVarCarriesItsBox(t *testing.T) {`);
