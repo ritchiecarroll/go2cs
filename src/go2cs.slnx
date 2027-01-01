@@ -472,6 +472,7 @@
     <Project Path="tests/Behavioral/DefinedOverForeignLiteralAlias/far/DefinedOverForeignLiteralAlias.far.csproj" />
     <Project Path="tests/Behavioral/DefinedOverForeignLiteralAlias/lib/DefinedOverForeignLiteralAlias.lib.csproj" />
     <Project Path="tests/Behavioral/DefinedOverForeignLiteralAlias/mid/DefinedOverForeignLiteralAlias.mid.csproj" />
+    <Project Path="tests/Behavioral/DefinedStructSyscall/DefinedStructSyscall.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeChain/DefinedTypeChain.csproj" />
     <Project Path="tests/Behavioral/DefinedPlainCompare/DefinedPlainCompare.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeMapKeys/DefinedTypeMapKeys.csproj" />

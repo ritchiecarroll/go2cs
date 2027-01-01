@@ -1025,6 +1025,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedStructConversionCopy() => CheckTarget("DefinedStructConversionCopy");
 
     [TestMethod]
+    public void CheckDefinedStructSyscall() => CheckTarget("DefinedStructSyscall");
+
+    [TestMethod]
     public void CheckDefinedTypeChain() => CheckTarget("DefinedTypeChain");
 
     [TestMethod]

@@ -8,7 +8,7 @@ Issues fixed in 1.26.12.3 that remain only in earlier releases are at the end of
 [Issues in older versions](#issues-in-older-versions).
 
 **To find your case,** search this page for the number or the words of your error, such as `CS0246` or `no implementation reached`.
-Eight that you may meet first:
+Seven that you may meet first:
 
 - [`error NU1107`](#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore) in a program that built before.
 - [An error in C# that nobody changed](#a-project-converted-with-an-earlier-release-takes-newer-go-packages), such as `GO2CS0003`, once newer
@@ -18,7 +18,6 @@ Eight that you may meet first:
 - [Emptied files](#a-program-built-on-a-mac-and-run-elsewhere-can-empty-files) where a program built on a Mac runs on Linux or Windows.
 - [`Insufficient memory`](#in-a-container-a-native-aot-publish-can-end-with-insufficient-memory) after many minutes of a native publish.
 - [`error CS8175`](#a-string-made-from-bytes-and-compared-in-a-func-literal-does-not-build) at a string made from bytes that a func literal reads.
-- [`bad address`](#on-linux-a-type-of-your-own-made-from-syscall-termios-gives-bad-address) at the start of a terminal program.
 - [`GO2CS2031`](#some-widely-used-modules-do-not-convert-yet) (`GO2CS2027` before 1.26.12.3) from `goccy/go-json`, which your program may import through another module.
 <!-- 2026-12-11 (P4, VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC): the sentence read "Issues fixed in 1.26.11.2 that
      remain only in earlier releases". The generic-source adapter entry is fixed on master after 1.26.11.2 and moves to
@@ -86,29 +85,6 @@ such code in `github.com/mark3labs/mcp-go`.
      `sstring s = (sstring)key;`. Forms tried with 1.26.12.3, one build: >, ==, len, s[0], and == in a deferred literal fail; map key,
      strings.HasPrefix, fmt.Println(s), a print beside the literal, string([]rune), and no literal build. The way round prints Go's
      answer. Found in scc v4.1.0, mcp-go v0.55.0, server/server.go:1337. R has the cure. -->
-
-## <a id="on-linux-a-type-of-your-own-made-from-syscall-termios-gives-bad-address"></a>On Linux, a type of your own made from `syscall.Termios` gives `bad address`
-
-**Symptom.** A terminal program builds, and its first call for the state of the terminal fails with `bad address` (`EFAULT`). `jid` ends
-at its start with `panic: SYS_IOCTL: bad address`. The code declares a type of its own over the one in `syscall`, and passes a
-pointer to it to the system call, as `github.com/nsf/termbox-go` does:
-
-```go
-type termios syscall.Termios
-
-func get(fd uintptr, t *termios) syscall.Errno {
-	_, _, e := syscall.Syscall(syscall.SYS_IOCTL, fd, syscall.TCGETS, uintptr(unsafe.Pointer(t)))
-	return e
-}
-```
-
-**Workaround.** Convert the pointer to the type in `syscall` first: `uintptr(unsafe.Pointer((*syscall.Termios)(t)))`. A struct
-that your code writes out itself, field by field, works as it is. For `termbox-go`, change its `tcgetattr` and `tcsetattr` in a copy of
-the module, and name the copy in a `replace` line of your `go.mod`.
-
-<!-- 2027-01-01, lane C5 (COORD's order, J676). linux-x64, go2cs 1.26.12.3 and 1.26.12.2 from nuget.org: a program that reads /dev/ptmx,
-     with a local, a package variable and new(termios): EFAULT for all three, nil in Go; the struct is left empty. The way round and a
-     struct written out give Go's answer. jid v1.1.3 with termbox-go v1.1.1. Termbox with the change was not run. P6 has the cure. -->
 
 ## <a id="unsafe-slicedata-of-a-slice-type-with-a-name-does-not-build"></a>`unsafe.SliceData` of a slice type with a name does not build
 
@@ -6503,6 +6479,41 @@ own for an unnamed struct. It did not look whether they have.
 **Workaround.** Convert field by field: `t := lib.Task{Done: j.Done}`.
 <!-- 2026-12-28 (P5, J562), found by random programs of types with no name in two packages. go1.26.12, linux/amd64. The cure:
      foreignPairStructConversion.go, foreignStructsShareLifts. Guard: the behavioral row ForeignPairStructConversion, nested.go. -->
+
+## <a id="a-system-call-with-a-type-defined-over-a-struct-with-an-array-gives-bad-address"></a>With go2cs 1.26.12.3 or earlier, a system call given a type defined over a struct with an array gives `bad address`
+
+**Symptom.** A system call answers `bad address` (`EFAULT`) and the struct stays as it was, where Go fills it:
+
+```go
+type termios syscall.Termios
+
+var t termios
+syscall.Syscall(syscall.SYS_IOCTL, fd, syscall.TCGETS, uintptr(unsafe.Pointer(&t)))
+```
+
+It takes a type of the program defined over a struct type, where that struct holds an array, such as `syscall.Termios` and `syscall.Utsname`, or a
+pointer, such as `syscall.Iovec` and `syscall.Msghdr`. `nsf/termbox-go` does this on Linux, so a program on it, such as `jid`, cannot set up the
+terminal. A variable of the type `syscall.Termios` itself is right, and so is a struct with the same fields written out.
+
+On Windows and macOS such a struct is not copied for the call either.
+
+`copy` into or out of the bytes of such a struct, `(*[60]byte)(unsafe.Pointer(&t))[:]`, ends with a panic that says `field Iflag is reached
+through an embed`.
+
+A pointer of such a type to memory that Go's collector does not own, `(*termios)(unsafe.Pointer(&mem[0]))` with `mem` from `syscall.Mmap`, ends the
+program with `AccessViolationException` at the first use of an array through it.
+
+**Cause.** An array in a struct is an object of its own in go2cs, so a system call is given a copy of the struct laid out as in Go. The step that
+makes the copy did not know a type defined over another struct.
+
+**Workaround.** Convert the pointer to the struct that the type is defined over: `unsafe.Pointer((*syscall.Termios)(&t))`.
+<!-- 2027-01-01 (J676), found by C5 with jid, go1.26.12, linux/amd64; the published 1.26.12.2 and 1.26.12.3 fail. Measured by P6 with the published
+     1.26.12.3: uname, sysinfo, fstat, TCGETS, TCSETS, bind, getsockname, readv, sendmsg and recvmsg fail; gettimeofday, getrusage, epoll_wait and
+     clock_gettime, whose structs hold no array and no pointer, are right. Windows and macOS by the same copying step (the unit tests
+     NativeStructMarshalTests), not by a run there. The cure is ready for the release after 1.26.12.3. Row DefinedStructSyscall. -->
+<!-- 2027-01-01, lane C5 (COORD's order, J676). linux-x64, go2cs 1.26.12.3 and 1.26.12.2 from nuget.org: a program that reads /dev/ptmx,
+     with a local, a package variable and new(termios): EFAULT for all three, nil in Go; the struct is left empty. The way round and a
+     struct written out give Go's answer. jid v1.1.3 with termbox-go v1.1.1. Termbox with the change was not run. An entry of its own said this before the cure. -->
 
 ## <a id="the-empty-struct-and-another-packages-empty-type-do-not-convert"></a>With go2cs 1.26.12.3 or earlier, `struct{}{}` does not convert to another package's `type E struct{}`
 
