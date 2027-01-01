@@ -1,0 +1,11 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="github.com.rs.cors.csproj" DefaultStartup="true" />
+    <Project Path="internal/github.com.rs.cors.internal.csproj" />
+  </Folder>
+</Solution>
