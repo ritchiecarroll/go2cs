@@ -291,9 +291,16 @@ try {
         $vrArgs = @('-recurse', '-tests', '-test-action', 'all', '-platforms', $Platform, '-go2cspath', (Join-Path $T 'src')) + $disclosures
         if ($TestTimeout) { $vrArgs += @('-test-timeout', $TestTimeout) }
         if (-not $Validated) { $rc = Invoke-Watched 'VR' ($vrArgs + @($SRC, $VR)) (Join-Path $Work 'VR') }
-        if ($rc) { $failures.Add("1.2: -tests exited $rc (a tested package that did not validate is named in MODULE.md)") }
         $moduleMd = Join-Path $VR "validation/$modPath/MODULE.md"
         if (-not (Test-Path -LiteralPath $moduleMd)) { Refuse "1.3: $moduleMd was not written" }
+        # Unvalidated: the packages whose tests are known not to validate. The package leaves each of them out, and the run names no other.
+        $unvalidated = @(Get-NugetgoUnvalidatedPackages ([IO.File]::ReadAllText($moduleMd)))
+        $shipped = @($row.Unvalidated | Where-Object { $_ -and @($row.ExcludePackage) -cnotcontains $_ })
+        if ($shipped.Count) { Refuse "the row's Unvalidated names $($shipped -join ', '), which ExcludePackage does not leave out" }
+        $expected = (@($row.Unvalidated | Where-Object { $_ } | Sort-Object) -join ', '); $read = ($unvalidated | Sort-Object) -join ', '
+        if ($read -cne $expected) { $failures.Add("1.2: these packages did not validate: $(if ($read) { $read } else { 'none' }). The row expects: $(if ($expected) { $expected } else { 'none' })") }
+        elseif ($rc -and -not $unvalidated.Count) { $failures.Add("1.2: -tests exited $rc, and MODULE.md names no package that did not validate") }
+        elseif ($unvalidated.Count) { Say "1.2      -tests exited ${rc}: $read did not validate, as the row says, and the package leaves it out" }
         foreach ($line in Get-Content -LiteralPath $moduleMd) {
             if ($line -match '^\| `([^`]+)` \| (\d+) \| (\d+) \| `(sha256-[0-9a-f]+)`') {
                 $rows[$Matches[1]] = @{ Matched = [int]$Matches[2]; Disclosed = [int]$Matches[3]; Digest = $Matches[4] }

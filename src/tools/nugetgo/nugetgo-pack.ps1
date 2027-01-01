@@ -188,6 +188,7 @@ Import-Module (Join-Path $PSScriptRoot 'NugetgoHostPaths.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'NugetgoReadme.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'NugetgoPages.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'NugetgoFlavors.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'NugetgoAbsent.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'NugetgoCgo.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'NugetgoBehaviorProof.psm1') -Force
 # The list parameters arrive comma-joined from the rebuild driver (Split-NugetgoListArgument).
@@ -223,9 +224,93 @@ if ($ClosureVersion -notmatch '^(?<maj>\d+)\.(?<min>\d+)\.\d+(\.\d+)?(-[0-9A-Za-
 $goMajor = [int]$Matches['maj']; $goMinor = [int]$Matches['min']   # captured now: a later -match overwrites $Matches
 $stdlibRange = "[$ClosureVersion, $goMajor.$($goMinor + 1))"
 
-# ---- the module's library packages ---------------------------------------------------------------------------------
+# ---- the conversions: one for each flavor of the release's RID map (why: "flavors", below) -------------------------------
 $moduleSrc = Join-Path (Join-Path $RecurseRoot 'src') $ModulePath
 if (-not (Test-Path $moduleSrc)) { Refuse "no converted module at $moduleSrc (a -recurse=nuget output root is expected)" }
+# The module's own source in the module cache, where the test-only packages, the license file and the package synopsis
+# are read. The cache spells each uppercase letter of the path as '!' and its lowercase (golang.org/x/mod/module.EscapePath).
+$moduleCacheDir = Join-Path (& go env GOMODCACHE).Trim() ([regex]::Replace("$ModulePath@$GoVersion", '[A-Z]', { '!' + $args[0].Value.ToLowerInvariant() }))
+if ($ModuleSource) {
+    $changed = @(Compare-NugetgoModuleCopy -Copy $ModuleSource -ModuleDir $moduleCacheDir)
+    if ($changed.Count) { Refuse "-ModuleSource differs from $ModulePath@$GoVersion in more than go.mod and go.sum: $($changed -join ', ')" }
+    $moduleCacheDir = (Resolve-Path -LiteralPath $ModuleSource).Path
+    Write-Host "  module source: a copy, its go.mod and go.sum alone changed"
+}
+if (-not (Test-Path -LiteralPath $moduleCacheDir -PathType Container)) { Refuse "no module source at $moduleCacheDir, where the pack reads which packages are test-only (go mod download $ModulePath@$GoVersion)" }
+$flavorDir = Join-Path $Scratch 'flavors'
+if (Test-Path $flavorDir) { Remove-Item -Recurse -Force $flavorDir }
+New-Item -ItemType Directory -Force $flavorDir | Out-Null
+$rootProps = [System.IO.File]::ReadAllText((Join-Path $RecurseRoot 'Directory.Build.props'))
+if ($rootProps -notmatch '<GoCompileRuntimeIdentifier>(?<rid>[^<]+)</GoCompileRuntimeIdentifier>') { Refuse "$RecurseRoot/Directory.Build.props names no GoCompileRuntimeIdentifier: the target -RecurseRoot was converted for cannot be read" }
+$proofRid = $Matches['rid']
+$ridFlavors = if ($Cgo) { Get-NugetgoCgoRidFlavors } else { Get-NugetgoRidFlavors }
+if ($Cgo) {
+    if ($PSVersionTable.PSEdition -ne 'Core') { Refuse '-Cgo runs under PowerShell 7 (pwsh): its read-back reads reference assemblies through System.Reflection.Metadata, which Windows PowerShell 5.1 does not ship' }
+    if (-not $Zig) { Refuse '-Cgo needs -Zig, the pinned zig every flavor cross-compiles its C with (.github/cgo-toolchain.ps1)' }
+    $zigProblem = Test-NugetgoCgoZig -Zig $Zig
+    if ($zigProblem) { Refuse $zigProblem }
+    $Zig = [System.IO.Path]::GetFullPath($Zig)
+    $cgoExcluded = Get-NugetgoCgoExcludedRids
+    if ($cgoExcluded.Contains($proofRid)) { Refuse "-RecurseRoot was converted for $proofRid, which a -Cgo pack does not carry: $($cgoExcluded[$proofRid]). Convert it for one of $(@($ridFlavors.Keys) -join ', ')" }
+    Write-Host "  cgo: RIDs $(@($ridFlavors.Keys) -join ', '); $(if ($cgoExcluded.Count) { @($cgoExcluded.Keys | ForEach-Object { "$_ out by name" }) -join ', ' } else { 'none out' }); C compiler zig $(Get-NugetgoCgoZigVersion) ($Zig)"
+}
+elseif ($Zig) { Refuse '-Zig is for -Cgo' }
+if (-not $ridFlavors.Contains($proofRid)) { Refuse "-RecurseRoot was converted for $proofRid, a RID the go.* release does not ship ($(@($ridFlavors.Keys) -join ', '))" }
+$proofFlavor = $ridFlavors[$proofRid]
+$proofTarget = Get-NugetgoRidTarget $proofRid
+if (-not (Test-Path -LiteralPath $moduleCacheDir -PathType Container)) { Refuse "no module source at $moduleCacheDir to convert each flavor from (go mod download $ModulePath@$GoVersion)" }
+$flavorConverterDir = Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'go2cs'
+if ($Converter) {
+    if (-not (Test-Path -LiteralPath $Converter -PathType Leaf)) { Refuse "-Converter: no file at $Converter" }
+    $converter = [System.IO.Path]::GetFullPath($Converter)
+}
+else {
+    $converter = Join-Path $flavorDir $(if ($env:OS -eq 'Windows_NT') { 'go2cs.exe' } else { 'go2cs' })
+    Push-Location $flavorConverterDir
+    try { & go build -o $converter .; if ($LASTEXITCODE -ne 0) { Refuse "the converter at $flavorConverterDir did not build ($LASTEXITCODE)" } }
+    finally { Pop-Location }
+}
+# A license that asks each modified file to state that it was changed (Apache-2.0 section 4(b)): the conversions write it. What
+# -RecurseRoot carries is read below.
+$provenanceArgs = @(if ($LicenseSpdx -and (Test-NugetgoProvenanceLicense $LicenseSpdx)) { '-provenance' })
+$flavorProjects = @{}
+foreach ($flavor in Get-NugetgoFlavors -RidFlavors $ridFlavors) {
+    $root = Join-Path $flavorDir (Get-NugetgoFlavorFolder $flavor)
+    $log = Join-Path $flavorDir "$(Get-NugetgoFlavorFolder $flavor).log"
+    $target = if ($flavor -ceq $proofFlavor) { $proofTarget } else { $flavor }
+    $cgoArgs = @()
+    $savedCc = @{ GoStdLibVersion = $env:GoStdLibVersion; CC = $env:CC; CGO_ENABLED = $env:CGO_ENABLED; CGO_CFLAGS = $env:CGO_CFLAGS; CGO_CPPFLAGS = $env:CGO_CPPFLAGS; CGO_CXXFLAGS = $env:CGO_CXXFLAGS; CGO_LDFLAGS = $env:CGO_LDFLAGS }
+    if ($Cgo) {
+        # The flavor's own C compiler: the converter's R3 reads its triple back and refuses one that is not the target's.
+        # No flag the caller's shell carries reaches a flavor (P3's INC 2b read, NIT 5): each converts with the pin alone.
+        $cgoArgs = @('-cgo=true'); $env:CC = Get-NugetgoCgoCompiler -Zig $Zig -Flavor $flavor; $env:CGO_ENABLED = '1'
+        foreach ($flag in 'CGO_CFLAGS', 'CGO_CPPFLAGS', 'CGO_CXXFLAGS', 'CGO_LDFLAGS') { Remove-Item "env:$flag" -ErrorAction SilentlyContinue }
+        Write-Host "  cgo: $flavor converts at $target with CC=$env:CC"
+    }
+    # The stdlib range the pack restores, named at conversion too: a development go2cs converts under -recurse=nuget only
+    # when the go.* version is declared, since its own release is never published (developmentNuGetRefusal).
+    $env:GoStdLibVersion = $stdlibRange
+    # -stack-append=on: the emission the module's -tests proof validated; -recurse=nuget alone resolves it off, and
+    # GoInputDigest records the mode (owner ruling, 2026-11-24).
+    try { & $converter -recurse=nuget -stack-append=on @provenanceArgs -platforms $target @cgoArgs -go2cspath (Split-Path $flavorConverterDir) $moduleCacheDir $root *> $log; $convertCode = $LASTEXITCODE }
+    finally { foreach ($k in $savedCc.Keys) { if ($null -eq $savedCc[$k]) { Remove-Item "env:$k" -ErrorAction SilentlyContinue } else { Set-Item "env:$k" $savedCc[$k] } } }
+    if ($convertCode -ne 0) { Refuse "the $flavor flavor of $ModulePath did not convert at $target ($convertCode): $log" }
+}
+# A package that Go has on some of these systems alone gets a place on each (NugetgoAbsent.psm1): golang.org/x/sys/windows, and
+# golang.org/x/sys/unix. -RecurseRoot is the proof flavor's conversion, so it is asked as that flavor.
+$moduleRoots = [ordered]@{}
+foreach ($flavor in Get-NugetgoFlavors -RidFlavors $ridFlavors) { $moduleRoots[$flavor] = Join-Path (Join-Path (Join-Path $flavorDir (Get-NugetgoFlavorFolder $flavor)) 'src') $ModulePath }
+$notPacked = @($ExcludePackage | ForEach-Object { if ($_ -ceq $ModulePath) { '' } else { $_.Substring($ModulePath.Length + 1) } })
+$partialPackages = Add-NugetgoAbsentPackages -Roots $moduleRoots -Exclude $notPacked
+foreach ($folder in @($partialPackages.Keys | Where-Object { $partialPackages[$_] -cnotcontains $proofFlavor })) {
+    $there = Join-Path $moduleSrc $folder
+    if ((Test-Path -LiteralPath (Join-Path $there 'package_info.cs')) -and -not ([System.IO.File]::ReadAllText((Join-Path $there 'package_info.cs')) -ceq [System.IO.File]::ReadAllText((Join-Path (Join-Path $moduleRoots[$proofFlavor] $folder) 'package_info.cs')))) { Refuse "$there is converted, and $proofFlavor has no such package: -RecurseRoot is of another system" }
+    New-Item -ItemType Directory -Force $there | Out-Null
+    Get-ChildItem -LiteralPath (Join-Path $moduleRoots[$proofFlavor] $folder) -File | ForEach-Object { Copy-Item -LiteralPath $_.FullName $there -Force }
+}
+foreach ($folder in $partialPackages.Keys) { Write-Host "  only on $($partialPackages[$folder] -join ', '): $(if ($folder) { $folder } else { $ModulePath })" }
+
+# ---- the module's library packages ---------------------------------------------------------------------------------
 $projects = @(Get-ChildItem -Path $moduleSrc -Recurse -Filter '*.csproj' | Where-Object { $_.Name -notlike '*.tests.csproj' } | Sort-Object FullName)
 # No GoPositionMap identity may name a directory of this machine: an absolute source path, or the Go build-cache file the
 # -cgo route recorded for a tree cmd/cgo rewrote until INC 4's increment 1c (COORD's ruling, 2026-11-22). Every
@@ -241,16 +326,6 @@ foreach ($p in $projects) {
     if ($outputType -ne 'Library') { Write-Host "  excluded (OutputType $outputType, a Go main): $($p.FullName.Substring($moduleSrc.Length))"; continue }
     $candidates.Add($p)
 }
-# The module's own source in the module cache, where the test-only packages, the license file and the package synopsis
-# are read. The cache spells each uppercase letter of the path as '!' and its lowercase (golang.org/x/mod/module.EscapePath).
-$moduleCacheDir = Join-Path (& go env GOMODCACHE).Trim() ([regex]::Replace("$ModulePath@$GoVersion", '[A-Z]', { '!' + $args[0].Value.ToLowerInvariant() }))
-if ($ModuleSource) {
-    $changed = @(Compare-NugetgoModuleCopy -Copy $ModuleSource -ModuleDir $moduleCacheDir)
-    if ($changed.Count) { Refuse "-ModuleSource differs from $ModulePath@$GoVersion in more than go.mod and go.sum: $($changed -join ', ')" }
-    $moduleCacheDir = (Resolve-Path -LiteralPath $ModuleSource).Path
-    Write-Host "  module source: a copy, its go.mod and go.sum alone changed"
-}
-if (-not (Test-Path -LiteralPath $moduleCacheDir -PathType Container)) { Refuse "no module source at $moduleCacheDir, where the pack reads which packages are test-only (go mod download $ModulePath@$GoVersion)" }
 # A test-only internal package -- imported only from _test.go files, or by nothing -- is left out on every platform the
 # go.* release ships; one with Go tests of its own is packed, its proof row kept (COORD ruling 2026-10-13).
 $testOnly = Get-NugetgoTestOnlyPackages -ModuleDir $moduleCacheDir -ModulePath $ModulePath -Platforms (Get-NugetgoFlavorPlatforms)
@@ -300,7 +375,6 @@ if (-not (Test-NugetgoSpdx $LicenseSpdx)) { Refuse "-LicenseSpdx '$LicenseSpdx' 
 # of the packed projects must carry go2cs's -provenance notice, and the pack's own flavor conversions write it too. The
 # notice is a comment, which GoInputDigest leaves out, so the flavors still reproduce -RecurseRoot's digests.
 $provenance = Test-NugetgoProvenanceLicense $LicenseSpdx
-$provenanceArgs = @(if ($provenance) { '-provenance' })
 if ($provenance) {
     $unmarked = @(Find-NugetgoFilesWithoutProvenance -ProjectFiles $libraries.ToArray())
     if ($unmarked.Count) { Refuse "-LicenseSpdx '$LicenseSpdx' asks each modified file to carry a notice that it was changed (Apache-2.0 section 4(b)), and $($unmarked.Count) converted file(s) under -RecurseRoot carry none, the first $($unmarked[0]): convert it again with go2cs -recurse=nuget -provenance" }
@@ -397,7 +471,9 @@ else {
     for ($i = 0; $i -lt $libraries.Count; $i++) { $packedDigests[$packed[$i].ImportPath] = Get-NugetgoProjectInputDigest -ProjectFile $libraries[$i].FullName }
     $proofDigests = Get-NugetgoProofInputDigests -ModuleSummary ([System.IO.File]::ReadAllText($validationPage))
     # A packed package with Go tests must have a row: one without is a package the -tests run did not validate.
-    $testedPaths = @(Get-NugetgoTestedImportPaths -ModuleDir $moduleCacheDir -ModulePath $ModulePath -ImportPaths @($packedDigests.Keys))
+    # One that the proof's system does not have has none either, and VALIDATION.md says so (Get-NugetgoAbsentDisclosure).
+    $elsewhere = @($partialPackages.Keys | Where-Object { $partialPackages[$_] -cnotcontains $proofFlavor } | ForEach-Object { "$ModulePath$(if ($_) { "/$_" })" })
+    $testedPaths = @(Get-NugetgoTestedImportPaths -ModuleDir $moduleCacheDir -ModulePath $ModulePath -ImportPaths @($packedDigests.Keys | Where-Object { $elsewhere -cnotcontains $_ }))
     $unbound = @(Test-NugetgoValidationBinding -Proof $proofDigests -Packed $packedDigests -Tested $testedPaths -Excluded $ExcludePackage)
     if ($unbound.Count) { Refuse "the validation proof is not a proof of the packed tree -- $($unbound -join '; ')" }
     foreach ($path in @($packedDigests.Keys | Sort-Object)) {
@@ -514,62 +590,8 @@ foreach ($page in $pages) {
 # Every other flavor converts at its own pair: linux/arm64 and darwin/arm64 are flavors of their own, never their x64
 # twins'. The flavors are the pack's own map's ($ridFlavors): a -Cgo pack's map is the release's less NugetgoCgo.psm1's
 # exclusions, empty since the cgo arm (until it, osx-arm64 and so darwin/arm64 were left out).
-$flavorDir = Join-Path $Scratch 'flavors'
-if (Test-Path $flavorDir) { Remove-Item -Recurse -Force $flavorDir }
-New-Item -ItemType Directory -Force $flavorDir | Out-Null
-$rootProps = [System.IO.File]::ReadAllText((Join-Path $RecurseRoot 'Directory.Build.props'))
-if ($rootProps -notmatch '<GoCompileRuntimeIdentifier>(?<rid>[^<]+)</GoCompileRuntimeIdentifier>') { Refuse "$RecurseRoot/Directory.Build.props names no GoCompileRuntimeIdentifier: the target -RecurseRoot was converted for cannot be read" }
-$proofRid = $Matches['rid']
-$ridFlavors = if ($Cgo) { Get-NugetgoCgoRidFlavors } else { Get-NugetgoRidFlavors }
-if ($Cgo) {
-    if ($PSVersionTable.PSEdition -ne 'Core') { Refuse '-Cgo runs under PowerShell 7 (pwsh): its read-back reads reference assemblies through System.Reflection.Metadata, which Windows PowerShell 5.1 does not ship' }
-    if (-not $Zig) { Refuse '-Cgo needs -Zig, the pinned zig every flavor cross-compiles its C with (.github/cgo-toolchain.ps1)' }
-    $zigProblem = Test-NugetgoCgoZig -Zig $Zig
-    if ($zigProblem) { Refuse $zigProblem }
-    $Zig = [System.IO.Path]::GetFullPath($Zig)
-    $cgoExcluded = Get-NugetgoCgoExcludedRids
-    if ($cgoExcluded.Contains($proofRid)) { Refuse "-RecurseRoot was converted for $proofRid, which a -Cgo pack does not carry: $($cgoExcluded[$proofRid]). Convert it for one of $(@($ridFlavors.Keys) -join ', ')" }
-    Write-Host "  cgo: RIDs $(@($ridFlavors.Keys) -join ', '); $(if ($cgoExcluded.Count) { @($cgoExcluded.Keys | ForEach-Object { "$_ out by name" }) -join ', ' } else { 'none out' }); C compiler zig $(Get-NugetgoCgoZigVersion) ($Zig)"
-}
-elseif ($Zig) { Refuse '-Zig is for -Cgo' }
-if (-not $ridFlavors.Contains($proofRid)) { Refuse "-RecurseRoot was converted for $proofRid, a RID the go.* release does not ship ($(@($ridFlavors.Keys) -join ', '))" }
-$proofFlavor = $ridFlavors[$proofRid]
-$proofTarget = Get-NugetgoRidTarget $proofRid
-if (-not (Test-Path -LiteralPath $moduleCacheDir -PathType Container)) { Refuse "no module source at $moduleCacheDir to convert each flavor from (go mod download $ModulePath@$GoVersion)" }
-$flavorConverterDir = Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'go2cs'
-if ($Converter) {
-    if (-not (Test-Path -LiteralPath $Converter -PathType Leaf)) { Refuse "-Converter: no file at $Converter" }
-    $converter = [System.IO.Path]::GetFullPath($Converter)
-}
-else {
-    $converter = Join-Path $flavorDir $(if ($env:OS -eq 'Windows_NT') { 'go2cs.exe' } else { 'go2cs' })
-    Push-Location $flavorConverterDir
-    try { & go build -o $converter .; if ($LASTEXITCODE -ne 0) { Refuse "the converter at $flavorConverterDir did not build ($LASTEXITCODE)" } }
-    finally { Pop-Location }
-}
-$flavorProjects = @{}
 foreach ($flavor in Get-NugetgoFlavors -RidFlavors $ridFlavors) {
-    $root = Join-Path $flavorDir (Get-NugetgoFlavorFolder $flavor)
-    $log = Join-Path $flavorDir "$(Get-NugetgoFlavorFolder $flavor).log"
-    $target = if ($flavor -ceq $proofFlavor) { $proofTarget } else { $flavor }
-    $cgoArgs = @()
-    $savedCc = @{ GoStdLibVersion = $env:GoStdLibVersion; CC = $env:CC; CGO_ENABLED = $env:CGO_ENABLED; CGO_CFLAGS = $env:CGO_CFLAGS; CGO_CPPFLAGS = $env:CGO_CPPFLAGS; CGO_CXXFLAGS = $env:CGO_CXXFLAGS; CGO_LDFLAGS = $env:CGO_LDFLAGS }
-    if ($Cgo) {
-        # The flavor's own C compiler: the converter's R3 reads its triple back and refuses one that is not the target's.
-        # No flag the caller's shell carries reaches a flavor (P3's INC 2b read, NIT 5): each converts with the pin alone.
-        $cgoArgs = @('-cgo=true'); $env:CC = Get-NugetgoCgoCompiler -Zig $Zig -Flavor $flavor; $env:CGO_ENABLED = '1'
-        foreach ($flag in 'CGO_CFLAGS', 'CGO_CPPFLAGS', 'CGO_CXXFLAGS', 'CGO_LDFLAGS') { Remove-Item "env:$flag" -ErrorAction SilentlyContinue }
-        Write-Host "  cgo: $flavor converts at $target with CC=$env:CC"
-    }
-    # The stdlib range the pack restores, named at conversion too: a development go2cs converts under -recurse=nuget only
-    # when the go.* version is declared, since its own release is never published (developmentNuGetRefusal).
-    $env:GoStdLibVersion = $stdlibRange
-    # -stack-append=on: the emission the module's -tests proof validated; -recurse=nuget alone resolves it off, and
-    # GoInputDigest records the mode (owner ruling, 2026-11-24).
-    try { & $converter -recurse=nuget -stack-append=on @provenanceArgs -platforms $target @cgoArgs -go2cspath (Split-Path $flavorConverterDir) $moduleCacheDir $root *> $log; $convertCode = $LASTEXITCODE }
-    finally { foreach ($k in $savedCc.Keys) { if ($null -eq $savedCc[$k]) { Remove-Item "env:$k" -ErrorAction SilentlyContinue } else { Set-Item "env:$k" $savedCc[$k] } } }
-    if ($convertCode -ne 0) { Refuse "the $flavor flavor of $ModulePath did not convert at $target ($convertCode): $log" }
-    $flavorSrc = Join-Path (Join-Path $root 'src') $ModulePath
+    $flavorSrc = Join-Path (Join-Path (Join-Path $flavorDir (Get-NugetgoFlavorFolder $flavor)) 'src') $ModulePath
     $flavorProjects[$flavor] = @(foreach ($p in $libraries) {
         $rel = $p.FullName.Substring($moduleSrc.Length).TrimStart('\', '/')
         $fp = Join-Path $flavorSrc $rel
@@ -666,9 +688,10 @@ Copy-Item -LiteralPath $packageIcon.Path (Join-Path $packDir $packageIcon.Name)
 # VALIDATION.md = the ruled two sentences as its header, then the proof page itself, unchanged below them.
 # A RID-specific package's page discloses, in one line, the flavors its self-description does not describe.
 $flavorDisclosure = Get-NugetgoFlavorDisclosure -ProofFlavor $proofFlavor -RidSpecific:$ridSpecific -RidFlavors $ridFlavors
+$absentDisclosure = Get-NugetgoAbsentDisclosure -ModulePath $ModulePath -Partial $partialPackages -ProofFlavor $proofFlavor
 $cgoStatement = if ($Cgo) { Get-NugetgoCgoStatement -PackageId $id.Id } else { $null }
 [System.IO.File]::WriteAllText((Join-Path $packDir 'VALIDATION.md'),
-    ("> $description`n`n" + $(if ($flavorDisclosure) { "> $flavorDisclosure`n`n" } else { '' }) + $(if ($cgoStatement) { "> $cgoStatement`n`n" } else { '' }) + $proofSummary +
+    ("> $description`n`n" + $(if ($flavorDisclosure) { "> $flavorDisclosure`n`n" } else { '' }) + $(if ($absentDisclosure) { "> $absentDisclosure`n`n" } else { '' }) + $(if ($cgoStatement) { "> $cgoStatement`n`n" } else { '' }) + $proofSummary +
         $(if ($proofMode.SampleRows) { "`n" + (New-NugetgoSampleBehaviorSection -ModulePath $ModulePath -GoVersion $GoVersion -Rows $behaviorRows) } else { '' })), (New-Object System.Text.UTF8Encoding($false)))
 $esc = { param($s) [System.Security.SecurityElement]::Escape($s) }
 $noticeItems = ($notices | ForEach-Object { "    <None Include=`"$(& $esc (Split-Path -Leaf $_))`" Pack=`"true`" PackagePath=`"`" />" }) -join "`n"
@@ -677,7 +700,13 @@ $noticeItems = ($notices | ForEach-Object { "    <None Include=`"$(& $esc (Split
 $converterDir = Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'go2cs'
 $selfDescription = Join-Path (Join-Path $packDir 'go2cs') 'source-metadata.txt'
 New-Item -ItemType Directory -Force (Split-Path $selfDescription) | Out-Null
-$genArgs = @('run', './internal/gensourcemeta', '-src', (Join-Path $RecurseRoot 'src'), '-module', $ModulePath, '-module-version', $GoVersion,
+# A package that differs by system is described for each of them, in the sections the converter reads for its target.
+$describedSource = Join-Path $RecurseRoot 'src'
+if ($ridSpecific) {
+    $describedSource = Join-Path (Join-Path $Scratch 'described') 'src'
+    New-NugetgoDescriptionTree -Roots $moduleRoots -Projects @($libraries | ForEach-Object { $_.FullName.Substring($moduleSrc.Length).TrimStart('\', '/').Replace('\', '/') }) -To (Join-Path $describedSource $ModulePath)
+}
+$genArgs = @('run', './internal/gensourcemeta', '-src', $describedSource, '-module', $ModulePath, '-module-version', $GoVersion,
     '-go2cs-release', $ClosureVersion, '-out', $selfDescription)
 foreach ($p in $packed) { $genArgs += @('-package', "$($p.ImportPath)=$($p.Assembly)") }
 foreach ($r in $requires) { $genArgs += @('-require', "$($r.Module)@$($r.Version)=$($r.NuGetId)") }

@@ -83,9 +83,18 @@ function Test-NugetgoValidationBinding([hashtable]$Proof, [hashtable]$Packed, [s
     -Excluded names (validated, but left out by -ExcludePackage), its total recounted over the packed rows, one line per
     such package naming it and its counts, and its excluded declarations dropped with it (the section too when none
     remain). Returns @{ Text; DroppedPages }, DroppedPages the proof pages of the dropped rows. Nothing excluded, or an
-    excluded package with no row, returns the summary byte for byte.
+    excluded package with no row, returns the summary byte for byte. A package that did not validate and is left out is
+    named in one line too, in place of the section that says a pack refuses it.
 #>
 function Select-NugetgoPackedProof([string]$ModuleSummary, [string[]]$Excluded = @()) {
+    $gone = @(Get-NugetgoUnvalidatedPackages $ModuleSummary | Where-Object { @($Excluded) -ccontains $_ })
+    if ($gone.Count) {
+        $section = [regex]'(?ms)^## Packages that did not validate\r?\n.*?(?=^## |\z)'
+        $left = @(Get-NugetgoUnvalidatedPackages $ModuleSummary | Where-Object { $gone -cnotcontains $_ })
+        if ($left.Count) { throw "REFUSED: $($left -join ', ') did not validate and would be packed" }
+        $end = if ($ModuleSummary.Contains("`r`n")) { "`r`n" } else { "`n" }
+        $ModuleSummary = $section.Replace($ModuleSummary, "$(($gone | ForEach-Object { "``$_`` did not validate and is not packed: -ExcludePackage leaves it out of this package." }) -join "$end$end")$end$end", 1)
+    }
     # The converter writes MODULE.md with CRLF on every host; lines are read without their endings and joined back
     # with the summary's own, so an inserted line matches its neighbours.
     $eol = if ($ModuleSummary.Contains("`r`n")) { "`r`n" } else { "`n" }
@@ -148,6 +157,15 @@ function Select-NugetgoPackedProof([string]$ModuleSummary, [string[]]$Excluded =
         }
     }
     [pscustomobject]@{ Text = ($out -join $eol); DroppedPages = @($dropped | Where-Object { $_.Page } | ForEach-Object { $_.Page }) }
+}
+
+# The packages that MODULE.md names under "Packages that did not validate", sorted.
+function Get-NugetgoUnvalidatedPackages([string]$ModuleSummary) {
+    $section = [regex]::Match($ModuleSummary, '(?ms)^## Packages that did not validate\r?\n(?<body>.*?)(?=^## |\z)')
+    if (-not $section.Success) { return }
+    $named = @([regex]::Matches($section.Groups['body'].Value, '(?m)^- `(?<path>[^`]+)`:') | ForEach-Object { $_.Groups['path'].Value } | Sort-Object)
+    if (-not $named.Count) { throw 'REFUSED: MODULE.md has packages that did not validate, and names none' }
+    $named
 }
 
 <#
@@ -223,6 +241,6 @@ function Test-NugetgoPublishedConverter {
     if ($LASTEXITCODE) { "the converter was built from $revision, which is not in the history of $Tree" }
 }
 
-Export-ModuleMember -Function Get-NugetgoProofInputDigests, Get-NugetgoProjectInputDigest, Test-NugetgoValidationBinding, Select-NugetgoPackedProof, New-NugetgoValidationStamp, Test-NugetgoValidationStamp, Test-NugetgoPublishedConverter,
+Export-ModuleMember -Function Get-NugetgoUnvalidatedPackages, Get-NugetgoProofInputDigests, Get-NugetgoProjectInputDigest, Test-NugetgoValidationBinding, Select-NugetgoPackedProof, New-NugetgoValidationStamp, Test-NugetgoValidationStamp, Test-NugetgoPublishedConverter,
     Test-NugetgoPrediction,
     Get-NugetgoTestedImportPaths

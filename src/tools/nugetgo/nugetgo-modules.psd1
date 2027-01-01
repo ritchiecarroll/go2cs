@@ -14,6 +14,7 @@
 # source-header lines, which the pack checks (COORD ruling 2026-10-26).
 # RaisedRequirement names a dependency whose published package is of a higher version than the module asks for: the module
 # is converted, tested and packed with that version, and its page says so (COORD ruling 2026-12-26).
+# Unvalidated names the packages whose tests do not validate; each stands in ExcludePackage too, so the package leaves it out.
 # OwnFolder: the module is taken from a copy in a folder of its own name, where its tests need one; nothing in it changes.
 @{
     'github.com/ritchiecarroll/hashset@v1.0.0' = @{
@@ -307,5 +308,204 @@
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-multierr-1-10-0'
         Expect            = @{ 'go.uber.org/multierr' = @(112, 0) }
+    }
+    # THE TWENTY new modules of 2027-01-01 (the owner's choice of that day), in the order their needs ask for.
+    'golang.org/x/sys@v0.51.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/sys-cs'
+        Upstream          = 'The Go Authors'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'BSD-3-Clause'
+        ExcludePackage    = @()
+        Kit               = 'claude/c2-nugetgo-new-sys'
+        Expect            = @{ }
+    }
+    'golang.org/x/term@v0.49.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/term-cs'
+        Upstream          = 'The Go Authors'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'BSD-3-Clause'
+        ExcludePackage    = @()
+        Kit               = 'claude/c2-nugetgo-new-term'
+        ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0')
+        Expect            = @{ }
+    }
+    # Without its commands and message/pipeline, the library of the gotext command: they need golang.org/x/tools.
+    'golang.org/x/text@v0.45.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/text-cs'
+        Upstream          = 'The Go Authors'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'BSD-3-Clause'
+        ExcludePackage    = @('golang.org/x/text/cmd/gotext/examples/extract_http/pkg', 'golang.org/x/text/message/pipeline')
+        Unvalidated       = @('golang.org/x/text/message/pipeline')
+        Kit               = 'claude/c2-nugetgo-new-text'
+        Expect            = @{ }
+    }
+    'github.com/google/go-cmp@v0.7.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/go-cmp-cs'
+        Upstream          = 'The Go Authors'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'BSD-3-Clause'
+        ExcludePackage    = @()
+        Kit               = 'claude/c2-nugetgo-new-go-cmp'
+        Expect            = @{ }
+    }
+    # Without its commands: protoc-gen-go is a program of its own.
+    'google.golang.org/protobuf@v1.36.12' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/protobuf-go-cs'
+        Upstream          = 'The Go Authors'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'BSD-3-Clause'
+        ExcludePackage    = @('google.golang.org/protobuf/cmd/protoc-gen-go/internal_gengo')
+        Kit               = 'claude/c2-nugetgo-new-protobuf'
+        ThirdPartyPackage = @('github.com/google/go-cmp=nugetgo.github.com.google.go-cmp@0.7.0')
+        Expect            = @{ }
+    }
+    # Without quic and the HTTP/3 built on it: they need golang.org/x/crypto, which needs this module.
+    'golang.org/x/net@v0.65.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/net-cs'
+        Upstream          = 'The Go Authors'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'BSD-3-Clause'
+        ExcludePackage    = @('golang.org/x/net/quic', 'golang.org/x/net/quic/qlog', 'golang.org/x/net/internal/http3', 'golang.org/x/net/internal/quic/quicwire', 'golang.org/x/net/internal/gate')
+        Kit               = 'claude/c2-nugetgo-new-net'
+        ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0', 'golang.org/x/text=nugetgo.golang.org.x.text@0.45.0')
+        Expect            = @{ }
+    }
+    'golang.org/x/crypto@v0.62.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/crypto-cs'
+        Upstream          = 'The Go Authors'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'BSD-3-Clause'
+        ExcludePackage    = @()
+        Kit               = 'claude/c2-nugetgo-new-crypto'
+        ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0', 'golang.org/x/term=nugetgo.golang.org.x.term@0.49.0', 'golang.org/x/net=nugetgo.golang.org.x.net@0.65.0')
+        Expect            = @{ }
+    }
+    'github.com/mattn/go-isatty@v0.0.24' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/go-isatty-cs'
+        Upstream          = 'Yasuhiro Matsumoto'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        Kit               = 'claude/c2-nugetgo-new-isatty'
+        RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0' }
+        ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0')
+        Expect            = @{ }
+    }
+    'github.com/mattn/go-colorable@v0.1.16' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/go-colorable-cs'
+        Upstream          = 'Yasuhiro Matsumoto'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        Kit               = 'claude/c2-nugetgo-new-colorable'
+        RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0'; 'github.com/mattn/go-isatty' = 'v0.0.24' }
+        ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0', 'github.com/mattn/go-isatty=nugetgo.github.com.mattn.go-isatty@0.0.24')
+        Expect            = @{ }
+    }
+    'github.com/fatih/color@v1.19.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/fatih-color-cs'
+        Upstream          = 'Fatih Arslan'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        Kit               = 'claude/c2-nugetgo-new-color'
+        RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0'; 'github.com/mattn/go-isatty' = 'v0.0.24'; 'github.com/mattn/go-colorable' = 'v0.1.16' }
+        ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0', 'github.com/mattn/go-isatty=nugetgo.github.com.mattn.go-isatty@0.0.24', 'github.com/mattn/go-colorable=nugetgo.github.com.mattn.go-colorable@0.1.16')
+        Expect            = @{ }
+    }
+    'github.com/sirupsen/logrus@v1.10.2' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/logrus-cs'
+        Upstream          = 'Simon Eskildsen'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        Kit               = 'claude/c2-nugetgo-new-logrus'
+        RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0' }
+        ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0')
+        Expect            = @{ }
+    }
+    'github.com/fsnotify/fsnotify@v1.10.1' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/fsnotify-cs'
+        Upstream          = 'The Go Authors and the fsnotify Authors'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'BSD-3-Clause'
+        ExcludePackage    = @('github.com/fsnotify/fsnotify/internal/ztest')
+        Kit               = 'claude/c2-nugetgo-new-fsnotify'
+        RaisedRequirement = @{ 'golang.org/x/sys' = 'v0.51.0' }
+        ThirdPartyPackage = @('golang.org/x/sys=nugetgo.golang.org.x.sys@0.51.0')
+        Expect            = @{ }
+    }
+    'github.com/dustin/go-humanize@v1.1.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/go-humanize-cs'
+        Upstream          = 'Dustin Sallings'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        Kit               = 'claude/c2-nugetgo-new-humanize'
+        Expect            = @{ }
+    }
+    'github.com/hashicorp/golang-lru/v2@v2.0.7' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/golang-lru-cs'
+        Upstream          = 'HashiCorp, Inc.'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MPL-2.0'
+        ExcludePackage    = @()
+        Kit               = 'claude/c2-nugetgo-new-lru'
+        Expect            = @{ }
+    }
+    'github.com/robfig/cron/v3@v3.0.1' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/robfig-cron-cs'
+        Upstream          = 'Rob Figueiredo'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        Kit               = 'claude/c2-nugetgo-new-cron'
+        Expect            = @{ }
+    }
+    'github.com/Masterminds/semver/v3@v3.5.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/masterminds-semver-cs'
+        Upstream          = 'Matt Butcher and Matt Farina'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        Kit               = 'claude/c2-nugetgo-new-semver'
+        Expect            = @{ }
+    }
+    'github.com/cespare/xxhash/v2@v2.3.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/xxhash-cs'
+        Upstream          = 'Caleb Spare'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        Kit               = 'claude/c2-nugetgo-new-xxhash'
+        Expect            = @{ }
+    }
+    'github.com/go-viper/mapstructure/v2@v2.6.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/mapstructure-cs'
+        Upstream          = 'Mitchell Hashimoto'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        Kit               = 'claude/c2-nugetgo-new-mapstructure'
+        Expect            = @{ }
+    }
+    'github.com/hashicorp/go-version@v1.9.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/go-version-cs'
+        Upstream          = 'IBM Corp.'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MPL-2.0'
+        ExcludePackage    = @()
+        Kit               = 'claude/c2-nugetgo-new-go-version'
+        Expect            = @{ }
+    }
+    'github.com/go-chi/chi/v5@v5.5.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/chi-cs'
+        Upstream          = 'Peter Kieltyka and Google Inc.'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        Kit               = 'claude/c2-nugetgo-new-chi'
+        Expect            = @{ }
     }
 }
