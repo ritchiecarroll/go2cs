@@ -199,7 +199,7 @@ Add-Verdict 'RUN' {
     if ($line -notmatch $frame) { return "FAIL (RUN): the go.sort frame has no file:line ($line)" }
     if ($pairs.Count -eq 0 -or $pairs.Matched -ne $pairs.Count) { return "FAIL (RUN): $($pairs.Count - $pairs.Matched) of $($pairs.Count) dependency assemblies lack a matching .pdb" }
     # The packages have no win-arm64 folder, and .NET does not take another architecture's (runtimes/win-x64) for it: a
-    # Windows program on Arm64 loads the assemblies beside it, lib/'s Windows build (GO2CS3004). Those are the pairs read
+    # Windows program on Arm64 loads the assemblies beside it, lib/'s Windows build. Those are the pairs read
     # above, so there is no second folder to read.
     if ($portableRid -eq 'win-arm64' -and -not (Test-Path (Join-Path $work "bin/Release/net10.0/runtimes/$portableRid"))) {
         Write-Host "    RUN runtimes/${portableRid}: none, as expected; the program loads the assemblies beside it"
