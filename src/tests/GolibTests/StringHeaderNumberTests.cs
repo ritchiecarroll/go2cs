@@ -273,21 +273,25 @@ public unsafe class StringHeaderNumberTests
         const int strings = 100_000;
         long copies = StringLiteralCopies.Copies, bytes = StringLiteralCopies.CopiedBytes;
         long[] kept = new long[5];
+        int[] collections = new int[kept.Length];
         Churn();
         long heap = GC.GetTotalMemory(forceFullCollection: true);
 
         for (int round = 0; round < kept.Length; round++)
         {
+            int before = GC.CollectionCount(0);
             ReadHeapStrings(strings);
+            collections[round] = GC.CollectionCount(0) - before;
             Churn();
             long after = GC.GetTotalMemory(forceFullCollection: true);
             (kept[round], heap) = (after - heap, after);
         }
 
         Assert.AreEqual(copies, StringLiteralCopies.Copies, "(H) makes no copy");
-        string rounds = string.Join(", ", kept);
+        string rounds = $"{string.Join(", ", kept)} bytes in the rounds of {strings} strings, with {string.Join(", ", collections)} collections while they were read";
+        Console.WriteLine($"READING string header churn: the heap grew by {rounds}");
         Array.Sort(kept);
-        Assert.IsTrue(kept[kept.Length / 2] < strings * 10L, $"nothing of a heap string stays once it is dropped; the heap grew by {rounds} bytes in the rounds of {strings} strings");
+        Assert.IsTrue(kept[kept.Length / 2] < strings * 10L, $"nothing of a heap string stays once it is dropped; the heap grew by {rounds}");
 
         long expected = 0;
 
