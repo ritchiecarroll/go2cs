@@ -2530,6 +2530,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckManyWaysToAnElement() => CheckTarget("ManyWaysToAnElement");
 
     [TestMethod]
+    public void CheckManyWaysToAnInlineArray() => CheckTarget("ManyWaysToAnInlineArray");
+
+    [TestMethod]
     public void CheckMapAliasElementNames() => CheckTarget("MapAliasElementNames");
 
     [TestMethod]

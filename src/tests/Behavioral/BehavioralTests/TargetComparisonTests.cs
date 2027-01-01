@@ -2533,6 +2533,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckManyWaysToAnElement() => CheckTarget("ManyWaysToAnElement");
 
     [TestMethod]
+    public void CheckManyWaysToAnInlineArray() => CheckTarget("ManyWaysToAnInlineArray");
+
+    [TestMethod]
     public void CheckMapAliasElementNames() => CheckTarget("MapAliasElementNames");
 
     [TestMethod]

@@ -456,8 +456,8 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     /// <remarks>
     /// The two pointer types are one C# type, so the conversion found <c>&amp;a</c> itself, with <c>a</c>'s length: <c>p[:]</c> had
     /// 4 elements, and <c>*p = [2]int{5, 6}</c> zeroed the other two. A window over the same storage is the same place
-    /// (ж.ArrayIdentity.cs). It is clamped to the storage there is, as <see cref="AliasPointer(ж{T}, nint)"/>'s is, and a
-    /// pointer over memory that is no <c>T[]</c> has its own length already.
+    /// (ж.ArrayIdentity.cs). It is clamped to the storage there is, as <see cref="AliasPointer(ж{T}, nint)"/>'s is, and so is
+    /// one over memory that is no <c>T[]</c> (<see cref="NativeArrayBox{T}.OfLength"/>).
     /// <para>
     /// An array of arrays holds each inner array as storage of its own, so no pointer can be made whose inner arrays have
     /// another length, nor one array of N past the end of an inner array. Those refuse every read and write by name
@@ -467,7 +467,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     internal static ж<array<T>> PointerOfLength(ж<array<T>> p, nint length, ReadOnlySpan<long> inner = default, object? source = null)
     {
         if (!p.TryArrayStart(out IArray array, out Array start, out nint low) || start is not T[] backing)
-            return p;
+            return p is NativeArrayBox<T> memory ? memory.OfLength(length) : p;
 
         if (!ArrayLengths.InnerAre(new SharedElements(backing, (int)low, (int)array.Length), inner))
             return new RefusedArrayBox<array<T>>(p, [length, .. inner]);

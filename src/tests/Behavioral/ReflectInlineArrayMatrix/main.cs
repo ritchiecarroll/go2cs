@@ -32,10 +32,10 @@ public partial struct grid /*[2]row*/;
 
 [global::go.golib.GoInlineLayout(Size = 76, Align = 4), StructLayout(LayoutKind.Explicit, Size = 76)] partial struct rec {
     [FieldOffset(0)] public uint16 N;
-    [FieldOffset(2)] public array2<array3<uint8>> M;
+    [FieldOffset(2)] [GoInlineArrayNamed<array<array<uint8>>>] public array2<array3<uint8>> M;
     [FieldOffset(8)] [GoInlineArrayNamed<grid>] public array2<array3<uint8>> G;
-    [FieldOffset(14)] public array2<array2<cell>> C;
-    [FieldOffset(40)] public array2<array2<array2<int32>>> D;
+    [FieldOffset(14)] [GoInlineArrayNamed<array<array<cell>>>] public array2<array2<cell>> C;
+    [FieldOffset(40)] [GoInlineArrayNamed<array<array<array<int32>>>>] public array2<array2<array2<int32>>> D;
     [FieldOffset(72)] public float32 F;
 }
 

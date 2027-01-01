@@ -36,12 +36,13 @@ type header struct {
 	Src addr
 	Raw [4]byte
 	Tab [2]addr
+	Mat [2][3]int16
 }
 
 func show(x any) bool { _, ok := x.(addr); return ok }
 
 func main() {
-	b := make([]byte, 20)
+	b := make([]byte, 32)
 	h := (*header)(unsafe.Pointer(&b[0]))
 	println(show(h.Src), show(h.Raw), show(h.Tab[1]))
 	println(h.Src.String())
@@ -52,7 +53,7 @@ func main() {
 	println(h.Src == a, h.Src == addr{5}, h.Raw == h.Src)
 	k := header{Src: a, Tab: [2]addr{1: a}}
 	k.Src.Set(1)
-	println(k.Src[0], len(k.Tab))
+	println(k.Src[0], len(k.Tab), k.Mat[1][2])
 }
 `,
 	})
@@ -73,6 +74,7 @@ func main() {
 		"[GoInlineArrayNamed<addr>] public array4<byte> Src;",
 		"public array4<byte> Raw;",
 		"[GoInlineArrayNamed<array<addr>>] public array2<array4<byte>> Tab;",
+		"[GoInlineArrayNamed<array<array<int16>>>] public array2<array3<int16>> Mat;", // no name in it: the type is there for a Native AOT program
 		"show(new addr(h.Src.ΔCopy())), show(h.Raw.ΔCopy()), show(new addr(h.Tab[1].ΔCopy()))",
 		"new addr(h.Src.ΔCopy()).String()",
 		"h.ᏑSrc.ΔInlineArray<byte>().Reinterpret<array<byte>, addr>().Set(5);",

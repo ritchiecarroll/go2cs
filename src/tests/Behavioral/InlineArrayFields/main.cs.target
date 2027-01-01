@@ -33,7 +33,7 @@ partial class main_package {
 }
 
 [global::go.golib.GoInlineLayout(Size = 16, Align = 2), StructLayout(LayoutKind.Explicit, Size = 16)] partial struct Grid {
-    [FieldOffset(0)] public array2<array3<int16>> Cells;
+    [FieldOffset(0)] [GoInlineArrayNamed<array<array<int16>>>] public array2<array3<int16>> Cells;
     [FieldOffset(12)] public array4<uint8> Off;
 }
 
@@ -141,7 +141,7 @@ internal static void main() {
 [global::go.golib.GoInlineLayout(Size = 20, Align = 2), StructLayout(LayoutKind.Explicit, Size = 20)] partial struct Frame_T /*dyn*/ {
     [FieldOffset(0)] public array2<uint16> A;
     [FieldOffset(4)] public array2<Point> B;
-    [FieldOffset(12)] public array2<array2<uint16>> C;
+    [FieldOffset(12)] [GoInlineArrayNamed<array<array<uint16>>>] public array2<array2<uint16>> C;
 }
 
 [global::go.golib.GoInlineLayout(Size = 12, Align = 4), StructLayout(LayoutKind.Explicit, Size = 12)] partial struct Frame_R /*dyn*/ {
@@ -178,7 +178,7 @@ internal static void throughUnnamed() {
 
 [global::go.golib.GoInlineLayout(Size = 28, Align = 4), StructLayout(LayoutKind.Explicit, Size = 28)] partial struct Raster {
     [FieldOffset(0)] public int16 N;
-    [FieldOffset(4)] public array3<array2<float32>> Rows;
+    [FieldOffset(4)] [GoInlineArrayNamed<array<array<float32>>>] public array3<array2<float32>> Rows;
 }
 
 internal partial struct intoGrid_s /*dyn*/ {

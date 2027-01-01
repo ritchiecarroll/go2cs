@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b413020666c6f617436343b204d205b335d676f3263732f4d616e7957617973546f416e456c656d656e742e6974656d7d", "structsInAnArray_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -37,6 +38,19 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 // </InterfaceImplementations>
+
+// The struct types whose arrays this package holds inline (the go.arrays family), as the converter
+// admitted them: a `GoInlineArrayType` record per named type, a `GoInlineArrayKeys` record with the
+// count and a digest of every admitted type (anonymous ones included), a `GoInlineArrayAnonymous`
+// record per admitted anonymous type, a `GoInlineArraySeed` record per -inline-arrays seed, and a
+// `GoInlineArrays` record naming the rule when it is not the default. A -tests conversion applies the
+// same rule and seeds rather than deciding again, and refuses a production set that admits differently.
+// The section exists only while there is a record to hold.
+// <InlineArrays>
+[assembly: go.golib.GoInlineArrayAnonymous("3c28c00cd2d35519")]
+[assembly: go.golib.GoInlineArrayKeys(2, "42c2da777d3056dd")]
+[assembly: go.golib.GoInlineArrayType("item")]
+// </InlineArrays>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
@@ -49,7 +63,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABQu7oKCgpKEAEBAgoKCgsaClIKCgqaCpoKmgqaCpoKUgpTKpoKUgoKkgoKkgoKkgoI=", "32-32:1;33-33:2;37-37:3;38-38:4;39-39:5;40-40:6;41-41:7;42-42:8;43-43:9;44-44:10;45-45:11;46-46:12;47-47:13;48-48:14;49-49:15;50-50:16;51-51:17;52-52:18;53-53:19;54-54:20;55-55:21;56-56:22;57-57:23;58-58:24;59-59:25;60-62:26;69-73:1;117-120:1;119-119:1.1;121-124:2;123-123:2.1;125-128:3;127-127:3.1;129-132:4;131-131:4.1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABcu7oKCgpKEAEBAgoKCgsaClIKCgqaCpoKmgqaCpoKUgpTKpoKUgoKkgoKkgoKkgoKkAAwSgpqCgoKC", "32-32:1;33-33:2;37-37:3;38-38:4;39-39:5;40-40:6;41-41:7;42-42:8;43-43:9;44-44:10;45-45:11;46-46:12;47-47:13;48-48:14;49-49:15;50-50:16;51-51:17;52-52:18;53-53:19;54-54:20;55-55:21;56-56:22;57-57:23;58-58:24;59-59:25;60-62:26;69-73:1;117-120:1;119-119:1.1;121-124:2;123-123:2.1;125-128:3;127-127:3.1;129-132:4;131-131:4.1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +79,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct item {}
+    internal partial struct structsInAnArray_type {}
     internal partial struct way {}
     [GoBoxViews] [GoValueClone("A", "Arr")] public partial struct Mixed<T> {}
     [GoBoxViews] [GoValueClone("A", "Arr")] public partial struct Plain<T> {}

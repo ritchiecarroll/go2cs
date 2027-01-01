@@ -3,6 +3,9 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using @unsafe = unsafe_package;
+using System.Runtime.InteropServices;
+using go.arrays;
+using go.golib;
 
 partial class main_package {
 
@@ -167,6 +170,28 @@ internal static void main() {
         var sʗ2 = s;
         return (Ꮡ(s, 1), [GoFunc("main.func4.1")] () => Ꮡ(sʗ2, 1).at(Mixed<int64>.ᏑArr, 2));
     }, offset);
+    structsInAnArray();
+}
+
+[global::go.golib.GoInlineLayout(Size = 4, Align = 2), StructLayout(LayoutKind.Explicit, Size = 4)] partial struct item {
+    [FieldOffset(0)] public int8 F0;
+    [FieldOffset(2)] public int16 F1;
+}
+
+[global::go.golib.GoInlineLayout(Size = 24, Align = 8), StructLayout(LayoutKind.Explicit, Size = 24)] internal partial struct structsInAnArray_type /*dyn*/ {
+    [FieldOffset(0)] public float64 A0;
+    [FieldOffset(8)] public array3<item> M;
+}
+
+internal static void structsInAnArray() {
+    var x = @new<structsInAnArray_type>();
+
+    foreach (var i in range(/* x.M */ 3)) {
+        var p = @unsafe.Pointer.To<int8>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(x), 8 + (uintptr)i * /* unsafe.Sizeof(item{}) */ (uintptr)4));
+        var q = reflect.ValueOf(x.OrTypedNil()).Elem().Field(1).Index(i).Field(0).Addr().Interface()._<ж<int8>>();
+        p.Value = (int8)((int8)i + 1);
+        fmt.Println("a struct in an array:", p == q, q == p, new map<ж<int8>, nint>{[q] = 1}[p], q.Value);
+    }
 }
 
 } // end main_package

@@ -2,7 +2,9 @@
 // in one expression (unsafe.Pointer(v.Pointer()), with an offset too), and the pointer read as an array over the slice's
 // elements, through reflect.NewAt and through (*[N]E)(p). Every read and write is of the slice's own elements. With go2cs
 // 1.26.12.2 or earlier the number read zero and lost the write, and the array panicked or, over an element's address, read
-// zeros.
+// zeros. rows and longer (1.26.12.3 or earlier) are a struct's arrays of arrays, and a pointer to an array made longer again.
+// moved takes an array in a struct over a slice's memory by unsafe.Add. places names one place of a struct by every kind of
+// pointer. crew does it in a struct that holds a map.
 package main
 
 import (
@@ -201,6 +203,12 @@ func main() {
 		fmt.Println(h, v.Interface())
 	})
 	try("laid", laid)
+	try("rows", rows)
+	try("longer", longer)
+	try("moved", moved)
+	try("places", places)
+	try("crew", crew)
+	try("named", named)
 }
 
 type pair [2]string

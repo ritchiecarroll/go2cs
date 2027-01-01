@@ -200,7 +200,7 @@ internal static partial void reflected() {
 }
 
 [global::go.golib.GoInlineLayout(Size = 40, Align = 4), StructLayout(LayoutKind.Explicit, Size = 40)] partial struct grid {
-    [FieldOffset(0)] public array2<array3<int32>> M;
+    [FieldOffset(0)] [GoInlineArrayNamed<array<array<int32>>>] public array2<array3<int32>> M;
     [FieldOffset(24)] public array2<grid_E> E;
 }
 

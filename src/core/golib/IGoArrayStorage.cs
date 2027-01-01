@@ -66,11 +66,17 @@ internal abstract class GoArrayShape
     // Whether value, of this shape's type, has its elements in memory of another kind (ArrayMemory.cs).
     internal abstract bool IsMemoryWindow(object value);
 
-    // The pointer to this shape's type, a defined one, over the arrays of `pointer`, which points to an array of unnamed ones (InlineRows.NamedOver).
-    internal abstract object NewNamedPointer(object pointer);
-
     // GoArrayShape<T>.PointerToMemory of a boxed value.
     internal abstract object? PointerToMemoryOf(object value);
+
+    // The shape of the elements, when they are arrays too.
+    internal abstract GoArrayShape? ElementShape { get; }
+
+    // The value of this type over elements, a boxed golib array of the same elements.
+    internal abstract object ValueOver(object elements);
+
+    // The value of this type with these elements, each of this type's element type.
+    internal abstract object ValueOfElements(object[] elements);
 }
 
 /// <summary>
@@ -129,6 +135,8 @@ internal sealed class GoArrayShape<T, E> : GoArrayShape<T> where T : struct, IGo
     internal static readonly GoArrayShape<T, E> Instance = new();
 
     internal override Type Element => typeof(E);
+
+    internal override GoArrayShape? ElementShape => GoArrayShape<E>.Of;
 
     internal override nint DeclaredLength { get; } = measureLength();
 
@@ -213,14 +221,19 @@ internal sealed class GoArrayShape<T, E> : GoArrayShape<T> where T : struct, IGo
         return T.FromElements(new array<E>(named));
     }
 
-    // Where the elements are arrays with names of their own, `type grid [2]row`, the pointer is to an array of unnamed ones, each a window on its row
-    // (GoInlineArrayDoor.WindowOver). The named value is made of the same windows, once for that pointer, which it keeps: there is one for the place
-    // (InlineRows), so there is one of these too, and two addresses of the field are equal.
-    internal override ж<T> NamedPointer(object pointer) => pointer is ж<array<E>> elements
-        ? elements.Reinterpret<array<E>, T>()
-        : (ж<T>)InlineRows.NamedOver(pointer, this);
+    internal override object ValueOver(object elements) => T.FromElements((array<E>)elements);
 
-    internal override object NewNamedPointer(object pointer) => builtin.Ꮡ(Named(((IGoReflectBox)pointer).ReadBoxSlot()!));
+    internal override object ValueOfElements(object[] elements)
+    {
+        E[] held = AllocationCounter.NewArray<E>(elements.Length);
+
+        for (int i = 0; i < held.Length; i++)
+            held[i] = (E)elements[i];
+
+        return T.FromElements(new array<E>(held));
+    }
+
+    internal override ж<T> NamedPointer(object pointer) => ((ж<array<E>>)pointer).Reinterpret<array<E>, T>();
 
     internal override IArray Window(ref T value)
     {
