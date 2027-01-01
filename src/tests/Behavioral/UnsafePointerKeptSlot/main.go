@@ -500,4 +500,5 @@ func main() {
 	try("parameter other", func() any {
 		return fmt.Sprint(paramMap(nil, map[string]int{"o": 3}), paramUnsafe(unsafe.Pointer(&x), &y), *result(&y), x)
 	})
+	otherViews()
 }
