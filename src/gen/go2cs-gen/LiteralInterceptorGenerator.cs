@@ -98,14 +98,18 @@ public sealed class LiteralInterceptorGenerator : IIncrementalGenerator
             .Collect()
             .Select(static (stamps, _) => stamps.Length > 0);
 
+        IncrementalValueProvider<string> projectDirectory = context.AnalyzerConfigOptionsProvider.Select(static (options, _) =>
+            options.GlobalOptions.TryGetValue("build_property.ProjectDir", out string? directory) ? directory : string.Empty);
+
         IncrementalValuesProvider<FileOutput> files = context.SyntaxProvider.CreateSyntaxProvider(
                 static (node, _) => IsTransformInput(node),
                 static (syntaxContext, _) => (CompilationUnitSyntax)syntaxContext.Node)
             .Combine(hoisted)
             .Where(static candidate => !candidate.Right)
             .Select(static (candidate, _) => candidate.Left)
+            .Combine(projectDirectory)
             .Combine(context.CompilationProvider)
-            .Select(static (input, cancellationToken) => Transform(input.Right.GetSemanticModel(input.Left.SyntaxTree), input.Left, cancellationToken))
+            .Select(static (input, cancellationToken) => Transform(input.Right.GetSemanticModel(input.Left.Left.SyntaxTree), input.Left.Left, input.Left.Right, cancellationToken))
             .WithTrackingName(TransformStepName)
             .Where(static output => output is not null)!;
 
@@ -132,7 +136,7 @@ public sealed class LiteralInterceptorGenerator : IIncrementalGenerator
         node is CompilationUnitSyntax root && (IsConvertedSourceFile(root.SyntaxTree) || IsUserSourceFile(root.SyntaxTree)) &&
         root.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(IsCandidate);
 
-    private static FileOutput? Transform(SemanticModel semanticModel, CompilationUnitSyntax root, CancellationToken cancellationToken)
+    private static FileOutput? Transform(SemanticModel semanticModel, CompilationUnitSyntax root, string projectDirectory, CancellationToken cancellationToken)
     {
         SyntaxTree tree = root.SyntaxTree;
 
@@ -206,7 +210,7 @@ public sealed class LiteralInterceptorGenerator : IIncrementalGenerator
         if (source.Length == 0 && diagnostics.Count == 0)
             return null;
 
-        return new FileOutput(HintName(tree.FilePath), source, [.. diagnostics]);
+        return new FileOutput(HintName(tree.FilePath, projectDirectory), source, [.. diagnostics]);
     }
 
     // One boxed-literal slot of an invocation: the parameter it reaches, the element of a params span (-1 for a fixed
@@ -691,19 +695,29 @@ public sealed class LiteralInterceptorGenerator : IIncrementalGenerator
     private static string EscapeIdentifier(string name) =>
         SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
 
-    // A stable, unique hint name per source file: the file's name and a hash of its full path, so two files of one
-    // name in different directories do not collide.
-    private static string HintName(string filePath)
+    // A stable, unique hint name per source file: the file's name and a hash of its path, so two files of one name in
+    // different directories do not collide. The path is the one below the project's directory, with forward slashes: the
+    // name of a file-local type is made from the generated file's name, so with the full path one source compiled in two
+    // folders, or on two systems, gave two assemblies.
+    private static string HintName(string filePath, string projectDirectory)
     {
         uint hash = 2166136261;
+        string directory = projectDirectory.TrimEnd('/', '\\');
 
-        foreach (char c in filePath)
+        string path = directory.Length > 0 && filePath.Length > directory.Length && filePath[directory.Length] is '/' or '\\' &&
+                      filePath.StartsWith(directory, StringComparison.OrdinalIgnoreCase)
+            ? filePath.Substring(directory.Length + 1)
+            : filePath;
+
+        path = path.Replace('\\', '/');
+
+        foreach (char c in path)
         {
             hash ^= c;
             hash *= 16777619;
         }
 
-        string name = Path.GetFileNameWithoutExtension(filePath);
+        string name = Path.GetFileNameWithoutExtension(path);
 
         if (name.Length == 0)
             name = "source";
