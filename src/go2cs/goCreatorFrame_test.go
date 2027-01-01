@@ -142,7 +142,8 @@ func TestGoCreatorFramesAreNotInlined(t *testing.T) {
 		}
 	}
 
-	for _, name := range []string{"callsLauncher", "withLit", "plain"} {
+	// withLit calls a function value, which keeps its frame on its own account (THE DYNAMIC-CALL FORWARDER).
+	for _, name := range []string{"callsLauncher", "plain"} {
 		if line := declarationLine(t, mainCs, name); keepsOwnFrame(line) {
 			t.Errorf("%s executes no go statement of its own, but is marked: %s", name, line)
 		}
