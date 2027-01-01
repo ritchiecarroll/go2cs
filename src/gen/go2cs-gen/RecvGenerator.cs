@@ -126,6 +126,7 @@ public class RecvGenerator : ISourceGenerator
                 CallerFrame = callerFrame,
                 OverloadResolutionPriority = GetOverloadResolutionPriority(methodSyntax),
                 GoName = GetGoNameStamp(methodSyntax.AttributeLists),
+                BodyCall = MarkedMethodBodies.CallOf(methodSyntax)?.ToString(),
                 UsingStatements = usingStatements
             }
             .Generate();
@@ -184,6 +185,7 @@ public class RecvGenerator : ISourceGenerator
                 CallerFrame = callerFrame,
                 OverloadResolutionPriority = GetOverloadResolutionPriority(methodSyntax),
                 GoName = GetGoNameStamp(methodSyntax.AttributeLists),
+                BodyCall = MarkedMethodBodies.CallOf(methodSyntax)?.ToString(),
                 ValueReceiver = true,
                 UsingStatements = GetFullyQualifiedUsingStatements(syntaxTree, semanticModel)
             }

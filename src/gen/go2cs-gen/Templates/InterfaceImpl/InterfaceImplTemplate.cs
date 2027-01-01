@@ -67,6 +67,9 @@ internal class InterfaceImplTemplate : TemplateBase
     public string StructTypeParameters = "";
     public string StructConstraintClause = "";
 
+    // The bodies of the struct's own marked methods, which a member calls past the forwarder (MarkedMethodBodies).
+    public Dictionary<string, string> MarkedValueBodies = [];
+
     public required HashSet<string> Overrides;
     public required List<MethodInfo> Methods;
 
@@ -539,6 +542,13 @@ internal class InterfaceImplTemplate : TemplateBase
                         }
 
                         receiver = $"this.{ValueEmbedHop}";
+                    }
+
+                    if (receiver == "this" && MarkedValueBodies.TryGetValue(forwardName, out string? markedBody))
+                    {
+                        string bodyArguments = string.IsNullOrEmpty(method.CallParameters) ? receiver : $"{receiver}, {method.CallParameters}";
+                        result.Append($"[{ForwarderAttributes}] {method.ReturnType} {method.GetSignature()} => {markedBody}({bodyArguments});");
+                        continue;
                     }
 
                     result.Append($"[{ForwarderAttributes}] {method.ReturnType} {method.GetSignature()} => {receiver}.{forwardName}{method.GetGenericSignature()}({method.CallParameters});");

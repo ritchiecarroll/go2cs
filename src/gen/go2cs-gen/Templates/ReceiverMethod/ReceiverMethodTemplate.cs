@@ -53,6 +53,10 @@ internal class ReceiverMethodTemplate : TemplateBase
     // rather than `(~p).M()` (convSelectorExpr.go, the value-receiver-through-pointer call).
     public bool ValueReceiver;
 
+    // The call a marked method's own forwarder makes, `pkg_package.M⁔(ref t, u)`, for this overload to make itself, or null to call
+    // the forwarder. Both take the receiver and the parameters under the same names (MarkedMethodBodies).
+    public string? BodyCall;
+
     private string ForwarderAttributes
     {
         get
@@ -115,7 +119,7 @@ internal class ReceiverMethodTemplate : TemplateBase
             {{TargetScope}} static {{Method.ReturnType}} {{Method.Name}}{{Method.GetGenericSignature()}}({{DeclParams}}){{Method.GetWhereConstraints()}}
             {
                 var {{ReceiverParamName}} = ~{{ReceiverBoxName}};
-                {{ReturnStatement}}{{ReceiverParamName}}.{{Method.Name}}({{CallParams}});
+                {{ReturnStatement}}{{MethodCall}};
             }
         """
         : IsRefReturnPrimary
@@ -133,7 +137,7 @@ internal class ReceiverMethodTemplate : TemplateBase
             {{TargetScope}} static {{Method.ReturnType}} {{Method.Name}}{{Method.GetGenericSignature()}}({{DeclParams}}){{Method.GetWhereConstraints()}}
             {
                 ref var {{ReceiverParamName}} = ref {{ReceiverBoxName}}.{{NilDeferringDerefAccessor}};
-                {{ReturnStatement}}{{ReceiverParamName}}.{{Method.Name}}({{CallParams}});
+                {{ReturnStatement}}{{MethodCall}};
             }
         """;
 
@@ -154,6 +158,8 @@ internal class ReceiverMethodTemplate : TemplateBase
             return string.Join(", ", result);
         }
     }
+
+    private string MethodCall => BodyCall ?? $"{ReceiverParamName}.{Method.Name}({CallParams})";
 
     private string ReturnStatement =>
         Method.ReturnType == "void" ? "" : "return ";
