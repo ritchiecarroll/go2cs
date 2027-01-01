@@ -87,7 +87,7 @@ namespace GolibTests
     [DoNotParallelize]
     public class LiveStackTests
     {
-        private static readonly nint[] s_skips = [0, 1, 2, 3, 5, 9, 14, 40, 300, 1500, 2990, 3010, 100_000];
+        private static readonly nint[] s_skips = [-1, 0, 1, 2, 3, 5, 9, 14, 40, 300, 1500, 2990, 3010, 100_000, nint.MaxValue];
         private static readonly nint[] s_sizes = [1, 2, 3, 8, 33, 64, 700, 5000];
 
         [TestMethod]
