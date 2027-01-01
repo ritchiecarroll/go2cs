@@ -558,3 +558,6 @@ claude/c1-union-third tip 9ef2444640.
 
 ## 2027-01-01 21:22Z
 claude/c1-union-third bc29c97709: + the slnx line of ZeroSizeEmbedOfOtherPackage/head (G found it). RULE: run check-solution-integrity.ps1 after every round of merges. un17: go2cs, internal, GenTests 1418, GolibTests 4706 green on e05d43f4b6; std conversion and libraries run.
+
+## 2027-01-01 21:23Z
+P5 SEAT READY claude/p5-ginkgo-v2-internal d191af81a6 (on fb86db5983; J664 J618 second half J665 J663 J681): waits for a reader and COORD's word. Conflicts: cites in four docs, golden of ReflectValueSingles.
