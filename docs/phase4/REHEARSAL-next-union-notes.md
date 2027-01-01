@@ -486,3 +486,6 @@ UNION d11d859e73 = J625 J619 J620 (both parts) J632 J635, equal to the trial tre
 
 ## 2027-01-01 13:10Z
 UNION 5faaf34acc: + master 7ab52ba792, J638/639, J624, J387 (both), J541, J595. J637 tip 6dad6e6fdc (samples). Running j637.sh; then un1.sh on the union (GoWarningsAsErrors libraries, caller rows). docsamples reads HEAD: run it AFTER the commit, with -base = the commit before the goldens.
+
+## 2027-01-01 14:20Z
+UNION 5faaf34acc: un1.sh green (GoWarningsAsErrors linux+windows 0/0, 53 caller rows equal Go). J637 tip 2ceed79600 (P3's two forms); asked COORD whether it may go in now, asked P3 for XC29 once more. Running j637b.sh. Later idea: 12 ns in a small loop over interface values (P3 note 3). User asked to approve clearing /root/.cache/go-build (12 GB): no answer yet.
