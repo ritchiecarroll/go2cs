@@ -65,7 +65,7 @@ tests = os.path.abspath(opt.tests or os.path.join(goroot, 'test'))
 out, src, converter = os.path.abspath(opt.out), os.path.join(os.path.abspath(opt.tree), 'src'), os.path.abspath(opt.converter)
 work, kept, journal = os.path.join(out, 'work'), os.path.join(out, 'kept'), os.path.join(out, 'results.jsonl')
 temp = os.path.join(out, 'tmp')
-env = dict(os.environ, GOFLAGS='-mod=mod', GOWORK='off', GOPROXY='off', GOTOOLCHAIN='local', TMP=temp, TEMP=temp, TMPDIR=temp,
+env = dict(os.environ, CGO_ENABLED='0', GOFLAGS='-mod=mod', GOWORK='off', GOPROXY='off', GOTOOLCHAIN='local', TMP=temp, TEMP=temp, TMPDIR=temp,
            DOTNET_DbgEnableMiniDump='0', DOTNET_CLI_TELEMETRY_OPTOUT='1', DOTNET_NOLOGO='1')
 place, importcfg = os.path.join(out, 'test'), os.path.join(out, 'importcfg')  # where the programs run
 program_env = dict(env, GOFLAGS='', GOENV='off', PWD=place, STDLIB_IMPORTCFG=importcfg,
