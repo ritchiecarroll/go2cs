@@ -45,7 +45,7 @@ internal static class FieldPlaces
         note(number, field: false);
 
         if (value is IFieldHolder { FieldSource: not null })
-            rememberRoot(value);
+            RememberRoot(value);
     }
 
     private static void note(nuint number, bool field)
@@ -68,13 +68,13 @@ internal static class FieldPlaces
         note(number, field: true);
         ManagedPointerTokens.Register(number, field);
 
-        rememberRoot(field);
+        RememberRoot(field);
         return number;
     }
 
-    private static void rememberRoot(object field)
+    internal static void RememberRoot(object field)
     {
-        object root = NativeDerivation.OutermostSource(field);
+        object root = HeldArrays.RootOf(field);
 
         if (root is IPlainHeapRoot { IsPlainHeapRoot: true } && root is INilPointer { PointerOrderToken: var start })
             ElementStorages.RememberVariable(start, root);
@@ -83,11 +83,11 @@ internal static class FieldPlaces
     }
 
     // The place of a pointer cut or moved from such a field while it was held still.
-    internal static nuint RegisterDerived(object pointer, FieldHold hold)
+    internal static nuint RegisterDerived(object pointer, INilPointer source)
     {
-        _ = (hold.Pointer as INilPointer)?.Number(); // a pointer made from the number finds the variable by its field
+        _ = source.Number(); // a pointer made from the number finds the variable by its field
 
-        return NativeDerivation.PlaceOf(pointer);
+        return NativeDerivation.NumberOf(pointer);
     }
 
     // The number of an unsafe.Pointer that names `source` by `address`, where that is not the address: the place of a number

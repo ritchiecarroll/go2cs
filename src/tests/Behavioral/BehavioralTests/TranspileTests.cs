@@ -697,6 +697,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckCompositeLiteralElements() => CheckTarget("CompositeLiteralElements");
 
     [TestMethod]
+    public void CheckComputedNumbers() => CheckTarget("ComputedNumbers");
+
+    [TestMethod]
     public void CheckConstantOperandKinds() => CheckTarget("ConstantOperandKinds");
 
     [TestMethod]

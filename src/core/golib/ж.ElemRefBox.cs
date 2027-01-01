@@ -40,7 +40,7 @@ namespace go;
 /// canonicalization that halved the token/hash workloads in the design's §2.2 measurement.
 /// </para>
 /// </remarks>
-[EditorBrowsable(EditorBrowsableState.Never)] public sealed partial class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun, INativeRooted, INativeViewAnchor, ICgoWordElement, IElementStorageAnchor, IArrayElementStep, IConvertedPointer
+[EditorBrowsable(EditorBrowsableState.Never)] public sealed partial class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun, INativeRooted, INativeViewAnchor, IHeldElement, ICgoWordElement, IElementStorageAnchor, IArrayElementStep, IConvertedPointer
 {
     // The FAST arm: canonical backing + ABSOLUTE index, deref-equivalent by the indexer
     // definitions of the three arms that populate it. Null when the foreign arm is in effect.
@@ -48,9 +48,32 @@ namespace go;
 
     // The FOREIGN arm: the ORIGINAL collection, deref'd through its own indexer as before the
     // split; identity ops canonicalize per call. Null when the fast arm is in effect.
-    private readonly IArray? m_foreign;
+    private IArray? m_foreign => m_backing is null ? (IArray?)m_other : null;
+
+    // The foreign collection, or in the fast arm the pointer to the array that this element was made through (HeldArrays.cs).
+    private object? m_other;
 
     private readonly nint m_index;
+
+    // What this box has learnt, in the one byte that is free beside the base's fields: a field more is 8 bytes of every element's pointer.
+    private ElementFacts m_facts;
+
+    // Set by at() through a pointer to an array of a package variable; the fields above do not lead back to it.
+    internal bool IsOfPackageVariable
+    {
+        get => (m_facts & ElementFacts.OfPackageVariable) != 0;
+        set => m_facts = value ? m_facts | ElementFacts.OfPackageVariable : m_facts & ~ElementFacts.OfPackageVariable;
+    }
+
+    private protected override bool isOfPackageVariable => IsOfPackageVariable || m_backing is not null && (m_other as IRunElements)?.IsOfPackageVariable is true;
+
+    // The place of the storage's element 0, for an element of the fast arm.
+    private nuint storagePlace()
+    {
+        nuint place = HeldArrays.PlaceOfStart(m_backing!, (m_facts & ElementFacts.Told) != 0 ? null : m_other);
+        m_facts |= ElementFacts.Told;
+        return place;
+    }
 
     // The field-view list (ж.Views.cs): `&a[i].f` asks of() of an element box, often a fresh one per
     // expression, so the weak-table fallback paid an insert under its lock on every such box.
@@ -94,12 +117,18 @@ namespace go;
                 break;
 
             case IArray<T> { IsMemoryWindow: true } memory:
-                m_foreign = memory[..];
+                m_other = memory[..];
                 m_index = index;
                 break;
 
+            // A defined array type, `type Grid [2]Row`: an array<T> that the value makes once and keeps, behind a type of its own.
+            case IGoArrayStorage and IArray<T> and not array<T> when ((IArray<T>)array)[..] is { IsNativeBacked: false, m_array: not null } elements:
+                m_backing = elements.m_array;
+                m_index = FastIndex(elements.m_array, elements.Low + index);
+                break;
+
             default:
-                m_foreign = array;
+                m_other = array;
                 m_index = index;
                 break;
         }
@@ -107,6 +136,15 @@ namespace go;
         // The box only — the collection is the caller's, already charged when it was created.
         // Leaf-ctor counting per the B1 split — same charge as before it.
         AllocationCounter.Count();
+    }
+
+    // An element made through `holder`, a pointer to the array where the array is in a struct or in another array.
+    internal ElemRefBox(IArray array, int index, object? holder) : this(array, index)
+    {
+        if (m_backing is not null)
+            m_other = holder;
+        else if (holder is not null)
+            IsOfPackageVariable = ((IRunElements)holder).IsOfPackageVariable;
     }
 
     // The CONCRETE-header constructors (builtin's `Ꮡ(slice<T>, i)` / `Ꮡ(array<T>, i)` overloads,
@@ -125,7 +163,7 @@ namespace go;
         // and the foreign arm is already the right answer for storage the GC does not own. Q58.
         if (slice.IsNativeBacked)
         {
-            m_foreign = slice;
+            m_other = slice;
             m_index = index;
         }
         else
@@ -203,7 +241,7 @@ namespace go;
     {
         if (array.IsMemoryWindow)
         {
-            m_foreign = array[..];
+            m_other = array[..];
             m_index = index;
         }
         else if (array.Source is not null)
@@ -213,7 +251,7 @@ namespace go;
         }
         else
         {
-            m_foreign = array;
+            m_other = array;
             m_index = index;
         }
 
@@ -288,9 +326,98 @@ namespace go;
     object? INativeViewAnchor.AnchoredRoot =>
         m_foreign is slice<T> native && native.IsNativeBacked ? NativeSliceAnchors<T>.Of(native) : null;
 
-    private protected override bool NumberIsItsPlace => m_foreign is not null && NativeDerivation.HeldFieldOf(((INativeViewAnchor)this).AnchoredRoot) is not null;
+    private protected override bool NumberIsItsPlace => m_foreign is not null
+        ? NativeDerivation.PlacedSource(((INativeViewAnchor)this).AnchoredRoot) is not null
+        : HeldStorage is not null || NamesHeldArray(out _, out _, out _);
 
-    private protected override nuint registerPlace() => FieldPlaces.RegisterDerived(this, NativeDerivation.HeldFieldOf(((INativeViewAnchor)this).AnchoredRoot)!);
+    private protected override nuint registerPlace() => m_foreign is not null
+        ? FieldPlaces.RegisterDerived(this, NativeDerivation.PlacedSource(((INativeViewAnchor)this).AnchoredRoot)!)
+        : FieldPlaces.Register(PointerOrderToken, this);
+
+    // An element of a struct's array field that holds arrays inline (HeldArrays.cs).
+    private bool MayBeInHeldArray => typeof(T).IsValueType && !typeof(T).IsPrimitive && !RuntimeHelpers.IsReferenceOrContainsReferences<T>() &&
+                                     m_backing is not null && HeldElements.HoldInlineArrays;
+
+    private static class HeldElements
+    {
+        internal static readonly bool HoldInlineArrays = HeldArrays.HoldsInlineArray(typeof(T));
+        internal static readonly bool AreArraysOfThem = HeldArrays.IsArrayOfInlineArrays(typeof(T), default(T) as IArray);
+    }
+
+    // `&o.rows[1]` with rows an array of arrays whose elements hold arrays inline: its number is its element 0's.
+    private bool NamesHeldArray(out IArray array, out Array storage, out nint low)
+    {
+        array = null!;
+        storage = null!;
+        low = 0;
+
+        return IsArrayPointee && HeldElements.AreArraysOfThem && m_backing is not null && TryArrayStart(out array, out storage, out low) &&
+               ManagedPointerTokens.PlaceOfStorage(storage, this) != 0 && ManagedPointerTokens.CountsFromVariable(storage);
+    }
+
+    // A number settles the storage's base, as any question about a place does.
+    private Array? HeldStorage => MayBeInHeldArray && countsFromVariable() ? m_backing : null;
+
+    // Whether the storage's places count from a variable, which does not change once it is settled.
+    private bool countsFromVariable()
+    {
+        if ((m_facts & (ElementFacts.Counts | ElementFacts.CountsNot)) == 0)
+            m_facts |= storagePlace() != 0 && ManagedPointerTokens.CountsFromVariable(m_backing!) ? ElementFacts.Counts : ElementFacts.CountsNot;
+
+        return (m_facts & ElementFacts.Counts) != 0;
+    }
+
+    Array? IHeldElement.HeldStorage => HeldStorage;
+
+    object? IHeldElement.Holder => holderOf(counted: false);
+
+    // An element with parts is a struct or an array.
+    bool IHeldElement.KnowsVariable(bool aroundArray) =>
+        m_backing is not null && (aroundArray || typeof(T).IsValueType && !typeof(T).IsPrimitive) &&
+        (m_other is not null || ManagedPointerTokens.HolderOf(m_backing, counted: false) is not null);
+
+    object? IHeldElement.CountedFrom => holderOf(counted: true);
+
+    private object? holderOf(bool counted) => m_backing is null || storagePlace() == 0 ? null : ManagedPointerTokens.HolderOf(m_backing, counted);
+
+    nuint IHeldElement.OffsetInArray => m_backing is null ? 0 : unchecked(PointerOrderToken - storagePlace());
+
+    object? IHeldElement.Step(ref nuint offset)
+    {
+        nint distance = (nint)offset, size = m_backing is null ? 0 : (nint)StrideOf(m_backing);
+        nint step = size == 0 ? 0 : distance >= 0 ? distance / size : -((size - 1 - distance) / size);
+
+        if (step == 0 || (nuint)(m_index + step) >= (nuint)m_backing!.Length)
+            return distance >= 0 ? this : null;
+
+        offset = (nuint)(distance - step * size);
+
+        object sibling = s_element(m_backing, m_index + step);
+        return m_other is null ? sibling : HeldArrays.Join(sibling, m_other);
+    }
+
+    void IHeldElement.Join(object array)
+    {
+        if (m_backing is null || m_other is not null)
+            return;
+
+        m_other = array;
+        m_facts &= ~ElementFacts.Told;
+    }
+
+    bool? IHeldElement.IsElement(object other) =>
+        s_goStrideKnown && m_backing is not null && other is ElemRefBox<T> { m_backing: { } backing } element ? ReferenceEquals(m_backing, backing) && m_index == element.m_index : null;
+
+    // `&o.rows[1]` with rows an array of arrays.
+    private protected override object? ArrayInVariable => this;
+
+    private protected override nuint PlaceInVariable(Array storage) => placeInVariable(storage, m_backing is not null && StrideOf(m_backing) is not 0);
+
+    private protected override bool RootHoldsReferences => RuntimeHelpers.IsReferenceOrContainsReferences<T>() || HeldStorage is not null;
+
+    private protected override FieldHold? HoldField(object pointer, nuint wanted = 0) =>
+        HeldStorage is { } storage ? HeldArrays.Hold(pointer, storage, 0, storage.Length, m_index) :
+        NamesHeldArray(out IArray array, out Array row, out nint low) ? HeldArrays.Hold(pointer, row, low, array.Length, low) : null;
 
     /// <inheritdoc/>
     // Canonical backing identity in the high bits with the element's Go BYTE offset below (absolute
@@ -317,30 +444,50 @@ namespace go;
             if (nativeElementIdentity() is var addr and not 0)
                 return addr;
 
+            if (m_backing is not null)
+                return tokenFrom(storagePlace(), m_backing, m_index);
+
             (object storage, nint element) = CanonicalPair();
             return TokenAt(storage, element);
         }
     }
 
     // The token of the element at an absolute index of a backing: the one an array's own pointer answers for element 0.
-    internal static nuint TokenAt(object storage, nint element) =>
-        unchecked(AllocationBase(ManagedPointerTokens.AllocationIdOf(storage)) + (nuint)(uint)((nuint)element * s_goStride));
+    // It counts from the place of element 0, which is the array's own place in its variable (HeldArrays.cs).
+    internal static nuint TokenAt(object storage, nint element, object? array = null) => tokenFrom(HeldArrays.PlaceOfStart(storage, array), storage, element);
+
+    private static nuint tokenFrom(nuint start, object storage, nint element) =>
+        unchecked(start + (nuint)(uint)((nuint)element * (StrideOf(storage) is var stride and not 0 ? stride : 1)));
+
+    // Go's distance from one element to the next, or 0 where it is not known or is none. An array does not say its length by its
+    // type, so elements that are arrays are asked: all of a storage have one length.
+    private static nuint StrideOf(object storage) =>
+        s_goStrideKnown ? s_goStride : s_isArray && storage is T[] { Length: > 0 } rows ? ManagedPointerTokens.StrideOfStorage(storage, rows, s_strideOfArray) : 0;
+
+    private static readonly Func<object, nuint> s_strideOfArray = static rows =>
+        GoReflect.TryGoSizeOf(typeof(T), GoReflect.ArrayDimsOfValue(((T[])rows)[0]), out nuint size) ? size : 0;
 
     // C45-INTERIOR-REACH (a), ж.ElementStorage.cs: a registered element token remembers its backing array, so a number
     // stepped from it by Go's element stride (go-toml's danger.Stride) resolves to the sibling element it names. Only a
     // managed token over the fast arm's backing, and only where T's Go size is known: the stride is that size.
     void IElementStorageAnchor.RememberStorage(nuint token)
     {
-        if (!NamesZeroBase)
+        if (NamesZeroBase)
+            return;
+
+        // The number is one of the variable that the array is in.
+        if (m_backing is not null && ManagedPointerTokens.HolderOf(m_backing) is { } array)
+            FieldPlaces.RememberRoot(array);
+        else
             RememberStorage(token, m_backing);
     }
 
     internal static void RememberStorage(nuint token, T[]? backing)
     {
-        if (backing is null || !s_goStrideKnown || !ManagedPointerTokens.IsTaggedToken(token))
+        if (backing is null || !ManagedPointerTokens.IsTaggedToken(token) || StrideOf(backing) is not (var stride and not 0))
             return;
 
-        ElementStorages.Remember(token & ~(nuint)0xFFFFFFFFu, backing, s_goStride, s_element);
+        ElementStorages.Remember(token & ~(nuint)0xFFFFFFFFu, backing, stride, s_element);
     }
 
     // Go's `unsafe.Add(unsafe.Pointer(&s[i]), k*size)` over a slice of arrays (ж.ElementStorage.cs, IArrayElementStep). The
@@ -363,7 +510,9 @@ namespace go;
             return null;
 
         remainder = (nuint)(distance - step * size);
-        return s_element(m_backing, index);
+
+        object sibling = s_element(m_backing, index);
+        return m_other is null ? sibling : HeldArrays.Join(sibling, m_other);
     }
 
     object? IArrayElementStep.StepInto(nuint offset, out nuint remainder)
@@ -377,7 +526,11 @@ namespace go;
     // The box of (backing, absolute index): the persistent box where T keeps one, so `&a[j]` and a stride to j answer one box.
     private static readonly Func<Array, nint, object> s_element = static (backing, index) => OfArrayElement(new array<T>((T[])backing), (int)index);
 
-    // Whether s_goStride is T's Go size rather than the fallback step of 1, and T is not zero-size.
+    internal static Func<Array, nint, object> ElementBoxes => s_element;
+
+    private protected override Func<Array, nint, object>? elementsOf(Array run) => base.elementsOf(run) ?? (ReferenceEquals(m_backing, run) ? s_element : null);
+
+    // Whether s_goStride is T's Go size, and T is not zero-size.
     private static readonly bool s_goStrideKnown = GoReflect.TryGoSizeOf(typeof(T), null, out nuint goSize) && goSize != 0;
 
     // T's Go size, the step between elements' offsets. Underivable or zero (a zero-size element) steps by
@@ -491,6 +644,11 @@ namespace go;
 
         ElemRefBox<T> copy = (ElemRefBox<T>)base.CopyOver(source, address);
         copy.m_views = null;
+
+        // The array's storage knows the variable from here on, and a pointer to the array may hold it still.
+        if (m_backing is not null && m_other is not null && storagePlace() != 0)
+            (copy.IsOfPackageVariable, copy.m_other) = (isOfPackageVariable, null);
+
         return copy;
     }
 

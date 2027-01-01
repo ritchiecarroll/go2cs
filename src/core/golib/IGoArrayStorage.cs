@@ -68,6 +68,9 @@ internal abstract class GoArrayShape
 
     // The pointer to this shape's type, a defined one, over the arrays of `pointer`, which points to an array of unnamed ones (InlineRows.NamedOver).
     internal abstract object NewNamedPointer(object pointer);
+
+    // GoArrayShape<T>.PointerToMemory of a boxed value.
+    internal abstract object? PointerToMemoryOf(object value);
 }
 
 /// <summary>
@@ -136,6 +139,12 @@ internal sealed class GoArrayShape<T, E> : GoArrayShape<T> where T : struct, IGo
     internal override bool FitsMemory => !RuntimeHelpers.IsReferenceOrContainsReferences<E>();
 
     internal override T OverMemory(nuint address, object? root) => T.FromElements(array<E>.OverMemory(address, (int)DeclaredLength, root));
+
+    internal override object? PointerToMemoryOf(object value)
+    {
+        T held = (T)value;
+        return PointerToMemory(ref held);
+    }
 
     internal override ж<T>? PointerToMemory(ref T value)
     {

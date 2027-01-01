@@ -153,6 +153,32 @@ internal static class InlineRows
         }
     }
 
+    /// <summary>
+    /// The pointer to an array of arrays held inline that an <c>unsafe.Pointer</c> names: <paramref name="address"/>, and what it
+    /// <paramref name="carried"/>, or null where there is none of <paramref name="arrayType"/>, golib's type of it. The type does not say
+    /// the lengths, so only a conversion that knows Go's asks.
+    /// </summary>
+    internal static object? At(object? carried, nuint address, Type arrayType)
+    {
+        INilPointer source;
+        nuint number;
+
+        switch (carried ?? PinnedRuns.PlaceOf(address))
+        {
+            case NativeBox<byte> moved when DerivedPlaces.TryNumber(moved, address, out source, out number):
+                break;
+
+            case INilPointer { IsNilPointer: false } pointer and IGoReflectBox { NativeAddress: 0 }:
+                (source, number) = (pointer, pointer.PointerOrderToken);
+                break;
+
+            default:
+                return null;
+        }
+
+        return ManagedPointerTokens.CarriedAt(source, number, out nuint offset) is { } root ? GoReflect.ResolveInlineRows(root, offset, arrayType) : null;
+    }
+
     internal static object PointerAt(object fieldBox, nuint address, Type arrayType, Func<IArray> rows)
     {
         object variable = (NativeDerivation.SourceOf(fieldBox) ?? (INilPointer)fieldBox).ReferentObject;
@@ -163,7 +189,7 @@ internal static class InlineRows
             if (places.TryGetValue((address, arrayType), out WeakReference<object>? known) && known.TryGetTarget(out object? live))
                 return live;
 
-            object pointer = GoReflect.NewPointerBox(arrayType, rows());
+            object pointer = ((GoTypeOps.ISharedArrayBoxes)GoTypeOps.Of(arrayType)).NewInlineRowsBox(fieldBox, rows());
 
             foreach ((var place, WeakReference<object> made) in places)
             {

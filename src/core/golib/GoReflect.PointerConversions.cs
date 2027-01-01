@@ -62,7 +62,8 @@ public static partial class GoReflect
         if (arrayType != pointee && !TryConvertTo(aliased, pointee, out pointeeValue!))
             throw new PanicException($"go2cs: reflect: AliasSliceAsArrayPointer: cannot wrap {arrayType} as {pointee}");
 
-        return wrapPointerBox(NewPointerBox(pointee, pointeeValue), pointerType);
+        // A slice over memory of another kind, of an array held inline: the array is where the elements are, and its pointer knows the place.
+        return wrapPointerBox(((pointeeValue as IGoArrayStorage)?.Shape as GoArrayShape)?.PointerToMemoryOf(pointeeValue) ?? NewPointerBox(pointee, pointeeValue), pointerType);
     }
 
     /// <summary>

@@ -490,7 +490,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
         nint window = Math.Min(length, available);
 
-        return window == array.Length ? p : new StandardBox<array<T>>(new array<T>(backing, (int)low, (int)window));
+        return window == array.Length ? p : SharedArrayBox<array<T>>.Shorter(p, new array<T>(backing, (int)low, (int)window));
     }
 
     private static nuint nativeElementAddress(ж<T> element) =>

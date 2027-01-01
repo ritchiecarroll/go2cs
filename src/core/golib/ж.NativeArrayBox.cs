@@ -103,9 +103,9 @@ internal sealed class NativeArrayBox<T> : ж<array<T>>, IGoReflectBox, INativeRo
     // What this window was cut over (the view doors, design 13.2).
     object? INativeViewAnchor.AnchoredRoot => NativeSliceAnchors<T>.OfAnchor(m_anchor);
 
-    private protected override bool NumberIsItsPlace => m_anchor is not null && NativeDerivation.HeldFieldOf(NativeSliceAnchors<T>.OfAnchor(m_anchor)) is not null;
+    private protected override bool NumberIsItsPlace => m_anchor is not null && NativeDerivation.PlacedSource(NativeSliceAnchors<T>.OfAnchor(m_anchor)) is not null;
 
-    private protected override nuint registerPlace() => FieldPlaces.RegisterDerived(this, NativeDerivation.HeldFieldOf(NativeSliceAnchors<T>.OfAnchor(m_anchor))!);
+    private protected override nuint registerPlace() => FieldPlaces.RegisterDerived(this, NativeDerivation.PlacedSource(NativeSliceAnchors<T>.OfAnchor(m_anchor))!);
 
     /// <summary>
     /// The element view, and the only honest way through this box. A <c>slice&lt;T&gt;</c> over the

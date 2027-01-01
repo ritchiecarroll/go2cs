@@ -466,6 +466,13 @@ public static partial class GoReflect
         return plain.Node;
     }
 
+    /// <summary>
+    /// The pointer to the array of arrays held inline <paramref name="offset"/> bytes into what <paramref name="baseBox"/> points to, as a
+    /// pointer to an <paramref name="arrayType"/>, golib's type of it, which does not say its lengths; or <c>null</c>.
+    /// </summary>
+    internal static object? ResolveInlineRows(object baseBox, nuint offset, Type arrayType) =>
+        resolveInteriorNode(baseBox, offset, arrayType, out Type? found, out _, out _, inlineRows: true) is { } pointer && found != arrayType ? pointer : null;
+
     private sealed class PlainNode
     {
         internal object? Node;
@@ -479,7 +486,7 @@ public static partial class GoReflect
     }
 
     // The walk both resolutions share. `target` is the pointee type asked for, or null for the func-or-word slot.
-    private static object? resolveInteriorNode(object baseBox, nuint offset, Type? target, out Type? found, out string shape, out object? scalarTerminal, PlainNode? plain = null)
+    private static object? resolveInteriorNode(object baseBox, nuint offset, Type? target, out Type? found, out string shape, out object? scalarTerminal, PlainNode? plain = null, bool inlineRows = false)
     {
         shape = "";
         found = null;
@@ -506,6 +513,12 @@ public static partial class GoReflect
             {
                 found = nodeType;
                 return node;
+            }
+
+            if (inlineRows && offset == 0 && inlineRowsPointer(node, nodeType, target!) is { } rows)
+            {
+                found = nodeType;
+                return rows;
             }
 
             node = inlineElements(node, nodeType);
@@ -564,7 +577,7 @@ public static partial class GoReflect
                     }
 
                     // An inline array of arrays has no pointer for reflection. The walk goes on to an element of one.
-                    node = field.IsInlineArray && InlineArrayLength(ElementType(field.Type)) > 0 ? inlineElements(fieldBox(node, field), field.Type) : FieldAliasBox(node, field);
+                    node = field.IsInlineArray && InlineArrayLength(ElementType(field.Type)) > 0 ? inlineRows ? fieldBox(node, field) : inlineElements(fieldBox(node, field), field.Type) : FieldAliasBox(node, field);
                     offset -= (nuint)offsets[chosen];
                     nodeType = field.Type;
                     dims = KindOf(field.Type) == Array ? field.ArrayDims : null;

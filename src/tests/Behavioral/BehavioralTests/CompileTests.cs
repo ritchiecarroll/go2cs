@@ -697,6 +697,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckCompositeLiteralElements() => CheckTarget("CompositeLiteralElements");
 
     [TestMethod]
+    public void CheckComputedNumbers() => CheckTarget("ComputedNumbers");
+
+    [TestMethod]
     public void CheckConstantOperandKinds() => CheckTarget("ConstantOperandKinds");
 
     [TestMethod]

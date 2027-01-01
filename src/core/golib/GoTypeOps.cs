@@ -107,6 +107,8 @@ public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.INa
 
     object? GoTypeOps.ISharedArrayBoxes.NewSharedArrayBox(object root, in SharedElements elements) => SharedArrayBox<T>.TryOver(root, elements);
 
+    object GoTypeOps.ISharedArrayBoxes.NewInlineRowsBox(object fieldBox, object rows) => SharedArrayBox<T>.OfInlineRows(fieldBox, (T)rows);
+
     bool GoTypeOps.IStorageViews.Aliases(object box) => box is IReinterpretSource source && AliasesStorage(source);
 
     object? GoTypeOps.IStorageViews.View(object box)
@@ -278,6 +280,9 @@ public interface IGoMethodSet
         /// when this type is not an array of those elements.
         /// </summary>
         object? NewSharedArrayBox(object root, in SharedElements elements);
+
+        /// <summary><see cref="SharedArrayBox{T}.OfInlineRows"/>.</summary>
+        object NewInlineRowsBox(object fieldBox, object rows);
     }
 
     /// <summary>

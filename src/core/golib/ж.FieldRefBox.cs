@@ -481,6 +481,10 @@ internal interface IFirstFieldView
             typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() == typeof(array<>) ? typeof(T).GetGenericArguments()[0] : null;
     }
 
+    private protected override bool isOfPackageVariable => (m_source as go.golib.IRunElements)?.IsOfPackageVariable is true;
+
+    private protected override Func<Array, nint, object>? elementsOf(Array run) => base.elementsOf(run) ?? (m_source as go.golib.IRunElements)?.ElementsOf(run);
+
     /// <inheritdoc/>
     // A field reference's storage is its container's, recursively: `Ꮡo.of(Ꮡin).of(Ꮡv)` hangs off
     // a per-access intermediate box whose own storage is the outer allocation's.
@@ -556,7 +560,16 @@ internal interface IFirstFieldView
     private bool SameGoAddress(FieldRefBox<T> other) =>
         NativeSlotAddress == 0 && other.NativeSlotAddress == 0 &&
         OrderTokenIsExact && other.OrderTokenIsExact &&
-        (PointerOrderToken == other.PointerOrderToken ? ReferenceEquals(ReferentObject, other.ReferentObject) : isPlaceInInlineArray(other));
+        (PointerOrderToken == other.PointerOrderToken && ReferenceEquals(ReferentObject, other.ReferentObject) ||
+         isPlaceInInlineArray(other) || IsPlaceInAView(this, other) || IsPlaceInAView(other, this));
+
+    // Whether `inView`, a field of an element of a view that was cut over a Go value (`&o.rows[1].n`, rows held inline in o),
+    // is `other`, which names the variable itself: a pointer that was moved there (`unsafe.Add(unsafe.Pointer(o), 40)`). The
+    // first one's token is an address, and the other's is the variable's token and Go's offset.
+    private static bool IsPlaceInAView(FieldRefBox<T> inView, FieldRefBox<T> other) =>
+        ManagedPointerTokens.IsTaggedToken(other.PointerOrderToken) && !ManagedPointerTokens.IsTaggedToken(inView.PointerOrderToken) &&
+        NativeDerivation.ViewUnder(inView) is { } view && NativeDerivation.TryOrigin(view, out INilPointer origin, out _) &&
+        ReferenceEquals(origin.ReferentObject, other.ReferentObject) && GoReflect.OrderPlace(inView) == other.PointerOrderToken;
 
     // `(*int32)(unsafe.Pointer(&o.tail))` is `&o.tail.rows[0].n` where tail begins with rows, an array held inline. The field of the element
     // counts from the address of o's memory (NativeDerivation.ViewUnder) and the other pointer from o's token, so the place is asked.
@@ -600,7 +613,7 @@ internal interface IFirstFieldView
             byte facts = IdentityFacts;
 
             if ((facts & FactHeldKnown) == 0)
-                m_identityFacts = facts |= (byte)(FactHeldKnown | (NamesHeldField() ? FactHeldField : 0));
+                m_identityFacts = facts |= (byte)(FactHeldKnown | (NamesHeldField() || NamesHeldArray(out _, out _, out _) ? FactHeldField : 0));
 
             return (facts & FactHeldField) != 0;
         }
@@ -637,11 +650,17 @@ internal interface IFirstFieldView
     }
 
     // A field with no reference in it, of a variable or an element that holds one: its number is its place there
-    // (FieldPlaces.cs). So is that of a field of a view cut over such a field while it was held still.
+    // (FieldPlaces.cs). So is that of a field of a view cut over such a field while it was held still, and of a field of an element
+    // of one.
     private bool NamesHeldField() =>
         OrderTokenIsExact && (IsNativeRootedView
             ? NumbersItsPlace(m_source)
-            : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && IsHeldRoot(m_source) && StorageKind is not PointerStorage.None);
+            : !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && StorageKind is not PointerStorage.None && (NativeDerivation.ViewUnder(this) is { } view
+                ? NumbersItsPlace(view)
+                : IsHeldRoot(m_source) || IsInHeldArray && m_source is not INativeIdentity { NativeIdentityOrZero: not 0 }));
+
+    // Whether this is a field of an element of an array whose numbers are places (HeldArrays.cs). The element settles that.
+    private bool IsInHeldArray => NativeDerivation.OutermostSource(this) is IHeldElement element && NumbersItsPlace(element);
 
     // A REINTERPRET view -- Reinterpret's aliasing kind, whose accessor is ж<TSource>.ReinterpretRef<T> -- is its source's
     // own storage read as another type: `(*U)(unsafe.Pointer(p))` is p's address, so the hop is Go offset 0 whatever the

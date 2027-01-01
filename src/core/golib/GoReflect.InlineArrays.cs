@@ -84,6 +84,11 @@ public static partial class GoReflect
         InlineArrayLength(type) > 0 && boxPointeeType(box) == type &&
         s_inlineArrayDoors.GetOrAdd(type, static type => (DefaultValueOf(type) as IGoInlineArray)?.Door) is { } door ? door.ElementsOf(box) : box;
 
+    // The pointer to an array of arrays held inline, where `box` is a pointer to it and `arrayType` golib's type of it, else null.
+    private static object? inlineRowsPointer(object box, Type type, Type arrayType) =>
+        InlineArrayLength(type) > 0 && InlineArrayLength(ElementType(type)) > 0 && boxPointeeType(box) == type &&
+        s_inlineArrayDoors.GetOrAdd(type, static type => (DefaultValueOf(type) as IGoInlineArray)?.Door) is { } door && door.GoArrayType == arrayType ? door.PointerTo(box) : null;
+
     // The panic for the address of a Go [0]T field held as an alignment carrier (7.7.4, item 2).
     private static PanicException alignmentCarrierPanic(GoFieldInfo field) =>
         new((@string)$"reflect: field {field.DeclaringType?.Name}.{field.Name} is a Go array of length 0 in a struct that holds its arrays inline (go.arrays); reflection does not address it");

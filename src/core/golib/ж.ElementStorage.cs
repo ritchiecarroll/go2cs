@@ -48,6 +48,21 @@ internal interface IElementStorageAnchor
 }
 
 /// <summary>
+/// A box that can make the element boxes of the array its storage is in, for a pointer computed from an address in it
+/// (<see cref="PinnedRuns.SourceOf"/>), which may be made after the box is gone.
+/// </summary>
+internal interface IRunElements
+{
+    /// <summary>What makes the box of an element of <paramref name="run"/>, or null where this box is not in that array.</summary>
+    Func<Array, nint, object>? ElementsOf(Array run);
+
+    /// <summary>
+    /// Whether the box is a package variable's, or that of a field or an array element of one: storage Go never moves nor frees.
+    /// </summary>
+    bool IsOfPackageVariable { get; }
+}
+
+/// <summary>
 /// An element box whose element is itself a Go ARRAY, <c>&amp;s[i]</c> of a <c>[][2]int</c>. Go lays such elements out one
 /// after another; here each holds its own backing, so the number of element i plus one stride is not element i+1's.
 /// </summary>

@@ -415,9 +415,50 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     {
         if (other is not Pointer pointer)
             return base.Equals(other);
-        if (Referent is { } mine && pointer.Referent is { } theirs)
-            return IdentityOf(mine) == pointer.IdentityOf(theirs);
+        nuint number = Value.Value, theirNumber = pointer.Value.Value;
+        bool tagged = ManagedPointerTokens.IsTaggedToken(number);
+
+        // What one look at the two tells, in a program that compares in a loop. A token is a place, and its upper half the
+        // allocation. A number that is an address says nothing here: what the pointer carries says where it is.
+        if (tagged == ManagedPointerTokens.IsTaggedToken(theirNumber))
+        {
+            bool same = false;
+
+            if (tagged ? ManagedPointerTokens.IsOnePlace(number, theirNumber, out same) :
+                m_retainedSource is { } carried && pointer.m_retainedSource is { } named && ManagedPointerTokens.IsOnePlace(carried, named, out same))
+            {
+                return same;
+            }
+        }
+
+        if (Identified is { } mine && pointer.Identified is { } theirs)
+            return IdentityOf(mine) == pointer.IdentityOf(theirs) || IsMovedTo(mine, pointer, theirs);
         return PointerOrderToken == pointer.PointerOrderToken;
+    }
+
+    // Whether two pointers of two identities are one place all the same: one of them was moved out of an array that is reached
+    // through a slice, and only the other knows the variable the array is in (DerivedPlaces.MeetInVariable).
+    private bool IsMovedTo(object mine, Pointer other, object theirs) =>
+        (MayBeMoved(mine) || other.MayBeMoved(theirs)) && TryOrigin(mine, out INilPointer pointer, out nuint moved) && other.TryOrigin(theirs, out INilPointer origin, out nuint otherMoved) &&
+        moved != otherMoved && DerivedPlaces.MeetInVariable(pointer, moved, origin, otherMoved);
+
+    // A pointer that carries a Go value's own pointer, under that one's address, was not moved.
+    private bool MayBeMoved(object referent) =>
+        referent is not INativeIdentity { NativeIdentityOrZero: 0 } || ManagedPointerTokens.IsTaggedToken(Value.Value);
+
+    // The Go pointer this one was made from, and the bytes it was moved from there.
+    private bool TryOrigin(object referent, out INilPointer origin, out nuint moved)
+    {
+        nuint number = Value.Value;
+
+        if (!NativeDerivation.TryOrigin(referent, out origin, out moved))
+            return false;
+
+        // The number of a pointer whose variable has no address counts Go's bytes, whatever the pointer carries.
+        if (ManagedPointerTokens.IsTaggedToken(number) && !ManagedPointerTokens.IsElementWord(referent, number) && moved == 0)
+            moved = unchecked(number - GoReflect.OrderPlace(origin));
+
+        return true;
     }
 
     // ONE IDENTITY FOR A POINTER AND WHAT IS DERIVED FROM IT (2026-11-14). A pointer whose referent resolved is
@@ -455,7 +496,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
     public override int GetHashCode()
     {
-        return Referent is { } referent ? IdentityOf(referent).GetHashCode() : PointerOrderToken.GetHashCode();
+        return Identified is { } referent ? IdentityOf(referent).GetHashCode() : PointerOrderToken.GetHashCode();
     }
 
     // A referent's identity is its ORDER TOKEN, never the box OBJECT: a field or element reference is
@@ -564,6 +605,14 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         if (value.m_retainedSource is NativeBox<byte> and IFieldHolder { NumberIsItsPlace: true } and INilPointer moved)
             return (uintptr)moved.Number();
+
+        // An array held inline in such an element, or an element of one: the pointer to it is a native one.
+        if (value.m_retainedSource is IFieldHolder { NumberIsItsPlace: true } and INativeIdentity { NativeIdentityOrZero: var held and not 0 } and INilPointer window && held == (nuint)number.Value)
+            return (uintptr)window.Number();
+
+        // A pointer that is no pin (FromBox over a uintptr or an unsafe.Pointer) says where its storage is only now.
+        if (box is not null)
+            PinnedRuns.Remember(box);
 
         return (uintptr)value.AddressNumber();
     }
@@ -1294,7 +1343,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (!RuntimeHelpers.IsReferenceOrContainsReferences<E>())
             return ToArray<E>(p, lengths[0]);
 
-        ж<array<E>> array = ConvertedFrom<E>(p) ?? ArrayOnElement<E>(p, (nint)lengths[0]) ?? To<array<E>>(p);
+        ж<array<E>> array = ConvertedFrom<E>(p) ?? ArrayOnElement<E>(p, (nint)lengths[0]) ?? InlineRowsOf<E>(p) ?? To<array<E>>(p);
 
         // A native box over pinned Go storage of another type. An order token refuses its reads itself.
         if (array.NativeAddress is var address and not 0 && !ManagedPointerTokens.IsTaggedToken(address))
@@ -1302,6 +1351,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         return array<E>.PointerOfLength(array, (nint)lengths[0], lengths[1..]);
     }
+
+    // The pointer to an array of arrays that a struct holds inline, where p names one.
+    private static ж<array<E>>? InlineRowsOf<E>(Pointer p) =>
+        typeof(E).IsValueType && default(E) is IArray ? InlineRows.At(p.m_retainedSource, (nuint)p.Value.Value, typeof(array<E>)) as ж<array<E>> : null;
 
     // The pointer to an array of length E that starts at the element p names, the element being one of a slice's or an array's
     // own: `(*[2]string)(reflect.ValueOf(s).UnsafePointer())`, s a []string, whose pointer carries &s[0]. Null for any other p.
@@ -1839,7 +1892,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
     // The hold on the number field ptr points at, or null for every pointer whose own box can hold its storage.
     private static FieldHold? HeldField(Pointer ptr) =>
-        ptr.m_retainedSource is IFieldHolder { FieldSource: not null } source && NamesAManagedSourceByAddress(ptr, out _) &&
+        ptr.m_retainedSource is IFieldHolder source && (source.FieldSource is not null || source is IHeldElement { HeldStorage: not null }) && NamesAManagedSourceByAddress(ptr, out _) &&
         ReinterpretAliasing.UltimateRoot(source) is IFieldHolder field
             ? field.HoldField(source)
             : null;
@@ -1964,6 +2017,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         return IsNull ? null : ManagedPointerTokens.Resolve(Value.Value);
     }
+
+    // What this pointer is compared and hashed by: the referent, or for a number computed from a Go value's address the place in
+    // that value, so that `unsafe.Pointer(uintptr(unsafe.Pointer(&s[0])) + 8) == unsafe.Pointer(&s[1])`.
+    private object? Identified => Referent ?? (IsNull ? null : PinnedRuns.PlaceOf(Value.Value));
 
     // ---- W1 / W2 / W3: a *unsafe.Pointer load and store over a WORD (docs/phase4/DESIGN-cgo-phase3-marshaling.md,
     //      18.3 to 18.7, cure S-B1) ----

@@ -124,6 +124,9 @@ internal sealed class ReadOnlyStringBacking : IArray<byte>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static ж<byte>? TryDataBox(in slice<byte> window) => Enabled ? CheckedDataBox(window) : null;
 
+    // The pointer unsafe.StringData answers for the window, also with the diagnostic off.
+    internal static ж<byte> DataBox(in slice<byte> window) => TryDataBox(window) ?? builtin.Ꮡ(window, 0);
+
     private static ж<byte>? CheckedDataBox(in slice<byte> window)
     {
         if (Of(window.m_array) is not { } readOnly)
