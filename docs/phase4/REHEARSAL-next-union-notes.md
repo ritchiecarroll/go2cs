@@ -721,3 +721,7 @@ SIXTH: libraries 0/0 both, GolibTests 4716/0. un36b.sh runs (118 rows), then un3
 
 ## 2027-01-02 07:46Z
 SEVEN bb095853d5: loops 49/49 EQUAL. un44.sh = converter package, internal, GenTests, std conversion on SEVEN (c1-union); replaces un37 (not run on six).
+
+
+## 2027-01-02 07:50Z
+JOIN for round eight = P1 7a5c5569cd + ONE COMMIT OF P2 (two hidden public members of go.math back: twin forwarders of FMA and RoundToEven), own branch, by 16:00Z, P2 mails. Plus P6's 3423de896b (docs).
