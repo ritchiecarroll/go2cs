@@ -650,6 +650,7 @@
     <Project Path="tests/Behavioral/MathFusedBits/MathFusedBits.csproj" />
     <Project Path="tests/Behavioral/MathLogBits/MathLogBits.csproj" />
     <Project Path="tests/Behavioral/MethodExprArguments/MethodExprArguments.csproj" />
+    <Project Path="tests/Behavioral/MethodNamedLikeTypeParameter/MethodNamedLikeTypeParameter.csproj" />
     <Project Path="tests/Behavioral/MethodsWithUnnamedTypes/MethodsWithUnnamedTypes.csproj" />
     <Project Path="tests/Behavioral/MethodsWithUnnamedTypes/lib/MethodsWithUnnamedTypes.lib.csproj" />
     <Project Path="tests/Behavioral/ModulePathTail/ModulePathTail.csproj" />

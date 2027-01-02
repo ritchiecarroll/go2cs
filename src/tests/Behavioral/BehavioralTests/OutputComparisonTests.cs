@@ -2573,6 +2573,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckMethodHolderNames() => CheckTarget("MethodHolderNames");
 
     [TestMethod]
+    public void CheckMethodNamedLikeTypeParameter() => CheckTarget("MethodNamedLikeTypeParameter");
+
+    [TestMethod]
     public void CheckMethodOnBoxedGlobalIndex() => CheckTarget("MethodOnBoxedGlobalIndex");
 
     [TestMethod]

@@ -2623,6 +2623,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckMethodHolderNames() => CheckTarget("MethodHolderNames");
 
     [TestMethod]
+    public void CheckMethodNamedLikeTypeParameter() => CheckTarget("MethodNamedLikeTypeParameter");
+
+    [TestMethod]
     public void CheckMethodOnBoxedGlobalIndex() => CheckTarget("MethodOnBoxedGlobalIndex");
 
     [TestMethod]

@@ -1570,6 +1570,18 @@ build with its packages.
      macOS: 2026-12-26 (P1, claude/p1-i14-macos-signals), the row UnixSignalState. SIGPIPE is left out of the change
      there: Go's own handler drops the one of the kernel on macOS (golang.org/issue/33384), so a Notify never sees it. -->
 
+## <a id="setpaniconfault-has-no-effect"></a>`debug.SetPanicOnFault(true)` has no effect: a fault in memory ends the program
+
+**Symptom.** A Go program that calls `debug.SetPanicOnFault(true)` gets a panic when it reads or writes memory that is not mapped or not
+accessible, and can recover. A converted program ends with `Fatal error. System.AccessViolationException`, and no deferred function runs.
+The call itself returns the earlier setting, as in Go. A nil dereference is not affected: it panics, with the setting and without it.
+
+**Cause.** .NET ends the process at such a fault, and a program cannot catch it.
+
+**To avoid it**, do not read memory that can go away. The usual case is a mapped file that another program makes shorter: `ReadAt` of an
+`os.File` returns an error there.
+<!-- 2027-01-01 (G), from Go's own test program recover4, linux/amd64 (memory unmapped), and by a program that protects a page, windows/amd64. -->
+
 ## <a id="a-program-that-a-converted-one-starts-may-have-more-files-open-than-in-go"></a>A program that a converted one starts may have more files open than in Go
 
 **Symptom.** On Linux, Go raises its own soft limit on open files (`RLIMIT_NOFILE`) at the start and gives each program it starts the limit
@@ -6347,6 +6359,17 @@ argument, for a method value such as `f := in[0].inc`, and for a pointer method 
 **Fix.** Convert the program with a go2cs after 1.26.12.3.
 <!-- 2026-12-29 (P5, J587), found by a hand-written comparison program. Old: the same with the converter of 1.26.12.2. The workaround was run
      with it and prints what Go prints. -->
+
+## <a id="a-generic-interface-with-a-method-named-like-its-type-parameter-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a generic interface with a method named like its type parameter does not build
+
+**Symptom.** The build stops with `CS0102`, "already contains a definition for 'T'", at `type source[T any] interface{ T() T }`. The same for an
+interface without a name in a generic function, `x.(interface{ T() T })`, and for a method that comes from an embedded interface.
+
+**Cause.** Go keeps the two names apart. C# declares a type parameter among the members of its type.
+
+**Workaround.** Give the type parameter another name: `type source[V any] interface{ T() V }`. No caller sees it.
+<!-- 2027-01-01 (G, J657), from Go's own test program typeparam/mdempsky/16. The cure: src/go2cs/typeParamNamedLikeMethod.go. Guard: behavioral
+     row MethodNamedLikeTypeParameter. -->
 
 ## <a id="a-type-named-main-record-or-union-in-generic-code-can-fail-to-build"></a>With go2cs 1.26.12.3 or earlier, a type named `Main`, `record` or `union` can fail to build in generic code
 
