@@ -745,3 +745,7 @@ BATTERY 4: 15 green, ONE RED: Windows go-test, Test-NugetgoLayout.ps1, one line 
 
 ## 2027-01-02 08:50Z
 SEVEN = 3dd47f1f8e (+ C2 d187e21331 cure of the Windows red), mailed. c1-gt is on claude/c1-union-seventh. At round eight: merge seven's tip into claude/c1-trial-round-eight first, then the one merge onto 3dd47f1f8e.
+
+
+## 2027-01-02 09:00Z
+ROUND EIGHT also takes P1's docs commit 1ea535749b (three Known issues entries; claude/p1-entries-for-three-stops, on 434fb4755c); NEWS.md:1373 number anew. Disk 3 GB: run no more than two builds at once. /tmp/go-build* (41 old folders, ~1 GB) are outside my folders: not deleted without the user's word.
