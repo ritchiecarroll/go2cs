@@ -8,7 +8,7 @@
 <!-- The date stands here, in NEWS.md (the heading), in README.md, and in the link to that heading's anchor.
      2027-01-01 (P6; COORD's order 20270101T204827Z): written from claude/c1-union-third e05d43f4b6, its KnownIssues.md and the mails of
      the seats that were to join it. 2027-01-02: written again without the join of the pointer branches, against the Known issues of
-     claude/c1-candidate-1-26-12-4, whose cured entries are the source of the lists below. MEASURE marks a number to be read on the candidate, and is gone when the page is published. -->
+     claude/c1-candidate-1-26-12-4, whose cured entries are the source of the lists below. -->
 
 The standard library is still converted from Go 1.26.12. Update the `go2cs` tool and convert your program again: many of the fixes are in
 the C# that it writes. [When you update](#when-you-update) says what to look at.
@@ -172,10 +172,12 @@ if you stay on an older release.
 
 | What | System | 1.26.12.3 | 1.26.12.4 |
 |:--|:--|--:|--:|
-| The program of the [walkthrough](../ConvertingAModule.md), as Native AOT | win-x64 | 223 MB | MEASURE |
+| The program of the [walkthrough](../ConvertingAModule.md), as Native AOT | win-x64 | 223 MB | 178 MB |
 | One `runtime.Caller`, 200 calls deep | linux-x64 | 32 µs | 3.2 µs |
 
-<!-- Native AOT: i9, 428053f436: 223.2 to 177.5 MB for that change alone; the foreach loops add to it. To be read by COORD on the candidate. -->
+<!-- Native AOT: COORD, 2027-01-02, win-x64, the packages of run 53304694751 on 4f1a95d2c4: 177,526,272 bytes, and the published 1.26.12.3 beside it on
+     the same machine 223,221,248; both programs print what go run prints. i9 read the same for the published one on 2026-12-30, and 223.2 to 177.5 MB
+     for the change of the pointer class alone (428053f436). -->
 
 - **A Native AOT program is smaller,** because it no longer holds every method of golib's pointer class once for each pointer type in it.
   <!-- claude/i9-assert-keep-2. -->

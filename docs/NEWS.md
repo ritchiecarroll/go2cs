@@ -12,7 +12,7 @@ their full text.
 
 <!-- The date is the publish day; another day changes it here, in the README block, in news/release-1-26-12-4.md and in the link to this
      heading's anchor. 2027-01-01 (P6; COORD's order 20270101T204827Z). The branch of each line, and the sources of the numbers, stand beside it on that
-     page. MEASURE marks a number to be read on the candidate. -->
+     page. -->
 
 **NuGet 1.26.12.4** cures results that were not Go's, and makes the C# easier to read. The standard library is still converted from Go 1.26.12.
 Update the tool with `dotnet tool update -g go2cs`, and convert your program again to get the fixes.
@@ -36,7 +36,7 @@ Update the tool with `dotnet tool update -g go2cs`, and convert your program aga
 
 50 known issues are fixed in all.
 
-**Smaller:** the walkthrough's program takes MEASURE MB as Native AOT, where it took 223 (`win-x64`).
+**Smaller:** the walkthrough's program takes 178 MB as Native AOT, where it took 223 (`win-x64`).
 
 Nothing public was removed from the `go.*` packages, so your own C# code over them keeps building.
 
