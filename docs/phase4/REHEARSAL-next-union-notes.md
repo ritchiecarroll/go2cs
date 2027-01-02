@@ -832,3 +832,7 @@ CANDIDATE 4e1b555edd (c1-gt): + P2's KI entry ab88dda302. P2's e62aea5260 waits 
 
 ## 2027-01-02 12:55Z
 P6 found: 15 of the 69 "cured" entries are NOT cured without the join (P2's branches); P6 puts them back on P6's text branch (from 4e1b555edd): DON'T do it twice. My check by J numbers agrees. Open: J670, J671 run on the candidate (S/three). P1 J704 second commit: SEAT READY, footprint 0 by P1 over five targets; mine runs (un54, un55).
+
+
+## 2027-01-02 13:05Z
+CANDIDATE = e688b65e0b (P6's text, 53 cured). J670 and J671 are NOT cured (examples fail on the candidate): move both to the open ones, count 51 (KnownIssues, NEWS:38, news page:166) when S/nine.res (nine more examples: J604 J585 J586 J587 J599 J600 J605 ...) is read, in ONE edit. P6 knows that the count may change.
