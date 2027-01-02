@@ -78,7 +78,7 @@ readings of an earlier state that were not made again. All others are 1.26.12.2'
 | 67 | `github.com/golang/protobuf` v1.5.4 | 398 (1.26.12.3) | **equal** | `google.golang.org/protobuf` |
 | 66 | `github.com/Azure/azure-sdk-for-go/sdk/azcore` | | not read yet | |
 | 66 | `github.com/gin-gonic/gin` v1.13.0 | 765 (1.26.12.3) | **equal**; one test, which nests 10,000 requests, takes minutes where Go takes milliseconds | 18 modules, among them `validator`, `quic-go`, `go-yaml`, `go-toml`, `mongo-driver` and `protobuf` |
-| 66 | `github.com/mattn/go-sqlite3`  | 110 (before the release) | **equal**, with SQLite's own C code beside it; its package is being prepared |  |
+| 66 | `github.com/mattn/go-sqlite3`  | 110 (before the release) | **equal**, with SQLite's own C code beside it; its package is being prepared. Its build tags `sqlite_preupdate_hook`, `sqlite_vtable` and `sqlite_unlock_notify` are refused: an export that takes a `uintptr`, and C that calls a Go export by its name |  |
 | 64 | `github.com/Azure/azure-sdk-for-go/sdk/azidentity` | | not read yet | |
 | 64 | `github.com/BurntSushi/toml` | 1,174 | **has a [package](ValidatedModules.md)** | |
 | 64 | `cloud.google.com/go/storage` | | not read yet | |
