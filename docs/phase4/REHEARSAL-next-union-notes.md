@@ -785,3 +785,7 @@ CANDIDATE DOCS now 03a2ac1a23 (P6's release text ff). runtime.Caller measured an
 
 ## 2027-01-02 10:35Z
 CANDIDATE DOCS 8dcc93a29f: + P1 bcf4dea8a8 (J705 entry, open).
+
+
+## 2027-01-02 10:45Z
+TWO CONVERTER PIECES before the line: P1 J704 (claude/p1-slice-of-a-defined-array-field) if its footprint is zero, and P2's cure (on 419a19468b, by 18:00Z) of CS9342: a defined type over uintptr in an operator with a constant past int32 (regression of the join; MUST come). Then I make claude/c1-union-eighth FROM c6ba22d70e + these two + docs 8dcc93a29f... PROOF is my footprint run: all rows (un48 type) AND std on five targets (un47's last part) with the new converter: no C# of any other program or of the library may change. COORD runs go-test and the two new rows hosted.
