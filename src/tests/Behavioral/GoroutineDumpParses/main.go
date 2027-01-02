@@ -4,9 +4,12 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"fmt"
+	"io"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -71,6 +74,37 @@ func parse(dump string) (blocks []block, err error) {
 	return blocks, nil
 }
 
+// read takes a dump apart line by line as ginkgo v2.32.1 does (internal, extractRunningGoroutines): each line that is no header is a
+// function, and its position is the line below.
+func read(dump string) (goroutines int, err error) {
+	r := bufio.NewReader(strings.NewReader(dump))
+	for {
+		line, err := r.ReadString('\n')
+		if err == io.EOF {
+			return goroutines, nil
+		}
+		if line = strings.TrimSuffix(line, "\n"); line == "" {
+			continue
+		}
+		if strings.HasPrefix(line, "goroutine") {
+			goroutines++
+			continue
+		}
+		position, err := r.ReadString('\n')
+		if err == io.EOF {
+			return goroutines, fmt.Errorf("no file name and line number: %q", line)
+		}
+		at := strings.LastIndexByte(position, ':')
+		if at < 0 {
+			return goroutines, fmt.Errorf("position %q", position)
+		}
+		number, _, _ := strings.Cut(strings.TrimSpace(position[at+1:]), " ")
+		if _, err := strconv.Atoi(number); err != nil {
+			return goroutines, err
+		}
+	}
+}
+
 func dump() string {
 	buf := make([]byte, 1<<20)
 	return string(buf[:runtime.Stack(buf, true)])
@@ -114,6 +148,7 @@ func main() {
 
 	blocks, err := parse(dump())
 	fmt.Println(len(blocks), err)
+	fmt.Println(read(dump()))
 	for _, name := range []string{"main.(*worker).loop", "main.worker.byValue", "main.plain", "main.(*worker).count", "main.two",
 		"main.generic[...]", "main.main.func1", "main.main.func2", "main.main.func3"} {
 		report(name, blocks)

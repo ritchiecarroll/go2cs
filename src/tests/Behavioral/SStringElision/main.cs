@@ -71,6 +71,12 @@ internal static void main() {
     fmt.Println("concatCall:", concatCall(slice<byte>("q"u8), [GoFunc("main.func2")] () => "z"));
 
     fmt.Println("concatObj:", concatObj(slice<byte>("x"u8)));
+
+    writes();
+
+    places();
+
+    captures();
 }
 
 internal static @string concatObj(slice<byte> b) {

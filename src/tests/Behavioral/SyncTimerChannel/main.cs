@@ -117,10 +117,10 @@ internal static partial void main() {
     }
 
     var (jPending, jStale) = stopRound(false);
-    fmt.Println("J batch stop pending:", jPending, "of", (nint)(batch), "stale:", jStale);
+    fmt.Println("J batch stop pending:", jPending, "of", batch, "stale:", jStale);
 
     var (kPending, kStale) = stopRound(true);
-    fmt.Println("K batch reset pending:", kPending, "of", (nint)(batch), "stale:", kStale);
+    fmt.Println("K batch reset pending:", kPending, "of", batch, "stale:", kStale);
 }
 
 } // end main_package

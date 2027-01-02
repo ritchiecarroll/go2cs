@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/sirupsen/logrus	nugetgo.github.com.sirupsen.logrus	community	https://github.com/ritchiecarroll/logrus-cs	2027-01-01	ritchiecarroll

@@ -4926,7 +4926,7 @@ internal static void syscall_runtime_AfterFork() {
     // See the comments in beforefork.
     gp.Value.stackguard0 = (~gp).stack.lo + (uintptr)stackGuard;
 
-    msigrestore((~(~gp).m).sigmask);
+    msigrestore((~gp).m.Value.sigmask);
 
     gp.Value.m.Value.locks--;
 }
@@ -4965,7 +4965,7 @@ internal static void syscall_runtime_AfterForkInChild() {
 
     // When we are the child we are the only thread running,
     // so we know that nothing else has changed gp.m.sigmask.
-    msigrestore((~(~getg()).m).sigmask);
+    msigrestore((~getg()).m.Value.sigmask);
 
     inForkedChild = false;
 }

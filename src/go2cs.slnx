@@ -650,6 +650,7 @@
     <Project Path="tests/Behavioral/MathFusedBits/MathFusedBits.csproj" />
     <Project Path="tests/Behavioral/MathLogBits/MathLogBits.csproj" />
     <Project Path="tests/Behavioral/MethodExprArguments/MethodExprArguments.csproj" />
+    <Project Path="tests/Behavioral/MethodNamedLikeTypeParameter/MethodNamedLikeTypeParameter.csproj" />
     <Project Path="tests/Behavioral/MethodsWithUnnamedTypes/MethodsWithUnnamedTypes.csproj" />
     <Project Path="tests/Behavioral/MethodsWithUnnamedTypes/lib/MethodsWithUnnamedTypes.lib.csproj" />
     <Project Path="tests/Behavioral/ModulePathTail/ModulePathTail.csproj" />
@@ -720,6 +721,7 @@
     <Project Path="tests/Behavioral/PointerWordDeref/PointerWordDeref.csproj" />
     <Project Path="tests/Behavioral/PredeclaredTypeNames/PredeclaredTypeNames.csproj" />
     <Project Path="tests/Behavioral/PredeclaredTypeNames/lib/PredeclaredTypeNames.lib.csproj" />
+    <Project Path="tests/Behavioral/PredeclaredTypeNames/over/PredeclaredTypeNames.over.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/PromotedForeignDepth.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/lib/PromotedForeignDepth.lib.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/lib2/PromotedForeignDepth.lib2.csproj" />
@@ -772,6 +774,7 @@
     <Project Path="tests/Behavioral/RangeAssignPairOrder/RangeAssignPairOrder.csproj" />
     <Project Path="tests/Behavioral/RangeFuncAssignVars/RangeFuncAssignVars.csproj" />
     <Project Path="tests/Behavioral/RangeFuncDeferByName/RangeFuncDeferByName.csproj" />
+    <Project Path="tests/Behavioral/RangeIntoInterface/RangeIntoInterface.csproj" />
     <Project Path="tests/Behavioral/RangeIntoMapElement/RangeIntoMapElement.csproj" />
     <Project Path="tests/Behavioral/RangeTargetIsRangeVar/RangeTargetIsRangeVar.csproj" />
     <Project Path="tests/Behavioral/ReceiverShadowsImport/ReceiverShadowsImport.csproj" />
@@ -1424,6 +1427,7 @@
     <Project Path="tests/Behavioral/GoarchDefaultContext/GoarchDefaultContext.csproj" />
     <Project Path="tests/Behavioral/GoexitDefers/GoexitDefers.csproj" />
     <Project Path="tests/Behavioral/GoexitFromMain/GoexitFromMain.csproj" />
+    <Project Path="tests/Behavioral/GoexitFromMainTimers/GoexitFromMainTimers.csproj" />
     <Project Path="tests/Behavioral/GoForeignMethodThroughField/GoForeignMethodThroughField.csproj" />
     <Project Path="tests/Behavioral/GoForeignMethodThroughField/pumplib/GoForeignMethodThroughField.pumplib.csproj" />
     <Project Path="tests/Behavioral/GoHostModuleShadow/GoHostModuleShadow.csproj" />
@@ -2323,6 +2327,7 @@
     <Project Path="tests/Behavioral/ShadowedStdlibImportAlias/ShadowedStdlibImportAlias.csproj" />
     <Project Path="tests/Behavioral/ShadowedStdlibImportAlias/errors/ShadowedStdlibImportAlias.errors.csproj" />
     <Project Path="tests/Behavioral/SliceElementArrayAddress/SliceElementArrayAddress.csproj" />
+    <Project Path="tests/Behavioral/SlicedArrayField/SlicedArrayField.csproj" />
     <Project Path="tests/Behavioral/SlicedLiteralStringSlots/SlicedLiteralStringSlots.csproj" />
     <Project Path="tests/Behavioral/SlicesOfPointersToGenerics/SlicesOfPointersToGenerics.csproj" />
     <Project Path="tests/Behavioral/SlicesOfPointersToGenerics/lib/SlicesOfPointersToGenerics.lib.csproj" />

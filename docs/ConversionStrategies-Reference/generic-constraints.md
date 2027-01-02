@@ -1464,7 +1464,7 @@ public static partial ж<Holder<S, SΔLabeler>> Hold<S, SΔBoth, SΔLabeler>(par
 
 An importer names the same type, so an assertion on the result holds:
 
-<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/main.cs:82 -->
+<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/main.cs:83 -->
 ```csharp
     var (h, same) = a._<ж<lib.Holder<tag, lib.LabelerΔshapeDyn<tag>>>>(ᐧ);
 ```
@@ -1497,7 +1497,7 @@ type pipe interface {
 
 The converted interface declares such a method once more, and so does its witness interface:
 
-<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/package_info.cs:180 -->
+<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/package_info.cs:186 -->
 ```csharp
 internal interface pipeΔshape<T> : sourceΔshape<T>, sinkΔshape<T> { new static abstract error Close(T self); }
 ```
@@ -2632,7 +2632,8 @@ instantiated GENERIC constraint is left to `recordClosedConstraintImplementation
 
 The body needs the clause wherever it converts the type parameter to a method-set interface, and an
 element of a call's results converts like a single value: assigned into slots, declared by a typed
-`var`, returned from the function, or passed straight on as a call's arguments. A body that reaches T
+`var`, returned from the function, or passed straight on as a call's arguments. So does what a range gives
+a variable that exists, `for _, v = range s` (the `RangeIntoInterface` behavioral test). A body that reaches T
 only that way keeps the constraint, here as a shape witness, since the exported function takes a func that returns T:
 
 <!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.go:55-58 -->
@@ -4717,7 +4718,7 @@ The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` r
 
 `StringToType<T>` panics by name only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
 <!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:585 `StringWrapperOf<T>.Instance ?? throw new PanicException`; the member:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:795 `.FromString(@string value) => new`.
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:807 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
 The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.

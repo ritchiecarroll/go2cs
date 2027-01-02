@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
@@ -249,26 +250,81 @@ public unsafe class StringHeaderNumberTests
         public nint Cap;
     }
 
-    // W9: churn. 100,000 distinct heap strings read through (H) make NO copy and no compare (the (L) table is touched
-    // only by package-level reads and their shared backings), and the heap returns near its start after collection; 64
-    // distinct package-level literals make exactly 64 copies of exactly their bytes.
-    [TestMethod]
-    public void W9_HeapChurnMakesNoCopyAndPackageReadsCopyOncePerBacking()
+    private static void ReadHeapStrings(int count)
     {
-        long copies = StringLiteralCopies.Copies, bytes = StringLiteralCopies.CopiedBytes;
-        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
-        long heapBefore = GC.GetTotalMemory(forceFullCollection: true);
-
-        for (int i = 0; i < 100_000; i++)
+        for (int i = 0; i < count; i++)
         {
             ref @string s = ref heap(new @string(System.Text.Encoding.ASCII.GetBytes($"heap-{i}")), out ж<@string> Ꮡs);
             _ = DataOf(Ꮡs);
         }
+    }
+
+    // What a round adds to the heap for good, of the sizes read before the first round and after each of five. Sizes two
+    // rounds apart are compared, and the second smallest of those four growths is halved. A heap that goes between two
+    // levels, in any order, can rise over at most two of the four; one that rises once does so over at most two as well.
+    // What stays in every round is in all four.
+    private static long GrowthOfARound(long[] heap)
+    {
+        long[] overTwo = new long[heap.Length - 2];
+
+        for (int i = 0; i < overTwo.Length; i++)
+            overTwo[i] = heap[i + 2] - heap[i];
+
+        Array.Sort(overTwo);
+        return overTwo[1] / 2;
+    }
+
+    [TestMethod]
+    public void TheGrowthOfARoundIsWhatStaysInEveryRound()
+    {
+        const long level = 75_000_000, swing = 18_100_000, leak = 4_000_000;
+
+        // Every order of two levels, the one that osx-arm64 read and its opposite among them.
+        for (int order = 0; order < 64; order++)
+        {
+            long[] heap = Enumerable.Range(0, 6).Select(i => level + (order >> i & 1) * swing).ToArray();
+            Assert.IsTrue(GrowthOfARound(heap) <= 0, $"a heap between two levels keeps nothing: {string.Join(", ", heap)}");
+        }
+
+        for (int first = 1; first < 6; first++)
+            Assert.AreEqual(0, GrowthOfARound(Enumerable.Range(0, 6).Select(i => i < first ? level : level + swing).ToArray()), $"one rise, in round {first}");
+
+        Assert.AreEqual(leak, GrowthOfARound(Enumerable.Range(0, 6).Select(i => level + i * leak).ToArray()), "what stays in every round");
+        Assert.AreEqual(leak, GrowthOfARound(Enumerable.Range(0, 6).Select(i => level + i * leak + i % 2 * swing).ToArray()), "what stays in every round, beside a swing");
+    }
+
+    // W9: churn. 100,000 distinct heap strings read through (H) make NO copy and no compare (the (L) table is touched
+    // only by package-level reads and their shared backings), and nothing of them stays after collection; 64 distinct
+    // package-level literals make exactly 64 copies of exactly their bytes.
+    //
+    // What stays is read over five such rounds (GrowthOfARound). The number registry drops a collected string's entry at
+    // the first registration after a collection, so where the first generation is large enough for no collection to run in
+    // the loop, a round's 100,000 entries wait for the next round: the heap ends the first one about 9 MB higher, and the
+    // others where they began. On osx-arm64 the heap has gone between two levels 18 MB apart, one round down and the next
+    // one up. A string, a box or an entry that stays for good adds to every round.
+    [TestMethod]
+    public void W9_HeapChurnMakesNoCopyAndPackageReadsCopyOncePerBacking()
+    {
+        const int strings = 100_000;
+        long copies = StringLiteralCopies.Copies, bytes = StringLiteralCopies.CopiedBytes;
+        long[] heap = new long[6];
+        int[] collections = new int[heap.Length - 1];
+        Churn();
+        heap[0] = GC.GetTotalMemory(forceFullCollection: true);
+
+        for (int round = 0; round < collections.Length; round++)
+        {
+            int before = GC.CollectionCount(0);
+            ReadHeapStrings(strings);
+            collections[round] = GC.CollectionCount(0) - before;
+            Churn();
+            heap[round + 1] = GC.GetTotalMemory(forceFullCollection: true);
+        }
 
         Assert.AreEqual(copies, StringLiteralCopies.Copies, "(H) makes no copy");
-        Churn();
-        long heapAfter = GC.GetTotalMemory(forceFullCollection: true);
-        Assert.IsTrue(heapAfter - heapBefore < 16 << 20, $"the heap returns near its start after the churn: {heapBefore} -> {heapAfter}");
+        string rounds = $"{string.Join(", ", collections.Select((_, round) => heap[round + 1] - heap[round]))} bytes in the rounds of {strings} strings, with {string.Join(", ", collections)} collections while they were read";
+        Console.WriteLine($"READING string header churn: the heap grew by {rounds}");
+        Assert.IsTrue(GrowthOfARound(heap) < strings * 10L, $"nothing of a heap string stays once it is dropped; the heap grew by {rounds}");
 
         long expected = 0;
 

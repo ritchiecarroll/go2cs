@@ -103,3 +103,16 @@ func NewNamed(n int) Named           { return Named{N: n, M: n + 1} }
 func NewNamed2(n int) Named          { return Named{Empty{}, n, Empty{}, n + 1} }
 func NewMiddle(a, b, c byte) Middle  { return Middle{A: a, B: b, C: c} }
 func NewMiddle2(a, b, c byte) Middle { return Middle{a, noCopy{}, b, other{}, c} }
+
+// Mark is an empty struct whose method has a pointer receiver, as noCopy's Lock.
+type Mark struct{}
+
+func (*Mark) Set() string { return "set" }
+
+type Marked struct {
+	Mark
+	N int
+}
+
+// OverMarked is defined over a struct that begins with an empty one.
+type OverMarked Marked

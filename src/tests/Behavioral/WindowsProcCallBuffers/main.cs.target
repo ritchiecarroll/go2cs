@@ -61,7 +61,7 @@ internal static partial void main() {
         }
     }
 
-    fmt.Println("LazyProc.Call:", whole, "of", (nint)(rounds));
+    fmt.Println("LazyProc.Call:", whole, "of", rounds);
 
     var dll = syscall.MustLoadDLL("kernel32.dll");
     var proc = dll.MustFindProc("ReadFile");
@@ -84,7 +84,7 @@ internal static partial void main() {
         }
     }
 
-    fmt.Println("Proc.Call:", whole, "of", (nint)(rounds));
+    fmt.Println("Proc.Call:", whole, "of", rounds);
 }
 
 } // end main_package

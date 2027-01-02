@@ -688,7 +688,14 @@ public static @string String(this Value v) {
     // TryUnwrapWrapperValue cannot cover this: it demands a GoType-marked wrapper carrying a
     // private `m_value`, and an adapter shell is neither. A value whose Kind() says String must
     // never render "<T Value>".
-    object? live = v.live;
+    //
+    // Only the zero Value is invalid. A nil pointer, func or interface also has no live object, and it has its type.
+    // And only Kind String gives the text: an interface slot that holds a string is "<interface {} Value>".
+    if (v.flag == 0) {
+        return "<invalid Value>";
+    }
+
+    object? live = v.kind() == reflect_package.String ? v.live : null;
 
     if (live is IValueAdapter adapter) {
         live = adapter.Value;
@@ -698,10 +705,6 @@ public static @string String(this Value v) {
     }
     if (live is not null && GoReflect.TryUnwrapWrapperValue(live, out object? unwrapped) && unwrapped is @string us) {
         return us;
-    }
-    // Only the zero Value is invalid. A nil pointer, func or interface also has no live object, and it has its type.
-    if (v.flag == 0) {
-        return "<invalid Value>";
     }
     return (@string)("<" + v.Type().String().ToString() + " Value>");
 }
@@ -5858,3 +5861,14 @@ public static void Clear(this Value v) {
 } partial class reflect_package {
 
 } // end reflect_package
+
+partial class reflectᴛValue {
+
+// The M:N twin of Value.Fields (M:N scheduler, opt-in: GoTwins=true; inert otherwise). go2cs-gen wrote it for 1.26.12.3
+// and code compiled against that package names it; it writes none now, because Fields holds a C# iterator, which it
+// refuses. It calls Fields and returns a finished task, and the mark keeps go2cs-gen from awaiting it.
+[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+[global::go.golib.GoParkForwarder]
+public static global::go.golib.GoTask<global::go.iter_package.Seq2<global::go.reflect_package.StructField, global::go.reflect_package.Value>> Fieldsꞏtwin(this global::go.reflect_package.Value v) => new(Fields(v));
+
+} // end reflectᴛValue

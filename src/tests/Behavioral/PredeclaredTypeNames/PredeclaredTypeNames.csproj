@@ -207,6 +207,7 @@
     <ProjectReference Include="$(go2csPath)core/sort/sort.csproj" />
     <ProjectReference Include="$(go2csPath)core/strings/strings.csproj" />
     <ProjectReference Include="lib/PredeclaredTypeNames.lib.csproj" />
+    <ProjectReference Include="over/PredeclaredTypeNames.over.csproj" />
   </ItemGroup>
 
   <ItemGroup>

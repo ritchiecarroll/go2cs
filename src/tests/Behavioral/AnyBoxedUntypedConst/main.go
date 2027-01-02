@@ -179,4 +179,35 @@ func main() {
 	stv, stok := any("seed").(string)
 	fmt.Println("str assert    :", stv, stok)
 	fmt.Println("str kinds     :", kindOf("seed"), kindOf("se"+"ed"), kindOf(namedStr), kindOf(typedStr), kindOf(s))
+
+	typedConstKinds()
+}
+
+const typedDepth int = 4
+
+// typedConstKinds boxes constants whose C# declaration has Go's own type (`const nint col = 30;`), which take no cast,
+// beside the ones that do: a literal, a golib Untyped* wrapper and arithmetic.
+func typedConstKinds() {
+	const col = 30
+	const ratio = 2.5
+	const mark = 'x'
+	const z = 2i
+	const typed int = 7
+
+	fmt.Println("typed args    :", col, ratio, mark, z, typed, (typed), typedDepth)
+	fmt.Println("typed kinds   :", kindOf(col), kindOf(ratio), kindOf(mark), kindOf(typed), kindOf(typedDepth))
+	fmt.Println("cast kinds    :", kindOf(namedInt), kindOf(30), kindOf(typed+1), kindOf(-typed), kindOf(typedDepth*2))
+
+	var held any = col
+	_, isComplex := any(z).(complex128)
+	fmt.Println("typed held    :", held == any(30), held == col, paramEq(typed, namedInt), isComplex)
+
+	list := []any{col, typed, ratio}
+	byKey := map[any]any{typed: col}
+	fmt.Println("typed slots   :", kindOf(list[0]), list, byKey[namedInt] == held, holder{col}.v == held)
+
+	ch := make(chan any, 1)
+	ch <- typed
+	fmt.Println("typed chan    :", <-ch == any(7))
+	fmt.Printf("typed printf  : %T %T %*d|\n", col, mark, typed, col)
 }

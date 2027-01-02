@@ -90,6 +90,8 @@ namespace go;
 /// calls to that name, the total of them, both in evaluation order, and its Go line less the statement's.
 /// The runtime counts the same-name calls of the statement's IL up to the frame's call: when the ordinal
 /// and the total both match, the frame answers the call's line, and otherwise the statement's.
+/// Where a declaration stands ahead of the statement (<c>var nameʗ1 = name;</c>), the key is that line, and the frame
+/// finds it as the last mapped line above its own.
 /// </para>
 /// <para>
 /// <paramref name="thunks"/> is the THUNK list, emitted only when the file wraps a go or defer call in a

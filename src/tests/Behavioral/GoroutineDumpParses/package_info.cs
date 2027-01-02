@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<strings_package.Reader, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<worker, valuer>(Pointer = true)]
 // </InterfaceImplementations>
 
@@ -48,16 +49,16 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 98, 5, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 100, 5, 1)]
-[assembly: GoBoundedGoroutine("main.cs", 101, 5, 2)]
-[assembly: GoBoundedGoroutine("main.cs", 103, 5, 3)]
-[assembly: GoBoundedGoroutine("main.cs", 116, 5, 6)]
-[assembly: GoBoundedGoroutine("main.cs", 117, 5, 7)]
-[assembly: GoBoundedGoroutine("main.cs", 118, 5, 8)]
-[assembly: GoBoundedGoroutine("main.cs", 120, 5, 9)]
-[assembly: GoBoundedGoroutine("main.cs", 122, 5, 10)]
-[assembly: GoBoundedGoroutine("main.cs", 125, 5, 11)]
+[assembly: GoBoundedGoroutine("main.cs", 132, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 134, 5, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 135, 5, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 137, 5, 3)]
+[assembly: GoBoundedGoroutine("main.cs", 150, 5, 6)]
+[assembly: GoBoundedGoroutine("main.cs", 151, 5, 7)]
+[assembly: GoBoundedGoroutine("main.cs", 152, 5, 8)]
+[assembly: GoBoundedGoroutine("main.cs", 154, 5, 9)]
+[assembly: GoBoundedGoroutine("main.cs", 156, 5, 10)]
+[assembly: GoBoundedGoroutine("main.cs", 159, 5, 11)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -67,7 +68,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4ggoKUgoIADhiigoKClIKClIKCgoKClIKUgoKCgIKUpIKUgqaUpoKCpoKCgoLcgoKSkoKQkpCSqIKCkoKCkpCSgoKClKaCgpSogpKCgoKygqaUgg==", "94-94:1;95-95:2;106-106:3;124-134:4", "", "", "100:15,117:15,118:15,125:15")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEmgoKUgoIADhiigoKClIKClIKCgoKClIKUgoKCgIKUpIKUgqaUqqKCgoKClIKUgoKUgoKUgoKUgoLKgoKmgoKCgtyCgpKSgpCSkJKogoKSgoKSkJKCgoKUpoKCkpSogpKCgoKygqaUgg==", "128-128:1;129-129:2;140-140:3;159-169:4", "", "", "134:15,151:15,152:15,159:15")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -96,9 +97,12 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸbufio() => builtin.initPackage(typeof(bufio_package));
     [GoInit] internal static void initᴛᴛimportꓸbytes() => builtin.initPackage(typeof(bytes_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrconv() => builtin.initPackage(typeof(strconv_package));
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>

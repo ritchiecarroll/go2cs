@@ -1,0 +1,12 @@
+using term = go.golang.org.x.term_package;
+
+const int output = 1;
+if (term.IsTerminal(output))
+{
+    var (width, height, err) = term.GetSize(output);
+    Console.WriteLine(err != null ? err.Error() : $"a terminal, {width} by {height}");
+}
+else
+{
+    Console.WriteLine("a file or a pipe");
+}

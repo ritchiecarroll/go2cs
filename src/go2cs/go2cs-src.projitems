@@ -188,6 +188,7 @@
     <None Include="$(MSBuildThisFileDirectory)rangeNilPointerArray_test.go" />
     <None Include="$(MSBuildThisFileDirectory)slicedLiteralSpread_test.go" />
     <None Include="$(MSBuildThisFileDirectory)solutionProjectPaths_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)splitProductionReferenceModel_test.go" />
     <None Include="$(MSBuildThisFileDirectory)syscallKeepAliveAnalysis.go" />
     <None Include="$(MSBuildThisFileDirectory)syscallPointerArgument_test.go" />
     <None Include="$(MSBuildThisFileDirectory)tailCalledFuncValue_test.go" />
@@ -313,6 +314,7 @@
     <None Include="$(MSBuildThisFileDirectory)unitedInterfaceLifts.go" />
     <None Include="$(MSBuildThisFileDirectory)unitedInterfaceLifts_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unplacedAnonTypes.go" />
+    <None Include="$(MSBuildThisFileDirectory)unsafeNamedArgs_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerFiles.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerFiles_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordDoor.go" />
@@ -633,6 +635,7 @@
     <None Include="$(MSBuildThisFileDirectory)inlineArraySeed_test.go" />
     <None Include="$(MSBuildThisFileDirectory)inlineArrayNamed.go" />
     <None Include="$(MSBuildThisFileDirectory)inlineArrayNamed_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)inlineArrayPackage_test.go" />
     <None Include="$(MSBuildThisFileDirectory)inlineArrayNarrow.go" />
     <None Include="$(MSBuildThisFileDirectory)inlineArrayStamp.go" />
     <None Include="$(MSBuildThisFileDirectory)inlineArrayValueRead.go" />
@@ -850,6 +853,7 @@
     <None Include="$(MSBuildThisFileDirectory)typeParamCompositeLit_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typeParamCompositeLitOmitted_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typeParamUntypedConst_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)typedConstBoxing_test.go" />
     <None Include="$(MSBuildThisFileDirectory)managedSliceViewRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)markerComments_test.go" />
     <None Include="$(MSBuildThisFileDirectory)memberMarkGuard_test.go" />
@@ -1162,11 +1166,14 @@
     <None Include="$(MSBuildThisFileDirectory)solutionGenerator.go" />
     <None Include="$(MSBuildThisFileDirectory)solutionGenerator_test.go" />
     <None Include="$(MSBuildThisFileDirectory)spreadCalleeOrder_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)sstringCapture_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sstringHoistOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)sstringTwinCallRule_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sstringTwinGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sstringTwinMarkGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sstringTwinOperations.go" />
+    <None Include="$(MSBuildThisFileDirectory)sstringViewLifetime.go" />
+    <None Include="$(MSBuildThisFileDirectory)sstringViewLifetime_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sstringTwin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)Stack.go" />
     <None Include="$(MSBuildThisFileDirectory)stackAppendHints.go" />
@@ -1296,6 +1303,8 @@
     <None Include="$(MSBuildThisFileDirectory)typeLiteralConstraint_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typeNameResolution.go" />
     <None Include="$(MSBuildThisFileDirectory)typeNameResolution_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)typeParamNamedLikeMethod.go" />
+    <None Include="$(MSBuildThisFileDirectory)typeParamNamedLikeMethod_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typePredicates.go" />
     <None Include="$(MSBuildThisFileDirectory)typeSignatureParsing.go" />
     <None Include="$(MSBuildThisFileDirectory)typeSpecTrailingComment_test.go" />

@@ -4,21 +4,32 @@ import "fmt"
 
 // An index whose own type is a type parameter. Go names a number above the largest int as it is, with the length, and a
 // negative one without it, and the type argument says which of the two an index is.
+//
+// The functions are kept out of their callers: inlined, the index is a constant there, and Go on arm64 names a constant index
+// past 31 by a wrong number (caughtConst in main.go; seen on darwin/arm64, go1.26.12).
 
+//go:noinline
 func element[S ~[]E, E any, I uint | uint64 | int64](s S, i I) E { return s[i] }
 
+//go:noinline
 func elementOf[E any, I ~uint | ~uint64 | ~uintptr | ~uint8](s []E, i I) E { return s[i] }
 
+//go:noinline
 func elementAt[E any, I ~int8 | ~int64](s []E, i I) E { return s[i] }
 
+//go:noinline
 func ofArray[I ~int | ~uint64](a [3]int, i I) int { return a[i] }
 
+//go:noinline
 func behindPointer[I ~int | ~uint64](a *[3]int, i I) (int, *int) { return a[i], &a[i] }
 
+//go:noinline
 func ofText[T ~string | ~[]byte, I ~int | ~uint64](s T, i I) byte { return s[i] }
 
+//go:noinline
 func ofLiteral[I ~int | ~uint64](i I) byte { return "abc"[i] }
 
+//go:noinline
 func change[I ~int | ~uint64](s []int, i I, v int) *int {
 	s[i] = v
 	s[i]++
@@ -34,8 +45,10 @@ func called() []int {
 	return []int{4, 5, 6}
 }
 
+//go:noinline
 func ofCall[I ~int | ~uint64](i I) int { return called()[i+1] }
 
+//go:noinline
 func eachIndex[I ~int | ~uint64](what string, i I) {
 	s := []int{1, 2, 3}
 	caught(what+" array", func() { fmt.Println(ofArray([3]int{1, 2, 3}, i)) })

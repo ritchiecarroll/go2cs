@@ -83,6 +83,7 @@ func main() {
 	fmt.Println("litmulti:", <-out)
 
 	stringAsAny()
+	zeroAsAny()
 }
 
 type label string

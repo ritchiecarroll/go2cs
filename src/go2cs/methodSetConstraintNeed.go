@@ -28,8 +28,8 @@ import (
 //
 //   - a method selected on the parameter (`e.Error()`, a method value or expression);
 //   - a value of the parameter's type flowing into a NON-EMPTY interface slot (an argument, an
-//     assignment or declared variable, a return, a composite element, a channel send, or an
-//     interface comparison) -- an empty interface takes any C# value as object;
+//     assignment or declared variable, a return, a composite element, a channel send, a range clause
+//     that assigns, or an interface comparison) -- an empty interface takes any C# value as object;
 //   - the parameter instantiating another generic whose own method-set constraint is needed
 //     (the callee is asked recursively, over its OWN syntax and types.Info: this file's, or, for a
 //     callee in another file or package, the declaring package's as the load carries it -- see
@@ -213,6 +213,21 @@ func (v *Visitor) methodSetConstraintNeededSeen(fn *types.Func, index int, seen 
 			if instance, ok := info.Instances[node]; ok && v.instanceNeedsMethodSet(info, node, instance, typeParam, seen) {
 				needed = true
 				return false
+			}
+		case *ast.RangeStmt:
+			// What a range gives its clause is no expression: `for _, v = range s` stores each element in v.
+			if node.Tok == token.ASSIGN {
+				key, value := rangeClauseTypes(info.TypeOf(node.X))
+
+				for _, store := range []struct {
+					target ast.Expr
+					source types.Type
+				}{{node.Key, key}, {node.Value, value}} {
+					if store.target != nil && store.source != nil && types.Identical(store.source, typeParam) && isNonEmptyMethodInterface(info.TypeOf(store.target)) {
+						needed = true
+						return false
+					}
+				}
 			}
 		}
 

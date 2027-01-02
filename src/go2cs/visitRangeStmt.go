@@ -1339,11 +1339,13 @@ func (v *Visitor) rangedFuncValue(rangeStmt *ast.RangeStmt, goExpr ast.Expr, tem
 // rangedCopyType is the type whose storage the clause copies into its variable goExpr: the variable's own, and for an
 // interface variable the type of the value it takes, since the interface holds a copy (`var v any; for _, v = range s`).
 func (v *Visitor) rangedCopyType(rangeStmt *ast.RangeStmt, goExpr ast.Expr) types.Type {
-	if v.rangedValueIntoInterface(rangeStmt, goExpr) {
-		return rangedType(rangeStmt, goExpr, v.info.TypeOf(rangeStmt.X))
+	declared, source := v.getExprType(goExpr), rangedType(rangeStmt, goExpr, v.info.TypeOf(rangeStmt.X))
+
+	if isIface, _ := isInterface(declared); isIface && !typeIsTypeParam(declared) && source != nil {
+		return source
 	}
 
-	return v.getExprType(goExpr)
+	return declared
 }
 
 // rangedType is the type of what the range over a value of type ranged gives goExpr, the clause's key or its value.

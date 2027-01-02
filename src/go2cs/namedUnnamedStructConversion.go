@@ -534,7 +534,13 @@ func signatureResults(t types.Type) *types.Tuple {
 // rangeClauseTypes is the types a range clause assigns to its key and its value, nil where the clause has
 // none or the type cannot be a struct (an index, a rune).
 func rangeClauseTypes(ranged types.Type) (key, value types.Type) {
-	switch t := underlyingOf(ranged).(type) {
+	underlying := underlyingOf(ranged)
+
+	if underlying != nil {
+		underlying = compositeCoreType(ranged)
+	}
+
+	switch t := underlying.(type) {
 	case *types.Slice:
 		return nil, t.Elem()
 	case *types.Array:

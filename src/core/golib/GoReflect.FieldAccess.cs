@@ -370,6 +370,25 @@ public static partial class GoReflect
 
     private static readonly ConcurrentDictionary<Type, GoFieldInfo[]> s_goFields = new();
 
+    private static readonly ConcurrentDictionary<Type, FieldInfo?> s_definedStructFields = new();
+
+    /// <summary>
+    /// The one field of a type defined over another struct type (<c>type termios syscall.Termios</c>), which holds the value
+    /// of that struct; null for every other type.
+    /// </summary>
+    /// <remarks>
+    /// go2cs writes such a type as <c>[GoType("&lt;underlying name&gt;")] struct termios { Termios m_value; }</c>. In Go the two
+    /// have the same fields at the same offsets, so a walk that lays out, copies or checks a struct field by field steps to
+    /// the struct this field holds.
+    /// </remarks>
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = GoTypeRegistry.RegisteredTypeJustification)]
+    internal static FieldInfo? DefinedStructField(Type type) => s_definedStructFields.GetOrAdd(type, static t =>
+        t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) is [var valueField] && GoFieldNameOf(valueField) == "m_value" &&
+        t.GetCustomAttributes(typeof(GoTypeAttribute), false) is [GoTypeAttribute { Definition.Length: > 0 } def] &&
+        def.Definition != "dyn" && valueField.FieldType.IsValueType && KindOf(valueField.FieldType) == Struct
+            ? valueField
+            : null);
+
     /// <summary>
     /// The Go-visible fields of a converted struct type, in metadata order: unwraps a defined-
     /// type-over-struct wrapper's <c>m_value</c>, projects a promoted-embed backing box
@@ -392,18 +411,13 @@ public static partial class GoReflect
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2067", Justification = GoTypeRegistry.RegisteredTypeJustification)]
     private static void collectGoFields(Type t, FieldInfo[] prefixPath, bool[] prefixHops, List<GoFieldInfo> result)
     {
-        FieldInfo[] fields = t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-
-        // A defined-type-over-struct wrapper ([GoType("<underlying name>")], single private
-        // m_value) exposes the UNDERLYING struct's fields on the named type in Go.
-        if (fields is [var valueField] && GoFieldNameOf(valueField) == "m_value" &&
-            t.GetCustomAttributes(typeof(GoTypeAttribute), false) is [GoTypeAttribute { Definition.Length: > 0 } def] &&
-            def.Definition != "dyn" && valueField.FieldType.IsValueType && KindOf(valueField.FieldType) == Struct)
+        if (DefinedStructField(t) is { } valueField)
         {
             collectGoFields(valueField.FieldType, [.. prefixPath, valueField], [.. prefixHops, false], result);
             return;
         }
 
+        FieldInfo[] fields = t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
         int first = result.Count;
 
         foreach (FieldInfo field in fields)

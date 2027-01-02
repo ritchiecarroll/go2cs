@@ -1025,6 +1025,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedStructConversionCopy() => CheckTarget("DefinedStructConversionCopy");
 
     [TestMethod]
+    public void CheckDefinedStructSyscall() => CheckTarget("DefinedStructSyscall");
+
+    [TestMethod]
     public void CheckDefinedTypeChain() => CheckTarget("DefinedTypeChain");
 
     [TestMethod]
@@ -2003,6 +2006,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGoexitFromMain() => CheckTarget("GoexitFromMain");
 
     [TestMethod]
+    public void CheckGoexitFromMainTimers() => CheckTarget("GoexitFromMainTimers");
+
+    [TestMethod]
     public void CheckGolibIntrinsicShadow() => CheckTarget("GolibIntrinsicShadow");
 
     [TestMethod]
@@ -2571,6 +2577,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMethodHolderNames() => CheckTarget("MethodHolderNames");
+
+    [TestMethod]
+    public void CheckMethodNamedLikeTypeParameter() => CheckTarget("MethodNamedLikeTypeParameter");
 
     [TestMethod]
     public void CheckMethodOnBoxedGlobalIndex() => CheckTarget("MethodOnBoxedGlobalIndex");
@@ -3914,6 +3923,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRangeIntIndexAppend() => CheckTarget("RangeIntIndexAppend");
 
     [TestMethod]
+    public void CheckRangeIntoInterface() => CheckTarget("RangeIntoInterface");
+
+    [TestMethod]
     public void CheckRangeIntoMapElement() => CheckTarget("RangeIntoMapElement");
 
     [TestMethod]
@@ -4572,6 +4584,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSliceTypeParamNil() => CheckTarget("SliceTypeParamNil");
+
+    [TestMethod]
+    public void CheckSlicedArrayField() => CheckTarget("SlicedArrayField");
 
     [TestMethod]
     public void CheckSlicedLiteralStringSlots() => CheckTarget("SlicedLiteralStringSlots");

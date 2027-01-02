@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "disclosures": [
+    {
+      "name": "TestTextNodeCoalescing/foster",
+      "class": "deferred",
+      "signature": "parse_test.go:580: Parse allocated ",
+      "records": 1,
+      "reason": "the test parses a page of 50 KB with 10,000 pieces of text and asks that it takes at most 5 MB of memory. go2cs takes about 7 MB. What is parsed is the same as in Go.",
+      "want": "5,242,880 bytes at most",
+      "reading": "7,337,992 bytes -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    }
+  ]
+}

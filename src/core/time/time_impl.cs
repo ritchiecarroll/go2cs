@@ -881,7 +881,9 @@ partial class time_package
             return;
         }
 
-        (timer.engine ??= new GoTimer(s_fireReal, timer)).Reset(when);
+        // A channel timer is named as one: with no goroutine left nobody can be waiting on its channel, and Go
+        // holds it in no heap then, so it does not keep a main that called runtime.Goexit from its fatal report.
+        (timer.engine ??= new GoTimer(s_fireReal, timer, channelTimer: timer.IsChan)).Reset(when);
     }
 
     private static readonly Action<object?> s_fireReal = fireReal;

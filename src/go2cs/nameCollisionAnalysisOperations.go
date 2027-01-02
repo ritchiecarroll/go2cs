@@ -14,6 +14,7 @@ import (
 	"go/types"
 	"strings"
 
+	"github.com/ritchiecarroll/hashset"
 	"golang.org/x/tools/go/packages"
 )
 
@@ -140,13 +141,17 @@ func packageNameCollisions(pkg *packages.Package) map[string]bool {
 						if typeSpec, ok := spec.(*ast.TypeSpec); ok {
 							if !typeSpec.Assign.IsValid() {
 								namedElementNames[typeSpec.Name.Name] = true
+
+								if namespaceHidesAlias(typeSpec.Name.Name) && declaresInterfaceAlias(pkg.Types, typeSpec) {
+									// `type System interface{}` is a `global using` as well.
+									collisions[typeSpec.Name.Name] = true
+								}
 							} else if predeclaredTypeNames[typeSpec.Name.Name] {
 								// The project has a `global using int64 = …;` of its own (CS1537), or golib the type.
 								collisions[typeSpec.Name.Name] = true
-							} else if frameworkRootNamespaces.Contains(typeSpec.Name.Name) {
-								// An alias is a `global using System = …;`, and C# refuses every use of one
-								// named like a namespace at the root (CS0576). A defined type is a member of
-								// the package's class and keeps its name.
+							} else if namespaceHidesAlias(typeSpec.Name.Name) {
+								// An alias is a `global using System = …;`. A defined type is a member of the package's
+								// class and keeps its name.
 								collisions[typeSpec.Name.Name] = true
 							}
 						}
@@ -194,6 +199,44 @@ func packageNameCollisions(pkg *packages.Package) map[string]bool {
 	// alias: its body is `<Name>⁔` in the package class, and only its forwarder is named like it.
 
 	return collisions
+}
+
+// goRootNamespaces are the namespaces that the converted standard library has directly under `go`, for a package path like math/bits.
+var goRootNamespaces = hashset.NewHashSet([]string{
+	"archive", "compress", "container", "crypto", "database", "debug", "encoding", "go", "hash", "html", "image", "index", "internal", "io",
+	"log", "math", "mime", "net", "os", "path", "regexp", "runtime", "sync", "testing", "text", "time", "unicode",
+})
+
+// namespaceHidesAlias reports whether a `global using` of this name cannot be used: C# refuses one that is named like a namespace at the
+// root (CS0576), and inside the namespace `go` it finds go.math before an alias math (CS0118).
+func namespaceHidesAlias(name string) bool {
+	return frameworkRootNamespaces.Contains(name) || goRootNamespaces.Contains(name)
+}
+
+// declaresInterfaceAlias reports whether the package-level defined type of typeSpec is written as an alias of an interface.
+func declaresInterfaceAlias(pkg *types.Package, typeSpec *ast.TypeSpec) bool {
+	declared := pkg.Scope().Lookup(typeSpec.Name.Name)
+
+	return declared != nil && interfaceAliasRHS(typeSpec.Type, declared.Type())
+}
+
+// foreignNameCollisions holds packageNameCollisions of the packages that the one under conversion imports, by path, as far as
+// they were asked for. Guarded by packageLock, and empty again for each package.
+var foreignNameCollisions = make(map[string]map[string]bool)
+
+// foreignNameCollides reports whether pkg, another package, renames its own name package-wide.
+func foreignNameCollides(pkg *packages.Package, name string) bool {
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	collisions, known := foreignNameCollisions[pkg.PkgPath]
+
+	if !known {
+		collisions = packageNameCollisions(pkg)
+		foreignNameCollisions[pkg.PkgPath] = collisions
+	}
+
+	return collisions[name]
 }
 
 // heapIntrinsicIdent is the Go identifier that shadows golib's heap-boxing intrinsic. Unlike the

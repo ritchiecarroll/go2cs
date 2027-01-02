@@ -43,7 +43,9 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(holder))]
 [assembly: GoFieldAccess(typeof(item))]
+[assembly: GoFieldAccess(typeof(rec))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -53,7 +55,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABFGgqaCpoKCgpSmgpaCgpiCloKCgpaCgpaCloKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABFGgqaCpoKCgpSmgpaCgpiCloKCgpaCgpaCloKClA==")]
+[assembly: GoPositionMap("named.go", "named.cs", "ABgukIKQgqKmkIKQgpAABxCCgJKClO6CgoKCgoKigqKCgoKCgoKUgoKCgpSCpIKCgoKCgpCSkJKQkpCSgoI=", "40-40:1;83-83:1;84-84:2;85-85:3;86-86:4", "", "", "", "54:43,55:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,8 +72,23 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct bytesT {}
+    internal partial struct deep {}
+    internal partial struct dur {}
+    internal partial struct gen<T> {}
     internal partial struct group {}
+    internal partial struct holder {}
+    internal partial struct ints {}
     internal partial struct item {}
+    internal partial struct name {}
+    internal partial struct ptrB {}
+    internal partial struct rec {}
+    internal partial struct recs {}
+    internal partial struct size {}
+    internal partial struct units {}
+    internal partial struct uptr {}
+    internal partial struct usize {}
+    internal partial struct word {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -9,7 +9,7 @@
       1.1  build G once in T (or take -Converter), and refuse unless G's corpus release is -Release
       1.2  G -recurse -tests -test-action all -platforms P -module-disclosures ... SRC VR      (watched for free disk)
       1.3  gate: exit 0, MODULE.md present; every row compared with the kit's counts (the prediction)
-      1.4  G -recurse=nuget -stack-append=on [-provenance] -platforms P SRC PR                 (watched for free disk)
+      1.4  G -recurse=nuget -nuget-map off -stack-append=on [-provenance] -platforms P SRC PR                 (watched for free disk)
            -provenance when the row's LicenseSpdx asks each modified file to say so (Apache-2.0); the pack refuses
            a PR without it
       1.5  gate: every PR project's GoInputDigest equals its MODULE.md row (the binding)
@@ -56,7 +56,8 @@
 .PARAMETER Validated
     The -Work folder of an earlier run of this module with -Packs none, whose validation (1.2) is taken instead of a new one. Section 1
     reads the converter and T alone, so it can be done when the release's tool is public and before every go.* package is listed. The
-    earlier run must have passed for the same module files, at this T, with this converter and these options (its section1.json says so), and a
+    earlier run must have passed for the same module files, over the same library, generator, converter source and module disclosures, with
+    this converter and these options (its section1.json says so; the commit of T and the scripts that pack may differ), and a
     release pack also asks that the converter is the published tool. Anything else stops the run. 1.3 and 1.5 are read again here.
 .PARAMETER TestTimeout
     Passed to -tests as -test-timeout when given; state it beside the proof.
@@ -226,7 +227,7 @@ if (-not $SRC -or -not (Test-Path -LiteralPath $SRC)) { Refuse "go mod download 
 Say "SRC      the module cache directory of $Module"
 # What a validation is of (NugetgoValidationBinding.psm1). An earlier one is taken only when all of it is the same; anything else stops here.
 $source = go mod download -json $Module | ConvertFrom-Json
-$stamp = New-NugetgoValidationStamp -Module $Module -ModuleSum $source.Sum -ToolCommit $tHead -Converter $G -ConverterVersion $gVersion -Release $Release -Platform $Platform -TestTimeout "$TestTimeout"
+$stamp = New-NugetgoValidationStamp -Module $Module -ModuleSum $source.Sum -Trees (Get-NugetgoStampTrees $T) -Conversion (Get-NugetgoConversionLine $row) -Converter $G -ConverterVersion $gVersion -Release $Release -Platform $Platform -TestTimeout "$TestTimeout"
 if ($Validated) {
     if ($noGoTests) { Refuse "-Validated: $Module has no Go tests" }
     $reasons = @(Test-NugetgoValidationStamp -File (Join-Path $Validated 'section1.json') -Now $stamp)
@@ -247,6 +248,12 @@ if ($row.RaisedRequirement -or $row.OwnFolder) {
     Copy-Item -LiteralPath $SRC -Destination $copy -Recurse
     if (-not $IsWindows) { chmod -R u+w $copy } else { Get-ChildItem -LiteralPath $copy -Recurse -File | ForEach-Object { $_.IsReadOnly = $false } }
     if (-not $row.RaisedRequirement) { Say 'SRC      a copy in a folder of the module''s own name, nothing changed' }
+    if ($row.GoLine) {
+        $was = [regex]::Match([IO.File]::ReadAllText((Join-Path $copy 'go.mod')), '(?m)^go (\S+)').Groups[1].Value
+        if (-not $row.RaisedRequirement -or -not $was -or [version]$was -ge [version]$row.GoLine) { Refuse "GoLine $($row.GoLine) raises nothing: the module's go line is '$was'" }
+        go mod edit "-go=$($row.GoLine)" (Join-Path $copy 'go.mod'); if ($LASTEXITCODE) { Refuse "go mod edit -go=$($row.GoLine) exited $LASTEXITCODE" }
+        Say "SRC      a copy: its go line raised from $was to $($row.GoLine)"
+    }
     foreach ($dependency in @($row.RaisedRequirement.Keys | Where-Object { $_ } | Sort-Object)) {
         $version = $row.RaisedRequirement[$dependency]
         $got = go mod download -json "$dependency@$version" | ConvertFrom-Json
@@ -303,20 +310,23 @@ try {
         # 1.2 and 1.3: the proof, and the prediction.
         if ($Validated) {
             Copy-Item -LiteralPath (Join-Path $Validated 'VR') -Destination $VR -Recurse
-            Say 'VR       of the earlier run, at this T and with this G'
+            Say 'VR       of the earlier run, over the same library, generator and disclosures, and with this G'
             $rc = 0
         }
-        $vrArgs = @('-recurse', '-tests', '-test-action', 'all', '-platforms', $Platform, '-go2cspath', (Join-Path $T 'src')) + $cgoArgs + $disclosures
+        $vrArgs = @('-recurse', '-tests', '-test-action', 'all', '-platforms', $Platform, '-go2cspath', (Join-Path $T 'src')) + $cgoArgs + $disclosures + @(@($row.Options) + @($row.DependencyOptions) | Where-Object { $_ })
         if ($TestTimeout) { $vrArgs += @('-test-timeout', $TestTimeout) }
         if (-not $Validated) { $rc = Invoke-Watched 'VR' ($vrArgs + @($SRC, $VR)) (Join-Path $Work 'VR') }
-        if ($rc) { $failures.Add("1.2: -tests exited $rc (a tested package that did not validate is named in MODULE.md)") }
         $moduleMd = Join-Path $VR "validation/$modPath/MODULE.md"
         if (-not (Test-Path -LiteralPath $moduleMd)) { Refuse "1.3: $moduleMd was not written" }
-        foreach ($line in Get-Content -LiteralPath $moduleMd) {
-            if ($line -match '^\| `([^`]+)` \| (\d+) \| (\d+) \| `(sha256-[0-9a-f]+)`') {
-                $rows[$Matches[1]] = @{ Matched = [int]$Matches[2]; Disclosed = [int]$Matches[3]; Digest = $Matches[4] }
-            }
-        }
+        # Unvalidated: the packages whose tests are known not to validate. The package leaves each of them out, and the run names no other.
+        $unvalidated = @(Get-NugetgoUnvalidatedPackages ([IO.File]::ReadAllText($moduleMd)))
+        $shipped = @($row.Unvalidated | Where-Object { $_ -and @($row.ExcludePackage) -cnotcontains $_ })
+        if ($shipped.Count) { Refuse "the row's Unvalidated names $($shipped -join ', '), which ExcludePackage does not leave out" }
+        $expected = (@($row.Unvalidated | Where-Object { $_ } | Sort-Object) -join ', '); $read = ($unvalidated | Sort-Object) -join ', '
+        if ($read -cne $expected) { $failures.Add("1.2: these packages did not validate: $(if ($read) { $read } else { 'none' }). The row expects: $(if ($expected) { $expected } else { 'none' })") }
+        elseif ($rc -and -not $unvalidated.Count) { $failures.Add("1.2: -tests exited $rc, and MODULE.md names no package that did not validate") }
+        elseif ($unvalidated.Count) { Say "1.2      -tests exited ${rc}: $read did not validate, as the row says, and the package leaves it out" }
+        $rows = Get-NugetgoValidatedCounts ([IO.File]::ReadAllText($moduleMd))
         Say 'PREDICTION (the kit''s counts; a re-pack moves the digests, never the counts)'
         foreach ($pkg in ($row.Expect.Keys + $rows.Keys | Sort-Object -Unique)) {
             $want = $row.Expect[$pkg]
@@ -343,7 +353,9 @@ try {
     $provenanceArgs = @(if (Test-NugetgoProvenanceLicense $row.LicenseSpdx) { '-provenance' })
     # -stack-append=on packs the emission 1.2 validated (-tests resolves it on, -recurse=nuget off); 1.5 binds the two by
     # GoInputDigest, which records the mode (owner ruling, 2026-11-24).
-    $rc = Invoke-Watched 'PR' (@('-recurse=nuget', '-stack-append=on') + $provenanceArgs + @('-platforms', $Platform, '-go2cspath', (Join-Path $T 'src')) + $cgoArgs + @($SRC, $PR)) (Join-Path $Work 'PR')
+    # -nuget-map off: a module that this one needs is converted beside it, and the pack makes the dependency of it. With the registry's map it
+    # would come as a package as soon as one is public for this release, and what is packed would hang on the day.
+    $rc = Invoke-Watched 'PR' (@('-recurse=nuget', '-nuget-map', 'off', '-stack-append=on') + $provenanceArgs + @('-platforms', $Platform, '-go2cspath', (Join-Path $T 'src')) + $cgoArgs + @(@($row.Options) + @($row.DependencyOptions) | Where-Object { $_ }) + @($SRC, $PR)) (Join-Path $Work 'PR')
     if ($rc) { Refuse "1.4: -recurse=nuget exited $rc" }
     $prModule = Join-Path $PR "src/$modPath"
     $excluded = @($row.ExcludePackage)
@@ -405,6 +417,8 @@ try {
         if ($row.RaisedRequirement -or $row.OwnFolder) { $packArgs += @('-ModuleSource', $SRC) }
         if ($row.Cgo) { $packArgs += @('-Cgo', '-Zig', $Zig) }
         if ($row.UpstreamPublishes) { $packArgs += '-UpstreamPublishes' }
+        if ($row.DependencyOptions) { $packArgs += @('-DependencyOptions', ($row.DependencyOptions -join ' ')) }
+        if ($row.Options) { $packArgs += @('-Options', ($row.Options -join ' ')) }
         # A license with no Copyright line (cobra): the row states the holder, one of the module's source-header lines.
         if ($row.Copyright) { $packArgs += @('-Copyright', $row.Copyright) }
         if ($readme) { $packArgs += @('-ConversionReadme', $readme) }
@@ -414,6 +428,9 @@ try {
         if ($ThirdPartyPackage) { $packArgs += @('-ThirdPartyPackage', ($ThirdPartyPackage -join ',')) }
         if ($ApiCompatSuppressions) { $packArgs += @('-ApiCompatSuppressions', $ApiCompatSuppressions) }
         $packArgs += if ($pack -eq 'int1') { @('-RehearsalSuffix', 'int.1') } else { @('-Release') }
+        # The rehearsal's conversions and builds have served when the release pack begins: 1.7 GB for protobuf, and the release pack makes 1.3 GB of its own.
+        $rehearsed = Join-Path $Work 'scratch-int1'
+        if ($pack -ne 'int1' -and (Test-Path -LiteralPath $rehearsed)) { Remove-Item -LiteralPath $rehearsed -Recurse -Force }
         $start = Get-Date
         $p = Start-Process -FilePath $pwsh -ArgumentList (Join-Argv $packArgs) -NoNewWindow -PassThru -Wait `
             -RedirectStandardOutput (Join-Path $Work "pack-$pack.out") -RedirectStandardError (Join-Path $Work "pack-$pack.err")

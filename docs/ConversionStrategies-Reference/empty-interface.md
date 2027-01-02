@@ -284,7 +284,7 @@ _ = new holder(v: (nint)3);
 _ = ((any)(nint)7)._<nint>();
 ```
 
-A literal takes the bare cast (`(nint)8`); a compound operand or a named constant is parenthesized
+A literal takes the bare cast (`(nint)8`); a compound operand or a named untyped constant is parenthesized
 (`(nint)(-5)`, `(int32)(os.PathSeparator)`).
 
 `untypedConstBoxCast` (`convCallExpr.go`) drives the decision and returns the C# cast type (or none).
@@ -310,11 +310,12 @@ plumbing; the other positions wrap through `boxUntypedConstAsDefaultType`.
   *literal* renders `1D + 2D.i()` and already boxes as `complex128`.
 - Untyped **bool** constants need nothing: `true`/`false` render as C# `bool`, already the Go type.
   Untyped **string** constants DO need the cast, but under the mirror-image rule — see below.
-- A cast onto an expression that already renders at the default type — a **typed** constant
-  (`const seqFirst int = iota` → `const nint`), or a local untyped const that `visitValueSpec`
-  tightened to a concrete C# type (`const float64 derived = 7`) — is a harmless no-op the predicate
-  does not attempt to suppress. It cannot know the declaration's chosen C# spelling from the argument
-  alone, and an extra cast is cosmetic noise where a missing one is a runtime divergence.
+- The bare name of a constant whose C# declaration carries its concrete type needs nothing: a **typed** constant
+  (`const seqFirst int = iota` → `const nint seqFirst`), or a local untyped one that `visitValueSpec` declares at the
+  one type of its uses (`const col = 30` → `const nint col = 30;`). `isTypedConstName` reads that from the
+  declaration, and the argument stays as Go has it: `fmt.Println(col)`.
+- Arithmetic over such names keeps the cast, `(nint)(typed + 1)`. It changes nothing when every operand is a `nint`, but
+  the predicate does not follow the C# type of an operator expression, and a missing cast is a runtime divergence.
 
 **A variadic `...any` slot takes the cast too.** A boxed `Int32` formats identically to `nint` under
 `%d`/`%v`, so the cast can look like noise on the most common call pattern, but it is needed wherever the

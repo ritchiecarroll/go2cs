@@ -1,0 +1,10 @@
+using version = go.github.com.hashicorp.go_version.version_package;
+
+var (range, err) = version.NewConstraint(">= 1.2, < 2.0");
+if (err != null) throw new Exception(err.Error());
+
+foreach (var text in new[] { "1.1.9", "1.10", "2.0.0-beta1" })
+{
+    var (release, problem) = version.NewVersion(text);
+    Console.WriteLine($"{text}: {(problem != null ? problem.Error() : range.Check(release))}");
+}

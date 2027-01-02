@@ -46,6 +46,7 @@ own internal/synctest/synctest_impl.cs
 own internal/syscall/unix/linux/net_linux_impl.cs
 own internal/syscall/windows/windows/deadline_prepay_windows_impl.cs
 own internal/syscall/windows/windows/net_windows_impl.cs
+own internal/trace/summary_impl.cs
 own iter/iter_impl.cs
 own math/amd64/hypot_asm_impl.cs
 own math/arm64/exp2_asm_impl.cs

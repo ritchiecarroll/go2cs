@@ -77,7 +77,7 @@ internal static void places() {
     fmt.Println(ᐸꟷ(ch));
 
     const nint typed = /* 0.29 * 100 */ 29;
-    fmt.Println((nint)(typed), (nint)(/* 2.0/0.5 + typed */ 33L), (nint)(/* (0.5 * 4) * typed */ 58L));
+    fmt.Println(typed, (nint)(/* 2.0/0.5 + typed */ 33L), (nint)(/* (0.5 * 4) * typed */ 58L));
 }
 
 internal static partial void quotients(nint x) {

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "disclosures": [
+    {
+      "name": "TestMapAlloc",
+      "class": "deferred",
+      "signature": "runes_test.go:599: got ",
+      "records": 2,
+      "reason": "an allocation count: the test asks that nothing is allocated. go2cs makes 1 object in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "1 object in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestRemoveAlloc",
+      "class": "deferred",
+      "signature": "runes_test.go:609: got ",
+      "records": 2,
+      "reason": "an allocation count: the test asks that nothing is allocated. go2cs makes 176 bytes, in objects of .NET that it does not count, in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "176 bytes, in objects of .NET that it does not count in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestReplaceIllFormedAlloc",
+      "class": "deferred",
+      "signature": "runes_test.go:617: got ",
+      "records": 2,
+      "reason": "an allocation count: the test asks that nothing is allocated. go2cs makes 2 objects in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "2 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    }
+  ]
+}

@@ -179,6 +179,10 @@ func resetShapeWitnessState() {
 	shapeWitnessAliased = nil
 	shapeWitnessProductionInterfaces = map[*types.TypeName]bool{}
 	shapeWitnessVariantRecorded = map[*types.TypeName]bool{}
+
+	// Another package's selection registers the lifts of its in-place constraints in shapeWitnessInlineConstraints, so it is
+	// read again once those are gone. A -tests variant resets this state between its refusals and its emission.
+	shapeWitnessForeign = map[string]*shapeWitnessForeignPackage{}
 }
 
 // shapeWitnessProductionInterfaces is, in a -tests variant, each witness interface of the package that production's
@@ -4562,7 +4566,9 @@ func (v *Visitor) shapeWitnessInterfaceDecl(named *types.Named) (string, string)
 	genericWitness := fmt.Sprintf("%s readonly partial struct %s%s<%s> : %s%s<%s> where %s : %s%s { %s }", access, base, ShapeWitnessGenericSuffix, paramList,
 		base, ShapeWitnessSuffix, paramList, selfName, constraintRef, interfaceClauses, strings.Join(forwarders, " "))
 
-	return witnessInterface, genericWitness
+	shadowed := typeParamsNamedLikeMethods("<"+paramList+">", named)
+
+	return renameTypeParams(witnessInterface, shadowed), renameTypeParams(genericWitness, shadowed)
 }
 
 // shapeWitnessDynDecl is the DYNAMIC witness of interface I, one line in package_info.cs, declared where I's witness
@@ -4634,8 +4640,10 @@ func (v *Visitor) shapeWitnessDynDecl(named *types.Named) string {
 			v.shapeWitnessDelegateType(selfName, method.Signature(), resultType), slot, resultType, name, shapeWitnessParams(selfName, params), slot, selfName, name, callArgs))
 	}
 
-	return fmt.Sprintf("%s readonly partial struct %s%s<%s> : %s%s<%s>%s { %s }", access, base, ShapeWitnessDynSuffix, paramList, base, ShapeWitnessSuffix, paramList, clauses,
+	dynamicWitness := fmt.Sprintf("%s readonly partial struct %s%s<%s> : %s%s<%s>%s { %s }", access, base, ShapeWitnessDynSuffix, paramList, base, ShapeWitnessSuffix, paramList, clauses,
 		strings.Join(members, " "))
+
+	return renameTypeParams(dynamicWitness, typeParamsNamedLikeMethods("<"+paramList+">", named))
 }
 
 // shapeWitnessDelegateType is the delegate type of a method's unbound arm in go2cs-gen's generated method set
@@ -4853,6 +4861,7 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 	}
 
 	decl := fmt.Sprintf("%s readonly partial struct %s%s : %s%s { %s }", access, pair.name, params, witness, clauses, strings.Join(members, " "))
+	decl = renameTypeParams(decl, typeParamsNamedLikeMethods(params, pair.iface))
 
 	// Another package's E is named from the global root wherever the pair spells it (COORD's ruling on P3's read):
 	// shapeWitnessDeclType already roots an ambiguous qualifier, and the pair's own element takes global:: always.
@@ -5168,11 +5177,10 @@ func (v *Visitor) shapeWitnessViaDecl(name string, callee, caller *types.Named) 
 		params = append(params, v.shapeWitnessDeclType(arg))
 	}
 
+	// The names the bridge adds are free to choose, so they avoid its members as well as its parameters.
 	unused := func(candidate, alternate string) string {
-		for _, param := range params {
-			if param == candidate {
-				return alternate
-			}
+		if slices.Contains(params, candidate) || len(typeParamsNamedLikeMethods(candidate, callee)) > 0 {
+			return alternate
 		}
 
 		return candidate
@@ -5194,10 +5202,12 @@ func (v *Visitor) shapeWitnessViaDecl(name string, callee, caller *types.Named) 
 		members = append(members, fmt.Sprintf("public static %s %s(%s) => %s.%s(%s);", resultType, methodName, shapeWitnessParams(self, methodParams), witness, methodName, forwarded))
 	}
 
-	typeParams := append(append([]string{self}, params...), witness)
+	typeParams := strings.Join(append(append([]string{self}, params...), witness), ", ")
 
-	return fmt.Sprintf("%s readonly partial struct %s<%s> : %s where %s : struct, %s { %s }", access, name, strings.Join(typeParams, ", "),
+	bridge := fmt.Sprintf("%s readonly partial struct %s<%s> : %s where %s : struct, %s { %s }", access, name, typeParams,
 		v.shapeWitnessInterfaceRefDecl(callee, self), witness, v.shapeWitnessInterfaceRefDecl(caller, self), strings.Join(members, " "))
+
+	return renameTypeParams(bridge, typeParamsNamedLikeMethods(typeParams, callee))
 }
 
 // typeListTypes is a type list's types, none for a nil list.

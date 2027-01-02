@@ -232,6 +232,9 @@ public static unsafe partial class NativeStructMarshal
             if (!TryGoSizeOf(type, null, out _) || GoFieldOffsets(type) is null)
                 return type.Name;
 
+            if (DefinedStructField(type) is { } valueField)
+                return deepRefusal(valueField.FieldType, depth + 1, active);
+
             foreach (GoFieldInfo field in GoFields(type))
             {
                 if (field.Path.Length != 1 || field.BoxHop[0])
@@ -573,6 +576,12 @@ public static unsafe partial class NativeStructMarshal
 
         private void encodeStruct(object structValue, Type type, byte* destination)
         {
+            if (DefinedStructField(type) is { } valueField)
+            {
+                encodeStruct(valueField.GetValue(structValue)!, valueField.FieldType, destination);
+                return;
+            }
+
             GoFieldInfo[] fields = GoFields(type);
             nint[] offsets = GoFieldOffsets(type)!;
 
@@ -718,6 +727,14 @@ public static unsafe partial class NativeStructMarshal
 
             switch (KindOf(type))
             {
+                case GoReflect.Struct when DefinedStructField(type) is { } valueField:
+                    object? defined = valueField.GetValue(value);
+
+                    if (!decodeValue(ref defined, valueField.FieldType, at, given))
+                        return false;
+
+                    valueField.SetValue(value, defined);
+                    return true;
                 case GoReflect.Struct:
                     GoFieldInfo[] fields = GoFields(type);
                     nint[] offsets = GoFieldOffsets(type)!;

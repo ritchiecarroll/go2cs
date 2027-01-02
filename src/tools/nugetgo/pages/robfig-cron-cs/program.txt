@@ -1,0 +1,13 @@
+using cron = go.github.com.robfig.cron.v3.cron_package;
+using time = go.time_package;
+
+// Half past nine, Monday to Friday.
+var (schedule, err) = cron.ParseStandard("30 9 * * MON-FRI");
+if (err != null) throw new Exception(err.Error());
+
+var day = time.Date(2027, time.January, 1, 12, 0, 0, 0, time.UTC);
+for (var i = 0; i < 3; i++)
+{
+    day = schedule.Next(day);
+    Console.WriteLine(day.Format("Mon 2 Jan 15:04"));
+}

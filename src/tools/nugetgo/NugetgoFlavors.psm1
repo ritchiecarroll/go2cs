@@ -243,9 +243,9 @@ function Merge-NugetgoFlavorRequires {
     @($byModule.Keys | Sort-Object | ForEach-Object { $byModule[$_] })
 }
 
-# The one line a RID-specific package's proof page carries (COORD ruling 2026-10-12, item 4): its self-description
-# describes the proof flavor's package_info metadata, and the other flavors' are not described. Nothing for a neutral
-# package, whose flavors agree.
+# The one line a RID-specific package's proof page carries (COORD ruling 2026-10-12, item 4). Until 2027-01-01 the self-description
+# held the proof flavor's package_info metadata alone; it holds every flavor's now (New-NugetgoDescriptionTree, NugetgoAbsent.psm1),
+# and what the line says is where the tests ran. Nothing for a neutral package, whose flavors agree.
 function Get-NugetgoFlavorDisclosure {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$ProofFlavor, [switch]$RidSpecific, $RidFlavors = (Get-NugetgoRidFlavors))
@@ -253,7 +253,7 @@ function Get-NugetgoFlavorDisclosure {
     if (-not $RidSpecific) { return $null }
     $others = @(Get-NugetgoFlavors -RidFlavors $RidFlavors | Where-Object { $_ -cne $ProofFlavor })
     $named = if ($others.Count -gt 1) { ($others[0..($others.Count - 2)] -join ', ') + ' and ' + $others[-1] } else { $others[0] }
-    "Flavors: this package carries RID-specific assemblies; its go2cs/source-metadata.txt describes the $ProofFlavor flavor's package metadata, and the $named flavors' metadata is not described."
+    "Flavors: this package carries RID-specific assemblies, and its go2cs/source-metadata.txt describes each flavor's package metadata. The tests below ran with the $ProofFlavor flavor; the $named flavors were built and not tested."
 }
 
 # The self-description's record of the build tags the module was converted with, read from what each flavor's conversion said
@@ -270,4 +270,36 @@ function Get-NugetgoTagsNote([Parameter(Mandatory)][string[]]$Logs) {
     "tags: $($tags[0])"
 }
 
-Export-ModuleMember -Function Get-NugetgoTagsNote, Get-NugetgoRidFlavors, Get-NugetgoReferenceFlavor, Get-NugetgoFlavors, Get-NugetgoFlavorPlatforms, Get-NugetgoFlavorGoos, Get-NugetgoRidTarget, Get-NugetgoFlavorFolder, Get-NugetgoFlavorDecision, Set-NugetgoRidAssets, Test-NugetgoRidLayout, Test-NugetgoPackedLayout, Merge-NugetgoFlavorRequires, Get-NugetgoFlavorDisclosure
+<#
+.SYNOPSIS
+    Builds projects at Release with one restore and one MSBuild run, and returns project path -> the assembly it built.
+.DESCRIPTION
+    A module of 70 packages has 350 projects over the five systems. One `dotnet build` for each, and one more call to ask for its assembly, took
+    the most of a pack's time: every call reads all the projects beneath it again. -At names the files this writes beside the conversion;
+    <At>.log is what the build said. -Properties are for the restore and the build. Without -RestoreConfig the projects' own sources hold.
+#>
+function Build-NugetgoProjects {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string[]]$Projects, [Parameter(Mandatory)][string]$At, [string]$RestoreConfig, [System.Collections.IDictionary]$Properties = @{}, [switch]$Quiet)
+    $given = @('-p:Configuration=Release') + @($Properties.Keys | ForEach-Object { "-p:$_=$($Properties[$_])" })
+    $lines = { param($open, $close) $Projects | ForEach-Object { $open + [System.Security.SecurityElement]::Escape([System.IO.Path]::GetFullPath($_)) + $close } }
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+    [System.IO.File]::WriteAllText("$At.slnx", (@('<Solution>') + @(& $lines '  <Project Path="' '" />') + '</Solution>' -join "`n"), $utf8)
+    $log = @(& dotnet restore "$At.slnx" @(if ($RestoreConfig) { '--configfile', $RestoreConfig }) @given --nologo -v q 2>&1 | ForEach-Object { "$_" }); $code = $LASTEXITCODE
+    [System.IO.File]::WriteAllLines("$At.log", [string[]]$log); if (-not $Quiet) { $log | Out-Host }
+    if ($code) { throw "the projects of $At.slnx did not restore ($code)" }
+    $list = "$At.built.txt"
+    [System.IO.File]::WriteAllText("$At.proj", (@('<Project DefaultTargets="Build">', '  <ItemGroup>') + @(& $lines '    <One Include="' '" />') + @('  </ItemGroup>', '  <Target Name="Build">',
+        '    <MSBuild Projects="@(One)" Targets="Build" BuildInParallel="true"><Output TaskParameter="TargetOutputs" ItemName="Built" /></MSBuild>',
+        ('    <WriteLinesToFile File="' + [System.Security.SecurityElement]::Escape($list) + '" Lines="@(Built->''%(MSBuildSourceProjectFile)|%(FullPath)'')" Overwrite="true" />'), '  </Target>', '</Project>') -join "`n"), $utf8)
+    if (Test-Path -LiteralPath $list) { Remove-Item -LiteralPath $list }
+    $log = @(& dotnet msbuild "$At.proj" @given -m -nologo -v:q -nodeReuse:false 2>&1 | ForEach-Object { "$_" }); $code = $LASTEXITCODE
+    [System.IO.File]::AppendAllLines("$At.log", [string[]]$log); if (-not $Quiet) { $log | Out-Host }
+    if ($code) { throw "the projects of $At.proj did not build ($code)" }
+    $built = @{}
+    foreach ($line in [System.IO.File]::ReadAllLines($list)) { $project, $assembly = $line -split '\|', 2; $built[[System.IO.Path]::GetFullPath($project)] = $assembly }
+    foreach ($project in $Projects) { $key = [System.IO.Path]::GetFullPath($project); if (-not $built[$key] -or -not (Test-Path -LiteralPath $built[$key] -PathType Leaf)) { throw "$project built no assembly (at '$($built[$key])')" } }
+    $built
+}
+
+Export-ModuleMember -Function Build-NugetgoProjects, Get-NugetgoTagsNote, Get-NugetgoRidFlavors, Get-NugetgoReferenceFlavor, Get-NugetgoFlavors, Get-NugetgoFlavorPlatforms, Get-NugetgoFlavorGoos, Get-NugetgoRidTarget, Get-NugetgoFlavorFolder, Get-NugetgoFlavorDecision, Set-NugetgoRidAssets, Test-NugetgoRidLayout, Test-NugetgoPackedLayout, Merge-NugetgoFlavorRequires, Get-NugetgoFlavorDisclosure

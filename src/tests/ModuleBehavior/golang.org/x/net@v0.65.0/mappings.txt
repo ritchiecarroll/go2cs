@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+golang.org/x/net	nugetgo.golang.org.x.net	community	https://github.com/ritchiecarroll/net-cs	2027-01-01	ritchiecarroll

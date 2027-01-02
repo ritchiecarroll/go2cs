@@ -21,12 +21,12 @@ namespace GolibTests;
 /// <remarks>
 /// The behavioral project CallerLineMultiLine runs Release, where the optimizing JIT maps calls that
 /// share an expression (array and struct elements, one call's arguments, a sum, a chain) to ONE IL
-/// offset, so it prints only the three shapes an optimized build answers exactly. This arm builds the same
-/// project Debug, runs it and Go's with GO2CS_CALLER_LINE_ALL_SHAPES=1, and compares all thirteen shapes
+/// offset, so it prints only the five shapes an optimized build answers exactly. This arm builds the same
+/// project Debug, runs it and Go's with GO2CS_CALLER_LINE_ALL_SHAPES=1, and compares all fifteen shapes
 /// line for line. Only the program builds Debug: its references build (or reuse) Release, through
 /// ReleaseProjectReferences.targets, because the shapes are the program's own calls. Every child runs inside one
 /// <see cref="ChildDeadline"/>, so a slow or stuck child fails this test by name before the CI's hang watchdog
-/// kills the test host. The control: Go must print every shape (fourteen lines), or the switch did not reach the
+/// kills the test host. The control: Go must print every shape (sixteen lines), or the switch did not reach the
 /// programs and an equal two-line output would prove nothing. Inconclusive only where no pinned Go
 /// toolchain or no dotnet host resolves, naming which.
 /// </remarks>
@@ -34,7 +34,7 @@ namespace GolibTests;
 public class CallerLineMultiLineDebugTests
 {
     private const string AllShapes = "GO2CS_CALLER_LINE_ALL_SHAPES";
-    private const int ShapeLines = 14;
+    private const int ShapeLines = 16;
 
     // The whole test's budget: under the os-matrix stage's 10-minute --blame-hang-timeout, with room left for
     // ChildTimeoutDiagnostics to dump a timed-out child (see ChildDeadline).
