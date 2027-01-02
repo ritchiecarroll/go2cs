@@ -47,9 +47,6 @@ Each of these gave a wrong result or a wrong line, and nothing reported it.
 - **Calls on the left of an assignment could run in another order,** as in `n[next()], s[next()] = 7, [2]int{1, 2}`, where one of the values is
   an array. [Details](../KnownIssues.md#the-calls-in-the-targets-of-an-assignment-run-out-of-order-beside-an-array)
   <!-- J687. -->
-- **`reflect.DeepEqual` could be false for two equal values** of an unnamed struct type.
-  [Details](../KnownIssues.md#reflect-finds-two-equal-unnamed-structs-of-two-types)
-  <!-- J611, d. An assertion to a slice of an unnamed type of another package, #79, is not in this release (claude/p1-shared-unnamed-types-2). -->
 - **An embedded type of your own named `float`, `int` or `uint`** had the built-in type, so `%T` and a type switch gave `float64`.
   [Details](../KnownIssues.md#an-embedded-type-named-float-has-the-type-float64)
   <!-- J607. -->
@@ -163,7 +160,7 @@ If your program uses a large text over and over, the option `-hoist-literals` br
   [Details](../KnownIssues.md#a-panic-raised-by-a-deferred-call-prints-a-short-stack-trace)
   <!-- J584, J646. -->
 
-**53 known issues are fixed in all.** [Known issues](../KnownIssues.md#issues-in-older-versions) has each one, with a way around it
+**50 known issues are fixed in all.** [Known issues](../KnownIssues.md#issues-in-older-versions) has each one, with a way around it
 if you stay on an older release.
 <!-- The headings with "1.26.12.3 or earlier" or "1.26.12.3 packages or earlier" in docs/KnownIssues.md. To be counted again on the candidate. The
      cures that came with the join of the pointer branches, and P2's constants, math and testing.Benchmark, wait for the release after this one

@@ -1541,6 +1541,66 @@ It is the same without the slice, with a map or a pointer, and for a func litera
      Cured on the branch claude/p2-funclit-result-var, with its guards; J596.
      2027-01-02 (P6): the cure waits for the release after 1.26.12.4. The example was run with the tree of that release, ede3393f77: as with 1.26.12.3. -->
 
+## <a id="the-address-of-a-variable-from-an-assertion-to-an-unnamed-struct-does-not-build"></a>With go2cs 1.26.12.4 or earlier, the address of a variable set from an assertion to an unnamed struct does not build
+
+**Symptom.** The C# build stops with `CS1620` and `CS1615`, and sometimes `CS1503`:
+
+```go
+var i any = struct{ A int }{1}
+y := i.(struct{ A int })
+p := &y
+```
+
+It is so as well where the value comes from the call of a func literal, and where a closure that changes `y` takes the place of `&y`.
+
+**Workaround.** Declare the type, `type T struct{ A int }`, and use it in all these places.
+<!-- 2027-01-01 (C3, J670), measured on linux/amd64 with the published 1.26.12.3 and with master 16ac030dfd; the workaround prints what go run
+     prints. The box is written heap<main_type>, and the value has the other name that the same struct type got, main_x.
+     2027-01-02 (C1): run again on the candidate of 1.26.12.4, e688b65e0b: the same errors. -->
+
+## <a id="a-func-literal-that-returns-a-func-with-an-unnamed-struct-as-its-result-does-not-build"></a>With go2cs 1.26.12.4 or earlier, a func literal that returns a func with an unnamed struct as its result does not build
+
+**Symptom.** The C# build stops with `CS0029` and `CS1662`:
+
+```go
+f := func(v struct{ A int }) func() struct{ A int } {
+	return func() struct{ A int } { o := v; return o }
+}(struct{ A int }{1})
+```
+
+**Workaround.** Declare the type, `type T struct{ A int }`, and use it in all these places.
+<!-- 2027-01-01 (C3, J671), measured on linux/amd64 with the published 1.26.12.3 and with master 16ac030dfd; the workaround prints what go run
+     prints. Two names for one struct type, as in the entry above: main_func_v for the parameter, main_type for the result.
+     2027-01-02 (C1): run again on the candidate of 1.26.12.4, e688b65e0b: the same errors. -->
+
+## <a id="reflect-finds-two-equal-unnamed-structs-of-two-types"></a>With go2cs 1.26.12.4 or earlier, `reflect` can find two values of one unnamed struct type to be of two types
+
+**Symptom.** A function writes an unnamed struct, and a field in the literal of a package variable has that same type. `reflect.TypeOf` of the
+two values is unequal and `reflect.DeepEqual` answers false, where Go answers true for both. There is no error:
+
+```go
+// a.go
+func shape() any { return struct{ X int }{10} }
+
+// b.go
+var table = struct{ A struct{ X int } }{struct{ X int }{10}}
+
+// in a function
+reflect.DeepEqual(shape(), table.A) // Go: true, the C#: false
+```
+
+It depends on the order of the files: with the function in the file that comes first by name, as here, the answer is wrong; with the package variable in
+the first file it is right. `==`, a type assertion and a map key are right in both.
+
+**Cause.** The converted code has two C# types for the one Go type, and reflection compares those.
+
+**Workaround.** Give the struct a name, `type point struct{ X int }`, and write it in both places.
+<!-- 2026-12-29 (C1), found by C2 while reading J605. go1.26.12, linux/amd64: false and false with the converter of 1.26.12.2 and with the
+     candidate of 1.26.12.3 at 69e1ff5943, true and true in Go; `==`, the assertion and the key are true in all. The workaround was
+     built and run with both. J611, d.
+     2027-01-02 (C1): run on the candidate of 1.26.12.4, e688b65e0b: false with the function in a.go and the variable in b.go, true the other way
+     round, and the same for reflect.TypeOf. -->
+
 ## <a id="a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written"></a>A pointer moved from an array to the field beside it cannot be read or written
 
 **Symptom.** For `type T struct { tag byte; arr [4]int; n int }` and `t` a `*T`, Go's
@@ -7087,36 +7147,6 @@ for a field and for an element of a slice as well. A `v` that is not addressable
      1.26.12.3, the workaround with all three. Cure in value_impl.cs (copiedDatum). Row ReflectConvertCopies, 22 of its 24 lines wrong
      before. A program over reflect's other doors that take or hand out an array by value differs at no other one. -->
 
-## <a id="the-address-of-a-variable-from-an-assertion-to-an-unnamed-struct-does-not-build"></a>With go2cs 1.26.12.3 or earlier, the address of a variable set from an assertion to an unnamed struct does not build
-
-**Symptom.** The C# build stops with `CS1620` and `CS1615`, and sometimes `CS1503`:
-
-```go
-var i any = struct{ A int }{1}
-y := i.(struct{ A int })
-p := &y
-```
-
-It is so as well where the value comes from the call of a func literal, and where a closure that changes `y` takes the place of `&y`.
-
-**Workaround.** Declare the type, `type T struct{ A int }`, and use it in all these places.
-<!-- 2027-01-01 (C3, J670), measured on linux/amd64 with the published 1.26.12.3 and with master 16ac030dfd; the workaround prints what go run
-     prints. The box is written heap<main_type>, and the value has the other name that the same struct type got, main_x. -->
-
-## <a id="a-func-literal-that-returns-a-func-with-an-unnamed-struct-as-its-result-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a func literal that returns a func with an unnamed struct as its result does not build
-
-**Symptom.** The C# build stops with `CS0029` and `CS1662`:
-
-```go
-f := func(v struct{ A int }) func() struct{ A int } {
-	return func() struct{ A int } { o := v; return o }
-}(struct{ A int }{1})
-```
-
-**Workaround.** Declare the type, `type T struct{ A int }`, and use it in all these places.
-<!-- 2027-01-01 (C3, J671), measured on linux/amd64 with the published 1.26.12.3 and with master 16ac030dfd; the workaround prints what go run
-     prints. Two names for one struct type, as in the entry above: main_func_v for the parameter, main_type for the result. -->
-
 ## <a id="a-struct-literal-of-another-package-loses-a-field-beside-an-embedded-empty-struct"></a>With go2cs 1.26.12.3 or earlier, a struct literal of another package's type loses a field that follows an embedded empty struct
 
 **Symptom.** Package `lib` has a struct that embeds an unexported empty struct, as `noCopy` is written to keep `go vet` from letting the struct
@@ -7561,31 +7591,6 @@ since that one makes its elements at the first use.
      to reach the struct times uses of the slice, over unnamed types, aliases, generic types and fields of fields); 259 and 393 of the first two are wrong
      with go2cs 1.26.12.3, all equal to Go with the cure and the published libraries. The workarounds were run with 1.26.12.3. Cure: convSelectorExpr.go, holdsDefinedArray
      and the star case of addressBaseCrossesPointerHop. Guard: row SlicedArrayField. -->
-
-## <a id="reflect-finds-two-equal-unnamed-structs-of-two-types"></a>With go2cs 1.26.12.3 or earlier, `reflect` can find two values of one unnamed struct type to be of two types
-
-**Symptom.** A function writes an unnamed struct, and a field in the literal of a package variable has that same type. `reflect.TypeOf` of the
-two values is unequal and `reflect.DeepEqual` answers false, where Go answers true for both. There is no error:
-
-```go
-// a.go
-func shape() any { return struct{ X int }{10} }
-
-// b.go
-var table = struct{ A struct{ X int } }{struct{ X int }{10}}
-
-// in a function
-reflect.DeepEqual(shape(), table.A) // Go: true, the C#: false
-```
-
-`==`, a type assertion and a map key are right.
-
-**Cause.** The converted code has two C# types for the one Go type, and reflection compares those.
-
-**Workaround.** Give the struct a name, `type point struct{ X int }`, and write it in both places.
-<!-- 2026-12-29 (C1), found by C2 while reading J605. go1.26.12, linux/amd64: false and false with the converter of 1.26.12.2 and with the
-     candidate of 1.26.12.3 at 69e1ff5943, true and true in Go; `==`, the assertion and the key are true in all. The workaround was
-     built and run with both. J611, d. -->
 
 ## <a id="a-pointer-to-a-channel-or-a-pointer-kept-as-a-pointer-to-a-defined-type-does-not-build"></a><a id="a-pointer-to-a-pointer-converted-to-one-to-your-own-pointer-type-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a pointer to a channel or to a pointer, kept as a pointer to a defined type, does not build
 
