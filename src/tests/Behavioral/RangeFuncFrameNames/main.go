@@ -23,13 +23,15 @@ import (
 
 //go:noinline
 func count(n int) iter.Seq[int] {
-	return func(yield func(int) bool) {
+	// Returned by name, so a loop over a call of it stays a lowered loop, which this program tests.
+	walk := func(yield func(int) bool) {
 		for i := range n {
 			if !yield(i) {
 				return
 			}
 		}
 	}
+	return walk
 }
 
 //go:noinline

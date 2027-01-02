@@ -659,10 +659,10 @@ internal static partial void main() {
     fmt.Println("maps.Values:", mv["a", () => new array<nint>(2)], vals[0]);
 
     var all = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
-    // for _, v := range slices.All(all)
-    var seqᴛ1 = slices.All<slice<array<nint>>, array<nint>>(all);
+    var elements = slices.All<slice<array<nint>>, array<nint>>(all);
+    // for _, v := range elements
     var rangeᴛ1 = new golib.RangeFuncState();
-    seqᴛ1([GoFunc("main-range1")] (nint _Δp0, [GoArrayDims(2)] array<nint> v) => {
+    elements([GoFunc("main-range1")] (nint _Δp0, [GoArrayDims(2)] array<nint> v) => {
         v = v.Clone();
         rangeᴛ1.Enter();
         v[0] = 9;

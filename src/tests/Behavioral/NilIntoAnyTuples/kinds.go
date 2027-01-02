@@ -22,13 +22,19 @@ func genRange[K comparable, V any](m map[K]V) (ks, vs []string) {
 		ks = append(ks, fmt.Sprintf("%T %v", k, k == nil))
 		vs = append(vs, fmt.Sprintf("%T %v", v, v == nil))
 	}
-	for v = range maps.Values(m) {
+	// Named, so the loop stays a lowered loop, which this program tests.
+	values := maps.Values(m)
+	for v = range values {
 		vs = append(vs, fmt.Sprintf("%T %v", v, v == nil))
 	}
 	return
 }
 
-func seq() iter.Seq2[*T, F] { return func(y func(*T, F) bool) { y(nil, nil) } }
+func seq() iter.Seq2[*T, F] {
+	// Returned by name, so a loop over a call of it stays a lowered loop, which this program tests.
+	walk := func(y func(*T, F) bool) { y(nil, nil) }
+	return walk
+}
 
 func quad() (*T, F, unsafe.Pointer, M) { return nil, nil, nil, nil }
 func dims() (*[3]int, [][2]int, P, S)  { return nil, nil, nil, S{1, 2} }

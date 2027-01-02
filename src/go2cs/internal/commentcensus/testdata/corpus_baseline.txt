@@ -5,7 +5,7 @@ blank2:member-boundary	15
 body:extra:after-lowered-switch	94
 body:extra:after-named-result-locals	262
 body:extra:after-param-prelude	188
-body:extra:unexplained	2381
+body:extra:unexplained	2382
 body:go-blank-cs-none	1825
 body:go-blank-unmapped	2044
 eol:cs-ragged-run	77
@@ -20,7 +20,7 @@ misplaced:before-close-brace/anchor-differs	24
 misplaced:decl-doc/anchor-differs	56
 misplaced:field-doc/anchor-differs	24
 misplaced:free-in-type/anchor-differs	23
-misplaced:free-stmt/anchor-differs	355
+misplaced:free-stmt/anchor-differs	356
 misplaced:free-top-level/anchor-differs	40
 misplaced:in-composite-literal/anchor-differs	26
 misplaced:in-composite-literal/trailing-to-own-line	4

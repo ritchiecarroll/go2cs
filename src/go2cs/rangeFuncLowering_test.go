@@ -373,9 +373,10 @@ func TestRangeFuncTemporariesAreNotRefusedAsMarkers(t *testing.T) {
 		t.Skip("integration test: loads the fixture package via go/packages")
 	}
 
+	// The yield call takes a form no C# iterator says, so the loop over count stays lowered (pullIterator.go).
 	const source = "package m\n\nimport \"iter\"\n\n" +
 		"func count(n int) iter.Seq[int] {\n\treturn func(yield func(int) bool) {\n\t\tfor i := range n {\n" +
-		"\t\t\tif !yield(i) {\n\t\t\t\treturn\n\t\t\t}\n\t\t}\n\t}\n}\n\n" +
+		"\t\t\tif more := yield(i); !more {\n\t\t\t\treturn\n\t\t\t}\n\t\t}\n\t}\n}\n\n" +
 		"func Sum(n int) int {\n\ttotal := 0\n\tfor i := range count(n) {\n\t\ttotal += i\n\t}\n\treturn total\n}\n"
 
 	refuse := func(source string) *markerGlyphRefusal {
@@ -497,5 +498,98 @@ func main() {
 
 	if want := "x = " + parameter + "; " + state + ".Enter(); return " + state + ".Break();"; !strings.Contains(cs, want) {
 		t.Errorf("want %q in:\n%s", want, cs)
+	}
+}
+
+// TestPullLiteralKeptAsLambdaKeepsNoInlining pins the no-inlining mark of a literal that qualifies to be a C#
+// iterator and is still written as a lambda, here for the span its string local is held in: runtime.Caller(1) in a
+// function it calls reads its frame. Only the iterator form, whose method is never on a stack, goes without it.
+func TestPullLiteralKeptAsLambdaKeepsNoInlining(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/pullmark\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import (
+	"fmt"
+	"iter"
+	"runtime"
+)
+
+func where() int {
+	_, _, line, _ := runtime.Caller(1)
+	return line
+}
+
+func Held(raw []byte) iter.Seq[int] {
+	return func(yield func(int) bool) {
+		key := string(raw)
+		if key == "abc" {
+			fmt.Println(len(key))
+		}
+		if !yield(where()) {
+			return
+		}
+	}
+}
+
+func Plain() iter.Seq[int] {
+	return func(yield func(int) bool) {
+		if !yield(where()) {
+			return
+		}
+	}
+}
+
+func main() {
+	for line := range Held([]byte("abc")) {
+		fmt.Println(line)
+	}
+	for line := range Plain() {
+		fmt.Println(line)
+	}
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "pullmark", "main.cs"))
+
+	for _, want := range []string{
+		`[MethodImpl(MethodImplOptions.NoInlining), GoFunc("Held.func1")] (`,
+		`[GoFunc("Plain.func1")] IEnumerable<`,
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("emitted main.cs lacks %q:\n%s", want, mainCs)
+		}
 	}
 }

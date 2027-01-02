@@ -67,8 +67,8 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/buildcfg/cfg.go", "cfg.cs", "ABkusqKioqKioqKioqKi1AAHEJKCkriCgpTmgqSkpKSUguaCgpSUgpSCqqKCgpSClIKUgpSClIKClIKUqqKCgpQABxCCgoKUlAAOBqKYgpSUlIKCgoKUgoKmlLS0tILIgpQADh6CgoKUgpQACgayqoKUgoKCgqaCgoKmppS2lLSUtuaigqq0gqaCpoamgpSCgpSU+IKklILmgqSUguaCpKSklILmgqSkpJSCgoaCAAUSsoLmooCAgICCAA0QpJCC5oKmgoKCpqLcgpT6oqSkpKSkpKSkpJSmwqSkgoKUtIKClLSCgoKCpoKCpqSkpIKClLSCgpSClKSUlIKU", "326-328:1;345-356:1")]
-[assembly: GoPositionMap("internal/buildcfg/exp.go", "exp.cs", "ACA+gpKCgpQAEBze0ICKwpSCtAAMGJTuAAcQlIKCgoKCAAgOkoK4gICAgKCCgpS4gpSCgpSCgoCAlIKQgIC2goKmgoKmgpSqoq7CgoKCgpSCgoKCgoKUgoKUuKqiqqI=", "112-115:1;118-138:2", "105=reflect.Value.SetBool", "33=Invoke/1/1/7")]
+[assembly: GoPositionMap("internal/buildcfg/cfg.go", "cfg.cs", "ABkusqKioqKioqKioqKi1AAHEJKCkriCgpTmgqSkpKSUguaCgpSUgpSCqqKCgpSClIKUgpSClIKClIKUqqKCgpQABxCCgoKUlAAOBqKYgpSUlIKCgoKUgoKmlLS0tILIgpQADh6CgoKUgpQACgayqoKUgoKCgqaCgoKmppS2lLSUtuaigqq0gqaCpoamgpSCgpSU+IKklILmgqSUguaCpKSklILmgqSkpJSCgoaCAAUSsoLmooIADRC25oKmgoKCpqLcgpT6oqSkpKSkpKSkpJSmwqSkgoKUtIKClLSCgoKCpoKCpqSkpIKClLSCgpSClKSUlIKU", "326-328:1", "", "", "", "", "", "346-355:gowasm-range1")]
+[assembly: GoPositionMap("internal/buildcfg/exp.go", "exp.cs", "ACA+gpKCgpQAEBze2sKUgrQADBiU7gAHEJSCgoKCggAIDpKCuJKClLiClIKClIKClLiCgqaCgqaClKqirsKCgoKClIKCgoKCgpSCgpS4qqKqog==", "112-115:1", "105=reflect.Value.SetBool", "33=Invoke/1/1/7", "", "", "", "119-137:ParseGOEXPERIMENT-range1")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal;

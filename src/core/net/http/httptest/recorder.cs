@@ -212,9 +212,7 @@ private static readonly @string trailerˢᵇ = "Trailer"u8;
 // guaranteed to not return any error other than [io.EOF].
 //
 // Result must only be called after the handler has finished running.
-internal static ж<http.Response> Result⁔(/*this*/ ж<ResponseRecorder> Ꮡrw) {
-    ref var rw = ref Ꮡrw.DerefOrNull();
-
+internal static ж<http.Response> Result⁔(/*this*/ ref ResponseRecorder rw) {
     if (rw.result != nil) {
         return rw.result;
     }
@@ -245,27 +243,21 @@ internal static ж<http.Response> Result⁔(/*this*/ ж<ResponseRecorder> Ꮡrw)
         var (trailers, ok) = rw.snapHeader[trailerˢ, ꟷ]; if (ok) {
             res.Trailer = new http.Header(len(trailers));
             foreach (var (_, k) in range(trailers)) {
-                // for k := range strings.SplitSeq(k, ",")
-                var seqᴛ1 = strings.SplitSeq(k, ",");
-                var rangeᴛ1 = new golib.RangeFuncState();
-                var resʗ1 = res;
-                seqᴛ1([GoFunc("(*ResponseRecorder).Result-range1")] (@string kΔ1) => {
-                    rangeᴛ1.Enter();
+                foreach (var iᴛ1 in strings.SplitSeq(k, ",")) {
+                    var kΔ1 = iᴛ1;
                     kΔ1 = http.CanonicalHeaderKey(textproto.TrimString(kΔ1));
                     if (!httpguts.ValidTrailerHeader(kΔ1)) {
                         // Ignore since forbidden by RFC 7230, section 4.1.2.
-                        return rangeᴛ1.Continue();
+                        continue;
                     }
-                    var (vv, okΔ1) = Ꮡrw.Value.HeaderMap[kΔ1, ꟷ];
+                    var (vv, okΔ1) = rw.HeaderMap[kΔ1, ꟷ];
                     if (!okΔ1) {
-                        return rangeᴛ1.Continue();
+                        continue;
                     }
                     var vv2 = new slice<@string>(len(vv));
                     copy(vv2, vv);
-                    resʗ1.Trailer[kΔ1] = vv2;
-                    return rangeᴛ1.Continue();
-                });
-                rangeᴛ1.Exit();
+                    res.Trailer[kΔ1] = vv2;
+                }
             }
         }
     }

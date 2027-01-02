@@ -1545,6 +1545,7 @@
     <Project Path="tests/Behavioral/ItabLateRegistration/lib/ItabLateRegistration.lib.csproj" />
     <Project Path="tests/Behavioral/ItabLateRegistration/latelib/ItabLateRegistration.latelib.csproj" />
     <Project Path="tests/Behavioral/IterPullRendezvous/IterPullRendezvous.csproj" />
+    <Project Path="tests/Behavioral/IteratorForeach/IteratorForeach.csproj" />
     <Project Path="tests/Behavioral/JsonFixedArrayUnmarshal/JsonFixedArrayUnmarshal.csproj" />
     <Project Path="tests/Behavioral/JsonUnmarshalerDispatch/JsonUnmarshalerDispatch.csproj" />
     <Project Path="tests/Behavioral/KeyedLiteralIfaceAssign/KeyedLiteralIfaceAssign.csproj" />

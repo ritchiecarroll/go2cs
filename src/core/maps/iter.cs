@@ -4,6 +4,7 @@
 namespace go;
 
 using iter = iter_package;
+using System.Collections.Generic;
 
 partial class maps_package {
 
@@ -13,13 +14,12 @@ partial class maps_package {
 public static iter.Seq2<K, V> All<Map, K, V>(Map m)
     where Map : /* ~map[K]V */ IMap<K, V>, ISupportMake<Map>, new()
 {
-    return [GoFunc("All[...].func1")] (Func<K, V, bool> yield) => {
+    return iter.Iterator2(All_func1);
+    [GoFunc("All[...].func1")] IEnumerable<(K, V)> All_func1() {
         foreach (var (k, v) in m) {
-            if (!yield(k, v)) {
-                return;
-            }
+            yield return (k, v);
         }
-    };
+    }
 }
 
 // Keys returns an iterator over keys in m.
@@ -28,13 +28,12 @@ public static iter.Seq2<K, V> All<Map, K, V>(Map m)
 public static iter.Seq<K> Keys<Map, K, V>(Map m)
     where Map : /* ~map[K]V */ IMap<K, V>, ISupportMake<Map>, new()
 {
-    return [GoFunc("Keys[...].func1")] (Func<K, bool> yield) => {
+    return iter.Iterator(Keys_func1);
+    [GoFunc("Keys[...].func1")] IEnumerable<K> Keys_func1() {
         foreach (var (k, _) in m) {
-            if (!yield(k)) {
-                return;
-            }
+            yield return k;
         }
-    };
+    }
 }
 
 // Values returns an iterator over values in m.
@@ -43,13 +42,12 @@ public static iter.Seq<K> Keys<Map, K, V>(Map m)
 public static iter.Seq<V> Values<Map, K, V>(Map m)
     where Map : /* ~map[K]V */ IMap<K, V>, ISupportMake<Map>, new()
 {
-    return [GoFunc("Values[...].func1")] (Func<V, bool> yield) => {
+    return iter.Iterator(Values_func1);
+    [GoFunc("Values[...].func1")] IEnumerable<V> Values_func1() {
         foreach (var (_, v) in m) {
-            if (!yield(v)) {
-                return;
-            }
+            yield return v;
         }
-    };
+    }
 }
 
 // Insert adds the key-value pairs from seq to m.

@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using iter = iter_package;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 
 partial class main_package {
@@ -81,13 +82,12 @@ public static Func<ж<Node>> Next(this ж<Node> Ꮡn) {
 public static /*[3]*/ array<ж<Node>> Triple(this ж<Node> Ꮡn) { return array<ж<Node>>([Ꮡn, Ꮡn, Ꮡn]); }
 
 public static iter.Seq<ж<Node>> Path(this ж<Node> Ꮡn) {
-    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Node).Path.func1")] (Func<ж<Node>, bool> yield) => {
+    return iter.Iterator(Path_func1);
+    [GoFunc("(*Node).Path.func1")] IEnumerable<ж<Node>> Path_func1() {
         for (var p = Ꮡn; p != nil; p = p.next) {
-            if (!yield(p)) {
-                return;
-            }
+            yield return p;
         }
-    };
+    }
 }
 
 public static @string Label(this ref Node n) { return n.name; }

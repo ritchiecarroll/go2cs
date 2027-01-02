@@ -2338,6 +2338,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckIterPullRendezvous() => CheckTarget("IterPullRendezvous");
 
     [TestMethod]
+    public void CheckIteratorForeach() => CheckTarget("IteratorForeach");
+
+    [TestMethod]
     public void CheckJsonFixedArrayUnmarshal() => CheckTarget("JsonFixedArrayUnmarshal");
 
     [TestMethod]

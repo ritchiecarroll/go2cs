@@ -60,6 +60,7 @@ using Δunicode = unicode_package;
 using utf8 = go.unicode.utf8_package;
 using @unsafe = unsafe_package;
 using @internal;
+using System.Collections.Generic;
 using go.unicode;
 using ꓸꓸꓸbyte = variadic<byte>;
 
@@ -784,23 +785,21 @@ internal static iter.Seq<StructField> Fields⁔(/*this*/ ж<rtype> Ꮡt) {
     if (t.Kind() != Struct) {
         throw panic("reflect: Fields of non-struct type " + Ꮡt.String());
     }
-    return [GoFunc("(*rtype).Fields.func1")] (Func<StructField, bool> yield) => {
+    return iter.Iterator(Fields_func1);
+    [GoFunc("(*rtype).Fields.func1")] IEnumerable<StructField> Fields_func1() {
         foreach (var i in range(Ꮡt.NumField())) {
-            if (!yield(Ꮡt.Field(i))) {
-                return;
-            }
+            yield return Ꮡt.Field(i);
         }
-    };
+    }
 }
 
 internal static iter.Seq<Method> Methods⁔(/*this*/ ж<rtype> Ꮡt) {
-    return [GoFunc("(*rtype).Methods.func1")] (Func<Method, bool> yield) => {
+    return iter.Iterator(Methods_func1);
+    [GoFunc("(*rtype).Methods.func1")] IEnumerable<Method> Methods_func1() {
         foreach (var i in range(Ꮡt.NumMethod())) {
-            if (!yield(Ꮡt.Method(i))) {
-                return;
-            }
+            yield return Ꮡt.Method(i);
         }
-    };
+    }
 }
 
 internal static iter.Seq<Type> Ins⁔(/*this*/ ж<rtype> Ꮡt) {
@@ -809,13 +808,12 @@ internal static iter.Seq<Type> Ins⁔(/*this*/ ж<rtype> Ꮡt) {
     if (t.Kind() != Func) {
         throw panic("reflect: Ins of non-func type " + Ꮡt.String());
     }
-    return [GoFunc("(*rtype).Ins.func1")] (Func<Type, bool> yield) => {
+    return iter.Iterator(Ins_func1);
+    [GoFunc("(*rtype).Ins.func1")] IEnumerable<Type> Ins_func1() {
         foreach (var i in range(Ꮡt.NumIn())) {
-            if (!yield(Ꮡt.In(i))) {
-                return;
-            }
+            yield return Ꮡt.In(i);
         }
-    };
+    }
 }
 
 internal static iter.Seq<Type> Outs⁔(/*this*/ ж<rtype> Ꮡt) {
@@ -824,13 +822,12 @@ internal static iter.Seq<Type> Outs⁔(/*this*/ ж<rtype> Ꮡt) {
     if (t.Kind() != Func) {
         throw panic("reflect: Outs of non-func type " + Ꮡt.String());
     }
-    return [GoFunc("(*rtype).Outs.func1")] (Func<Type, bool> yield) => {
+    return iter.Iterator(Outs_func1);
+    [GoFunc("(*rtype).Outs.func1")] IEnumerable<Type> Outs_func1() {
         foreach (var i in range(Ꮡt.NumOut())) {
-            if (!yield(Ꮡt.Out(i))) {
-                return;
-            }
+            yield return Ꮡt.Out(i);
         }
-    };
+    }
 }
 
 // add returns p+x.

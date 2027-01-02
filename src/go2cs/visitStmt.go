@@ -120,6 +120,11 @@ func (v *Visitor) visitStmt(stmt ast.Stmt, contexts []StmtContext) {
 	v.writePositionSentinelCalls(stmt.Pos(), sentinelCallRoots(stmt)...)
 	v.writeStackAppendMove(stmt)
 
+	if call, ok := v.pullYields[stmt]; ok {
+		v.visitPullYield(call)
+		return
+	}
+
 	switch stmtType := stmt.(type) {
 	case *ast.AssignStmt:
 		format := getStmtContext[FormattingContext](contexts)

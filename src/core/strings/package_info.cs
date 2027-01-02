@@ -75,7 +75,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("strings/builder.go", "builder.cs", "ABlAAAgC3IKCupKogJqglpKCqqKCgqzSgoKUgrzCgoKqwoKCqsKCgoKqwoKC")]
 [assembly: GoPositionMap("strings/clone.go", "clone.cs", "AAoqAAoC")]
 [assembly: GoPositionMap("strings/compare.go", "compare.cs", "AAoe4g==")]
-[assembly: GoPositionMap("strings/iter.go", "iter.cs", "AAwk0oKCgoKUlIIABRCigoKCgoKUlJSCgoKUgoKUlAADEMKuwq7CgoKCgoKCgoKUgoKClJSClJSCAAQSwoKCgoKCgoKUlIKUlII=", "19-31:1;37-60:1;84-109:1;117-136:1")]
+[assembly: GoPositionMap("strings/iter.go", "iter.cs", "AA0k0pKCgoKUlAAEEqKSgoKChpSUgoKClIKGlAADEMKuwq7CgoKCgoKCgoKUgoKClJSClJSCAAQSwoKCgoKCgoKUlIKUlII=", "19-31:1;37-60:1;84-109:1;117-136:1")]
 [assembly: GoPositionMap("strings/reader.go", "reader.cs", "ABYyooKUrrCWwoKUgoKC6NSClIKUgoKUqJKCgpSCguiSgpSCgqjSgoKUgoKCAAgIkoKUgpSCggAICJKCgpS0tLSUgpSCqMKCgpSCgoKUgoKClKiAmJA=")]
 [assembly: GoPositionMap("strings/replace.go", "replace.cs", "ABlAAAgCgpSmgoKmgoKCpoKCgpSCuIKCgriCgoKUpqaCgpS4lJaosoKosoIANG6igoKClKaEkoKCpoKCiLKClMqCgoKCgoKmuIKClJSCgpSUgoK49oKCgoKCgoKCpoKUgoKClIKCgoKCgpSmAA0cgpSCgoK4gqaCgoKUgriUgpTMkoKokoLugqaCgoKUpoKCgqbCgoKClIKCgoLKgoKCgoKClIKCgpSCgpSUgoKUAAoWgqaCgpKCgoKUgoKCgpSClIKmsoKCgoKClIKCgpSCgoKUlIKCAAcQgoKCgoKClKaClKaigoKCgoKUgoKCgqaCgoKCpoKCgoKmABcwgoKUgoKUgrqCgpSCuIKUgoKCgoKUgqamsoKCgoKClIKCgoKmgoKCgqaCgoKU")]
 [assembly: GoPositionMap("strings/search.go", "search.cs", "AC5ggsq4gsqC3IKCgqamgoKUuKaigoKmqqKClIKCgpSClJQ=")]

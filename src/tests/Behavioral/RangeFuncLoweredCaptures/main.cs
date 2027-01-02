@@ -20,23 +20,25 @@ partial struct pair {
 }
 
 internal static iter.Seq<nint> count(nint n) {
-    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("count.func1")] (Func<nint, bool> yield) => {
+    var walk = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("count.func1")] (Func<nint, bool> yield) => {
         for (nint i = 0; i < n; i++) {
             if (!yield(i)) {
                 return;
             }
         }
     };
+    return (walk is {} fnᴛ1 ? new iter.Seq<nint>(fnᴛ1) : null);
 }
 
 internal static iter.Seq<nint> all(this ж<box> Ꮡb) {
-    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*box).all.func1")] (Func<nint, bool> yield) => {
+    var walk = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*box).all.func1")] (Func<nint, bool> yield) => {
         foreach (var (_, v) in range(Ꮡb.Value.seen)) {
             if (!yield(v)) {
                 return;
             }
         }
     };
+    return (walk is {} fnᴛ1 ? new iter.Seq<nint>(fnᴛ1) : null);
 }
 
 internal static partial void each(this box b, Func<nint, bool> yield) {
@@ -49,13 +51,14 @@ internal static partial void each(this box b, Func<nint, bool> yield) {
 
 internal static iter.Seq2<nint, T> items<T>(slice<T> s) {
     var sʗ1 = s;
-    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("items[...].func1")] (Func<nint, T, bool> yield) => {
+    var walk = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("items[...].func1")] (Func<nint, T, bool> yield) => {
         foreach (var (i, v) in range(sʗ1)) {
             if (!yield(i, v)) {
                 return;
             }
         }
     };
+    return (walk is {} fnᴛ1 ? new iter.Seq2<nint, T>(fnᴛ1) : null);
 }
 
 internal static partial slice<nint> loopVarWrite() {
