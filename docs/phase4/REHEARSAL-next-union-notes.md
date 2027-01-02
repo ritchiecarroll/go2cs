@@ -733,3 +733,7 @@ JOIN final: P1 434fb4755c (e216cff092 + two docs commits), FROZEN; P2's math com
 
 ## 2027-01-02 08:27Z
 ROUND EIGHT prepared: claude/c1-trial-round-eight 619d1e9c57 (c1-own), tree d899e1bb1b02, docs guards green. ON BOTH READERS' WORD: branch claude/c1-union-eighth at bb095853d5; git merge -s ours --no-commit 419a19468b 3423de896b; git read-tree --reset -u 619d1e9c57; mc.sh with Fixes 210 and 221 (no other). Then tests: un36a-type (libraries, GolibTests) on it. SEVEN: converter rc 0, internal ok; GenTests + std run (un44).
+
+
+## 2027-01-02 08:30Z
+SIXTH first half 118/118 EQUAL. Second half (un36c.rows) runs on ROUND EIGHT's tree instead (c1-own 619d1e9c57, un46.sh, log un46.log); then un45.sh = libraries + GolibTests on round eight (c1-own; start by hand after UN46DONE). SEVEN: GenTests 1420/0, std conversion runs.
