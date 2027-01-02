@@ -3190,6 +3190,34 @@ Tracked in [#76](https://github.com/ritchiecarroll/go2cs/issues/76).
      index that is a plain local variable too, which the note above lists as right. As Go: a package-level slice or pointer,
      and bump a func literal in a local variable. -->
 
+## <a id="the-calls-in-the-targets-of-an-assignment-run-out-of-order-beside-an-array"></a>With go2cs 1.26.12.3 or earlier, the calls in the targets of an assignment run out of order beside an array
+
+**Symptom.** No error, another order, and a wrong value where the order counts. An assignment has two targets or more. A later one takes an array,
+a struct with an array in it, or a value of a type parameter, and the targets hold calls:
+
+```go
+i := 0
+next := func() int { i++; return i - 1 }
+
+n, s := make([]int, 2), make([][2]int, 2)
+n[next()], s[next()] = 7, [2]int{1, 2}
+fmt.Println(n, s) // Go: [7 0] [[0 0] [1 2]], the converted program: [0 7] [[1 2] [0 0]]
+```
+
+The calls of the later target run first. It is the same for two results, `n[next()], s[next()] = f()`, and for a range that assigns,
+`for n[next()], s[next()] = range x`. Targets with no call, or with calls in one target alone, are right.
+
+**Cause.** An array is copied into the place it has, after the statement, so go2cs takes that place ahead of the statement. The calls of the targets
+before it stayed inside.
+
+**Fixed in the release after 1.26.12.3.**
+
+**Workaround.** Call first: `a, b := next(), next()` and then `n[a], s[b] = 7, [2]int{1, 2}`.
+<!-- 2027-01-01 (G, J687), found by C4 as it read J658. The published 1.26.12.3 was run beside
+     go1.26.12 on windows/amd64: the sample, two results, a range and a type parameter differ, the workaround is as in Go. The cure: src/go2cs/assignStoreOrder.go,
+     lastTargetTakenAhead. Guard: behavioral row OperandOrderMultiAssign, targets.go. All 25 pairs of a slice's, a map's and an array's element, a
+     field and a dereference, each with 36 pairs of types, were run beside go1.26.12 as two values, two results and a range. -->
+
 ## <a id="two-goroutines-writing-one-map-are-not-always-caught"></a>Two goroutines writing one map are not always caught
 
 **Symptom.** A program writes one map from two goroutines without a lock. Go usually stops it with `fatal error:

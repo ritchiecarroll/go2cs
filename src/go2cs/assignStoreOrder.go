@@ -51,6 +51,42 @@ func (v *Visitor) defineStoresEarly(lhsExprs, rhsExprs []ast.Expr) bool {
 	return false
 }
 
+// lastTargetTakenAhead answers where the last target of a parallel assignment begins whose location is taken ahead of the
+// statement (writeTupleLocations in visitAssignStmt) while an earlier target stays in it, or NoPos. Go evaluates the targets
+// from left to right, so the calls before it move ahead too: `k()[i()], v()[j()] = 1, [2]int{1, 2}` runs k, i, v, j.
+func (v *Visitor) lastTargetTakenAhead(assignStmt *ast.AssignStmt) token.Pos {
+	last := token.NoPos
+
+	if len(assignStmt.Lhs) < 2 {
+		return last
+	}
+
+	var storedAfter []ast.Expr
+	earlierStays := false
+
+	for i, target := range assignStmt.Lhs {
+		_, isWord := v.unsafePointerWordOperand(target)
+		isStoredAfter := v.valueAssignInPlace(assignStmt, target) || assignStmt.Tok == token.ASSIGN && (isWord || v.isHeaderStoreTarget(target)) ||
+			slices.ContainsFunc(storedAfter, func(earlier ast.Expr) bool { return v.targetsCanOverlap(earlier, target) })
+
+		if isStoredAfter {
+			storedAfter = append(storedAfter, target)
+		}
+
+		if _, isIdent := ast.Unparen(target).(*ast.Ident); isIdent {
+			continue
+		}
+
+		if earlierStays && (isStoredAfter || v.earlierTargetStoresMap(assignStmt.Lhs[:i], target)) {
+			last = target.Pos()
+		}
+
+		earlierStays = earlierStays || !isStoredAfter
+	}
+
+	return last
+}
+
 // readsThroughPointer reports whether evaluating expr reads or writes memory a pointer or a slice leads to: a
 // dereference, a field reached through a pointer, an element of a slice or of a pointer to an array, a conversion that
 // copies a slice's elements, or an append or a copy, which read their source's elements and can write their target's. A
