@@ -872,3 +872,7 @@ COORD: battery 6 on 4f1a95d2c4: no real red so far; cgo half of release-smoke gr
 ## 2027-01-02 16:35Z
 LAST ROUND may hold CODE: P4's J709 (go2cs-gen TwinGenerator.cs alone; by 19:00Z; C3 reads by 22:00Z). claude/c1-candidate-last-round 665e358b64 (c1-own) = 4f1a95d2c4 + H 7054972662 + P6 55efe0c2bb. WHEN P4's COMES, put it there and measure: GenTests, GolibTests, library linux+windows with warnings as errors, generator output WITHOUT twins equal to 4f1a95d2c4: genhash.sh TREE TAG (baseline gen-base.* runs in c1-reh), compare gen-base.{linux,windows,rows}.sum with the new ones. COORD GIVES THE WORD for the merge into the candidate. Then the size cell, guards, and the git diff.
 genhash baseline: base.linux 18211, base.windows 18182, rows 280
+
+
+## 2027-01-02 18:00Z
+LAST ROUND tip 69ea98527f (+ P4 594661d6fd), mailed. Measure: genhash.sh c1-own new (linux, windows), darwin build, GenTests, GolibTests, library GoTwins=false compare, some fifty programs.
