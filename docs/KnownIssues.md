@@ -15819,7 +15819,7 @@ interface to a type of it.
 `dep.Best[dep.Ranker](Card{1}, Card{2}).(Card)`.
 
 **Fixed in the release after 1.26.12.3.** Convert the tests again with that release.
-<!-- 2027-01-02 (P5), linux/amd64, found with small suites beside go test while curing CS0315 of the entry above. With 1.26.12.3 a module of three
+<!-- 2027-01-02 (P5), J695, linux/amd64, found with small suites beside go test while curing CS0315 of the entry above. With 1.26.12.3 a module of three
      packages stops on 7 CS0246 and 12 CS0315, and validates now. resetShapeWitnessState (src/go2cs/shapeWitness.go) empties the selections read
      from other packages with the names they registered; suiteRefersToModule (packageGlobalState.go) and productionValueIsForeign
      (foreignGenericValueCall.go) take a value of the package as an importer does; an implementation record asks the constraint's own package for
