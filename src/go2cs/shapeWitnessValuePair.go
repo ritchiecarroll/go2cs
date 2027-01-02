@@ -44,7 +44,7 @@ import (
 // shapeWitnessTakesValuePair reports whether a type argument is a VALUE whose C# type cannot implement the constraint of
 // package pkg's generic nominally (see the file comment); a nil constraint is one the caller does not know. An external
 // test package names its production package's types in the assembly that records them, so they are its own here; where a
-// module's suite refers to the package instead (externalSuiteRefersToModule), they are another package's like any other.
+// module's suite refers to the package instead (suiteRefersToModule), they are another package's like any other.
 func shapeWitnessTakesValuePair(pkg *types.Package, arg, constraint types.Type) bool {
 	named, ok := types.Unalias(arg).(*types.Named)
 
@@ -63,7 +63,7 @@ func shapeWitnessTakesValuePair(pkg *types.Package, arg, constraint types.Type) 
 
 	declaring := named.Obj().Pkg().Path()
 
-	return declaring != pkg.Path() && (externalSuiteRefersToModule || declaring != testedPackagePath(pkg))
+	return declaring != pkg.Path() && (suiteRefersToModule || declaring != testedPackagePath(pkg))
 }
 
 // shapeWitnessMeetsByMethods reports whether a type argument is a named interface that has the methods of the constraint without

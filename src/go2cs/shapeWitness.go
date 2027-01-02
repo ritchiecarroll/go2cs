@@ -179,6 +179,10 @@ func resetShapeWitnessState() {
 	shapeWitnessAliased = nil
 	shapeWitnessProductionInterfaces = map[*types.TypeName]bool{}
 	shapeWitnessVariantRecorded = map[*types.TypeName]bool{}
+
+	// Another package's selection registers the lifts of its in-place constraints in shapeWitnessInlineConstraints, so it is
+	// read again once those are gone. A -tests variant resets this state between its refusals and its emission.
+	shapeWitnessForeign = map[string]*shapeWitnessForeignPackage{}
 }
 
 // shapeWitnessProductionInterfaces is, in a -tests variant, each witness interface of the package that production's

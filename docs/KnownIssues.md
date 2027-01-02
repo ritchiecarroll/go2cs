@@ -15787,8 +15787,46 @@ it again. For CS0315, give the generic function a pointer, or call it with an in
      Not covered: a suite whose records do change a type of the package (a conversion between two struct types of which one is the package's)
      is compiled with the package's files as before.
      2027-01-02: CS0315. 1.26.12.3 has it for a suite with no record that asks for the second copy; C4 found that the first cut of this cure gave
-     it to the others too. externalSuiteRefersToModule (src/go2cs/shapeWitnessValuePair.go): in such a suite a value of the package takes the
+     it to the others too. suiteRefersToModule (src/go2cs/shapeWitnessValuePair.go): in such a suite a value of the package takes the
      constraint's witness, as in any program that imports the package. A standard library suite keeps the clause.
+     Cured on the branch claude/p5-ginkgo-v2-internal. -->
+
+## <a id="a-modules-tests-can-fail-to-build-on-a-generic-of-another-package-with-methods-in-its-constraint"></a>With go2cs 1.26.12.3 or earlier, a module's tests can fail to build where they use a generic of another package with methods in its constraint
+
+**Symptom.** With `-tests`, the build of a module's test project stops with one of these:
+
+- CS0246, "The type or namespace name 'ΔshapeWitnessUnresolved' could not be found", where a test uses a generic type of another package whose
+  constraint is written in place. The conversion warns, "its constraint interface{...} is not a named interface".
+- CS0315, "There is no boxing conversion from 'card_package.Card' to ...", where the package has tests in `card` and in `card_test`, and a test
+  gives a value type of the package to a generic function with methods in its constraint: one of another package, or one of `card_test` under
+  `fmt.Stringer` or under a constraint written in place.
+
+```go
+package dep
+
+type Stack[T interface{ Rank() int }] struct{ v []T }   // used in a test: CS0246
+
+func Best[T interface{ Rank() int }](a, b T) T          // Best(Card{1}, Card{2}) in a test: CS0315
+```
+
+The program itself builds and runs as in Go; its tests alone stop.
+
+**Cause.** go2cs names such a constraint when it first reads the other package, and forgot the name between its checks of the test files and their
+conversion. For CS0315, it took the types of the package under test for types of the test project, which refers to the package and can add no
+interface to a type of it.
+
+**Workaround.** Give the constraint a name, `type Ranker interface{ Rank() int }`. For CS0315, name the constraint as the type argument,
+`dep.Best[dep.Ranker](Card{1}, Card{2}).(Card)`.
+
+**Fixed in the release after 1.26.12.3.** Convert the tests again with that release.
+<!-- 2027-01-02 (P5), linux/amd64, found with small suites beside go test while curing CS0315 of the entry above. With 1.26.12.3 a module of three
+     packages stops on 7 CS0246 and 12 CS0315, and validates now. resetShapeWitnessState (src/go2cs/shapeWitness.go) empties the selections read
+     from other packages with the names they registered; suiteRefersToModule (packageGlobalState.go) and productionValueIsForeign
+     (foreignGenericValueCall.go) take a value of the package as an importer does; an implementation record asks the constraint's own package for
+     its name first (convertToInterfaceTypeSlot), where the package under test writes the same constraint in place. Guard:
+     TestAModulesMixedSuiteTakesAValueThroughAWitness.
+     Not covered: a generic of the tests in the package itself (`package card`), under a constraint that these tests name, over a value of the
+     package. Such a suite is compiled with the package's files, as before. A standard library suite keeps its clauses.
      Cured on the branch claude/p5-ginkgo-v2-internal. -->
 
 ## <a id="a-generic-struct-with-a-type-parameter-in-lower-case-does-not-give-another-package-the-methods-it-promotes"></a>With go2cs 1.26.12.3 or earlier, a generic struct whose type parameter has a name in lower case does not give another package the methods it promotes

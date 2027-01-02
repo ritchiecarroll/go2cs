@@ -1508,7 +1508,7 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 	claimPositionMapTarget(testInfoPath)
 	claimPositionMapTarget(filepath.Join(outputPath, internalTestPackageInfoFileName))
 
-	externalSuiteRefersToModule = model == testProjectReference && production.Module != nil
+	suiteRefersToModule = model.referencesProduction() && production.Module != nil
 
 	// The stamp in package_test_info.cs is one decision over every variant this call converts.
 	testAssemblyBoxesBareLiterals = false

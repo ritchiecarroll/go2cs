@@ -47,6 +47,9 @@ func TestAnExternalSuiteOfAModuleRefersToItsPackage(t *testing.T) {
 			"func one[T str](v T) string { return v.String() }\n\nfunc two[T fmt.Stringer](v T) string { return v.String() }\n\n",
 			pointer + "\tif one(widget.Kind(1)) != \"k\" || two(widget.Kind(1)) != \"k\" {\n\t\tt.Fatal()\n\t}\n",
 			"one<widget.Kind, strΔshapeDyn<widget.Kind>>"},
+		{"a generic type of the package whose constraint is written in place", "\t\"io\"\n", "type num int\n\nfunc (n num) Weight() int { return int(n) }\n\n",
+			pointer + "\tvar b widget.Box[num]\n\tb.Put(3)\n\tif b.Sum() != 3 {\n\t\tt.Fatal()\n\t}\n",
+			"widget.Box<num, widget.Box_TΔshape"},
 	} {
 		dir := t.TempDir()
 
@@ -58,6 +61,8 @@ func TestAnExternalSuiteOfAModuleRefersToItsPackage(t *testing.T) {
 				"type TypedFunc[R comparable] func(R) int\n\ntype Func = TypedFunc[Request]\n\nfunc (f TypedFunc[R]) Reconcile(r R) int { return f(r) }\n",
 			"widget/widget.go": "package widget\n\nimport \"example/split/rec\"\n\ntype Labels struct{ N int }\n\n" +
 				"func (l *Labels) Write(p []byte) (int, error) { return len(p), nil }\n\ntype Kind int\n\nfunc (k Kind) String() string { return \"k\" }\n\n" +
+				"type Box[T interface{ Weight() int }] struct{ v []T }\n\nfunc (b *Box[T]) Put(v T) { b.v = append(b.v, v) }\n\n" +
+				"func (b *Box[T]) Sum() (n int) {\n\tfor _, v := range b.v {\n\t\tn += v.Weight()\n\t}\n\treturn\n}\n\n" +
 				"type Count func(rec.Request) int\n\n" +
 				"func (c Count) Reconcile(r rec.Request) int { return c(r) }\n\n" +
 				"func Run(r rec.TypedReconciler[rec.Request]) int { return r.Reconcile(rec.Request{Name: \"n\"}) }\n",
@@ -109,6 +114,69 @@ func TestAnExternalSuiteOfAModuleRefersToItsPackage(t *testing.T) {
 			if !module && !errors.Is(err, errProductionAnchoredRecords) {
 				t.Errorf("%s, control: without a module the suite's records still ask for the recompile model, got %v", suite.name, err)
 			}
+		}
+	}
+
+	resetPackageState(&packages.Package{})
+}
+
+// TestAModulesMixedSuiteTakesAValueThroughAWitness reads the same rule in a module's suite with tests in both packages: the test
+// project refers to the package, so a generic of another package, or of the external tests, takes a value type of the package as
+// an importer's call does (CS0315 without), and the witness of a generic type of another package whose constraint is written in
+// place is named in both halves (`ΔshapeWitnessUnresolved` without, CS0246).
+func TestAModulesMixedSuiteTakesAValueThroughAWitness(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod": "module example/mixed\n\ngo 1.23\n",
+		"dep/dep.go": "package dep\n\ntype Stack[T interface{ Rank() int }] struct{ v []T }\n\nfunc (s *Stack[T]) Push(v T) { s.v = append(s.v, v) }\n\n" +
+			"func (s *Stack[T]) Sum() (n int) {\n\tfor _, v := range s.v {\n\t\tn += v.Rank()\n\t}\n\treturn\n}\n\n" +
+			"func Best[T interface{ Rank() int }](a, b T) T {\n\tif a.Rank() >= b.Rank() {\n\t\treturn a\n\t}\n\treturn b\n}\n",
+		"card/card.go": "package card\n\ntype Card struct{ N int }\n\nfunc (c Card) Rank() int { return c.N }\n",
+		"card/in_test.go": "package card\n\nimport (\n\t\"testing\"\n\n\t\"example/mixed/dep\"\n)\n\n" +
+			"func TestIn(t *testing.T) {\n\tif c := dep.Best(Card{1}, Card{2}); c.N != 2 {\n\t\tt.Fatal(c)\n\t}\n" +
+			"\tvar s dep.Stack[Card]\n\ts.Push(Card{3})\n\tif s.Sum() != 3 {\n\t\tt.Fatal()\n\t}\n}\n",
+		"card/ex_test.go": "package card_test\n\nimport (\n\t\"testing\"\n\n\t\"example/mixed/card\"\n\t\"example/mixed/dep\"\n)\n\n" +
+			"type ranker interface{ Rank() int }\n\nfunc rank[T ranker](v T) int { return v.Rank() }\n\n" +
+			"func TestEx(t *testing.T) {\n\tvar s dep.Stack[card.Card]\n\ts.Push(card.Card{3})\n\tif rank(card.Card{2}) != 2 || s.Sum() != 3 {\n\t\tt.Fatal()\n\t}\n}\n",
+	})
+
+	inputPath := filepath.Join(dir, "card")
+
+	loaded, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax | packages.NeedModule, Dir: inputPath, Tests: true}, ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	production := findProductionPackage(loaded, inputPath)
+	if production == nil || production.Module == nil {
+		t.Fatal("the production package, or its module, was not loaded")
+	}
+
+	internal, external := findTestVariants(loaded, production)
+	if internal == nil || external == nil || len(internal.Errors)+len(external.Errors) != 0 {
+		t.Fatalf("the fixture must load both variants without errors (internal=%v external=%v)", internal, external)
+	}
+
+	resetPackageState(&packages.Package{})
+	packageNamespace = "go.example.mixed"
+	outputPath := t.TempDir()
+
+	if _, err = convertTestVariants(testProjectWhiteboxReference, production, internal, external, selectCompileExcludedTestFiles(internal, external), inputPath,
+		outputPath, packageNamespace, hashset.NewHashSet(supportedTestCapabilities()), foreignFieldTestOptions(production)); err != nil {
+		t.Errorf("the suite does not keep the reference model: %v", err)
+	}
+
+	for _, want := range []struct{ file, text string }{
+		{"in_test.cs", "dep.Best<dep.Stack_T>(new "},
+		{"in_test.cs", "Card, dep.Stack_TΔshape"},
+		{"ex_test.cs", "rank<card.Card, rankerΔshapeDyn<card.Card>>("},
+		{"ex_test.cs", "dep.Stack<card.Card, dep.Stack_TΔshape"},
+	} {
+		if emitted, err := os.ReadFile(filepath.Join(outputPath, want.file)); err != nil || !strings.Contains(string(emitted), want.text) {
+			t.Errorf("%s does not have %q (%v):\n%s", want.file, want.text, err, emitted)
 		}
 	}
 
