@@ -1031,6 +1031,41 @@ address, `const pageSize uintptr = page`.
      wholeFloats, and ComplexConstOperand, converted, and TestConstantStepOutOfReach.
      2027-01-02 (C1): the cure went out of 1.26.12.4 with the join of the pointer branches. The example was run on ede3393f77 beside Go: the same. -->
 
+## <a id="a-large-constant-expression-beside-your-own-uint-or-uintptr-type-gives-a-uint64"></a>`x - (1<<32 - 1)` with `x` of your own `uint` or `uintptr` type is a `uint64`
+
+**Symptom.** A sum, difference, product, quotient or remainder of a value and a constant expression past int32 has the right number and the
+wrong type, for a type of your own over `uint` or `uintptr`. Nothing reports it where any type is taken: `%T` prints `uint64`, a method such
+as `String` is not called, and a type assertion fails.
+
+```go
+type addr uintptr
+
+func (a addr) String() string { return fmt.Sprintf("addr(%#x)", uintptr(a)) }
+
+x := addr(0x1_0000_0001)
+
+fmt.Println(x - (1<<32 - 1)) // Go prints addr(0x2), the converted program prints 2
+
+var v any = x / (1<<32 - 1)
+_, ok := v.(addr) // true in Go, false in the converted program
+```
+
+A conversion around it, `addr(x - (1<<32 - 1))`, does not help. Where the type is fixed, as in `var z addr = x - (1<<32 - 1)`, the C# code has
+the compile error `CS0266` instead. Bitwise operators and comparisons are right.
+
+A constant that says its type itself loses it in the same way, for a type of your own over any integer type but `int`, `int64` and
+`uint64`: `var v any = U32(1) + (1<<31 - 1)` holds a `uint32`.
+
+**Cause.** The constant is computed as a `long` in C#, and had no cast to your type.
+
+**Workaround.** Give the constant a name, `const mask = 1<<32 - 1` and `x - mask`, or write the number, `x - 0xFFFFFFFF`. Give a constant that
+says its type a name with the type, `const first U32 = 1 + (1<<31 - 1)`.
+<!-- 2027-01-02 (P2), found beside CS9342, which the cure of J591 had brought and no release has. linux/amd64, the published 1.26.12.3 beside
+     go1.26.12: each of the five operators in both orders, and the sum with a typed constant, for types over uintptr, uint, uint64, int, int64,
+     uint32, int32 and uint8; the example, both workarounds and the conversion that does not help. Types over uint64, int and
+     int64 were right in all of them; those over int8, int16 and uint16 are read from the C# text alone.
+     The cure, e62aea5260, comes with the join of the pointer branches, after 1.26.12.4. -->
+
 ## <a id="a-constant-step-past-64-bits-is-lost-in-a-float"></a>A constant shifted past 64 bits can be zero as a float
 
 **Symptom.** A constant expression that passes the largest 64-bit integer on its way to a float or a complex number loses that step.
