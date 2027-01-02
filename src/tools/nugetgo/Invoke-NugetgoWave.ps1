@@ -90,6 +90,9 @@ foreach ($module in $order) {
             if ($fresh) {
                 Remove-Folder $validation
                 if (-not (Invoke-Step $name 'validate' 'Invoke-NugetgoRepack.ps1' ($common + @('-Work', $validation, '-Packs', 'none')))) { break }
+                # The proof and the C# are kept, what was built for them is not: 2 GB for golang.org/x/text.
+                Get-ChildItem -LiteralPath $validation -Recurse -Directory -Force -Include '.artifacts', 'Generated' -ErrorAction SilentlyContinue |
+                    Sort-Object { $_.FullName.Length } | ForEach-Object { Remove-Folder $_.FullName }
             }
             $arguments = $common + @('-Work', $pack) + $(if ($row.NoGoTests) { @('-Packs', 'int1') } else { @('-Validated', $validation) }) + $(if ($row.ThirdPartyPackage) { @('-Feed', $feed) })
             $packed = Invoke-Step $name 'pack' 'Invoke-NugetgoRepack.ps1' $arguments
