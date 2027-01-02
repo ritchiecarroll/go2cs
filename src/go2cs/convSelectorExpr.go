@@ -2944,11 +2944,11 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								}
 
 								// If the field belongs to the struct, automatically dereference the pointer
-								if context.isAssignment || inlineArrayHeld(ptrType.Elem()) || holdsDefinedArray(obj.Type(), 0) {
+								if context.isAssignment || inlineArrayHeld(ptrType.Elem()) || (holdsDefinedArray(obj.Type(), 0) && v.isUsedInPlace(selectorExpr)) {
 									// Left-hand side of assignment cannot use pointer dereference operator. Nor can a struct
 									// that holds its arrays inline: the operator reads a copy, arrays and all, and a store
-									// into one, `u.A[i][j] = x`, was made to that copy. Nor a field of a defined array type, which has
-									// its elements from the first use on: the slice `u.A[:]` of a copy was the copy's own.
+									// into one, `u.A[i][j] = x`, was made to that copy. Nor a field of a defined array type that is
+									// sliced or changed: it has its elements from the first use on, so the slice `u.A[:]` of a copy was the copy's own.
 									return fmt.Sprintf("%s.Value.%s", v.convExpr(selectorExpr.X, xContexts), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 								} else if foreignStructFieldCopies(ptrType.Elem(), obj.Type()) {
 									return fmt.Sprintf("%s.GoValue().%s", v.convExpr(selectorExpr.X, xContexts), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
@@ -4330,6 +4330,47 @@ func methodValueSignature(sel *types.Selection) *types.Signature {
 	}
 
 	return sig
+}
+
+// isUsedInPlace reports whether the field selectorExpr, or a field or an element of it, is sliced, stored into, addressed or given
+// to a method by its pointer, rather than read: `p.A[:]`, `p.In.Rows[i][j] = x`, `&p.A[i]`. True also where the place is not known.
+func (v *Visitor) isUsedInPlace(selectorExpr *ast.SelectorExpr) bool {
+	parents := v.currentFuncParents()
+	var used ast.Expr = selectorExpr
+
+	for {
+		switch parent := parents[used].(type) {
+		case nil:
+			return true
+		case *ast.ParenExpr:
+			used = parent
+		case *ast.SelectorExpr:
+			if selection := v.info.Selections[parent]; selection != nil && selection.Kind() == types.MethodVal {
+				method, ok := selection.Obj().(*types.Func)
+				return ok && method.Signature().Recv() != nil && isPointer(method.Signature().Recv().Type())
+			}
+
+			used = parent
+		case *ast.IndexExpr:
+			if parent.X != used {
+				return false
+			}
+
+			used = parent
+		case *ast.SliceExpr:
+			return parent.X == used
+		case *ast.UnaryExpr:
+			return parent.Op == token.AND
+		case *ast.AssignStmt:
+			return slices.Contains(parent.Lhs, used)
+		case *ast.IncDecStmt:
+			return true
+		case *ast.RangeStmt:
+			return parent.X != used
+		default:
+			return false
+		}
+	}
 }
 
 // holdsDefinedArray reports whether a value of type t is, or holds in a struct, a defined array, `type key [16]byte`. Its C# struct

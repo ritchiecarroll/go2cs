@@ -13,6 +13,8 @@ type block struct {
 	sum digest
 }
 
+type row [2]block
+
 // The field is named like a member of go2cs's own pointer type.
 type entry struct{ Value digest }
 
@@ -90,6 +92,33 @@ func nested() {
 	fmt.Println("nested", p.in.sum, q.sum, r.rows, before.sum, w.p.in.sum)
 }
 
+// A store into an element of an element is lost in the same way.
+func stored() {
+	p := &struct{ rows blocks }{}
+	p.rows[1][2] = 8
+
+	q := &struct{ cells row }{}
+	q.cells[1].n = 3
+	q.cells[0].sum[1]++
+
+	r := &struct{ rows blocks }{}
+	x := &r.rows[0][3]
+	*x = 7
+
+	all := map[int]*struct{ rows blocks }{1: {}}
+	all[1].rows[0][0] += 6
+	for all[1].rows[1][1] = range 3 {
+	}
+
+	t := &struct{ rows blocks }{}
+	t.rows[1].mark()
+	u := &struct{ rows blocks }{}
+	mark := u.rows[0].mark
+	mark()
+
+	fmt.Println("stored", p.rows, q.cells, r.rows, all[1].rows, t.rows, u.rows)
+}
+
 func deferred() {
 	p := new(struct{ sum digest })
 
@@ -129,6 +158,7 @@ func main() {
 	named()
 	unnamed()
 	nested()
+	stored()
 	deferred()
 	addressed()
 }
