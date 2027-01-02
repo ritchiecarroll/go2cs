@@ -4306,16 +4306,10 @@ func (c *Conn) Close() { c.guard.Close() } // guard is of another package, and i
 defer c.Close() // Go: the panic goes on; converted: guard's Close stops it
 ```
 
-In a program published with Native AOT it stops the panic in two more cases:
-
-- a function that only calls one that recovers, `func helper() { lib.Catch() }`, where it is a method or is deferred with an argument,
-  or where it is variadic, or comes from `reflect` or `sync.OnceFunc`;
-- where the program is published with `StackTraceSupport` set to `false`: every function that calls `recover` and is called by a deferred
-  function that does not.
+A program published with Native AOT does so [in more cases](#in-a-native-aot-program-a-recover-can-stop-a-panic-that-go-lets-go-on).
 
 **Cause.** go2cs compares the function that calls `recover` with the one that was deferred, by name. A name says nothing about two
-functions that share it. Under Native AOT a program keeps no code of its closures to read a name from, and
-without stack-trace data there is no name at all.
+functions that share it.
 
 **Workaround.** Call `recover` in the deferred function itself, or defer a function literal that calls the method:
 `defer func() { c.Close() }()`.
@@ -4337,6 +4331,56 @@ Tracked in [#77](https://github.com/ritchiecarroll/go2cs/issues/77).
      TieredCompilation, TieredPGO and QuickJit off. Published with Native AOT, 8 of the 73 stop the panic that Go lets go on, and
      none loses a recover: a function with an argument or a receiver, a method from reflect, a variadic function, a method
      value handed to another package, and sync.OnceFunc, each of which only calls the one that recovers. -->
+
+## <a id="in-a-native-aot-program-a-recover-can-stop-a-panic-that-go-lets-go-on"></a>In a Native AOT program, a `recover` can stop a panic that Go lets go on
+
+**Symptom.** In a program published with Native AOT, a `recover` in a function that the deferred function only calls can stop the panic, **with
+no message**. In Go it returns nil there, and the panic goes on. Without Native AOT the converted program does as Go does:
+
+```go
+package store // another package than the one with the defer
+
+func Recover(name string) {
+	if r := recover(); r != nil {
+		fmt.Println(name, "recovered:", r)
+	}
+}
+
+func Cleanup(name string) { Recover(name) }
+```
+
+```go
+defer store.Cleanup("work")
+panic("bad") // Go: the panic goes on; Native AOT: Recover stops it
+```
+
+It happens where the deferred function ends with the call, and is deferred in one of these ways:
+
+- a function of another package, with an argument, or a method of another package's type;
+- a method value that is handed to another package, and that package defers it;
+- a variadic function kept in a variable;
+- a method that `reflect` hands out, or the func that `sync.OnceFunc` returns;
+- a function literal that recovers, called through `reflect`: `defer reflect.ValueOf(f).Call(nil)`.
+
+Not every function of such a form does it: a small one may be built into its caller, and then the answer is Go's. Where the program is published
+with `StackTraceSupport` set to `false`, every function that calls `recover` and is called by a deferred function that does not can stop the panic.
+
+No `recover` that works in Go is lost in any of these forms.
+
+**Cause.** go2cs has to find out whether the function that calls `recover` is the deferred one. A Native AOT program keeps no code of its
+closures to read that from, so go2cs looks at the stack. A function that ends with a call leaves no frame there once the code is optimized.
+
+**Workaround.** Defer a function literal that makes the call, `defer func() { store.Cleanup("work") }()`: the panic goes on, as in Go. To stop the
+panic, defer the function that calls `recover` itself, `defer store.Recover("work")`.
+
+Tracked in [#77](https://github.com/ritchiecarroll/go2cs/issues/77).
+<!-- 2027-01-02 (P6, J702; COORD 20270102T051643Z). The forms stood in the entry above since 2026-12-28, where a search for the native build did not
+     find them; reflect's Call of a literal was in none. Published natively with the 1.26.12.3 packages, linux-x64, beside go1.26.12, and each program also
+     on the JIT, where all are equal to Go. Row RecoverDeferredFunction, 1 of its 89 lines: reflectCall. Row RecoverAcrossPackages, 8 of 73 lines: a function of a package
+     with an argument, a method, two methods from reflect, two variadic, a method value handed over, sync.OnceFunc. COORD has the same rows on Windows. A third
+     program, each form 200 times: of another package's functions, With(s) { CatchAs(s) } stops it and WithThen(s) { CatchAs(s); Count++ } does not; a method of
+     another package that calls a method there does not in that program, and hook.Fire of the row does; a function or a method of the deferring package does not.
+     Every form once more inside a deferred literal: all as in Go. The StackTraceSupport sentence is i9's reading of 2026-12-22 on win-x64. -->
 
 ## <a id="on-arm64-the-text-of-an-index-panic-can-name-another-number-than-gos"></a>On Arm64, the text of an index panic can name another number than Go's
 
@@ -15214,7 +15258,8 @@ deferred, and it did not know that function when it was deferred with arguments,
 a named function the package that defers it said that it recovers, and another package does not know.
 
 **Fix.** Convert again with go2cs 1.26.12.3 or later, and build with its packages. What is left is in
-[a `recover` in a function that the deferred function calls](#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic).
+[a `recover` in a function that the deferred function calls](#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic)
+and [in a Native AOT program](#in-a-native-aot-program-a-recover-can-stop-a-panic-that-go-lets-go-on).
 
 **Workaround.** Call `recover` in the deferred function itself. To let the panic go on, do not call `recover` in `f`. Where
 another package defers your function, hand it a function literal that calls `recover` itself.
