@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "disclosures": [
+    {
+      "name": "TestReadvAllocate",
+      "class": "deferred",
+      "signature": "got ",
+      "records": 7,
+      "reason": "an allocation count: the test asks that nothing is allocated. go2cs makes 12 objects in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "12 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestTimerfd",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint64",
+      "records": 1,
+      "reason": "the test reads a count out of its own [8]byte, as a uint64 through an unsafe pointer. go2cs keeps a local array in an object of .NET, which has no fixed address, and stops with a message. The timer of the package works: its descriptor is made, set and read before that line.",
+      "want": "the 8 bytes of a local array read as a uint64",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/KnownIssues.md, issue #100: arrays that are read through an unsafe pointer get a place of their own in memory."
+    },
+    {
+      "name": "TestWritevReadvAllocations",
+      "class": "deferred",
+      "signature": "got ",
+      "records": 5,
+      "reason": "an allocation count: the test asks that nothing is allocated. go2cs makes 12 objects in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "12 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    }
+  ]
+}

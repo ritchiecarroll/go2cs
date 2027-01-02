@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/fatih/color	nugetgo.github.com.fatih.color	community	https://github.com/ritchiecarroll/fatih-color-cs	2027-01-01	ritchiecarroll

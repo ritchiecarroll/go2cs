@@ -1,0 +1,10 @@
+using idna = go.golang.org.x.net.idna_package;
+using publicsuffix = go.golang.org.x.net.publicsuffix_package;
+
+// The part of a name that one owner registered: .co.uk counts as one suffix.
+var (site, err) = publicsuffix.EffectiveTLDPlusOne("www.books.co.uk");
+Console.WriteLine(err != null ? err.Error() : site);
+
+// A name with letters outside ASCII, as DNS has it.
+var (name, problem) = idna.ToASCII("bücher.example");
+Console.WriteLine(problem != null ? problem.Error() : name);

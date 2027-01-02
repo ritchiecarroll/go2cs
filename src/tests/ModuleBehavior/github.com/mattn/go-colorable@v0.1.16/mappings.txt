@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/mattn/go-colorable	nugetgo.github.com.mattn.go-colorable	community	https://github.com/ritchiecarroll/go-colorable-cs	2027-01-01	ritchiecarroll

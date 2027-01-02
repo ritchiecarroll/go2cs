@@ -1,0 +1,14 @@
+using go;
+using unix = go.golang.org.x.sys.unix_package;
+
+// A pipe, on Linux or macOS. For Windows the module has golang.org/x/sys/windows.
+var ends = new nint[2].slice();
+var err = unix.Pipe(ends);
+if (err != null) throw new Exception(err.Error());
+
+unix.Write(ends[1], (slice<byte>)(@string)"hello");
+
+var buffer = new byte[16].slice();
+var (count, problem) = unix.Read(ends[0], buffer);
+if (problem != null) throw new Exception(problem.Error());
+Console.WriteLine($"{count} bytes: {(@string)buffer[..(int)count]}");

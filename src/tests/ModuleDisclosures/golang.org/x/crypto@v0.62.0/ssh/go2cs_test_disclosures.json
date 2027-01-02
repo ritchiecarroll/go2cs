@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "disclosures": [
+    {
+      "name": "TestWriteExtendedNoInfiniteLoopOnLargeWrite",
+      "class": "runtime-capability",
+      "signature": "unsafe.Slice of uint8: length 4294967296 passes the end of the Go array or variable",
+      "records": 1,
+      "reason": "the test asks that a write of more than 4 GB ends. It has no such memory: it makes a slice of 4,294,967,296 bytes over one variable with unsafe.Slice, and never reads it. A slice of go2cs cannot be longer than what it is over, so the test stops at that line with a message. A real slice in C# holds at most 2,147,483,591 bytes, so a write of this length cannot happen."
+    }
+  ]
+}

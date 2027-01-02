@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/fsnotify/fsnotify	nugetgo.github.com.fsnotify.fsnotify	community	https://github.com/ritchiecarroll/fsnotify-cs	2027-01-01	ritchiecarroll
