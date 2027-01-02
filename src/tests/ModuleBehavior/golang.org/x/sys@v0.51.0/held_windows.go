@@ -15,7 +15,7 @@ type holder struct {
 
 type plain struct {
 	N  int32
-	Sa windows.RawSockaddrInet6
+	ID windows.GUID
 }
 
 type embeds struct {
@@ -46,10 +46,10 @@ func held() {
 	fmt.Println(h.Addr.Addr, h.More[0].Addr, h.More[1].Addr[1:3])
 
 	pl := plain{N: 3}
-	pl.Sa.Addr[15] = 1
+	pl.ID.Data4[7] = 1
 	pm := pl
-	pm.Sa.Addr[15]++
-	fmt.Println(pl.Sa.Addr, pm.Sa.Addr, unsafe.Sizeof(pl), pl == pm)
+	pm.ID.Data4[7]++
+	fmt.Println(pl.ID.Data4, pm.ID.Data4, unsafe.Sizeof(pl), pl == pm)
 	raw := unsafe.Slice((*byte)(unsafe.Pointer(&pl)), int(unsafe.Sizeof(pl)))
 	fmt.Println(raw)
 
