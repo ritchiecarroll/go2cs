@@ -37,6 +37,15 @@ partial class math_package
     // RoundToEven is the nearest integer, and the even one of two that are as near.
     public static float64 RoundToEven(float64 x) => System.Math.Round(x, System.MidpointRounding.ToEven);
 
+    // The M:N twins of FMA and RoundToEven, by hand for the reason that fused_impl.cs gives for Log, Exp2 and Hypot.
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    [golib.GoParkForwarder]
+    public static golib.GoTask<float64> FMAꞏtwin(float64 x, float64 y, float64 z) => new(FMA(x, y, z));
+
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    [golib.GoParkForwarder]
+    public static golib.GoTask<float64> RoundToEvenꞏtwin(float64 x) => new(RoundToEven(x));
+
     internal static partial float64 archFloor(float64 x) => System.Math.Floor(x);
 
     internal static partial float64 archCeil(float64 x) => System.Math.Ceiling(x);
