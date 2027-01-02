@@ -60,6 +60,7 @@ namespace go.golib;
     public static GoCgoStructPointer StructPointer<T>(ж<T>? pointer, string function, out nuint address)
     {
         address = 0;
+        pointer = PointerWordView.ForC(pointer);
 
         if (pointer is null || pointer.IsNilPointer)
             return GoCgoStructPointer.Nil;
@@ -306,11 +307,16 @@ namespace go.golib;
     {
         word = 0;
         original = null;
+        slot = PointerWordView.ForC(slot);
 
         if (slot is null || slot.IsNilPointer)
             return GoCgoStructPointer.Nil;
 
         RefusePinnerHeldCopy(slot, typeof(ж<U>), function);
+
+        // The caller writes the word back into the slot and says nothing of it, which such a variable would never see.
+        if (slot is PointerWordBox<ж<U>>)
+            throw Refused(function, typeof(ж<U>), "a variable of another type read as a C pointer, which the code go2cs wrote for this call cannot write back: convert the package again");
 
         if (slot is NativeBox<ж<U>> native)
         {
@@ -351,6 +357,23 @@ namespace go.golib;
     {
         pin = default;
         mirror = null;
+        slot = PointerWordView.ForC(slot);
+
+        // `(**C.char)(unsafe.Pointer(&p))`, p a variable of another pointer type or a uintptr: one word, written back as the variable's.
+        if (slot is PointerWordBox<ж<U>> variable)
+        {
+            RefusePinnerHeldCopy(slot, typeof(ж<U>), function);
+
+            word = 0;
+            original = null;
+            mirror = new GoCgoWordMirror(new ж<U>?[] { variable.ValueSlot }, static address => new NativeBox<U>(address), written =>
+            {
+                variable.ValueSlot = (ж<U>)written!;
+                variable.OnHeaderStore();
+            });
+            pin = mirror.PinAt(0);
+            return GoCgoStructPointer.Pinned;
+        }
 
         if (slot is not ElemRefBox<ж<U>> element)
             return OutParameter(slot, function, out word, out original);
@@ -388,6 +411,8 @@ namespace go.golib;
     /// </summary>
     public static nuint PointerMember<U>(ж<U>? member, GoCgoCheck check)
     {
+        member = PointerWordView.ForC(member);
+
         if (member is null || member.IsNilPointer)
             return 0;
 
@@ -416,6 +441,8 @@ namespace go.golib;
     /// </summary>
     public static nuint VoidPointerMember(ж<uintptr>? member, GoCgoCheck check)
     {
+        PointerWordView.StoreUnsaid();
+
         if (member is null || member.IsNilPointer)
             return 0;
 
@@ -541,6 +568,8 @@ namespace go.golib;
     /// </remarks>
     public static nuint VoidPointer(ж<uintptr>? pointer, string function)
     {
+        PointerWordView.StoreUnsaid();
+
         string? what = GoMemory(pointer, out nuint address);
 
         if (what is not null)
@@ -563,12 +592,14 @@ namespace go.golib;
     /// </summary>
     public static GoCgoPin PinVoidPointer(ж<uintptr>? pointer, string function)
     {
+        PointerWordView.StoreUnsaid();
+
         if (pointer is null || pointer.IsNilPointer)
             return default;
 
         nuint number = pointer.Value.Value;
 
-        if (pointer is IUnsafePointer { RetainedSource: { } carried } && carried is not INativeRooted { IsGenuinelyNativeRoot: true })
+        if (CarriedBy(pointer) is { } carried && carried is not INativeRooted { IsGenuinelyNativeRoot: true })
             return PinCarried(carried, number, function);
 
         // The number of a number field beside a reference, which the void door refuses when it is handed the pointer itself.
@@ -602,6 +633,7 @@ namespace go.golib;
     public static GoCgoPin PinVoidPointer(ж<uintptr>? pointer, string function, out GoCgoWordMirror? mirror)
     {
         mirror = null;
+        PointerWordView.StoreUnsaid();
 
         if (pointer is IUnsafePointer { RetainedSource: ICgoWordElement element } && element.TryCgoWordMirror(out GoCgoWordMirror? words, out nint index))
         {
@@ -676,6 +708,10 @@ namespace go.golib;
 
         return value;
     }
+
+    // The box an unsafe.Pointer carries, which says what memory it is to; null where it carries none.
+    private static object? CarriedBy(object pointer) =>
+        pointer is IUnsafePointer { RetainedSource: { } carried } ? PointerWordView.VariableOf(carried) : null;
 
     // The pin for a pointer that carries its box. The box decides (M2): its storage, found through the derivations it
     // was minted by, and the offset inside it.
@@ -860,6 +896,8 @@ namespace go.golib;
     /// </summary>
     public static nuint HelperVoidPointer(ж<uintptr>? pointer, string helper)
     {
+        PointerWordView.StoreUnsaid();
+
         string? what = GoMemory(pointer, out nuint address);
 
         if (what is not null)
@@ -875,6 +913,8 @@ namespace go.golib;
     /// </summary>
     public static nuint HelperPointer<T>(ж<T>? pointer, string helper)
     {
+        PointerWordView.StoreUnsaid();
+
         if (pointer is null || pointer.IsNilPointer)
             return 0;
 
@@ -947,9 +987,9 @@ namespace go.golib;
         object? carried;
         nuint number;
 
-        if (pointer is IUnsafePointer unsafePointer)
+        if (pointer is IUnsafePointer)
         {
-            carried = unsafePointer.RetainedSource;
+            carried = CarriedBy(pointer);
             number = ((ж<uintptr>)(object)pointer).Value.Value;
         }
         else if (pointer is IReinterpretView { ReinterpretRoot: { } viewRoot })
@@ -1011,7 +1051,7 @@ namespace go.golib;
     /// </remarks>
     public static ж<U> LoadPointer<U>(ж<ж<U>> p)
     {
-        if (p is NativeBox<ж<U>> native)
+        if (PointerWordView.ForC(p) is NativeBox<ж<U>> native)
             return CgoPointerWords.ReadWord(native);
 
         RequireManagedSlot(p);
@@ -1024,7 +1064,7 @@ namespace go.golib;
     /// </summary>
     public static void StorePointer<U>(ж<ж<U>> p, ж<U> value)
     {
-        if (p is NativeBox<ж<U>> native)
+        if (PointerWordView.ForC(p) is NativeBox<ж<U>> native)
         {
             CgoPointerWords.WriteWord(native, value);
             return;
@@ -1032,6 +1072,7 @@ namespace go.golib;
 
         RequireManagedSlot(p);
         p.ValueSlot = value;
+        p.OnHeaderStore();
     }
 
     // A nil p (IsNilPointer: the box itself, never a box that holds nil) is Go's nil dereference. A field view over a native source (no known Go offset; ж.cs's nativeFieldView kept
@@ -1199,7 +1240,7 @@ namespace go.golib;
 
         // A pointer that carries its box, as the converter's mints of unsafe.Pointer(p) and unsafe.Pointer(&x) do: the
         // box says what the memory is. Only a native box over C memory alone goes on to the number's own test.
-        if (pointer is IUnsafePointer { RetainedSource: { } carried } && carried is not INativeRooted { IsGenuinelyNativeRoot: true })
+        if (CarriedBy(pointer) is { } carried && carried is not INativeRooted { IsGenuinelyNativeRoot: true })
         {
             return carried is INativeRooted { IsNativeRooted: true }
                 ? "a pointer reached through a Go pointer into C memory (a field, or a view over managed storage)"

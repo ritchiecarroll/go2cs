@@ -143,11 +143,14 @@ namespace go.golib;
     private readonly nint[] m_words;
     private readonly nint[] m_copiedIn;
     private readonly Func<nuint, object>? m_mint;
+    private readonly Action<object?>? m_store;
 
     // storage is the element storage (a ж<U>[], seen through array covariance), mint makes the box for a C address C
-    // wrote (null when the door cannot name the pointee type: the void door, which mints through an element instead).
-    internal GoCgoWordMirror(object?[] storage, Func<nuint, object>? mint)
+    // wrote (null when the door cannot name the pointee type: the void door, which mints through an element instead). store
+    // is told what C wrote, where storage is a copy of the one pointer that a variable of another type holds.
+    internal GoCgoWordMirror(object?[] storage, Func<nuint, object>? mint, Action<object?>? store = null)
     {
+        m_store = store;
         m_storage = storage;
         m_elementType = storage.GetType().GetElementType()!;
         m_mint = mint;
@@ -189,6 +192,7 @@ namespace go.golib;
                 continue;
 
             m_storage[i] = word == 0 ? null : ElementFor(word, copies, function);
+            m_store?.Invoke(m_storage[i]);
         }
     }
 

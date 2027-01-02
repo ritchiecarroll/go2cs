@@ -1348,6 +1348,14 @@ namespace go;
         ResolveWhere(number, Resolve(number), accept);
 
     /// <summary>
+    /// The pointer to a Go value that <paramref name="number"/> is, or null. A pointer to C memory is registered too, once its number is
+    /// printed (reflect's Pointer), and C memory it stays.
+    /// </summary>
+    internal static object? ResolveGoValue(nuint number) => ResolveWhere(number, s_goValue);
+
+    private static readonly Func<object, object?> s_goValue = static box => GoPointerWords.IsCMemoryAlone(box) ? null : box;
+
+    /// <summary>
     /// <see cref="ResolveWhere(nuint, Func{object, object?})"/> for a caller that already holds <see cref="Resolve"/>'s
     /// answer for <paramref name="number"/> as <paramref name="latest"/>, so the number is not resolved twice (a
     /// resolve evicts a dead entry, and the number conversion's census counts what one resolve saw).

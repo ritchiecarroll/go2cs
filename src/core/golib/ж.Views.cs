@@ -230,6 +230,10 @@ public abstract partial class ж<T>
         if (m_isNull)
             throw RuntimeErrorPanic.NilPointerDereference();
 
+        // The one field of a struct that is one pointer, read over a word that is not one.
+        if (PointerWordView.IsOneReference<T>() && PointerWordView.IsOneReference<TElem>() && PointerWordView.ReadAs<TElem>(this) is { } only)
+            return only;
+
         if (FieldViewCache.Disabled)
             return new FieldRefBox<TElem>(this, fieldRefFunc);
 
@@ -315,6 +319,10 @@ public abstract partial class ж<T>
         // A slice header's Len and Cap are the slice variable's own.
         if (typeof(TElem) == typeof(nint) && this is IHeaderView header && header.WordAt(fieldRefFunc) is ж<TElem> word)
             return word;
+
+        // The one field of a struct that is one pointer, read over a word that is not one.
+        if (PointerWordView.IsOneReference<T>() && PointerWordView.IsOneReference<TElem>() && PointerWordView.ReadAs<TElem>(this) is { } only)
+            return only;
 
         if (FieldViewCache.Disabled)
             return new FieldRefBox<TElem>(this, FieldRefWrappers<TElem>.For(fieldRefFunc), fieldRefFunc);

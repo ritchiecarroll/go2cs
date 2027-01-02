@@ -168,6 +168,9 @@ internal static class FieldPlaces
     /// </summary>
     internal static object? HoldForCall(nuint number, out nuint address)
     {
+        // What the program stored in C's memory is there before the kernel or C reads it, or gives the memory back.
+        PointerWordView.StoreUnsaid();
+
         address = 0;
 
         if (!ManagedPointerTokens.IsTaggedToken(number))

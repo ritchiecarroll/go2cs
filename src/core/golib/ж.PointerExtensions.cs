@@ -315,6 +315,16 @@ namespace go;
             return new NativeBox<TDst>(box.NativeAddress, retainedSource: NativeDerivation.Kept(box));
         }
 
+        // Over a word that is read as a pointer: the word read as another pointer, and in memory what any other type is read from.
+        if (PointerWordView.IsOneReference<T>())
+        {
+            if (PointerWordView.IsOneReference<TDst>() && PointerWordView.ReadAs<TDst>(box) is { } same)
+                return same;
+
+            if (PointerWordView.MemoryOf(box) is var memory and not 0)
+                return ж<TDst>.FromNumber(new uintptr(memory), NativeDerivation.Kept(box));
+        }
+
         // The arms that ALIAS the source -- a chain-root re-view, the storage alias, a prefix projection, a first-field
         // definition, a prefix downcast to a first-field parent -- in this order, shared with reflect.NewAt and an interface
         // header's store (AliasOnlyReinterpret). On the prefix downcast's miss below, the cast and both doors then take

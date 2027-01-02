@@ -594,6 +594,8 @@ func cgoP3Arms() []cgoG1Arm {
 		{name: "argvgoptr"},
 		{name: "argvself", csFails: cgoP3ReturnedIntoGoMemory},
 		{name: "argvc"},
+		{name: "argvcfill"},
+		{name: "argvcstore"},
 		{name: "argvfield"},
 		{name: "argvvoid"},
 		// C global variables (cgo item 3): an int, a struct, an errno-style int a call sets, and a global's address,

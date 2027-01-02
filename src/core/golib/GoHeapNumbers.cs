@@ -77,7 +77,7 @@ internal static class GoHeapNumbers
 
         // Neither a token nor an address in C memory is one of the collector's.
         if (address == 0 || ManagedPointerTokens.IsTaggedToken(address) || source is not IGoReflectBox { NativeAddress: 0 } box ||
-            source is INativeRooted { IsNativeRooted: true })
+            source is INativeRooted { IsNativeRooted: true } || PointerWordView.MemoryOf(source) != 0)
             return;
 
         long size = pointee.PointeeSize;

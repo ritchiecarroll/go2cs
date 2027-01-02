@@ -448,11 +448,11 @@ public static class GoPointerWords
     }
 
     /// <summary>Whether a pointer's referent is a native box over C memory alone (no source, no pin, no token).</summary>
-    public static bool IsCMemoryAlone(object referent) => referent is INativeRooted { IsGenuinelyNativeRoot: true };
+    public static bool IsCMemoryAlone(object referent) => PointerWordView.VariableOf(referent) is INativeRooted { IsGenuinelyNativeRoot: true };
 
     /// <summary>Whether a number names Go memory: an order token, an address the exact registry knows, or one inside a live pin.</summary>
     public static bool NamesGoMemory(nuint word) =>
-        word != 0 && (ManagedPointerTokens.IsTaggedToken(word) || ManagedPointerTokens.Resolve(word) is not null || PinExtents.Find(word) is not null);
+        word != 0 && (ManagedPointerTokens.IsTaggedToken(word) || ManagedPointerTokens.ResolveGoValue(word) is not null || PinExtents.Find(word) is not null);
 
     /// <summary>Whether any word table exists yet: until one does, no storage holds a published word (one read).</summary>
     internal static bool AnyTable => s_anyTable;

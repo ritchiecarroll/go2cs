@@ -39,6 +39,7 @@ public class MountedThreadStateTests
         ["Gosched streak"] = (typeof(GoschedBackoff), ["t_consecutiveInertYields"]),
         ["held header numbers"] = (typeof(HeaderNumberHold), ["t_held"]),
         ["pending header views"] = (typeof(HeaderPending), ["t_pending"]),
+        ["open views of C's words"] = (typeof(PointerWordView), ["t_open"]),
     };
 
     // A value that is not the field's default: true, 7, a one-element array, a real box for the abstract ж<T> (golib's

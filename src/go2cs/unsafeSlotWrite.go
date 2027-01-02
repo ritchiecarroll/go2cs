@@ -510,6 +510,12 @@ func (v *Visitor) unsafeSlotPlainStore(lhs ast.Expr, rhs ast.Expr) (string, bool
 		return "", false
 	}
 
+	// A **T that this package makes from an unsafe.Pointer may read a number in memory as the pointer: told of the store, as
+	// `*p = v` tells it, golib writes the number (isViewedPointerWord).
+	if slot := v.info.TypeOf(src).Underlying().(*types.Pointer).Elem(); isViewedPointerWord(slot) && !isAddressExpr(src) {
+		return fmt.Sprintf("%s<%s>(%s, %s)", v.headerStoreMethod(slot), v.getCSharpTypeName(slot), v.slotBox(src), value()), true
+	}
+
 	return fmt.Sprintf("%s = %s", v.slotVariable(src), value()), true
 }
 

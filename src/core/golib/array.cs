@@ -508,7 +508,9 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     }
 
     private static nuint nativeElementAddress(ж<T> element) =>
-        element.NativeAddress is var address and not 0 ? address : element is ElemRefBox<T> run ? run.NativeElementAddress : 0;
+        element.NativeAddress is var address and not 0 ? address :
+        element is ElemRefBox<T> run ? run.NativeElementAddress :
+        PointerWordView.MemoryOf(element);
 
     public array(Span<T> source)
     {

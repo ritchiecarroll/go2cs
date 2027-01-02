@@ -517,6 +517,8 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         {
             INativeRooted { NativeRootAddress: not 0 } derived => NativeDerivation.Token(derived),
             IArrayPointer { RowsIn: { } rows } => ReferentToken(rows),
+            // A word of a buffer read as a pointer, `(**T)(unsafe.Pointer(&b[32]))`, is the word itself (PointerWordViews.cs).
+            IReinterpretView { ReinterpretRoot: PointerWordView } => ReferentToken(PointerWordView.VariableOf(referent)),
             INativeIdentity { NativeIdentityOrZero: var at and not 0 } when DerivedPlaces.TryToken(referent, at, out nuint place) => place,
             INilPointer box => GoReflect.ArrayPlaceToken(box, 0),
             IChannel channel => channel.PointerOrderToken,
@@ -859,6 +861,13 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         if (p.m_retainedSource is ж<T> itself && (atOffsetZero || NamesAManagedSourceByAddress(p, out _)))
             return itself;
+
+        // Over a word that is read as a pointer: the word read as another pointer, and in memory what any other type is read from.
+        if (PointerWordView.IsOneReference<T>() && atOffsetZero && PointerWordView.ReadAs<T>(source!) is { } same)
+            return same;
+
+        if (PointerWordView.MemoryOf(p.m_retainedSource) != 0)
+            return PointerVariableView<T>((nuint)p.Value.Value) ?? ж<T>.FromNumber(p.Value, NativeDerivation.Kept(p.m_retainedSource));
 
         if (atOffsetZero && PointerExtensions.FirstFieldDefinitionOf<T>(source!) is { } definitionView)
             return definitionView;
@@ -1628,7 +1637,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         // the box, which refuses a token by name).
         if (ptr.IsNative && !ManagedPointerTokens.IsTaggedToken(ptr.NativeAddress))
         {
-            object? resolved = ManagedPointerTokens.Resolve(ptr.NativeAddress);
+            object? resolved = ManagedPointerTokens.ResolveGoValue(ptr.NativeAddress);
 
             if (resolved is null)
             {
@@ -1772,7 +1781,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         // C memory: a number the registry does not know, that names user memory and no Go memory, derived from no Go
         // value. The same test as ElementRef's fast path, and V3's (HeldSource null).
-        if (ManagedPointerTokens.IsTaggedToken(number) || ManagedPointerTokens.NamesNoUserMemory(number) || ManagedPointerTokens.Resolve(number) is not null ||
+        if (ManagedPointerTokens.IsTaggedToken(number) || ManagedPointerTokens.NamesNoUserMemory(number) || ManagedPointerTokens.ResolveGoValue(number) is not null ||
             GoPointerWords.NamesGoMemory(number) || NativeDerivation.HeldSource(kept) is not null)
         {
             throw new PanicException((@string)$"go2cs: {form}: p does not point to C memory, and a C struct that holds a pointer word is viewed only there (a Go value of it holds managed references, not C's words)");
@@ -2993,7 +3002,9 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     if (NativePointerElement<T>.Is && PointerWordView.WordsOf(ptr) is { } overWords)
         ptr = overWords;
 
-    if (ptr.IsNative && ManagedPointerTokens.Resolve(ptr.NativeAddress) is null)
+    // A slice of POINTERS over memory is a copy of the words, and a store into it does not reach them, so one over memory that a
+    // registered pointer names goes on to the refusal below.
+    if (ptr.IsNative && (NativePointerElement<T>.Is ? ManagedPointerTokens.Resolve(ptr.NativeAddress) : ManagedPointerTokens.ResolveGoValue(ptr.NativeAddress)) is null)
     {
         // C memory alone, over plain numbers: nothing holds it and nothing knows its end, so no question below has an answer.
         if (ptr is NativeBox<T> { IsCMemoryAlone: true } && !System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())

@@ -760,6 +760,9 @@ func unviewed(p **int64)                  { *p = nil }
 func element(p **int32)                   { **p = 3 }
 func struct2(p *[]struct{ a, b unsafe.Pointer }) { *p = nil }
 func param(p **int32, v *int32) int32     { *p = (v); return *v }
+func word1(p **int32, v unsafe.Pointer)   { *(*unsafe.Pointer)(unsafe.Pointer(p)) = v }
+func wordNil(p **int32)                   { *(*unsafe.Pointer)(unsafe.Pointer(p)) = nil }
+func wordOther(p **int64, v *int64)       { *(*unsafe.Pointer)(unsafe.Pointer(p)) = unsafe.Pointer(v) }
 
 type holder[T any] struct{ p *T }
 
@@ -786,6 +789,9 @@ func main() {}
 		"HeaderStore.AppendSlot(@unsafe.Pointer.To<slice<word>>(p), v)",
 		"(ж<int32> pᴛ2, n) = (default, 1)",
 		"HeaderStore.StoreSlot(p, Ꮡv)",
+		"HeaderStore.StoreSlot<ж<int32>>(p, @unsafe.Pointer.To<int32>(v))",
+		"HeaderStore.StoreSlot<ж<int32>>(p, nil)",
+		"p.ValueSlot = v;",
 		" assign(g, v)",
 		" swap(a, b)",
 		" assign(aᴛ1, aᴛ2)",
@@ -798,8 +804,8 @@ func main() {}
 		}
 	}
 
-	if count := strings.Count(mainCs, "StoreSlot") + strings.Count(mainCs, " assign(") - strings.Count(mainCs, " assign(ref "); count != 8 {
-		t.Errorf("%d committing stores, want 8 in:\n%s", count, mainCs)
+	if count := strings.Count(mainCs, "StoreSlot") + strings.Count(mainCs, " assign(") - strings.Count(mainCs, " assign(ref "); count != 10 {
+		t.Errorf("%d committing stores, want 10 in:\n%s", count, mainCs)
 	}
 }
 

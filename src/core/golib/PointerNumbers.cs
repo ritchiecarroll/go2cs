@@ -120,6 +120,12 @@ internal static class PointerNumbers
             return shared;
         }
 
+        // A pointer of another type to memory that is no Go object's, or to a buffer held still, which %p or reflect's Pointer registered:
+        // the memory is read as a T, as it is where nothing was registered. A T laid over that pointer, or over the variable it reads
+        // as a pointer, would be stored into there alone, and its fields would have numbers of their own.
+        if (resolved is not null && PointerWordView.VariableOf(resolved) is IGoReflectBox { NativeAddress: var at and not 0 } memory && at == number)
+            (carried, resolved) = (carried ?? memory, null);
+
         // The number of what a T begins with, a field or an array's first element: the pointer to the T (PointerExtensions.HolderOf).
         if (resolved is not null && PointerExtensions.HolderByNumber(number, resolved, pointee) is { } holder)
             return holder;

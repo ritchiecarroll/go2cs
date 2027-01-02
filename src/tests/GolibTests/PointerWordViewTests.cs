@@ -142,6 +142,8 @@ public class PointerWordViewTests
     private struct OnePointer
     {
         internal ж<Holder> P;
+
+        internal static ref ж<Holder> ᏑP(ref OnePointer one) => ref one.P;
     }
 
     private struct Nested
@@ -164,6 +166,76 @@ public class PointerWordViewTests
         p.OnHeaderStore();
         Assert.AreEqual((uintptr)a, u.Value);
         Assert.ThrowsException<PanicException>(() => u.Reinterpret<uintptr, Nested>().Value);
+    }
+
+    // `&n.next`, n a *struct{ next *T } over a word of a slice, a variable or C memory: the word's own address, whichever it is.
+    [TestMethod]
+    public unsafe void TheFieldOfAStructOfOnePointerIsTheWord()
+    {
+        ж<Holder> a = Ꮡ(new Holder { Name = "a" }), b = Ꮡ(new Holder { Name = "b" });
+        slice<uintptr> numbers = new uintptr[2];
+        nuint* words = (nuint*)NativeMemory.AllocZeroed(2, (nuint)sizeof(nuint));
+
+        try
+        {
+            foreach (ж<uintptr> word in new[] { Ꮡ(numbers, 1), Ꮡ((uintptr)0), new NativeBox<uintptr>((nuint)(words + 1)) })
+            {
+                word.Value = (uintptr)a;
+                ж<OnePointer> n = word.Reinterpret<uintptr, OnePointer>();
+                ж<ж<Holder>> next = n.of(OnePointer.ᏑP);
+
+                Assert.AreEqual((uintptr)word, (uintptr)next);
+                Assert.AreEqual((uintptr)@unsafe.Pointer.FromBox(word), (uintptr)@unsafe.Pointer.FromBox(next));
+                Assert.IsTrue(next == word.Reinterpret<uintptr, ж<Holder>>() && word.Reinterpret<uintptr, ж<Holder>>() == next);
+                Assert.AreEqual((uintptr)a, @unsafe.Pointer.To<uintptr>(@unsafe.Pointer.FromBox(next)).Value);
+
+                Assert.IsTrue(n.Reinterpret<OnePointer, ж<Holder>>() == next && @unsafe.Pointer.To<ж<Holder>>(@unsafe.Pointer.FromBox(n)) == next, "(**T)(unsafe.Pointer(n))");
+                Assert.IsTrue(next.Value.Equals(a));
+                HeaderStore.StoreSlot(next, b);
+                Assert.AreEqual((uintptr)b, word.Value);
+                Assert.IsTrue(n.Value.P.Equals(b));
+            }
+
+            *words = 77;
+            ж<ж<Holder>> second = new NativeBox<uintptr>((nuint)(words + 1)).Reinterpret<uintptr, OnePointer>().of(OnePointer.ᏑP);
+            Assert.AreEqual((uintptr)77, @unsafe.Pointer.To<uintptr>(@unsafe.Add(@unsafe.Pointer.FromBox(second), -8)).Value, "the word before it");
+
+            words[1] = unchecked((nuint)0x0102030405060708);
+            Assert.AreEqual((byte)8, second.Reinterpret<ж<Holder>, byte>().Value, "its bytes");
+            Assert.AreEqual(0x05060708u, @unsafe.Pointer.To<uint>(@unsafe.Pointer.FromBox(second)).Value);
+            @unsafe.Slice(@unsafe.Pointer.To<byte>(@unsafe.Pointer.FromBox(second)), 8)[1] = 9;
+            Assert.AreEqual(0x0102030405060908, (long)words[1]);
+        }
+        finally
+        {
+            NativeMemory.Free(words);
+        }
+
+        System.GC.KeepAlive((a, b));
+    }
+
+    // `unsafe.Pointer(&n.next) == unsafe.Add(p, 0)`, n laid over a word of a []byte or of a []uintptr at p.
+    [TestMethod]
+    public void AWordOfABufferIsOnePointerHoweverItIsReached()
+    {
+        slice<byte> bytes = new byte[64];
+        slice<uintptr> numbers = new uintptr[8];
+
+        foreach (@unsafe.Pointer start in new[] { @unsafe.Pointer.FromBox(Ꮡ(bytes, 32)), @unsafe.Pointer.FromBox(Ꮡ(numbers, 2)) })
+        {
+            ж<OnePointer> n = @unsafe.Pointer.To<OnePointer>(start);
+
+            foreach (@unsafe.Pointer same in new[] { @unsafe.Pointer.FromBox(n), @unsafe.Pointer.FromBox(n.of(OnePointer.ᏑP)) })
+            {
+                foreach (@unsafe.Pointer moved in new[] { start, @unsafe.Add(start, 0), @unsafe.Add(@unsafe.Add(start, 8), -8) })
+                {
+                    Assert.IsTrue(same.Equals(moved) && moved.Equals(same));
+                    Assert.AreEqual(moved.GetHashCode(), same.GetHashCode(), "a map's key");
+                }
+
+                Assert.IsFalse(same.Equals(@unsafe.Add(start, 8)));
+            }
+        }
     }
 
     private struct OneNumber

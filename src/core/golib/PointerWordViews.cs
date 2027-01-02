@@ -90,6 +90,107 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
         return null;
     }
 
+    /// <summary>
+    /// What a cgo door asks of <paramref name="pointer"/>: where it reads a number in memory as a pointer, as the **C.char does that
+    /// C.malloc's result is converted to, the pointer to the words themselves, the memory C is handed. Any other pointer is itself.
+    /// </summary>
+    internal static ж<T>? ForC<T>(ж<T>? pointer)
+    {
+        StoreUnsaid();
+
+        // No other T is a word read as a pointer.
+        if (!IsOneReference<T>() || pointer is null or NativeBox<T> || !IsOver(pointer, out PointerWordView? view))
+            return pointer;
+
+        return (view as NumberView)?.Words<T>() ?? pointer;
+    }
+
+    /// <summary>
+    /// What every call to C or to the kernel does first, and every view of a word of C's memory: a store into such a word that nothing
+    /// announced, as `*(*unsafe.Pointer)(unsafe.Pointer(pp)) = p` is, reaches the word before C reads it, and before the next store.
+    /// </summary>
+    internal static void StoreUnsaid()
+    {
+        if (s_anyOpen)
+            StoreOpen();
+    }
+
+    // The latest views over a word of C's whose slot this goroutine was given, each of which may be stored into at any time after.
+    private sealed class OpenViews
+    {
+        public readonly NumberView?[] Views = new NumberView?[16];
+        public int Next;
+    }
+
+    [ThreadStatic]
+    private static OpenViews? t_open;
+
+    private static volatile bool s_anyOpen;
+
+    // A goroutine that ends has stored what it stored. One that parks takes its views to the thread it goes on in.
+    private static readonly bool s_openReset = GoroutineThreadState.Register(static () =>
+    {
+        foreach (NumberView? view in t_open?.Views ?? [])
+            view?.StoreMine(atTheEnd: true);
+
+        t_open = null;
+    });
+
+    private static readonly bool s_openMounted = GoroutineThreadState.RegisterMounted(static (ref object? saved) => (saved, t_open) = (t_open, (OpenViews?)saved));
+
+    private static void Open(NumberView view)
+    {
+        OpenViews open = t_open ??= new OpenViews();
+        s_anyOpen = true;
+
+        foreach (NumberView? held in open.Views)
+        {
+            if (ReferenceEquals(held, view))
+                return;
+        }
+
+        ref NumberView? place = ref open.Views[open.Next++ & open.Views.Length - 1];
+        place?.StoreMine();
+        place = view;
+    }
+
+    private static void StoreOpen()
+    {
+        if (t_open is not { } open)
+            return;
+
+        foreach (NumberView? view in open.Views)
+            view?.StoreMine();
+    }
+
+    /// <summary>The variable <paramref name="pointer"/> reads as a pointer, a word in C's memory among them; any other pointer is itself.</summary>
+    internal static object VariableOf(object pointer) => IsOver(pointer, out PointerWordView? view) ? view.Variable : pointer;
+
+    private static bool IsOver(object pointer, [NotNullWhen(true)] out PointerWordView? view)
+    {
+        view = (pointer as IReinterpretView)?.ReinterpretRoot as PointerWordView;
+
+        return view is not null;
+    }
+
+    /// <summary>
+    /// The variable that <paramref name="pointer"/> reads as a pointer, read as a <typeparamref name="T"/>: `(**T)(unsafe.Pointer(n))` and
+    /// `&n.next`, n a *struct{ next *T } over a word, are the pointer that the same conversion of the word's own address gives. Null
+    /// for any other pointer, and where the variable cannot be read so.
+    /// </summary>
+    internal static ж<T>? ReadAs<T>(object pointer) =>
+        IsOver(pointer, out PointerWordView? view) && RootFor(view.Variable, typeof(T), IntPtr.Size, readsReferences: true) is { } storage ? PointerTo<T>(storage) : null;
+
+    /// <summary>The address of the word in memory that is no .NET object's which <paramref name="pointer"/> reads as a pointer, or 0.</summary>
+    internal static nuint MemoryOf(object pointer) => IsOver(pointer, out PointerWordView? view) ? view.NativeWord : 0;
+
+    /// <summary>
+    /// Whether a <typeparamref name="T"/> can be one reference, and nothing else. The compiler decides it, in Native AOT too, so that what
+    /// stands behind the question is compiled for no other T.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool IsOneReference<T>() => RuntimeHelpers.IsReferenceOrContainsReferences<T>() && Unsafe.SizeOf<T>() == IntPtr.Size;
+
     // Whether a variable of this type can hold the number of a pointer: an integer of one word.
     private static bool IsNumber(Type type) =>
         type.IsValueType && GoReflect.KindOf(type) is GoReflect.Uintptr or GoReflect.Uint64 or GoReflect.Uint or GoReflect.Int64 or GoReflect.Int;
@@ -338,6 +439,9 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
         {
             get
             {
+                if (NativeWord != 0)
+                    StoreUnsaid();
+
                 lock (this)
                 {
                     if (!ReferenceEquals(m_value, m_given))
@@ -347,9 +451,12 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
 
                     if (now != m_from)
                         (m_from, m_given) = (now, m_value = Named(now));
-
-                    return ref Unsafe.As<object?, byte>(ref m_value);
                 }
+
+                if (NativeWord != 0)
+                    Open(this);
+
+                return ref Unsafe.As<object?, byte>(ref m_value);
             }
         }
 
@@ -358,15 +465,47 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
             IsBox(word) ? ((GoTypeOps.IStorageViews)GoTypeOps.Of(PointeeOf(word))).OfNumber(number, carried: null, bare: true) :
             GoFuncCookie.ResolveAs(number, word);
 
+        internal void StoreMine(bool atTheEnd = false)
+        {
+            if (ReferenceEquals(m_value, m_given))
+                return;
+
+            lock (this)
+            {
+                if (ReferenceEquals(m_value, m_given))
+                    return;
+
+                // C, or another pointer, has stored there since. Said once: the word keeps the later store.
+                if (Number != m_from)
+                {
+                    m_value = m_given;
+
+                    if (atTheEnd)
+                        return;
+
+                    throw Refusal("a value was stored through it, and the number was changed before the store could reach it; store it whole, *p = v");
+                }
+
+                Commit();
+            }
+        }
+
         // A number that names no func is refused where it is read, and not where a func is stored over it.
         internal override void BeforeStore()
         {
+            if (NativeWord != 0)
+                StoreUnsaid();
+
             lock (this)
                 (m_from, m_given, m_value) = (Number, null, null);
         }
 
         internal override void Commit()
         {
+            // The number was stored past this view, as a field of a C struct is, and nothing through it since.
+            if (ReferenceEquals(m_value, m_given) && Number != m_from)
+                return;
+
             object? value = m_value;
             m_value = m_given;
 

@@ -1340,6 +1340,21 @@ func main() {
 		defer C.free(unsafe.Pointer(abc))
 		s[0], s[1], s[2] = abc, nil, nil
 		fmt.Println("argvc", int(C.go2cs_probe_argv_count(&s[0])))
+	case "argvcfill":
+		// The same argv, handed over by the **C.char itself: C fills its own memory, and not one word of it.
+		p := (**C.char)(C.calloc(4, C.size_t(unsafe.Sizeof(uintptr(0)))))
+		defer C.free(unsafe.Pointer(p))
+		n := C.go2cs_probe_argv_fill(p, 2)
+		second := *(**C.char)(unsafe.Add(unsafe.Pointer(p), unsafe.Sizeof(uintptr(0))))
+		fmt.Println("argvcfill", int(n), int(C.go2cs_probe_argv_count(p)), C.GoString(*p), C.GoString(second))
+	case "argvcstore":
+		// And a word stored through it, which C reads.
+		p := (**C.char)(C.calloc(2, C.size_t(unsafe.Sizeof(uintptr(0)))))
+		defer C.free(unsafe.Pointer(p))
+		abc := C.CString("abc")
+		defer C.free(unsafe.Pointer(abc))
+		*p = abc
+		fmt.Println("argvcstore", int(C.go2cs_probe_argv_count(p)), int(C.go2cs_probe_argv_count_void(unsafe.Pointer(p))), *p == abc)
 	case "argvfield":
 		// The array as a field of a Go struct (P3's row).
 		x, yy := C.CString("x"), C.CString("yy")

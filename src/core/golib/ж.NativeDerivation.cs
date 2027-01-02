@@ -90,6 +90,10 @@ internal static class NativeDerivation
             return source;
         }
 
+        // A pointer that reads a word of memory as a pointer, `(**T)(p)`, keeps what the pointer to the word does: nothing in C's memory.
+        if (root is not null && PointerWordView.VariableOf(root) is NativeBox<uintptr> word && !ReferenceEquals(word, root))
+            return Kept(word);
+
         return root switch
         {
             null => null,

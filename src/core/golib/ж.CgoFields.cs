@@ -26,7 +26,7 @@ public abstract partial class ж<T>
     /// word that names Go memory is refused by name, since go2cs keeps no record of a Go pointer stored there.
     /// </remarks>
     [EditorBrowsable(EditorBrowsableState.Never)] public ж<U> cgoPointerField<U>(FieldRefFunc<T, ж<U>> fieldRefFunc) =>
-        this is NativeBox<T> ? CgoPointerFieldRead(fieldRefFunc) : fieldRefFunc(ref Value);
+        PointerWordView.ForC(this) is NativeBox<T> native ? native.CgoPointerFieldRead(fieldRefFunc) : fieldRefFunc(ref Value);
 
     /// <summary>
     /// Stores into a pointer field of a C struct: Go's <c>p.f = v</c>, the setter go2cs-gen emits beside
@@ -39,10 +39,14 @@ public abstract partial class ж<T>
     /// </remarks>
     [EditorBrowsable(EditorBrowsableState.Never)] public void cgoPointerField<U>(FieldRefFunc<T, ж<U>> fieldRefFunc, ж<U> value)
     {
-        if (this is NativeBox<T>)
-            CgoPointerFieldWrite(fieldRefFunc, value);
-        else
-            fieldRefFunc(ref Value) = value;
+        if (PointerWordView.ForC(this) is NativeBox<T> native)
+        {
+            native.CgoPointerFieldWrite(fieldRefFunc, value);
+            return;
+        }
+
+        fieldRefFunc(ref Value) = value;
+        OnHeaderStore();
     }
 
     /// <summary>

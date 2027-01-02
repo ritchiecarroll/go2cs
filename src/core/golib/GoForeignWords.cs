@@ -75,6 +75,8 @@ internal static class GoForeignWords
     /// <summary>Refuses by name a store into any value minted from the words in [<paramref name="low"/>, <paramref name="high"/>).</summary>
     internal static void Verify(nuint low, nuint high)
     {
+        golib.PointerWordView.StoreUnsaid();
+
         lock (s_lock)
         {
             for (nuint word = low; word < high; word += (nuint)IntPtr.Size)
