@@ -1093,7 +1093,7 @@ internal static void scanObjectSmall(uintptr spanBase, uintptr b, uintptr objSiz
     foreach (var (_, vᴛ1) in range(gcw.ptrBuf.slice(0, nptrs))) {
         var p = vᴛ1;
 
-        p = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)p);
+        p = @unsafe.Pointer.At<uintptr>(p);
         if (p == 0) {
             continue;
         }
@@ -1148,7 +1148,7 @@ internal static void scanObjectsSmall(uintptr @base, uintptr objSize, uint16 ele
     foreach (var (_, vᴛ2) in range(gcw.ptrBuf.slice(0, nptrs))) {
         var p = vᴛ2;
 
-        p = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)p);
+        p = @unsafe.Pointer.At<uintptr>(p);
         if (p == 0) {
             continue;
         }
@@ -1359,7 +1359,7 @@ internal static void scanObject(uintptr b, ж<gcWork> Ꮡgcw) {
 
         // Work here is duplicated in scanblock and above.
         // If you make changes here, make changes there too.
-        var obj = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)addr);
+        var obj = @unsafe.Pointer.At<uintptr>(addr);
 
         // At this point we have extracted the next potential pointer.
         // Quickly filter out nil and pointers back to the current object.

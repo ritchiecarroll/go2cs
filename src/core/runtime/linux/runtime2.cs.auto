@@ -1348,8 +1348,8 @@ internal const bool framepointer_enabled = /* GOARCH == "amd64" || GOARCH == "ar
 internal static partial uintptr getcallerfp() {
     var fp = getfp(); // This frame's FP.
     if (fp != 0) {
-        fp = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)fp); // The caller's FP.
-        fp = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)fp); // The caller's caller's FP.
+        fp = @unsafe.Pointer.At<uintptr>(fp); // The caller's FP.
+        fp = @unsafe.Pointer.At<uintptr>(fp); // The caller's caller's FP.
     }
     return fp;
 }

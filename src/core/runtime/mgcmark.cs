@@ -1595,7 +1595,7 @@ internal static void scanblock(uintptr b0, uintptr n0, ж<uint8> ptrmask, ж<gcW
         for (nint j = 0; j < 8 && i < n; j++) {
             if ((bits & 1) != 0) {
                 // Same work as in scanObject; see comments there.
-                var p = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(b + i));
+                var p = @unsafe.Pointer.At<uintptr>(b + i);
                 if (p != 0) {
                     if (Ꮡstk != nil && p >= stk.stack.lo && p < stk.stack.hi) {
                         Ꮡstk.putPtr(p, false);
@@ -1641,7 +1641,7 @@ internal static void scanConservative(uintptr b, uintptr n, ж<uint8> ptrmask, �
                 }
             }
 
-            var val = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)p);
+            var val = @unsafe.Pointer.At<uintptr>(p);
             if (Ꮡstate != nil && Ꮡstate.Value.stack.lo <= val && val < Ꮡstate.Value.stack.hi) {
                 m.start();
                 println((@string)"ptr to stack");
@@ -1684,7 +1684,7 @@ internal static void scanConservative(uintptr b, uintptr n, ж<uint8> ptrmask, �
             }
         }
 
-        var val = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(b + i));
+        var val = @unsafe.Pointer.At<uintptr>(b + i);
 
         // Check if val points into the stack.
         if (Ꮡstate != nil && state.stack.lo <= val && val < state.stack.hi) {
@@ -1844,7 +1844,7 @@ internal static void gcDumpObject(@string label, uintptr obj, uintptr off) {
             print((@string)" ...\n");
             skipped = false;
         }
-        print((@string)" *(", label, (@string)"+", i, (@string)") = ", (hex)(uint64)(~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(obj + i))));
+        print((@string)" *(", label, (@string)"+", i, (@string)") = ", (hex)(uint64)(@unsafe.Pointer.At<uintptr>(obj + i)));
         if (i == off) {
             print((@string)" <==");
         }

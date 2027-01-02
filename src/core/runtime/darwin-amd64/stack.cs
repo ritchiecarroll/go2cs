@@ -753,7 +753,7 @@ internal static void adjustframe(ж<stkframe> Ꮡframe, ref adjustinfo adjinfo) 
         if (debugCheckBP) {
             // Frame pointers should always point to the next higher frame on
             // the Go stack (or be nil, for the top frame on the stack).
-            var bp = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)frame.varp);
+            var bp = @unsafe.Pointer.At<uintptr>(frame.varp);
             if (bp != 0 && (bp < adjinfo.old.lo || bp >= adjinfo.old.hi)) {
                 println((@string)"runtime: found invalid frame pointer");
                 print((@string)"bp=", (hex)(uint64)bp, (@string)" min=", (hex)(uint64)adjinfo.old.lo, (@string)" max=", (hex)(uint64)adjinfo.old.hi, (@string)"\n");
@@ -913,7 +913,7 @@ internal static void adjustsudogs(ref g gp, ref adjustinfo adjinfo) {
 
 internal static void fillstack(stack stk, byte b) {
     for (var p = stk.lo; p < stk.hi; p++) {
-        (@unsafe.Pointer.To<byte>((@unsafe.Pointer)p)).Value = b;
+        @unsafe.Pointer.At<byte>(p) = b;
     }
 }
 

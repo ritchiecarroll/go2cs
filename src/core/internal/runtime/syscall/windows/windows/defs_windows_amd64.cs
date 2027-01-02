@@ -78,7 +78,7 @@ internal static void SetFP⁔(/*this*/ ref Context c, uintptr x) { c.Rbp = (uint
 
 internal static void PushCall⁔(/*this*/ ref Context c, uintptr targetPC, uintptr resumePC) {
     var sp = c.SP() - (uintptr)goarch.StackAlign;
-    (@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)sp)).Value = resumePC;
+    @unsafe.Pointer.At<uintptr>(sp) = resumePC;
     c.SetSP(sp);
     c.SetPC(targetPC);
 }

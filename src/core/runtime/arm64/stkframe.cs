@@ -143,7 +143,7 @@ internal static (bitvector argMap, bool hasReflectStackObj) argMapInternal⁔(/*
         // Figure out whether the return values are valid.
         // Reflect will update this value after it copies
         // in the return values.
-        var retValid = ~@unsafe.Pointer.To<bool>((@unsafe.Pointer)(arg0 + (uintptr)(4 * goarch.PtrSize)));
+        var retValid = @unsafe.Pointer.At<bool>(arg0 + (uintptr)(4 * goarch.PtrSize));
         var evalᴛ4 = f.entry();
         if (mv.fn != evalᴛ4) {
             print((@string)"runtime: confused by ", funcname(f), (@string)"\n");

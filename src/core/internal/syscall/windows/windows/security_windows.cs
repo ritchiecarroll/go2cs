@@ -210,13 +210,13 @@ public static ref SID_IDENTIFIER_AUTHORITY SECURITY_NT_AUTHORITY => ref ((Static
 //go:nocheckptr
 public static uint32 GetSidSubAuthority(ж<syscall.SID> sid, uint32 subAuthorityIdx) { GoFrame ᒐ = default; try {
     defer(runtime.KeepAlive, sid.OrTypedNil(), ref ᒐ);
-    return ~@unsafe.Pointer.To<uint32>((@unsafe.Pointer)getSidSubAuthority(sid, subAuthorityIdx));
+    return @unsafe.Pointer.At<uint32>(getSidSubAuthority(sid, subAuthorityIdx));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 //go:nocheckptr
 public static uint8 GetSidSubAuthorityCount(ж<syscall.SID> sid) { GoFrame ᒐ = default; try {
     defer(runtime.KeepAlive, sid.OrTypedNil(), ref ᒐ);
-    return ~@unsafe.Pointer.To<uint8>((@unsafe.Pointer)getSidSubAuthorityCount(sid));
+    return @unsafe.Pointer.At<uint8>(getSidSubAuthorityCount(sid));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end windows_package

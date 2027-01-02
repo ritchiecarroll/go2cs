@@ -507,7 +507,7 @@ internal static void unwindm(ref bool restore) {
         var mp = acquirem();
         var sched = (~mp).g0.of(g.Ꮡsched);
         var evalᴛ1 = alignUp(sys.MinFrameSize, sys.StackAlign);
-        sched.Value.sp = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)((~sched).sp + evalᴛ1));
+        sched.Value.sp = @unsafe.Pointer.At<uintptr>((~sched).sp + evalᴛ1);
 
         // Do the accounting that cgocall will not have a chance to do
         // during an unwind.

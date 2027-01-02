@@ -127,7 +127,7 @@ internal static partial uint64 traceStack(nint skip, ж<g> Ꮡgp, ж<traceStackT
                     if (usesLR) {
                         pcBuf[2] = gp.sched.lr;
                     } else {
-                        pcBuf[2] = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)gp.sched.sp);
+                        pcBuf[2] = @unsafe.Pointer.At<uintptr>(gp.sched.sp);
                     }
                     nstk += 2 + fpTracebackPCs((@unsafe.Pointer)gp.sched.bp, pcBuf[3..]);
                 } else {

@@ -72,7 +72,7 @@ internal static void preparePanic⁔(/*this*/ ref sigctxt c, uint32 sig, ж<g> �
     // In case we are panicking from external code, we need to initialize
     // Go special registers. We inject sigpanic0 (instead of sigpanic),
     // which takes care of that.
-    if (shouldPushSigpanic(ref (Ꮡgp).DerefOrNull(), pc, ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)sp))) {
+    if (shouldPushSigpanic(ref (Ꮡgp).DerefOrNull(), pc, @unsafe.Pointer.At<uintptr>(sp))) {
         c.pushCall(abi.FuncPCABI0(sigpanic0), pc);
     } else {
         // Not safe to push the call. Just clobber the frame.
@@ -84,7 +84,7 @@ internal static void pushCall⁔(/*this*/ ref sigctxt c, uintptr targetPC, uintp
     // Make it look like we called target at resumePC.
     var sp = (uintptr)c.rsp();
     sp -= goarch.PtrSize;
-    (@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)sp)).Value = resumePC;
+    @unsafe.Pointer.At<uintptr>(sp) = resumePC;
     c.set_rsp((uint64)sp);
     c.set_rip((uint64)targetPC);
 }

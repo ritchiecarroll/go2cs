@@ -49,7 +49,7 @@ internal static uintptr memhash128(@unsafe.Pointer p, uintptr h) {
 //go:nosplit
 internal static uintptr memhash_varlen(@unsafe.Pointer p, uintptr h) {
     var ptr = sys.GetClosurePtr();
-    var size = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(ptr + /* unsafe.Sizeof(h) */ (uintptr)8));
+    var size = @unsafe.Pointer.At<uintptr>(ptr + /* unsafe.Sizeof(h) */ (uintptr)8);
     return memhash(p, h, size);
 }
 

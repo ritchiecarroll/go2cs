@@ -5015,7 +5015,7 @@ internal static ж<g> malg(int32 stacksize) {
         newg.Value.stackguard1 = ~(uintptr)0;
         // Clear the bottom word of the stack. We record g
         // there on gsignal stack during VDSO on ARM and ARM64.
-        (@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(~newg).stack.lo)).Value = 0;
+        @unsafe.Pointer.At<uintptr>((~newg).stack.lo) = 0;
     }
     return newg;
 }
@@ -5079,12 +5079,12 @@ internal static ж<g> newproc1(ж<funcval> Ꮡfn, ж<g> Ꮡcallergp, uintptr cal
     var sp = (~newg).stack.hi - totalSize;
     if (usesLR) {
         // caller's LR
-        (@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)sp)).Value = 0;
+        @unsafe.Pointer.At<uintptr>(sp) = 0;
         prepGoExitFrame(sp);
     }
     if (GOARCH == "arm64"u8) {
         // caller's FP
-        (@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(sp - (uintptr)goarch.PtrSize))).Value = 0;
+        @unsafe.Pointer.At<uintptr>(sp - (uintptr)goarch.PtrSize) = 0;
     }
 
     memclrNoHeapPointers(@unsafe.Pointer.FromPinnedBox(newg.of(g.Ꮡsched)), /* unsafe.Sizeof(newg.sched) */ (uintptr)48);

@@ -91,7 +91,7 @@ internal static void futexwakeup(ж<uint32> addr, uint32 cnt) {
         print((@string)"futexwakeup addr=", addr.OrTypedNil(), (@string)" returned ", ret, (@string)"\n");
     });
 
-    (@unsafe.Pointer.To<int32>((@unsafe.Pointer)(uintptr)0x1006)).Value = 0x1006;
+    @unsafe.Pointer.At<int32>((uintptr)0x1006) = 0x1006;
 }
 
 internal static int32 getCPUCount() {

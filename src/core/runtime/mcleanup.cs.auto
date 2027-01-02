@@ -173,7 +173,7 @@ public static Cleanup AddCleanup<T, S>(ж<T> Ꮡptr, Action<S> cleanupʗp, S arg
             (tp, addr) = tp.next(cBase + cSpan.elemsize); if (addr == 0) {
                 break;
             }
-            var ptrΔ1 = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)addr);
+            var ptrΔ1 = @unsafe.Pointer.At<uintptr>(addr);
             if (ptrΔ1 >= @base && ptrΔ1 < @base + span.elemsize) {
                 throw panic("runtime.AddCleanup: cleanup function closes over ptr, cleanup will never run");
             }

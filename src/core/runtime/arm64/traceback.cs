@@ -178,10 +178,10 @@ internal static void initAt⁔(/*this*/ ж<unwinder> Ꮡu, uintptr pc0, uintptr 
     // Start in the caller's frame.
     if (frame.pc == 0) {
         if (usesLR) {
-            frame.pc = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)frame.sp);
+            frame.pc = @unsafe.Pointer.At<uintptr>(frame.sp);
             frame.lr = 0;
         } else {
-            frame.pc = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)frame.sp);
+            frame.pc = @unsafe.Pointer.At<uintptr>(frame.sp);
             frame.sp += goarch.PtrSize;
         }
     }
@@ -384,12 +384,12 @@ internal static void resolveInternal⁔(/*this*/ ж<unwinder> Ꮡu, bool innermo
         if (usesLR) {
             if (innermost && frame.sp < frame.fp || frame.lr == 0) {
                 lrPtr = frame.sp;
-                frame.lr = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)lrPtr);
+                frame.lr = @unsafe.Pointer.At<uintptr>(lrPtr);
             }
         } else {
             if (frame.lr == 0) {
                 lrPtr = frame.fp - (uintptr)goarch.PtrSize;
-                frame.lr = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)lrPtr);
+                frame.lr = @unsafe.Pointer.At<uintptr>(lrPtr);
             }
         }
     }
@@ -526,7 +526,7 @@ internal static void next⁔(/*this*/ ж<unwinder> Ꮡu) {
     // On link register architectures, sighandler saves the LR on stack
     // before faking a call.
     if (usesLR && injectedCall) {
-        var x = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)frame.sp);
+        var x = @unsafe.Pointer.At<uintptr>(frame.sp);
         // same as the size bump used in scanframeworker.
         var evalᴛ2 = alignUp(sys.MinFrameSize, sys.StackAlign);
         frame.sp += evalᴛ2;

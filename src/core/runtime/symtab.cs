@@ -1111,7 +1111,7 @@ internal static @unsafe.Pointer funcdata(funcInfo f, uint8 i) {
     }
     var @base = f.datap.gofunc; // load gofunc address early so that we calculate during cache misses
     var p = (uintptr)Ꮡ(f).of(funcInfo.Ꮡnfuncdata) + /* unsafe.Sizeof(f.nfuncdata) */ (uintptr)1 + (uintptr)f.npcdata * 4 + (uintptr)i * 4;
-    var off = ~@unsafe.Pointer.To<uint32>((@unsafe.Pointer)p);
+    var off = @unsafe.Pointer.At<uint32>(p);
     // Return off == ^uint32(0) ? 0 : f.datap.gofunc + uintptr(off), but without branches.
     // The compiler calculates mask on most architectures using conditional assignment.
     uintptr mask = default;

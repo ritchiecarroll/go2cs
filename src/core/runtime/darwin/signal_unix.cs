@@ -1136,7 +1136,7 @@ internal static void badsignal(uintptr sig, ж<sigctxt> c) {
         // Cannot call split-stack function as there is no G.
         writeErrStr(fatalBadGInSignalHandlerˢ);
         exit(2);
-        (@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(uintptr)123)).Value = 2;
+        @unsafe.Pointer.At<uintptr>((uintptr)123) = 2;
     }
     needm(true);
     if (!sigsend((uint32)sig)) {
