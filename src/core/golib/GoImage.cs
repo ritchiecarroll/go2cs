@@ -413,7 +413,7 @@ public static unsafe partial class NativeStructMarshal
             System.Collections.Generic.List<FieldInfo[]> paths, ref string? pointers, out string? why)
         {
             if (DefinedStructField(type) is { } valueField)
-                return plan(valueField.FieldType, [.. path, valueField], goBase, segments, paths, out why);
+                return plan(valueField.FieldType, [.. path, valueField], goBase, segments, paths, ref pointers, out why);
 
             GoFieldInfo[] fields = GoFields(type);
             nint[]? offsets = GoFieldOffsets(type);
