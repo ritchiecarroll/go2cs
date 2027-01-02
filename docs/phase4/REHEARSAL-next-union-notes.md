@@ -761,3 +761,7 @@ TRIAL un42: 143/143 EQUAL. un45.sh runs on round eight's tree c6ba22d70e in c1-r
 
 ## 2027-01-02 09:20Z
 BATTERY 5 runs on claude/c1-trial-round-eight c6ba22d70e: DO NOT PUSH there. P3 CLEAR WITH NOTES; on COORD's go: claude/c1-union-eighth. After c6ba22d70e DOCUMENTS ONLY. J702 is in already. My docs work: branch claude/c1-candidate-docs (c1-gt) from c6ba22d70e: Known issues wording and order, list for P6.
+
+
+## 2027-01-02 09:45Z
+DOCS: claude/c1-candidate-docs 439f6903d2 (on c6ba22d70e): Known issues for 1.26.12.4 done by ki_release.py OLD NEW (dircheck.py checks above/below). Mailed COORD, P6 (P6 bases the docs piece on it). If the join stays out: run ki_release.py on round seven's page.
