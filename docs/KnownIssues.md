@@ -1121,6 +1121,9 @@ Tracked in [#107](https://github.com/ritchiecarroll/go2cs/issues/107).
   struct, and the conversion warns with `GO2CS2009`, naming the use.
   Workaround: write the fields into a `[N]byte` or a slice, with `encoding/binary`'s
   `binary.LittleEndian.PutUint64` and its kin or `binary.Append` and `copy` for the array.
+  A struct of your own that holds a socket address of the standard library or, on Windows, of `golang.org/x/sys/windows`
+  (`RawSockaddrInet4`, `RawSockaddrInet6`) is such a value too: these are never held inline. Workaround: declare the address's
+  fields in a struct of your own, and copy them one by one, the array by its elements.
 - `p` is a number field of a struct that also holds a pointer, a string, a slice or a map, and `n` passes the end of that
   **one field**: `length 8 passes the end of the field ptr points into`. The field's own bytes are shared as in Go,
   `unsafe.Slice((*byte)(unsafe.Pointer(&st.seq)), 4)` with `seq` a `uint32`. A run over two fields is refused, because .NET
@@ -6274,6 +6277,45 @@ Tracked in [#237](https://github.com/ritchiecarroll/go2cs/issues/237).
      was then unequal in silence to the pointer that the same number kept in a variable gives, which 1.26.12.2 has equal. The variable
      kept by `v.UnsafePointer()` (395f8f5504) is out too, 2026-12-29 (P1, on P3's find): the pointer to a named array in a struct, made from it by a
      program that 1.26.12.2 converted, was unequal in silence to the one made from the variable's number. -->
+
+## <a id="the-address-of-another-packages-array-of-arrays-held-inline-does-not-build"></a>The address of an array of arrays in another package's struct may not build
+
+**Symptom.** A struct of another package has an array of arrays, that package also converts the struct whole through `unsafe.Pointer`, and
+your program hands the address of the whole array to a function:
+
+```go
+func fill(m *[2][3]int32) { m[1][2] = 42 }
+
+var x lib.Mesh // type Mesh struct { M [2][3]int32; N int32 }
+
+fill(&x.M)
+```
+
+The C# build stops with `CS1503`, "cannot convert from 'ref go.arrays.array2<go.arrays.array3<int>>' to 'ref go.array<go.array<int>>'". In
+1.26.12.3 a copy of the array, `m := x.M`, stops too, with `CS0246` for `array3<>`, and so does the address of an array without arrays in
+it, `f(&x.A)` with `A [4]byte`, with `CS1503`.
+
+**Cause.** The package holds the arrays of such a struct in the struct itself, as Go does, and your function takes go2cs's ordinary array.
+
+**Workaround.** Copy the elements to an array of your own, hand that over, and copy them back:
+
+```go
+var m [2][3]int32
+for i := range m {
+	for j := range m[i] {
+		m[i][j] = x.M[i][j]
+	}
+}
+fill(&m)
+for i := range m {
+	for j := range m[i] {
+		x.M[i][j] = m[i][j]
+	}
+}
+```
+<!-- 2027-01-02 (C2, J684; the shape is G's, from its review of 05f1c0a803). Measured on linux/amd64 with the published 1.26.12.3
+     and the go.* packages: the two errors, and the way round equal to go1.26.12. After 1.26.12.3 the copy m := x.M, the store x.M = m and
+     f(&x.A) build and are as in Go (TestTheAddressOfAnInlineArrayWritesThroughAsInGo); f(&x.M) stays, inlineArrayIsPlain. -->
 
 ## <a id="a-pointer-from-reflect-moved-in-an-array-of-arrays-reads-zero"></a>A pointer from `reflect` to an element of an array of arrays, moved into another element, reads zero
 
