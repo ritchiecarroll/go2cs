@@ -709,3 +709,7 @@ JOIN trial 16c73af5ec = sixth 52c56128d3 + J627 complete + P1 7a5c5569cd, rows c
 BATTERY 4 runs on claude/c1-union-sixth-with-r 52c56128d3 since 07:15Z: DO NOT PUSH to that branch.
 ROUND SEVEN = claude/c1-union-seventh bb095853d5 (c1-own): J627 eight commits + C2 1c687ae2af (871 self-test checks green). un41 converts its rows in c1-union; goldens go onto seventh. Sixth: libraries 0/0 both. JOIN: P3 no HOLD so far; verdicts by 20:00Z.
 un41: round seven changes no golden. un43.sh = loop programs on bb095853d5 (c1-union, log un43.log).
+
+
+## 2027-01-02 07:27Z
+R SEAT READY (ecb2bed0ab). claude/c1-union-sixth = 52c56128d3, final. Mailed.
