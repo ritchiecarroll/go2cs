@@ -1670,8 +1670,9 @@ A function whose one statement returns its parameter's address is that address: 
 from C in 2026 names every variable through such a function, and each read boxed the parameter and looked its number up, 40 times the
 time. A constant argument, `up(0)`, keeps the call. So does an argument that a later call in the statement could change, as in
 `**(**int32)(up(word)) + change()` with `word` a package variable: Go reads `word` before it calls `change`. A local variable whose
-address is not taken, and which no function literal assigns, cannot change so. (Guarded by `parameter.go` of the behavioral
-`ArrayBehindTwoPointers`.)
+address is not taken, and which no function literal assigns, cannot change so. Nor does a call change anything that only computes a
+value from its parameters, `func Int32FromUint8(n uint8) int32 { return int32(n) }`, as ccgo writes a conversion; and what stands left of
+`&&` or `||` is read before the call on its right. (Guarded by `parameter.go` of the behavioral `ArrayBehindTwoPointers`.)
 
 For a `T` that is an array or a struct that holds one, `*(**T)(w)` is rewritten for every `w`, to `(*T)(*(*unsafe.Pointer)(w))`. That names
 the array's length, which a pointer to a pointer has no place for, and it is a conversion of the whole struct, so the struct can hold its
@@ -3010,7 +3011,7 @@ The receiver-box render resolves the box base through `boxBaseName` with the lam
 
 ## Nested dereferences parenthesize before the outer `.Value`
 A deref whose operand is ITSELF a deref renders with the prefix `~` form, on which a naked postfix `.Value` mis-binds (postfix beats unary: `~X.Value` is `~(X.Value)`). The outer deref wraps the inner one, here for `sum := **(**int32)(address(place))*100 + move()`:
-<!-- source: src/tests/Behavioral/ArrayBehindTwoPointers/parameter.cs:108 -->
+<!-- source: src/tests/Behavioral/ArrayBehindTwoPointers/parameter.cs:115 -->
 ```csharp
 var sum = (~@unsafe.Pointer.To<ж<int32>>(evalᴛ5)).Value * 100 + evalᴛ6;
 ```

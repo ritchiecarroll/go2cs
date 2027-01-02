@@ -44,6 +44,12 @@ func other(n uintptr) unsafe.Pointer { return unsafe.Pointer(&word) }
 
 func change() int32 { word++; return 1 }
 
+func wide(n int32) int64 { return int64(n) }
+
+func sign(b bool) int { if b { return 1 }; return -1 }
+
+func next(n int32) int64 { word++; return int64(n) }
+
 var word uintptr
 
 func main() {}
@@ -77,6 +83,12 @@ func main() {}
 			`func f() { println(*(*int32)(unsafe.Pointer(word)), *(*int32)(unsafe.Pointer(word + 4)), len(rec{}.name)) }`},
 		{`func g() uintptr { return word }; func f() { **(**int32)(up(g() + 4)) = change() }`,
 			`func g() uintptr { return word }; func f() { *(*int32)(unsafe.Pointer(g() + 4)) = change() }`},
+		{`func f() int64 { return wide(**(**int32)(up(word)))<<8 | wide(**(**int32)(up(word + 4))) }`,
+			`func f() int64 { return wide(*(*int32)(unsafe.Pointer(word)))<<8 | wide(*(*int32)(unsafe.Pointer(word + 4))) }`},
+		{`func f() int { return sign(**(**int32)(up(word)) != 0) + sign(word == 0) }`,
+			`func f() int { return sign(*(*int32)(unsafe.Pointer(word)) != 0) + sign(word == 0) }`},
+		{`func f() bool { return **(**int32)(up(word)) > 0 && change() > 0 || change() < 0 }`,
+			`func f() bool { return *(*int32)(unsafe.Pointer(word)) > 0 && change() > 0 || change() < 0 }`},
 		{`func f() { if **(**int32)(up(word)) > 0 { change() } }`, `func f() { if *(*int32)(unsafe.Pointer(word)) > 0 { change() } }`},
 	}
 
@@ -98,11 +110,13 @@ func main() {}
 		`func f(n uintptr) int32 { return **(**int32)(other(n)) }`:       "To<\u0436<int32>>(other(n))",
 
 		// Go reads the word before the call that follows, which can change it.
-		`func f() int32 { return **(**int32)(up(word)) + change() }`:                                       "= up(word)",
-		`func f(r *rec) int32 { return **(**int32)(upPointer(r.word)) + change() }`:                        "= upPointer(r.word)",
-		`func f(c chan int32) int32 { return **(**int32)(up(word)) + <-c }`:                                "up(word)",
-		`func f(n uintptr) int32 { g := func() int32 { n++; return 1 }; return **(**int32)(up(n)) + g() }`: "= up(n",
-		`func f(n uintptr) int32 { p := &n; _ = p; return **(**int32)(up(n)) + change() }`:                 "= up(n",
+		`func f() int32 { return **(**int32)(up(word)) + change() }`:                                          "= up(word)",
+		`func f(r *rec) int32 { return **(**int32)(upPointer(r.word)) + change() }`:                           "= upPointer(r.word)",
+		`func f() int64 { return wide(**(**int32)(up(word))) + next(0) }`:                                     "(up(word))",
+		`func f() int32 { if a, b := **(**int32)(up(word)) > 0 && true, change(); a { return b }; return 0 }`: "up(word)",
+		`func f(c chan int32) int32 { return **(**int32)(up(word)) + <-c }`:                                   "up(word)",
+		`func f(n uintptr) int32 { g := func() int32 { n++; return 1 }; return **(**int32)(up(n)) + g() }`:    "= up(n",
+		`func f(n uintptr) int32 { p := &n; _ = p; return **(**int32)(up(n)) + change() }`:                    "= up(n",
 	} {
 		if text := emission(text); !strings.Contains(text, want) || strings.Contains(text, "LoadWord") {
 			t.Errorf("want %s and no load of a word:\n%s", want, text)

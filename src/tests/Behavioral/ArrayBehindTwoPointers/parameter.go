@@ -70,6 +70,10 @@ var place uintptr
 
 func move() int32 { place += 4; return 1 }
 
+func widen(n int32) int64 { return int64(n) }
+
+func moveAndWiden(n int32) int64 { place += 4; return int64(n) }
+
 // Go reads the argument of address when it calls address, before a call that follows in the statement and changes it.
 func order(bp uintptr) {
 	for i := uintptr(0); i < 16; i++ {
@@ -79,6 +83,10 @@ func order(bp uintptr) {
 	fmt.Println(**(**int32)(address(place)), move(), **(**int32)(address(place)), move())
 	sum := **(**int32)(address(place))*100 + move()
 	fmt.Println(sum, move()+**(**int32)(address(place)))
+	place = bp + 4
+	fmt.Println(widen(**(**int32)(address(place)))<<8 | widen(**(**int32)(address(place + 4))))
+	fmt.Println(widen(**(**int32)(address(place)))<<8 | moveAndWiden(**(**int32)(address(place + 4))))
+	fmt.Println(**(**int32)(address(place)) > 0 && move() > 0 && **(**int32)(address(place)) > 20)
 	local := bp
 	step := func() int32 { local += 8; return 2 }
 	a, b := **(**int32)(address(local)), step()
