@@ -607,3 +607,7 @@ COORD waits with battery 3 for the FOURTH round (about 02:15Z): mail that tip. P
 
 ## 2027-01-02 00:28Z
 FOURTH tip 9ab9161dbc (repair: GoImage.cs plan(... ref pointers ...), J654 + J676 met without a git conflict; golib did not build on d92859f79a). RULE: after every merge that touches golib/gen/core, build golib + unsafe + reflect at once. un24.sh runs (libraries, GolibTests, 88 rows), then un25.sh. Mail COORD at about 01:15Z when libraries and GolibTests are green.
+
+## 2027-01-02 01:00Z
+FOURTH tip e516402708 = 9ab9161dbc (under test in c1-gt) + H J666 873611d4f4 (one GolibTests file; merged in c1-union, branch claude/c1-union-fourth-j666 tracking claude/c1-union-fourth). Libraries 0/0. OWED: run StringHeaderNumberTests alone at e516402708 when un24 is through; then mail the tip.
+FIFTH: R bd8c381719 lacks only R's word on the stack's long gates (C4 cleared J631). C4's J696 by Sat 20:00Z. P5 d191af81a6 (J663), P3 J674, P1 join, P4 loops.
