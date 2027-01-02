@@ -855,3 +855,4 @@ CANDIDATE COMPLETE: 4f1a95d2c4 (P4 7ce645f2dd in). Mailed. Final runs: un62 (c1-
 un63 on b289734d9b: 13:15:58 head b289734d9b free 6.2G go2cs rc=0 13:52:48 internal Passed!  - Failed:     0, Passed:  1420, Skipped:     0, Total:  1420, Duration: 3 m 36 s - GenTests.dll (net10.0) 13:57:16 gentests 13:57:17 UN63DONE 
 un60: rows 0 diffs on 4f1a95d2c4 (status 0)
 un61 (std, c1-own) waits for un62's libraries; un64 = converter, internal, GenTests on 4f1a95d2c4 (c1-gt). Then cgo3.sh /home/user/c1-reh fin after un62.
+un62 on 4f1a95d2c4: libraries 0/0 both, GolibTests 4716/0. un64: converter rc 0, internal ok. cgo3 fin waits for un64; un61 (std) runs.
