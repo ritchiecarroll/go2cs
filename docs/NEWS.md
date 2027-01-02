@@ -20,7 +20,7 @@ Update the tool with `dotnet tool update -g go2cs`, and convert your program aga
 **These were wrong with no error. They are right now:**
 
 - **A string made from bytes** could show what was written into the bytes later.
-- **A write through a slice of an array field,** `copy(p.sum[:], data)`, could be lost where `p` points to a struct whose type has no name.
+- **A write into an array field** could be lost where `p` points to a struct whose type has no name: `copy(p.sum[:], data)`, or `p.rows[1][2] = 8`.
 - **An array stored in an interface,** or taken from a range over a function, could change with the original.
 - **A log line** could name the wrong place where a helper looks up `skip + 1` functions, or where the logger stands behind an interface, as with `logr`.
 - **A field of a struct literal** could be lost where the struct of another package embeds an empty struct before it.

@@ -7561,7 +7561,7 @@ run its `deploy-core.ps1` again, which replaces `core/` and `gen/`.
      go2cs-consumer-analyzers too, whose absence printed MSB9008. Guards: repoguard's TestDeployCoreGivesTheLibraryItsBuildFiles
      and the arm DEPLOYED of src/tests/PackageTests/LocalRefsPlatform. -->
 
-## <a id="a-write-through-a-slice-of-an-array-field-of-an-unnamed-struct-is-lost"></a>With go2cs 1.26.12.3 or earlier, a write through a slice of an array field of an unnamed struct can be lost
+## <a id="a-write-into-an-array-field-of-an-unnamed-struct-is-lost"></a>With go2cs 1.26.12.3 or earlier, a write into an array field of an unnamed struct can be lost
 
 **Symptom.** `p` points to a struct whose type has no name, or to an alias of such a type, and the struct has a field of an array type with a
 name. A slice of the field, `p.sum[:]`, is a slice of a copy, and what is written through it is lost **with no message**:
@@ -7576,7 +7576,9 @@ fmt.Println(p.sum) // Go: [97 98 99 100], the C#: [0 0 0 0]
 
 It is so until the array is used in another way once, for example by `p.sum[0] = 1`; after that the slice is right. It does not matter how the
 slice is used: in `copy`, in `append`, as an argument, kept in a variable or in a `defer`. The same holds for a field of a field, `p.in.sum[:]`,
-and for a struct type with a name where the field is called `Value`. Other struct types with a name are right, and so are a field of the type
+and for a struct type with a name where the field is called `Value`. A store into an element of an element, `p.rows[1][2] = 8` with
+`type blocks [2]digest` or `p.cells[1].n = 3` with `type row [2]block`, is lost in the same way, and so is what a method changes that is called on such
+an element, `p.rows[1].mark()`. Other struct types with a name are right, and so are a field of the type
 `[4]byte` and a struct that is a variable, `var v struct{ sum digest }`.
 
 The address of a field of a field behind a dereferenced call, `&(*f()).in.sum`, can be the address of a copy's field in the same way, for a field of
@@ -7589,11 +7591,11 @@ since that one makes its elements at the first use.
 **Fix.** Convert the program again with go2cs 1.26.12.4 or later.
 
 **Workaround.** Give the struct type a name, `type holder struct{ sum digest }`, or take a pointer to the field first, `a := &p.sum`, and use
-`a[:]`. Where the field is called `Value`, only the second helps. Write `&f().in.sum` for `&(*f()).in.sum`.
+`a[:]` or `a[1][2] = 8`. Where the field is called `Value`, only the second helps. Write `&f().in.sum` for `&(*f()).in.sum`.
 <!-- 2027-01-02 (P1), found with generated programs. linux-x64, Release, beside go1.26.12: 1,666, 1,680 and 546 forms (ways
      to reach the struct times uses of the slice, over unnamed types, aliases, generic types and fields of fields); 259 and 393 of the first two are wrong
-     with go2cs 1.26.12.3, all equal to Go with the cure and the published libraries. The workarounds were run with 1.26.12.3. Cure: convSelectorExpr.go, holdsDefinedArray
-     and the star case of addressBaseCrossesPointerHop. Guard: row SlicedArrayField. -->
+     with go2cs 1.26.12.3, all equal to Go with the cure and the published libraries. The workarounds were run with 1.26.12.3. Cure: convSelectorExpr.go, isUsedInPlace, holdsDefinedArray
+     and the star case of addressBaseCrossesPointerHop. Guard: row SlicedArrayField. J704. -->
 
 ## <a id="reflect-finds-two-equal-unnamed-structs-of-two-types"></a>With go2cs 1.26.12.3 or earlier, `reflect` can find two values of one unnamed struct type to be of two types
 
