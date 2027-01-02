@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
+using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
 using go.testing_runtime;
@@ -34,12 +36,27 @@ public class PanicFramesVerificationTests
         CollectionAssert.AreEqual(new[] { Pkg + owner }, below, $"expected NO splice; got {string.Join(" | ", below)}");
     }
 
+    // The deferred function's last call is a tail call in an optimized build: the trace does not name that function, and no
+    // frame is added. A build without the optimizer makes no tail call, and the frames are Go's.
+    private static void AssertNoSpliceWhereATailCallHidesTheDeferred(List<string> names, string owner, string deferred)
+    {
+        if (typeof(panicframesprobe_package).Assembly.GetCustomAttribute<DebuggableAttribute>() is not { IsJITOptimizerDisabled: true })
+        {
+            AssertNoSplice(names, owner);
+            return;
+        }
+
+        List<string> below = Below(names, owner);
+        CollectionAssert.AreEqual(new[] { "runtime.gopanic", Pkg + "gDeferPanics", Pkg + deferred, "runtime.gopanic", Pkg + owner }, below,
+            $"expected Go's frames; got {string.Join(" | ", below)}");
+    }
+
     private static List<string> Run(System.Func<List<string>> probe) => panicframesprobe_package.onGoroutine(probe);
 
     // B1: the accepted re-raise is decided by the popped delegate's method, not by frames a tail call removed.
     [TestMethod]
     public void ATailCallingForwarderDeferredIsNotTheCatcher() =>
-        AssertNoSplice(Run(panicframesprobe_package.deferATailCallingForwarder), "deferATailCallingForwarder");
+        AssertNoSpliceWhereATailCallHidesTheDeferred(Run(panicframesprobe_package.deferATailCallingForwarder), "deferATailCallingForwarder", "dForward");
 
     // M0: the deferred delegate caught first although its Run registered no defer.
     [TestMethod]
