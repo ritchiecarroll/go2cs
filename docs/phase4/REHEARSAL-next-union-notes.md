@@ -827,3 +827,4 @@ J704 HAS A FOOTPRINT in the library: runtime/linux/proc.cs, 2 lines (sigset). B 
 ## 2027-01-02 12:35Z
 DECIDED by COORD: NO JOIN in 1.26.12.4. Base = ede3393f77 (DON'T PUSH claude/c1-union-without-join; native parts run on it). CANDIDATE = claude/c1-candidate-1-26-12-4 e8693e504d (+ 8 open KI entries, ki_eight.py). To come: P4's cure of CP0002 (reflect Value.Fields, trace Summarizer.Event twins; by 16:00Z), P6's release text (by 20:00Z, on the candidate).
 ASKED COORD: P1's J704 second commit 3bfdd6e935 = claude/c1-candidate-with-j704-second 9ab72561ae (library = round seven). un54 (rows, h/go2cs-j2), un55 (std) on it in c1-own.
+CANDIDATE 4e1b555edd (c1-gt): + P2's KI entry ab88dda302. P2's e62aea5260 waits for the join.
