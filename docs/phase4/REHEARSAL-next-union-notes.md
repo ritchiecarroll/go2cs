@@ -597,3 +597,6 @@ R: J631 99657d6d0a (on J626) wants a reader; union for me: claude/r-j631-j685-un
 ## 2027-01-02 00:05Z
 FOURTH d92859f79a: + master 4319645bdf, P6 J694 entry 0a362e47ca. Its tests (un24.sh) start after un20.
 FIFTH ROUND, take ONE branch claude/r-j631-j685-union bd8c381719 when BOTH words are there: C4 on J631, R on the stack's long gates; hosted on it: 53220535448, 53220538678. P5 d191af81a6: waits for J663's cure. Battery 2 stands with issue4252 and J683 alone.
+
+## 2027-01-02 00:17Z
+UNION claude/c1-next-union = 43d585d4d4 (third round), all green, reported for battery 3. un24.sh (fourth, d92859f79a, tree c1-gt) runs, then un25.sh. Fifth round: new branch from d92859f79a in c1-union.
