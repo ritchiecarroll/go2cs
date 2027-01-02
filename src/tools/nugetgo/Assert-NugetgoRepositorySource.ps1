@@ -76,16 +76,26 @@ if ($Build) {
                 $key = if ($at -eq '.') { "$packedAt/$($file.Key)" } elseif ($file.Key.StartsWith("$at/")) { $packedAt + $file.Key.Substring($at.Length) } else { $file.Key }
                 $to = Join-Path $copy $key; [void](New-Item -ItemType Directory -Force (Split-Path $to)); Copy-Item -LiteralPath $file.Value -Destination $to
             }
+            $given = [ordered]@{ GoStdLibVersion = "$ClosureVersion"; GoTargetOS = "$goos"; GoTargetArch = "$goarch"; ContinuousIntegrationBuild = "true"; PathMap = "$mapped=/_/"; Go2csArtifactsRoot = "$mapped.artifacts/" }
+            $projects = @{}
+            foreach ($name in $names) { $projects[$name] = @(Get-ChildItem -LiteralPath (Join-Path $copy $packedAt) -Recurse -Filter ($name -replace '\.dll$', '.csproj'))[0] }
+            # All in one build. When that fails, each on its own, below: the finding names the assembly that does not build.
+            $together = $null; $joint = Join-Path $scratch "build-$rid"
+            if (-not @($names | Where-Object { -not $projects[$_] }).Count) {
+                try { $together = Build-NugetgoProjects -Projects @($names | ForEach-Object { $projects[$_].FullName }) -At $joint -Properties $given -Quiet }
+                catch { Write-Host "  ${rid}: $($_.Exception.Message); each is built on its own now" }
+            }
             foreach ($name in $names) {
-                $project = @(Get-ChildItem -LiteralPath (Join-Path $copy $packedAt) -Recurse -Filter ($name -replace '\.dll$', '.csproj'))[0]
+                $project = $projects[$name]
                 if (-not $project) { $findings.Add("the folder has no project for the package's $name"); continue }
                 $out = Join-Path $copy ".built/$name"
-                $log = & dotnet build $project.FullName -c Release -o $out --nologo -v q -nodeReuse:false "-p:GoStdLibVersion=$ClosureVersion" "-p:GoTargetOS=$goos" "-p:GoTargetArch=$goarch" -p:ContinuousIntegrationBuild=true "-p:PathMap=$mapped=/_/" "-p:Go2csArtifactsRoot=$mapped.artifacts/" 2>&1
+                if ($together) { $assembly = $together[$project.FullName]; $log = if ($name -ceq $names[0]) { [System.IO.File]::ReadAllLines("$joint.log") } else { @() }; $code = 0 }
+                else { $assembly = Join-Path $out $name; $log = & dotnet build $project.FullName -c Release -o $out --nologo -v q -nodeReuse:false @($given.Keys | ForEach-Object { "-p:$_=$($given[$_])" }); $code = $LASTEXITCODE }
                 foreach ($line in @($log | Where-Object { "$_" -match ': warning ' })) { [void]$warned.Add(("$line" -replace '^.*[\\/](?=[^\\/]+: warning )' -replace '\s*\[[^\]]*\]$')) }
-                if ($LASTEXITCODE) { $findings.Add("$name does not build for ${rid}: $(@($log | Where-Object { "$_" -match ' error ' })[0])"); continue }
+                if ($code) { $findings.Add("$name does not build for ${rid}: $(@($log | Where-Object { "$_" -match ' error ' })[0])"); continue }
                 $packed = $assemblies[$(if ($perRid) { "runtimes/$rid/lib/net10.0/$name" } else { "lib/net10.0/$name" })]
                 if (-not $packed) { $findings.Add("the package has no $name for $rid"); continue }
-                $built = [System.IO.File]::ReadAllBytes((Join-Path $out $name))
+                $built = [System.IO.File]::ReadAllBytes($assembly)
                 $why = Get-GoLibEntryDifference -Name $name -A $packed -B $built
                 if (-not $why) { $equal++; continue }
                 $first, $second = $packed, $built | ForEach-Object { Get-GoLibEntryNames -Bytes $_ }

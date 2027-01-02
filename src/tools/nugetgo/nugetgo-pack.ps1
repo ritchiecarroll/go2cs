@@ -634,11 +634,9 @@ try {
         $root = if ($flavor -ceq $proofFlavor) { $RecurseRoot } else { Join-Path $flavorDir (Get-NugetgoFlavorFolder $flavor) }
         $env:PathMap = "$([System.IO.Path]::GetFullPath($root).TrimEnd('\', '/'))=/_/,$([System.IO.Path]::GetFullPath($Scratch).TrimEnd('\', '/'))=/_scratch/"
         $flavorAssemblies[$flavor] = @{}
+        $builtAt = Build-NugetgoProjects -Projects @($flavorProjects[$flavor] | ForEach-Object { $_.FullName }) -RestoreConfig $flavorConfig -At (Join-Path $flavorDir "build-$(Get-NugetgoFlavorFolder $flavor)")
         foreach ($p in $flavorProjects[$flavor]) {
-            & dotnet build $p.FullName -c Release "-p:RestoreConfigFile=$flavorConfig" --nologo -v q
-            if ($LASTEXITCODE -ne 0) { throw "the $flavor flavor of $($p.Name) did not build ($LASTEXITCODE)" }
-            $targetPath = (& dotnet msbuild $p.FullName -getProperty:TargetPath -p:Configuration=Release | Out-String).Trim()
-            if (-not (Test-Path -LiteralPath $targetPath -PathType Leaf)) { throw "the $flavor flavor of $($p.Name) built no assembly at '$targetPath'" }
+            $targetPath = $builtAt[[System.IO.Path]::GetFullPath($p.FullName)]
             $flavorAssemblies[$flavor][(Split-Path -Leaf $targetPath)] = [System.IO.File]::ReadAllBytes($targetPath)
             if ($Cgo) {
                 if (-not $flavorRefs.Contains($flavor)) { $flavorRefs[$flavor] = @{} }
