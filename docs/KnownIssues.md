@@ -6237,18 +6237,6 @@ reflect.DeepEqual(shape(), table.A) // Go: true, the C#: false
      candidate of 1.26.12.3 at 69e1ff5943, true and true in Go; `==`, the assertion and the key are true in all. The workaround was
      built and run with both. J611, d. -->
 
-## <a id="a-pointer-to-a-channel-or-a-pointer-kept-as-a-pointer-to-a-defined-type-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a pointer to a channel or to a pointer, kept as a pointer to a defined type, does not build
-
-With `type Events chan int` and a `chan int` in `c`, `p := (*Events)(&c)` stops the C# build with `CS0030`: "Cannot convert type
-'go.ж<go.channel<nint>>' to 'go.ж<go.main_package.Events>'". So does `p := (*Ref)(&r)` with `type Ref *int` and a `*int` in `r`, and both as
-a field, an argument or a result. Read where it stands, `*(*Ref)(&r)`, it builds, and so do the same conversions for a slice, a map, a
-number, a string, an array and a struct.
-
-**Workaround.** Declare the variable with the defined type and take its address without a conversion: `var c Events`, then `p := &c`.
-<!-- 2026-12-28 (P5; J574), found with random programs of types without a name in two packages (seed 14). Both types are structs with one field, the
-     channel<T> or the ж<T>, which golib's Reinterpret aliases; the converter's arm took slices and maps alone. Cured by wrapsOneReference in
-     convCallExpr.go. Row DefinedPointerStorageReinterpret, keptArm. The same with 1.26.12.2. -->
-
 ## <a id="an-embedded-type-named-float-has-the-type-float64"></a>With go2cs 1.26.12.3 or earlier, an embedded type named `float` has the type `float64`
 
 **Symptom.** A program declares a type named `float`, in lower case, and embeds it in a struct. The field gets the type
@@ -7850,12 +7838,11 @@ The other direction, `(**int)(&l)` with a `link` in `l`, builds, and so does `*(
 
 **Workaround.** Convert through `unsafe.Pointer`, `(*link)(unsafe.Pointer(&p))`; for a func, copy the value into a variable of your type.
 <!-- 2026-12-29 (P2), found beside the store through a defined pointer type (claude/p2-pointer-from-a-kept-number). The program above, a channel in
-     the same form, and the unsafe.Pointer form of both run with the published 1.26.12.2 beside go1.26.12, linux/amd64.
-     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
-     J593. -->
-<!-- 2026-12-29 (P2), found beside the store through a defined pointer type (claude/p2-pointer-from-a-kept-number). The program above, a channel in
-     the same form, and the unsafe.Pointer form of both run with the published 1.26.12.2 beside go1.26.12, linux/amd64. The cure:
-     isSlotReinterpretedUnderlying in src/go2cs/convCallExpr.go. Guard: behavioral row DefinedPointerStorageReinterpret. -->
+     the same form, and the unsafe.Pointer form of both run with the published 1.26.12.2 beside go1.26.12, linux/amd64. The fault is the same in the
+     rehearsal of 1.26.12.3 at f43c991f31. J593. The cure: isSlotReinterpretedUnderlying in src/go2cs/convCallExpr.go. Guard: behavioral row
+     DefinedPointerStorageReinterpret.
+     2026-12-28 (P5; J574), the same fault, found with random programs of types without a name in two packages (seed 14): also as a field, an
+     argument or a result. The same conversions for a slice, a map, a number, a string, an array and a struct build. -->
 
 ## <a id="a-type-that-an-internal-test-declares-does-not-build-as-an-interface-in-an-external-test"></a>With go2cs 1.26.12.3 or earlier, a type that a `package x` test file declares does not build as an interface in a `package x_test` file
 

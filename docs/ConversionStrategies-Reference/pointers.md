@@ -2526,7 +2526,7 @@ internal static ж<PT> refOf(ж<ж<nint>> ip) { return ip.Reinterpret<ж<nint>, 
 A defined func type and a defined interface type have no such struct, and a pointer to one of them is not made from a pointer to a variable of
 the unnamed type (`CS0030`).
 
-**The rule in the converter**: `wrapsOneReference` (convCallExpr.go) names the four kinds of type, a slice, a map, a channel and a pointer.
+**The rule in the converter**: `isSlotReinterpretedUnderlying` (convCallExpr.go) names the four kinds of type, a slice, a map, a channel and a pointer.
 (Guarded by the behavioral test `DefinedPointerStorageReinterpret`, `keptArm`: the pointer kept in a variable, a field, an argument
 and a result, a store from each side, a nil, a slice's element and a struct's field, output-compared vs Go.)
 
