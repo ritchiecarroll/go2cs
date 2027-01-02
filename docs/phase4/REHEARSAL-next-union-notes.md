@@ -769,3 +769,7 @@ DOCS: claude/c1-candidate-docs 439f6903d2 (on c6ba22d70e): Known issues for 1.26
 
 ## 2027-01-02 09:50Z
 un46: round eight 118/118 EQUAL. un48.sh: every row converted with h/go2cs-eight (c1-own, fixed point 2). Then un47.sh (converter, GenTests, std: fixed point 1) in c1-reh after un45.
+
+
+## 2027-01-02 09:55Z
+FIXED POINT 2 holds on c6ba22d70e: all rows, Windows rows, 19 Performance programs converted with h/go2cs-eight: no file differs (controls: damaged files are repaired; the converter leaves equal files alone). un45: libraries 0/0 both, GolibTests run.
