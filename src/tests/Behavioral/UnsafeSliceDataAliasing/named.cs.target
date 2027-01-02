@@ -92,7 +92,7 @@ internal static void named() {
     fmt.Println(@unsafe.String(@unsafe.SliceData((slice<byte>)(b)), len(b)));
     fmt.Println(@unsafe.String(@unsafe.SliceData((slice<byte>)(b)), (nint)((size)3)), @unsafe.String(Ꮡ(b, 0), (uint8)((usize)4)));
     ptrB q = Ꮡ(b, 1);
-    fmt.Println(@unsafe.String((ж<byte>)(q), 2), len(@unsafe.Slice((ж<byte>)(q), 3)));
+    fmt.Println(@unsafe.String(q, 2), len(@unsafe.Slice((ж<byte>)(q), 3)));
 
     name s = (name)(@string)worldˢ;
     var evalᴛ5 = str(s);
