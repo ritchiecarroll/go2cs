@@ -5449,6 +5449,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckValueTypeMethodConstraint() => CheckTarget("ValueTypeMethodConstraint");
 
     [TestMethod]
+    public void CheckVariableAtNumber() => CheckTarget("VariableAtNumber");
+
+    [TestMethod]
     public void CheckVariadicPackageName() => CheckTarget("VariadicPackageName");
 
     [TestMethod]

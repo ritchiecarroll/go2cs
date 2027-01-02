@@ -20,7 +20,7 @@ internal static void fill(@unsafe.Pointer p, byte b) {
 }
 
 internal static void fillNumber(uintptr p, byte b) {
-    (@unsafe.Pointer.To<byte>((@unsafe.Pointer)p)).Value = b;
+    @unsafe.Pointer.At<byte>(p) = b;
 }
 
 internal static void memcpy(uintptr dest, uintptr src, uintptr n) {

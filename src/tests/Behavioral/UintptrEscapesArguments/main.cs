@@ -35,7 +35,7 @@ internal static uintptr write(params ꓸꓸꓸuintptr wordsʗp) {
 
     for (nint i = 0; i + 1 < len(words); i += 2) {
         if (words[i] != 0) {
-            (@unsafe.Pointer.To<int64>((@unsafe.Pointer)words[i])).Value = (int64)words[i + 1];
+            @unsafe.Pointer.At<int64>(words[i]) = (int64)words[i + 1];
         }
 
         sum += words[i + 1];

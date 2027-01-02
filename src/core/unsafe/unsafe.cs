@@ -938,6 +938,32 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         return PointerVariableView<T>((nuint)number.Value) ?? ж<T>.FromNumber(number, carried: null, bare: true);
     }
 
+    /// <summary>
+    /// The variable at the address <paramref name="number"/>: Go's <c>*(*T)(unsafe.Pointer(number))</c>, number a uintptr, to read or to store in.
+    /// </summary>
+    /// <remarks>
+    /// A converted C library reads and writes all its memory in this form, and the two conversions written out made an object
+    /// each, for one read. This makes none when the number is no address that the program took of a Go value
+    /// (<c>ManagedPointerTokens.IsNeverRegistered</c>) and a T there is what Go has there: no reference, each field at Go's
+    /// offset. The pointer that the conversions made would answer the same reference then: it asks for these two, refuses
+    /// nothing else of such a T, and has nothing to keep. Every other number, nil and an order token among them, takes the conversions.
+    /// </remarks>
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static unsafe ref T At<T>(uintptr number)
+    {
+        if (GoLayout<T>.IsPlain && ManagedPointerTokens.IsNeverRegistered((nuint)number.Value))
+            return ref global::System.Runtime.CompilerServices.Unsafe.AsRef<T>((void*)number.Value);
+
+        return ref To<T>((Pointer)number).Value;
+    }
+
+    // Whether a T in memory is what Go has there. Asked once for each T.
+    private static class GoLayout<T>
+    {
+        internal static readonly bool IsPlain =
+            !global::System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>() && go.GoReflect.ClrLayoutMismatch(typeof(T)) is null;
+    }
+
     // ---- Go's `(*A)(p)[lo:hi]`, A an array type and p an unsafe.Pointer: the VIEW doors (door A) ----
     //
     // docs/phase4/DESIGN-array-pointer-doors.md, 4.1 to 4.4 and section 10. The converter emitted these forms as a

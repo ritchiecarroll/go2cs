@@ -44,7 +44,7 @@ internal static void check(@string title, ж<T> Ꮡt) {
     runtime.GC();
     fmt.Println(title, "after GC", m[(uintptr)Ꮡt.Ꮡb], m[(uintptr)Ꮡt.Ꮡc], (uintptr)Ꮡt.Ꮡb - (uintptr)Ꮡt);
 
-    (@unsafe.Pointer.To<int64>((@unsafe.Pointer)(uintptr)Ꮡt.Ꮡb)).Value = 11;
+    @unsafe.Pointer.At<int64>((uintptr)Ꮡt.Ꮡb) = 11;
     (@unsafe.Pointer.To<uint32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡt.Ꮡb), /* unsafe.Offsetof(t.c) */ (uintptr)48 - /* unsafe.Offsetof(t.b) */ (uintptr)8))).Value = 12;
     (@unsafe.Pointer.To<int32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡt.Ꮡb), -8))).Value = 13;
     atomic.AddUint32(Ꮡt.of(T.Ꮡy), 14);
@@ -85,7 +85,7 @@ internal static partial void hidden() {
     var at = (uintptr)t.Ꮡb;
     fmt.Print("beside ", ~@unsafe.Pointer.To<nint>(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>((@unsafe.Pointer)(at + /* unsafe.Offsetof(t.p) */ (uintptr)16 - /* unsafe.Offsetof(t.b) */ (uintptr)8)))));
     @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>((@unsafe.Pointer)(at + /* unsafe.Offsetof(t.p) */ (uintptr)16 - /* unsafe.Offsetof(t.b) */ (uintptr)8)), @unsafe.Pointer.FromPinnedBox(Ꮡw));
-    fmt.Println("", t.p.Value, ~@unsafe.Pointer.To<@string>((@unsafe.Pointer)(at - /* unsafe.Offsetof(t.b) */ (uintptr)8 + /* unsafe.Offsetof(t.s) */ (uintptr)32)));
+    fmt.Println("", t.p.Value, @unsafe.Pointer.At<@string>(at - /* unsafe.Offsetof(t.b) */ (uintptr)8 + /* unsafe.Offsetof(t.s) */ (uintptr)32));
 
     var u = reflect.NewAt(reflect.TypeOf((uint64)0), through(@unsafe.Pointer.FromPinnedBox(t.Ꮡb))).Elem();
     fmt.Print("NewAt ", u.Uint());

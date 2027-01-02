@@ -25,14 +25,14 @@ internal static void addresses() {
     var evalᴛ1 = n == (uintptr)Ꮡ(s, 1);
     var evalᴛ2 = number(@unsafe.Pointer.FromPinnedBox(w));
     var evalᴛ3 = number(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 0)));
-    fmt.Println("number", ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)n), evalᴛ1, evalᴛ2 - evalᴛ3);
-    (@unsafe.Pointer.To<nint>((@unsafe.Pointer)n)).Value = 99;
+    fmt.Println("number", @unsafe.Pointer.At<nint>(n), evalᴛ1, evalᴛ2 - evalᴛ3);
+    @unsafe.Pointer.At<nint>(n) = 99;
     fmt.Println("store", s, w.Value);
 
     var e = array<nint>.AliasPointer(Ꮡ(s, 2), 2);
     var en = (uintptr)e;
-    (@unsafe.Pointer.To<nint>((@unsafe.Pointer)(en + /* unsafe.Sizeof(s[0]) */ (uintptr)8))).Value = 44;
-    fmt.Println("element source", ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)en), s);
+    @unsafe.Pointer.At<nint>(en + /* unsafe.Sizeof(s[0]) */ (uintptr)8) = 44;
+    fmt.Println("element source", @unsafe.Pointer.At<nint>(en), s);
 }
 
 internal static void defined() {
@@ -56,7 +56,7 @@ internal static void windows() {
     runtime.KeepAlive(p1.OrTypedNil(4L));
 
     p1.Assign(array<nint>([1, 2, 3, 4]));
-    fmt.Println("whole", f, ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)u1));
+    fmt.Println("whole", f, @unsafe.Pointer.At<nint>(u1));
 }
 
 internal static void views() {
@@ -89,7 +89,7 @@ internal static void moved() {
         _ = new slice<byte>((1 << 20));
         runtime.GC();
     }
-    (@unsafe.Pointer.To<nint>((@unsafe.Pointer)n)).Value += 1;
+    @unsafe.Pointer.At<nint>(n) += 1;
     fmt.Println("after a collection", big[600], w.Value[0], big[0]);
 }
 

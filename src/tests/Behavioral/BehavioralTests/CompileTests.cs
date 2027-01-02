@@ -5446,6 +5446,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckValueTypeMethodConstraint() => CheckTarget("ValueTypeMethodConstraint");
 
     [TestMethod]
+    public void CheckVariableAtNumber() => CheckTarget("VariableAtNumber");
+
+    [TestMethod]
     public void CheckVariadicPackageName() => CheckTarget("VariadicPackageName");
 
     [TestMethod]

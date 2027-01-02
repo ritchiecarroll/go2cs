@@ -975,7 +975,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2751-2759 -->
+<!-- source: src/core/unsafe/unsafe.cs:2777-2785 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -1454,6 +1454,45 @@ internal static uint32 readU32(ptr p, uintptr o) {
 
 Guarded by: `TestTypedPointerDoorReplacesTheNumberCast`; `TestNativeFieldArrayViewEmitsTheDoorAndElementRef`; `InteriorPointerRootTests`; the behavioral programs `UnsafePointerTypeAlias`, `UnsafeOperations` and `ExplicitDerefConversionStore`.
 
+## `*(*T)(unsafe.Pointer(n))`, with `n` a `uintptr`, is emitted as `unsafe.Pointer.At<T>(n)` — the variable at an address
+
+A number carries nothing that a pointer made from it could keep, so where a program only reads or writes through the pointer, the converter names the variable itself. `At<T>(n)` is a C# `ref`: it is read, stored in, incremented and selected from as Go's expression is.
+
+<!-- source: src/tests/Behavioral/VariableAtNumber/main.go:33-35 -->
+```go
+func load(p uintptr) int32 { return *(*int32)(unsafe.Pointer(p)) }
+
+func store(p uintptr, v int32) { *(*int32)(unsafe.Pointer(p)) = v }
+```
+<!-- source: src/tests/Behavioral/VariableAtNumber/main.cs.target:32-34 -->
+```csharp
+internal static int32 load(uintptr p) { return @unsafe.Pointer.At<int32>(p); }
+
+internal static void store(uintptr p, int32 v) { @unsafe.Pointer.At<int32>(p) = v; }
+```
+
+A field of the struct there, `(*T)(unsafe.Pointer(n)).F`, is a field of that variable:
+
+<!-- source: src/tests/Behavioral/VariableAtNumber/main.go:57 -->
+```go
+	return (*record)(unsafe.Pointer((*record)(unsafe.Pointer(p)).Next)).At.X
+```
+<!-- source: src/tests/Behavioral/VariableAtNumber/main.cs.target:60 -->
+```csharp
+    return @unsafe.Pointer.At<Δrecord>(@unsafe.Pointer.At<Δrecord>(p).Next).At.X;
+```
+
+**Why.** A C library that ccgo translated to Go reads and writes all its memory like this, in 58,000 places of SQLite. The conversions written out, `(@unsafe.Pointer.To<T>((@unsafe.Pointer)n)).Value`, make an `unsafe.Pointer` and a pointer box for each read. `At<T>` makes neither when `n` is no address that the program took of a Go variable and a `T` there is laid out as Go's: it is then a `ref` to that memory. For every other `n`, nil among them, it does what the conversions do, so a number that leads back to a Go variable still names that variable, and what panicked still panics. <!-- 2027-01-02: nine statements over 60,000 rows, modernc.org/sqlite v1.57.0, Release, linux-x64: insert 4.4 s to 0.9 s, sort 5.4 s to 0.8 s, lookup 0.77 s to 0.18 s. -->
+
+**Limits.** These keep the conversion:
+
+- the pointer itself, `p := (*T)(unsafe.Pointer(n))`, the address of a field, and the receiver of a method on `*T`;
+- a pointer that was not written as a number, `unsafe.Pointer(uintptr(p) + n)` among them, [which keeps what `p` carries](#unsafepointeruintptrp--n-is-emitted-as-unsafeaddp-n--the-moved-pointer-keeps-what-p-carries);
+- a `T` that is a pointer, a func, an interface, a slice, a map or a channel, whose reads have rules of their own, and an array;
+- a field of a struct that holds more than numbers, where [its field property](#a-field-reached-through-a-pointer-reinterpreted-from-unsafepointer-reads-at-its-go-offset--the-field-property) serves the selection.
+
+Guarded by: `TestTheVariableAtANumberIsAReference`; `VariableAtNumberTests`; the behavioral program `VariableAtNumber`.
+
 ## `unsafe.Pointer(uintptr(p) + n)` is emitted as `unsafe.Add(p, n)` — the moved pointer keeps what `p` carries
 
 Go writes pointer arithmetic as one expression: convert the pointer to a number, add an offset, convert the sum back. Go treats that expression as one pointer operation, and its result keeps the memory alive (package `unsafe`, rule 3). The converter emits it as one operation too, `@unsafe.Add(p, n)`, so golib moves the pointer itself and the moved pointer carries [the box `p` carried](#converting-a-go-pointer-to-unsafepointer).
@@ -1666,7 +1705,7 @@ variable `p` and is left as it is. (Guarded by the behavioral `PointerWordDeref`
 
 A function whose one statement returns its parameter's address is that address: with
 `func up(n uintptr) unsafe.Pointer { return unsafe.Pointer(&n) }`, `**(**int32)(up(bp + 8)) = 1` is converted as
-`*(*int32)(unsafe.Pointer(bp + 8)) = 1`, `(@unsafe.Pointer.To<int32>((@unsafe.Pointer)(bp + 8))).Value = 1`. Code that ccgo translated
+`*(*int32)(unsafe.Pointer(bp + 8)) = 1`, `@unsafe.Pointer.At<int32>(bp + 8) = 1`. Code that ccgo translated
 from C in 2026 names every variable through such a function, and each read boxed the parameter and looked its number up, 40 times the
 time. A constant argument, `up(0)`, keeps the call. So does an argument that a later call in the statement could change, as in
 `**(**int32)(up(word)) + change()` with `word` a package variable: Go reads `word` before it calls `change`. A local variable whose

@@ -1326,6 +1326,8 @@
     <None Include="$(MSBuildThisFileDirectory)valueReceiverBoxTwin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)valuePun_test.go" />
     <None Include="$(MSBuildThisFileDirectory)variableAnalysisOperations.go" />
+    <None Include="$(MSBuildThisFileDirectory)variableAtNumber.go" />
+    <None Include="$(MSBuildThisFileDirectory)variableAtNumber_test.go" />
     <None Include="$(MSBuildThisFileDirectory)variadicGlobalAliasElement_test.go" />
     <None Include="$(MSBuildThisFileDirectory)variadicLiftedElement_test.go" />
     <None Include="$(MSBuildThisFileDirectory)variadicPackView_test.go" />

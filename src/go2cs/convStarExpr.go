@@ -245,6 +245,10 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 						lambdaContext.isPointerCast = true
 						result := v.convExpr(starExpr.X, []ExprContext{lambdaContext})
 
+						if variable, ok := v.variableAtNumber(starExpr.X, result, derefAccessor); ok {
+							return variable
+						}
+
 						// A func is read by name, as the call of one is written behind it: `(*(*hook)(p))(9)`.
 						_, isFunc := underlyingOf(v.info.TypeOf(starExpr)).(*types.Signature)
 
@@ -285,7 +289,13 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 	// branch above misses it because a FUNC-type (or other non-ident) starred inner has no
 	// identifier. Wrap the whole cast before dereferencing.
 	if call, ok := starExpr.X.(*ast.CallExpr); ok && v.callExprIsTypeConversion(call) {
-		return fmt.Sprintf("(%s)%s", v.convExpr(starExpr.X, nil), derefAccessor)
+		result := v.convExpr(starExpr.X, nil)
+
+		if variable, ok := v.variableAtNumber(call, result, derefAccessor); ok {
+			return variable
+		}
+
+		return fmt.Sprintf("(%s)%s", result, derefAccessor)
 	}
 
 	// A deref whose operand is ITSELF a deref renders with the prefix `~` form, on which a

@@ -25,7 +25,7 @@ internal static void main() {
     ref var b = ref heap(new array<uint32>(4), out var Ꮡb);
     var n = (uintptr)Ꮡb;
     b.Assign(array<uint32>([1, 2, 3, 4]));
-    (@unsafe.Pointer.To<uint32>((@unsafe.Pointer)n)).Value = 42;
+    @unsafe.Pointer.At<uint32>(n) = 42;
     fmt.Println("local by number:", b[0]);
 
     ref var c = ref heap(new array<uint32>(4), out var Ꮡc);
@@ -45,7 +45,7 @@ internal static void main() {
 
     var m = (uintptr)Ꮡpkg;
     pkg.Assign(array<uint32>([5, 6, 7, 8]));
-    (@unsafe.Pointer.To<uint32>((@unsafe.Pointer)m)).Value = 45;
+    @unsafe.Pointer.At<uint32>(m) = 45;
     fmt.Println("package:", pkg[0]);
 
     ref var h = ref heap(new holder(), out var Ꮡh);

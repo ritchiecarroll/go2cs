@@ -36,7 +36,7 @@ partial struct rec {
     [FieldOffset(28)] internal int32 n;
 }
 
-internal static void store(uintptr a, int32 v) { (@unsafe.Pointer.To<int32>((@unsafe.Pointer)a)).Value = v; }
+internal static void store(uintptr a, int32 v) { @unsafe.Pointer.At<int32>(a) = v; }
 
 [global::go.golib.GoInlineLayout(Size = 8, Align = 8), StructLayout(LayoutKind.Explicit, Size = 8)] internal partial struct main_type /*dyn*/ {
     [FieldOffset(0)] [GoAlignmentCarrier(typeof(array<uint64>))] internal readonly long i;
@@ -114,7 +114,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     fmt.Printf("explicit star: %#x\n"u8, le.Uint64(e[8..]));
 
     var d = b + 64;
-    (@unsafe.Pointer.To<float64>((@unsafe.Pointer)d)).Value = 1.5D;
+    @unsafe.Pointer.At<float64>(d) = 1.5D;
     (@unsafe.Pointer.To<main_type>((@unsafe.Pointer)d).nilcheck().Reinterpret<main_type, uint64>()).Value <<= 1;
     fmt.Printf("whole-object union: %#x %#x\n"u8, le.Uint64(e[64..]), ~@unsafe.Pointer.To<main_type>((@unsafe.Pointer)d).nilcheck().Reinterpret<main_type, uint64>());
 

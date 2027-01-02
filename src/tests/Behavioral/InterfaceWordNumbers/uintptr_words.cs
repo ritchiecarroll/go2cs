@@ -57,7 +57,7 @@ internal static void uintptrWords(ж<Δrecord> p, map<@string, nint> mʗp, chann
     var number = @unsafe.Pointer.ElementValue(@unsafe.Pointer.FromPinnedBox(Ꮡvalue), 1, 2);
     fmt.Println("read back:", (@unsafe.Pointer.To<Δrecord>((@unsafe.Pointer)number)).Name, (@unsafe.Pointer.To<Δrecord>((@unsafe.Pointer)number)).N);
     ref var n = ref heap<any>((any)(nint)41, out var Ꮡn);
-    fmt.Println("read back:", ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)@unsafe.Pointer.ElementValue(@unsafe.Pointer.FromPinnedBox(Ꮡn), 1, 2)));
+    fmt.Println("read back:", @unsafe.Pointer.At<nint>(@unsafe.Pointer.ElementValue(@unsafe.Pointer.FromPinnedBox(Ꮡn), 1, 2)));
 
     ref var s = ref heap<fielded>(new fielded(n: 1), out var Ꮡs);
     foreach (var i in range(2)) {

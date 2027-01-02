@@ -20,7 +20,7 @@ internal static slice<slice<byte>> sink;
 internal static @string goString(uintptr p) {
     slice<byte> b = default;
     for (;;) {
-        var c = ~@unsafe.Pointer.To<byte>((@unsafe.Pointer)p);
+        var c = @unsafe.Pointer.At<byte>(p);
         if (c == 0) {
             break;
         }

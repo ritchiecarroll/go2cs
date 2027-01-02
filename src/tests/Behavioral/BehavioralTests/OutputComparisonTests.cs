@@ -5369,6 +5369,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckValueTypeMethodConstraint() => CheckTarget("ValueTypeMethodConstraint");
 
     [TestMethod]
+    public void CheckVariableAtNumber() => CheckTarget("VariableAtNumber");
+
+    [TestMethod]
     public void CheckVariadicPackageName() => CheckTarget("VariadicPackageName");
 
     [TestMethod]

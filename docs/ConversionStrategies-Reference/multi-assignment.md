@@ -825,9 +825,10 @@ swaps elements this way:<!-- sqlite-cs row S14 -->
 *(*uint64)(unsafe.Pointer(p)), *(*uint64)(unsafe.Pointer(q)) = *(*uint64)(unsafe.Pointer(q)), *(*uint64)(unsafe.Pointer(p))
 ```
 
-Each tuple target now takes the single assignment's `.Value` spelling, and the right-hand reads keep `~`, so the
-statement stays one simultaneous deconstruction, like the Go line: `((@unsafe.Pointer.To<uint64>((@unsafe.Pointer)p)).Value,
-(@unsafe.Pointer.To<uint64>((@unsafe.Pointer)q)).Value) = (~@unsafe.Pointer.To<uint64>((@unsafe.Pointer)q), ~@unsafe.Pointer.To<uint64>((@unsafe.Pointer)p));`.
+Each tuple target now takes the single assignment's spelling, `.Value` for an `unsafe.Pointer` and
+[`unsafe.Pointer.At<T>`](pointers.md#tunsafepointern-with-n-a-uintptr-is-emitted-as-unsafepointerattn--the-variable-at-an-address) for a number, so the
+statement stays one simultaneous deconstruction, like the Go line: `(@unsafe.Pointer.At<uint64>(p), @unsafe.Pointer.At<uint64>(q)) =
+(@unsafe.Pointer.At<uint64>(q), @unsafe.Pointer.At<uint64>(p));`.
 Every such target was a compile error before, so no compiled corpus file changes. (Guarded by
 `ParallelDerefCastAssign`: a swap through `uintptr` addresses, a three-way rotate through `unsafe.Pointer`, and a
 swap of an address with itself, output-compared vs Go.)

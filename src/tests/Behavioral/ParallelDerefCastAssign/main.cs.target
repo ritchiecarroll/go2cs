@@ -6,7 +6,7 @@ using @unsafe = unsafe_package;
 partial class main_package {
 
 internal static void swap(uintptr p, uintptr q) {
-    ((@unsafe.Pointer.To<uint64>((@unsafe.Pointer)p)).Value, (@unsafe.Pointer.To<uint64>((@unsafe.Pointer)q)).Value) = (~@unsafe.Pointer.To<uint64>((@unsafe.Pointer)q), ~@unsafe.Pointer.To<uint64>((@unsafe.Pointer)p));
+    (@unsafe.Pointer.At<uint64>(p), @unsafe.Pointer.At<uint64>(q)) = (@unsafe.Pointer.At<uint64>(q), @unsafe.Pointer.At<uint64>(p));
 }
 
 internal static void rotate(@unsafe.Pointer a, @unsafe.Pointer b, @unsafe.Pointer c) {

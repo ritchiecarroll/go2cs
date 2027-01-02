@@ -45,31 +45,31 @@ internal partial struct parameter_type /*dyn*/ {
 internal static void parameter() {
     var bp = mem + 4096;
     for (var i = (uintptr)0; i < 8; i++) {
-        (@unsafe.Pointer.To<int32>((@unsafe.Pointer)(bp + i * 4))).Value = (int32)(i * 3);
+        @unsafe.Pointer.At<int32>(bp + i * 4) = (int32)(i * 3);
     }
-    (@unsafe.Pointer.To<int32>((@unsafe.Pointer)(bp + 4))).Value += 100;
-    (@unsafe.Pointer.To<int32>((@unsafe.Pointer)bp)).Value++;
-    @try("read", [GoFunc("parameter.func1")] () => ~@unsafe.Pointer.To<int32>((@unsafe.Pointer)(bp + 4)));
-    @try("inc", [GoFunc("parameter.func2")] () => ~@unsafe.Pointer.To<int32>((@unsafe.Pointer)bp));
+    @unsafe.Pointer.At<int32>(bp + 4) += 100;
+    @unsafe.Pointer.At<int32>(bp)++;
+    @try("read", [GoFunc("parameter.func1")] () => @unsafe.Pointer.At<int32>(bp + 4));
+    @try("inc", [GoFunc("parameter.func2")] () => @unsafe.Pointer.At<int32>(bp));
     @try("once", [GoFunc("parameter.func3")] () => {
-        (@unsafe.Pointer.To<int32>((@unsafe.Pointer)next(bp))).Value += 1;
+        @unsafe.Pointer.At<int32>(next(bp)) += 1;
         return calls;
     });
-    ((@unsafe.Pointer.To<int32>((@unsafe.Pointer)next(bp))).Value, (@unsafe.Pointer.To<int32>((@unsafe.Pointer)next(bp))).Value) = (~@unsafe.Pointer.To<int32>((@unsafe.Pointer)next(bp)), 9);
+    (@unsafe.Pointer.At<int32>(next(bp)), @unsafe.Pointer.At<int32>(next(bp))) = (@unsafe.Pointer.At<int32>(next(bp)), 9);
     fmt.Println(calls, @unsafe.Pointer.LoadArray<byte>((@unsafe.Pointer)bp, 32));
-    (@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(bp + 64))).Value = bp;
-    @try("chain", [GoFunc("parameter.func4")] () => ~@unsafe.Pointer.To<int32>((@unsafe.Pointer)(~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(bp + 64)) + 4)));
+    @unsafe.Pointer.At<uintptr>(bp + 64) = bp;
+    @try("chain", [GoFunc("parameter.func4")] () => @unsafe.Pointer.At<int32>(@unsafe.Pointer.At<uintptr>(bp + 64) + 4));
     (@unsafe.Pointer.To<rec>((@unsafe.Pointer)(bp + 96))).n[1] = 7;
-    (@unsafe.Pointer.To<rec>((@unsafe.Pointer)(bp + 128))).Value = (@unsafe.Pointer.To<rec>((@unsafe.Pointer)(bp + 96))).Value;
+    @unsafe.Pointer.At<rec>(bp + 128) = @unsafe.Pointer.At<rec>(bp + 96);
     (@unsafe.Pointer.To<rec>((@unsafe.Pointer)(bp + 128))).p = bp + 96;
-    @try("rec", [GoFunc("parameter.func5")] () => ~@unsafe.Pointer.To<rec>((@unsafe.Pointer)(@unsafe.Pointer.To<rec>((@unsafe.Pointer)(bp + 128))).p));
+    @try("rec", [GoFunc("parameter.func5")] () => @unsafe.Pointer.At<rec>((@unsafe.Pointer.To<rec>((@unsafe.Pointer)(bp + 128))).p));
     var q = @unsafe.Pointer.To<rec>((@unsafe.Pointer)(bp + 96));
     q.a = 11;
-    @try("kept", [GoFunc("parameter.func6")] () => ~@unsafe.Pointer.To<rec>((@unsafe.Pointer)(bp + 96)));
+    @try("kept", [GoFunc("parameter.func6")] () => @unsafe.Pointer.At<rec>(bp + 96));
     @try("nil", [GoFunc("parameter.func7")] () => @unsafe.Pointer.To<rec>(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(address(0)))) == nil);
     @try("nil read", [GoFunc("parameter.func8")] () => (~@unsafe.Pointer.To<ж<int32>>(address(0))).Value);
     uintptr z = default;
-    @try("nil var", [GoFunc("parameter.func9")] () => ~@unsafe.Pointer.To<int32>((@unsafe.Pointer)z));
+    @try("nil var", [GoFunc("parameter.func9")] () => @unsafe.Pointer.At<int32>(z));
     var h = Ꮡ(new holder(s: "h"));
     h.next = h;
     var hʗ1 = h;
@@ -102,7 +102,7 @@ internal static int64 moveAndWiden(int32 n) {
 
 internal static void order(uintptr bp) {
     for (var i = (uintptr)0; i < 16; i++) {
-        (@unsafe.Pointer.To<int32>((@unsafe.Pointer)(bp + i * 4))).Value = (int32)(i * 10);
+        @unsafe.Pointer.At<int32>(bp + i * 4) = (int32)(i * 10);
     }
     place = bp;
     var evalᴛ1 = address(place);
@@ -113,11 +113,11 @@ internal static void order(uintptr bp) {
     var evalᴛ5 = address(place);
     var evalᴛ6 = move();
     var sum = (~@unsafe.Pointer.To<ж<int32>>(evalᴛ5)).Value * 100 + evalᴛ6;
-    fmt.Println(sum, move() + ~@unsafe.Pointer.To<int32>((@unsafe.Pointer)place));
+    fmt.Println(sum, move() + @unsafe.Pointer.At<int32>(place));
     place = bp + 4;
-    fmt.Println(widen(~@unsafe.Pointer.To<int32>((@unsafe.Pointer)place)) << 8 | widen(~@unsafe.Pointer.To<int32>((@unsafe.Pointer)(place + 4))));
-    fmt.Println(widen((~@unsafe.Pointer.To<ж<int32>>(address(place))).Value) << 8 | moveAndWiden(~@unsafe.Pointer.To<int32>((@unsafe.Pointer)(place + 4))));
-    fmt.Println(~@unsafe.Pointer.To<int32>((@unsafe.Pointer)place) > 0 && move() > 0 && ~@unsafe.Pointer.To<int32>((@unsafe.Pointer)place) > 20);
+    fmt.Println(widen(@unsafe.Pointer.At<int32>(place)) << 8 | widen(@unsafe.Pointer.At<int32>(place + 4)));
+    fmt.Println(widen((~@unsafe.Pointer.To<ж<int32>>(address(place))).Value) << 8 | moveAndWiden(@unsafe.Pointer.At<int32>(place + 4)));
+    fmt.Println(@unsafe.Pointer.At<int32>(place) > 0 && move() > 0 && @unsafe.Pointer.At<int32>(place) > 20);
     var local = bp;
     [GoFunc("order.func1")] int32 step() {
         local += 8;
@@ -142,7 +142,7 @@ internal static void order(uintptr bp) {
     var evalᴛ13 = address(r.p);
     var evalᴛ14 = grow();
     var evalᴛ15 = grow();
-    fmt.Println((~@unsafe.Pointer.To<ж<int32>>(evalᴛ13)).Value, evalᴛ14, ~@unsafe.Pointer.To<int32>((@unsafe.Pointer)(bp + 12)), evalᴛ15);
+    fmt.Println((~@unsafe.Pointer.To<ж<int32>>(evalᴛ13)).Value, evalᴛ14, @unsafe.Pointer.At<int32>(bp + 12), evalᴛ15);
     ref var other = ref heap<uintptr>(bp + 16, out var Ꮡother);
     var pointer = Ꮡother;
     var pointerʗ1 = pointer;
@@ -152,7 +152,7 @@ internal static void order(uintptr bp) {
     }
     var evalᴛ16 = address(other);
     var evalᴛ17 = set();
-    fmt.Println((~@unsafe.Pointer.To<ж<int32>>(evalᴛ16)).Value, evalᴛ17, ~@unsafe.Pointer.To<int32>((@unsafe.Pointer)other));
+    fmt.Println((~@unsafe.Pointer.To<ж<int32>>(evalᴛ16)).Value, evalᴛ17, @unsafe.Pointer.At<int32>(other));
 }
 
 } // end main_package

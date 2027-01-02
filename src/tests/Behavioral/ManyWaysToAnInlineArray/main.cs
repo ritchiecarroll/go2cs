@@ -160,7 +160,7 @@ internal static void words(@string name, ж<U> x, reflect.Value v, uintptr o) {
         qʗ5.ElementRef(1) = 7;
         pʗ5.Value[0] = 8;
         lʗ2.ElementRef(0)++;
-        (@unsafe.Pointer.To<uint64>((@unsafe.Pointer)num)).Value++;
+        @unsafe.Pointer.At<uint64>(num)++;
         var evalᴛ2 = vʗ5.Interface();
         fmt.Println(name, answers, unlike, evalᴛ2, pʗ5.Value.Clone(), qʗ5.Value.Clone(), lʗ2.Value.Clone(), pʗ5.slice(), qʗ5.slice());
     });
@@ -238,7 +238,7 @@ internal static void keys(@string name, ж<U> x, reflect.Value v, uintptr o) {
         qʗ5.Value[3] = 7;
         pʗ5.Value[0] = 8;
         lʗ2.ElementRef(0)++;
-        (@unsafe.Pointer.To<int32>((@unsafe.Pointer)num)).Value++;
+        @unsafe.Pointer.At<int32>(num)++;
         var evalᴛ2 = vʗ5.Interface();
         fmt.Println(name, answers, unlike, evalᴛ2, pʗ5.Value.Clone(), qʗ5.Value.Clone(), lʗ2.Value.Clone(), pʗ5.Value[..], qʗ5.Value[..]);
     });
@@ -316,7 +316,7 @@ internal static void shorts(@string name, ж<U> x, reflect.Value v, uintptr o) {
         qʗ5.ElementRef(2) = 7;
         pʗ5.Value[0] = 8;
         lʗ2.ElementRef(0)++;
-        (@unsafe.Pointer.To<uint16>((@unsafe.Pointer)num)).Value++;
+        @unsafe.Pointer.At<uint16>(num)++;
         var evalᴛ2 = vʗ5.Interface();
         fmt.Println(name, answers, unlike, evalᴛ2, pʗ5.Value.Clone(), qʗ5.Value.Clone(), lʗ2.Value.Clone(), pʗ5.slice(), qʗ5.slice());
     });
@@ -394,7 +394,7 @@ internal static void halves(@string name, ж<U> x, reflect.Value v, uintptr o) {
         qʗ5.ElementRef(1) = 7;
         pʗ5.Value[0] = 8;
         lʗ2.ElementRef(0)++;
-        (@unsafe.Pointer.To<uint32>((@unsafe.Pointer)num)).Value++;
+        @unsafe.Pointer.At<uint32>(num)++;
         var evalᴛ2 = vʗ5.Interface();
         fmt.Println(name, answers, unlike, evalᴛ2, pʗ5.Value.Clone(), qʗ5.Value.Clone(), lʗ2.Value.Clone(), pʗ5.slice(), qʗ5.slice());
     });
@@ -472,7 +472,7 @@ internal static void bytes5(@string name, ж<U> x, reflect.Value v, uintptr o) {
         qʗ5.ElementRef(4) = 7;
         pʗ5.Value[0] = 8;
         lʗ2.ElementRef(0)++;
-        (@unsafe.Pointer.To<byte>((@unsafe.Pointer)num)).Value++;
+        @unsafe.Pointer.At<byte>(num)++;
         var evalᴛ2 = vʗ5.Interface();
         fmt.Println(name, answers, unlike, evalᴛ2, pʗ5.Value.Clone(), qʗ5.Value.Clone(), lʗ2.Value.Clone(), pʗ5.slice(), qʗ5.slice());
     });

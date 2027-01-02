@@ -46,7 +46,7 @@ internal static @string peek(uintptr p, nint n) {
     var @out = new slice<byte>(n);
 
     for (nint i = 0; i < n; i++) {
-        @out[i] = ~@unsafe.Pointer.To<byte>((@unsafe.Pointer)(p + (uintptr)i));
+        @out[i] = @unsafe.Pointer.At<byte>(p + (uintptr)i);
     }
 
     return fmt.Sprintf("%q"u8, @out);
@@ -54,7 +54,7 @@ internal static @string peek(uintptr p, nint n) {
 
 internal static void poke(uintptr p, @string s) {
     for (nint i = 0; i < len(s); i++) {
-        (@unsafe.Pointer.To<byte>((@unsafe.Pointer)(p + (uintptr)i))).Value = s[i];
+        @unsafe.Pointer.At<byte>(p + (uintptr)i) = s[i];
     }
 }
 
@@ -122,7 +122,7 @@ internal static void nativeMemory() {
     var next = @unsafe.Pointer.To<int32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(e), 4));
     next.Value = 10;
     var evalᴛ9 = ptr(p);
-    fmt.Println("address of an element   :", ~@unsafe.Pointer.To<int32>((@unsafe.Pointer)(p + 8)), @unsafe.Pointer.ElementRef<int32>(evalᴛ9, 3, 4), (uintptr)e == p + 8);
+    fmt.Println("address of an element   :", @unsafe.Pointer.At<int32>(p + 8), @unsafe.Pointer.ElementRef<int32>(evalᴛ9, 3, 4), (uintptr)e == p + 8);
 
     p = native("");
     @unsafe.Pointer.ElementRef<pair>(ptr(p), 1, 3).a = 5;

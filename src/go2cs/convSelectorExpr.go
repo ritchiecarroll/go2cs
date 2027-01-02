@@ -2845,7 +2845,18 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					// WHOLE struct first, and a view whose pointee holds a reference has no address for that read, so
 					// `(*withIP)(unsafe.Pointer(&w)).b` refused where the same view named, `v := …; v.b`, reads w.b as Go
 					// does (COORD 062114Z, the option A unnamed-view follow-up). A selection no property serves keeps `.Value`.
-					if ptr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok && v.fieldPropertyServesSelection(selectorExpr, ptr.Elem()) {
+					//
+					// A struct of numbers alone holds no reference, and its variable at an address is read as it stands
+					// (variableAtNumber.go).
+					ptr, isPointer := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer)
+
+					if isPointer && holdsNumbersOnly(ptr.Elem()) && len(v.info.Selections[selectorExpr].Index()) == 1 {
+						if variable, ok := v.variableAtNumber(callExpr, v.convExpr(renderedBase, nil), ".Value"); ok {
+							return fmt.Sprintf("%s.%s", variable, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+						}
+					}
+
+					if isPointer && v.fieldPropertyServesSelection(selectorExpr, ptr.Elem()) {
 						v.recordFieldAccessType(ptr.Elem())
 
 						return fmt.Sprintf("(%s).%s", v.convExpr(renderedBase, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
@@ -2856,7 +2867,13 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						return fmt.Sprintf("%s.%s", v.convExpr(renderedBase, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 					}
 
-					return fmt.Sprintf("(%s).Value.%s", v.convExpr(renderedBase, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+					pointer := v.convExpr(renderedBase, nil)
+
+					if variable, ok := v.variableAtNumber(callExpr, pointer, ".Value"); ok {
+						return fmt.Sprintf("%s.%s", variable, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+					}
+
+					return fmt.Sprintf("(%s).Value.%s", pointer, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 				}
 			}
 

@@ -237,7 +237,7 @@ internal static void firsts() {
     fmt.Println("atomic", atomic.LoadPointer(Ꮡup) == @unsafe.Pointer.FromPinnedBox(a.Ꮡlast), atomic.CompareAndSwapPointer(Ꮡup, @unsafe.Pointer.FromPinnedBox(a.Ꮡlast), @unsafe.Pointer.FromPinnedBox(b.Ꮡlast)), @unsafe.Pointer.To<int32>(up) == b.Ꮡlast);
     ref var word = ref heap<uintptr>((uintptr)a.Ꮡlast, out var Ꮡword);
     atomic.CompareAndSwapUintptr(Ꮡword, (uintptr)a.Ꮡlast, (uintptr)b.Ꮡlast);
-    (@unsafe.Pointer.To<int32>((@unsafe.Pointer)word)).Value = 5;
+    @unsafe.Pointer.At<int32>(word) = 5;
     fmt.Println("atomic", b.last, a.last);
 }
 

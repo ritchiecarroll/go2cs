@@ -125,7 +125,7 @@ internal static void main() {
             (@unsafe.Pointer)v.Addr().Pointer() == @unsafe.Pointer.FromPinnedBox(Ꮡx),
             f.UnsafeAddr() - v.UnsafeAddr() == /* unsafe.Offsetof(x.B) */ (uintptr)8
         ]);
-        (@unsafe.Pointer.To<nint>((@unsafe.Pointer)f.UnsafeAddr())).Value = 20;
+        @unsafe.Pointer.At<nint>(f.UnsafeAddr()) = 20;
         reflect.NewAt(f.Type(), (@unsafe.Pointer)f.UnsafeAddr()).Elem().SetInt(21);
         return fmt.Sprint(same, Ꮡx.Value);
     });

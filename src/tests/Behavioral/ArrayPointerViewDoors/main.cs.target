@@ -39,7 +39,7 @@ internal static @string peek(uintptr p, nint n) {
     var @out = new slice<byte>(n);
 
     for (nint i = 0; i < n; i++) {
-        @out[i] = ~@unsafe.Pointer.To<byte>((@unsafe.Pointer)(p + (uintptr)i));
+        @out[i] = @unsafe.Pointer.At<byte>(p + (uintptr)i);
     }
 
     return fmt.Sprintf("%q"u8, @out);
@@ -47,7 +47,7 @@ internal static @string peek(uintptr p, nint n) {
 
 internal static void poke(uintptr p, @string s) {
     for (nint i = 0; i < len(s); i++) {
-        (@unsafe.Pointer.To<byte>((@unsafe.Pointer)(p + (uintptr)i))).Value = s[i];
+        @unsafe.Pointer.At<byte>(p + (uintptr)i) = s[i];
     }
 }
 
