@@ -737,3 +737,7 @@ ROUND EIGHT prepared: claude/c1-trial-round-eight 619d1e9c57 (c1-own), tree d899
 
 ## 2027-01-02 08:30Z
 SIXTH first half 118/118 EQUAL. Second half (un36c.rows) runs on ROUND EIGHT's tree instead (c1-own 619d1e9c57, un46.sh, log un46.log); then un45.sh = libraries + GolibTests on round eight (c1-own; start by hand after UN46DONE). SEVEN: GenTests 1420/0, std conversion runs.
+
+
+## 2027-01-02 08:33Z
+BATTERY 4: 15 green, ONE RED: Windows go-test, Test-NugetgoLayout.ps1, one line (C2's tools); C2 cures by 16:00Z and mails: goes onto claude/c1-union-seventh (and into round eight's tree). JOIN: COORD gives the word by 20:00Z.
