@@ -857,3 +857,7 @@ un60: rows 0 diffs on 4f1a95d2c4 (status 0)
 un61 (std, c1-own) waits for un62's libraries; un64 = converter, internal, GenTests on 4f1a95d2c4 (c1-gt). Then cgo3.sh /home/user/c1-reh fin after un62.
 un62 on 4f1a95d2c4: libraries 0/0 both, GolibTests 4716/0. un64: converter rc 0, internal ok. cgo3 fin waits for un64; un61 (std) runs.
 FIXED POINT 1 and 2 HOLD on 4f1a95d2c4 (un61: 0 diffs, un60: 0). un65 = programs on the candidate (c1-own).
+
+
+## 2027-01-02 14:47Z
+ALL MY RUNS GREEN on 4f1a95d2c4 (cgo3 152/152), mailed. un65 (165 programs) runs. Open: MEASURE cell (win-x64 size); COORD's battery.
