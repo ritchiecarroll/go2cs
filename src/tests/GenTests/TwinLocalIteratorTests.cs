@@ -140,10 +140,14 @@ public class TwinLocalIteratorTests
     {
         (string twins, Assembly assembly) = Build();
 
-        foreach ((string row, nint want) in new (string, nint)[] { ("waits", 3), ("nested", 5), ("inLambda", 7), ("lambdaInLocal", 11) })
+        (string row, nint want)[] rows = [("waits", 3), ("nested", 5), ("inLambda", 7), ("lambdaInLocal", 11)];
+
+        // A refused public method has a twin too, a forwarder: only an async one parks. Every row that lacks one is named.
+        string missing = string.Join(", ", rows.Where(r => !twins.Contains(Async(r.row), StringComparison.Ordinal)).Select(r => r.row));
+        Assert.AreEqual("", missing, "these have no async twin\n" + twins);
+
+        foreach ((string row, nint want) in rows)
         {
-            // A refused public method has a twin too, a forwarder: only an async one parks.
-            Assert.IsTrue(twins.Contains(Async(row), StringComparison.Ordinal), row + " has an async twin\n" + twins);
             Assert.AreEqual(want, Plain(assembly, row), row + ", plain");
             Assert.AreEqual(want, Twin(assembly, row), row + ", twin\n" + twins);
         }
