@@ -844,3 +844,7 @@ CANDIDATE b289734d9b: + P6's texts of 7721940578 (J704's stores, C pointer slice
 P6's 9b3fc566dc compared with the candidate b289734d9b (see mail 130813Z)
 un52 (ede3393f77): Failed:     0, Passed:  4716, Skipped:    69, Total:  4785
 FINAL RUNS on the last tip: 1) build h/go2cs-fin in c1-own at the tip; un60.sh rows (c1-own) 2) un61.sh std five targets (c1-own, after un60) 3) un62.sh libraries + GolibTests (c1-reh) 4) un63.sh converter package, internal, GenTests (c1-gt) 5) cgo3.sh c1-reh fin (after un62). No more than two heavy ones at once; std and the library build not together (disk).
+
+
+## 2027-01-02 13:20Z
+un55: std 0 diffs on 9ab72561ae; un63 (converter, internal, GenTests) runs on the candidate b289734d9b in c1-gt: DON'T edit src/go2cs there until it ends.
