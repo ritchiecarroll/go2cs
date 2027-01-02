@@ -1,5 +1,5 @@
 <!-- DRAFT, the GitHub release body of 1.26.12.4, to paste without this comment. Made from docs/news/release-1-26-12-4.md on
-     claude/p6-release-1-26-12-4-without-join, 7721940578. MEASURE marks a number to be read on the candidate. -->
+     claude/p6-release-1-26-12-4-without-join, 9b3fc566dc. MEASURE marks a number to be read on the candidate. -->
 
 **go2cs converts Go source into C# that behaves like the Go it came from and reads close to it. The Go standard library, converted, ships as the `go.*` NuGet packages.**
 
@@ -16,7 +16,6 @@ Each of these gave a wrong result or a wrong line, and nothing reported it.
 - **A field could be lost in a struct literal.** `lib.Counter{N: 1}` gave an `N` of 0 where the struct of the other package embeds an empty struct such as `noCopy` before it. [Details](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#a-struct-literal-of-another-package-loses-a-field-beside-an-embedded-empty-struct)
 - **A goroutine could get `nil` in place of 0,** in `go func(v any) { … }(0)`. [Details](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#a-zero-given-to-a-go-statement-over-a-literal-with-an-any-parameter-is-nil)
 - **Calls on the left of an assignment could run in another order,** as in `n[next()], s[next()] = 7, [2]int{1, 2}`, where one of the values is an array. [Details](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#the-calls-in-the-targets-of-an-assignment-run-out-of-order-beside-an-array)
-- **`reflect.DeepEqual` could be false for two equal values** of an unnamed struct type. [Details](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#reflect-finds-two-equal-unnamed-structs-of-two-types)
 - **An embedded type of your own named `float`, `int` or `uint`** had the built-in type, so `%T` and a type switch gave `float64`. [Details](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#an-embedded-type-named-float-has-the-type-float64)
 - **`HeapAlloc` could read 17,592,186,044,415 MB, or 0,** in a program that reads `runtime/metrics` often. [Details](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#heapalloc-is-wrong-in-a-program-that-keeps-many-unsafe-pointers)
 
@@ -93,7 +92,7 @@ If your program uses a large text over and over, the option `-hoist-literals` br
 - **On Windows, `net.FileListener` could fail after the program had dialed,** with "getsockname: An invalid argument was supplied". Go 1.26 has this fault too, and a later Go cured it in the same way.
 - **The stack trace of a panic in a deferred call** names the functions that led there. It had only the lines of the deferred call. [Details](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#a-panic-raised-by-a-deferred-call-prints-a-short-stack-trace)
 
-**53 known issues are fixed in all.** [Known issues](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#issues-in-older-versions) has each one, with a way around it if you stay on an older release.
+**50 known issues are fixed in all.** [Known issues](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#issues-in-older-versions) has each one, with a way around it if you stay on an older release.
 
 ## Smaller and faster
 
