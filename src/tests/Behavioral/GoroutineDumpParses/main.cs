@@ -1,8 +1,11 @@
 namespace go;
 
+using bufio = bufio_package;
 using bytes = bytes_package;
 using fmt = fmt_package;
+using Δio = io_package;
 using runtime = runtime_package;
+using strconv = strconv_package;
 using strings = strings_package;
 using time = time_package;
 
@@ -77,6 +80,37 @@ internal static (slice<block> blocks, error err) parse(@string dump) {
     return (blocks, default);
 }
 
+internal static (nint goroutines, error err) read(@string dump) {
+    nint goroutines = default;
+
+    var r = bufio.NewReader(new strings_ReaderжReader(strings.NewReader(dump)));
+    for (;;) {
+        var (line, errΔ1) = r.ReadString((byte)'\n');
+        if (AreEqual(errΔ1, Δio.EOF)) {
+            return (goroutines, default);
+        }
+        line = strings.TrimSuffix(line, "\n"); if (line == ""u8) {
+            continue;
+        }
+        if (strings.HasPrefix(line, "goroutine")) {
+            goroutines++;
+            continue;
+        }
+        (var position, errΔ1) = r.ReadString((byte)'\n');
+        if (AreEqual(errΔ1, Δio.EOF)) {
+            return (goroutines, fmt.Errorf("no file name and line number: %q"u8, line));
+        }
+        nint at = strings.LastIndexByte(position, (byte)':');
+        if (at < 0) {
+            return (goroutines, fmt.Errorf("position %q"u8, position));
+        }
+        var (number, _, _) = strings.Cut(strings.TrimSpace(position.slice(at + 1)), " ");
+        var (_, errΔ2) = strconv.Atoi(number); if (errΔ2 != nil) {
+            return (goroutines, errΔ2);
+        }
+    }
+}
+
 internal static partial @string dump() {
     var buf = new slice<byte>((1 << 20));
     return (@string)(buf.slice(0, runtime.Stack(buf, true)));
@@ -132,6 +166,8 @@ internal static partial void main() {
 
     var (blocks, err) = parse(dump());
     fmt.Println(len(blocks), err);
+    var (ᴛ1, ᴛ2) = read(dump());
+    fmt.Println(ᴛ1, ᴛ2);
     foreach (var (_, name) in range(slice<@string>(["main.(*worker).loop", "main.worker.byValue", "main.plain", "main.(*worker).count", "main.two",
         "main.generic[...]", "main.main.func1", "main.main.func2", "main.main.func3"]))) {
         report(name, blocks);

@@ -53,6 +53,10 @@ func (v *Visitor) foreignValuePositionsIn(fn *types.Func, instance types.Instanc
 		return nil
 	}
 
+	// The selection of the function's package names its in-place constraints (shapeWitnessNamedConstraint), and a -tests variant
+	// reads it again at its first use.
+	shapeWitnessForeignLoad(fn.Pkg())
+
 	var positions map[int]types.Type
 
 	for i := range min(signature.TypeParams().Len(), instance.TypeArgs.Len()) {
@@ -73,7 +77,7 @@ func (v *Visitor) foreignValuePositionsIn(fn *types.Func, instance types.Instanc
 		adapted := !isTypeParam && !based && types.IsInterface(typeArg) && v.interfaceElementTakesAdapter(instantiated, typeArg)
 
 		// A type whose own package implements the interface needs no adapter, and satisfies the clause as it is.
-		if !dynamic && !adapted && !shapeWitnessTakesValuePair(v.pkg, typeArg, instantiated) || shapeWitnessed(fn.Origin(), i) {
+		if !dynamic && !adapted && !shapeWitnessTakesValuePair(v.pkg, typeArg, instantiated) && !v.productionValueIsForeign(typeArg) || shapeWitnessed(fn.Origin(), i) {
 			continue
 		}
 
@@ -106,6 +110,14 @@ func (v *Visitor) foreignValuePositionsIn(fn *types.Func, instance types.Instanc
 	}
 
 	return positions
+}
+
+// productionValueIsForeign reports whether typeArg is a value type of the package under test in a test file of that same package,
+// converted against the compiled package (suiteRefersToModule): the files are of one Go package, and of two assemblies.
+func (v *Visitor) productionValueIsForeign(typeArg types.Type) bool {
+	named, ok := types.Unalias(typeArg).(*types.Named)
+
+	return ok && suiteRefersToModule && !currentPackageIsExternalTest && named.Obj().Pkg() == v.pkg && !types.IsInterface(named) && !v.declaredInTestFile(named.Obj())
 }
 
 // foreignValueWrapped reports whether converting name, a value of typeArg, to the interface gave the form a call passes:

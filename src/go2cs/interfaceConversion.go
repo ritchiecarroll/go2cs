@@ -3097,10 +3097,11 @@ func (v *Visitor) interfaceSlotTypeName(interfaceType types.Type) string {
 		// K() string })`) takes that package's published lift ahead of the shared registry: the
 		// registry is keyed by Go text, so a same-text lift of this package's own (a different C#
 		// interface) would answer for it (CS1503). Where the production seed already answers (a
-		// `-tests` conversion), its answer stands.
+		// `-tests` conversion), its answer stands, but for the record of a constraint, whose C# clause names
+		// the lift of the package that wrote it.
 		if name, ok := v.liftedTypeMap[interfaceType]; ok {
 			interfaceTypeName = name
-		} else if name := v.importedDynamicInterfaceName(iface); name != "" && lookupProductionDynamicTypeName(liftSignature(interfaceType)) == "" {
+		} else if name := v.importedDynamicInterfaceName(iface); name != "" && (v.recordingConstraint || lookupProductionDynamicTypeName(liftSignature(interfaceType)) == "") {
 			interfaceTypeName = name
 		} else if name := lookupDynamicTypeName(liftSignature(interfaceType)); name != "" {
 			interfaceTypeName = name

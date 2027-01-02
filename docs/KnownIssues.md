@@ -2456,6 +2456,11 @@ across a method chain written over several lines. Most functions report Go's lin
 settings a converted program reports the right line until the JIT recompiles the function with full optimization,
 which happens after it has run many times. With `DOTNET_TieredCompilation=0` it is compiled optimized from the start.
 
+In a statement written over several lines, such a build can also report a later line of the same statement: in a `switch` over a call
+whose arguments make calls on the lines below it, the call on the first line can report one of those.
+<!-- 2027-01-01 (C4, reading J664): six of 9,857 callers in 480 random functions of such statements, linux/amd64, each a call on the first line
+     after calls on later ones. 1.26.12.3 gave them the first line, and gave it to every other call of the statement as well. -->
+
 A `Release` build also gives every call in one statement the position of the statement. Two calls to the same function
 in one statement, such as a method chain written over several lines (`b.On(1).` then `On(2)` on the next line), then
 both report the line of the first call. This holds under every JIT setting, because the positions a frame can report
@@ -4040,7 +4045,7 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
      non-nil forms, the named array and the struct element match Go. Growth of a slice that is not nil is covered by
      AppendSpareArrayElements. -->
 
-## <a id="reflect-value-string-of-a-nil-pointer-says-invalid-value"></a>With go2cs 1.26.12.3 or earlier, `reflect.Value.String` of a nil pointer, func or interface says `<invalid Value>`
+## <a id="reflect-value-string-of-a-nil-pointer-says-invalid-value"></a>With go2cs 1.26.12.3 or earlier, `reflect.Value.String` of a nil pointer, func or interface says `<invalid Value>`, and of an interface that holds a string gives that string
 
 **Symptom.** `String()` of a `reflect.Value` that holds a nil pointer from a slice, a map, a struct field or an array returns
 `<invalid Value>`, the text of a `reflect.Value` that holds nothing. **Nothing reports it**:
@@ -4055,14 +4060,25 @@ A nil func and a nil interface from such a place give the same text, and so does
 `Type`, `IsNil`, `IsValid` and `IsZero` of the value are right, and so is what `fmt` prints for it. Right are also a nil pointer that is given to
 `reflect.ValueOf`, and a nil map, slice or channel.
 
-**Cause.** `String` in the `reflect` package takes a value that is nil inside for one that holds nothing.
+The same method on an interface that holds a string gives the string. Go gives the text for the interface's own type. **Nothing reports it**:
+
+```go
+var x any = "boxed"
+v := reflect.ValueOf(&x).Elem()
+fmt.Println(v.String()) // Go: <interface {} Value>; the converted program: boxed
+```
+
+So does an interface in a slice, a map or a struct field. `v.Elem().String()` is right.
+
+**Cause.** `String` in the `reflect` package looked at what the value holds and not at its kind.
 
 **Workaround.** Compare `v.Kind()` or `v.Type()`. For the text, write `"<" + v.Type().String() + " Value>"` where `v.IsValid()`.
 
 **Fixed in the release after 1.26.12.3.** Take that release; your code does not change.
 <!-- 2026-12-29 (P5, J618), found by validator's own test TestCrossNamespaceFieldValidation on the candidate for 1.26.12.3 (d3054267fd). Old: the
      same with nuget-1.26.12.2, linux/amd64, Release. Cured 2027-01-01 (P5, claude/p5-loud-on-both): String asks the
-     Value's flag instead of its live object. Guard: root 6 of the row ReflectValueSingles. -->
+     Value's flag instead of its live object. The interface that holds a string: found by C4's reading of that branch, cured on
+     claude/p5-ginkgo-v2-internal. Guard: root 6 of the row ReflectValueSingles. -->
 
 ## <a id="reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value"></a>Reflection refuses the length of an unnamed array type built without a value
 
@@ -16599,3 +16615,157 @@ it is, and gives the type to the result.
      1<<70 + 1<<35, thirteen shifts left, twelve masks, and nine shifts of typed constants. The standard library has no constant right shift of type
      uint32 (go/types over every package). The cure: src/go2cs/convBinaryExpr.go, the arm of the wide shift types that asks
      constShiftOperandOutsideType. Guards: the behavioral row ConstShiftAtOperandWidth, w22 to w24, and TestConstantRightShiftKeepsTheOperandsWidth. -->
+
+## <a id="runtime-caller-names-the-statements-first-line-after-a-captured-variable"></a>With go2cs 1.26.12.3 or earlier, `runtime.Caller` can name the first line of a statement that has a func literal
+
+**Symptom.** A call stands on a later line of its statement than the first, and the statement has a func literal that uses a variable of the
+function around it. `runtime.Caller` reports the statement's first line for that call, and so do a logger and a test helper that read it.
+**Nothing reports it.** The func literal is often the call itself:
+
+```go
+a, err := func() (int, error) {   // the program reported this line
+	return open(name)
+}()                               // Go reports this one
+```
+
+**Cause.** go2cs writes the copy of the variable, `var nameʗ1 = name;`, ahead of the statement. The table that gives each call its own line had
+the statement at the line of that copy.
+
+**Workaround.** Put the call on the first line of its statement: give the func literal a name and call it by that name.
+
+**Fixed in the release after 1.26.12.3.** Take that release; your code does not change. An optimized build can still report another line of the
+statement, or an earlier one of the function, in the cases of [this entry](#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function).
+<!-- 2027-01-01 (P5), J664: two specs of ginkgo v2.32.1's internal tests ("controlling the cleanup's code location"), linux/amd64. The record
+     is right and keyed by the line of the first C# statement; the runtime now asks it for the mapped line at or above the frame's
+     (statementLine in src/core/runtime/managed_impl.cs). Row CallerLineMultiLine, S11 and S12. Cured on the branch claude/p5-ginkgo-v2-internal. -->
+
+## <a id="a-reader-of-goroutine-dumps-can-stop-at-the-note-on-partial-stacks"></a>With go2cs 1.26.12.3 or earlier, a program that reads goroutine dumps line by line can stop at their last line
+
+**Symptom.** A progress report of `github.com/onsi/ginkgo/v2` (`--poll-progress-after`, or a SIGINFO or SIGUSR1) says `Failed to Parse Stack
+Trace`, "Invalid function call: [go2cs: every stack after the first is partial (...)] -- missing file name and line number".
+
+**Cause.** go2cs ends the text of `runtime.Stack(buf, true)` with a note of its own, since it cannot show the calls in progress of another
+goroutine. ginkgo takes each line that is no header for a function, and asks for its position on the line below.
+
+**Fix.** In the release after 1.26.12.3 the note no longer ends with a line feed in that text, so a program that reads whole lines stops before
+it, as at the end of the text. The report shows for the other goroutines what the dump has: the function each one started in
+([Limitations](Limitations.md)).
+
+**Workaround.** Do not ask the converted tests for progress reports.
+<!-- 2027-01-01 (P5), J665: two specs of ginkgo v2.32.1's internal tests (ProgressReport), linux/amd64. In 1.26.12.2 and earlier the line
+     `[stack unavailable: ...]` under each header gave the same error. Row GoroutineDumpParses, `read`, which reads as ginkgo does.
+     Cured on the branch claude/p5-ginkgo-v2-internal. -->
+
+## <a id="a-test-project-and-a-package-that-its-tests-import-can-disagree-about-a-type"></a>With go2cs 1.26.12.3 or earlier, a module's test project can fail to build where all its tests are in the package `x_test`
+
+**Symptom.** With `-tests`, the build of a module's test project stops. The tests are all in the package `x_test`, and they use a type of `x`, or
+a generic func type of a third package, as an interface. The errors are some of these:
+
+- CS0012, "The type 'Labels' is defined in an assembly that is not referenced", or CS0029 or CS1503 between two types of one name, where the
+  tests also import a package that imports `x` and hands one of its types on;
+- CS0246, "The type or namespace name 'Conn' could not be found", in a generated file, or for a name such as
+  `reconcile_TypedFuncᴠTypedReconciler<>` in the test file;
+- CS0103, "The name 'testing_TBᴠTestingT' does not exist in the current context";
+- CS1503 from a func type of `x` to an interface;
+- CS0315, "There is no boxing conversion from 'x_package.K' to 'x_test_package.str'", where a generic function or type of the tests has methods in
+  its constraint (`type str interface{ String() string }`, `fmt.Stringer`) and takes a value type of `x`.
+
+```go
+package internal_test
+
+import (
+	"github.com/onsi/ginkgo/v2"          // type Labels = internal.Labels
+	"github.com/onsi/ginkgo/v2/internal"
+)
+
+var labels internal.Labels = ginkgo.Label("slow")
+```
+
+**Cause.** go2cs compiled the files of `x` into the test project a second time. So the test project had its own `Labels`, the package it imports
+refers to the one of `x`, and some of the generated classes were written where the tests do not see them. CS0315 is the one error of the other
+kind: there the test project did refer to `x`, and go2cs wrote the call as if `K` were a type of the tests, which can implement `str` itself.
+
+**Workaround.** Move one of the tests into the package `x` itself: a test project with such a file refers to the package and does not compile
+it again. For CS0315, give the generic function a pointer, or call it with an interface for its type argument, `join[fmt.Stringer](x.K(1))`.
+
+**Fixed in the release after 1.26.12.3.** Convert the tests again with that release.
+<!-- 2027-01-01 (P5), J663, linux/amd64: ginkgo v2.32.1's internal (244 CS0012; with the cures of J663 to J665 the 346 specs that run pass, as in
+     Go), graphql-go v1.11.3 (230 CS0012), gonum v0.18.0's graph/multi (4 CS0246) and graph/layout (4 CS0103), lz4 v4.1.18 and ulid v2.1.2 (1 CS0246
+     each), controller-runtime v0.24.1's pkg/controller (45 CS0246), pgx v5.14.1's pgxpool (18 CS0246) and
+     tracelog (66 CS0103, 1 CS1503).
+     externalSuiteRecompiles (src/go2cs/testConversion.go): a module's suite refers to the package wherever its records change none of its types.
+     TestAnExternalSuiteOfAModuleRefersToItsPackage. A standard library package keeps the model its row was validated with.
+     Not covered: a suite whose records do change a type of the package (a conversion between two struct types of which one is the package's)
+     is compiled with the package's files as before.
+     2027-01-02: CS0315. 1.26.12.3 has it for a suite with no record that asks for the second copy; C4 found that the first cut of this cure gave
+     it to the others too. suiteRefersToModule (src/go2cs/shapeWitnessValuePair.go): in such a suite a value of the package takes the
+     constraint's witness, as in any program that imports the package. A standard library suite keeps the clause.
+     Cured on the branch claude/p5-ginkgo-v2-internal. -->
+
+## <a id="a-modules-tests-can-fail-to-build-on-a-generic-of-another-package-with-methods-in-its-constraint"></a>With go2cs 1.26.12.3 or earlier, a module's tests can fail to build where they use a generic of another package with methods in its constraint
+
+**Symptom.** With `-tests`, the build of a module's test project stops with one of these:
+
+- CS0246, "The type or namespace name 'ΔshapeWitnessUnresolved' could not be found", where a test uses a generic type of another package whose
+  constraint is written in place. The conversion warns, "its constraint interface{...} is not a named interface".
+- CS0315, "There is no boxing conversion from 'card_package.Card' to ...", where the package has tests in `card` and in `card_test`, and a test
+  gives a value type of the package to a generic function with methods in its constraint: one of another package, or one of `card_test` under
+  `fmt.Stringer` or under a constraint written in place.
+
+```go
+package dep
+
+type Stack[T interface{ Rank() int }] struct{ v []T }   // used in a test: CS0246
+
+func Best[T interface{ Rank() int }](a, b T) T          // Best(Card{1}, Card{2}) in a test: CS0315
+```
+
+The program itself builds and runs as in Go; its tests alone stop.
+
+**Cause.** go2cs names such a constraint when it first reads the other package, and forgot the name between its checks of the test files and their
+conversion. For CS0315, it took the types of the package under test for types of the test project, which refers to the package and can add no
+interface to a type of it.
+
+**Workaround.** Give the constraint a name, `type Ranker interface{ Rank() int }`. For CS0315, name the constraint as the type argument,
+`dep.Best[dep.Ranker](Card{1}, Card{2}).(Card)`.
+
+**Fixed in the release after 1.26.12.3.** Convert the tests again with that release.
+<!-- 2027-01-02 (P5), J695, linux/amd64, found with small suites beside go test while curing CS0315 of the entry above. With 1.26.12.3 a module of three
+     packages stops on 7 CS0246 and 12 CS0315, and validates now. resetShapeWitnessState (src/go2cs/shapeWitness.go) empties the selections read
+     from other packages with the names they registered; suiteRefersToModule (packageGlobalState.go) and productionValueIsForeign
+     (foreignGenericValueCall.go) take a value of the package as an importer does; an implementation record asks the constraint's own package for
+     its name first (convertToInterfaceTypeSlot), where the package under test writes the same constraint in place. Guard:
+     TestAModulesMixedSuiteTakesAValueThroughAWitness.
+     Not covered: a generic of the tests in the package itself (`package card`), under a constraint that these tests name, over a value of the
+     package. Such a suite is compiled with the package's files, as before. A standard library suite keeps its clauses.
+     Cured on the branch claude/p5-ginkgo-v2-internal. -->
+
+## <a id="a-generic-struct-with-a-type-parameter-in-lower-case-does-not-give-another-package-the-methods-it-promotes"></a>With go2cs 1.26.12.3 or earlier, a generic struct whose type parameter has a name in lower case does not give another package the methods it promotes
+
+**Symptom.** The C# build stops with `CS1929` ("does not contain a definition for 'Create'") where a package calls a method that another
+package's generic struct has from an embedded one, when the type parameter begins with a small letter:
+
+```go
+package predicate
+
+type Funcs[object any] struct{ CreateFunc func(object) bool }
+
+func (f Funcs[object]) Create(o object) bool { return f.CreateFunc == nil || f.CreateFunc(o) }
+
+type Changed[object any] struct{ Funcs[object] }
+```
+
+A program that imports `predicate` and calls `predicate.Changed[int]{}.Create(1)` does not build. Inside `predicate` the call is right, and so
+are a type assertion and reflection on a `Changed[int]`. `sigs.k8s.io/controller-runtime/pkg/predicate` is one such package.
+
+**Cause.** A promoted method whose types are not exported is `internal` in C#. go2cs asked that of the type parameter too, by the first letter
+of its name.
+
+**Workaround.** Give the type parameter a name that begins with a capital letter, `type Changed[T any] struct{ Funcs[T] }`, or call the method on the embedded
+struct, `c.Funcs.Create(1)`.
+
+**Fixed in the release after 1.26.12.3.** Build the package that declares the struct again with that release; nothing else changes.
+<!-- 2027-01-01 (P5), J681: controller-runtime v0.24.1, the tests of pkg/predicate, 57 CS1929, linux/amd64. A program of three packages with
+     four such calls, go2cs 1.26.11.1 and 1.26.12.3 from nuget.org: CS1929 at each. Cured in go2cs-gen (IsPublicTypeArgument, StructTypeTemplate.cs): a type parameter of the enclosing
+     struct is public whatever its name. Row WitnessTypeOwnConstraint, lower.go; TestMethod
+     AnExportedMethodsForwarderIsPublicOverATypeParameterInLowerCase. -->

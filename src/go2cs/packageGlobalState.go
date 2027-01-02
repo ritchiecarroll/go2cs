@@ -297,6 +297,12 @@ var importedConstraintProxies map[string]map[string][]string
 // whether the set is non-empty. See recordNominalProductionConstraint.
 var nominalProductionConstraints hashset.HashSet[string]
 
+// suiteRefersToModule is true while the suite of a module's package is converted against the compiled package. No record of the
+// suite adds an interface to a type of the package then, so a generic takes a value of it as it takes one in an importer
+// (shapeWitnessTakesValuePair, productionValueIsForeign). A standard library suite keeps the clauses that its row was validated
+// with. Set by convertTestVariants.
+var suiteRefersToModule bool
+
 var interfaceInheritances map[string]hashset.HashSet[string]
 
 // adapterClassImplementations marks recorded "iface|impl" GoImplement pairs whose implementation

@@ -15,7 +15,7 @@
 //     pointees have one representation aliases the same storage; nil converts to the destination's
 //     typed nil, dims and all (TestConvert).
 //  6. String of a nil pointer, func and interface names the type, as it does for a value that is not nil;
-//     only the zero Value is "<invalid Value>".
+//     only the zero Value is "<invalid Value>". An interface slot names its own type, whatever it holds.
 package main
 
 import (
@@ -306,4 +306,20 @@ func main() {
 		reflect.New(reflect.TypeOf((*int)(nil))).Elem().String())
 	fmt.Println(reflect.ValueOf(nil).String(), reflect.ValueOf(nilMap).MapIndex(reflect.ValueOf("absent")).String(),
 		reflect.ValueOf((*int)(nil)).Elem().String(), reflect.ValueOf([1]any{}).Index(0).Elem().String())
+
+	// An interface slot that holds a string is a value of Kind Interface, and its Elem is the string.
+	var boxed any = "boxed"
+	var named fmt.Stringer = label("named")
+	slots := []reflect.Value{
+		reflect.ValueOf(&boxed).Elem(), reflect.ValueOf(&named).Elem(), reflect.ValueOf([]any{"in a slice"}).Index(0),
+		reflect.ValueOf(map[int]any{1: "in a map"}).MapIndex(reflect.ValueOf(1)), reflect.ValueOf(struct{ A any }{"in a field"}).Field(0),
+	}
+	for _, slot := range slots {
+		fmt.Println("String of an interface slot:", slot.Kind(), slot.String(), slot.Elem().Kind(), slot.Elem().String())
+	}
+	fmt.Println(reflect.Zero(reflect.TypeOf("")).String() == "", reflect.New(reflect.TypeOf(label(""))).Elem().String() == "")
 }
+
+type label string
+
+func (l label) String() string { return "label " + string(l) }
