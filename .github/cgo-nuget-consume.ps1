@@ -3,6 +3,7 @@
     cgo-nuget-e2e's J3 (cgo against go.* INC 4), one leg per shipped RID: the go-pointer sample consumes J2's -Cgo
     package with J1's go.* closure on this host, and is compared with `go run` on the same host. On osx-arm64 a doctored
     copy without runtimes/osx-arm64 must refuse to build (R-b); on win-x64 a doctored copy must be refused at load (R-a).
+    On every leg the same sample without -cgo must be refused at conversion (R-d).
 
 .DESCRIPTION
     The consumer is src/tools/nugetgo/Invoke-NugetgoBehaviorRow.ps1, the nugetgo-behavior row, with -ClosureFeed,
@@ -29,6 +30,11 @@
     must be refused by A6 at load, and the refusal must name both targets: "converted for linux/amd64" and "runs as
     windows/amd64". It reads A6 on a real pack, not on a patched string.
 
+    R-d, every RID. The sample names the package, go-pointer has another file without cgo (doc.go alone), and the package was made
+    with cgo on. So a conversion without -cgo must stop with GO2CS2001, name the module and say to convert with -cgo, and write no
+    program. The J3 row is its control: the same sample and package with -cgo. Until 2027-01-02 the J3 row itself was converted
+    without -cgo, which go2cs took before it compared the two sets of files (runs up to 53304706455).
+
     linux-arm64 is read like every other RID. If its leg cannot run, the verdict says NOT MEASURED and is never green.
 #>
 [CmdletBinding()]
@@ -45,7 +51,9 @@ param(
     [Parameter(Mandatory)] [string] $Rid,
     [Parameter(Mandatory)] [string] $OutDir,
     [string] $ModulePath = 'github.com/mattn/go-pointer',
-    [string] $GoVersion = 'v0.0.1'
+    [string] $GoVersion = 'v0.0.1',
+    # The host's name, for a run that is not on a hosted runner.
+    [string] $HostLabel
 )
 
 $ErrorActionPreference = 'Continue'
@@ -101,12 +109,13 @@ else {
     Reading "planted: nothing (not a hosted runner, or $closureVersion is no prerelease); the restored go.lib is still checked against J1's bytes"
 }
 
-function Invoke-Row([string]$label, [string]$feed) {
+function Invoke-Row([string]$label, [string]$feed, [switch]$WithoutCgo) {
     $work = Join-Path $OutDir "work-$label"
     $log = Join-Path $OutDir "row-$label.log"
+    $more = @(if (-not $WithoutCgo) { '-Cgo' }) + @(if ($HostLabel) { '-HostLabel', $HostLabel })
     & pwsh -NoProfile -File (Join-Path $src 'tools/nugetgo/Invoke-NugetgoBehaviorRow.ps1') -ModulePath $ModulePath -GoVersion $GoVersion `
         -PackageVersion $version -Feed $feed -Rid $Rid -Converter $converter -OutDir (Join-Path $OutDir "rows-$label") -Work $work `
-        -ClosureFeed $ClosureFeed -ClosureVersion $closureVersion -SampleDir (Join-Path $src "tests/CgoNugetE2E/$ModulePath@$GoVersion") *> $log
+        -ClosureFeed $ClosureFeed -ClosureVersion $closureVersion -SampleDir (Join-Path $src "tests/CgoNugetE2E/$ModulePath@$GoVersion") @more *> $log
     [pscustomobject]@{ Exit = $LASTEXITCODE; Work = $work; Log = $log; Text = [System.IO.File]::ReadAllText($log) }
 }
 function Read-Text([string]$path) { if (Test-Path -LiteralPath $path) { [System.IO.File]::ReadAllText($path) } else { '' } }
@@ -132,6 +141,17 @@ if (Test-Path -LiteralPath $restoredSha) {
     else { Failure 'isolation: the restored go.lib is not J1''s nupkg' }
 }
 else { Failure "isolation: the row's private restore holds no go.lib $closureVersion" }
+
+# ---- R-d ------------------------------------------------------------------------------------------------------------
+$without = Invoke-Row 'r-d' $Feed -WithoutCgo
+$said = Read-Text (Join-Path $without.Work 'convert.log')
+$line = @($said -split "`n" | Where-Object { $_.Contains('GO2CS2001') -and $_.Contains($ModulePath) -and $_.Contains('convert with -cgo') } | Select-Object -First 1)
+$wrote = @(Get-ChildItem -LiteralPath (Join-Path $without.Work 'AR') -Recurse -Filter '*.csproj' -ErrorAction SilentlyContinue).Count
+if ($without.Exit -ne 0 -and $line.Count -and -not $wrote) {
+    # Quoted from the code on and without its "error", so that the runner's problem matcher takes this PASS for no error (as R-b's).
+    Reading "R-d PASS: without -cgo the sample is refused at conversion, and no program is written: $($line[0].Substring($line[0].IndexOf('GO2CS2001')).Trim())"
+}
+else { Failure "R-d: without -cgo the sample was not refused with GO2CS2001 naming $ModulePath and -cgo (row exit $($without.Exit), $wrote project(s) written; see $($without.Log))" }
 
 if ($Rid -ceq 'win-x64') {
     # ---- R-a --------------------------------------------------------------------------------------------------------

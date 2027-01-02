@@ -360,7 +360,7 @@ OPT-IN: no schedule starts it, and it never runs as part of another stage. `goos
   - It writes R-a's input: the same package with `runtimes/win-x64/` holding the linux flavor.
 - **J3** is one leg per shipped RID, running `.github/cgo-nuget-consume.ps1`. The sample under
   `src/tests/CgoNugetE2E/` is run with `go run`, converted against J2's package, and built and run against J1's go.*
-  closure through `Invoke-NugetgoBehaviorRow.ps1 -ClosureFeed -ClosureVersion`.
+  closure through `Invoke-NugetgoBehaviorRow.ps1 -Cgo -ClosureFeed -ClosureVersion`.
   - The restore is private, and a stale `go.lib` planted in the global packages folder must not reach it.
   - **R-b**: on osx-arm64, beside its J3 row, a copy of the package without `runtimes/osx-arm64/` must restore and
     be refused `NUGETGOCGO001`, naming osx-arm64. The leg's J3 row, the same package with it, is the negative control.
@@ -368,6 +368,8 @@ OPT-IN: no schedule starts it, and it never runs as part of another stage. `goos
     <!-- 2026-11-28 (P5, the cgo arm): before it osx-arm64 was left out of the package by name and R-b was the package
          itself refused. H's conditions for the doctored form: assert the refusal text, the restore must not fail first,
          and the undoctored copy builds on the same leg. -->
+  - **R-d**: on every RID the same sample converted without `-cgo` must be refused with `GO2CS2001`, which names the module and
+    says to convert with `-cgo`, and no program is written. The J3 row is the control.
   - **R-a**: on win-x64 the doctored package must build and be refused at load by A6, naming `linux/amd64` and
     `windows/amd64`.
 

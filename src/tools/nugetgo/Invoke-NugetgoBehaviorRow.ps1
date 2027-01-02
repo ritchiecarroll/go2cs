@@ -13,7 +13,7 @@
       1. The sample program under src/tests/ModuleBehavior/<module>@<version>/ is run with `go run`.
       2. It is converted with -Converter against the package on -Feed (`-recurse=nuget -nuget-map-only
          -nuget-map-feed`, the mappings row beside the sample), and the consumer half is checked: the app references
-         the package at exactly -PackageVersion, and the module was not converted locally.
+         the package at exactly -PackageVersion, and the module was not converted locally. With -Cgo the conversion takes -cgo.
       3. It is built for this RID (`dotnet build -r <rid>`) with a private NUGET_PACKAGES, so each module assembly in
          the output folder is the one the host loads: the package's runtimes/<rid>/ asset when it has one, else lib/.
          The script refuses a build whose copy of any of them is not that asset.
@@ -47,7 +47,10 @@ param(
     [string]$ClosureFeed,
     [string]$ClosureVersion,
     # The host's name when it is not a hosted runner (Get-NugetgoRowHost).
-    [string]$HostLabel
+    [string]$HostLabel,
+    # The program is converted with -cgo, as it must be when it names a package made with cgo on that has other files without it. A
+    # program that imports such a package for its registration alone needs no -cgo.
+    [switch]$Cgo
 )
 
 $ErrorActionPreference = 'Stop'
@@ -111,7 +114,8 @@ $convertLog = Join-Path $Work 'convert.log'
 $stdlibVersion = if ($ClosureVersion) { $ClosureVersion } else { [System.IO.File]::ReadAllText((Join-Path $src 'go2cs/corpus-release.txt')).Trim() }
 $savedStdlib = $env:GoStdLibVersion
 $env:GoStdLibVersion = $stdlibVersion
-try { & $Converter -recurse=nuget -nuget-map (Join-Path $Work 'mappings.txt') -nuget-map-only -nuget-map-feed $Feed -go2cspath $src $app $converted *> $convertLog; $convertCode = $LASTEXITCODE }
+$cgoArgs = @(if ($Cgo) { '-cgo' })
+try { & $Converter -recurse=nuget @cgoArgs -nuget-map (Join-Path $Work 'mappings.txt') -nuget-map-only -nuget-map-feed $Feed -go2cspath $src $app $converted *> $convertLog; $convertCode = $LASTEXITCODE }
 finally { $env:GoStdLibVersion = $savedStdlib }
 if ($convertCode -ne 0) { Refuse "go2cs exited $convertCode (see $convertLog)" }
 $exe = @(Get-ChildItem -LiteralPath (Join-Path $converted 'src') -Recurse -Filter '*.csproj' | Where-Object { [System.IO.File]::ReadAllText($_.FullName) -match '<OutputType>Exe</OutputType>' })
