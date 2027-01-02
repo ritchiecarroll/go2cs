@@ -10,6 +10,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 using static go2cs.Symbols;
 
 namespace go2cs;
@@ -61,6 +62,32 @@ internal static class MarkedMethodBodies
         RecvGenerator.HasNoInliningMark(method, null)
             ? call
             : null;
+
+    /// <summary>
+    /// Gets the call of the method itself that an interface adapter's call of its body stands for, or null where
+    /// <paramref name="call"/> calls no body with a receiver and <paramref name="parameters"/> arguments:
+    /// <c>m_box.Write(data)</c> for <c>pkg_package.Write⁔(ref m_box.DerefOrNull(), data)</c> and for
+    /// <c>pkg_package.Write⁔(m_box, data)</c>. The call stands in no tree, so it is bound speculatively.
+    /// </summary>
+    public static InvocationExpressionSyntax? MethodCallOf(InvocationExpressionSyntax call, int parameters)
+    {
+        if (call.Expression is not MemberAccessExpressionSyntax { Name: IdentifierNameSyntax callee } ||
+            !callee.Identifier.ValueText.EndsWith(GeneratedPartials.MethodBodySuffix, StringComparison.Ordinal) ||
+            call.ArgumentList.Arguments.Count != parameters + 1)
+            return null;
+
+        ExpressionSyntax receiver = call.ArgumentList.Arguments[0].Expression;
+
+        if (receiver is InvocationExpressionSyntax { ArgumentList.Arguments.Count: 0, Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "DerefOrNull" } pointee })
+            receiver = pointee.Expression;
+
+        string body = callee.Identifier.ValueText;
+
+        return InvocationExpression(
+            MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression, receiver.WithoutTrivia(),
+                IdentifierName(body.Substring(0, body.Length - GeneratedPartials.MethodBodySuffix.Length))),
+            ArgumentList(SeparatedList(call.ArgumentList.Arguments.Skip(1))));
+    }
 
     /// <summary>
     /// Gets the bodies of the marked methods <paramref name="type"/> declares in this compilation, each by its method's
