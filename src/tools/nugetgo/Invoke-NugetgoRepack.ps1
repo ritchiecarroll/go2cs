@@ -56,7 +56,8 @@
 .PARAMETER Validated
     The -Work folder of an earlier run of this module with -Packs none, whose validation (1.2) is taken instead of a new one. Section 1
     reads the converter and T alone, so it can be done when the release's tool is public and before every go.* package is listed. The
-    earlier run must have passed for the same module files, at this T, with this converter and these options (its section1.json says so), and a
+    earlier run must have passed for the same module files, over the same library, generator, converter source and module disclosures, with
+    this converter and these options (its section1.json says so; the commit of T and the scripts that pack may differ), and a
     release pack also asks that the converter is the published tool. Anything else stops the run. 1.3 and 1.5 are read again here.
 .PARAMETER TestTimeout
     Passed to -tests as -test-timeout when given; state it beside the proof.
@@ -208,7 +209,7 @@ if (-not $SRC -or -not (Test-Path -LiteralPath $SRC)) { Refuse "go mod download 
 Say "SRC      the module cache directory of $Module"
 # What a validation is of (NugetgoValidationBinding.psm1). An earlier one is taken only when all of it is the same; anything else stops here.
 $source = go mod download -json $Module | ConvertFrom-Json
-$stamp = New-NugetgoValidationStamp -Module $Module -ModuleSum $source.Sum -ToolCommit $tHead -Converter $G -ConverterVersion $gVersion -Release $Release -Platform $Platform -TestTimeout "$TestTimeout"
+$stamp = New-NugetgoValidationStamp -Module $Module -ModuleSum $source.Sum -Trees (Get-NugetgoStampTrees $T) -Conversion (Get-NugetgoConversionLine $row) -Converter $G -ConverterVersion $gVersion -Release $Release -Platform $Platform -TestTimeout "$TestTimeout"
 if ($Validated) {
     if ($noGoTests) { Refuse "-Validated: $Module has no Go tests" }
     $reasons = @(Test-NugetgoValidationStamp -File (Join-Path $Validated 'section1.json') -Now $stamp)
@@ -291,7 +292,7 @@ try {
         # 1.2 and 1.3: the proof, and the prediction.
         if ($Validated) {
             Copy-Item -LiteralPath (Join-Path $Validated 'VR') -Destination $VR -Recurse
-            Say 'VR       of the earlier run, at this T and with this G'
+            Say 'VR       of the earlier run, over the same library, generator and disclosures, and with this G'
             $rc = 0
         }
         $vrArgs = @('-recurse', '-tests', '-test-action', 'all', '-platforms', $Platform, '-go2cspath', (Join-Path $T 'src')) + $disclosures + @(@($row.Options) + @($row.DependencyOptions) | Where-Object { $_ })

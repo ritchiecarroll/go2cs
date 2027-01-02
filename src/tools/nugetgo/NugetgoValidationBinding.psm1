@@ -229,15 +229,43 @@ function Get-NugetgoTestedImportPaths([string]$ModuleDir, [string]$ModulePath, [
 }
 
 # What a module's validation is of: the module, by its version and the checksum of its files; the converter, by its binary and by what it says
-# of itself; the go2cs commit whose standard library and tools it ran on; the release, the platform and the time limit of the tests. The input
-# digest of a package binds its sources, options, target and converter, and not that commit, so a pack that takes an earlier validation
-# (Invoke-NugetgoRepack.ps1 -Validated) holds all of these (COORD, 2026-12-31: all the same, or the pack stops).
+# of itself; the go2cs trees it ran on, the standard library, the generator, the converter's source and the module disclosures; how the module
+# was converted; the release, the platform and the time limit of the tests; and how these scripts read a run. The input digest of a package
+# binds its sources, options, target and converter, and not those trees, so a pack that takes an earlier validation (Invoke-NugetgoRepack.ps1
+# -Validated) holds all of these (COORD, 2026-12-31: all the same, or the pack stops). The scripts that pack are not in it: nothing they do
+# moves a test's result (COORD, 2027-01-02).
+$script:stampTrees = [ordered]@{ Library = 'src/core'; Generator = 'src/gen'; ConverterSource = 'src/go2cs'; Disclosures = 'src/tests/ModuleDisclosures' }
+
+# What counts as validated, matched, disclosed and predicted: Get-NugetgoValidatedCounts, Get-NugetgoUnvalidatedPackages and
+# Test-NugetgoPrediction. Raise it with a change of one of them; Test-NugetgoValidationBinding.ps1 holds the two together.
+$script:readingVersion = 1
+
+# The go2cs trees of a stamp, as the commit of -Tree has them.
+function Get-NugetgoStampTrees([string]$Tree) {
+    $trees = [ordered]@{}
+    foreach ($name in $script:stampTrees.Keys) {
+        $id = git -C $Tree rev-parse --verify --quiet "HEAD:$($script:stampTrees[$name])"
+        if ($LASTEXITCODE -or "$id" -cnotmatch '^[0-9a-f]{40}$') { throw "REFUSED: $Tree has no $($script:stampTrees[$name]) in its commit" }
+        $trees[$name] = "$id"
+    }
+    $trees
+}
+
+# How a module's row asks for its conversion, in one line: its options, those of its dependencies, and the requirements and the go line that
+# are raised in the copy that is converted.
+function Get-NugetgoConversionLine([System.Collections.IDictionary]$Row) {
+    $raised = $Row['RaisedRequirement']
+    @("options $(@($Row['Options'] | Where-Object { $_ }) -join ' ')", "dependencies $(@($Row['DependencyOptions'] | Where-Object { $_ }) -join ' ')",
+        "raised $(@(if ($raised) { $raised.Keys | Sort-Object | ForEach-Object { "$_@$($raised[$_])" } }) -join ' ')", "go $($Row['GoLine'])", "own folder $([bool]$Row['OwnFolder'])") -join '; '
+}
+
 function New-NugetgoValidationStamp {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][string]$Module, [Parameter(Mandatory)][string]$ModuleSum, [Parameter(Mandatory)][string]$ToolCommit, [Parameter(Mandatory)][string]$Converter,
+    param([Parameter(Mandatory)][string]$Module, [Parameter(Mandatory)][string]$ModuleSum, [Parameter(Mandatory)][System.Collections.IDictionary]$Trees, [Parameter(Mandatory)][string]$Conversion, [Parameter(Mandatory)][string]$Converter,
         [Parameter(Mandatory)][string[]]$ConverterVersion, [Parameter(Mandatory)][string]$Release, [Parameter(Mandatory)][string]$Platform, [string]$TestTimeout)
     [ordered]@{
-        Module = $Module; ModuleSum = $ModuleSum; ToolCommit = $ToolCommit
+        Module = $Module; ModuleSum = $ModuleSum; Conversion = $Conversion; Reading = $script:readingVersion
+        Library = $Trees.Library; Generator = $Trees.Generator; ConverterSource = $Trees.ConverterSource; Disclosures = $Trees.Disclosures
         Converter = (Get-FileHash -Algorithm SHA256 -LiteralPath $Converter).Hash.ToLowerInvariant(); ConverterVersion = ($ConverterVersion -join ' ')
         Release = $Release; Platform = $Platform; TestTimeout = "$TestTimeout"
     }
@@ -268,6 +296,6 @@ function Test-NugetgoPublishedConverter {
     if ($LASTEXITCODE) { "the converter was built from $revision, which is not in the history of $Tree" }
 }
 
-Export-ModuleMember -Function Get-NugetgoUnvalidatedPackages, Get-NugetgoValidatedCounts, Get-NugetgoPackagesWithoutLibrary, Get-NugetgoProofInputDigests, Get-NugetgoProjectInputDigest, Test-NugetgoValidationBinding, Select-NugetgoPackedProof, New-NugetgoValidationStamp, Test-NugetgoValidationStamp, Test-NugetgoPublishedConverter,
+Export-ModuleMember -Function Get-NugetgoUnvalidatedPackages, Get-NugetgoValidatedCounts, Get-NugetgoPackagesWithoutLibrary, Get-NugetgoProofInputDigests, Get-NugetgoProjectInputDigest, Test-NugetgoValidationBinding, Select-NugetgoPackedProof, New-NugetgoValidationStamp, Get-NugetgoStampTrees, Get-NugetgoConversionLine, Test-NugetgoValidationStamp, Test-NugetgoPublishedConverter,
     Test-NugetgoPrediction,
     Get-NugetgoTestedImportPaths
