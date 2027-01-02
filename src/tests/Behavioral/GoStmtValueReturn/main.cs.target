@@ -66,6 +66,7 @@ internal static partial void main() {
     fmt.Println("litmulti:", ᐸꟷ(@out));
 
     stringAsAny();
+    zeroAsAny();
 }
 
 partial struct label /*@string*/;
