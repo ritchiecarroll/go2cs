@@ -889,3 +889,7 @@ LAST ROUND 08d729a011 (+ 178 MB, docs). 69ea98527f: library 3 systems 0/0, GenTe
 
 ## 2027-01-02 18:47Z
 NEXT RELEASE (not 1.26.12.4): P1's join tip 3e9e9c5809 (claude/p1-one-place-step-1-on-p2, both cures; on 434fb4755c), P2 ab88dda302 on 419a19468b (CS9342). Base for it: claude/c1-union-eighth 3ef5d54003 (one merge + ten library files).
+
+
+## 2027-01-02 18:55Z
+LAST ROUND TIP 165fbb0117 (+ C3 cc4075ff88), mailed. TO COME, not packed: P4's GenTests row, P6's KI entry J718. MEASURES on 165fbb0117: genall.sh base finishes (c1-own at 4f1a95d2c4), then checkout 165fbb0117 in c1-own and genall.sh new; GolibTests; C3's comparer claude/c3-probe-programs 18b109ce2a src/tests/Probes/c3/tools/twcmp (README has the commands, seven lines expected).
