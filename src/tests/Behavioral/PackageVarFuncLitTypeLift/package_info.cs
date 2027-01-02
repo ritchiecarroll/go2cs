@@ -27,7 +27,23 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b537472696e67282920737472696e677d", "faceᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b6120696e743b206220696e747d", "byNameᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b6620696e747d", "firstᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b6820696e747d", "derefedᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b6b20737472696e673b207620737472696e677d", "listᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b6c6162656c20737472696e673b206275696c642066756e6328737472696e672920676f3263732f5061636b61676556617246756e634c6974547970654c6966742e477265657465727d", "makersᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b6d20696e747d", "ptrᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b6e616d6520737472696e673b206e20696e747d", "tableᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b7120696e747d", "namedᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b713220696e747d", "twiceᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b7320696e747d", "passedᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b7320737472696e677d", "secondᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b7420696e747d", "takingᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b7520696e747d", "uncalledᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b76205b325d696e747d", "addressedᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b7720696e747d", "chosenᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b7a20696e747d", "makerᴛ1")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -40,6 +56,7 @@ using static go.main_package;
 [assembly: GoImplement<makers_type, Greeter>(Promoted = true)]
 [assembly: GoImplement<makers_type, Greeter>]
 [assembly: GoImplement<namedGreeter, Greeter>]
+[assembly: GoImplement<stringer, faceᴛ1>]
 [assembly: GoImplement<varFirst_type, Greeter>(Promoted = true)]
 [assembly: GoImplement<varFirst_type, Greeter>]
 // </InterfaceImplementations>
@@ -55,8 +72,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA48ggALCgAEHIKCpg==")]
-[assembly: GoPositionMap("varfirst.go", "varfirst.cs", "AAgYgg==", "", "", "9=Invoke/1/1/2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4+ggALCgAEHIKCppI=")]
+[assembly: GoPositionMap("results.go", "results.cs", "AAsQiOyA5IDkgOSAyNSA5JCA5IDQgLTUgAAIBoD0gPSA9ICQpKDm9oC0gOSUgoKixIiCgg==", "", "", "12=Invoke/1/1/8")]
+[assembly: GoPositionMap("varfirst.go", "varfirst.cs", "AAkYgg==", "", "", "10=Invoke/1/1/2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,9 +90,27 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface faceᴛ1 {}
+    [GoValueClone("v")] internal partial struct addressedᴛ1 {}
+    internal partial struct byNameᴛ1 {}
+    internal partial struct chosenᴛ1 {}
+    internal partial struct derefedᴛ1 {}
+    internal partial struct firstᴛ1 {}
+    internal partial struct listᴛ1 {}
     internal partial struct makers_type {}
     internal partial struct makersᴛ1 {}
+    internal partial struct makerᴛ1 {}
     internal partial struct namedGreeter {}
+    internal partial struct namedᴛ1 {}
+    internal partial struct passedᴛ1 {}
+    internal partial struct ptrᴛ1 {}
+    internal partial struct secondᴛ1 {}
+    internal partial struct stringer {}
+    internal partial struct tableᴛ1 {}
+    internal partial struct takingᴛ1 {}
+    internal partial struct twiceᴛ1 {}
+    internal partial struct uncalled_func_R0 {}
+    internal partial struct uncalledᴛ1 {}
     internal partial struct varFirst_type {}
     public partial interface Greeter {}
     // </TypeAccessibility>

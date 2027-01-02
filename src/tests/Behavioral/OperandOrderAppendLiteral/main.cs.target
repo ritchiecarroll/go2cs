@@ -96,7 +96,7 @@ internal static partial void appends() {
     line("not", append(slice<any>([]), (any)(!flag), (any)(set())));
     line("comparison", append(slice<any>([]), (any)(num == 1), (any)(set())));
     line("complex", append(slice<any>([]), (any)(-cplx), (any)(set())));
-    line("complex sum", append(slice<any>([]), (any)(cplx + 1D), (any)(set())));
+    line("complex sum", append(slice<any>([]), (any)(cplx + (complex128)1D), (any)(set())));
     line("map element", append(slice<any>([]), (any)(byKey["k"]), (any)(set())));
     line("map element's fields", append(slice<any>([]), (any)(byKey["k"].b), (any)(byKey["k"].c), (any)(byKey["k"].u), (any)(byKey["k"].@in), (any)(set())));
     line("byte arithmetic", append(slice<any>([]), (any)((byte)(Δarray[0] + 1)), (any)(set())));

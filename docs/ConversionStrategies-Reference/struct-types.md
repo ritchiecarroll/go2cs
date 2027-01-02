@@ -1332,6 +1332,23 @@ Seeding from the declaration is what keeps the name unique per var, as `readers�
 `main.go` places a function declaration before the var — the dropped-declaration form — and
 `varfirst.go` declares the var first — the panic form.)
 
+### A func literal's own type in a package-level initializer takes the var's name
+`var table = func() struct{ name string; n int } {…}()` writes the var's type once, as the result of a literal in its initializer.
+The struct is lifted under the var's name before the declaration is written, as a composite literal's is, so the declaration, the
+literal's return type and its body all name one type:<!-- 2026-12-28 -->
+
+<!-- source: src/tests/Behavioral/PackageVarFuncLitTypeLift/results.cs.target:12-14 -->
+```csharp
+internal static tableᴛ1 table = func([GoFunc("init.func3")] tableᴛ1 () => {
+    return new tableᴛ1("a", 1);
+})();
+```
+
+The same holds for a parameter's type, for an unnamed interface, for a literal that is the value itself or stands deeper in the
+initializer (`*func() *struct{ h int } {…}()`), and for a type composed of the struct, a slice, a pointer or a map. Left to the
+literal, the struct was lifted a second time as `table_func_R0`, which does not convert (CS0029). (Guarded by `results.go` of the
+same behavioral test.)
+
 ## A struct value moves between a named type, an unnamed type and a second lift of the unnamed type
 Go lets a struct value move between two struct types with identical fields: an explicit conversion is always
 legal, the value is ASSIGNABLE with nothing written when at least one side is unnamed, and the two compare with

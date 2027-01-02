@@ -232,6 +232,10 @@ internal static T genericResult<T>(nint n)
     return builtin.ConvertToType<T>(1) << (int)(n & 63);
 }
 
+internal static (nint, nint, nint, int64, uint64, uint8, any) parenthesized(nint n) {
+    return ((nint)(-5) << (int)(n & 63), ((nint)(three) << (int)(n & 31)) + 1, ((nint)(5)).Lsh((int64)(n)), (int64)(-three) << (int)(n & 31), (uint64)(5) << (int)(n & 63), (uint8)((5) << (int)(n & 3)), (nint)(~5) << (int)(n & 7));
+}
+
 internal static void main() {
     foreach (var (_, n) in range(counts)) {
         fmt.Println("count", n);
@@ -275,6 +279,8 @@ internal static void main() {
         var (h, i) = smallGeneric(n);
         fmt.Printf("%v %T %v %T\n"u8, h, h, i, i);
         fmt.Println(besideTyped(n, 5), genericCount(n), genericCount((nuint)n), genericResult<nint>(n), genericResult<int64>(n));
+        var (p, q, r, s, t, u, v) = parenthesized(n);
+        fmt.Printf("%v %v %v %v %v %v %v %T\n"u8, p, q, r, s, t, u, v, v);
     }
 }
 

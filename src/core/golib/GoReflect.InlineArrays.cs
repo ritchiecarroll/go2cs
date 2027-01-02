@@ -23,7 +23,7 @@ namespace go;
 //
 // VALUE-LEVEL reflection has one form for a Go array, golib's array<T>. A read of an inline field copies the member into
 // one, as Go copies an array value; its address is a *[N]T over the member's own bytes (GoInlineArrayDoor). The address of
-// an array of arrays is refused by name: no array<array<T>> lies there.
+// an array of arrays is a pointer to an array<array<T>> made for it, whose rows are windows on the member's bytes.
 //
 // THE GATE, InlineLayoutMismatch, proves a holder's CLR layout IS its Go layout, at every level, from four checks:
 // Go's offsets are known; every CLR field offset equals Go's; the CLR size equals Go's; the CLR alignment equals Go's.
@@ -77,6 +77,17 @@ public static partial class GoReflect
     private static GoInlineArrayDoor InlineArrayDoorOf(GoFieldInfo field) =>
         s_inlineArrayDoors.GetOrAdd(field.Type, static type => (DefaultValueOf(type) as IGoInlineArray)?.Door) ??
         throw new PanicException($"reflect: field {field.DeclaringType?.Name}.{field.Name} is a Go array held inline by a go.arrays older than golib; reflection does not read or address it");
+
+    // The pointer to the elements of the inline array that `box`, a pointer to a `type`, names; `box` itself where it names none,
+    // or is that pointer.
+    private static object inlineElements(object box, Type type) =>
+        InlineArrayLength(type) > 0 && boxPointeeType(box) == type &&
+        s_inlineArrayDoors.GetOrAdd(type, static type => (DefaultValueOf(type) as IGoInlineArray)?.Door) is { } door ? door.ElementsOf(box) : box;
+
+    // The pointer to an array of arrays held inline, where `box` is a pointer to it and `arrayType` golib's type of it, else null.
+    private static object? inlineRowsPointer(object box, Type type, Type arrayType) =>
+        InlineArrayLength(type) > 0 && InlineArrayLength(ElementType(type)) > 0 && boxPointeeType(box) == type &&
+        s_inlineArrayDoors.GetOrAdd(type, static type => (DefaultValueOf(type) as IGoInlineArray)?.Door) is { } door && door.GoArrayType == arrayType ? door.PointerTo(box) : null;
 
     // The panic for the address of a Go [0]T field held as an alignment carrier (7.7.4, item 2).
     private static PanicException alignmentCarrierPanic(GoFieldInfo field) =>

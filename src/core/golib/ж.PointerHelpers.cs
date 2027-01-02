@@ -60,16 +60,4 @@ internal static class PointerHelpers
     // base never meets ManagedPointerTokens' identity band. Ids wrap after 2^29 mints: only an
     // allocation that stays live across that many token reads can share its id.
     internal static nuint AllocationBase(ulong id) => ManagedPointerTokens.AllocationBaseOf(id);
-
-    // Puts the address of the field that `value` names in its place, and in `carried` the pointer that holds the field there.
-    internal static bool viewHeldField(ref uintptr value, ref object? carried, ref object? resolved)
-    {
-        if (FieldPlaces.HoldAt((nuint)value.Value, out nuint at) is not { } hold)
-            return false;
-
-        value = (uintptr)at;
-        carried = new NativeBox<byte>(at, retainedSource: hold);
-        resolved = null;
-        return true;
-    }
 }

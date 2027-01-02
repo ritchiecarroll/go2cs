@@ -64,6 +64,7 @@ internal sealed class ObjectPin
 
         FieldHold added = new(pointer, target, this, address, start, end) { Next = first };
         System.Threading.Volatile.Write(ref m_holds, added);
+        PinnedRuns.Remember(added);
         return added;
     }
 
@@ -96,7 +97,7 @@ internal sealed class FieldHold(object pointer, object target, ObjectPin pin, nu
 
     public nuint HeldBytesFrom(nuint address) => address >= Start && address < End ? End - address : 0;
 
-    public NativeExtent Extent { get; } = new(start, end);
+    public NativeExtent Extent { get; } = new(start, end, isField: true);
 
     public bool TryHeldExtent(out nuint start, out nuint end)
     {
@@ -138,8 +139,9 @@ internal interface IFieldHolder
     // Where the value this box points at lies.
     void Slot(out nuint start, out nuint end);
 
-    // The hold on the field this pointer names, for `pointer`, or null when it names none that needs one.
-    FieldHold? HoldField(object pointer);
+    // The hold on the field this pointer names, for `pointer`, or null when it names none that needs one. Where the field is
+    // shorter than `wanted` bytes, the hold goes on over the fields behind it for as long as they lie there as in Go.
+    FieldHold? HoldField(object pointer, nuint wanted = 0);
 
     // Whether the pointer's number is its place in the variable and not the address of its bytes (FieldPlaces.cs).
     bool NumberIsItsPlace { get; }

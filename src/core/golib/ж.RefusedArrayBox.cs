@@ -107,7 +107,7 @@ internal sealed class RefusedArrayBox<T> : ж<T>, IGoReflectBox, IReinterpretVie
             if ((m_source as IGoReflectBox)?.ShareArrayElements() is not { Backing: { } backing } elements)
                 return ((INilPointer)m_source).PointerOrderToken;
 
-            if (elements.Length == 0 || backing.GetValue(elements.Low) is not IArray { Source: not null } array)
+            if (elements.Length == 0 || backing.GetValue(elements.Low) is not IArray { IsMemoryWindow: false, Source: not null } array)
                 return ((IArrayPointer)m_source).ArrayToken is var token and not 0 ? token : ((INilPointer)m_source).PointerOrderToken;
 
             while (array.Length > 0 && array[0] is IArray { Source: not null } first)
@@ -141,7 +141,7 @@ internal static class ArrayLengths
         lengths.Length == 0 || elements.Length == 0 || areLengths(elements.Backing!.GetValue(elements.Low), lengths);
 
     private static bool areLengths(object? element, ReadOnlySpan<long> lengths) =>
-        element is not IArray { Source: not null } array ||
+        element is not IArray array || !array.IsMemoryWindow && array.Source is null ||
         array.Length == lengths[0] && (lengths.Length == 1 || array.Length == 0 || areLengths(array[0], lengths[1..]));
 
     /// <summary>

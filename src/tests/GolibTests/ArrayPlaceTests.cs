@@ -159,7 +159,7 @@ public class ArrayPlaceTests
         internal static holder Zero() => new() { inner = learned.Zero(), m = new[] { new array<int>(3), new array<int>(3) }.array() };
     }
 
-    private static bool Answers<T>(ж<T> box, nuint offset) => ((IArrayPointer)box).TryElementPlace(offset, out _);
+    private static bool Answers<T>(ж<T> box, nuint offset) => ((IArrayPointer)box).Arrays!.TryElementPlace((IArrayPointer)box, offset, out _);
 
     // The walk is asked once for a type's field; every later pointer of the type reads the field itself, each its own variable's.
     [TestMethod]

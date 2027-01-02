@@ -63,7 +63,7 @@ internal static void main() {
     complex128 i = (complex128)(-frac);
     complex128 j = /* frac * 2 */ 0.5D + 0D.i();
     complex128 k = ((complex128)Δmath.Pi);
-    complex64 l = /* math.Pi / 2 */ 1.5707964F + 0F.i();
+    complex64 l = (complex64)(/* math.Pi / 2 */ 1.5707964F);
     fmt.Println(a, b, c, d, e, f, g, h, i, j, k, l);
     fmt.Println(global, globalN, globalF);
 
@@ -105,7 +105,7 @@ internal static void main() {
     int64 w = /* plain * 2 */ 6;
     nint x = 1;
     var y = (float64)real(2D + 3D.i());
-    nint z = (nint)imag(2D + 3D.i());
+    nint z = (nint)(nint)(/* imag(2 + 3i) */ 3L);
     fmt.Println(t, n, o, q, r, s, u, v, w, x, y, z);
     n = /* plain */ 3;
     n += /* square */ (-1);
@@ -145,7 +145,7 @@ internal static void main() {
     uintptr up = unchecked((uintptr)(/* exact */ 9007199254740993L));
     level wide = 200;
     fmt.Println(once, (complex64)/* tie */ 1.0000001F, once == (complex64)/* tie */ 1.0000001F, neg, past, far, i64, u64, u32, up, wide, unchecked((nint)(/* exact */ 9007199254740993L)) + n, n - (nint)/* low */ (-7), (nint)/* low */ (-7), (nint)(/* -low */ 7) + n);
-    fmt.Println((complex128)real((complex128)quarter), slice<complex128>([/* min(frac, 1) */ 0.25D, /* max(frac, math.Pi) */ 3.141592653589793D, imag(2D.i()), /* real(quarter) * 2 */ 0.5D + 0D.i(), (complex128)(-Δmath.Pi)]));
+    fmt.Println((complex128)real((complex128)quarter), slice<complex128>([/* min(frac, 1) */ 0.25D, /* max(frac, math.Pi) */ 3.141592653589793D, imag(2D.i()), (complex128)(/* real(quarter) * 2 */ 0.5D), (complex128)(-Δmath.Pi)]));
     nint viaCall = 3;
     uint8 shifted = (uint8)(1 << (int)(2));
     any boxed = (int8)/* low */ (-7);

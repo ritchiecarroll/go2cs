@@ -47,10 +47,10 @@ public class OutsideItsArrayTests
 
     private static ж<T> Moved<TFrom, T>(ж<TFrom> p, nint by) => @unsafe.Pointer.To<T>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(p), by));
 
-    private static void Refused<T>(ж<T> p)
+    private static void Refused<T>(ж<T> p, string text = Outside)
     {
-        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => _ = p.Value).Message, Outside);
-        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => p.Value = default!).Message, Outside);
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => _ = p.Value).Message, text);
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => p.Value = default!).Message, text);
     }
 
     [TestMethod]
@@ -83,7 +83,7 @@ public class OutsideItsArrayTests
 
         Refused(Moved<nint, nint>(n, -8));
         Refused(Moved<nint, nint>(n, 8));
-        Refused(Moved<nint, nint>(n, 4));
+        Refused(Moved<nint, nint>(n, 4), "made from a pointer to a field cannot be read or written outside the field");
 
         ж<nint> same = Moved<nint, nint>(n, 0);
         same.Value = 10;
@@ -117,7 +117,9 @@ public class OutsideItsArrayTests
         Assert.AreEqual((nint)7, t.Value.a);
         Assert.IsTrue(Moved<nint, nint>(a, 8) == b);
 
-        foreach (int by in new[] { -16, -8, 4, 12, 16, 24 })
+        Assert.AreEqual((nint)2 << 32, Moved<nint, nint>(a, 4).Value); // half of each, as in Go
+
+        foreach (int by in new[] { -16, -8, 12, 16, 24 })
             Assert.ThrowsException<PanicException>(() => Moved<nint, nint>(a, by).Value, by.ToString());
 
         Refused(Moved<nint, nint>(b, 8)); // the end of the struct: a pointer a loop compares with, which only a load refuses

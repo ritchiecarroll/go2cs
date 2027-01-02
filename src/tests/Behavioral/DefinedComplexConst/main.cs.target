@@ -113,7 +113,7 @@ internal static void main() {
     F32 localF32 = -2.5f;
     F32b localF32b = 0.75f;
     F64 localF64 = 2.5;
-    fmt.Println("typed:", typedC128, typedC128r, typedC64, typedC64n, typedC64c, typedC128b, localC64, localC128b, 0.5F + 0F.i(), 2D + 0D.i(), classify(0D), classify(2.5D), classify(3D));
+    fmt.Println("typed:", typedC128, typedC128r, typedC64, typedC64n, typedC64c, typedC128b, localC64, localC128b, (C64)(0.5F + 0F.i()), (C128)(2D + 0D.i()), classify(0D), classify(2.5D), classify(3D));
     deferred();
 
     var ch = new channel<C64>(1);

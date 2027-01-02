@@ -245,7 +245,10 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 						lambdaContext.isPointerCast = true
 						result := v.convExpr(starExpr.X, []ExprContext{lambdaContext})
 
-						if context.inLhsAssign {
+						// A func is read by name, as the call of one is written behind it: `(*(*hook)(p))(9)`.
+						_, isFunc := underlyingOf(v.info.TypeOf(starExpr)).(*types.Signature)
+
+						if context.inLhsAssign || isFunc {
 							return fmt.Sprintf("(%s)%s", result, v.unsafePointerShapeBStoreAccessor(starExpr.X, derefAccessor))
 						} else {
 							return fmt.Sprintf("%s%s", PointerDerefOp, result)

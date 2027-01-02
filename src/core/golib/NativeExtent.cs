@@ -16,10 +16,16 @@ namespace go.golib;
 //
 // Made once for each pin, at the first move, and handed from a moved pointer to the next one, so that a walk over an array
 // pays two compares a step and a pointer that is kept and read again pays none (NativeBox decides at its creation).
-internal sealed class NativeExtent(nuint start, nuint end)
+internal sealed class NativeExtent(nuint start, nuint end, bool isField = false)
 {
+    // The bytes of a field (FieldHold.cs). What Go has behind it may follow here too (NativeDerivation.HoldTo).
+    internal readonly bool IsField = isField;
     internal readonly nuint Start = start;
     internal readonly nuint End = end;
 
     internal bool Covers(nuint address, nuint bytes) => address - Start <= End - Start && End - address >= bytes;
+
+    // What a read or a write outside is refused with.
+    internal PanicException Refusal(nuint address, Type type) =>
+        IsField && Covers(address, 1) ? RuntimeErrorPanic.PastItsField(type) : RuntimeErrorPanic.OutsideItsGoValue(type);
 }

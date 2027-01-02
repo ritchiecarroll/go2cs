@@ -1306,7 +1306,7 @@ pinned; one that also holds a string, a slice, a map, an interface or a pointer 
 `FieldHold` that `unsafe.Slice` over such a field uses.
 
 `fmt`, `reflect` and `encoding/binary` see the field as a Go `[N]T`: golib reads it as an `array<T>` copy, and writes and
-addresses it in the struct. The address of an array of arrays is refused by name there.
+addresses it in the struct, an array of arrays too. Its pointer is the one that `&x.f` is.
 
 **The array's address** is a `*[N]T` like any other, kept, passed, returned or stored: `p := &x.f` is
 `ᏑF.ΔInlineArray<T>()`, and a pointer to an array made from the field's address, from an element's or from a slice of it,
@@ -1349,7 +1349,9 @@ h.Dst = (array<byte>)a;
 ```
 
 The field itself carries `[GoInlineArrayNamed<addr>]` for reflection, and so does an array of such arrays,
-`[GoInlineArrayNamed<array<addr>>]`, whose elements get their names in a copy. A pointer method on such a field takes an address, so
+`[GoInlineArrayNamed<array<addr>>]`, whose elements get their names in a copy. An array of arrays carries it with no defined type in
+it too, `[GoInlineArrayNamed<array<array<int32>>>]`: a Native AOT program has code only for the types it names, and what
+reflection makes of the field is of this one. A pointer method on such a field takes an address, so
 the variable that holds the struct gets its box, as for `x.f[:]`. Guarded by `InlineArrayNamedTypes` (methods, copies, stores,
 comparisons, map keys, closures, another package's struct, reflection and `encoding/json`), `TestAnInlineArrayKeepsItsName` and golib's
 `NamedInlineArrayTests`.
@@ -2485,7 +2487,7 @@ element dims from the slice descriptor, and records those dims on the new backin
 hand still reads them. It records the key dims of the first map the element chain reaches the same way, the record
 the converter's own slice creations make. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:2602-2617 -->
+<!-- source: src/core/reflect/value_impl.cs:2605-2620 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));

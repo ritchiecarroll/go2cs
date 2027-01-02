@@ -131,6 +131,8 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		log.Fatalf("Invalid target platform format: %s\n", options.targetPlatform)
 	}
 
+	keepViewFilesOf(options.targetPlatform)
+
 	// Two separate KEY=VALUE entries — matching stdLibConverter/moduleConverter. The old
 	// single-token form (`"GOOS=%s", "GOARCH=%s"` through ONE Sprintf) set an env var
 	// literally named `"GOOS` that the go command ignored, so -platforms never reached

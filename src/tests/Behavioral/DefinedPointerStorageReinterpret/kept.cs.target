@@ -24,7 +24,7 @@ partial struct view {
     internal ж<Events> @out;
 }
 
-internal static void aim(ref PT p, ж<nint> to) { p = to; }
+internal static void aim(ж<PT> p, ж<nint> to) { global::go.golib.HeaderStore.StoreSlot<PT>(p, to); }
 
 internal static ж<Events> open(ж<Events> Ꮡq, nint n) {
     ref var q = ref Ꮡq.DerefOrNull();
@@ -43,19 +43,19 @@ internal static void keptArm() {
     ref var ip = ref heap<ж<nint>>(Ꮡa, out var Ꮡip);
     var p = Ꮡip.Reinterpret<ж<nint>, PT>();
     fmt.Println("kept pointer", (p.ValueSlot).Value);
-    p.ValueSlot = Ꮡb;
+    global::go.golib.HeaderStore.StoreSlot<PT>(p, Ꮡb);
     fmt.Println(ip.Value, ip == Ꮡb);
     ip = Ꮡa;
     fmt.Println((p.ValueSlot).Value, p.ValueSlot == new PT(Ꮡa));
-    aim(ref (Ꮡip.Reinterpret<ж<nint>, PT>()).DerefOrNull(), Ꮡb);
+    aim(Ꮡip.Reinterpret<ж<nint>, PT>(), Ꮡb);
     fmt.Println(ip.Value);
-    refOf(Ꮡip).ValueSlot = default;
+    global::go.golib.HeaderStore.StoreSlot<PT>(refOf(Ꮡip), default);
     fmt.Println(ip == nil, p.ValueSlot == nil);
     fmt.Printf("%T\n"u8, p.OrTypedNil());
 
     var list = slice<ж<nint>>([Ꮡa, Ꮡb]);
     var e = Ꮡ(list, 1).Reinterpret<ж<nint>, PT>();
-    e.ValueSlot = Ꮡa;
+    global::go.golib.HeaderStore.StoreSlot<PT>(e, Ꮡa);
     fmt.Println(list[1].Value);
 
     ref var n = ref heap<ж<node>>(Ꮡ(new node(3)), out var Ꮡn);
@@ -82,7 +82,7 @@ internal static void keptArm() {
 
     ref var s = ref heap<slots>(new slots(at: Ꮡa, @out: new channel<nint>(1)), out var Ꮡs);
     var v = new view(Ꮡs.of(slots.Ꮡat).Reinterpret<ж<nint>, PT>(), Ꮡs.Ꮡout.Reinterpret<channel<nint>, Events>());
-    v.at.ValueSlot = Ꮡb;
+    global::go.golib.HeaderStore.StoreSlot<PT>(v.at, Ꮡb);
     v.@out.ValueSlot = new channel<nint>(6);
     fmt.Println(s.at.Value, cap(s.@out));
 }

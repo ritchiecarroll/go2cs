@@ -124,6 +124,9 @@ internal sealed class InterfaceHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderVie
     /// <summary>The header is the interface variable seen through another type, so it orders and compares as that variable's box.</summary>
     public override nuint PointerOrderToken => ((INilPointer)m_source).PointerOrderToken;
 
+    /// <inheritdoc/>
+    public override object ReferentObject => ((INilPointer)m_source).ReferentObject;
+
     internal override ulong AllocationId => ((IAllocationIdentity)m_source).AllocationId;
 
     // One interface variable, one header pointer: by its box, or by the variable's order token, since the number conversion
@@ -142,7 +145,7 @@ internal sealed class InterfaceHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderVie
     {
         object boxed = m_value!;
 
-        if (Commit(m_source, m_face, Shape.TypeWordOf(Shape.TypeField(boxed)), Shape.DataField(boxed)) is { } reason)
+        if (Commit(m_source, m_face, Shape.TypeWordOf(Shape.TypeField(boxed)), Shape.DataWordOf(Shape.DataField(boxed))) is { } reason)
             throw Refusal(reason);
 
         Release();
@@ -187,6 +190,7 @@ internal sealed class InterfaceHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderVie
         }
 
         object? typeWord = Shape.TypeWordOf(typeField);
+        dataWord = Shape.DataWordOf(dataWord);
         bool again = (dataStored && m_dataStored || typeStored && m_typeStored) && m_held && !IsNilWord(typeWord) && !IsNilWord(dataWord);
         m_typeStored |= typeStored;
         m_dataStored |= dataStored;

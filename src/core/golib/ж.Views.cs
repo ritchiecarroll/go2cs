@@ -140,21 +140,17 @@ internal sealed class ViewTable
     /// </summary>
     public static volatile bool CompareByDelegateEquals;
 
-    /// <summary>The place <paramref name="offset"/> bytes into the array that the view kept in <paramref name="views"/> for this
-    /// very token points to, if there is one (GoReflect.ArrayPlaces.cs). The view of an equal token is not looked for.</summary>
-    internal static bool TryPlaceInView<TElem>(object? views, Delegate token, nuint offset, out nuint place)
+    /// <summary>The pointer to a field that a box keeps among <paramref name="views"/> for this very token, or null (PointeeArrays.cs). The
+    /// view of an equal token is not looked for.</summary>
+    internal static object? Kept(object? views, Delegate token)
     {
         for (ViewEntry? entry = views as ViewEntry; entry is not null; entry = entry.Next)
         {
             if (ReferenceEquals(entry.Token, token))
-                return ((IArrayPointer)entry.View).TryElementPlace(offset, out place);
+                return entry.View;
         }
 
-        if (views is FieldRefBox<TElem> single && ReferenceEquals(single.ViewToken, token))
-            return ((IArrayPointer)single).TryElementPlace(offset, out place);
-
-        place = 0;
-        return false;
+        return views is IFirstFieldView single && ReferenceEquals(single.ViewToken, token) ? views : null;
     }
 
     // The view a slot holds for this token, or null: a walk of its list, or its one view. A token names one field, so a

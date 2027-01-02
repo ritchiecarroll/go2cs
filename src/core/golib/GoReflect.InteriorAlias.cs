@@ -411,6 +411,14 @@ public static partial class GoReflect
     }
 
     /// <summary>
+    /// The pointer to the <paramref name="target"/> that <paramref name="baseBox"/>'s variable begins with, or <c>null</c>. It
+    /// is a question, where <see cref="ResolveInteriorAlias(object, nuint, Type, out string)"/> is a conversion: a field on the
+    /// way whose address cannot be made is a no and not a panic.
+    /// </summary>
+    internal static object? StartOfType(object baseBox, Type target) =>
+        resolveInteriorNode(baseBox, 0, target, out _, out _, out _, asks: true);
+
+    /// <summary>
     /// <see cref="ResolveInteriorAlias(object, nuint, Type, out string)"/>, also reporting in
     /// <paramref name="scalarTerminal"/> the alias box of the SCALAR node the walk refused as a type mismatch at
     /// offset 0 (null for every other outcome), for the size-equal pun the caller decides (header, C45-INTERIOR-REACH (b)).
@@ -450,7 +458,7 @@ public static partial class GoReflect
         }
 
         remainder = offset % stride;
-        return ElementAliasBoxOfBox(arrayBox, elemType, (nint)(offset / stride));
+        return ElementAliasBoxOfBox(inlineElements(arrayBox, arrayType), elemType, (nint)(offset / stride));
     }
 
     /// <summary>
@@ -466,6 +474,13 @@ public static partial class GoReflect
         return plain.Node;
     }
 
+    /// <summary>
+    /// The pointer to the array of arrays held inline <paramref name="offset"/> bytes into what <paramref name="baseBox"/> points to, as a
+    /// pointer to an <paramref name="arrayType"/>, golib's type of it, which does not say its lengths; or <c>null</c>.
+    /// </summary>
+    internal static object? ResolveInlineRows(object baseBox, nuint offset, Type arrayType) =>
+        resolveInteriorNode(baseBox, offset, arrayType, out Type? found, out _, out _, inlineRows: true) is { } pointer && found != arrayType ? pointer : null;
+
     private sealed class PlainNode
     {
         internal object? Node;
@@ -479,7 +494,7 @@ public static partial class GoReflect
     }
 
     // The walk both resolutions share. `target` is the pointee type asked for, or null for the func-or-word slot.
-    private static object? resolveInteriorNode(object baseBox, nuint offset, Type? target, out Type? found, out string shape, out object? scalarTerminal, PlainNode? plain = null)
+    private static object? resolveInteriorNode(object baseBox, nuint offset, Type? target, out Type? found, out string shape, out object? scalarTerminal, PlainNode? plain = null, bool inlineRows = false, bool asks = false)
     {
         shape = "";
         found = null;
@@ -505,6 +520,21 @@ public static partial class GoReflect
             if (offset == 0 && (target is null ? isFuncOrWord(nodeType) : nodeType == target))
             {
                 found = nodeType;
+                return node;
+            }
+
+            if (inlineRows && offset == 0 && inlineRowsPointer(node, nodeType, target!) is { } rows)
+            {
+                found = nodeType;
+                return rows;
+            }
+
+            node = inlineElements(node, nodeType);
+
+            // An array held inline in its struct is no array<E>, but the pointer to it is one to an array<E>, as &x.f is.
+            if (offset == 0 && target is not null && InlineArrayLength(nodeType) > 0 && boxPointeeType(node) == target)
+            {
+                found = target;
                 return node;
             }
 
@@ -554,7 +584,11 @@ public static partial class GoReflect
                         return null;
                     }
 
-                    node = FieldAliasBox(node, field);
+                    if (asks && !HasFieldAliasBox(node, field))
+                        return null;
+
+                    // An inline array of arrays has no pointer for reflection. The walk goes on to an element of one.
+                    node = field.IsInlineArray && InlineArrayLength(ElementType(field.Type)) > 0 ? inlineRows ? fieldBox(node, field) : inlineElements(fieldBox(node, field), field.Type) : FieldAliasBox(node, field);
                     offset -= (nuint)offsets[chosen];
                     nodeType = field.Type;
                     dims = KindOf(field.Type) == Array ? field.ArrayDims : null;

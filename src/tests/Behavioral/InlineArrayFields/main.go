@@ -126,7 +126,9 @@ func main() {
 	}
 
 	foreignReads()
+	converted()
 	throughUnnamed()
+	intoGrid()
 }
 
 // Frame's fields are structs of unnamed types, which hold arrays.
@@ -159,4 +161,24 @@ func throughUnnamed() {
 		r.K[i] = int32(i) + 1
 	}
 	fmt.Println(f.T.A[0], f.T.A[1], f.T.B[0].X, f.T.B[1].Y, f.T.C[1][0], f.R.K[2], u.B[1].Y, u.C[1][0])
+}
+
+// Raster holds an array of arrays.
+type Raster struct {
+	N    int16
+	Rows [3][2]float32
+}
+
+// An address in the array of arrays, counted from a struct around it that has a pointer beside it.
+func intoGrid() {
+	r := &Raster{}
+	fmt.Print(*(*float32)(unsafe.Add(unsafe.Pointer(r), 8)), " ")
+	s := struct {
+		P *int
+		R Raster
+	}{}
+	*(*float32)(unsafe.Add(unsafe.Pointer(&s), 16)) = 3
+	row := (*[2]float32)(unsafe.Add(unsafe.Pointer(&s), 28))
+	row[1] = 4
+	fmt.Println(s.R.Rows[0][1], s.R.Rows[2][1], *row)
 }

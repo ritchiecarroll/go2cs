@@ -126,8 +126,54 @@ func shifted(x uint32, u uint, w uint64) {
 }
 
 // CONTROL -- a literal shifted by itself, a step within int32, and one beside a long: unchanged.
+const lowBits = 0x0F
+
+func pastInt32(x uint32, w uint64, i int64) {
+	println(w == 0xF0000000|lowBits, w == 0xF0000000/16, w&(0xF0000000>>4), x == 7%0x80000000)
+	println(w == lowBits|0x80000000<<4, i == 0xF0000000%1000)
+}
+
+func refusedSteps(s int32, x uint32, b uint8, w uint64, d uint) {
+	const past = 1<<40 + 4
+	println(s == 100/0x80000000+7, x == (5-0x80000003)+0x80000004, b == (4096&^1024)>>9, mode(x) == (lowBits+1)>>36)
+	println(w == (31>>36)<<5, d == -5&7, x == (past-1)&7, w == lowBits&^(past-1))
+}
+
+func refusedStepsControls(s int32, x uint32, b uint8, w uint64) {
+	const past = 1<<40 + 4
+	println(s == 1024>>3|1, x == lowBits>>2, b == lowBits&3, x == past&7, w == past>>9, s == 3&^1)
+}
+
 func shiftedControls(x uint32, w uint64) {
 	fmt.Println(x == 3<<30, x == 1024*3<<4, w > (1<<32)-2, 1024*3>>4)
+}
+
+type level uint8
+
+const deep uint = 40
+const near level = 5
+
+func countsWithAType(f float64, b uint8, x uint32, w uint64) {
+	f += 1<<deep - 1
+	var c uint32 = 3 + 1<<near
+	var d uint32 = 1 - 1<<near + 40
+	b -= 1<<near - 1
+	b = uint8(128) >> uint(^int(-3))
+	println(f == 1<<uint8(40), c, d, b, w == 1<<near, min(w, 1<<near+4))
+}
+
+type cplx complex128
+
+const halfComplex complex128 = 0.5
+const halfPart float32 = 0.5
+
+func negatedComplex(z complex128) (any, any, complex64) {
+	println(-halfComplex*z, -2i*z)
+	return -cplx(0.5), complex(max(halfPart, 1), 0), max(1.5, 2)
+}
+
+func countsWithATypeControls(f float64, x uint32) {
+	println(f == 1<<4, x == 3+1<<5, x == 3+1<<uint8(5))
 }
 
 // CONTROL -- uint arithmetic that stays in uint32, and an integer shift: unchanged.
@@ -216,6 +262,9 @@ func main() {
 	refused()
 	shifted(1, 2, 3)
 	shiftedControls(1, 2)
+	pastInt32(1, 2, 3)
+	refusedSteps(1, 2, 3, 4, 5)
+	refusedStepsControls(1, 2, 3, 4)
 	accepted()
 	panics()
 }
@@ -379,6 +428,84 @@ func TestShiftOfAStepPastInt32Folds(t *testing.T) {
 	for _, want := range []string{"x == (uint32)3 << 30", "x == 1024 * 3 << 4", "(4294967296L) - 2", "1024 * 3 >> 4"} {
 		if !strings.Contains(controls, want) {
 			t.Errorf("a form that was right was changed, want %q:\n%s", want, controls)
+		}
+	}
+}
+
+// TestLiteralPastInt32TakesTheConstantsType requires the unsigned suffix on a literal past int32 inside a constant expression,
+// whose operands go/types leaves untyped. A shift past uint32 must not run in C#'s `uint`.
+func TestLiteralPastInt32TakesTheConstantsType(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	past := funcBody(t, convertConstExprFixture(t), "pastInt32(")
+
+	for _, want := range []string{"(uint64)(0xF0000000U | (uint64)lowBits)", "w == 0xF0000000U / 16", "0xF0000000U >> 4", "x == 7 % 0x80000000U", "i == 0xF0000000L % 1000"} {
+		if !strings.Contains(past, want) {
+			t.Errorf("the literal does not take the type of the constant, want %q:\n%s", want, past)
+		}
+	}
+
+	if strings.Contains(past, "0x80000000U << 4") {
+		t.Errorf("a shift past uint32 runs in C#'s uint and loses the high bits:\n%s", past)
+	}
+}
+
+// TestConstantOperatorsThatCSharpRefusesFold requires the value of a constant whose type holds it while C# refuses the operators:
+// a literal past int32 in an int32, a step below zero beside one in an unsigned type, a shift by the width of the type of what is
+// computed, a shift by 32 or more beside another step, and a bitwise step on a number that the type does not hold.
+func TestConstantOperatorsThatCSharpRefusesFold(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	cs := convertConstExprFixture(t)
+	refused := funcBody(t, cs, "refusedSteps(")
+
+	for _, want := range []string{"s == (int32)(7L)", "x == (uint32)(6UL)", "b == (uint8)(8UL)", "(mode)(0UL)", "w == 0UL", "d == (nuint)(3UL)", "(uint32)(3UL)", "& ~(uint64)("} {
+		if !strings.Contains(refused, want) {
+			t.Errorf("C# refuses the operators of the constant, want %q:\n%s", want, refused)
+		}
+	}
+
+	controls := funcBody(t, cs, "refusedStepsControls(")
+
+	for _, want := range []string{"1024 >> 3 | 1", "(uint32)lowBits >> 2", "(uint8)lowBits & 3", "(uint32)past & 7", "(uint64)past >> 9", "3 & ~1"} {
+		if !strings.Contains(controls, want) {
+			t.Errorf("a constant whose operators C# takes was folded, want %q:\n%s", want, controls)
+		}
+	}
+}
+
+// TestShiftByACountWithATypeKeepsGosValue requires the value of the whole constant where it is a float, for C# shifts in 32 bits, and
+// the constant's own type on the literal where the count is no C# constant and the constant has no sign.
+func TestShiftByACountWithATypeKeepsGosValue(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	cs := convertConstExprFixture(t)
+	counts := funcBody(t, cs, "countsWithAType(")
+
+	for _, want := range []string{"f += 1099511627775D;", "f == 1099511627776D", "c = (uint32)(3 + ((uint32)1 << (int)(near)))", "d = (uint32)(9UL)", "b -= (uint8)(", "b = (uint8)(((uint8)128 >> ", "w == (uint64)1 << (int)(near)", "min(w, (uint64)(((uint64)1 << (int)(near)) + 4))"} {
+		if !strings.Contains(counts, want) {
+			t.Errorf("a shift by a count that has a type lost Go's value or type, want %q:\n%s", want, counts)
+		}
+	}
+
+	controls := funcBody(t, cs, "countsWithATypeControls(")
+
+	if want := "f == 1 << 4, x == 3 + (1 << 5), x == (uint32)(3 + (1 << (int)((uint8)5)))"; !strings.Contains(controls, want) {
+		t.Errorf("a shift that C# computes as a constant was changed, want %q:\n%s", want, controls)
+	}
+}
+
+// TestNegatedComplexConstantIsOneOperand requires the parentheses around the two parts that a negated complex constant is written
+// with, for `-0.5D + 0D.i() * z` multiplies the second part alone, and the constant's own type where the slot is an interface.
+func TestNegatedComplexConstantIsOneOperand(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	cs := convertConstExprFixture(t)
+	negated := funcBody(t, cs, "negatedComplex(")
+
+	for _, want := range []string{"/* -halfComplex */ (-0.5D + 0D.i()) * z", "/* -2i */ (-2D).i() * z", "(cplx)(-0.5D + 0D.i())", "(complex64)1F", ", 2F)"} {
+		if !strings.Contains(negated, want) {
+			t.Errorf("a complex constant lost its parentheses or its type, want %q:\n%s", want, negated)
 		}
 	}
 }

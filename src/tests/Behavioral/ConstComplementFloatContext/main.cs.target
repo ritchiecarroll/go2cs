@@ -39,7 +39,7 @@ internal static @string argument(float64 v, float32 w) {
 internal static void integers() {
     nint a = ~0;
     int64 b = ~5;
-    uint8 c = (uint8)(~0 & 0xF);
+    uint8 c = (uint8)(15UL);
 
     fmt.Println(a, b, c);
 }

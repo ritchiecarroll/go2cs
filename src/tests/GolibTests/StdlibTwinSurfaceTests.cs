@@ -84,6 +84,26 @@ public class StdlibTwinSurfaceTests
         CollectionAssert.AreEqual(new[] { "syncᴛMutex.Lockꞏtwin", "syncᴛWaitGroup.Waitꞏtwin", "time_package.Sleepꞏtwin" }, twins, string.Join(", ", twins));
     }
 
+    // go2cs-gen writes a twin for every public function of a converted file and none for a hand-owned one. A function that moves into an
+    // *_impl.cs loses its twin with the file, and an assembly compiled against an earlier go.math that names the twin stops there.
+    [TestMethod]
+    public void EveryPublicFunctionOfMathHasItsTwin()
+    {
+        MethodInfo[] methods = typeof(math_package).GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly);
+        MethodInfo[] functions = [.. methods.Where(static method => !method.Name.Contains("ꞏtwin", StringComparison.Ordinal) && !method.IsSpecialName)];
+
+        string[] without = [.. functions
+            .Where(static function => typeof(math_package).GetMethod(function.Name + "ꞏtwin", BindingFlags.Public | BindingFlags.Static,
+                [.. function.GetParameters().Select(static parameter => parameter.ParameterType)]) is not { } twin
+                || twin.ReturnType != typeof(GoTask<>).MakeGenericType(function.ReturnType)
+                || !twin.IsDefined(typeof(GoParkForwarderAttribute), false)
+                || twin.GetCustomAttribute<EditorBrowsableAttribute>()?.State != EditorBrowsableState.Never)
+            .Select(static function => function.Name)];
+
+        Assert.IsTrue(functions.Any(static function => function.Name == "FMA") && functions.Length > 60, "math's functions are read: " + functions.Length);
+        Assert.AreEqual("", string.Join(", ", without));
+    }
+
     // Row 7's review (2026-11-22): a twin decides by the CALLING THREAD (GoScheduler.OnCarrier), not by GO2CS_MN, so off a
     // carrier it takes the plain, blocking path and hands back a completed task. Before the fold it decided by
     // GoScheduler.Enabled, and with MN=1 a twin off a carrier queued a waiter on the gate and then threw in ParkPending,

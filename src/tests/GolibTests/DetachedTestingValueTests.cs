@@ -54,6 +54,9 @@ public class DetachedTestingValueTests
     [TestMethod]
     public void AZeroBAndFKeepTheSameState()
     {
+        // Before testing.Init, which go test calls, a B that logs is a nil pointer dereference in Go.
+        testing_package.Init();
+
         testing_package.B b = default;
         b.Error("x");
         Assert.IsTrue(b.Failed());

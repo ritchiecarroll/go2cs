@@ -409,6 +409,12 @@ internal interface IGoReflectBox
     void WriteBoxSlot(object? value);
 
     /// <summary>
+    /// The pointer to the memory of an array that is a window on it, as converted code makes it (<c>&amp;x.m[1]</c>, m an array of arrays held inline in its
+    /// struct); this pointer for every other pointee.
+    /// </summary>
+    object InMemory() => this;
+
+    /// <summary>
     /// <c>at&lt;E&gt;(index)</c> for an element type <paramref name="elementType"/> known only at run time
     /// (<c>GoReflect.ElementAliasBoxOfBox</c>; trim stage 3c-1): an element alias over the array or slice this box names.
     /// </summary>

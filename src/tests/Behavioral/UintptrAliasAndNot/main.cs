@@ -28,7 +28,7 @@ internal static np topNamed(nint l) { return (np)(((np)(uintptr)l) & ~(np)15); }
 internal static void masks(u64 w, n64 y, nw x, ui p) {
     fmt.Println((u64)(w & ~(u64)(7)), (u64)(w & ~(u64)((1 << 3) - 1)), (u64)(w & ~((u64)(8 | 1))), (u64)(w & ~(u64)(1099511627776L - 1)), max(w, (u64)(w & ~(u64)((1 << 3) - 1))));
     fmt.Println((n64)(y & ~(uint64)(7)), (n64)(y & ~(uint64)((1 << 3) - 1)), (n64)(y & ~(uint64)((1 << (int)(shift)) - 1)), (n64)(y & ~((n64)((uint64)1 << (int)(shift)))));
-    fmt.Println((nw)(x & ~(nuint)(7)), (nw)(x & ~(nuint)((1 << 3) - 1)), (nw)(x & ~unchecked((nuint)(1099511627776L - 1))), (n64)(y & ~(uint64)(1099511627776L - 1)), (ui)(p & ~(ui)(1099511627776L - 1)), (ui)(p & ~(ui)((1 << 3) - 1)));
+    fmt.Println((nw)(x & ~(nuint)(7)), (nw)(x & ~(nuint)((1 << 3) - 1)), (nw)(x & ~unchecked((nuint)(unchecked((nuint)(1099511627776L - 1))))), (n64)(y & ~(uint64)((uint64)(1099511627776L - 1))), (ui)(p & ~(ui)(1099511627776L - 1)), (ui)(p & ~(ui)((1 << 3) - 1)));
     w &= unchecked((u64)~(u64)((1 << 3) - 1));
     fmt.Println(w);
 }

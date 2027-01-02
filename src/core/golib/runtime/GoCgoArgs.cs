@@ -830,7 +830,7 @@ namespace go.golib;
             return false;
 
         if (!located || RuntimeHelpers.IsReferenceOrContainsReferences<T>() || NativeStructMarshal.ContainsReferences(root!.GetType().GetElementType()!))
-            throw PinnerHeldRefused(function, typeof(T), "a Go value whose Go layout is not its C layout");
+            throw PinnerHeldRefused(function, typeof(T), pointer is NativeBox<T> { AliasesAnOrderToken: true } ? "a view of a Go value that go2cs cannot pin" : "a Go value whose Go layout is not its C layout");
 
         RequireCrossable(root!);
         pin = new GoCgoPin(root!, offset);
@@ -1210,6 +1210,13 @@ namespace go.golib;
         // (void *)-1 has both set, and crosses.
         if (ManagedPointerTokens.IsTaggedToken(number))
             return "a token for a Go value that has no address (it holds Go references)";
+
+        // Bytes held still for as long as the program runs, as Go's own of a literal are: C may keep the number too.
+        if (PinnedRuns.IsHeldForGood(number))
+        {
+            address = number;
+            return null;
+        }
 
         // A registered element of C memory alone is not Go memory: an element box registers its address when it is
         // converted to a number, whatever memory it names (C2). Only a box that keeps no root qualifies (G1).

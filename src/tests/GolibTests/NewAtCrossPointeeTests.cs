@@ -126,11 +126,10 @@ public class NewAtCrossPointeeTests
     }
 
     [TestMethod]
-    public void ABareNumberReadAsAnotherTypeIsTheKnownIssuesZeroValue()
+    public void ABareNumberReadAsAnotherTypeIsTheVariable()
     {
-        // The pin of docs/KnownIssues.md's NewAt entry (I9-NEWAT-BARE): a pointer rebuilt from a uintptr carries no
-        // source, so its own type still resolves through the token table and another type reads a zero value. A cure
-        // flips the second half.
+        // A pointer rebuilt from a uintptr carries no source. Its own type resolves through the token table, and another
+        // type finds the variable its number lies in (golib PinnedRuns.cs, issue 70), where it read a zero value.
         heap(1.5, out ж<double> f);
         @unsafe.Pointer bare = (uintptr)@unsafe.Pointer.FromPinnedBox(f);
 
@@ -138,10 +137,10 @@ public class NewAtCrossPointeeTests
         Assert.AreEqual(1.5, reflect.NewAt(reflect.TypeOf(0.0), bare).Elem().Float(), "its own type: the variable");
 
         reflect.Value v = reflect.NewAt(reflect.TypeOf((ulong)0), bare).Elem();
-        Assert.AreEqual(0UL, v.Uint(), "another type: a zero value, not the bits of 1.5");
+        Assert.AreEqual(0x3FF8000000000000UL, v.Uint(), "another type: the bits of 1.5");
 
-        v.SetUint(7);
-        Assert.AreEqual(1.5, f.Value, "and a write through it does not reach the variable");
+        v.SetUint(0x4000000000000000UL);
+        Assert.AreEqual(2.0, f.Value, "and a write through it reaches the variable");
     }
 
     [TestMethod]

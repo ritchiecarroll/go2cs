@@ -184,8 +184,10 @@ namespace go;
     internal override bool NamesZeroBase => GoZeroSizeFacts<T>.IsZeroSize && !m_isNull;
 
     /// <inheritdoc/>
-    // The zerobase's referent is the zerobase, which runtime treats as outside every heap span.
-    public override object ReferentObject => NamesZeroBase ? GoZeroBase.Box : this;
+    // The zerobase's referent is the zerobase, which runtime treats as outside every heap span. An array is its elements, so
+    // `&a` names what `&a[0]` names, and `(*[4]int)(s)`, a box for each conversion, what s does (ж.ArrayIdentity.cs).
+    public override object ReferentObject =>
+        NamesZeroBase ? GoZeroBase.Box : IsArrayPointee && TryArrayStart(out _, out Array backing, out _) ? backing : this;
 
     // A field view's MANAGED-EXACT root (IPlainHeapRoot): non-nil, and not the zerobase, whose distinct boxes are one
     // pointer while their ids differ. What remains compares by identity alone (Equals below), in every subclass.
@@ -255,6 +257,18 @@ namespace go;
 
     // ValueSlot of the nil pointer, which has none. Kept out of the property so that the property stays small.
     private static ref T nilPointerSlot() => throw RuntimeErrorPanic.NilPointerDereference();
+
+    /// <summary>
+    /// A pointer to an array that starts where another Go value does, and that keeps the pointer to it:
+    /// <c>(*[1]int64)(unsafe.Pointer(&amp;t.a[0]))</c>, which converted to <c>t</c>'s type is <c>t</c> (<see cref="PointerNumbers.StartsIn"/>).
+    /// </summary>
+    internal sealed class InsideAnother(T window, object outer) : StandardBox<T>(window), IInsideAnother
+    {
+        object IInsideAnother.Outer => outer;
+
+        // The elements are those of the array that outer names, and count from the variable that array is in.
+        private protected override object? ArrayInVariable => PointerNumbers.InVariable(outer);
+    }
 }
 
 /// <summary>
@@ -316,6 +330,8 @@ internal sealed class HandleBox<T> : StandardBox<T>
     }
 
     bool IPackageLevelStorage.IsPackageLevel => true;
+
+    private protected override bool isOfPackageVariable => true;
 }
 
 /// <summary>

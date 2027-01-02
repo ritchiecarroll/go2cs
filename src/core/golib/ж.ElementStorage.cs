@@ -48,6 +48,30 @@ internal interface IElementStorageAnchor
 }
 
 /// <summary>
+/// A box that can make the element boxes of the array its storage is in, for a pointer computed from an address in it
+/// (<see cref="PinnedRuns.SourceOf"/>), which may be made after the box is gone.
+/// </summary>
+internal interface IRunElements
+{
+    /// <summary>What makes the box of an element of <paramref name="run"/>, or null where this box is not in that array.</summary>
+    /// <remarks>A pointer to an array: the array's own elements. A field of an element: what the element answers.</remarks>
+    Func<Array, nint, object>? ElementsOf(Array run) =>
+        (this is IArrayPointer pointer && pointer.TryElements(out IArray array, out Array storage, out _, out _) && ReferenceEquals(storage, run) ? array.ElementBoxes : null) ??
+        (this is IFieldHolder { FieldSource: { } source } ? (source as IRunElements)?.ElementsOf(run) : OwnElements(run));
+
+    /// <summary>The same for a pointer to an element of <paramref name="run"/>.</summary>
+    Func<Array, nint, object>? OwnElements(Array run) => null;
+
+    /// <summary>
+    /// Whether the box is a package variable's, or that of a field or an array element of one: storage Go never moves nor frees.
+    /// </summary>
+    bool IsOfPackageVariable => this is IFieldHolder { FieldSource: { } source } ? source is IRunElements { IsOfPackageVariable: true } : IsPackageVariables;
+
+    /// <summary>The same for a box that is no view of a field.</summary>
+    bool IsPackageVariables { get; }
+}
+
+/// <summary>
 /// An element box whose element is itself a Go ARRAY, <c>&amp;s[i]</c> of a <c>[][2]int</c>. Go lays such elements out one
 /// after another; here each holds its own backing, so the number of element i plus one stride is not element i+1's.
 /// </summary>

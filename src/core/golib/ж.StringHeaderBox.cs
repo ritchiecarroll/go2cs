@@ -36,8 +36,8 @@ namespace go;
 /// <para>
 /// SCOPE. <typeparamref name="TDst"/> is a value type whose two instance fields are, in declaration order, the
 /// <c>unsafe.Pointer</c> class and an <c>nint</c>: unsafeheader.String, runtime.stringStruct, internal/runtime/maps'
-/// stringStruct. Or a <c>uintptr</c> and an <c>nint</c>, <c>reflect.StringHeader</c>: the NUMBER shape, whose Data
-/// follows Go's rodata-or-heap split (see <c>s_dataIsNumber</c>; docs/phase4/DESIGN-sqlite-ccgo-ts.md). The length may
+/// stringStruct. Or a <c>uintptr</c> and an <c>nint</c>, <c>reflect.StringHeader</c>: the NUMBER shape
+/// (see <c>s_dataIsNumber</c>; docs/phase4/DESIGN-sqlite-ccgo-ts.md). The length may
 /// also be an UNSIGNED <c>uint</c> (<c>nuint</c>): github.com/zeebo/xxh3's <c>str{p unsafe.Pointer; l uint}</c>, the
 /// same two words with Len read and written as Go's uint (see <c>s_lenIsUnsigned</c>; C45).
 /// </para>
@@ -45,15 +45,11 @@ namespace go;
 internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCarrier, IHeaderView, IHeaderCommit
 {
     private static readonly FieldInfo[]? s_fields;      // [0] pointer, [1] len — declaration order
-    private static readonly MethodInfo? s_fromBox;      // <pointer type>.FromBoxObject(object box) → pointer object
+    private static readonly Func<object?, object?>? s_pointerTo; // element-0 box → the header's Data; null for a number
 
     /// <summary>Whether <typeparamref name="TDst"/> is a string header this box serves.</summary>
     internal static readonly bool Applies;
 
-    // The pointer type is unsafe.Pointer, found by name as SliceHeaderBox finds it; see there.
-    [System.Diagnostics.CodeAnalysis.DynamicDependency("FromBoxObject", "go.unsafe_package.Pointer", "go.unsafe")]
-    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075",
-        Justification = "pointerType is unsafe.Pointer, whose FromBoxObject the DynamicDependency on this constructor keeps.")]
     static StringHeaderBox()
     {
         Type header = typeof(TDst);
@@ -77,21 +73,13 @@ internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCa
         if (fields[1].FieldType != typeof(nint) && !unsignedLen)
             return;
 
-        MethodInfo? fromBox = null;
+        Func<object?, object?>? pointerTo = number ? null : HeaderPointer.FactoryOf(pointerType);
 
-        if (!number)
-        {
-            if (!pointerType.IsClass || !typeof(IUnsafePointer).IsAssignableFrom(pointerType))
-                return;
-
-            fromBox = pointerType.GetMethod("FromBoxObject", BindingFlags.Public | BindingFlags.Static, [typeof(object)]);
-
-            if (fromBox is null || !pointerType.IsAssignableFrom(fromBox.ReturnType))
-                return;
-        }
+        if (!number && pointerTo is null)
+            return;
 
         s_fields = fields;
-        s_fromBox = fromBox;
+        s_pointerTo = pointerTo;
         s_dataIsNumber = number;
         s_lenIsUnsigned = unsignedLen;
         Applies = true;
@@ -99,19 +87,16 @@ internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCa
 
     // Whether the header's Data is a uintptr (reflect.StringHeader) rather than the unsafe.Pointer class.
     //
-    // THE NUMBER SHAPE (docs/phase4/DESIGN-sqlite-ccgo-ts.md, section 10 as amended by 10.1-10.3). Go keeps a string
-    // literal's bytes in read-only data, and every other string's bytes in the heap, and the number follows that split:
+    // THE NUMBER SHAPE (docs/phase4/DESIGN-sqlite-ccgo-ts.md, sections 10 and 11). The number is the address of the
+    // string's own bytes, the one unsafe.StringData names, and what differs is how long those are held still:
     //
-    //   (L) A header over PACKAGE-LEVEL storage (StaticBox<T>, IPackageLevelStorage) reads the base of an IMMORTAL native
-    //       copy of the backing, plus the window's offset (StringLiteralCopies). ccgo's `__ccgo_ts` is this case: taken
-    //       once at init and read at `__ccgo_ts + N` for the program's life, which a managed address cannot outlive.
-    //   (H) Every other header reads the number of the backing's element at the window's start through that element
-    //       box's pin-only hold, as &b[0] does: live bytes, Go memory at the cgo door, StringData == Data as in Go. The
-    //       number stays valid while the ELEMENT BOX lives, not while the string does; this box keeps it, and
-    //       unsafe.Pointer(h.Data) carries it (IHeaderDataCarrier).
-    //   QW-9: an (H) read whose backing already has an (L) copy takes that copy, so one literal has one number.
-    //   F4: an empty window reads 0, before any table; under (L) a zero-length window of a non-empty backing reads base
-    //       + offset, as Go keeps it; under (H) it has no element to box and reads 0 (disclosed, W5b).
+    //   (L) A header over PACKAGE-LEVEL storage holds them for as long as the program runs (PinnedRuns.HoldForGood).
+    //       ccgo's `__ccgo_ts` is this case: taken once at init and read at `__ccgo_ts + N` from then on.
+    //   (H) Every other header holds them through the element box of the window's start, as &b[0] does. The number stays
+    //       valid while the ELEMENT BOX lives, not while the string does; this box keeps it, and unsafe.Pointer(h.Data)
+    //       carries it (IHeaderDataCarrier).
+    //   F4: an empty string reads 0; under (L) a zero-length window of a non-empty backing reads its place there, as Go
+    //       keeps it; under (H) it has no element to box and reads 0 (disclosed, W5b).
     //   A STORED word keeps the box that answered it (P3's fixes 1 and 2), so after `h2.Data = h1.Data` the array stays
     //   PINNED while h2's header box lives; for a header over package-level storage that is one pinned array for the
     //   process, per header. Bounded by the headers, not by the reads.
@@ -123,7 +108,7 @@ internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCa
 
     // The resolved shape, for the slice-origin header (SliceStringHeaderBox), which serves the same header types.
     internal static FieldInfo[]? Fields => s_fields;
-    internal static MethodInfo? FromBoxMethod => s_fromBox;
+    internal static Func<object?, object?>? PointerTo => s_pointerTo;
     internal static bool DataIsNumber => s_dataIsNumber;
     internal static bool LenIsUnsigned => s_lenIsUnsigned;
 
@@ -164,6 +149,9 @@ internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCa
     /// <summary>The header is the string variable seen through another type, so it orders and compares as that variable's box.</summary>
     public override nuint PointerOrderToken => m_source.PointerOrderToken;
 
+    /// <inheritdoc/>
+    public override object ReferentObject => m_source.ReferentObject;
+
     internal override ulong AllocationId => m_source.AllocationId;
 
     public override bool Equals(ж<TDst>? other)
@@ -191,8 +179,7 @@ internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCa
         object lenWord = s_fields[1].GetValue(boxed)!;
         nint len = s_lenIsUnsigned ? unchecked((nint)(nuint)lenWord) : (nint)lenWord;
 
-        // A number Data (D5) resolves through the registry, or through the element box this header minted it from. An (L)
-        // copy's number is native memory, so a store of it rebuilds the string as a copy.
+        // A number Data (D5) resolves through the registry, or through the element box this header minted it from.
         nuint word = s_dataIsNumber ? ((uintptr)data!).Value : 0;
         object? carried = s_dataIsNumber && word != 0 && m_pointer is not null && word == m_mintNumber ? m_pointer : null;
         Array? backing;
@@ -309,16 +296,13 @@ internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCa
     /// <inheritdoc/>
     public nuint HeaderDataWord(out object? carried)
     {
-        object data = s_fields![0].GetValue(Value)!;
+        object? data = s_fields![0].GetValue(Value);
 
+        // A pointer already carries its box.
         if (!s_dataIsNumber)
-        {
-            // The unsafe.Pointer shape: its pointer object already carries its box.
-            carried = (data as IUnsafePointer)?.RetainedSource;
-            return data is ж<uintptr> { IsNull: false } word ? word.Value.Value : 0;
-        }
+            return HeaderPointer.WordOf(data, out carried);
 
-        nuint number = ((uintptr)data).Value;
+        nuint number = ((uintptr)data!).Value;
 
         // The kept box carries an exact word, and a word inside the run it pins (fix 1).
         carried = number != 0 && m_pointer is not null && (number == m_mintNumber || HeaderData.TryInterior(m_pointer, m_mintNumber, number, out _, out _)) ? m_pointer : null;
@@ -326,27 +310,21 @@ internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCa
         return number;
     }
 
-    // The number shape's Data for the string now: (L), QW-9, F4 and (H), in that order. elementBox is set only under (H).
+    // The number shape's Data for the string now: F4, (L) and (H), in that order. elementBox is set only under (H).
     private nuint NumberFor(@string source, out object? elementBox)
     {
         elementBox = null;
 
         slice<byte> window = source.UnsafeBackingWindow();
         byte[] backing = window.m_array;
-        nuint offset = (nuint)window.Low;
 
-        // F4: an empty backing is the empty string's, and reads 0 before any table.
+        // F4: an empty backing is the empty string's.
         if (backing.Length == 0)
             return 0;
 
-        // (L): package-level storage reads its immortal copy, validated on every read (R-a), a zero-length window
-        // included.
-        if (m_source is IPackageLevelStorage)
-            return StringLiteralCopies.BaseOf(backing) + offset;
-
-        // QW-9: a backing that already has an (L) copy, however it is reached, reads that copy, validated too.
-        if (StringLiteralCopies.TryExisting(backing, out nuint @base))
-            return @base + offset;
+        // (L): a package variable, a field of one, or an element of an array in one; a zero-length window included.
+        if (((IRunElements)m_source).IsOfPackageVariable)
+            return PinnedRuns.HoldForGood(ReadOnlyStringBacking.DataBox(new slice<byte>(backing))) + (nuint)window.Low;
 
         // (H) over a zero-length window: there is no element to box (W5b).
         if (source.Length == 0)
@@ -359,9 +337,7 @@ internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCa
             return m_mintNumber;
         }
 
-        // A static backing (a literal, a one-byte string) reads unsafe.StringData's private copy, so Data equals
-        // StringData(s) as in Go (ReadOnlyStringBacking).
-        ж<byte> element = ReadOnlyStringBacking.TryDataBox(window) ?? builtin.Ꮡ(window, 0);
+        ж<byte> element = ReadOnlyStringBacking.DataBox(window);
         elementBox = element;
         return ((INilPointer)element).StableAddress();
     }
@@ -446,8 +422,7 @@ internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCa
         if (s_dataIsNumber)
         {
             // A word the program stored is kept while the window it built is unchanged. Otherwise the number is derived
-            // on every access: (L) and QW-9 validate the copy on each read (R-a), and (H) reuses its element box while
-            // the window is unchanged.
+            // on every access, and (H) reuses its element box while the window is unchanged.
             if (!m_wordFromStore || !SameWindow(source, m_pointerFor))
             {
                 m_wordFromStore = false;
@@ -466,7 +441,7 @@ internal sealed class StringHeaderBox<TDst> : HeaderViewBox<TDst>, IHeaderDataCa
             {
                 slice<byte> window = source.UnsafeBackingWindow();
                 object? elementZero = source.Length == 0 ? null : ReadOnlyStringBacking.TryDataBox(window) ?? builtin.Ꮡ(window, 0);
-                m_pointer = s_fromBox!.Invoke(null, [elementZero]);
+                m_pointer = s_pointerTo!(elementZero);
                 m_pointerFor = source;
                 HeaderPending.Release(this);
             }

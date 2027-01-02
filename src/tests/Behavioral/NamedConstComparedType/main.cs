@@ -73,7 +73,7 @@ internal static void main() {
     fmt.Println(a == b, a != b, /* a+b == 2 */ true, /* 2i == i2 */ true, /* i2 == 2 */ false, /* a == 1+2i */ true);
 
     var x = complex(1D, 2D);
-    fmt.Println(x == (complex128)a, x != (complex128)b, (complex128)a == x, (complex128)a != x, x == (complex128)(/* a + b */ 2D + 0D.i()), x * (complex128)a, (complex128)i2 - x);
+    fmt.Println(x == (complex128)a, x != (complex128)b, (complex128)a == x, (complex128)a != x, x == (complex128)(/* a + b */ 2D), x * (complex128)a, (complex128)i2 - x);
     var y = (complex64)x;
     fmt.Println(y == (complex64)a, (complex64)a != y, y == (complex64)i2);
     var z = (phase)y;

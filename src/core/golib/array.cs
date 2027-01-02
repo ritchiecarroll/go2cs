@@ -428,7 +428,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
             if (length > available && length <= outer * backing.Length)
                 return new RefusedArrayBox<array<T>>(element, length);
 
-            return new StandardBox<array<T>>(new array<T>(backing, (int)index, (int)(length < available ? length : available)));
+            return windowBox(backing, index, length < available ? length : available, PointerNumbers.StartsIn(element));
         }
 
         // An element in NATIVE memory -- a native box, or an element of a native window such as an array field of a
@@ -437,6 +437,10 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         // raw route would build an array view no native memory can back, which the reverse conversion refuses.
         if (length >= 0 && element is not null && nativeElementAddress(element) is var address and not 0)
             return builtin.NativeArrayPointer<T>(address, length, NativeDerivation.Kept(element));
+
+        // A field of an element of an array held inline, `(*[2]uint32)(unsafe.Pointer(&h.rows[1].X))`: it lies in that memory too.
+        if (length >= 0 && element is { StorageKind: PointerStorage.Pinnable } && NativeDerivation.ViewUnder(element) is { } view)
+            return builtin.NativeArrayPointer<T>(ж<T>.MemoryAddress(element), length, NativeDerivation.Kept(view));
 
         return (ж<array<T>>)(uintptr)element!;
     }
@@ -452,8 +456,8 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     /// <remarks>
     /// The two pointer types are one C# type, so the conversion found <c>&amp;a</c> itself, with <c>a</c>'s length: <c>p[:]</c> had
     /// 4 elements, and <c>*p = [2]int{5, 6}</c> zeroed the other two. A window over the same storage is the same place
-    /// (ж.ArrayIdentity.cs). It is clamped to the storage there is, as <see cref="AliasPointer(ж{T}, nint)"/>'s is, and a
-    /// pointer over memory that is no <c>T[]</c> has its own length already.
+    /// (ж.ArrayIdentity.cs). It is clamped to the storage there is, as <see cref="AliasPointer(ж{T}, nint)"/>'s is, and so is
+    /// one over memory that is no <c>T[]</c> (<see cref="NativeArrayBox{T}.OfLength"/>).
     /// <para>
     /// An array of arrays holds each inner array as storage of its own, so no pointer can be made whose inner arrays have
     /// another length, nor one array of N past the end of an inner array. Those refuse every read and write by name
@@ -463,7 +467,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     internal static ж<array<T>> PointerOfLength(ж<array<T>> p, nint length, ReadOnlySpan<long> inner = default, object? source = null)
     {
         if (!p.TryArrayStart(out IArray array, out Array start, out nint low) || start is not T[] backing)
-            return p;
+            return p is NativeArrayBox<T> memory ? memory.OfLength(length) : p;
 
         if (!ArrayLengths.InnerAre(new SharedElements(backing, (int)low, (int)array.Length), inner))
             return new RefusedArrayBox<array<T>>(p, [length, .. inner]);
@@ -486,7 +490,21 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
         nint window = Math.Min(length, available);
 
-        return window == array.Length ? p : new StandardBox<array<T>>(new array<T>(backing, (int)low, (int)window));
+        return window == array.Length ? p :
+               p is SharedArrayBox<array<T>> ? SharedArrayBox<array<T>>.Shorter(p, new array<T>(backing, (int)low, (int)window)) :
+               windowBox(backing, low, window, p is IInsideAnother { Outer: var outer } ? outer : p);
+    }
+
+    // The pointer to `length` elements of `backing` from `low`. Where the element there is the first one of an array, `outer` is the
+    // pointer to that array (PointerNumbers.StartsIn), and the new pointer keeps it: for
+    // `p := (*[2]int64)(unsafe.Pointer(&t.a[0]))`, `(*more)(unsafe.Pointer(p))` is t. A pointer to the same array is that pointer.
+    private static ж<array<T>> windowBox(T[] backing, nint low, nint length, object? outer)
+    {
+        array<T> window = new(backing, (int)low, (int)length);
+
+        return outer is null ? new StandardBox<array<T>>(window) :
+               outer is ж<array<T>> whole && whole.TryArrayStart(out IArray array, out _, out _) && array.Length == length ? whole :
+               new StandardBox<array<T>>.InsideAnother(window, outer);
     }
 
     private static nuint nativeElementAddress(ж<T> element) =>

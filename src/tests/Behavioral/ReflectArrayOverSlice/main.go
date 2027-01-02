@@ -2,7 +2,9 @@
 // in one expression (unsafe.Pointer(v.Pointer()), with an offset too), and the pointer read as an array over the slice's
 // elements, through reflect.NewAt and through (*[N]E)(p). Every read and write is of the slice's own elements. With go2cs
 // 1.26.12.2 or earlier the number read zero and lost the write, and the array panicked or, over an element's address, read
-// zeros.
+// zeros. rows and longer (1.26.12.3 or earlier) are a struct's arrays of arrays, and a pointer to an array made longer again.
+// moved takes an array in a struct over a slice's memory by unsafe.Add. places names one place of a struct by every kind of
+// pointer. crew does it in a struct that holds a map.
 package main
 
 import (
@@ -57,6 +59,12 @@ func views(name string, s any, t reflect.Type, w any) {
 	v := reflect.ValueOf(s)
 	try(name+" pointer", func() {
 		a := reflect.NewAt(t, v.UnsafePointer()).Elem()
+		fmt.Println(a.Interface(), a.Len())
+		a.Index(1).Set(reflect.ValueOf(w))
+		fmt.Println(s)
+	})
+	try(name+" element", func() {
+		a := reflect.NewAt(t, v.Index(1).Addr().UnsafePointer()).Elem()
 		fmt.Println(a.Interface(), a.Len())
 		a.Index(1).Set(reflect.ValueOf(w))
 		fmt.Println(s)
@@ -124,6 +132,11 @@ func main() {
 		fmt.Println(b)
 	})
 	try("named", func() {
+		s := []string{"a", "b", "c"}
+		v := reflect.NewAt(reflect.TypeOf(pair{}), reflect.ValueOf(s).Index(1).Addr().UnsafePointer())
+		p := v.Interface().(*pair)
+		p[1] = "q"
+		fmt.Println(s, v.Type(), *p)
 		n := []int{1, 2, 3}
 		m := reflect.NewAt(reflect.TypeOf(ints{}), reflect.ValueOf(n).UnsafePointer()).Interface().(*ints)
 		m[1] = 7
@@ -179,7 +192,23 @@ func main() {
 		fmt.Println(reflect.NewAt(reflect.TypeOf([0]string{}), reflect.ValueOf(s).UnsafePointer()).Elem().Len())
 		fmt.Println(reflect.NewAt(reflect.TypeOf([2]string{}), nil).IsNil())
 	})
+	try("field", func() {
+		h := struct {
+			N int
+			A [3]string
+		}{1, [3]string{"a", "b", "c"}}
+		p := reflect.ValueOf(&h).Elem().Field(1).Index(1).Addr().UnsafePointer()
+		v := reflect.NewAt(reflect.TypeOf([2]string{}), p).Elem()
+		v.Index(1).SetString("z")
+		fmt.Println(h, v.Interface())
+	})
 	try("laid", laid)
+	try("rows", rows)
+	try("longer", longer)
+	try("moved", moved)
+	try("places", places)
+	try("crew", crew)
+	try("named", named)
 }
 
 type pair [2]string

@@ -293,6 +293,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArraySliceKeepsItsObject() => CheckTarget("ArraySliceKeepsItsObject");
 
     [TestMethod]
+    public void CheckArrayViewBesideReferences() => CheckTarget("ArrayViewBesideReferences");
+
+    [TestMethod]
     public void CheckAssertExactType() => CheckTarget("AssertExactType");
 
     [TestMethod]
@@ -524,6 +527,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckCaptureModeValueParamUser() => CheckTarget("CaptureModeValueParamUser");
 
     [TestMethod]
+    public void CheckCarriedPointerToField() => CheckTarget("CarriedPointerToField");
+
+    [TestMethod]
     public void CheckCaseAndPackageOperandOrder() => CheckTarget("CaseAndPackageOperandOrder");
 
     [TestMethod]
@@ -659,6 +665,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckComparableMethodPointerWitness() => CheckTarget("ComparableMethodPointerWitness");
 
     [TestMethod]
+    public void CheckComplex64Product() => CheckTarget("Complex64Product");
+
+    [TestMethod]
     public void CheckComplexConstCompare() => CheckTarget("ComplexConstCompare");
 
     [TestMethod]
@@ -693,6 +702,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckCompositeLiteralElements() => CheckTarget("CompositeLiteralElements");
+
+    [TestMethod]
+    public void CheckComputedNumbers() => CheckTarget("ComputedNumbers");
 
     [TestMethod]
     public void CheckConstantOperandKinds() => CheckTarget("ConstantOperandKinds");
@@ -1631,6 +1643,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFuncPointerNamedConversion() => CheckTarget("FuncPointerNamedConversion");
 
     [TestMethod]
+    public void CheckFuncReadAsOtherFunc() => CheckTarget("FuncReadAsOtherFunc");
+
+    [TestMethod]
     public void CheckFuncResultShapes() => CheckTarget("FuncResultShapes");
 
     [TestMethod]
@@ -2141,6 +2156,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckInitStatementScope() => CheckTarget("InitStatementScope");
 
     [TestMethod]
+    public void CheckInlineArrayElementFields() => CheckTarget("InlineArrayElementFields");
+
+    [TestMethod]
     public void CheckInlineArrayFields() => CheckTarget("InlineArrayFields");
 
     [TestMethod]
@@ -2154,6 +2172,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckInlineConstraintLift() => CheckTarget("InlineConstraintLift");
+
+    [TestMethod]
+    public void CheckInlineMatrixPlaces() => CheckTarget("InlineMatrixPlaces");
 
     [TestMethod]
     public void CheckInterfaceAsTypeArgument() => CheckTarget("InterfaceAsTypeArgument");
@@ -2489,6 +2510,12 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckManualConversionSiblingState() => CheckTarget("ManualConversionSiblingState");
 
     [TestMethod]
+    public void CheckManyWaysToAnElement() => CheckTarget("ManyWaysToAnElement");
+
+    [TestMethod]
+    public void CheckManyWaysToAnInlineArray() => CheckTarget("ManyWaysToAnInlineArray");
+
+    [TestMethod]
     public void CheckMapAliasElementNames() => CheckTarget("MapAliasElementNames");
 
     [TestMethod]
@@ -2517,6 +2544,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMapMutateDuringRange() => CheckTarget("MapMutateDuringRange");
+
+    [TestMethod]
+    public void CheckMapTypeHashFunc() => CheckTarget("MapTypeHashFunc");
 
     [TestMethod]
     public void CheckMappedCopyOverTwoGB() => CheckTarget("MappedCopyOverTwoGB");
@@ -2552,7 +2582,13 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckMathHugeArgReduction() => CheckTarget("MathHugeArgReduction");
 
     [TestMethod]
+    public void CheckMathInstructions() => CheckTarget("MathInstructions");
+
+    [TestMethod]
     public void CheckMathLogBits() => CheckTarget("MathLogBits");
+
+    [TestMethod]
+    public void CheckMatrixInOtherMemory() => CheckTarget("MatrixInOtherMemory");
 
     [TestMethod]
     public void CheckMemProfileAllocFrames() => CheckTarget("MemProfileAllocFrames");
@@ -4016,6 +4052,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
 
     [TestMethod]
+    public void CheckReflectInlineArrayMatrix() => CheckTarget("ReflectInlineArrayMatrix");
+
+    [TestMethod]
     public void CheckReflectMakeFuncCopies() => CheckTarget("ReflectMakeFuncCopies");
 
     [TestMethod]
@@ -4688,6 +4727,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckStructFieldNamedOther() => CheckTarget("StructFieldNamedOther");
 
     [TestMethod]
+    public void CheckStructFromFirstElement() => CheckTarget("StructFromFirstElement");
+
+    [TestMethod]
     public void CheckStructLoadCycleFieldTwins() => CheckTarget("StructLoadCycleFieldTwins");
 
     [TestMethod]
@@ -4818,6 +4860,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTerminatingSwitchDefaultFallthrough() => CheckTarget("TerminatingSwitchDefaultFallthrough");
+
+    [TestMethod]
+    public void CheckTestingBenchmark() => CheckTarget("TestingBenchmark");
 
     [TestMethod]
     public void CheckTestingInProgram() => CheckTarget("TestingInProgram");
@@ -5052,6 +5097,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypedPointerCastDeref() => CheckTarget("TypedPointerCastDeref");
+
+    [TestMethod]
+    public void CheckTypedSliceHeaders() => CheckTarget("TypedSliceHeaders");
 
     [TestMethod]
     public void CheckTypesOfGenericCode() => CheckTarget("TypesOfGenericCode");
@@ -5454,6 +5502,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWaitGroupValue() => CheckTarget("WaitGroupValue");
+
+    [TestMethod]
+    public void CheckWeakPointersOfConvertedPointers() => CheckTarget("WeakPointersOfConvertedPointers");
 
     [TestMethod]
     public void CheckWholeValueAndItsParts() => CheckTarget("WholeValueAndItsParts");
