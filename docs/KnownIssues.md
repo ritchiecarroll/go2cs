@@ -690,6 +690,44 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
 <!-- 2026-12-25 (C4, J337): the third case. In 1.26.11.1 two nil array pointers of any lengths were equal, but for the zero
      value beside one that was passed in, which is the regression: 3 of 9,145 random questions. Measured on linux/amd64. -->
 
+## <a id="a-struct-laid-over-a-shorter-field-reads-and-writes-past-it"></a>A struct laid over a shorter field, and copied as a whole, reads and writes the wrong memory past the field
+
+**Symptom.** A pointer to a field is converted to a pointer to a longer struct, which also covers the fields behind. The struct that holds the
+field has a string, a pointer, a slice, an array or another reference in it. Copying the whole longer struct gives the right values for the field
+itself and wrong ones past it, and a store of the whole writes over something else, **with no message**:
+
+```go
+type two struct{ A, B int32 }
+type quad struct{ A, B, C, D int32 }
+
+type rec struct {
+	Name string
+	T    two
+	L    [4]int32
+}
+
+r := &rec{Name: "a", T: two{11, 12}}
+q := (*quad)(unsafe.Pointer(&r.T))
+fmt.Println(*q) // Go: {11 12 0 0}, go2cs: {11 12 1976897720 32518}
+*q = quad{1, 2, 3, 4}
+fmt.Println(r.L) // Go: [3 4 0 0], go2cs: the program ends with System.AccessViolationException
+```
+
+It is the same over the last elements of an array field, where the longer struct reaches past the array's end: what it reads there is not the next
+field, and what it stores there is lost. `q.A`, `q.B` and a method that uses only those are right. `q.C` by itself stops with a
+panic that says `pointer arithmetic moved outside the Go array or variable`. Where the struct holds only numbers and other such structs, the
+whole copy is right too.
+
+**Cause.** An array is an object of its own in .NET, and the field holds a reference to it. .NET also puts the fields of a struct that holds
+references in an order of its own. So the memory behind a field is not what Go has there.
+
+**Workaround.** Read and store the fields by their names, `quad{r.T.A, r.T.B, r.L[0], r.L[1]}`. Or declare the field with the longer type, and
+convert its pointer to the shorter one where you need that.
+<!-- 2027-01-02 (P6, J698), found while checking P1's cure for the carried pointer, which leaves it so: a refusal at the conversion would also stop
+     q.A and a method on q, which are right. Run on linux-x64, Release, with the published 1.26.12.3 beside go1.26.12: the example, the array's
+     end, the single fields, the struct of numbers, and both ways round. 1.26.11.1 gives a wrong number for q.C where 1.26.12.3 panics. Of 600 random
+     views that reach past their field, 115 were wrong with 1.26.12.3 with no message and 230 panicked by name. -->
+
 ## <a id="a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written"></a>A pointer moved out of an array can be refused where it was made from a slice or from a kept number
 
 **Symptom.** For `type T struct { arr [4]int; n int; s string }` and `t` a `*T`, Go's
@@ -4988,16 +5026,10 @@ func (c *Conn) Close() { c.guard.Close() } // guard is of another package, and i
 defer c.Close() // Go: the panic goes on; converted: guard's Close stops it
 ```
 
-In a program published with Native AOT it stops the panic in two more cases:
-
-- a function that only calls one that recovers, `func helper() { lib.Catch() }`, where it is a method or is deferred with an argument,
-  or where it is variadic, or comes from `reflect` or `sync.OnceFunc`;
-- where the program is published with `StackTraceSupport` set to `false`: every function that calls `recover` and is called by a deferred
-  function that does not.
+A program published with Native AOT does so [in more cases](#in-a-native-aot-program-a-recover-can-stop-a-panic-that-go-lets-go-on).
 
 **Cause.** go2cs compares the function that calls `recover` with the one that was deferred, by name. A name says nothing about two
-functions that share it. Under Native AOT a program keeps no code of its closures to read a name from, and
-without stack-trace data there is no name at all.
+functions that share it.
 
 **Workaround.** Call `recover` in the deferred function itself, or defer a function literal that calls the method:
 `defer func() { c.Close() }()`.
@@ -5019,6 +5051,56 @@ Tracked in [#77](https://github.com/ritchiecarroll/go2cs/issues/77).
      TieredCompilation, TieredPGO and QuickJit off. Published with Native AOT, 8 of the 73 stop the panic that Go lets go on, and
      none loses a recover: a function with an argument or a receiver, a method from reflect, a variadic function, a method
      value handed to another package, and sync.OnceFunc, each of which only calls the one that recovers. -->
+
+## <a id="in-a-native-aot-program-a-recover-can-stop-a-panic-that-go-lets-go-on"></a>In a Native AOT program, a `recover` can stop a panic that Go lets go on
+
+**Symptom.** In a program published with Native AOT, a `recover` in a function that the deferred function only calls can stop the panic, **with
+no message**. In Go it returns nil there, and the panic goes on. Without Native AOT the converted program does as Go does:
+
+```go
+package store // another package than the one with the defer
+
+func Recover(name string) {
+	if r := recover(); r != nil {
+		fmt.Println(name, "recovered:", r)
+	}
+}
+
+func Cleanup(name string) { Recover(name) }
+```
+
+```go
+defer store.Cleanup("work")
+panic("bad") // Go: the panic goes on; Native AOT: Recover stops it
+```
+
+It happens where the deferred function ends with the call, and is deferred in one of these ways:
+
+- a function of another package, with an argument, or a method of another package's type;
+- a method value that is handed to another package, and that package defers it;
+- a variadic function kept in a variable;
+- a method that `reflect` hands out, or the func that `sync.OnceFunc` returns;
+- a function literal that recovers, called through `reflect`: `defer reflect.ValueOf(f).Call(nil)`.
+
+Not every function of such a form does it: a small one may be built into its caller, and then the answer is Go's. Where the program is published
+with `StackTraceSupport` set to `false`, every function that calls `recover` and is called by a deferred function that does not can stop the panic.
+
+No `recover` that works in Go is lost in any of these forms.
+
+**Cause.** go2cs has to find out whether the function that calls `recover` is the deferred one. A Native AOT program keeps no code of its
+closures to read that from, so go2cs looks at the stack. A function that ends with a call leaves no frame there once the code is optimized.
+
+**Workaround.** Defer a function literal that makes the call, `defer func() { store.Cleanup("work") }()`: the panic goes on, as in Go. To stop the
+panic, defer the function that calls `recover` itself, `defer store.Recover("work")`.
+
+Tracked in [#77](https://github.com/ritchiecarroll/go2cs/issues/77).
+<!-- 2027-01-02 (P6, J702; COORD 20270102T051643Z). The forms stood in the entry above since 2026-12-28, where a search for the native build did not
+     find them; reflect's Call of a literal was in none. Published natively with the 1.26.12.3 packages, linux-x64, beside go1.26.12, and each program also
+     on the JIT, where all are equal to Go. Row RecoverDeferredFunction, 1 of its 89 lines: reflectCall. Row RecoverAcrossPackages, 8 of 73 lines: a function of a package
+     with an argument, a method, two methods from reflect, two variadic, a method value handed over, sync.OnceFunc. COORD has the same rows on Windows. A third
+     program, each form 200 times: of another package's functions, With(s) { CatchAs(s) } stops it and WithThen(s) { CatchAs(s); Count++ } does not; a method of
+     another package that calls a method there does not in that program, and hook.Fire of the row does; a function or a method of the deferring package does not.
+     Every form once more inside a deferred literal: all as in Go. The StackTraceSupport sentence is i9's reading of 2026-12-22 on win-x64. -->
 
 ## <a id="on-arm64-the-text-of-an-index-panic-can-name-another-number-than-gos"></a>On Arm64, the text of an index panic can name another number than Go's
 
@@ -7140,6 +7222,49 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-converted-pointer-to-a-field-names-the-old-place-after-a-collection"></a>With the go.* 1.26.12.3 packages or earlier, a field's pointer converted from an `unsafe.Pointer` variable can read and write the wrong memory
+
+**Symptom.** A function takes an `unsafe.Pointer` and converts it to another type of pointer. The address is that of a field, in a struct that
+also holds a string, a pointer, a slice, an array or another reference. After a garbage collection the converted pointer reads old values, and
+a store through it is lost, **with no message**:
+
+```go
+type sample struct {
+	Name  string
+	Value float64
+}
+
+func bits(p unsafe.Pointer) *uint64 { return (*uint64)(p) }
+
+s := &sample{"a", 1}
+b := bits(unsafe.Pointer(&s.Value))
+work() // allocates, and collections run
+*b = math.Float64bits(2)
+fmt.Println(s.Value) // Go: 2, go2cs: 1
+```
+
+The store goes to memory that no longer belongs to the struct. It can change another variable, or end the program later with an access
+violation. It is the same in a generic function, `func view[T any](p unsafe.Pointer) *T`, and without a function, where the `unsafe.Pointer`
+is a local variable, a field, a map element, or comes out of an interface or a channel.
+
+These are right: a conversion to the field's own type, a field of a struct that holds numbers only, an element of a slice or an array of
+numbers, and an address moved on to a later part of the field, `unsafe.Add(p, 4)`. So is the conversion in one expression with the
+address, `(*uint64)(unsafe.Pointer(&s.Value))`. A pointer that was moved within an array field and then goes through its number,
+`(*int16)(unsafe.Pointer(uintptr(p)))`, is lost in the same way; `(*int16)(p)` is right there.
+
+**Cause.** The .NET garbage collector moves objects, and Go's does not move the heap. The conversion took the field's address as a number, and
+nothing kept the struct in its place.
+
+**Workaround.** Update to go2cs and go.* 1.26.12.4 or later. With 1.26.12.3 or 1.26.12.2, write the conversion as
+`(*uint64)(unsafe.Add(p, 0))`, which keeps the struct in its place. With an earlier release, give the function the typed pointer and make
+the conversion there: `func bits(v *float64) *uint64 { return (*uint64)(unsafe.Pointer(v)) }`.
+<!-- 2027-01-02 (P6, J698), found by P3 reading the join for 1.26.12.4. Run on linux-x64, Release, with the published packages beside go1.26.12: the
+     example, the generic function, the local variable, the struct field, and a struct with an array and no string, wrong with 1.26.12.3, 1.26.12.2 and
+     1.26.11.1. unsafe.Add(p, 0) right with the first two and wrong with 1.26.11.1; the typed parameter and the one expression right with all three.
+     Random programs of 800 forms (15 holders, 8 fields, 20 ways to carry the pointer, 22 target types) with 1.26.12.3: 110, 109 and 120 forms
+     wrong, every one a carried pointer at offset 0 in a struct with a reference, and with unsafe.Add(p, 0) at each conversion none of that kind.
+     Maps, channels and interfaces are among the ways. The moved pointer through its number: 1,184 of 1,200 stores lost. P1's cure is in unsafe.Pointer.To. -->
 
 ## <a id="a-shift-of-a-constant-in-parentheses-or-a-computed-one-can-run-in-32-bits"></a>With go2cs 1.26.12.3 or earlier, a shift of a constant like `(-5)` or `6 / 2` by a variable count can lose its high bits
 
@@ -16745,7 +16870,8 @@ deferred, and it did not know that function when it was deferred with arguments,
 a named function the package that defers it said that it recovers, and another package does not know.
 
 **Fix.** Convert again with go2cs 1.26.12.3 or later, and build with its packages. What is left is in
-[a `recover` in a function that the deferred function calls](#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic).
+[a `recover` in a function that the deferred function calls](#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic)
+and [in a Native AOT program](#in-a-native-aot-program-a-recover-can-stop-a-panic-that-go-lets-go-on).
 
 **Workaround.** Call `recover` in the deferred function itself. To let the panic go on, do not call `recover` in `f`. Where
 another package defers your function, hand it a function literal that calls `recover` itself.
