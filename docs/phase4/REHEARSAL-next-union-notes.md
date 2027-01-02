@@ -897,3 +897,7 @@ LAST ROUND TIP 165fbb0117 (+ C3 cc4075ff88), mailed. TO COME, not packed: P4's G
 
 ## 2027-01-02 19:00Z
 J720 (A reviewer; loud; golib by J676 d44493ca66, GoArrayDimsOf without the condition on the path's length): P6 cures on top of the last round, first reading 20:00Z; C4 reads. THEN put it on, mail the tip: everything hosted starts on THAT one. GolibTests/library builds only then. P4's GenTests row and P6's J718 entry may go on before. genall.sh base still runs in c1-own.
+
+
+## 2027-01-02 19:20Z
+LAST ROUND 3562e21609 (+ P4 8b668b52de tests). GenTests 1427/0. MISSING: J720 (P6, golib; reader C4), J718 entry (P6).
