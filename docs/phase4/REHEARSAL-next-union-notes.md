@@ -679,3 +679,7 @@ JOIN trial: GolibTests 4796 passed 0 failed; rows run. P1's new commit e216cff09
 
 ## 2027-01-02 06:00Z
 DOCS at the join's decision: P6's claude/p6-j702-entry 3423de896b (J694 in already, J698 two entries, J702). If the join stays out: P6 moves J698's first entry up to the open ones; J702 goes in either way.
+
+
+## 2027-01-02 06:20Z
+J627 trial: 49/49 EQUAL, no golden moves: ready as SEVENTH on COORD's word. Start un36.sh (sixth) when un34 is through and un38's goldens are committed, without waiting for R.
