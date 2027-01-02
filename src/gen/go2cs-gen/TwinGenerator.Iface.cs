@@ -160,6 +160,11 @@ public sealed partial class TwinGenerator
             if (host.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().Any(type => type.TypeParameterList is not null))
                 return "generic-host";
 
+            // The adapter of a method that keeps its caller's frame calls the method's body, and stands for the method all the same.
+            int position = call.SpanStart;
+            InvocationExpressionSyntax? methodCall = MarkedMethodBodies.MethodCallOf(call, forwarder.Symbol.Parameters.Length);
+            call = methodCall ?? call;
+
             if (call.Expression is not MemberAccessExpressionSyntax { RawKind: (int)SyntaxKind.SimpleMemberAccessExpression, Name: IdentifierNameSyntax } access ||
                 access.Expression is not (ThisExpressionSyntax or IdentifierNameSyntax))
                 return "shape";
@@ -176,7 +181,9 @@ public sealed partial class TwinGenerator
                     return "shape";
             }
 
-            if (model.GetSymbolInfo(call).Symbol is not IMethodSymbol target)
+            SymbolInfo bound = methodCall is null ? model.GetSymbolInfo(call) : model.GetSpeculativeSymbolInfo(position, call, SpeculativeBindingOption.BindAsExpression);
+
+            if (bound.Symbol is not IMethodSymbol target)
                 return "target-unbound";
 
             IMethodSymbol definition = Normalize(target);
