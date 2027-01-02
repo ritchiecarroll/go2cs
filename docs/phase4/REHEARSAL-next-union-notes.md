@@ -749,3 +749,7 @@ SEVEN = 3dd47f1f8e (+ C2 d187e21331 cure of the Windows red), mailed. c1-gt is o
 
 ## 2027-01-02 09:00Z
 ROUND EIGHT also takes P1's docs commit 1ea535749b (three Known issues entries; claude/p1-entries-for-three-stops, on 434fb4755c); NEWS.md:1373 number anew. Disk 3 GB: run no more than two builds at once. /tmp/go-build* (41 old folders, ~1 GB) are outside my folders: not deleted without the user's word.
+
+
+## 2027-01-02 09:10Z
+SEVEN fully green (std diff 0). ROUND EIGHT's tree = c6ba22d70e (claude/c1-trial-round-eight): + seven's tip 3dd47f1f8e + P1 1ea535749b. Merge parents for the one commit: 3dd47f1f8e, 419a19468b, 3423de896b, 1ea535749b. Seven alone owes GolibTests + libraries if the join stays out.
