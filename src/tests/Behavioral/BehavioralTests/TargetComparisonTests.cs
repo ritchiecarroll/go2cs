@@ -4696,6 +4696,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSliceTypeParamNil() => CheckTarget("SliceTypeParamNil");
 
     [TestMethod]
+    public void CheckSlicedArrayField() => CheckTarget("SlicedArrayField");
+
+    [TestMethod]
     public void CheckSlicedLiteralStringSlots() => CheckTarget("SlicedLiteralStringSlots");
 
     [TestMethod]

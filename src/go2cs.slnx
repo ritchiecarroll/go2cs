@@ -2340,6 +2340,7 @@
     <Project Path="tests/Behavioral/ShadowedStdlibImportAlias/ShadowedStdlibImportAlias.csproj" />
     <Project Path="tests/Behavioral/ShadowedStdlibImportAlias/errors/ShadowedStdlibImportAlias.errors.csproj" />
     <Project Path="tests/Behavioral/SliceElementArrayAddress/SliceElementArrayAddress.csproj" />
+    <Project Path="tests/Behavioral/SlicedArrayField/SlicedArrayField.csproj" />
     <Project Path="tests/Behavioral/SlicedLiteralStringSlots/SlicedLiteralStringSlots.csproj" />
     <Project Path="tests/Behavioral/SlicesOfPointersToGenerics/SlicesOfPointersToGenerics.csproj" />
     <Project Path="tests/Behavioral/SlicesOfPointersToGenerics/lib/SlicesOfPointersToGenerics.lib.csproj" />
