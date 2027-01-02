@@ -178,7 +178,7 @@ internal static kept /*k*/ make1(nint way, ж<Δrecord> Ꮡr) {
 
 internal static slice<@string> ways = ["generic function", "function", "variable", "moved by nothing", "array of bytes", "array", "two fields", "map key", "longer struct"];
 
-internal static void main() {
+internal static partial void main() {
     foreach (var (where, name) in range(slice<@string>(["variable", "element", "field of a struct"]))) {
         foreach (var (way, text) in range(ways)) {
             slice<kept> all = default;
