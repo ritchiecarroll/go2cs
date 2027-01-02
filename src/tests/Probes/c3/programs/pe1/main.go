@@ -1,28 +1,22 @@
 package main
 
-type namer interface{ name() string }
+import "fmt"
 
-type leaf struct{ s string }
+type counter struct{ n int }
 
-func (l *leaf) name() string { return l.s }
+func (c *counter) Add() int { c.n++; return c.n }
 
-type mid struct{ leaf }
+type value struct{ n int }
 
-func (m *mid) other() {}
+func (v value) Get() int { return v.n }
 
-type top struct {
-	*leaf
-	mid
-}
-
-type side struct{ n int }
-
-type outer struct {
-	side
-	*top
+type page struct {
+	counter
+	value
 }
 
 func main() {
-	o := &outer{side{}, &top{&leaf{"near"}, mid{leaf{"far"}}}}
-	println(o.name(), namer(o).name())
+	p := &page{counter{1}, value{5}}
+	fmt.Println(p.Add(), p.Get())
+	fmt.Println((&page{counter{2}, value{6}}).Add())
 }

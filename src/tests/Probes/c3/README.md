@@ -90,11 +90,12 @@ and ends at the first function that has a `defer` where another one further up h
 
 ## Hand-written programs
 
-`programs` holds 364 modules, most of a single file, written for one question each, in December 2026 and January 2027. The names say little.
+`programs` holds 365 modules, most of a single file, written for one question each, in December 2026 and January 2027. The names say little.
 
 `twins` holds programs about M:N twins. They print the count of threads on standard error, so they are not part of `run.py`: build them with
 `GoTwinsFor` naming their projects, run them with `GO2CS_MN=1`, and compare the count with that of an older release. `tools/twcmp` compares
 the twins of two builds without running them. `seqgen.py` with the mode `park` (and `pull`) writes iterator functions that wait.
+`twins/tw7` has 82 ways of waiting, each in a library package and from 1,000 goroutines: name them on the command line, one to a run.
 What they ask about:
 
 - arrays: copies, addresses of elements and fields, slices of arrays, arrays in structs, maps, channels and interfaces;
