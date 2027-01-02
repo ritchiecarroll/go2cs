@@ -925,7 +925,7 @@ heap, which can end the program later. There the number of a package variable go
 The number of a field in a struct that holds a pointer, a string or a slice, or an array that go2cs keeps apart from the struct, stays right
 for as long as the struct is in use; the number of an array field, or of its elements, does not. A struct of numbers whose arrays lie in it,
 which after 1.26.12.3 is most of those that their own package converts with `unsafe.Pointer`, is one variable of numbers: all its numbers
-go wrong together.
+go wrong together. A struct of which only a slice of its array is left counts as no longer in use here, with a finalizer or without.
 
 Two numbers of one variable can differ for the same reason, taken before and after a collection, even in one expression, and
 two variables that are both in use can have had one number in turn. Code that orders two locks by such numbers, or keys a map
@@ -5625,6 +5625,150 @@ the one it points into.
      latter, and the memory of 600 arrays of 1 MiB came back. -->
 
 Tracked in [#221](https://github.com/ritchiecarroll/go2cs/issues/221).
+
+## <a id="an-object-whose-array-has-had-its-address-converted-is-never-finalized"></a>With go2cs 1.26.12.4 or earlier, a finalizer never runs after `unsafe.Pointer(&x.buf)` with an array `buf`
+
+**Symptom.** An object `x` has a finalizer, a cleanup or a `weak.Pointer`. The program converts the address of an array field of `x` to an
+`unsafe.Pointer` or a `uintptr`, or `x` itself where it is a pointer to an array, `x := new([64]byte)`. In the converted program the finalizer or cleanup
+never runs, the weak pointer never becomes nil, and the object's memory is not freed. **Nothing reports it**: the program works, and what the
+finalizer should close stays open.
+
+```go
+type conn struct {
+	fd  int
+	buf [64]byte
+}
+
+func open(fd int) *conn {
+	c := &conn{fd: fd}
+	runtime.SetFinalizer(c, func(c *conn) { syscall.Close(c.fd) }) // Go: runs after the last use of c; go2cs: never
+	fill(fd, unsafe.Pointer(&c.buf))
+	return c
+}
+```
+
+An object without a finalizer, a cleanup or a weak pointer is freed as in Go. So is one whose array is only used as Go code does, `&c.buf` and
+`c.buf[:]` without a conversion.
+
+**Cause.** A converted array field has storage of its own. A number for its address makes go2cs hold that storage still for as long as the pointer
+`&c.buf` lives, and `c` keeps that pointer. The finalizer makes the storage keep `c`, so that `c` does not end while a slice of `c.buf` is in use.
+Each then keeps the other.
+
+**Fixed in the release after 1.26.12.4.** There, once only a slice of the array is left of the object, the number can go wrong at a collection, as
+that of an object without a finalizer does ([why](#the-number-of-a-go-variable-is-wrong-after-a-garbage-collection)).
+
+**Workaround.** Convert the address of the first element, which is the same address: `unsafe.Pointer(&c.buf[0])`, or `unsafe.Pointer(&x[0])` for
+a pointer to an array.
+<!-- 2027-01-02 (P2), found by the behavioral row WeakPointersOfConvertedPointers. linux/amd64, beside go1.26.12, with the published 1.26.12.3 and with
+     claude/p2-j682-importer-asks be7f712f9f alike. The example as it stands, its finalizer counting: 0 of 100 end in 50 collections, 100 in Go; with
+     &c.buf[0] 100 of 100, for a weak.Make too. 100 objects each, ended or not: uintptr(unsafe.Pointer(&x.arr)) before and after SetFinalizer, with a
+     cleanup, with a weak pointer, an unsafe.Pointer kept, (*[8]uint64)(unsafe.Pointer(&x.buf)): not. The same with the first element, the address of
+     another field or of x, &x.arr unconverted: ended. 2,000,000 objects without a finalizer: freed. 1.26.12.3, with each of a finalizer, a cleanup and
+     a weak pointer: new([64]byte), a defined array type and &x.in.buf: not; &x[0], &x.in, &x.in.buf[0], an array of arrays, its rows and elements: ended.
+     Golib: pinnedArrayData (ж.cs) pins, the field's box is kept by its parent's view slot (ж.Views.cs), and ArrayOwners.Tie ties the storage to
+     the object.
+     2027-01-02 (P2): cured. The tie of a pinned storage is loose: the collection that finds the object dead releases the pins that died with it, makes
+     the ties fast and decides nothing, and the next one decides (ArrayOwners.cs, Ties). Programs: every order of six kinds of end, ten address
+     forms and a slice kept or not, equal to Go; three goroutines that make numbers beside 2,000 collections, each number right while the object is
+     in use. 300 objects of which only a slice is left: all numbers go wrong at a collection, with a finalizer and without; 1.26.12.3 with a finalizer
+     0, without 300. Guards: row PinnedArrayIsFinalized, ArrayOwnersTests. -->
+
+## <a id="a-panic-in-a-finalizer-or-a-cleanup-is-dropped"></a>With go2cs 1.26.12.4 or earlier, a panic in a finalizer or a cleanup is dropped
+
+**Symptom.** A function given to `runtime.SetFinalizer` or `runtime.AddCleanup` panics and does not recover. Go prints the panic and ends the
+program with exit code 2. The converted program goes on **without a message**, and the rest of that function has not run:
+
+```go
+runtime.SetFinalizer(c, func(c *conn) { fmt.Println(c.s[9]) }) // c.s has 3 elements
+```
+
+**Cause.** go2cs took such a panic for something that must not end a program.
+
+**Fixed in the release after 1.26.12.4.** A program that ran with such a panic ends there, as in Go.
+
+**Workaround.** Recover in the function and end the program there:
+
+```go
+defer func() {
+	if r := recover(); r != nil {
+		fmt.Fprintln(os.Stderr, "panic:", r)
+		os.Exit(2)
+	}
+}()
+```
+<!-- 2027-01-02 (P2, J710). Run on linux/amd64 beside go1.26.12 with the published 1.26.12.3: an index out of range in a finalizer and a panic in a
+     cleanup, exit code 0 and no output for each; the workaround equals Go. It was a decision of ours, in a comment of mfinal.cs.
+     2027-01-02 (P2): cured, the body runs as a goroutine's does (golib Goroutine.RunUserBody). runtime.Goexit in a finalizer now ends the goroutine
+     of the finalizers, as in Go, where no later finalizer runs. Guards: rows FinalizerPanicEndsProgram and FinalizersAndCleanupsApart. -->
+
+## <a id="a-finalizer-stops-where-it-converts-the-address-of-an-array"></a>With go2cs 1.26.12.4 or earlier, a finalizer stops where it converts an array's address
+
+**Symptom.** A finalizer converts the address of an array to an `unsafe.Pointer` or a `uintptr`, and the program converted the address of the same
+array before. The finalizer ends at that line, **without a message**, and what it should still do is not done:
+
+```go
+type device struct{ buf [64]byte }
+type conn struct{ d *device }
+
+func (c *conn) close() {
+	use(uintptr(unsafe.Pointer(&c.d.buf))) // the finalizer ends here, if the program did this before
+	fmt.Println("closed")
+}
+
+runtime.SetFinalizer(c, (*conn).close)
+```
+
+**Cause.** The converted program holds the array still while its address is in use, and lets go of it when the garbage collector finds `c` unused,
+which is before the finalizer runs. The second conversion then failed, and the panic was [dropped](#a-panic-in-a-finalizer-or-a-cleanup-is-dropped).
+
+**Fixed in the release after 1.26.12.4.**
+
+**Workaround.** Convert the address of the first element, which is the same address: `unsafe.Pointer(&c.d.buf[0])`.
+<!-- 2027-01-02 (P2, J711). The example, run on linux/amd64 beside go1.26.12 with the published 1.26.12.3; the workaround equals Go. golib ж.cs,
+     pinnedArrayData: the pin's own finalizer had released it, and its address was asked for.
+     2027-01-02 (P2): cured, a released pin is made again. 4,000 finalizers that each make three numbers twice and store through them: equal to Go.
+     Guard: row FinalizerPanicEndsProgram, "address". -->
+
+## <a id="a-finalizer-that-waits-stops-every-cleanup"></a>With go2cs 1.26.12.4 or earlier, a finalizer that waits stops every cleanup, and the other way round
+
+**Symptom.** A finalizer waits for something: a channel, a lock, the network. In Go the functions given to `runtime.AddCleanup` run meanwhile. In the
+converted program none runs until the finalizer ends, **without a message**. A cleanup that waits stops the finalizers in the same way.
+
+```go
+runtime.SetFinalizer(a, func(a *conn) { <-a.idle }) // waits
+runtime.AddCleanup(b, release, id)                  // Go: runs when b is unused; the converted program: not while a waits
+```
+
+**Cause.** The converted program ran finalizers and cleanups on one goroutine, one after another. Go runs only the finalizers so, and the cleanups on
+up to `GOMAXPROCS/4` goroutines of their own, and at least one.
+
+**Fixed in the release after 1.26.12.4.** One difference stays: `runtime.GC()` waits for the finalizers and cleanups that are due, up to 10 seconds,
+where Go's does not.
+
+**Workaround.** Wait in a goroutine, as Go's documentation advises: `func(a *conn) { go func() { <-a.idle }() }`.
+<!-- 2027-01-02 (P2), found with J710. Run on linux/amd64 beside go1.26.12 with the published 1.26.12.3: a finalizer that waits on a channel, then an
+     AddCleanup; the cleanup runs in Go and not here, in 20 collections; with the workaround it runs.
+     2027-01-02 (P2): cured, GoFinalizerQueue (mfinal.cs) has a queue and goroutines for the cleanups. Guard: row FinalizersAndCleanupsApart. -->
+
+## <a id="a-weak-pointer-made-in-a-finalizer-gives-nil"></a>With go2cs 1.26.12.4 or earlier, a weak pointer made again after a finalizer kept the object gives nil
+
+**Symptom.** A finalizer keeps its object, for example to put it back into a pool. The program had made a weak pointer to the object before, and makes
+one again. In Go the new one finds the object. In the converted program its `Value` gives nil, although the object is in use. **Nothing reports it.**
+
+```go
+o := <-kept         // the finalizer sent it here
+w := weak.Make(o)
+fmt.Println(w.Value() == o) // Go: true; the converted program: false
+```
+
+**Cause.** go2cs gave the old weak pointer out again, which a garbage collection had emptied before the finalizer ran.
+
+**Fixed in the release after 1.26.12.4.**
+
+**Workaround.** Keep the object in a new one, `o = &conn{fd: o.fd}`, and make the weak pointer to that.
+<!-- 2027-01-02 (P2). Run on linux/amd64 beside go1.26.12 with the published 1.26.12.3: the first weak pointer nil in both; Value of the second is the
+     object in Go and nil here, and the second is unequal to the first in Go and equal here. Cured with the entry above (weak/pointer.cs). Guard: row
+     PinnedArrayIsFinalized, "a new weak pointer". -->
 
 ## <a id="a-standard-library-deployed-with-deploy-core-has-no-twins"></a>With go2cs 1.26.12.3 or earlier, a standard library staged by `deploy-core.ps1` has no async twins and is not trimmed
 

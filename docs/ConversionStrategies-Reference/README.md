@@ -605,6 +605,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [`sync.Mutex` is Go's eight bytes, and its wait queue is a handle in the `sema` word](manual-conversions.md#syncmutex-is-gos-eight-bytes-and-its-wait-queue-is-a-handle-in-the-sema-word)
   - [`sync.Pool` — a managed-reference ring slot, and a thread-affine stand-in for the P pin](manual-conversions.md#syncpool--a-managed-reference-ring-slot-and-a-thread-affine-stand-in-for-the-p-pin)
   - [A pointer's REFERENT, not its box, answers every lifetime and identity question](manual-conversions.md#a-pointers-referent-not-its-box-answers-every-lifetime-and-identity-question)
+  - [Finalizers and cleanups run on goroutines of their own](manual-conversions.md#finalizers-and-cleanups-run-on-goroutines-of-their-own)
   - [`sync.Cond`'s copy detector, on reference identity rather than an address](manual-conversions.md#syncconds-copy-detector-on-reference-identity-rather-than-an-address)
   - [`runtime.Stack` renders a GO-shaped traceback, and recovers the panic site](manual-conversions.md#runtimestack-renders-a-go-shaped-traceback-and-recovers-the-panic-site)
   - [`runtime.Stack(all: true)` enumerates every goroutine, and each one names the wait it is parked on](manual-conversions.md#runtimestackall-true-enumerates-every-goroutine-and-each-one-names-the-wait-it-is-parked-on)

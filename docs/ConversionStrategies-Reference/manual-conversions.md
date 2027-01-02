@@ -4796,6 +4796,32 @@ the whole enclosing method. One `Ꮡ(s, i)` therefore pinned `s`'s backing array
 until that method *returned*, in fully optimized code. Measured with a `WeakReference` probe against
 a `DOTNET_TieredCompilation=0` build: the `in` form leaks the array, the by-value form releases it.
 
+## Finalizers and cleanups run on goroutines of their own
+
+`runtime.SetFinalizer` and `runtime.AddCleanup` register a function with .NET's collector, and .NET's finalizer thread only puts the function into a
+queue (`GoFinalizerQueue` in `mfinal.cs`). What runs it follows Go's `mfinal.go` and `mcleanup.go`:
+
+| Go | The converted program |
+|---|---|
+| one goroutine runs all finalizers, one after another | the same |
+| cleanups run on up to `GOMAXPROCS/4` goroutines, at least one | the same |
+| a panic that nothing recovers ends the program | the same: the function runs through `Goroutine.RunUserBody`, as a goroutine's body does |
+| `runtime.Goexit` in a finalizer ends that one goroutine, and no later finalizer runs | the same |
+| `runtime.GC()` does not wait for finalizers | it waits up to 10 seconds for those that are due |
+
+The functions still waiting when `main` returns do not run, in both.
+
+**An array field has storage of its own, and a slice of it has to keep the object.** In Go `x.buf[:]` keeps all of `x`. In C# the slice holds only the
+array's storage, so for an object with a finalizer, a cleanup or a weak pointer golib ties the storage to the object (`ArrayOwners.cs`), and the
+object ends when neither it nor a slice of its arrays is in use. An address of the array as a number adds a pin, which holds the storage for as
+long as the pointer `&x.buf` lives, and the object keeps that pointer. The tie of a pinned storage therefore decides one collection later: the first
+one that finds the object unused releases the pins that died with it, and the next one sees whether a slice is left. The function given to
+`SetFinalizer` can therefore run one collection later than in Go, which Go's documentation allows.
+
+<!-- 2027-01-02 (P2). Until then one goroutine ran both kinds, a panic was dropped, and the tie of a pinned storage never ended. -->
+Guarded by the behavioral tests `FinalizersAndCleanupsApart`, `FinalizerPanicEndsProgram` and `PinnedArrayIsFinalized`, and by `GolibTests`'
+`ArrayOwnersTests`.
+
 ## `sync.Cond`'s copy detector, on reference identity rather than an address
 
 Go's `copyChecker` is a `uintptr` that stores **its own address** and compares:
