@@ -649,3 +649,7 @@ SIXTH WITH R 1a5eb7df1e: + C2 J684 e8c89f199f (G clear, hosted green; C2's SEAT 
 
 ## 2027-01-02 04:57Z
 FIFTH f7956824aa all green, mailed. un34.sh (trial c1-reh) runs; then mail P1 + COORD what it finds. un35 converts the sixth's rows (c1-gt).
+
+
+## 2027-01-02 05:02Z
+un35: J684 changes no program. Sixth's tests written: un36.sh (libraries, GolibTests, rows), un37.sh; start un36 after un34 and when R and C2 have said SEAT READY.
