@@ -20,6 +20,7 @@ Update the tool with `dotnet tool update -g go2cs`, and convert your program aga
 **These were wrong with no error. They are right now:**
 
 - **A string made from bytes** could show what was written into the bytes later.
+- **A store through a converted pointer,** `(*uint64)(p)` for an `unsafe.Pointer`, could be lost after a garbage collection.
 - **An array stored in an interface,** or taken from a range over a function, could change with the original.
 - **A log line** could name the wrong place where a helper looks up `skip + 1` functions, or where the logger stands behind an interface, as with `logr`.
 - **Two pointers to one place** could be unequal, and a finalizer could run too early, where `unsafe` or `reflect` made the pointer.
@@ -33,6 +34,8 @@ Update the tool with `dotnet tool update -g go2cs`, and convert your program aga
 **More programs build and run:**
 
 - **Terminal programs on Linux** that ended with `bad address`, and programs over `golang.org/x/tools/go/callgraph`.
+
+87 known issues are fixed in all.
 
 **Smaller:** the walkthrough's program takes MEASURE MB as Native AOT, where it took 223 (`win-x64`).
 
