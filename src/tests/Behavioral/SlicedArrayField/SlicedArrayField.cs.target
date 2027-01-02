@@ -15,6 +15,8 @@ partial struct block {
     internal digest sum;
 }
 
+partial struct row /*[2]block*/;
+
 partial struct entry {
     public digest Value;
 }
@@ -49,7 +51,7 @@ internal static void named() {
     fill(e[0].Value.Value[..2]);
     copy(e[0].Value.Value[2..], "ab"u8);
 
-    fmt.Println("named", p.sum, all["a"].sum, e[0].Value.Value);
+    fmt.Println("named", p.sum, all["a"].sum, (~e[0]).Value);
 }
 
 internal partial struct unnamed_q /*dyn*/ {
@@ -73,7 +75,7 @@ internal static void unnamed() {
     st[0] = @new<state>();
     fill(same(st[0]).Value.sum[..]);
 
-    fmt.Println("unnamed", p.Value.sum, q.Value.sum, all["a"].Value.sum, n, st[0].Value.sum);
+    fmt.Println("unnamed", (~p).sum, (~q).sum, (~all["a"]).sum, n, (~st[0]).sum);
 }
 
 internal partial struct nested_p /*dyn*/ {
@@ -109,7 +111,42 @@ internal static void nested() {
     var before = w.p.Value.@in.ΔClone();
     fill(w.p.Value.@in.sum[2..]);
 
-    fmt.Println("nested", p.Value.@in.sum, q.Value.sum, r.Value.rows, before.sum, w.p.Value.@in.sum);
+    fmt.Println("nested", (~p).@in.sum, (~q).sum, (~r).rows, before.sum, (~w.p).@in.sum);
+}
+
+internal partial struct stored_p /*dyn*/ {
+    internal blocks rows;
+}
+
+internal partial struct stored_q /*dyn*/ {
+    internal row cells;
+}
+
+internal static void stored() {
+    var p = Ꮡ(new stored_p());
+    p.Value.rows[1][2] = 8;
+
+    var q = Ꮡ(new stored_q());
+    q.Value.cells[1].n = 3;
+    q.Value.cells[0].sum[1]++;
+
+    var r = Ꮡ(new stored_p());
+    var x = r.of(stored_p.Ꮡrows).at<digest>(0).at<byte>(3);
+    x.Value = 7;
+
+    var all = new map<nint, ж<stored_p>>{[1] = Ꮡ(new stored_p())};
+    all[1].Value.rows[0][0] += 6;
+    foreach (var iᴛ1 in range<byte>(3)) {
+        all[1].Value.rows[1][1] = iᴛ1;
+    }
+
+    var t = Ꮡ(new stored_p());
+    t.Value.rows[1].mark();
+    var u = Ꮡ(new stored_p());
+    var mark = u.of(stored_p.Ꮡrows).at<digest>(0).mark;
+    mark();
+
+    fmt.Println("stored", (~p).rows, (~q).cells, (~r).rows, (~all[1]).rows, (~t).rows, (~u).rows);
 }
 
 internal partial struct deferred_type /*dyn*/ {
@@ -122,10 +159,10 @@ internal static void deferred() {
     var pʗ1 = p;
     func([GoFunc("deferred.func1")] () => { GoFrame ᒐ = default; try {
         defer(fill, pʗ1.Value.sum[..], ref ᒐ);
-        fmt.Println("deferred", pʗ1.Value.sum == new digest(new byte[4].array()));
+        fmt.Println("deferred", (~pʗ1).sum == new digest(new byte[4].array()));
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
-    fmt.Println("deferred", p.Value.sum, p.Value.sum == new digest(new byte[]{1, 2, 3, 4}.array()));
+    fmt.Println("deferred", (~p).sum, (~p).sum == new digest(new byte[]{1, 2, 3, 4}.array()));
 }
 
 internal static void addressed() {
@@ -155,6 +192,7 @@ internal static void main() {
     named();
     unnamed();
     nested();
+    stored();
     deferred();
     addressed();
 }
