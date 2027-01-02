@@ -10,6 +10,7 @@ package main
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -39,6 +40,39 @@ func TestAFileThatNamesUnsafePointerInAnyWayIsWalked(t *testing.T) {
 
 		if long != short {
 			t.Errorf("%s: the file is passed over:\n%s\nwant\n%s", name, long, short)
+		}
+	}
+}
+
+// TestAFileThatConvertsAValueOfAnotherFileIsWalked reads a word through a function, a method, a field and a variable that another file, or
+// another package, declares, in a file that names neither unsafe nor a type of it.
+func TestAFileThatConvertsAValueOfAnotherFileIsWalked(t *testing.T) {
+	const values = "import \"unsafe\"\n\ntype Box struct{ P unsafe.Pointer }\n\nvar V unsafe.Pointer\n\n" +
+		"func Up(n uintptr) unsafe.Pointer { return unsafe.Pointer(&n) }\n\n" +
+		"func (b Box) Get() unsafe.Pointer { return b.P }\n"
+
+	emission := func(header, result, body string) string {
+		return readGenerated(t, filepath.Join(convertKnownIssueModule(t, "files", map[string]string{
+			"main.go":          "package main\n\n" + header + "func main() {}\n\nfunc f(n uintptr) " + result + " { return " + body + " }\n",
+			"values.go":        "package main\n\n" + values,
+			"values/values.go": "package values\n\n" + values,
+		}), "main.cs"))
+	}
+
+	for where, form := range map[string]struct{ header, name string }{
+		"another file":    {"", ""},
+		"another package": {"import \"example.com/files/values\"\n\n", "values."},
+	} {
+		if text := emission(form.header, "int32", "**(**int32)("+form.name+"Up(n))"); strings.Contains(text, "Up(") {
+			t.Errorf("the result of a function of %s:\n%s", where, text)
+		}
+
+		for _, value := range []string{"V", "Box{}.P", "Box{}.Get()"} {
+			long := emission(form.header, "*[4]int32", "*(**[4]int32)("+form.name+value+")")
+
+			if !strings.Contains(long, "Pointer>(") {
+				t.Errorf("%s of %s:\n%s", value, where, long)
+			}
 		}
 	}
 }

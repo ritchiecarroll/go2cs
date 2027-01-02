@@ -15,9 +15,11 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// visitUnsafePointerFiles calls visit for each loaded file that can convert to unsafe.Pointer: one that imports unsafe, or one whose
-// package, or a package it imports, declares a type that is unsafe.Pointer (`type Ptr = unsafe.Pointer`). A load holds the standard
-// library too, and few of its files do, while a walk over all of them is seconds of a conversion.
+// visitUnsafePointerFiles calls visit for each loaded file that can convert to unsafe.Pointer. A file needs neither the import of unsafe
+// nor a name of it: the result of a function of another file, `func up(n uintptr) unsafe.Pointer`, or a field or variable of that type,
+// converts too. So every file outside the standard library is visited. A load holds the standard library as well, and few of its files
+// convert, while a walk over all of them is seconds of a conversion: there it is the files of a package that imports unsafe, or that
+// declares, or imports a package that declares, a type that is unsafe.Pointer (`type Ptr = unsafe.Pointer`).
 func visitUnsafePointerFiles(loaded []*packages.Package, visit func(file *ast.File, info *types.Info)) {
 	declares := map[*types.Package]bool{}
 
@@ -45,26 +47,16 @@ func visitUnsafePointerFiles(loaded []*packages.Package, visit func(file *ast.Fi
 			return
 		}
 
-		all := declaresOne(pkg.Types)
+		all := packageOutsideGoroot(pkg) || declaresOne(pkg.Types)
 
 		for _, imported := range pkg.Types.Imports() {
-			all = all || imported != types.Unsafe && declaresOne(imported)
+			all = all || declaresOne(imported)
 		}
 
-		for _, file := range pkg.Syntax {
-			if all || importsUnsafe(file) {
+		if all {
+			for _, file := range pkg.Syntax {
 				visit(file, pkg.TypesInfo)
 			}
 		}
 	})
-}
-
-func importsUnsafe(file *ast.File) bool {
-	for _, spec := range file.Imports {
-		if spec.Path.Value == `"unsafe"` || spec.Path.Value == "`unsafe`" {
-			return true
-		}
-	}
-
-	return false
 }
