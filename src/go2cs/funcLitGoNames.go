@@ -733,12 +733,13 @@ func funcLitGoName(funcLit *ast.FuncLit) string {
 // litAttributePrefix is the attribute list every convFuncLit emission site writes ahead of a literal's lambda or local
 // function: the literal's [GoFunc] name, after the no-inlining mark when the literal needs one (litNoInliningPrefix),
 // in one list. C#'s lambda-attribute grammar places the list before everything else, including an explicit return type.
-func (v *Visitor) litAttributePrefix(funcLit *ast.FuncLit) string {
+func (v *Visitor) litAttributePrefix(funcLit *ast.FuncLit, asIterator bool) string {
 	var attributes []string
 
-	// A pull iterator's method only makes the object its body runs in (MoveNext), so no frame of it is ever on a
-	// stack for the mark to keep (pullIterator.go).
-	if pullLiteralOf(funcLit) == nil && v.litNoInliningPrefix(funcLit) != "" {
+	// A literal written as a C# iterator (asIterator) is a method that only makes the object its body runs in
+	// (MoveNext), so no frame of it is ever on a stack for the mark to keep (pullIterator.go). A literal that
+	// qualifies and is still written as a lambda, for a `ref` local or a span it holds, keeps the mark.
+	if !asIterator && v.litNoInliningPrefix(funcLit) != "" {
 		attributes = append(attributes, "MethodImpl(MethodImplOptions.NoInlining)")
 	}
 

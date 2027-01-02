@@ -326,6 +326,29 @@ func pastEnd() {
 	take(values, 5)
 }
 
+// Pairs returns nil or another iterator method's sequence of pairs.
+func Pairs(ok bool) iter.Seq2[int, string] {
+	if !ok {
+		return nil
+	}
+	return Stack{items: []int{1}, name: "p"}.Each()
+}
+
+// A range over a nil iterator panics as a call of nil does, and a deferred call can recover it.
+func rangeNil(pairs bool) {
+	defer func() {
+		fmt.Println("recovered:", recover())
+	}()
+	if !pairs {
+		for v := range Wrap(false) {
+			fmt.Println(v)
+		}
+	}
+	for k, v := range Pairs(false) {
+		fmt.Println(k, v)
+	}
+}
+
 func main() {
 	s := &Stack{items: []int{1, 2, 3}, name: "n"}
 	all := s.All()
@@ -462,4 +485,6 @@ outer:
 	fmt.Printf("%T\n", seq)
 	copies()
 	pastEnd()
+	rangeNil(false)
+	rangeNil(true)
 }
