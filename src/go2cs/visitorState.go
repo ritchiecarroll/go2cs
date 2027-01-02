@@ -1007,6 +1007,10 @@ type Visitor struct {
 	// cast already (see markUntypedConstContexts and realConstInComplexSlot).
 	constConversionArgs map[ast.Expr]bool
 
+	// constOperands holds the operands of every operator, and the right side of `x += c`, but for those whose place has a
+	// cast of its own: of a shift, of `x &^ c` and of `x |= c` (see castWidenedConst).
+	constOperands map[ast.Expr]bool
+
 	// complexShiftCounts holds the count of every shift by a complex constant, `1 << (2 + 0i)` or `x << 0i`.
 	complexShiftCounts map[ast.Expr]bool
 

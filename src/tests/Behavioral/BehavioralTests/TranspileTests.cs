@@ -1096,6 +1096,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDefinedTypePromotedShadow() => CheckTarget("DefinedTypePromotedShadow");
 
     [TestMethod]
+    public void CheckDefinedUintptrConstOperand() => CheckTarget("DefinedUintptrConstOperand");
+
+    [TestMethod]
     public void CheckDelegateNames() => CheckTarget("DelegateNames");
 
     [TestMethod]

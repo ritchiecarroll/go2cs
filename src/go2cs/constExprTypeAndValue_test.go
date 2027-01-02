@@ -133,6 +133,19 @@ func pastInt32(x uint32, w uint64, i int64) {
 	println(w == lowBits|0x80000000<<4, i == 0xF0000000%1000)
 }
 
+type word uintptr
+type mode32 uint32
+
+func besideAWord(x word, p uintptr, d mode32) word {
+	println(x-(1<<32-1), (1<<32-1)-x, x >= (1<<31-1)*2, x&^(1<<32-1), p-(1<<32-1), word(1<<32-1))
+	x += 1<<32 - 1
+	x |= 1<<32 - 1
+	said := mode32(1) + (1<<31 - 1)
+	println(d-(1<<31-1), said)
+	println(d*(1<<deep>>20-1))
+	return 1<<32 - 1
+}
+
 func refusedSteps(s int32, x uint32, b uint8, w uint64, d uint) {
 	const past = 1<<40 + 4
 	println(s == 100/0x80000000+7, x == (5-0x80000003)+0x80000004, b == (4096&^1024)>>9, mode(x) == (lowBits+1)>>36)
@@ -263,6 +276,7 @@ func main() {
 	shifted(1, 2, 3)
 	shiftedControls(1, 2)
 	pastInt32(1, 2, 3)
+	besideAWord(1, 2, 3)
 	refusedSteps(1, 2, 3, 4, 5)
 	refusedStepsControls(1, 2, 3, 4)
 	accepted()
@@ -447,6 +461,25 @@ func TestLiteralPastInt32TakesTheConstantsType(t *testing.T) {
 
 	if strings.Contains(past, "0x80000000U << 4") {
 		t.Errorf("a shift past uint32 runs in C#'s uint and loses the high bits:\n%s", past)
+	}
+}
+
+// TestWidenedConstBesideADefinedUintptrNamesTheType requires the cast of a widened constant to name the defined type over uintptr
+// whose value is its other operand, and the defined type that the constant says itself. Every other cast stays as it was.
+func TestWidenedConstBesideADefinedUintptrNamesTheType(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	words := funcBody(t, convertConstExprFixture(t), "besideAWord(")
+
+	for _, want := range []string{
+		"x - ((word)((uintptr)(4294967296L - 1)))", "((word)((uintptr)(4294967296L - 1))) - x", "x >= (word)((uintptr)((2147483648L - 1) * 2))",
+		"x & ~(word)((uintptr)(4294967296L - 1))", "p - ((uintptr)(4294967296L - 1))", "x += (word)((uintptr)(4294967296L - 1))",
+		"x |= (word)((uintptr)(4294967296L - 1))", "(mode32)((uint32)(((mode32)1) + ((uint32)(2147483648L - 1))))",
+		"d - ((uint32)(2147483648L - 1))", "d * ((uint32)(", "return (uintptr)(4294967296L - 1)",
+	} {
+		if !strings.Contains(words, want) {
+			t.Errorf("want %q:\n%s", want, words)
+		}
 	}
 }
 

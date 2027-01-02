@@ -33,6 +33,7 @@ func (v *Visitor) markUntypedConstContexts(file *ast.File) {
 
 	if v.constConversionArgs == nil {
 		v.constConversionArgs = map[ast.Expr]bool{}
+		v.constOperands = map[ast.Expr]bool{}
 		v.complexShiftCounts = map[ast.Expr]bool{}
 	}
 
@@ -47,11 +48,21 @@ func (v *Visitor) markUntypedConstContexts(file *ast.File) {
 	}
 
 	ast.Inspect(file, func(n ast.Node) bool {
-		switch shift := n.(type) {
+		switch node := n.(type) {
 		case *ast.BinaryExpr:
-			markComplexShiftCount(shift.Op, shift.Y)
+			markComplexShiftCount(node.Op, node.Y)
+
+			if node.Op != token.SHL && node.Op != token.SHR {
+				v.constOperands[ast.Unparen(node.X)] = true
+				v.constOperands[ast.Unparen(node.Y)] = node.Op != token.AND_NOT
+			}
 		case *ast.AssignStmt:
-			markComplexShiftCount(shift.Tok, shift.Rhs[0])
+			markComplexShiftCount(node.Tok, node.Rhs[0])
+
+			switch node.Tok {
+			case token.ADD_ASSIGN, token.SUB_ASSIGN, token.MUL_ASSIGN, token.QUO_ASSIGN, token.REM_ASSIGN:
+				v.constOperands[ast.Unparen(node.Rhs[0])] = true
+			}
 		}
 
 		expr, ok := n.(ast.Expr)

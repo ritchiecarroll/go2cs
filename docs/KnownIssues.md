@@ -6376,8 +6376,8 @@ With that package two differences stay, in the bits of a NaN alone:
      f64.sqrt. Times: linux/amd64, five million calls, published 1.26.12.2 beside go1.26.12. The cure: src/core/math/math_impl.cs, on
      System.Math. Guard: behavioral row MathInstructions. In Go a func value of Floor, Ceil, Trunc or RoundToEven runs the function and
      not the instruction, and returns a signaling NaN unchanged; go2cs returns the quiet one there too.
-     2027-01-02, the two that stay: read by the reviewer of the release on win-x64 (Floor, Trunc: .NET alone, Debug and Release), and on
-     linux-x64, where both builds return the quiet NaN. Every placing of two and three NaN operands of FMA: only the first two
+     2027-01-02, the two that stay: read by the reviewer of the release on win-x64 alone (Floor, Trunc: .NET alone, Debug and Release); on
+     linux-x64 the author of the cure read that both builds return the quiet NaN. Every placing of two and three NaN operands of FMA: only the first two
      together differ. Go does not promise which NaN comes out. -->
 
 ## <a id="a-product-of-two-complex64-values-can-differ-from-go"></a>With go2cs 1.26.12.3 or earlier, a product of two `complex64` values can differ from Go

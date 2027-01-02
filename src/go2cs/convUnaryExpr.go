@@ -518,7 +518,7 @@ func (v *Visitor) convUnaryExpr(unaryExpr *ast.UnaryExpr, context UnaryExprConte
 	// root's treatment in convBinaryExpr, and the ONLY place the cast can go: go/types types just
 	// the unary node and leaves its constant operand untyped (see widenedConstExprCastType).
 	if castType := v.widenedConstExprCastType(unaryExpr); castType != "" && !wholeExprIsCastOfType(core, castType) {
-		return uncheckedIfBeyond32Bit(castType, core, nativeIntCastBeyond32Bit(castType, v.info.Types[unaryExpr].Value))
+		return v.castWidenedConst(unaryExpr, castType, core)
 	}
 
 	// A NON-constant narrow-integer result whose consumer is not wrap-invariant narrows itself back

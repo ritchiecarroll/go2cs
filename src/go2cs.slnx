@@ -475,6 +475,7 @@
     <Project Path="tests/Behavioral/DefinedTypeChain/DefinedTypeChain.csproj" />
     <Project Path="tests/Behavioral/DefinedPlainCompare/DefinedPlainCompare.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeMapKeys/DefinedTypeMapKeys.csproj" />
+    <Project Path="tests/Behavioral/DefinedUintptrConstOperand/DefinedUintptrConstOperand.csproj" />
     <Project Path="tests/Behavioral/DigitPathElement/DigitPathElement.csproj" />
     <Project Path="tests/Behavioral/DigitPathElement/3d-tiles/DigitPathElement.3d-tiles.csproj" />
     <Project Path="tests/Behavioral/DigitPathElement/42wim/httpsig/DigitPathElement.42wim.httpsig.csproj" />

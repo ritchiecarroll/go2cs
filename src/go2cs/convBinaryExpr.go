@@ -3241,7 +3241,7 @@ func (v *Visitor) convBinaryExpr(binaryExpr *ast.BinaryExpr, context PatternMatc
 	// widenedConstExprCastType. The BITWISE path already returns its result wrapped in exactly
 	// this cast, so skip when the whole rendering is one (the shared wholeExprIsCastOfType test).
 	if castType := v.widenedConstExprCastType(binaryExpr); castType != "" && !wholeExprIsCastOfType(core, castType) {
-		return uncheckedIfBeyond32Bit(castType, core, nativeIntCastBeyond32Bit(castType, v.info.Types[binaryExpr].Value))
+		return v.castWidenedConst(binaryExpr, castType, core)
 	}
 
 	// A NON-constant narrow-integer result whose consumer is not wrap-invariant narrows itself back
@@ -3335,6 +3335,25 @@ func (v *Visitor) widenedConstExprCastType(expr ast.Expr) string {
 	}
 
 	return convertToCSTypeName(v.getAliasQualifiedTypeName(basic, false))
+}
+
+// castWidenedConst casts constant arithmetic to castType, its widenedConstExprCastType. Where the constant says a defined type
+// itself, `U32(1) + (1<<31 - 1)`, the cast names that type too, which `:=` and an `any` take from it. So it does beside a value
+// of a type defined over uintptr: golib's uintptr is a struct with operators of its own, and C# finds two (CS9342), so the
+// constant is `x - ((UP)((uintptr)(4294967296L - 1)))`. The inner cast stays: a defined type has no conversion from a `long`.
+func (v *Visitor) castWidenedConst(expr ast.Expr, castType, core string) string {
+	tv := v.info.Types[expr]
+	cast := uncheckedIfBeyond32Bit(castType, core, nativeIntCastBeyond32Bit(castType, tv.Value))
+
+	if _, isNamed := types.Unalias(tv.Type).(*types.Named); !isNamed || v.constConversionArgs[expr] {
+		return cast
+	}
+
+	if v.onlyUntypedConstants(expr) && !(castType == "uintptr" && v.constOperands[expr]) {
+		return cast
+	}
+
+	return castOf(convertToCSTypeName(v.getAliasQualifiedTypeName(tv.Type, false)), cast)
 }
 
 // int32ConstShiftCastType returns the C# type that constant arithmetic of type t is cast to because it renders as a
