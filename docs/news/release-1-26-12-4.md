@@ -21,8 +21,10 @@ Each of these gave a wrong result or a wrong line, and nothing reported it.
   does, `s` could show what was written into `buf` afterwards.
   [Details](../KnownIssues.md#a-string-made-from-bytes-can-show-what-is-written-to-them-later)
   <!-- J685. -->
-- **A write through a slice of an array field could be lost.** With `p := new(struct{ sum digest })` and `type digest [4]byte`, the slice
-  `p.sum[:]` was a slice of a copy, so `copy(p.sum[:], data)` left `p.sum` as it was. It took a pointer to a struct whose type has no name.
+- **A write into an array field could be lost.** It took a pointer to a struct whose type has no name, and an array type with a name. With
+  `p := new(struct{ sum digest })` and `type digest [4]byte`, the slice `p.sum[:]` was a slice of a copy, so `copy(p.sum[:], data)` left
+  `p.sum` as it was. In an array of arrays or of structs, a store into an element of an element, `p.rows[1][2] = 8` or
+  `p.cells[1].n = 3`, was lost in the same way, and so was what a method changed, `p.rows[1].mark()`.
   [Details](../KnownIssues.md#a-write-into-an-array-field-of-an-unnamed-struct-is-lost)
   <!-- J704 (P1). -->
 - **An array could change after you stored it.** `interface{}(x)`, `for _, v = range list` with an interface variable `v`, a range over a
