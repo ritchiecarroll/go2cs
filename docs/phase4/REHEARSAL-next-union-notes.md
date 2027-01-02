@@ -638,3 +638,6 @@ FIFTH: libraries 0/0, GolibTests 4716 green, rows run (un30), then start un31.sh
 
 ## 2027-01-02 03:50Z
 COORD's order for Saturday: SIXTH = R ecb2bed0ab (word about 08:00Z) + C2 J684 e8c89f199f (G reads its last change) + small ones; then J627 (one more commit of P4 comes on 1a643e0958); then the JOIN 92edf4d352 (frozen) as a round of its own, one revert takes it out; its merge names "Fixes" of issues 210 and 221, and ten library files written anew by P2's converter change. un34.sh = tests of the trial (c1-reh 64d36c4dd9), start after un31.
+
+## 2027-01-02 04:00Z
+SIXTH WITH R e6be2724aa (claude/c1-union-sixth-with-r, c1-gt): all rows converted, goldens of 3 programs. J631 x J696 (constant zero to a go statement's any) tried: EQUAL. Next on it: J684 e8c89f199f when G has read it (NEWS.md conflicts only; stdlib-metadata.txt: run TestStdLibMetadataInSync), R's word at about 08:00Z, then tests.
