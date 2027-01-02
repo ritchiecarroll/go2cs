@@ -794,3 +794,7 @@ TWO CONVERTER PIECES before the line: P1 J704 (claude/p1-slice-of-a-defined-arra
 ## 2027-01-02 11:00Z
 GO from COORD. claude/c1-union-eighth 00dc03e133 = ONE merge (parents 3dd47f1f8e 419a19468b 3423de896b 1ea535749b), tree = c6ba22d70e, pushed. To come ON TOP with zero footprint: P2's CS9342 cure (must), P1 J704 4b74fd1c0f (if C4 clears). Then documents: claude/c1-candidate-docs d165d22c0a (P6 text, J705 entry, DESIGN-one-place-one-name) as ONE docs commit on the eighth (the docs branch carries the trial's history: take its docs/ tree, not a merge).
 J704 tried: claude/c1-trial-j704 (c1-own), converter h/go2cs-last, un49.sh = all rows. After P2's: un49 + un50 (std) again = the two lists for COORD.
+
+
+## 2027-01-02 11:10Z
+BATTERY 5: Windows and Linux runs green, ONE REAL RED: release-smoke cgo half, TestCgoPhase3ProgramRunsAsGoDoes/argvc (a char* from C.CString kept in a C array and read back is refused by C.free as a Go pointer): NEW WITH THE JOIN. P1 cures it, one golib commit on 434fb4755c. ROUND EIGHT STAYS OPEN for THREE: P1's golib cure, P2's CS9342, P1's J704; plus the documents. ONE tip, mail it to COORD when all are in; battery restarts on it once.
