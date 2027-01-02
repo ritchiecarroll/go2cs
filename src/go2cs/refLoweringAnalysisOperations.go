@@ -949,6 +949,11 @@ func (a *refLoweringAnalysis) classifyArgShape(arg ast.Expr, deferGo bool) (shap
 				}
 
 				if len(e.Args) == 1 {
+					// (*quad)(&x.f), x.f held inline: a temp would be a copy of the storage, and a write through it lost.
+					if a.addressesInlineArray(e.Args[0]) {
+						return refShapePointerVar, "inline-array"
+					}
+
 					if unary, ok := ast.Unparen(e.Args[0]).(*ast.UnaryExpr); ok && unary.Op == token.AND {
 						if a.chainCrossesPointerField(ast.Unparen(unary.X)) {
 							return refShapeOtherVeto, "ptr-field-chain"

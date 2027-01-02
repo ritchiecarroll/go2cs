@@ -268,10 +268,13 @@ func readInlineArrayStamp(packageInfoFile string) (inlineArrayStamp, bool) {
 var lookupInlineArrayStamp = func(importPath string, options Options) (inlineArrayStamp, bool) {
 	info, ok := getImportPackageInfo([]string{importPath}, options)[importPath]
 
-	// A module that comes as a NuGet package: its description has the record (stdlibmeta.Collect).
+	// A module that comes as a NuGet package: its description has the record (stdlibmeta.Collect). A package without one
+	// line of it is unknown, and not one that holds none: one made by go2cs 1.26.12.3 or earlier says nothing, whatever it
+	// holds, and a pair of a program's struct with its struct is judged as it always was (G's review, 2027-01-02).
 	if ok && info.NuGetSubstitution != nil {
-		lines, described := info.NuGetSubstitution.metadataLines(info.ImportPath, options.targetPlatform)
-		return parseInlineArrayStamp(lines), described
+		lines, _ := info.NuGetSubstitution.metadataLines(info.ImportPath, options.targetPlatform)
+		recorded := slices.ContainsFunc(lines, inlineArraysSection.isRecord)
+		return parseInlineArrayStamp(lines), recorded
 	}
 
 	if !ok || info.Err != nil || info.TargetDir == "" {

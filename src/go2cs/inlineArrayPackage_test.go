@@ -84,6 +84,17 @@ func TestInlineArraysOfAPackagedModuleAreRead(t *testing.T) {
 	nugetSubstitutions = map[string]*nugetSubstitution{"example.test/r": owner}
 	importPackageDirs = map[string]importedPackageMeta{"example.test/r": {Dir: dir, Name: "r"}}
 
+	// A package that was made before the record, or that holds none: unknown, as ever.
+	silent := substitution("example.test/silent", "v1.0.0", "silent")
+	silent.description.Sections = map[string][]string{"example.test.silent": {"// <ExportedTypeAliases>", "// </ExportedTypeAliases>"}}
+	nugetSubstitutions["example.test/silent"] = silent
+	importPackageDirs["example.test/silent"] = importedPackageMeta{Dir: dir, Name: "silent"}
+
+	if stamp, ok := lookupInlineArrayStamp("example.test/silent", Options{recurse: true, nugetRefs: true, go2csPath: t.TempDir(),
+		mainModulePath: "example.test/app", targetPlatform: "linux/amd64"}); ok {
+		t.Errorf("a package whose description has no word of inline arrays is taken for one that holds none: %+v", stamp)
+	}
+
 	for target, want := range map[string][]string{"linux/amd64": {"Termios", "Utsname"}, "windows/amd64": {"Win"}} {
 		stamp, ok := lookupInlineArrayStamp("example.test/r", Options{recurse: true, nugetRefs: true, go2csPath: t.TempDir(),
 			mainModulePath: "example.test/app", targetPlatform: target})
@@ -140,6 +151,12 @@ type host struct {
 func (h *host) touch() { fill(&h.Addr.IP, 12) }
 func (h host) copied() int { fill(&h.Addr.IP, 13); return sum(&h.Addr.IP) }
 
+type quad [4]byte
+
+func quarter(q *quad)        { q[3] = 15; q[1]++ }
+func (q *quad) last() byte   { q[3]++; return q[3] }
+func quarters(p *lib.Addr)   { quarter((*quad)(&p.IP)) }
+
 func lone() [4]byte {
 	var only lib.Addr
 	fill(&only.IP, 14)
@@ -151,6 +168,9 @@ func main() {
 	behind(&a)
 	byRow(&a)
 	fmt.Println(a.IP, a.Port, a.Rows, value(a), a.IP, lone())
+	quarter((*quad)(&a.IP))
+	quarters(&a)
+	fmt.Println(a.IP, (*quad)(&a.IP).last(), a.IP)
 	var h host
 	h.touch()
 	fmt.Println(h.Addr.IP, h.copied(), h.Addr.IP)
@@ -161,6 +181,11 @@ func main() {
 	fmt.Println(a.IP, p.IP)
 	row(&a.Rows[1])
 	fmt.Println(a.Rows)
+	m := a.Rows
+	m[0][1] = 16
+	fmt.Println(a.Rows, m)
+	a.Rows = m
+	fmt.Println(a.Rows, a.Rows == m)
 	set(&a.IP[1])
 	list := []lib.Addr{a, a}
 	fill(&list[1].IP, 5)
