@@ -4,7 +4,8 @@ An iterator says what it does: before the first yield, when yield gave false, in
 one to three times: in a range with a random body, called directly, through slices.Collect, iter.Pull and adapters, to the end or
 stopped early. Writes sqg<seed> to the folder OUT names; a check that Go refuses is left out.
 `local`: the iterator is a literal in the function that ranges over it, and both change one variable.
-`pull`: functions whose literal only says `if !yield(x) { return }`, and loops over their calls, the library's own among them."""
+`pull`: functions whose literal only says `if !yield(x) { return }`, and loops over their calls, the library's own among them.
+`bytes`, with `pull`: these iterators hold strings made from bytes, which they and the loops write."""
 import os, random, re, subprocess, sys
 HEAD = '''package main
 
@@ -36,6 +37,7 @@ type Tree[T any] struct {
 }
 
 var out []string
+var gb = []byte("abcd")
 
 func say(xs ...any) { out = append(out, fmt.Sprint(xs...)) }
 func mkint(i int) int       { return i }
@@ -138,6 +140,7 @@ func limit[T any](q iter.Seq[T], n int) iter.Seq[T] {
 }
 func check(name string, f func() string) {
 	out = nil
+	copy(gb, "abcd")
 	r := "none"
 	func() {
 		defer func() {
@@ -150,6 +153,7 @@ func check(name string, f func() string) {
 	fmt.Println(name, r, out)
 }
 '''
+BYTES = 'bytes' in sys.argv  # with pull: the iterators hold strings made from bytes, which they and the loops write
 PULL = 'pull' in sys.argv  # iterators that J627 can write with yield return, and loops over their calls
 LOCAL = 'local' in sys.argv  # the iterator is a literal in the function that ranges over it, and both change one variable
 E_ = {'int': 'int', 'str': 'string', 'arr': '[2]int', 'nar': 'Arr', 'st': 'S', 'ptr': '*S', 'any': 'any', 'fn': 'func() int'}
@@ -217,6 +221,15 @@ class It:
             return r.choice(o)
         def part(last):
             c = r.randrange(19); i = s.v('i'); m = r.randrange(1, 6); out = 'break' if last and r.random() < .5 else 'return'
+            if BYTES and r.random() < .75:
+                q = s.v('s'); B, t = r.choice([('bf', 'bf := []byte("abcd")'), ('bf', 'bf := gb'), ('gb', ''), ('bf[1:]', 'bf := gb[:]'), ('wd', ''), ('bf', 'var ba [4]byte\ncopy(ba[:], "abcd")\nbf := ba[:]')])
+                w = r.choice([['gb[0]++'], ['gb[1] = 122'], [], ['copy(gb, "wxyz")']] + ([['bf[0]++'], ['bf[1] ^= 32']] if 'bf' in B else []))
+                use = r.choice([[f'if {q} == "abcd" {{', '\tst++', '}'], [f'if {q} == "skip" {{', '\tcontinue', '}'], [f'st += int({q}[0])'], [f'switch {q} {{', 'case "bcd", "wxyz":', '\tst += 2', 'default:', '\tst += 3', '}'], [f'say({q} + "|")'], [f'if {q}[1] == 98 && len({q}) > 1 {{', '\tst += 5', '}']])
+                aft = r.choice([[], [f'st += int({q}[1])'], [f'if {q} != "abcd" {{', '\tst += 7', '}'], [f'say("after", {q} + "!")']])
+                v = s.val(f'int({q}[0])%9') if s.e != 'str' or r.random() < .4 else r.choice([q, f'{q} + "."', f'{q}[:1]'])
+                head = f'for {i}, wd := range [][]byte{{gb, []byte("bcde")}} {{' if B == 'wd' else f'for {i} := range {m} {{'
+                body = [f'{q} := string({B})'] + (w + use if r.random() < .5 else use + w) + y(v, i, out if not aft else 'return') + aft
+                return ['{'] + ind((t.split('\n') if t else []) + [head] + ind([f'_ = {i}'] + body) + ['}']) + ['}'] if out == 'return' or aft else (t.split('\n') if t else []) + [head] + ind([f'_ = {i}'] + body) + ['}']
             if c < 3: return [f'for {i} := 0; {i} < {r.choice(["n", str(m)])}; {i}++ {{'] + ind(extra(i) + y(s.val(i), i, out)) + ['}']
             if c == 3: return [f'for {i} := range {m} {{'] + ind(extra(i) + y(s.val(i), i, out) + ['st++']) + ['}']
             if c == 4: x = s.v('x'); return [f'for {i}, {x} := range []{T}{{{", ".join(s.val(j) for j in range(m))}}} {{'] + ind([f'_ = {i}'] + y(x, i, out)) + ['}']
@@ -293,6 +306,7 @@ class Use:
     def stmt(s, x, d, loops):
         r = s.r; e = s.it.e; c = r.randrange(27); w = f'n{r.choice([" == 2", " == 1", "%3 == 1", " > 3", " == 4"])}'
         if LOCAL and c in (0, 1, 24, 26): return r.choice([['state++'], ['state += 3', 'say("st", state)'], ['say("st", state)'], ['state = state*2 + 1'], ['defer func() { state++ }()', 'say("st", state)']])
+        if BYTES and c in (1, 2, 3): return [r.choice(['gb[0]++', 'gb[1] = 120', 'copy(gb, "mnop")', 'say(string(gb))'])]
         if PULL and s.it.touch and c in (0, 24, 26): return [r.choice(s.it.touch)]
         if c < 4: return [f'say("x", sh({x}))']
         if c == 4: return [f'if {w} {{', '\tbreak', '}']
@@ -370,9 +384,9 @@ def main():
     first, count = int(sys.argv[1]), int(sys.argv[2]); N = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].isdigit() else 30
     for seed in range(first, first + count):
         r = random.Random(seed); n = f'sqg{seed}'; d = os.path.join(os.environ['OUT'], n); os.makedirs(d, exist_ok=True); open(d + '/go.mod', 'w').write(f'module {n}\n\ngo 1.24\n')
-        It.lib = PULL and seed % 3 == 0
+        It.lib = PULL and seed % 3 == 0 and not BYTES
         its = [It(r, i) for i in range(N)]; cs = [it.decl + '\n' + Use(r, it).check(i) for i, it in enumerate(its)]
-        LIB = seed % 3 == 0
+        LIB = seed % 3 == 0 and not BYTES
         if LIB:
             os.makedirs(d + '/lib', exist_ok=True); cs = [Use(r, it).check(i) for i, it in enumerate(its)]
             for i, it in enumerate(its): cs[i] = cs[i].replace(it.make, (library(it.make) if it.make.startswith('it') else it.make) if it.make[0] != '(' else '(&lib.H%d{}).All()' % i)
