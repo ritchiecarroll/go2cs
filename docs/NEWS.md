@@ -24,7 +24,6 @@ Update the tool with `dotnet tool update -g go2cs`, and convert your program aga
 - **An array stored in an interface,** or taken from a range over a function, could change with the original.
 - **A log line** could name the wrong place where a helper looks up `skip + 1` functions, or where the logger stands behind an interface, as with `logr`.
 - **A field of a struct literal** could be lost where the struct of another package embeds an empty struct before it.
-- **`reflect.DeepEqual`** could be false for two equal values of an unnamed struct type.
 
 **The C# reads more like your Go:**
 
@@ -35,7 +34,7 @@ Update the tool with `dotnet tool update -g go2cs`, and convert your program aga
 
 - **Terminal programs on Linux** that ended with `bad address`, and programs over `golang.org/x/tools/go/callgraph`.
 
-53 known issues are fixed in all.
+50 known issues are fixed in all.
 
 **Smaller:** the walkthrough's program takes MEASURE MB as Native AOT, where it took 223 (`win-x64`).
 

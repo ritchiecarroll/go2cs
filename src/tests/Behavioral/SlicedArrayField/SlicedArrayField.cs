@@ -122,7 +122,7 @@ internal partial struct stored_q /*dyn*/ {
     internal row cells;
 }
 
-internal static void stored() {
+internal static partial void stored() {
     var p = Ꮡ(new stored_p());
     p.Value.rows[1][2] = 8;
 
