@@ -729,3 +729,7 @@ JOIN for round eight = P1 7a5c5569cd + ONE COMMIT OF P2 (two hidden public membe
 
 ## 2027-01-02 08:06Z
 JOIN final: P1 434fb4755c (e216cff092 + two docs commits), FROZEN; P2's math commit goes on top. Mail 20270102T080407Z-P1.md. MERGE TEXT: 'Fixes' of issue 210 and 221, no other; 148 leaves the list WITHOUT the word; 238 stays open. With P6 3423de896b (J698 first entry among the older versions). Trial 16c73af5ec: GolibTests 4806/0; rows run (un42.log).
+
+
+## 2027-01-02 08:27Z
+ROUND EIGHT prepared: claude/c1-trial-round-eight 619d1e9c57 (c1-own), tree d899e1bb1b02, docs guards green. ON BOTH READERS' WORD: branch claude/c1-union-eighth at bb095853d5; git merge -s ours --no-commit 419a19468b 3423de896b; git read-tree --reset -u 619d1e9c57; mc.sh with Fixes 210 and 221 (no other). Then tests: un36a-type (libraries, GolibTests) on it. SEVEN: converter rc 0, internal ok; GenTests + std run (un44).
