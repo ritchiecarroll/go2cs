@@ -3,7 +3,8 @@
 An iterator says what it does: before the first yield, when yield gave false, in its defers, at its end. A check uses one iterator
 one to three times: in a range with a random body, called directly, through slices.Collect, iter.Pull and adapters, to the end or
 stopped early. Writes sqg<seed> to the folder OUT names; a check that Go refuses is left out.
-`local`: the iterator is a literal in the function that ranges over it, and both change one variable."""
+`local`: the iterator is a literal in the function that ranges over it, and both change one variable.
+`pull`: functions whose literal only says `if !yield(x) { return }`, and loops over their calls, the library's own among them."""
 import os, random, re, subprocess, sys
 HEAD = '''package main
 
@@ -13,12 +14,14 @@ import (
 	"maps"
 	"runtime"
 	"slices"
+	"strings"
 	"sync"
 )
 
 var _ = maps.Collect[int, int]
 var _ = slices.Collect[int]
 var _ sync.Mutex
+var _ = strings.ToUpper
 var _ = runtime.Gosched
 
 type S struct {
@@ -39,9 +42,27 @@ func mkint(i int) int       { return i }
 func mkstr(i int) string    { return fmt.Sprint("s", i) }
 func mkarr(i int) [2]int    { return [2]int{i, i + 1} }
 func mknar(i int) Arr       { return Arr{i, i + 1} }
+func mkany(i int) any {
+	switch i % 4 {
+	case 0:
+		return i
+	case 1:
+		return fmt.Sprint("a", i)
+	case 2:
+		return [2]int{i, i}
+	}
+	return nil
+}
+func mkfn(i int) func() int { return func() int { i++; return i } }
 func mkst(i int) S          { return S{i, [2]int{i, i}} }
 func mkptr(i int) *S        { return &S{i, [2]int{i, i}} }
 func sh(x any) string {
+	if f, ok := x.(func() int); ok {
+		if f == nil {
+			return "nilf"
+		}
+		return fmt.Sprint("f", f())
+	}
 	if p, ok := x.(*S); ok {
 		if p == nil {
 			return "nil"
@@ -129,12 +150,14 @@ func check(name string, f func() string) {
 	fmt.Println(name, r, out)
 }
 '''
+PULL = 'pull' in sys.argv  # iterators that J627 can write with yield return, and loops over their calls
 LOCAL = 'local' in sys.argv  # the iterator is a literal in the function that ranges over it, and both change one variable
-E_ = {'int': 'int', 'str': 'string', 'arr': '[2]int', 'nar': 'Arr', 'st': 'S', 'ptr': '*S'}
+E_ = {'int': 'int', 'str': 'string', 'arr': '[2]int', 'nar': 'Arr', 'st': 'S', 'ptr': '*S', 'any': 'any', 'fn': 'func() int'}
 class It:
     """one iterator: its declaration at package level and the expression that makes it"""
+    lib = False  # in another package: no methods, whose types have unexported fields
     def __init__(s, r, n):
-        s.r, s.n, s.e = r, n, r.choice(['int', 'int', 'int', 'str', 'arr', 'nar', 'nar', 'st', 'ptr']); s.T = E_[s.e]; s.two = r.random() < .25; s.k = 0
+        s.r, s.n, s.e = r, n, r.choice(['int', 'int', 'int', 'str', 'arr', 'nar', 'nar', 'st', 'ptr'] + (['any', 'fn', 'fn', 'st', 'str', 'arr'] if PULL else [])); s.T = E_[s.e]; s.two = r.random() < .25; s.k = 0
         s.quiet = r.random() < .45  # the plain form that J627 is made for: no word when stopped
         s.build()
     def v(s, p): s.k += 1; return f'{p}{s.k}'
@@ -185,7 +208,59 @@ class It:
         x = s.v('x')
         if s.two: return [f'for {i}, {x} := range number(each([]{s.T}{{{s.val(1)}, {s.val(4)}}})) {{'] + ind([f'_ = {i}'] + s.give(x, i, True)) + ['}']
         return [f'for {x} := range {r.choice(["limit", "filter"])}(each([]{s.T}{{{s.val(1)}, {s.val(4)}, {s.val(6)}}}), {"2" if r.random() < 0 else "ARG"}) {{'] + ind(s.give(x, '1', True)) + ['}']
+    def pull(s):
+        r = s.r; n = s.n; T = s.T; sig = s.sig(); seq = s.seq(); s.pre = []; s.touch = []
+        y = lambda x, i='7', out='return': [f'if !{s.y(x, i)} {{', f'\t{out}', '}']
+        ind = lambda l, k=1: ['\t' * k + x for x in l]
+        def extra(i):
+            o = [[], [], ['st++'], [f'say("at", {i}, st)'], ['func() {', f'\tif {i} == 1 {{', '\t\treturn', '\t}', '\tst++', '}()'], [f'switch {{', f'case {i} == 2:', '\tst += 2', '}'], ['runtime.Gosched()'], [f'if {i} == 4 {{', f'\tpanic(fmt.Sprint("it", {i}))', '}'], ['for v := range each([]int{1, 2}) {', '\tst += v', '}'], [f'if n > 9 {{', '\treturn', '}'], [f'var t any = {i}', 'if k, ok := t.(int); ok {', '\tst += k', '}'], ['bs := []byte("ab")', 'if string(bs) == "ab" {', '\tst++', '}'], ['bs := []byte("ab")', 's1 := string(bs)', 'if s1[0] == 97 && s1 != "q" {', '\tst++', '}']]
+            return r.choice(o)
+        def part(last):
+            c = r.randrange(19); i = s.v('i'); m = r.randrange(1, 6); out = 'break' if last and r.random() < .5 else 'return'
+            if c < 3: return [f'for {i} := 0; {i} < {r.choice(["n", str(m)])}; {i}++ {{'] + ind(extra(i) + y(s.val(i), i, out)) + ['}']
+            if c == 3: return [f'for {i} := range {m} {{'] + ind(extra(i) + y(s.val(i), i, out) + ['st++']) + ['}']
+            if c == 4: x = s.v('x'); return [f'for {i}, {x} := range []{T}{{{", ".join(s.val(j) for j in range(m))}}} {{'] + ind([f'_ = {i}'] + y(x, i, out)) + ['}']
+            if c == 5: x = s.v('x'); return [f'for {i}, {x} := range "aé世z" {{'] + ind(y(s.val(f'int({x})%50+{i}'), i, out)) + ['}']
+            if c == 6: a, x = s.v('ar'), s.v('x'); return [f'{a} := [3]{T}{{{s.val(1)}, {s.val(2)}, {s.val(3)}}}', f'for {i}, {x} := range {a} {{'] + ind([f'{a}[2] = {s.val(8)}', f'_ = {i}'] + y(x, i, out)) + ['}']
+            if c == 7: k, x = s.v('k'), s.v('x'); return [f'for {k}, {x} := range map[int]{T}{{{m}: {s.val(m)}}} {{'] + ind(y(x, k, out)) + ['}']
+            if c == 8: j = s.v('j'); return [f'for {i} := range 2 {{', f'\tfor {j} := range {m} {{'] + ind(extra(j) + y(s.val(f'{i}*10+{j}'), j), 2) + ['\t}', '}']
+            if c == 9:
+                x = s.v('x'); ch = {'int': f'{x} += 2', 'str': f'{x} += "z"', 'arr': f'{x}[0]++', 'nar': f'{x}[1]++', 'st': f'{x}.A[1]++', 'ptr': f'{x}.N++', 'any': f'{x} = st', 'fn': f'{x} = func() int {{ return st }}'}[s.e]
+                return [f'{x} := {s.val(1)}', f'for {i} := range {m} {{', f'\t{ch}'] + ind(y(x, i, out)) + ['}']
+            if c == 10: return ['for {', '\tst++', '\tif st > 7 {', '\t\treturn' if last or r.random() < .5 else '\t\tbreak', '\t}'] + ind(y(s.val('st'), 'st', out)) + ['}']
+            if c == 11: return ['switch n % 3 {', 'case 0:'] + ind(y(s.val(30), '30')) + ['case 1:'] + ind(y(s.val(31), '31') + ['fallthrough']) + ['default:'] + ind(y(s.val(32), '32')) + ['}']
+            if c == 12: L, j = s.v('L'), s.v('j'); return [f'{L}:', f'for {i} := range 3 {{', f'\tfor {j} := range 3 {{', f'\t\tif {j} == {r.randrange(1, 3)} {{', f'\t\t\tcontinue {L}', '\t\t}'] + ind(y(s.val(f'{i}*3+{j}'), j), 2) + [f'\t\tif {i} == 2 {{', f'\t\t\tbreak {L}', '\t\t}', '\t}', '}']
+            if c == 13 and s.e == 'fn': return [f'for {i} := range {m} {{'] + ind(y(f'func() int {{ {i} += 10; return {i} }}', i, out)) + ['}']
+            if c == 14: f = s.v('f'); return [f'{f} := func(k int) {T} {{ st += k; return {s.val("st")} }}', f'for {i} := range {m} {{'] + ind(y(f'{f}({i})', i, out)) + ['}']
+            if c == 15: q = s.v('G'); return [f'{i} := 0', f'{q}:', f'if {i} < {m} {{'] + ind(y(s.val(i), i) + [f'{i}++', f'goto {q}']) + ['}']
+            if c == 16: return ['{', '\tn := st + 1', '\tst := n * 2'] + ind(y(s.val('n+st'), 'st')) + ['}']
+            if c == 17: g = s.v('g'); return [f'{g} := []{T}{{{s.val(1)}, {s.val(2)}}}', f'for len({g}) > 0 {{', f'\tx := {g}[0]', f'\t{g} = {g}[1:]'] + ind(y('x', f'len({g})', out)) + ['}']
+            return y(s.val(r.randrange(9)), str(r.randrange(9))) + extra('n') + y(s.val(5), '5')
+        def lit(k):
+            b = ['say("in")'] if r.random() < .2 else []
+            c = r.choice([1, 1, 1, 2, 3])
+            for j in range(c): b += part(j == c - 1)
+            if r.random() < .25: b += [s.y(s.val(40), '40')]
+            return [f'func(yield {sig}) {{'] + ind(b) + ['}']
+        f = r.choice([0, 1, 2, 3, 4, 5, 8, 9, 10, 15]) if It.lib else r.randrange(16); s.form = f; fn = lambda head, pre, k=1: head + ' {\n' + '\n'.join('\t' + x for x in pre) + '\n}\n'
+        ret = lambda l: [f'return {l[0]}'] + l[1:]
+        if f < 3: s.decl = fn(f'func it{n}(n int) {seq}', ['st := 0', '_ = st', '_ = n'] + ret(lit(1))); s.make = f'it{n}({r.randrange(5)})'
+        elif f < 5: s.decl = fn(f'func it{n}(sp *int, n int) {seq}', ['st := 0', 'say("make")'] + ret([(l := lit(1))[0]] + ['\tst := *sp', '\t_, _ = st, n'] + l[1:-1] + ['\t*sp += st', '}'])); s.make = f'it{n}(&shared, {r.randrange(5)})'; s.decl = s.decl.replace('\tst := 0\n\tsay', '\tsay', 1); s.touch = ['shared++', 'shared += 3', 'say("sh", shared)']
+        elif f == 5: s.decl = fn(f'func it{n}(ns ...int) {seq}', ret([(l := lit(1))[0]] + ['\tn, st := len(ns), 0', '\t_, _ = n, st', '\tfor _, v := range ns {', '\t\tst += v', '\t}'] + l[1:])); s.make = r.choice([f'it{n}(1, 2, 3)', f'it{n}()', f'it{n}([]int{{4, 5}}...)'])
+        elif f == 6: s.decl = f'type h{n} struct{{ n, st int }}\n\n' + fn(f'func (h *h{n}) All() {seq}', ret([(l := lit(1))[0]] + ['\tn, st := h.n, h.st', '\t_, _ = n, st', '\th.st++'] + l[1:])); s.make = f'hv.All()'; s.pre = [f'hv := &h{n}{{n: {r.randrange(4)}}}', '_ = hv']; s.touch = ['hv.n++', 'say("h", hv.n, hv.st)']
+        elif f == 7: s.decl = f'type h{n} struct{{ n, st int; a [2]int }}\n\n' + fn(f'func (h h{n}) Each() {seq}', ret([(l := lit(1))[0]] + ['\th.st++', '\th.a[1]++', '\tn, st := h.a[1], h.st', '\t_, _ = n, st', '\tsay("self", h)'] + l[1:])); s.make = 'hv.Each()'; s.pre = [f'hv := h{n}{{n: {r.randrange(4)}}}', '_ = hv']; s.touch = ['hv.n++', 'hv.a[1] += 5']
+        elif f == 8: s.decl = fn(f'func it{n}[X any](x X, n int) {seq}', ['st := 1', '_, _, _ = st, x, n'] + ret(lit(1))); s.make = f'it{n}({r.choice(["3.5", chr(34) + "x" + chr(34), "[2]int{}"])}, {r.randrange(4)})'
+        elif f == 9: s.decl = fn(f'func in{n}(n int) {seq}', ['st := 0', '_, _ = st, n'] + ret(lit(1))) + '\n' + fn(f'func it{n}(n int) {seq}', [f'say("out")', f'return in{n}(n + 1)']); s.make = f'it{n}({r.randrange(4)})'
+        elif f == 10: s.decl = fn(f'func it{n}(n int) {seq}', ['st := 0', '_ = st', 'if n == 0 {', '\treturn nil', '}', 'if n == 1 {'] + ind(ret(lit(1))) + ['}', 'n += 2'] + ret(lit(2))); s.make = f'it{n}({r.choice([0, 1, 1, 2, 3])})'
+        elif f == 11 and s.e not in ('any', 'fn'): s.decl = f'type h{n}[X any] struct{{ xs []X }}\n\n' + fn(f'func (h *h{n}[X]) All() iter.Seq2[int, X]', ['return func(yield func(int, X) bool) {', '\tfor i, x := range h.xs {', '\t\tif !yield(i, x) {', '\t\t\treturn', '\t\t}', '\t}', '}']); s.two = True; s.make = 'hv.All()'; s.pre = [f'hv := &h{n}[{T}]{{[]{T}{{{s.val(1)}, {s.val(2)}, {s.val(3)}}}}}', '_ = hv']; s.touch = [f'hv.xs[2] = {s.val(8)}', f'hv.xs = append(hv.xs, {s.val(7)})']
+        else:  # the library's own
+            s.decl = ''; s.pre = [f'sl := []{T}{{{s.val(1)}, {s.val(2)}, {s.val(3)}, {s.val(4)}}}', f'mp := map[int]{T}{{5: {s.val(5)}}}', '_, _ = sl, mp']; s.touch = [f'sl[2] = {s.val(8)}', f'sl = append(sl, {s.val(7)})', f'sl = sl[:2]', 'say(len(sl))', 'delete(mp, 5)']
+            if s.two: s.make = r.choice(['slices.All(sl)', 'slices.Backward(sl)', 'maps.All(mp)'])
+            elif s.e == 'int' and r.random() < .4: s.make = r.choice(['maps.Keys(mp)', 'slices.Values(slices.Sorted(maps.Keys(map[int]bool{3: true, 1: true, 2: false})))'])
+            elif s.e == 'str' and r.random() < .7: s.make = r.choice(['strings.SplitSeq("a,b,,c", ",")', 'strings.FieldsSeq(" x  yy z ")', 'strings.Lines("l1\\nl2\\nl3")', 'strings.SplitAfterSeq("a-b-c", "-")', 'strings.SplitSeq("abc", "")', 'strings.FieldsFuncSeq("a1b2c", func(r rune) bool { return r < 58 })'])
+            else: s.make = r.choice(['slices.Values(sl)', 'slices.Values(sl)', 'maps.Values(mp)', 'slices.Values(sl[1:3])'])
     def build(s):
+        if PULL: return s.pull()
         r = s.r; b = []
         if not s.quiet and r.random() < .4: b.append('say("in")')
         if r.random() < (.12 if s.quiet else .35): b += r.choice([['defer say("cleanup")'], ['defer func() { state += 10 }()'], ['defer func() {', '\tif e := recover(); e != nil {', '\t\tsay("caught ", e)', '\t}', '}()'], ['defer func() {', '\tif e := recover(); e != nil {', '\t\tsay("again ", e)', '\t\tpanic(e)', '\t}', '}()'], ['defer func() { say("sees ", state) }()']])
@@ -218,12 +293,13 @@ class Use:
     def stmt(s, x, d, loops):
         r = s.r; e = s.it.e; c = r.randrange(27); w = f'n{r.choice([" == 2", " == 1", "%3 == 1", " > 3", " == 4"])}'
         if LOCAL and c in (0, 1, 24, 26): return r.choice([['state++'], ['state += 3', 'say("st", state)'], ['say("st", state)'], ['state = state*2 + 1'], ['defer func() { state++ }()', 'say("st", state)']])
+        if PULL and s.it.touch and c in (0, 24, 26): return [r.choice(s.it.touch)]
         if c < 4: return [f'say("x", sh({x}))']
         if c == 4: return [f'if {w} {{', '\tbreak', '}']
         if c == 5: return [f'if {w} {{', '\tcontinue', '}']
         if c == 6 and loops: return [f'if {w} {{', f'\t{r.choice(["break", "continue"])} {r.choice(loops)}', '}']
         if c == 7: return [f'if {w} {{', f'\treturn fmt.Sprint("ret", sh({x}), n)', '}']
-        if c == 8: return [{'int': f'{x} += 5', 'str': f'{x} += "!"', 'arr': f'{x}[0] = 50', 'nar': f'{x}[1] = 55', 'st': f'{x}.A[1] = 60', 'ptr': f'{x}.N += 70'}[e], f'say("ch", sh({x}))']
+        if c == 8: return [{'int': f'{x} += 5', 'str': f'{x} += "!"', 'arr': f'{x}[0] = 50', 'nar': f'{x}[1] = 55', 'st': f'{x}.A[1] = 60', 'ptr': f'{x}.N += 70', 'any': f'{x} = "new"', 'fn': f'{x} = func() int {{ return 9 }}'}[e], f'say("ch", sh({x}))']
         if c == 9: return [f'kept = append(kept, &{x})']
         if c == 10: return [f'fs = append(fs, func() string {{ n++; return sh({x}) }})']
         if c == 11: return [f'defer say("d", sh({x}))']
@@ -243,8 +319,8 @@ class Use:
         if c == 25: return ['select {', 'default:', f'\tsay("sel", sh({x}))', '}']
         return ['n++']
     def loop(s, it, d=0, loops=()):
-        r = s.r; x, i = s.v('x'), s.v('i'); L = s.v('L'); two = it.two; c = r.randrange(10); src = 'seq' if r.random() < .8 else it.make
-        if not two and r.random() < .15: src = r.choice([f'limit({src}, 2)', f'filter({src}, func({it.T}) bool {{ n++; return n%2 == 0 }})'])
+        r = s.r; x, i = s.v('x'), s.v('i'); L = s.v('L'); two = it.two; c = r.randrange(10); src = 'seq' if r.random() < (.08 if PULL else .8) else it.make
+        if not two and r.random() < (.06 if PULL else .15): src = r.choice([f'limit({src}, 2)', f'filter({src}, func({it.T}) bool {{ n++; return n%2 == 0 }})'])
         pre = []
         if c < 7: h = f'for {i}, {x} := range {src} {{' if two else f'for {x} := range {src} {{'
         elif c == 7: x = 'last'; h = f'for _, last = range {src} {{' if two else f'for last = range {src} {{'
@@ -274,7 +350,7 @@ class Use:
         g = any('goto done' in l for l in b)
         if g: b = ['{'] + ['\t' + l for l in b] + ['}']  # no declaration between the goto and its label
         if g: b += ['done:']
-        t = it.pre + pre + ['_, _, _, _ = seq, &wg, &mu, gate'] + b + post + ['return "end"']
+        t = it.pre + (['shared := 1', '_ = shared'] if PULL else []) + pre + ['_, _, _, _ = seq, &wg, &mu, gate'] + b + post + ['return "end"']
         if s.exit:
             return f'func c{n}() (res string) {{\n\tfin := make(chan bool)\n\tgo func() {{\n\t\tdefer close(fin)\n\t\tdefer func() {{\n\t\t\tif e := recover(); e != nil {{\n\t\t\t\tsay("in go ", e)\n\t\t\t}}\n\t\t}}()\n\t\tres = b{n}()\n\t}}()\n\t<-fin\n\treturn res + "."\n}}\n\nfunc b{n}() string {{\n' + '\n'.join('\t' + l for l in t) + '\n}\n'
         return f'func c{n}() string {{\n' + '\n'.join('\t' + l for l in t) + '\n}\n'
@@ -294,11 +370,12 @@ def main():
     first, count = int(sys.argv[1]), int(sys.argv[2]); N = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].isdigit() else 30
     for seed in range(first, first + count):
         r = random.Random(seed); n = f'sqg{seed}'; d = os.path.join(os.environ['OUT'], n); os.makedirs(d, exist_ok=True); open(d + '/go.mod', 'w').write(f'module {n}\n\ngo 1.24\n')
+        It.lib = PULL and seed % 3 == 0
         its = [It(r, i) for i in range(N)]; cs = [it.decl + '\n' + Use(r, it).check(i) for i, it in enumerate(its)]
         LIB = seed % 3 == 0
         if LIB:
             os.makedirs(d + '/lib', exist_ok=True); cs = [Use(r, it).check(i) for i, it in enumerate(its)]
-            for i, it in enumerate(its): cs[i] = cs[i].replace(it.make, library(it.make) if it.make[0] != '(' else '(&lib.H%d{}).All()' % i)
+            for i, it in enumerate(its): cs[i] = cs[i].replace(it.make, (library(it.make) if it.make.startswith('it') else it.make) if it.make[0] != '(' else '(&lib.H%d{}).All()' % i)
             cs = [re.sub(r'(?<![\w.])(It|H)(\d+)\b', r'lib.\1\2', re.sub(r'\bh(\d+)\{1\}', r'H\1{}', c)) for c in cs]
             head = HEAD.replace('import (\n', 'import (\n\t"%s/lib"\n' % n).replace('type S struct {\n\tN int\n\tA [2]int\n}', 'type S = lib.S').replace('type Arr [2]int', 'type Arr = lib.Arr').replace('var out []string\n\nfunc say(xs ...any) { out = append(out, fmt.Sprint(xs...)) }\n', ALIAS).replace('\tout = nil\n', '\tlib.Clear()\n').replace('fmt.Println(name, r, out)', 'fmt.Println(name, r, lib.Out())')
         else: head = HEAD
