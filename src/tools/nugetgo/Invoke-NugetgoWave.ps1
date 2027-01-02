@@ -10,6 +10,7 @@
       3. source     Assert-NugetgoRepositorySource.ps1 -Build: the folder's C# builds to the package's assemblies
       4. program    Invoke-NugetgoBehaviorRow.ps1: the program of src/tests/ModuleBehavior, converted as a user converts it, against the
                     release candidate, and its output beside go run's. A module without a program is named in the table, and is not green
+      5. named      for a module that calls C: the program of src/tests/CgoNugetE2E, which names the package, converted with -cgo
 
     -Work keeps every step's log and result, so a second call goes on where the first one stopped: a step that is done and whose input is
     the same is not repeated. It publishes, signs and commits nothing. Exit code = modules that are not green.
@@ -124,6 +125,13 @@ foreach ($module in $order) {
                 $arguments = @('-ModulePath', $path, '-GoVersion', $version, '-PackageVersion', $packageVersion, '-Feed', $feed, '-Rid', $rid, '-Converter', $Converter,
                     '-OutDir', (Join-Path $pack 'program'), '-Work', $tried, '-ClosureFeed', $Closure, '-ClosureVersion', $Release) + $(if ($HostLabel) { @('-HostLabel', $HostLabel) })
                 $kept.Program = if (Invoke-Step $name 'program' 'Invoke-NugetgoBehaviorRow.ps1' $arguments) { 'equal' } else { 'red' }
+                # A package made with cgo on meets a second kind of program, one that names it: that is converted with -cgo.
+                $naming = Join-Path $T "src/tests/CgoNugetE2E/$module"
+                if ($row.Cgo -and $kept.Program -ceq 'equal' -and (Test-Path -LiteralPath (Join-Path $naming 'main.go'))) {
+                    Remove-Folder $tried
+                    $arguments[$arguments.IndexOf('-OutDir') + 1] = Join-Path $pack 'program-cgo'
+                    if (-not (Invoke-Step $name 'named' 'Invoke-NugetgoBehaviorRow.ps1' ($arguments + @('-Cgo', '-SampleDir', $naming)))) { $kept.Program = 'red' }
+                }
             }
             finally { $env:XDG_CACHE_HOME, $env:LOCALAPPDATA = $saved; Remove-Folder $cache; if ($kept.Program -ceq 'equal') { Remove-Folder $tried } }
         }
