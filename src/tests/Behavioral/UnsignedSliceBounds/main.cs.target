@@ -2,13 +2,14 @@ namespace go;
 
 using fmt = fmt_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
 partial struct idx /*num:uint64*/;
 partial struct off /*num:int64*/;
 
-internal static void @try(@string what, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string what, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         fmt.Println(what, recover());
     }, ref ᒐ);
@@ -57,12 +58,7 @@ internal static slice<nint> ptr<P>(P p, nuint hi)
     where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
 { return p.Value.slice(0, hi); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string helloˢ = "hello"u8;
-private static readonly @string abcˢ = "abc"u8;
-private static readonly @string abcdˢ = "abcd"u8;
-
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     uint64 h = 9223372036854775813UL;
     uint64 g = (uint64)(4294967296L + 1);
     nuint u = unchecked((nuint)(9223372036854775813UL));
@@ -170,7 +166,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     var nn = new names(new nint[]{1, 2, 3}.slice());
     ref var g4 = ref heap<grid>(out var Ꮡg4);
     g4 = new grid(new nint[]{1, 2, 3, 4}.array());
-    text tx = (text)(@string)helloˢ;
+    text tx = (text)(@string)"hello";
     ref var vw = ref heap<board>(out var Ꮡvw);
     vw = new board(new nint[]{5, 6, 7, 8}.array());
     var pg = Ꮡg4;
@@ -215,10 +211,10 @@ internal static void main() { GoFrame ᒐ = default; try {
         _ = seq(slice<byte>("abc"u8), h, (uint64)2);
     });
     @try("seq string", [GoFunc("main.func37")] () => {
-        _ = seq(abcˢ, p, p);
+        _ = seq((@string)"abc", p, p);
     });
     @try("seq ok", [GoFunc("main.func38")] () => {
-        fmt.Println(seq(abcdˢ, (uint64)1, (uint64)3));
+        fmt.Println(seq((@string)"abcd", (uint64)1, (uint64)3));
     });
     var nnʗ4 = nn;
     @try("arr", [GoFunc("main.func39")] () => {
@@ -341,7 +337,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     @try("minus", [GoFunc("main.func68")] () => {
         _ = sʗ22.slice(0, (uint64)len(sʗ22) - 4);
     });
-    defer([GoFunc("main.func69")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func69")] () => {
         fmt.Println(recover()._<error>().Error());
     }, ref ᒐ);
     _ = str.slice(1, k());

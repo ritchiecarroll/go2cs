@@ -103,7 +103,7 @@ internal static partial any box(nint i) {
 
 }
 
-internal static @string kind(any v) {
+internal static partial @string kind(any v) {
     switch (v.type()) {
     case {} Δs when Δs._<Source<float64>>(out var s): {
         return "Source[float64]";
@@ -120,7 +120,7 @@ internal static @string kind(any v) {
     }}
 }
 
-internal static @string /*r*/ one(any v) { @string r = default; GoFrame ᒐ = default; try {
+internal static partial @string /*r*/ one(any v) { @string r = default; GoFrame ᒐ = default; try {
     defer([GoFunc("one.func1")] () => {
         if (recover() != nil) {
             r = "panic";
@@ -129,7 +129,7 @@ internal static @string /*r*/ one(any v) { @string r = default; GoFrame ᒐ = de
     r = v._<Source<nint>>().Name();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
-internal static void main() {
+internal static partial void main() {
     var (_, ok1) = ((any)new direct())._<Source<nint>>(ᐧ);
     var (_, ok2) = ((any)new plainG())._<Source<nint>>(ᐧ);
     fmt.Println("literals", ok1, ok2);

@@ -30,7 +30,7 @@ public static nint ΔMain(params ꓸꓸꓸstring argsʗp) {
     return depth;
 }
 
-internal static nint /*total*/ each(nint n, Funcꓸꓸꓸ<@string, nint> f) {
+internal static partial nint /*total*/ each(nint n, Funcꓸꓸꓸ<@string, nint> f) {
     nint total = default;
 
     foreach (var _ᴛ1 in range(n)) {
@@ -39,7 +39,7 @@ internal static nint /*total*/ each(nint n, Funcꓸꓸꓸ<@string, nint> f) {
     return total;
 }
 
-internal static @string shadow() {
+internal static partial @string shadow() {
     [GoFunc("shadow.func1")] @string Main(@string s) => "local "u8 + s;
     return Main("x");
 }
@@ -61,7 +61,7 @@ internal static partial void main() { GoFrame ᒐ = default; try {
     var a = Ꮡ(new app("a"));
     
     var aʗ1 = a;
-    var run = (nint p1) => aʗ1.ΔMain(p1);
+    var run = [GoWrapper("(*app).Main-fm")] (nint p1) => aʗ1.ΔMain(p1);
     fmt.Println(a.ΔMain(1), run(2), ((Func<ж<app>, nint, nint>)(mainᴛapp.ΔMain))(a, 3));
     os.Exit(ΔMain("exit"));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }

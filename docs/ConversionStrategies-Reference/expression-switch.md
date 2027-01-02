@@ -322,7 +322,7 @@ A **string literal** needs no cast: it renders as a `"…"u8` span, and the wrap
 for one, the same that `v == "get"` takes outside a switch. The cast would make a string at every test. A label
 whose type matters keeps it: a conversion, a constant that is not a plain literal, a literal with bytes that are no UTF-8.
 
-<!-- source: src/tests/Behavioral/SwitchStringLabels/main.cs.target:29-33 -->
+<!-- source: src/tests/Behavioral/SwitchStringLabels/main.cs.target:26-30 -->
 ```csharp
     switch (ᐧ) {
     case {} when v == "get"u8 || v == "head"u8: {
@@ -891,7 +891,7 @@ pointer. A label takes the box, as the tag does (`switchTagExprContexts`), in ev
 with an interface then takes what an operand of `==` takes (`boxPointerIntoEmptyInterface`), so a nil pointer is not
 taken for a nil interface:
 
-<!-- source: src/tests/Behavioral/AnyFromInterfacePointerCompare/switchlabels.cs.target:169-179 -->
+<!-- source: src/tests/Behavioral/AnyFromInterfacePointerCompare/switchlabels.cs.target:170-180 -->
 ```csharp
 internal static @string labelReceiver(this ж<sq> Ꮡs, shape o) {
     switch (o) {

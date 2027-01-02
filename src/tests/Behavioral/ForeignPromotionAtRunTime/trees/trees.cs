@@ -472,7 +472,7 @@ internal static @string m⁔(/*this*/ S119 recvᴛ) => recvᴛ.Mer.m();
 
 [GoLazy] partial class lazyᴛtypes { internal static slice<any> types = [new S0(), new S1(), new S2(), new S3(), new S4(), new S5(), new S6(), new S7(), new S8(), new S9(), new S10(), new S11(), new S12(), new S13(), new S14(), new S15(), new S16(), new S17(), new S18(), new S19(), new S20(), new S21(), new S22(), new S23(), new S24(), new S25(), new S26(), new S27(), new S28(), new S29(), new S30(), new S31(), new S32(), new S33(), new S34(), new S35(), new S36(), new S37(), new S38(), new S39(), new S40(), new S41(), new S42(), new S43(), new S44(), new S45(), new S46(), new S47(), new S48(), new S49(), new S50(), new S51(), new S52(), new S53(), new S54(), new S55(), new S56(), new S57(), new S58(), new S59(), new S60(), new S61(), new S62(), new S63(), new S64(), new S65(), new S66(), new S67(), new S68(), new S69(), new S70(), new S71(), new S72(), new S73(), new S74(), new S75(), new S76(), new S77(), new S78(), new S79(), new S80(), new S81(), new S82(), new S83(), new S84(), new S85(), new S86(), new S87(), new S88(), new S89(), new S90(), new S91(), new S92(), new S93(), new S94(), new S95(), new S96(), new S97(), new S98(), new S99(), new S100(), new S101(), new S102(), new S103(), new S104(), new S105(), new S106(), new S107(), new S108(), new S109(), new S110(), new S111(), new S112(), new S113(), new S114(), new S115(), new S116(), new S117(), new S118(), new S119()]; }
 
-internal static void fill(reflect.Value v, ref nint n, nint depth) {
+internal static partial void fill(reflect.Value v, ref nint n, nint depth) {
     foreach (var i in range(v.NumField())) {
         var f = v.Field(i);
         switch (f.Kind()) {

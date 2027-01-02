@@ -30,7 +30,7 @@ internal static void bumpTwice(this ж<counter> Ꮡp) {
     Ꮡp.add(1);
 }
 
-internal static nint addInClosure(ж<counter> Ꮡp, nint d) {
+internal static partial nint addInClosure(ж<counter> Ꮡp, nint d) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     [GoFunc("addInClosure.func1")] void apply() {

@@ -27,9 +27,6 @@ internal static /*[3]*/ array<nint> fresh() {
     return array<nint>([1, 2, 3]);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object oneˢ = (@string)"one"u8;
-
 internal static void main() {
     fmt.Println(primes, len(primes));
     var @short = array<byte>(8, [1, 2]);
@@ -48,7 +45,7 @@ internal static void main() {
 
     var keyed = new array<nint>(5){[1] = 10, [3] = 30};
     var empty = new nint[]{}.array(4);
-    var mixed = array<any>([(nint)1, oneˢ]);
+    var mixed = array<any>([(nint)1, (@string)"one"]);
     fmt.Println(keyed.Clone(), empty.Clone(), mixed.Clone());
 
     var grid = new array<nint>[]{array<nint>([1, 2, 3]), array<nint>(3, [4])}.array();

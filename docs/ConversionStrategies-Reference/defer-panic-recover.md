@@ -345,11 +345,11 @@ with `mu sync.Mutex` is that shape. Every other deferred call is registered, whi
 - **A func field.** `defer s.fn()` calls the func the field held.
 - **An interface field, or a field of a type parameter's type.**
 
-<!-- source: src/tests/Behavioral/DeferBindsReceiver/main.cs:66 -->
+<!-- source: src/tests/Behavioral/DeferBindsReceiver/main.cs:67 -->
 ```csharp
     defer(Ꮡs.Value.p.Close, ref ᒐ);
 ```
-<!-- source: src/tests/Behavioral/DeferBindsReceiver/main.cs:82 -->
+<!-- source: src/tests/Behavioral/DeferBindsReceiver/main.cs:83 -->
 ```csharp
     defer(ᴛ0 => ᴛ0.Show(), Ꮡs.Value.v, ref ᒐ);
 ```
@@ -358,7 +358,7 @@ A call on a type parameter's field goes through its witness, a static member, so
 first argument. `ΔReceiver` is the copy Go makes there, which matters where the type argument holds an array
 ([Generic Constraints](generic-constraints.md)):
 
-<!-- source: src/tests/Behavioral/DeferBindsReceiver/main.cs:255 -->
+<!-- source: src/tests/Behavioral/DeferBindsReceiver/main.cs:256 -->
 ```csharp
     defer(ᴛ0 => TΔcloser.Close(ᴛ0), Ꮡb.Value.c.ΔReceiver(), ref ᒐ);
 ```
@@ -449,7 +449,7 @@ tt[0] = "X"
 tt = append(tt, "z")
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:89-96 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:86-93 -->
 ```csharp
 var ss = slice<@string>(["a", "b"]);
 defer((ᴛ1, ᴛ2) => show(ᴛ1, ᴛ2.ꓸꓸꓸ), (@string)"defer spread:", ss, ref ᒐ);
@@ -479,17 +479,17 @@ defer func(xs ...int) {
 }(ints...)
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:57 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:58 -->
 ```csharp
 goǃ((ᴛ1, ᴛ2, ᴛ3) => sum(ᴛ1, ᴛ2, ᴛ3.ꓸꓸꓸ), c, (@string)"a", xs);
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:103 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:100 -->
 ```csharp
 defer(ᴛ1 => aʗ1.add(ᴛ1.ꓸꓸꓸ), ints, ref ᒐ);
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:116-119 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:113-116 -->
 ```csharp
 defer(ᴛ1 => ((Actionꓸꓸꓸ<nint>)([GoFunc("deferred.func1")] (params ꓸꓸꓸnint xsʗp) => {
     var xs = xsʗp.slice();
@@ -515,7 +515,7 @@ defer getf("defer spread")("defer callee call spread:", ss...)
 defer getf("defer")("defer callee call:", "a", "b", "c")
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:158-169 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:155-166 -->
 ```csharp
 var hʗ1 = h;
 defer((ᴛ0, ᴛ1) => ᴛ0.add(ᴛ1.ꓸꓸꓸ), hʗ1.@as[0], xs, ref ᒐ);
@@ -546,20 +546,20 @@ go getw("go spread")(c, ss...)
 fmt.Println("after go callee call")
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:178-180 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:175-177 -->
 ```csharp
 var asʗ1 = @as;
 goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.report(ᴛ1, ᴛ2.ꓸꓸꓸ), asʗ1[0], c, xs);
 @as[0] = new acc("as2");
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:189-190 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:186-187 -->
 ```csharp
 goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.report(ᴛ1, ᴛ2.ꓸꓸꓸ), mk("go"), c, xs);
 fmt.Println("after go call receiver");
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:193-194 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:190-191 -->
 ```csharp
 goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), getw("go spread"), c, ss);
 fmt.Println("after go callee call");
@@ -586,7 +586,7 @@ defer geth("defer").f("x", ss...)
 defer getv("defer")()
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:227-237 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:224-234 -->
 ```csharp
 var h = Ꮡ(new fns(f: shown("field before")));
 var hʗ1 = h;
@@ -601,7 +601,7 @@ defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), fsʗ1[0], (@string)"x", 
 fs[0] = shown("element after");
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:247-250 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:244-247 -->
 ```csharp
 defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), pkgf, (@string)"x", ss, ref ᒐ);
 pkgf = shown("package var after");
@@ -618,7 +618,7 @@ no slot; one it does not copy takes it: a parameter, a named result, a local tha
 an outer local deferred inside a literal, a boxed one passing its box's value (`Ꮡw.ValueSlot`), up to the sixteen
 arguments the widest form carries. `go` takes the same form:
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:261-263 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:258-260 -->
 ```csharp
 var hʗ1 = h;
 goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), hʗ1.w, c, ss);
@@ -745,7 +745,7 @@ func twoStop() (int, func(error)) { return 4, func(error) { fmt.Println("stop ca
 	defer useStop(twoStop())
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:412 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:409 -->
 ```csharp
         defer(ᴛ1 => useStop(ᴛ1.Item1, (ᴛ1.Item2 is {} fnᴛ1 ? new stopper(fnᴛ1) : null)), twoStop(), ref ᒐ);
 ```
@@ -1445,10 +1445,10 @@ literal's capture copies were then written inside the call (`goǃ((` `var doneʗ
 CS1002/CS1003/CS1026/CS1513, with `doneʗ1` never declared). All three unwrap the parentheses, so
 the copy is a statement before the call and the deferred literal reads its variables by reference:
 
-<!-- source: src/tests/Behavioral/ParenFuncLitGoDefer/ParenFuncLitGoDefer.cs.target:15-22 -->
+<!-- source: src/tests/Behavioral/ParenFuncLitGoDefer/ParenFuncLitGoDefer.cs.target:16-23 -->
 ```csharp
     var doneʗ1 = done;
-    goǃ([GoFunc("(*runner).fork.func1")] () => { GoFrame ᒐ = default; try {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*runner).fork.func1")] () => { GoFrame ᒐ = default; try {
         var doneʗ2 = doneʗ1;
         defer([GoFunc("(*runner).fork.func1.1")] () => {
             doneʗ2.ᐸꟷ(true);
@@ -1484,7 +1484,7 @@ a cast: `(f.fn)()` was CS1525, `(f.add)(2)` CS0118, and `(strings.ToUpper)("q")`
 generic reached C# as `(gen<nint>)<nint>(9)`, CS0119, and `(two[string, int])("k", 1)` was CS1002 and CS1525.
 Each now emits as its plain twin:
 
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:108, 195, 200 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:109, 189, 194 -->
 ```csharp
     defer(Ꮡr.Move, (nint)100, ref ᒐ);
 …
@@ -1539,7 +1539,7 @@ Go makes two kinds of calls while it runs the `defer` or `go` statement: the cal
 and the calls that produce the function to run later, `defer pick(&x.n)()` and `defer s.lock()()`. C# makes them at the statement
 too, outside every lambda, so a variable that has no box is passed by `ref`, as in any other statement:
 
-<!-- source: src/tests/Behavioral/DeferGoAddressedOperand/main.cs.target:163, 190, 203, 338 -->
+<!-- source: src/tests/Behavioral/DeferGoAddressedOperand/main.cs.target:164, 191, 204, 339 -->
 ```csharp
     defer(show, bump(ref x.n, 7), ref ᒐ);
 …

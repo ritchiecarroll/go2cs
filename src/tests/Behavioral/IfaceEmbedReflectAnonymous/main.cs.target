@@ -48,7 +48,7 @@ partial struct X {
     public nint N;
 }
 
-internal static void describe(@string label, reflect.Type t) {
+internal static partial void describe(@string label, reflect.Type t) {
     for (nint i = 0; i < t.NumField(); i++) {
         var f = t.Field(i);
         fmt.Printf("%s field %d: name=%s anonymous=%v exported=%v pkgpath=%q index=%v\n"u8, label, i, f.Name, f.Anonymous, f.IsExported(), f.PkgPath, f.Index);
@@ -61,7 +61,7 @@ internal static void visible(@string label, reflect.Type t) {
     }
 }
 
-internal static void main() {
+internal static partial void main() {
     describe("w", reflect.TypeOf(new w()));
     describe("Pub", reflect.TypeOf(new Pub()));
     describe("Named", reflect.TypeOf(new Named()));

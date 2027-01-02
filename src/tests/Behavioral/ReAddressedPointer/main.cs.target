@@ -124,14 +124,14 @@ internal static partial void spawn(ж<node> p, channel<nint> c) {
     ᐸꟷ(c);
 }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         fmt.Println(name, recover() != nil);
     }, ref ᒐ);
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void main() {
+internal static partial void main() {
     plain();
     ref var a = ref heap<ж<node>>(Ꮡ(new node(n: 1, next: Ꮡ(new node(n: 10)))), out var Ꮡa);
     forward(a);

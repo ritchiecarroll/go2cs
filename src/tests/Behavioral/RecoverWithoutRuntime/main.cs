@@ -1,5 +1,7 @@
 namespace go;
 
+using System.Runtime.CompilerServices;
+
 partial class main_package {
 
 partial struct list {
@@ -36,8 +38,8 @@ internal static @string kind(any v) {
     return "other";
 }
 
-internal static void check(@string want, Action f) { GoFrame ᒐ = default; try {
-    defer([GoFunc("check.func1")] () => {
+internal static partial void check(@string want, Action f) { GoFrame ᒐ = default; try {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("check.func1")] () => {
         var v = recover();
 
         @string k = kind(v); if (k != "error"u8) {
@@ -62,8 +64,8 @@ internal static void check(@string want, Action f) { GoFrame ᒐ = default; try 
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static bool same(Action f) {
-    [GoFunc("same.func1")] any /*v*/ get() { any v = default; GoFrame ᒐ = default; try {
+internal static partial bool same(Action f) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("same.func1")] any /*v*/ get() { any v = default; GoFrame ᒐ = default; try {
         defer([GoFunc("same.func1.1")] () => {
             v = recover();
         }, ref ᒐ);
@@ -74,7 +76,7 @@ internal static bool same(Action f) {
     return AreEqual(get(), get());
 }
 
-internal static error /*err*/ guarded(Action f) { error err = default; GoFrame ᒐ = default; try {
+internal static partial error /*err*/ guarded(Action f) { error err = default; GoFrame ᒐ = default; try {
     defer([GoFunc("guarded.func1")] () => {
         var r = recover(); if (r != nil) {
             var (e, ok) = r._<error>(ᐧ);
@@ -135,11 +137,11 @@ internal static void main() { GoFrame ᒐ = default; try {
         _ = pʗ1.items;
     });
     var fʗ1 = f;
-    check("runtime error: invalid memory address or nil pointer dereference", [GoFunc("main.func9")] () => {
+    check("runtime error: invalid memory address or nil pointer dereference", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func9")] () => {
         fʗ1();
     });
     var eʗ1 = e;
-    check("runtime error: invalid memory address or nil pointer dereference", [GoFunc("main.func10")] () => {
+    check("runtime error: invalid memory address or nil pointer dereference", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func10")] () => {
         _ = eʗ1.Error();
     });
     var sʗ6 = s;

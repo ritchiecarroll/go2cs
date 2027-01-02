@@ -148,7 +148,7 @@ golib's map is a C# struct over a shared backing store, and C# does not write th
 m["a"]["x"]++
 m["a"]["y"] += 4
 ```
-<!-- source: src/tests/Behavioral/NestedMapElementUpdate/main.cs.target:56-57 -->
+<!-- source: src/tests/Behavioral/NestedMapElementUpdate/main.cs.target:53-54 -->
 ```csharp
 builtin.MapRef(m["a"])["x"]++;
 builtin.MapRef(m["a"])["y"] += 4;

@@ -73,7 +73,7 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("embeds.go", "embeds.cs", "ABMskoCAogAKEICAogAGEIKSoIDqggAJFKCAooCA/gAMCPSKgqaCgoKCgpSCxIKUgoLUgoLC")]
 [assembly: GoPositionMap("forms.go", "forms.cs", "ABUolpaigpSUgoKUgpSClIKUgpSUlMS2lLbcgoKC7oKCgqaCgpSCgpSCgg==")]
-[assembly: GoPositionMap("main.go", "main.cs", "AA4clNiUgoKmlIKCpoKUpKaCpqiClLSm7JSaAAYQxIKCgoKCgoKCgpSClJSCloKCopSCgoI=", "", "103=main.Box.Scale")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4clNiUgoKmlIKCpoKUpKaCpqiClLSm7JSaAAYQlIKCgoKCgoKCgpSClJSCloKCopSCgoI=", "", "103=main.Box.Scale")]
 [assembly: GoPositionMap("others.go", "others.cs", "AAscgoKUgpaU2pSUmIKCpoKClIKClII=")]
 [assembly: GoPositionMap("shadow.go", "shadow.cs", "AAoSgoKolpaUgoKC")]
 // </GoSourcePositionMaps>
@@ -191,7 +191,7 @@ partial class mainᴛcontainer {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) WriteString(this ж<container> Ꮡc, @string s) => main_package.WriteString⁔(Ꮡc, s);
 }
 partial class mainᴛencoding {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Get(this encoding e, @string k) => main_package.Get⁔(e, k);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static @string Get(this encoding e, @string k) => main_package.Get⁔(e, k);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Scale(this encoding e) => main_package.Scale⁔(e);
 }
 partial class mainᴛmath {

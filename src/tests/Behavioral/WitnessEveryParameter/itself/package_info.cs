@@ -125,7 +125,7 @@ public static partial class itself_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class itselfᴛlist {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint /*n*/ Len<T, PTΔlist_PT>(this list<T, PTΔlist_PT> l) /* where PT : list_PT<T, PT> (erased: PT renders as ж<T>) */ where PTΔlist_PT : struct, list_PTΔshape<ж<T>, T, ж<T>> => itself_package.Len⁔<T, PTΔlist_PT>(l);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static nint /*n*/ Len<T, PTΔlist_PT>(this list<T, PTΔlist_PT> l) /* where PT : list_PT<T, PT> (erased: PT renders as ж<T>) */ where PTΔlist_PT : struct, list_PTΔshape<ж<T>, T, ж<T>> => itself_package.Len⁔<T, PTΔlist_PT>(l);
 }
 partial class itselfᴛnode {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<node> Next(this ref node n) => itself_package.Next⁔(ref n);

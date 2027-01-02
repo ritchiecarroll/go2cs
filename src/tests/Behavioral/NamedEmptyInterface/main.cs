@@ -31,10 +31,6 @@ internal static I pick(nint which) {
     return default;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object threeˢ = (@string)"three"u8;
-private static readonly object oneˢ = (@string)"one"u8;
-
 internal static void main() {
     any a = (int8)(-5);
     any b = (nint)42;
@@ -75,9 +71,9 @@ internal static void main() {
         break;
     }}
 
-    var list = slice<I>([(int8)1, (nint)2, threeˢ, new point(4, 4), default]);
+    var list = slice<I>([(int8)1, (nint)2, (@string)"three", new point(4, 4), default]);
     fmt.Println(len(list), global::go.golib.DeclaredType.Of(list, typeof(slice<Iᴅ>)));
-    var m = new map<@string, I>{["n"] = (nint)1, ["s"] = oneˢ};
+    var m = new map<@string, I>{["n"] = (nint)1, ["s"] = (@string)"one"};
     fmt.Println(m["n"], m["s"]);
 }
 

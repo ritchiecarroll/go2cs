@@ -266,7 +266,7 @@ internal static partial void methodValueViaPointer(ж<outer> Ꮡop, ж<point> ot
     ref var op = ref Ꮡop.DerefOrNull();
 
     var recvʗ1 = op.point;
-    var f = () => recvʗ1.Get();
+    var f = [GoWrapper("(*point).Get-fm")] () => recvʗ1.Get();
     op.point = other;
     fmt.Println("value", f());
 }
@@ -275,7 +275,7 @@ internal static partial void methodValueBelowPointer(ж<ptrThenValue> Ꮡvp, ж<
     ref var vp = ref Ꮡvp.DerefOrNull();
 
     var recvʗ1 = vp.midv.of(midv.Ꮡpoint);
-    var f = () => recvʗ1.Get();
+    var f = [GoWrapper("(*point).Get-fm")] () => recvʗ1.Get();
     vp.midv = other;
     fmt.Println("value", f());
 }
@@ -284,7 +284,7 @@ internal static partial void methodValueReassignedParameter(ж<point> Ꮡp, ж<p
     ref var p = ref Ꮡp.DerefOrNull();
 
     var recvʗ1 = Ꮡp;
-    var f = () => recvʗ1.Get();
+    var f = [GoWrapper("(*point).Get-fm")] () => recvʗ1.Get();
     Ꮡp = other; p = ref Ꮡp.DerefOrNull();
     fmt.Println("value", f(), p.x);
 }
@@ -346,12 +346,12 @@ internal static partial void foreignMethodValue(panelHolder ph) {
     f();
 }
 
-internal static void rangeReassignedParameter(ж<point> Ꮡp, slice<ж<point>> ps) { GoFrame ᒐ = default; try {
+internal static partial void rangeReassignedParameter(ж<point> Ꮡp, slice<ж<point>> ps) { GoFrame ᒐ = default; try {
     ref var pΔ1 = ref Ꮡp.DerefOrNull();
 
     defer(ᴛ0 => ᴛ0.Show(), Ꮡp, ref ᒐ);
     var recvʗ1 = Ꮡp;
-    var f = () => recvʗ1.Get();
+    var f = [GoWrapper("(*point).Get-fm")] () => recvʗ1.Get();
     foreach (var (_, vᴛ1) in range(ps)) {
         Ꮡp = vᴛ1;
         pΔ1 = ref Ꮡp.DerefOrNull();
@@ -364,7 +364,7 @@ partial interface shower {
     nint Show();
 }
 
-internal static void rangeReassignedInterface(shower sΔ1, slice<shower> ss) { GoFrame ᒐ = default; try {
+internal static partial void rangeReassignedInterface(shower sΔ1, slice<shower> ss) { GoFrame ᒐ = default; try {
     deferᶠ(sΔ1.Show, ref ᒐ);
     foreach (var (_, vᴛ1) in range(ss)) {
         sΔ1 = vᴛ1;
@@ -383,10 +383,10 @@ internal static nint Say(this ж<point> Ꮡp) {
     return p.x;
 }
 
-internal static ж<point> /*r*/ namedResultReturned(ж<point> b) { ж<point> r = default; GoFrame ᒐ = default; try {
+internal static partial ж<point> /*r*/ namedResultReturned(ж<point> b) { ж<point> r = default; GoFrame ᒐ = default; try {
     defer(ᴛ0 => ᴛ0.Say(), r, ref ᒐ);
     var recvʗ1 = r;
-    var f = () => recvʗ1.Say();
+    var f = [GoWrapper("(*point).Say-fm")] () => recvʗ1.Say();
     defer(ᴛ0 => ᴛ0(), f, ref ᒐ);
     r = b;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
@@ -395,7 +395,7 @@ partial interface sayer {
     nint Say();
 }
 
-internal static sayer /*s*/ namedInterfaceResult(ж<point> b) { sayer s = default; GoFrame ᒐ = default; try {
+internal static partial sayer /*s*/ namedInterfaceResult(ж<point> b) { sayer s = default; GoFrame ᒐ = default; try {
     defer([GoFunc("namedInterfaceResult.func1")] () => {
         fmt.Println("recovered", recover() != nil);
     }, ref ᒐ);

@@ -6,10 +6,11 @@ using Δio = io_package;
 using reflect = reflect_package;
 using strings = strings_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
-internal static void expectPanic(@string label, @string want, Action f) { GoFrame ᒐ = default; try {
+internal static partial void expectPanic(@string label, @string want, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("expectPanic.func1")] () => {
         var r = recover();
         @string msg = fmt.Sprint(r);
@@ -71,7 +72,18 @@ internal partial struct main_ptrSlots /*dyn*/ {
     public MyBytesArrayPtr0 Z;
 }
 
-internal static void main() {
+internal partial struct main_nils /*dyn*/ {
+    public ж<main_MyBuffer> P;
+    public Func<nint, @string> F;
+    public error E;
+    public @unsafe.Pointer U;
+    public map<@string, nint> M;
+    public channel<nint> C;
+    public slice<@string> S;
+    public @string T;
+}
+
+internal static partial void main() {
     ref var xs = ref heap<slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8]), out var Ꮡxs);
     ref var xa = ref heap<array<nint>>(array<nint>([10, 20, 30, 40, 50, 60, 70, 80]), out var Ꮡxa);
     ref var vs = ref heap<reflect.Value>(reflect.ValueOf(Ꮡxs).Elem(), out var Ꮡvs);
@@ -266,7 +278,7 @@ internal static void main() {
     fmt.Println("send-only slot value type:", reflect.TypeOf(slot.Interface()), " received on the original:", ᐸꟷ<nint>(live));
 
     fmt.Println("IntChanRecv dir:", reflect.TypeOf((IntChanRecv)default).ChanDir(), " IntChanSend dir:", reflect.TypeOf((IntChanSend)default).ChanDir(), " IntChan dir:", reflect.TypeOf((IntChan)default).ChanDir());
-    [GoFunc("main.func20")] void canRow(any xΔ2, any yΔ1) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func20")] void canRow(any xΔ2, any yΔ1) {
         fmt.Printf("%-14v -> %-14v convertible=%v assignable=%v\n"u8, reflect.TypeOf(xΔ2), reflect.TypeOf(yΔ1), reflect.TypeOf(xΔ2).ConvertibleTo(reflect.TypeOf(yΔ1)), reflect.TypeOf(xΔ2).AssignableTo(reflect.TypeOf(yΔ1)));
     }
     canRow(/*<-*/channel<nint>.RecvOnly, (IntChanRecv)default);
@@ -291,6 +303,19 @@ internal static void main() {
     fmt.Println("MyBytesArrayPtr identity value/slot/elem:", AreEqual(reflect.TypeOf(new MyBytesArrayPtr(Ꮡ(new array<byte>(4)))), pst.Field(0).Type), AreEqual(reflect.TypeOf((MyBytesArrayPtr)nil), reflect.TypeOf((ж<MyBytesArrayPtr>)nil).Elem()), pst.Field(0).Type.Elem().Len());
     fmt.Println("MyBytesArrayPtr0 identity value/slot/elem:", AreEqual(reflect.TypeOf(new MyBytesArrayPtr0(Ꮡ(new array<byte>(0)))), pst.Field(1).Type), AreEqual(reflect.TypeOf((MyBytesArrayPtr0)nil), reflect.TypeOf((ж<MyBytesArrayPtr0>)nil).Elem()), pst.Field(1).Type.Elem().Len());
     fmt.Println("ptr slot New re-describes:", reflect.TypeOf(reflect.New(pst.Field(1).Type).Elem().Interface()), reflect.New(pst.Field(0).Type).Elem().Type().Elem().Len());
+
+    var nilMap = new map<@string, ж<nint>>{["k"] = default};
+    var nils = new main_nils();
+    var vn = reflect.ValueOf(nils);
+    for (nint i = 0; i < vn.NumField(); i++) {
+        fmt.Println("String of a nil field:", vn.Field(i).String());
+    }
+    fmt.Println(reflect.ValueOf(slice<ж<nint>>([default])).Index(0).String(), reflect.ValueOf(new any[]{}.array(1)).Index(0).String(),
+        reflect.ValueOf(nilMap).MapIndex(reflect.ValueOf("k")).String(), reflect.ValueOf((ж<nint>)nil).String());
+    fmt.Println(reflect.Zero(reflect.TypeOf(expectPanic)).String(), reflect.Zero(reflect.TypeOf((ж<error>)nil).Elem()).String(),
+        reflect.New(reflect.TypeOf((ж<nint>)nil)).Elem().String());
+    fmt.Println(reflect.ValueOf(default).String(), reflect.ValueOf(nilMap).MapIndex(reflect.ValueOf("absent")).String(),
+        reflect.ValueOf((ж<nint>)nil).Elem().String(), reflect.ValueOf(new any[]{}.array(1)).Index(0).Elem().String());
 }
 
 } // end main_package

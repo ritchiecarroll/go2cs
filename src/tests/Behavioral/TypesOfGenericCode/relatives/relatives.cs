@@ -43,7 +43,7 @@ internal static void same<T>(@string n, T v) {
     fmt.Println(n, AreEqual(of(v), via<T>()));
 }
 
-public static void Run() {
+public static partial void Run() {
     ref var r = ref heap(/*<-*/channel<nint>.RecvOnly, out var Ꮡr);
 
     r = new channel<nint>(0).AsRecvOnly();

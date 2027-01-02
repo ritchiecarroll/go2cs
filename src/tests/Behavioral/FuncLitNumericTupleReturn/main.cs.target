@@ -67,7 +67,7 @@ internal static @string floatControl() {
     return takeF64(half);
 }
 
-internal static @string intControl(bool ok) {
+internal static partial @string intControl(bool ok) {
     [GoFunc("intControl.func1")] (nint, error) count() {
         if (!ok) {
             return (0, errSeek);

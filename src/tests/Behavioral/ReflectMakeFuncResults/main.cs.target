@@ -18,7 +18,7 @@ internal static void mk(any fptr, Func<slice<reflect.Value>, slice<reflect.Value
     fn.Set(reflect.MakeFunc(fn.Type(), results));
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var @double = ref heap<Func<nint, nint>>(out var Ꮡdouble);
     mk(Ꮡdouble, [GoFunc("main.func1")] (slice<reflect.Value> a) => slice<reflect.Value>([reflect.ValueOf((nint)(a[0].Int() * 2))]));
     fmt.Println("1 one result:", @double(21));

@@ -26,7 +26,7 @@ partial interface tagger :
     @string Tag();
 }
 
-internal static void outer() { GoFrame ᒐ = default; try {
+internal static partial void outer() { GoFrame ᒐ = default; try {
     ref var o = ref heap<lib.Outer>(new lib.Outer(Gen: new lib.Gen<@string>(Name: "a", Val: "v")), out var Ꮡo);
     fmt.Println(o.Get(), o.Value(), Ꮡo.of(lib.Outer.ᏑGen).Tag(), o.Join((@string)"x", (@string)"y"));
     var (ᴛ1, ᴛ2) = o.With((@string)"w", 1);
@@ -63,7 +63,7 @@ internal static void outer() { GoFrame ᒐ = default; try {
     var pg = [GoWrapper("Gen[...].Get-fm", "ForeignGenericEmbedMethods/lib", TypeArguments = "string")] () => recvʗ5.Get();
     
     var pʗ1 = p;
-    var pt = () => recvʗ6.Tag();
+    var pt = [GoWrapper("(*Gen[...]).Tag-fm", "ForeignGenericEmbedMethods/lib", TypeArguments = "string")] () => recvʗ6.Tag();
     p.Name = "b";
     fmt.Println(pg(), pt());
     Ꮡo.of(lib.Outer.ᏑGen).Each([GoFunc("outer.func1")] (@string s) => {

@@ -6,6 +6,7 @@ using net = net_package;
 using sort = sort_package;
 using strings = strings_package;
 using deep = go.WitnessOfAForeignEmbed.deep_package;
+using System.Runtime.CompilerServices;
 using go.WitnessOfAForeignEmbed;
 
 partial class lib_package {
@@ -16,7 +17,7 @@ partial interface Entity :
     nint ID();
 }
 
-public static @string Join<S, SΔStringer>(slice<S> xs, @string sep)
+public static partial @string Join<S, SΔStringer>(slice<S> xs, @string sep)
     where SΔStringer : struct, fmtꓸStringerΔshape<S>
 {
     slice<@string> ss = default;
@@ -55,7 +56,7 @@ partial interface Failure :
     nint Code();
 }
 
-internal static @string /*r*/ texts<E, EΔerror>(slice<E> es)
+internal static partial @string /*r*/ texts<E, EΔerror>(slice<E> es)
     where EΔerror : struct, errorΔshape<E>
 {
     @string r = default;
@@ -65,11 +66,11 @@ internal static @string /*r*/ texts<E, EΔerror>(slice<E> es)
     }
     return r;
 }
-public static @string Failures<F, FΔFailure>(slice<F> fs)
+public static partial @string Failures<F, FΔFailure>(slice<F> fs)
     where FΔFailure : struct, FailureΔshape<F>
 {
     var fsʗ1 = fs;
-    sort.Slice(fs, [GoFunc("Failures[...].func1")] (nint i, nint j) => FΔFailure.Code(fsʗ1[i]) < FΔFailure.Code(fsʗ1[j]));
+    sort.Slice(fs, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Failures[...].func1")] (nint i, nint j) => FΔFailure.Code(fsʗ1[i]) < FΔFailure.Code(fsʗ1[j]));
     return texts<F, FΔFailure>(fs) + errors.Join(all<F, FΔFailure>(fs).ꓸꓸꓸ).Error();
 }
 internal static slice<error> /*r*/ all<E, EΔerror>(slice<E> es)
@@ -95,7 +96,7 @@ partial interface Item :
 {
 }
 
-internal static slice<V> /*r*/ held<V, H, HΔHolder>(slice<H> hs)
+internal static partial slice<V> /*r*/ held<V, H, HΔHolder>(slice<H> hs)
     where HΔHolder : struct, deepꓸHolderΔshape<H, V>
 {
     slice<V> r = default;

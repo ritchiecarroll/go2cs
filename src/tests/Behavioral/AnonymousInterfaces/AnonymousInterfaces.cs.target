@@ -9,7 +9,7 @@ internal partial interface testTypeSwitch_type /*dyn*/ {
     error Unwrap();
 }
 
-internal static void testTypeSwitch(error err) {
+internal static partial void testTypeSwitch(error err) {
     switch (err.type()) {
     case {} Δx when Δx._<testTypeSwitch_type>(out var x): {
         fmt.Println("TypeSwitch: Unwrap =", x.Unwrap());

@@ -42,7 +42,7 @@ internal static any /*text*/ nilIndirection() { any text = default; GoFrame ᒐ 
     text = default;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return text; }
 
-internal static void main() {
+internal static partial void main() {
     ref var g = ref heap(new rec(), out var Ꮡg);
     @unsafe.Pointer gp = @unsafe.Pointer.FromPinnedBox(Ꮡg);
 

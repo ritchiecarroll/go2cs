@@ -26,7 +26,7 @@ internal static @string Name⁔(/*this*/ ref Node n) { return n.name; }
 internal static slice<ж<Node>> Children⁔(/*this*/ ref Node n) { return n.kids; }
 internal static ж<Forest<NodeжTree>> Forest⁔(/*this*/ ref Node n) { return default; }
 
-public static void Walk<N>(N n)
+public static partial void Walk<N>(N n)
     where N : Tree<N>
 {
     n = n.ΔCopy();

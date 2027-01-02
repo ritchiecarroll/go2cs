@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using http = net.http_package;
 using os = os_package;
 using time = time_package;
+using System.Runtime.CompilerServices;
 using io;
 using net;
 using Δfs = io.fs_package;
@@ -33,7 +34,7 @@ internal static map<@string, Δfs.FileMode> walk() {
     return m;
 }
 
-internal static slice<Δfs.FileMode> /*out*/ modes(Func<Δfs.FileInfo, Δfs.FileMode> f, params variadic<Δfs.FileInfo> fiʗp) {
+internal static partial slice<Δfs.FileMode> /*out*/ modes(Func<Δfs.FileInfo, Δfs.FileMode> f, params variadic<Δfs.FileInfo> fiʗp) {
     slice<Δfs.FileMode> @out = default;
     var fi = fiʗp.sslice();
 
@@ -45,12 +46,12 @@ internal static slice<Δfs.FileMode> /*out*/ modes(Func<Δfs.FileInfo, Δfs.File
 
 internal static sync add(this sync s, sync n) { return s + n; }
 
-internal static void others() {
+internal static partial void others() {
     var (r, _) = http.NewRequest("GET", "http://h/p", default);
     var (ᴛ1, ᴛ2) = addr(ref (r).DerefOrNull());
     fmt.Println(ᴛ1, ᴛ2);
     var (fi, _) = os.Stat(".");
-    fmt.Println(walk(), modes([GoFunc("others.func1")] (Δfs.FileInfo fiΔ1) => fiΔ1.Mode().Type(), fi, fi), ((sync)1).add(2));
+    fmt.Println(walk(), modes([MethodImpl(MethodImplOptions.NoInlining), GoFunc("others.func1")] (Δfs.FileInfo fiΔ1) => fiΔ1.Mode().Type(), fi, fi), ((sync)1).add(2));
     io c = io_ReadCloserᴠio.ᐧFrom(r.Body);
     var u = new user(io: c);
     fmt.Println(u.io == nil, u.at.IsZero(), r.URL.OrTypedNil());

@@ -31,6 +31,35 @@ type Pair struct {
 	C uint64
 }
 
+// Prog is linux's unix.SockFprog, a length and a pointer to the first filter.
+type Prog struct {
+	Len    uint16
+	Filter *uint32
+}
+
+// fprog is x/net's setAttachFilter: the bytes of a struct that holds a pointer, which nothing looks at again.
+func fprog(f []uint32) []byte {
+	prog := Prog{Len: uint16(len(f))}
+
+	if len(f) > 0 {
+		prog.Filter = &f[0]
+	}
+
+	b := (*[unsafe.Sizeof(prog)]byte)(unsafe.Pointer(&prog))[:unsafe.Sizeof(prog)]
+	return b
+}
+
+// record is the same over an array, through the dereference, from one variable for each turn of a loop.
+func record(c uint64) (out [][]byte) {
+	for i := uint16(0); i < 2; i++ {
+		p := Pair{A: i, C: c}
+		p.B[i] = 9
+		out = append(out, (*(*[unsafe.Sizeof(p)]byte)(unsafe.Pointer(&p)))[2:])
+	}
+
+	return out
+}
+
 func main() {
 	// Write through the view: a whole record decoded from bytes.
 	data := make([]byte, unsafe.Sizeof(Dirent{}))
@@ -58,4 +87,11 @@ func main() {
 	q := &p
 	n = copy((*[unsafe.Sizeof(p)]byte)(unsafe.Pointer(q))[8:10], []byte{0xAA, 0xBB, 0xCC})
 	fmt.Printf("%d %#x %v\n", n, p.C, p.B)
+
+	// The bytes of a struct that the function is finished with, kept and passed on.
+	f := []uint32{3, 4}
+	b := fprog(f)
+	fmt.Println(len(b), b[:8], *(*uintptr)(unsafe.Pointer(&b[8])) == uintptr(unsafe.Pointer(&f[0])))
+	fmt.Println(fprog(nil))
+	fmt.Println(record(0x0102030405060708))
 }

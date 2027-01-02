@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -9,7 +10,7 @@ internal delegate void releaser(error _);
 internal delegate (@string path, bool ok) lookup(@string _);
 
 internal static releaser makeReleaser(@string tag, ж<slice<@string>> log) {
-    return [GoFunc("makeReleaser.func1")] (error err) => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("makeReleaser.func1")] (error err) => {
         if (err != nil) {
             var evalᴛ1 = err.Error();
             log.ValueSlot = append(log.ValueSlot, tag + ":"u8 + evalᴛ1);
@@ -32,7 +33,7 @@ internal static (nint, releaser, error) grab(@string tag, ж<slice<@string>> log
     return (len(tag), makeReleaser(tag, log), default);
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var log = ref heap<slice<@string>>(out var Ꮡlog);
 
     var (n, rel, err) = grab("a", Ꮡlog);

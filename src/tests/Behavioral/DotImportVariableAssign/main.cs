@@ -75,7 +75,7 @@ internal static void local() {
     fmt.Println(Where);
 }
 
-internal static void swap(/*[2]*/ array<lib.Pt> xs) {
+internal static partial void swap(/*[2]*/ array<lib.Pt> xs) {
     xs = xs.Clone();
 
     (Where, xs[0]) = (xs[0], Where);
@@ -108,7 +108,7 @@ internal static void swap(/*[2]*/ array<lib.Pt> xs) {
 
 internal static void store(ref nint p, nint n) { p = n; }
 
-internal static void addresses() {
+internal static partial void addresses() {
     var p = ᏑCount;
     p.Value = 41;
     var evalᴛ1 = p == ᏑCount;
@@ -153,7 +153,7 @@ internal partial interface resetAll_all /*dyn*/ {
     void Reset();
 }
 
-internal static void resetAll(params ꓸꓸꓸresetAll_all allʗp) {
+internal static partial void resetAll(params ꓸꓸꓸresetAll_all allʗp) {
     var all = allʗp.sslice();
 
     foreach (var (_, r) in range(all)) {

@@ -186,7 +186,7 @@ partial struct total /*num:nint*/;
 
 internal static nint Total(this total t) { return (nint)t; }
 
-internal static void @private() {
+internal static partial void @private() {
     var a = new rawA(I: ((total)4), K: [GoFunc("private.func1")] (rawA_K x) => new rawA_Kᴛ1(x.Kin * 2));
     a.Security = encode("k", "v");
     a.L.Low.Deep = 7;

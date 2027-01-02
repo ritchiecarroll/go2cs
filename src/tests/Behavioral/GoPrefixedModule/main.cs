@@ -17,7 +17,7 @@ internal static void push<T>(this ref objects<T> os, T v)
     where T : lib.Marshaler
 { os = append(os, v.ΔCopy()); }
 
-internal static @string marks<T>(this objects<T> os)
+internal static partial @string marks<T>(this objects<T> os)
     where T : lib.Marshaler
 {
     @string s = "";

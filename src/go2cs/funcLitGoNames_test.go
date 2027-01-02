@@ -169,6 +169,176 @@ func TestFuncLitGoNamesAreGosNames(t *testing.T) {
 	}
 }
 
+// A generic function's method values, method expressions and instances that depend on its type parameters are functions of
+// it, and the literals after them count on from their numbers.
+const genericFuncLitNamesFile = `package main
+
+import "slices"
+
+type box[T any] struct{ v T }
+
+func (b *box[T]) Ptr()        {}
+func (b box[T]) Val()         {}
+func (b *box[T]) Me() *box[T] { return b }
+func (b *box[T]) Get(T)       {}
+func (b *box[T]) made() {
+	_ = b.Ptr
+	mark("method", func() {})
+}
+
+type getter[T any] interface{ Get(T) }
+type outer[T any] struct{ *box[T] }
+type closed struct{ *box[int] }
+type caller interface{ Call() }
+
+func id[T any](x T) T                         { return x }
+func with[T any](b *box[T], f func()) *box[T] { return b }
+func take(...any)                             {}
+
+func generic[T any, C caller](x T, c C) {
+	b := &box[T]{x}
+	take(b.Ptr)
+	mark("method value", func() {})
+	take(b.Val, (*box[T]).Ptr, box[T].Val, (*box[T]).Val)
+	mark("method expressions", func() {})
+	(*box[T]).Ptr(b)
+	mark("called method expression", func() {})
+	b.Ptr()
+	(b.Ptr)()
+	id[T](x)
+	(id[T])(x)
+	id(x)
+	go b.Ptr()
+	defer id(x)
+	mark("calls", func() {})
+	take(id[T], id[int], slices.Clone[[]T])
+	mark("instances", func() {})
+	var inferred func(T) T = id
+	inferred(x)
+	mark("inferred instance", func() {})
+	take(with(b, func() {}).Ptr)
+	mark("literal in the receiver", func() {})
+	take((&box[int]{}).Ptr, closed{}.Ptr)
+	mark("independent receivers", func() {})
+	take(outer[T]{b}.Ptr)
+	mark("promoted", func() {})
+	var g getter[T] = b
+	take(g.Get, getter[T].Get)
+	mark("interface", func() {})
+	take(c.Call)
+	mark("type parameter", func() {})
+	take(C.Call)
+	mark("type parameter expression", func() {})
+	type local struct{}
+	take((&box[local]{}).Ptr, (&box[map[string][]local]{}).Ptr)
+	mark("local type", func() {})
+	func() {
+		take(b.Ptr)
+		mark("nested", func() {})
+	}()
+	mark("last", func() {})
+}
+
+func (b *box[T]) All(yield func(int, T) bool) {}
+func each[T any](yield func(T) bool)          {}
+
+func ranged[T any](b *box[T]) {
+	for range b.All {
+		defer b.Ptr()
+	}
+	for range (outer[T]{b}).All {
+	}
+	for range each[T] {
+	}
+	mark("ranged over", func() {})
+	take(b.All)
+	mark("after the loops", func() {})
+}
+
+func plain() {
+	type local struct{}
+	take((&box[local]{}).Ptr, id[local], (&box[int]{}).Ptr)
+	mark("plain", func() {})
+}
+
+type none struct{}
+
+func (none) Call() {}
+
+func mark(string, func()) {}
+`
+
+// TestGenericFunctionCountsItsDependentValues checks the number of each literal below such values. The names are Go's,
+// printed on go1.26.12 by `go run -gcflags=-l` over the same file with a mark that names the function it is given.
+func TestGenericFunctionCountsItsDependentValues(t *testing.T) {
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, "a.go", genericFuncLitNamesFile, 0)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	info := &types.Info{
+		Defs: map[*ast.Ident]types.Object{}, Uses: map[*ast.Ident]types.Object{}, Types: map[ast.Expr]types.TypeAndValue{},
+		Selections: map[*ast.SelectorExpr]*types.Selection{}, Instances: map[*ast.Ident]types.Instance{},
+	}
+
+	if _, err := (&types.Config{Importer: importer.ForCompiler(fset, "source", nil)}).Check("main", fset, []*ast.File{file}, info); err != nil {
+		t.Fatal(err)
+	}
+
+	collectFuncLitGoNames(info, []*ast.File{file})
+
+	defer func() {
+		packageFuncLitGoNames = map[*ast.FuncLit]string{}
+		packageClosureValueNames = map[*types.Selection]string{}
+	}()
+
+	want := map[string]string{
+		"method value":              "generic[...].func2",
+		"method expressions":        "generic[...].func7",
+		"called method expression":  "generic[...].func9",
+		"calls":                     "generic[...].func10",
+		"instances":                 "generic[...].func13",
+		"inferred instance":         "generic[...].func15",
+		"literal in the receiver":   "generic[...].func18",
+		"independent receivers":     "generic[...].func19",
+		"promoted":                  "generic[...].func21",
+		"interface":                 "generic[...].func22",
+		"type parameter":            "generic[...].func24",
+		"type parameter expression": "generic[...].func25",
+		"local type":                "generic[...].func28",
+		"nested":                    "generic[...].func29.2",
+		"last":                      "generic[...].func30",
+		"method":                    "(*box[...]).made.func2",
+		"ranged over":               "ranged[...].func1",
+		"after the loops":           "ranged[...].func3",
+		"plain":                     "plain.func1",
+	}
+
+	got := map[string]string{}
+
+	ast.Inspect(file, func(node ast.Node) bool {
+		if call, ok := node.(*ast.CallExpr); ok && len(call.Args) == 2 {
+			if name, ok := call.Fun.(*ast.Ident); ok && name.Name == "mark" {
+				got[firstStringIn(call.Args[0])] = funcLitGoName(call.Args[1].(*ast.FuncLit))
+			}
+		}
+
+		return true
+	})
+
+	for key, name := range want {
+		if got[key] != name {
+			t.Errorf("%s: %q, Go has %q", key, got[key], name)
+		}
+	}
+
+	if len(got) != len(want) {
+		t.Errorf("%d marked literals, want %d", len(got), len(want))
+	}
+}
+
 // firstStringIn answers the first string literal under node, unquoted.
 func firstStringIn(node ast.Node) string {
 	found := ""

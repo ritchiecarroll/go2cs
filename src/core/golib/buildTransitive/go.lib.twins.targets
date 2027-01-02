@@ -65,4 +65,20 @@
   <PropertyGroup Condition="'$(GoTwins)' == 'true' and '$(OutputType)' == 'Exe' and '$(GoTwinsTestHost)' != 'true'">
     <StartupObject>go.GoTwinEntry</StartupObject>
   </PropertyGroup>
+
+  <!--
+    WHAT A CONVERTED PROJECT IS NOT WARNED OF. The rule stands in this file because every route reads it: a project with
+    the go.* packages, one with local references, the repository's own and a deployed library's (deploy-core). $(Product)
+    is go2cs in every project file the converter writes, those of older releases included, and this file is read after
+    the project, so no project file changes. A C# project of the consumer's own has another product and keeps its warnings.
+    - CS0219, a local that is assigned and not used. Go's compiler refuses such a variable and allows such a constant,
+      and a constant inside a function is converted to a C# local. golib is written by hand and keeps the warning.
+    - In the standard library also GO2CS0014, GO2CS0015 and GO2CS0020, which name each function that blocks a scheduler
+      thread where its func value parks. That is a stated limit of the M:N mode (docs/AsyncTwins.md), and the library has
+      about a hundred such functions. GoTwinNotices=true prints them. A program's own build always does.
+  -->
+  <PropertyGroup Condition="'$(Product)' == 'go2cs'">
+    <NoWarn Condition="'$(MSBuildProjectName)' != 'golib'">$(NoWarn);CS0219</NoWarn>
+    <NoWarn Condition="'$(GoStandardLibrary)' == 'true' and '$(GoTwinNotices)' != 'true'">$(NoWarn);GO2CS0014;GO2CS0015;GO2CS0020</NoWarn>
+  </PropertyGroup>
 </Project>

@@ -192,7 +192,7 @@ namespace go;
 
     /// <summary>True when <paramref name="d"/> is a Go method value: a method with its receiver bound.</summary>
     public static bool IsMethodValue(Delegate d) =>
-        golib.GoFuncPair.Underlying(d) is { Target: not null } underlying &&
+        golib.PullSeq.Function(d) is { Target: not null } underlying &&
         underlying.Method is { DeclaringType: not null } method &&
         method.Name.Length > 0 && method.Name[0] != '<';
 
@@ -488,7 +488,7 @@ namespace go;
     // band. The band tells it from the number of a pointer variable or a field, which reflect.NewAt refuses where nothing holds
     // the variable any more. An element with no token (native memory, the zerobase) answers its address.
     internal static nuint ElementWord(INilPointer element) =>
-        element.PointerOrderToken is var token && IsTaggedToken(token) ? token | (nuint)IdentityBand : token;
+        element.PointerOrderToken is var token && IsTaggedToken(token) ? token | unchecked((nuint)IdentityBand) : token;
 
     // Whether number is the ElementWord of source.
     internal static bool IsElementWord(object? source, nuint number) =>
@@ -499,7 +499,7 @@ namespace go;
     internal static object? ElementOfWord(nuint number, out nuint inside) =>
         ElementStorages.Element(orderTokenOfWord(number), out inside);
 
-    private static nuint orderTokenOfWord(nuint number) => number & ~(nuint)(IdentityBand & ~TagBit);
+    private static nuint orderTokenOfWord(nuint number) => number & ~unchecked((nuint)(IdentityBand & ~TagBit));
 
     // The next id of the ONE id space identity tokens and ж tokens share: 29 bits, never 0.
     internal static ulong NextIdentity()
@@ -809,7 +809,7 @@ namespace go;
         // Remember a delegate's METHOD strongly beside the weak box, so the token still answers its
         // name after every delegate sharing it has been collected. Written before the weak store is
         // observable to a reader, so a token that resolves at all resolves completely.
-        if (box is Delegate del && golib.GoFuncPair.Underlying(del).Method is { } delMethod)
+        if (box is Delegate del && golib.PullSeq.Function(del).Method is { } delMethod)
         {
             s_delegateMethods[token] = delMethod;
 

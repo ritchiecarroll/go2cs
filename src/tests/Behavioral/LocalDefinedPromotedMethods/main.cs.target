@@ -5,6 +5,7 @@ using reflect = reflect_package;
 using Δsync = sync_package;
 using lib = LocalDefinedPromotedMethods.lib_package;
 using LocalDefinedPromotedMethods;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -52,7 +53,7 @@ internal partial struct values_local /*@base*/;
 // Go method set entry for 'local.String()', which base promotes from an embedded field; local is defined over it.
 [global::go.GoPromoted(Depth = 1)] internal static @string String(this values_local recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<values_local, @base>(ref recvᴛ).inner.String();
 
-internal static void values() { GoFrame ᒐ = default; try {
+internal static partial void values() { GoFrame ᒐ = default; try {
     ref var l = ref heap(new values_local(), out var Ꮡl);
     var f = Ꮡl.Set;
     f(4);
@@ -62,7 +63,7 @@ internal static void values() { GoFrame ᒐ = default; try {
     var lʗ1 = l;
     var g = [GoWrapper("inner.Get-fm")] () => recvʗ1.Get();
     var recvʗ2 = (Ꮡl).of(values_local.Ꮡinner);
-    var h = (nint p1) => recvʗ2.Set(p1);
+    var h = [GoWrapper("(*inner).Set-fm")] (nint p1) => recvʗ2.Set(p1);
     var evalᴛ1 = g();
     fmt.Println(l.v, evalᴛ1);
     h(5);
@@ -72,7 +73,7 @@ internal static void values() { GoFrame ᒐ = default; try {
     var recvʗ3 = p.of(values_local.Ꮡinner);
     
     var pʗ1 = p;
-    var k = (nint p1) => recvʗ3.Set(p1);
+    var k = [GoWrapper("(*inner).Set-fm")] (nint p1) => recvʗ3.Set(p1);
     k(7);
     var recvʗ4 = p.Value.inner;
     var m = [GoWrapper("inner.Get-fm")] () => recvʗ4.Get();
@@ -266,12 +267,12 @@ internal partial struct shadow_localᴛ1 /*shadow_base*/;
 // Go method set entry for 'local.String()', which base promotes from an embedded field; local is defined over it.
 [global::go.GoPromoted(Depth = 1)] internal static @string String(this shadow_localᴛ1 recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<shadow_localᴛ1, shadow_base>(ref recvᴛ).inner.String();
 
-internal static void shadow() {
+internal static partial void shadow() {
     ref var l = ref heap(new shadow_local(), out var Ꮡl);
     var f = Ꮡl.Set;
     f(13);
     fmt.Println(l.v);
-    func([GoFunc("shadow.func1")] () => {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("shadow.func1")] () => {
         ref var lΔ1 = ref heap(new shadow_localᴛ1(), out var ᏑlΔ1);
         var fΔ1 = ᏑlΔ1.Set;
         fΔ1(14);

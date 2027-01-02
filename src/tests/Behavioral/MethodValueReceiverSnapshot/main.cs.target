@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -34,7 +35,7 @@ internal static ж<frame> makePtr() {
     return Ꮡ(new frame(Name: "madeptr"));
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var a = ref heap<frame>(new frame(Name: "a"), out var Ꮡa);
 
         var aʗ1 = a;
@@ -72,7 +73,7 @@ internal static void main() {
     fmt.Println("distinct", first(), second(), c.label());
 
     var d = new frame(Name: "d");
-    [GoFunc("main.func3")] @string call(Func<@string> f) => f();
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] @string call(Func<@string> f) => f();
     var dʗ1 = d;
     @string got = call([GoWrapper("frame.label-fm")] () => dʗ1.label());
     d.Name = "D";
@@ -175,7 +176,7 @@ internal static void main() {
 
     frameCalls = 0;
     var recvʗ6 = makePtr();
-    var callPtr = () => recvʗ6.bump();
+    var callPtr = [GoWrapper("(*frame).bump-fm")] () => recvʗ6.bump();
     callPtr();
     callPtr();
 

@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -70,7 +71,7 @@ partial struct holder {
     internal array<byte> key = new(4);
 }
 
-internal static void recovered(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void recovered(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("recovered.func1")] () => {
         fmt.Println(name, "panic:", recover());
     }, ref ᒐ);
@@ -79,7 +80,7 @@ internal static void recovered(@string name, Action f) { GoFrame ᒐ = default; 
 
 internal static /*[4]*/ array<byte> four(slice<byte> b) { return new array<byte>(b, 4); }
 
-internal static void reads(@string name, slice<byte> b) {
+internal static partial void reads(@string name, slice<byte> b) {
     var a = new array<byte>(b, 8);
     var was = b[1];
     b[1] = 0xee;
@@ -142,7 +143,7 @@ internal static void reads(@string name, slice<byte> b) {
     });
 }
 
-internal static void written() {
+internal static partial void written() {
     var b = slice<byte>([1, 2, 3, 4, 5, 6, 7, 8]);
     (Ꮡ(array<byte>.Alias(b, 2))).Assign(array<byte>([10, 20]));
     (Ꮡ(array<byte>.Alias(b, 4))).Value[2] = 30;
@@ -199,7 +200,7 @@ internal static void written() {
     });
 }
 
-internal static void elements() {
+internal static partial void elements() {
     var ps = slice<ж<cell>>([Ꮡ(new cell(id: 1)), Ꮡ(new cell(id: 2))]);
     array<ж<cell>>.Read(ps, 2)[0].bump();
     array<ж<cell>>.Read(ps, 2)[0].bump();
@@ -209,7 +210,7 @@ internal static void elements() {
     var bs = slice<bumper>([new cellжbumper(ps[0]), new cellжbumper(ps[1])]);
     array<bumper>.Read(bs, 2)[0].bump();
     var recvʗ1 = array<ж<cell>>.Read(ps, 2)[1];
-    var up = () => recvʗ1.bump();
+    var up = [GoWrapper("(*cell).bump-fm")] () => recvʗ1.bump();
     
     var bsʗ1 = bs;
     var upAny = array<bumper>.Read(bsʗ1, 2)[1].bump;
@@ -217,7 +218,7 @@ internal static void elements() {
     upAny();
     var bsʗ2 = bs;
     var psʗ1 = ps;
-    func([GoFunc("elements.func1")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("elements.func1")] () => { GoFrame ᒐ = default; try {
         var psʗ2 = psʗ1;
         defer(array<ж<cell>>.Read(psʗ2, 2)[0].bump, ref ᒐ);
         defer(array<bumper>.Read(bsʗ2, 2)[0].bump, ref ᒐ);
@@ -225,7 +226,7 @@ internal static void elements() {
     var kept = Ꮡ(array<ж<cell>>.Alias(ps, 2));
     kept.Value[0].bump();
     var recvʗ2 = kept.Value[1];
-    var upKept = () => recvʗ2.bump();
+    var upKept = [GoWrapper("(*cell).bump-fm")] () => recvʗ2.bump();
     upKept();
     var evalᴛ1 = array<ж<cell>>.Read(ps, 2)[1].tag.first();
     fmt.Println("pointer elements", ps[0].Value.ΔClone(), ps[1].Value.ΔClone(), array<ж<cell>>.Read(ps, 2)[1].Value.ΔClone(), evalᴛ1);

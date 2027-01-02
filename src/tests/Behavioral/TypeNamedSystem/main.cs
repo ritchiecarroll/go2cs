@@ -40,7 +40,7 @@ internal static nint Len(this byName b) { return len(b); }
 internal static partial bool Less(this byName b, nint i, nint j) { return b[i].Name() < b[j].Name(); }
 internal static void Swap(this byName b, nint i, nint j) { (b[i], b[j]) = (b[j], b[i]); }
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     var s = sys.New("unix");
     var (_, err) = sys.FS(s).Open("x");
     fmt.Println(s.Close(), err, sys.Wrap(s).Close(), sys.WrapPointer(s).Name());
@@ -76,7 +76,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     })();
     
     var cʗ1 = c;
-    Funcꓸꓸꓸ<Func<nint, error>, Action<nint>, error> watch = (Func<nint, error> p1, params variadic<Action<nint>> p2) => cʗ1.Watch(p1, p2);
+    Funcꓸꓸꓸ<Func<nint, error>, Action<nint>, error> watch = [GoWrapper("(*Client).Watch-fm", "TypeNamedSystem/api")] (Func<nint, error> p1, params variadic<Action<nint>> p2) => cʗ1.Watch(p1, p2);
     
     var gc = ((Func<ж<api.System>, @string>)(global::go.TypeNamedSystem.apiᴛSystem.GC));
     fmt.Println(watch([GoFunc("main.func7")] (nint nΔ5) => default), gc(c.System()));

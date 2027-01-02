@@ -22,7 +22,6 @@ public static class GoInterfaceConversion
     /// stays nil.
     /// </summary>
     public static TTarget? As<[DynamicallyAccessedMembers(
-        DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields

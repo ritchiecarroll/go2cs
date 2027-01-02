@@ -61,7 +61,7 @@ partial struct encoding {
     /*embed*/ internal ж<unicode> unicode;
 }
 
-internal static @string Get⁔(/*this*/ encoding e, @string k) { return "<"u8 + (~e.unicode).store.Get(k) + ">"u8; }
+internal static partial @string Get⁔(/*this*/ encoding e, @string k) { return "<"u8 + (~e.unicode).store.Get(k) + ">"u8; }
 internal static nint Scale⁔(/*this*/ encoding e) { return Scale(e.puts); }
 
 partial interface chain {

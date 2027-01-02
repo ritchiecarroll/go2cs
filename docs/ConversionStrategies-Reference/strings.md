@@ -73,11 +73,11 @@ golib's `implicit operator @string(string)` makes the conversion. For a C# **lit
 
 The plain form covers returns, assignments, `string` and `...string` arguments, struct fields (keyed or positional), typed slice, array and map elements and keys, package-level `var` initializers, and function-local string constants. A plain literal claims no field, so it adds no initialization-order dependency, and `func init()` bodies and init-reachable functions take it too.
 
-A slot where a bare C# string would bind the wrong C# type keeps a typed form. Where that form is a value, it is the cached cast `(@string)"text"`: the cast converts the C# literal through the same `StringLiteralCache`, so it allocates nothing after the first evaluation either.
+A slot where a bare C# string would bind the wrong C# type keeps a typed form. Where that form is a value, it is the cached cast `(@string)"text"`: the cast converts the C# literal through the same `StringLiteralCache`, so the conversion allocates nothing after the first evaluation either. In an `any` slot C# boxes the value, so there each evaluation allocates one box. `-hoist-literals` makes that box once ([Tuning](../Tuning.md#string-literals) has the costs).
 
 | Slot | Kept form | Why |
 |:--|:--|:--|
-| an `any` slot go2cs-gen cannot intercept (below), or a non-empty interface slot | hoisted pre-boxed when the literal's words name it, else `(@string)"text"` | the boxed value would be a `System.String`, the wrong dynamic type |
+| an `any` slot go2cs-gen cannot intercept (below), or a non-empty interface slot | `(@string)"text"` | the boxed value would be a `System.String`, the wrong dynamic type |
 | a named string type | `((Token)(@string)"x")` | C# applies only one user-defined conversion (CS0029) |
 | an argument whose callee parameter mentions a type parameter | `(@string)"text"` | C# would infer the type argument as `string` |
 | an `append` element | `append(lines, (@string)"seed")` | golib's `append<T>` is generic in the element type |
@@ -93,7 +93,7 @@ Comparisons, concatenation operands and `[]byte("…")` sources keep the `u8` sp
 
 A `go` or `defer` statement's constant argument leaves the capture list when the callee is a declared function, and renders inside the thunk's call: `go fmt.Println("First")` is `goǃ(() => fmt.Println("First"))`. There it is an ordinary call's argument and follows the rows above. A builtin, func-literal, method-group or func-value callee keeps its arguments in the capture list ([go/defer constants](defer-panic-recover.md#a-gos-or-defers-constant-argument-renders-inside-the-thunks-call)).
 
-**The standard library takes the hybrid.** A package whose source is under `GOROOT/src` is converted in hoist mode, under `-stdlib` and under `-tests` alike, so a package's production and test passes always agree (`literalsHoistedFor`). Hoist mode keeps a [hoisted field](#a-value-materializing-string-literal-is-hoisted-to-a-static-readonly-field-beside-its-first-use) for a literal whose words name it, and every other site takes the plain form or the cached cast above. So no literal is copied on each evaluation in either mode. `-hoist-literals` gives any other package the same hybrid, and it is recommended for performance-critical code: a hoisted field is a plain static read, where a plain literal makes a cache lookup on every evaluation.
+**The standard library takes the hybrid.** A package whose source is under `GOROOT/src` is converted in hoist mode, under `-stdlib` and under `-tests` alike, so a package's production and test passes always agree (`literalsHoistedFor`). Hoist mode keeps a [hoisted field](#a-value-materializing-string-literal-is-hoisted-to-a-static-readonly-field-beside-its-first-use) for a literal whose words name it, and every other site takes the plain form or the cached cast above. So no single-line literal is copied on each evaluation in either mode. A [multi-line raw string](#a-multi-line-raw-string-ends-in-raw) is: outside hoist mode `Raw()` copies its text each time it runs. `-hoist-literals` gives any other package the same hybrid, and it is recommended for performance-critical code: a hoisted field is a plain static read, where a plain literal makes a cache lookup on every evaluation.
 
 **A wrong binding is a build error.** The analyzer `StringLiteralBindingAnalyzer` (`go2cs-gen`) reports [`GO2CS0004`](../DiagnosticCodes.md), an error, on a C# string literal in converted code that binds where Go's string would not: an `object` or interface parameter, a method type parameter inferred as `string`, or a `System.String` parameter beside an `@string` overload. A parameter marked `[GoTakesCSharpString]` (golib) accepts a C# string by design and is exempt; golib marks `panic`'s state and `len(string)`. Hand-owned assemblies, attribute arguments, `nameof` and parameter defaults are not checked.
 
@@ -107,23 +107,23 @@ Outside the standard library, a literal passed to an `any` parameter or a `...an
 ```go
 	fmt.Println("pre boxed any target")
 ```
-<!-- source: src/tests/Behavioral/StringLiteralHoisting/main.cs.target:70 -->
+<!-- source: src/tests/Behavioral/StringLiteralHoisting/main.cs.target:66 -->
 ```csharp
     fmt.Println("pre boxed any target");
 ```
 
-A bare C# string reaches an `object` slot by a reference conversion, so the callee would see `System.String`, which no Go type switch, assertion or comparison matches. go2cs-gen's `LiteralInterceptorGenerator` prevents that. For every such call it generates a C# [interceptor](https://github.com/dotnet/roslyn/blob/main/docs/features/interceptors.md): a method that replaces the call at that one location, writes a cached, pre-boxed `@string` into the slot and calls the original method. The box is allocated once per literal per file, so the call allocates nothing, as the pre-boxed field it replaces did. The generated file sits beside the source file, in namespace `go2cs.Interceptors`; the interceptor carries `[GeneratedCode("go2cs-gen")]` and `[StackTraceHidden]`, so `runtime.Caller` and .NET stack traces skip its frame.
+A bare C# string reaches an `object` slot by a reference conversion, so the callee would see `System.String`, which no Go type switch, assertion or comparison matches. go2cs-gen's `LiteralInterceptorGenerator` prevents that. For every such call it generates a C# [interceptor](https://github.com/dotnet/roslyn/blob/main/docs/features/interceptors.md): a method that replaces the call at that one location, writes a cached, pre-boxed `@string` into the slot and calls the original method. The box is allocated once per literal per file, so the call allocates nothing, as with the pre-boxed field of hoist mode. The generated file sits beside the source file, in namespace `go2cs.Interceptors`; the interceptor carries `[GeneratedCode("go2cs-gen")]` and `[StackTraceHidden]`, so `runtime.Caller` and .NET stack traces skip its frame.
 
-The converter emits the bare literal only where the generator can intercept the call (`interceptableAnyArg`): an ordinary call of a non-generic function, or of a method the generator can resolve. Every other `any` slot keeps the pre-boxed field:
+The converter emits the bare literal only where the generator can intercept the call (`interceptableAnyArg`): an ordinary call of a non-generic function, or of a method the generator can resolve. Every other `any` slot takes the cached cast, `(@string)"text"`, which names Go's type at the site (hoist mode keeps a pre-boxed field there):
 
-| Call | Why it keeps the field |
+| Call | Why it takes the cast |
 |:--|:--|
 | a func value | its C# call is a delegate invocation, which no interceptor can replace |
 | a generic function, or a method of a generic type, an instantiated generic interface's included (`var l Limiter[any]; l.When("x")`, and a non-generic interface that embeds `Limiter[any]`), and an interface literal in a generic function that mentions its type parameter (`interface{ M(v any, t T) int }`, lifted as a generic interface) | its interceptor would itself be generic; deferred. The row `GenericInterfaceAnyLiteral` pins the interface case |
 | a method that a generic calls on its type parameter through a [shape witness](generic-constraints.md) (`TΔlogger.Take(x, (@string)"d")`) | it calls a static member of a type parameter. The row `WitnessAnyLiteral` pins it |
 | a method of a type this package declares, a promoted method, or a method whose receiver is not a plain identifier, or is a variable declared from such a member (`logger := a.Log`, `a` a local pointer to a named struct, or `Log` promoted within this package; not the function's own receiver or parameter, which C# names the struct itself by) | the call binds a member go2cs-gen generates in the same compilation (a `ж<T>` receiver forwarder, a promoted forwarder, a field's ref property), and a generator cannot see another generator's output |
 
-A `go` or `defer` argument that stays in the capture list claims no field either: it renders `(@string)"text"` at the site, because the capture list passes it through the launcher's type parameters. A literal outside a call (a `[]any` element, an `any` return, assignment, send or map key) keeps its form too. A function call whose other arguments use generated members is still intercepted: the generator resolves it from its method group, which has one member.
+A `go` or `defer` argument that stays in the capture list takes the same cast, because the capture list passes it through the launcher's type parameters. So does a literal outside a call (a `[]any` element, an `any` return, assignment, send or map key), where there is no call to intercept. A function call whose other arguments use generated members is still intercepted: the generator resolves it from its method group, which has one member.
 
 **Every gap is a build error.** The generator reports [`GO2CS0005`](../DiagnosticCodes.md) for a call with a bare literal in an `object` slot that it cannot intercept, with the reason, and [`GO2CS0006`](../DiagnosticCodes.md) when another member of the method group (usually one taking `@string`, which C# prefers to `object`) has captured a literal meant for an `any` slot. `GO2CS0004` stays the net: it accepts a boxed literal only when its call is intercepted, so a build in which the generator does not run fails instead of passing `System.String`.
 
@@ -135,7 +135,7 @@ A `go` or `defer` argument that stays in the capture list claims no field either
 
 **A hoisting package that boxes nothing says so, and the generator skips it.** The converter writes `[assembly: GoHoistedLiterals]` (golib) into the info file of a hoist-mode package that passes no bare literal to an `any` slot: `package_info.cs`, and `package_test_info.cs` for its test assembly, never `package_info_internal_test.cs`, which the same test assembly also compiles. A hoist-mode package whose degenerate-name fallback leaves a bare literal in an interceptable `any` slot carries no stamp, so the interceptor runs; in the standard library that is a handful of packages per target, among them `encoding/gob`, `flag`, `go/ast`, `go/types`, `net/rpc`, `reflect`, `runtime/pprof` and `testing/slogtest`.<!-- 2026-11-15 (user-facing docs audit, seat 3b): was "8 packages per target", an exact corpus figure no standing process re-measures. --> A test assembly's stamp is one decision over every test variant it compiles. The stamp is regenerated on every write, so it never outlives the flag. The generator finds the stamp from syntax and drops the assembly's files before any semantic step, so a stamped package runs no transform at all, even for a file with a call such as `panic("…")`, whose literal argument goes to a parameter that takes a C# string on purpose. The stamp only skips work: a bare literal in an `any` slot of a stamped assembly would still be `GO2CS0004`, a build error. `hoistedLiteralsStamp_test.go` covers the converter's side, and GenTests' `AStampedAssemblyRunsNoTransform` covers the generator.
 
-`plainStringLiterals_test.go` (`TestPlainLiteralsAtInterceptableAnySlots`, `TestAnySlotsGoInterceptorsCannotReachKeepTheHoist`) covers the converter's side of the `any` slot, and GenTests' `LiteralInterceptorGeneratorTests` covers the generator, building and running each shape.
+`plainStringLiterals_test.go` (`TestPlainLiteralsAtInterceptableAnySlots`, `TestAnySlotsGoInterceptorsCannotReachTakeTheCast`) covers the converter's side of the `any` slot, and GenTests' `LiteralInterceptorGeneratorTests` covers the generator, building and running each shape.
 
 ## String literals render as `u8` spans
 
@@ -194,7 +194,7 @@ so an interpreted string or a rune literal may hold one raw. C# reads each as a 
 literal cannot span a line break (CS1010, "Newline in constant"). The converter writes the C# escape, which
 denotes the same character:
 
-<!-- source: src/tests/Behavioral/InterfaceSwitchConstCase/InterfaceSwitchConstCase.cs.target:357-358 -->
+<!-- source: src/tests/Behavioral/InterfaceSwitchConstCase/InterfaceSwitchConstCase.cs.target:352-353 -->
 ```csharp
     @string nel = "x\u0085y";
     var lr = (rune)'\u2028';
@@ -335,7 +335,7 @@ Guarded by: `StringOfInteger`, `StringConvNamedInt` (named byte, rune and int va
 
 ## A value-materializing string literal is HOISTED to a `static readonly` field beside its first use
 
-This is hoist mode: the standard library's form, and `-hoist-literals` gives it to any other package. It is a hybrid. A literal whose words name it, used as a value in a function body, takes a field; every other site takes the same [plain form](#a-literal-in-a-string-slot-is-a-plain-c-literal) or cached cast a default package uses. Elsewhere a literal in a `string` slot is plain, a literal in an interceptable `any` slot is [plain too](#a-literal-in-an-any-slot-is-a-plain-c-literal-too-and-go2cs-gen-boxes-it-as-a-go-string), and only a literal used solely in other `any` slots is hoisted (pre-boxed, below).
+This is hoist mode: the standard library's form, and `-hoist-literals` gives it to any other package. It is a hybrid. A literal whose words name it, used as a value in a function body, takes a field; every other site takes the same [plain form](#a-literal-in-a-string-slot-is-a-plain-c-literal) or cached cast a default package uses. A package converted without the flag has no such field: a literal in a `string` slot is plain, a literal in an interceptable `any` slot is [plain too](#a-literal-in-an-any-slot-is-a-plain-c-literal-too-and-go2cs-gen-boxes-it-as-a-go-string), and every other slot takes the cached cast (`TestPlainModeClaimsNoField`).
 
 Go keeps literals in read-only memory, so `return "true"` allocates nothing. In C# each conversion of a `u8` literal to `@string` copies it. So a literal that becomes a value is hoisted: a package-wide pre-pass (`hoistedLiteralOperations.go`) gives each such literal one field, declared above the function that first uses it, and every use names the field:
 
@@ -379,7 +379,7 @@ Every use still reads `trueˢ`, so `FormatBool`'s body is unchanged. In the same
 package converted with `-hoist-literals`), local string constants, package-level string constants and big constants
 take the same pair; a package converted without the flag keeps one field per constant. The converted standard library
 uses the accessor.
-<!-- src/go2cs/hoistedLiteralOperations.go:1960 `func structStaticReadAccessorDecl(`; the measurement:
+<!-- src/go2cs/hoistedLiteralOperations.go:1972 `func structStaticReadAccessorDecl(`; the measurement:
      docs/phase4/DESIGN-jit-inlining-tiering-publish.md section 1. -->
 
 **What hoists:** a returned value; an assignment to a local, parameter or field; a `string` or `...string` argument; an `any` target (argument, result, send, assignment); a standalone map-index key; a conversion to a named string type. A literal used **only** in `any` slots is hoisted pre-boxed, as `static readonly object xˢ = (@string)"…"u8;`, so those uses allocate nothing.

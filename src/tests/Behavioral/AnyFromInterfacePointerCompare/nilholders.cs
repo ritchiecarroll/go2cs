@@ -73,7 +73,7 @@ internal partial struct nilPointerHolders_sp /*dyn*/ {
     internal ж<sq> q;
 }
 
-internal static void nilPointerHolders() {
+internal static partial void nilPointerHolders() {
     ж<ring> noRing = default;
     shape i = default;
     fmt.Println("other type", AreEqual(i, noRing), !AreEqual(i, noRing));

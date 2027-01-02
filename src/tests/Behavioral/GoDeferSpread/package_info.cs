@@ -48,9 +48,9 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 57, 5, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 60, 5, 1)]
-[assembly: GoBoundedGoroutine("main.cs", 64, 5, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 58, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 61, 5, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 65, 5, 2)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -60,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAkWooKClIKCpqKmouqigoKUpqKmgoKCgpSClIKCmIKCgrKCgpSCgoLmgoKCloKCgpSClIKSlIKkgpSClJKmgpqiAAgSgoKmgoKmgoKQtoKCgoKSgpKCkoKCgoKClIKCgoKCkoKUgpKClIKClIKCAAcYgpC2lIKCpoKCkLaCgoKSgpKCgpKCgpKCgoKSgoKCgoKClIKCgpCSkpCSlJCSkpCSloKCooKwgICkgoIABBCCgoKCgoKCgoCSgICSgJKmgoKSooCipIKAkoKClIKSgoKUgoKAkoKUgoKCkJKAkoKCkJLOlIKClKaAxICAtNiUgoKCkoKCgoKCAAcQgqaUgqaCpoKCgoCkgoKApIKCgoCkgpKClIKCgJKCnIKCgoKCAAcQgoKSkoCkgpKApIKSkoCkgpKApIKCkoCSgoKUgoKCgoKCgoKCgoI=", "61-65:1;99-101:1;131-131:1;183-183:1;195-195:1;225-225:1;227-227:2;230-230:3;232-232:4;238-241:5;240-240:5.1;260-260:1;261-261:2;262-262:3;269-269:1;270-270:2;271-271:3;274-274:4;280-283:5;287-287:6;294-294:1;295-295:2;298-298:3;317-317:1;359-359:1;363-363:2;368-368:3;371-374:4;377-377:5;402-402:1;406-406:2;411-411:3;415-415:4;420-420:5", "", "347=Invoke/1/1/3", "57:25,60:25,64:25,72:15,90:23,91:23,94:23,99:23,103:17,108:17,111:27,114:17,116:17,159:23,162:23,165:23,167:23,168:27,169:35,179:25,185:25,189:25,193:25,229:27,232:35,236:27,240:27,245:27,247:27,249:27,250:17,262:25,274:25,285:15,305:27,306:27,307:17,308:17,309:17,343:27,349:31,354:27,372:25,412:17,415:17,416:15,418:15,495:17,502:31,509:17")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoWooKClIKCpqKmouqigoKUpqKmgoKCgpSClIKCmIKCgrKCgpSCgoKmgoKCloKCgpSClIKSlIKkgpSClJKmgpqiAAgSgoKmgoKmgoKQtoKCgoKSgpKCkoKCgoKClIKCgoKCkoKUgpKClIKClIKCAAcYgpC2lIKCpoKCkLaCgoKSgpKCgpKCgpKCgoKSgoKCgoKClIKCgpCSkpCSlJCSkpCSloKCooKwgICkgoIABBCCgoKCgoKCgoCSgICSgJKmgoKSooCipIKAkoKClIKSgoKUgoKAkoKUgoKCkJKAkoKCkJLOlIKClKaAxICAtNiUgoKCkoKCgoKCAAcQgqaUgqaCpoKCgoCkgoKApIKCgoCkgpKClIKCgJKCnIKCgoKCAAcQgoKSkoCkgpKApIKSkoCkgpKApIKCkoCSgoKUgoKCgoKCgoKCgoI=", "61-65:1;99-101:1;131-131:1;183-183:1;195-195:1;225-225:1;227-227:2;230-230:3;232-232:4;238-241:5;240-240:5.1;260-260:1;261-261:2;262-262:3;269-269:1;270-270:2;271-271:3;274-274:4;280-283:5;287-287:6;294-294:1;295-295:2;298-298:3;317-317:1;359-359:1;363-363:2;368-368:3;371-374:4;377-377:5;402-402:1;406-406:2;411-411:3;415-415:4;420-420:5", "", "344=Invoke/1/1/3", "58:25,61:25,65:25,73:15,87:23,88:23,91:23,96:23,100:17,105:17,108:27,111:17,113:17,156:23,159:23,162:23,164:23,165:27,166:35,176:25,182:25,186:25,190:25,226:27,229:35,233:27,237:27,242:27,244:27,246:27,247:17,259:25,271:25,282:15,302:27,303:27,304:17,305:17,306:17,340:27,346:31,351:27,369:25,409:17,412:17,413:15,415:15,492:17,499:31,506:17")]
 // </GoSourcePositionMaps>
 
 namespace go;

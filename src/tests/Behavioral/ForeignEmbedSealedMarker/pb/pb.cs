@@ -23,7 +23,7 @@ public static partial void RegisterGreeterServer(GreeterServer s) {
     servers = append(servers, s);
 }
 
-public static slice<@string> Serve(@string name) {
+public static partial slice<@string> Serve(@string name) {
     slice<@string> replies = default;
 
     foreach (var (_, s) in range(servers)) {

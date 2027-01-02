@@ -46,6 +46,7 @@
 // partials and this file simply supplies the implementing halves.
 
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using go.golib;
 
@@ -57,6 +58,43 @@ namespace go;
 
 partial class iter_package
 {
+    // Iterator and Iterator2 make the sequence function of an iterator the converter wrote as a C# iterator, and the
+    // GetEnumerator pair lets a C# `foreach` range over any sequence: over the iterator itself for one made here, and
+    // over a coroutine (golib's range) for any other, such as one a package built by an earlier converter returns.
+
+    /// <summary>Makes the sequence function of a C# iterator.</summary>
+    public static Seq<V> Iterator<V>(Func<IEnumerable<V>> body) => new PullSeq<V>(body).Push;
+
+    /// <inheritdoc cref="Iterator{V}"/>
+    public static Seq2<K, V> Iterator2<K, V>(Func<IEnumerable<(K, V)>> body) => new PullSeq2<K, V>(body).Push;
+
+    /// <summary>Enumerates a sequence function for <c>foreach</c>.</summary>
+    public static IEnumerator<V> GetEnumerator<V>(this Seq<V> seq)
+    {
+        return pullTarget(seq) is PullSeq<V> pull ?
+            pull.Body().GetEnumerator() :
+            builtin.range<V>(seq!.Invoke, new RangeFuncLoop()).GetEnumerator();
+    }
+
+    /// <inheritdoc cref="GetEnumerator{V}"/>
+    public static IEnumerator<(K, V)> GetEnumerator<K, V>(this Seq2<K, V> seq)
+    {
+        return pullTarget(seq) is PullSeq2<K, V> pull ?
+            pull.Body().GetEnumerator() :
+            builtin.range<K, V>(seq!.Invoke, new RangeFuncLoop()).GetEnumerator();
+    }
+
+    // The object a sequence function is bound to, through any delegate a func type conversion wrapped around it.
+    private static object? pullTarget(Delegate? seq)
+    {
+        object? target = seq?.Target;
+
+        while (target is Delegate inner)
+            target = inner.Target;
+
+        return target;
+    }
+
     // The token → rendezvous binding. See "WHY A SIDE TABLE" above.
     private static readonly ConditionalWeakTable<ж<coro>, Coro> coroTable = new();
 

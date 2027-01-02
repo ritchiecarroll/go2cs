@@ -29,7 +29,7 @@ internal static void call(@string tag, reflect.Type t, Func<slice<reflect.Value>
     fmt.Println(tag, AreEqual(f.Type(), t), strings.Join(parts, " "));
 }
 
-internal static void main() {
+internal static partial void main() {
     var (f64T, intT, boolT) = (reflect.TypeOf(0.0D), reflect.TypeOf((nint)0), reflect.TypeOf(false));
     var errT = reflect.TypeOf((ж<error>)nil).Elem();
     var (strT, i16T, u8T) = (reflect.TypeOf(""), reflect.TypeOf((int16)0), reflect.TypeOf((uint8)0));

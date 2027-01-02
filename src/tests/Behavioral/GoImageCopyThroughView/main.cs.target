@@ -24,6 +24,34 @@ partial class main_package {
     [FieldOffset(8)] public uint64 C;
 }
 
+partial struct Prog {
+    public uint16 Len;
+    public ж<uint32> Filter;
+}
+
+internal static slice<byte> fprog(slice<uint32> f) {
+    ref var prog = ref heap<Prog>(new Prog(Len: (uint16)len(f)), out var Ꮡprog);
+
+    if (len(f) > 0) {
+        prog.Filter = Ꮡ(f, 0);
+    }
+
+    var b = @unsafe.GoImageBytes(Ꮡprog, 0, (nint)(/* unsafe.Sizeof(prog) */ (uintptr)16));
+    return b;
+}
+
+internal static slice<slice<byte>> /*out*/ record(uint64 c) {
+    slice<slice<byte>> @out = default;
+
+    for (var i = (uint16)0; i < 2; i++) {
+        ref var p = ref heap<Pair>(new Pair(A: i, C: c), out var Ꮡp);
+        p.B[i] = 9;
+        @out = append(@out, @unsafe.Pointer.View<byte>(@unsafe.Pointer.FromPinnedBox(Ꮡp), 2, 16));
+    }
+
+    return @out;
+}
+
 internal static void main() {
     var data = new slice<byte>((nint)(/* unsafe.Sizeof(Dirent{}) */ (uintptr)1048));
     data[0] = 7;
@@ -47,6 +75,12 @@ internal static void main() {
     var q = Ꮡp;
     n = copy(@unsafe.GoImage(q).slice(8, 10), slice<byte>([0xAA, 0xBB, 0xCC]));
     fmt.Printf("%d %#x %v\n"u8, n, p.C, p.B.ΔCopy());
+
+    var f = slice<uint32>([3, 4]);
+    var b = fprog(f);
+    fmt.Println(len(b), b[..8], ~Ꮡ(b, 8).Reinterpret<byte, uintptr>() == (uintptr)Ꮡ(f, 0));
+    fmt.Println(fprog(default));
+    fmt.Println(record(0x0102030405060708UL));
 }
 
 } // end main_package

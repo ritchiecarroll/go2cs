@@ -5,6 +5,7 @@ using iter = iter_package;
 using maps = maps_package;
 using slices = slices_package;
 using Δsync = sync_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 // type alias[Δin any] = map[string]Δin
@@ -61,7 +62,7 @@ internal static partial @string local<Δparams, Δout>(slice<Δparams> xs, Func<
         var x = vᴛ1.ΔCopy();
 
         Ꮡwg.Add(1);
-        goǃ([GoFunc("local[...].func1")] (Δparams xΔ1) => { GoFrame ᒐ = default; try {
+        goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("local[...].func1")] (Δparams xΔ1) => { GoFrame ᒐ = default; try {
             xΔ1 = xΔ1.ΔCopy();
             defer(Ꮡwg.Done, ref ᒐ);
             Ꮡmu.Lock();
@@ -134,7 +135,7 @@ partial struct cache<Δin, Δout> {
     internal Func<Δin, (Δout, error)> load;
 }
 
-internal static (Δout v, error err) get<Δin, Δout>(this ж<cache<Δin, Δout>> Ꮡc, Δin k) { Δout v = builtin.GoZero<Δout>(); error err = default; GoFrame ᒐ = default; try {
+internal static partial (Δout v, error err) get<Δin, Δout>(this ж<cache<Δin, Δout>> Ꮡc, Δin k) { Δout v = builtin.GoZero<Δout>(); error err = default; GoFrame ᒐ = default; try {
     k = k.ΔCopy();
     ref var c = ref Ꮡc.DerefOrNull();
 
@@ -174,7 +175,7 @@ partial struct bus<Δevent>
 internal static void on<Δevent>(this ref bus<Δevent> b, Action<Δevent> h)
     where Δevent : namer
 { b.hs = append(b.hs, h); }
-internal static @string emit<Δevent>(this ref bus<Δevent> b, Δevent e)
+internal static partial @string emit<Δevent>(this ref bus<Δevent> b, Δevent e)
     where Δevent : namer
 {
     e = e.ΔCopy();
@@ -185,10 +186,7 @@ internal static @string emit<Δevent>(this ref bus<Δevent> b, Δevent e)
     return e.Name();
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string abcˢ = "abc"u8;
-
-internal static void containers() {
+internal static partial void containers() {
     either<nint, @string> e = new left<nint, @string>(5);
     var (ᴛ1, ᴛ2) = e.Left();
     fmt.Println(ᴛ1, ᴛ2);
@@ -202,7 +200,7 @@ internal static void containers() {
     fmt.Println(slices.Collect(t.walk()));
     fmt.Println(local(slice<@string>(["b", "a"]), [GoFunc("containers.func1")] nint (@string s) => (nint)s[0]));
     fmt.Println(new set<nint>(new map<nint, EmptyStruct>{}).add(3, 1, 2).sorted([GoFunc("containers.func2")] (nint a, nint bΔ1) => a - bΔ1), new vec<float64>(new float64[]{1D, 2D}.slice()).dot(new vec<float64>(new float64[]{3D, 4D}.slice())), new vec<nint>(new nint[]{1}.slice()).dot(new vec<nint>(new nint[]{2}.slice())));
-    fmt.Println(sub(slice<nint>([1, 2, 3]), (nint)2), text(abcˢ), text(slice<byte>("abc"u8)));
+    fmt.Println(sub(slice<nint>([1, 2, 3]), (nint)2), text((@string)"abc"), text(slice<byte>("abc"u8)));
     var (@in, @out) = (new channel<nint>(2), new channel<nint>(2));
     @in.ᐸꟷ(1);
     @in.ᐸꟷ(2);
@@ -218,7 +216,7 @@ internal static void containers() {
         return (len(s), default);
     }
     ), out var Ꮡc);
-    var (ᴛ5, ᴛ6) = Ꮡc.get(abcˢ);
+    var (ᴛ5, ᴛ6) = Ꮡc.get((@string)"abc");
     fmt.Println(ᴛ5, ᴛ6);
     var (ᴛ7, ᴛ8) = Ꮡc.get((@string)"p");
     fmt.Println(ᴛ7, ᴛ8);

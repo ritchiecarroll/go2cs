@@ -143,6 +143,6 @@ partial class libᴛHolder {
 }
 partial class libᴛShelf {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Put<N, NΔNamed>(this ref Shelf<N, NΔNamed> s, N n) where NΔNamed : struct, NamedΔshape<N> => lib_package.Put⁔<N, NΔNamed>(ref s, n);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Text<N, NΔNamed>(this ref Shelf<N, NΔNamed> s) where NΔNamed : struct, NamedΔshape<N> => lib_package.Text⁔<N, NΔNamed>(ref s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Text<N, NΔNamed>(this ref Shelf<N, NΔNamed> s) where NΔNamed : struct, NamedΔshape<N> => lib_package.Text⁔<N, NΔNamed>(ref s);
 }
 // </MethodForwarders>

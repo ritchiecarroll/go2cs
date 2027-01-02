@@ -139,6 +139,7 @@ func main() {
 
 	bi := buildRec{Main: "mod/a", Path: "p"}
 	fmt.Println("main field:", bi.Main, mainField(bi)) // main field: mod/a mod/a
+	shadowedBoxes()
 }
 
 // buildRec mirrors runtime/debug's BuildInfo: a struct FIELD named Main. The field access

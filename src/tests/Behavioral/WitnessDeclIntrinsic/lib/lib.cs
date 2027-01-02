@@ -30,7 +30,7 @@ internal static bool Has⁔<T, TΔnamed>(/*this*/ ref Client<T, TΔnamed> c, T t
     return false;
 }
 
-internal static slice<@string> Names⁔<T, TΔnamed>(/*this*/ ref Client<T, TΔnamed> c)
+internal static partial slice<@string> Names⁔<T, TΔnamed>(/*this*/ ref Client<T, TΔnamed> c)
     where TΔnamed : struct, namedΔshape<T>
 {
     slice<@string> @out = default;

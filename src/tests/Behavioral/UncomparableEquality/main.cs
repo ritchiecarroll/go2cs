@@ -49,7 +49,7 @@ partial struct sliceErr {
 
 internal static @string Error(this sliceErr _) { return "sliceErr"; }
 
-internal static void check(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void check(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("check.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%-24s PANIC: %v\n"u8, name, r);
@@ -60,7 +60,7 @@ internal static void check(@string name, Action f) { GoFrame ᒐ = default; try 
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void checkPanicOnly(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void checkPanicOnly(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("checkPanicOnly.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%-24s PANIC\n"u8, name);

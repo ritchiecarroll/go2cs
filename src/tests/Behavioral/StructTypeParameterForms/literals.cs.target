@@ -138,7 +138,7 @@ internal static partial @string names<T>(T v)
     return fmt.Sprint(n.I.Name(), n2.S.N, n2.I.Name(), builtin.structcast<T, named>(v).S.N, builtin.structcast<T, named>(v).L[0].N);
 }
 
-internal static void literals() {
+internal static partial void literals() {
     foreach (var (_, v) in range(lits<mix>(3))) {
         nint f = -1;
         if (v.F != nil) {

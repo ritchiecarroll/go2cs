@@ -116,7 +116,7 @@ internal partial interface ask_type /*dyn*/ {
     @string Decode();
 }
 
-internal static void ask(@string name, params ꓸꓸꓸany valuesʗp) {
+internal static partial void ask(@string name, params ꓸꓸꓸany valuesʗp) {
     var values = valuesʗp.sslice();
 
     foreach (var (_, v) in range(values)) {
@@ -147,9 +147,6 @@ internal static void ask(@string name, params ꓸꓸꓸany valuesʗp) {
     }
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string farˢ = "far"u8;
-
 internal static partial void missed() {
     ref var h = ref heap<lib.Hidden>(lib.NewHidden((said)(@string)"h"), out var Ꮡh);
     ask("hidden", new hidden(h), Ꮡ(new hidden(h)));
@@ -161,7 +158,7 @@ internal static partial void missed() {
     ask("generic", new generic<nint>(h, 1), Ꮡ(new generic<@string>(h, "")));
     fmt.Println(new text(lib.NewText((said)(@string)"t")), Ꮡ(new text(lib.NewText((said)(@string)"t"))));
 
-    ref var far = ref heap<lib.Far>(new lib.Far(Near: new lib.Near(Decoder: ((said)(@string)farˢ))), out var Ꮡfar);
+    ref var far = ref heap<lib.Far>(new lib.Far(Near: new lib.Near(Decoder: ((said)(@string)"far"))), out var Ꮡfar);
     ask("beside", new beside(far, new mine(new lib.V(N: 1))), Ꮡ(new beside(far, new mine(new lib.V(N: 2)))));
     ask("besidePointer", new besidePointer(far, Ꮡ(new mine(new lib.V(N: 3)))));
     ask("overBeside", new overBeside(new beside(far, new mine(new lib.V(N: 4)))));

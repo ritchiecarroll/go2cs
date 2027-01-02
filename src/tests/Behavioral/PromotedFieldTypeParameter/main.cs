@@ -59,7 +59,7 @@ internal static @string local<T>(T v) {
     return fmt.Sprint(l.ΔT, l.K, (l.h.ΔCopy()).OrTypedNilOf());
 }
 
-internal static void parameters() { GoFrame ᒐ = default; try {
+internal static partial void parameters() { GoFrame ᒐ = default; try {
     ref var p = ref heap<Pair<nint>>(new Pair<nint>(Held: 1, Text: new Text(T: "t")), out var Ꮡp);
     p.ΔT += "x"u8;
     var q = Ꮡp.of(Pair<nint>.ᏑΔT);

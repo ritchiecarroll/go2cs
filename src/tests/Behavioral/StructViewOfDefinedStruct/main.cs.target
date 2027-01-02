@@ -47,9 +47,6 @@ partial struct libTerm {
     internal types.Type typ;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string backˢ = "back"u8;
-
 internal static partial void main() {
     var t = Ꮡ(new term(true, (label)(@string)"x", Ꮡ(new term())));
     var o = t.Reinterpret<term, Other>();
@@ -64,7 +61,7 @@ internal static partial void main() {
     var evalᴛ1 = (t.Reinterpret<term, held>()).o.typ.Name();
     fmt.Println(t.tilde, o.tilde, evalᴛ1);
 
-    var back = Ꮡ(new Other(new other(typ: ((label)(@string)backˢ)))).Reinterpret<Other, term>();
+    var back = Ꮡ(new Other(new other(typ: ((label)(@string)"back")))).Reinterpret<Other, term>();
     fmt.Println(back.typ.Name(), back.tilde);
 
     var terms = slice<term>([new(typ: ((label)(@string)"a")), new(typ: ((label)(@string)"b"), tilde: true)]);

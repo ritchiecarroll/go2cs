@@ -980,7 +980,7 @@ literal or local function carries the attribute `[GoSigDims("func([5])")]`.
 ```go
 func nestedDecl(f func([2]uintptr, M) [2]uintptr, a0 [2]uintptr) [2]uintptr { return f(a0, M{}) }
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:25 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:26 -->
 ```csharp
 internal static partial /*[2]*/ array<uintptr> nestedDecl(/*func([2],)([2])*/ Func<array<uintptr>, M, array<uintptr>> f, /*[2]*/ array<uintptr> a0) {
 ```
@@ -1008,7 +1008,7 @@ the type argument's length, so `GoSigDims.Union` joins what the declaration and 
 ```go
 func retArr() [4]int32 { return [4]int32{} }
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:43 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:44 -->
 ```csharp
 internal static /*[4]*/ array<int32> retArr() { return new int32[]{}.array(4); }
 ```
@@ -1016,7 +1016,7 @@ internal static /*[4]*/ array<int32> retArr() { return new int32[]{}.array(4); }
 ```go
 func mixed(f func(int, [1]uint32, float64, M) (int, [1]uint32, float64), a0 int, a1 [1]uint32, a2 float64) (int, [1]uint32, float64) {
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:31 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:32 -->
 ```csharp
 internal static partial (nint, /*[1]*/ array<uint32>, float64) mixed(/*func(,[1],,)(,[1],)*/ Func<nint, array<uint32>, float64, M, (nint, array<uint32>, float64)> f, nint a0, /*[1]*/ array<uint32> a1, float64 a2) {
 ```
@@ -1024,15 +1024,15 @@ internal static partial (nint, /*[1]*/ array<uint32>, float64) mixed(/*func(,[1]
 ```go
 show("lambda result Out(0).Len", func() any { return reflect.TypeOf(func() [3]int { return [3]int{} }).Out(0).Len() })
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:153 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:154 -->
 ```csharp
-    show("lambda result Out(0).Len", [GoFunc("main.func21")] () => reflect.TypeOf([GoFunc("main.func21.1")] [return: GoSigDims("func()([3])")] array<nint> () => new nint[]{}.array(3)).Out(0).Len());
+    show("lambda result Out(0).Len", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func21")] () => reflect.TypeOf([GoFunc("main.func21.1")] [return: GoSigDims("func()([3])")] array<nint> () => new nint[]{}.array(3)).Out(0).Len());
 ```
 
 ```go
 type IR interface{ Get() [4]int32 }
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:21-23 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:22-24 -->
 ```csharp
 partial interface IR {
     [return: GoSigDims("func()([4])")] array<int32> Get();
@@ -1404,7 +1404,7 @@ first element, so the slice taken over the address is that slice's storage; a re
 finds the type and the value the two words name, and hashes the value as golib's `map` hashes a key of that type: equal
 keys have equal hashes, and a type Go cannot hash panics with Go's text. An example of a bridge:
 
-<!-- source: src/tests/Behavioral/RuntimeLinknamePull/main.cs:188-195 -->
+<!-- source: src/tests/Behavioral/RuntimeLinknamePull/main.cs:185-192 -->
 ```csharp
 /*linkname*/ internal static partial @unsafe.Pointer mallocgc(uintptr size, @unsafe.Pointer typ, bool needzero) {
     return go.runtime_package.GoLinknameMallocgc((uintptr)size, typ, needzero);
@@ -3358,7 +3358,7 @@ a channel send, and an `any` field or element of a composite literal.
 	row("c4 var sp []*[4]int", sp, reflect.TypeOf([]*[4]int{new([4]int)}))
 ```
 
-<!-- source: src/tests/Behavioral/ReflectNilSliceDims/main.cs.target:74, 94, 100 -->
+<!-- source: src/tests/Behavioral/ReflectNilSliceDims/main.cs.target:75, 95, 101 -->
 ```csharp
     row("1d var sn [][2]byte", sn.OrTypedNil(2L), sa);
 …
@@ -3469,14 +3469,14 @@ type PS []*[4]int
     ps := PS{nil}
 ```
 
-<!-- source: src/tests/Behavioral/ReflectSliceArrayPtrDims/main.cs.target:32,44 -->
+<!-- source: src/tests/Behavioral/ReflectSliceArrayPtrDims/main.cs.target:33,45 -->
 ```csharp
     var sl = GoReflect.WithElemDims(slice<ж<array<nint>>>([default]), 4);
 …
     var mk = GoReflect.WithElemDims(new slice<ж<array<nint>>>(2), 4);
 ```
 
-<!-- source: src/tests/Behavioral/ReflectSliceArrayPtrDims/main.cs.target:55 -->
+<!-- source: src/tests/Behavioral/ReflectSliceArrayPtrDims/main.cs.target:56 -->
 ```csharp
     var ps = new PS(GoReflect.WithElemDims(new ж<array<nint>>[]{default}.slice(), 4));
 ```
@@ -3871,7 +3871,7 @@ MINI-BRIDGE* above; `GoStructLayoutTests.FieldOrder_IsGoDeclarationOrder_NotMeta
      order-sensitive test (TestMarshalEmbeds) declares its single plain field first. The section then named
      declaration-order cargo as the remedy; the constructor reorder landed instead, and the converter later declared
      embeds in place (src/go2cs/visitStructType.go:1280 `// declaration order, marked like every other embed:`). The
-     legacy property shape: src/core/golib/GoReflect.FieldAccess.cs:586 (`An embed is emitted by the converter as a partial PROPERTY`). -->
+     legacy property shape: src/core/golib/GoReflect.FieldAccess.cs:587 (`An embed is emitted by the converter as a partial PROPERTY`). -->
 
 ## An UNNAMED func type renders STRUCTURALLY, exactly as an unnamed struct does
 
@@ -4880,7 +4880,7 @@ levels. Anything the IL cannot prove keeps the frames the trace has, and an impl
 nil dereference) inside an inlinee is not covered, since a statement cannot say which instruction faulted. Nothing
 is emitted for this and nothing runs off the panic path. Guarded by GolibTests' `PanicFramesInlinedPanicTests`,
 including the controls where the IL names no single callee.
-<!-- src/core/runtime/managed_impl.cs:6648 (`INLINED PANIC SITES`), :6656 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
+<!-- src/core/runtime/managed_impl.cs:6723 (`INLINED PANIC SITES`), :6731 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
      src/tests/GolibTests/PanicFramesInlinedPanicTests.cs:14 (`AN EXPLICIT PANIC RAISED INSIDE A GO FUNCTION THE JIT INLINED`). -->
 
 ## `runtime.Stack(all: true)` enumerates every goroutine, and each one names the wait it is parked on
@@ -5284,6 +5284,14 @@ its eleven output lines). The suite builds Debug, where nothing is inlined, so t
 run against a **Release** build of the same program — identical output, so the pins hold under the
 optimizing JIT and not merely under the one that could not have broken them. `io`'s validated flatten
 asserts pass unchanged.<!-- 59/59 at the time -->
+
+**The walk reads the top of the stack, and goes on only when it needs more.** Go stops when the buffer is full, so `runtime.Caller(1)` costs the same at any
+depth. .NET's `StackTrace` always takes the whole stack: a log line that asks for its caller paid 650 microseconds 4,000 calls deep. `captureCallers` therefore fills the
+internal class that `StackTrace` itself is filled from (`System.Diagnostics.StackFrameHelper`) and sets its bound, which `StackTrace` leaves open. The frames are
+made by the same constructor, so they are the same frames. A .NET without one of the members, a program published with Native AOT and a process started with
+`GO2CS_WHOLE_STACK=1` take the whole `StackTrace`: the same answer, at the old cost. Guards: GolibTests' `LiveStackTests`, which names a .NET that lacks a member and
+compares the two ways frame by frame (literals, goroutines, a panic in progress, thousands of calls deep); the behavioral row `CallersFromDeepDown`, against Go.
+<!-- src/core/runtime/livestack_impl.cs (`private sealed class LiveStack`). Measured 2027-01-01 on .NET 10.0.15, linux/amd64. -->
 
 **What `Caller` can and cannot honor.** `pc` is the same opaque interned token `Callers` mints, and
 `ok` is exact — including the past-the-stack case, which returns Go's zero values with `ok == false`
@@ -5701,7 +5709,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4710-4732 -->
+<!-- source: src/core/reflect/value_impl.cs:4734-4756 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
@@ -5842,7 +5850,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:5168 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:5192 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->

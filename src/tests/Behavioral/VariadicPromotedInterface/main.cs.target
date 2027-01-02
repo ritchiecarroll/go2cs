@@ -51,7 +51,7 @@ partial struct deep {
     /*embed*/ internal account account;
 }
 
-internal static nint total(this ref account a) { return a.Add(1, 2) + a.Add(); }
+internal static partial nint total(this ref account a) { return a.Add(1, 2) + a.Add(); }
 
 partial struct @out {
     internal @string prefix;
@@ -78,13 +78,10 @@ partial struct proxy {
     /*embed*/ internal ж<server> server;
 }
 
-internal static void start(this ref server s) {
+internal static partial void start(this ref server s) {
     s.Logf("listening on %d, id %d", s.port, s.ID);
     s.Logf("ready");
 }
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object twoˢ = (@string)"two"u8;
 
 internal static partial void main() {
     ref var b = ref heap<@base>(new @base(new sum(100), 1), out var Ꮡb);
@@ -111,7 +108,7 @@ internal static partial void main() {
 
     var s = Ꮡ(new server(new logs.Base(Logger: new @out("[srv] "), ID: 7), 80));
     s.start();
-    s.Logf("%v %v"u8, slice<any>([(nint)1, twoˢ]).ꓸꓸꓸ);
+    s.Logf("%v %v"u8, slice<any>([(nint)1, (@string)"two"]).ꓸꓸꓸ);
     fmt.Println(s.Count("a", "b"), s.Count());
 
     var x = new proxy(s);

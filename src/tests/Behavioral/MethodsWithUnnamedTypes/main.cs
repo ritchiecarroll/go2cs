@@ -6,6 +6,7 @@ using os = os_package;
 using strings = strings_package;
 using lib = MethodsWithUnnamedTypes.lib_package;
 using MethodsWithUnnamedTypes;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -15,13 +16,13 @@ partial struct Box<T, TΔBackend>
     public T V;
 }
 
-public static void Run<T, TΔBackend>(this Box<T, TΔBackend> b)
+public static partial void Run<T, TΔBackend>(this Box<T, TΔBackend> b)
     where TΔBackend : struct, libꓸBackendΔshape<T>
 {
     b = b.ΔClone();
 
     var bʗ1 = b;
-    nint n = TΔBackend.Each(b.V, [GoFunc("Box[...].Run.func1")] (MethodsWithUnnamedTypes.lib_package.Each_f s) => {
+    nint n = TΔBackend.Each(b.V, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Box[...].Run.func1")] (MethodsWithUnnamedTypes.lib_package.Each_f s) => {
         var err = s.F(new os.FileжWriter(os.Stdout)); if (err != nil || s.W != nil) {
             return -1;
         }
@@ -37,8 +38,8 @@ public static void Run<T, TΔBackend>(this Box<T, TΔBackend> b)
     fmt.Println(n, rows, (~m["k"]).K, evalᴛ1, evalᴛ2, evalᴛ3, evalᴛ4);
 }
 
-internal static void through(lib.Backend b) {
-    fmt.Println(b.Each([GoFunc("through.func1")] (MethodsWithUnnamedTypes.lib_package.Each_f s) => {
+internal static partial void through(lib.Backend b) {
+    fmt.Println(b.Each([MethodImpl(MethodImplOptions.NoInlining), GoFunc("through.func1")] (MethodsWithUnnamedTypes.lib_package.Each_f s) => {
         s.W = new os.FileжWriter(os.Stdout);
         if (s.F(s.W) != nil) {
             return -1;

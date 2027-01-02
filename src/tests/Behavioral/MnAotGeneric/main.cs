@@ -4,6 +4,7 @@ using errors = errors_package;
 using fmt = fmt_package;
 using runtime = runtime_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -260,9 +261,6 @@ internal static partial @string nameTop(nint n) {
     return s + " |top"u8;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string strˢ = "str"u8;
-
 internal static partial void main() {
     goǃ(pump);
     goǃ(pump);
@@ -284,7 +282,7 @@ internal static partial void main() {
     fmt.Println("tuple", n1, e1, n2, e2, p3, ok3, t1, t2, t3);
 
     nint g1 = hold<nint>(41, 1);
-    @string g2 = hold(strˢ, 2);
+    @string g2 = hold((@string)"str", 2);
     var g3 = hold(new point(1, 2), 3);
     var pp = Ꮡ(new point(3, 4));
     var g4 = hold(pp, 4);
@@ -329,7 +327,7 @@ internal static partial void main() {
     var @out = new channel<@string>(0);
 
     var outʗ1 = @out;
-    goǃ([GoFunc("main.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
         @string s = nameTop(2);
         outʗ1.ᐸꟷ(s);
     });

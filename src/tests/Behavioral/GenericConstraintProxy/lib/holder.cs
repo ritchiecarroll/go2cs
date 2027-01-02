@@ -31,7 +31,7 @@ internal static Action<@string> Mark⁔<T, TΔMarked>(/*this*/ Holder<T, TΔMark
     h = h.ΔClone();
 
     var recvʗ1 = h.V.ΔReceiver();
-    return (@string p1) => TΔMarked.mark(recvʗ1, p1);
+    return [GoWrapper("Holder[...].Mark.func1")] (@string p1) => TΔMarked.mark(recvʗ1, p1);
 }
 
 partial struct Tally {

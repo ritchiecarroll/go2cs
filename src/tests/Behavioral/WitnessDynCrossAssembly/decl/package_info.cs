@@ -151,7 +151,7 @@ partial class declᴛL {
 }
 partial class declᴛStore {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T, TΔObject>(this ref Store<T, TΔObject> s, T t) where TΔObject : struct, ObjectΔshape<T> => decl_package.Add⁔<T, TΔObject>(ref s, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> Names<T, TΔObject>(this ref Store<T, TΔObject> s) where TΔObject : struct, ObjectΔshape<T> => decl_package.Names⁔<T, TΔObject>(ref s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static slice<@string> Names<T, TΔObject>(this ref Store<T, TΔObject> s) where TΔObject : struct, ObjectΔshape<T> => decl_package.Names⁔<T, TΔObject>(ref s);
 }
 partial class declᴛlocal {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<@string> GetName(this ж<local> Ꮡl) => decl_package.GetName⁔(Ꮡl);

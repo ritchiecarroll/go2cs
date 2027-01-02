@@ -15,7 +15,7 @@ using go.os;
 
 partial class main_package {
 
-internal static void run(@string name, ж<syscall.SysProcAttr> attr, @string script, params variadic<Action<ж<exec.Cmd>>> changeʗp) {
+internal static partial void run(@string name, ж<syscall.SysProcAttr> attr, @string script, params variadic<Action<ж<exec.Cmd>>> changeʗp) {
     var change = changeʗp.sslice();
 
     var cmd = exec.Command("/bin/sh", "-c", script);
@@ -75,7 +75,7 @@ internal static (ж<Δos.File>, ж<Δos.File>) pty() {
     return (m, s);
 }
 
-internal static void main() {
+internal static partial void main() {
     signal.Notify(new channel<Δos.Signal>(1).AsSendOnly(), Δos.Interrupt);
 
     @string who = @"test $(ps -o pgid= -p $$) = $$ && echo leader; if (: < /dev/tty) 2>/dev/null; then echo has terminal; else echo no terminal; fi";

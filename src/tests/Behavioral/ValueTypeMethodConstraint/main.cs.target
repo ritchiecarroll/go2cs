@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using netip = net.netip_package;
 using sort = sort_package;
 using time = time_package;
+using System.Runtime.CompilerServices;
 using net;
 
 partial class main_package {
@@ -31,7 +32,7 @@ partial struct ptr {
 
 internal static @string String(this ref ptr p) { return fmt.Sprint("ptr", p.n); }
 
-internal static nint index<T, TΔEqualer>(slice<T> xs, T x)
+internal static partial nint index<T, TΔEqualer>(slice<T> xs, T x)
     where TΔEqualer : struct, EqualerΔshape<T, T>
 {
     x = x.ΔCopy();
@@ -115,11 +116,11 @@ internal static slice<S> byName<S, SΔStringer>(params variadic<S> xsʗp)
     var xs = xsʗp.slice();
 
     var xsʗ1 = xs;
-    sort.Slice(xs, [GoFunc("byName[...].func1")] (nint i, nint j) => SΔStringer.String(xsʗ1[i]) < SΔStringer.String(xsʗ1[j]));
+    sort.Slice(xs, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("byName[...].func1")] (nint i, nint j) => SΔStringer.String(xsʗ1[i]) < SΔStringer.String(xsʗ1[j]));
     return xs;
 }
 
-internal static @string kind<S, SΔStringer>(S s)
+internal static partial @string kind<S, SΔStringer>(S s)
     where SΔStringer : struct, fmtꓸStringerΔshape<S>
 {
     s = s.ΔCopy();
@@ -176,7 +177,7 @@ internal static S same<S>(S s) {
     return s;
 }
 
-internal static nint /*sum*/ total<S, SΔServer>(nint v, params variadic<S> ssʗp)
+internal static partial nint /*sum*/ total<S, SΔServer>(nint v, params variadic<S> ssʗp)
     where SΔServer : struct, ServerΔshape<S>
 {
     nint sum = default;
@@ -204,7 +205,7 @@ internal static partial T throughInterface<T>(does<T> p, T v) { return p.Do(v); 
 
 internal static partial @string apply(Func<time.Duration, @string> f, time.Duration d) { return f(d); }
 
-internal static void main() {
+internal static partial void main() {
     var t0 = time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC);
     fmt.Println(index<time.Time, timeꓸTimeᴠEqualerΔshape>(slice<time.Time>([t0.Add(1), t0]), t0), index<own, EqualerΔshapeOf<own, own>>(slice<own>([1, 2, 3]), (own)12));
     fmt.Println(inline<time.Duration, timeꓸDurationᴠinline_SΔshape>(time.Second), inline<own, inline_SΔshapeOf<own>>((own)3), inline<ж<ptr>, ptrжinline_SΔshape>(Ꮡ(new ptr(4))));

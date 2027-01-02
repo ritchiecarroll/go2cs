@@ -138,7 +138,7 @@ partial interface hider {
     @string Hid();
 }
 
-internal static void hiddenInterfaces() {
+internal static partial void hiddenInterfaces() {
     ref var h = ref heap<dtpmlib.Holder>(dtpmlib.NewHolder("h"), out var Ꮡh);
     var evalᴛ1 = dtpmlib.NewFailure("failed");
     ref var a = ref heap<DHolder>(out var Ꮡa);
@@ -161,7 +161,7 @@ internal static void hiddenInterfaces() {
     fmt.Println(value(), expression(f));
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var d = ref heap(new dtpmlib.D(), out var Ꮡd);
     d.Tag = "t";
     d.Bump("d");

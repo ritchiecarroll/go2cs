@@ -111,7 +111,7 @@ internal static void throughFuncParameter(ж<slot> s) {
     fmt.Println("func pointer:", s.ΔValue(), s.ΔValueSlot());
 }
 
-internal static void funcPointers() { GoFrame ᒐ = default; try {
+internal static partial void funcPointers() { GoFrame ᒐ = default; try {
     ref var s = ref heap<slot>(new slot([GoFunc("funcPointers.func1")] () => "the func"), out var Ꮡs);
     ref var slotCopy = ref heap<slot>(s, out var ᏑslotCopy);
     var p = Ꮡs;
@@ -119,7 +119,7 @@ internal static void funcPointers() { GoFrame ᒐ = default; try {
     fmt.Println("variable and local:", Ꮡs.ΔValue(), p.ΔValue(), ((Func<ж<slot>, @string>)(main_package.ΔValue))(p));
     
     var pʗ1 = p;
-    var m = () => pʗ1.ΔValue();
+    var m = [GoWrapper("(*slot).Value-fm")] () => pʗ1.ΔValue();
     fmt.Println("method value:", m());
 
     ref var h = ref heap<slotted>(new slotted(p, "h"), out var Ꮡh);
@@ -187,7 +187,7 @@ internal partial interface pointerExtensions_type /*dyn*/ {
     @string ΔOrTypedNil();
 }
 
-internal static void pointerExtensions() { GoFrame ᒐ = default; try {
+internal static partial void pointerExtensions() { GoFrame ᒐ = default; try {
     var (r, none) = (Ꮡ(new reached(5)), (ж<reached>)nil);
     fmt.Println("extensions:", r.ΔDerefOrNull(), r.ΔOrTypedNil(), r.ΔReinterpret(), r.Δnilcheck(), r.self() == r);
 
@@ -211,7 +211,7 @@ internal static partial @string goValueOf<T>(T v)
     where T : goValuer
 { return v.ΔGoValue(); }
 
-internal static void pointerMembers() { GoFrame ᒐ = default; try {
+internal static partial void pointerMembers() { GoFrame ᒐ = default; try {
     var p = Ꮡ(new table(3));
     fmt.Println("local:", p.ΔGoValue(), p.ΔIsPinnedAt(7), p.ΔIsOrderTokenAt(7), p.ΔReadPointerWord());
     fmt.Println("local, words:", p.ΔExchangePointerWord(4), p.ΔCompareExchangePointerWord(4, 3), p.ΔOnHeaderStore());
@@ -234,7 +234,7 @@ internal static void pointerMembers() { GoFrame ᒐ = default; try {
     fmt.Println("element and result:", list[0].ΔGoValue(), get().ΔGoValue());
     
     var pʗ2 = p;
-    var m = () => pʗ2.ΔGoValue();
+    var m = [GoWrapper("(*table).GoValue-fm")] () => pʗ2.ΔGoValue();
     
     var x = ((Func<ж<table>, @string>)(mainᴛtable.ΔGoValue));
     fmt.Println("method value and expression:", m(), x(p));

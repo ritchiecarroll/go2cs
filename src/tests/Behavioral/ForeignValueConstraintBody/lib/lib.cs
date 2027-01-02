@@ -1,6 +1,7 @@
 namespace go.ForeignValueConstraintBody;
 
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 
 partial class lib_package {
 
@@ -12,7 +13,7 @@ partial interface Keyed {
     @string String();
 }
 
-public static slice<B> Map<A, B>(slice<A> xs, Func<A, B> f) {
+public static partial slice<B> Map<A, B>(slice<A> xs, Func<A, B> f) {
     var @out = new slice<B>(0, len(xs));
     foreach (var (_, x) in range(xs)) {
         @out = append(@out, f(x));
@@ -29,18 +30,18 @@ internal static nint index<E>(slice<E> xs, E v) {
     return -1;
 }
 
-public static slice<@string> Strings<T, TΔStringer>(params variadic<T> xsʗp)
+public static partial slice<@string> Strings<T, TΔStringer>(params variadic<T> xsʗp)
     where TΔStringer : struct, StringerΔshape<T>
 {
     var xs = xsʗp.slice();
 
-    return Map(xs, [GoFunc("Strings[...].func1")] @string (T v) => TΔStringer.String(v));
+    return Map(xs, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Strings[...].func1")] @string (T v) => TΔStringer.String(v));
 }
 
-public static @string Longest<T, TΔStringer>(slice<T> xs)
+public static partial @string Longest<T, TΔStringer>(slice<T> xs)
     where TΔStringer : struct, StringerΔshape<T>
 {
-    [GoFunc("Longest[...].func1")] T longer(T a, T b) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Longest[...].func1")] T longer(T a, T b) {
         a = a.ΔCopy();
         b = b.ΔCopy();
         if (len(TΔStringer.String(a)) >= len(TΔStringer.String(b))) {
@@ -55,7 +56,7 @@ public static @string Longest<T, TΔStringer>(slice<T> xs)
     return TΔStringer.String(best);
 }
 
-public static nint Count<K, KΔKeyed>(params variadic<K> xsʗp)
+public static partial nint Count<K, KΔKeyed>(params variadic<K> xsʗp)
     where KΔKeyed : struct, KeyedΔshape<K>
 {
     var xs = xsʗp.sslice();
@@ -73,7 +74,7 @@ public static nint Count<K, KΔKeyed>(params variadic<K> xsʗp)
     return n;
 }
 
-public static (@string, nint) Most<K, KΔKeyed>(slice<K> xs)
+public static partial (@string, nint) Most<K, KΔKeyed>(slice<K> xs)
     where KΔKeyed : struct, KeyedΔshape<K>
 {
     var counts = new map<K, nint>();
@@ -94,7 +95,7 @@ partial struct K2 {
     internal nint n;
 }
 
-public static @string Distinct<K, KΔKeyed>(slice<K> xs)
+public static partial @string Distinct<K, KΔKeyed>(slice<K> xs)
     where KΔKeyed : struct, KeyedΔshape<K>
 {
     var @out = new slice<K>(0, len(xs));
@@ -112,7 +113,7 @@ public static @string Distinct<K, KΔKeyed>(slice<K> xs)
     return strings.Join(names, ",");
 }
 
-public static K Last<K, KΔKeyed>(params variadic<K> xsʗp)
+public static partial K Last<K, KΔKeyed>(params variadic<K> xsʗp)
     where KΔKeyed : struct, KeyedΔshape<K>
 {
     var xs = xsʗp.sslice();
@@ -138,7 +139,7 @@ partial interface Equaler<T> {
     bool Equal(T _);
 }
 
-public static nint IndexEqual<T, TΔEqualer>(slice<T> xs, T v)
+public static partial nint IndexEqual<T, TΔEqualer>(slice<T> xs, T v)
     where TΔEqualer : struct, EqualerΔshape<T, T>
 {
     v = v.ΔCopy();

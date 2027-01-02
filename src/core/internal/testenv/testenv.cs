@@ -536,27 +536,18 @@ public static void WriteImportcfg(testing.TB t, @string dstPath, map<@string, @s
             t.Fatalf("%v: %v\n%s", cmd.OrTypedNil(), err, cmd.Stderr);
         }
 
-        // for line := range strings.SplitSeq(string(out), "\n")
-        var seqᴛ1 = strings.SplitSeq((@string)@out, "\n");
-        var rangeᴛ1 = new golib.RangeFuncState();
-        var cmdʗ1 = cmd;
-        var icfgʗ1 = icfg;
-        var packageFilesʗ1 = packageFiles;
-        seqᴛ1([GoFunc("WriteImportcfg-range1")] (@string line) => {
-            rangeᴛ1.Enter();
+        foreach (var line in strings.SplitSeq((@string)@out, "\n")) {
             if (line == ""u8) {
-                return rangeᴛ1.Continue();
+                continue;
             }
             var (importPath, export, ok) = strings.Cut(line, "=");
             if (!ok) {
-                t.Fatalf("invalid line in output from %v:\n%s", cmdʗ1.OrTypedNil(), line);
+                t.Fatalf("invalid line in output from %v:\n%s", cmd.OrTypedNil(), line);
             }
-            if (packageFilesʗ1[importPath] == "") {
-                fmt.Fprintf(new bytes_BufferжWriter(icfgʗ1), "packagefile %s=%s\n"u8, importPath, export);
+            if (packageFiles[importPath] == "") {
+                fmt.Fprintf(new bytes_BufferжWriter(icfg), "packagefile %s=%s\n"u8, importPath, export);
             }
-            return rangeᴛ1.Continue();
-        });
-        rangeᴛ1.Exit();
+        }
     }
 
     {

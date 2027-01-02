@@ -42,7 +42,7 @@ internal partial struct main_type /*dyn*/ {
     /*embed*/ internal sizer sizer;
 }
 
-internal static void main() {
+internal static partial void main() {
     var o = Ꮡ(new output(both: nop, id: 3));
     fmt.Println((~o).both.Name(), (~o).both.Size(), o.id);
 

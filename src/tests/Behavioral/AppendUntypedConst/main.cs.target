@@ -152,7 +152,7 @@ partial struct point {
 
 partial struct calls /*[]Func<nint>*/;
 
-internal static void appendDefinedValues() {
+internal static partial void appendDefinedValues() {
     var r = new row(new @string[]{"a", ""}.slice());
     rows rs = default;
     rs = append(rs, (slice<@string>)(r));
@@ -226,7 +226,7 @@ internal static @string Error(this done d) { return "done "u8 + d.name; }
 
 internal static @string String(this done d) { return d.name; }
 
-internal static void appendFuncLiterals(params ꓸꓸꓸstring namesʗp) {
+internal static partial void appendFuncLiterals(params ꓸꓸꓸstring namesʗp) {
     var names = namesʗp.slice();
 
     chain c = default;

@@ -113,7 +113,7 @@ internal static partial void constants() {
     places();
 }
 
-internal static void places() {
+internal static partial void places() {
     var of = reflect.ValueOf;
     var equal = reflect.DeepEqual;
     ref var r = ref heap<Δrecord>(new Δrecord(X: 1, Name: "a", Tags: ["a", "b"], Any: slice<nint>([1])), out var Ꮡr);

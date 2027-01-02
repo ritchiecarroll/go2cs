@@ -10,7 +10,7 @@
     <AssemblyTitle>$(Description)</AssemblyTitle>
     <Authors>$(Product) Authors</Authors>
     <Company>The $(Authors)</Company>
-    <Copyright>Copyright © 2018-2026 $(Company)</Copyright>
+    <Copyright>Copyright © 2018-2027 $(Company)</Copyright>
     <RepositoryUrl>https://github.com/ritchiecarroll/go2cs</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <!-- `annotations`, not `enable`: Go has no non-nullable pointer, interface, map, slice, channel

@@ -65,7 +65,7 @@ internal partial struct kinds_inner<T> /*dyn*/ {
 
 internal partial struct kinds_chain<T> /*@string*/;
 
-internal static slice<any> kinds<T>(T v) {
+internal static partial slice<any> kinds<T>(T v) {
     v = v.ΔCopy();
 
     kinds_st<T> c = "const"u8;
@@ -163,7 +163,7 @@ internal partial struct each_step<K, V> /*dyn*/ {
     internal map<each_state<K, V>, nint> all;
 }
 
-internal static nint each<K, V>(this ж<list<K, V>> Ꮡl, Action<K, V> f) { GoFrame ᒐ = default; try {
+internal static partial nint each<K, V>(this ж<list<K, V>> Ꮡl, Action<K, V> f) { GoFrame ᒐ = default; try {
     ref var l = ref Ꮡl.DerefOrNull();
 
     each_state<K, V> idle = /* iota */ 0;
@@ -189,7 +189,7 @@ internal partial struct number_failure<T> /*dyn*/ {
 
 internal partial struct number_count<T> /*num:uint8*/;
 
-internal static (nint, error) number<T>(T v)
+internal static partial (nint, error) number<T>(T v)
     where T : /* ~int | ~string */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
     ref var n = ref heap(new number_count<T>(), out var Ꮡn);
@@ -241,7 +241,7 @@ internal static nint rec<T>(nint n) {
     return t + len(new rec_tree<T>(new rec_tree<T>[]{default, slice<rec_tree<T>>([default])}.slice()));
 }
 
-internal static void kindsMain() {
+internal static partial void kindsMain() {
     foreach (var (_, v) in range(kinds((@string)"t"))) {
         fmt.Printf("%v %T;"u8, v, v);
     }

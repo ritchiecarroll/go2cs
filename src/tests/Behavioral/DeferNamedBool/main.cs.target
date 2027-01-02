@@ -58,7 +58,7 @@ partial interface setter {
     void set(flag f);
 }
 
-internal static void work(@string s, nint n, flag t) { GoFrame ᒐ = default; try {
+internal static partial void work(@string s, nint n, flag t) { GoFrame ᒐ = default; try {
     ref var x = ref heap<sw>(new sw(), out var Ꮡx);
     setter i = x;
     ref var f = ref heap<flag>(t, out var Ꮡf);

@@ -18,7 +18,7 @@ internal static nint key() {
     return 1;
 }
 
-internal static void arm(@string @class, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void arm(@string @class, Func<@string> f) { GoFrame ᒐ = default; try {
     if (len(os.Args) > 1 && os.Args[1] != @class) {
         return;
     }
@@ -57,7 +57,7 @@ internal partial struct shlField_c<T> /*dyn*/ {
     internal T x;
 }
 
-internal static T shlField<T>(T x, nuint n)
+internal static partial T shlField<T>(T x, nuint n)
     where T : /* ~uint8 | ~uint32 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
     var c = Ꮡ(new shlField_c<T>(x));

@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using runtime = runtime_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -19,10 +20,10 @@ internal static partial @string who() {
 }
 
 internal static partial void siblings() {
-    [GoFunc("siblings.func1")] void f1() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("siblings.func1")] void f1() {
         fmt.Println("sibling-1:", who());
     }
-    [GoFunc("siblings.func2")] void f2() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("siblings.func2")] void f2() {
         fmt.Println("sibling-2:", who());
     }
     f1();
@@ -30,31 +31,31 @@ internal static partial void siblings() {
 }
 
 internal static partial void nested() {
-    var outer = [GoFunc("nested.func1")] () => {
-        [GoFunc("nested.func1.1")] void inner() {
+    var outer = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("nested.func1")] () => {
+        [MethodImpl(MethodImplOptions.NoInlining), GoFunc("nested.func1.1")] void inner() {
             fmt.Println("nested-inner:", who());
         }
         fmt.Println("nested-outer:", who());
         inner();
     };
     run(outer);
-    [GoFunc("nested.func2")] void after() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("nested.func2")] void after() {
         fmt.Println("after-nest:", who());
     }
     after();
 }
 
 internal static partial void second() {
-    [GoFunc("second.func1")] void g() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("second.func1")] void g() {
         fmt.Println("second-fn:", who());
     }
     g();
 }
 
 internal static partial void deep() {
-    var l1 = [GoFunc("deep.func1")] () => {
-        var l2 = [GoFunc("deep.func1.1")] () => {
-            [GoFunc("deep.func1.1.1")] void l3() {
+    var l1 = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("deep.func1")] () => {
+        var l2 = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("deep.func1.1")] () => {
+            [MethodImpl(MethodImplOptions.NoInlining), GoFunc("deep.func1.1.1")] void l3() {
                 fmt.Println("deep-3:", who());
             }
             l3();
@@ -67,11 +68,11 @@ internal static partial void deep() {
 }
 
 internal static partial void nestedSiblings() {
-    var o = [GoFunc("nestedSiblings.func1")] () => {
-        [GoFunc("nestedSiblings.func1.1")] void a() {
+    var o = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("nestedSiblings.func1")] () => {
+        [MethodImpl(MethodImplOptions.NoInlining), GoFunc("nestedSiblings.func1.1")] void a() {
             fmt.Println("nest-sib-a:", who());
         }
-        [GoFunc("nestedSiblings.func1.2")] void b() {
+        [MethodImpl(MethodImplOptions.NoInlining), GoFunc("nestedSiblings.func1.2")] void b() {
             fmt.Println("nest-sib-b:", who());
         }
         a();
@@ -83,7 +84,7 @@ internal static partial void nestedSiblings() {
 internal static partial void run(Action f) { f(); }
 
 internal static partial void viaArg() {
-    run([GoFunc("viaArg.func1")] () => {
+    run([MethodImpl(MethodImplOptions.NoInlining), GoFunc("viaArg.func1")] () => {
         fmt.Println("via-arg:", who());
     });
 }
@@ -91,12 +92,12 @@ internal static partial void viaArg() {
 internal static partial void deferred() { GoFrame ᒐ = default; try {
     fmt.Println("named-control:", who());
 
-    defer([GoFunc("deferred.func1")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("deferred.func1")] () => {
         fmt.Println("deferred:", who());
     }, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void main() {
+internal static partial void main() {
     siblings();
     nested();
     second();
@@ -104,6 +105,7 @@ internal static void main() {
     nestedSiblings();
     viaArg();
     deferred();
+    rangesOverFunctions();
 }
 
 } // end main_package

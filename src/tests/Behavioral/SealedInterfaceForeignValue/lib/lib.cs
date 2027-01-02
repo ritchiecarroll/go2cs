@@ -29,7 +29,7 @@ internal static void apply⁔(/*this*/ WithName w, ж<Settings> Ꮡs) {
     s.Name = w.Name;
 }
 
-public static Settings New(params ꓸꓸꓸoption optionsʗp) {
+public static partial Settings New(params ꓸꓸꓸoption optionsʗp) {
     var options = optionsʗp.sslice();
 
     ref var settings = ref heap<Settings>(new Settings(Name: "none"), out var Ꮡsettings);
@@ -46,7 +46,7 @@ partial interface Option {
     void apply(ж<Settings> s);
 }
 
-public static Settings NewExported(params ꓸꓸꓸOption optionsʗp) {
+public static partial Settings NewExported(params ꓸꓸꓸOption optionsʗp) {
     var options = optionsʗp.sslice();
 
     ref var settings = ref heap<Settings>(new Settings(Name: "none"), out var Ꮡsettings);

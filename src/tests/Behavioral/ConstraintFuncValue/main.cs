@@ -36,7 +36,7 @@ internal static @string Name(this ref twin t) { return t.n; }
 
 internal static uintptr pc(any f) { return reflect.ValueOf(f).Pointer(); }
 
-internal static void main() {
+internal static partial void main() {
     var (x, y) = (Ꮡ(new item("x")), Ꮡ(new item("y")));
     var items = slice<ж<item>>([x, y]);
 

@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
@@ -33,7 +34,7 @@ internal static partial void show(@string name, reflect.Type t) {
     fmt.Println(name + ":", t.String());
 }
 
-internal static void lenOrRefusal(@string name, nint want, Func<nint> f) { GoFrame ᒐ = default; try {
+internal static partial void lenOrRefusal(@string name, nint want, Func<nint> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("lenOrRefusal.func1")] () => {
         var r = recover(); if (r != nil) {
             @string s = fmt.Sprint(r);
@@ -51,7 +52,7 @@ internal static void lenOrRefusal(@string name, nint want, Func<nint> f) { GoFra
     fmt.Printf("%-40s ok\n"u8, name);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void main() {
+internal static partial void main() {
     show("param", reflect.TypeOf(param));
     show("result", reflect.TypeOf(result));
     show("results", reflect.TypeOf(results));
@@ -84,30 +85,30 @@ internal static void main() {
     fmt.Println("Positions whose length is not carried (refuse by name, KnownIssues):");
     ref var s = ref heap(new S(), out var Ꮡs);
     var sʗ1 = s;
-    lenOrRefusal("method value In(0)", 2, [GoFunc("main.func2")] () => {
+    lenOrRefusal("method value In(0)", 2, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => {
         var sʗ2 = sʗ1;
         return reflect.TypeOf([GoWrapper("S.M-fm")] (array<nint> p1) => sʗ2.M(p1)).In(0).Len();
     });
     var sʗ3 = s;
-    lenOrRefusal("method value Out(0)", 3, [GoFunc("main.func3")] () => {
+    lenOrRefusal("method value Out(0)", 3, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => {
         var sʗ4 = sʗ3;
         return reflect.TypeOf([GoWrapper("S.M-fm")] (array<nint> p1) => sʗ4.M(p1)).Out(0).Len();
     });
-    lenOrRefusal("slice position Elem()", 2, [GoFunc("main.func4")] () => reflect.TypeOf(elems).In(0).Elem().Len());
-    lenOrRefusal("map position Elem()", 2, [GoFunc("main.func5")] () => reflect.TypeOf(elems).In(1).Elem().Len());
-    lenOrRefusal("chan position Elem()", 2, [GoFunc("main.func6")] () => reflect.TypeOf(elems).In(2).Elem().Len());
+    lenOrRefusal("slice position Elem()", 2, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => reflect.TypeOf(elems).In(0).Elem().Len());
+    lenOrRefusal("map position Elem()", 2, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func5")] () => reflect.TypeOf(elems).In(1).Elem().Len());
+    lenOrRefusal("chan position Elem()", 2, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6")] () => reflect.TypeOf(elems).In(2).Elem().Len());
     var fo = reflect.FuncOf(slice<reflect.Type>([reflect.SliceOf(a2), reflect.MapOf(reflect.TypeOf(""), a2)]), slice<reflect.Type>([reflect.ChanOf(reflect.BothDir, a2)]), false);
     var foʗ1 = fo;
-    lenOrRefusal("FuncOf slice position Elem()", 2, [GoFunc("main.func7")] () => foʗ1.In(0).Elem().Len());
+    lenOrRefusal("FuncOf slice position Elem()", 2, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7")] () => foʗ1.In(0).Elem().Len());
     var foʗ2 = fo;
-    lenOrRefusal("FuncOf map position Elem()", 2, [GoFunc("main.func8")] () => foʗ2.In(1).Elem().Len());
+    lenOrRefusal("FuncOf map position Elem()", 2, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] () => foʗ2.In(1).Elem().Len());
     var foʗ3 = fo;
-    lenOrRefusal("FuncOf chan position Elem()", 2, [GoFunc("main.func9")] () => foʗ3.Out(0).Elem().Len());
-    lenOrRefusal("variadic element", 2, [GoFunc("main.func10")] () => reflect.TypeOf(((Actionꓸꓸꓸ<array<nint>>)(varArr))).In(0).Elem().Len());
-    lenOrRefusal("map key position Key()", 2, [GoFunc("main.func11")] () => reflect.TypeOf(mapKey).In(0).Key().Len());
+    lenOrRefusal("FuncOf chan position Elem()", 2, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func9")] () => foʗ3.Out(0).Elem().Len());
+    lenOrRefusal("variadic element", 2, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func10")] () => reflect.TypeOf(((Actionꓸꓸꓸ<array<nint>>)(varArr))).In(0).Elem().Len());
+    lenOrRefusal("map key position Key()", 2, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func11")] () => reflect.TypeOf(mapKey).In(0).Key().Len());
     Action<array<nint>> nf = default;
     var nfʗ1 = nf;
-    lenOrRefusal("nil func value In(0)", 2, [GoFunc("main.func12")] () => reflect.TypeOf((nfʗ1).OrTypedNilFunc()).In(0).Len());
+    lenOrRefusal("nil func value In(0)", 2, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func12")] () => reflect.TypeOf((nfʗ1).OrTypedNilFunc()).In(0).Len());
 }
 
 } // end main_package

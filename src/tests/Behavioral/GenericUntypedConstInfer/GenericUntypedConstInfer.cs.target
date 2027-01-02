@@ -135,9 +135,6 @@ internal static streamState add(this ref counter c, streamState v) {
     return c.n;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string oneˢ = "one"u8;
-
 internal static partial void main() {
     nint i = 7;
 
@@ -174,7 +171,7 @@ internal static partial void main() {
     wantValue((nint)(1 << 10))(1 << 10, true);
 
     fmt.Println("slice", sliceOf((nint)9));
-    fmt.Println("map", mapTo(oneˢ, (nint)1)["one"]);
+    fmt.Println("map", mapTo((@string)"one", (nint)1)["one"]);
     fmt.Println("chan", ᐸꟷ(chanOf((nint)11)));
 
     wantLike((byte)0, (byte)3)(3, true);

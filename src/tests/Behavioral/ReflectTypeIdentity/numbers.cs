@@ -38,7 +38,7 @@ internal partial struct typeNumbers_valuesᴛ2 /*dyn*/ {
     public nint A, B;
 }
 
-internal static void typeNumbers() {
+internal static partial void typeNumbers() {
     var values = slice<any>([new numbered(), new numberedOne(), new numberedTwo(), (numberedText)(@string)""u8, new numberedTexts(new @string[]{}.slice()), Ꮡ(new numbered()), Ꮡ(new numberedOne()), slice<numbered>([]), slice<numberedOne>([]),
         new map<@string, numbered>{}, new map<@string, numberedOne>{}, new map<@string, nint>{}, new map<@string, int8>{}, new nint[]{}.array(3), new nint[]{}.array(4), new nint[]{}.array(5), new channel<nint>(0), new /*<-*/channel<nint>(0, GoChanDir.Recv), new channel/*<-*/<nint>(0, GoChanDir.Send),
         [GoFunc("typeNumbers.func1")] (numbered _) => {

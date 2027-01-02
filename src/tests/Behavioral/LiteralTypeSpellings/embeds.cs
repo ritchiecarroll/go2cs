@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using Δio = io_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -34,7 +35,7 @@ internal partial interface embedSpellings_rw /*dyn*/ :
 {
 }
 
-internal static void embedSpellings() {
+internal static partial void embedSpellings() {
     any a = slice<take_ms>([new leg(1)]);
     var (b, ok) = a._<slice<take_ms>>(ᐧ);
     fmt.Println(ok, len(b));
@@ -69,7 +70,7 @@ internal static void embedSpellings() {
     map<@string, take_ms> mq = mp;
     mq["a"].M((@string)"v");
 
-    var f = [GoFunc("embedSpellings.func1")] (take_ms x) => {
+    var f = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("embedSpellings.func1")] (take_ms x) => {
         x.M("f");
     };
     Action<take_ms> g = f;
@@ -114,9 +115,6 @@ partial struct nest {
     public Func<take_ms, slice<take_ms>> G;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object shownˢ = (@string)"shown"u8;
-
 internal partial struct nestedEmbedSpellings_type /*dyn*/ {
     public slice<take_ms> F;
 }
@@ -127,7 +125,7 @@ internal partial interface nestedEmbedSpellings_hidden /*dyn*/ :
     void hid();
 }
 
-internal static void nestedEmbedSpellings() {
+internal static partial void nestedEmbedSpellings() {
     any a = new nestedEmbedSpellings_type();
     var (_, ok) = a._<nestedEmbedSpellings_type>(ᐧ);
     var n = new nest(G: [GoFunc("nestedEmbedSpellings.func1")] (take_ms x) => slice<take_ms>([x]));
@@ -136,7 +134,7 @@ internal static void nestedEmbedSpellings() {
     Rows r = Shown;
     r = append(r, n.F);
     Shown = r;
-    Shown[0].M(shownˢ);
+    Shown[0].M((@string)"shown");
     Take(r[0]);
     two(r[0], r[0]);
     fmt.Println(ok, len(r));

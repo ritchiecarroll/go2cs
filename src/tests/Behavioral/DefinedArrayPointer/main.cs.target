@@ -16,7 +16,7 @@ partial struct holder {
     internal slice<Ptr> ps;
 }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name + ":", r);
@@ -78,7 +78,7 @@ internal static nint /*n*/ products(Ptr p) {
     return n;
 }
 
-internal static nint /*n*/ coreIndexes<T>(T p, Func<T> f)
+internal static partial nint /*n*/ coreIndexes<T>(T p, Func<T> f)
     where T : /* interface{~*[4]int} */ ICorePointer<T, array<nint>>
 {
     nint n = default;

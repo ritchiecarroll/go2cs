@@ -46,15 +46,12 @@ internal static partial void exercise(swapper s) {
     fmt.Println(s.Guard("L", "B", 7));
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object directˢ = (@string)"direct"u8;
-
 internal static void main() {
     exercise(new cellжswapper(Ꮡ(new cell(value: (nint)1))));
     exercise(new frozen(label: "static"));
 
     var c = Ꮡ(new cell(value: (nint)42));
-    fmt.Println(c.CompareAndSwap(directˢ, (nint)42, (nint)43), c.Guard("l", "b", 1));
+    fmt.Println(c.CompareAndSwap((@string)"direct", (nint)42, (nint)43), c.Guard("l", "b", 1));
 }
 
 } // end main_package

@@ -24,7 +24,7 @@ internal static T square<T>(T v)
     where T : /* ~int | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return v * v; }
 
-internal static void main() {
+internal static partial void main() {
     nint n = 3;
 
     var small = [GoFunc("main.func1")] (nint v) => v < n;
@@ -42,7 +42,7 @@ internal static void main() {
     var get = [GoWrapper("box.get-fm")] () => recvʗ1.get();
     
     var bʗ2 = b;
-    var bump = (nint p1) => bʗ2.bump(p1);
+    var bump = [GoWrapper("(*box).bump-fm")] (nint p1) => bʗ2.bump(p1);
     bump(3);
     fmt.Println("method values:", get(), b.n);
 

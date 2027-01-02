@@ -373,9 +373,10 @@ func TestRangeFuncTemporariesAreNotRefusedAsMarkers(t *testing.T) {
 		t.Skip("integration test: loads the fixture package via go/packages")
 	}
 
+	// The yield call takes a form no C# iterator says, so the loop over count stays lowered (pullIterator.go).
 	const source = "package m\n\nimport \"iter\"\n\n" +
 		"func count(n int) iter.Seq[int] {\n\treturn func(yield func(int) bool) {\n\t\tfor i := range n {\n" +
-		"\t\t\tif !yield(i) {\n\t\t\t\treturn\n\t\t\t}\n\t\t}\n\t}\n}\n\n" +
+		"\t\t\tif more := yield(i); !more {\n\t\t\t\treturn\n\t\t\t}\n\t\t}\n\t}\n}\n\n" +
 		"func Sum(n int) int {\n\ttotal := 0\n\tfor i := range count(n) {\n\t\ttotal += i\n\t}\n\treturn total\n}\n"
 
 	refuse := func(source string) *markerGlyphRefusal {

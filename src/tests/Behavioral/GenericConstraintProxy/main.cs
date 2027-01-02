@@ -66,6 +66,7 @@ internal static void main() {
     closed();
     holders();
     asserted();
+    numeric();
 }
 
 } // end main_package

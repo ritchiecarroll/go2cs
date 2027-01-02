@@ -12,7 +12,7 @@ public partial struct pile<S, SΔnarrow>
     public slice<S> ΔS;
 }
 
-internal static nint /*n*/ Total⁔<S, SΔnarrow>(/*this*/ ref pile<S, SΔnarrow> p)
+internal static partial nint /*n*/ Total⁔<S, SΔnarrow>(/*this*/ ref pile<S, SΔnarrow> p)
     where SΔnarrow : struct, narrowΔshape<S>
 {
     nint n = default;
@@ -42,7 +42,7 @@ public partial struct stack<S, SΔstack_S>
     internal slice<S> s;
 }
 
-internal static nint /*n*/ Total⁔<S, SΔstack_S>(/*this*/ ref stack<S, SΔstack_S> p)
+internal static partial nint /*n*/ Total⁔<S, SΔstack_S>(/*this*/ ref stack<S, SΔstack_S> p)
     where SΔstack_S : struct, stack_SΔshape<S>
 {
     nint n = default;
@@ -72,7 +72,7 @@ partial struct heap<S, SΔheap_S>
     internal slice<S> s;
 }
 
-internal static @string /*r*/ all⁔<S, SΔheap_S>(/*this*/ heap<S, SΔheap_S> p)
+internal static partial @string /*r*/ all⁔<S, SΔheap_S>(/*this*/ heap<S, SΔheap_S> p)
     where SΔheap_S : struct, heap_SΔshape<S>
 {
     @string r = default;

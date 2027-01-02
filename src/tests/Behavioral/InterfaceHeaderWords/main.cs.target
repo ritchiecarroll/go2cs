@@ -177,15 +177,12 @@ internal static void setWords(/*[2]*/ ж<array<@unsafe.Pointer>> p, /*[2]*/ arra
 
 internal static void swap<T>(ж<T> a, ж<T> b) { builtin.swap(a, b); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object twoˢ = (@string)"two"u8;
-
 internal static void bothWords() {
     ref var n = ref heap<nint>(7, out var Ꮡn);
     ref var x = ref heap<any>(out var Ꮡx);
     x = (nint)1;
     ref var y = ref heap<any>(out var Ꮡy);
-    y = twoˢ;
+    y = (@string)"two";
     words(Ꮡx).Assign(words(Ꮡy).Value);
     fmt.Println(x, y);
 

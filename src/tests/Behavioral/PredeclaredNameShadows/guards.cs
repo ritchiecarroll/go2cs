@@ -59,7 +59,7 @@ partial struct name {
 
 internal static @string String(this name n) { return n.s; }
 
-internal static @string trueForms(any x) {
+internal static partial @string trueForms(any x) {
     switch (x.type()) {
     case {} Δtrue when Δtrue._<stringer>(out var @true): {
         return "stringer "u8 + @true.String();
@@ -79,7 +79,7 @@ internal static @string trueForms(any x) {
     return "none";
 }
 
-internal static @string nilForms(any x) {
+internal static partial @string nilForms(any x) {
     switch (x.type()) {
     case {} ΔΔnil when ΔΔnil._<stringer>(out var Δnil): {
         return "stringer "u8 + Δnil.String();

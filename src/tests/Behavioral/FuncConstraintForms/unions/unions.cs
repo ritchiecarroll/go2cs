@@ -9,7 +9,7 @@ partial interface Num<ΔT> {
     // Derived operators: none
 }
 
-internal static @string show<F>(F f)
+internal static partial @string show<F>(F f)
     /* where F : int | func() int */
 {
     switch (((any)(f).OrTypedNilOf()).type()) {
@@ -54,7 +54,7 @@ internal static void ptr<F>(ref F p, F f)
 
 public delegate nint My();
 
-internal static void opt<T, F>(T t, F f)
+internal static partial void opt<T, F>(T t, F f)
     /* where F : func(T) | string */
 {
     t = t.ΔCopy();
@@ -70,10 +70,7 @@ internal static void opt<T, F>(T t, F f)
     }}
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string textˢ = "text"u8;
-
-public static void Run() {
+public static partial void Run() {
     fmt.Println(show<nint>(3), show([GoFunc("Run.func1")] nint () => 4));
     fmt.Println(id<nint>(5), id((@string)"s"), id([GoFunc("Run.func2")] nint () => 6)());
     fmt.Println(len(pair((nint)1, (nint)2)), pair([GoFunc("Run.func3")] nint () => 1, [GoFunc("Run.func4")] nint () => 9)[1]());
@@ -86,7 +83,7 @@ public static void Run() {
     opt<nint, Action<nint>>(1, [GoFunc("Run.func8")] (nint n) => {
         fmt.Println("n", n);
     });
-    opt(true, textˢ);
+    opt(true, (@string)"text");
 }
 
 } // end unions_package

@@ -249,4 +249,6 @@ func main() {
 
 	none, _ := tabled(counts(nil))
 	fmt.Println(none.m == nil, keep(names(nil)).v == nil, keep(names{}).v == nil)
+
+	indexes()
 }

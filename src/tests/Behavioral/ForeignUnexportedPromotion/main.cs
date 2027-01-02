@@ -118,9 +118,6 @@ internal static lib.CallOption newTagged<T>(@string name, T tag) {
     return new tagged<T>(new lib.NamedOption(Name: name), tag.ΔCopy());
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string fiveˢ = "five"u8;
-
 internal partial struct main_options /*dyn*/ {
     /*embed*/ public ForeignUnexportedPromotion.lib_package.NamedOption NamedOption;
 }
@@ -135,7 +132,7 @@ internal partial interface main_anonymous /*dyn*/ :
     nint Level();
 }
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     invoke("empty:", new retryOption(tries: 3), new retryOptionжCallOption(Ꮡ(new retryOption())));
     var (ᴛ1, ᴛ2) = lib.Invoke(new retryOption());
     fmt.Println(ᴛ1, ᴛ2);
@@ -176,7 +173,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     fmt.Println((~d).Calls);
 
     invoke("alias:", new viaAlias(new alias(Name: "alias")));
-    invoke("in a function:", inFunction<nint>(5), inFunction(fiveˢ));
+    invoke("in a function:", inFunction<nint>(5), inFunction((@string)"five"));
     invoke("no name:", new main_options(new lib.NamedOption(Name: "struct")), new main_typeжCallOption(Ꮡ(new main_type(Ꮡ(new lib.NamedOption(Name: "pointer"))))));
 
     var x = Ꮡ(new cell());

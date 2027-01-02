@@ -15,10 +15,7 @@ partial struct Pair<K, V> {
     public V Value;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string acmeˢ = "acme"u8;
-
-public static ж<Window> Open(@string title) { return Ꮡ(new Window(httpsig.New(acmeˢ), title)); }
+public static ж<Window> Open(@string title) { return Ꮡ(new Window(httpsig.New((@string)"acme"), title)); }
 
 internal static @string String⁔(/*this*/ ref Window w) { return "window "u8 + w.Title; }
 

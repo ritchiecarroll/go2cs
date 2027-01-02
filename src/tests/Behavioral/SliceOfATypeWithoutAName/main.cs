@@ -18,7 +18,7 @@ partial struct leaf {
 
 internal static @string Name(this leaf l) { return l.n; }
 
-internal static @string /*r*/ own<T, TΔNamer>(slice<T> s, Action f)
+internal static partial @string /*r*/ own<T, TΔNamer>(slice<T> s, Action f)
     where TΔNamer : struct, lib.NamerΔshape<T>
 {
     @string r = default;
@@ -52,7 +52,7 @@ internal partial struct main_ls /*dyn*/ {
     internal nint k;
 }
 
-internal static void main() {
+internal static partial void main() {
     var ps = lib.Plains("x", "y", "z");
     var psʗ1 = ps;
 

@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -25,12 +26,12 @@ internal partial struct run_tests /*dyn*/ {
     internal Action<Encoder> f;
 }
 
-internal static void run() {
+internal static partial void run() {
     var tests = new run_tests[]{
-        new("positional", [GoFunc("run.func1")] (Encoder e) => {
+        new("positional", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("run.func1")] (Encoder e) => {
             e.Add("a");
         }),
-        new(desc: "named", f: [GoFunc("run.func2")] (Encoder e) => {
+        new(desc: "named", f: [MethodImpl(MethodImplOptions.NoInlining), GoFunc("run.func2")] (Encoder e) => {
             e.Add("b");
         })
     }.slice();

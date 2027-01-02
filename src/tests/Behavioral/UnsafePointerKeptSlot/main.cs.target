@@ -23,7 +23,7 @@ partial struct holder {
     internal @unsafe.Pointer up;
 }
 
-internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panic:", r);
@@ -281,7 +281,7 @@ internal static void main() {
         p = Ꮡy;
         return @unsafe.Pointer.LoadWord(a) == @unsafe.Pointer.FromPinnedBox(Ꮡy);
     });
-    @try("func value", [GoFunc("main.func10")] () => {
+    @try("func value", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func10")] () => {
         ref var p = ref heap<ж<nint>>(Ꮡx, out var Ꮡp);
         var fΔ1 = atomic.StorePointer;
         fΔ1(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox(Ꮡp)), @unsafe.Pointer.FromPinnedBox(Ꮡy));
@@ -498,7 +498,7 @@ internal static void main() {
         var evalᴛ6 = atomic.CompareAndSwapPointer(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox(Ꮡu)), (@unsafe.Pointer)(uintptr)16, nil);
         return fmt.Sprint(u, evalᴛ6, u);
     });
-    @try("func", [GoFunc("main.func45")] () => {
+    @try("func", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func45")] () => {
         ref var g = ref heap<Func<nint>>(out var Ꮡg);
         g = [GoFunc("main.func45.1")] nint () => 1;
         ref var h = ref heap<Func<nint>>(out var Ꮡh);

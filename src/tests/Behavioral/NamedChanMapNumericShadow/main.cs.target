@@ -90,12 +90,7 @@ internal static void bump(Value p) {
 
 internal static Value through(Value p) { return p; }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string bobˢ = "bob"u8;
-private static readonly @string heyˢ = "hey"u8;
-private static readonly @string fourˢ = "four"u8;
-
-internal static void main() {
+internal static partial void main() {
     var p = new Pipe(2);
     fmt.Println("Capacity/Length:", p.Capacity(), p.Length());
     fmt.Println("IsClosed/IsUnbuffered:", p.IsClosed(), p.IsUnbuffered());
@@ -192,7 +187,7 @@ internal static void main() {
     var gv = [GoWrapper("Gauge.Value-fm")] () => recvʗ2.Value();
     fmt.Println("Gauge Value:", g.Value(), gv(), g + 1D);
 
-    Name n = (Name)(@string)bobˢ;
+    Name n = (Name)(@string)"bob";
     Name o = (Name)(@string)"al";
     fmt.Println("Name:", n.Length(), n.CompareTo(o), n.GetEnumerator(), len(n), n < o, min(n, o), n + o);
     var recvʗ3 = n;
@@ -214,7 +209,7 @@ internal static void main() {
     Rank r1 = (Rank)5;
     Rank r2 = (Rank)4;
     fmt.Println("near-miss numeric:", r1.CompareTwo(r2), min(r1, r2), r1 > r2);
-    Label lb = (Label)(@string)heyˢ;
+    Label lb = (Label)(@string)"hey";
     fmt.Println("near-miss string:", lb.Len(), len(lb), lb[1..]);
     foreach (var (i, r) in lb) {
         fmt.Println("near-miss range:", i, (@string)r);
@@ -231,7 +226,7 @@ internal static void main() {
     fmt.Println("type Count:", len(k), k[1]);
     CompareTo ct = 4;
     fmt.Println("type CompareTo:", ct < 5, min(ct, (CompareTo)2));
-    Length ln = fourˢ;
+    Length ln = (@string)"four";
     fmt.Println("type Length:", len(ln), ln < "z"u8, ln[1..]);
     var rc = new Receive(1);
     rc.ᐸꟷ(5);

@@ -5,6 +5,7 @@ using errors = errors_package;
 using fmt = fmt_package;
 using sort = sort_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -35,7 +36,7 @@ internal static ж<pair<string_, Δevent>> set⁔<string_, Δevent>(/*this*/ ж<
     return Ꮡp;
 }
 
-internal static (slice<Δout> res, map<Δin, ж<Δout>> m, error err) all<Δin, Δout, Δparams>(Δparams xs, Func<Δin, (Δout, error)> f)
+internal static partial (slice<Δout> res, map<Δin, ж<Δout>> m, error err) all<Δin, Δout, Δparams>(Δparams xs, Func<Δin, (Δout, error)> f)
     where Δparams : /* interface{~[]Δin} */ ISlice<Δin>, ISupportMake<Δparams>, ISliceWrap<Δparams, Δin>, new()
 {
     slice<Δout> res = default;
@@ -46,7 +47,7 @@ internal static (slice<Δout> res, map<Δin, ж<Δout>> m, error err) all<Δin, 
     m = new map<Δin, ж<Δout>>{};
     var queue = new channel<Δin>(len(xs));
     var zeroʗ1 = zero;
-    [GoFunc("all[...].func1")] (Δout y, error) add(Δin x) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("all[...].func1")] (Δout y, error) add(Δin x) {
         Δout y = builtin.GoZero<Δout>();
         (y, var errΔ1) = f(x);
         if (errΔ1 != nil) {
@@ -77,7 +78,7 @@ internal static (slice<Δout> res, map<Δin, ж<Δout>> m, error err) all<Δin, 
     return (res, m, default);
 }
 
-internal static @string kinds<Δobject>(any v) {
+internal static partial @string kinds<Δobject>(any v) {
     switch (v.type()) {
     case {} Δx when Δx._<Δobject>(out var x, []): {
         x = x.ΔCopy();
@@ -120,7 +121,7 @@ partial struct id /*num:nint*/;
 
 internal static @string String(this id i) { return fmt.Sprintf("#%d"u8, (nint)i); }
 
-internal static @string join<Δevent>(slice<Δevent> es)
+internal static partial @string join<Δevent>(slice<Δevent> es)
     where Δevent : stringer
 {
     var parts = new slice<@string>(0, len(es));
@@ -157,7 +158,7 @@ partial interface ordered<Δlock> {
 
 internal static bool Less(this id i, id o) { return i < o; }
 
-internal static Δlock smallest<Δlock>(params variadic<Δlock> xsʗp)
+internal static partial Δlock smallest<Δlock>(params variadic<Δlock> xsʗp)
     where Δlock : ordered<Δlock>
 {
     var xs = xsʗp.slice();
@@ -185,7 +186,7 @@ partial struct node<Δobject> {
 
 internal static void push<Δobject>(this ref list<Δobject> l, Δobject v) { (l.head, l.size) = (Ꮡ(new node<Δobject>(v.ΔCopy(), l.head)), l.size + 1); }
 
-internal static void each<Δobject>(this ref list<Δobject> l, Func<nint, Δobject, bool> yield) {
+internal static partial void each<Δobject>(this ref list<Δobject> l, Func<nint, Δobject, bool> yield) {
     nint i = 0;
     for (var n = l.head; n != nil; n = n.next) {
         if (!yield(i, n.value)) {
@@ -227,7 +228,7 @@ internal static slice<Δis> keys<Δis, Δoperator>(this ref named<Δis, Δoperat
 }
 
 internal delegate Δout fn<Δin, Δout>(Δin _);
-internal static fn<Δin, Δout> then<Δin, Δout>(this fn<Δin, Δout> f, fn<Δout, Δout> g) { return [GoFunc("fn[...].then.func1")] (Δin x) => g(f(x)); }
+internal static fn<Δin, Δout> then<Δin, Δout>(this fn<Δin, Δout> f, fn<Δout, Δout> g) { return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("fn[...].then.func1")] (Δin x) => g(f(x)); }
 
 partial interface source<Δout> {
     (Δout, bool) next();
@@ -242,7 +243,7 @@ internal static (nint, bool) next(this ref counter c) {
     return (c.n, c.n < 4);
 }
 
-internal static slice<Δout> /*all*/ drain<Δout>(source<Δout> s) {
+internal static partial slice<Δout> /*all*/ drain<Δout>(source<Δout> s) {
     slice<Δout> all = default;
 
     for (var (v, ok) = s.next(); ok; (v, ok) = s.next()) {
@@ -251,8 +252,8 @@ internal static slice<Δout> /*all*/ drain<Δout>(source<Δout> s) {
     return all;
 }
 
-internal static void forms() {
-    fmt.Println(conv(3, [GoFunc("forms.func1")] @string (nint i) => fmt.Sprint(i, "!")), conv<@string, nint>(abcˢ, [GoFunc("forms.func2")] (@string s) => len(s)));
+internal static partial void forms() {
+    fmt.Println(conv(3, [GoFunc("forms.func1")] @string (nint i) => fmt.Sprint(i, "!")), conv<@string, nint>((@string)"abc", [GoFunc("forms.func2")] (@string s) => len(s)));
     var (ᴛ1, ᴛ2) = pick((@string)"o", 2.5D);
     fmt.Println(ᴛ1, ᴛ2);
     ref var p = ref heap<pair<nint, @string>>(new pair<nint, @string>(1, "b"), out var Ꮡp);

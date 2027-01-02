@@ -150,7 +150,7 @@ internal static @string describe(valuer v) {
     return "other";
 }
 
-internal static void main() {
+internal static partial void main() {
     var ints = Ꮡ(new sliceFlag<ж<intFlag>, slice<nint>, nint, intFlagжtargetΔshape>(inner: Ꮡ(new intFlag())));
     var strings = Ꮡ(new sliceFlag<ж<stringFlag>, slice<@string>, @string, stringFlagжtargetΔshape>(inner: Ꮡ(new stringFlag())));
     use<nint>(new sliceFlagжtargetᴛ2(ints), 1, 2, 3);

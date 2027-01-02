@@ -50,7 +50,7 @@ internal static @string kind(any v) {
     return "none";
 }
 
-internal static void patterns() {
+internal static partial void patterns() {
     var n = new Δnot<nint>(new above(3));
     matcher<nint> m = n;
     fmt.Println("not:", m.match(2), m.match(5), AreEqual(m, ((matcher<nint>)new Δnot<nint>(new above(3)))), n == new Δnot<nint>(new above(4)));

@@ -51,7 +51,7 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("combinedkeys.go", "combinedkeys.cs", "AA4gAA4egoKCgoKUgoKCgpSCgg==")]
 [assembly: GoPositionMap("main.go", "main.cs", "ABE23AAIIgAIFsqCgoKCgoiCgoKCgoKs")]
-[assembly: GoPositionMap("typedkeys.go", "typedkeys.cs", "AAwkAA4klryUgoKCgoKCpoLcgqqClJKUgoI=")]
+[assembly: GoPositionMap("typedkeys.go", "typedkeys.cs", "AAwkAA4klryUgoKCgoKCpoKsgqqClJKUgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;

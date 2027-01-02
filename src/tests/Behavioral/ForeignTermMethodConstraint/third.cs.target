@@ -23,7 +23,7 @@ partial struct column<T, TΔcolumn_T>
     internal int32 scale;
 }
 
-internal static T Sum<T, TΔcolumn_T>(this ref column<T, TΔcolumn_T> c)
+internal static partial T Sum<T, TΔcolumn_T>(this ref column<T, TΔcolumn_T> c)
     where T : /* dec.Wides = D32 | Wide */ new()
     where TΔcolumn_T : struct, column_TΔshape<T, T>
 {
@@ -56,7 +56,7 @@ partial struct stamp /*num:int64*/;
 
 internal static @string Text(this stamp s) { return fmt.Sprint("stamp ", (int64)s); }
 
-internal static slice<@string> /*all*/ All<T, TΔdays_T>(this days<T, TΔdays_T> d)
+internal static partial slice<@string> /*all*/ All<T, TΔdays_T>(this days<T, TΔdays_T> d)
     where T : /* interface{ForeignTermMethodConstraint/num.Day | ~int64} */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
     where TΔdays_T : struct, days_TΔshape<T>
 {
@@ -75,7 +75,7 @@ internal partial interface apply_type<T> /*dyn*/ :
     // Derived operators: none
 }
 
-internal static T apply<T, TΔcolumn_T>(T a, params variadic<T> bsʗp)
+internal static partial T apply<T, TΔcolumn_T>(T a, params variadic<T> bsʗp)
     where T : /* dec.Wides = D32 | Wide */ new()
     where TΔcolumn_T : struct, column_TΔshape<T, T>
 {
@@ -83,17 +83,17 @@ internal static T apply<T, TΔcolumn_T>(T a, params variadic<T> bsʗp)
     a = a.ΔCopy();
 
     var aʗ1 = a.ΔReceiver();
-    var add = (T p1) => TΔcolumn_T.Add(aʗ1, p1);
+    var add = [GoWrapper("apply[...].func1")] (T p1) => TΔcolumn_T.Add(aʗ1, p1);
     foreach (var (_, vᴛ1) in range(bs)) {
         var b = vᴛ1.ΔCopy();
 
         add(b);
-        a = ((Func<T, T, T>)((p0, p1) => TΔcolumn_T.Add(p0, p1)))(a, b);
+        a = ((Func<T, T, T>)([GoWrapper("apply[...].T.Add")] (p0, p1) => TΔcolumn_T.Add(p0, p1)))(a, b);
     }
     return a;
 }
 
-internal static (T sum, @string text) total<T, TΔdays_T>(params variadic<T> valuesʗp)
+internal static partial (T sum, @string text) total<T, TΔdays_T>(params variadic<T> valuesʗp)
     where T : /* interface{ForeignTermMethodConstraint/num.Day | ~int64} */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
     where TΔdays_T : struct, days_TΔshape<T>
 {

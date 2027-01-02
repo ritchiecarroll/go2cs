@@ -67,7 +67,7 @@ internal static int64 through(ж<server> s) { return s.stats.hits.Add(1); }
 internal static ж<server> newServer(@string name) { return Ꮡ(new server(name: name)); }
 internal static ж<server> self(this ж<server> Ꮡs) { return Ꮡs; }
 
-internal static void recovered(@string what, Action f) { GoFrame ᒐ = default; try {
+internal static partial void recovered(@string what, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("recovered.func1")] () => {
         fmt.Println(what, recover());
     }, ref ᒐ);
@@ -112,10 +112,6 @@ internal static void roots() {
     fmt.Println(b.get(), b.get(), b.uses.Load());
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object firstˢ = (@string)"first"u8;
-private static readonly object secondˢ = (@string)"second"u8;
-
 internal static void kinds() {
     var (c, v) = (Ꮡ(new counters()), Ꮡ(new mixed()));
     c.on.Store(true);
@@ -125,7 +121,7 @@ internal static void kinds() {
     fmt.Println(c.big.Add((uint64)1 << 40), c.big.Swap(5), c.big.CompareAndSwap(5, 6), c.big.CompareAndSwap(5, 7), c.big.Load());
     c.ptr.Store(77);
     fmt.Println(c.ptr.Load(), c.ptr.Add(1));
-    fmt.Println(v.any.Load(), v.any.CompareAndSwap(default, firstˢ), v.any.Swap(secondˢ), v.any.Load());
+    fmt.Println(v.any.Load(), v.any.CompareAndSwap(default, (@string)"first"), v.any.Swap((@string)"second"), v.any.Load());
     var vʗ1 = v;
     recovered("another type:", [GoFunc("kinds.func1")] () => {
         vʗ1.any.Store((nint)1);
@@ -379,11 +375,8 @@ internal static void overBytes() {
     fmt.Println();
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object valueˢ = (@string)"value"u8;
-
 internal static void mixedFields(ж<server> s) {
-    s.any.Store(valueˢ);
+    s.any.Store((@string)"value");
     s.Ꮡmixed.Ꮡany.Store((nint)1);
     fmt.Println("mixed", s.any.Load(), s.Ꮡmixed.Ꮡany.Load(), s.Ꮡmixed.Ꮡuses.Add(3), s.Ꮡmixed.Ꮡuses.Load());
 }

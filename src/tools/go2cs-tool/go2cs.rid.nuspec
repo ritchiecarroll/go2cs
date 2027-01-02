@@ -7,7 +7,7 @@
     <version>$version$</version>
     <title>go2cs converter ($rid$)</title>
     <authors>go2cs Authors</authors>
-    <copyright>Copyright © 2018-2026 The go2cs Authors</copyright>
+    <copyright>Copyright © 2018-2027 The go2cs Authors</copyright>
     <description>The go2cs converter for $rid$, installed by the go2cs dotnet tool: dotnet tool install -g go2cs</description>
     <license type="expression">AGPL-3.0-only</license>
     <projectUrl>https://github.com/ritchiecarroll/go2cs</projectUrl>

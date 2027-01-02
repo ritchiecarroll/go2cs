@@ -2,6 +2,7 @@ namespace go;
 
 using json = encoding.json_package;
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 using encoding;
 
 partial class main_package {
@@ -68,14 +69,14 @@ partial struct casesᴛ1 /*dyn*/ {
         setErr(ref (Ꮡerr).DerefOrNull());
         return fmt.Sprint(err);
     }),
-    new("json", [GoFunc("init.func5")] () => {
+    new("json", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func5")] () => {
         ref var v = ref heap<any>(out var Ꮡv);
         var err = json.Unmarshal(slice<byte>(@"{""a"":1}"u8), Ꮡv); if (err != nil) {
             return err.Error();
         }
         return fmt.Sprint(v);
     }),
-    new("nested", [GoFunc("init.func6")] () => {
+    new("nested", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func6")] () => {
         ref var v = ref heap<any>(out var Ꮡv);
         [GoFunc("init.func6.1")] void g() {
             setAny(ref (Ꮡv).DerefOrNull());
@@ -93,7 +94,7 @@ partial struct casesᴛ1 /*dyn*/ {
         makeMap(ref (Ꮡm).DerefOrNull());
         return fmt.Sprint(m);
     }),
-    new("func", [GoFunc("init.func9")] () => {
+    new("func", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func9")] () => {
         ref var f = ref heap<Func<nint>>(out var Ꮡf);
         setFunc(ref (Ꮡf).DerefOrNull());
         return fmt.Sprint(f());
@@ -103,13 +104,13 @@ partial struct casesᴛ1 /*dyn*/ {
         makeChan(ref (Ꮡc).DerefOrNull());
         return fmt.Sprint(cap(c));
     }),
-    new("methodvalue", [GoFunc("init.func11")] () => {
+    new("methodvalue", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func11")] () => {
         ref var v = ref heap<any>(out var Ꮡv);
         var f = [GoWrapper("setter.put-fm")] (ж<any> p1) => new setter((@string)"mv").put(p1);
         f(Ꮡv);
         return fmt.Sprint(v);
     }),
-    new("methodexpr", [GoFunc("init.func12")] () => {
+    new("methodexpr", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func12")] () => {
         ref var v = ref heap<any>(out var Ꮡv);
         var g = ((Action<setter, ж<any>>)(main_package.put));
         g(new setter((@string)"me"), Ꮡv);
@@ -147,7 +148,7 @@ partial struct holder {
     return fmt.Sprint(v, " ", p.Value);
 }); }
 
-internal static @string computed = func([GoFunc("init.func17")] @string () => { @string s = default; GoFrame ᒐ = default; try {
+internal static @string computed = func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func17")] @string () => { @string s = default; GoFrame ᒐ = default; try {
     defer([GoFunc("init.func17.1")] () => {
         var r = recover(); if (r != nil) {
             s = fmt.Sprint("panic: ", r);
@@ -158,7 +159,7 @@ internal static @string computed = func([GoFunc("init.func17")] @string () => { 
     s = err.Error(); goto ᒐdone;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return s; })();
 
-internal static void run(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void run(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("run.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name + ":", "panic:", r);

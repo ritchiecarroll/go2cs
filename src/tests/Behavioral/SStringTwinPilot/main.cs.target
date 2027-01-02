@@ -9,15 +9,9 @@ using unicode;
 
 partial class main_package {
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object argˢ = (@string)"arg"u8;
+internal static partial @string apply(Funcꓸꓸꓸ<@string, any, @string> f, @string format) { return f(format, (@string)"arg"); }
 
-internal static partial @string apply(Funcꓸꓸꓸ<@string, any, @string> f, @string format) { return f(format, argˢ); }
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string hLloˢ = "héllo, 世界"u8;
-
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     fmt.Println(fmt.Sprintf("xxx"u8));
     @string dynamic = "dyn %d";
     fmt.Println(fmt.Sprintf(dynamic, (nint)1));
@@ -42,7 +36,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     fmt.Println(count, err, n);
     fmt.Println(fmt.Errorf("wrapped: %w"u8, errors.New("inner")));
     fmt.Println((@string)fmt.Appendf(default, "appended %d"u8, (nint)6));
-    fmt.Println(utf8.RuneCountInString(hLloˢ));
+    fmt.Println(utf8.RuneCountInString("héllo, 世界"u8));
     var (r, size) = utf8.DecodeRuneInString("é!"u8);
     fmt.Println(r, size);
     var raw = slice<byte>("héllo, 世界"u8);

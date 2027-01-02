@@ -6,6 +6,7 @@ using aliased = SystemTypeNameShadows.aliased_package;
 using dotted = SystemTypeNameShadows.dotted_package;
 using names = SystemTypeNameShadows.names_package;
 using rooted = SystemTypeNameShadows.rooted_package;
+using System.Runtime.CompilerServices;
 using SystemTypeNameShadows;
 
 partial class main_package {
@@ -18,7 +19,7 @@ partial struct Action {
 public static @string String(this Action a) { return "action "u8 + a.Name; }
 
 public static System.Action Perform(this ж<Action> Ꮡa, System.Action before) {
-    return [GoFunc("(*Action).Perform.func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Action).Perform.func1")] () => {
         before();
         Ꮡa.Value.Do();
     };
@@ -46,7 +47,7 @@ partial interface runner {
 
 internal delegate error step(Action _);
 
-internal static error /*err*/ @try(System.Action f) { error err = default; GoFrame ᒐ = default; try {
+internal static partial error /*err*/ @try(System.Action f) { error err = default; GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         ref var e = ref heap<Exception>(out var Ꮡe);
         (e, var ok) = recover()._<Exception>(ᐧ); if (ok) {
@@ -57,13 +58,13 @@ internal static error /*err*/ @try(System.Action f) { error err = default; GoFra
     err = default;
 } catch (System.Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return err; }
 
-internal static void deferred(Action a) { GoFrame ᒐ = default; try {
+internal static partial void deferred(Action a) { GoFrame ᒐ = default; try {
     var aʗ1 = a;
     defer(aʗ1.Do, ref ᒐ);
     fmt.Println("in", a);
 } catch (System.Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static slice<T> pick<T>(params variadic<System.Func<T>> fsʗp) {
+internal static partial slice<T> pick<T>(params variadic<System.Func<T>> fsʗp) {
     var fs = fsʗp.sslice();
 
     slice<T> @out = default;
@@ -76,9 +77,6 @@ internal static slice<T> pick<T>(params variadic<System.Func<T>> fsʗp) {
 internal static map<@string, System.Action> registry = new map<@string, System.Action>{["zero"] = [GoFunc("init.func1")] () => {
     fmt.Println("zero");
 }};
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string textˢ = "text"u8;
 
 internal static partial void main() {
     ref var a = ref heap<Action>(new Action(Name: "one", Do: [GoFunc("main.func1")] () => {
@@ -106,7 +104,7 @@ internal static partial void main() {
         fmt.Println("through runner");
     })();
 
-    step s = [GoFunc("main.func6")] (Action aΔ1) => @try(aΔ1.Do);
+    step s = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6")] (Action aΔ1) => @try(aΔ1.Do);
     fmt.Println(s(new Action(Do: [GoFunc("main.func7")] () => {
         throw panic(new Exception(9));
     })));
@@ -121,7 +119,7 @@ internal static partial void main() {
 
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     Ꮡwg.Add(1);
-    goǃ([GoFunc("main.func11")] (System.Action f) => { GoFrame ᒐ = default; try {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func11")] (System.Action f) => { GoFrame ᒐ = default; try {
         defer(Ꮡwg.Done, ref ᒐ);
         f();
     } catch (System.Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, [GoFunc("main.func12")] () => {
@@ -129,7 +127,7 @@ internal static partial void main() {
     });
     Ꮡwg.Wait();
 
-    func([GoFunc("main.func13")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func13")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("main.func13.1")] () => {
             fmt.Println("recovered", recover());
         }, ref ᒐ);
@@ -156,7 +154,7 @@ internal static partial void main() {
     fmt.Println(rooted.Apply([GoFunc("main.func20")] (nint nΔ1) => nΔ1 * 10, new rooted.Attribute(new map<@string, System.Func<nint>>{["a"] = one}), new rooted.Type(new Action<@string>[]{[GoFunc("main.func21")] (@string sΔ1) => {
         fmt.Println(sΔ1);
     }}.slice()), new rooted.Array(new System.Func<nint>[]{one, one}.array())));
-    fmt.Println((rooted.String)(@string)textˢ);
+    fmt.Println((rooted.String)(@string)"text");
     var grid = new rooted.ICloneable();
     fmt.Println(grid.With(1, 5), grid.ΔClone());
 

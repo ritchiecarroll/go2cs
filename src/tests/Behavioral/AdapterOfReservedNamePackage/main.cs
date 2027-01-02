@@ -28,7 +28,7 @@ partial struct decoder {
     /*embed*/ public AdapterOfReservedNamePackage.encoders.builtin_package.Decoder Decoder;
 }
 
-internal static void main() {
+internal static partial void main() {
     var (pointer, list, last) = (Ꮡ(new Δbuiltin.Encoder()), Ꮡ(new Δslice.Encoder(new @string[]{}.slice())), Ꮡ(new tokens.Encoder()));
     var encoders = new Encoder[]{new builtin_EncoderжEncoder(pointer), new builtin_PlainᴠEncoder(new Δbuiltin.Plain(Name: "plain")), new slice_EncoderжEncoder(list), new slice_FuncᴠEncoder(new Δslice.Func([GoFunc("main.func1")] (@string s) => "func "u8 + s)), new event_EncoderжEncoder(Ꮡ(new @event.Encoder())), new event_LevelᴠEncoder(((@event.Level)4)), new token_EncoderжEncoder(last)
     }.slice();

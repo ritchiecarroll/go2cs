@@ -34,7 +34,7 @@ partial struct errMark {
 
 internal static @string Error(this ref errMark e) { return fmt.Sprintf("errMark(%d)"u8, e.code); }
 
-internal static @string describe(any x) {
+internal static partial @string describe(any x) {
     switch (x.type()) {
     case {} Δt when Δt._<shape>(out var t): {
         return "shape:"u8 + t.name();
@@ -48,7 +48,7 @@ internal static @string describe(any x) {
     }}
 }
 
-internal static @string firstConcrete(any x) {
+internal static partial @string firstConcrete(any x) {
     switch (x.type()) {
     case ж<circle> t: {
         return fmt.Sprintf("concrete r=%d"u8, t.r);
@@ -62,7 +62,7 @@ internal static @string firstConcrete(any x) {
     }}
 }
 
-internal static @string firstInterface(any x) {
+internal static partial @string firstInterface(any x) {
     switch (x.type()) {
     case {} Δt when Δt._<shape>(out var t): {
         return "iface "u8 + t.name();
@@ -92,7 +92,7 @@ internal static @string multi(any x) {
     }}
 }
 
-internal static @string viaInterfaceTag(shape v) {
+internal static partial @string viaInterfaceTag(shape v) {
     switch (v.type()) {
     case {} Δt when Δt._<sizer>(out var t): {
         return fmt.Sprintf("sizer %d"u8, t.size());
@@ -103,7 +103,7 @@ internal static @string viaInterfaceTag(shape v) {
     }}
 }
 
-internal static void main() {
+internal static partial void main() {
     var c = Ꮡ(new circle(r: 1));
     shape s = new circleжshape(c);
     sizer z = new circleжsizer(c);

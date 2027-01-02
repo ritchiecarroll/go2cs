@@ -126,6 +126,6 @@ public static partial class over_package
 // <MethodForwarders>
 partial class overᴛReg {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Reg<T, U, TΔFree>> Add<T, U, TΔFree>(this ж<Reg<T, U, TΔFree>> Ꮡr, T t) where TΔFree : struct, apiꓸFreeΔshape<T, U> => over_package.Add⁔<T, U, TΔFree>(Ꮡr, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string /*s*/ All<T, U, TΔFree>(this ref Reg<T, U, TΔFree> r) where TΔFree : struct, apiꓸFreeΔshape<T, U> => over_package.All⁔<T, U, TΔFree>(ref r);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string /*s*/ All<T, U, TΔFree>(this ref Reg<T, U, TΔFree> r) where TΔFree : struct, apiꓸFreeΔshape<T, U> => over_package.All⁔<T, U, TΔFree>(ref r);
 }
 // </MethodForwarders>

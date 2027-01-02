@@ -69,7 +69,7 @@ internal partial interface ranked_type /*dyn*/ {
     @string Decode();
 }
 
-internal static void ranked(@string name, any v) {
+internal static partial void ranked(@string name, any v) {
     var (d, ok) = v._<lib.Decoder>(ᐧ);
     var t = reflect.TypeOf(v);
     var (m, has) = t.MethodByName("Decode");

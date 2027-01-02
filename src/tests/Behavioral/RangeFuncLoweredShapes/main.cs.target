@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using iter = iter_package;
 using maps = maps_package;
 using slices = slices_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -13,17 +14,18 @@ partial struct box {
 }
 
 internal static iter.Seq<nint> count(nint n) {
-    return [GoFunc("count.func1")] (Func<nint, bool> yield) => {
+    var walk = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("count.func1")] (Func<nint, bool> yield) => {
         for (nint i = 0; i < n; i++) {
             if (!yield(i)) {
                 return;
             }
         }
     };
+    return (walk is {} fnᴛ1 ? new iter.Seq<nint>(fnᴛ1) : null);
 }
 
 internal static Action<Func<nint, @string, bool>> pairs(nint n) {
-    return [GoFunc("pairs.func1")] (Func<nint, @string, bool> yield) => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("pairs.func1")] (Func<nint, @string, bool> yield) => {
         for (nint i = 0; i < n; i++) {
             if (!yield(i, fmt.Sprint(i))) {
                 return;
@@ -32,7 +34,7 @@ internal static Action<Func<nint, @string, bool>> pairs(nint n) {
     };
 }
 
-internal static nint sum(nint n) {
+internal static partial nint sum(nint n) {
     nint total = 0;
     // for v := range count(n)
     var seqᴛ1 = count(n);
@@ -52,7 +54,7 @@ internal static nint sum(nint n) {
     return total;
 }
 
-internal static (nint idx, @string name, bool ok) find(nint n, nint want) {
+internal static partial (nint idx, @string name, bool ok) find(nint n, nint want) {
     nint idx = default;
     @string name = default;
     bool ok = default;
@@ -77,7 +79,7 @@ internal static (nint idx, @string name, bool ok) find(nint n, nint want) {
     return (-1, "", false);
 }
 
-internal static (nint, @string) find2(nint n, nint want) {
+internal static partial (nint, @string) find2(nint n, nint want) {
     nint retᴛ1 = default;
     @string retᴛ2 = default;
     // for i, s := range pairs(n)
@@ -100,7 +102,7 @@ internal static (nint, @string) find2(nint n, nint want) {
     return (-1, "");
 }
 
-internal static void fill(this ж<box> Ꮡb, nint n) {
+internal static partial void fill(this ж<box> Ꮡb, nint n) {
     // for v := range count(n)
     var seqᴛ1 = count(n);
     var rangeᴛ1 = new golib.RangeFuncState();
@@ -113,7 +115,7 @@ internal static void fill(this ж<box> Ꮡb, nint n) {
     rangeᴛ1.Exit();
 }
 
-internal static (nint, bool) nested(nint n) {
+internal static partial (nint, bool) nested(nint n) {
     nint retᴛ1 = default;
     bool retᴛ2 = default;
     nint total = 0;
@@ -121,7 +123,7 @@ internal static (nint, bool) nested(nint n) {
     var seqᴛ1 = count(n);
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
-    seqᴛ1([GoFunc("nested-range1")] (nint i) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("nested-range1")] (nint i) => {
         rangeᴛ1.Enter();
         // for j := range count(n)
         var seqᴛ2 = count(n);
@@ -170,7 +172,7 @@ internal static (nint, bool) nested(nint n) {
     return (total, false);
 }
 
-internal static (nint, @string) assignForm(nint n) {
+internal static partial (nint, @string) assignForm(nint n) {
     nint i = default;
     @string s = default;
     // for i, s = range pairs(n)
@@ -186,7 +188,7 @@ internal static (nint, @string) assignForm(nint n) {
     return (i, s);
 }
 
-internal static nint keyOnly(nint n) {
+internal static partial nint keyOnly(nint n) {
     nint c = 0;
     // for range pairs(n)
     var seqᴛ1 = pairs(n);
@@ -218,7 +220,7 @@ internal static nint keyOnly(nint n) {
     return c;
 }
 
-internal static nint byName(nint n) {
+internal static partial nint byName(nint n) {
     var seq = count(n);
     nint c = 0;
     // for v := range seq
@@ -232,7 +234,7 @@ internal static nint byName(nint n) {
     return c;
 }
 
-internal static slice<Func<nint>> closures(nint n) {
+internal static partial slice<Func<nint>> closures(nint n) {
     ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
     // for v := range count(n)
     var seqᴛ1 = count(n);
@@ -246,7 +248,7 @@ internal static slice<Func<nint>> closures(nint n) {
     return fs;
 }
 
-internal static nint shadow(nint n) {
+internal static partial nint shadow(nint n) {
     nint v = 100;
     // for v := range count(n)
     var seqᴛ1 = count(n);
@@ -269,15 +271,15 @@ internal static nint shadow(nint n) {
     return v;
 }
 
-internal static slice<@string> withMaps() {
+internal static partial slice<@string> withMaps() {
     var m = new map<@string, nint>{["a"] = 1, ["b"] = 2, ["c"] = 3};
     var keys = slices.Sorted(maps.Keys<map<@string, nint>, @string, nint>(m));
     ref var @out = ref heap<slice<@string>>(out var Ꮡout);
-    // for i, k := range slices.All(keys)
-    var seqᴛ1 = slices.All<slice<@string>, @string>(keys);
+    var pairsOf = slices.All<slice<@string>, @string>(keys);
+    // for i, k := range pairsOf
     var rangeᴛ1 = new golib.RangeFuncState();
     var mʗ1 = m;
-    seqᴛ1([GoFunc("withMaps-range1")] (nint i, @string k) => {
+    pairsOf([GoFunc("withMaps-range1")] (nint i, @string k) => {
         rangeᴛ1.Enter();
         var evalᴛ1 = fmt.Sprint(i, k, mʗ1[k]);
         Ꮡout.ValueSlot = append(Ꮡout.ValueSlot, evalᴛ1);
@@ -287,12 +289,12 @@ internal static slice<@string> withMaps() {
     return @out;
 }
 
-internal static slice<@string> redeclare(nint n) {
+internal static partial slice<@string> redeclare(nint n) {
     ref var @out = ref heap<slice<@string>>(out var Ꮡout);
     // for v := range count(n)
     var seqᴛ1 = count(n);
     var rangeᴛ1 = new golib.RangeFuncState();
-    seqᴛ1([GoFunc("redeclare-range1")] (nint v) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("redeclare-range1")] (nint v) => {
         rangeᴛ1.Enter();
         [GoFunc("redeclare.func1")] nint get() => v;
         @string vΔ1 = fmt.Sprint("#", v);
@@ -306,7 +308,7 @@ internal static slice<@string> redeclare(nint n) {
     return @out;
 }
 
-internal static nint redeclareVar(nint n) {
+internal static partial nint redeclareVar(nint n) {
     nint total = 0;
     // for v := range count(n)
     var seqᴛ1 = count(n);
@@ -322,7 +324,7 @@ internal static nint redeclareVar(nint n) {
     return total;
 }
 
-internal static nint spaced(nint n) {
+internal static partial nint spaced(nint n) {
     nint retᴛ1 = default;
     nint total = 0;
     // for v := range count(n)
@@ -365,7 +367,7 @@ internal static @string show(this flag f, bool on) { return fmt.Sprint(f.name, "
 
 internal static @string flagName(slice<flag> fs, nint i) { return fs[i].name; }
 
-internal static slice<@string> table(slice<flag> fs) {
+internal static partial slice<@string> table(slice<flag> fs) {
     var names = new map<@string, Func<bool, @string>>{};
     for (nint i = 0; i < len(fs); i++) {
         var field = fs[i];
@@ -379,7 +381,7 @@ internal static slice<@string> table(slice<flag> fs) {
     var rangeᴛ1 = new golib.RangeFuncState();
     var fsʗ1 = fs;
     var namesʗ1 = names;
-    seqᴛ1([GoFunc("table-range1")] (nint i) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("table-range1")] (nint i) => {
         rangeᴛ1.Enter();
         var show = namesʗ1[fsʗ1[i].name];
         var evalᴛ2 = show(i % 2 == 0);
@@ -390,7 +392,7 @@ internal static slice<@string> table(slice<flag> fs) {
     return @out;
 }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(sum(10));
     var (ᴛ1, ᴛ2, ᴛ3) = find(5, 3);
     fmt.Println(ᴛ1, ᴛ2, ᴛ3);

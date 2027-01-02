@@ -64,7 +64,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("foreign.go", "foreign.cs", "AA0YoAAKBoKCgoKC8oKCgoKCgtKCkJKCgoKCgvKCgsKAooCAgJKCgoKCgoKUoA==", "29-29:1;39-39:2;40-40:3;49-49:1", "", "", "", "78:43,79:9")]
-[assembly: GoPositionMap("main.go", "main.cs", "AA0UpLiygpSmgoCSAAoGpvqCgoKCgoKCgpCSkpKCkoKCgoKCgoKCggAJAoKCgoKCgoKCgoKCgoKkkoKKgpKCgoKCgoKCgoK0tLS0xLaCgoCSgoI=", "24-24:1;44-44:1;74-74:2;82-82:3;107-107:4", "", "", "", "32:41,33:9,154:40,155:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4UpLiygpSmgoCSAAoGpvqCgoKCgoKCgpCSkpKCkoKCgoKCgoKCggAJAoKCgoKCgoKCgoKCgoKkkoKKgpKCgoKCgoKCgoK0tLS0xLaCgoCSgoI=", "24-24:1;44-44:1;74-74:2;82-82:3;107-107:4", "", "", "", "33:41,34:9,155:82,156:9")]
 [assembly: GoPositionMap("types.go", "types.cs", "ABUegpKAgAAiOoKQgqI=")]
 // </GoSourcePositionMaps>
 

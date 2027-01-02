@@ -19,7 +19,7 @@ partial struct PF {
 
 public partial struct pair /*[9]nint*/;
 
-internal static @string /*s*/ l(reflect.Type t) { @string s = default; GoFrame ᒐ = default; try {
+internal static partial @string /*s*/ l(reflect.Type t) { @string s = default; GoFrame ᒐ = default; try {
     defer([GoFunc("l.func1")] () => {
         if (recover() != nil) {
             s = "PANIC";
@@ -28,14 +28,14 @@ internal static @string /*s*/ l(reflect.Type t) { @string s = default; GoFrame �
     s = fmt.Sprint(t.Len());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return s; }
 
-internal static reflect.Type key(reflect.Type t) {
+internal static partial reflect.Type key(reflect.Type t) {
     while (t.Kind() != reflect.Map) {
         t = t.Elem();
     }
     return t.Key();
 }
 
-internal static void main() {
+internal static partial void main() {
     var byType = reflect.TypeFor<PF>();
     var byValue = reflect.ValueOf(new PF(F: GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2])] = true}, 2)]), 2)));
     for (nint i = 0; i < byType.NumField(); i++) {
@@ -53,7 +53,7 @@ internal static void main() {
     identity();
 }
 
-internal static @string /*s*/ @try(Func<@string> f) { @string s = default; GoFrame ᒐ = default; try {
+internal static partial @string /*s*/ @try(Func<@string> f) { @string s = default; GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         if (recover() != nil) {
             s = "PANIC";
@@ -73,7 +73,7 @@ internal partial struct identity_cases /*dyn*/ {
     internal any v;
 }
 
-internal static void identity() {
+internal static partial void identity() {
     var ft = reflect.TypeFor<PF>();
     var cases = slice<identity_cases>([
         new("M lit", 0, GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2, 3])] = true}, 3)),

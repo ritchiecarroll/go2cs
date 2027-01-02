@@ -81,7 +81,7 @@ public static nint SliceShadowIndex(this ref Thing t) {
     }
 }
 
-public static @string IfaceShadowEmbed(this ref Box b, ж<Box> other) {
+public static partial @string IfaceShadowEmbed(this ref Box b, ж<Box> other) {
     @string name = b.HasName.Name();
     {
         var bΔ1 = other;

@@ -162,3 +162,8 @@
   command that go2cs brought. A module whose NuGet package is for another go2cs release takes one line, in place of a warning for each
   version of it. The license of a package is asked for when you make the package, not at each conversion.
   <!-- goCommandForUser; nugetMapDecision.builtFor; GoWarnUnspecifiedLicense in the output's Directory.Build.targets. newcomerHour_test.go. -->
+- SEAT claude/h-j610-closesocket — **Fixed: on Windows, `net.FileListener` could fail after the program had dialed.** It returned
+  "getsockname: An invalid argument was supplied", by chance. Go 1.26 has the same fault, its issue 75282, and later Go cured
+  it in this way. 1.26.12.3 and earlier have it.
+  <!-- J610. syscall.LoadConnectEx and internal/syscall/windows.loadWSASendRecvMsg close their temporary socket with closesocket;
+       TestHandOwnedSocketsAreClosedWithClosesocket. -->

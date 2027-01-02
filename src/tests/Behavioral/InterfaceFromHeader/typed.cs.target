@@ -37,7 +37,7 @@ internal static @string String(this ref rec r) { return r.B; }
 
 partial struct named /*@string*/;
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println("panic", r);
@@ -217,18 +217,15 @@ internal static void typed() {
 
 internal static any readAny(@unsafe.Pointer p) { return ~@unsafe.Pointer.To<any>(p); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object twoˢ = (@string)"two"u8;
-
 internal partial struct stores_o /*dyn*/ {
     internal emptyInterface e;
 }
 
-internal static void stores() {
+internal static partial void stores() {
     @try("stores", [GoFunc("stores.func1")] () => {
         ref var h = ref heap(new emptyInterface(), out var Ꮡh);
         ref var g = ref heap(new emptyInterface(), out var Ꮡg);
-        (global::go.golib.HeaderStore.Into(Ꮡh.Reinterpret<emptyInterface, any>()).Value, global::go.golib.HeaderStore.Into(Ꮡg.Reinterpret<emptyInterface, any>()).Value) = ((nint)1, twoˢ);
+        (global::go.golib.HeaderStore.Into(Ꮡh.Reinterpret<emptyInterface, any>()).Value, global::go.golib.HeaderStore.Into(Ꮡg.Reinterpret<emptyInterface, any>()).Value) = ((nint)1, (@string)"two");
         fmt.Println(~Ꮡh.Reinterpret<emptyInterface, any>(), ~Ꮡg.Reinterpret<emptyInterface, any>());
         global::go.golib.HeaderStore.Into(Ꮡh.Reinterpret<emptyInterface, any>()).Value = new rec(6, "six");
         var evalᴛ1 = new rec();

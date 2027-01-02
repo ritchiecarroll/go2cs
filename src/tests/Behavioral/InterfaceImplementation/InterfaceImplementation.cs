@@ -21,10 +21,7 @@ partial struct Frog {
     public @string Color;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object gobˢ = (@string)"gob"u8;
-
-internal static void main() {
+internal static partial void main() {
     var f = @new<Frog>();
     var d = @new<Dog>();
     ref var zoo = ref heap<array<Animal>>(array<Animal>([new FrogжAnimal(f), new DogжAnimal(d)]), out var Ꮡzoo);
@@ -34,7 +31,7 @@ internal static void main() {
     fmt.Printf("Iface cmp result = %v\n"u8, AreEqual(zoo[0], zoo[0]));
     fmt.Printf("Iface cmp result = %v\n"u8, !AreEqual(zoo[0], t));
 
-    any stored = gobˢ;
+    any stored = (@string)"gob";
     fmt.Printf("any cmp = %v %v\n"u8, !AreEqual(stored, (@string)("gob")), !AreEqual(stored, (@string)("xml")));
 
     checkErr(1);
@@ -107,7 +104,7 @@ internal static void useAndRelease() { GoFrame ᒐ = default; try {
     fmt.Println("using");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void ShowZoo(/*[2]*/ ж<array<Animal>> Ꮡzoo) {
+public static partial void ShowZoo(/*[2]*/ ж<array<Animal>> Ꮡzoo) {
     ref var zoo = ref Ꮡzoo.DerefOrNull();
 
     Animal a = default;

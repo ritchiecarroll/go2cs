@@ -34,7 +34,7 @@ internal static partial void show(@string tag) {
     fmt.Println(tag + b.String());
 }
 
-internal static nint wait(@string tag, channel<nint> c) {
+internal static partial nint wait(@string tag, channel<nint> c) {
     ready.ᐸꟷ(true);
     nint v = ᐸꟷ(c);
     show(tag);
@@ -55,7 +55,7 @@ internal static partial nint b(this ref T t, channel<nint> c) {
     return v;
 }
 
-internal static nint b(this ref U u, channel<nint> c) {
+internal static partial nint b(this ref U u, channel<nint> c) {
     u.y = 1;
     nint v = wait("U after", c);
     u.y += v;

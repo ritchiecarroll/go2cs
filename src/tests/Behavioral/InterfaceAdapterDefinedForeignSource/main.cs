@@ -25,7 +25,7 @@ internal static List GetListMeta(this holder h) {
 
 internal static lib.Common commonOf(List l) { return lib_ListInterfaceᴠCommon.ᐧFrom(l); }
 
-internal static (lib.Common, @string) accessor(any obj) {
+internal static partial (lib.Common, @string) accessor(any obj) {
     switch (obj.type()) {
     case {} Δt when Δt._<List>(out var t): {
         return (lib_ListInterfaceᴠCommon.ᐧFrom(t), "List");
@@ -42,7 +42,7 @@ internal static (lib.Common, @string) accessor(any obj) {
     }}
 }
 
-internal static void main() {
+internal static partial void main() {
     var m = Ꮡ(new lib.ListMeta(SelfLink: "/self", Continue: "next"));
     var c = commonOf(new lib.ListMetaжListInterface(m));
     fmt.Println("common:", c.GetSelfLink());

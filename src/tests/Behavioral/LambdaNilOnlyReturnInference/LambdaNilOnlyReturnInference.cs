@@ -20,7 +20,7 @@ internal static partial Func<nint, nint> applyFunc(Func<Func<nint, nint>> f) { r
 
 internal static partial error applyErr(Func<nint, error> f) { return f(1); }
 
-internal static void main() {
+internal static partial void main() {
     var g = [GoFunc("main.func1")] slice<Value> (slice<Value> @in) => default;
     fmt.Println("A1 slice result:", g(default) == nil, len(g(default)));
 

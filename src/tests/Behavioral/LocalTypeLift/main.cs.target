@@ -228,7 +228,7 @@ internal partial interface ask_i /*dyn*/ {
     nint get(ask_arg _);
 }
 
-internal static @string ask(this left _) {
+internal static partial @string ask(this left _) {
     ask_i i = new getterᴠask_i(new getter<ask_arg>([GoFunc("left.ask.func1")] (ask_arg a) => a.L));
     return fmt.Sprint(i.get(new ask_arg(3)));
 }
@@ -241,7 +241,7 @@ internal partial interface ask_iᴛ1 /*dyn*/ {
     nint get(ask_argᴛ1 _);
 }
 
-internal static @string ask(this right _) {
+internal static partial @string ask(this right _) {
     ask_iᴛ1 i = new getterᴠask_iᴛ1(new getter<ask_argᴛ1>([GoFunc("right.ask.func1")] (ask_argᴛ1 a) => len(a.R)));
     return fmt.Sprint(i.get(new ask_argᴛ1("four")));
 }

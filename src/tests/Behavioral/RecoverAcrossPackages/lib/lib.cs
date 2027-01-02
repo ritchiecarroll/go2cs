@@ -1,6 +1,7 @@
 namespace go.RecoverAcrossPackages;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸstring = variadic<@string>;
 
 partial class lib_package {
@@ -152,51 +153,51 @@ partial struct Hooks {
     public Action Done;
 }
 
-internal static void Run⁔(/*this*/ Hooks h) { GoFrame ᒐ = default; try {
+internal static partial void Run⁔(/*this*/ Hooks h) { GoFrame ᒐ = default; try {
     var hʗ1 = h;
     defer(hʗ1.Done, ref ᒐ);
     throw panic((nint)1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void Defer(Action f) { GoFrame ᒐ = default; try {
+public static partial void Defer(Action f) { GoFrame ᒐ = default; try {
     defer(f, ref ᒐ);
     throw panic((nint)1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void DeferArg(Action<@string> f, @string arg) { GoFrame ᒐ = default; try {
+public static partial void DeferArg(Action<@string> f, @string arg) { GoFrame ᒐ = default; try {
     defer(f, arg, ref ᒐ);
     throw panic((nint)1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void DeferRet(Func<error> f) { GoFrame ᒐ = default; try {
+public static partial void DeferRet(Func<error> f) { GoFrame ᒐ = default; try {
     defer(ᴛ0 => ᴛ0(), f, ref ᒐ);
     throw panic((nint)1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void DeferAll(Actionꓸꓸꓸ<nint> f) { GoFrame ᒐ = default; try {
+public static partial void DeferAll(Actionꓸꓸꓸ<nint> f) { GoFrame ᒐ = default; try {
     defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2), f, 1, 2, ref ᒐ);
     throw panic((nint)1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void DeferOf<T>(Action<T> f, T v) { GoFrame ᒐ = default; try {
+public static partial void DeferOf<T>(Action<T> f, T v) { GoFrame ᒐ = default; try {
     defer(f, v.ΔCopy(), ref ᒐ);
     throw panic((nint)1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void DeferDo(Doer d) { GoFrame ᒐ = default; try {
+public static partial void DeferDo(Doer d) { GoFrame ᒐ = default; try {
     defer(d.Do, ref ᒐ);
     throw panic((nint)1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void DeferDoValue(Doer d) { GoFrame ᒐ = default; try {
+public static partial void DeferDoValue(Doer d) { GoFrame ᒐ = default; try {
     var f = d.Do;
     var fʗ1 = f;
     defer(fʗ1, ref ᒐ);
     throw panic((nint)1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void DeferLit(Action f) { GoFrame ᒐ = default; try {
-    defer([GoFunc("DeferLit.func1")] () => {
+public static partial void DeferLit(Action f) { GoFrame ᒐ = default; try {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("DeferLit.func1")] () => {
         f();
     }, ref ᒐ);
     throw panic((nint)1);

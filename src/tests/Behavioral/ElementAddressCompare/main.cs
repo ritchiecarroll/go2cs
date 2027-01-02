@@ -48,7 +48,7 @@ partial struct empty {
 
 internal static bool sink;
 
-internal static void recovered(@string label, Func<bool> f) { GoFrame ᒐ = default; try {
+internal static partial void recovered(@string label, Func<bool> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("recovered.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(label, "panic:", r);

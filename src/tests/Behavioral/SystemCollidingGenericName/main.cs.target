@@ -523,15 +523,12 @@ internal static slice<message> genericMessages<T>(T v) {
     ];
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string textˢ = "text"u8;
-
-internal static void main() {
+internal static partial void main() {
     foreach (var (_, m) in range(genericMessages<nint>(7))) {
         fmt.Println(m.describe());
     }
 
-    foreach (var (_, m) in range(genericMessages(textˢ))) {
+    foreach (var (_, m) in range(genericMessages((@string)"text"))) {
         fmt.Println(m.describe());
     }
 }

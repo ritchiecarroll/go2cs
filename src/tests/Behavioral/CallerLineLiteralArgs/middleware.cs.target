@@ -43,21 +43,21 @@ internal static ж<slog.Logger> source = slog.New(new slog.TextHandlerжHandler(
 
 internal static partial void serve(middleware m, handler last) { m(last)(7); }
 
-[GoLazy] partial class lazyᴛpackaged { internal static middleware packaged = [GoFunc("init.func2")] (handler next) => (handler)([GoFunc("init.func2.1")] (nint n) => {
+[GoLazy] partial class lazyᴛpackaged { internal static middleware packaged = [GoFunc("init.func2")] (handler next) => (handler)([MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func2.1")] (nint n) => {
         here("package variable");
         @short.Println("package variable");
         next(n);
     }); }
 
 [GoLazy] partial class lazyᴛtable { internal static map<@string, middleware> table = new map<@string, middleware>{
-    ["in a map"] = [GoFunc("init.func3")] (handler next) => (handler)([GoFunc("init.func3.1")] (nint n) => {
+    ["in a map"] = [GoFunc("init.func3")] (handler next) => (handler)([MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func3.1")] (nint n) => {
             source.Info("in a map");
             next(n);
         })
 }; }
 
-internal static void middlewareLines() {
-    serve([GoFunc("middlewareLines.func1")] (handler next) => (handler)([GoFunc("middlewareLines.func1.1")] (nint n) => {
+internal static partial void middlewareLines() {
+    serve([GoFunc("middlewareLines.func1")] (handler next) => (handler)([MethodImpl(MethodImplOptions.NoInlining), GoFunc("middlewareLines.func1.1")] (nint n) => {
             here("before");
             @short.Println("before");
             source.Info("before", "n", n);
@@ -70,8 +70,8 @@ internal static void middlewareLines() {
         here("last");
     });
 
-    serve([GoFunc("middlewareLines.func3")] (handler next) => new handler([GoFunc("middlewareLines.func3.1")] (nint n) => { GoFrame ᒐ = default; try {
-            defer([GoFunc("middlewareLines.func3.1.1")] () => {
+    serve([GoFunc("middlewareLines.func3")] (handler next) => new handler([MethodImpl(MethodImplOptions.NoInlining), GoFunc("middlewareLines.func3.1")] (nint n) => { GoFrame ᒐ = default; try {
+            defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("middlewareLines.func3.1.1")] () => {
                 var r = recover();
                 here("deferred");
                 @short.Println("recovered:", r);
@@ -82,9 +82,9 @@ internal static void middlewareLines() {
         throw panic("from the last");
     });
 
-    [GoFunc("middlewareLines.func5")] Func<middleware, middleware> outer(@string name) => [GoFunc("middlewareLines.func5.1")] (middleware m) => (middleware)([GoFunc("middlewareLines.func5.1.1")] (handler next) => {
+    [GoFunc("middlewareLines.func5")] Func<middleware, middleware> outer(@string name) => [GoFunc("middlewareLines.func5.1")] (middleware m) => (middleware)([MethodImpl(MethodImplOptions.NoInlining), GoFunc("middlewareLines.func5.1.1")] (handler next) => {
                 here(name);
-                return m([GoFunc("middlewareLines.func5.1.1.1")] (nint n) => {
+                return m([MethodImpl(MethodImplOptions.NoInlining), GoFunc("middlewareLines.func5.1.1.1")] (nint n) => {
                     @short.Println(name);
                     next(n);
                 });
@@ -93,7 +93,7 @@ internal static void middlewareLines() {
         here("last of nested");
     });
 
-    [GoFunc("middlewareLines.func7")] Func<Func<nint>> three() => [GoFunc("middlewareLines.func7.1")] () => [GoFunc("middlewareLines.func7.1.1")] () => {
+    [GoFunc("middlewareLines.func7")] Func<Func<nint>> three() => [GoFunc("middlewareLines.func7.1")] () => [MethodImpl(MethodImplOptions.NoInlining), GoFunc("middlewareLines.func7.1.1")] () => {
                 source.Info("three deep");
                 return here("three deep");
             };
@@ -127,7 +127,7 @@ internal static void middlewareLines() {
         var doneʗ2 = doneʗ1;
         return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("middlewareLines.func11.1")] () => {
             var doneʗ3 = doneʗ2;
-            goǃ([GoFunc("middlewareLines.func11.1.1")] () => {
+            goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("middlewareLines.func11.1.1")] () => {
                 here("spawned");
                 doneʗ3.ᐸꟷ(true);
             });

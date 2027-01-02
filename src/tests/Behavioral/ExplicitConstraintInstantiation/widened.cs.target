@@ -21,7 +21,7 @@ partial interface mover<T> {
     T Move(T _);
 }
 
-internal static T walkAll<T, M, MΔmover>(slice<M> ms, T v)
+internal static partial T walkAll<T, M, MΔmover>(slice<M> ms, T v)
     where MΔmover : struct, moverΔshape<M, T>
 {
     v = v.ΔCopy();
@@ -36,7 +36,7 @@ internal partial interface count_T /*dyn*/ {
     nint Len();
 }
 
-internal static nint /*n*/ count<T, TΔcount_T>(slice<T> xs)
+internal static partial nint /*n*/ count<T, TΔcount_T>(slice<T> xs)
     where TΔcount_T : struct, count_TΔshape<T>
 {
     nint n = default;

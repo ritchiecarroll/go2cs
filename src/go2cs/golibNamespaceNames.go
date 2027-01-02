@@ -193,6 +193,7 @@ var golibFriendNamespaceTypes = nameSet(
 	"GoEqualityComparer",
 	"GoFieldMetadata",
 	"GoForeignWords",
+	"GoImageWords",
 	"GoOsMemory",
 	"GoPrintText",
 	"GoThreadState",

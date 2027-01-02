@@ -37,7 +37,7 @@ internal static void main() {
     var sc = Ꮡ(new screen(prefix: "#"));
     
     var scʗ1 = sc;
-    var handler = (nint p1, @string p2) => scʗ1.render(p1, p2);
+    var handler = [GoWrapper("(*screen).render-fm")] (nint p1, @string p2) => scʗ1.render(p1, p2);
     fmt.Println(invoke(handler, 6, "f"));
     handler = ((makeHandler("T:")) is {} fnᴛ4 ? new Func<nint, @string, @string>(fnᴛ4) : null);
     fmt.Println(invoke(handler, 7, "g"));

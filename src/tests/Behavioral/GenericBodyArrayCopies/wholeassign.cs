@@ -204,7 +204,7 @@ internal static slice<bay<E>> /*out*/ wholeForInit<E>(bay<E> x, bay<E> y) {
     return @out;
 }
 
-internal static slice<bay<E>> /*out*/ wholeLiteralParam<E>(bay<E> x, bay<E> y) {
+internal static partial slice<bay<E>> /*out*/ wholeLiteralParam<E>(bay<E> x, bay<E> y) {
     slice<bay<E>> @out = default;
     x = x.ΔClone();
     y = y.ΔClone();
@@ -236,7 +236,7 @@ internal static partial @string wholeMethodValue<E>(bay<E> x, bay<E> y) {
     var recvʗ1 = x.ΔClone();
     
     var xʗ1 = x;
-    var f = () => recvʗ1.shown();
+    var f = [GoWrapper("wholeMethodValue[...].func1")] () => recvʗ1.shown();
     x = y;
     return f();
 }
@@ -262,8 +262,8 @@ internal static slice<@string> /*out*/ wholeDeferred<E>(bay<E> x, bay<E> y) {
     return @out;
 }
 
-internal static void wholeAssigns<E>(@string name, Func<E> a, Func<E> b) {
-    [GoFunc("wholeAssigns[...].func1")] bay<E> s(Func<E> f) => new bay<E>(V: f(), n: 1);
+internal static partial void wholeAssigns<E>(@string name, Func<E> a, Func<E> b) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("wholeAssigns[...].func1")] bay<E> s(Func<E> f) => new bay<E>(V: f(), n: 1);
     fmt.Println(name, "kept", wholeKept(s(a), s(b)), wholeSwapped(s(a), s(b)), wholeMapped(s(a), s(b)));
     fmt.Println(name, "part", wholeField(s(a), s(b)), wholeInner(new rack<E>(s(a)), s(b)), wholeOuter(new rack<E>(s(a)), new rack<E>(s(b))));
     fmt.Println(name, "element", wholeElement(a(), b()), wholeElements(s(a), s(b)));
@@ -428,17 +428,17 @@ internal static partial (@string, @string) coreMethodValue<E>(gate<E> x, gate<E>
     var recvʗ1 = x.ΔClone();
     
     var xʗ1 = x;
-    var f = () => recvʗ1.shown();
+    var f = [GoWrapper("coreMethodValue[...].func1")] () => recvʗ1.shown();
     x.V[0] = 9;
     var recvʗ2 = x.ΔClone();
     
     var xʗ2 = x;
-    var g = () => recvʗ2.shown();
+    var g = [GoWrapper("coreMethodValue[...].func2")] () => recvʗ2.shown();
     x.AssignFrom(y);
     return (f(), g());
 }
 
-internal static void laterWrites() {
+internal static partial void laterWrites() {
     wholeAssigns("array", [GoFunc("laterWrites.func1")] [return: GoSigDims("func()([2])")] array<nint> () => array<nint>([1, 2]), [GoFunc("laterWrites.func2")] [return: GoSigDims("func()([2])")] array<nint> () => array<nint>([8, 9]));
     wholeAssigns("struct", [GoFunc("laterWrites.func3")] mark () => new mark(array<nint>([1, 2]), "a"), [GoFunc("laterWrites.func4")] mark () => new mark(array<nint>([8, 9]), "b"));
     wholeAssigns("int", [GoFunc("laterWrites.func5")] nint () => 1, [GoFunc("laterWrites.func6")] nint () => 8);

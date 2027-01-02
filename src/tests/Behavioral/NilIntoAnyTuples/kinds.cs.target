@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using iter = iter_package;
 using maps = maps_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -14,25 +15,25 @@ partial struct M /*map[@string, ж<T>]*/;
 partial struct S /*[2]nint*/;
 partial struct P /*ж<T>*/;
 
-internal static (slice<@string> ks, slice<@string> vs) genRange<K, V>(map<K, V> m) {
+internal static partial (slice<@string> ks, slice<@string> vs) genRange<K, V>(map<K, V> m) {
     slice<@string> ks = default;
     slice<@string> vs = default;
 
     any k = default;
     ref var v = ref heap<any>(out var Ꮡv);
     foreach (var (kᴛ1, vᴛ1) in m) {
-        k = (kᴛ1).OrTypedNilOf();
-        v = (vᴛ1).OrTypedNilOf();
+        k = (kᴛ1.ΔCopy()).OrTypedNilOf();
+        v = (vᴛ1.ΔCopy()).OrTypedNilOf();
 
         ks = append(ks, fmt.Sprintf("%T %v"u8, k, k == nil));
         var evalᴛ1 = v == nil;
         var evalᴛ2 = fmt.Sprintf("%T %v"u8, v, evalᴛ1);
         vs = append(vs, evalᴛ2);
     }
-    // for v = range maps.Values(m)
-    var seqᴛ1 = maps.Values<map<K, V>, K, V>(m);
+    var values = maps.Values<map<K, V>, K, V>(m);
+    // for v = range values
     var rangeᴛ1 = new golib.RangeFuncState();
-    seqᴛ1([GoFunc("genRange[...]-range1")] (V pᴛ1) => {
+    values([GoFunc("genRange[...]-range1")] (V pᴛ1) => {
         Ꮡv.ValueSlot = (pᴛ1.ΔCopy()).OrTypedNilOf();
         rangeᴛ1.Enter();
         var evalᴛ3 = Ꮡv.ValueSlot == nil;
@@ -45,9 +46,10 @@ internal static (slice<@string> ks, slice<@string> vs) genRange<K, V>(map<K, V> 
 }
 
 internal static iter.Seq2<ж<T>, F> seq() {
-    return [GoFunc("seq.func1")] (Func<ж<T>, F, bool> y) => {
+    var walk = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("seq.func1")] (Func<ж<T>, F, bool> y) => {
         y(nil, default);
     };
+    return (walk is {} fnᴛ1 ? new iter.Seq2<ж<T>, F>(fnᴛ1) : null);
 }
 
 internal static (ж<T>, F, @unsafe.Pointer, M) quad() { return (default, default, default, default); }
@@ -65,7 +67,7 @@ internal static partial error /*err*/ set<X>(this ref G<X> g, Func<(X, error)> f
     return err;
 }
 
-internal static void kinds() {
+internal static partial void kinds() {
     ref var v = ref heap<any>(out var Ꮡv);
     ref var k = ref heap<any>(out var Ꮡk);
     foreach (var (_, vᴛ1) in range(slice<F>([default]))) {
@@ -74,7 +76,7 @@ internal static void kinds() {
         fmt.Printf("%T %v\n"u8, v, v == nil);
     }
     foreach (var (_, vᴛ2) in range(new S[]{new nint[]{1, 2}.array(), new nint[]{3, 4}.array()}.array())) {
-        v = vᴛ2;
+        v = vᴛ2.Clone();
 
         fmt.Printf("%T %v\n"u8, v, v);
     }

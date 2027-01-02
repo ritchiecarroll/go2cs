@@ -50,7 +50,7 @@ internal static void describe(@string name, any v) {
 
 }
 
-internal static void main() {
+internal static partial void main() {
     var (a, b) = (above.New(), below.New());
     a.Put("k", "above");
     b.Put("k", "below");

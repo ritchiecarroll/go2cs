@@ -81,6 +81,19 @@ func signedLabels(v int64) string {
 	return "no case"
 }
 
+// Another package's untyped constant, beside a typed one and with no conversion in the Go source.
+
+const flag uint16 = 1 << 15
+
+func flaggedLabels(v uint16) string {
+	switch v {
+	case math.MaxInt8 | flag:
+		return "MaxInt8 | flag"
+	}
+
+	return "no case"
+}
+
 func plainLabels(v int) string {
 	switch v {
 	case ^0:
@@ -115,6 +128,10 @@ func main() {
 
 	for _, v := range []int64{0, math.MaxInt64 - 1, -math.MaxInt64, -(1 << 40)} {
 		fmt.Println("signed", v, signedLabels(v))
+	}
+
+	for _, v := range []uint16{math.MaxInt8, math.MaxInt8 | flag} {
+		fmt.Println("flagged", v, flaggedLabels(v))
 	}
 
 	for _, v := range []int{0, -1, -6, 16, -7} {

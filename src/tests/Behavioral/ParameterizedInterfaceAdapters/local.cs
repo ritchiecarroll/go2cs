@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using strings = strings_package;
 using time = time_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -156,7 +157,7 @@ internal partial interface faces_both<T, E> /*dyn*/ :
 {
 }
 
-internal static slice<any> faces<T>(T v) {
+internal static partial slice<any> faces<T>(T v) {
     v = v.ΔCopy();
 
     var c = Ꮡ(new cell());
@@ -193,7 +194,7 @@ internal static slice<any> faces<T>(T v) {
     faces_getter<T, nint> up = bo;
     fmt.Println((gt.Get()).OrTypedNilOf(), gl.Get(), lb.Len(), sc.Seconds(), cm.Get(), li.Get(), bo.Get(), bo.String(), up.Get());
 
-    [GoFunc("faces[...].func2")] nint take(faces_getter<T, nint> g) => g.Get();
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("faces[...].func2")] nint take(faces_getter<T, nint> g) => g.Get();
     fmt.Println(take(new unitᴠfaces_getter<T>(new unit(11))), take(new numberᴠfaces_getter<T>(((number)12))), take(faces_cmpᴠfaces_getter<T, nint>.ᐧFrom(cm)));
     var m = new map<@string, faces_getter<T, nint>>{["a"] = new unitᴠfaces_getter<T>(new unit(13))};
     m["b"] = new numberᴠfaces_getter<T>(((number)14));
@@ -226,7 +227,7 @@ internal partial interface returned_getter<T, E> /*dyn*/ {
     E Get();
 }
 
-internal static any returned<T>(nint n) {
+internal static partial any returned<T>(nint n) {
     [GoFunc("returned[...].func1")] returned_getter<T, nint> make() {
         if (n == 0) {
             return new unitᴠreturned_getter<T>(new unit(20));
@@ -269,10 +270,10 @@ internal partial struct literal_wrap<T, K> /*dyn*/ {
     internal T t;
 }
 
-internal static slice<any> literal<T>(T v) {
+internal static partial slice<any> literal<T>(T v) {
     v = v.ΔCopy();
 
-    return func([GoFunc("literal[...].func1")] slice<any> (nint n) => {
+    return func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("literal[...].func1")] slice<any> (nint n) => {
         ref var g = ref heap<literal_getter<T, nint>>(out var Ꮡg);
 
         g = new numberᴠliteral_getter<T>(((number)n));

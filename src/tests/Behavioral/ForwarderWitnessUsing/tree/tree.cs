@@ -19,7 +19,7 @@ public static ж<Tree<E, S, SΔSequence>> New<E, S, SΔSequence>(slice<S> items)
     return Ꮡ(new Tree<E, S, SΔSequence>(items: items));
 }
 
-internal static nint /*n*/ Count⁔<E, S, SΔSequence>(/*this*/ ref Tree<E, S, SΔSequence> t)
+internal static partial nint /*n*/ Count⁔<E, S, SΔSequence>(/*this*/ ref Tree<E, S, SΔSequence> t)
     where E : /* int | uint64 */ IAdditionOperators<E, E, E>, ISubtractionOperators<E, E, E>, IMultiplyOperators<E, E, E>, IDivisionOperators<E, E, E>, IIncrementOperators<E>, IDecrementOperators<E>, IUnaryNegationOperators<E, E>, IModulusOperators<E, E, E>, IBitwiseOperators<E, E, E>, IShiftOperators<E, int, E>, IEqualityOperators<E, E, bool>, IComparisonOperators<E, E, bool>, new()
     where SΔSequence : struct, loser.SequenceΔshape<S, E>
 {

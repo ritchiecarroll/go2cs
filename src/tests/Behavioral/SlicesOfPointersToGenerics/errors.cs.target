@@ -4,6 +4,7 @@ using errors = errors_package;
 using fmt = fmt_package;
 using lib = SlicesOfPointersToGenerics.lib_package;
 using SlicesOfPointersToGenerics;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -17,7 +18,7 @@ partial struct code /*num:nint*/;
 
 internal static @string Error(this code c) { return fmt.Sprint("code ", (nint)c); }
 
-internal static @string /*r*/ each<E, EΔerror>(slice<E> es, Action<nint> f)
+internal static partial @string /*r*/ each<E, EΔerror>(slice<E> es, Action<nint> f)
     where EΔerror : struct, errorΔshape<E>
 {
     @string r = default;
@@ -38,7 +39,7 @@ internal static (Func<@string>, error) first<E, EΔerror>(slice<E> es)
     where EΔerror : struct, errorΔshape<E>
 {
     var esʗ1 = es;
-    return ([GoFunc("first[...].func1")] () => EΔerror.Error(esʗ1[0]), ((any)(es[0].ΔCopy()).OrTypedNilOf())?._<error>());
+    return ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("first[...].func1")] () => EΔerror.Error(esʗ1[0]), ((any)(es[0].ΔCopy()).OrTypedNilOf())?._<error>());
 }
 
 internal static partial @string turn<E, EΔerror>(slice<E> es)
@@ -63,7 +64,7 @@ internal static partial @string text<E, EΔerror, EΔlibꓸerror>(this ref group
     return lib.Texts<E, EΔlibꓸerror>(g.all);
 }
 
-internal static void errorsToo() {
+internal static partial void errorsToo() {
     var a = Ꮡ(new failure("a"));
     ref var b = ref heap<ж<failure>>(out var Ꮡb);
     b = Ꮡ(new failure("b"));

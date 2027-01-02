@@ -222,7 +222,7 @@ func TestModuleWhosePackageIsForAnotherReleaseTakesOneLine(t *testing.T) {
 		t.Helper()
 
 		decisions := []nugetMapDecision{{module: mod.path, version: mod.version, mapped: true, nugetID: id, status: "community", layer: nugetMapRegistryURL}}
-		applied, warnings, err := substituteNuGetMappings(decisions, map[string]thirdPartyModule{mod.path: mod}, t.TempDir(), false, debug)
+		applied, warnings, err := substituteNuGetMappings(decisions, map[string]thirdPartyModule{mod.path: mod}, t.TempDir(), false, debug, nil)
 
 		if err != nil || len(applied) != 0 {
 			t.Fatalf("applied %v, %v", applied, err)

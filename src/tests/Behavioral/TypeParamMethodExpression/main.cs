@@ -35,10 +35,10 @@ partial struct Box {
 
 public static nint Size(this Box b, nint scale) { return b.w * scale; }
 
-public static slice<@string> Names<T, TΔStringer>(slice<T> xs)
+public static partial slice<@string> Names<T, TΔStringer>(slice<T> xs)
     where TΔStringer : struct, StringerΔshape<T>
 {
-    var f = ((Func<T, @string>)((p0) => TΔStringer.String(p0)));
+    var f = ((Func<T, @string>)([GoWrapper("Names[...].T.String")] (p0) => TΔStringer.String(p0)));
     var @out = new slice<@string>(0, len(xs));
     foreach (var (_, x) in range(xs)) {
         @out = append(@out, f(x));
@@ -46,14 +46,14 @@ public static slice<@string> Names<T, TΔStringer>(slice<T> xs)
     return @out;
 }
 
-public static @string Apply<T>(T x)
+public static partial @string Apply<T>(T x)
     where T : fmt.Stringer
-{ return ((Func<T, @string>)((p0) => p0.String()))(x); }
+{ return ((Func<T, @string>)([GoWrapper("Apply[...].T.String")] (p0) => p0.String()))(x); }
 
-public static nint Total<T>(slice<T> xs, nint scale)
+public static partial nint Total<T>(slice<T> xs, nint scale)
     where T : Sizer
 {
-    var size = ((Func<T, nint, nint>)((p0, p1) => p0.Size(p1)));
+    var size = ((Func<T, nint, nint>)([GoWrapper("Total[...].T.Size")] (p0, p1) => p0.Size(p1)));
     nint sum = 0;
     foreach (var (_, x) in range(xs)) {
         sum += size(x, scale);
@@ -67,10 +67,10 @@ partial struct Bag<T, TΔStringer>
     internal slice<T> xs;
 }
 
-internal static slice<@string> Names⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
+internal static partial slice<@string> Names⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
     where TΔStringer : struct, StringerΔshape<T>
 {
-    var f = ((Func<T, @string>)((p0) => TΔStringer.String(p0)));
+    var f = ((Func<T, @string>)([GoWrapper("Bag[...].Names.T.String")] (p0) => TΔStringer.String(p0)));
     var @out = new slice<@string>(0, len(b.xs));
     foreach (var (_, x) in range(b.xs)) {
         @out = append(@out, f(x));
@@ -78,9 +78,9 @@ internal static slice<@string> Names⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStrin
     return @out;
 }
 
-internal static @string First⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
+internal static partial @string First⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
     where TΔStringer : struct, StringerΔshape<T>
-{ return ((Func<T, @string>)((p0) => TΔStringer.String(p0)))(b.xs[0]); }
+{ return ((Func<T, @string>)([GoWrapper("Bag[...].First.T.String")] (p0) => TΔStringer.String(p0)))(b.xs[0]); }
 
 internal static void main() {
     fmt.Println(Names<ID, StringerΔshapeOf<ID>>(slice<ID>([1, 2])), Names<Name, StringerΔshapeOf<Name>>(slice<Name>([new("a")])), Names<ж<Ref>, RefжStringerΔshape>(slice<ж<Ref>>([Ꮡ(new Ref(3))])));

@@ -173,5 +173,17 @@ Check 'it names the described flavor and the four others' ("$line" -like '*descr
 Check 'it is one line' ("$line" -notmatch "`n") "got '$line'"
 Check 'a neutral package carries no such line' ($null -eq (Get-NugetgoFlavorDisclosure -ProofFlavor 'linux/amd64')) 'a neutral package got a line'
 
+$logs = Join-Path ([System.IO.Path]::GetTempPath()) "nugetgo-tags-$([guid]::NewGuid().ToString('N'))"
+New-Item -ItemType Directory -Path $logs | Out-Null
+try {
+    $say = { param($name, $text) $f = Join-Path $logs $name; [System.IO.File]::WriteAllText($f, "Recursively converting module at x`n$text`nClosure: 3 packages`n"); $f }
+    $a = & $say 'a.log' 'Applying build tags: safe,purego,noasm (default; pass -tags to override)'; $b = & $say 'b.log' 'Applying build tags: safe,purego,noasm (default; pass -tags to override)'
+    $none = & $say 'n.log' 'Applying build tags: none'; $other = & $say 'o.log' 'Applying build tags: safe'; $mute = & $say 'm.log' 'no word of it'
+    Check 'the tags of the flavors are one note' ((Get-NugetgoTagsNote -Logs $a, $b) -ceq 'tags: safe,purego,noasm') (Get-NugetgoTagsNote -Logs $a, $b)
+    Check 'no tag is said too' ((Get-NugetgoTagsNote -Logs $none) -ceq 'tags: none') (Get-NugetgoTagsNote -Logs $none)
+    $why = try { Get-NugetgoTagsNote -Logs $a, $other } catch { "$_" }; Check 'flavors with different tags are refused' ($why -like '*different build tags*') $why
+    $why = try { Get-NugetgoTagsNote -Logs $a, $mute } catch { "$_" }; Check 'a log without the line is refused' ($why -like '*does not say*') $why
+} finally { Remove-Item -LiteralPath $logs -Recurse -Force }
+
 Write-Host "ran $ran, failed $failed"
 exit $failed

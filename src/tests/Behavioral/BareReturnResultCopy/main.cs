@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -266,9 +267,10 @@ internal static (/*[2]*/ array<nint> r, /*[2]*/ ж<array<nint>> p) ranged(/*[2]*
 
     var tʗ1 = t;
     var loopᴛ1 = new golib.RangeFuncLoop();
-    try { foreach (var v in range([GoFunc("ranged.func1")] ([GoSigDims("func([2])")] Func<array<nint>, bool> yield) => {
+    try { foreach (var iᴛ1 in range([MethodImpl(MethodImplOptions.NoInlining), GoFunc("ranged.func1")] ([GoSigDims("func([2])")] Func<array<nint>, bool> yield) => {
         yield(tʗ1);
     }, loopᴛ1)) {
+        var v = iᴛ1.Clone();
         r.Assign(v);
         p = Ꮡr;
         return (r.Clone(), p);
@@ -306,7 +308,7 @@ internal static (/*[2]*/ array<nint> r, error err) plainDeferred(/*[2]*/ array<n
     r.Assign(t);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (r, err); }
 
-internal static void main() {
+internal static partial void main() {
     var t = array<nint>([1, 2]);
 
     {

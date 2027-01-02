@@ -46,7 +46,7 @@ partial struct listMerger<T, V> {
     internal slice<Value<T>> delegates;
 }
 
-internal static (V, @string, error) Get<T, V>(this ref listMerger<T, V> c) {
+internal static partial (V, @string, error) Get<T, V>(this ref listMerger<T, V> c) {
     var results = new slice<Result<T>>(len(c.delegates));
     foreach (var (i, d) in range(c.delegates)) {
         ref var resultsᴛ1 = ref results[i].Value;
@@ -83,7 +83,7 @@ internal static (nint, @string, error) Get(this ref counter c) {
     return (c.n, "c" + evalᴛ1, default);
 }
 
-internal static void main() {
+internal static partial void main() {
     var s = Static<nint>(8, "e8");
     var (v, e, err) = s.Get();
     fmt.Println("static:", v, e, err);

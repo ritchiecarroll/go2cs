@@ -22,7 +22,7 @@ public static partial T Pick<T>(T a, T b)
     return b;
 }
 
-public static @string Names<T, TΔNamer>(params variadic<T> xsʗp)
+public static partial @string Names<T, TΔNamer>(params variadic<T> xsʗp)
     where TΔNamer : struct, NamerΔshape<T>
 {
     var xs = xsʗp.sslice();
@@ -34,7 +34,7 @@ public static @string Names<T, TΔNamer>(params variadic<T> xsʗp)
     return s;
 }
 
-public static @string Mix<T, TΔNamer>(T first, params variadic<T> restʗp)
+public static partial @string Mix<T, TΔNamer>(T first, params variadic<T> restʗp)
     where TΔNamer : struct, NamerΔshape<T>
 {
     var rest = restʗp.sslice();
@@ -46,7 +46,7 @@ public static @string Mix<T, TΔNamer>(T first, params variadic<T> restʗp)
     return s;
 }
 
-public static @string Walk<N, NΔNamer>(slice<N> ns)
+public static partial @string Walk<N, NΔNamer>(slice<N> ns)
     where NΔNamer : struct, NamerΔshape<N>
 {
     @string s = "";

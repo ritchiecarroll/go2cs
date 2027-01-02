@@ -65,7 +65,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("foreign.go", "foreign.cs", "ABYogoKUgoIABxKUoKSigqaCgoKSlIKCgpSCgoKCgoKCgpSCgoKUgoKCgJKUgoKClIKClIKCgpSSgoKUgoKUpIKCgoKUgoKCgoKCgoKCgoCCpII=", "73-73:1;95-95:2")]
-[assembly: GoPositionMap("main.go", "main.cs", "ACVSwoKmppSigqamoIDGgsiCyKKEgoIACQaCjIKCAAgKgtiCgoKCgpKSlIKCgoKCgoKUgoKUgoKCgpSCgoKCgoKCgoKCgoKClIKUgqKkgpSCgoKCgoKUlLS0toKCgoK0goKCgpSCgoCSgoKCgg==", "182-186:1;183-183:1.1", "", "214=Invoke/1/1/4", "", "215:46,216:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACVSwoKmppSigqamoIDGgsiCyKKEgoIACQaCjIKCAAgKgqiCgoKCgpKSlIKCgoKCgoKUgoKUgoKCgpSCgoKCgoKCgoKCgoKClIKUgqKkgpSCgoKCgoKUlLS0toKCgoK0goKCgpSCgoCSgoKCgg==", "182-186:1;183-183:1.1", "", "211=Invoke/1/1/4", "", "212:46,213:13")]
 [assembly: GoPositionMap("unnamed.go", "unnamed.cs", "AD9OABEagqyUlPSChIKmgoKCgoKIgoKCgoiCgoKCgoKClIKCgoKCgoKCgpSCgoKkiIiUgoKUioKClIiCgpSIgpSCgpSCgoKUgoKCgoI=")]
 // </GoSourcePositionMaps>
 

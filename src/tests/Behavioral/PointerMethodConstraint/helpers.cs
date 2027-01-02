@@ -82,7 +82,7 @@ public static partial @string Explicit<T, PTΔSetGetter>(nint n, ж<T> p)
     return Explicit<T, PTΔSetGetter>(n - 1, p);
 }
 
-public static @string FromClosure<T, PTΔSetGetter>(nint n, ж<T> p)
+public static partial @string FromClosure<T, PTΔSetGetter>(nint n, ж<T> p)
     /* where PT : SetGetter[T] (erased: PT renders as ж<T>) */
     where PTΔSetGetter : struct, SetGetterΔshape<ж<T>, T>
 {

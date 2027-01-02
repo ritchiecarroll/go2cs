@@ -5,6 +5,7 @@ using maps = maps_package;
 using reflect = reflect_package;
 using sort = sort_package;
 using Δsync = sync_package;
+using System.Runtime.CompilerServices;
 using iter = iter_package;
 using ꓸꓸꓸstring = variadic<@string>;
 
@@ -74,7 +75,7 @@ internal static bool globalOk = tupleᴛ1ʗ.Item2;
 
 internal static map<@string, array<nint>> fresh() { return GoReflect.WithMapElemDims(new map<@string, array<nint>>{["a"] = array<nint>([1, 2]), ["b"] = array<nint>([3, 4])}, 2); }
 
-internal static void forms() {
+internal static partial void forms() {
     var m = fresh();
     var (v, ok) = m["a", () => new array<nint>(2), ꟷ].ΔCopy();
     v[0] = 9;
@@ -221,7 +222,7 @@ internal static partial void literals() {
 
     ref var each = ref heap<Funcꓸꓸꓸ<@string, nint>>(out var Ꮡeach);
     var mʗ5 = m;
-    each = [GoFunc("literals.func4")] (params ꓸꓸꓸstring ksʗp) => {
+    each = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("literals.func4")] (params ꓸꓸꓸstring ksʗp) => {
         var ks = ksʗp.slice();
         if (len(ks) == 0) {
             return 0;
@@ -425,7 +426,7 @@ internal static void functions() {
     fmt.Println("generic type over a struct:", hc.items["h"].cells, f.cells, ok);
 }
 
-internal static void others() {
+internal static partial void others() {
     ref var s = ref heap(new Δsync.Map(), out var Ꮡs);
     Ꮡs.Store("a", array<nint>([1, 2]));
     var (v, ok) = Ꮡs.Load("a");
@@ -454,20 +455,20 @@ internal static void others() {
 
         x[1] = len(k) + 50;
     }
-    // for _, x := range maps.All(m)
-    var seqᴛ1 = maps.All<map<@string, array<nint>>, @string, array<nint>>(m);
+    var pairs = maps.All<map<@string, array<nint>>, @string, array<nint>>(m);
+    // for _, x := range pairs
     var rangeᴛ1 = new golib.RangeFuncState();
-    seqᴛ1([GoFunc("others-range1")] (@string _Δp0, [GoArrayDims(2)] array<nint> xΔ2) => {
+    pairs([GoFunc("others-range1")] (@string _Δp0, [GoArrayDims(2)] array<nint> xΔ2) => {
         xΔ2 = xΔ2.Clone();
         rangeᴛ1.Enter();
         xΔ2[0] = 98;
         return rangeᴛ1.Continue();
     });
     rangeᴛ1.Exit();
-    // for x := range maps.Values(m)
-    var seqᴛ2 = maps.Values<map<@string, array<nint>>, @string, array<nint>>(m);
+    var values = maps.Values<map<@string, array<nint>>, @string, array<nint>>(m);
+    // for x := range values
     var rangeᴛ2 = new golib.RangeFuncState();
-    seqᴛ2([GoFunc("others-range2")] ([GoArrayDims(2)] array<nint> xΔ3) => {
+    values([GoFunc("others-range2")] ([GoArrayDims(2)] array<nint> xΔ3) => {
         xΔ3 = xΔ3.Clone();
         rangeᴛ2.Enter();
         xΔ3[0] = 97;

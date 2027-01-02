@@ -127,4 +127,5 @@ func main() {
 	pd, es := predeclLocals()
 	fmt.Println(freeLen(), bx.len(), nilShadow(), keywordLocals(), pd, es, viewLen([]byte("xyz")), deferInShadowedPackage())
 	pointerMembers()
+	renamedTypes()
 }

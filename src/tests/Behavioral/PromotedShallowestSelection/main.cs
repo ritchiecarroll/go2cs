@@ -256,7 +256,7 @@ partial interface elemer {
     @string Elem();
 }
 
-internal static void elems(@string name, any v) {
+internal static partial void elems(@string name, any v) {
     @string got = "none";
     var (e, ok) = v._<elemer>(ᐧ); if (ok) {
         got = e.Elem();

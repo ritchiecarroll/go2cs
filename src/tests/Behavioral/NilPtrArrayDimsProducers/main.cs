@@ -16,7 +16,7 @@ internal static ref ж<array<uint16>> pkgZero => ref ((StaticBox<ж<array<uint16
 internal static ж<array<nint>> pkgNil = ж<array<nint>>.NilBoxOfDims(6L);
 internal static ж<grid> pkgNamed = ж<grid>.NilBoxOfDims(3L, 2L);
 
-internal static void show(@string label, reflect.Type t) { GoFrame ᒐ = default; try {
+internal static partial void show(@string label, reflect.Type t) { GoFrame ᒐ = default; try {
     defer([GoFunc("show.func1")] () => {
         if (recover() != nil) {
             fmt.Println(label, t, "refused");

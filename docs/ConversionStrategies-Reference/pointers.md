@@ -717,7 +717,7 @@ Roslyn compiles a local function that is never converted to a delegate with a **
 
 A literal that **defers or recovers** is no bar: its frame is an ordinary local of the local function, declared in the local function's own body like any other, so the whole shape stays allocation-free —
 
-<!-- source: src/tests/Behavioral/LocalFunctionEmission/main.cs.target:77-87 -->
+<!-- source: src/tests/Behavioral/LocalFunctionEmission/main.cs.target:78-88 -->
 ```csharp
 [GoFunc("p6.func1")] nint /*r*/ guard(nint n) { nint r = default; GoFrame ᒐ = default; try {
     defer([GoFunc("p6.func1.1")] () => {
@@ -1326,7 +1326,7 @@ Go gives a function its author marks `//go:uintptrescapes` the funnel's promise:
 p.Call(uintptr(unsafe.Pointer(&s[1])), 5)
 ```
 
-<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:150-152 -->
+<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:147-149 -->
 ```csharp
     var ᴋ8 = Ꮡ(s, 1);
     p.Call((uintptr)ᴋ8, 5);
@@ -1335,7 +1335,7 @@ p.Call(uintptr(unsafe.Pointer(&s[1])), 5)
 
 A call that `defer` or `go` starts keeps the box in its thunk, which runs after the statement:
 
-<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:275-276 -->
+<!-- source: src/tests/Behavioral/UintptrEscapesArguments/main.cs:272-273 -->
 ```csharp
     var ᴋ30 = Ꮡ(Ꮡs.ValueSlot, 0);
     goǃ((ᴛ1, ᴛ2) => { signal(ᴛ1, ᴛ2, 30); System.GC.KeepAlive(ᴋ30); }, done, (uintptr)ᴋ30);
@@ -1375,7 +1375,7 @@ Guarded by: `WindowsPointerOutArgument` (Windows; `SyscallN`, `LazyProc.Call` an
 func setName(p *credential, q *uint16) { p.Name = q }
 ```
 
-<!-- source: src/tests/Behavioral/WindowsForeignStructFields/main.cs.target:147 -->
+<!-- source: src/tests/Behavioral/WindowsForeignStructFields/main.cs.target:148 -->
 ```csharp
 internal static void setName(ж<credential> p, ж<uint16> q) { p.Name = q; }
 ```
@@ -1614,7 +1614,7 @@ var u uintptr
 *(*unsafe.Pointer)(unsafe.Pointer(pq)) = nil         // pq a **node
 ```
 
-<!-- source: src/tests/Behavioral/UnsafePointerCastStore/main.cs.target:193, 203, 208, 228, 246 -->
+<!-- source: src/tests/Behavioral/UnsafePointerCastStore/main.cs.target:190, 200, 205, 225, 243 -->
 ```csharp
         q = Ꮡ(new node(16));
 …
@@ -1929,7 +1929,7 @@ fmt.Println("var nil:", *(*unsafe.Pointer)(tok) == nil)
 *(*unsafe.Pointer)(tok) = unsafe.Pointer(&b)
 ```
 
-<!-- source: src/tests/Behavioral/ReflectPointerWordView/main.cs.target:36-40 -->
+<!-- source: src/tests/Behavioral/ReflectPointerWordView/main.cs.target:37-41 -->
 ```csharp
 var p = reflect.New(reflect.TypeOf(Ꮡb));
 @unsafe.Pointer tok = p.UnsafePointer();
@@ -2446,6 +2446,37 @@ read
 path it always covered, plus write-back through an argument-position reinterpret — the gob shape — a
 named→named struct reinterpret held in a local and written through a field selector, and a basic→named
 `(*namedString)(&s)`; verified to FAIL on stdout with the fix neutered.)
+
+### A pointer to a channel or to a pointer, read as a pointer to a defined type over it, aliases too
+`(*Events)(&c)`, with `type Events chan int` and `c` a `chan int`, and `(*PT)(ip)`, with `type PT *int` and `ip` a `**int`, name the one
+variable: what is stored through the new pointer is read through the variable, and the reverse. A defined channel type and a defined
+pointer type are structs whose one field is the `channel<T>` or the `ж<T>`, the layout that golib's `Reinterpret` aliases, so
+the conversion takes the arm that slices and maps take (see `NamedSlicePointerReinterpret` in [slices-and-arrays.md](slices-and-arrays.md)).
+
+```go
+func refOf(ip **int) *PT { return (*PT)(ip) }
+```
+
+<!-- source: src/tests/Behavioral/DefinedPointerStorageReinterpret/kept.cs.target:36 -->
+```csharp
+internal static ж<PT> refOf(ж<ж<nint>> ip) { return ip.Reinterpret<ж<nint>, PT>(); }
+```
+
+<!-- source: src/tests/Behavioral/DefinedPointerStorageReinterpret/kept.cs.target:68-72 -->
+```csharp
+    ref var c = ref heap<channel<nint>>(out var Ꮡc);
+    var q = Ꮡc.Reinterpret<channel<nint>, Events>();
+    fmt.Println("kept channel", q.ValueSlot == nil);
+    c = new channel<nint>(2);
+    q.ValueSlot.ᐸꟷ(5);
+```
+
+A defined func type and a defined interface type have no such struct, and a pointer to one of them is not made from a pointer to a variable of
+the unnamed type (`CS0030`).
+
+**The rule in the converter**: `wrapsOneReference` (convCallExpr.go) names the four kinds of type, a slice, a map, a channel and a pointer.
+(Guarded by the behavioral test `DefinedPointerStorageReinterpret`, `keptArm`: the pointer kept in a variable, a field, an argument
+and a result, a store from each side, a nil, a slice's element and a struct's field, output-compared vs Go.)
 
 ## A prefix upcast to the first field's DEFINED type views that field — `(*messageState)(unsafe.Pointer(m))`
 
@@ -3013,7 +3044,7 @@ NAMED results are included: the trigger — a multi-result literal with a return
 
 ## String-returning literals in assignment position state their return type
 A literal with a single Go `string` result can mix return arms of DIFFERENT C# types even though every arm is a Go string: a bare string literal is a `"…"u8` `ReadOnlySpan<byte>`, a literal+variable concat binds golib's `operator +(@string, @string)` (so it is `@string` regardless of u8 suppression), and a call into a hand-written stub can return C# `string` (the baseline `fmt.Sprintf` does). `@string` and `string` convert implicitly in BOTH directions, so a lambda mixing those arms has no unique best common type and its delegate type is not inferable — CS8917 on `pick := func(v any) string {…}` whose `case string:` arm returns `"string:" + t` alongside `fmt.Sprintf` arms. In assignment position (`var pick = …`, where C# must infer the delegate type), the lambda states its return type explicitly and each arm then converts to `@string` in place:
-<!-- source: src/tests/Behavioral/FuncLitStringConcatReturn/main.cs:11 -->
+<!-- source: src/tests/Behavioral/FuncLitStringConcatReturn/main.cs:8 -->
 ```csharp
 [GoFunc("main.func1")] @string pick(any v) {
 ```
@@ -3054,7 +3085,7 @@ A fully typed arm can still infer the **wrong** tuple when one of its elements h
 
 A **func value** element marks its arm not-fully-typed too: a func literal, a method value (`timer.Stop`), a named function used as a value (`time.Now`) or an instantiated generic function used as a value (`id[int]`, emitted `id<nint>`) renders as a C# lambda or method group, and neither has a type of its own inside a tuple literal. A method expression (`(*T).Len`) does not count: it renders as a cast to its signature's delegate, which is typed. A literal whose every arm holds one, declared with `:=` and used as a value (so it is not emitted as a local function), has no arm to infer from (CS8917, then CS8130 at each deconstruction). x/time/rate's `(*Limiter).WaitN` has the shape, `newTimer := func(d time.Duration) (<-chan time.Time, func() bool, func()) { …; return timer.C, timer.Stop, func() {} }`, passed on to `lim.wait`:
 
-<!-- source: src/tests/Behavioral/FuncLitTupleResultInfer/main.cs.target:32-38 -->
+<!-- source: src/tests/Behavioral/FuncLitTupleResultInfer/main.cs.target:33-39 -->
 ```csharp
 var mk = [GoFunc("main.func1")] (/*<-*/channel<time.Time>, Func<bool>, Action) (time.Duration d) => {
     var chΔ1 = new channel<time.Time>(1);
@@ -3281,7 +3312,7 @@ Every `[assembly: GoImplement<T, Iface>]` record makes the `ImplementGenerator` 
 A struct embedding a FOREIGN pointer (`net/http`'s `http2timeTimer struct { *time.Timer }`, `net/http/internal`'s `FlushAfterChunkWriter struct { *bufio.Writer }`, `bufio.ReadWriter { *Reader; *Writer }`) promotes the embed's pointer-receiver methods, but those land as ж-extensions visible to the consuming assembly only through METADATA — direct-ж primaries (`Reset(this ж<Timer> …)`) and the public `RecvGenerator` twins of `this ref` methods (`Write(this ж<Writer> …)`). The `ImplementGenerator`'s syntax-tree hop scan sees none of them, so without more the value-form partial would deref to the value (`this.Timer.Value.Reset(d)` — CS1929, the extension receiver strands) and the FOREIGN-struct pointer adapter would fall back to the struct itself (`m_box.Value.Write(p)` — CS1061, `ReadWriter` declares nothing). So both arms probe the embed's type SYMBOL: the single-hop paths union the foreign element's metadata box methods into the hop's box-method set (`this.Timer.Reset(d)`; `m_box.Value.Writer` in the local pointer arm), and the foreign-struct pointer arm routes each member still on the plain fallback through the UNIQUE pointer embed whose metadata box methods declare it (`m_box.Value.Writer.Write(p)`; Go's depth-one promotion ambiguity rules make the unique-embed requirement faithful). An embed package class outside extension-lookup reach (not the emitting namespace, the shared root `go`, or an enclosing segment) forwards through its package-class static with the box as the receiver argument, mirroring the foreign-extension arm. (Guarded by the `ForeignPtrEmbedIfaceLib`/`ForeignPtrEmbedIfaceUser` pair — a local struct embedding a foreign pointer adapted by value AND by pointer, plus a foreign two-pointer-embed struct adapted by pointer, output-compared vs Go.)
 
 ## Promoted methods through embedded INTERFACE fields route per-member to the declaring field
-A struct whose embeds are INTERFACE fields (httputil's `dumpConn struct { io.Writer; io.Reader }` adapted to `net.Conn`) satisfies interface members through the fields' method sets. Gated to a SINGLE field, the pointer adapter's embedded-interface-field arm would give a multi-field struct no forwarding at all (`m_box.Read(…)` — CS1061), so the arm resolves per member: each still-unbound interface member forwards through the UNIQUE embedded field whose interface declares it (`m_box.Value.Reader.Read(p)` / `m_box.Value.Writer.Write(p)`); a member declared by several fields is left unbound (Go's promotion ambiguity rules reject it unless the struct overrides, and a struct override is already resolved earlier). The single-field behavior is unchanged (zip's `nopCloser`, slogtest's Δ-renamed `Handler` field). (Guarded by the `IfaceFieldEmbedAdapter` behavioral test — a two-interface-field struct adapted by pointer to a third interface needing members from both fields plus one declared on the struct, output-compared vs Go.)
+A struct whose embeds are INTERFACE fields (httputil's `dumpConn struct { io.Writer; io.Reader }` adapted to `net.Conn`) satisfies interface members through the fields' method sets. Gated to a SINGLE field, the pointer adapter's embedded-interface-field arm would give a multi-field struct no forwarding at all (`m_box.Read(…)` — CS1061), so the arm resolves per member: each still-unbound interface member forwards through the UNIQUE embedded field whose interface declares it (`m_box.Value.Reader.Read(p)` / `m_box.Value.Writer.Write(p)`); a member declared by several fields is left unbound (Go's promotion ambiguity rules reject it unless the struct overrides, and a struct override is already resolved earlier). The single-field behavior is unchanged (zip's `nopCloser`, slogtest's Δ-renamed `Handler` field). (Guarded by the `IfaceFieldEmbedAdapter` behavioral test — a two-interface-field struct adapted by pointer to a third interface needing members from both fields plus one declared on the struct, output-compared vs Go.) The field has the name of its interface, so one that is a C# keyword is written with its `@` (`m_box.Value.@this.Pull()`), here, in the value adapter and where a whole interface is promoted; the name read from the symbol has none, and without it the generated file does not parse (CS0501, CS1520). (Guarded by the same test's `keywordnames.go`.)
 
 ## A value implementation beside a single value embed routes interface-field members to the field
 A struct with one value embed and an embedded INTERFACE field, converted BY VALUE to an interface that
@@ -3610,7 +3641,7 @@ underlying type is `*pair`. It is nil-able, reaches `pair`'s fields, converts to
 no methods. The converter emits it in the named pointer's own form, a pointer struct over the underlying pointer,
 at any depth and across packages:
 
-<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:18-26 -->
+<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:19-27 -->
 ```csharp
 partial struct P /*ж<pair>*/;
 
@@ -3629,7 +3660,7 @@ unrelated in C#, so a conversion between two of them, `P2(np)` or `P(q)`, passes
 named pointer is the struct's default (`P np = default;`), which holds no box, and its conversion to the box answers
 that null box, which golib reads as nil, so nil survives the round trip:
 
-<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:97-100 -->
+<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:98-101 -->
 ```csharp
         P np = default;
         var q = new P2((ж<pair>)np);
@@ -5583,6 +5614,43 @@ dereference here, a fabricated reference in general); the dereferenced form copi
 capacity is the array's, `N - lo`, where the span it replaced gave `hi - lo`. (Guarded by the
 `PointerArrayViewForms` behavioral output test, which prints what Go prints.)
 
+## The bytes of a struct that holds a pointer, where the function is finished with it, are a slice of their own
+A struct that holds a pointer has no address, so a byte view of it has nothing to show and panics by name at its first read. Where the function
+does not look at the struct again, the view is made as a slice with the same bytes in its own memory, which the program cannot tell from Go's:
+
+<!-- source: src/tests/Behavioral/GoImageCopyThroughView/main.go:42-49 -->
+```go
+	prog := Prog{Len: uint16(len(f))}
+
+	if len(f) > 0 {
+		prog.Filter = &f[0]
+	}
+
+	b := (*[unsafe.Sizeof(prog)]byte)(unsafe.Pointer(&prog))[:unsafe.Sizeof(prog)]
+	return b
+```
+<!-- source: src/tests/Behavioral/GoImageCopyThroughView/main.cs.target:33-40 -->
+```csharp
+    ref var prog = ref heap<Prog>(new Prog(Len: (uint16)len(f)), out var Ꮡprog);
+
+    if (len(f) > 0) {
+        prog.Filter = Ꮡ(f, 0);
+    }
+
+    var b = @unsafe.GoImageBytes(Ꮡprog, 0, (nint)(/* unsafe.Sizeof(prog) */ (uintptr)16));
+    return b;
+```
+A nil pointer is written as zeros, and any other as the address it points to; the slice keeps what holds that address still. A pointer to a value with no
+address is refused by name.
+
+**When.** The view is `(*[N]byte)(unsafe.Pointer(&x))`, or its dereference, sliced; `N` is the size of `x`; `x` is a variable of the function, with no
+address in C#, whose fields are numbers, unnamed arrays of numbers, pointers, or structs of those. The function's text has to show that it is finished with `x`:
+no use of it after the view, no loop that comes round to the view with the same `x`, no `goto`, no function literal around a use of it, no named result,
+and no other place that takes its address or the address of a part of it. Anything else keeps the view that panics: a copy would miss a later write to
+the struct, or lose one made through the view. <!-- 2027-01-01 (P5): golang.org/x/net's setAttachFilter, 45 rows of its bpf package. goImageFinishedStruct.go. -->
+(Guarded by the `GoImageCopyThroughView` behavioral output test, by `TestAByteViewBecomesACopyOnlyOfAFinishedStruct`, which has the forms that stay, and by
+GolibTests' `GoImageCopyTests`.)
+
 ## A store through an EXPLICIT dereference of a pointer conversion reaches the pointee
 `(*(*T)(p)).F = x` and `(*(*[N]T)(p))[i] = x` are the same stores as `(*T)(p).F = x` and
 `(*[N]T)(p)[i] = x`. The conversion's dereference used to render as a copy, `~cast`, so the
@@ -5679,7 +5747,7 @@ own address:
 ```go
 	sp := &(*lp.p)[1].f.f
 ```
-<!-- source: src/tests/Behavioral/AddressThroughPointerHop/main.cs.target:221 -->
+<!-- source: src/tests/Behavioral/AddressThroughPointerHop/main.cs.target:218 -->
 ```csharp
     var sp = Ꮡ((lp.p.ValueSlot), 1).Ꮡf.Ꮡf;
 ```
@@ -5967,7 +6035,7 @@ sees the one form. A pointer receiver takes its box, as `&r.c` gives it:
 ```go
 func (r *St) rStarNested() { p := &(*r).in.x; p.Inc() }
 ```
-<!-- source: src/tests/Behavioral/AddressOfFieldOffExplicitDeref/main.cs.target:33-34 -->
+<!-- source: src/tests/Behavioral/AddressOfFieldOffExplicitDeref/main.cs.target:34-35 -->
 ```csharp
 internal static void rStarNested(this ж<St> Ꮡr) {
     var p = Ꮡr.Ꮡin.Ꮡx;
@@ -5977,7 +6045,7 @@ takes, `q.Ꮡin.Ꮡx`, `q.at(St.Ꮡa, 0)` for `&(*q).a[0]`, `o.p.Ꮡin.Ꮡx` for
 the parenthesized dereference, `&(*(r)).c`. A double pointer keeps its dereference, since `(*pp).c` is
 not `pp.c`:
 
-<!-- source: src/tests/Behavioral/AddressOfFieldOffExplicitDeref/main.cs.target:105 -->
+<!-- source: src/tests/Behavioral/AddressOfFieldOffExplicitDeref/main.cs.target:106 -->
 ```csharp
     var p = (pp).Ꮡc;
 ```
@@ -6077,7 +6145,7 @@ takes the value, so the check is written in words with golib's `nonnil`:
 ```go
 func param(p *node)           { _ = p.v; steps++ }
 ```
-<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/main.cs.target:299-302 -->
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/main.cs.target:300-303 -->
 ```csharp
 internal static void param(ref node p) {
     _ = builtin.nonnil(ref p).v;
@@ -6097,7 +6165,7 @@ does not get it: [Known issues](../KnownIssues.md#a-method-value-of-a-nil-interf
 ```go
 	try("local", func() { f := s.Speak; _ = f })
 ```
-<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/methodvalues.cs.target:82-87 -->
+<!-- source: src/tests/Behavioral/NilDereferenceOfUnusedValue/methodvalues.cs.target:83-88 -->
 ```csharp
     @try("local", [GoFunc("methodValues.func1")] () => {
         

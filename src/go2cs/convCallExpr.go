@@ -569,7 +569,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// `(any)(~p)`, which boxed a COPY of the pointed-to struct, so `a.(*P)` failed and a later
 				// write through p was invisible through a (a silent wrong at master, not a compile error).
 				converted = v.boxPointerIntoEmptyInterface(ifaceType, callExpr.Args[0],
-					v.applyUntypedConstBoxCast(callExpr.Args[0], v.convExpr(v.pointerOperand(callExpr.Args[0]), v.pointerOperandContexts(callExpr.Args[0], nil))))
+					v.applyUntypedConstBoxCast(callExpr.Args[0], v.interfaceOperandCopy(callExpr.Args[0], v.convExpr(v.pointerOperand(callExpr.Args[0]), v.pointerOperandContexts(callExpr.Args[0], nil)))))
 			} else {
 				// A literal written ONLY as conversion targets, `interface{ String() string }(v{})`, reaches no lift site
 				// of its own, so the cast below rendered the raw Go signature (rc 1, unresolved dynamic type). Lift it
@@ -582,7 +582,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					v.convInterfaceType(ifaceLit, DefaultIdentContext())
 				}
 
-				converted = v.convertToInterfaceType(ifaceType, argType, v.convExpr(v.pointerOperand(callExpr.Args[0]), v.pointerOperandContexts(callExpr.Args[0], nil)))
+				converted = v.convertToInterfaceType(ifaceType, argType, v.interfaceOperandCopy(callExpr.Args[0], v.convExpr(v.pointerOperand(callExpr.Args[0]), v.pointerOperandContexts(callExpr.Args[0], nil))))
 			}
 
 			// A STRING CONSTANT renders as a u8 literal, a ReadOnlySpan<byte> that cannot box, so the
@@ -1111,7 +1111,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				_, targetIsParam := callTargetType.(*types.TypeParam)
 
 				if tp, ok := v.getType(arg, false).(*types.TypeParam); ok && !targetIsParam {
-					return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, tp, v.convExpr(arg, v.erasedPointerCoreInterfaceContexts(callTargetType, arg, nil))))
+					return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, tp, v.interfaceOperandCopy(arg, v.convExpr(arg, v.erasedPointerCoreInterfaceContexts(callTargetType, arg, nil)))))
 				}
 
 				if argType := v.getType(arg, false); argType != nil && types.IsInterface(argType) && !targetIsParam {
@@ -1838,9 +1838,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// `(*extensionMap)(p)` with `p *map[int32]ExtensionField` was a bare `(ж<extensionMap>)p` cast
 		// (CS0030). In a dereference (`*(*extensionMap)(p) = …`) the raw-address route above already took
 		// Reinterpret; only the bare pointer value reached here.
+		//
+		// A named CHANNEL and a named POINTER type are single-field structs over the channel<T> and the ж<T> as well, so
+		// `p := (*Events)(&c)` with `c chan int` and `p := (*Ref)(&r)` with `r *int` take it too (CS0030 before).
 		if targetPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
 			if targetNamed, ok := types.Unalias(targetPtr.Elem()).(*types.Named); ok {
-				if isSliceOrMapType(targetNamed.Underlying()) {
+				if wrapsOneReference(targetNamed.Underlying()) {
 					if argPtr, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Pointer); ok {
 						if _, argElemIsNamed := types.Unalias(argPtr.Elem()).(*types.Named); !argElemIsNamed {
 							if types.Identical(argPtr.Elem().Underlying(), targetNamed.Underlying()) {
@@ -10025,6 +10028,17 @@ func isSliceOrMapType(t types.Type) bool {
 	return false
 }
 
+// wrapsOneReference reports whether a defined type over t is emitted as a struct whose one field is t's own C# type, so that
+// a pointer to a variable of type t can be read as a pointer to the defined type.
+func wrapsOneReference(t types.Type) bool {
+	switch t.(type) {
+	case *types.Chan, *types.Pointer:
+		return true
+	}
+
+	return isSliceOrMapType(t)
+}
+
 // namedPointerToNamedPointer renders a conversion between two distinct named pointer types whose underlying
 // pointer types are identical (`type P *pair; type P2 P`, `P2(np)`): both emit as pointer wrapper structs
 // over the same box, so the operand's box is handed to the target's constructor. The operand's outbound
@@ -10373,7 +10387,7 @@ func (v *Visitor) proxiedInterfaceMethodValue(selectorExpr *ast.SelectorExpr) (s
 		call = fmt.Sprintf("((%s)(%s))", resultCast, call)
 	}
 
-	return fmt.Sprintf("(%s) => %s", paramDecls, call), true
+	return fmt.Sprintf("%s(%s) => %s", v.methodSelectionWrapperMark(selection), paramDecls, call), true
 }
 
 // isDefinedToUnnamedAssignment reports whether a value of type from is assignable to a variable of type to because

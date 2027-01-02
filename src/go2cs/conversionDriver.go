@@ -720,7 +720,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// Package-wide, computed once and shared by every file's Visitor — see
 		// callerInliningAnalysis.go. Must run after `files` is fully populated (it walks every
 		// file's declarations) but has no other ordering dependency on the analyses above/below it.
-		needsNoInlining := computeNoInliningClosure(files, packageTypes, info, fixedSkipClosureApplies(packageInputPath, options.goRoot), pkg)
+		needsNoInlining := computeNoInliningClosure(files, packageTypes, info, callerPathClosureApplies(packageInputPath, options.goRoot), pkg)
 
 		// Go's direct-call rule for recover: which recover() calls take the deferred-call mark and which defers
 		// set it (recoverForms.go). Package-wide, before any file is visited.
@@ -774,16 +774,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// Find import aliases whose name collides with a child namespace visible from the
 		// transitive import closure (CS0576) so alias emission and every package-qualifier
 		// render Δ-renames them consistently.
-		computeImportAliasRenames(files, packageTypes, packageNamespace, options.go2csPath, goosOfTarget(options.targetPlatform), false)
-
+		//
 		// A -recurse -tests conversion writes a module's production files for the test assembly too, which compiles them
-		// under the recompile model. A package only that assembly reaches (go.opentelemetry.io, through the tests' own
-		// import of grpc) makes `go.go` a namespace there, so the usings escape the root: `global::go.` binds the same
-		// in both assemblies. The renames are not taken from the test half (see includeSiblingClosure), and a standard
-		// library package keeps the bytes the corpus holds.
-		if options.recurse && options.convertTests && dependencyClosureShadowsRoot(siblingClosureImportPaths) {
-			packageChildNamespaces[RootNamespace+"."+RootNamespace] = true
-		}
+		// under the recompile model, so there the closure is the union with the test half: a package that only the tests
+		// reach can make a namespace of an import's name (controller-runtime's manager/signals beside its manager), or
+		// `go.go` of the root (go.opentelemetry.io, through the tests' own import of grpc). The spelling for the union
+		// binds the same in both assemblies. A standard library package keeps the bytes the corpus holds.
+		computeImportAliasRenames(files, packageTypes, packageNamespace, options.go2csPath, goosOfTarget(options.targetPlatform), options.recurse && options.convertTests)
 
 		computeSelfAlias(packageTypes, packageNamespace)
 
@@ -803,6 +800,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// (The ref-lowering pass above reads its OWN production-file linkname scan — never this
 		// global — so this ordering is a display concern only; see performRefLoweringAnalysis.)
 		collectLinknameHandles(pkg.Syntax)
+		moduleOpenedFuncs = openedModuleFuncs(pkg, options.goRoot)
 
 		// Go's numbers of the function-local types this package uses as type arguments (localTypeNumbers.go).
 		collectLocalTypeNumbers(pkg)

@@ -205,13 +205,13 @@ func TestPrepareRuntimeProjectAcceptsRecursiveNuGetOutput(t *testing.T) {
 func TestRuntimeMSBuildArgs(t *testing.T) {
 	local := runtimeConfiguration{mode: runtimeCore, projectRoot: filepath.FromSlash("C:/go2cs")}
 	localArgs := runtimeMSBuildArgs(local)
-	if len(localArgs) != 1 || !strings.HasPrefix(localArgs[0], "-p:go2csPath=") {
+	if len(localArgs) != 3 || localArgs[1] != "Release" || !strings.HasPrefix(localArgs[2], "-p:go2csPath=") {
 		t.Fatalf("local runtime args = %v", localArgs)
 	}
 
 	nuget := runtimeConfiguration{mode: runtimeNuGet, nugetVersion: "1.23.1.7"}
 	nugetArgs := runtimeMSBuildArgs(nuget)
-	if len(nugetArgs) != 1 || nugetArgs[0] != "-p:GoStdLibVersion=1.23.1.7" {
+	if strings.Join(nugetArgs, " ") != "-c Release -p:GoStdLibVersion=1.23.1.7" {
 		t.Fatalf("NuGet runtime args = %v", nugetArgs)
 	}
 }

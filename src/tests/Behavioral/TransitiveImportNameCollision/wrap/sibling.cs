@@ -12,11 +12,8 @@ partial struct tagger {
 
 internal static (stats.Handler, bool) with⁔(/*this*/ tagger t, stats.Handler h) { return (h, t.h == nil); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string siblingˢ = "sibling"u8;
-
 public static partial void Sibling() {
-    var (h, first) = new tagger().with((stats.Tagged)(@string)siblingˢ);
+    var (h, first) = new tagger().with((stats.Tagged)(@string)"sibling");
     fmt.Println("sibling:", h.Tag(), first);
 }
 

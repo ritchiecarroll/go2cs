@@ -54,18 +54,18 @@ internal static M mkMap<M, K, V>(nuint n)
 
 internal static nint at<T>(slice<nint> s, T i)
     where T : /* Integer */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return s[(nint)(builtin.ConvertToUInt64<T>(i))]; }
+{ return s[global::go.golib.SliceBound.Index(i)]; }
 internal static byte @char<T>(@string s, T i)
     where T : /* Integer */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return s[(nint)(builtin.ConvertToUInt64<T>(i))]; }
+{ return s[global::go.golib.SliceBound.Index(i)]; }
 internal static byte letter<T>(T i)
     where T : /* Integer */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return builtin.LiteralByteAt("hello"u8, (nint)(builtin.ConvertToUInt64<T>(i))); }
+{ return builtin.LiteralByteAt("hello"u8, global::go.golib.SliceBound.Index(i)); }
 internal static (ж<nint>, ж<nint>) addr<T>(slice<nint> s, /*[4]*/ ж<array<nint>> a, T i)
     where T : /* Integer */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return (Ꮡ(s, (nint)(builtin.ConvertToUInt64<T>(i))), a.at<nint>((nint)(builtin.ConvertToUInt64<T>(i)))); }
+{ return (Ꮡ(s, global::go.golib.SliceBound.Index(i)), a.at<nint>(global::go.golib.SliceBound.Index(i))); }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         fmt.Println(name, recover());
     }, ref ᒐ);

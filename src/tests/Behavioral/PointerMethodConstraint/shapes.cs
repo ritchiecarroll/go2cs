@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using strconv = strconv_package;
 using Δsync = sync_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -41,14 +42,14 @@ public static partial (T, T) Swap<T, PTΔSetter>(T vʗp, @string s)
     return (before, q.ValueSlot.ΔCopy());
 }
 
-public static T Later<T, PTΔSetter>(@string s)
+public static partial T Later<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
     ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
     var p = Ꮡv;
     var pʗ1 = p;
-    [GoFunc("Later[...].func1")] void g() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Later[...].func1")] void g() {
         PTΔSetter.Set(pʗ1, s + s);
     }
     g();
@@ -110,7 +111,7 @@ public static ж<A> Peek<A, BΔSetter>(this ref Holder<A, BΔSetter> h)
     where BΔSetter : struct, SetterΔshape<ж<A>, A>
 { return h.p; }
 
-public static T /*v*/ Deferred<T, PTΔSetter>(@string s)
+public static partial T /*v*/ Deferred<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T> { heap(builtin.GoZero<T>(), out var Ꮡv); GoFrame ᒐ = default; try
 {
@@ -126,7 +127,7 @@ public static partial T InGoroutine<T, PTΔSetter>(@string s)
     ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     Ꮡwg.Add(1);
-    goǃ([GoFunc("InGoroutine[...].func1")] () => { GoFrame ᒐ = default; try {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("InGoroutine[...].func1")] () => { GoFrame ᒐ = default; try {
         defer(Ꮡwg.Done, ref ᒐ);
         PTΔSetter.Set(Ꮡv, s);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });

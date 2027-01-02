@@ -51,7 +51,7 @@ public static Option Nothing = (none is {} fnᴛ1 ? new Option(fnᴛ1) : null);
     o.trace = append(o.trace, (@string)"literal");
 }; }
 
-internal static options apply(params ꓸꓸꓸOption optsʗp) {
+internal static partial options apply(params ꓸꓸꓸOption optsʗp) {
     var opts = optsʗp.sslice();
 
     ref var o = ref heap(new options(), out var Ꮡo);

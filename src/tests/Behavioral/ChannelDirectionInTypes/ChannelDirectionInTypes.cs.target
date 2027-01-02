@@ -5,6 +5,7 @@ using reflect = reflect_package;
 using lib = ChannelDirectionInTypes.lib_package;
 using typefor = ChannelDirectionInTypes.typefor_package;
 using ChannelDirectionInTypes;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -18,7 +19,7 @@ partial struct S {
 [GoType("[]/*<-*/channel<nint>")] partial struct Named;
 partial struct NC /*<-chan nint*/;
 
-internal static void @try(@string n, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string n, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(n, "panic", r);
@@ -35,7 +36,7 @@ internal partial struct main_type /*dyn*/ {
     public slice</*<-*/channel<nint>> X;
 }
 
-internal static void main() {
+internal static partial void main() {
     var c = new channel<nint>(4);
     c.ᐸꟷ(1);
     c.ᐸꟷ(2);
@@ -131,7 +132,7 @@ internal static void main() {
         }, typeof(Action<global::go.golib.RecvChanᴅ<nint>>))).Call(slice<reflect.Value>([reflect.ValueOf(sʗ4.AsSendOnly())]));
         fmt.Println("called");
     });
-    @try("makefunc", [GoFunc("main.func10")] () => {
+    @try("makefunc", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func10")] () => {
 
         var f = reflect.MakeFunc(reflect.TypeOf(global::go.golib.DeclaredType.Of<Func</*<-*/channel<nint>>>([GoFunc("main.func10.1")] /*<-*/channel<nint> () => default, typeof(Func<global::go.golib.RecvChanᴅ<nint>>))), [GoFunc("main.func10.2")] (slice<reflect.Value> _Δp0) => slice<reflect.Value>([reflect.ValueOf(Ꮡr.ValueSlot.AsRecvOnly())]));
         fmt.Println(f.Interface().AsGoType(typeof(Func<global::go.golib.RecvChanᴅ<nint>>))._ᶠ<Func</*<-*/channel<nint>>>()() == Ꮡr.ValueSlot);

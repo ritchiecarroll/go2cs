@@ -472,6 +472,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckCalleeValueOrder() => CheckTarget("CalleeValueOrder");
 
     [TestMethod]
+    public void CheckCallerAcrossAnInterface() => CheckTarget("CallerAcrossAnInterface");
+
+    [TestMethod]
     public void CheckCallerLineCallSite() => CheckTarget("CallerLineCallSite");
 
     [TestMethod]
@@ -487,7 +490,16 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckCallerLineStackLocal() => CheckTarget("CallerLineStackLocal");
 
     [TestMethod]
+    public void CheckCallerSkipInASum() => CheckTarget("CallerSkipInASum");
+
+    [TestMethod]
+    public void CheckCallerThroughEveryForm() => CheckTarget("CallerThroughEveryForm");
+
+    [TestMethod]
     public void CheckCallersBelowMain() => CheckTarget("CallersBelowMain");
+
+    [TestMethod]
+    public void CheckCallersFromDeepDown() => CheckTarget("CallersFromDeepDown");
 
     [TestMethod]
     public void CheckCallerViaCallDepth() => CheckTarget("CallerViaCallDepth");
@@ -1279,6 +1291,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckExplicitDerefElementAddress() => CheckTarget("ExplicitDerefElementAddress");
 
     [TestMethod]
+    public void CheckExplicitInterfaceConversionCopy() => CheckTarget("ExplicitInterfaceConversionCopy");
+
+    [TestMethod]
     public void CheckExportedAliasUnexportedTarget() => CheckTarget("ExportedAliasUnexportedTarget");
 
     [TestMethod]
@@ -1676,6 +1691,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckFuncWordShapes() => CheckTarget("FuncWordShapes");
+
+    [TestMethod]
+    public void CheckGeneratedCallers() => CheckTarget("GeneratedCallers");
 
     [TestMethod]
     public void CheckGeneratedSuffixGoFile() => CheckTarget("GeneratedSuffixGoFile");
@@ -2294,6 +2312,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckIterPullRendezvous() => CheckTarget("IterPullRendezvous");
+
+    [TestMethod]
+    public void CheckIteratorForeach() => CheckTarget("IteratorForeach");
 
     [TestMethod]
     public void CheckJsonFixedArrayUnmarshal() => CheckTarget("JsonFixedArrayUnmarshal");
@@ -4030,6 +4051,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReexecArgv0Token() => CheckTarget("ReexecArgv0Token");
 
     [TestMethod]
+    public void CheckReflectConvertCopies() => CheckTarget("ReflectConvertCopies");
+
+    [TestMethod]
     public void CheckReflectDefinedInterfaceType() => CheckTarget("ReflectDefinedInterfaceType");
 
     [TestMethod]
@@ -4037,6 +4061,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
+
+    [TestMethod]
+    public void CheckReflectMakeFuncCopies() => CheckTarget("ReflectMakeFuncCopies");
 
     [TestMethod]
     public void CheckReflectNeighbourTypes() => CheckTarget("ReflectNeighbourTypes");
@@ -4664,6 +4691,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckStdoutCloseEofBarrier() => CheckTarget("StdoutCloseEofBarrier");
+
+    [TestMethod]
+    public void CheckStoredMethodValueFrames() => CheckTarget("StoredMethodValueFrames");
 
     [TestMethod]
     public void CheckStringByteSemantics() => CheckTarget("StringByteSemantics");

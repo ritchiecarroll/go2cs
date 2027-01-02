@@ -250,7 +250,7 @@ internal static partial void renamed() {
     fmt.Println("promoted renamed:", evalᴛ1, o.ΔOuter[1].o.n, evalᴛ4.Name);
 }
 
-internal static void dims() {
+internal static partial void dims() {
     var t = reflect.TypeOf(new DHolder());
     fmt.Println("dims:", t.Field(0).Type, t.Field(1).Type);
     var h = new DHolder(M: GoReflect.WithMapElemDims(new map<@string, array<DNode>>{["a"] = new DNode[]{}.array(2)}, 2), P: GoReflect.WithMapKeyDims(new map<array<nint>, DNode>{[array<nint>([1, 2])] = new()}, 2));

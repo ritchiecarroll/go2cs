@@ -3,17 +3,19 @@ namespace go;
 using fmt = fmt_package;
 using iter = iter_package;
 using runtime = runtime_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
 internal static partial iter.Seq<nint> count(nint n) {
-    return [GoFunc("count.func1")] (Func<nint, bool> yield) => {
+    var walk = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("count.func1")] (Func<nint, bool> yield) => {
         foreach (var i in range(n)) {
             if (!yield(i)) {
                 return;
             }
         }
     };
+    return (walk is {} fnᴛ1 ? new iter.Seq<nint>(fnᴛ1) : null);
 }
 
 internal static partial @string here() {
@@ -33,7 +35,7 @@ internal static partial void walk(this ref walker w) {
     // for range count(1)
     var seqᴛ1 = count(1);
     var rangeᴛ1 = new golib.RangeFuncState();
-    seqᴛ1([GoFunc("(*walker).walk-range1")] (nint _) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*walker).walk-range1")] (nint _) => {
         rangeᴛ1.Enter();
         fmt.Println("loop in a method:", here());
         return rangeᴛ1.Continue();
@@ -43,28 +45,28 @@ internal static partial void walk(this ref walker w) {
 
 internal static partial void f() {
     fmt.Println("the function:", here());
-    call([GoFunc("f.func1")] () => {
+    call([MethodImpl(MethodImplOptions.NoInlining), GoFunc("f.func1")] () => {
         fmt.Println("literal before the loops:", here());
     });
     // for range count(1)
     var seqᴛ1 = count(1);
     var rangeᴛ1 = new golib.RangeFuncState();
-    seqᴛ1([GoFunc("f-range1")] (nint _) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("f-range1")] (nint _) => {
         rangeᴛ1.Enter();
         fmt.Println("first loop:", here());
         // for range count(1)
         var seqᴛ2 = count(1);
         var rangeᴛ2 = new golib.RangeFuncState();
-        seqᴛ2([GoFunc("f-range2")] (nint _) => {
+        seqᴛ2([MethodImpl(MethodImplOptions.NoInlining), GoFunc("f-range2")] (nint _) => {
             rangeᴛ2.Enter();
             fmt.Println("loop in the first loop:", here());
-            call([GoFunc("f.func2")] () => {
+            call([MethodImpl(MethodImplOptions.NoInlining), GoFunc("f.func2")] () => {
                 fmt.Println("literal in the inner loop:", here());
             });
             return rangeᴛ2.Continue();
         });
         rangeᴛ2.Exit();
-        call([GoFunc("f.func3")] () => {
+        call([MethodImpl(MethodImplOptions.NoInlining), GoFunc("f.func3")] () => {
             fmt.Println("literal in the first loop:", here());
         });
         return rangeᴛ1.Continue();
@@ -73,18 +75,18 @@ internal static partial void f() {
     // for range count(1)
     var seqᴛ3 = count(1);
     var rangeᴛ3 = new golib.RangeFuncState();
-    seqᴛ3([GoFunc("f-range3")] (nint _) => {
+    seqᴛ3([MethodImpl(MethodImplOptions.NoInlining), GoFunc("f-range3")] (nint _) => {
         rangeᴛ3.Enter();
         fmt.Println("second loop:", here());
         return rangeᴛ3.Continue();
     });
     rangeᴛ3.Exit();
-    call([GoFunc("f.func4")] () => {
+    call([MethodImpl(MethodImplOptions.NoInlining), GoFunc("f.func4")] () => {
         fmt.Println("literal after the loops:", here());
         // for range count(1)
         var seqᴛ4 = count(1);
         var rangeᴛ4 = new golib.RangeFuncState();
-        seqᴛ4([GoFunc("f.func4-range1")] (nint _) => {
+        seqᴛ4([MethodImpl(MethodImplOptions.NoInlining), GoFunc("f.func4-range1")] (nint _) => {
             rangeᴛ4.Enter();
             fmt.Println("loop in that literal:", here());
             return rangeᴛ4.Continue();
@@ -100,10 +102,10 @@ internal static partial void keptFirst() { GoFrame ᒐ = default; try {
     try { foreach (var _ᴛ1 in range<nint>(count(1).Invoke, loopᴛ1)) {
         fmt.Println("kept loop with a defer:", here());
         defer(ᴛ1 => fmt.Println("a defer's argument in it:", ᴛ1), here(), ref ᒐ);
-        defer([GoFunc("keptFirst.func1")] () => {
+        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("keptFirst.func1")] () => {
             fmt.Println("its deferred literal:", here());
         }, ref ᒐ);
-        call([GoFunc("keptFirst.func2")] () => {
+        call([MethodImpl(MethodImplOptions.NoInlining), GoFunc("keptFirst.func2")] () => {
             fmt.Println("literal in the kept loop:", here());
         });
     } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
@@ -111,7 +113,7 @@ internal static partial void keptFirst() { GoFrame ᒐ = default; try {
     // for range count(1)
     var seqᴛ1 = count(1);
     var rangeᴛ1 = new golib.RangeFuncState();
-    seqᴛ1([GoFunc("keptFirst-range2")] (nint _) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("keptFirst-range2")] (nint _) => {
         rangeᴛ1.Enter();
         fmt.Println("loop after a kept loop:", here());
         return rangeᴛ1.Continue();
@@ -127,7 +129,7 @@ internal static partial void keptOuter() { GoFrame ᒐ = default; try {
         // for range count(1)
         var seqᴛ1 = count(1);
         var rangeᴛ1 = new golib.RangeFuncState();
-        seqᴛ1([GoFunc("keptOuter-range2")] (nint _) => {
+        seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("keptOuter-range2")] (nint _) => {
             rangeᴛ1.Enter();
             fmt.Println("loop in a kept loop:", here());
             return rangeᴛ1.Continue();
@@ -153,7 +155,7 @@ internal static partial void keptNested() { GoFrame ᒐ = default; try {
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void keptInside() {
-    call([GoFunc("keptInside.func1")] () => { GoFrame ᒐ = default; try {
+    call([MethodImpl(MethodImplOptions.NoInlining), GoFunc("keptInside.func1")] () => { GoFrame ᒐ = default; try {
         // range over func on a coroutine: defer in body
         var loopᴛ1 = new golib.RangeFuncLoop();
         try { foreach (var _ᴛ1 in range<nint>(count(1).Invoke, loopᴛ1)) {
@@ -165,11 +167,11 @@ internal static partial void keptInside() {
     // for range count(1)
     var seqᴛ1 = count(1);
     var rangeᴛ1 = new golib.RangeFuncState();
-    seqᴛ1([GoFunc("keptInside-range1")] (nint _) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("keptInside-range1")] (nint _) => {
         rangeᴛ1.Enter();
         fmt.Println("lowered loop:", here());
         var loopᴛ2 = new golib.RangeFuncLoop();
-        try { foreach (var _ᴛ2 in range([GoFunc("keptInside.func2")] (Func<nint, bool> yield) => {
+        try { foreach (var _ᴛ2 in range([MethodImpl(MethodImplOptions.NoInlining), GoFunc("keptInside.func2")] (Func<nint, bool> yield) => {
             yield(1);
         }, loopᴛ2)) {
             fmt.Println("kept loop in a lowered one:", here());
@@ -230,7 +232,7 @@ internal static partial void otherRanges() {
     // for range count(1)
     var seqᴛ1 = count(1);
     var rangeᴛ1 = new golib.RangeFuncState();
-    seqᴛ1([GoFunc("otherRanges-range1")] (nint _) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("otherRanges-range1")] (nint _) => {
         rangeᴛ1.Enter();
         fmt.Println("loop after an int, a slice and a channel:", here());
         return rangeᴛ1.Continue();
@@ -238,7 +240,7 @@ internal static partial void otherRanges() {
     rangeᴛ1.Exit();
 }
 
-internal static void main() {
+internal static partial void main() {
     f();
     (Ꮡ(new walker())).walk();
     keptFirst();

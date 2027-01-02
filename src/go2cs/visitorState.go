@@ -154,6 +154,10 @@ type lambdaConversionState struct {
 }
 
 type Visitor struct {
+	// pullYields holds the yield statements of the iterator literal being written as a C# iterator, nil in every
+	// other body (pullIterator.go).
+	pullYields map[ast.Stmt]*ast.CallExpr
+
 	// funcParents holds the parent of each node in the function funcParentsOf (arrayLengthFold.go).
 	funcParents   map[ast.Node]ast.Node
 	funcParentsOf *ast.FuncDecl
@@ -662,6 +666,9 @@ type Visitor struct {
 	// getSignature) that can never match the identEscapesHeap entries paramNeedsHeapBox keys
 	// on, so the box decision travels by name here.
 	funcLitHeapBoxParamNames hashset.HashSet[string]
+	// packageLevelFuncLitBody is the body of the function literal whose signature is being written, for a literal
+	// outside every function declaration, and nil otherwise (bodyUsesBlankDiscard).
+	packageLevelFuncLitBody *ast.BlockStmt
 	// funcLitProxyParamTypes maps a function literal parameter's Go name to the CONSTRAINT-PROXY
 	// C# type it must be DECLARED as — for a literal passed to a generic call whose type argument
 	// resolved to a proxy (see constraintProxyLitTypes). Set transiently by convFuncLit around

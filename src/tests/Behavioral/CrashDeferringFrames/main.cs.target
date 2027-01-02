@@ -196,7 +196,7 @@ partial struct casesᴛ1 /*dyn*/ {
     })
 }.slice(); }
 
-internal static void main() {
+internal static partial void main() {
     @string name = Δos.Getenv("CRASH_DEFERRING_CHILD"); if (name != ""u8) {
         foreach (var (_, c) in range(cases)) {
             if (c.name == name) {

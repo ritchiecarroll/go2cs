@@ -2,6 +2,7 @@ namespace go;
 
 using errors = errors_package;
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -76,7 +77,7 @@ internal static (Tok a, Tok b) swap() { Tok a = default; Tok b = default; GoFram
     (a, b) = (b, a);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (a, b); }
 
-internal static Tok inLiteral() {
+internal static partial Tok inLiteral() {
     [GoFunc("inLiteral.func1")] Tok /*t*/ f(nint n) { Tok t = default; GoFrame ᒐ = default; try {
         defer([GoFunc("inLiteral.func1.1")] () => {
             fmt.Println("literal", t);
@@ -86,7 +87,7 @@ internal static Tok inLiteral() {
     return f(6);
 }
 
-internal static Tok /*t*/ nested() { Tok t = default; GoFrame ᒐ = default; try {
+internal static partial Tok /*t*/ nested() { Tok t = default; GoFrame ᒐ = default; try {
     defer([GoFunc("nested.func1")] () => {
         func([GoFunc("nested.func1.1")] () => {
             t.show("nested");
@@ -174,14 +175,14 @@ private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = 
     t = new Tok(11, 12); goto ᒐdone;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return t; }; }
 
-[GoLazy] partial class lazyᴛpackageLocal { internal static Action packageLocal = [GoFunc("init.func2")] () => {
+[GoLazy] partial class lazyᴛpackageLocal { internal static Action packageLocal = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func2")] () => {
     ref var x = ref heap<Tok>(new Tok(1, 1), out var Ꮡx);
     [GoFunc("init.func2.1")] Tok get() => Ꮡx.Value;
     Ꮡx.Value = new Tok(2, 2);
     fmt.Println("package local", get());
 }; }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(structResult());
     var (ᴛ1, ᴛ2) = sliceResult(0);
     fmt.Println(ᴛ1, ᴛ2);

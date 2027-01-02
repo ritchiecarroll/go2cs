@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -35,7 +36,7 @@ internal static Func<@string> viaParam(ж<frame> Ꮡp) {
     return [GoWrapper("frame.label-fm")] () => recvʗ1.label();
 }
 
-internal static void main() {
+internal static partial void main() {
     var h1 = new holder(p: Ꮡ(new frame(Name: "a")));
     var recvʗ1 = ~h1.p;
     var fieldV = [GoWrapper("frame.label-fm")] () => recvʗ1.label();
@@ -60,7 +61,7 @@ internal static void main() {
     fmt.Println("ident   ", identV());
 
     var h4 = new holder(p: Ꮡ(new frame(Name: "d")));
-    [GoFunc("main.func1")] @string call(Func<@string> f) => f();
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] @string call(Func<@string> f) => f();
     var recvʗ4 = ~h4.p;
     @string got = call([GoWrapper("frame.label-fm")] () => recvʗ4.label());
     h4.p.Name = "D";

@@ -430,7 +430,9 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     // the type of what it holds, however it is read: a test for that type is then always true (Native AOT answered so).
     private readonly struct AnyStore
     {
+#pragma warning disable CS0649 // never assigned: a map is read as this struct
         public readonly object? Value;
+#pragma warning restore CS0649
     }
 
     private object? slot

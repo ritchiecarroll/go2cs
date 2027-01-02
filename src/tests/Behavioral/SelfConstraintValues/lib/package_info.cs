@@ -144,6 +144,6 @@ partial class libᴛSource {
     [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static E Bigger<E, EΔComparer>(this Source<E, EΔComparer> s) where EΔComparer : struct, ComparerΔshape<E, E> => lib_package.Bigger⁔<E, EΔComparer>(s);
 }
 partial class libᴛTree {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Insert<E, EΔComparer>(this ref Tree<E, EΔComparer> t, E v) where EΔComparer : struct, ComparerΔshape<E, E> => lib_package.Insert⁔<E, EΔComparer>(ref t, v);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Insert<E, EΔComparer>(this ref Tree<E, EΔComparer> t, E v) where EΔComparer : struct, ComparerΔshape<E, E> => lib_package.Insert⁔<E, EΔComparer>(ref t, v);
 }
 // </MethodForwarders>

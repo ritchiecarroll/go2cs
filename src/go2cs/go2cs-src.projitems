@@ -143,6 +143,7 @@
     <None Include="$(MSBuildThisFileDirectory)byteSeqTypeParamConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)callDepthWindow_test.go" />
     <None Include="$(MSBuildThisFileDirectory)callerInliningAnalysis.go" />
+    <None Include="$(MSBuildThisFileDirectory)callerPathClosure_test.go" />
     <None Include="$(MSBuildThisFileDirectory)callerSkipWindowFrames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)candidateFixpoint_test.go" />
     <None Include="$(MSBuildThisFileDirectory)clauseConditionLiteralPin_test.go" />
@@ -468,7 +469,6 @@
     <None Include="$(MSBuildThisFileDirectory)filterZeroMatch_test.go" />
     <None Include="$(MSBuildThisFileDirectory)finalizerDoorGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)firstStatementCommentBlanks_test.go" />
-    <None Include="$(MSBuildThisFileDirectory)fixedSkipCallerClosure_test.go" />
     <None Include="$(MSBuildThisFileDirectory)fixtureWritesTracked_test.go" />
     <None Include="$(MSBuildThisFileDirectory)floatToIntegerConversion.go" />
     <None Include="$(MSBuildThisFileDirectory)floatToIntegerConversion_test.go" />
@@ -540,6 +540,8 @@
     <None Include="$(MSBuildThisFileDirectory)goFrameLayout_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goFrameOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)goImageCopyView.go" />
+    <None Include="$(MSBuildThisFileDirectory)goImageFinishedStruct.go" />
+    <None Include="$(MSBuildThisFileDirectory)goImageFinishedStruct_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goroutineStackAnalysis.go" />
     <None Include="$(MSBuildThisFileDirectory)goroutineStackAnalysis_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goroutineStackRecords.go" />
@@ -561,6 +563,7 @@
     <None Include="$(MSBuildThisFileDirectory)handOwnAddress_test.go" />
     <None Include="$(MSBuildThisFileDirectory)handOwnReferences_test.go" />
     <None Include="$(MSBuildThisFileDirectory)handOwnRefs_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)handOwnSocketClose_test.go" />
     <None Include="$(MSBuildThisFileDirectory)handOwnTypeAccessibility_test.go" />
     <None Include="$(MSBuildThisFileDirectory)handPackageReadme_test.go" />
     <None Include="$(MSBuildThisFileDirectory)headerDataPointer_test.go" />
@@ -740,11 +743,13 @@
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\consumerLegRids_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\darwinArchBinding_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\converterGofmt_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\repoguard\copyrightYear_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\coreReferencesResolve_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\darwinLinknamePulls_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\deployCoreStagesGenInputs_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\developmentStamp_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\elidedConstraints_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\repoguard\expectedSkips_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\fieldRefCasts_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\fixturesCurrent_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\fleetIdentifierCensus_test.go" />
@@ -760,6 +765,7 @@
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\hostOfRecordFirst_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\l3BlockPosition_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\layoutKeyLists_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\repoguard\libraryWarningsGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\lineKeyedRecords_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\moduleDisclosureWording_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\stdLibAssemblyIdentity_test.go" />
@@ -1048,6 +1054,7 @@
     <None Include="$(MSBuildThisFileDirectory)publishNativeCompilerMemory_test.go" />
     <None Include="$(MSBuildThisFileDirectory)publishRebundle_test.go" />
     <None Include="$(MSBuildThisFileDirectory)publishTimeout_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)pullIterator.go" />
     <None Include="$(MSBuildThisFileDirectory)r2rOwnCodeGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)rangeHeapBoxedVar_test.go" />
     <None Include="$(MSBuildThisFileDirectory)profiles\linux-arm.pubxml" />

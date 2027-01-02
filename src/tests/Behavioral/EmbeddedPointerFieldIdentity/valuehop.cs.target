@@ -66,7 +66,7 @@ internal static void report(@string name, ж<nint> Ꮡp, ж<conn> Ꮡold, ref co
     fmt.Println(name, Ꮡp == Ꮡold.Ꮡn, old.n, now.n);
 }
 
-internal static void valueHops() {
+internal static partial void valueHops() {
     var old = Ꮡ(new conn(n: 1));
     var h = Ꮡ(new handler(new session(old)));
     var p = count(h);
@@ -127,7 +127,7 @@ internal static void valueHops() {
     var recvʗ1 = h.Value.session.conn;
     
     var hʗ1 = h;
-    var bump = () => recvʗ1.bump();
+    var bump = [GoWrapper("(*conn).bump-fm")] () => recvʗ1.bump();
     var port = h.of(handler.Ꮡaddr).of(conn_addr.Ꮡport);
     var hʗ2 = h;
     func([GoFunc("valueHops.func1")] () => { GoFrame ᒐ = default; try {

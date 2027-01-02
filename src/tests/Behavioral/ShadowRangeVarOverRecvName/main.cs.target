@@ -8,7 +8,7 @@ partial struct node {
     internal @string name;
 }
 
-internal static slice<ж<node>> collect(this ж<node> Ꮡc, slice<ж<node>> chain) {
+internal static partial slice<ж<node>> collect(this ж<node> Ꮡc, slice<ж<node>> chain) {
     [GoFunc("(*node).collect.func1")] @string describe() => Ꮡc.Value.name;
 
     slice<ж<node>> toCheck = default;

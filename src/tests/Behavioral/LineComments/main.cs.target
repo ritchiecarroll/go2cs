@@ -33,7 +33,7 @@ internal static partial @string place(@string @file) {
 
 internal static partial nint pair(nint a, nint b) { return a + b + at("pair"); }
 
-internal static void expressions() {
+internal static partial void expressions() {
     at("plain");
     _ = 1 + at("later");
     _ = 1 + at("earlier");
@@ -46,7 +46,7 @@ internal static void expressions() {
     }
 }
 
-internal static void statements() {
+internal static partial void statements() {
     at("a folder below");
     at("one line down");
     at("an absolute path");
@@ -55,11 +55,11 @@ internal static void statements() {
     at("still beside");
 }
 
-internal static void literals() {
+internal static partial void literals() {
     [MethodImpl(MethodImplOptions.NoInlining), GoFunc("literals.func1")] void f() {
         at("first literal");
     }
-    [GoFunc("literals.func2")] void g() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("literals.func2")] void g() {
         at("second literal");
         at("second literal, above");
     }
@@ -75,13 +75,10 @@ partial struct tag /*@string*/;
 
 internal static partial void show⁔(/*this*/ tag t) { at((@string)t); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string aMethodValueˢ = "a method value"u8;
-
-internal static void values() { GoFrame ᒐ = default; try {
-    var f = [GoWrapper("tag.show-fm")] () => ((tag)(@string)aMethodValueˢ).show();
+internal static partial void values() { GoFrame ᒐ = default; try {
+    var f = [GoWrapper("tag.show-fm")] () => ((tag)(@string)"a method value").show();
     var fʗ1 = f;
-    defer([GoFunc("values.func1")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("values.func1")] () => {
         fʗ1();
     }, ref ᒐ);
     defer(() => at("deferred"), ref ᒐ);
@@ -126,7 +123,7 @@ internal static partial void stack() {
     fmt.Println("function", place(@file), line > 0);
     var done = new channel<bool>(0);
     var doneʗ1 = done;
-    goǃ([GoFunc("stack.func1")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("stack.func1")] () => {
         at("goroutine");
         doneʗ1.ᐸꟷ(true);
     });
@@ -138,7 +135,7 @@ internal static partial uintptr pc() {
     return at;
 }
 
-internal static void main() {
+internal static partial void main() {
     loops();
     expressions();
     statements();

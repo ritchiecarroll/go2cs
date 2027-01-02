@@ -4,7 +4,7 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static void expectPanic(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void expectPanic(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("expectPanic.func1")] () => {
         fmt.Println(name, "->", recover());
     }, ref ᒐ);

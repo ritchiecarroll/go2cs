@@ -24,7 +24,7 @@ internal static any one = Ꮡ(new Δany.Any(URL: "one"));
 
 internal static map<@string, any> byName = new map<@string, any>{["a"] = (nint)1, ["b"] = new Δany.Any(URL: "u")};
 
-internal static @string describe(any v) {
+internal static partial @string describe(any v) {
     switch (v.type()) {
     case {} Δt when Δt._<fmt.Stringer>(out var t): {
         return t.String();
@@ -45,7 +45,7 @@ partial interface counter {
 
 internal static map<@string, counter> counters = new map<@string, counter>{["item"] = new array_Itemжcounter(Ꮡ(new Δarray.Item(N: 10)))};
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(counters["item"].Count(), counters["item"].Count());
 
     foreach (var (_, t) in range(goTypes)) {

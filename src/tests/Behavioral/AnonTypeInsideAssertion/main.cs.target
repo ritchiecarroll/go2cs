@@ -105,7 +105,7 @@ internal static partial void ask(@string name, any v) {
     }
 }
 
-internal static @string classify(any v) {
+internal static partial @string classify(any v) {
     switch (v.type()) {
     case null: {
         return "nil";
@@ -230,7 +230,7 @@ public partial struct declared_typeᴛ8 /*dyn*/ {
     public nint Var;
 }
 
-internal static @string declared(any v) {
+internal static partial @string declared(any v) {
     switch (v.type()) {
     case slice<declared_type> x: {
         return fmt.Sprint("generic field ", x[0].Row);
@@ -292,7 +292,7 @@ internal partial struct main_a /*dyn*/ {
     public nint M;
 }
 
-internal static void main() {
+internal static partial void main() {
     var evalᴛ1 = makeSlice();
     var evalᴛ2 = MakeSlice();
     var evalᴛ3 = makeTyped();

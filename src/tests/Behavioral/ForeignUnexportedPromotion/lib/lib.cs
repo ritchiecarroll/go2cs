@@ -74,7 +74,7 @@ internal static error before⁔(/*this*/ ref CountingOption o, ж<callInfo> Ꮡc
 
 internal static void after⁔(/*this*/ ref CountingOption o, ж<callInfo> c, @string tag) { o.Calls += 10; }
 
-public static (slice<@string>, error) Invoke(params ꓸꓸꓸCallOption optionsʗp) {
+public static partial (slice<@string>, error) Invoke(params ꓸꓸꓸCallOption optionsʗp) {
     var options = optionsʗp.sslice();
 
     var c = Ꮡ(new callInfo());
@@ -103,7 +103,7 @@ public static partial (slice<@string>, error) Prepare(Preparer p) {
     return (c.log, err);
 }
 
-public static (slice<@string>, error) InvokeAs<T>(T option)
+public static partial (slice<@string>, error) InvokeAs<T>(T option)
     where T : CallOption
 {
     option = option.ΔCopy();

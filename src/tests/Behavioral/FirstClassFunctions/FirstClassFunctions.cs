@@ -43,7 +43,7 @@ internal static strategy stayAtK(nint k) {
     };
 }
 
-internal static nint play(strategy strategy0, strategy strategy1) {
+internal static partial nint play(strategy strategy0, strategy strategy1) {
     var strategies = slice<strategy>([strategy0, strategy1]);
     score s = default;
     bool turnIsOver = default;
@@ -94,7 +94,7 @@ internal static @string ratioString(params ꓸꓸꓸnint valsʗp) {
     return s;
 }
 
-internal static void main() {
+internal static partial void main() {
     var strategies = new slice<strategy>(win);
     foreach (var kΔ1 in range(len(strategies))) {
         strategies[kΔ1] = stayAtK(kΔ1 + 1);

@@ -72,7 +72,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("go/build/constraint/expr.go", "expr.cs", "ACxalIKmgqbulIKmgoKkpKbulJSCgqaCpoKCgpSmggAHEJSUgoKmgqaCgoKUpoIACBKCppiigIKkgIKkqqKC6rSClIKmgqaC3IKCpgAMIJKCgoKClLiCgoKUrNKCgpSs0oKClKzSgoKUgoKCgpSU7OSCgoKCgpSmgoKUgqaCgpSUgoIAAhLigoKUgoKClJSCgoKmgpSCgoKmgoKCgqaCgqaCgoKqooLqtIKUgqaClJSUgpTcgoKm6JCAiLKUgoCAgICAgoKAgICAgoKCgpSCgpSClJSCpoKUgoCAlJSQgICSgpSCgICUlJCAgJKClKyygpSCgqam2AAICJaSgoKCgoKktKaU3IKCgqaCgoKUqJKCgoKCgoKClKamvLK2pIKUpIKUpIKCgpSClKSCgoKUgpS8ooKCgpSqooKCgpQ=", "214-222:1;280-287:1;409-447:1;411-438:1.1", "", "", "", "222:45,223:9,300:58,301:13")]
+[assembly: GoPositionMap("go/build/constraint/expr.go", "expr.cs", "ACxalIKmgqbulIKmgoKkpKbulJSCgqaCpoKCgpSmggAHEJSUgoKmgqaCgoKUpoIACBKCppiigIKkgIKkqqKC6rSClIKmgqaC3IKCpgAMIJKCgoKClLiCgoKUrNKCgpSs0oKClKzSgoKUgoKCgpSU7OSCgoKCgpSmgoKUgqaCgpSUgoIAAhLigoKUgoKClJSCgoKmgpSCgoKmgoKCgqaCgqaCgoKqooLqtIKUgqaClJSUgpTcgoKm6JCAiLKUgoCAgICAgoKSgoKClIKClIKUlIKmgpSCgICUpoKUgoCAlJSQgICSgpSssoKUgoKmptgACAiWkoKCgoKCpLSmlNyCgoKmgoKClKiSgoKCgoKCgpSmpryytqSClKSClKSCgoKUgpSkgoKClIKUvKKCgoKUqqKCgoKU", "214-222:1;280-287:1;409-447:1", "", "", "", "222:45,223:9,300:58,301:13", "", "412-437:parsePlusBuildExpr-range2:parsePlusBuildExpr-range1")]
 [assembly: GoPositionMap("go/build/constraint/vers.go", "vers.cs", "AA48ABICgoKUgpTqoqSkgoKUpIKClKSklJSClIKClJS+soKUrLKClA==")]
 // </GoSourcePositionMaps>
 

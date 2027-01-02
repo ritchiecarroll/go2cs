@@ -779,16 +779,16 @@ func apply[T source[E], S ~[]E, E any](target T, destination *S) func() {
 }
 ```
 
-<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:25-35 -->
+<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:26-36 -->
 ```csharp
-internal static Action apply<T, S, E>(T target, ж<S> destination)
+internal static partial Action apply<T, S, E>(T target, ж<S> destination)
     where T : source<E>
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     target = target.ΔCopy();
 
     assign<S>(destination, S.Wrap(target.Get()));
-    return [GoFunc("apply[...].func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("apply[...].func1")] () => {
         assign<S>(destination, S.Wrap(target.Get()));
     };
 }
@@ -797,7 +797,7 @@ internal static Action apply<T, S, E>(T target, ж<S> destination)
 One element of a tuple that a call returns is wrapped where the tuple is taken apart. `return fetch(s, fail)`, with
 `fetch` returning `([]E, error)` and the function `(S, error)`, is:
 
-<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:90-95 -->
+<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:91-96 -->
 ```csharp
 internal static partial (S, error) forward<S, E>(source<E> s, bool fail)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
@@ -1313,7 +1313,7 @@ func mergeUnique[T keys.Keyed](merged []T, batch *[]T, seen map[keys.Key]bool) [
 
 <!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.cs:14-15 -->
 ```csharp
-internal static slice<T> mergeUnique<T, TΔKeyed>(slice<T> merged, ref slice<T> batch, map<keys.Key, bool> seen)
+internal static partial slice<T> mergeUnique<T, TΔKeyed>(slice<T> merged, ref slice<T> batch, map<keys.Key, bool> seen)
     where TΔKeyed : struct, keysꓸKeyedΔshape<T>
 ```
 
@@ -1352,7 +1352,7 @@ tuple assignment and in a forwarded return alike:
 	return s.List()
 ```
 
-<!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.cs:34-35 -->
+<!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.cs:35-36 -->
 ```csharp
     var (ᴛ3, ᴛ4) = s.List();
     return (((any)(ᴛ3).OrTypedNilOf())?._<Object>(), ᴛ4);
@@ -1395,12 +1395,12 @@ func ObjectNames(objs []api.Object) []string { return names(func() []api.Object 
 
 <!-- source: src/tests/Behavioral/WitnessKeptBody/lib/lib.cs:77-85 -->
 ```csharp
-internal static slice<@string> names<T, TΔObject, TΔcheckꓸObject>(check.ListFunc<T> list)
+internal static partial slice<@string> names<T, TΔObject, TΔcheckꓸObject>(check.ListFunc<T> list)
     where TΔObject : struct, apiꓸObjectΔshape<T>
     where TΔcheckꓸObject : struct, check.apiꓸObjectΔshape<T>
 { return check.Names<T, TΔcheckꓸObject>(list); }
 
-public static slice<@string> ObjectNames(slice<api.Object> objs) {
+public static partial slice<@string> ObjectNames(slice<api.Object> objs) {
     var objsʗ1 = objs;
     return names<api.Object, apiꓸObjectΔshapeOf<api.Object>, check.apiꓸObjectΔshapeOf<api.Object>>([GoFunc("ObjectNames.func1")] () => objsʗ1);
 }
@@ -1453,7 +1453,7 @@ func Hold[S Both](s ...S) *Holder[S] {
 
 <!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/lib/lib.cs:33-39 -->
 ```csharp
-public static ж<Holder<S, SΔLabeler>> Hold<S, SΔBoth, SΔLabeler>(params variadic<S> sʗp)
+public static partial ж<Holder<S, SΔLabeler>> Hold<S, SΔBoth, SΔLabeler>(params variadic<S> sʗp)
     where SΔBoth : struct, BothΔshape<S>
     where SΔLabeler : struct, LabelerΔshape<S>
 {
@@ -1527,7 +1527,7 @@ internal static bool ΔEquals⁔<K, E, L, LΔSemilattice>(/*this*/ MapLattice<K,
     m = m.ΔClone();
 
     var recvʗ1 = m.l.ΔReceiver();
-    return maps.EqualFunc<map<K, E>, map<K, E>, K, E, E>(a, b, (E p1, E p2) => LΔSemilattice.ΔEquals(recvʗ1, p1, p2));
+    return maps.EqualFunc<map<K, E>, map<K, E>, K, E, E>(a, b, [GoWrapper("MapLattice[...].Equals.func1")] (E p1, E p2) => LΔSemilattice.ΔEquals(recvʗ1, p1, p2));
 }
 ```
 
@@ -1643,9 +1643,9 @@ func total[S Server](v int, ss ...S) (sum int) {
 }
 ```
 
-<!-- source: src/tests/Behavioral/ValueTypeMethodConstraint/main.cs.target:179-190 -->
+<!-- source: src/tests/Behavioral/ValueTypeMethodConstraint/main.cs.target:180-191 -->
 ```csharp
-internal static nint /*sum*/ total<S, SΔServer>(nint v, params variadic<S> ssʗp)
+internal static partial nint /*sum*/ total<S, SΔServer>(nint v, params variadic<S> ssʗp)
     where SΔServer : struct, ServerΔshape<S>
 {
     nint sum = default;
@@ -1662,7 +1662,7 @@ internal static nint /*sum*/ total<S, SΔServer>(nint v, params variadic<S> ssʗ
 value pair, named `E`, `ᴠ` and the interface, and its members call the type's own methods. A package other than `main`
 gives a value type its dynamic witness instead, the one its importers name, so both spell one C# type:
 
-<!-- source: src/tests/Behavioral/ValueTypeMethodConstraint/main.cs.target:233 -->
+<!-- source: src/tests/Behavioral/ValueTypeMethodConstraint/main.cs.target:234 -->
 ```csharp
     fmt.Println(same(h)(2), total<HandlerFunc, HandlerFuncᴠServerΔshape>(3, h, h), total<HandlerFunc, HandlerFuncᴠServerΔshape>(1));
 ```
@@ -2105,7 +2105,7 @@ func back[F ~func(int) int](n int) F {
 	return func(v int) int { return v + n }
 }
 ```
-<!-- source: src/tests/Behavioral/ConstraintFuncType/main.cs:32-36 -->
+<!-- source: src/tests/Behavioral/ConstraintFuncType/main.cs:33-37 -->
 ```csharp
 internal static F back<F>(nint n)
     where F : /* ~func(int) int */ global::System.Delegate
@@ -2119,14 +2119,15 @@ func Filter[T any, I ~func(func(T) bool)](seq I, keep func(T) bool) I {
 	return func(yield func(T) bool) {
 		for v := range seq {
 ```
-<!-- source: src/tests/Behavioral/ConstraintFuncType/lib/lib.cs:5-10 -->
+<!-- source: src/tests/Behavioral/ConstraintFuncType/lib/lib.cs:7-13 -->
 ```csharp
 public static I Filter<T, I>(I seq, Func<T, bool> keep)
     where I : /* ~func(func(T) bool) */ global::System.Delegate
 {
-    return global::go.golib.GoFuncConversion.As<I>(new Action<Func<T, bool>>([GoFunc("Filter[...].func1")] (Func<T, bool> yield) => {
+    return global::go.golib.GoFuncConversion.As<I>(new Action<Func<T, bool>>([MethodImpl(MethodImplOptions.NoInlining), GoFunc("Filter[...].func1")] (Func<T, bool> yield) => {
         var loopᴛ1 = new golib.RangeFuncLoop();
-        try { foreach (var v in range(global::go.golib.GoFuncConversion.As<Action<Func<T, bool>>>(seq), loopᴛ1)) {
+        try { foreach (var iᴛ1 in range(global::go.golib.GoFuncConversion.As<Action<Func<T, bool>>>(seq), loopᴛ1)) {
+            var v = iᴛ1.ΔCopy();
 ```
 
 `As` returns the value itself where it already is the target's delegate, which every unnamed func type is, and otherwise a
@@ -2157,7 +2158,7 @@ passed for `F` writes, so both take one C# type (`collectSharedAnonTypes`).
 **Several values at once** (`n, f = two()`, with `two() (int, func() int)`) have no expression that holds the one to convert. The
 conversion is written around the call, for an assignment, a declaration, a `return`, an argument list and a form that says `ok`:
 
-<!-- source: src/tests/Behavioral/FuncConstraintForms/several/several.cs:22-22 -->
+<!-- source: src/tests/Behavioral/FuncConstraintForms/several/several.cs:22 -->
 ```csharp
     (n, f) = ((Func<(nint, Func<nint>), (nint, F)>)(ᴛ => (ᴛ.Item1, global::go.golib.GoFuncConversion.As<F>(ᴛ.Item2))))(two());
 ```
@@ -2372,8 +2373,11 @@ internal/trace's `dataTable`:
   `int64` both *needs* and *accepts* the cast;
 - a numeric **type parameter** — `dataTable[EI ~uint64]` doing `d.dense[id]`. A constrained type
   parameter has no C# cast at all, so it routes through golib's `ConvertToUInt64<K>` bridge (the
-  `E(100)` integer-type-param family above) and then narrows: `d.dense[(nint)(ConvertToUInt64<EI>(id))]`
-  (an arithmetic index `id/8` is still `EI`, so it wraps the same way).
+  `E(100)` integer-type-param family above) and then narrows: `s[(nint)(builtin.ConvertToUInt64<I>(i))]` for an
+  `I ~int32 | ~int64`. A type parameter that can be a `uint`, a `uint64` or a `uintptr` is written
+  `s[global::go.golib.SliceBound.Index(i)]`, which narrows too and keeps a number above the largest `int` for the panic: Go
+  names it as it is, `index out of range [18446744073709551605] with length 3`, and a negative index as `[-11]`. An
+  arithmetic index `id/8` is still `EI`, so it wraps the same way.
 
 An array reached through a pointer (`p[i]`, where `p` is a `*[5]int`) takes the same casts (`isIndexedStorage`):
 
@@ -2473,9 +2477,9 @@ alias of the alias too, and another package names them in the class of the packa
 fmt.Println(list([]*note{a, b}), list([]word{"p", "q"}))
 ```
 
-<!-- source: src/tests/Behavioral/ConstraintAliases/aliaspointer.cs:54-92 -->
+<!-- source: src/tests/Behavioral/ConstraintAliases/aliaspointer.cs:54-89 -->
 ```csharp
-internal static @string /*out*/ list<T, TΔMessager>(slice<T> items)
+internal static partial @string /*out*/ list<T, TΔMessager>(slice<T> items)
     where TΔMessager : struct, MessagerΔshape<T>
 …
         @out += TΔMessager.Message(item) + ";"u8;
@@ -2525,7 +2529,7 @@ helper converts the tuple, item by item. A nil func stays nil.
 	show(fixedAndVariadic(func(p string, n ...int) (*Local, error) { return &Local{fmt.Sprint(p, n)}, nil }))
 ```
 
-<!-- source: src/tests/Behavioral/FuncResultShapes/main.cs:234-237 -->
+<!-- source: src/tests/Behavioral/FuncResultShapes/main.cs:231-234 -->
 ```csharp
     show(fixedAndVariadic(builtin.widenVariadicResult<@string, nint, (ж<Local>, error), (Backend, error)>([GoFunc("parameters.func6")] (ж<Local>, error) (@string p, params ꓸꓸꓸnint nʗp) => {
         var n = nʗp.slice();
@@ -2639,7 +2643,7 @@ func ReachAssign[T Reacher](f func() (T, error)) string {
 	r, err = f()
 ```
 
-<!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.cs:64-69 -->
+<!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.cs:65-70 -->
 ```csharp
 public static partial @string ReachAssign<T, TΔReacher>(Func<(T, error)> f)
     where TΔReacher : struct, ReacherΔshape<T>
@@ -2939,6 +2943,10 @@ path stands for it where two of the packages have one name), and the record give
 converter reads the pairs off the package's instantiations before it writes anything (`proxyNameCollisions.go`), so every other
 proxy keeps the plain name. Row: `PointerUnderConstraintsOfOneName`.
 
+Both halves of the name are the C# names, also where go2cs renames a type because C# keeps its name: `*record` under the constraint
+`safe` has the proxy `ΔrecordжΔsafeᴾ`, and `*Main` under `counted` has `ΔMainжcountedᴾ` (`declaredSimpleName`). Row: `ReservedNameShadows`, file
+`renamedtypes.go`.
+
 A value of an instantiation under a SELF-referential constraint is wrapped the same way when the type parameter is a
 direct parameter. The lambda passes the box, which converts to the self-referential proxy, and casts the result back,
 as a call does:
@@ -2962,10 +2970,10 @@ over the interface that `w` holds at that point, and a nil `w` panics there, as 
 ```go
 	f := w.Is
 ```
-<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/methodvalue.cs.target:71-72 -->
+<!-- source: src/tests/Behavioral/ParameterizedInterfaceAdapters/methodvalue.cs.target:69-70 -->
 ```csharp
     var recvʗ1 = builtin.nonnil(w);
-    var f = (ж<node> p1) => recvʗ1.Is(p1);
+    var f = [GoWrapper("chain[...].Is-fm", TypeArguments = "*go2cs/ParameterizedInterfaceAdapters.node")] (ж<node> p1) => recvʗ1.Is(p1);
 ```
 
 A method of the interface that names no such parameter stays a method group. `defer w.Is(s)` takes the thunk,
@@ -3107,6 +3115,22 @@ cannot tell a `string` the method names from one that is the element's `T`. An e
 parameters is refused with `GO2CS2005`. A constraint with a type parameter that none of its methods names has no such record
 and takes a witness ([below](#a-constraint-with-a-type-parameter-that-no-method-names-takes-the-dynamic-witness)).
 
+A placeholder is an empty struct, and C# checks what stands in a `typeof` against the constraints of the generic type. So where
+the interface's own type parameter has a constraint with terms or methods (`type Acc[T Number] interface{ … }`), the record names
+the interface's definition and writes the arguments beside it, each generic type among them as its definition with its arguments after it:
+
+<!-- source: src/tests/Behavioral/GenericConstraintProxy/package_info.cs:65 -->
+```csharp
+[assembly: GoImplement(typeof(sum<>), typeof(adder<>), InterfaceTypeArguments = new[] { typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
+```
+
+<!-- source: src/tests/Behavioral/GenericConstraintProxy/package_info.cs:69 -->
+```csharp
+[assembly: GoImplement(typeof(tagged<>), typeof(stocker<,>), InterfaceTypeArguments = new[] { typeof(go.GenericConstraintProxy.lib_package.Num<>), typeof(go.golib.GoTypeParameter0), typeof(go.golib.GoTypeParameter0) }, Closed = true, ConstraintProxy = true)]
+```
+
+(Guard: `GenericConstraintProxy`, `numeric.go`.)
+
 **The type parameter asked of an interface value** (`v.(T)`, `case T:`) matches the pointer Go looks for: golib's assertion
 finds the box the value holds, with or without an interface's adapter around it, and puts it into a proxy of its own. A
 miss panics with the pointer's Go name, `interface conversion: interface {} is *main.other, not *main.sized`. A type
@@ -3137,9 +3161,9 @@ func Apply[T fmt.Stringer](x T) string { return T.String(x) }
 
 <!-- source: src/tests/Behavioral/TypeParamMethodExpression/main.cs.target:49-51 -->
 ```csharp
-public static @string Apply<T>(T x)
+public static partial @string Apply<T>(T x)
     where T : fmt.Stringer
-{ return ((Func<T, @string>)((p0) => p0.String()))(x); }
+{ return ((Func<T, @string>)([GoWrapper("Apply[...].T.String")] (p0) => p0.String()))(x); }
 ```
 
 The call through `p0` binds against the constraint `where T : fmt.Stringer`, so it reaches the same method a call
@@ -3150,9 +3174,9 @@ through the witness. The method expression does the same:
 
 <!-- source: src/tests/Behavioral/TypeParamMethodExpression/main.cs.target:81-83 -->
 ```csharp
-internal static @string First⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
+internal static partial @string First⁔<T, TΔStringer>(/*this*/ Bag<T, TΔStringer> b)
     where TΔStringer : struct, StringerΔshape<T>
-{ return ((Func<T, @string>)((p0) => TΔStringer.String(p0)))(b.xs[0]); }
+{ return ((Func<T, @string>)([GoWrapper("Bag[...].First.T.String")] (p0) => TΔStringer.String(p0)))(b.xs[0]); }
 ```
 
 Guarded by the `TypeParamMethodExpression` behavioral test (a method value and a direct call on a type parameter,
@@ -3814,7 +3838,7 @@ from a value whose struct implements the interface, as `pair` does here, but not
 argument is converted to the interface anyway, and the converter converts it to the parameter's INSTANTIATED type, so
 the adapter's own type carries the argument and the call keeps its short form:
 
-<!-- source: src/tests/Behavioral/InferredInterfaceArgument/main.cs.target:94-95 -->
+<!-- source: src/tests/Behavioral/InferredInterfaceArgument/main.cs.target:91-92 -->
 ```csharp
 fmt.Println(count(new boxжlister<nint>(b)), count(new wordsжlister(w)), count(p), count(new names(new @string[]{"x"}.slice())), count(new pairжlister(Ꮡp)));
 fmt.Println(count(new boxжlister<@string>(Ꮡ(new box<@string>(["y"])))), count(new wordsжlister(Ꮡ(new words()))), count<nint>(new boxжlister<nint>(b)));
@@ -4371,17 +4395,17 @@ are not the type's parameters in order, exactly as a local generic's record does
 Each cast names the adapter with the function's own type arguments, the witness included (`TΔObject`, the
 witness of `T cache.Object`):
 
-<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:21 -->
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:22 -->
 ```csharp
     inf.AddHandler(new cache_HandlerFuncsᴠHandler<T, TΔObject>(new cache.HandlerFuncs<T, TΔObject>(
 ```
 
-<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:26 -->
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:27 -->
 ```csharp
     inf.AddHandler(new cache_HandlerFuncsжHandler<T, TΔObject>(Ꮡ(new cache.HandlerFuncs<T, TΔObject>(
 ```
 
-<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:33-37 -->
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:34-38 -->
 ```csharp
 internal static lib.Getter<T> wrap<T>(T v) { return new lib_BoxᴠGetter<T>(new lib.Box<T>(V: v.ΔCopy())); }
 
@@ -4416,7 +4440,7 @@ func deferred[T any](v T) lib.Getter[func() T] {
 These take the same three records and instantiate the same adapters at their own arguments, a func type as
 `Func<T>`:
 
-<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:39-51 -->
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:40-52 -->
 ```csharp
 internal static lib.Getter<slice<T>> nested<T>(T v) { return new lib_BoxᴠGetter<slice<T>>(new lib.Box<slice<T>>(V: [v.ΔCopy()])); }
 
@@ -4606,7 +4630,7 @@ CS0579) and by `TestForeignClosedInstantiationsTakeTheOpenAdapterThroughPromotio
 A generic func type is a delegate, so its values reach an interface through one adapter over the definition. The
 adapter takes the witness arguments the func type itself takes, `type bound[T Module] func(T, int) string` below:
 
-<!-- source: src/tests/Behavioral/WitnessedFuncTypeAdapter/main.cs.target:43-43 -->
+<!-- source: src/tests/Behavioral/WitnessedFuncTypeAdapter/main.cs.target:43 -->
 ```csharp
 { return new boundᴠNamed<T, TΔModule>(f); }
 ```
@@ -4805,7 +4829,7 @@ func sum[T Lener](t T) (int, int) {
 ```
 <!-- source: src/tests/Behavioral/ApproxStringMethodConstraint/main.cs.target:77-85 -->
 ```csharp
-internal static (nint, nint) sum<T>(T t)
+internal static partial (nint, nint) sum<T>(T t)
     where T : Lener<T>, ISlice<nint>, ISupportMake<T>, ISliceWrap<T, nint>, new()
 {
     nint n = 0;
@@ -4850,7 +4874,7 @@ func sumArray[T triple](v T) string {
 ```
 <!-- source: src/tests/Behavioral/UnionMethodConstraint/main.cs.target:22-23 -->
 ```csharp
-internal static @string sumArray<T>(T v)
+internal static partial @string sumArray<T>(T v)
     where T : triple<T>, IArray<nint>, new()
 ```
 <!-- source: src/tests/Behavioral/UnionMethodConstraint/main.go:47-50 -->
@@ -5055,7 +5079,7 @@ func (k *keeper[P]) keep(p P) P {
 	var kp keeper[*int]
 	fmt.Println("recv-nil", kp.keep(nil) == nil, kp.kept == nil)
 ```
-<!-- source: src/tests/Behavioral/GenericUntypedConstInfer/GenericUntypedConstInfer.cs.target:183-188 -->
+<!-- source: src/tests/Behavioral/GenericUntypedConstInfer/GenericUntypedConstInfer.cs.target:180-185 -->
 ```csharp
     bitset<streamState> st = default;
     fmt.Println("recv-numeric", st.set((streamState)3, (streamState)0), st.set((streamState)0, (streamState)1), st.set((streamState)0, (streamState)3));
@@ -5236,7 +5260,7 @@ The fallback used to be reflection over the wrapper's `Value` and one-argument c
 
 ## Union-constrained sub-slices ARE the type parameter
 A sub-slice of a `string | []byte` union-constrained value is typed by Go as the type parameter again, so it assigns back to, passes as, and returns as the parameter (time format_rfc3339). The emission is the bare C# range expression:
-<!-- source: src/tests/Behavioral/StringByteUnionConstraint/main.cs:65 -->
+<!-- source: src/tests/Behavioral/StringByteUnionConstraint/main.cs:59 -->
 ```csharp
 return parse(s[0..2]) + parse(s[3..5]);
 ```
@@ -5247,7 +5271,7 @@ s = s[19..];                        // Go: s = s[19:]
 Nothing converts it, because nothing needs to: the constraint is the **self-referential** `IByteSeq<T, byte>` (above), whose `TSelf this[Range]` indexer returns `T` itself, so the range expression already has the type parameter's type. All four bound shapes take this route — `s[..hi]`, `s[lo..hi]`, `s[lo..]` and `s[..]` — and a three-index slice cannot occur on a string-including union (Go forbids it on strings), so `Slice3` never reaches it. Downstream members bind through the constraint on the resulting value directly: `s[i..j].ToGoString()` for Go's `string(s[i:j])` (bytealg's Rabin-Karp), `src[lo..hi].ꓸꓸꓸ` for the variadic spread (below).
 
 Func-literal parameters typed as the union type parameter render as the parameter itself (the enclosing method's type parameter is in scope inside a lambda or local function), matching the Go; `digitSum`'s literal emits as a local function:
-<!-- source: src/tests/Behavioral/StringByteUnionConstraint/main.cs:58 -->
+<!-- source: src/tests/Behavioral/StringByteUnionConstraint/main.cs:52 -->
 ```csharp
 [GoFunc("digitSum[...].func1")] nint parse(T part) {
 ```
@@ -5315,7 +5339,7 @@ internal static unique.Handle<T> wrapMake<T, Tᴀ>(T v)
 
 private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
 ```
-<!-- source: src/tests/Behavioral/UnnamedArrayTypeArgDescriptor/main.cs.target:28-31 -->
+<!-- source: src/tests/Behavioral/UnnamedArrayTypeArgDescriptor/main.cs.target:25-28 -->
 ```csharp
     var ab = unique.Make<array<@string>, ᴀ2>(array<@string>(["a", "b"]));
     var ac = unique.Make<array<@string>, ᴀ2>(array<@string>(["a", "c"]));
@@ -5345,12 +5369,12 @@ method otherwise:
 ```csharp
 [assembly: GoArrayDimsCompanion("Make", 0)]
 ```
-<!-- source: src/tests/Behavioral/UnnamedArrayTypeArgDescriptor/main.cs.target:66-67 -->
+<!-- source: src/tests/Behavioral/UnnamedArrayTypeArgDescriptor/main.cs.target:63-64 -->
 ```csharp
     fmt.Println("foreign Same:", wrap.Same<array<@string>, ᴀ2>(array<@string>(["k", "l"]), array<@string>(["k", "l"])), wrap.Same<array<@string>, ᴀ2>(array<@string>(["k", "l"]), array<@string>(["k", "m"])));
-    fmt.Println("foreign non-array:", wrap.Same(strˢ, strˢ), wrap.Same<nint>(1, 2));
+    fmt.Println("foreign non-array:", wrap.Same((@string)"str", (@string)"str"), wrap.Same<nint>(1, 2));
 ```
-(`strˢ` is a hoisted string literal: `private static readonly @string strˢ = "str"u8;`.)
+(The cast on `"str"` makes C# infer `@string`, not `string`, as the type argument.)
 
 **Why.** The need starts at a **sink** — a function that builds a descriptor from a type argument
 alone. The hand-owned sink is `abi.TypeFor<T, Tᴀ>()` (`internal/abi/type_impl.cs`), which answers the
@@ -5434,7 +5458,7 @@ func (t *Table[K, T]) Has(k K) bool {
 }
 ```
 C# emitted today:
-<!-- source: src/tests/Behavioral/ArrayTypeArgZeroRefusals/main.cs.target:31-87 -->
+<!-- source: src/tests/Behavioral/ArrayTypeArgZeroRefusals/main.cs.target:32-88 -->
 ```csharp
 public static T Zero<K, T>(this ref Table<K, T> t) {
     T z = builtin.GoZero<T>();

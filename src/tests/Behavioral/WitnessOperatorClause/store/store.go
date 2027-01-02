@@ -42,13 +42,15 @@ func (s *Store[K, V]) Max() (k K) {
 }
 
 func (s *Store[K, V]) All() iter.Seq2[K, V] {
-	return func(yield func(K, V) bool) {
+	// Returned by name, so a loop over a call of it stays a lowered loop, which this program tests.
+	walk := func(yield func(K, V) bool) {
 		for _, k := range s.Keys() {
 			if !yield(k, s.items[k]) {
 				return
 			}
 		}
 	}
+	return walk
 }
 
 func Map[K cmp.Ordered, V Keyer[K], R any](s *Store[K, V], f func(V) R) (out []R) {

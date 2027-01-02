@@ -42,9 +42,9 @@ import (
 // the attribute from spreading past the functions that actually need it — the corpus-wide
 // blast-radius this census measures is the cost the dispatch asked to see.
 //
-// moduleScope (see fixedSkipClosureApplies) adds the FIXED-SKIP PATH CLOSURE for a package outside the
-// standard library: every SMALL function (isSmallCallerBody) on a same-package call path, of any length,
-// up to a function whose runtime.Caller/Callers skip is FIXED (isFixedCallerSkip). logrus is the measured
+// moduleScope (see callerPathClosureApplies) adds the CALLER PATH CLOSURE for a package outside the
+// standard library: every function on a same-package call path, of any length,
+// up to a function that calls runtime.Caller/Callers (callsRuntimeCaller). logrus is the measured
 // case: getCaller's runtime.Callers(minimumCallerDepth, ...) assumes a fixed frame count up to
 // Entry.Info, the Release TieredCompilation=0 JIT inlines the small Info -> Log -> logArgs bodies (Log is
 // an if, so not thin, and the skip is a package var, so no window), and the reported caller lands one
@@ -117,13 +117,13 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 	// same-package call sites that pass such a parameter a constant -- see THE PARAMETER-CARRIED WINDOW.
 	paramSkips := map[types.Object][]paramSkip{}
 	var bodies []declBody
-	// fixedSkipUsers and smallBodies feed the fixed-skip path closure (moduleScope only), applied after
-	// the walk because a path's callers can be declared in any file.
-	fixedSkipUsers := map[types.Object]bool{}
-	smallBodies := map[types.Object]bool{}
+	// callerUsers and initFuncs feed the caller path closure (moduleScope only), applied after the walk because a
+	// path's callers can be declared in any file.
+	callerUsers := map[types.Object]bool{}
+	initFuncs := map[types.Object]bool{}
 	// literals are the func literals of a package outside the standard library, each a frame of its own in the
 	// windows below (callerLiteral).
-	var literals []*callerLiteral
+	var literals []callerLiteral
 	// decorators collects the SMALL declarations that call testing's decorating API directly (see
 	// callsTestingDecorator). They join after the opaque-forwarder gate, so a test package's helpers do not
 	// switch that gate on, and before the fixed point, so a thin forwarder to a helper chains as usual.
@@ -139,12 +139,12 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 			for _, literal := range callerLiterals(entry.file) {
 				literals = append(literals, literal)
 
-				if depth, ok := runtimeCallerSkipWindow(info, literal.lit.Body); ok {
-					windows = append(windows, skipWindow{obj: literal, depth: depth})
+				if callsRuntimeCaller(info, literal.lit.Body) || skipCarriers.calledFromAnotherPackage(info, pkg, literal.lit.Body) {
+					callerUsers[literal] = true
 				}
 
-				if callsFixedSkipRuntimeCaller(info, literal.lit.Type, literal.lit.Body) || skipCarriers.calledFromAnotherPackage(info, pkg, literal.lit.Body) {
-					fixedSkipUsers[literal] = true
+				if makesDynamicCall(info, literal.lit.Body) {
+					dynamicForwarders = append(dynamicForwarders, literal)
 				}
 			}
 		}
@@ -184,24 +184,24 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 			bodies = append(bodies, declBody{obj: obj, body: fn.Body})
 
 			if moduleScope {
-				if callsFixedSkipRuntimeCaller(info, fn.Type, fn.Body) {
-					fixedSkipUsers[obj] = true
+				if callsRuntimeCaller(info, fn.Body) {
+					callerUsers[obj] = true
 				}
 
 				// An init is never selected: the runtime runs it, no Go code calls it, and its reported name
 				// already reads right unmarked (InitFrameNames).
-				if isSmallCallerBody(fn.Body) && !(fn.Recv == nil && fn.Name.Name == "init") {
-					smallBodies[obj] = true
+				if fn.Recv == nil && fn.Name.Name == "init" {
+					initFuncs[obj] = true
 				}
 
 				if !(fn.Recv == nil && fn.Name.Name == "init") {
-					if makesDynamicCall(info, fn.Body) && !hasInlineBarrier(fn.Body) {
+					if makesDynamicCall(info, fn.Body) {
 						dynamicForwarders = append(dynamicForwarders, obj)
 					}
 
 					if skipCarriers.calledFromAnotherPackage(info, pkg, fn.Body) {
 						seed[obj] = true
-						fixedSkipUsers[obj] = true
+						callerUsers[obj] = true
 					}
 
 					// A carrier's own frame is one of those its skip counts (zap's Take passes Capture skip+1).
@@ -261,16 +261,9 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 		return withDynamicCallers(files, pkg, info, callers, literals)
 	})
 
-	// keep marks a declaration. A literal has no key in the set: its own mark is litNoInliningPrefix's.
-	keep := func(obj types.Object) {
-		if _, isLiteral := obj.(*callerLiteral); !isLiteral {
-			seed[obj] = true
-		}
-	}
-
 	for _, window := range windows {
 		for _, caller := range callersWithinDepth(window.obj, window.depth, windowCallers()) {
-			keep(caller)
+			seed[caller] = true
 		}
 	}
 
@@ -283,35 +276,38 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 	// untiered with DOTNET_JitNoInline=1). ONE step, per call site: a declaration whose own body passes a
 	// constant k to such a parameter of a same-package function sits at depth 1 below that function's
 	// frame, so it keeps its frame when k skips depth 1, and its callers within the remaining depth keep
-	// theirs too. A non-constant argument (Output's calldepth+1) opens nothing, exactly as before; no
-	// parameter is forwarded further and no fact crosses the package.
-	frames := slices.Clone(bodies)
+	// theirs too. A function that hands its own parameter on, as log.Output does with calldepth+1, carries the skip
+	// one frame further, and the constant is looked for at its callers (handOnParamSkips, J635). Any other argument
+	// opens nothing, and no fact crosses the package.
+	handOnParamSkips(files, info, pkg, paramSkips)
 
-	for _, literal := range literals {
-		frames = append(frames, declBody{obj: literal, body: literal.lit.Body})
+	// The frame of each function that takes a skip is one the skip counts.
+	for obj := range paramSkips {
+		seed[obj] = true
 	}
 
-	for _, d := range frames {
+	for _, d := range bodies {
 		for _, depth := range paramSkipCallDepths(info, pkg, d.body, paramSkips) {
-			keep(d.obj)
+			seed[d.obj] = true
 
 			if depth > 1 {
 				for _, caller := range callersWithinDepth(d.obj, depth-1, windowCallers()) {
-					keep(caller)
+					seed[caller] = true
 				}
 			}
 		}
 	}
 
-	// The FIXED-SKIP PATH CLOSURE (moduleScope only -- see this function's doc comment): walk upward over
-	// every same-package caller, of any size, from each fixed-skip user, and mark the small functions on
-	// the way. A large function on the path is walked THROUGH (a small caller above it still shifts the
-	// count when inlined) but not marked: the JIT does not inline it.
-	if len(fixedSkipUsers) > 0 {
+	// The CALLER PATH CLOSURE (moduleScope only -- see this function's doc comment): walk upward over
+	// every same-package caller from each function that calls runtime.Caller or runtime.Callers, and mark what is on
+	// the way, of any size. Only bodies of at most three statements with no loop or switch were marked at first, on the
+	// reading that the JIT inlines no other. With its profile, .NET's normal mode, it does: a function with a loop
+	// around its one call lost its frame after some hundred calls (.NET 10.0.15, J635).
+	if len(callerUsers) > 0 {
 		onPath := map[types.Object]bool{}
 		var queue []types.Object
 
-		for user := range fixedSkipUsers {
+		for user := range callerUsers {
 			onPath[user] = true
 			queue = append(queue, user)
 		}
@@ -328,7 +324,7 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 				onPath[caller] = true
 				queue = append(queue, caller)
 
-				if smallBodies[caller] {
+				if !initFuncs[caller] {
 					seed[caller] = true
 				}
 			}
@@ -389,13 +385,52 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 	// Logger.Info guards, then forwards through l.sink.Info, and the LogSink (funcr, textlogger, klog's sinks, in
 	// packages logr never imports) skips Logger.Info's frame by a fixed count; the Release TieredCompilation=0 JIT
 	// inlined Logger.Info, and the reported caller landed one frame too far out (k8s.io/klog/v2
-	// TestCallDepthLogr*, logr/funcr; ~300 client-go-closure verdicts). So a function whose own body makes a
-	// dynamic call keeps its frame, unless its body has a construct that already keeps the JIT from inlining it
-	// (hasInlineBarrier): no statement cap, since Logger.Info is 7 statements. Census over the client-go closure:
-	// 2,409 of 43,949 declarations; the standard library is out by moduleScope. Before the fixed point, so a thin
-	// same-package forwarder to one chains as usual.
+	// TestCallDepthLogr*, logr/funcr; ~300 client-go-closure verdicts). So a function or a
+	// func literal whose own body makes a dynamic call keeps its frame. One with a loop, a switch, a defer or a func
+	// literal in it did not at first, as a body the JIT does not inline; .NET 10 inlines it once its profile says it is
+	// worth it, and the sink then named another line (J637). The standard library is out by moduleScope. Before the
+	// fixed point, so a thin same-package forwarder to one chains as usual.
 	for _, obj := range dynamicForwarders {
 		seed[obj] = true
+	}
+	// A literal called on the spot, or deferred, is reached through a delegate, whose Invoke carries no mark: what is
+	// kept for the caller of a marked method is not for the caller of a marked literal. So that function or literal is
+	// marked as well, from the inside out.
+	if moduleScope {
+		callsMarkedLiteral := func(body *ast.BlockStmt) bool {
+			found := false
+
+			ast.Inspect(body, func(n ast.Node) bool {
+				if call, ok := n.(*ast.CallExpr); ok {
+					if lit, ok := ast.Unparen(call.Fun).(*ast.FuncLit); ok && seed[callerLiteral{lit: lit}] {
+						found = true
+					}
+				}
+
+				_, isLit := n.(*ast.FuncLit)
+
+				return !isLit && !found
+			})
+
+			return found
+		}
+
+		for changed := true; changed; {
+			changed = false
+
+			for _, literal := range literals {
+				if !seed[literal] && callsMarkedLiteral(literal.lit.Body) {
+					seed[literal] = true
+					changed = true
+				}
+			}
+		}
+
+		for _, d := range bodies {
+			if !seed[d.obj] && !initFuncs[d.obj] && callsMarkedLiteral(d.body) {
+				seed[d.obj] = true
+			}
+		}
 	}
 
 	// THE CALL-DEPTH WINDOW (moduleScope only; COORD ruling 2026-12-16, arm A4' of P4's class A seat): a frame
@@ -405,7 +440,7 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 		_, callDepthSeeds := callDepthAnalysis(files, pkg, info, loaded, literals, windowCallers)
 
 		for _, obj := range callDepthSeeds {
-			keep(obj)
+			seed[obj] = true
 		}
 	}
 
@@ -1383,7 +1418,7 @@ func recordSamePackageCallees(info *types.Info, pkg *types.Package, caller types
 //
 // Each of literals is a function used as a value too, or, where it is called in place, a callee of the function
 // around it; and it is the caller of what its own body calls.
-func withDynamicCallers(files []FileEntry, pkg *types.Package, info *types.Info, callers map[types.Object]map[types.Object]bool, literals []*callerLiteral) map[types.Object]map[types.Object]bool {
+func withDynamicCallers(files []FileEntry, pkg *types.Package, info *types.Info, callers map[types.Object]map[types.Object]bool, literals []callerLiteral) map[types.Object]map[types.Object]bool {
 	type valueUse struct {
 		fn        types.Object
 		signature types.Type
@@ -1567,19 +1602,20 @@ func withDynamicCallers(files []FileEntry, pkg *types.Package, info *types.Info,
 }
 
 // callerLiteral stands for a func literal in the maps of callers, which are keyed by the declared object a literal
-// does not have.
+// does not have, and in the set of functions that keep their frame, where litNoInliningPrefix looks for it. Two values
+// for one literal are equal. The embedded Object is nil: it makes the type a key and nothing else.
 type callerLiteral struct {
 	types.Object
 	lit *ast.FuncLit
 }
 
 // callerLiterals returns file's func literals, those nested in another included.
-func callerLiterals(file *ast.File) []*callerLiteral {
-	var literals []*callerLiteral
+func callerLiterals(file *ast.File) []callerLiteral {
+	var literals []callerLiteral
 
 	ast.Inspect(file, func(n ast.Node) bool {
 		if lit, ok := n.(*ast.FuncLit); ok && lit.Body != nil {
-			literals = append(literals, &callerLiteral{lit: lit})
+			literals = append(literals, callerLiteral{lit: lit})
 		}
 
 		return true
@@ -1641,17 +1677,19 @@ func callersWithinDepth(fn types.Object, depth int64, callers map[types.Object]m
 	return reached
 }
 
-// paramSkip is one runtime.Caller/Callers call whose skip is the declaring function's own parameter: the
-// parameter's index in the signature, and the frames the skip does not count (1 for Caller(k), which
-// reports depth k; 2 for Callers(k), which records from depth k-1), as in runtimeCallerSkipWindow.
+// paramSkip is one runtime.Caller/Callers call whose skip is the declaring function's own parameter, or that and a
+// constant: the parameter's index in the signature, and how much of an argument counts no frame above the function (1
+// for Caller(p), which reports depth p; 2 for Callers(p), which records from depth p-1; one less for each that is
+// added, so 0 for Caller(p+1)), as in runtimeCallerSkipWindow.
 type paramSkip struct {
 	index     int
 	unskipped int64
 }
 
 // runtimeCallerParamSkips reports fn's own runtime.Caller/Callers calls (a nested *ast.FuncLit is a frame of
-// its own) whose skip argument is exactly one of fn's parameters. A variadic parameter, or one the body
-// assigns, increments or takes the address of (closures included), carries no fact the caller can size.
+// its own) whose skip argument is one of fn's parameters, or that and a constant (callDepthParamArg). A variadic
+// parameter, or one the body assigns, increments or takes the address of (closures included), carries no fact the
+// caller can size.
 func runtimeCallerParamSkips(info *types.Info, fn *ast.FuncDecl) []paramSkip {
 	if fn == nil || fn.Body == nil || info == nil {
 		return nil
@@ -1663,7 +1701,7 @@ func runtimeCallerParamSkips(info *types.Info, fn *ast.FuncDecl) []paramSkip {
 		return nil
 	}
 
-	sig := obj.Type().(*types.Signature)
+	params := sizedParams(info, fn, obj)
 	var skips []paramSkip
 
 	ast.Inspect(fn.Body, func(n ast.Node) bool {
@@ -1700,32 +1738,29 @@ func runtimeCallerParamSkips(info *types.Info, fn *ast.FuncDecl) []paramSkip {
 			return true
 		}
 
-		ident, ok := ast.Unparen(call.Args[0]).(*ast.Ident)
-
-		if !ok {
-			return true
-		}
-
-		param, ok := info.Uses[ident].(*types.Var)
-
-		if !ok {
-			return true
-		}
-
-		for i := 0; i < sig.Params().Len(); i++ {
-			if sig.Params().At(i) != param {
-				continue
-			}
-
-			if !(sig.Variadic() && i == sig.Params().Len()-1) && !paramReassigned(info, fn.Body, param) {
-				skips = append(skips, paramSkip{index: i, unskipped: unskipped})
-			}
+		if index, added, ok := callDepthParamArg(info, call.Args[0], params); ok {
+			skips = append(skips, paramSkip{index: index, unskipped: unskipped - added})
 		}
 
 		return true
 	})
 
 	return skips
+}
+
+// sizedParams returns the parameters of fn whose value inside is the argument's, each with its index: not a variadic
+// one, nor one the body changes (paramReassigned).
+func sizedParams(info *types.Info, fn *ast.FuncDecl, obj *types.Func) map[*types.Var]int {
+	sig := obj.Type().(*types.Signature)
+	params := map[*types.Var]int{}
+
+	for i := 0; i < sig.Params().Len(); i++ {
+		if param := sig.Params().At(i); !(sig.Variadic() && i == sig.Params().Len()-1) && !paramReassigned(info, fn.Body, param) {
+			params[param] = i
+		}
+	}
+
+	return params
 }
 
 // paramReassigned reports whether body (its closures included) assigns param, increments or decrements it,
@@ -1767,16 +1802,88 @@ func paramReassigned(info *types.Info, body *ast.BlockStmt, param *types.Var) bo
 	return reassigned
 }
 
+// handOnParamSkips adds to paramSkips the functions that pass one of their parameters, or that and a constant, as a
+// skip to a function that has one: `func where(skip int) { note(skip + 1) }` with `func note(skip int) {
+// runtime.Caller(skip + 1) }`. Of each parameter the deepest skip is kept. callDepthOffsetCap ends a cycle that adds to
+// the skip on its way.
+func handOnParamSkips(files []FileEntry, info *types.Info, pkg *types.Package, paramSkips map[types.Object][]paramSkip) {
+	for changed := len(paramSkips) > 0; changed; {
+		changed = false
+
+		for _, entry := range files {
+			if entry.file == nil {
+				continue
+			}
+
+			for _, decl := range entry.file.Decls {
+				fn, ok := decl.(*ast.FuncDecl)
+
+				if !ok || fn.Body == nil {
+					continue
+				}
+
+				obj, ok := info.ObjectOf(fn.Name).(*types.Func)
+
+				if !ok {
+					continue
+				}
+
+				var params map[*types.Var]int
+
+				visitParamSkipCalls(info, pkg, fn.Body, paramSkips, func(arg ast.Expr, skip paramSkip) {
+					if params == nil {
+						params = sizedParams(info, fn, obj)
+					}
+
+					index, added, ok := callDepthParamArg(info, arg, params)
+
+					if !ok {
+						return
+					}
+
+					// One frame more, fn's own, lies between the callers and the count.
+					handed := paramSkip{index: index, unskipped: max(skip.unskipped-added+1, -callDepthOffsetCap)}
+
+					if !slices.ContainsFunc(paramSkips[obj], func(known paramSkip) bool {
+						return known.index == handed.index && known.unskipped <= handed.unskipped
+					}) {
+						paramSkips[obj] = append(paramSkips[obj], handed)
+						changed = true
+					}
+				})
+			}
+		}
+	}
+}
+
 // paramSkipCallDepths returns, for each call in body (a nested *ast.FuncLit is a frame of its own) to a
 // same-package function with a parameter-carried skip, the depth below that function's frame the call's
 // CONSTANT argument skips, when it reaches at least body's own frame (depth 1). A non-constant argument,
 // or a call through an interface or a function value, contributes nothing.
 func paramSkipCallDepths(info *types.Info, pkg *types.Package, body *ast.BlockStmt, paramSkips map[types.Object][]paramSkip) []int64 {
-	if body == nil || info == nil || len(paramSkips) == 0 {
-		return nil
-	}
-
 	var depths []int64
+
+	visitParamSkipCalls(info, pkg, body, paramSkips, func(arg ast.Expr, skip paramSkip) {
+		value := info.Types[arg].Value
+
+		if value == nil {
+			return
+		}
+
+		if k, exact := constant.Int64Val(value); exact && k-skip.unskipped >= 1 {
+			depths = append(depths, k-skip.unskipped)
+		}
+	})
+
+	return depths
+}
+
+// visitParamSkipCalls calls fn with the argument and the skip for each call in body (a nested *ast.FuncLit is a frame of
+// its own) to a same-package function with a parameter-carried skip.
+func visitParamSkipCalls(info *types.Info, pkg *types.Package, body *ast.BlockStmt, paramSkips map[types.Object][]paramSkip, fn func(arg ast.Expr, skip paramSkip)) {
+	if body == nil || info == nil || len(paramSkips) == 0 {
+		return
+	}
 
 	ast.Inspect(body, func(n ast.Node) bool {
 		if _, isLit := n.(*ast.FuncLit); isLit {
@@ -1789,58 +1896,35 @@ func paramSkipCallDepths(info *types.Info, pkg *types.Package, body *ast.BlockSt
 			return true
 		}
 
-		fun := ast.Unparen(call.Fun)
-
-		switch index := fun.(type) {
-		case *ast.IndexExpr:
-			fun = index.X
-		case *ast.IndexListExpr:
-			fun = index.X
-		}
-
-		var ident *ast.Ident
-
-		switch f := fun.(type) {
-		case *ast.Ident:
-			ident = f
-		case *ast.SelectorExpr:
-			ident = f.Sel
-		default:
-			return true
-		}
-
-		callee, ok := info.Uses[ident].(*types.Func)
+		callee, ok := namedFunction(info, call.Fun).(*types.Func)
 
 		if !ok || callee.Pkg() != pkg {
 			return true
 		}
 
-		for _, skip := range paramSkips[callee.Origin()] {
-			if skip.index >= len(call.Args) {
-				continue
+		args := call.Args
+
+		// A method expression passes its receiver first.
+		if selector, isSelector := ast.Unparen(call.Fun).(*ast.SelectorExpr); isSelector {
+			if selection := info.Selections[selector]; selection != nil && selection.Kind() == types.MethodExpr && len(args) > 0 {
+				args = args[1:]
 			}
+		}
 
-			value := info.Types[call.Args[skip.index]].Value
-
-			if value == nil {
-				continue
-			}
-
-			if k, exact := constant.Int64Val(value); exact && k-skip.unskipped >= 1 {
-				depths = append(depths, k-skip.unskipped)
+		for _, skip := range slices.Clone(paramSkips[callee.Origin()]) {
+			if skip.index < len(args) {
+				fn(args[skip.index], skip)
 			}
 		}
 
 		return true
 	})
-
-	return depths
 }
 
-// fixedSkipClosureApplies reports whether computeNoInliningClosure's fixed-skip path closure applies to the
+// callerPathClosureApplies reports whether computeNoInliningClosure's caller path closure applies to the
 // package converted from dir: every package outside goRoot's src tree (GOROOT-vendored golang.org/x/...
 // included in the standard library). An unknown dir or GOROOT answers false, the conservative side.
-func fixedSkipClosureApplies(dir, goRoot string) bool {
+func callerPathClosureApplies(dir, goRoot string) bool {
 	if dir == "" || goRoot == "" {
 		return false
 	}
@@ -1848,9 +1932,12 @@ func fixedSkipClosureApplies(dir, goRoot string) bool {
 	return !isPathUnder(dir, filepath.Join(goRoot, "src"))
 }
 
-// callsFixedSkipRuntimeCaller reports whether a function's OWN body (a nested *ast.FuncLit is a frame of its own)
-// calls runtime.Caller or runtime.Callers with a FIXED skip (isFixedCallerSkip).
-func callsFixedSkipRuntimeCaller(info *types.Info, fn *ast.FuncType, body *ast.BlockStmt) bool {
+// callsRuntimeCaller reports whether a function's OWN body (a nested *ast.FuncLit is a frame of its own) calls
+// runtime.Caller or runtime.Callers. Its skip does not matter. Once only a constant, a package-level variable and a
+// bare parameter counted, so a log helper's runtime.Caller(skip + 1), a depth kept in a field and a walk that looks
+// for the first function outside a package (`for i := 1; ; i++ { runtime.Caller(i) }`) all named another line as soon
+// as the small functions between were inlined (J635).
+func callsRuntimeCaller(info *types.Info, body *ast.BlockStmt) bool {
 	if body == nil || info == nil {
 		return false
 	}
@@ -1858,33 +1945,15 @@ func callsFixedSkipRuntimeCaller(info *types.Info, fn *ast.FuncType, body *ast.B
 	found := false
 
 	ast.Inspect(body, func(n ast.Node) bool {
-		if found {
+		if _, isLit := n.(*ast.FuncLit); isLit || found {
 			return false
 		}
 
-		if _, isLit := n.(*ast.FuncLit); isLit {
-			return false
+		if call, ok := n.(*ast.CallExpr); ok {
+			callee, ok := namedFunction(info, call.Fun).(*types.Func)
+
+			found = ok && callee.Pkg() != nil && callee.Pkg().Path() == "runtime" && (callee.Name() == "Caller" || callee.Name() == "Callers")
 		}
-
-		call, ok := n.(*ast.CallExpr)
-
-		if !ok || len(call.Args) == 0 {
-			return true
-		}
-
-		sel, ok := call.Fun.(*ast.SelectorExpr)
-
-		if !ok {
-			return true
-		}
-
-		used, ok := info.Uses[sel.Sel].(*types.Func)
-
-		if !ok || used.Pkg() == nil || used.Pkg().Path() != "runtime" || (used.Name() != "Caller" && used.Name() != "Callers") {
-			return true
-		}
-
-		found = isFixedCallerSkip(info, fn, call.Args[0])
 
 		return !found
 	})
@@ -1892,48 +1961,8 @@ func callsFixedSkipRuntimeCaller(info *types.Info, fn *ast.FuncType, body *ast.B
 	return found
 }
 
-// isFixedCallerSkip reports whether a runtime.Caller/Callers skip argument is FIXED -- the same count on
-// every call, so it assumes the frames between the call and its target exist: a constant, a package-level
-// variable (logrus' minimumCallerDepth), or a parameter of fn itself (log's output(pc, calldepth), whose
-// callers pass constants). A skip computed inside fn (a loop variable, arithmetic on a local) is not.
-func isFixedCallerSkip(info *types.Info, fn *ast.FuncType, arg ast.Expr) bool {
-	arg = ast.Unparen(arg)
-
-	if tv, ok := info.Types[arg]; ok && tv.Value != nil {
-		return true
-	}
-
-	ident, ok := arg.(*ast.Ident)
-
-	if !ok {
-		return false
-	}
-
-	v, ok := info.Uses[ident].(*types.Var)
-
-	if !ok {
-		return false
-	}
-
-	if v.Pkg() != nil && v.Parent() == v.Pkg().Scope() {
-		return true
-	}
-
-	if fn.Params != nil {
-		for _, field := range fn.Params.List {
-			for _, name := range field.Names {
-				if info.Defs[name] == v {
-					return true
-				}
-			}
-		}
-	}
-
-	return false
-}
-
-// isSmallCallerBody reports whether body is small enough for the Release TieredCompilation=0 JIT to want to
-// inline: at most 3 statements counted at every nesting level (an if and its one-statement body are 2), and
+// isSmallCallerBody reports whether body is small enough for the Release TieredCompilation=0 JIT, a test host's, to
+// want to inline: at most 3 statements counted at every nesting level (an if and its one-statement body are 2), and
 // no loop, switch, select, defer, go statement or func literal.
 func isSmallCallerBody(body *ast.BlockStmt) bool {
 	if body == nil {
@@ -1994,8 +2023,9 @@ func makesDynamicCall(info *types.Info, body *ast.BlockStmt) bool {
 		case *ast.SelectorExpr:
 			if selection := info.Selections[fun]; selection != nil {
 				switch selection.Kind() {
-				case types.MethodVal:
-					found = types.IsInterface(selection.Recv())
+				case types.MethodVal, types.MethodExpr:
+					// The method's own receiver: a struct that embeds an interface selects the interface's method too.
+					found = types.IsInterface(selection.Obj().(*types.Func).Signature().Recv().Type())
 				case types.FieldVal:
 					found = true
 				}
@@ -2025,32 +2055,13 @@ func makesDynamicCall(info *types.Info, body *ast.BlockStmt) bool {
 	return found
 }
 
-// hasInlineBarrier reports whether body holds a construct isSmallCallerBody excludes -- a loop, a switch, a
-// select, a defer, a go statement or a func literal -- which the Release TieredCompilation=0 JIT does not inline
-// (a defer and a func literal emit an exception frame and a closure) or which marks a dispatcher rather than a
-// forwarder (a loop over sinks, a switch over kinds).
-func hasInlineBarrier(body *ast.BlockStmt) bool {
-	barrier := false
-
-	ast.Inspect(body, func(n ast.Node) bool {
-		switch n.(type) {
-		case *ast.ForStmt, *ast.RangeStmt, *ast.SelectStmt, *ast.SwitchStmt, *ast.TypeSwitchStmt, *ast.DeferStmt, *ast.GoStmt, *ast.FuncLit:
-			barrier = true
-		}
-
-		return !barrier
-	})
-
-	return barrier
-}
-
 // THE CROSS-PACKAGE SKIP CARRIER (moduleScope only; COORD ruling 2026-12-15, arm A3 of P4's class A seat): the
 // closures above start from a runtime.Caller/Callers user IN THE PACKAGE, so a package whose frames are counted by
 // ANOTHER package's skip-taking helper marks nothing. zap is the measured case: Logger.Info -> check calls
 // internal/stacktrace.Capture(log.callerSkip+callerSkipOffset), Capture calls runtime.Callers(skip+2), zap itself
 // has no Caller user, and the Release TieredCompilation=0 JIT inlined Info into the test, so AddCaller named
 // testing.tRunner (zaptest TestTestLoggerSupportsWrappedZapOptions). A function whose own body calls an imported
-// skip carrier is therefore a fixed-skip user of its own package: it keeps its frame, and the fixed-skip path
+// skip carrier is therefore a user of runtime.Caller in its own package: it keeps its frame, and the fixed-skip path
 // closure marks the small functions on the way up to it.
 //
 // A carrier may hand its skip on: zap's Take(skip) calls Capture(skip+1, Full), in its own package, and Field's
@@ -2280,7 +2291,7 @@ func importedNoInliningSet(loaded *packages.Package, owner *types.Package) map[t
 			files = append(files, newFileEntry(file, source.CompiledGoFiles[i], false))
 		}
 
-		set = computeNoInliningClosure(files, source.Types, source.TypesInfo, fixedSkipClosureApplies(source.Dir, build.Default.GOROOT), source)
+		set = computeNoInliningClosure(files, source.Types, source.TypesInfo, callerPathClosureApplies(source.Dir, build.Default.GOROOT), source)
 	}
 
 	importedNoInliningSetsLock.Lock()
@@ -2423,7 +2434,7 @@ func callDepthParamArg(info *types.Info, expr ast.Expr, params map[*types.Var]in
 // WithCallDepth and by the carriers of imported packages) and, when callers is non-nil, the declarations the
 // CALL-DEPTH WINDOW marks: every declaration whose own call to a carrier skips at least its own frame, and its
 // same-package callers within the rest of the skipped depth. A literal counts as a declaration without parameters.
-func callDepthAnalysis(files []FileEntry, pkg *types.Package, info *types.Info, loaded *packages.Package, literals []*callerLiteral, callers func() map[types.Object]map[types.Object]bool) (map[types.Object][]callDepthCarrier, []types.Object) {
+func callDepthAnalysis(files []FileEntry, pkg *types.Package, info *types.Info, loaded *packages.Package, literals []callerLiteral, callers func() map[types.Object]map[types.Object]bool) (map[types.Object][]callDepthCarrier, []types.Object) {
 	type decl struct {
 		obj    types.Object
 		body   *ast.BlockStmt
@@ -2450,20 +2461,7 @@ func callDepthAnalysis(files []FileEntry, pkg *types.Package, info *types.Info, 
 				continue
 			}
 
-			sig := obj.Type().(*types.Signature)
-			params := map[*types.Var]int{}
-
-			for i := 0; i < sig.Params().Len(); i++ {
-				if sig.Variadic() && i == sig.Params().Len()-1 {
-					continue
-				}
-
-				if p := sig.Params().At(i); !paramReassigned(info, fn.Body, p) {
-					params[p] = i
-				}
-			}
-
-			decls = append(decls, decl{obj: obj, body: fn.Body, params: params})
+			decls = append(decls, decl{obj: obj, body: fn.Body, params: sizedParams(info, fn, obj)})
 		}
 	}
 
@@ -2607,7 +2605,7 @@ func importedCallDepthCarriers(loaded *packages.Package, owner *types.Package) m
 	}
 
 	if source := loadedPackageSource(loaded, owner); source != nil && source.TypesInfo != nil && len(source.Syntax) == len(source.CompiledGoFiles) &&
-		fixedSkipClosureApplies(source.Dir, build.Default.GOROOT) {
+		callerPathClosureApplies(source.Dir, build.Default.GOROOT) {
 		var files []FileEntry
 
 		for i, file := range source.Syntax {

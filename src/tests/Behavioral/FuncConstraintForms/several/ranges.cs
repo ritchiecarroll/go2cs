@@ -1,10 +1,11 @@
 namespace go.FuncConstraintForms;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class several_package {
 
-internal static nint overChan<F>(channel<Func<nint>> ch)
+internal static partial nint overChan<F>(channel<Func<nint>> ch)
     where F : /* ~func() int */ global::System.Delegate
 {
     F f = builtin.GoZero<F>();
@@ -16,7 +17,7 @@ internal static nint overChan<F>(channel<Func<nint>> ch)
     return n;
 }
 
-internal static nint /*n*/ overRecv<F>(/*<-*/channel<F> ch)
+internal static partial nint /*n*/ overRecv<F>(/*<-*/channel<F> ch)
     where F : /* ~func() int */ global::System.Delegate
 {
     nint n = default;
@@ -38,7 +39,7 @@ partial struct hold<F>
     internal F f;
 }
 
-internal static nint overField<F>(channel<Func<nint>> ch)
+internal static partial nint overField<F>(channel<Func<nint>> ch)
     where F : /* ~func() int */ global::System.Delegate
 {
     hold<F> h = default;
@@ -54,7 +55,7 @@ internal static nint overField<F>(channel<Func<nint>> ch)
     return global::go.golib.GoFuncConversion.As<Func<nint>>(h.f)() + global::go.golib.GoFuncConversion.As<Func<nint>>(hs[0])();
 }
 
-internal static nint /*n*/ overIter<F>(Action<Func<Func<nint>, bool>> seq, Action<Func<nint, Func<nint>, bool>> seq2, /*[2]*/ array<Func<nint>> fs, map<@string, Func<nint>> m)
+internal static partial nint /*n*/ overIter<F>(Action<Func<Func<nint>, bool>> seq, Action<Func<nint, Func<nint>, bool>> seq2, /*[2]*/ array<Func<nint>> fs, map<@string, Func<nint>> m)
     where F : /* ~func() int */ global::System.Delegate
 {
     nint n = default;
@@ -63,7 +64,7 @@ internal static nint /*n*/ overIter<F>(Action<Func<Func<nint>, bool>> seq, Actio
     ref var f = ref heap(builtin.GoZero<F>(), out var Ꮡf);
     // for f = range seq
     var rangeᴛ1 = new golib.RangeFuncState();
-    seq([GoFunc("overIter[...]-range1")] (Func<nint> pᴛ1) => {
+    seq([MethodImpl(MethodImplOptions.NoInlining), GoFunc("overIter[...]-range1")] (Func<nint> pᴛ1) => {
         Ꮡf.ValueSlot = global::go.golib.GoFuncConversion.As<F>(pᴛ1);
         rangeᴛ1.Enter();
         var evalᴛ1 = global::go.golib.GoFuncConversion.As<Func<nint>>(Ꮡf.ValueSlot)();
@@ -73,7 +74,7 @@ internal static nint /*n*/ overIter<F>(Action<Func<Func<nint>, bool>> seq, Actio
     rangeᴛ1.Exit();
     // for _, f = range seq2
     var rangeᴛ2 = new golib.RangeFuncState();
-    seq2([GoFunc("overIter[...]-range2")] (nint _, Func<nint> pᴛ2) => {
+    seq2([MethodImpl(MethodImplOptions.NoInlining), GoFunc("overIter[...]-range2")] (nint _, Func<nint> pᴛ2) => {
         Ꮡf.ValueSlot = global::go.golib.GoFuncConversion.As<F>(pᴛ2);
         rangeᴛ2.Enter();
         var evalᴛ2 = global::go.golib.GoFuncConversion.As<Func<nint>>(Ꮡf.ValueSlot)();
@@ -117,9 +118,9 @@ internal static void channels() {
     var oneʗ1 = oneΔ1;
 
     var oneʗ2 = oneΔ1;
-    fmt.Println(overIter<Fn>([GoFunc("channels.func6")] (Func<Func<nint>, bool> y) => {
+    fmt.Println(overIter<Fn>([MethodImpl(MethodImplOptions.NoInlining), GoFunc("channels.func6")] (Func<Func<nint>, bool> y) => {
         _ = y(oneʗ1) && y(oneʗ1);
-    }, [GoFunc("channels.func7")] (Func<nint, Func<nint>, bool> y) => {
+    }, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("channels.func7")] (Func<nint, Func<nint>, bool> y) => {
         y(1, oneʗ2);
     }, array<Func<nint>>([oneΔ1, oneΔ1]), new map<@string, Func<nint>>{["a"] = oneΔ1}));
 }

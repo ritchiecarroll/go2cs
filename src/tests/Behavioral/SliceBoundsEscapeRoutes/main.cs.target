@@ -6,7 +6,7 @@ using sync;
 
 partial class main_package {
 
-internal static void arm(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void arm(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("arm.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "recovered:", r);

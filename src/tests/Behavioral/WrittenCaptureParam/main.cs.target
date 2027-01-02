@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -16,10 +17,10 @@ internal static partial (fmt.Stringer, nint) swap(fmt.Stringer s) {
     return (new label(name: "swapped:"u8 + s.String()), 1);
 }
 
-internal static (@string, @string) declRedeclare(fmt.Stringer sʗp) {
+internal static partial (@string, @string) declRedeclare(fmt.Stringer sʗp) {
     ref var s = ref heap(sʗp, out var Ꮡs);
 
-    [GoFunc("declRedeclare.func1")] @string get() => Ꮡs.ValueSlot.String();
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("declRedeclare.func1")] @string get() => Ꮡs.ValueSlot.String();
     @string before = get();
     (s, var n) = swap(s);
     _ = n;
@@ -27,10 +28,10 @@ internal static (@string, @string) declRedeclare(fmt.Stringer sʗp) {
     return (before, after);
 }
 
-internal static @string /*result*/ declDeferObserver(fmt.Stringer xʗp, fmt.Stringer y) { @string result = default; GoFrame ᒐ = default; try {
+internal static partial @string /*result*/ declDeferObserver(fmt.Stringer xʗp, fmt.Stringer y) { @string result = default; GoFrame ᒐ = default; try {
     ref var x = ref heap(xʗp, out var Ꮡx);
 
-    defer([GoFunc("declDeferObserver.func1")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("declDeferObserver.func1")] () => {
         result = "final:"u8 + Ꮡx.ValueSlot.String() + "/"u8 + y.String();
     }, ref ᒐ);
     (x, y) = (y, x);
@@ -39,7 +40,7 @@ internal static @string /*result*/ declDeferObserver(fmt.Stringer xʗp, fmt.Stri
     result = "";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return result; }
 
-internal static @string declClosureWrite(fmt.Stringer sʗp) {
+internal static partial @string declClosureWrite(fmt.Stringer sʗp) {
     ref var s = ref heap(sʗp, out var Ꮡs);
 
     [GoFunc("declClosureWrite.func1")] void set() {
@@ -50,10 +51,10 @@ internal static @string declClosureWrite(fmt.Stringer sʗp) {
     return fmt.Sprintf("%s n=%d"u8, s.String(), n);
 }
 
-internal static (@string, @string) litRedeclare(fmt.Stringer seed) {
-    [GoFunc("litRedeclare.func1")] (@string, @string) f(fmt.Stringer sʗp) {
+internal static partial (@string, @string) litRedeclare(fmt.Stringer seed) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("litRedeclare.func1")] (@string, @string) f(fmt.Stringer sʗp) {
         ref var s = ref heap(sʗp, out var Ꮡs);
-        [GoFunc("litRedeclare.func1.1")] @string get() => Ꮡs.ValueSlot.String();
+        [MethodImpl(MethodImplOptions.NoInlining), GoFunc("litRedeclare.func1.1")] @string get() => Ꮡs.ValueSlot.String();
         @string before = get();
         (s, var n) = swap(s);
         _ = n;
@@ -63,7 +64,7 @@ internal static (@string, @string) litRedeclare(fmt.Stringer seed) {
     return f(seed);
 }
 
-internal static (nint, nint) declSliceRedeclare(slice<nint> vʗp) {
+internal static partial (nint, nint) declSliceRedeclare(slice<nint> vʗp) {
     ref var v = ref heap(vʗp, out var Ꮡv);
 
     [GoFunc("declSliceRedeclare.func1")] nint sum() {

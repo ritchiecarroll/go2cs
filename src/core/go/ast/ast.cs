@@ -1150,8 +1150,6 @@ internal static ref readonly @string prefixᶜ => ref prefixᶜᵇ;
 private static readonly @string prefixᶜᵇ = "// Code generated "u8;
 
 internal static (@string, bool) generator(ref File @file) {
-    @string retᴛ1 = default;
-    bool retᴛ2 = default;
     foreach (var (_, group) in range(@file.Comments)) {
         foreach (var (_, comment) in range(group.List)) {
             if (comment.Pos() > @file.Package) {
@@ -1160,24 +1158,12 @@ internal static (@string, bool) generator(ref File @file) {
             // opt: check Contains first to avoid unnecessary array allocation in Split.
             @string prefix = prefixᶜ;
             if (strings.Contains(comment.Text, prefix)) {
-                // for line := range strings.SplitSeq(comment.Text, "\n")
-                var seqᴛ1 = strings.SplitSeq(comment.Text, "\n");
-                var rangeᴛ1 = new golib.RangeFuncState();
-                nint nextᴛ1 = default;
-                seqᴛ1([GoFunc("generator-range1")] (@string line) => {
-                    rangeᴛ1.Enter();
+                foreach (var line in strings.SplitSeq(comment.Text, "\n")) {
                     var (rest, ok) = strings.CutPrefix(line, prefix); if (ok) {
                         var (gen, okΔ1) = strings.CutSuffix(rest, doNotEditˢ); if (okΔ1) {
-                            (retᴛ1, retᴛ2) = (gen, true);
-                            nextᴛ1 = -1;
-                            return rangeᴛ1.Break();
+                            return (gen, true);
                         }
                     }
-                    return rangeᴛ1.Continue();
-                });
-                rangeᴛ1.Exit();
-                if (nextᴛ1 == -1) {
-                    return (retᴛ1, retᴛ2);
                 }
             }
         }

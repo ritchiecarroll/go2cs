@@ -104,7 +104,7 @@ internal static @string entriesOf(@unsafe.Pointer rtype, @unsafe.Pointer m) {
     return strings.Join(got, " ");
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var decoded = ref heap<map<@string, nint>>(out var Ꮡdecoded);
     @unsafe.Pointer ptr = @unsafe.Pointer.FromPinnedBox(Ꮡdecoded);
     ref var made = ref heap<@unsafe.Pointer>(makemap(tMap, 0), out var Ꮡmade);

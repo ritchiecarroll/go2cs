@@ -20,7 +20,7 @@ partial struct value {
     /*embed*/ public ж<GenericConstraintProxy.lib_package.Base> Base;
 }
 
-internal static void holders() { GoFrame ᒐ = default; try {
+internal static partial void holders() { GoFrame ᒐ = default; try {
     var b = new lib.Holder<ж<lib.Base>, lib.MarkedΔshapeDyn<ж<lib.Base>>>(V: two());
     var o = Ꮡ(new own(name: "o"));
     ref var h = ref heap<lib.Holder<ж<own>, lib.MarkedΔshapeDyn<ж<own>>>>(new lib.Holder<ж<own>, lib.MarkedΔshapeDyn<ж<own>>>(V: o), out var Ꮡh);

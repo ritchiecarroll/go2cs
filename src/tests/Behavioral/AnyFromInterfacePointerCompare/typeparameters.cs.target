@@ -97,7 +97,7 @@ internal static Func<any, bool> eqInFunc<T>(T v) {
     return [GoFunc("eqInFunc[...].func1")] (any s) => AreEqual((v).OrTypedNilOf(), s);
 }
 
-internal static (bool, @string) eqCalls<T>(Func<T> get, any s) {
+internal static partial (bool, @string) eqCalls<T>(Func<T> get, any s) {
     switch (get()) {
     case var ᴛ when AreEqual((ᴛ).OrTypedNilOf(), s): {
         return (AreEqual((get()).OrTypedNilOf(), s), "s");
@@ -111,7 +111,7 @@ internal static (bool, @string) eqCalls<T>(Func<T> get, any s) {
     return (AreEqual(s, (get()).OrTypedNilOf()), "none");
 }
 
-internal static void typeParameters() {
+internal static partial void typeParameters() {
     ref var x = ref heap<nint>(1, out var Ꮡx);
     ж<nint> ip = default;
     @unsafe.Pointer np = default;

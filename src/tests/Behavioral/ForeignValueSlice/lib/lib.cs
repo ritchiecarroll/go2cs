@@ -13,7 +13,7 @@ public static partial @string Lit<S, SΔStringer>(S x, S y)
 
 internal static @string kind(any v) { return fmt.Sprintf("%T"u8, v); }
 
-internal static slice<@string> pair<S, SΔStringer>(S s)
+internal static partial slice<@string> pair<S, SΔStringer>(S s)
     where SΔStringer : struct, fmtꓸStringerΔshape<S>
 {
     var @out = slice<@string>([]);
@@ -91,7 +91,7 @@ public static partial (S, @string) Two<S>(S a, S b)
     return (b, a.String());
 }
 
-public static @string Join<S, SΔStringer>(slice<S> ss)
+public static partial @string Join<S, SΔStringer>(slice<S> ss)
     where SΔStringer : struct, fmtꓸStringerΔshape<S>
 {
     @string @out = "";
@@ -101,7 +101,7 @@ public static @string Join<S, SΔStringer>(slice<S> ss)
     return @out;
 }
 
-public static @string Many<S, SΔStringer>(@string sep, params variadic<S> ssʗp)
+public static partial @string Many<S, SΔStringer>(@string sep, params variadic<S> ssʗp)
     where SΔStringer : struct, fmtꓸStringerΔshape<S>
 {
     var ss = ssʗp.sslice();
@@ -129,7 +129,7 @@ public static partial nint Run<S>(S s, nint v)
     where S : Server
 { return s.Serve(v); }
 
-public static nint RunAll<S, SΔServer>(nint v, S s)
+public static partial nint RunAll<S, SΔServer>(nint v, S s)
     where SΔServer : struct, ServerΔshape<S>
 {
     s = s.ΔCopy();
@@ -152,7 +152,7 @@ partial interface Mapper<T> {
     T Map(T _);
 }
 
-public static slice<T> MapAll<S, T, SΔMapper>(S s, slice<T> xs)
+public static partial slice<T> MapAll<S, T, SΔMapper>(S s, slice<T> xs)
     where SΔMapper : struct, MapperΔshape<S, T>
 {
     var ss = slice<S>([s.ΔCopy(), s]);
@@ -172,7 +172,7 @@ public delegate T MapFunc<T>(T _);
 
 internal static partial T Map⁔<T>(/*this*/ MapFunc<T> f, T v) { return f(v); }
 
-public static nint Local<S, SΔStringer>(params variadic<S> xsʗp)
+public static partial nint Local<S, SΔStringer>(params variadic<S> xsʗp)
     where SΔStringer : struct, fmtꓸStringerΔshape<S>
 {
     var xs = xsʗp.sslice();

@@ -46,13 +46,10 @@ internal static partial void use(worker w) {
     w.inputs(3);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object directˢ = (@string)"direct"u8;
-
-public static void Demo() {
+public static partial void Demo() {
     use(new gwжworker<nint>(Ꮡ(new gw<nint>(worker: new impl("x"), v: 4))));
     var g = Ꮡ(new gw<@string>(worker: new impl("y"), v: "z"));
-    (~g).worker.input(directˢ);
+    (~g).worker.input((@string)"direct");
 }
 
 } // end workerlib_package

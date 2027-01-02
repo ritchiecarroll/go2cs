@@ -38,7 +38,7 @@ internal static void qrecurse(nint d, ж<qstore> s) { GoFrame ᒐ = default; try
     qcond(s);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void qagain(Action f) { GoFrame ᒐ = default; try {
+internal static partial void qagain(Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("qagain.func1")] () => {
         var r = recover(); if (r != nil) {
             throw panic(fmt.Sprint(r, ", again"));
@@ -47,7 +47,7 @@ internal static void qagain(Action f) { GoFrame ᒐ = default; try {
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void qgeneric<T>(T v, Action<T> f) { GoFrame ᒐ = default; try {
+internal static partial void qgeneric<T>(T v, Action<T> f) { GoFrame ᒐ = default; try {
     v = v.ΔCopy();
 
     defer([GoFunc("qgeneric[...].func1")] () => {
@@ -58,7 +58,7 @@ internal static void qgeneric<T>(T v, Action<T> f) { GoFrame ᒐ = default; try 
 internal static partial void qplain(Action f) { f(); }
 
 internal static partial void qclosure(ж<qstore> s) {
-    [GoFunc("qclosure.func1")] void inner() { GoFrame ᒐ = default; try {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("qclosure.func1")] void inner() { GoFrame ᒐ = default; try {
         defer([GoFunc("qclosure.func1.1")] () => {
         }, ref ᒐ);
         qplain([GoFunc("qclosure.func1.2")] () => {
@@ -68,7 +68,7 @@ internal static partial void qclosure(ж<qstore> s) {
     inner();
 }
 
-internal static void qpassing(ж<qstore> s) { GoFrame ᒐ = default; try {
+internal static partial void qpassing(ж<qstore> s) { GoFrame ᒐ = default; try {
     defer([GoFunc("qpassing.func1")] () => {
         recover();
     }, ref ᒐ);
@@ -93,18 +93,18 @@ internal static partial void panicPaths() {
         qrecurse(2, sʗ3);
     });
     var sʗ4 = s;
-    pkind("raised again on the way", [GoFunc("panicPaths.func4")] () => {
+    pkind("raised again on the way", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("panicPaths.func4")] () => {
         var sʗ5 = sʗ4;
         qagain([GoFunc("panicPaths.func4.1")] () => {
             sʗ5.set("k");
         });
     });
     var sʗ6 = s;
-    pkind("raised again twice", [GoFunc("panicPaths.func5")] () => {
+    pkind("raised again twice", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("panicPaths.func5")] () => {
         var sʗ7 = sʗ6;
         qagain([MethodImpl(MethodImplOptions.NoInlining), GoFunc("panicPaths.func5.1")] () => {
             var sʗ8 = sʗ7;
-            qplain([GoFunc("panicPaths.func5.1.1")] () => {
+            qplain([MethodImpl(MethodImplOptions.NoInlining), GoFunc("panicPaths.func5.1.1")] () => {
                 var sʗ9 = sʗ8;
                 qagain([GoFunc("panicPaths.func5.1.1.1")] () => {
                     qcond(sʗ9);
@@ -113,7 +113,7 @@ internal static partial void panicPaths() {
         });
     });
     var sʗ10 = s;
-    pkind("past a generic function", [GoFunc("panicPaths.func6")] () => {
+    pkind("past a generic function", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("panicPaths.func6")] () => {
         qgeneric<ж<qstore>>(sʗ10, qcond);
     });
     var sʗ11 = s;
@@ -131,7 +131,7 @@ internal static partial void panicPaths() {
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     Ꮡwg.Add(1);
     var sʗ14 = s;
-    goǃ([GoFunc("panicPaths.func9")] () => { GoFrame ᒐ = default; try {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("panicPaths.func9")] () => { GoFrame ᒐ = default; try {
         defer(Ꮡwg.Done, ref ᒐ);
         var sʗ15 = sʗ14;
         pkind("in a goroutine", [GoFunc("panicPaths.func9.1")] () => {

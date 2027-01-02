@@ -85,9 +85,6 @@ internal static (cancelFunc, cancelFunc) funcs() {
     return (cancel is {} fnᴛ1 ? new cancelFunc(fnᴛ1) : null, default);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object ba2ˢ = (@string)"ba2"u8;
-
 internal static partial void main() {
 
     var (aᴛ1, bᴛ1) = pair();
@@ -183,7 +180,7 @@ internal static partial void main() {
     ba = baᴛ1;
     any bb = bbᴛ1;
     var bp = Ꮡba;
-    bp.ValueSlot = ba2ˢ;
+    bp.ValueSlot = (@string)"ba2";
     fmt.Println(uv, uok, rv, rok, ba, bb);
 
     var ch3 = new channel<nint>(1);

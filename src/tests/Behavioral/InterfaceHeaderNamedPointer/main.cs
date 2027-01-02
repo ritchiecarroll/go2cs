@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -35,7 +36,7 @@ partial struct Q /*ж<nint>*/;
 
 /*[4]*/ partial struct PA /*ж<array<nint>>*/;
 
-internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%s: panic: %v\n"u8, name, r);
@@ -119,7 +120,7 @@ internal static void main() {
     PA na = default;
     @unsafe.Pointer paWord = unpackEFace(na).rtype;
 
-    @try("14 PA type word, nil Data", [GoFunc("main.func14")] () => {
+    @try("14 PA type word, nil Data", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func14")] () => {
         var v = packEFace(paWord, nil);
         var (q, ok) = v._<PA>(ᐧ);
         return fmt.Sprint(reflect.TypeOf(v), " ", ok, " ", q == nil, " ", reflect.TypeOf(v).Elem().Len());

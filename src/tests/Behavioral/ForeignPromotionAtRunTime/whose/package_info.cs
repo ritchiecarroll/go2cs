@@ -212,7 +212,7 @@ using static go.ForeignPromotionAtRunTime.whose_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("variadic.go", "variadic.cs", "ABsqgoKSgoKmggALCIKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "23-30:1;24-28:1.1", "", "30=Invoke/1/1/7", "", "32:50,33:17")]
+[assembly: GoPositionMap("variadic.go", "variadic.cs", "ABwqgoKSgoKmggALCIKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "23-30:1;24-28:1.1", "", "31=Invoke/1/1/7", "", "33:50,34:17")]
 [assembly: GoPositionMap("whose.go", "whose.cs", "AC9WgoKCpoKUgrKCgoKCgoKCgoKCgoKCgg==", "44-48:1", "", "", "", "49:39,50:9")]
 // </GoSourcePositionMaps>
 

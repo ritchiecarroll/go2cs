@@ -52,16 +52,11 @@ internal static Ptr toPtr<Bytes>(Bytes b)
     return (Ptr)b.ToGoString();
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string wxyzˢ = "wxyz"u8;
-private static readonly @string xyzˢ = "xyz"u8;
-private static readonly @string litˢ = "lit"u8;
-
 internal static void main() {
     var v = (Val)slice<byte>((@string)"abcd"u8);
-    Ptr p = (Ptr)(@string)wxyzˢ;
+    Ptr p = (Ptr)(@string)"wxyz";
 
-    fmt.Println(prefix(v, 2), prefix(v[1..], 2), prefix(p, 3), prefix(xyzˢ, 1));
+    fmt.Println(prefix(v, 2), prefix(v[1..], 2), prefix(p, 3), prefix((@string)"xyz", 1));
     fmt.Println(sum(v), sum(p), sum(v[2..]), sum(slice<byte>("ab"u8)));
     var evalᴛ1 = slice<byte>("<"u8);
     var evalᴛ2 = spread(evalᴛ1, v);
@@ -90,7 +85,7 @@ internal static void main() {
     w = toVal((@string)"pq");
     fmt.Println((@string)(slice<byte>)w, len(w));
 
-    fmt.Println(toPtr(v), toPtr(p), toPtr(litˢ), toPtr(v[1..3]) == "BC"u8, len(toPtr(p[1..])));
+    fmt.Println(toPtr(v), toPtr(p), toPtr((@string)"lit"), toPtr(v[1..3]) == "BC"u8, len(toPtr(p[1..])));
 
     var c = v.Clone();
     c[0] = (byte)'z';

@@ -10,7 +10,7 @@
     <AssemblyTitle>$(Description)</AssemblyTitle>
     <Authors>$(Product) Authors</Authors>
     <Company>The $(Authors)</Company>
-    <Copyright>Copyright © 2018-2026 $(Company)</Copyright>
+    <Copyright>Copyright © 2018-2027 $(Company)</Copyright>
     <RepositoryUrl>https://github.com/ritchiecarroll/go2cs</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <ApplicationIcon>go2cs.ico</ApplicationIcon>
@@ -205,6 +205,7 @@
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="a/keys/DotImportNameCollision.a.keys.csproj" />
     <ProjectReference Include="b/keys/DotImportNameCollision.b.keys.csproj" />
+    <ProjectReference Include="c/door/DotImportNameCollision.c.door.csproj" />
   </ItemGroup>
 
   <ItemGroup>

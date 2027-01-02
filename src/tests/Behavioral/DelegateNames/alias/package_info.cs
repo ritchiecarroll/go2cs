@@ -49,7 +49,7 @@ using static go.DelegateNames.alias_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("alias.go", "alias.cs", "AAgWgoCSgJKAkoKC", "12-12:1;13-13:2;14-14:3;15-15:4;16-16:5", "", "", "", "10:39,11:9")]
+[assembly: GoPositionMap("alias.go", "alias.cs", "AAkWgoCSgJKAkoKC", "12-12:1;13-13:2;14-14:3;15-15:4;16-16:5", "", "", "", "11:39,12:9")]
 // </GoSourcePositionMaps>
 
 namespace go.DelegateNames;

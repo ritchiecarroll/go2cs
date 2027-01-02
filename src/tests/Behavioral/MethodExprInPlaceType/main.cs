@@ -56,7 +56,7 @@ internal partial interface get_type<T> /*dyn*/ {
     T Get();
 }
 
-internal static (T r, error err) get<T>(any x) { T r = builtin.GoZero<T>(); error err = default; GoFrame ᒐ = default; try {
+internal static partial (T r, error err) get<T>(any x) { T r = builtin.GoZero<T>(); error err = default; GoFrame ᒐ = default; try {
     defer([GoFunc("get[...].func1")] () => {
         var (e, ok) = recover()._<error>(ᐧ); if (ok) {
             err = e;

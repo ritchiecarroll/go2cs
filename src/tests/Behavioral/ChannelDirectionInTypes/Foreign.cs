@@ -54,7 +54,7 @@ partial struct boards {
     /*embed*/ internal board board;
 }
 
-internal static void foreign() {
+internal static partial void foreign() {
     var c = new channel<os.Signal>(1);
     var h = new board(list: [c.AsSendOnly()], by: new map</*<-*/channel<os.Signal>, nint>{[c.AsRecvOnly()] = 3});
 

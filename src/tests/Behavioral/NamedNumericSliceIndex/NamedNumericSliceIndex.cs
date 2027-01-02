@@ -10,7 +10,7 @@ partial struct rank /*num:nint*/;
 internal static (@string, @string) lookup<K>(slice<@string> dense, K id)
     where K : /* ~uint64 */ IAdditionOperators<K, K, K>, ISubtractionOperators<K, K, K>, IMultiplyOperators<K, K, K>, IDivisionOperators<K, K, K>, IIncrementOperators<K>, IDecrementOperators<K>, IUnaryNegationOperators<K, K>, IModulusOperators<K, K, K>, IBitwiseOperators<K, K, K>, IShiftOperators<K, int, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new()
 {
-    return (dense[(nint)(builtin.ConvertToUInt64<K>(id))], dense[(nint)(builtin.ConvertToUInt64<K>(id / builtin.ConvertToType<K>(2)))]);
+    return (dense[global::go.golib.SliceBound.Index(id)], dense[global::go.golib.SliceBound.Index(id / builtin.ConvertToType<K>(2))]);
 }
 
 internal static uint8 bitset<K>(K id)

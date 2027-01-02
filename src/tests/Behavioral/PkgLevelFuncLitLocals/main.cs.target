@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -70,7 +71,7 @@ partial struct entry {
         }
         return total;
     }),
-    new("nested-literal", [GoFunc("init.func7")] () => {
+    new("nested-literal", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func7")] () => {
         ref var c = ref heap(new counter(), out var Ꮡc);
         [GoFunc("init.func7.1")] void inner() {
             Ꮡc.inc(6);
@@ -103,7 +104,7 @@ internal static slice<nint> inDecl() {
     return @out;
 }
 
-internal static void main() {
+internal static partial void main() {
     foreach (var (_, e) in range(table)) {
         fmt.Println(e.name, e.f());
     }

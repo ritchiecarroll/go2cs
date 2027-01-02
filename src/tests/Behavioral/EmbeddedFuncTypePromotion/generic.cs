@@ -95,7 +95,7 @@ internal static partial T through<T>(runner<T> r, T v) { return r.Run(v); }
 
 internal static runner<T> wrap<T>(Func<T, T> f) { return new holder<T>((f is {} fnᴛ1 ? new Pipe<T>(fnᴛ1) : null)); }
 
-internal static void generics() {
+internal static partial void generics() {
     ref var inc = ref heap<Pipe<nint>>(new Pipe<nint>([GoFunc("generics.func1")] (nint n) => n + 1), out var Ꮡinc);
     var dup = new Pipe<@string>([GoFunc("generics.func2")] (@string sΔ1) => sΔ1 + sΔ1);
 

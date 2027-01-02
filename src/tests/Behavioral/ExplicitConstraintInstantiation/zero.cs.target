@@ -62,7 +62,7 @@ internal static namer send<T, TΔnamer>(slice<T> xs)
     return ᐸꟷ(c);
 }
 
-internal static @string missing<T, TΔnamer>(slice<T> xs)
+internal static partial @string missing<T, TΔnamer>(slice<T> xs)
     where TΔnamer : struct, namerΔshape<T>
 {
     var m = new map<@string, T>{};
@@ -74,7 +74,7 @@ internal static @string missing<T, TΔnamer>(slice<T> xs)
     return TΔnamer.Name(m["none"]) + TΔnamer.Name(m["a"]);
 }
 
-internal static @string /*s*/ made<T, TΔnamer>(slice<T> xs)
+internal static partial @string /*s*/ made<T, TΔnamer>(slice<T> xs)
     where TΔnamer : struct, namerΔshape<T>
 {
     @string s = default;
@@ -116,7 +116,7 @@ internal static T pick<T>(T _) {
     return z;
 }
 
-internal static slice<@string> /*out*/ names<T, TΔnamer>(slice<T> xs)
+internal static partial slice<@string> /*out*/ names<T, TΔnamer>(slice<T> xs)
     where TΔnamer : struct, namerΔshape<T>
 {
     slice<@string> @out = default;
@@ -236,7 +236,7 @@ internal static (@string, any) selfBoth<T, TΔlesser>(T x)
     return (selfZero<T, TΔlesser>(), ok);
 }
 
-internal static void show(params ꓸꓸꓸany vsʗp) {
+internal static partial void show(params ꓸꓸꓸany vsʗp) {
     var vs = vsʗp.sslice();
 
     foreach (var (_, v) in range(vs)) {

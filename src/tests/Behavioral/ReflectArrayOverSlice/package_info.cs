@@ -67,7 +67,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("laid.go", "laid.cs", "ABcugoKCgoKCgoKC")]
-[assembly: GoPositionMap("main.go", "main.cs", "AA0mgoKCgqaCgpSikoKCgoKkkoKUkoKUkoKUkoK4goKSgoKClJKCgpSSgriCgoKCgoKCgoKUgoKCgrKCgoKClIKCgoKUgoKClIKCgoKCgpSCgoKCgoKCgpSCgoKClIKCgoKCgoKCgoKUgoKCgoKCgpKCgoKCgoKkgoKCgoKCkoKCgoKCkoKClIKCgpQ=", "20-25:1;31-37:1;38-41:2;42-45:3;46-49:4;50-53:5;58-63:1;64-68:2;69-72:3;81-85:1;91-96:2;97-102:3;103-107:4;108-115:5;116-125:6;126-131:7;132-143:8;144-159:9;160-176:10;177-181:11", "", "", "", "15:39,16:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4mgoKCgqaCgpSikoKCgoKkkoKUkoKUkoKUkoK4goKSgoKClJKCgpSSgriCgoKCgoKCgoKUgoKCgrKCgoKClIKCgoKUgoKClIKCgoKCgpSCgoKCgoKCgpSCgoKClIKCgoKCgoKCgoKUgoKCgoKCgpKCgoKCgoKkgoKCgoKCkoKCgoKCkoKClIKCgpQ=", "20-25:1;31-37:1;38-41:2;42-45:3;46-49:4;50-53:5;58-63:1;64-68:2;69-72:3;81-85:1;91-96:2;97-102:3;103-107:4;108-115:5;116-125:6;126-131:7;132-143:8;144-159:9;160-176:10;177-181:11", "", "", "", "16:39,17:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

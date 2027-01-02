@@ -16,7 +16,7 @@ partial struct named {
 
 internal static @string String(this named n) { return "named "u8 + n.name; }
 
-internal static @string classify(any x) {
+internal static partial @string classify(any x) {
     switch (x.type()) {
     case ж<point> v: {
         return fmt.Sprint("pointer ", v.x + v.y);

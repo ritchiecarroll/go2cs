@@ -14,7 +14,7 @@ internal static /*[4]*/ ж<array<byte>> fromParameter(@unsafe.Pointer p) {
     return @unsafe.Pointer.ToArray<byte>(p, 4);
 }
 
-internal static void show(@string name, any p, bool isNil) { GoFrame ᒐ = default; try {
+internal static partial void show(@string name, any p, bool isNil) { GoFrame ᒐ = default; try {
     defer([GoFunc("show.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "refused:", r);

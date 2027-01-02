@@ -313,6 +313,10 @@ namespace go.golib;
     /// </remarks>
     public static PanicException IndexOutOfRange(int64 index, int64 length)
     {
+        // An index of a type parameter's type that is unsigned: the indexer has it as a negative number.
+        if (index < 0 && golib.SliceBound.TakeIndexPastInt(index))
+            return IndexOutOfRange(unchecked((uint64)index), length);
+
         return new PanicException(BoundsErrorValue?.Invoke(index, length, true, BoundsIndex) ??
                                   new runtime_package.boundsError(string.Format(index < 0 ? IndexNegativeMessage : IndexOutOfRangeMessage, index, length))) { RuntimeThrowText = "index out of range", FaultKind = PanicFaultKind.Bounds };
     }
@@ -955,6 +959,7 @@ namespace go.golib;
     public static Func<Type?, object?, Type, string, nint[]?, nint[]?, GoSigDims?, object>? SizedTypeAssertionErrorValue { get; set; }
 
     // The function gc calls when an assertion to a concrete type fails: by whether the interface has methods.
+    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = GoTypeRegistry.RegisteredTypeJustification)]
     private static PanicFaultKind AssertionOf(Type source) =>
         source == typeof(object) || source.GetMethods().Length == 0 && source.GetInterfaces().Length == 0 ? PanicFaultKind.AssertEmpty : PanicFaultKind.AssertMethods;
 

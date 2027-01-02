@@ -107,12 +107,12 @@ const iifeFuncMaxParams = 16
 // nothing else supplies them: `()` for none, `(T1 n1, T2 n2, …)` otherwise. The types are exactly the
 // delegate cast's (iifeDelegateType's element rendering) and the names iifeParamNames's, so the typed
 // lambda's natural type is the delegate the cast named.
-func (v *Visitor) iifeTypedParams(sig *types.Signature) string {
+func (v *Visitor) iifeTypedParams(sig *types.Signature, body *ast.BlockStmt) string {
 	params := sig.Params()
 	typed := make([]string, params.Len())
 
 	for i := range params.Len() {
-		typed[i] = v.aliasedElementTypeName(params.At(i).Type()) + " " + v.iifeParamName(params.At(i))
+		typed[i] = v.aliasedElementTypeName(params.At(i).Type()) + " " + v.iifeParamName(params, i, body)
 	}
 
 	return "(" + strings.Join(typed, ", ") + ")"
@@ -142,7 +142,7 @@ func (v *Visitor) iifeResultType(sig *types.Signature) string {
 // iifeParamNames renders an IIFE's parameter list as names only (the delegate-cast supplies the
 // types): `()` for none, `name` for one, `(n1, n2, …)` for several. Names follow variable
 // analysis (shadow-renames), so the body's references resolve.
-func (v *Visitor) iifeParamNames(sig *types.Signature) string {
+func (v *Visitor) iifeParamNames(sig *types.Signature, body *ast.BlockStmt) string {
 	params := sig.Params()
 
 	if params.Len() == 0 {
@@ -152,7 +152,7 @@ func (v *Visitor) iifeParamNames(sig *types.Signature) string {
 	names := make([]string, params.Len())
 
 	for i := range params.Len() {
-		names[i] = v.iifeParamName(params.At(i))
+		names[i] = v.iifeParamName(params, i, body)
 	}
 
 	if params.Len() == 1 {
@@ -163,11 +163,18 @@ func (v *Visitor) iifeParamNames(sig *types.Signature) string {
 }
 
 // iifeParamName returns the C# identifier the body uses for a parameter (honoring shadow-renames
-// recorded by variable analysis); a blank parameter stays `_`. A heap-boxed value parameter
+// recorded by variable analysis). A blank parameter stays `_`, unless it is the only one and the body writes
+// a discard, which C# would bind to it (bodyUsesBlankDiscard); two or more are discards in C# too. A heap-boxed value parameter
 // (see funcLitHeapBoxParamIdents) arrives under its incoming `ʗp` name — the literal's prologue
 // re-declares the Go name as the boxed ref alias — so it emits that name here.
-func (v *Visitor) iifeParamName(param *types.Var) string {
+func (v *Visitor) iifeParamName(params *types.Tuple, index int, body *ast.BlockStmt) string {
+	param := params.At(index)
+
 	if isDiscardedVar(param.Name()) {
+		if !hasDuplicateBlankParams(params) && blockUsesBlankDiscard(v.info, body) {
+			return fmt.Sprintf("_%sp%d", ShadowVarMarker, index)
+		}
+
 		return "_"
 	}
 

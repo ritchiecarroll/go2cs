@@ -24,7 +24,7 @@ internal static Func<ж<request>, @string> pathOf = [GoFunc("init.func3")] (ж<r
 
 internal static @string label(this ref request r) { return "["u8 + r.path + "]"u8; }
 
-internal static @string inside() {
+internal static partial @string inside() {
     [GoFunc("inside.func1")] @string f(ж<request> r) => r.path + "!"u8;
 
     return f(Ꮡ(new request(path: "/ctl")));

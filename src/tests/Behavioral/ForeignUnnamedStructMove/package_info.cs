@@ -10,11 +10,15 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using lib = go.ForeignUnnamedStructMove.lib_package;
 using pos = go.ForeignUnnamedStructMove.v2.pos_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.main_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -37,11 +41,19 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<holder, maker>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
+[assembly: GoImplicitConv<EmptyStruct, lib.None>]
 [assembly: GoImplicitConv<go.ForeignUnnamedStructMove.lib_package.Row_Data, pos.Data>]
 [assembly: GoImplicitConv<go.ForeignUnnamedStructMove.lib_package.Span_Start, pos.Pos>]
+[assembly: GoImplicitConv<lib.None, EmptyStruct>]
+[assembly: GoImplicitConv<lib.None, lib.Unit>]
+[assembly: GoImplicitConv<lib.None, own>]
+[assembly: GoImplicitConv<lib.Unit, EmptyStruct>]
+[assembly: GoImplicitConv<lib.Unit, lib.None>]
+[assembly: GoImplicitConv<own, lib.None>]
 [assembly: GoImplicitConv<pos.Data, go.ForeignUnnamedStructMove.lib_package.Row_Data>]
 [assembly: GoImplicitConv<pos.Pos, go.ForeignUnnamedStructMove.lib_package.Span_Start>]
 // </ImplicitConversions>
@@ -58,10 +70,15 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwugoKogqaUlJSgpIKWgoKWgoKCloKWgoKSgoKClpKCgoKCkpaCloKWgoKCgoKCgpY=", "74-74:1")]
+[assembly: GoPositionMap("empty.go", "empty.cs", "ABculICApICApJSggKSgpKCkoKSClKKClIKClIKC1IKCgoKUgpSCgoKClIKCgoKCgpSCgoKUlLaipoCkAAgKgoKCgoKCuICApICApIC0mIKUgoKilIKigpKkoqaUoqaClIKCkpSCgpKUgpKUgoKkgqaClJS0tpS2gg==", "60-60:1;91-91:2", "", "", "", "124:53,125:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwugoKogqaUlJSgpIKWgoKWgoKCloKWgoKSgoKClpKCgoKCkpaCloKWgoKCgoKCgpaUgg==", "74-74:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.main_package;
+using lib = go.ForeignUnnamedStructMove.lib_package;
+using pos = go.ForeignUnnamedStructMove.v2.pos_package;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
@@ -74,6 +91,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface maker {}
+    internal partial struct holder {}
+    internal partial struct own {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -88,3 +108,23 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(main_package.holder)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛholder;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class mainᴛholder {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static lib.None make(this holder h) => main_package.make⁔(h);
+}
+// </MethodForwarders>

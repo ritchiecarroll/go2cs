@@ -36,6 +36,9 @@ internal class ValueAdapterImplTemplate : TemplateBase
     public bool ImplementsFormattable;
     public required List<MethodInfo> Methods;
 
+    // The bodies of a local type's own marked methods, which a member calls past the forwarder (MarkedMethodBodies).
+    public Dictionary<string, string> MarkedValueBodies = [];
+
     // A GENERIC delegate's adapter is ONE generic class over the delegate's open type parameters (go.uber.org/zap's
     // `anyFieldCᴠAny_c<T>` wrapping `anyFieldC<T>`), NOT a class per instantiation, as the pointer adapter of a generic
     // struct is (AdapterImplTemplate). TypeParameters is the `<T>` list appended to the class NAME (the ctor keeps the
@@ -213,6 +216,13 @@ internal class ValueAdapterImplTemplate : TemplateBase
                 if (LocalPromotions is not null && LocalPromotions.Contains(simpleMethodName))
                 {
                     result.Append($"{method.ReturnType} {method.GetSignature()}\r\n        {{\r\n            var copy‿ = m_value;\r\n            {(method.ReturnType == "void" ? "" : "return ")}copy‿.{forwardName}{method.GetGenericSignature()}({method.CallParameters});\r\n        }}");
+                    continue;
+                }
+
+                if (MarkedValueBodies.TryGetValue(forwardName, out string? markedBody))
+                {
+                    string bodyArguments = string.IsNullOrEmpty(method.CallParameters) ? "m_value" : $"m_value, {method.CallParameters}";
+                    result.Append($"{method.ReturnType} {method.GetSignature()} => {markedBody}({bodyArguments});");
                     continue;
                 }
 

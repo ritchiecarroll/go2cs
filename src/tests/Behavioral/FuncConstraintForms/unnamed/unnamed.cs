@@ -1,6 +1,7 @@
 namespace go.FuncConstraintForms;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class unnamed_package {
 
@@ -46,10 +47,10 @@ internal partial struct Run_func_R0 /*dyn*/ {
     public @string A, B;
 }
 
-public static void Run() {
+public static partial void Run() {
     fmt.Println(call([GoFunc("Run.func1")] nint (call_type s) => s.N + 1), call(new Fn([GoFunc("Run.func2")] (call_type s) => s.N)));
     fmt.Println(ret([GoFunc("Run.func3")] Run_func_R0 () => new Run_func_R0("a", "b")));
-    fmt.Println(ifc([GoFunc("Run.func4")] nint (ifc_m m) => m.M() * 2, (T)4));
+    fmt.Println(ifc([MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func4")] nint (ifc_m m) => m.M() * 2, (T)4));
     fmt.Println(mk<Fn>(3)(new call_type(4)), new H<Fn>(mk<Fn>(5)).Do());
 }
 

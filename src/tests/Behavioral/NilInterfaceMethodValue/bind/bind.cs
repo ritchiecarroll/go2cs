@@ -2,6 +2,7 @@ namespace go.NilInterfaceMethodValue;
 
 using fmt = fmt_package;
 using lib = go.NilInterfaceMethodValue.lib_package;
+using System.Runtime.CompilerServices;
 using go.NilInterfaceMethodValue;
 using ꓸꓸꓸstring = variadic<@string>;
 
@@ -31,7 +32,7 @@ partial struct G<T> {
 
 partial struct M /*map[@string, Speaker]*/;
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover();
         var (_, isErr) = r._<error>(ᐧ);
@@ -193,7 +194,7 @@ public static void Run() {
         var sʗ20 = sʗ19;
         var f = sʗ20.Speak;
         var fʗ1 = f;
-        var h = [GoFunc("Run.func18.1")] () => {
+        var h = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func18.1")] () => {
             fʗ1();
         };
         _ = h;
@@ -290,16 +291,16 @@ public static void Run() {
             return Ꮡd.Value.S.Speaker.Speak;
         })();
     });
-    @try("defer", [GoFunc("Run.func46")] () => { GoFrame ᒐ = default; try {
+    @try("defer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func46")] () => { GoFrame ᒐ = default; try {
         deferᶠ(Ꮡst.Value.Speaker.Speak, ref ᒐ);
         fmt.Print("after ");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     var sʗ22 = s;
-    @try("defer var", [GoFunc("Run.func47")] () => { GoFrame ᒐ = default; try {
+    @try("defer var", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func47")] () => { GoFrame ᒐ = default; try {
         deferᶠ(sʗ22.Speak, ref ᒐ);
         fmt.Print("after ");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-    @try("expr", [GoFunc("Run.func48")] () => {
+    @try("expr", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func48")] () => {
         
         var f = ((Func<S, @string>)((p0) => p0.Speaker.Speak()));
         _ = f(Ꮡst.Value);

@@ -100,7 +100,7 @@ internal static @string Speak⁔(/*this*/ PDH recvᴛ) => recvᴛ.DH.Value.Speak
 // Go method set entry for the promoted 'DH.Value.With()'
 internal static @string With⁔(/*this*/ PDH recvᴛ, nint n, params ꓸꓸꓸstring sʗp) => recvᴛ.DH.Value.With(n, sʗp);
 
-internal static void @try(@string name, Func<Func<@string>> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<Func<@string>> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, r);
@@ -111,7 +111,7 @@ internal static void @try(@string name, Func<Func<@string>> f) { GoFrame ᒐ = d
     fmt.Println(g());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void Run() {
+public static partial void Run() {
     @try("DH", [GoFunc("Run.func1")] () => builtin.nonnilEmbed((lib.Hid)(new DH(new lib.Hid())), "hidden").Speak);
     @try("DH a", [GoFunc("Run.func2")] () => {
         var d = (DH)lib.NewHid("a");

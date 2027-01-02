@@ -7,7 +7,7 @@ partial class check_package {
 
 public delegate slice<T> ListFunc<T>();
 
-public static slice<@string> Names<T, TΔObject>(ListFunc<T> list)
+public static partial slice<@string> Names<T, TΔObject>(ListFunc<T> list)
     where TΔObject : struct, apiꓸObjectΔshape<T>
 {
     slice<@string> @out = default;

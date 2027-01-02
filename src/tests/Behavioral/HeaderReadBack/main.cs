@@ -39,7 +39,7 @@ internal static slice<int32> int32s = [1, 2, 258];
 internal static readonly ж<slice<byte>> Ꮡshared = new StaticBox<slice<byte>>(slice<byte>("shared"u8));
 internal static ref slice<byte> shared => ref ((StaticBox<slice<byte>>)Ꮡshared).ValueSlot;
 
-internal static void show(@string name, Func<any> f) { GoFrame ᒐ = default; try {
+internal static partial void show(@string name, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("show.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panic:", r);

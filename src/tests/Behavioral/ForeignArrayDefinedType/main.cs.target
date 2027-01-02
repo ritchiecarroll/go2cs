@@ -38,7 +38,7 @@ internal static nint Len(this byN s) { return len(s); }
 internal static bool Less(this byN s, nint i, nint j) { return s[i].N < s[j].N; }
 internal static void Swap(this byN s, nint i, nint j) { (s[i], s[j]) = (s[j], s[i]); }
 
-internal static void main() {
+internal static partial void main() {
     ref var i = ref heap<lib.Item>(new lib.Item(N: 1), out var Ꮡi);
     ref var a = ref heap<arr>(new arr(new lib.Item[]{i, new(N: 2)}.array()), out var Ꮡa);
     a[1].N++;

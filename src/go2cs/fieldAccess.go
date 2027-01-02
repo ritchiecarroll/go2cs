@@ -1022,8 +1022,10 @@ func (v *Visitor) recordFieldAccessType(pointee types.Type) {
 	// apimachinery validation package reads the fields of the `type IPNet = net.IPNet` a forked net package declares,
 	// reached only through k8s.io/utils/net, and its record read `typeof(net.IPNet)` (CS0246). An alias of this
 	// package's own (runtime's `_type`) and one its own package published to this one (`sqlite3ꓸTdb`) keep their spelling.
+	// An alias of an external test package (`type TreeNode = internal.TreeNode`) is a `global using` too, and the record
+	// would name it as a member of the test package's class.
 	if alias, ok := pointee.(*types.Alias); ok {
-		if pkg := alias.Obj().Pkg(); pkg != nil && pkg != v.pkg && !importedTypeAliasPublishedBy(alias.Obj(), pkg) {
+		if pkg := alias.Obj().Pkg(); pkg != nil && (pkg != v.pkg && !importedTypeAliasPublishedBy(alias.Obj(), pkg) || pkg == v.pkg && strings.HasSuffix(pkg.Path(), "_test")) {
 			pointee = types.Unalias(pointee)
 		}
 	}

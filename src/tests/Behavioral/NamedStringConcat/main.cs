@@ -10,15 +10,12 @@ internal static @string tag(this version v) { return ((@string)v) + "!"u8; }
 
 internal static version bump(version v) { return v + "-next"u8; }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string go121ˢ = "go1.21"u8;
-
 internal partial struct main_rec /*dyn*/ {
     internal version v;
 }
 
 internal static void main() {
-    version @base = (version)(@string)go121ˢ;
+    version @base = (version)(@string)"go1.21";
 
     version @short = @base + "-rc"u8;
     version @explicit = @base + "-beta"u8;

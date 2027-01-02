@@ -46,6 +46,8 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(go.ZeroSizeEmbedOfOtherPackage.head_package.Head))]
+[assembly: GoFieldAccess(typeof(go.ZeroSizeEmbedOfOtherPackage.head_package.Named))]
 [assembly: GoFieldAccess(typeof(go.ZeroSizeEmbedOfOtherPackage.option.adapter_package.Settings))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -56,13 +58,14 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AB48lKD+lKAACBCygpSCuKaCgoKUgoKCgoKkgoKCgqSCgg==")]
+[assembly: GoPositionMap("literals.go", "literals.cs", "ACU6koCAgKKgAAgIgoKCgoKCgoKCgoKCiqiCgoKCgoKCgoKCgoKCgpKCgoKCgoKCgoKCgoKCgoKCgrKCgoKCgoKCgoKigoKCgoKCgoKCgoCAtoKC", "108-108:1;109-109:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AB48lKD+lKAACBCygpSCuKaCgoKUgoKCgoKkgoKCgqSCgqY=")]
 // </GoSourcePositionMaps>
 
 namespace go;
 
-[GoTestMatchingConsoleOutput]
 [GoPackage("main")]
+[GoTestMatchingConsoleOutput]
 public static partial class main_package
 {
     // C# nested types declared with no access modifier are always private, and the
@@ -73,7 +76,13 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface storageOption {}
+    internal partial struct around {}
+    internal partial struct aside {}
     internal partial struct config {}
+    internal partial struct literals_type {}
+    internal partial struct noCopy {}
+    internal partial struct over {}
+    internal partial struct ownHead {}
     [GoBoxViews] internal partial struct plain {}
     [GoBoxViews] internal partial struct withJSON {}
     internal partial struct withLimit {}
@@ -86,6 +95,7 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸencodingꓸjson() => builtin.initPackage(typeof(encoding.json_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     // </ImportInitializers>

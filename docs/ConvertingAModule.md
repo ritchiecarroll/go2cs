@@ -176,18 +176,15 @@ using github.com.fatih;
 
 partial class main_package {
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object helloFromFatihColorˢ = (@string)"hello from fatih/color"u8;
-
 internal static void main() {
-    color.New(color.FgGreen, color.Bold).Println(helloFromFatihColorˢ);
+    color.New(color.FgGreen, color.Bold).Println((@string)"hello from fatih/color");
 }
 
 } // end main_package
 ```
 
-`Println` takes `...interface{}`, so the string goes to an `any` parameter: go2cs boxes it once, in a static field,
-rather than at every call. A call whose parameter is a `string` uses the literal directly.
+`Println` takes `...interface{}`, so the string goes to an `any` parameter: the cast `(@string)` makes the value a
+Go string, not a C# one. A call whose parameter is a `string` uses the literal directly.
 
 > **NOTE — platforms:** _all four steps run on **Windows** (`windows/amd64`), **Linux** (`linux/amd64` and
 > `linux/arm64`) and **macOS** (Intel and Apple silicon); the release check runs this walkthrough on every
@@ -320,6 +317,9 @@ When a module is validated, Go's own `go test` run uses the same tags and the sa
 the same code (with `-tests` the tags are `purego,math_big_pure_go,safe,noasm`, the standard library's two first). An
 explicit `-tags` replaces the default tags entirely. To convert the files a plain `go build` selects instead, pass
 `-module-safe-tag=false`.
+
+The modules on nuget.org were converted with the default tags. Where your `-tags` select other files of such a module, `-recurse=nuget` converts
+it from its source instead of taking the package, and a warning says so.
 
 ## Assembly in a module
 

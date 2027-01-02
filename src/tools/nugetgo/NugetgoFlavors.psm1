@@ -112,11 +112,12 @@ function Write-NugetgoZipEntry([System.IO.Compression.ZipArchive]$Zip, [string]$
 # Rewrite a packed package into the RID-specific layout: lib/<tfm>/ takes the reference flavor's assemblies, and each
 # RID's runtimes/<rid>/lib/<tfm>/ its own flavor's. The package's lib/<tfm>/*.dll set must be the flavors' assembly
 # set; anything else is refused by name rather than packed half-promoted. A -Cgo pack (NugetgoCgo.psm1) passes its own
-# -RidFlavors, and -LibAssemblies for lib/: the reference flavor's REFERENCE assemblies, never an implementation.
+# -RidFlavors, and -LibAssemblies for lib/: the reference flavor's REFERENCE assemblies, never an implementation. It passes
+# -Natives too, each flavor's native libraries by file name (Get-NugetgoCgoSideLibraries), for runtimes/<rid>/native/.
 function Set-NugetgoRidAssets {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)]$Assemblies, [Parameter(Mandatory)][string]$TargetFramework,
-        $RidFlavors = (Get-NugetgoRidFlavors), $LibAssemblies = $null)
+        $RidFlavors = (Get-NugetgoRidFlavors), $LibAssemblies = $null, $Natives = @{})
 
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
     $rids = $RidFlavors
@@ -130,6 +131,16 @@ function Set-NugetgoRidAssets {
         foreach ($rid in $rids.Keys) {
             $flavor = $Assemblies[$rids[$rid]]
             foreach ($name in $want) { Write-NugetgoZipEntry $zip "runtimes/$rid/lib/$TargetFramework/$name" $flavor[$name] }
+            $native = $Natives[$rids[$rid]]
+            if ($native) { foreach ($name in $native.Keys) { Write-NugetgoZipEntry $zip "runtimes/$rid/native/$name" $native[$name] } }
+        }
+        # The package format names a content type for every extension in it; dotnet pack wrote those of its own files.
+        $types = $zip.GetEntry('[Content_Types].xml')
+        if ($types) {
+            $text = [System.Text.Encoding]::UTF8.GetString((Read-NugetgoZipEntryBytes $types))
+            $extensions = @($Natives.Values | ForEach-Object { $_.Keys } | ForEach-Object { [System.IO.Path]::GetExtension($_).TrimStart('.') } | Sort-Object -Unique)
+            $new = @($extensions | Where-Object { $_ -and -not $text.Contains('Extension="{0}"' -f $_) } | ForEach-Object { '<Default Extension="{0}" ContentType="application/octet" />' -f $_ })
+            if ($new.Count) { Write-NugetgoZipEntry $zip '[Content_Types].xml' ([System.Text.Encoding]::UTF8.GetBytes($text.Replace('</Types>', ($new -join '') + '</Types>'))) }
         }
     }
     finally { $zip.Dispose() }
@@ -137,11 +148,12 @@ function Set-NugetgoRidAssets {
 
 # The read-back of a RID-specific package: lib/ is the reference flavor, every shipped RID carries the full assembly
 # set of its flavor and nothing else, and RIDs that share a flavor carry the same bytes. No reason means accepted.
-# -RidFlavors and -LibAssemblies as Set-NugetgoRidAssets takes them.
+# -RidFlavors, -LibAssemblies and -Natives as Set-NugetgoRidAssets takes them: a RID's native/ holds its flavor's libraries, byte for
+# byte, and nothing else.
 function Test-NugetgoRidLayout {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)]$Assemblies, [Parameter(Mandatory)][string]$TargetFramework,
-        $RidFlavors = (Get-NugetgoRidFlavors), $LibAssemblies = $null)
+        $RidFlavors = (Get-NugetgoRidFlavors), $LibAssemblies = $null, $Natives = @{})
 
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
     $rids = $RidFlavors
@@ -160,6 +172,12 @@ function Test-NugetgoRidLayout {
         if (-not (& $same $entries["lib/$TargetFramework/$name"] $libSet[$name])) { $reasons.Add("lib/$TargetFramework/$name is not the reference ($(Get-NugetgoReferenceFlavor)) flavor's $(if ($null -ne $LibAssemblies) { 'reference assembly' } else { 'assembly' })") }
     }
     foreach ($rid in $rids.Keys) {
+        $native = if ($Natives[$rids[$rid]]) { $Natives[$rids[$rid]] } else { @{} }
+        $nativeFolder = "runtimes/$rid/native/"
+        $nativeNames = @($native.Keys | Sort-Object)
+        $nativePresent = @($entries.Keys | Where-Object { $_.StartsWith($nativeFolder, [StringComparison]::Ordinal) } | ForEach-Object { $_.Substring($nativeFolder.Length) } | Sort-Object)
+        if (($nativePresent -join '|') -cne ($nativeNames -join '|')) { $reasons.Add("$nativeFolder holds [$($nativePresent -join ', ')], not [$($nativeNames -join ', ')]") }
+        else { foreach ($name in $nativeNames) { if (-not (& $same $entries["$nativeFolder$name"] $native[$name])) { $reasons.Add("$nativeFolder$name is not the $($rids[$rid]) flavor's library") } } }
         $folder = "runtimes/$rid/lib/$TargetFramework/"
         $present = @($entries.Keys | Where-Object { $_.StartsWith($folder, [StringComparison]::Ordinal) } | ForEach-Object { $_.Substring($folder.Length) } | Sort-Object)
         if (($present -join '|') -cne ($names -join '|')) { $reasons.Add("$folder holds [$($present -join ', ')], not [$($names -join ', ')]"); continue }
@@ -181,14 +199,14 @@ function Test-NugetgoRidLayout {
 }
 
 # The read-back's layout decision, for every package nugetgo-pack.ps1 packs: a RID-specific package is read by
-# Test-NugetgoRidLayout (-RidFlavors and -LibAssemblies passed through), and a neutral package carries no runtimes/
+# Test-NugetgoRidLayout (-RidFlavors, -LibAssemblies and -Natives passed through), and a neutral package carries no runtimes/
 # entry at all. One call, so no branch of the pack can skip it. No reason means accepted.
 function Test-NugetgoPackedLayout {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)]$Assemblies, [Parameter(Mandatory)][string]$TargetFramework,
-        [switch]$RidSpecific, $RidFlavors = (Get-NugetgoRidFlavors), $LibAssemblies = $null)
+        [switch]$RidSpecific, $RidFlavors = (Get-NugetgoRidFlavors), $LibAssemblies = $null, $Natives = @{})
 
-    if ($RidSpecific) { return @(Test-NugetgoRidLayout -Package $Package -Assemblies $Assemblies -TargetFramework $TargetFramework -RidFlavors $RidFlavors -LibAssemblies $LibAssemblies) }
+    if ($RidSpecific) { return @(Test-NugetgoRidLayout -Package $Package -Assemblies $Assemblies -TargetFramework $TargetFramework -RidFlavors $RidFlavors -LibAssemblies $LibAssemblies -Natives $Natives) }
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
     $zip = [System.IO.Compression.ZipFile]::OpenRead($Package)
     try { $runtimes = @($zip.Entries | Where-Object { $_.FullName -like 'runtimes/*' } | ForEach-Object { $_.FullName }) }
@@ -238,4 +256,18 @@ function Get-NugetgoFlavorDisclosure {
     "Flavors: this package carries RID-specific assemblies; its go2cs/source-metadata.txt describes the $ProofFlavor flavor's package metadata, and the $named flavors' metadata is not described."
 }
 
-Export-ModuleMember -Function Get-NugetgoRidFlavors, Get-NugetgoReferenceFlavor, Get-NugetgoFlavors, Get-NugetgoFlavorPlatforms, Get-NugetgoFlavorGoos, Get-NugetgoRidTarget, Get-NugetgoFlavorFolder, Get-NugetgoFlavorDecision, Set-NugetgoRidAssets, Test-NugetgoRidLayout, Test-NugetgoPackedLayout, Merge-NugetgoFlavorRequires, Get-NugetgoFlavorDisclosure
+# The self-description's record of the build tags the module was converted with, read from what each flavor's conversion said
+# ("Applying build tags: safe,purego,noasm (default; ...)"), never from what the pack believes it passed. The converter compares
+# them with a run's own -tags (src/go2cs/cgoRecurseSubstitution.go, buildTagsUnfit).
+function Get-NugetgoTagsNote([Parameter(Mandatory)][string[]]$Logs) {
+    $said = @(foreach ($log in $Logs) {
+        $line = @(Select-String -LiteralPath $log -Pattern '^Applying build tags: (\S+)' | Select-Object -First 1)
+        if (-not $line.Count) { throw "$log does not say which build tags the conversion applied" }
+        $line[0].Matches[0].Groups[1].Value
+    })
+    $tags = @($said | Select-Object -Unique)
+    if ($tags.Count -ne 1) { throw "the flavors were converted with different build tags: $($tags -join ' and ')" }
+    "tags: $($tags[0])"
+}
+
+Export-ModuleMember -Function Get-NugetgoTagsNote, Get-NugetgoRidFlavors, Get-NugetgoReferenceFlavor, Get-NugetgoFlavors, Get-NugetgoFlavorPlatforms, Get-NugetgoFlavorGoos, Get-NugetgoRidTarget, Get-NugetgoFlavorFolder, Get-NugetgoFlavorDecision, Set-NugetgoRidAssets, Test-NugetgoRidLayout, Test-NugetgoPackedLayout, Merge-NugetgoFlavorRequires, Get-NugetgoFlavorDisclosure

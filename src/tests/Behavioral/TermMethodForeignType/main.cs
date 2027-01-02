@@ -103,7 +103,7 @@ internal static void run<T, TΔrun_T, TΔlibꓸBest_T, TΔlibꓸPair_T, TΔlib�
     fmt.Printf("%T %v\n"u8, a, AreEqual(((any)a), ((any)b)));
 }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(hours<time.Duration, timeꓸDurationᴠStringishΔshape>((time.Duration)(3000000000L)), hours<wait, StringishΔshapeOf<wait>>((wait)5));
     fmt.Println(inPlace<time.Duration, timeꓸDurationᴠinPlace_TΔshape>(time.Second), new column<time.Month, timeꓸMonthᴠinPlace_TΔshape>([1, 5]).text(1));
 

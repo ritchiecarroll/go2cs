@@ -136,7 +136,7 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("main.go", "main.cs", "ACM6gIAADhyUkJTAgKSQlJTAgKSCgoKmpoKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "56-60:1;82-82:1;83-83:2", "", "", "", "84:39,85:9")]
 [assembly: GoPositionMap("pairs.go", "pairs.cs", "AAsWwoIACAqiooKCggAJDNKilAAkNJCUgoKSgoKCgpSSgoKCgoKClJKCgpSSgoKCgoKClIKUgJKAkoA=", "62-62:1;63-69:2;70-78:3;79-83:4;84-92:5;93-95:6;96-96:7;97-97:8;98-98:9")]
-[assembly: GoPositionMap("witness.go", "witness.cs", "AAwW0oKUpqKigoKCgrjSopSmwqKCgpTqkoCAgABnUAARCIKCgqaCmIKCgoCAkpCAkpCAkpCAkpCAkpCSkpSQgJKQkoCSgJKClICSkICSgJKAkoCSgg==", "92-96:1;103-103:1;105-105:2;106-106:3;107-107:4;108-108:5;109-109:6;110-110:7;111-113:8;114-114:9;115-115:10;116-116:11;117-117:12;118-120:13;121-121:14;122-122:15;123-123:16;124-124:17;125-125:18", "", "", "", "200:43,201:9")]
+[assembly: GoPositionMap("witness.go", "witness.cs", "AA0W0oKUpqKigoKCgrjSopSmwqKCgpTqkoCAgABnUAARCIKCgqaCmIKCgoCAkpCAkpCAkpCAkpCAkpCSkpSQgJKQkoCSgJKClICSkICSgJKAkoCSgg==", "92-96:1;103-103:1;105-105:2;106-106:3;107-107:4;108-108:5;109-109:6;110-110:7;111-113:8;114-114:9;115-115:10;116-116:11;117-117:12;118-120:13;121-121:14;122-122:15;123-123:16;124-124:17;125-125:18", "", "", "", "201:43,202:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -256,9 +256,9 @@ public static partial class main_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class mainᴛkeyed {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<A> /*r*/ swap<A, T, TΔPair>(this ref keyed<A, T, TΔPair> k, A a) where TΔPair : struct, libꓸPairΔshape<T, A> => main_package.swap⁔<A, T, TΔPair>(ref k, a);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static slice<A> /*r*/ swap<A, T, TΔPair>(this ref keyed<A, T, TΔPair> k, A a) where TΔPair : struct, libꓸPairΔshape<T, A> => main_package.swap⁔<A, T, TΔPair>(ref k, a);
 }
 partial class mainᴛshelf {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void print<T, TΔLogger>(this ref shelf<T, TΔLogger> s) where TΔLogger : struct, libꓸLoggerΔshape<T> => main_package.print⁔<T, TΔLogger>(ref s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] internal static void print<T, TΔLogger>(this ref shelf<T, TΔLogger> s) where TΔLogger : struct, libꓸLoggerΔshape<T> => main_package.print⁔<T, TΔLogger>(ref s);
 }
 // </MethodForwarders>

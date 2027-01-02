@@ -160,11 +160,11 @@ internal static void receivers() {
         oʗ2.v(evalᴛ10);
     });
     var iʗ1 = i;
-    @try("nil interface", [GoFunc("receivers.func13")] () => {
+    @try("nil interface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("receivers.func13")] () => {
         iʗ1.m(say("f"));
     });
     var fnʗ1 = fn;
-    @try("nil func", [GoFunc("receivers.func14")] () => {
+    @try("nil func", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("receivers.func14")] () => {
         fnʗ1(say("f"));
     });
     var ppʗ1 = pp;
@@ -296,7 +296,7 @@ internal static void receivers() {
         say("after");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     var iʗ2 = i;
-    @try("defer interface", [GoFunc("receivers.func36")] () => { GoFrame ᒐ = default; try {
+    @try("defer interface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("receivers.func36")] () => { GoFrame ᒐ = default; try {
         var evalᴛ45 = say("f");
         var iʗ3 = iʗ2;
         defer(iʗ3.m, evalᴛ45, ref ᒐ);
@@ -435,13 +435,13 @@ internal static void throughValue(ж<outer> Ꮡo) { GoFrame ᒐ = default; try {
     o.v(evalᴛ1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void throughStored(ж<outer> o) { GoFrame ᒐ = default; try {
+internal static partial void throughStored(ж<outer> o) { GoFrame ᒐ = default; try {
     defer([GoFunc("throughStored.func1")] () => {
         fmt.Println("stored beside a call", recover());
     }, ref ᒐ);
     var evalᴛ1 = say("f");
     var recvʗ1 = o.of(outer.Ꮡpart);
-    var f = (nint p1) => recvʗ1.m(p1);
+    var f = [GoWrapper("(*part).m-fm")] (nint p1) => recvʗ1.m(p1);
     nint x = evalᴛ1;
     f(x);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -535,7 +535,7 @@ end:
         var evalᴛ8 = say("f");
         w.Value.part.m(evalᴛ8);
     });
-    @try("in a func literal", [GoFunc("reached.func10")] () => {
+    @try("in a func literal", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("reached.func10")] () => {
         [GoFunc("reached.func10.1")] void f() {
             w.Value.n++;
         }

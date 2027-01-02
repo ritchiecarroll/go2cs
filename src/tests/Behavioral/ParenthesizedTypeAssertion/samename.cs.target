@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -24,8 +25,8 @@ internal static any otherLocalPointer() {
     return Ꮡ(new otherLocalPointer_local(1));
 }
 
-internal static void sameNames() {
-    [GoFunc("sameNames.func1")] void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void sameNames() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("sameNames.func1")] void @try(@string name, Action f) { GoFrame ᒐ = default; try {
         defer([GoFunc("sameNames.func1.1")] () => {
             var (err, okΔ1) = recover()._<error>(ᐧ);
             fmt.Println(name, okΔ1, err);

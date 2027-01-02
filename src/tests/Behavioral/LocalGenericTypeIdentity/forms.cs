@@ -105,7 +105,7 @@ internal partial struct closures_box<T, K> /*dyn*/ {
     internal T t;
 }
 
-internal static any closures<T>(T t) {
+internal static partial any closures<T>(T t) {
     t = t.ΔCopy();
 
     [GoFunc("closures[...].func1")] any f(nint n) {
@@ -190,7 +190,7 @@ internal static partial void declared() {
     fmt.Printf("%T %T\n"u8, getters(), slice<declared_type>([g]));
 }
 
-internal static void forms() {
+internal static partial void forms() {
     declared();
     var (x, y) = (faces<nint>(1), faces((@string)"s"));
     foreach (var i in range(len(x))) {

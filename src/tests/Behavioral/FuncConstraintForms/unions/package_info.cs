@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("unions.go", "unions.cs", "AAsQopSklJSQgpCCkPiQkqCAopC4wpS0+oKCgoKCgoKCgoKAkg==", "40-40:1;41-41:2;42-42:3;42-42:4;43-43:5;44-44:6;47-47:7;49-49:8")]
+[assembly: GoPositionMap("unions.go", "unions.cs", "AAsQopSklJSQgpCCkPiQkqCAopC4wpS0yoKCgoKCgoKCgoKAkg==", "40-40:1;41-41:2;42-42:3;42-42:4;43-43:5;44-44:6;47-47:7;49-49:8")]
 // </GoSourcePositionMaps>
 
 namespace go.FuncConstraintForms;

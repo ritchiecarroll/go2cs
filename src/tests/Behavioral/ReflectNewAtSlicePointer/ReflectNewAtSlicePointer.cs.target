@@ -24,7 +24,7 @@ internal static partial any first(any s) {
     return reflect.NewAt(v.Type().Elem(), v.UnsafePointer()).Elem().Interface();
 }
 
-internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panic:", r);
@@ -32,9 +32,6 @@ internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; tr
     }, ref ᒐ);
     fmt.Println(name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string abcˢ = "abc"u8;
 
 internal partial struct main_w /*dyn*/ {
     internal ж<nint> p;
@@ -45,7 +42,7 @@ internal partial struct main_wᴛ1 /*dyn*/ {
     public slice<@string> S;
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var x = ref heap<nint>(7, out var Ꮡx);
     var evalᴛ1 = first(slice<nint>([5, 6]));
     var evalᴛ2 = first(slice<@string>(["a"]));
@@ -146,7 +143,7 @@ internal static void main() {
     @try("string byte", [GoFunc("main.func17")] () => ~@unsafe.Pointer.To<byte>(reflect.ValueOf(h).UnsafePointer()));
     @try("string newat", [GoFunc("main.func18")] () => first2(h));
     @try("string step", [GoFunc("main.func19")] () => ~@unsafe.Pointer.To<byte>(@unsafe.Add(reflect.ValueOf(h).UnsafePointer(), 4)));
-    @try("string text", [GoFunc("main.func20")] () => @unsafe.String(@unsafe.Pointer.To<byte>(reflect.ValueOf((text)(@string)abcˢ).UnsafePointer()), 3));
+    @try("string text", [GoFunc("main.func20")] () => @unsafe.String(@unsafe.Pointer.To<byte>(reflect.ValueOf((text)(@string)"abc").UnsafePointer()), 3));
     @try("string sub", [GoFunc("main.func21")] () => ~@unsafe.Pointer.To<byte>(reflect.ValueOf(h[1..]).UnsafePointer()));
     @try("string empty", [GoFunc("main.func22")] () => reflect.NewAt(reflect.TypeFor<byte>(), reflect.ValueOf("").UnsafePointer()).Type());
     @try("string data", [GoFunc("main.func23")] () => reflect.ValueOf(h).UnsafePointer() == @unsafe.Pointer.FromPinnedBox(@unsafe.StringData(h)));
@@ -170,7 +167,7 @@ internal static void main() {
     }
     @try("kept", [GoFunc("main.func26")] () => slice<nint>([(@unsafe.Pointer.To<node>(p)).v, ~@unsafe.Pointer.To<nint>(i), ~@unsafe.Pointer.To<nint>(@unsafe.Add(i, 8))]));
 
-    @try("arrays", [GoFunc("main.func27")] () => {
+    @try("arrays", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func27")] () => {
         var w = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.slice(), 2);
         @unsafe.Pointer.ElementRef<nint>(@unsafe.Add(reflect.ValueOf(w.OrTypedNil(2L)).UnsafePointer(), 16), 1, 2) = 40;
         reflect.NewAt(reflect.TypeOf(w.OrTypedNil(2L)).Elem(), reflect.ValueOf(w.OrTypedNil(2L)).UnsafePointer()).Elem().Index(0).SetInt(10);
@@ -186,7 +183,7 @@ internal static void main() {
         (@unsafe.Pointer.To<any>(reflect.ValueOf(w).UnsafePointer())).ValueSlot = 2.5D;
         return w;
     });
-    @try("funcs", [GoFunc("main.func30")] () => {
+    @try("funcs", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func30")] () => {
         var w = new Func<nint>[]{[GoFunc("main.func30.1")] () => 3}.slice();
         return (@unsafe.Pointer.To<Func<nint>>(reflect.ValueOf(w).UnsafePointer())).ValueSlot();
     });

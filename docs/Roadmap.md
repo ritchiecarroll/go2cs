@@ -465,8 +465,8 @@ runs. A Native AOT publish compiles them even for a program that never opts in t
 
 ## Platforms
 
-**In short.** go2cs is validated on x64 Windows, on Linux, x64 and Arm64, and on macOS, Intel and Apple
-silicon. Windows on Arm64 works and is not validated yet. Other platforms are not supported yet.
+**In short.** go2cs is validated on Windows and Linux, x64 and Arm64, and on macOS, Intel and Apple
+silicon; on Windows on Arm64 that is 238 of 239 packages, without `runtime`. Other platforms are not supported yet.
 
 **Windows and Linux.** The converter runs on both, and the standard library is multi-target on disk:
 platform-shared files sit flat, and a package whose Go source varies by platform keeps one folder per target.
@@ -491,8 +491,8 @@ without a macOS reading. The compile is checked daily in CI on macOS arm64 and x
 ([`CIMatrix.md`](CIMatrix.md)).
 
 **Windows on Arm64.** The converter runs there natively, and converted programs run with the `win-x64` build of the packages
-([what works and what does not](Limitations.md#platforms-and-toolchain)). Next is the validation: Go's own library tests on a
-Windows Arm64 machine, as on the other platforms.
+([what works and what does not](Limitations.md#platforms-and-toolchain)). Go's own library tests are read there, 238 of 239 packages;
+`runtime` is next.
 
 **Other platforms.** A build for any other platform that the packages do not ship is refused
 ([Known issues](KnownIssues.md#platforms-the-packages-do-not-ship)).

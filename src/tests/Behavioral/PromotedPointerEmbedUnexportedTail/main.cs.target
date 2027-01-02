@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using strings = strings_package;
 using lib = PromotedPointerEmbedUnexportedTail.lib_package;
 using PromotedPointerEmbedUnexportedTail;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -110,29 +111,22 @@ internal static nint /*out*/ moveLater() { nint @out = default; GoFrame ᒐ = de
     @out = 0;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return @out; }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string podAˢ = "pod-a"u8;
-private static readonly @string nodeBˢ = "node-b"u8;
-private static readonly @string podCˢ = "pod-c"u8;
-private static readonly @string podDˢ = "pod-d"u8;
-private static readonly @string svcEˢ = "svc-e"u8;
-
 internal static partial void main() {
     ref var e = ref heap<events>(new events(lib.NewClient<@string>("events")), out var Ꮡe);
-    e.Client.Add(podAˢ);
-    e.Client.Add(nodeBˢ);
-    e.Client.Add(podCˢ);
+    e.Client.Add((@string)"pod-a");
+    e.Client.Add((@string)"node-b");
+    e.Client.Add((@string)"pod-c");
     var evalᴛ1 = e.Client.Count();
     var evalᴛ2 = e.Client.List();
     var evalᴛ3 = e.search("pod");
     fmt.Println(e.Client.Name, evalᴛ1, evalᴛ2, evalᴛ3);
 
     var other = new events(e.Client);
-    other.Client.Add(podDˢ);
+    other.Client.Add((@string)"pod-d");
     fmt.Println(e.Client.Count(), other.Client.Count(), e.search("pod"));
 
     var pe = Ꮡe;
-    pe.Value.Client.Add(svcEˢ);
+    pe.Value.Client.Add((@string)"svc-e");
     fmt.Println(pe.Value.Client.Count(), len(pe.Value.Client.List()));
 
     var p = new plainHolder(Ꮡ(new lib.Plain()));
@@ -231,11 +225,11 @@ partial struct fnOuter {
     internal fnHolder f;
 }
 
-internal static nint /*out*/ deferValue(fnHolder fs) { nint @out = default; GoFrame ᒐ = default; try {
+internal static partial nint /*out*/ deferValue(fnHolder fs) { nint @out = default; GoFrame ᒐ = default; try {
     var fsʗ1 = fs;
     defer(ᴛ0 => ᴛ0(), fsʗ1.fn, ref ᒐ);
     var fsʗ2 = fs;
-    defer([GoFunc("deferValue.func1")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("deferValue.func1")] () => {
         @out = fsʗ2.add(@out);
     }, ref ᒐ);
     @out = 40;

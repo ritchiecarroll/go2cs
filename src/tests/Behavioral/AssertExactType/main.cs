@@ -3,6 +3,7 @@ global using box = object;
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸbool = variadic<bool>;
 
 partial class main_package {
@@ -21,7 +22,7 @@ partial struct fail {
 
 internal static @string Error(this fail _) { return "fail"; }
 
-internal static void @catch(@string label, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @catch(@string label, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("catch.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(label, "panics:", r);
@@ -96,7 +97,7 @@ internal partial struct nested_typeᴛ1 /*dyn*/ {
     internal array<nint> a = new(2);
 }
 
-internal static void nested() {
+internal static partial void nested() {
     [GoFunc("nested.func1")] void report(@string name, params ꓸꓸꓸbool gotʗp) {
         var got = gotʗp.slice();
         fmt.Println(name, got);
@@ -224,7 +225,7 @@ internal static @string switches(any v) {
     return "none";
 }
 
-internal static void funcs() {
+internal static partial void funcs() {
     any f = [GoFunc("funcs.func1")] error () => new fail();
     var (_, a) = f._ᶠ<Func<any>>(ᐧ);
     var (_, b) = f._ᶠ<Func<error>>(ᐧ);
@@ -259,11 +260,11 @@ internal static void funcs() {
     }}
 
     var sʗ1 = s;
-    @catch("s.(func([4]int) [2]bool)", [GoFunc("funcs.func5")] () => {
+    @catch("s.(func([4]int) [2]bool)", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("funcs.func5")] () => {
         fmt.Println(sʗ1._ᶠ<Func<array<nint>, array<bool>>>("func([4])([2])")(new nint[]{}.array(4)));
     });
     var fʗ1 = f;
-    @catch("f.(func() any)", [GoFunc("funcs.func6")] () => {
+    @catch("f.(func() any)", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("funcs.func6")] () => {
         fmt.Println(fʗ1._ᶠ<Func<any>>()());
     });
 
@@ -369,7 +370,7 @@ internal static any twoOf<T, Tᴀ>()
     where Tᴀ : IGoArrayDims
 { return new slice<T>(2, () => GoArrayZero.Of<T, Tᴀ>()); }
 
-internal static void zeros() {
+internal static partial void zeros() {
     [GoFunc("zeros.func1")] void report(@string name, any vΔ1) {
         var (a, okΔ1) = vΔ1._<array<nint>>(ᐧ, 3);
         fmt.Println(name, a, okΔ1, vΔ1._<array<nint>>(3));
@@ -433,7 +434,7 @@ internal static @string funcType(any v) {
     return "none";
 }
 
-internal static void literals() {
+internal static partial void literals() {
     var concrete = [GoFunc("literals.func1")] error () => new fail();
     var pointer = [GoFunc("literals.func2")] error () => new failжerror(Ꮡ(new fail()));
     var wider = [GoFunc("literals.func3")] any () => (error)new fail();

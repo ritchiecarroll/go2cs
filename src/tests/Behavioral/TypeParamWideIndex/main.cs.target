@@ -64,7 +64,7 @@ internal static (E, S) byKind<S, E, I>(S s, I i)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
     where I : /* ~int64 | ~uint8 | ~uint64 */ IAdditionOperators<I, I, I>, ISubtractionOperators<I, I, I>, IMultiplyOperators<I, I, I>, IDivisionOperators<I, I, I>, IIncrementOperators<I>, IDecrementOperators<I>, IUnaryNegationOperators<I, I>, IModulusOperators<I, I, I>, IBitwiseOperators<I, I, I>, IShiftOperators<I, int, I>, IEqualityOperators<I, I, bool>, IComparisonOperators<I, I, bool>, new()
 {
-    return (s[(nint)(builtin.ConvertToUInt64<I>(i))].ΔCopy(), builtin.subslice<S, E>(s, global::go.golib.SliceBound.Of(i)));
+    return (s[global::go.golib.SliceBound.Index(i)].ΔCopy(), builtin.subslice<S, E>(s, global::go.golib.SliceBound.Of(i)));
 }
 
 internal static (E, E) @fixed<A, E>(A a, uint64 i, int64 j)
@@ -115,14 +115,14 @@ internal static V keyed<M, V>(M m, uint64 i)
     return m[i, builtin.GoZero<V>].ΔCopy();
 }
 
-internal static void caught(@string what, Action f) { GoFrame ᒐ = default; try {
+internal static partial void caught(@string what, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("caught.func1")] () => {
         fmt.Println(what, recover());
     }, ref ᒐ);
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void caughtConst(@string what, Action f) { GoFrame ᒐ = default; try {
+internal static partial void caughtConst(@string what, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("caughtConst.func1")] () => {
         var (text, _, _) = strings.Cut(fmt.Sprint(recover()), " [");
         fmt.Println(what, text);
@@ -294,10 +294,6 @@ internal static (table<K, V>, slice<map<K, V>>) tabled<M, K, V>(M m)
     return (new table<K, V>(m.AsMap()), slice<map<K, V>>([m.AsMap()]));
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string abcdefˢ = "abcdef"u8;
-private static readonly @string abcˢ = "abc"u8;
-
 internal static void main() {
     var seven = slice<nint>([10, 11, 12, 13, 14, 15, 16]);
     fmt.Println(every<slice<nint>, nint>(seven, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1, 0, 1, 2));
@@ -328,11 +324,11 @@ internal static void main() {
     var Δarray = new triple(new nint[]{1, 2, 3}.array());
     fmt.Println(behind(ref Δarray, 2, 0), Δarray.Clone());
 
-    either(abcdefˢ, 1, 2, 3, 4, 5, 1, 2);
-    either((text)(@string)abcdefˢ, 1, 2, 3, 4, 5, 1, 2);
+    either((@string)"abcdef", 1, 2, 3, 4, 5, 1, 2);
+    either((text)(@string)"abcdef", 1, 2, 3, 4, 5, 1, 2);
     either(slice<byte>("abcdef"u8), 1, 2, 3, 4, 5, 1, 2);
     either((bytes)slice<byte>((@string)"abcdef"u8), 1, 2, 3, 4, 5, 1, 2);
-    var (ᴛ9, ᴛ10, ᴛ11) = letters((text)(@string)abcˢ, 1, 2);
+    var (ᴛ9, ᴛ10, ᴛ11) = letters((text)(@string)"abc", 1, 2);
     fmt.Println(ᴛ9, ᴛ10, ᴛ11);
     var (ᴛ12, ᴛ13, ᴛ14) = octets((bytes)slice<byte>((@string)"abc"u8), 2, 1);
     fmt.Println(ᴛ12, ᴛ13, ᴛ14);
@@ -367,6 +363,8 @@ internal static void main() {
 
     var (none, _) = tabled<counts, @string, nint>((counts)default);
     fmt.Println(none.m == nil, keep<names, @string>((names)default).v == nil, keep<names, @string>(new names(new @string[]{}.slice())).v == nil);
+
+    indexes();
 }
 
 } // end main_package

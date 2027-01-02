@@ -258,47 +258,41 @@ internal static partial @string show<T>(T t, Func<T, @string> str)
     where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return str(t) + "/"u8 + t.ToGoString(); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string offˢ = "off"u8;
-private static readonly @string abcˢ = "abc"u8;
-private static readonly @string hLloˢ = "héllo"u8;
-private static readonly @string helloˢ = "hello"u8;
-
 internal static void main() {
     Mode m = (Mode)(@string)"on";
-    fmt.Println(eqConst(m), eqConst<Mode>(offˢ), eqConst((@string)"on"));
-    fmt.Println(length(m), length(abcˢ));
+    fmt.Println(eqConst(m), eqConst<Mode>((@string)"off"), eqConst((@string)"on"));
+    fmt.Println(length(m), length((@string)"abc"));
     fmt.Println(first(m), first(slice<byte>("z"u8)));
     fmt.Println(eqNamed(m, (Mode)(@string)"on"), eqNamed((@string)"a", (@string)"b"));
     fmt.Println(less(m, (Mode)(@string)"zz"), less((@string)"b", (@string)"a"), less<nint>(1, 2));
     fmt.Println(concat(m, (Mode)(@string)"!"), concat((@string)"a", (@string)"b"));
-    fmt.Println(runes((Mode)(@string)hLloˢ), runes((@string)"日本"));
-    var (b, mid) = middle((Mode)(@string)helloˢ);
+    fmt.Println(runes((Mode)(@string)"héllo"), runes((@string)"日本"));
+    var (b, mid) = middle((Mode)(@string)"hello");
     fmt.Println(b, mid, fromVar<Mode>("x"), konst<Mode>(), konst<@string>());
     fmt.Println(before((Mode)(@string)"a"), before((Mode)(@string)"z"), toStr(m));
-    fmt.Println(neqConst(m), neqConst(offˢ), neq(m, (Mode)(@string)"on"), neq((@string)"a", (@string)"b"));
+    fmt.Println(neqConst(m), neqConst((@string)"off"), neq(m, (Mode)(@string)"on"), neq((@string)"a", (@string)"b"));
     fmt.Println(bang(m), bang((@string)"hi"), before((@string)"a"), toStr((@string)"s"), fromVar<@string>("y"));
-    var (ᴛ1, ᴛ2) = runeSum((Mode)(@string)hLloˢ);
+    var (ᴛ1, ᴛ2) = runeSum((Mode)(@string)"héllo");
     fmt.Println(ᴛ1, ᴛ2);
     var (ᴛ3, ᴛ4) = runeSum((@string)"日本");
     fmt.Println(ᴛ3, ᴛ4);
-    fmt.Println(kind(m), kind((Mode)(@string)offˢ), kind((@string)"x"), kind((@string)"on"));
+    fmt.Println(kind(m), kind((Mode)(@string)"off"), kind((@string)"x"), kind((@string)"on"));
     var (ᴛ5, ᴛ6) = count(m, (Mode)(@string)"on", (Mode)(@string)"x");
     fmt.Println(ᴛ5, ᴛ6);
     var (ᴛ7, ᴛ8) = count((@string)"on", (@string)"y");
     fmt.Println(ᴛ7, ᴛ8);
     var (ᴛ9, ᴛ10) = typedConst(m);
     fmt.Println(ᴛ9, ᴛ10);
-    var (ᴛ11, ᴛ12) = typedConst(offˢ);
+    var (ᴛ11, ᴛ12) = typedConst((@string)"off");
     fmt.Println(ᴛ11, ᴛ12);
     fmt.Println(eqConst(tc), length(tc), toStr(tc));
     fmt.Println(show<Mode>(m, ((Func<Mode, @string>)(main_package.String))));
-    fmt.Println(word(m), word((Mode)(@string)offˢ), word((@string)"x"), num<nint>(5), num(7.0D), num<nint>(2));
+    fmt.Println(word(m), word((Mode)(@string)"off"), word((@string)"x"), num<nint>(5), num(7.0D), num<nint>(2));
     fmt.Println(viaNamed(m), viaNamed((@string)"on"), viaNamed((Mode)(@string)"x"), withCmp(m), withCmp((@string)"x"));
     fmt.Println(@class((Mode)(@string)"a"), @class((@string)"z"), @class(m), nclass<nint>(5), nclass(7.5D), nclass<nint>(1));
-    fmt.Println(outBytes((Mode)(@string)hLloˢ), outRunes((Mode)(@string)hLloˢ), outBytes((@string)"ab"), outRunes((@string)"日本"));
+    fmt.Println(outBytes((Mode)(@string)"héllo"), outRunes((Mode)(@string)"héllo"), outBytes((@string)"ab"), outRunes((@string)"日本"));
     fmt.Println(outMode(m), outMode((@string)"x"));
-    var (ᴛ13, ᴛ14) = outCopy((Mode)(@string)helloˢ);
+    var (ᴛ13, ᴛ14) = outCopy((Mode)(@string)"hello");
     fmt.Println(ᴛ13, ᴛ14);
     var (ᴛ15, ᴛ16) = outCopy((@string)"z");
     fmt.Println(ᴛ15, ᴛ16);

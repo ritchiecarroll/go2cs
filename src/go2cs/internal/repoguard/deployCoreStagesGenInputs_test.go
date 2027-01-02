@@ -63,6 +63,49 @@ func TestDeployCoreStagesEveryGenInput(t *testing.T) {
 	}
 }
 
+// The standard library's projects take their settings from src/core/Directory.Build.props and from the files of
+// golib's that src/Directory.Build.targets imports. Until 2027-01-01 deploy-core.ps1 left the first behind and wrote
+// nothing for the second, so a deployed library built without twins, without the trim mark and with GO2CS0022 about its
+// own files (J595). The guard: the props is staged, and each golib file the repository's targets imports is imported
+// by the Directory.Build.targets the script writes into core/.
+var golibTargetsImport = regexp.MustCompile(`<Import Project="\$\(MSBuildThisFileDirectory\)(?:core/)?golib/buildTransitive/(go\.lib\.[a-z]+\.targets)"`)
+
+func TestDeployCoreGivesTheLibraryItsBuildFiles(t *testing.T) {
+	script := readRepoFile(t, "src/deploy-core.ps1")
+	start := strings.Index(script, "$targetsContent = @'")
+
+	if start < 0 {
+		t.Fatal("deploy-core.ps1 writes no Directory.Build.targets into core/: the deployed library has no twins")
+	}
+
+	content := script[start:]
+	content = content[:strings.Index(content, "</Project>")]
+
+	written := map[string]bool{}
+
+	for _, m := range golibTargetsImport.FindAllStringSubmatch(content, -1) {
+		written[m[1]] = true
+	}
+
+	repository := golibTargetsImport.FindAllStringSubmatch(readRepoFile(t, "src/Directory.Build.targets"), -1)
+
+	if len(repository) < 5 {
+		t.Fatalf("read %d imports of golib's targets in src/Directory.Build.targets, expected at least 5", len(repository))
+	}
+
+	for _, m := range repository {
+		if !written[m[1]] {
+			t.Errorf("src/Directory.Build.targets imports golib's %s and the file deploy-core.ps1 writes into core/ does not: a deployed library builds without it", m[1])
+		}
+	}
+
+	for _, m := range regexp.MustCompile(`-ExcludeFiles @\(([^)]*)\)`).FindAllStringSubmatch(script, -1) {
+		if strings.Contains(m[1], "Directory.Build.props") {
+			t.Error("deploy-core.ps1 leaves src/core/Directory.Build.props behind: the deployed library has no twins and no trim mark")
+		}
+	}
+}
+
 // deploy-core.ps1 stages the analyzer projects by DERIVING them from the core projects' Analyzer references.
 // Until 2026-11-29 it copied gen/go2cs-gen by name, so go2cs-arrays-gen (bee5b04281, 2026-11-13), which
 // core/go.arrays references, never reached a deploy root: MSBuild skipped the missing project with only warning
@@ -75,7 +118,7 @@ func TestDeployCoreStagesEveryGenInput(t *testing.T) {
 // its staged set from those references rather than naming an analyzer to copy.
 //
 // A reference is read element by element and then attribute by attribute, so the order of its attributes does not
-// matter, and a csproj carrying more OutputItemType="Analyzer" than the analyzer elements read (an element the
+// matter, and a csproj carrying more ReferenceOutputAssembly="false" than the analyzer elements read (an element the
 // pattern cannot delimit, such as one with a '>' inside a Condition) fails by name rather than reading green over a
 // skipped reference (P3's review of 650024abd5, 2026-11-29). deploy-core.ps1 applies the same two rules.
 var (
@@ -83,12 +126,14 @@ var (
 	coreIncludeAttribute = regexp.MustCompile(`\bInclude="([^"]+)"`)
 )
 
-const coreAnalyzerAttribute = `OutputItemType="Analyzer"`
+// The attribute is the one of every reference to a build project, loaded as an Analyzer or not: golib builds
+// go2cs-consumer-analyzers for its package alone, and its absence printed MSB9008 in a deployed root (J595).
+const coreAnalyzerAttribute = `ReferenceOutputAssembly="false"`
 
 func TestDeployCoreStagesEveryCoreAnalyzer(t *testing.T) {
 	names := coreAnalyzerProjects(t)
 
-	for _, want := range []string{"go2cs-gen", "go2cs-arrays-gen"} {
+	for _, want := range []string{"go2cs-gen", "go2cs-arrays-gen", "go2cs-consumer-analyzers"} {
 		if sort.SearchStrings(names, want) == len(names) || names[sort.SearchStrings(names, want)] != want {
 			t.Fatalf("no core project references gen/%s as an Analyzer (read %v): the guard's pattern no longer matches the projects, so it reads nothing", want, names)
 		}
@@ -96,7 +141,7 @@ func TestDeployCoreStagesEveryCoreAnalyzer(t *testing.T) {
 
 	script := strings.ReplaceAll(readRepoFile(t, "src/deploy-core.ps1"), `\`, "/")
 
-	if !strings.Contains(script, `OutputItemType="Analyzer"`) {
+	if !strings.Contains(script, "$analyzerAttribute = '"+coreAnalyzerAttribute+"'") {
 		t.Errorf("deploy-core.ps1 does not derive its analyzer set from the core projects' Analyzer references, so an analyzer a core project gains is never staged (the core projects reference %v)", names)
 	}
 

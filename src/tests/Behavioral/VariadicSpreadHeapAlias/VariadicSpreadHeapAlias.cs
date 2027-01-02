@@ -113,7 +113,7 @@ internal static void writeFirst(params ꓸꓸꓸany xsʗp) {
     xs[0] = (@string)"w";
 }
 
-internal static void main() {
+internal static partial void main() {
     var vals = new slice<any>(3);
     fillAll(vals.ꓸꓸꓸ);
     fmt.Println("fillAll spread:", vals);

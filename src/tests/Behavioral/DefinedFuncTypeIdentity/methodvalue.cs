@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -47,7 +48,7 @@ public delegate innerHandler Middleware(innerHandler _);
 public static @string Name(this Middleware m) { return "middleware"; }
 
 internal static innerHandler loud(innerHandler h) {
-    return [GoFunc("loud.func1")] (nint n) => h(n) + "!"u8;
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("loud.func1")] (nint n) => h(n) + "!"u8;
 }
 
 internal static @string echo(nint n) { return fmt.Sprint(n); }
@@ -70,7 +71,7 @@ internal static ping pongEnd(ж<lexer> Ꮡl) {
     return default;
 }
 
-internal static void methodValueLocals() {
+internal static partial void methodValueLocals() {
     var c = new counter(4);
     
     var cʗ1 = c;

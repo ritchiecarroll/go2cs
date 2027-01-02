@@ -21,7 +21,7 @@ internal partial struct inLiterals_type /*dyn*/ {
     public inLiterals_a A;
 }
 
-internal static void inLiterals() {
+internal static partial void inLiterals() {
     fmt.Printf("%T\n"u8, new inLiterals_a(10));
 
     inLiterals_n n = new cat();

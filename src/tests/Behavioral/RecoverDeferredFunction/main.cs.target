@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using time = time_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
@@ -18,22 +19,22 @@ internal static void rec() { GoFrame ᒐ = default; try {
     inner = recover(calledByDefer);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void passed() { GoFrame ᒐ = default; try {
+internal static partial void passed() { GoFrame ᒐ = default; try {
     var f = [GoFunc("passed.func1")] () => { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
-    defer([GoFunc("passed.func2")] (Action g) => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("passed.func2")] (Action g) => {
         g();
     }, f, ref ᒐ);
     throw panic("passed");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void argsLiteral() { GoFrame ᒐ = default; try {
+internal static partial void argsLiteral() { GoFrame ᒐ = default; try {
     [GoFunc("argsLiteral.func1")] void f() { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     var fʗ1 = f;
-    [GoFunc("argsLiteral.func2")] void g(nint n) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("argsLiteral.func2")] void g(nint n) {
         fʗ1();
     }
     var gʗ1 = g;
@@ -41,18 +42,18 @@ internal static void argsLiteral() { GoFrame ᒐ = default; try {
     throw panic("args literal");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void argsLiteralTwo() { GoFrame ᒐ = default; try {
+internal static partial void argsLiteralTwo() { GoFrame ᒐ = default; try {
     [GoFunc("argsLiteralTwo.func1")] void f(@string s) { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     var fʗ1 = f;
-    defer([GoFunc("argsLiteralTwo.func2")] (@string a, @string b) => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("argsLiteralTwo.func2")] (@string a, @string b) => {
         fʗ1(a);
     }, (@string)"x", (@string)"y", ref ᒐ);
     throw panic("args two");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void passedDeferred() { GoFrame ᒐ = default; try {
+internal static partial void passedDeferred() { GoFrame ᒐ = default; try {
     [GoFunc("passedDeferred.func1")] void f(Action g) { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -61,8 +62,8 @@ internal static void passedDeferred() { GoFrame ᒐ = default; try {
     throw panic("passed deferred");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void funcArgDeferred() { GoFrame ᒐ = default; try {
-    [GoFunc("funcArgDeferred.func1")] void f(Action g) { GoFrame ᒐ = default; try {
+internal static partial void funcArgDeferred() { GoFrame ᒐ = default; try {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("funcArgDeferred.func1")] void f(Action g) { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
         g();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -72,35 +73,35 @@ internal static void funcArgDeferred() { GoFrame ᒐ = default; try {
     throw panic("func arg deferred");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void definedPassed() { GoFrame ᒐ = default; try {
+internal static partial void definedPassed() { GoFrame ᒐ = default; try {
     hook f = [GoFunc("definedPassed.func1")] () => { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
-    defer([GoFunc("definedPassed.func2")] (hook h) => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("definedPassed.func2")] (hook h) => {
         h();
     }, f, ref ᒐ);
     throw panic("defined passed");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void definedOfOther() { GoFrame ᒐ = default; try {
+internal static partial void definedOfOther() { GoFrame ᒐ = default; try {
     [GoFunc("definedOfOther.func1")] void f() { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
     var fʗ1 = f;
-    hook h = [GoFunc("definedOfOther.func2")] () => {
+    hook h = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("definedOfOther.func2")] () => {
         fʗ1();
     };
     defer((h is {} fnᴛ1 ? new Action(fnᴛ1) : null), ref ᒐ, recovers: true);
     throw panic("defined of other");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void resultOfOther() { GoFrame ᒐ = default; try {
+internal static partial void resultOfOther() { GoFrame ᒐ = default; try {
     [GoFunc("resultOfOther.func1")] void f() { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     var fʗ1 = f;
-    [GoFunc("resultOfOther.func2")] nint h() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("resultOfOther.func2")] nint h() {
         fʗ1();
         return 1;
     }
@@ -108,13 +109,13 @@ internal static void resultOfOther() { GoFrame ᒐ = default; try {
     throw panic("result of other");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void resultTail() { GoFrame ᒐ = default; try {
+internal static partial void resultTail() { GoFrame ᒐ = default; try {
     [GoFunc("resultTail.func1")] nint f() { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
         return 1;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
     var fʗ1 = f;
-    [GoFunc("resultTail.func2")] nint h() => fʗ1();
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("resultTail.func2")] nint h() => fʗ1();
     deferᶠ(h, ref ᒐ, recovers: true);
     throw panic("result tail");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -176,7 +177,7 @@ internal static nint recInt() { GoFrame ᒐ = default; try {
     return 2;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static void methodValue() { GoFrame ᒐ = default; try {
+internal static partial void methodValue() { GoFrame ᒐ = default; try {
     var t = new T(1);
     
     var tʗ1 = t;
@@ -186,17 +187,17 @@ internal static void methodValue() { GoFrame ᒐ = default; try {
     throw panic("method value");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void methodValueP() { GoFrame ᒐ = default; try {
+internal static partial void methodValueP() { GoFrame ᒐ = default; try {
     var t = Ꮡ(new T(1));
     
     var tʗ1 = t;
-    var f = () => tʗ1.cleanp();
+    var f = [GoWrapper("(*T).cleanp-fm")] () => tʗ1.cleanp();
     var fʗ1 = f;
     defer(fʗ1, ref ᒐ, recovers: true);
     throw panic("method value pointer");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void methodValueR() { GoFrame ᒐ = default; try {
+internal static partial void methodValueR() { GoFrame ᒐ = default; try {
     var t = new T(1);
     
     var tʗ1 = t;
@@ -205,7 +206,7 @@ internal static void methodValueR() { GoFrame ᒐ = default; try {
     throw panic("method value result");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void methodValueDirect() { GoFrame ᒐ = default; try {
+internal static partial void methodValueDirect() { GoFrame ᒐ = default; try {
     var t = new T(3);
     
     var tʗ1 = t;
@@ -215,17 +216,17 @@ internal static void methodValueDirect() { GoFrame ᒐ = default; try {
     throw panic("method value direct");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void methodValueDirectP() { GoFrame ᒐ = default; try {
+internal static partial void methodValueDirectP() { GoFrame ᒐ = default; try {
     var t = Ꮡ(new T(4));
     
     var tʗ1 = t;
-    var f = (nint p1) => tʗ1.directp(p1);
+    var f = [GoWrapper("(*T).directp-fm")] (nint p1) => tʗ1.directp(p1);
     var fʗ1 = f;
     defer(fʗ1, (nint)5, ref ᒐ, recovers: true);
     throw panic("method value direct pointer");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void methodValueDirectR() { GoFrame ᒐ = default; try {
+internal static partial void methodValueDirectR() { GoFrame ᒐ = default; try {
     var t = new T(4);
     
     var tʗ1 = t;
@@ -234,25 +235,25 @@ internal static void methodValueDirectR() { GoFrame ᒐ = default; try {
     throw panic("method value direct result");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void definedNamed() { GoFrame ᒐ = default; try {
+internal static partial void definedNamed() { GoFrame ᒐ = default; try {
     hook h = viaRec;
     defer((h is {} fnᴛ1 ? new Action(fnᴛ1) : null), ref ᒐ, recovers: true);
     throw panic("defined named");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void definedNamedDirect() { GoFrame ᒐ = default; try {
+internal static partial void definedNamedDirect() { GoFrame ᒐ = default; try {
     hook h = rec;
     defer((h is {} fnᴛ1 ? new Action(fnᴛ1) : null), ref ᒐ, recovers: true);
     throw panic("defined named direct");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void resultNamed() { GoFrame ᒐ = default; try {
+internal static partial void resultNamed() { GoFrame ᒐ = default; try {
     var f = viaRecInt;
     deferᶠ(f, ref ᒐ, recovers: true);
     throw panic("result named");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void resultNamedDirect() { GoFrame ᒐ = default; try {
+internal static partial void resultNamedDirect() { GoFrame ᒐ = default; try {
     var f = recInt;
     deferᶠ(f, ref ᒐ, recovers: true);
     throw panic("result named direct");
@@ -277,7 +278,7 @@ internal static void handle⁔(/*this*/ B b) { GoFrame ᒐ = default; try {
     inner = recover(calledByDefer);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void sameName() { GoFrame ᒐ = default; try {
+internal static partial void sameName() { GoFrame ᒐ = default; try {
     var a = new A();
     
     var aʗ1 = a;
@@ -294,7 +295,7 @@ internal static void sameNameDirect() { GoFrame ᒐ = default; try {
     throw panic("same name direct");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void sameNameItself() { GoFrame ᒐ = default; try {
+internal static partial void sameNameItself() { GoFrame ᒐ = default; try {
     var b = new B();
     
     var bʗ1 = b;
@@ -305,20 +306,20 @@ internal static void sameNameItself() { GoFrame ᒐ = default; try {
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static Action made(Action fn) {
-    return reflect.MakeFunc(reflect.TypeOf((fn).OrTypedNilFunc()), [GoFunc("made.func1")] (slice<reflect.Value> _) => {
+    return reflect.MakeFunc(reflect.TypeOf((fn).OrTypedNilFunc()), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("made.func1")] (slice<reflect.Value> _) => {
         fn();
         return default;
     }).Interface()._ᶠ<Action>();
 }
 
-internal static void makeFuncOther() { GoFrame ᒐ = default; try {
+internal static partial void makeFuncOther() { GoFrame ᒐ = default; try {
     var f = made(rec);
     var fʗ1 = f;
     defer(fʗ1, ref ᒐ, recovers: true);
     throw panic("make func other");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void makeFuncOtherLit() { GoFrame ᒐ = default; try {
+internal static partial void makeFuncOtherLit() { GoFrame ᒐ = default; try {
     var f = made([GoFunc("makeFuncOtherLit.func1")] () => { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
@@ -327,7 +328,7 @@ internal static void makeFuncOtherLit() { GoFrame ᒐ = default; try {
     throw panic("make func other literal");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void makeFuncLiteral() { GoFrame ᒐ = default; try {
+internal static partial void makeFuncLiteral() { GoFrame ᒐ = default; try {
     var t = reflect.TypeOf([GoFunc("makeFuncLiteral.func1")] () => {
     });
     var f = reflect.MakeFunc(t, [GoFunc("makeFuncLiteral.func2")] (slice<reflect.Value> _) => { GoFrame ᒐ = default; try {
@@ -346,7 +347,7 @@ internal static slice<reflect.Value> body(slice<reflect.Value> _) { GoFrame ᒐ 
     return default;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static void makeFuncNamed() { GoFrame ᒐ = default; try {
+internal static partial void makeFuncNamed() { GoFrame ᒐ = default; try {
     var t = reflect.TypeOf([GoFunc("makeFuncNamed.func1")] () => {
     });
     var f = reflect.MakeFunc(t, body).Interface()._ᶠ<Action>();
@@ -355,7 +356,7 @@ internal static void makeFuncNamed() { GoFrame ᒐ = default; try {
     throw panic("make func named");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void makeFuncArg() { GoFrame ᒐ = default; try {
+internal static partial void makeFuncArg() { GoFrame ᒐ = default; try {
     var t = reflect.TypeOf([GoFunc("makeFuncArg.func1")] (nint _) => {
     });
     var f = reflect.MakeFunc(t, [GoFunc("makeFuncArg.func2")] (slice<reflect.Value> a) => { GoFrame ᒐ = default; try {
@@ -367,7 +368,7 @@ internal static void makeFuncArg() { GoFrame ᒐ = default; try {
     throw panic("make func arg");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void makeFuncCalled() { GoFrame ᒐ = default; try {
+internal static partial void makeFuncCalled() { GoFrame ᒐ = default; try {
     var t = reflect.TypeOf([GoFunc("makeFuncCalled.func1")] () => {
     });
     var f = reflect.MakeFunc(t, [GoFunc("makeFuncCalled.func2")] (slice<reflect.Value> _) => { GoFrame ᒐ = default; try {
@@ -375,7 +376,7 @@ internal static void makeFuncCalled() { GoFrame ᒐ = default; try {
         return default;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }).Interface()._ᶠ<Action>();
     var fʗ1 = f;
-    defer([GoFunc("makeFuncCalled.func3")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("makeFuncCalled.func3")] () => {
         fʗ1();
     }, ref ᒐ);
     throw panic("make func called");
@@ -395,7 +396,7 @@ internal static void reflectCallNamed() { GoFrame ᒐ = default; try {
     throw panic("reflect call named");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void reflectInterface() { GoFrame ᒐ = default; try {
+internal static partial void reflectInterface() { GoFrame ᒐ = default; try {
     var f = reflect.ValueOf([GoFunc("reflectInterface.func1")] () => { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }).Interface()._ᶠ<Action>();
@@ -404,7 +405,7 @@ internal static void reflectInterface() { GoFrame ᒐ = default; try {
     throw panic("reflect interface");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void reflectMethod() { GoFrame ᒐ = default; try {
+internal static partial void reflectMethod() { GoFrame ᒐ = default; try {
     var f = reflect.ValueOf(new T(6)).MethodByName("Exported").Interface()._ᶠ<Action>();
     var fʗ1 = f;
     defer(fʗ1, ref ᒐ, recovers: true);
@@ -417,17 +418,17 @@ public static void Exported(this T t) { GoFrame ᒐ = default; try {
     inner = recover(calledByDefer);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void genericPassed<V>(V v) { GoFrame ᒐ = default; try {
+internal static partial void genericPassed<V>(V v) { GoFrame ᒐ = default; try {
     var f = [GoFunc("genericPassed[...].func1")] (V x) => { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
-    defer([GoFunc("genericPassed[...].func2")] (Action<V> g, V x) => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("genericPassed[...].func2")] (Action<V> g, V x) => {
         g(x);
     }, f, v.ΔCopy(), ref ᒐ);
     throw panic("generic passed");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void genericArgs<V>(V v) { GoFrame ᒐ = default; try {
+internal static partial void genericArgs<V>(V v) { GoFrame ᒐ = default; try {
     [GoFunc("genericArgs[...].func1")] void f(V x) { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -439,7 +440,7 @@ internal static void genericArgs<V>(V v) { GoFrame ᒐ = default; try {
 internal static partial void goroutine() {
     var done = new channel<bool>(0);
     var doneʗ1 = done;
-    goǃ([GoFunc("goroutine.func1")] () => { GoFrame ᒐ = default; try {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("goroutine.func1")] () => { GoFrame ᒐ = default; try {
         var doneʗ2 = doneʗ1;
         defer([GoFunc("goroutine.func1.1")] () => {
             recover();
@@ -448,7 +449,7 @@ internal static partial void goroutine() {
         var f = [GoFunc("goroutine.func1.2")] () => { GoFrame ᒐ = default; try {
             inner = builtin.recoverChecked();
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
-        defer([GoFunc("goroutine.func1.3")] (Action g) => {
+        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("goroutine.func1.3")] (Action g) => {
             g();
         }, f, ref ᒐ);
         throw panic("goroutine");
@@ -456,7 +457,7 @@ internal static partial void goroutine() {
     ᐸꟷ(done);
 }
 
-internal static void variadic() { GoFrame ᒐ = default; try {
+internal static partial void variadic() { GoFrame ᒐ = default; try {
     [GoFunc("variadic.func1")] void f(params ꓸꓸꓸnint nʗp) { GoFrame ᒐ = default; try {
         var n = nʗp.slice();
         inner = fmt.Sprint(n, builtin.recoverChecked());
@@ -465,13 +466,13 @@ internal static void variadic() { GoFrame ᒐ = default; try {
     throw panic("variadic");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void variadicOther() { GoFrame ᒐ = default; try {
+internal static partial void variadicOther() { GoFrame ᒐ = default; try {
     [GoFunc("variadicOther.func1")] void f(params ꓸꓸꓸnint nʗp) { GoFrame ᒐ = default; try {
         var n = nʗp.slice();
         inner = fmt.Sprint(n, builtin.recoverChecked());
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     var fʗ1 = f;
-    [GoFunc("variadicOther.func2")] void g(params ꓸꓸꓸnint nʗp) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("variadicOther.func2")] void g(params ꓸꓸꓸnint nʗp) {
         var n = nʗp;
         fʗ1(n.ꓸꓸꓸ);
     }
@@ -479,25 +480,22 @@ internal static void variadicOther() { GoFrame ᒐ = default; try {
     throw panic("variadic other");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object ranˢ = (@string)"ran"u8;
-
-internal static void nilDefined() { GoFrame ᒐ = default; try {
+internal static partial void nilDefined() { GoFrame ᒐ = default; try {
     hook h = default;
     defer([GoFunc("nilDefined.func1")] () => {
         inner = recover();
     }, ref ᒐ);
     defer((h is {} fnᴛ1 ? new Action(fnᴛ1) : null), ref ᒐ, recovers: true);
-    inner = ranˢ;
+    inner = (@string)"ran";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void nilResult() { GoFrame ᒐ = default; try {
+internal static partial void nilResult() { GoFrame ᒐ = default; try {
     Func<nint> h = default;
     defer([GoFunc("nilResult.func1")] () => {
         inner = recover();
     }, ref ᒐ);
     deferᶠ(h, ref ᒐ, recovers: true);
-    inner = ranˢ;
+    inner = (@string)"ran";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct testCase {
@@ -505,7 +503,7 @@ partial struct testCase {
     internal Action f;
 }
 
-internal static @string /*s*/ answer(Action f) { @string s = default; GoFrame ᒐ = default; try {
+internal static partial @string /*s*/ answer(Action f) { @string s = default; GoFrame ᒐ = default; try {
     inner = default;
     defer([GoFunc("answer.func1")] () => {
         s = fmt.Sprintf("inner %v, outer %v"u8, inner, recover());
@@ -530,14 +528,14 @@ internal static void main() {
         new("makeFuncArg", makeFuncArg), new("makeFuncCalled", makeFuncCalled),
         new("reflectCall", reflectCall), new("reflectCallNamed", reflectCallNamed),
         new("reflectInterface", reflectInterface), new("reflectMethod", reflectMethod),
-        new("genericPassed int", [GoFunc("main.func1")] () => {
+        new("genericPassed int", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
             genericPassed<nint>(1);
-        }), new("genericPassed string", [GoFunc("main.func2")] () => {
+        }), new("genericPassed string", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => {
         genericPassed((@string)"s");
     }),
-        new("genericArgs int", [GoFunc("main.func3")] () => {
+        new("genericArgs int", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => {
             genericArgs<nint>(1);
-        }), new("genericArgs string", [GoFunc("main.func4")] () => {
+        }), new("genericArgs string", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => {
         genericArgs((@string)"s");
     }),
         new("goroutine", goroutine), new("variadic", variadic), new("variadicOther", variadicOther),

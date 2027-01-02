@@ -75,7 +75,7 @@ internal static void unguarded(this ж<box> Ꮡx) { GoFrame ᒐ = default; try {
     fmt.Println("body unguarded");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void withLit(this ж<box> Ꮡx) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+internal static partial void withLit(this ж<box> Ꮡx) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
     ref var x = ref Ꮡx.DerefOrNull();
 
     x.a.touch();

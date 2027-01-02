@@ -38,22 +38,22 @@ var emitterSpelledTypeNames = map[string]bool{
 	"any": true, "rune": true, "nint": true, "nuint": true,
 }
 
-// predeclaredTypeNames are the other predeclared types C# has under Go's own name, golib's or a global using. A package's
+// predeclaredTypeNames are the other predeclared types: C# has them under Go's own name, or, `int` and `uint`, as a keyword. A package's
 // `type string []byte` or `type error interface{ Fail() string }` is Δ-renamed as those above are: beside it a literal's
 // `@string` and the package's own were one spelling (CS0030, CS0539, CS0104). A type becomes C# from its text, where a
 // bare `error` is Go's: the package's own is written with its Δ from the start (predeclaredNamedType).
 var predeclaredTypeNames = map[string]bool{
-	"string": true, "error": true, "bool": true, "byte": true, "uintptr": true,
+	"string": true, "error": true, "bool": true, "byte": true, "uintptr": true, "int": true, "uint": true,
 	"int8": true, "int16": true, "int32": true, "int64": true, "uint8": true, "uint16": true, "uint32": true, "uint64": true,
 	"float32": true, "float64": true, "complex64": true, "complex128": true,
 }
 
 // foreignPredeclaredTypeName renames the last part of `lib.error` or `lib_package.error`, a type of another package: every
-// package that declares one renames it.
+// package that declares one renames it. cgo's C.int is no package's: its class declares it as @int.
 func foreignPredeclaredTypeName(typeName string) string {
 	dot := strings.LastIndexByte(typeName, '.')
 
-	if dot < 0 || typeName[:dot] == RootNamespace || !predeclaredTypeNames[strings.TrimPrefix(typeName[dot+1:], "@")] {
+	if dot < 0 || typeName[:dot] == RootNamespace || cgoPseudoPackageQualifies(typeName[:dot]) || !predeclaredTypeNames[strings.TrimPrefix(typeName[dot+1:], "@")] {
 		return typeName
 	}
 

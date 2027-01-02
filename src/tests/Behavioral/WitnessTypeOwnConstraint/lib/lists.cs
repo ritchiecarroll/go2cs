@@ -22,7 +22,7 @@ internal static bool IsFiltering⁔<T, TΔHasID>(/*this*/ ref FilteredList<T, T�
     where TΔHasID : struct, HasIDΔshape<T>
 { return l.Filter != ""u8; }
 
-internal static slice<T> Items⁔<T, TΔHasID>(/*this*/ ref FilteredList<T, TΔHasID> l)
+internal static partial slice<T> Items⁔<T, TΔHasID>(/*this*/ ref FilteredList<T, TΔHasID> l)
     where TΔHasID : struct, HasIDΔshape<T>
 {
     slice<T> kept = default;
@@ -54,7 +54,7 @@ internal static partial @string SelectedID⁔<T, TΔHasID>(/*this*/ ref Cursor<T
     return TΔHasID.ID(item);
 }
 
-internal static (nint index, bool found) Find⁔<T, TΔHasID>(/*this*/ ref Cursor<T, TΔHasID> c, Func<T, bool> want)
+internal static partial (nint index, bool found) Find⁔<T, TΔHasID>(/*this*/ ref Cursor<T, TΔHasID> c, Func<T, bool> want)
     where TΔHasID : struct, HasIDΔshape<T>
 {
     foreach (var (i, item) in range(c.list.Items())) {

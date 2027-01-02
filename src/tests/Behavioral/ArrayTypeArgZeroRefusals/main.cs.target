@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using iter = iter_package;
 using maps = maps_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -210,7 +211,7 @@ internal static T addrZero<T, Tᴀ>()
     return p.ValueSlot.ΔCopy();
 }
 
-internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             @string text = fmt.Sprint(r);
@@ -267,14 +268,14 @@ internal static void main() {
         return fmt.Sprint(v, ok);
     });
 
-    var seq = [GoFunc("main.func11")] ([GoSigDims("func([2])")] Func<array<nint>, bool> yield) => {
+    var seq = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func11")] ([GoSigDims("func([2])")] Func<array<nint>, bool> yield) => {
         yield(array<nint>([1, 2]));
     };
-    var seq2 = [GoFunc("main.func12")] ([GoSigDims("func(,[2])")] Func<@string, array<nint>, bool> yield) => {
+    var seq2 = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func12")] ([GoSigDims("func(,[2])")] Func<@string, array<nint>, bool> yield) => {
         yield("a", array<nint>([1, 2]));
     };
     var seqʗ1 = seq;
-    @try("iter.Pull", [GoFunc("main.func13")] () => { GoFrame ᒐ = default; try {
+    @try("iter.Pull", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func13")] () => { GoFrame ᒐ = default; try {
         var (next, stop) = iter.Pull((seqʗ1 is {} fnᴛ1 ? new iter.Seq<array<nint>>(fnᴛ1) : null));
         var stopʗ1 = stop;
         defer(stopʗ1, ref ᒐ);
@@ -282,7 +283,7 @@ internal static void main() {
         return fmt.Sprint(v, ok);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
     var seq2ʗ1 = seq2;
-    @try("iter.Pull2", [GoFunc("main.func14")] () => { GoFrame ᒐ = default; try {
+    @try("iter.Pull2", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func14")] () => { GoFrame ᒐ = default; try {
         var (next, stop) = iter.Pull2((seq2ʗ1 is {} fnᴛ2 ? new iter.Seq2<@string, array<nint>>(fnᴛ2) : null));
         var stopʗ2 = stop;
         defer(stopʗ2, ref ᒐ);

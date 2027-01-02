@@ -57,7 +57,7 @@ internal static @string kind(Positioner p) {
     return "other";
 }
 
-public static nint Total<S>(params variadic<ж<S>> nsʗp)
+public static partial nint Total<S>(params variadic<ж<S>> nsʗp)
     /* where N : *S (erased: N renders as ж<S>) */
 {
     var ns = nsʗp.sslice();

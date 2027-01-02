@@ -5,6 +5,7 @@ using fmt = fmt_package;
 using reflect = reflect_package;
 using lib = FuncTypeInDefinedType.lib_package;
 using FuncTypeInDefinedType;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸVarᴛ1 = variadic<main_package.Varᴛ1>;
 
 partial class main_package {
@@ -77,7 +78,7 @@ partial struct holder {
     internal Func<Fnsᴛ1, nint> one;
 }
 
-internal static nint /*r*/ apply(Fns fs, Fnsᴛ1 v) {
+internal static partial nint /*r*/ apply(Fns fs, Fnsᴛ1 v) {
     nint r = default;
 
     foreach (var (_, f) in range<Func<Fnsᴛ1, nint>>(fs)) {
@@ -90,7 +91,7 @@ public partial interface shapes_func_v /*dyn*/ {
     @string Name();
 }
 
-internal static void shapes() {
+internal static partial void shapes() {
     var fs = new Fns(new Func<Fnsᴛ1, nint>[]{[GoFunc("shapes.func1")] (Fnsᴛ1 s) => s.F + 1, [GoFunc("shapes.func2")] (Fnsᴛ1 s) => s.F * 2}.slice());
     fmt.Println(apply(fs, new Fnsᴛ1(5)));
     fs = append(fs, ((new One([GoFunc("shapes.func3")] (Fnsᴛ1 s) => -s.F)) is {} fnᴛ1 ? new Func<Fnsᴛ1, nint>(fnᴛ1) : null));
@@ -115,14 +116,14 @@ internal static void shapes() {
     fmt.Println(fn["y"](6).Y);
     var n = new Nested(new map<@string, Func<Fnsᴛ1, Nestedᴛ1>>[]{new map<@string, Func<Fnsᴛ1, Nestedᴛ1>>{["k"] = [GoFunc("shapes.func10")] (Fnsᴛ1 s) => new Nestedᴛ1(fmt.Sprint(s.F))}}.slice());
     fmt.Println(n[0]["k"](new Fnsᴛ1(2)).Z);
-    var i = new Iface(new Func<shapes_func_v, @string>[]{[GoFunc("shapes.func11")] (shapes_func_v vΔ1) => vΔ1.Name()}.slice());
+    var i = new Iface(new Func<shapes_func_v, @string>[]{[MethodImpl(MethodImplOptions.NoInlining), GoFunc("shapes.func11")] (shapes_func_v vΔ1) => vΔ1.Name()}.slice());
     fmt.Println(i[0](new named("nm")));
     var v = new Var(new map<@string, Funcꓸꓸꓸ<Varᴛ1, nint>>{["v"] = [GoFunc("shapes.func12")] (params ꓸꓸꓸVarᴛ1 sʗp) => {
         var s = sʗp.sslice();
         return len(s) + s[0].V;
     }});
     fmt.Println(v["v"](new Varᴛ1(1), new Varᴛ1(2)));
-    var d = new Deep(new Func<Func<Deepᴛ1, nint>, nint>[]{[GoFunc("shapes.func13")] (Func<Deepᴛ1, nint> g) => g(new Deepᴛ1(11))}.slice());
+    var d = new Deep(new Func<Func<Deepᴛ1, nint>, nint>[]{[MethodImpl(MethodImplOptions.NoInlining), GoFunc("shapes.func13")] (Func<Deepᴛ1, nint> g) => g(new Deepᴛ1(11))}.slice());
     fmt.Println(d[0]([GoFunc("shapes.func14")] (Deepᴛ1 s) => s.D));
     var h = new holder(fs: fs, cb: new map<@string, Func<nint, (FNᴛ1, error)>>{["c"] = [GoFunc("shapes.func15")] (nint iΔ2) => (new FNᴛ1(iΔ2), default)}, one: fs[0]);
     var (y, err) = h.cb["c"](12);
@@ -188,7 +189,7 @@ internal partial struct local_m /*dyn*/ {
 
 internal partial struct local_mᴛ1 /*map[@string, Func<local_m>]*/;
 
-internal static void local() {
+internal static partial void local() {
     var f = new local_fnsᴛ1(new Func<local_fns, nint>[]{[GoFunc("local.func1")] (local_fns s) => s.L}.slice());
     var g = new local_mᴛ1(new map<@string, Func<local_m>>{["a"] = [GoFunc("local.func2")] () => new local_m(3)});
     fmt.Println(f[0](new local_fns(4)), g["a"]().R);
@@ -197,7 +198,7 @@ internal static void local() {
 
 internal partial struct generic_fns<T> /*[]Func<Chᴛ1, T, T>*/;
 
-internal static T generic<T>(T v) {
+internal static partial T generic<T>(T v) {
     var f = new generic_fns<T>(new Func<Chᴛ1, T, T>[]{[GoFunc("generic[...].func1")] (Chᴛ1 s, T t) => {
         t = t.ΔCopy();
         return t;
@@ -213,7 +214,7 @@ internal partial struct main_func_sᴛ1 /*dyn*/ {
     public nint W;
 }
 
-internal static void main() {
+internal static partial void main() {
     shapes();
     var h = new lib.Hooks(new Func<FuncTypeInDefinedType.lib_package.Hooksᴛ1, @string>[]{[GoFunc("main.func1")] (FuncTypeInDefinedType.lib_package.Hooksᴛ1 s) => fmt.Sprint("a", s.ID)}.slice());
     h = append(h, [GoFunc("main.func2")] (FuncTypeInDefinedType.lib_package.Hooksᴛ1 s) => fmt.Sprint("b", s.ID));
@@ -237,14 +238,14 @@ internal static void main() {
     ref var q = ref heap<Func<FuncTypeInDefinedType.lib_package.Ptrᴛ1, nint>>([GoFunc("main.func7")] (FuncTypeInDefinedType.lib_package.Ptrᴛ1 s) => s.Q * 2, out var Ꮡq);
     lib.Ptr ptr = Ꮡq;
     fmt.Println(ptr.ValueSlot(new FuncTypeInDefinedType.lib_package.Ptrᴛ1(6)));
-    fmt.Println(new stringers(new Func<main_func_s, @string>[]{[GoFunc("main.func8")] (main_func_s s) => s.String()}.slice())[0]((name)(@string)"nm"));
+    fmt.Println(new stringers(new Func<main_func_s, @string>[]{[MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] (main_func_s s) => s.String()}.slice())[0]((name)(@string)"nm"));
     var b = new both(new Func<bothᴛ1, bothᴛ2, (bothᴛ3, bothᴛ1)>[]{[GoFunc("main.func9")] (bothᴛ1 aΔ1, bothᴛ2 bΔ1) => (new bothᴛ3(len(bΔ1.B) > 1), aΔ1)
     }.slice());
     var (c, a) = b[0](new bothᴛ1(5), new bothᴛ2("xy"));
     fmt.Println(c, a);
     var sm = new same(new Func<bothᴛ1, nint>[]{[GoFunc("main.func10")] (bothᴛ1 s) => s.A}.slice());
     fmt.Println(sm[0](a), new outer(sm).fs[0](a));
-    fmt.Println(new tagged(new Func<taggedᴛ1, @string>[]{[GoFunc("main.func11")] (taggedᴛ1 s) => reflect.TypeOf(s).Field(0).Tag.Get("json")
+    fmt.Println(new tagged(new Func<taggedᴛ1, @string>[]{[MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func11")] (taggedᴛ1 s) => reflect.TypeOf(s).Field(0).Tag.Get("json")
     }.slice())[0](new taggedᴛ1(1)));
     fmt.Println(new nestedFields(new Func<nestedFieldsᴛ1, nint>[]{[GoFunc("main.func12")] (nestedFieldsᴛ1 s) => s.In.Z}.slice())[0](new nestedFieldsᴛ1(new nestedFieldsᴛ1_In(8))));
     var x = new g1(new Func<g1ᴛ1, nint>[]{[GoFunc("main.func13")] (g1ᴛ1 s) => s.E}.slice());

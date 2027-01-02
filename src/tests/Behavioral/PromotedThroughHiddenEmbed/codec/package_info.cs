@@ -60,6 +60,7 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("codec.go", "codec.cs", "AB4ygoKClKaCgriC2ICQogAJDpSUlg==")]
 [assembly: GoPositionMap("conn.go", "conn.cs", "AA8UgICigICigICAooCAgKKggKKAgICkgoKCgg==")]
+[assembly: GoPositionMap("gauge.go", "gauge.cs", "ABQYgICigpKAgICylII=", "15-15:1")]
 [assembly: GoPositionMap("stamp.go", "stamp.cs", "AAsQkqCigICi")]
 // </GoSourcePositionMaps>
 
@@ -84,9 +85,13 @@ public static partial class codec_package
     internal partial struct decHolder {}
     internal partial struct decImpl {}
     internal partial struct encImpl {}
+    internal partial struct face {}
+    internal partial struct meter {}
     public partial struct Conn {}
     public partial struct Decoder {}
+    public partial struct Dial {}
     public partial struct Encoder {}
+    public partial struct Gauge {}
     public partial struct Handle {}
     [GoValueClone("Items")] public partial struct Pool<T> {}
     public partial struct Stamp {}
@@ -115,6 +120,7 @@ public static partial class codec_package
 [GoMethodHost(typeof(codec_package.@base)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class codecᴛbase;
 [GoMethodHost(typeof(codec_package.decImpl)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class codecᴛdecImpl;
 [GoMethodHost(typeof(codec_package.encImpl)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class codecᴛencImpl;
+[GoMethodHost(typeof(codec_package.meter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class codecᴛmeter;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -123,7 +129,7 @@ public static partial class codec_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class codecᴛDecoder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Bytes(this ref Decoder d) => codec_package.Bytes⁔(ref d);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool Bytes(this ref Decoder d) => codec_package.Bytes⁔(ref d);
 }
 partial class codecᴛStamp {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Show(this Stamp s) => codec_package.Show⁔(s);
@@ -149,5 +155,12 @@ partial class codecᴛdecImpl {
 partial class codecᴛencImpl {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Encode(this ref encImpl e, any v) => codec_package.Encode⁔(ref e, v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void MustEncode(this ref encImpl e, any v) => codec_package.MustEncode⁔(ref e, v);
+}
+partial class codecᴛmeter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Turn(this ref meter m, nint d) => codec_package.Turn⁔(ref m, d);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, @string) Both(this ref meter m) => codec_package.Both⁔(ref m);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Reset(this ref meter m) => codec_package.Reset⁔(ref m);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Func<nint> Counter(this ж<meter> Ꮡm) => codec_package.Counter⁔(Ꮡm);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Read(this meter m) => codec_package.Read⁔(m);
 }
 // </MethodForwarders>

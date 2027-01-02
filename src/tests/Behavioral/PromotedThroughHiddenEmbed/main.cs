@@ -6,14 +6,14 @@ using PromotedThroughHiddenEmbed;
 
 partial class main_package {
 
-internal static error decodeMsgPack(@string s, any obj) {
+internal static partial error decodeMsgPack(@string s, any obj) {
     var err = (~codec.NewDecoderString(s)).Decode(obj); if (err != nil) {
         return err;
     }
     return default;
 }
 
-internal static error encodeMsgPack(ж<@string> @out, any v) {
+internal static partial error encodeMsgPack(ж<@string> @out, any v) {
     return (~codec.NewEncoder(@out)).Encode(v);
 }
 
@@ -99,6 +99,7 @@ internal static void main() {
     fmt.Println(ᴛ6, ᴛ7, ᴛ8, ᴛ9);
     deferredCalls();
     aliasedCalls();
+    expressions();
 }
 
 } // end main_package

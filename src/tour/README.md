@@ -26,8 +26,11 @@ The interface is deliberately parallel:
   checkout source without changing the Go lesson.
 - **Transpile**, **Build**, and **.NET Run** keep their output separate.
 - Program output carries the Tour's own colors: what the program wrote to
-  standard error is red, the host's notices are muted, and long lines scroll
-  instead of wrapping — so both panes break in the same places.
+  standard error is red, the host's notices are muted, and long lines wrap at
+  the edge of the pane, as they do in the Tour.
+- **Transpile** and **Build** show the command that ran, with every option. The
+  clone is written `<repo>`, and a lesson's own folders are relative.
+- The time of a .NET run has a note that says what the time means.
 - A picture written by `golang.org/x/tour/pic` appears in **.NET Run** as an
   image, as it does in the Tour.
 - The header links to worked exercise solutions; `-solutions-url` retargets or
@@ -41,6 +44,8 @@ The interface is deliberately parallel:
   so **Run** usually finds the build already finished or under way.
 - **Run** builds and executes the current conversion; it becomes **Kill** while
   the process is active.
+- Output appears while the .NET program runs, as Go's does, and what a program
+  wrote before **Kill** or the time limit stays.
 
 ![Tour of go2cs showing Go and generated C# side by side](https://go2cs.net/images/tour-of-go2cs.png)
 
@@ -195,7 +200,7 @@ was converted.
 
 When `-runtime` is omitted, the server picks NuGet packages when the go2cs
 release they need is installed (see *Which converter each runtime uses*), then
-a detected deployed stdlib, then core source.
+a detected deployed stdlib, then core source. With every runtime, lessons build in Release.
 
 **NuGet packages** (`-runtime=nuget`) rewrites the generated project references
 to `go.gen`, `go.lib`, and the required `go.*` packages, so lessons build
@@ -238,6 +243,8 @@ go test ./...
 go vet ./...
 ```
 
+`TestPageScript` tests the page's script with Node.js, and is skipped where that is not installed.
+
 Building go2cs and the first restore of the `go.*` packages are paid by the warmup (above). Each submission gets a temporary
 Go module; the server runs `go mod tidy`, recursively converts imported third-party packages, and keeps
 the generated app/dependency graph isolated from the selected runtime tree. The Code and Project tabs
@@ -257,8 +264,12 @@ way (its `runtimeconfig.json` sits beside the assembly), and a build whose outpu
 run with `dotnet run --no-build --project` as before. Converting a newer
 submission (every Tour page converts itself on arrival) cancels an older one's unfinished build, as
 does the expiry of its workspace; should the older conversion still be run, it builds then. Aborting
-the Run request cancels the running program; a background build it was waiting for carries on, so the
+the Run request cancels the running program, which is what **Kill** does; a background build it was waiting for carries on, so the
 next Run finds it finished.
+
+`POST /api/execute` answers in lines of JSON while the program runs: `{"kind": ..., "text": ...}` for a piece of its
+output, and last `{"stage": ...}` for how it ended. Output that follows within 50 ms goes in one piece. A run that cannot
+start is answered with an error and its code.
 
 The Generated Code tab reads `GET /api/generated?conversionId=<id>&path=<folder or file>`, with `&tree=1` for
 the tree: a folder then comes back whole, each folder with its children, leaving out any folder with no `.cs`

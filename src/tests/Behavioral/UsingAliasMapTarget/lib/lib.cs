@@ -73,7 +73,7 @@ public static @string Describe() {
     return fmt.Sprint(evalᴛ1, p["b"].N, q["c", () => new array<Symbol>(2)][1], evalᴛ2, b["f"].V, s["h"], evalᴛ3, evalᴛ4, t[0]["n"]);
 }
 
-public static nint Visit() {
+public static partial nint Visit() {
     var v = new Visitors{["a"] = [GoFunc("Visit.func1")] (PackageName p) => len(p)};
     var w = new Funcꓸꓸꓸ<@string, Symbol, (nint n, error err)>[]{[GoFunc("Visit.func2")] (@string s, params ꓸꓸꓸSymbol symsʗp) => {
         var syms = symsʗp.sslice();
@@ -90,22 +90,17 @@ partial struct Pair<K, V> {
 
 internal static Pair<V, K> Swapped⁔<K, V>(/*this*/ Pair<K, V> p) { return new Pair<V, K>(p.Val.ΔCopy(), p.Key.ΔCopy()); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object sentˢ = (@string)"sent"u8;
-private static readonly object heldˢ = (@string)"held"u8;
-private static readonly object twoˢ = (@string)"two"u8;
-
-public static @string Nested() {
+public static partial @string Nested() {
     Reads read = [GoFunc("Nested.func1")] (Value v) => new strings_ReaderжReader(strings.NewReader(fmt.Sprint(v)));
     var (text, _) = io.ReadAll(read((nint)42));
     var queue = new Queue(1);
-    queue.ᐸꟷ(sentˢ);
+    queue.ᐸꟷ((@string)"sent");
     var mixed = new Mixed([(nint)1, default], new map<nint, Source>{[2] = read((@string)"q")});
-    var held = Ꮡ(new Pair<Value, Source>((@string)"h", read(heldˢ)));
+    var held = Ꮡ(new Pair<Value, Source>((@string)"h", read((@string)"held")));
     var (more, _) = io.ReadAll(held.Val);
     var evalᴛ1 = new Same((nint)1, (@string)"x").Swapped();
     var evalᴛ2 = ᐸꟷ(queue);
-    return fmt.Sprint(global::go.golib.DeclaredType.Of(slice<Value>([(nint)1, twoˢ]), typeof(slice<Valueᴅ>)), global::go.golib.DeclaredType.Of(new ByName{["a"] = 1.5D}, typeof(map<Symbol, Valueᴅ>)), evalᴛ1, (@string)text, evalᴛ2, len(mixed.Key), len(mixed.Val), held.Key, (@string)more);
+    return fmt.Sprint(global::go.golib.DeclaredType.Of(slice<Value>([(nint)1, (@string)"two"]), typeof(slice<Valueᴅ>)), global::go.golib.DeclaredType.Of(new ByName{["a"] = 1.5D}, typeof(map<Symbol, Valueᴅ>)), evalᴛ1, (@string)text, evalᴛ2, len(mixed.Key), len(mixed.Val), held.Key, (@string)more);
 }
 
 } // end lib_package

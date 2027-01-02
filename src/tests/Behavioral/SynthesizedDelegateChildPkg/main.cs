@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using inner = SynthesizedDelegateChildPkg.inner_package;
 using SynthesizedDelegateChildPkg;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -12,10 +13,10 @@ partial struct registry {
     internal map<@string, Action<ж<inner.Record>, @string>> notify;
 }
 
-internal static void main() {
+internal static partial void main() {
     var r = new registry(
         cache: new map<@string, ж<inner.Record>>{},
-        load: [GoFunc("main.func1")] (map<@string, ж<inner.Record>> cache, @string name, Func<@string, (@string, error)> lookup) => {
+        load: [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] (map<@string, ж<inner.Record>> cache, @string name, Func<@string, (@string, error)> lookup) => {
             var (suffix, errΔ1) = lookup(name);
             if (errΔ1 != nil) {
                 return (default, errΔ1);

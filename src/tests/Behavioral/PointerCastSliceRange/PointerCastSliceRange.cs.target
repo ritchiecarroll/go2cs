@@ -5,7 +5,7 @@ using @unsafe = unsafe_package;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     ref var arr = ref heap<array<nint>>(array<nint>([10, 20, 30, 40]), out var Ꮡarr);
     var s = Ꮡarr.slice(0, 4);
 

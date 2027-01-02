@@ -4,10 +4,11 @@ namespace go;
 
 using fmt = fmt_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
-internal static void @try(@string n, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string n, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             @string s = fmt.Sprint(r);
@@ -269,7 +270,7 @@ internal static void main() {
         bᴛ1.Assign(bᴛ2);
         fmt.Println("chain", Ꮡk.Value[0], Ꮡk.Value[16]);
     });
-    @try("ret", [GoFunc("main.func37")] () => {
+    @try("ret", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func37")] () => {
         [GoFunc("main.func37.1")] [return: GoSigDims("func()([8])")] ж<array<byte>> f() {
             ref var t = ref heap<array<byte>>(fill(), out var Ꮡt);
             return @unsafe.Pointer.ToArray<byte>(up.FromPinnedBox(Ꮡt), 8);

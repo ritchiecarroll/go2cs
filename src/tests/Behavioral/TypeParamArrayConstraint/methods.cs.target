@@ -81,7 +81,7 @@ internal static T /*r*/ Switch<T>(this ref store<T> c, any x)
     return r;
 }
 
-internal static void storeAll<T, Tᴀ>(@string label)
+internal static partial void storeAll<T, Tᴀ>(@string label)
     where T : /* four */ IArray<byte>, new()
     where Tᴀ : IGoArrayDims
 {

@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -296,7 +297,7 @@ internal static partial void others() {
 
     {
         var errʗ4 = err;
-        nint n = func([GoFunc("others.func12")] nint () => {
+        nint n = func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("others.func12")] nint () => {
             i = 25;
             return len(errʗ4.Error());
         })();

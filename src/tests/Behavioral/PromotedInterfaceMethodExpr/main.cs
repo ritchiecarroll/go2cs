@@ -74,9 +74,6 @@ partial struct Q {
     /*embed*/ public ж<PromotedInterfaceMethodExpr.lib_package.Open> Open;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string renamedˢ = "renamed"u8;
-
 internal static partial void local() {
     ref var s = ref heap<S>(new S(new impl("s")), out var Ꮡs);
     var byValue = ((Func<S, @string>)((p0) => p0.namer.Name()));
@@ -92,10 +89,10 @@ internal static partial void local() {
     ref var p = ref heap<P>(new P(Ꮡ(new wrap(new impl("p")))), out var Ꮡp);
     fmt.Println(((Func<D, @string>)((p0) => p0.wrap.namer.Name()))(d), ((Func<ж<D>, @string>)([GoWrapper("(*D).Name")] (p0) => builtin.wrapperRecv(p0).Value.wrap.namer.Name()))(Ꮡd), ((Func<P, @string>)((p0) => p0.wrap.Value.namer.Name()))(p), ((Func<ж<P>, @string>)([GoWrapper("(*P).Name")] (p0) => builtin.wrapperRecv(p0).Value.wrap.Value.namer.Name()))(Ꮡp), ((Func<P, @string, @string>)((p0, p1) => p0.wrap.Value.namer.Greet(p1)))(p, "embed"));
 
-    fmt.Println(((Func<Stringer, @string>)((p0) => p0.ΔStringer.String()))(new Stringer((str)(@string)renamedˢ)));
+    fmt.Println(((Func<Stringer, @string>)((p0) => p0.ΔStringer.String()))(new Stringer((str)(@string)"renamed")));
 }
 
-internal static void crossPackage() {
+internal static partial void crossPackage() {
     ref var h = ref heap<lib.Hidden>(out var Ꮡh);
     h = lib.NewHidden("hidden");
     ref var dp = ref heap<lib.Deep>(out var Ꮡdp);
@@ -129,7 +126,7 @@ internal static partial void shapes() {
     fmt.Println(((Func<Q, @string>)((p0) => p0.Open.Value.Name()))(q), ((Func<ж<Q>, @string, @string>)([GoWrapper("(*Q).Greet")] (p0, p1) => builtin.wrapperRecv(p0).Value.Open.Value.Greet(p1)))(Ꮡq, "z"));
 }
 
-internal static void nilPointerEmbed() { GoFrame ᒐ = default; try {
+internal static partial void nilPointerEmbed() { GoFrame ᒐ = default; try {
     defer([GoFunc("nilPointerEmbed.func1")] () => {
         fmt.Println("recovered:", recover() != nil);
     }, ref ᒐ);
@@ -137,7 +134,7 @@ internal static void nilPointerEmbed() { GoFrame ᒐ = default; try {
     fmt.Println(((Func<Q, @string>)((p0) => p0.Open.Value.Name()))(q));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void nilInterface() { GoFrame ᒐ = default; try {
+internal static partial void nilInterface() { GoFrame ᒐ = default; try {
     defer([GoFunc("nilInterface.func1")] () => {
         fmt.Println("recovered:", recover() != nil);
     }, ref ᒐ);
@@ -145,7 +142,7 @@ internal static void nilInterface() { GoFrame ᒐ = default; try {
     fmt.Println(((Func<S, @string>)((p0) => p0.namer.Name()))(s));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void nilPointer() { GoFrame ᒐ = default; try {
+internal static partial void nilPointer() { GoFrame ᒐ = default; try {
     defer([GoFunc("nilPointer.func1")] () => {
         fmt.Println("recovered:", recover() != nil);
     }, ref ᒐ);

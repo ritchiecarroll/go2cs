@@ -11,7 +11,7 @@ partial struct chained {
     internal slice<lib.Handler<ж<pod>>> hs;
 }
 
-internal static void OnAdd(this ref chained c, ж<pod> o) {
+internal static partial void OnAdd(this ref chained c, ж<pod> o) {
     foreach (var (_, h) in range(c.hs)) {
         h.OnAdd(o);
     }
@@ -24,7 +24,7 @@ internal static lib.Chain<ж<pod>> With(this ж<chained> Ꮡc, lib.Handler<ж<po
     return new chainedжChain(Ꮡc);
 }
 
-internal static void adapters() {
+internal static partial void adapters() {
     var p = Ꮡ(new pod("p"));
     var mark = new lib.HandlerFunc<ж<pod>>([GoFunc("adapters.func1")] (ж<pod> o) => {
         o.name += "+"u8;

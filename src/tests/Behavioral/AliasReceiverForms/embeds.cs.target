@@ -136,12 +136,8 @@ internal static partial void tell(@string name, any v, namer l) {
     fmt.Println();
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string innerˢ = "inner"u8;
-private static readonly @string deepˢ = "deep"u8;
-
 internal static void embeds() {
-    ref var o = ref heap<over>(new over((said)(@string)innerˢ), out var Ꮡo);
+    ref var o = ref heap<over>(new over((said)(@string)"inner"), out var Ꮡo);
     ref var a = ref heap<byAlias>(out var Ꮡa);
     a = new byAlias(o);
     ref var c = ref heap<byChain>(out var Ꮡc);
@@ -159,8 +155,8 @@ internal static void embeds() {
     tell("pointer", p, p);
     tell("pointer pointer", Ꮡp, new byPointerжnamer(Ꮡp));
 
-    ref var d = ref heap<byDirect>(new byDirect(new direct(named: ((said)(@string)innerˢ))), out var Ꮡd);
-    ref var dp = ref heap<byDirectPtr>(new byDirectPtr(Ꮡ(new directAlias(named: ((said)(@string)innerˢ)))), out var Ꮡdp);
+    ref var d = ref heap<byDirect>(new byDirect(new direct(named: ((said)(@string)"inner"))), out var Ꮡd);
+    ref var dp = ref heap<byDirectPtr>(new byDirectPtr(Ꮡ(new directAlias(named: ((said)(@string)"inner")))), out var Ꮡdp);
     tell("direct pointer", Ꮡd, new byDirectжnamer(Ꮡd));
     tell("direct by pointer", dp, dp);
     tell("direct by pointer, pointer", Ꮡdp, new byDirectPtrжnamer(Ꮡdp));
@@ -180,8 +176,8 @@ internal static void embeds() {
     tell("in a generic struct", g, g);
     tell("in a generic struct, pointer", Ꮡg, new genericжnamer<bool>(Ꮡg));
 
-    ref var s = ref heap<beside>(new beside(deep: new deep((said)(@string)deepˢ), intBox: Ꮡ(new intBox())), out var Ꮡs);
-    ref var t = ref heap<besideOver>(new besideOver(deep: new deep((said)(@string)deepˢ), overAlias: Ꮡo), out var Ꮡt);
+    ref var s = ref heap<beside>(new beside(deep: new deep((said)(@string)"deep"), intBox: Ꮡ(new intBox())), out var Ꮡs);
+    ref var t = ref heap<besideOver>(new besideOver(deep: new deep((said)(@string)"deep"), overAlias: Ꮡo), out var Ꮡt);
     tell("beside a deeper one", s, s);
     tell("beside a deeper one, pointer", Ꮡs, new besideжnamer(Ꮡs));
     tell("over beside a deeper one", t, t);

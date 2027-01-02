@@ -71,7 +71,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("box.go", "box.cs", "AAkUgoKCgoKUgoKUgoKClIKCgg==")]
 [assembly: GoPositionMap("hidden.go", "hidden.cs", "AA4WgoKCqII=")]
 [assembly: GoPositionMap("one.go", "one.cs", "ABMggICmgoKC")]
-[assembly: GoPositionMap("sibling.go", "sibling.cs", "AAwWxoKC")]
+[assembly: GoPositionMap("sibling.go", "sibling.cs", "AAwWloKC")]
 // </GoSourcePositionMaps>
 
 namespace go.TransitiveImportNameCollision;

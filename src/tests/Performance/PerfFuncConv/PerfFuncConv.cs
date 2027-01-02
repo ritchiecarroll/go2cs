@@ -12,7 +12,7 @@ partial struct Node {
 
 public delegate bool Visitor(ж<Node> n);
 
-internal static bool forEachChild(this ref Node n, Visitor v) {
+internal static partial bool forEachChild(this ref Node n, Visitor v) {
     foreach (var (_, c) in range(n.children)) {
         if (v(c)) {
             return true;
@@ -57,7 +57,7 @@ internal static void main() {
 
     var b = Ꮡ(new binder());
     var bʗ1 = b;
-        b.bindFunc = (ж<Node> p1) => bʗ1.bind(p1);
+        b.bindFunc = [GoWrapper("(*binder).bind-fm")] (ж<Node> p1) => bʗ1.bind(p1);
 
     var start = time.Now().UnixNano();
 

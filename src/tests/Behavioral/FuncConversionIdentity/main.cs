@@ -30,7 +30,7 @@ internal static @string name(any f) { return runtime.FuncForPC(pc(f)).Name(); }
 
 [GoLocalName("Again")] internal delegate nint main_Again(nint _);
 
-internal static void main() {
+internal static partial void main() {
     var plainVar = plain;
     var otherVar = other;
     fmt.Println(pc(((plainVar is {} fnᴛ1 ? new Fn(fnᴛ1) : null)).OrTypedNilFunc()) == pc(plain), pc(((otherVar is {} fnᴛ2 ? new Fn(fnᴛ2) : null)).OrTypedNilFunc()) == pc(other));

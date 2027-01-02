@@ -133,6 +133,8 @@ internal static partial void main() {
 
     var f = ((Func<namer, @string>)([GoWrapper("namer.name")] (p0) => builtin.wrapperRecv(p0).name()));
     fmt.Println(f(new overNearжnamer(a)), f(new overNearLastжnamer(b)), f(c), f(d), f(e));
+
+    keywordMethods();
 }
 
 } // end main_package

@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -11,7 +12,7 @@ internal static Action makeGreeter(@string name) {
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
 }
 
-internal static void main() {
+internal static partial void main() {
     [GoFunc("main.func1")] void f() { GoFrame ᒐ = default; try {
         defer(() => fmt.Println("deferred"), ref ᒐ);
         fmt.Println("body");
@@ -52,7 +53,7 @@ internal static void main() {
     var greet = makeGreeter("go2cs");
     greet();
 
-    [GoFunc("main.func5")] void run(Action fn) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func5")] void run(Action fn) {
         fn();
     }
     run([GoFunc("main.func6")] () => { GoFrame ᒐ = default; try {

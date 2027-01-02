@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -137,7 +138,7 @@ internal static partial (kept<T>, kept<T>) storeBoxed<T>(T v, Action<ж<kept<T>>
     return (b, p.Value.ΔClone());
 }
 
-internal static void storeAll<T, Tᴀ>(@string name, Func<T> v, Action<ж<T>> change)
+internal static partial void storeAll<T, Tᴀ>(@string name, Func<T> v, Action<ж<T>> change)
     where Tᴀ : IGoArrayDims
 {
     fmt.Println(name, "field", (storeField<T, Tᴀ>(v(), change)).OrTypedNilOf());
@@ -168,7 +169,7 @@ internal static void storeAll<T, Tᴀ>(@string name, Func<T> v, Action<ж<T>> ch
     var (ᴛ13, ᴛ14) = storeLocal<T, Tᴀ>(v(), change);
     fmt.Println((ᴛ13).OrTypedNilOf(), (ᴛ14).OrTypedNilOf());
     fmt.Print(name, " boxed ");
-    var (ᴛ15, ᴛ16) = storeBoxed(v(), [GoFunc("storeAll[...].func1")] (ж<kept<T>> b) => {
+    var (ᴛ15, ᴛ16) = storeBoxed(v(), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("storeAll[...].func1")] (ж<kept<T>> b) => {
         change(b.ᏑV);
     });
     fmt.Println(ᴛ15, ᴛ16);

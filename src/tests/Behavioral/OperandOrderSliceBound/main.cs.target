@@ -117,7 +117,7 @@ internal static void fields() {
     fmt.Println(ᴛ1, ᴛ2);
 }
 
-internal static void variables() {
+internal static partial void variables() {
     main_package.at = 1;
     var evalᴛ1 = move();
     show("bare global", (@string)"abcdefgh"u8.slice(main_package.at, evalᴛ1));
@@ -163,7 +163,7 @@ internal static void variables() {
     show("array pointer", ((Ꮡarr)).slice(i + 1, next() + 2));
 }
 
-internal static void lengths() {
+internal static partial void lengths() {
     ref var s = ref heap<slice<nint>>(slice<nint>([0, 1, 2, 3]), out var Ꮡs);
     [GoFunc("lengths.func1")] nint grow() {
         Ꮡs.ValueSlot = append(Ꮡs.ValueSlot, (nint)9, (nint)9);
@@ -265,7 +265,7 @@ internal static nint evalᴛ1ʗ = shared.pos - 1;
 internal static nint evalᴛ2ʗ = shared.scan();
 internal static @string packageText = shared.text.slice(evalᴛ1ʗ, evalᴛ2ʗ);
 
-internal static void nested() {
+internal static partial void nested() {
     ref var l = ref heap<ж<lexer>>(newLexer(), out var Ꮡl);
     l.pos = 3;
     var evalᴛ1 = l.back();

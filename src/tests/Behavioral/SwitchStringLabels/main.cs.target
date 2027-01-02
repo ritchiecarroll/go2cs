@@ -22,9 +22,6 @@ internal static readonly verb list = "list"u8;
 internal static readonly @string plain = "plain"u8;
 internal static readonly @string typed = "typed"u8;
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string ownˢ = "own"u8;
-
 internal static @string defined(verb v) {
     switch (ᐧ) {
     case {} when v == "get"u8 || v == "head"u8: {
@@ -54,7 +51,7 @@ internal static @string defined(verb v) {
     case {} when v == (verb)("a"u8 + "b"u8): {
         return "sum";
     }
-    case {} when v == ((verb)(@string)ownˢ): {
+    case {} when v == ((verb)(@string)"own"): {
         return "own";
     }}
 
@@ -84,9 +81,6 @@ internal static @string /*out*/ through(verb v) {
     return @out;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string getˢ = "get"u8;
-
 internal static @string held(any v) {
     switch (v) {
     case var ᴛ when AreEqual(ᴛ, "get"u8) || AreEqual(ᴛ, "head"u8): {
@@ -101,7 +95,7 @@ internal static @string held(any v) {
     case var ᴛ when AreEqual(ᴛ, (@string)((@string)(new byte[]{0xff, 0xfe}))): {
         return "bytes";
     }
-    case var ᴛ when AreEqual(ᴛ, ((verb)(@string)getˢ)): {
+    case var ᴛ when AreEqual(ᴛ, ((verb)(@string)"get")): {
         return "a verb";
     }
     case var ᴛ when AreEqual(ᴛ, list): {
@@ -243,20 +237,8 @@ internal static nint calls;
 
 internal static verb next() {
     calls++;
-    return getˢ;
+    return (@string)"get";
 }
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string oneˢ = "one"u8;
-private static readonly @string twoˢ = "two"u8;
-private static readonly @string deuxˢ = "deux"u8;
-private static readonly @string threeˢ = "three"u8;
-private static readonly @string fourˢ = "four"u8;
-private static readonly @string headˢ = "head"u8;
-private static readonly object rawTextˢ = (@string)@"raw ""text"""u8;
-private static readonly object listˢ = (@string)"list"u8;
-private static readonly object plainˢ = (@string)"plain"u8;
-private static readonly object typedˢ = (@string)"typed"u8;
 
 internal partial struct main_type /*dyn*/ {
     internal @string s;
@@ -267,25 +249,25 @@ internal static void main() {
         fmt.Printf("%q %s | "u8, (@string)v, defined(v));
     }
     fmt.Println();
-    fmt.Println(through(oneˢ), "|", through(twoˢ), "|", through(deuxˢ), "|", through(threeˢ), "|", through(fourˢ));
+    fmt.Println(through((@string)"one"), "|", through((@string)"two"), "|", through((@string)"deux"), "|", through((@string)"three"), "|", through((@string)"four"));
 
     @string text = "namespace get";
-    error failing = ((flate.InternalError)(@string)getˢ);
-    fmt.Stringer stringer = ((loud)(@string)getˢ);
+    error failing = ((flate.InternalError)(@string)"get");
+    fmt.Stringer stringer = ((loud)(@string)"get");
     error nothing = default;
     ж<verb> pointer = default;
-    foreach (var (_, v) in range(slice<any>([getˢ, text[10..], headˢ, (@string)""u8, text[..0], rawTextˢ, ((@string)(new byte[]{0xff, 0xfe})), (verb)(@string)getˢ, (verb)(@string)headˢ, (other)(@string)getˢ, list, listˢ, plainˢ,
-        typedˢ, (@string)"ab", (nint)1, (int32)1, (rune)'g', (byte)'g', default, nothing, pointer.OrTypedNil(), slice<byte>("get"u8), array<byte>([(byte)'g', (byte)'e', (byte)'t']), failing, stringer, true, 2.5D, new main_type("get")]))) {
+    foreach (var (_, v) in range(slice<any>([(@string)"get", text[10..], (@string)"head", (@string)""u8, text[..0], (@string)@"raw ""text""", ((@string)(new byte[]{0xff, 0xfe})), (verb)(@string)"get", (verb)(@string)"head", (other)(@string)"get", list, (@string)"list", (@string)"plain",
+        (@string)"typed", (@string)"ab", (nint)1, (int32)1, (rune)'g', (byte)'g', default, nothing, pointer.OrTypedNil(), slice<byte>("get"u8), array<byte>([(byte)'g', (byte)'e', (byte)'t']), failing, stringer, true, 2.5D, new main_type("get")]))) {
         fmt.Printf("%T %s | "u8, v, held(v));
     }
     fmt.Println();
-    fmt.Println(heldThrough("one"), "|", heldThrough("two"), "|", heldThrough((verb)(@string)oneˢ), "|", heldThrough(default), "|");
+    fmt.Println(heldThrough("one"), "|", heldThrough("two"), "|", heldThrough((verb)(@string)"one"), "|", heldThrough(default), "|");
     fmt.Println(small((rune)'a', (rune)'é'), small(7, (rune)'€'), small(98, (rune)'x'), small(0, 0));
-    fmt.Println(generic(getˢ), generic((verb)(@string)getˢ), generic((other)(@string)""u8), generic((verb)(@string)"x"));
-    fmt.Println(boxed(getˢ), boxed((verb)(@string)getˢ), boxed<nint>(2), boxed((int64)2), boxed<any>(getˢ));
-    var ᴛ1 = new Δrecord((@string)"get", getˢ);
+    fmt.Println(generic((@string)"get"), generic((verb)(@string)"get"), generic((other)(@string)""u8), generic((verb)(@string)"x"));
+    fmt.Println(boxed((@string)"get"), boxed((verb)(@string)"get"), boxed<nint>(2), boxed((int64)2), boxed<any>((@string)"get"));
+    var ᴛ1 = new Δrecord((@string)"get", (@string)"get");
 
-    var ᴛ2 = new Δrecord((@string)"x", (verb)(@string)getˢ);
+    var ᴛ2 = new Δrecord((@string)"x", (verb)(@string)"get");
     fmt.Println(fields(ref ᴛ1, new map<@string, verb>{["k"] = (@string)"get"}), fields(ref ᴛ2, default), calls);
 }
 

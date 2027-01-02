@@ -36,7 +36,7 @@ partial struct myFunc {
 
 internal static @string Name(this ref myFunc o) { return o.n; }
 
-internal static void main() {
+internal static partial void main() {
     var objMap = new map<Object, nint>();
     objMap[new myVarжObject(Ꮡ(new myVar("var-a")))] = 1;
     objMap[new myVarжObject(Ꮡ(new myVar("var-b")))] = 2;
@@ -95,7 +95,7 @@ internal static nint /*n*/ count(ж<Δsync.Map> m) {
     return n;
 }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panics:", r);
@@ -182,7 +182,7 @@ internal partial struct keyTypes_typeᴛ1 /*dyn*/ {
     internal amount n;
 }
 
-internal static void keyTypes() {
+internal static partial void keyTypes() {
     nint one = 1;
     var zero = 0.0D;
     @string a = "a";

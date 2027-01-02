@@ -20,7 +20,7 @@ partial struct deadline {
     internal time.Time t;
 }
 
-internal static error set(this ж<deadline> Ꮡd, time.Time t) {
+internal static partial error set(this ж<deadline> Ꮡd, time.Time t) {
     var tʗ1 = t;
     [GoFunc("(*deadline).set.func1")] void fire() {
         Ꮡd.Value.t = tʗ1;
@@ -45,8 +45,8 @@ internal static (nint, error) Write(this ref rawFile f, slice<byte> b) {
     return (len(b), default);
 }
 
-internal static error SetReadDeadline(this ж<rawFile> Ꮡf, time.Time t) { return Ꮡf.Ꮡrd.set(t); }
-internal static error SetWriteDeadline(this ж<rawFile> Ꮡf, time.Time t) { return Ꮡf.Ꮡwd.set(t); }
+internal static partial error SetReadDeadline(this ж<rawFile> Ꮡf, time.Time t) { return Ꮡf.Ꮡrd.set(t); }
+internal static partial error SetWriteDeadline(this ж<rawFile> Ꮡf, time.Time t) { return Ꮡf.Ꮡwd.set(t); }
 internal static error Flush(this ref rawFile f) { return default; }
 
 partial struct addr /*@string*/;

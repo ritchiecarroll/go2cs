@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using Δsync = sync_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -16,7 +17,7 @@ partial struct compiler {
 }
 
 internal static Action lazy(this ref compiler c, Func<nint> f) {
-    return [GoFunc("(*compiler).lazy.func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*compiler).lazy.func1")] () => {
         fmt.Println("lazy:", f());
     };
 }
@@ -26,7 +27,7 @@ internal static ж<scope> newScope(this ref compiler c) {
     return Ꮡ(new scope(id: c.count));
 }
 
-internal static void define(this ж<compiler> Ꮡc, bool Δbuiltin, ж<scope> outer) { GoFrame ᒐ = default; try {
+internal static partial void define(this ж<compiler> Ꮡc, bool Δbuiltin, ж<scope> outer) { GoFrame ᒐ = default; try {
     ref var c = ref Ꮡc.DerefOrNull();
 
     ж<scope> s = default;
@@ -44,7 +45,7 @@ internal static void define(this ж<compiler> Ꮡc, bool Δbuiltin, ж<scope> ou
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static Action later(Func<@string> f) {
-    return [GoFunc("later.func1")] () => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("later.func1")] () => {
         fmt.Println("later:", f());
     };
 }
@@ -53,7 +54,7 @@ internal partial struct twoCaptures_point /*dyn*/ {
     internal nint x, y;
 }
 
-internal static void twoCaptures() { GoFrame ᒐ = default; try {
+internal static partial void twoCaptures() { GoFrame ᒐ = default; try {
     @string label = "total";
     ref var point = ref heap<twoCaptures_point>(new twoCaptures_point(3, 4), out var Ꮡpoint);
     var pointʗ1 = point;
@@ -62,7 +63,7 @@ internal static void twoCaptures() { GoFrame ᒐ = default; try {
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static Action spawn(Func<@string> f, ж<Δsync.WaitGroup> wg) {
-    return [GoFunc("spawn.func1")] () => { GoFrame ᒐ = default; try {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("spawn.func1")] () => { GoFrame ᒐ = default; try {
         defer(wg.Done, ref ᒐ);
         fmt.Println("go:", f());
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };

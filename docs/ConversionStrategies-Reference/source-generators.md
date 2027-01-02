@@ -16,7 +16,7 @@ Several Go semantics cannot be written directly in C#, so the converter emits co
 * **`ImplicitConvGenerator`** — emits the implicit conversion operators that let a [named type](type-aliasing.md#type-definitions) and its underlying types be used interchangeably.
 * **`StrGenerator`** — driven by an `sstring` parameter. For an [sstring twin](strings.md#an-sstring-twin-a-registered-function-gains-an-sstring-overload-that-calls-bind), emits the `@string` overload that forwards to the `sstring` member under `[OverloadResolutionPriority(-1)]`, and for a package-level function the canonical value delegate `<Name>ᶠ`. Types are rendered fully qualified from the symbols, because the converted file's `using` aliases are not in scope in a generated file.
 * **`PartialStubGenerator`** — emits a throwing `partial` implementation for any bodyless `partial` method that has no other implementing part (e.g. assembly/cgo functions with no convertible body), while leaving real hand-written companion implementations untouched. A *classic* partial (no accessibility keyword, a `void` return, no `out` parameter) is left to the compiler, which erases an unimplemented one together with its calls: that is the shape a hand-written hook uses when only some targets implement it, and the converter never emits it.
-* **`LiteralInterceptorGenerator`** — boxes a bare C# string literal the converter passes to an `any` slot as the Go string it is. For each such call it emits a file-local [interceptor](strings.md#a-literal-in-an-any-slot-is-a-plain-c-literal-too-and-go2cs-gen-boxes-it-as-a-go-string) that writes a cached, pre-boxed `@string` into the slot and calls the original method; a call it cannot intercept is `GO2CS0005`, and an overload that captured the literal is `GO2CS0006`. It runs on the same input compilation as the other generators, so it cannot see their output: it resolves a call whose other arguments use generated members from its one-member method group, and the converter keeps the pre-boxed field where the receiver or the bound overload is itself generated.
+* **`LiteralInterceptorGenerator`** — boxes a bare C# string literal the converter passes to an `any` slot as the Go string it is. For each such call it emits a file-local [interceptor](strings.md#a-literal-in-an-any-slot-is-a-plain-c-literal-too-and-go2cs-gen-boxes-it-as-a-go-string) that writes a cached, pre-boxed `@string` into the slot and calls the original method; a call it cannot intercept is `GO2CS0005`, and an overload that captured the literal is `GO2CS0006`. It runs on the same input compilation as the other generators, so it cannot see their output: it resolves a call whose other arguments use generated members from its one-member method group, and the converter writes the cast `(@string)"…"` (in hoist mode, a pre-boxed field) where the receiver or the bound overload is itself generated.
 * **`NoInliningPartialGenerator`** — the other direction: for a `partial` method that HAS a body and no declaring part, emits the declaring part carrying `[MethodImpl(MethodImplOptions.NoInlining)]`. This is how the converter's no-inline mark reaches a declared method; see [The no-inline mark rides a generated declaring part](#the-no-inline-mark-rides-a-generated-declaring-part).
 * **`MemberRecordGenerator`** — reads the comments converted code writes for a Go fact about a member (an
   embedded field, a struct tag, an array length; see
@@ -467,6 +467,20 @@ no Roslyn symbol shows the flag of the other mark. Without this, `log.Lshortfile
 had optimized the program ([issue 232](https://github.com/ritchiecarroll/go2cs/issues/232)). Guards: `TestTheForwarderOfACallerReportingMethodIsMarked`; GenTests'
 `…IsMarked` tests; GolibTests' `MarkedCalleeKeepsItsCallerFromBeingInlined`.
 
+**A marked method is called at its body.** With the marks .NET merges none of these methods, so a call through an interface would be four real calls:
+the adapter, the pointer overload, the forwarder and the body. What go2cs-gen writes in front of a marked method therefore calls the body itself
+(`MarkedMethodBodies`): the `ж<T>` overload, the interface adapter of a pointer or a value, and a struct's own interface member. For gin's response writer,
+whose methods call through an interface and are marked for that:
+
+<!-- illustration: what go2cs-gen writes for gin's `responseWriter`, a package outside this tree -->
+```csharp
+(nint n, global::go.error err) global::go.io_package.Writer.Write(global::go.slice<byte> p) => gin_package.Write⁔(ref m_box.DerefOrNull(), p);
+```
+
+None of the methods left out is a Go frame, and the Go caller still calls a marked method, so no reported caller changes. A body is `internal`: another package's
+method is called through its forwarder. Guards: GenTests `MarkedMethodBodyTests`; the behavioral row `CallerThroughEveryForm`, which asks for the caller through each kind of
+receiver, interface and promotion, once and after the program is optimized.
+
 **Readers of the mark.** `RecvGenerator` makes a pointer-receiver method's `ж<T>` overload no-inline when
 the method is, and `StrGenerator` does the same for an `sstring` twin's `@string` forwarder
 (`RecvGenerator.HasNoInliningMark`); both forwarders carry `DynamicSecurityMethod` beside the mark under the same
@@ -500,15 +514,20 @@ attribute in its compiled metadata.
 ## In a module, a call through an interface or a function value keeps its frame
 
 **Rule.**<!-- COORD ruling 2026-12-15 21:32Z on P4's class A seat (runtime.Caller through logr/klog); rule (a)+(b), gated
-on a perf A/B --> Outside the standard library (`fixedSkipClosureApplies`: the package is not under `GOROOT/src`),
-`computeNoInliningClosure` also marks three more shapes, because a logging library reads `runtime.Caller` on the far
+on a perf A/B --> Outside the standard library (`callerPathClosureApplies`: the package is not under `GOROOT/src`),
+`computeNoInliningClosure` also marks more shapes, because a logging library reads `runtime.Caller` on the far
 side of a call the converter cannot follow:
 
-* **A dynamic-call forwarder**: a function whose own body (not a nested literal) calls an interface method, a function
-  value, a field of function type or a call result (`makesDynamicCall`), unless the body holds an inline barrier
-  (`hasInlineBarrier`: a loop, a switch or type switch, `select`, `defer`, `go` or a function literal). logr's `Logger.Info` calls
+* **A dynamic-call forwarder**: a function, or a function literal, whose own body (not a nested literal) calls an interface
+  method, as a method expression and through a struct that embeds the interface too, a function value, a field of function type or a call result
+  (`makesDynamicCall`). logr's `Logger.Info` calls
   `LogSink.Info` this way; with the JIT inlining `Info` into its caller, klog's `runtime.Caller(depth)` named the
-  caller's caller. Built-in calls, conversions and instantiations of a declared generic function are not dynamic.
+  caller's caller. Built-in calls, conversions and instantiations of a declared generic function are not dynamic. A function that calls
+  a marked literal on the spot, or defers it, is marked as well: .NET reaches the literal through a delegate, whose own call has no mark.
+  <!-- 2027-01-01, C1 (J637; COORD 20270101T101202Z). Before, a body with a loop, a switch, a select, a defer, a go statement or a func literal
+  was left out, as one that the JIT does not inline. With its profile .NET 10.0.15 does: of 30,000 calls, 25,000 to 29,000 named another
+  function. Price, medians of 22 runs: zap 1.28.0 3 to 8 percent faster, zerolog 1.35.1 level but its console writer 2.0 percent slower,
+  client-go 0.37.3 level but resource.MustParse with String 233 to 239 ns, gin 1.13.0 level. Marked functions: client-go 1,323 to 2,585. -->
 * **A caller of a cross-package skip carrier**: a function that calls an imported function which passes its own
   skip parameter to `runtime.Caller`/`runtime.Callers` (`skipCarriers`). zap's `Logger.check` calls
   `stacktrace.Capture(skip)`; the zap package has no `runtime.Caller` user of its own, so nothing
@@ -521,7 +540,15 @@ side of a call the converter cannot follow:
   syntax (`importedNoInliningSet`, cached per package). Without it, a literal calling a marked function in another
   package was erased by a JIT tail call even though the callee kept its own frame.
 
-The standard library stays out of all three, as it does for the fixed-skip path closure.
+**Every function on a way to `runtime.Caller` keeps its frame.** Outside the standard library, each function of a package that leads, through calls within the
+package, to one that calls `runtime.Caller` or `runtime.Callers` is marked, of any size, and so is a function literal on the way (the caller path closure in
+`computeNoInliningClosure`). The skip does not matter: a constant, a parameter, a field, a sum such as `skip + 1`, or a loop that looks for a name. An `init`
+function stays out: the runtime calls it.
+<!-- 2027-01-01, C1 (J635). Before, only a constant, a package variable and a bare parameter counted, and only functions of at most three statements with no
+loop or switch were marked. .NET with its profile inlines a function with a loop or a switch as well (10.0.15). In the zap 1.28.0 and zerolog 1.35.1
+program 14 functions more are marked (196 before), in a gin v1.13.0 one 6 (1,065 before). -->
+
+The standard library stays out of all four. There a constant skip, and one that a parameter carries, mark the functions they count and no other.
 
 **A frame count carried by logr's `WithCallDepth`.**<!-- COORD ruling 2026-12-16 05:35Z, arm A4' of P4's class A seat;
 the broader arm A4 (mark every caller of an imported marked function) was measured at +1,989 marks in the client-go
@@ -564,9 +591,8 @@ the standard library, the search for the callers within a depth also follows two
 * a call through an interface method leads to every method of the package that implements it.
 
 A func literal is a function here as well: a value of its signature, or the callee of the function that calls it in
-place, and the caller of what its body calls. This serves a constant skip of `runtime.Caller` and `runtime.Callers`, a
-skip a parameter carries, a skip held in a variable, whose depth is unknown, so every small function on the way keeps its
-frame, and `WithCallDepth`. It can name a function the call never reaches; that function's callers then only keep a frame.
+place, and the caller of what its body calls. This serves the way to `runtime.Caller` and `runtime.Callers`, and
+`WithCallDepth`. It can name a function the call never reaches; that function's callers then only keep a frame.
 
 **This keys one named API**: `Logger.WithCallDepth` of the package `github.com/go-logr/logr`, by import path and
 method name, in the way `callsTestingDecorator` keys `testing`'s decorators. logr is the logging interface the
@@ -652,7 +678,7 @@ both, a foreign value's adapter registered by a third assembly runs, and a regis
 run.
 <!-- The queueing initializer: src/gen/go2cs-gen/DeferredRegistration.cs:22
      (`public static string Initializer(string registry, string name)`). Its callers:
-     src/gen/go2cs-gen/ImplementGenerator.cs:2694 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
+     src/gen/go2cs-gen/ImplementGenerator.cs:2713 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
      src/gen/go2cs-gen/TypeGenerator.cs:983 (`DeferredRegistration.Initializer("ZeroFactories", "GoZeroFactories")`),
      src/gen/go2cs-gen/EscapeRegistryGenerator.cs:504 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
      src/gen/go2cs-gen/NativeArrayOpenerGenerator.cs:221

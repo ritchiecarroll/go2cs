@@ -8,7 +8,7 @@ partial class main_package {
 
 partial struct PT /*ж<nint>*/;
 
-internal static void arm(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void arm(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("arm.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panic");
@@ -75,6 +75,7 @@ internal static void main() {
     reflectArm();
     holderArm();
     layoutArm();
+    keptArm();
     genericArm();
     collectArm();
     childArm("nil");

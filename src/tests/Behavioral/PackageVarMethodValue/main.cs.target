@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -66,7 +67,7 @@ internal static E ge = new E(Ꮡ(new T()));
 [GoLazy] partial class lazyᴛlz { internal static readonly ж<Tab> Ꮡlz = new StaticBox<Tab>(new Tab(vals: array<nint>([1, 2, 3, 4, 5, 6, 7, 8 * 1 * 1 * 1 * 1 * 1 * 1 * 1 * 1 * 1 * 1 * 1]))); }
 internal static ref Tab lz => ref ((StaticBox<Tab>)Ꮡlz).ValueSlot;
 
-internal static void main() {
+internal static partial void main() {
     var f = Ꮡg.inc;
     f();
     f();
@@ -83,7 +84,7 @@ internal static void main() {
     apply(Ꮡgp.inc);
     fmt.Println("argument", gp.n);
 
-    func([GoFunc("main.func1")] () => {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
         var ff = Ꮡgf.inc;
         ff();
     })();
@@ -115,7 +116,7 @@ internal static void main() {
     fmt.Println("valrecv ", peek(), gv.n);
 
     var recvʗ2 = gpp;
-    var fp = () => recvʗ2.inc();
+    var fp = [GoWrapper("(*T).inc-fm")] () => recvʗ2.inc();
     var held = gpp;
     gpp = Ꮡ(new T(n: 50));
     fp();

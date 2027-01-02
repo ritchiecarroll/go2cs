@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using lib = ParameterizedInterfaceAdapters.lib_package;
 using ParameterizedInterfaceAdapters;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸAction = variadic<Action>;
 using ꓸꓸꓸany = variadic<any>;
 using ꓸꓸꓸжS = variadic<ж<main_package.S>>;
@@ -132,7 +133,7 @@ internal static partial bool same<T>(T x)
     where T : I<T>
 { return x.Same(x); }
 
-internal static void nilArguments() { GoFrame ᒐ = default; try {
+internal static partial void nilArguments() { GoFrame ᒐ = default; try {
     var s = Ꮡ(new S(1));
     I<SжI> w = new SжI(s);
     fmt.Println(w.Same((ж<S>)(nil)), w.Same(s), w.Same((ж<S>)nil), same<SжI>(s));
@@ -140,12 +141,12 @@ internal static void nilArguments() { GoFrame ᒐ = default; try {
     fmt.Println(j.Same((ж<S>)(nil)), j.Same(s));
     fmt.Println(lib.Ask<lib.жJ<S>>(s, (ж<S>)(nil)));
     var recvʗ1 = builtin.nonnil(w);
-    var f = (ж<S> p1) => recvʗ1.Same(p1);
+    var f = [GoWrapper("I[...].Same-fm", TypeArguments = "*go2cs/ParameterizedInterfaceAdapters.S")] (ж<S> p1) => recvʗ1.Same(p1);
     fmt.Println(f(nil), f(s));
     var g = ((Func<I<SжI>, ж<S>, bool>)([GoWrapper("I[...].Same")] (p0, p1) => builtin.wrapperRecv(p0).Same(p1)));
     fmt.Println(g(w, nil), g(w, s));
     var wʗ1 = w;
-    defer([GoFunc("nilArguments.func1")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("nilArguments.func1")] () => {
         fmt.Println("deferred", wʗ1.Same((ж<S>)(nil)));
     }, ref ᒐ);
     var wʗ2 = w;

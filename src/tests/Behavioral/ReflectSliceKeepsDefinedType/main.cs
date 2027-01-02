@@ -29,7 +29,7 @@ partial struct N /*[]L*/;
 
 public static @string Up(this Str s) { return strings.ToUpper((@string)s); }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "PANIC", r);
@@ -39,14 +39,11 @@ internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string abcˢ = "abc"u8;
-
 internal partial struct main_x /*dyn*/ {
     public L F;
 }
 
-internal static void main() {
+internal static partial void main() {
     var l = new L(new nint[]{1, 2, 3, 4, 5}.slice());
     ref var v = ref heap<reflect.Value>(reflect.ValueOf(l), out var Ꮡv);
     var s = v.Slice(1, 3);
@@ -69,7 +66,7 @@ internal static void main() {
     var evalᴛ4 = evalᴛ3.Type();
     fmt.Println(a.Clone(), evalᴛ4);
     fmt.Println(reflect.ValueOf((B)slice<byte>((@string)"abc"u8)).Slice(1, 2).Type(), (@string)reflect.ValueOf((B)slice<byte>((@string)"abc"u8)).Slice(1, 2).Bytes());
-    fmt.Println(reflect.ValueOf((Str)(@string)abcˢ).Slice(1, 2).Type(), reflect.ValueOf((Str)(@string)abcˢ).Slice(1, 2).Interface()._<Str>().Up());
+    fmt.Println(reflect.ValueOf((Str)(@string)"abc").Slice(1, 2).Type(), reflect.ValueOf((Str)(@string)"abc").Slice(1, 2).Interface()._<Str>().Up());
     fmt.Println(reflect.ValueOf(new G<@string>(new @string[]{"a", "b"}.slice())).Slice(0, 1).Type(), reflect.ValueOf(slice<nint>([1, 2])).Slice(0, 1).Type());
     fmt.Println(reflect.ValueOf(new N(new L[]{slice<nint>([1]), slice<nint>([2])}.slice())).Slice(1, 2).Index(0).Interface()._<L>().Sum(), reflect.ValueOf(new N(new L[]{slice<nint>([1]), slice<nint>([2])}.slice())).Slice(1, 2).Type());
     var aa = reflect.ValueOf(new AA(GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.slice(), 2))).Slice(1, 2);

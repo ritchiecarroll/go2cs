@@ -8,7 +8,7 @@ partial struct S {
     internal array<nint> a = new(3);
 }
 
-internal static void @try(@string name, Func<ж<nint>> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<ж<nint>> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%s: %v\n"u8, name, r);

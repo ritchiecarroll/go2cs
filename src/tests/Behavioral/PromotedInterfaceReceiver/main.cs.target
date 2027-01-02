@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using Δio = io_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -99,11 +100,11 @@ internal static partial @string Say<T, TΔSpeaker>(this box<T, TΔSpeaker> b, ni
     where TΔSpeaker : struct, SpeakerΔshape<T>
 { return TΔSpeaker.Speak(b.held, x); }
 
-internal static void methodValues() { GoFrame ᒐ = default; try {
+internal static partial void methodValues() { GoFrame ᒐ = default; try {
     ref var k = ref heap<kennel>(new kennel(new dog(1), 10), out var Ꮡk);
     var speak = k.SpeakCloser.Speak;
     var stop = Ꮡk.Close;
-    defer([GoFunc("methodValues.func1")] (Func<nint, @string> f) => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("methodValues.func1")] (Func<nint, @string> f) => {
         fmt.Println("deferred", f(3));
     }, k.SpeakCloser.Speak, ref ᒐ);
     var kʗ1 = k;
@@ -148,7 +149,7 @@ internal static void typeParameters() {
     fmt.Println(say<wrapжSpeakerᴾ>(w, 7));
 }
 
-internal static void definedEmbeds() {
+internal static partial void definedEmbeds() {
     ref var o = ref heap<outer>(new outer(new defined(new wrap(new dog(10), 100)), "o"), out var Ꮡo);
     var po = Ꮡo;
     ref var t = ref heap<through>(new through(Ꮡo.Ꮡdefined, "t"), out var Ꮡt);

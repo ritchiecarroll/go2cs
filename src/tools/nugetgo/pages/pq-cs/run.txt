@@ -2,5 +2,5 @@ nugetgo page example v1
 program sha256:3e434b0bfe671e2ac8cf43c5c224ba312b2b9ba7614b627e30296e535687021d
 output sha256:3640ff840394c8a2114a2b8277bfdcf8141b625f970d26c714f31a7d5de8b9e6
 module v1.12.3
-go2cs 1.26.12.2
-ran 2026-12-28 on linux-x64 with the converted source
+go2cs 1.26.12.3
+ran 2026-12-31 on linux-x64 with the converted source

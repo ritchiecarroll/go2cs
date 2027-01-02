@@ -22,29 +22,23 @@ internal static @string sprint(any x) {
     }}
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object nilˢ = (@string)"<nil>"u8;
-private static readonly object keepˢ = (@string)"keep"u8;
-private static readonly object missingˢ = (@string)"<missing>"u8;
-private static readonly object fieldˢ = (@string)"field"u8;
-
 internal static void main() {
     any arg = default;
-    arg = nilˢ;
+    arg = (@string)"<nil>";
     fmt.Println(sprint(arg));
 
-    var args = slice<any>([(nint)1, default, keepˢ]);
+    var args = slice<any>([(nint)1, default, (@string)"keep"]);
     foreach (var (i, vᴛ1) in range(args)) {
         var a = vᴛ1;
 
         if (a == nil) {
-            a = missingˢ;
+            a = (@string)"<missing>";
         }
         fmt.Println(i, sprint(a));
     }
 
     holder h = default;
-    h.value = fieldˢ;
+    h.value = (@string)"field";
     fmt.Println(sprint(h.value));
 }
 

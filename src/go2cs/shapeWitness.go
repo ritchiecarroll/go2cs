@@ -2716,7 +2716,13 @@ func (v *Visitor) shapeWitnessParamName(tp *types.TypeParam) string {
 		base = base[i+len(TypeAliasDot):]
 	}
 
-	return name + "Δ" + strings.TrimPrefix(base, "Δ")
+	return name + "Δ" + shapeWitnessNamePart(base)
+}
+
+// shapeWitnessNamePart is an interface's C# name as it stands inside a longer one: without the `@` of a C# keyword, which is
+// legal in front of a name only, and without a renamed type's Δ.
+func shapeWitnessNamePart(name string) string {
+	return strings.TrimPrefix(removeLeadingSanitizationMarker(name), "Δ")
 }
 
 // ---- scope ----
@@ -3296,7 +3302,7 @@ func (v *Visitor) shapeWitnessPointerPair(x *types.Pointer, iface *types.Named, 
 		ifaceName = v.shapeWitnessBaseName(iface)
 	}
 
-	name := fmt.Sprintf("%s%s%s%s", key.elem, PointerPrefix, strings.TrimPrefix(ifaceName, "Δ"), ShapeWitnessSuffix)
+	name := fmt.Sprintf("%s%s%s%s", key.elem, PointerPrefix, shapeWitnessNamePart(ifaceName), ShapeWitnessSuffix)
 	v.recordShapeWitnessInterface(iface)
 
 	if _, recorded := shapeWitnessPairs[name]; !recorded && !v.shapeWitnessProductionDeclares(name, elem.Obj(), key.iface) {
@@ -3502,7 +3508,7 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 			qualifier, base = v.shapeWitnessPackageQualifier(home, form), shapeWitnessElemName(obj, home)
 		}
 
-		return qualifier + shapeWitnessElemName(elem.Obj(), home) + PointerPrefix + strings.TrimPrefix(base, "Δ") + ShapeWitnessSuffix + v.shapeWitnessPairArgs(elem, form), ""
+		return qualifier + shapeWitnessElemName(elem.Obj(), home) + PointerPrefix + shapeWitnessNamePart(base) + ShapeWitnessSuffix + v.shapeWitnessPairArgs(elem, form), ""
 	}
 
 	v.queueShapeWitnessConversion(pointer, elem, iface, ifaceType)
@@ -4998,7 +5004,7 @@ func (v *Visitor) shapeWitnessViaArg(x *types.TypeParam, enclosing, iface *types
 		return ShapeWitnessViaInfix, true
 	}
 
-	bridge := v.shapeWitnessBaseName(plan.callee) + ShapeWitnessSuffix + ShapeWitnessViaInfix + v.shapeWitnessBaseName(plan.caller)
+	bridge := v.shapeWitnessBaseName(plan.callee) + ShapeWitnessSuffix + ShapeWitnessViaInfix + removeLeadingSanitizationMarker(v.shapeWitnessBaseName(plan.caller))
 
 	// Another arrangement of the same two interfaces' type arguments is another bridge.
 	if !plan.identity {
@@ -6378,7 +6384,7 @@ func (v *Visitor) shapeWitnessMethodValue(selectorExpr *ast.SelectorExpr) (strin
 		receiver += ", "
 	}
 
-	return fmt.Sprintf("(%s) => %s.%s(%s%s)", paramDecls, witness, getSanitizedFunctionName(selectorExpr.Sel.Name), receiver, paramUses), true
+	return fmt.Sprintf("%s(%s) => %s.%s(%s%s)", v.methodSelectionWrapperMark(selection), paramDecls, witness, getSanitizedFunctionName(selectorExpr.Sel.Name), receiver, paramUses), true
 }
 
 // shapeWitnessBoundReceiver is the receiver a method value through a witnessed type parameter saves: the box of a

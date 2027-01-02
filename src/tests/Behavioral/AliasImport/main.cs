@@ -7,7 +7,7 @@ using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     AliasImportLibꓸIntFn f = [GoFunc("main.func1")] (nint x) => x + 1;
     AliasImportLibꓸBoxFn g = [GoFunc("main.func2")] (AliasImportLib.Box b) => new AliasImportLib.Box(V: b.V * 2);
     AliasImportLibꓸDurFn d = [GoFunc("main.func3")] (time.Duration t) => (nint)(t / time.Second);

@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using lib = ForeignUnnamedStructInterface.lib_package;
 using ForeignUnnamedStructInterface;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸKinder = variadic<main_package.Kinder>;
 
 partial class main_package {
@@ -23,7 +24,7 @@ partial interface Nummer {
 
 internal static partial @string kind(Kinder k) { return k.Kind(); }
 
-internal static slice<@string> /*all*/ kinds(params ꓸꓸꓸKinder ksʗp) {
+internal static partial slice<@string> /*all*/ kinds(params ꓸꓸꓸKinder ksʗp) {
     slice<@string> all = default;
     var ks = ksʗp.sslice();
 
@@ -57,7 +58,7 @@ internal partial struct main_typeᴛ1 /*dyn*/ {
     /*embed*/ public ForeignUnnamedStructInterface.lib_package.Common Common;
 }
 
-internal static void main() {
+internal static partial void main() {
     var d = lib.New();
 
     fmt.Println("argument", kind(new lib_Doc_PartжKinder(d.Part)), kinds(new lib_Doc_PartжKinder(d.Part), new lib_Doc_ListжKinder(d.List[0]), new lib_Doc_List_DeepжKinder((~d.List[0]).Deep)));
@@ -111,10 +112,10 @@ internal static void main() {
     lib.Namer shown = lib.Shown, label = new lib_ΔtypeжNamer(lib.Ptr);
     fmt.Println("at home", shown.Name(), label.Name(), AreEqual(label, lib.Own), AreEqual(shown, ((lib.Namer)lib.Shown)));
 
-    fmt.Println("spelled here", lib.OverPart([GoFunc("main.func1")] @string (ж<ForeignUnnamedStructInterface.lib_package.Doc_Part> pΔ1) => {
+    fmt.Println("spelled here", lib.OverPart([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] @string (ж<ForeignUnnamedStructInterface.lib_package.Doc_Part> pΔ1) => {
         Renamer rΔ1 = new lib_Doc_PartжRenamer(pΔ1);
         return rΔ1.Kind() + kind(new lib_Doc_PartжKinder(pΔ1));
-    }, d), lib.OverVal([GoFunc("main.func2")] nint (ForeignUnnamedStructInterface.lib_package.Doc_Val x) => {
+    }, d), lib.OverVal([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] nint (ForeignUnnamedStructInterface.lib_package.Doc_Val x) => {
         Nummer nΔ1 = new lib_Doc_ValᴠNummer(x);
         return nΔ1.Num() + num(new lib_Doc_ValᴠNummer(x));
     }, d));
@@ -127,6 +128,7 @@ internal static void main() {
     fmt.Println("nil pointer", k == nil, ((any)k) == nil);
 
     fields();
+    hidden();
 }
 
 } // end main_package

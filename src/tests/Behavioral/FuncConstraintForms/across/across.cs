@@ -3,6 +3,7 @@ namespace go.FuncConstraintForms;
 using errors = errors_package;
 using fmt = fmt_package;
 using lib = go.FuncConstraintForms.across.lib_package;
+using System.Runtime.CompilerServices;
 using go.FuncConstraintForms.across;
 
 partial class across_package {
@@ -111,7 +112,7 @@ public delegate error B2(@string _);
 
 internal static @string Name⁔(/*this*/ B2 _) { return "B2"; }
 internal static void Reset2⁔(/*this*/ B2 _) { fmt.Println("reset2"); }
-internal static @string all<F, FΔboth, FΔlibꓸHandler>(F f)
+internal static partial @string all<F, FΔboth, FΔlibꓸHandler>(F f)
     where F : /* interface{~func(string) error} */ global::System.Delegate
     where FΔboth : struct, bothΔshape<F>
     where FΔlibꓸHandler : struct, lib.HandlerΔshape<F> { GoFrame ᒐ = default; try
@@ -148,7 +149,7 @@ internal static nint b2i(bool b) {
     }
     return 0;
 }
-internal static @string /*s*/ nested<F>(slice<Func<nint>> xs)
+internal static partial @string /*s*/ nested<F>(slice<Func<nint>> xs)
     where F : /* ~func() int */ global::System.Delegate
 {
     @string s = default;
@@ -170,7 +171,7 @@ break_inner:;
     }
     return s + fmt.Sprint(i, j);
 }
-internal static nint /*s*/ seq<F>(Action<Func<nint, Func<nint>, bool>> yes)
+internal static partial nint /*s*/ seq<F>(Action<Func<nint, Func<nint>, bool>> yes)
     where F : /* ~func() int */ global::System.Delegate
 {
     nint s = default;
@@ -179,7 +180,7 @@ internal static nint /*s*/ seq<F>(Action<Func<nint, Func<nint>, bool>> yes)
     ref var f = ref heap(builtin.GoZero<F>(), out var Ꮡf);
     // for k, f = range yes
     var rangeᴛ1 = new golib.RangeFuncState();
-    yes([GoFunc("seq[...]-range1")] (nint pᴛ1, Func<nint> pᴛ2) => {
+    yes([MethodImpl(MethodImplOptions.NoInlining), GoFunc("seq[...]-range1")] (nint pᴛ1, Func<nint> pᴛ2) => {
         k = pᴛ1;
         Ꮡf.ValueSlot = global::go.golib.GoFuncConversion.As<F>(pᴛ2);
         rangeᴛ1.Enter();
@@ -191,7 +192,7 @@ internal static nint /*s*/ seq<F>(Action<Func<nint, Func<nint>, bool>> yes)
     return s;
 }
 
-public static void Run() {
+public static partial void Run() {
     var h = new H([GoFunc("Run.func1")] (@string sΔ1) => errors.New(sΔ1));
     var g = new G([GoFunc("Run.func2")] (@string sΔ2) => default);
     fmt.Println(lib.Serve<H, lib.HandlerΔshapeDyn<H>>(h, "a"), lib.Serve<G, lib.HandlerΔshapeDyn<G>>(g, "b"), lib.ServeAll<H, lib.HandlerΔshapeDyn<H>>("c", h, h));
@@ -221,7 +222,7 @@ public static void Run() {
     fmt.Println(nested<Func<nint>>(slice<Func<nint>>([one, two])));
     var oneʗ1 = one;
     var twoʗ1 = two;
-    fmt.Println(seq<Func<nint>>([GoFunc("Run.func14")] (Func<nint, Func<nint>, bool> yield) => {
+    fmt.Println(seq<Func<nint>>([MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func14")] (Func<nint, Func<nint>, bool> yield) => {
         _ = yield(3, oneʗ1) && yield(4, twoʗ1);
     }));
 }

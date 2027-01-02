@@ -55,7 +55,7 @@ internal static partial void deref(ж<outer> Ꮡo) {
     ref var o = ref Ꮡo.DerefOrNull();
 
     var recvʗ1 = Ꮡo.of(outer.Ꮡpart);
-    var f = (nint p1) => recvʗ1.m(p1);
+    var f = [GoWrapper("(*part).m-fm")] (nint p1) => recvʗ1.m(p1);
     Ꮡo = Ꮡ(new outer()); o = ref Ꮡo.DerefOrNull();
     say("bound");
     f(o.n);
@@ -78,7 +78,7 @@ internal static Action<nint> ownAfterUse(this ж<outer> Ꮡo) {
     return Ꮡo.m;
 }
 
-internal static void bind(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void bind(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("bind.func1")] () => {
         fmt.Println(name, recover());
     }, ref ᒐ);
@@ -98,7 +98,7 @@ internal static Action<nint> /*f*/ set(ж<outer> o) {
     Action<nint> f = default;
 
     var recvʗ1 = o.of(outer.Ꮡpart);
-    f = (nint p1) => recvʗ1.m(p1);
+    f = [GoWrapper("(*part).m-fm")] (nint p1) => recvʗ1.m(p1);
     return f;
 }
 internal static Action<nint> getGen<T>(ж<gen<T>> g) { return g.of(gen<T>.Ꮡpart).m; }
@@ -112,7 +112,7 @@ internal static ж<outer> pkgOuter;
 internal static ж<outer> pkgFine = Ꮡ(new outer(new part(40)));
 internal static Func<nint, nint> pkgAdd = pkgFine.of(outer.Ꮡpart).add;
 
-internal static void promotedMethodValues() {
+internal static partial void promotedMethodValues() {
     ж<outer> o = default;
     ж<below> d = default;
     ж<gen<@string>> g = default;
@@ -122,11 +122,11 @@ internal static void promotedMethodValues() {
     var m = new map<@string, ж<outer>>{};
 
     var oʗ1 = o;
-    bind("define", [GoFunc("promotedMethodValues.func1")] () => {
+    bind("define", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("promotedMethodValues.func1")] () => {
         var recvʗ1 = oʗ1.of(outer.Ꮡpart);
         
         var oʗ2 = oʗ1;
-        var f = (nint p1) => recvʗ1.m(p1);
+        var f = [GoWrapper("(*part).m-fm")] (nint p1) => recvʗ1.m(p1);
         say("bound");
         f(1);
     });
@@ -142,7 +142,7 @@ internal static void promotedMethodValues() {
         var oʗ5 = oʗ4;
         
         var recvʗ2 = oʗ4.of(outer.Ꮡpart);
-        f = (nint p1) => recvʗ2.m(p1);
+        f = [GoWrapper("(*part).m-fm")] (nint p1) => recvʗ2.m(p1);
         say("bound");
         _ = f;
     });
@@ -151,7 +151,7 @@ internal static void promotedMethodValues() {
         var recvʗ3 = oʗ6.of(outer.Ꮡpart);
         
         var oʗ7 = oʗ6;
-        _ = (Action<nint>)((nint p1) => recvʗ3.m(p1));
+        _ = (Action<nint>)([GoWrapper("(*part).m-fm")] (nint p1) => recvʗ3.m(p1));
         say("bound");
     });
     var oʗ8 = o;
@@ -160,10 +160,10 @@ internal static void promotedMethodValues() {
         var recvʗ5 = oʗ8.of(outer.Ꮡpart);
         
         var oʗ9 = oʗ8;
-        var f = (nint p1) => recvʗ4.m(p1);
+        var f = [GoWrapper("(*part).m-fm")] (nint p1) => recvʗ4.m(p1);
         
         var oʗ10 = oʗ8;
-        var h = () => recvʗ5.q();
+        var h = [GoWrapper("(*part).q-fm")] () => recvʗ5.q();
         say("bound");
         _ = f;
         _ = h;
@@ -184,7 +184,7 @@ internal static void promotedMethodValues() {
         nint x = evalᴛ2;
         
         var oʗ14 = oʗ13;
-        var f = (nint p1) => recvʗ6.m(p1);
+        var f = [GoWrapper("(*part).m-fm")] (nint p1) => recvʗ6.m(p1);
         say("bound");
         _ = x;
         _ = f;
@@ -243,7 +243,7 @@ internal static void promotedMethodValues() {
             var recvʗ7 = oʗ23.of(outer.Ꮡpart);
             
             var oʗ24 = oʗ23;
-            var f = (nint p1) => recvʗ7.m(p1); if (f != nil) {
+            var f = [GoWrapper("(*part).m-fm")] (nint p1) => recvʗ7.m(p1); if (f != nil) {
                 say("bound");
             }
         }
@@ -271,7 +271,7 @@ internal static void promotedMethodValues() {
         var recvʗ8 = dʗ3.of(below.Ꮡouter).of(outer.Ꮡpart);
         
         var dʗ4 = dʗ3;
-        var f = (nint p1) => recvʗ8.m(p1);
+        var f = [GoWrapper("(*part).m-fm")] (nint p1) => recvʗ8.m(p1);
         say("bound");
         _ = f;
     });
@@ -301,7 +301,7 @@ internal static void promotedMethodValues() {
     var mʗ2 = m;
     bind("map element define", [GoFunc("promotedMethodValues.func28")] () => {
         var recvʗ10 = mʗ2["x"].of(outer.Ꮡpart);
-        var f = (nint p1) => recvʗ10.m(p1);
+        var f = [GoWrapper("(*part).m-fm")] (nint p1) => recvʗ10.m(p1);
         say("bound");
         _ = f;
     });
@@ -314,7 +314,7 @@ internal static void promotedMethodValues() {
     });
     bind("call define", [GoFunc("promotedMethodValues.func31")] () => {
         var recvʗ11 = mk().of(outer.Ꮡpart);
-        var f = (nint p1) => recvʗ11.m(p1);
+        var f = [GoWrapper("(*part).m-fm")] (nint p1) => recvʗ11.m(p1);
         say("bound");
         _ = f;
     });
@@ -358,7 +358,7 @@ internal static void promotedMethodValues() {
         var recvʗ14 = v.Value.viaPtr.Value.outer.of(outer.Ꮡpart);
         
         var vʗ1 = v;
-        var f = (nint p1) => recvʗ14.m(p1);
+        var f = [GoWrapper("(*part).m-fm")] (nint p1) => recvʗ14.m(p1);
         say("bound");
         _ = f;
     });
@@ -410,7 +410,7 @@ internal static void promotedMethodValues() {
         var recvʗ16 = l.of(lib.Outer.ᏑPart);
         
         var lʗ1 = l;
-        var f = (nint p1) => recvʗ16.M(p1);
+        var f = [GoWrapper("(*Part).M-fm", "go2cs/PromotedNilEmbedded/lib")] (nint p1) => recvʗ16.M(p1);
         say("bound");
         _ = f;
     });
@@ -419,12 +419,12 @@ internal static void promotedMethodValues() {
         var recvʗ17 = l.of(wraps.ᏑOuter).of(lib.Outer.ᏑPart);
         
         var lʗ2 = l;
-        var f = (nint p1) => recvʗ17.M(p1);
+        var f = [GoWrapper("(*Part).M-fm", "go2cs/PromotedNilEmbedded/lib")] (nint p1) => recvʗ17.M(p1);
         say("bound");
         _ = f;
     });
     var oʗ33 = o;
-    bind("method expression", [GoFunc("promotedMethodValues.func49")] () => {
+    bind("method expression", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("promotedMethodValues.func49")] () => {
         
         var f = ((Action<ж<outer>, nint>)(mainᴛouterᴛpkg.m));
         say("bound");
@@ -432,17 +432,17 @@ internal static void promotedMethodValues() {
     });
 
     var pʗ1 = p;
-    bind("own pointer", [GoFunc("promotedMethodValues.func50")] () => {
+    bind("own pointer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("promotedMethodValues.func50")] () => {
         
         var pʗ2 = pʗ1;
-        var f = () => pʗ2.isNil();
+        var f = [GoWrapper("(*part).isNil-fm")] () => pʗ2.isNil();
         fmt.Print(f(), " ");
     });
     var pʗ3 = p;
-    bind("quiet", [GoFunc("promotedMethodValues.func51")] () => {
+    bind("quiet", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("promotedMethodValues.func51")] () => {
         
         var pʗ4 = pʗ3;
-        var f = () => pʗ4.q();
+        var f = [GoWrapper("(*part).q-fm")] () => pʗ4.q();
         f();
     });
 
@@ -450,14 +450,14 @@ internal static void promotedMethodValues() {
     var recvʗ18 = fine.of(outer.Ꮡpart);
     
     var fineʗ1 = fine;
-    var add = (nint p1) => recvʗ18.add(p1);
+    var add = [GoWrapper("(*part).add-fm")] (nint p1) => recvʗ18.add(p1);
     var keep = fine;
     fine = Ꮡ(new outer(new part(100)));
     fmt.Println(add(2), keep.n, fine.n);
     var recvʗ19 = fine.of(outer.Ꮡpart);
     
     var fineʗ2 = fine;
-    var add2 = (nint p1) => recvʗ19.add(p1);
+    var add2 = [GoWrapper("(*part).add-fm")] (nint p1) => recvʗ19.add(p1);
     fine.part = new part(7);
     fmt.Println(add2(1), fine.n);
     var dd = Ꮡ(new below(outer: new outer(new part(3))));
@@ -469,7 +469,7 @@ internal static void promotedMethodValues() {
     var gg = Ꮡ(new gen<nint>());
     
     var ggʗ1 = gg;
-    var gadd = (nint p1) => ggʗ1.add(p1);
+    var gadd = [GoWrapper("(*part).add-fm")] (nint p1) => ggʗ1.add(p1);
     gadd(4);
     fmt.Println(gg.n);
     fmt.Println(pkgAdd(2), pkgFine.n);
@@ -478,13 +478,13 @@ internal static void promotedMethodValues() {
     fmt.Println(o2.n);
     ref var lo = ref heap(new lib.Outer(), out var Ꮡlo);
     var recvʗ20 = (Ꮡlo).of(lib.Outer.ᏑPart);
-    var inc = () => recvʗ20.Add();
+    var inc = [GoWrapper("(*Part).Add-fm", "go2cs/PromotedNilEmbedded/lib")] () => recvʗ20.Add();
     inc();
     inc();
     fmt.Println(lo.N);
     ref var lc = ref heap(new lib.Closed(), out var Ꮡlc);
     var recvʗ21 = (Ꮡlc);
-    inc = () => recvʗ21.Add();
+    inc = [GoWrapper("(*Part).Add-fm", "go2cs/PromotedNilEmbedded/lib")] () => recvʗ21.Add();
     inc();
     fmt.Println(lc.N);
     @string name = runtime.FuncForPC(reflect.ValueOf(fine.of(outer.Ꮡpart).m).Pointer()).Name();

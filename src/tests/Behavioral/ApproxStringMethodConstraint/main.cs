@@ -74,7 +74,7 @@ partial interface Lener<ΔT> {
     nint Len();
 }
 
-internal static (nint, nint) sum<T>(T t)
+internal static partial (nint, nint) sum<T>(T t)
     where T : Lener<T>, ISlice<nint>, ISupportMake<T>, ISliceWrap<T, nint>, new()
 {
     nint n = 0;
@@ -194,18 +194,15 @@ internal static partial (T, nint, bool) joinTwo<T>(T a, T b)
     where T : joiner<T>, IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return (a.Join(b) + a, len(a + b), a < b); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string xyzˢ = "xyz"u8;
-
 internal static void main() {
     fmt.Println(show((Mode)(@string)"on"), inline((Mode)(@string)"in"));
     fmt.Println(join((Mode)(@string)"a", (Mode)(@string)"b"), less((Mode)(@string)"a", (Mode)(@string)"b"), less((Mode)(@string)"b", (Mode)(@string)"a"));
-    var (n, b, rest) = first((Mode)(@string)xyzˢ);
+    var (n, b, rest) = first((Mode)(@string)"xyz");
     fmt.Println(n, b, rest, bytesOf((Mode)(@string)"hi"));
     fmt.Println(describe((Level)2), next((Level)4), next((Level)4).String());
     var (ᴛ1, ᴛ2) = sum(new Ints(new nint[]{1, 2, 3}.slice()));
     fmt.Println(ᴛ1, ᴛ2);
-    fmt.Println(get(new Table(new map<@string, nint>{["a"] = 4}), "a"), size((Text)(@string)xyzˢ));
+    fmt.Println(get(new Table(new map<@string, nint>{["a"] = 4}), "a"), size((Text)(@string)"xyz"));
     fmt.Println(oneSelf(new Pair(new nint[]{1, 2}.array()), new Pair(new nint[]{1, 2}.array())), namedSelf(new Pair(new nint[]{1, 2}.array()), new Pair(new nint[]{3, 4}.array())));
     fmt.Println(top((Rank)2, (Rank)4), top((Rank)5, (Rank)3), topInline((Rank)1, (Rank)7), topInline((Rank)8, (Rank)2));
     var (ᴛ3, ᴛ4, ᴛ5) = joinTwo((Word)(@string)"a", (Word)(@string)"b");

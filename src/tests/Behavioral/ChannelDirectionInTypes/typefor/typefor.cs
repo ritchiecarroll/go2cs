@@ -55,7 +55,7 @@ internal partial struct Run_type /*dyn*/ {
 
 [GoType("[]/*<-*/channel<nint>")] internal partial struct Run_local;
 
-public static void Run() { GoFrame ᒐ = default; try {
+public static partial void Run() { GoFrame ᒐ = default; try {
     var t = reflect.TypeOf(global::go.golib.DeclaredType.Of(slice</*<-*/channel<nint>>([]), typeof(slice<global::go.golib.RecvChanᴅ<nint>>)));
     fmt.Println(AreEqual(t, reflect.TypeFor<slice<global::go.golib.RecvChanᴅ<nint>>>()));
     var tr = reflect.TypeFor<slice<global::go.golib.RecvChanᴅ<nint>>>();

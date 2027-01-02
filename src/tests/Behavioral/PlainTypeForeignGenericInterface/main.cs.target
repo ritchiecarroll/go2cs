@@ -94,7 +94,7 @@ internal static void send<T>(channel<Option<T>> c, map<@string, Option<T>> m) {
     m["b"] = new NoneжOption<T>(Ꮡ(new None()));
 }
 
-internal static @string /*n*/ variadic<T>(params variadic<Option<T>> osʗp) {
+internal static partial @string /*n*/ variadic<T>(params variadic<Option<T>> osʗp) {
     @string n = default;
     var os = osʗp.sslice();
 
@@ -140,7 +140,7 @@ internal static @string sw<T>(Option<T> o) {
     return "?";
 }
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     var n = Ꮡ(new lib.Node());
     fmt.Println(foreignValue<nint>().Name(), foreignPointer<nint>(n).Name(), n.N);
     fmt.Println(foreignIface<nint>().Name(), foreignBoth<@string>().Name(), foreignBothPtr<@string>(n).Name(), n.N);

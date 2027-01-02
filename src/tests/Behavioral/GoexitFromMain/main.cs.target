@@ -8,6 +8,7 @@ using Δos = os_package;
 using exec = go.os.exec_package;
 using runtime = runtime_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 using go.os;
 using Δio = io_package;
 
@@ -29,7 +30,7 @@ partial struct armsᴛ1 /*dyn*/ {
     new("h: main's Goexit in a loop body, and the iterator panics", armH)
 ]; }
 
-internal static void main() {
+internal static partial void main() {
     @string arm = Δos.Getenv("GOEXIT_MAIN_ARM"); if (arm != ""u8) {
         foreach (var (_, a) in range(arms)) {
             if (a.name[..1] == arm) {
@@ -127,10 +128,10 @@ internal static void inner() { GoFrame ᒐ = default; try {
     runtime.Goexit();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void armF() { GoFrame ᒐ = default; try {
+internal static partial void armF() { GoFrame ᒐ = default; try {
     defer(() => fmt.Println("main's deferred call ran"), ref ᒐ);
 
-    var seq = [GoFunc("armF.func1")] (Func<nint, bool> yield) => {
+    var seq = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("armF.func1")] (Func<nint, bool> yield) => {
         if (!yield(1)) {
             return;
         }
@@ -173,7 +174,7 @@ internal static void armH() { GoFrame ᒐ = default; try {
         fmt.Println("main recovered", recover());
     }, ref ᒐ);
 
-    var seq = [GoFunc("armH.func3")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
+    var seq = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("armH.func3")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
         defer([GoFunc("armH.func3.1")] () => {
             throw panic("from the iterator");
         }, ref ᒐ);

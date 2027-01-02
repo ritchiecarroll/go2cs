@@ -190,7 +190,7 @@ internal static partial void numbered(ж<span> s) { GoFrame ᒐ = default; try {
     defer([GoFunc("numbered.deferwrap7")] (ᴛ1) => throw panic(ᴛ1), (@string)"numbered", ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void main() {
+internal static partial void main() {
     otelShape(Ꮡ(new span()));
     outer(Ꮡ(new span()));
     literalOuter();

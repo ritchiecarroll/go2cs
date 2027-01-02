@@ -70,7 +70,7 @@ internal partial struct genericTargets_c<T> /*dyn*/ {
     internal T x;
 }
 
-internal static slice<T> genericTargets<T>(T a, T b)
+internal static partial slice<T> genericTargets<T>(T a, T b)
     where T : /* ~int | ~int32 | ~int64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
     var xs = slice<T>([a, a, a]);
@@ -141,7 +141,7 @@ internal static nint typeSwitch(any a, nint b) {
     return 0;
 }
 
-internal static void arm(@string @class, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void arm(@string @class, Func<@string> f) { GoFrame ᒐ = default; try {
     if (len(os.Args) > 1 && os.Args[1] != @class) {
         return;
     }

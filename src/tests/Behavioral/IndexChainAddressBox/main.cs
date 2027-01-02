@@ -23,7 +23,7 @@ partial struct wrap {
     internal hist h;
 }
 
-internal static uint64 closureLocal() {
+internal static partial uint64 closureLocal() {
     [GoFunc("closureLocal.func1")] uint64 record(slice<nint> samples) {
         ref var h = ref heap(new hist(), out var Ꮡh);
         foreach (var (_, s) in range(samples)) {

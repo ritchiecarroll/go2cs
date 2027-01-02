@@ -50,7 +50,7 @@ using static go.ForeignCarrierRootShadow.hooklib_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAkQgg==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAYQgg==")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignCarrierRootShadow;

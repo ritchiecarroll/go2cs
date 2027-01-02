@@ -13,7 +13,7 @@ partial struct x {
     /*embed*/ public ж<go.BoundPastHiddenEmbed.counted.lib_package.Row> Row;
 }
 
-internal static void deferred(h p) { GoFrame ᒐ = default; try {
+internal static partial void deferred(h p) { GoFrame ᒐ = default; try {
     var pʗ1 = p;
     defer(Ꮡ(pʗ1.In.Value).Inc, ref ᒐ);
     var pʗ2 = p;

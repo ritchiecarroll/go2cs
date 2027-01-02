@@ -26,7 +26,7 @@ partial struct row<T, TΔrow_T>
     internal slice<T> items;
 }
 
-internal static nint /*n*/ total<T, TΔrow_T>(this ref row<T, TΔrow_T> r)
+internal static partial nint /*n*/ total<T, TΔrow_T>(this ref row<T, TΔrow_T> r)
     where TΔrow_T : struct, row_TΔshape<T>
 {
     nint n = default;

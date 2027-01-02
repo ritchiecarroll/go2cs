@@ -120,7 +120,7 @@ partial class cacheᴛHandlerFuncs {
 }
 partial class cacheᴛInformer {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void AddHandler<T, TΔObject>(this ref Informer<T, TΔObject> s, Handler<T, TΔObject> handler) where TΔObject : struct, ObjectΔshape<T> => cache_package.AddHandler⁔<T, TΔObject>(ref s, handler);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T, TΔObject>(this ref Informer<T, TΔObject> s, T obj) where TΔObject : struct, ObjectΔshape<T> => cache_package.Add⁔<T, TΔObject>(ref s, obj);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Add<T, TΔObject>(this ref Informer<T, TΔObject> s, T obj) where TΔObject : struct, ObjectΔshape<T> => cache_package.Add⁔<T, TΔObject>(ref s, obj);
 }
 partial class cacheᴛItem {
     [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static @string Key<T, TΔObject>(this Item<T, TΔObject> i) where TΔObject : struct, ObjectΔshape<T> => cache_package.Key⁔<T, TΔObject>(i);

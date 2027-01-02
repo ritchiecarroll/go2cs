@@ -68,7 +68,7 @@ using static go.main_package;
 [assembly: GoPositionMap("localembed.go", "localembed.cs", "ABQQgo6CggAIDgAOBIKOgoKCAAsKgoyCpoKCgoKCgoKC")]
 [assembly: GoPositionMap("localiface.go", "localiface.cs", "AAoUlNSChIKC5oKEguaChIKmgoKCgg==")]
 [assembly: GoPositionMap("localtypes.go", "localtypes.cs", "AA4cgoQADAayjIKCgoKCguaihqaCgg==", "28-28:1")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAs8goIAHzKC5IiagqykAAwQgp6CpvaomoKspKaCgoKCgoKClIKCgoKUgpSClIKmgpSCpoKC", "76-76:1;117-117:1;143-143:1;147-147:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAw8goIAHzKC5IiagqykAAwQgp6CpvaomoKspKaCgoKCgoKClIKCgoKUgpSClIKmgpSCpoKC", "76-76:1;117-117:1;143-143:1;147-147:2")]
 // </GoSourcePositionMaps>
 
 namespace go;

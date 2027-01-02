@@ -43,7 +43,7 @@ internal static (nint @await, error err) result(channel<nint> c) {
     return (@await, err);
 }
 
-internal static nint local(channel<nint> c) {
+internal static partial nint local(channel<nint> c) {
     nint @await = 10;
     var cʗ1 = c;
     [GoFunc("local.func1")] nint f() {

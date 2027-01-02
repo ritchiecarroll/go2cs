@@ -37,7 +37,7 @@ public static void Add<K>(this ref Index<K> ix, K k)
     ix.m[k]++;
 }
 
-public static slice<@string> Labels<K>(this ref Index<K> ix)
+public static partial slice<@string> Labels<K>(this ref Index<K> ix)
     where K : Keyed
 { return Keys(ix.m); }
 
@@ -51,7 +51,7 @@ public static map<K, nint> Count<K>(slice<K> ks) {
     return m;
 }
 
-public static slice<@string> Keys<K>(map<K, nint> m)
+public static partial slice<@string> Keys<K>(map<K, nint> m)
     where K : Keyed
 {
     slice<@string> @out = default;
@@ -77,7 +77,7 @@ partial interface Keyed2 :
 
 public static nint Extra(this ID i) { return (nint)i * 2; }
 
-public static nint Sum2<K>(params variadic<K> ksʗp)
+public static partial nint Sum2<K>(params variadic<K> ksʗp)
     where K : Keyed2
 {
     var ks = ksʗp.sslice();

@@ -1073,10 +1073,15 @@ public readonly struct @string :
         byte[] bytes = AllocationCounter.NewArray<byte>(literal.Length - carriageReturns);
         int length = 0;
 
-        foreach (byte value in literal)
+        // Copy each run between CRs whole: a checked-out file holds one CR a line.
+        while (!literal.IsEmpty)
         {
-            if (value != (byte)'\r')
-                bytes[length++] = value;
+            int end = literal.IndexOf((byte)'\r');
+            ReadOnlySpan<byte> run = end < 0 ? literal : literal[..end];
+
+            run.CopyTo(bytes.AsSpan(length));
+            length += run.Length;
+            literal = end < 0 ? default : literal[(end + 1)..];
         }
 
         return new @string(bytes);

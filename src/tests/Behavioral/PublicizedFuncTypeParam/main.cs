@@ -17,7 +17,7 @@ internal static Option withLevel(nint n) {
     };
 }
 
-internal static nint apply(params ꓸꓸꓸOption optsʗp) {
+internal static partial nint apply(params ꓸꓸꓸOption optsʗp) {
     var opts = optsʗp.sslice();
 
     var o = Ꮡ(new options());

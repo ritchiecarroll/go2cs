@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -19,7 +20,7 @@ internal partial struct tree_node<K, V> /*dyn*/ {
     internal ж<tree_node<K, V>> left, right;
 }
 
-internal static slice<V> /*out*/ tree<K, V>(slice<K> ks, slice<V> vs)
+internal static partial slice<V> /*out*/ tree<K, V>(slice<K> ks, slice<V> vs)
     where K : /* Num */ IAdditionOperators<K, K, K>, ISubtractionOperators<K, K, K>, IMultiplyOperators<K, K, K>, IDivisionOperators<K, K, K>, IIncrementOperators<K>, IDecrementOperators<K>, IUnaryNegationOperators<K, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new()
 {
     slice<V> @out = default;
@@ -37,7 +38,7 @@ internal static slice<V> /*out*/ tree<K, V>(slice<K> ks, slice<V> vs)
         at.ValueSlot = Ꮡ(new tree_node<K, V>(k: k, val: Ꮡ(new tree_leaf<K, V>(vs[i].ΔCopy()))));
     }
     ref var walk = ref heap<Action<ж<tree_node<K, V>>>>(out var Ꮡwalk);
-    walk = [GoFunc("tree[...].func1")] (ж<tree_node<K, V>> n) => {
+    walk = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("tree[...].func1")] (ж<tree_node<K, V>> n) => {
         if (n == nil) {
             return;
         }

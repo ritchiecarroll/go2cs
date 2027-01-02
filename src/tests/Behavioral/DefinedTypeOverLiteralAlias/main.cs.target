@@ -93,7 +93,7 @@ internal static fs.FileMode take(this DCH d) { return ᐸꟷ<fs.FileMode>(d); }
 
 internal static fs.FileMode last(this LS d) { return d[len(d) - 1]; }
 
-internal static void main() {
+internal static partial void main() {
     var (ds, xs) = (new DS(new fs.FileMode[]{fs.ModeDir, 420}.slice()), new XS(new fs.FileMode[]{fs.ModeDir, 420}.slice()));
     var evalᴛ1 = len(ds);
     var evalᴛ2 = ds.dirs();

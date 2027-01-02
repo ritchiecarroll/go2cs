@@ -15,7 +15,7 @@ internal static void show(@string label, bool open) {
 
 internal static bool open;
 
-internal static void withLock(Action fn) { GoFrame ᒐ = default; try {
+internal static partial void withLock(Action fn) { GoFrame ᒐ = default; try {
     note("lock");
     defer(() => note("unlock"), ref ᒐ);
     fn();
@@ -29,7 +29,7 @@ internal static void release() {
     note("closed");
 }
 
-internal static void raw(Action f) { GoFrame ᒐ = default; try {
+internal static partial void raw(Action f) { GoFrame ᒐ = default; try {
     note("acquire");
     defer([GoFunc("raw.func1")] () => {
         note("cleanup begin");

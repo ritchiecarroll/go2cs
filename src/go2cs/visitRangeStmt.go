@@ -510,19 +510,21 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 	// variable through the same iterate-a-temp mechanism as a reassigned var, appending the
 	// strongly-typed `.Clone()` when it is copied into the variable. A channel range is
 	// excluded: the SEND site clones (see visitSendStmt), and a buffered element is received
-	// exactly once, so the received struct copy is already unaliased.
-	arrayCloneArm := isSlice || isArray || isMap
-	keyIsArrayValue := arrayCloneArm && rangeStmt.Key != nil && keyExpr != "_" && typeMayNeedValueClone(v.getExprType(rangeStmt.Key)) && !v.genericBindUnobservable(rangeStmt.Key, rangeStmt.Body.Lbrace)
-	valIsArrayValue := arrayCloneArm && rangeStmt.Value != nil && len(valExpr) > 0 && valExpr != "_" && typeMayNeedValueClone(v.getExprType(rangeStmt.Value)) && !v.genericBindUnobservable(rangeStmt.Value, rangeStmt.Body.Lbrace)
+	// exactly once, so the received struct copy is already unaliased. A range over a function that stays
+	// on a coroutine is not: the loop variable is a parameter of the body Go calls, which gets a copy, and
+	// the iterator may yield one variable again and again.
+	arrayCloneArm := isSlice || isArray || isMap || yieldFunc > 0
+	keyIsArrayValue := arrayCloneArm && rangeStmt.Key != nil && keyExpr != "_" && typeMayNeedValueClone(v.rangedCopyType(rangeStmt, rangeStmt.Key)) && !v.genericBindUnobservable(rangeStmt.Key, rangeStmt.Body.Lbrace)
+	valIsArrayValue := arrayCloneArm && rangeStmt.Value != nil && len(valExpr) > 0 && valExpr != "_" && typeMayNeedValueClone(v.rangedCopyType(rangeStmt, rangeStmt.Value)) && !v.genericBindUnobservable(rangeStmt.Value, rangeStmt.Body.Lbrace)
 
 	keyCloneSuffix, valCloneSuffix := "", ""
 
 	if keyIsArrayValue {
-		keyCloneSuffix = valueCloneSuffix(v.getExprType(rangeStmt.Key))
+		keyCloneSuffix = valueCloneSuffix(v.rangedCopyType(rangeStmt, rangeStmt.Key))
 	}
 
 	if valIsArrayValue {
-		valCloneSuffix = valueCloneSuffix(v.getExprType(rangeStmt.Value))
+		valCloneSuffix = valueCloneSuffix(v.rangedCopyType(rangeStmt, rangeStmt.Value))
 	}
 
 	// Go evaluates the range EXPRESSION once before the loop, so ranging an array VALUE iterates a
@@ -821,20 +823,29 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 			}
 		}
 
-		// The iterator must meet a panic in the body as Go's does, and a break as a break: golib's RangeFuncLoop.
-		loopName := v.getTempVarName("loop")
-		v.writeOutput("var %s = new golib.RangeFuncLoop();%s", loopName, v.newline)
-		invokeSuffix += ", " + loopName
-		defer func() {
-			v.outputBuilder.WriteString(fmt.Sprintf(" } catch (Exception ᒐe) when (%s.Unwinds(ᒐe)) { throw; }", loopName))
-		}()
+		// A call of an iterator written as a C# iterator is ranged as it stands, as Go writes it (pullIterator.go).
+		open := "try { "
+		var sequence string
+
+		if isPullLoop(rangeStmt) {
+			open = ""
+			sequence = rangeExpr + ptrDeref
+		} else {
+			// The iterator must meet a panic in the body as Go's does, and a break as a break: golib's RangeFuncLoop.
+			loopName := v.getTempVarName("loop")
+			v.writeOutput("var %s = new golib.RangeFuncLoop();%s", loopName, v.newline)
+			sequence = fmt.Sprintf("range%s(%s%s%s, %s)", rangeTypeArgs, rangeExpr, ptrDeref, invokeSuffix, loopName)
+			defer func() {
+				v.outputBuilder.WriteString(fmt.Sprintf(" } catch (Exception ᒐe) when (%s.Unwinds(ᒐe)) { throw; }", loopName))
+			}()
+		}
 
 		if yieldFunc == 0 {
 			if v.options.preferVarDecl {
 				keyType = "var "
 			}
 
-			v.writeOutput("try { foreach (object %s in range%s(%s%s%s))", scalarKeyExpr, rangeTypeArgs, rangeExpr, ptrDeref, invokeSuffix)
+			v.writeOutput("%sforeach (object %s in %s)", open, scalarKeyExpr, sequence)
 		} else if yieldFunc == 1 {
 			if v.options.preferVarDecl {
 				keyType = "var "
@@ -854,7 +865,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 				}
 
 				bodyIndent := v.indent(v.indentLevel + 1)
-				context.innerPrefix = fmt.Sprintf("%s%s%s%s", v.newline, bodyIndent, rangeBoxSeed(keyHeapDecl, keyExpr, iterExpr, v.newline+bodyIndent), v.newline)
+				context.innerPrefix = fmt.Sprintf("%s%s%s%s", v.newline, bodyIndent, rangeBoxSeed(keyHeapDecl, keyExpr, iterExpr+keyCloneSuffix, v.newline+bodyIndent), v.newline)
 			} else if keyNeedsCopy || assignVars && keyExpr != "_" {
 				// A yielded variable the body WRITES (go/build/constraint's `lit = lit[len("!"):]`)
 				// takes the iterate-a-temp escape the slice/array/map arm applies: a foreach
@@ -870,10 +881,10 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 				}
 
 				bodyIndent := v.indent(v.indentLevel + 1)
-				context.innerPrefix = v.yieldedVarCopy(rangeStmt, assignVars, rangeStmt.Key, bodyIndent+decl, keyExpr, iterExpr)
+				context.innerPrefix = v.yieldedVarCopy(rangeStmt, assignVars, rangeStmt.Key, bodyIndent+decl, keyExpr, iterExpr, keyCloneSuffix)
 			}
 
-			v.writeOutput("try { foreach (%s%s in range%s(%s%s%s))", keyType, iterExpr, rangeTypeArgs, rangeExpr, ptrDeref, invokeSuffix)
+			v.writeOutput("%sforeach (%s%s in %s)", open, keyType, iterExpr, sequence)
 		} else {
 			// The two-value twin of the arm above; either yielded variable may be boxed.
 			kExpr, vExpr := keyExpr, valExpr
@@ -882,7 +893,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 
 			if keyHeapDecl != "" {
 				kExpr = v.getTempVarName("i")
-				innerPrefix += fmt.Sprintf("%s%s%s", v.newline, bodyIndent, rangeBoxSeed(keyHeapDecl, keyExpr, kExpr, v.newline+bodyIndent))
+				innerPrefix += fmt.Sprintf("%s%s%s", v.newline, bodyIndent, rangeBoxSeed(keyHeapDecl, keyExpr, kExpr+keyCloneSuffix, v.newline+bodyIndent))
 			} else if keyNeedsCopy || assignVars && keyExpr != "_" {
 				// A written yielded variable iterates a temp, as in the single-value arm.
 				kExpr = v.getTempVarName("i")
@@ -893,12 +904,12 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 					decl = ""
 				}
 
-				innerPrefix += v.yieldedVarCopy(rangeStmt, assignVars, rangeStmt.Key, bodyIndent+decl, keyExpr, kExpr)
+				innerPrefix += v.yieldedVarCopy(rangeStmt, assignVars, rangeStmt.Key, bodyIndent+decl, keyExpr, kExpr, keyCloneSuffix)
 			}
 
 			if valHeapDecl != "" {
 				vExpr = v.getTempVarName("v")
-				innerPrefix += fmt.Sprintf("%s%s%s", v.newline, bodyIndent, rangeBoxSeed(valHeapDecl, valExpr, vExpr, v.newline+bodyIndent))
+				innerPrefix += fmt.Sprintf("%s%s%s", v.newline, bodyIndent, rangeBoxSeed(valHeapDecl, valExpr, vExpr+valCloneSuffix, v.newline+bodyIndent))
 			} else if valNeedsCopy || assignVars && valExpr != "_" {
 				vExpr = v.getTempVarName("v")
 				decl := "var "
@@ -908,7 +919,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 					decl = ""
 				}
 
-				innerPrefix += v.yieldedVarCopy(rangeStmt, assignVars, rangeStmt.Value, bodyIndent+decl, valExpr, vExpr)
+				innerPrefix += v.yieldedVarCopy(rangeStmt, assignVars, rangeStmt.Value, bodyIndent+decl, valExpr, vExpr, valCloneSuffix)
 			}
 
 			// The blank line after the prologue stays only where a box opened it; a bare copy
@@ -919,7 +930,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 				context.innerPrefix = innerPrefix
 			}
 
-			v.writeOutput("try { foreach (%s(%s%s, %s%s) in range%s(%s%s%s))", varInit, keyType, kExpr, valType, vExpr, rangeTypeArgs, rangeExpr, ptrDeref, invokeSuffix)
+			v.writeOutput("%sforeach (%s(%s%s, %s%s) in %s)", open, varInit, keyType, kExpr, valType, vExpr, sequence)
 		}
 	} else if (isSlice || isArray) && valExpr == "_" {
 		// INDEX-ONLY: `for i := range x`, `for i, _ := range x` and `for range x` over a slice, an array or a pointer
@@ -1306,7 +1317,7 @@ func (v *Visitor) rangeAssignVar(rangeStmt *ast.RangeStmt, goExpr ast.Expr, rend
 // rangedFuncValue is the iteration temporary temp as the clause's variable goExpr takes it, the clause's key or its value:
 // a func value of another func type converts, as an assignment statement converts it (funcValueForSlot). `for _, w =
 // range fs`, fs a []func(string) int and w a defined func type of that signature, was CS0029. A value
-// stored into an interface converts too (rangedValueIntoInterface).
+// stored into an interface converts too (rangedValueIntoInterface), and so does a struct between two other packages' types.
 func (v *Visitor) rangedFuncValue(rangeStmt *ast.RangeStmt, goExpr ast.Expr, temp string) string {
 	source := rangedType(rangeStmt, goExpr, v.info.TypeOf(rangeStmt.X))
 
@@ -1318,7 +1329,21 @@ func (v *Visitor) rangedFuncValue(rangeStmt *ast.RangeStmt, goExpr ast.Expr, tem
 		return v.spreadResultForParam(v.info.TypeOf(goExpr), source, temp)
 	}
 
+	if moved, ok := v.foreignStructMoveCall(v.info.TypeOf(goExpr), source, temp); ok {
+		return moved
+	}
+
 	return v.funcValueForResult(v.info.TypeOf(goExpr), source, temp)
+}
+
+// rangedCopyType is the type whose storage the clause copies into its variable goExpr: the variable's own, and for an
+// interface variable the type of the value it takes, since the interface holds a copy (`var v any; for _, v = range s`).
+func (v *Visitor) rangedCopyType(rangeStmt *ast.RangeStmt, goExpr ast.Expr) types.Type {
+	if v.rangedValueIntoInterface(rangeStmt, goExpr) {
+		return rangedType(rangeStmt, goExpr, v.info.TypeOf(rangeStmt.X))
+	}
+
+	return v.getExprType(goExpr)
 }
 
 // rangedType is the type of what the range over a value of type ranged gives goExpr, the clause's key or its value.
@@ -1437,10 +1462,11 @@ func writtenTargetContexts(target ast.Expr) []ExprContext {
 
 // yieldedVarCopy copies the temp a range over a function iterates into the clause's variable: an assignment where the
 // clause assigns one that exists (`for x = range seq`), else its declaration, which lead opens (indent and `var`).
-func (v *Visitor) yieldedVarCopy(rangeStmt *ast.RangeStmt, assignVars bool, goExpr ast.Expr, lead, rendered, temp string) string {
+// cloneSuffix copies the array storage the value holds.
+func (v *Visitor) yieldedVarCopy(rangeStmt *ast.RangeStmt, assignVars bool, goExpr ast.Expr, lead, rendered, temp, cloneSuffix string) string {
 	if assignVars {
-		return v.rangeAssignVar(rangeStmt, goExpr, rendered, temp, "")
+		return v.rangeAssignVar(rangeStmt, goExpr, rendered, temp, cloneSuffix)
 	}
 
-	return fmt.Sprintf("%s%s%s = %s;", v.newline, lead, rendered, temp)
+	return fmt.Sprintf("%s%s%s = %s%s;", v.newline, lead, rendered, temp, cloneSuffix)
 }

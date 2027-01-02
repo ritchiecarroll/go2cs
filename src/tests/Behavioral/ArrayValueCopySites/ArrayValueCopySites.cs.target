@@ -222,7 +222,7 @@ internal static void paramCopies() {
     fmt.Println("recvValue:", nr[0]);
 }
 
-internal static void funcLitParam() {
+internal static partial void funcLitParam() {
     var a = array<nint>([1, 2, 3]);
     [GoFunc("funcLitParam.func1")] void fl([GoArrayDims(3)] array<nint> x) {
         x = x.Clone();

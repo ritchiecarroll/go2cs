@@ -2,6 +2,7 @@ namespace go;
 
 using errors = errors_package;
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -15,7 +16,7 @@ partial interface I {
 
 internal static nint get(this T t) { return t.n; }
 
-internal static void show(@string label, slice<Func<nint>> fs) {
+internal static partial void show(@string label, slice<Func<nint>> fs) {
     fmt.Print(label, ":");
     foreach (var (_, f) in range(fs)) {
         fmt.Print(" ", f());
@@ -23,7 +24,7 @@ internal static void show(@string label, slice<Func<nint>> fs) {
     fmt.Println();
 }
 
-internal static void main() {
+internal static partial void main() {
     slice<Func<nint>> fs = default;
     {
         ref var p = ref heap<ж<T>>(out var Ꮡp);
@@ -41,7 +42,7 @@ internal static void main() {
         foreach (var (_, vᴛ2) in range(slice<I>([new T(1), new T(2)]))) {
             x = vᴛ2;
 
-            fs = append(fs, [GoFunc("main.func2")] () => Ꮡx.ValueSlot.get());
+            fs = append(fs, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => Ꮡx.ValueSlot.get());
         }
     }
     show("interface element", fs);
@@ -74,7 +75,7 @@ internal static void main() {
         foreach (var (_, vᴛ5) in range(new Func<nint>[]{[GoFunc("main.func5")] () => 1, [GoFunc("main.func6")] () => 2}.slice())) {
             g = vᴛ5;
 
-            fs = append(fs, [GoFunc("main.func7")] () => Ꮡg.ValueSlot());
+            fs = append(fs, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7")] () => Ꮡg.ValueSlot());
         }
     }
     show("func element", fs);
@@ -96,7 +97,7 @@ internal static void main() {
         foreach (var (_, vᴛ7) in range(slice<error>([errors.New("a"), errors.New("b")]))) {
             e = vᴛ7;
 
-            es = append(es, [GoFunc("main.func9")] () => Ꮡe.ValueSlot.Error());
+            es = append(es, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func9")] () => Ꮡe.ValueSlot.Error());
         }
     }
     fmt.Println("error element:", es[0](), es[1]());

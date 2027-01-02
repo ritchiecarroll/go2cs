@@ -24,7 +24,7 @@ internal partial interface run_type /*dyn*/ {
     nint Len();
 }
 
-internal static nint run(nint n) {
+internal static partial nint run(nint n) {
     nint total = 0;
 
     for (nint i = 0; i < n; i++) {

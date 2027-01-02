@@ -7,6 +7,7 @@ using reflect = reflect_package;
 using @unsafe = unsafe_package;
 using lib = DefinedNamedPointer.lib_package;
 using DefinedNamedPointer;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -43,7 +44,7 @@ internal static any /*i*/ packEFace(@unsafe.Pointer rtype, @unsafe.Pointer data)
     return i;
 }
 
-internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%s: panic: %v\n"u8, name, r);
@@ -89,7 +90,7 @@ internal static void main() {
         return fmt.Sprint(n2 == nil, " ", n3 == nil, " ", new P((ж<pair>)n2) == nil);
     });
     var ppʗ4 = pp;
-    @try("6 reflect kind and elem", [GoFunc("main.func6")] () => {
+    @try("6 reflect kind and elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6")] () => {
         var t = reflect.TypeOf(new P2(ppʗ4));
         return fmt.Sprint(t.Kind(), " ", t.Elem().Name(), " ", reflect.ValueOf(new P2(ppʗ4)).Elem().Field(0).Int());
     });

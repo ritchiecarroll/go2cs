@@ -14,7 +14,7 @@ partial struct hold {
     internal @inꓸI i;
 }
 
-internal static (hold h, @in.Kind k) mk() {
+internal static partial (hold h, @in.Kind k) mk() {
     hold h = default;
     @in.Kind k = default;
 

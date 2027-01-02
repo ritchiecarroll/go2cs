@@ -62,7 +62,7 @@ internal static nint args<F>()
 internal static partial nint take2<F>(nint n, F f)
     where F : /* ~func() int */ global::System.Delegate
 { return n * 10 + global::go.golib.GoFuncConversion.As<Func<nint>>(f)(); }
-internal static nint /*s*/ many<F>(params variadic<F> fsʗp)
+internal static partial nint /*s*/ many<F>(params variadic<F> fsʗp)
     where F : /* ~func() int */ global::System.Delegate
 {
     nint s = default;
@@ -93,7 +93,7 @@ internal static (Func<nint> g, nint n) back<F>(F f)
 internal static (nint, F) rev<F>(F f)
     where F : /* ~func() int */ global::System.Delegate
 { return (7, f); }
-internal static nint /*r*/ rng<F>(slice<Func<nint>> fs)
+internal static partial nint /*r*/ rng<F>(slice<Func<nint>> fs)
     where F : /* ~func() int */ global::System.Delegate
 {
     nint r = default;

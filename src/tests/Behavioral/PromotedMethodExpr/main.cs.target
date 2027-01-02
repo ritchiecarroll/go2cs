@@ -5,6 +5,7 @@ using bytes = bytes_package;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -49,7 +50,7 @@ partial struct own {
 
 internal static @string Say(this own o, @string p) { return p + o.s; }
 
-internal static void main() {
+internal static partial void main() {
     var write = ((Func<ж<myType>, slice<byte>, (nint, error)>)([GoWrapper("(*myType).Write")] (p0, p1) => builtin.wrapperRecv(p0).of(myType.ᏑBuffer).Write(p1)));
     ref var m = ref heap(new myType(), out var Ꮡm);
     var (n, err) = write(Ꮡm, slice<byte>("expr"u8));
@@ -58,7 +59,7 @@ internal static void main() {
     var m2 = Ꮡ(new myType());
     
     var m2ʗ1 = m2;
-    var wv = (slice<byte> p1) => m2ʗ1.Write(p1);
+    var wv = [GoWrapper("(*Buffer).Write-fm", "bytes")] (slice<byte> p1) => m2ʗ1.Write(p1);
     (n, err) = wv(slice<byte>("value"u8));
     fmt.Println("(&myType{}).Write:", n, err, m2.of(myType.ᏑBuffer).String());
 
@@ -100,7 +101,7 @@ internal static void main() {
     var sv = [GoWrapper("own.Say-fm")] (@string p1) => new own("?").Say(p1);
     fmt.Println("own{}.Say:", sv("why"));
 
-    fmt.Println("as value:", strings.ToUpper(fmt.Sprint(func([GoFunc("main.func1")] nint (Func<ж<myType>, slice<byte>, (nint, error)> f) => {
+    fmt.Println("as value:", strings.ToUpper(fmt.Sprint(func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] nint (Func<ж<myType>, slice<byte>, (nint, error)> f) => {
         ref var t = ref heap(new myType(), out var Ꮡt);
         var (k, _) = f(Ꮡt, slice<byte>("xyz"u8));
         return k + Ꮡt.of(myType.ᏑBuffer).Len();

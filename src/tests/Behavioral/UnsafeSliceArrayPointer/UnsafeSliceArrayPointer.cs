@@ -198,7 +198,7 @@ internal static @string goString(uintptr s) {
 
 internal static @string goString2(uintptr s) { return @unsafe.String(@unsafe.Pointer.To<byte>((@unsafe.Pointer)s), strlen(s)); }
 
-internal static void attempt(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void attempt(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("attempt.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "PANIC");

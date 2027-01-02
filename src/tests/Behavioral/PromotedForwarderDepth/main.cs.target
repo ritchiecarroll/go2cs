@@ -251,7 +251,7 @@ partial struct hereAbove {
     /*embed*/ public V V;
 }
 
-internal static void show(@string name, any value) {
+internal static partial void show(@string name, any value) {
     @string line = name + ":"u8;
 
     var (p, ok) = value._<Plain>(ᐧ); if (ok) {

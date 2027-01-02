@@ -19,7 +19,7 @@ internal static Greetable wrap(Action<@string> handler) {
     return new GreeterᴠGreetable((handler is {} fnᴛ1 ? new Greeter(fnᴛ1) : null));
 }
 
-internal static void @try(@string label, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string label, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(label, "panicked:", r);

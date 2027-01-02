@@ -526,4 +526,46 @@ public class LiteralInterceptorGeneratorTests
 
         Assert.AreEqual(1, refused.Count(diagnostic => diagnostic.Id == "GO2CS0004"), "a refused site keeps GO2CS0004 beside GO2CS0005: " + string.Join("; ", refused));
     }
+
+    // The name of a file-local type is made from the generated file's name, so a name made from the folder a project lies in made
+    // one source two assemblies: in two folders, and on two systems.
+    [TestMethod]
+    public void TheNameOfAGeneratedFileDoesNotTellWhereTheProjectLies()
+    {
+        static string HintName(string projectDirectory, string path)
+        {
+            const string Source =
+                """
+                namespace go
+                {
+                    public static partial class main_package
+                    {
+                        public static string Body() => Show("one");
+                    }
+                }
+                """;
+
+            CSharpCompilation compilation = CSharpCompilation.Create(
+                "literal-interceptor-test",
+                [
+                    CSharpSyntaxTree.ParseText(Golib, s_parseOptions, path: "golib_stand_in_impl.cs"),
+                    CSharpSyntaxTree.ParseText(Callees, s_parseOptions, path: "callees_impl.cs"),
+                    CSharpSyntaxTree.ParseText(Source, s_parseOptions, path: path)
+                ],
+                CoreReferences(),
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+
+            GeneratorDriver driver = CSharpGeneratorDriver.Create([new LiteralInterceptorGenerator().AsSourceGenerator()], parseOptions: s_parseOptions,
+                optionsProvider: new global::GenTests.TwinBoxTests.BuildProperties(new Dictionary<string, string> { ["build_property.ProjectDir"] = projectDirectory }));
+
+            return driver.RunGenerators(compilation).GetRunResult().Results.Single().GeneratedSources.Single().HintName;
+        }
+
+        string name = HintName("/srv/one/app/", "/srv/one/app/sub/main.cs");
+
+        Assert.AreEqual(name, HintName("/tmp/two/", "/tmp/two/sub/main.cs"), "another folder");
+        Assert.AreEqual(name, HintName("""C:\src\app\""", """C:\src\app\sub\main.cs"""), "another system");
+        Assert.AreNotEqual(name, HintName("/srv/one/app/", "/srv/one/app/main.cs"), "two files of one name in two folders of a project");
+        Assert.AreNotEqual(name, HintName("/srv/one/app/", "/srv/one/application/sub/main.cs"), "a file beside the project's folder");
+    }
 }

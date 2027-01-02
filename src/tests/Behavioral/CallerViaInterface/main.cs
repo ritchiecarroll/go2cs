@@ -39,7 +39,7 @@ internal static partial @string viaIface(localSink s, @string msg) { return s.In
 
 internal static partial @string helper(sinklib.Logger l, @string msg) { return l.WithCallDepth(1).Info(msg); }
 
-internal static void run(Func<@string> f) {
+internal static partial void run(Func<@string> f) {
     @string first = f();
     for (nint i = 0; i < 200; i++) {
         f();
@@ -48,7 +48,7 @@ internal static void run(Func<@string> f) {
     fmt.Println(first, f() == first);
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var vl = ref heap<sinklib.Logger>(sinklib.New(new valueSink(@base: 2)), out var Ꮡvl);
     ref var pl = ref heap<sinklib.Logger>(sinklib.New(new ptrSinkжSink(Ꮡ(new ptrSink(@base: 2)))), out var Ꮡpl);
     var core = Ꮡ(new sinklib.Core());

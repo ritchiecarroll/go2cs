@@ -36,7 +36,7 @@ partial struct val {
 
 internal static @string Name(this val v) { return fmt.Sprint("val ", v.n); }
 
-public static @string /*s*/ Names<T, U, TΔMarker>(U u, params variadic<T> tsʗp)
+public static partial @string /*s*/ Names<T, U, TΔMarker>(U u, params variadic<T> tsʗp)
     where TΔMarker : struct, MarkerΔshape<T, U>
 {
     @string s = default;
@@ -57,7 +57,7 @@ public static partial @string Identity<T, U, TΔMarker>(T t, U u)
     var (_, isItem) = ((any)(t.ΔCopy()).OrTypedNilOf())._<ж<item>>(ᐧ);
     var (_, other) = ((any)(t.ΔCopy()).OrTypedNilOf())._<Marker<bool>>(ᐧ);
     var tʗ1 = t.ΔReceiver();
-    var f = () => TΔMarker.Name(tʗ1);
+    var f = [GoWrapper("Identity[...].func1")] () => TΔMarker.Name(tʗ1);
     return m.Name() + fmt.Sprint(isItem, other) + f();
 }
 
@@ -76,7 +76,7 @@ public static (T, bool) Get<T, U>(this ref Reg<T, U> r, U u) {
     return (t, ok);
 }
 
-internal static void pointers() {
+internal static partial void pointers() {
     var i = Ꮡ(new item("x"));
     var b = Ꮡ(new box<nint>(1));
     var v = Ꮡ(new val(7));

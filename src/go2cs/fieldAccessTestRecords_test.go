@@ -111,6 +111,47 @@ func TestFieldAccessRecordsFollowTheirTestVariant(t *testing.T) {
 	}
 }
 
+// An external test package's alias of the production package's struct (ginkgo v2's internal suite: `type TreeNode =
+// internal.TreeNode`) is a `global using`, no member of the test package's class: the record names the struct.
+func TestFieldAccessRecordOfATestPackagesAliasNamesTheStruct(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod": "module example/aliasfields\n\ngo 1.23\n",
+		testOnlyFixtureDir + "/shape.go": "package " + testOnlyFixturePackage + "\n\n" +
+			"type Box struct{ W int }\n",
+		testOnlyFixtureDir + "/shape_test.go": "package " + testOnlyFixturePackage + "\n\n" +
+			"import \"testing\"\n\n" +
+			"func TestNone(t *testing.T) {}\n",
+		testOnlyFixtureDir + "/shapex_test.go": "package " + testOnlyFixturePackage + "_test\n\n" +
+			"import (\n\t\"testing\"\n\n\t\"example/aliasfields/" + testOnlyFixtureDir + "\"\n)\n\n" +
+			"type Crate = " + testOnlyFixturePackage + ".Box\n\n" +
+			"func TestCrate(t *testing.T) {\n" +
+			"\tc := &Crate{W: 3}\n" +
+			"\tif c.W != 3 {\n" +
+			"\t\tt.Fatal(\"crate\")\n" +
+			"\t}\n" +
+			"}\n",
+	})
+
+	files := convertMixedSuiteFixture(t, filepath.Join(dir, testOnlyFixtureDir))
+
+	var records []string
+
+	for _, body := range files {
+		records = append(records, fieldAccessRecordLines(body)...)
+	}
+
+	if len(recordsNaming(records, "Box")) == 0 {
+		t.Errorf("want a record naming Box, got %v", records)
+	}
+	if named := recordsNaming(records, "Crate"); len(named) > 0 {
+		t.Errorf("a record names the alias, which no class declares (CS0426): %v", named)
+	}
+}
+
 // The recompile model's external split, the same rule as its conversion pairs: a bare record is the external test
 // package's own and goes to its unit, a qualified one keeps the production anchor.
 func TestExternalVariantFieldAccessRecordPartition(t *testing.T) {

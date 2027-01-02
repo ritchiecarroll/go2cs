@@ -49,29 +49,22 @@ public static @string Put<T>(T t, any label) {
     return fmt.Sprintf("%v=%T:%v"u8, (t).OrTypedNilOf(), label, label);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object xyzˢ = (@string)"xyz"u8;
-private static readonly object abcˢ = (@string)"abc"u8;
-private static readonly object embeddedˢ = (@string)"embedded"u8;
-private static readonly object goneˢ = (@string)"gone"u8;
-private static readonly object boxedˢ = (@string)"boxed"u8;
-
-internal static void main() {
+internal static partial void main() {
     var c = Ꮡ(new counter());
 
     TypedLimiter<any> l = new counterжTypedLimiter(c);
-    fmt.Println(l.When(xyzˢ));
-    l.Forget(abcˢ);
+    fmt.Println(l.When((@string)"xyz"));
+    l.Forget((@string)"abc");
 
     Limiter e = new counterжLimiter(c);
-    fmt.Println(e.When(embeddedˢ));
-    e.Forget(goneˢ);
+    fmt.Println(e.When((@string)"embedded"));
+    e.Forget((@string)"gone");
 
     Plain p = new counterжPlain(c);
     fmt.Println(p.When("plain"));
 
     var b = Ꮡ(new Box<nint>());
-    b.Set(boxedˢ);
+    b.Set((@string)"boxed");
     fmt.Printf("%T:%v\n"u8, b.notes[0], b.notes[0]);
 
     fmt.Println(Put<nint>(1, (@string)"w"));

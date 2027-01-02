@@ -55,7 +55,7 @@ internal static void ApplyStorage(this ref withLimit w, ж<config> Ꮡc) {
     [FieldOffset(4)] internal int32 m;
 }
 
-internal static config /*c*/ newConfig(ж<adapter.Settings> settings, params ꓸꓸꓸoptionꓸClientOption optionsʗp) {
+internal static partial config /*c*/ newConfig(ж<adapter.Settings> settings, params ꓸꓸꓸoptionꓸClientOption optionsʗp) {
     ref var c = ref heap(new config(), out var Ꮡc);
     var options = optionsʗp.sslice();
 
@@ -70,7 +70,7 @@ internal static config /*c*/ newConfig(ж<adapter.Settings> settings, params ꓸ
     return c;
 }
 
-internal static void main() {
+internal static partial void main() {
     var settings = Ꮡ(new adapter.Settings());
     fmt.Printf("%+v\n"u8, newConfig(settings, WithJSON(), WithLimit(3), new plainжClientOption(Ꮡ(new plain(n: 1, m: 2)))));
     fmt.Println(settings.Applied);
@@ -94,6 +94,8 @@ internal static void main() {
         var (_, isOption) = v._<option.ClientOption>(ᐧ);
         fmt.Println(reflect.TypeOf(v), reflect.TypeOf(v).NumMethod(), isOption);
     }
+
+    heads();
 }
 
 } // end main_package

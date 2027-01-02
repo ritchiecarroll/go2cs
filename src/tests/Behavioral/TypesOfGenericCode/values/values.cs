@@ -5,6 +5,8 @@ namespace go.TypesOfGenericCode;
 using fmt = fmt_package;
 using static reflect_package;
 using sort = sort_package;
+using MethodImplAttribute = global::System.Runtime.CompilerServices.MethodImplAttribute;
+using MethodImplOptions = global::System.Runtime.CompilerServices.MethodImplOptions;
 using reflect = reflect_package;
 using ꓸꓸꓸAny = variadic<Any>;
 
@@ -48,7 +50,7 @@ internal static partial reflect.Value zero<T>() { return Zero(TypeOf((ж<T>)nil)
 internal static reflect.Value made<T, Tᴺ>() { return New(TypeFor<Tᴺ>()).Elem(); }
 internal static reflect.Value made2<T>() { return made<T, T>(); }
 
-internal static void @try(@string n, Func<any> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string n, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(n, "PANIC", r);
@@ -99,7 +101,7 @@ public static void Run() {
         return global::go.golib.DeclaredType.Of(Ꮡs.Value.M, typeof(map<@string, Anyᴅ>));
     });
     var vʗ4 = v;
-    @try("set F", [GoFunc("Run.func12")] () => {
+    @try("set F", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func12")] () => {
         vʗ4.Field(3).Set(val([GoFunc("Run.func12.1")] nint (slice<Any> x) => len(x)));
         return Ꮡs.Value.F(ᏑL.ValueSlot);
     });
@@ -132,7 +134,7 @@ public static void Run() {
         return len(Ꮡd.Value.R);
     });
     var dvʗ3 = dv;
-    @try("set FD", [GoFunc("Run.func18")] () => {
+    @try("set FD", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func18")] () => {
         dvʗ3.Field(2).Set(val([GoFunc("Run.func18.1")] slice<Any> (slice<Any> a, /*<-*/channel<nint> c) => a));
         return global::go.golib.DeclaredType.Of(Ꮡd.Value.F(ᏑL.ValueSlot, default), typeof(slice<Anyᴅ>));
     });
@@ -141,7 +143,7 @@ public static void Run() {
         vʗ8.Field(0).Set(val((D)ᏑL.ValueSlot));
         return global::go.golib.DeclaredType.Of(Ꮡs.Value.L, typeof(slice<Anyᴅ>));
     });
-    @try("fd", [GoFunc("Run.func20")] () => fmt.Sprint(typ([GoFunc("Run.func20.1")] slice<Any> (slice<Any> a, /*<-*/channel<nint> c) => a).AssignableTo(TypeFor<FD>()), AreEqual(typ(default(FD)!), TypeFor<FD>())));
+    @try("fd", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func20")] () => fmt.Sprint(typ([GoFunc("Run.func20.1")] slice<Any> (slice<Any> a, /*<-*/channel<nint> c) => a).AssignableTo(TypeFor<FD>()), AreEqual(typ(default(FD)!), TypeFor<FD>())));
     var Cʗ7 = C;
     var vʗ9 = v;
     @try("setidx", [GoFunc("Run.func21")] () => {
@@ -211,14 +213,14 @@ public static void Run() {
     var Cʗ12 = C;
     @try("convert c", [GoFunc("Run.func38")] () => val(Cʗ12).Convert(TypeFor<DR>()).Type());
     var Cʗ13 = C;
-    @try("assign D", [GoFunc("Run.func39")] () => fmt.Sprint(typ(ᏑL.ValueSlot).AssignableTo(TypeFor<D>()), TypeFor<D>().AssignableTo(typ(ᏑL.ValueSlot)), typ(Cʗ13).AssignableTo(TypeFor<DR>()), TypeFor<DR>().AssignableTo(typ(Cʗ13)), typ(new Box<slice<Any>>()).AssignableTo(TypeFor<Box<slice<Any>>>())));
-    @try("conv box", [GoFunc("Run.func40")] () => fmt.Sprint(typ(new Box<slice<Any>>()).ConvertibleTo(TypeFor<Box<slice<Any>>>()), val(new Box<slice<Any>>(ᏑL.ValueSlot)).Convert(TypeFor<Box<slice<Any>>>()).Field(0).Len()));
+    @try("assign D", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func39")] () => fmt.Sprint(typ(ᏑL.ValueSlot).AssignableTo(TypeFor<D>()), TypeFor<D>().AssignableTo(typ(ᏑL.ValueSlot)), typ(Cʗ13).AssignableTo(TypeFor<DR>()), TypeFor<DR>().AssignableTo(typ(Cʗ13)), typ(new Box<slice<Any>>()).AssignableTo(TypeFor<Box<slice<Any>>>())));
+    @try("conv box", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func40")] () => fmt.Sprint(typ(new Box<slice<Any>>()).ConvertibleTo(TypeFor<Box<slice<Any>>>()), val(new Box<slice<Any>>(ᏑL.ValueSlot)).Convert(TypeFor<Box<slice<Any>>>()).Field(0).Len()));
     @try("makeslice", [GoFunc("Run.func41")] () => MakeSlice(typ(ᏑL.ValueSlot), 2, 2).Interface().AsGoType(typeof(slice<Anyᴅ>))._<slice<Any>>()[0] == nil);
     var mmʗ3 = mm;
     @try("makemap", [GoFunc("Run.func42")] () => len(MakeMap(typ(mmʗ3)).Interface().AsGoType(typeof(map<@string, slice<Anyᴅ>>))._<map<@string, slice<Any>>>()));
     var fʗ4 = f;
-    @try("makefunc", [GoFunc("Run.func43")] () => MakeFunc(typ(fʗ4), [GoFunc("Run.func43.1")] (slice<reflect.Value> a) => slice<reflect.Value>([ValueOf("made")])).Interface().AsGoType(typeof(Funcꓸꓸꓸ<slice<Anyᴅ>, Anyᴅ, @string>))._ᶠ<Funcꓸꓸꓸ<slice<Any>, Any, @string>>()(ᏑL.ValueSlot));
-    @try("makefunc r", [GoFunc("Run.func44")] () => {
+    @try("makefunc", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func43")] () => MakeFunc(typ(fʗ4), [GoFunc("Run.func43.1")] (slice<reflect.Value> a) => slice<reflect.Value>([ValueOf("made")])).Interface().AsGoType(typeof(Funcꓸꓸꓸ<slice<Anyᴅ>, Anyᴅ, @string>))._ᶠ<Funcꓸꓸꓸ<slice<Any>, Any, @string>>()(ᏑL.ValueSlot));
+    @try("makefunc r", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func44")] () => {
         var h = [GoFunc("Run.func44.1")] slice<Any> () => default;
         return len(MakeFunc(TypeOf(global::go.golib.DeclaredType.Of<Func<slice<Any>>>(h, typeof(Func<slice<Anyᴅ>>))), [GoFunc("Run.func44.2")] (slice<reflect.Value> a) => slice<reflect.Value>([val(ᏑL.ValueSlot)])).Interface().AsGoType(typeof(Func<slice<Anyᴅ>>))._ᶠ<Func<slice<Any>>>()());
     });
@@ -256,7 +258,7 @@ public static void Run() {
         return Ꮡx.ValueSlot;
     });
     var vʗ10 = v;
-    @try("fields", [GoFunc("Run.func51")] () => {
+    @try("fields", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("Run.func51")] () => {
         slice<@string> n = default;
         foreach (var i in range(TypeOf(Ꮡs.Value.ΔClone()).NumField())) {
             n = append(n, fmt.Sprint(AreEqual(TypeOf(Ꮡs.Value.ΔClone()).Field(i).Type, TypeOf(toAny(vʗ10.Field(i).Interface()))), AreEqual(TypeOf(Ꮡs.Value.ΔClone()).Field(i).Type, TypeOf(vʗ10.Field(i).Interface()))));

@@ -39,7 +39,7 @@ partial interface Opt<T> {
     @string String();
 }
 
-public static @string Apply<T, O, OΔOpt>(ж<T> t, params variadic<O> optsʗp)
+public static partial @string Apply<T, O, OΔOpt>(ж<T> t, params variadic<O> optsʗp)
     where O : /* interface{~func(*T)} */ global::System.Delegate
     where OΔOpt : struct, OptΔshape<O, T>
 {
@@ -58,7 +58,7 @@ partial interface IntOrFn<ΔT> {
     // Derived operators: none
 }
 
-public static nint Value<V>(V v)
+public static partial nint Value<V>(V v)
     /* where V : IntOrFn = ~int | ~func() int */
 {
     switch (((any)(v).OrTypedNilOf()).type()) {
@@ -84,7 +84,7 @@ public partial struct Rowᴛ1 /*dyn*/ {
     public @string Name;
 }
 
-public static nint /*n*/ Each<F>(F f)
+public static partial nint /*n*/ Each<F>(F f)
     where F : /* ~func(struct{ID int; Name string}) bool */ global::System.Delegate
 {
     nint n = default;

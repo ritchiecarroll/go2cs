@@ -90,7 +90,7 @@ partial struct pixel {
     public uint8 R, G, B, A;
 }
 
-internal static void attempt(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void attempt(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("attempt.func1")] () => {
         if (recover() != nil) {
             fmt.Println(name, "panics");

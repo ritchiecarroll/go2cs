@@ -95,7 +95,7 @@ internal static nint send() {
     return ᐸꟷ(c);
 }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(checkChain(new X(1), default), checkChain(new X(-1), default), checkChain(new Y(), new X(-2)), checkChain(new Y(), new Y()));
     fmt.Println(checkNamed(new X(-3)), checkNamed(new Y()));
     fmt.Println(checkConcrete(new X(-4)), checkConcrete(new X(4)));

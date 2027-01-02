@@ -127,7 +127,7 @@ partial class libᴛCounted {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Less<T>(this ref Counted<T> c, T _) => lib_package.Less⁔<T>(ref c, _);
 }
 partial class libᴛHeap {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Push<T, TΔLesser>(this ref Heap<T, TΔLesser> h, T v) where TΔLesser : struct, LesserΔshape<T, T> => lib_package.Push⁔<T, TΔLesser>(ref h, v);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Push<T, TΔLesser>(this ref Heap<T, TΔLesser> h, T v) where TΔLesser : struct, LesserΔshape<T, T> => lib_package.Push⁔<T, TΔLesser>(ref h, v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static T Top<T, TΔLesser>(this ref Heap<T, TΔLesser> h) where TΔLesser : struct, LesserΔshape<T, T> => lib_package.Top⁔<T, TΔLesser>(ref h);
 }
 partial class libᴛNode {

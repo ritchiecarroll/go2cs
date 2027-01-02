@@ -14,7 +14,7 @@ public static Named<T> Wrap<T, TΔNamed>(T x)
     return ((Named<T>)((any)(x).OrTypedNilOf())?._<Named<T>>());
 }
 
-public static (slice<T> @out, slice<@string> names) All<T, TΔNamed>(params variadic<T> xsʗp)
+public static partial (slice<T> @out, slice<@string> names) All<T, TΔNamed>(params variadic<T> xsʗp)
     where TΔNamed : struct, NamedΔshape<T, T>
 {
     slice<T> @out = default;

@@ -95,14 +95,14 @@ internal static any Get(this ref chattyFlag f) {
 }
 ```
 
-That inline form is the emitter's rendering; most `any` positions in converted code do not show it,
+That inline form is the emitter's rendering; converted code does not show it for a bare literal,
 because the literal pre-pass decides first (see [Strings](strings.md#a-literal-in-an-any-slot-is-a-plain-c-literal-too-and-go2cs-gen-boxes-it-as-a-go-string)).
-A literal whose words name it, at a `return`, assignment, send, map lookup or composite element, reads a
-hoisted pre-boxed field (`private static readonly object seedˢ = (@string)"seed"u8;`), boxed once; outside
-the standard library an argument of a call go2cs-gen can intercept renders as a bare C# literal that its
-`LiteralInterceptorGenerator` boxes as a Go string at the call; and a literal whose name would say less
-than its value (`"hi"`) takes the cached cast `(@string)"…"`. Every route delivers an
-`@string` box, which is the rule this section states.
+An argument of a call go2cs-gen can intercept renders as a bare C# literal that its
+`LiteralInterceptorGenerator` boxes as a Go string at the call. A literal at any other `any` position, such as
+a `return`, an assignment, a send, a map lookup or a composite element, takes the cached cast `(@string)"…"`.
+In the standard library, and under `-hoist-literals`, a literal whose words name it reads a hoisted pre-boxed
+field instead (`private static readonly object seedˢ = (@string)"seed"u8;`), boxed once. Every route delivers
+an `@string` box, which is the rule this section states.
 
 **The cast and the `u8` suffix are independent decisions.** The cast is what the slot requires: it makes
 the literal an `@string`, which boxes with Go's `string` dynamic type. The suffix decides where the
@@ -133,8 +133,7 @@ nested operands, so `"a" + "b" + c` stays suppressed all the way down.
 The same boxing applies to an **assignment** whose target's static type is the empty interface — a plain
 local (`arg = "<nil>"`, go/types format.go's sprintf over an `any` range variable, CS0029), a
 selector/index target (`h.value = "field"`), and a mixed-statement reassignment all box the literal through
-`@string`: each reads its pre-boxed field (`arg = nilˢ;`), and a literal whose name would say less than its
-value takes the cached cast `(@string)"…"`. `visitAssignStmt` threads the same `castToGoString`-on literal context
+`@string`, with the cached cast: `arg = (@string)"<nil>";`. `visitAssignStmt` threads the same `castToGoString`-on literal context
 into each RHS conversion site when `lhsIsEmptyInterface` reports the target is `any` (the NON-empty
 interface wrap stays with `convertExprToInterfaceType`, which the empty interface deliberately bypasses).
 (Guarded by the `AnyStringLitAssign` behavioral test — an `any` local, an `any`-typed range variable, and
@@ -155,10 +154,10 @@ s  := []any{"a", "b"}             // slice/array element
 sp := [3]any{1: "sp"}             // sparse-array element
 ```
 
-<!-- source: src/tests/Behavioral/AnyStringLitComposite/main.cs.target:33-37, 43 -->
+<!-- source: src/tests/Behavioral/AnyStringLitComposite/main.cs.target:30-34, 40 -->
 ```csharp
     var n = Ꮡ(new node(inner: (@string)"hi"));
-    var p = new pair("tag", valˢ);
+    var p = new pair("tag", (@string)"val");
     var m = new map<@string, any>{["k"] = (@string)"mv"};
     var mk = new map<any, nint>{[(@string)"ky"] = 7};
     var s = slice<any>([(@string)"a", (@string)"b"]);
@@ -166,7 +165,7 @@ sp := [3]any{1: "sp"}             // sparse-array element
     var sp = new array<any>(3){[1] = (@string)"sp"};
 ```
 
-Each `any` slot reads the literal's pre-boxed field (`valˢ`) or the cached cast `(@string)"hi"`, where a
+Each `any` slot takes the cached cast, such as `(@string)"hi"`, where a
 bare `"hi"u8` is CS1503 and a bare `"hi"` boxes the wrong dynamic type. `p`'s FIRST element and the map's key are plain `string` slots,
 which take a [plain](strings.md#a-literal-in-a-string-slot-is-a-plain-c-literal) C# literal.
 
@@ -193,17 +192,13 @@ literal's default `"…"u8` span would fail against the channel's `in object` se
 	case sel <- "sel":
 ```
 
-In converted code both sends then read the literal's hoisted pre-boxed field (see above), never a bare
-`"text"u8`:
+In converted code both sends take the cached cast (see above), never a bare `"text"u8`:
 
-<!-- source: src/tests/Behavioral/AnyStringLitChanSend/main.cs.target:45-46, 51, 57-58 -->
+<!-- source: src/tests/Behavioral/AnyStringLitChanSend/main.cs.target:46, 52-53 -->
 ```csharp
-private static readonly object textˢ = (@string)"text"u8;
-private static readonly object selˢ = (@string)"sel"u8;
+    ch.ᐸꟷ((@string)"text");
 …
-    ch.ᐸꟷ(textˢ);
-…
-    var selᴛ1 = sel.ᐸꟷ(selˢ, ꓸꓸꓸ);
+    var selᴛ1 = sel.ᐸꟷ((@string)"sel", ꓸꓸꓸ);
     switch (select(selᴛ1)) {
 ```
 
@@ -400,25 +395,25 @@ already leads with the cast so the two can never double up:
 …
 	shk := holder{v: "seed"}
 ```
-<!-- source: src/tests/Behavioral/AnyBoxedUntypedConst/main.cs.target:133-134, 138, 142, 146, 151 -->
+<!-- source: src/tests/Behavioral/AnyBoxedUntypedConst/main.cs.target:130-131, 135, 139, 143, 148 -->
 ```csharp
     fmt.Println("str var lit   :", variadicEq(s, "seed"));
     fmt.Println("str var cat   :", variadicEq(s, (@string)("se" + "ed")));
 …
-    any sv = seedˢ;
+    any sv = (@string)"seed";
 …
-    var ssl = slice<any>([seedˢ, (@string)("se" + "ed")]);
+    var ssl = slice<any>([(@string)"seed", (@string)("se" + "ed")]);
 …
-    fmt.Println("str mapkey    :", smk[seedˢ], smk[((any)s)]);
+    fmt.Println("str mapkey    :", smk[(@string)"seed"], smk[((any)s)]);
 …
-    var shk = new holder(v: seedˢ);
+    var shk = new holder(v: (@string)"seed");
 ```
 
 The literal pre-pass then picks the final spelling of a bare literal (see
 [Strings](strings.md#a-literal-in-an-any-slot-is-a-plain-c-literal-too-and-go2cs-gen-boxes-it-as-a-go-string)):
 the call argument `variadicEq(s, "seed")` stays a bare C# literal, which go2cs-gen's
-`LiteralInterceptorGenerator` boxes as a Go string at the call, and the var-spec and map lookup read the
-hoisted pre-boxed field `seedˢ`. The concatenation shape always carries the cast. So a `...any` call
+`LiteralInterceptorGenerator` boxes as a Go string at the call, and the var-spec and map lookup take the
+cached cast `(@string)"seed"`. The concatenation shape always carries the cast. So a `...any` call
 argument such as `fmt.Println("x")` reads as it does in Go, and `x.(string)`, `case string:`, `==` and
 `%T` still see Go's `string` dynamic type on every route.<!-- An earlier form cast every string literal in a `...any` slot, `fmt.Println((@string)"x")`: 866 lines across 150 behavioral projects at the time; the plain-literal + interceptor route (owner ruling 2026-10-17) replaced it. -->
 
@@ -571,9 +566,9 @@ behavioral corpus 0. -->
 
 An assertion whose target is a Go func type, named or not, is emitted through golib's `_ᶠ` forms, `x._ᶠ<F>()`,
 `x._ᶠ<F>(ᐧ)` for the comma-ok form and `ᴛ._ᶠ<F>(out var f)` in a folded if-init or a type-switch guard (ᶠ marks a
-func value, as in an sstring twin's `Sprintfᶠ`). The general `_<T>` annotates T with
-`DynamicallyAccessedMembers(PublicMethods | …)`, which an interface or struct target needs. On a delegate T that
-annotation reaches `Delegate.CreateDelegate`'s public static overloads, which carry `RequiresUnreferencedCode`, so
+func value, as in an sstring twin's `Sprintfᶠ`). The general `_<T>` annotates T with `DynamicallyAccessedMembers`,
+which a struct target needs. Up to go2cs 1.26.12.3 that annotation named `PublicMethods` too, and on a delegate T it
+reached `Delegate.CreateDelegate`'s public static overloads, which carry `RequiresUnreferencedCode`, so
 the trim analyzer reported every func-type assertion in a converted program: IL2026 and IL2111, three of each a
 site, at build, because a converted executable sets `PublishTrimmed`. `_ᶠ` takes a `Delegate`-constrained T with no
 annotation and answers exactly what `_<T>` answers for a delegate: a live delegate by its type, a typed nil func's
@@ -600,7 +595,7 @@ A Go array's length is part of its type: `v.([4]int)` fails for a `[3]int`. C# s
 `array<E>`, so the C# type test cannot tell the two apart. The assertion therefore states the lengths, and golib
 compares them with the value's:
 
-<!-- source: src/tests/Behavioral/AssertExactType/main.cs.target:36-40 -->
+<!-- source: src/tests/Behavioral/AssertExactType/main.cs.target:37-41 -->
 ```csharp
     var m = new map<@string, any>{["id"] = array<byte>(16, [1]), ["sum"] = array<byte>(32, [2])};
     var (id, isID) = m["sum"]._<array<byte>>(ᐧ, 16);

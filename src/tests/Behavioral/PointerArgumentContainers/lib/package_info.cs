@@ -53,8 +53,8 @@ using static go.PointerArgumentContainers.lib_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAgKwoKigoKUgqbkwKLAAAoKoICiopSk", "19-19:1")]
-[assembly: GoPositionMap("siblings.go", "siblings.cs", "AAgOsICi0oKUlNKClIKUsoKksICi0ICi0KKwgsKClAAKCrKCooKmlLKCgqb6sIA=", "22-22:1")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAoKwoKigoKUgqbkwKLAAAoKoICiopSk", "19-19:1")]
+[assembly: GoPositionMap("siblings.go", "siblings.cs", "AAkOsICi0oKUlNKClIKUsoKksICi0ICi0KKwgsKClAAKCrKCooKmlLKCgqb6sIA=", "22-22:1")]
 // </GoSourcePositionMaps>
 
 namespace go.PointerArgumentContainers;

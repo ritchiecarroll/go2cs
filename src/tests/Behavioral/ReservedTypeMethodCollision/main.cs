@@ -36,7 +36,7 @@ partial struct Sieve {
     internal slice<nint> vals;
 }
 
-internal static nint Filter⁔(/*this*/ Sieve sv, Filter f) {
+internal static partial nint Filter⁔(/*this*/ Sieve sv, Filter f) {
     nint count = 0;
     foreach (var (_, v) in range(sv.vals)) {
         if (f(v)) {

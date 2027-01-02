@@ -28,14 +28,11 @@ internal partial struct three_type /*dyn*/ {
 }
 
 internal static any three() { return new three_type(1, 2, 3); }
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object dynamicˢ = (@string)"dynamic"u8;
-
 internal partial struct anyField_type /*dyn*/ {
     public any V;
 }
 
-internal static any anyField() { return new anyField_type(dynamicˢ); }
+internal static any anyField() { return new anyField_type((@string)"dynamic"); }
 internal partial struct strField_type /*dyn*/ {
     public @string V;
 }
@@ -119,7 +116,7 @@ internal static any localNamed() {
     return new localNamed_pair(5, 6);
 }
 
-internal static void recovered(Action f) { GoFrame ᒐ = default; try {
+internal static partial void recovered(Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("recovered.func1")] () => {
         fmt.Println("  recovered:", recover() != nil);
     }, ref ᒐ);
@@ -229,7 +226,7 @@ internal partial struct main_pair /*dyn*/ {
     public nint X, Y;
 }
 
-internal static void main() {
+internal static partial void main() {
     {
         var (v, okΔ1) = ints()._<main_type>(ᐧ); if (okΔ1) {
             fmt.Println("same", v.X, v.Y);

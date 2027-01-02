@@ -82,7 +82,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("aliases.go", "aliases.cs", "ACMQgoKCgoSCgoKCgoKUgoSCgoKCgoKUgoKChIb4guiC6II=")]
-[assembly: GoPositionMap("embeds.go", "embeds.cs", "AAwWAAgElAAMBoKCgoKClIKClJS0toKCgpSCgoKUgoKUgJKClIKGgoiCgoKIiIKUAAYQ2IKCgoKCABUQgoKCgoKCgoKCgoKCgoKIiA==", "50-50:1;105-105:1")]
+[assembly: GoPositionMap("embeds.go", "embeds.cs", "AA0WAAgElAAMBoKCgoKClIKClJS0toKCgpSCgoKUgoKUgJKClIKGgoiCgoKIiIKUAAYQ2IKCgoKCABIQgoKCgoKCgoKCgoKCgoKIiA==", "50-50:1;105-105:1")]
 [assembly: GoPositionMap("main.go", "main.cs", "ABEcgpSCguaClKSkpJQACQ4AIQSCgoKUgpSCgoKClpSCgoKCgoKClIKCgg==")]
 // </GoSourcePositionMaps>
 

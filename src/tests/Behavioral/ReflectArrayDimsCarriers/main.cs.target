@@ -51,7 +51,7 @@ partial struct holder {
     internal ж<map</*[2]*/ array<int32>, bool>> pm;
 }
 
-internal static void line(@string name, Func<any> f) { GoFrame ᒐ = default; try {
+internal static partial void line(@string name, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("line.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "PANIC");
@@ -67,9 +67,9 @@ internal static partial @string keyOf(reflect.Type t) {
 internal static void main() {
     fmt.Println("map key, through a typed nil or a pointer:");
     line("TypeFor[map[[2]quad]int]", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => keyOf(reflect.TypeOf(ж<map<array<quad>, nint>>.NilBoxOfKeyDims([2L, 4L])).Elem()));
-    line("TypeFor[map[[2]quad]int] key elem len", [GoFunc("main.func2")] () => reflect.TypeOf(ж<map<array<quad>, nint>>.NilBoxOfKeyDims([2L, 4L])).Elem().Key().Elem().Len());
+    line("TypeFor[map[[2]quad]int] key elem len", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => reflect.TypeOf(ж<map<array<quad>, nint>>.NilBoxOfKeyDims([2L, 4L])).Elem().Key().Elem().Len());
     line("TypeFor[map[[3]byte]string]", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => keyOf(reflect.TypeOf(ж<map<array<byte>, @string>>.NilBoxOfKeyDims([3L])).Elem()));
-    line("TypeFor[map[[2]int32][3]byte] elem len", [GoFunc("main.func4")] () => reflect.TypeOf(ж<map<array<int32>, array<byte>>>.NilBoxOfKeyDims([2L], 3L)).Elem().Elem().Len());
+    line("TypeFor[map[[2]int32][3]byte] elem len", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => reflect.TypeOf(ж<map<array<int32>, array<byte>>>.NilBoxOfKeyDims([2L], 3L)).Elem().Elem().Len());
     line("TypeFor[map[[2]int32][3]byte]", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func5")] () => keyOf(reflect.TypeOf(ж<map<array<int32>, array<byte>>>.NilBoxOfKeyDims([2L], 3L)).Elem()));
     line("TypeFor[*map[[2]int32]bool].Elem()", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6")] () => keyOf(reflect.TypeOf(ж<ж<map<array<int32>, bool>>>.NilBoxOfKeyDims([2L])).Elem().Elem()));
     line("TypeFor == TypeOf(make)", [GoFunc("main.func7")] () => AreEqual(reflect.TypeOf(ж<map<array<byte>, @string>>.NilBoxOfKeyDims([3L])).Elem(), reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<byte>, @string>(), 3))));
@@ -96,27 +96,27 @@ internal static void main() {
     ref var i = ref heap<I>(out var Ꮡi);
 
     i = new Arr4(new nint[4].array());
-    line("I = Arr4{} len", [GoFunc("main.func16")] () => reflect.TypeOf(Ꮡi.ValueSlot).Len());
+    line("I = Arr4{} len", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func16")] () => reflect.TypeOf(Ꮡi.ValueSlot).Len());
     i = new G<nint>(new nint[3].array());
-    line("I = G[int]{}", [GoFunc("main.func17")] () => fmt.Sprint(reflect.TypeOf(Ꮡi.ValueSlot).String(), " len ", reflect.TypeOf(Ꮡi.ValueSlot).Len()));
+    line("I = G[int]{}", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func17")] () => fmt.Sprint(reflect.TypeOf(Ꮡi.ValueSlot).String(), " len ", reflect.TypeOf(Ꮡi.ValueSlot).Len()));
     i = new SA();
-    line("I = SA{} field len", [GoFunc("main.func18")] () => reflect.TypeOf(Ꮡi.ValueSlot).Field(0).Type.Len());
+    line("I = SA{} field len", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func18")] () => reflect.TypeOf(Ꮡi.ValueSlot).Field(0).Type.Len());
     i = new SP();
-    line("I = SP{} field elem len", [GoFunc("main.func19")] () => reflect.TypeOf(Ꮡi.ValueSlot).Field(0).Type.Elem().Len());
-    line("I = SP{} ValueOf field elem len", [GoFunc("main.func20")] () => reflect.ValueOf(Ꮡi.ValueSlot).Field(0).Type().Elem().Len());
+    line("I = SP{} field elem len", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func19")] () => reflect.TypeOf(Ꮡi.ValueSlot).Field(0).Type.Elem().Len());
+    line("I = SP{} ValueOf field elem len", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func20")] () => reflect.ValueOf(Ꮡi.ValueSlot).Field(0).Type().Elem().Len());
     I ip = new Arr4жI(ж<Arr4>.NilBoxOfDims(4L));
     var ipʗ1 = ip;
-    line("I = (*Arr4)(nil) elem len", [GoFunc("main.func21")] () => reflect.TypeOf(ipʗ1).Elem().Len());
+    line("I = (*Arr4)(nil) elem len", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func21")] () => reflect.TypeOf(ipʗ1).Elem().Len());
 
     fmt.Println("defined pointer type:");
     P p = default;
     var pʗ1 = p;
-    line("var p P", [GoFunc("main.func22")] () => reflect.TypeOf(pʗ1).String());
+    line("var p P", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func22")] () => reflect.TypeOf(pʗ1).String());
     var pʗ2 = p;
-    line("var p P elem len", [GoFunc("main.func23")] () => reflect.TypeOf(pʗ2).Elem().Len());
-    line("TypeFor[P] elem len", [GoFunc("main.func24")] () => reflect.TypeFor<P>().Elem().Len());
-    line("P(&[4]int{..}) elem len", [GoFunc("main.func25")] () => reflect.TypeOf(new P(Ꮡ(array<nint>([1, 2, 3, 4])))).Elem().Len());
-    line("P(nil) elem len", [GoFunc("main.func26")] () => reflect.TypeOf((P)nil).Elem().Len());
+    line("var p P elem len", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func23")] () => reflect.TypeOf(pʗ2).Elem().Len());
+    line("TypeFor[P] elem len", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func24")] () => reflect.TypeFor<P>().Elem().Len());
+    line("P(&[4]int{..}) elem len", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func25")] () => reflect.TypeOf(new P(Ꮡ(array<nint>([1, 2, 3, 4])))).Elem().Len());
+    line("P(nil) elem len", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func26")] () => reflect.TypeOf((P)nil).Elem().Len());
 
     fmt.Println("pointer to an array from unsafe.Pointer:");
     ref var a1 = ref heap(new array<ж<nint>>(4), out var Ꮡa1);
@@ -124,24 +124,24 @@ internal static void main() {
     a1[2] = Ꮡx;
     var q1 = Ꮡa1;
     var q1ʗ1 = q1;
-    line("(*[4]*int) elem len", [GoFunc("main.func27")] () => reflect.TypeOf(q1ʗ1.OrTypedNil(4L)).Elem().Len());
+    line("(*[4]*int) elem len", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func27")] () => reflect.TypeOf(q1ʗ1.OrTypedNil(4L)).Elem().Len());
     var q1ʗ2 = q1;
     line("(*[4]*int) len, read", [GoFunc("main.func28")] () => fmt.Sprint(/* len(*q1) */ (nint)4, " ", q1ʗ2.Value[2].Value));
     ref var a2 = ref heap<array<@string>>(array<@string>(["x", "y"]), out var Ꮡa2);
     var q2 = Ꮡa2;
     var q2ʗ1 = q2;
-    line("(*[2]string) elem len", [GoFunc("main.func29")] () => reflect.TypeOf(q2ʗ1.OrTypedNil(2L)).Elem().Len());
+    line("(*[2]string) elem len", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func29")] () => reflect.TypeOf(q2ʗ1.OrTypedNil(2L)).Elem().Len());
     q2.Value[1] = "z";
     line("(*[2]string) write lands", [GoFunc("main.func30")] () => Ꮡa2.Value[1]);
     ref var a3 = ref heap(new array<array<int32>>(2, () => new(3)), out var Ꮡa3);
     var q3 = Ꮡa3;
     var q3ʗ1 = q3;
-    line("(*[2][3]int32) elem", [GoFunc("main.func31")] () => {
+    line("(*[2][3]int32) elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func31")] () => {
         var t = reflect.TypeOf(q3ʗ1.OrTypedNil(2L, 3L)).Elem();
         return fmt.Sprint(t.String(), " size ", t.Size(), " len ", t.Len());
     });
     var q3ʗ2 = q3;
-    line("(*[2][3]int32) elem elem len", [GoFunc("main.func32")] () => reflect.TypeOf(q3ʗ2.OrTypedNil(2L, 3L)).Elem().Elem().Len());
+    line("(*[2][3]int32) elem elem len", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func32")] () => reflect.TypeOf(q3ʗ2.OrTypedNil(2L, 3L)).Elem().Elem().Len());
     q3.Value[1][2] = 9;
     line("(*[2][3]int32) write lands", [GoFunc("main.func33")] () => Ꮡa3.Value[1][2]);
     var q3ʗ3 = q3;

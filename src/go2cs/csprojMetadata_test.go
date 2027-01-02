@@ -53,7 +53,7 @@ var metadataDerivations = map[string]string{
 	"AssemblyTitle":  "$(Description)",
 	"Authors":        "$(Product) Authors",
 	"Company":        "The $(Authors)",
-	"Copyright":      "Copyright © 2018-2026 $(Company)",
+	"Copyright":      "Copyright © 2018-2027 $(Company)",
 	"RepositoryUrl":  "https://github.com/ritchiecarroll/go2cs",
 	"RepositoryType": "git",
 }
@@ -208,7 +208,7 @@ func TestNoProjectSetsAMetadataPropertyTwice(t *testing.T) {
 // The framework a project targets is owned by src/Directory.Build.props, so a .NET hop is one edit
 // rather than one per csproj family plus a whole-corpus regeneration. The property survives in each
 // project only as a CONDITIONED fallback, for the trees where that props file is not above it:
-// deploy-core.ps1 stages the corpus under a root that deliberately excludes core's props, and a
+// deploy-core.ps1 stages the corpus under a root whose own props names no framework, and a
 // -recurse conversion writes generated code under an arbitrary output root. Unconditional here would
 // mean the hop silently skips every emitted project; absent entirely would mean those trees do not
 // build at all.

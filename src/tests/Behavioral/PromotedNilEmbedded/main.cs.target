@@ -78,7 +78,7 @@ partial interface enabler {
     bool Enabled();
 }
 
-internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panic:", r);
@@ -86,9 +86,6 @@ internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; tr
     }, ref ᒐ);
     fmt.Println(name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object ranˢ = (@string)"ran"u8;
 
 internal static void main() {
     @try("one", [GoFunc("main.func1")] () => new one().node.kind());
@@ -105,13 +102,13 @@ internal static void main() {
     @try("one nop", [GoFunc("main.func5")] () => {
         one o = new(nil);
         o.nop();
-        return ranˢ;
+        return (@string)"ran";
     });
     @try("one label", [GoFunc("main.func6")] () => new one().node.label());
     @try("one set", [GoFunc("main.func7")] () => {
         one o = new(nil);
         o.set("x");
-        return ranˢ;
+        return (@string)"ran";
     });
     @try("one byValue", [GoFunc("main.func8")] () => new one().byValue());
     @try("one filled", [GoFunc("main.func9")] () => {
@@ -132,16 +129,16 @@ internal static void main() {
         return o.kind();
     });
 
-    @try("interface", [GoFunc("main.func19")] () => {
+    @try("interface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func19")] () => {
         kinder k = new one();
         return k.kind();
     });
-    @try("interface pointer", [GoFunc("main.func20")] () => {
+    @try("interface pointer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func20")] () => {
         kinder k = new oneжkinder(Ꮡ(new one()));
         return k.kind();
     });
-    @try("interface two", [GoFunc("main.func21")] () => ((any)new two())._<kinder>().kind());
-    @try("method value", [GoFunc("main.func22")] () => {
+    @try("interface two", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func21")] () => ((any)new two())._<kinder>().kind());
+    @try("method value", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func22")] () => {
         var o = new one();
         var recvʗ1 = o.node;
         var f = recvʗ1.kind;
@@ -153,7 +150,7 @@ internal static void main() {
         ref var o = ref heap<one>(new one(), out var Ꮡo);
         var oʗ1 = o;
         defer(oʗ1.node.nop, ref ᒐ);
-        return ranˢ;
+        return (@string)"ran";
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
 
     @try("service enabled", [GoFunc("main.func26")] () => new service().Logger.Enabled());
@@ -164,7 +161,7 @@ internal static void main() {
     @try("service prefix", [GoFunc("main.func28")] () => new service().Logger.Prefix());
     @try("service must", [GoFunc("main.func29")] () => new service().Logger.MustPrefix());
     @try("service copy", [GoFunc("main.func30")] () => new service().Logger.Value.Copy());
-    @try("service interface", [GoFunc("main.func31")] () => {
+    @try("service interface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func31")] () => {
         enabler e = new serviceжenabler(Ꮡ(new service()));
         return e.Enabled();
     });
@@ -195,19 +192,19 @@ internal static void init() {
         pair p = new(nil);
         return p.Logger.Enabled();
     });
-    @try("pair kinder", [GoFunc("init.0.func3")] () => {
+    @try("pair kinder", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.0.func3")] () => {
         kinder k = new pair();
         return k.kind();
     });
-    @try("pair kinder pointer", [GoFunc("init.0.func4")] () => {
+    @try("pair kinder pointer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.0.func4")] () => {
         kinder k = new pairжkinder(Ꮡ(new pair()));
         return k.kind();
     });
-    @try("pair enabler", [GoFunc("init.0.func5")] () => {
+    @try("pair enabler", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.0.func5")] () => {
         enabler e = new pair();
         return e.Enabled();
     });
-    @try("pair both", [GoFunc("init.0.func6")] () => {
+    @try("pair both", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.0.func6")] () => {
         init_b b = new pair();
         return fmt.Sprint(b.kind(), b.Enabled(), b.MustPrefix());
     });
@@ -310,11 +307,11 @@ internal static void initΔ2() {
     @try("tree expr", [GoFunc("init.2.func6")] () => ((Func<tree, any>)([GoWrapper("tree.self")] (p0) => p0.self()))(Ꮡt.Value));
     @try("tree pointer expr", [GoFunc("init.2.func7")] () => ((Func<ж<tree>, bool>)(mainᴛtreeᴛpkg.isNil))(Ꮡt));
     @try("tree path", [GoFunc("init.2.func8")] () => Ꮡt.Value.branch.Ꮡleaf.isNil());
-    @try("tree interface", [GoFunc("init.2.func9")] () => {
+    @try("tree interface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.2.func9")] () => {
         quieter i = Ꮡt.Value;
         return i.quiet();
     });
-    @try("tree interface pointer", [GoFunc("init.2.func10")] () => {
+    @try("tree interface pointer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.2.func10")] () => {
         selfer i = new treeжselfer(Ꮡt);
         return i.self();
     });
@@ -399,7 +396,7 @@ internal static void initΔ2() {
 
     (t.branch, s.atStart) = (Ꮡ(new branch(leaf: new leaf(4))), Ꮡ(new atStart(new leaf(5))));
     @try("set tree", [GoFunc("init.2.func33")] () => fmt.Sprint(Ꮡt.Value.branch.of(branch.Ꮡleaf).isNil(), Ꮡt.Value.branch.of(branch.Ꮡleaf).quiet(), Ꮡt.Value.value(), AreEqual(Ꮡt.Value.branch.of(branch.Ꮡleaf).self(), ((any)(Ꮡt.of(tree.Ꮡleaf))))));
-    @try("set start", [GoFunc("init.2.func34")] () => {
+    @try("set start", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.2.func34")] () => {
         var recvʗ7 = Ꮡs.Value.atStart.of(atStart.Ꮡleaf);
         var q = recvʗ7.isNil;
         return q();
@@ -408,7 +405,7 @@ internal static void initΔ2() {
         defer(ᴛ0 => ᴛ0.quiet(), Ꮡt.Value.branch.of(branch.Ꮡleaf), ref ᒐ);
         return (@string)"reached";
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
-    @try("own method bound", [GoFunc("init.2.func36")] () => {
+    @try("own method bound", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.2.func36")] () => {
         one o = new(nil);
         var recvʗ8 = o.node;
         var q = recvʗ8.kind;

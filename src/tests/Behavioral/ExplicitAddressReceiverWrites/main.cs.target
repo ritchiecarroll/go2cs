@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using iter = iter_package;
 using Δsync = sync_package;
 using atomic = go.sync.atomic_package;
+using System.Runtime.CompilerServices;
 using go.sync;
 
 partial class main_package {
@@ -30,7 +31,7 @@ internal static void Keep(this ж<inner> Ꮡi, nint v) {
     kept = Ꮡi;
 }
 
-internal static void RangeAdd(this ж<inner> Ꮡi, iter.Seq<nint> seq) {
+internal static partial void RangeAdd(this ж<inner> Ꮡi, iter.Seq<nint> seq) {
     // for v := range seq
     var rangeᴛ1 = new golib.RangeFuncState();
     seq([GoFunc("(*inner).RangeAdd-range1")] (nint v) => {
@@ -41,7 +42,7 @@ internal static void RangeAdd(this ж<inner> Ꮡi, iter.Seq<nint> seq) {
     rangeᴛ1.Exit();
 }
 
-internal static void RangeKeep(this ж<inner> Ꮡi, iter.Seq<nint> seq) {
+internal static partial void RangeKeep(this ж<inner> Ꮡi, iter.Seq<nint> seq) {
     kept = Ꮡi;
     // for v := range seq
     var rangeᴛ1 = new golib.RangeFuncState();
@@ -124,12 +125,13 @@ internal static Action<nint> recvValue(this ж<outer> Ꮡo) { return Ꮡo.Ꮡbas
 /*[2]*/ partial struct outers /*ж<array<outer>>*/;
 
 internal static iter.Seq<nint> one(nint v) {
-    return [GoFunc("one.func1")] (Func<nint, bool> yield) => {
+    var walk = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("one.func1")] (Func<nint, bool> yield) => {
         yield(v);
     };
+    return (walk is {} fnᴛ1 ? new iter.Seq<nint>(fnᴛ1) : null);
 }
 
-internal static void main() {
+internal static partial void main() {
     defined d = new(nil);
     d.v = 30;
     d.inner.Set(31);

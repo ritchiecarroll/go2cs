@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using reflect = reflect_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸreflectꓸSelectCase = variadic<reflect_package.SelectCase>;
 using ꓸꓸꓸstring = variadic<@string>;
 
@@ -43,7 +44,7 @@ partial struct S {
     public S_In2 In2;
 }
 
-internal static void @try(@string n, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string n, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(n, "PANIC", r);
@@ -61,7 +62,7 @@ partial struct Pt {
 
 public static nint Len(this C c) { return len(c); }
 
-internal static void sel(params ꓸꓸꓸreflectꓸSelectCase casesʗp) {
+internal static partial void sel(params ꓸꓸꓸreflectꓸSelectCase casesʗp) {
     var cases = casesʗp.slice();
 
     var casesʗ1 = cases;
@@ -107,7 +108,7 @@ internal static partial void selects() {
     var doneʗ1 = done;
     var sdʗ1 = sd;
     var uʗ2 = u;
-    goǃ([GoFunc("selects.func4")] () => {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("selects.func4")] () => {
         sel(sdʗ1(uʗ2, (nint)12));
         doneʗ1.ᐸꟷ(true);
     });
@@ -126,7 +127,7 @@ internal partial struct main_i /*dyn*/ {
 internal static void main() { GoFrame ᒐ = default; try {
     defer(selects, ref ᒐ);
     var inc = [GoFunc("main.func1")] (slice<reflect.Value> a) => slice<reflect.Value>([reflect.ValueOf((nint)a[0].Int() + 1)]);
-    @try("pkg", [GoFunc("main.func2")] () => {
+    @try("pkg", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => {
         var t = reflect.TypeOf(new S());
         foreach (var i in range(t.NumField())) {
             fmt.Printf("%s %q %q %v\n"u8, t.Field(i).Name, t.Field(i).Type.PkgPath(), t.Field(i).Type.Name(), t.Field(i).Type);
@@ -134,13 +135,13 @@ internal static void main() { GoFrame ᒐ = default; try {
         fmt.Printf("%q %q\n"u8, reflect.TypeOf(new main_i()).PkgPath(), reflect.TypeOf(slice<S>([])).PkgPath());
     });
     var incʗ1 = inc;
-    @try("H", [GoFunc("main.func3")] () => {
+    @try("H", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => {
         var v = reflect.MakeFunc(reflect.TypeFor<H>(), incʗ1);
         fmt.Println(v.Type(), v.NumMethod());
         fmt.Println(v.Interface()._ᶠ<H>()(1));
     });
     var incʗ2 = inc;
-    @try("H2", [GoFunc("main.func4")] () => {
+    @try("H2", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => {
         var v = reflect.MakeFunc(reflect.TypeFor<H>(), incʗ2);
         fmt.Println(v.Interface()._<Doer>().Do(4), v.Method(0).Call(slice<reflect.Value>([reflect.ValueOf((nint)7)]))[0]);
     });
@@ -150,7 +151,7 @@ internal static void main() { GoFrame ᒐ = default; try {
         fmt.Println(v.Call(slice<reflect.Value>([reflect.ValueOf((nint)7)]))[0]);
         fmt.Printf("%T\n"u8, v.Interface());
     });
-    @try("Fn", [GoFunc("main.func6")] () => {
+    @try("Fn", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6")] () => {
         var v = reflect.MakeFunc(reflect.TypeFor<Fn>(), [GoFunc("main.func6.1")] (slice<reflect.Value> a) => {
             var evalᴛ1 = a[1].Len();
             return slice<reflect.Value>([reflect.ValueOf(fmt.Sprint(a[0], a[1], evalᴛ1)), reflect.Zero(reflect.TypeFor<error>())]);
@@ -165,7 +166,7 @@ internal static void main() { GoFrame ᒐ = default; try {
         fmt.Println(v.Interface()._ᶠ<G<@string>>().Twice((@string)"x"), v.Type());
     });
     var incʗ4 = inc;
-    @try("set", [GoFunc("main.func8")] () => {
+    @try("set", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] () => {
         ref var s = ref heap(new S(), out var Ꮡs);
         var v = reflect.ValueOf(Ꮡs).Elem();
         foreach (var (_, i) in range(slice<nint>([1, 2]))) {
@@ -176,7 +177,7 @@ internal static void main() { GoFrame ᒐ = default; try {
         fmt.Println(Ꮡs.Value.G.Twice((@string)"q"));
     });
     var incʗ5 = inc;
-    @try("u", [GoFunc("main.func9")] () => {
+    @try("u", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func9")] () => {
         fmt.Println(reflect.MakeFunc(reflect.TypeFor<Func<nint, nint>>(), incʗ5).Interface()._ᶠ<Func<nint, nint>>()(5));
         fmt.Println(reflect.MakeFunc(reflect.TypeFor<Func<nint, nint>>(), incʗ5).Convert(reflect.TypeFor<H>()).Interface()._ᶠ<H>().Do(5));
     });

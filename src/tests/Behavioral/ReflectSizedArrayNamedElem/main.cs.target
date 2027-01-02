@@ -7,6 +7,7 @@ using Δos = os_package;
 using exec = go.os.exec_package;
 using reflect = reflect_package;
 using strings = strings_package;
+using System.Runtime.CompilerServices;
 using go.os;
 using Δio = io_package;
 
@@ -25,13 +26,13 @@ partial struct armsᴛ1 /*dyn*/ {
     new("b: Zero of TypeOf([2]quad{})", [GoFunc("init.func2")] () => reflect.TypeOf(new quad[]{}.array(2)), true),
     new("c: New of ArrayOf(2, TypeOf(quad{}))", [GoFunc("init.func3")] () => reflect.ArrayOf(2, reflect.TypeOf(new quad(new int32[4].array()))), false),
     new("d: Zero of ArrayOf(2, TypeOf(quad{}))", [GoFunc("init.func4")] () => reflect.ArrayOf(2, reflect.TypeOf(new quad(new int32[4].array()))), true),
-    new("e: New of TypeOf([][2]quad{{}}).Elem()", [GoFunc("init.func5")] () => reflect.TypeOf(GoReflect.WithElemDims(new array<quad>[]{new quad[]{}.array(2)}.slice(), 2, 4)).Elem(), false),
-    new("f: Zero of TypeOf([][2]quad{{}}).Elem()", [GoFunc("init.func6")] () => reflect.TypeOf(GoReflect.WithElemDims(new array<quad>[]{new quad[]{}.array(2)}.slice(), 2, 4)).Elem(), true),
-    new("g: New of TypeOf((*[2]quad)(nil)).Elem()", [GoFunc("init.func7")] () => reflect.TypeOf(ж<array<quad>>.NilBoxOfDims(2L, 4L)).Elem(), false),
-    new("h: Zero of TypeOf((*[2]quad)(nil)).Elem()", [GoFunc("init.func8")] () => reflect.TypeOf(ж<array<quad>>.NilBoxOfDims(2L, 4L)).Elem(), true)
+    new("e: New of TypeOf([][2]quad{{}}).Elem()", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func5")] () => reflect.TypeOf(GoReflect.WithElemDims(new array<quad>[]{new quad[]{}.array(2)}.slice(), 2, 4)).Elem(), false),
+    new("f: Zero of TypeOf([][2]quad{{}}).Elem()", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func6")] () => reflect.TypeOf(GoReflect.WithElemDims(new array<quad>[]{new quad[]{}.array(2)}.slice(), 2, 4)).Elem(), true),
+    new("g: New of TypeOf((*[2]quad)(nil)).Elem()", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func7")] () => reflect.TypeOf(ж<array<quad>>.NilBoxOfDims(2L, 4L)).Elem(), false),
+    new("h: Zero of TypeOf((*[2]quad)(nil)).Elem()", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func8")] () => reflect.TypeOf(ж<array<quad>>.NilBoxOfDims(2L, 4L)).Elem(), true)
 }.slice(); }
 
-internal static void main() {
+internal static partial void main() {
     @string arm = Δos.Getenv("SIZED_ARRAY_NAMED_ELEM_ARM"); if (arm != ""u8) {
         if (arm == "i"u8) {
             makeSlice();

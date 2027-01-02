@@ -514,7 +514,13 @@ internal static object? transferDatum(Value x, System.Type slotType, GoChanDir s
         x.kind() == Chan && chanDirChainOfReflectType(x.Type()) is { Length: > 0 } chain && chain[0] is GoChanDir.Send or GoChanDir.Recv) {
         return GoReflect.WithChanCargo(cur, ChanCargo.Of(chain, channel.Cargo?.ElemDims));
     }
-    return x.addrBox is not null && ownsArrayStorage(cur) ? ((ICloneable)cur!).Clone() : cur;
+    return copiedDatum(x);
+}
+
+// copiedDatum is x's datum as Go reads it out of the variable x is: an array, or a struct with one, in storage of its own.
+internal static object? copiedDatum(Value x) {
+    object? cur = x.live;
+    return x.addrBox is not null && ownsArrayStorage(cur) ? ((ICloneable)cur).Clone() : cur;
 }
 
 // refusesInterfaceSource reports whether Go refuses to assign x to a slot of slotType because of x's DECLARED type.
@@ -693,7 +699,8 @@ public static @string String(this Value v) {
     if (live is not null && GoReflect.TryUnwrapWrapperValue(live, out object? unwrapped) && unwrapped is @string us) {
         return us;
     }
-    if (live is null) {
+    // Only the zero Value is invalid. A nil pointer, func or interface also has no live object, and it has its type.
+    if (v.flag == 0) {
         return "<invalid Value>";
     }
     return (@string)("<" + v.Type().String().ToString() + " Value>");
@@ -1794,7 +1801,7 @@ private static uintptr delegateMethodToken(Delegate d) {
     // is f's, as in Go, so the token reads the delegate the value stands for (GoFuncPair.Underlying). Keyed on the
     // conversion's own Method, every such value tokened by the source delegate TYPE's Invoke (client-go rest's
     // TestConfigSprint, %p of a WrapperFunc field).
-    d = global::go.golib.GoFuncPair.Underlying(d);
+    d = global::go.golib.PullSeq.Function(d);
     System.Reflection.MethodInfo? method = d.Method;
     if (method is null) {
         return ((uintptr)ManagedPointerTokens.IdentityToken(d));
@@ -3008,9 +3015,18 @@ public static void SetZero(this Value v) {
 // lowers to `params Span<T>`, which no reflective invoke can carry, so it goes through
 // GoReflect.InvokeVariadic's typed dispatch (see that method for why). Everything else — the
 // marshalling rule, the zero-Value guard, the result unpacking — is shared with the fixed path.
+//
+// Go has two frames for a call through reflect, Value.Call and the Value.call that CallSlice shares, and a function that counts
+// frames finds its caller past both. NoInlining keeps .NET from merging either or making a tail call of it.
+[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
 public static slice<Value> Call(this Value v, slice<Value> @in) {
     v.flag.mustBe(Func);
     v.flag.mustBeExported();
+    return v.call(@in);
+}
+
+[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+internal static slice<Value> call(this Value v, slice<Value> @in) {
     object? fn = v.live;
     if (fn is null or NilFuncValue) {
         throw panic("reflect.Value.Call: call of nil function");
@@ -3050,6 +3066,7 @@ public static slice<Value> Call(this Value v, slice<Value> @in) {
 // marshalled positionally and everything after them packs into a fresh T[] the typed dispatch
 // hands over as the Span. A panic inside the callee needs no unwrapping here: the trampoline
 // calls the delegate directly, so nothing wraps it in a TargetInvocationException.
+[System.Diagnostics.StackTraceHidden]
 internal static slice<Value> callVariadic(Delegate del, slice<Value> @in, System.Type[] ins, System.Type[] outs, GoChanDir[]? dirs, GoChanDir[]? outDirs) {
     nint fixedCount = ins.Length - 1;
     if (len(@in) < fixedCount) {
@@ -3205,11 +3222,18 @@ public static Value Method(this Value v, nint i) {
 // It stood as a NotImplementedException marked "no demonstrated consumer". There are two now
 // (TestVariadic, TestVariadicMethodValue), which is the whole trigger for writing it: the marker was
 // a statement about the corpus, not about the operation's difficulty.
+[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
 public static slice<Value> CallSlice(this Value v, slice<Value> @in) {
     // The kind check precedes everything deliberately: a WRONG-KIND call has a defined Go answer
     // (a recoverable ValueError) and reflect's own TestValuePanic asserts it.
     v.mustBeKind("reflect.Value.CallSlice"u8, Func);
     v.flag.mustBeExported();
+    return v.call(@in, slice: true);
+}
+
+// Value.call as CallSlice calls it, the second of its frames.
+[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+internal static slice<Value> call(this Value v, slice<Value> @in, bool slice) {
     object? fn = v.live;
     if (fn is null or NilFuncValue) {
         throw panic("reflect.Value.CallSlice: call of nil function");
@@ -5364,7 +5388,8 @@ public static Value Convert(this Value v, Type t) {
     if (tryConvertOnlyShape(v, t, dstType, out Value only)) {
         return only;
     }
-    object? src = v.live;
+    // The result is a new value: converting the variable x must not hand out its array.
+    object? src = copiedDatum(v);
     if (!GoReflect.TryConvertTo(src, dstType, out object? converted)) {
         throw panic("reflect.Value.Convert: value of type " + GoReflect.GoTypeName(src is null ? null : GoReflect.GoDynamicTypeOf(src)) +
                     " cannot be converted to type " + t.String());
@@ -5537,7 +5562,7 @@ internal static bool tryConvertOnlyShape(Value v, Type t, System.Type dstType, o
     // DEFINED struct converts to the anonymous struct of its own shape (`MyStruct` to
     // `struct { x int "some:\"foo\"" }`), which haveIdenticalType -- names first -- refuses (7d).
     if (srcKind == Struct && dstKind == Struct && v.live is not null && haveIdenticalUnderlyingType(t.common(), v.typ(), false)) {
-        if (GoReflect.TryReinterpretValue(v.live, dstType, out object? retyped) && retyped is not null) {
+        if (GoReflect.TryReinterpretValue(copiedDatum(v), dstType, out object? retyped) && retyped is not null) {
             result = makeTypedValue(retyped, dstType, arrayDimsOfReflectType(t), v.flag.ro());
             return true;
         }

@@ -17,7 +17,7 @@ partial struct Holder {
 
 /*[4]*/ partial struct Named /*[]array<int32>*/;
 
-internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%-36s PANIC %v\n"u8, name, r);

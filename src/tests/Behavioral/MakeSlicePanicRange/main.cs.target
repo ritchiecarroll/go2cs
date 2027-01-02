@@ -26,7 +26,7 @@ partial struct ints /*[]nint*/;
 partial struct empty {
 }
 
-internal static void tryCap(@string name, Func<(nint, nint)> f) { GoFrame ᒐ = default; try {
+internal static partial void tryCap(@string name, Func<(nint, nint)> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("tryCap.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, r);

@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using reflect = reflect_package;
 using typelib = NilFuncInterfaceReads.typelib_package;
 using NilFuncInterfaceReads;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -142,14 +143,14 @@ internal static reflect.Type namerType = reflect.TypeOf((ж<namer>)nil).Elem();
 
 [GoLazy] partial class lazyᴛprobes { internal static slice<probe> probes = new probe[]{
     new("l-isnil", [GoFunc("init.func1")] (any a) => fmt.Sprint(a == nil)),
-    new("l-namer", [GoFunc("init.func2")] (any a) => {
+    new("l-namer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func2")] (any a) => {
         var (n, ok) = a._<namer>(ᐧ);
         if (!ok) {
             return "miss";
         }
         return n.Name();
     }),
-    new("l-reassert", [GoFunc("init.func3")] (any a) => {
+    new("l-reassert", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func3")] (any a) => {
         any b = a._<namer>();
         var (n, ok) = b._<namer>(ᐧ);
         if (!ok) {
@@ -158,14 +159,14 @@ internal static reflect.Type namerType = reflect.TypeOf((ж<namer>)nil).Elem();
         return n.Name();
     }),
     new("l-namernil", [GoFunc("init.func4")] (any a) => fmt.Sprint(a._<namer>() == nil)),
-    new("l-error", [GoFunc("init.func5")] (any a) => {
+    new("l-error", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func5")] (any a) => {
         var (e, ok) = a._<error>(ᐧ);
         if (!ok) {
             return "miss";
         }
         return e.Error();
     }),
-    new("l-errnamer", [GoFunc("init.func6")] (any a) => {
+    new("l-errnamer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func6")] (any a) => {
         any b = a._<error>();
         var (n, ok) = b._<namer>(ᐧ);
         if (!ok) {
@@ -177,19 +178,19 @@ internal static reflect.Type namerType = reflect.TypeOf((ж<namer>)nil).Elem();
     new("l-fmtT", [GoFunc("init.func8")] (any a) => fmt.Sprintf("%T"u8, a)),
     new("l-fmtv", [GoFunc("init.func9")] (any a) => fmt.Sprintf("%v"u8, a)),
     new("kind", [GoFunc("init.func10")] (any a) => reflect.ValueOf(a).Kind().String()),
-    new("type", [GoFunc("init.func11")] (any a) => reflect.ValueOf(a).Type().String()),
-    new("typeof", [GoFunc("init.func12")] (any a) => reflect.TypeOf(a).String()),
-    new("implements", [GoFunc("init.func13")] (any a) => fmt.Sprint(reflect.TypeOf(a).Implements(namerType))),
+    new("type", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func11")] (any a) => reflect.ValueOf(a).Type().String()),
+    new("typeof", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func12")] (any a) => reflect.TypeOf(a).String()),
+    new("implements", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func13")] (any a) => fmt.Sprint(reflect.TypeOf(a).Implements(namerType))),
     new("zero", [GoFunc("init.func14")] (any a) => fmt.Sprint(reflect.Zero(reflect.TypeOf(a)).IsNil())),
     new("isnil", [GoFunc("init.func15")] (any a) => fmt.Sprint(reflect.ValueOf(a).IsNil())),
     new("iszero", [GoFunc("init.func16")] (any a) => fmt.Sprint(reflect.ValueOf(a).IsZero())),
     new("pointer", [GoFunc("init.func17")] (any a) => fmt.Sprint(reflect.ValueOf(a).Pointer() == 0)),
     new("nummethod", [GoFunc("init.func18")] (any a) => fmt.Sprint(reflect.ValueOf(a).NumMethod())),
-    new("iface", [GoFunc("init.func19")] (any a) => reflect.ValueOf(a).Interface()._<namer>().Name()),
+    new("iface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func19")] (any a) => reflect.ValueOf(a).Interface()._<namer>().Name()),
     new("ifacenil", [GoFunc("init.func20")] (any a) => fmt.Sprint(reflect.ValueOf(a).Interface() == nil)),
     new("ifaceT", [GoFunc("init.func21")] (any a) => fmt.Sprintf("%T"u8, reflect.ValueOf(a).Interface())),
     new("method", [GoFunc("init.func22")] (any a) => reflect.ValueOf(a).MethodByName("Name").Call(default)[0].String()),
-    new("method0", [GoFunc("init.func23")] (any a) => {
+    new("method0", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func23")] (any a) => {
         var v = reflect.ValueOf(a);
         return reflect.TypeOf(a).Method(0).Name + " "u8 + v.Method(0).Call(default)[0].String();
     }),
@@ -199,7 +200,7 @@ internal static reflect.Type namerType = reflect.TypeOf((ж<namer>)nil).Elem();
     }),
     new("same", [GoFunc("init.func25")] (any a) => fmt.Sprint(reflect.ValueOf(a) == reflect.ValueOf(a))),
     new("deep", [GoFunc("init.func26")] (any a) => fmt.Sprint(reflect.DeepEqual(a, a))),
-    new("setslot", [GoFunc("init.func27")] (any a) => {
+    new("setslot", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func27")] (any a) => {
         ref var slot = ref heap<namer>(out var Ꮡslot);
         reflect.ValueOf(Ꮡslot).Elem().Set(reflect.ValueOf(a));
         return Ꮡslot.ValueSlot.Name();
@@ -215,11 +216,11 @@ internal static reflect.Type namerType = reflect.TypeOf((ж<namer>)nil).Elem();
         s.Set(v);
         return fmt.Sprint(s.IsNil());
     }),
-    new("convert", [GoFunc("init.func30")] (any a) => reflect.ValueOf(a).Convert(namerType).Interface()._<namer>().Name()),
+    new("convert", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func30")] (any a) => reflect.ValueOf(a).Convert(namerType).Interface()._<namer>().Name()),
     new("fmtvalue", [GoFunc("init.func31")] (any a) => fmt.Sprintf("%v"u8, reflect.ValueOf(a)))
 }.slice(); }
 
-internal static void runOne(@string arm, @string kind, probe p) { GoFrame ᒐ = default; try {
+internal static partial void runOne(@string arm, @string kind, probe p) { GoFrame ᒐ = default; try {
     var pʗ1 = p;
     defer([GoFunc("runOne.func1")] () => {
         var r = recover(); if (r != nil) {

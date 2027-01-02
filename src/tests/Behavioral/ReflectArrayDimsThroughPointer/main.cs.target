@@ -7,7 +7,7 @@ using Δio = io_package;
 
 partial class main_package {
 
-internal static @string chain(reflect.Type t) {
+internal static partial @string chain(reflect.Type t) {
     ref var b = ref heap(new strings.Builder(), out var Ꮡb);
     for (nint depth = 0; depth < 8; depth++) {
         switch (t.Kind()) {
@@ -37,7 +37,7 @@ internal static @string chain(reflect.Type t) {
     return b.String();
 }
 
-internal static reflect.Type rebuild(reflect.Type t) {
+internal static partial reflect.Type rebuild(reflect.Type t) {
     switch (t.Kind()) {
     case var ᴛ when ᴛ == reflect.Array: {
         return reflect.ArrayOf(t.Len(), rebuild(t.Elem()));
@@ -68,7 +68,7 @@ internal static reflect.Type typeOfValue<T>(T x) {
     return reflect.TypeOf((x).OrTypedNilOf());
 }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println("(a) nil pointer conversions -- json-iterator's seven:");
     var oracle = slice<any>([
         ж<array<ж<array<bool>>>>.NilBoxOfDims(4L, 4L),

@@ -121,7 +121,7 @@ internal static void viaPtr() {
     fmt.Println("viaPtr:", len(p), len(p[1].ValueSlot), (p[1].ValueSlot)[1] == p[1]);
 }
 
-internal static void reflection() {
+internal static partial void reflection() {
     ref var d = ref heap<Direct>(new Direct(new map<nint, Direct>{[1] = new Direct(new map<nint, Direct>{[2] = default})}), out var Ꮡd);
 
     var t = reflect.TypeOf(d);

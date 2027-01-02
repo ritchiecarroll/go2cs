@@ -87,7 +87,7 @@ public partial interface Total_T<T> /*dyn*/ {
     T Add(T _);
 }
 
-public static T /*t*/ Total<T, TΔTotal_T>(params variadic<T> vsʗp)
+public static partial T /*t*/ Total<T, TΔTotal_T>(params variadic<T> vsʗp)
     where T : /* Types = D32 | D64 | Pair */ new()
     where TΔTotal_T : struct, Total_TΔshape<T, T>
 {
@@ -121,7 +121,7 @@ public partial interface Join_T<T> /*dyn*/ :
     // Derived operators: none
 }
 
-public static @string Join<T, TΔJoin_T>(slice<T> vs)
+public static partial @string Join<T, TΔJoin_T>(slice<T> vs)
     where T : /* Types = D32 | D64 | Pair */ new()
     where TΔJoin_T : struct, Join_TΔshape<T, T>
 {

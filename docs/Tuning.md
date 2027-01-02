@@ -88,6 +88,9 @@ performance comparison's current table, measured on one Windows machine (an AMD 
 - **Tight loops.** On `win-x64`, slice-indexing and floating-point loops ran as fast under Native AOT as under the JIT. On a
   pointer-heavy loop, Native AOT took about a quarter longer than the JIT, and on recursive function calls nearly twice as
   long. Native AOT has no dynamic profile-guided optimization or on-stack replacement to tune a hot loop as it runs.
+- **Loops over iterators.** From go2cs 1.26.12.4, a `foreach` over a converted iterator runs at about half the speed of
+  1.26.12.3's form under Native AOT: 4.2 against 2.1 ns a value on `linux-x64`, and 26 against 13 in loops of three
+  values. Where such a loop is hot, prefer the JIT, under which a long loop over an iterator ran at about the old speed.
 - **Strings.** On `win-x64`, a loop that builds and converts strings took about 4 times as long under Native AOT as under
   the JIT, and one that matches string literals about twice as long.
 - **Maps.** On `win-x64`, converted map code ran faster than Go under the JIT, ReadyToRun and Native AOT, and fastest
@@ -819,8 +822,9 @@ program costs to run. These do.
 ### String literals
 
 By default a converted program keeps a string literal where Go has it: `F("hello")`. golib converts each literal from
-C#'s UTF-16 to Go's UTF-8 once and caches the result, so each later evaluation is a lookup that allocates nothing. A
-string constant is one field, as Go declares it.
+C#'s UTF-16 to Go's UTF-8 once and caches the result, so each later evaluation is a lookup that allocates nothing. Two
+forms cost more than the lookup at each run, a literal boxed in an `any` and a raw string that spans lines; the
+[table below](#what-a-literal-costs-at-each-run) gives their cost. A string constant is one field, as Go declares it.
 
 `-hoist-literals` is the optimization option. It gives each literal whose words make a meaningful name a named field,
 `F(helloˢ)`, and it reads every such field, and every string or other struct-typed constant, through a small accessor
@@ -897,9 +901,39 @@ StringMatch only. Medians in ms, in-program time; the ratio is hoisted against p
      boxes, PROTOCOL v3, arm = mean of its A and AA medians): P and H on G (v2 run) 1288.5 / 1171.8, H/P 0.909, floor
      1.2%; on the i9 (run3) 582.1 / 550.0, H/P 0.945, floor 1.8%. Raw: docs/phase4/DATA-hop126-perf/xbox/. -->
 
+#### What a literal costs at each run
+
+Two forms of literal allocate at each run without the flag, and allocate nothing with it:
+
+- **A literal stored in an `any`**, such as `sink = "hello"`, a `return` or an element of a composite literal. It converts to
+  `(@string)"hello"`, and C# boxes the string each time. An argument of an ordinary call, `fmt.Println("hello")`, does not:
+  both forms pass one value boxed once.
+- **A raw string that spans lines**, such as a usage text or a template. It converts to `"""…"""u8.Raw()`, which copies the
+  text and takes the carriage returns of a Windows checkout out of it.
+
+Measured on `win-x64` (an AMD Ryzen 7 PRO 6850U) under the JIT, for one run of a small function:
+
+| What runs | without the flag | allocated | with `-hoist-literals` | allocated |
+|:--|--:|--:|--:|--:|
+| a literal stored in an `any` | 26 ns | 32 B | 10 ns | 0 B |
+| a raw string of 1 KB read | 380 ns | 1,048 B | 10 ns | 0 B |
+| a raw string of 20 KB read | 6.3 µs | 20,503 B | 11 ns | 0 B |
+| a template of 1 KB parsed by `text/template` | 9.6 µs | 8,695 B | 8.9 µs | 7,632 B |
+
+A program that prints its usage text once will not show the difference. A program that writes the same large text on every
+request will, and there `-hoist-literals` is the answer. So is a package-level variable in the Go source, such as
+`var usage = …`: it is made once in either mode.
+
+<!-- Source: J626, lane R, 2027-01-01, a benchmark of six small functions (sink = literal; text = raw string; io.WriteString
+     to io.Discard; template.New("t").Parse), converted twice by the J626 converter, plain and -hoist-literals, Release,
+     framework-dependent, default tiering, CRLF on disk as a checkout has it. Best of 9 samples in a process, 3 interleaved
+     processes an arm; the table is the median process. Plain / hoisted ns: any 26.4 / 9.8; 1 KB 379.4 / 10.3; 20 KB
+     6337.7 / 10.5; printing to io.Discard reads the same as the plain read (1 KB 392.6, 20 KB 6358.5); parse 9571.5 /
+     8851.6. RawStringLiteral.Raw copies the run between two carriage returns whole since this change; copying a byte at a
+     time, it took 1.9 µs for 1 KB and 36 µs for 20 KB. -->
+
 **When it does not:** a literal evaluated rarely costs one lookup either way. On `win-x64` (an AMD Ryzen 5 PRO
-6650U), a literal passed as an `any` argument, `fmt.Println("x")`, measured the same both ways: both forms pass one
-pre-boxed value. Measure your own hot path.
+6650U), a literal passed as an `any` argument, `fmt.Println("x")`, measured the same both ways. Measure your own hot path.
 
 **What it costs:** one more declaration line per literal and per constant. The literal's field is declared above the
 function that first uses it, and each constant becomes an accessor plus a private field. Go function bodies are

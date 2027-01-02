@@ -45,7 +45,7 @@ internal static void relay<T>(/*<-*/channel<EmptyStruct> gate, /*<-*/channel<T> 
     }
 }
 
-internal static void source<T>(/*<-*/channel<EmptyStruct> gate, channel/*<-*/<T> @out, Func<nint, T> mk) {
+internal static partial void source<T>(/*<-*/channel<EmptyStruct> gate, channel/*<-*/<T> @out, Func<nint, T> mk) {
     ᐸꟷ(gate);
     for (nint i = 0; i < items; i++) {
         @out.ᐸꟷ(mk(i));

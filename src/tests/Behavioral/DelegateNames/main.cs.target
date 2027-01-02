@@ -5,6 +5,7 @@ using fmt = fmt_package;
 using alias = DelegateNames.alias_package;
 using lib = DelegateNames.lib_package;
 using DelegateNames;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
@@ -24,7 +25,7 @@ partial struct Middle {
 
 internal delegate void guard();
 
-internal static error /*err*/ ΔInvoke(this guard g) { error err = default; GoFrame ᒐ = default; try {
+internal static partial error /*err*/ ΔInvoke(this guard g) { error err = default; GoFrame ᒐ = default; try {
     defer([GoFunc("guard.Invoke.func1")] () => {
         var r = recover(); if (r != nil) {
             err = errors.New(fmt.Sprint("recovered ", r));
@@ -36,7 +37,7 @@ internal static error /*err*/ ΔInvoke(this guard g) { error err = default; GoFr
 
 internal delegate nint bits();
 
-internal static bits ΔClone(this bits b) { return [GoFunc("bits.Clone.func1")] () => b() + 1; }
+internal static bits ΔClone(this bits b) { return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("bits.Clone.func1")] () => b() + 1; }
 
 internal static partial nint ΔDynamicInvoke(this bits b, params ꓸꓸꓸnint nʗp) {
     var n = nʗp.sslice();
@@ -67,7 +68,7 @@ internal partial struct main_lm /*dyn*/ {
     /*embed*/ public DelegateNames.lib_package.Handler Handler;
 }
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     ref var h = ref heap<Handler>(new Handler([GoFunc("main.func1")] (@string s) => s + s), out var Ꮡh);
     fmt.Println(h.ΔInvoke("a"), h("a"), ((Func<Handler, @string, @string>)(main_package.ΔInvoke))(h, "b"));
     var hʗ2 = h;
@@ -104,7 +105,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     defer([GoFunc("main.func4")] () => {
         fmt.Println("deferred");
     }, ref ᒐ);
-    func([GoFunc("main.func5")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func5")] () => { GoFrame ᒐ = default; try {
         defer((ᴛ0, ᴛ1) => ᴛ0.ΔInvoke(ᴛ1), Ꮡh.ValueSlot, (@string)"n", ref ᒐ);
         defer(ᴛ0 => ᴛ0.ΔInvoke(), new guard([GoFunc("main.func5.1")] () => {
             fmt.Println("in guard");

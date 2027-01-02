@@ -54,7 +54,7 @@ partial interface labeler {
     void label(label n);
 }
 
-internal static void constants(ж<H> h, @string s) { GoFrame ᒐ = default; try {
+internal static partial void constants(ж<H> h, @string s) { GoFrame ᒐ = default; try {
     labeler i = new Hжlabeler(h);
     defer(h.label, (label)(prefix), ref ᒐ);
     defer(h.label, (label)(prefix + "y"), ref ᒐ);

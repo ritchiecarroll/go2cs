@@ -37,16 +37,30 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(holder<,>), typeof(@operator))]
+[assembly: GoImplement<@event, @operator>]
+[assembly: GoImplement<@event, @sealed>]
 [assembly: GoImplement<@fixed, @lock>(Pointer = true)]
 [assembly: GoImplement<@fixed, @lock>]
 [assembly: GoImplement<@fixed, sizer>(Pointer = true)]
 [assembly: GoImplement<@fixed, sizer>]
+[assembly: GoImplement<@foreach, measured>(Pointer = true)]
+[assembly: GoImplement<@static, measured>(Pointer = true)]
+[assembly: GoImplement<holder<@event, @operatorΔshapeOf<@event>>, @operator>]
+[assembly: GoImplement<holder<ж<@params>, @paramsжoperatorΔshape>, @operator>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 [assembly: GoImplicitConv<@short, dword>(Inverted = true, ValueType = "int16")]
 [assembly: GoImplicitConv<dword, @short>(Inverted = true, ValueType = "uint32")]
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(@base))]
+[assembly: GoFieldAccess(typeof(@do))]
+[assembly: GoFieldAccess(typeof(@foreach))]
+[assembly: GoFieldAccess(typeof(@in))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -56,7 +70,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABU4lIKmgqaCAAcwgoiCguqCgoKUgpTogoKC6oKCgu7eoAAIDKCklIKUgpSClIKUgpSClIKClIKCgpSCgg==")]
+[assembly: GoPositionMap("composed.go", "composed.cs", "ABosgriClLKCgqaQlsAACAiQlNKAkoLMABUmgICkgoKCgpSCtoKCgoKUsoKCgoKCgpQ=", "46-46:1", "", "", "", "72:96,73:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABU4lIKmgqaCAAcwgoiCguqCgoKUgpTogoKC6oKCgu7eoAAIDKCklIKUgpSClIKUgpSClIKClIKCgpSCgpQ=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,12 +88,24 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface @lock {}
+    internal partial interface @object<T> {}
+    internal partial interface @operator {}
+    internal partial interface @sealed {}
     internal partial interface keywordLocalIface_params {}
+    internal partial interface measured {}
     internal partial interface sizer {}
+    internal partial struct @base {}
+    [GoBoxViews] internal partial struct @do {}
+    internal partial struct @event {}
     internal partial struct @file {}
     internal partial struct @fixed {}
+    [GoBoxViews] internal partial struct @foreach {}
+    [GoBoxViews] internal partial struct @in {}
+    internal partial struct @params {}
     internal partial struct @short {}
+    internal partial struct @static {}
     internal partial struct dword {}
+    [GoTypeArgs("T")] [GoValueClone("v")] internal partial struct holder<T, TΔoperator> {}
     internal partial struct keywordLocalRef_ref {}
     internal partial struct keywordLocalStruct_params {}
     internal partial struct plainLocalStruct_sizes {}
@@ -96,6 +123,24 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    internal interface @objectΔshape<TΔself, T> { static abstract void Set(TΔself self, @string s); static abstract @string Text(TΔself self); }
+    internal interface @operatorΔshape<T> { static abstract @string Text(T self); }
+    internal interface @sealedΔshape<T> { static abstract nint Len(T self); static abstract @string Text(T self); }
+    internal readonly partial struct @objectΔshapeOf<TΔself, T> : @objectΔshape<TΔself, T> where TΔself : @object<T> { public static void Set(TΔself self, @string s) => self.Set(s); public static @string Text(TΔself self) => self.Text(); }
+    internal readonly partial struct @operatorΔshapeDyn<T> : @operatorΔshape<T> { static global::System.Func<T, @string> ᴛText; public static @string Text(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛText, typeof(T), "Text")(self); }
+    internal readonly partial struct @operatorΔshapeOf<T> : @operatorΔshape<T> where T : @operator { public static @string Text(T self) => self.Text(); }
+    internal readonly partial struct @operatorΔshapeViasealed<T, W> : @operatorΔshape<T> where W : struct, @sealedΔshape<T> { public static @string Text(T self) => W.Text(self); }
+    internal readonly partial struct @paramsжobjectΔshape : @objectΔshape<ж<@params>, @params> { public static void Set(ж<@params> self, @string s) => self.Set(s); public static @string Text(ж<@params> self) => self.Text(); }
+    internal readonly partial struct @paramsжoperatorΔshape : @operatorΔshape<ж<@params>> { public static @string Text(ж<@params> self) => self.Text(); }
+    internal readonly partial struct @sealedΔshapeOf<T> : @sealedΔshape<T> where T : @sealed { public static nint Len(T self) => self.Len(); public static @string Text(T self) => self.Text(); }
+    // </ShapeWitnesses>
 }
 
 // A Go method is an extension method on its receiver type. The methods of one type are

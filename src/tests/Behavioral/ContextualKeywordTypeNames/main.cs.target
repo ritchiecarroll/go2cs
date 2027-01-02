@@ -60,7 +60,7 @@ partial struct cabinet {
     internal Part spare;
 }
 
-internal static nint total(params ꓸꓸꓸsizer itemsʗp) {
+internal static partial nint total(params ꓸꓸꓸsizer itemsʗp) {
     var items = itemsʗp.sslice();
 
     nint sum = 0;

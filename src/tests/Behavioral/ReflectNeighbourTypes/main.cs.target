@@ -5,11 +5,12 @@ using fmt = fmt_package;
 using os = os_package;
 using reflect = reflect_package;
 using slices = slices_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
 
-internal static void run(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void run(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("run.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%s: recovered: %v\n"u8, name, r);
@@ -18,7 +19,7 @@ internal static void run(@string name, Action f) { GoFrame ᒐ = default; try {
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static any arrayOf(any list) {
+internal static partial any arrayOf(any list) {
     var v = reflect.ValueOf(list);
     var a = reflect.New(reflect.ArrayOf(v.Len(), v.Type().Elem())).Elem();
     for (nint i = 0; i < v.Len(); i++) {
@@ -41,14 +42,14 @@ partial struct keyValue {
     public int64 Value;
 }
 
-internal static any sorted(any list, Func<reflect.Value, reflect.Value, nint> compare) {
+internal static partial any sorted(any list, Func<reflect.Value, reflect.Value, nint> compare) {
     ref var v = ref heap<reflect.Value>(reflect.ValueOf(list), out var Ꮡv);
     var order = new slice<nint>(v.Len());
     foreach (var i in range(len(order))) {
         order[i] = i;
     }
     var vʗ1 = v;
-    slices.SortFunc(order, [GoFunc("sorted.func1")] (nint a, nint b) => compare(vʗ1.Index(a), vʗ1.Index(b)));
+    slices.SortFunc(order, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("sorted.func1")] (nint a, nint b) => compare(vʗ1.Index(a), vʗ1.Index(b)));
     var s = reflect.MakeSlice(reflect.SliceOf(v.Type().Elem()), v.Len(), v.Len());
     foreach (var (i, from) in range(order)) {
         s.Index(i).Set(v.Index(from));
@@ -58,7 +59,7 @@ internal static any sorted(any list, Func<reflect.Value, reflect.Value, nint> co
 
 partial struct rank /*num:uint8*/;
 
-internal static void members(any m) {
+internal static partial void members(any m) {
     var v = reflect.ValueOf(m);
     nint n = v.Len();
     ref var keys = ref heap<reflect.Value>(reflect.MakeSlice(reflect.SliceOf(v.Type().Key()), n, n), out var Ꮡkeys);
@@ -85,7 +86,7 @@ partial struct people {
     public nint Count;
 }
 
-internal static any repeated(any m, params ꓸꓸꓸany keysʗp) {
+internal static partial any repeated(any m, params ꓸꓸꓸany keysʗp) {
     var keys = keysʗp.sslice();
 
     var seen = reflect.MakeMap(reflect.MapOf(reflect.TypeOf(m).Key(), reflect.TypeOf(new EmptyStruct())));
@@ -105,7 +106,7 @@ partial struct host {
     public @string Name;
 }
 
-internal static void main() {
+internal static partial void main() {
     @string only = "";
     if (len(os.Args) > 1) {
         only = os.Args[1];

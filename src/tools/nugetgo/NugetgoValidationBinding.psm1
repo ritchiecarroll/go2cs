@@ -183,6 +183,46 @@ function Get-NugetgoTestedImportPaths([string]$ModuleDir, [string]$ModulePath, [
     return $tested.ToArray()
 }
 
-Export-ModuleMember -Function Get-NugetgoProofInputDigests, Get-NugetgoProjectInputDigest, Test-NugetgoValidationBinding, Select-NugetgoPackedProof,
+# What a module's validation is of: the module, by its version and the checksum of its files; the converter, by its binary and by what it says
+# of itself; the go2cs commit whose standard library and tools it ran on; the release, the platform and the time limit of the tests. The input
+# digest of a package binds its sources, options, target and converter, and not that commit, so a pack that takes an earlier validation
+# (Invoke-NugetgoRepack.ps1 -Validated) holds all of these (COORD, 2026-12-31: all the same, or the pack stops).
+function New-NugetgoValidationStamp {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Module, [Parameter(Mandatory)][string]$ModuleSum, [Parameter(Mandatory)][string]$ToolCommit, [Parameter(Mandatory)][string]$Converter,
+        [Parameter(Mandatory)][string[]]$ConverterVersion, [Parameter(Mandatory)][string]$Release, [Parameter(Mandatory)][string]$Platform, [string]$TestTimeout)
+    [ordered]@{
+        Module = $Module; ModuleSum = $ModuleSum; ToolCommit = $ToolCommit
+        Converter = (Get-FileHash -Algorithm SHA256 -LiteralPath $Converter).Hash.ToLowerInvariant(); ConverterVersion = ($ConverterVersion -join ' ')
+        Release = $Release; Platform = $Platform; TestTimeout = "$TestTimeout"
+    }
+}
+
+# Why the validation whose stamp is in -File is not one for -Now. Empty when it is.
+function Test-NugetgoValidationStamp {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$File, [Parameter(Mandatory)]$Now)
+    if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { return "there is no $(Split-Path -Leaf $File): it is not a run with -Packs none that passed" }
+    try { $was = Get-Content -Raw -LiteralPath $File | ConvertFrom-Json -ErrorAction Stop } catch { return "$(Split-Path -Leaf $File) cannot be read: $($_.Exception.Message)" }
+    $has = @($was.PSObject.Properties | ForEach-Object { $_.Name })
+    foreach ($key in $Now.Keys) {
+        if ($has -cnotcontains $key) { "it does not say its $key" }
+        elseif ("$($was.$key)" -cne "$($Now[$key])") { "its $key is '$($was.$key)', and this run's is '$($Now[$key])'" }
+    }
+}
+
+# Why a converter is not the published tool of a release: what `go2cs -version` says of the published one is a clean commit, the record's, and
+# the pack's tree has that commit in its history. A converter built by hand says neither. Empty when it is.
+function Test-NugetgoPublishedConverter {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string[]]$ConverterVersion, [Parameter(Mandatory)][string]$Tree)
+    $say = { param($key) @($ConverterVersion | Where-Object { $_ -clike "$key=*" } | ForEach-Object { $_.Substring($key.Length + 1) })[0] }
+    $revision, $modified = (& $say 'vcs.revision'), (& $say 'vcs.modified')
+    if ($revision -cnotmatch '^[0-9a-f]{40}$' -or $modified -cne 'false') { return "the converter is not the published tool: it says vcs.revision=$revision, vcs.modified=$modified" }
+    $null = git -C $Tree merge-base --is-ancestor $revision HEAD 2>$null
+    if ($LASTEXITCODE) { "the converter was built from $revision, which is not in the history of $Tree" }
+}
+
+Export-ModuleMember -Function Get-NugetgoProofInputDigests, Get-NugetgoProjectInputDigest, Test-NugetgoValidationBinding, Select-NugetgoPackedProof, New-NugetgoValidationStamp, Test-NugetgoValidationStamp, Test-NugetgoPublishedConverter,
     Test-NugetgoPrediction,
     Get-NugetgoTestedImportPaths

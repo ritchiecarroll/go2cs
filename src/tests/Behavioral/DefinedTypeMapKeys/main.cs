@@ -64,11 +64,6 @@ partial struct withFloat {
     internal Temp t;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string namespaceˢ = "namespace"u8;
-private static readonly @string nameˢ = "name"u8;
-private static readonly @string namˢ = "nam"u8;
-
 internal static void semantics() {
     var nan = Δmath.NaN();
     var neg = Δmath.Copysign(0D, -1D);
@@ -111,7 +106,7 @@ internal static void semantics() {
     fmt.Println(index(slice<Name>([(@string)"a", (@string)"b"]), (Name)((@string)"b")), index(slice<Flag>([false, true]), (Flag)(true)), index(slice<Ch>([c, d]), d), index(slice<Temp>([1D, (Temp)nan]), (Temp)nan));
     @string text = "namespace/name";
     var m = new map<Name, nint>{[((Name)(text[..9]))] = 1, [((Name)(text[10..]))] = 2};
-    fmt.Println(m[namespaceˢ], m[nameˢ], m[((Name)slice<byte>("name"u8))], m[namˢ], m[""u8]);
+    fmt.Println(m[(@string)"namespace"], m[(@string)"name"], m[((Name)slice<byte>("name"u8))], m[(@string)"nam"], m[""u8]);
 }
 
 partial interface failing {

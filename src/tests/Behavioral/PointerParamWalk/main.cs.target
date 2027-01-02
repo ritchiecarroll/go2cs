@@ -287,7 +287,7 @@ internal static nint hop(this ж<node> Ꮡn, channel<ж<node>> ch) {
     return n.val;
 }
 
-internal static nint selectClosure(ж<node> p, channel<ж<node>> ch) {
+internal static partial nint selectClosure(ж<node> p, channel<ж<node>> ch) {
     var chʗ1 = ch;
     [GoFunc("selectClosure.func1")] void recv() {
         var chᴛ1 = chʗ1;

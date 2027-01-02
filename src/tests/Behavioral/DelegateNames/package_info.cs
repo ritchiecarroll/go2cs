@@ -73,9 +73,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0aAAwWgoKCpoLKkqCigoKCgoKCgoKCgoKUoOSCgoLCgoKCooKClIKCgoKCgrKEkKKAkoKCgJKUgoKUooKClIKCgoKCgoKUgoKC", "25-29:1;36-36:1;51-51:1;54-54:1;74-74:2;74-74:3;75-75:4;76-79:5;78-78:5.1;81-81:6;90-90:7", "56=main.Handler.Invoke;71=main.Handler.Invoke;85=main.bits.Target", "107=Invoke/1/1/3;116=EnumerateInvocationList/1/1/1,GetObjectData/1/1/1", "108:27,109:21", "28:48,29:9,104:40,105:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4aAAwWgoKCpoLKkqCigoKCgoKCgoKCgoKUoOSCgoLCgoKCooKClIKCgoKCgrKEkKKAkoKCgJKUgoKUooKClIKCgoKCgoKUgoKC", "25-29:1;36-36:1;51-51:1;54-54:1;74-74:2;74-74:3;75-75:4;76-79:5;78-78:5.1;81-81:6;90-90:7", "56=main.Handler.Invoke;71=main.Handler.Invoke;85=main.bits.Target", "108=Invoke/1/1/3;117=EnumerateInvocationList/1/1/1,GetObjectData/1/1/1", "109:27,110:21", "29:48,30:9,105:40,106:9")]
 [assembly: GoPositionMap("more.go", "more.cs", "AAsakoCA6pQADBSCABoy2gALEqKCgqKUgoKClIKCgoKCgoKUgoKClIKCgoKCgoKClIKCgoKCgoKCgoKCgpSCgoKUgpSCgpSCgpSUpIKUgoKCgoKClJSC", "72-72:1;77-77:2;106-106:3;130-130:4", "74=main.Pipe[...].Invoke")]
-[assembly: GoPositionMap("names.go", "names.cs", "AAcUgoLKgoKCgoCAktqW2IKCgg==", "21-21:1", "", "", "", "19:48,20:9")]
+[assembly: GoPositionMap("names.go", "names.cs", "AAgUgoLKgoKCgoCAktqW2IKCgg==", "21-21:1", "", "", "", "20:90,21:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

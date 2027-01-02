@@ -114,7 +114,7 @@ public static @string String(this ж<AttrNode> Ꮡn) {
     return "Node("u8 + n.name + ")"u8;
 }
 
-internal static void @try(@string label, Action fn) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string label, Action fn) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(label, "panic:", r);
@@ -128,7 +128,7 @@ partial struct holder {
     internal ж<ListAlias> list;
 }
 
-internal static void run(@string tag, ж<holder> h) {
+internal static partial void run(@string tag, ж<holder> h) {
     fmt.Println("==", tag);
     @try("Mode", [GoFunc("run.func1")] () => {
         var (ᴛ1, ᴛ2) = h.Value.attrs.Mode(7);
@@ -158,12 +158,12 @@ internal static void run(@string tag, ж<holder> h) {
         h.Value.attrs.LinkFrom(Ꮡo);
         fmt.Println(o.next == h.Value.attrs);
     });
-    @try("Namer", [GoFunc("run.func8")] () => {
+    @try("Namer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("run.func8")] () => {
         var f = h.Value.attrs.Namer();
         fmt.Println("namer made");
         fmt.Println(f());
     });
-    @try("ModeFunc", [GoFunc("run.func9")] () => {
+    @try("ModeFunc", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("run.func9")] () => {
         var f = h.Value.attrs.ModeFunc();
         var (ᴛ5, ᴛ6) = f(9);
         fmt.Println(ᴛ5, ᴛ6);

@@ -50,10 +50,7 @@ internal static @string kindOf(any v) {
     return "other";
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object seedˢ = (@string)"seed"u8;
-
-internal static any retStrL() { return seedˢ; }
+internal static any retStrL() { return (@string)"seed"; }
 
 internal static (nint, error) readN() { return (0, default); }
 
@@ -135,26 +132,26 @@ internal static void main() {
     fmt.Println("str var named :", variadicEq(s, namedStr), variadicEq(s, typedStr));
     fmt.Println("str par lit   :", paramEq(s, "seed"), paramEq("seed", "seed"));
 
-    any sv = seedˢ;
+    any sv = (@string)"seed";
     any sc = (@string)("se" + "ed");
     fmt.Println("str asn lit   :", AreEqual(sv, ((any)s)), AreEqual(sc, ((any)s)));
 
-    var ssl = slice<any>([seedˢ, (@string)("se" + "ed")]);
+    var ssl = slice<any>([(@string)"seed", (@string)("se" + "ed")]);
     fmt.Println("str slc       :", AreEqual(ssl[0], ((any)s)), AreEqual(ssl[1], ((any)s)));
 
-    var smk = new map<any, @string>{[seedˢ] = "hit"};
-    fmt.Println("str mapkey    :", smk[seedˢ], smk[((any)s)]);
+    var smk = new map<any, @string>{[(@string)"seed"] = "hit"};
+    fmt.Println("str mapkey    :", smk[(@string)"seed"], smk[((any)s)]);
 
-    var smv = new map<@string, any>{["k"] = seedˢ, ["c"] = (@string)("se"u8 + "ed"u8)};
+    var smv = new map<@string, any>{["k"] = (@string)"seed", ["c"] = (@string)("se"u8 + "ed"u8)};
     fmt.Println("str mapval    :", AreEqual(smv["k"], ((any)s)), AreEqual(smv["c"], ((any)s)));
 
-    var shk = new holder(v: seedˢ);
-    var shp = new holder(seedˢ);
+    var shk = new holder(v: (@string)"seed");
+    var shp = new holder((@string)"seed");
     var shc = new holder(v: (@string)("se"u8 + "ed"u8));
     fmt.Println("str struct    :", AreEqual(shk.v, ((any)s)), AreEqual(shp.v, ((any)s)), AreEqual(shc.v, ((any)s)));
 
     var sch = new channel<any>(1);
-    sch.ᐸꟷ(seedˢ);
+    sch.ᐸꟷ((@string)"seed");
     fmt.Println("str chan      :", AreEqual(ᐸꟷ(sch), ((any)s)));
 
     fmt.Println("str ret       :", AreEqual(retStrL(), ((any)s)));

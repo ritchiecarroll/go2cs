@@ -11,7 +11,7 @@ partial class main_package {
 
 internal static void show(@string name, any v) { fmt.Println(name, v); }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panic:", r);
@@ -25,7 +25,7 @@ internal static ref nint n => ref ((StaticBox<nint>)Ꮡn).ValueSlot;
 internal static readonly ж<@unsafe.Pointer> Ꮡgup = new StaticBox<@unsafe.Pointer>(default(@unsafe.Pointer));
 internal static ref @unsafe.Pointer gup => ref ((StaticBox<@unsafe.Pointer>)Ꮡgup).ValueSlot;
 
-internal static bool param(@unsafe.Pointer upʗp) {
+internal static partial bool param(@unsafe.Pointer upʗp) {
     ref var up = ref heap(upʗp, out var Ꮡup);
 
     var p = Ꮡup;
@@ -34,7 +34,7 @@ internal static bool param(@unsafe.Pointer upʗp) {
     return f();
 }
 
-internal static bool paramNil(@unsafe.Pointer upʗp) {
+internal static partial bool paramNil(@unsafe.Pointer upʗp) {
     ref var up = ref heap(upʗp, out var Ꮡup);
 
     var p = Ꮡup;
@@ -54,7 +54,7 @@ internal static @unsafe.Pointer /*up*/ named() { heap<@unsafe.Pointer>(out var �
     }, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡup.ValueSlot; }
 
-internal static (@unsafe.Pointer up, error err) namedErr(bool fail) { heap<@unsafe.Pointer>(out var Ꮡup); error err = default; GoFrame ᒐ = default; try {
+internal static partial (@unsafe.Pointer up, error err) namedErr(bool fail) { heap<@unsafe.Pointer>(out var Ꮡup); error err = default; GoFrame ᒐ = default; try {
     ref var up = ref Ꮡup.ValueSlot;
 
     [GoFunc("namedErr.func1")] void set(ж<@unsafe.Pointer> q) {
@@ -71,13 +71,13 @@ internal static (@unsafe.Pointer up, error err) namedErr(bool fail) { heap<@unsa
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (Ꮡup.ValueSlot, err); }
 
-internal static bool global() {
+internal static partial bool global() {
     var p = Ꮡgup;
     [GoFunc("global.func1")] bool f() => gup == nil;
     return f() && @unsafe.Pointer.LoadWord(p) == nil;
 }
 
-internal static (@unsafe.Pointer, bool) gen<T>(T xʗp) {
+internal static partial (@unsafe.Pointer, bool) gen<T>(T xʗp) {
     ref var x = ref heap(xʗp.ΔCopy(), out var Ꮡx);
 
     ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
@@ -96,25 +96,25 @@ internal partial struct main_s /*dyn*/ {
 }
 
 internal static void main() {
-    @try("read", [GoFunc("main.func1")] () => {
+    @try("read", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         var p = Ꮡup;
         [GoFunc("main.func1.1")] bool isNil() => Ꮡup.ValueSlot == nil;
         show("read", isNil() && p != nil);
     });
-    @try("alias", [GoFunc("main.func2")] () => {
+    @try("alias", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => {
         ref var up = ref heap<alias>(out var Ꮡup);
         var p = Ꮡup;
         [GoFunc("main.func2.1")] bool isNil() => Ꮡup.ValueSlot == default;
         show("alias", isNil() && @unsafe.Pointer.LoadWord(p) == default);
     });
-    @try("defined", [GoFunc("main.func3")] () => {
+    @try("defined", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => {
         ref var up = ref heap<ptr>(out var Ꮡup);
         var p = Ꮡup;
         [GoFunc("main.func3.1")] bool isNil() => Ꮡup.Value == default;
         show("defined", isNil() && p.Value == default);
     });
-    @try("store", [GoFunc("main.func4")] () => {
+    @try("store", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         var p = Ꮡup;
         [GoFunc("main.func4.1")] void set(@unsafe.Pointer q) {
@@ -127,14 +127,14 @@ internal static void main() {
         set(@unsafe.Pointer.FromPinnedBox(Ꮡn));
         show("store again", ~@unsafe.Pointer.To<nint>(Ꮡup.ValueSlot));
     });
-    @try("store outside", [GoFunc("main.func5")] () => {
+    @try("store outside", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func5")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         var p = Ꮡup;
         [GoFunc("main.func5.1")] bool isNil() => Ꮡup.ValueSlot == nil;
         Ꮡup.ValueSlot = @unsafe.Pointer.FromPinnedBox(Ꮡn);
         show("store outside", !isNil() && @unsafe.Pointer.LoadWord(p) != nil);
     });
-    @try("declared pair", [GoFunc("main.func6")] () => {
+    @try("declared pair", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         Ꮡup.ValueSlot = @unsafe.Pointer.FromPinnedBox(Ꮡn);
         nint two = 2;
@@ -142,28 +142,28 @@ internal static void main() {
         [GoFunc("main.func6.1")] bool isNil() => Ꮡup.ValueSlot == nil;
         show("declared pair", !isNil() && @unsafe.Pointer.LoadWord(p) != nil && two == 2);
     });
-    @try("declared from a call", [GoFunc("main.func7")] () => {
+    @try("declared from a call", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         (Ꮡup.ValueSlot, var ok) = gen<nint>(5);
         var p = Ꮡup;
         [GoFunc("main.func7.1")] bool isNil() => Ꮡup.ValueSlot == nil;
         show("declared from a call", !isNil() && @unsafe.Pointer.LoadWord(p) != nil && ok);
     });
-    @try("copy", [GoFunc("main.func8")] () => {
+    @try("copy", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         var p = Ꮡup;
         [GoFunc("main.func8.1")] @unsafe.Pointer get() => Ꮡup.ValueSlot;
         @unsafe.Pointer q = get();
         show("copy", q == nil && @unsafe.Pointer.LoadWord(p) == nil);
     });
-    @try("uintptr", [GoFunc("main.func9")] () => {
+    @try("uintptr", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func9")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         var p = Ꮡup;
         [GoFunc("main.func9.1")] uintptr num() => (uintptr)Ꮡup.ValueSlot;
         show("uintptr", num());
         _ = p;
     });
-    @try("any", [GoFunc("main.func10")] () => {
+    @try("any", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func10")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         var p = Ꮡup;
         [GoFunc("main.func10.1")] any box() => @unsafe.Pointer.OrTypedNil(Ꮡup.ValueSlot);
@@ -172,7 +172,7 @@ internal static void main() {
         fmt.Printf("%T %v\n"u8, b, AreEqual(b, ((any)@unsafe.Pointer.OrTypedNil((@unsafe.Pointer)default))));
         _ = p;
     });
-    @try("address", [GoFunc("main.func11")] () => {
+    @try("address", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func11")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         [GoFunc("main.func11.1")] ж<@unsafe.Pointer> addr() => Ꮡup;
         show("address", @unsafe.Pointer.LoadWord(addr()) == nil);
@@ -201,14 +201,14 @@ internal static void main() {
             show("defer", Ꮡup.ValueSlot == nil && @unsafe.Pointer.LoadWord(pʗ1) == nil);
         }, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-    @try("nested", [GoFunc("main.func14")] () => {
+    @try("nested", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func14")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         var p = Ꮡup;
         [GoFunc("main.func14.1")] Func<bool> f() => [GoFunc("main.func14.1.1")] () => Ꮡup.ValueSlot == nil;
         show("nested", f()());
         _ = p;
     });
-    @try("convert", [GoFunc("main.func15")] () => {
+    @try("convert", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func15")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         var p = Ꮡup;
         [GoFunc("main.func15.1")] ж<nint> f() => @unsafe.Pointer.To<nint>(Ꮡup.ValueSlot);
@@ -216,21 +216,21 @@ internal static void main() {
         @unsafe.Pointer.StoreWord(p, @unsafe.Pointer.FromPinnedBox(Ꮡn));
         show("convert set", f().Value);
     });
-    @try("add", [GoFunc("main.func16")] () => {
+    @try("add", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func16")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         var p = Ꮡup;
         [GoFunc("main.func16.1")] uintptr f() => (uintptr)@unsafe.Add(Ꮡup.ValueSlot, 8);
         show("add", f());
         _ = p;
     });
-    @try("compare", [GoFunc("main.func17")] () => {
+    @try("compare", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func17")] () => {
         ref var a = ref heap<@unsafe.Pointer>(out var Ꮡa);
         ref var b = ref heap<@unsafe.Pointer>(out var Ꮡb);
         var (pa, pb) = (Ꮡa, Ꮡb);
         [GoFunc("main.func17.1")] bool f() => Ꮡa.ValueSlot == Ꮡb.ValueSlot;
         show("compare", f() && @unsafe.Pointer.LoadWord(pa) == @unsafe.Pointer.LoadWord(pb));
     });
-    @try("swap", [GoFunc("main.func18")] () => {
+    @try("swap", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func18")] () => {
         ref var a = ref heap<@unsafe.Pointer>(out var Ꮡa);
         Ꮡa.ValueSlot = (@unsafe.Pointer)default;
         ref var b = ref heap<@unsafe.Pointer>(out var Ꮡb);
@@ -244,7 +244,7 @@ internal static void main() {
         f();
         show("swap back", Ꮡa.ValueSlot == nil && ~@unsafe.Pointer.To<nint>(Ꮡb.ValueSlot) == 7);
     });
-    @try("switch", [GoFunc("main.func19")] () => {
+    @try("switch", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func19")] () => {
         ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
         var p = Ꮡup;
         [GoFunc("main.func19.1")] @string f() {
@@ -259,7 +259,7 @@ internal static void main() {
         @unsafe.Pointer.StoreWord(p, @unsafe.Pointer.FromPinnedBox(Ꮡn));
         show("switch set", f());
     });
-    @try("loop", [GoFunc("main.func20")] () => {
+    @try("loop", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func20")] () => {
         for (nint i = 0; i < 2; i++) {
             ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
             var p = Ꮡup;
@@ -269,13 +269,13 @@ internal static void main() {
             show("loop set", f());
         }
     });
-    @try("array", [GoFunc("main.func21")] () => {
+    @try("array", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func21")] () => {
         ref var a = ref heap(new array<@unsafe.Pointer>(2), out var Ꮡa);
         var p = Ꮡa.at<@unsafe.Pointer>(1);
         [GoFunc("main.func21.1")] bool f() => Ꮡa.Value[1] == nil;
         show("array", f() && @unsafe.Pointer.LoadWord(p) == nil);
     });
-    @try("struct", [GoFunc("main.func22")] () => {
+    @try("struct", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func22")] () => {
         ref var s = ref heap(new main_s(), out var Ꮡs);
         var p = Ꮡs.of(main_s.Ꮡup);
         [GoFunc("main.func22.1")] bool f() => Ꮡs.Value.up == nil;
@@ -285,7 +285,7 @@ internal static void main() {
         ж<@unsafe.Pointer> pp = default;
         show("deref of nil", @unsafe.Pointer.LoadWord(pp) == nil);
     });
-    @try("deref of nil in a closure", [GoFunc("main.func24")] () => {
+    @try("deref of nil in a closure", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func24")] () => {
         ref var pp = ref heap<ж<@unsafe.Pointer>>(out var Ꮡpp);
         var q = Ꮡpp;
         [GoFunc("main.func24.1")] bool f() => @unsafe.Pointer.LoadWord(Ꮡpp.ValueSlot) == nil;

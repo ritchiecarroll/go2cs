@@ -74,7 +74,7 @@ internal static void main() {
         }));
 }
 
-internal static @string /*msg*/ probe(Action f) { @string msg = default; GoFrame ᒐ = default; try {
+internal static partial @string /*msg*/ probe(Action f) { @string msg = default; GoFrame ᒐ = default; try {
     defer([GoFunc("probe.func1")] () => {
         var r = recover(); if (r != nil) {
             msg = fmt.Sprint(r);

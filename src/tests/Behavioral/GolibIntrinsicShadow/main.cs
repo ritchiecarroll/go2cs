@@ -26,7 +26,7 @@ internal static map<@string, nint> m = new map<@string, nint>{["key"] = 1};
 
 internal static nint lookup(slice<byte> b) { return m[builtin.tmpstring(b)]; }
 
-internal static nint sumIndexes(slice<nint> s) {
+internal static partial nint sumIndexes(slice<nint> s) {
     [GoFunc("sumIndexes.func1")] nint len(slice<nint> x) => 1000;
     nint total = 0;
 

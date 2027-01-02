@@ -60,7 +60,7 @@ partial struct set<E, EΔOrdered>
     internal slice<E> items;
 }
 
-internal static bool add<E, EΔOrdered>(this ref set<E, EΔOrdered> s, E v)
+internal static partial bool add<E, EΔOrdered>(this ref set<E, EΔOrdered> s, E v)
     where EΔOrdered : struct, OrderedΔshape<E, E>
 {
     v = v.ΔCopy();
@@ -74,7 +74,7 @@ internal static bool add<E, EΔOrdered>(this ref set<E, EΔOrdered> s, E v)
     return true;
 }
 
-internal static E newest<E, EΔOrdered>(slice<E> s)
+internal static partial E newest<E, EΔOrdered>(slice<E> s)
     where EΔOrdered : struct, OrderedΔshape<E, E>
 {
     var m = s[0].ΔCopy();

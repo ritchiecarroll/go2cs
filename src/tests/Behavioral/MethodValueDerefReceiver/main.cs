@@ -136,7 +136,7 @@ internal static plain /*x*/ only(this ref plain p) {
 
 internal static partial void addr(this ж<plain> Ꮡp, nint v) {
     var recvʗ1 = (Ꮡp.nilcheck());
-    var f = (nint p1) => recvʗ1.Set(p1);
+    var f = [GoWrapper("(*plain).Set-fm")] (nint p1) => recvʗ1.Set(p1);
     f(v);
 }
 
@@ -206,7 +206,7 @@ internal static Action<T> viaDeref<T>(this ж<box<T>> Ꮡb) { return Ꮡb.nilche
 
 internal static partial void apply(Action<nint> f, nint v) { f(v); }
 
-internal static void main() {
+internal static partial void main() {
     var p = Ꮡ(new plain());
     p.value(1)(2);
     fmt.Println(p.v);

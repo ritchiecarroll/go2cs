@@ -1667,7 +1667,7 @@ public static partial class GoReflect
         return s_delegateTypeDims.GetOrAdd(t, static type =>
         {
             if (!typeof(Delegate).IsAssignableFrom(type) || type == typeof(Delegate) || type == typeof(MulticastDelegate) ||
-                type.GetMethod("Invoke") is not { } invoke)
+                DelegateInvoke(type) is not { } invoke)
             {
                 return (null, null);
             }

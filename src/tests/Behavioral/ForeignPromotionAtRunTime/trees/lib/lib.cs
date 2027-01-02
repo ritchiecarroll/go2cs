@@ -111,7 +111,7 @@ partial struct I1 {
     public nint X;
 }
 
-public static @string /*r*/ Small(any v) { @string r = default; GoFrame ᒐ = default; try {
+public static partial @string /*r*/ Small(any v) { @string r = default; GoFrame ᒐ = default; try {
     defer([GoFunc("Small.func1")] () => {
         var e = recover(); if (e != nil) {
             r = "panic";
@@ -122,7 +122,7 @@ public static @string /*r*/ Small(any v) { @string r = default; GoFrame ᒐ = de
     }
     r = "no";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return r; }
-public static @string /*r*/ Big(any v) { @string r = default; GoFrame ᒐ = default; try {
+public static partial @string /*r*/ Big(any v) { @string r = default; GoFrame ᒐ = default; try {
     defer([GoFunc("Big.func1")] () => {
         var e = recover(); if (e != nil) {
             r = "panic";

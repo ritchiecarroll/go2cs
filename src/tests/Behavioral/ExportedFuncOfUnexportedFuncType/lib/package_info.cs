@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAwaoqiCgoKmgriogqiC", "39-39:1")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA0aoqiCgoKmgriogqiC", "39-39:1")]
 // </GoSourcePositionMaps>
 
 namespace go.ExportedFuncOfUnexportedFuncType;
@@ -99,6 +99,6 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛsorter {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Less(this ref sorter s, nint a, nint b) => lib_package.Less⁔(ref s, a, b);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static bool Less(this ref sorter s, nint a, nint b) => lib_package.Less⁔(ref s, a, b);
 }
 // </MethodForwarders>

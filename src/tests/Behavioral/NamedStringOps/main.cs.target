@@ -37,14 +37,6 @@ internal static @string describe(Tag t) {
     return "other";
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string appleˢ = "apple"u8;
-private static readonly @string bananaˢ = "banana"u8;
-private static readonly @string alphaˢ = "alpha"u8;
-private static readonly @string omegaˢ = "omega"u8;
-private static readonly @string betaˢ = "beta"u8;
-private static readonly @string mixedˢ = "mixed"u8;
-
 internal static void main() {
     var ps = slice<Path>([(@string)"b/c", (@string)"a/z", (@string)"c", (@string)"a/b"]);
     slices.Sort<slice<Path>, Path>(ps);
@@ -57,8 +49,8 @@ internal static void main() {
     fmt.Println(min((Path)(@string)"q", (Path)(@string)"p"), max((Path)(@string)"q", (Path)(@string)"p", (Path)(@string)"r"));
     fmt.Println(slices.Index(ps, (Path)((@string)"c")), slices.Contains(ps, (Path)((@string)"a/z")));
 
-    Path a = (Path)(@string)appleˢ;
-    Path b = (Path)(@string)bananaˢ;
+    Path a = (Path)(@string)"apple";
+    Path b = (Path)(@string)"banana";
     fmt.Println(a < b, a <= b, a > b, a >= b, a == b, a != b, a < "b"u8, "z"u8 > b);
     Path joined = a + "/"u8 + b;
     fmt.Println(joined, len(joined));
@@ -89,7 +81,7 @@ internal static void main() {
     }
     fmt.Println(count);
 
-    fmt.Println(describe(alphaˢ), describe(omegaˢ), describe(betaˢ));
+    fmt.Println(describe((@string)"alpha"), describe((@string)"omega"), describe((@string)"beta"));
     var m = new map<Tag, nint>{[(@string)"x"] = 1, [(@string)"y"] = 2};
     m[(@string)"x"] += 10;
     var keys = new slice<Tag>(0, len(m));
@@ -98,7 +90,7 @@ internal static void main() {
     }
     slices.Sort<slice<Tag>, Tag>(keys);
     fmt.Println(keys, m[(@string)"x"], m[(@string)"y"]);
-    fmt.Println((Tag)strings.ToUpper((@string)((Tag)(@string)mixedˢ)));
+    fmt.Println((Tag)strings.ToUpper((@string)((Tag)(@string)"mixed")));
 }
 
 } // end main_package

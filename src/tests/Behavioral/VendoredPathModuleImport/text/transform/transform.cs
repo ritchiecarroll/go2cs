@@ -44,7 +44,7 @@ internal static (nint n, error err) Span⁔(/*this*/ nop _, slice<byte> src, boo
 
 public static SpanningTransformer Nop = new nop();
 
-public static (@string result, nint n, error err) String(Transformer t, @string s) {
+public static partial (@string result, nint n, error err) String(Transformer t, @string s) {
     nint n = default;
 
     t.Reset();

@@ -16,7 +16,7 @@ internal partial struct main_probes /*dyn*/ {
     internal @string path;
 }
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     var (@base, err) = os.MkdirTemp("", "go2cs-longpath");
 
     if (err != nil) {

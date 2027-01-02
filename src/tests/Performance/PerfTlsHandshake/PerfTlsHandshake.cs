@@ -6,6 +6,7 @@ using Δio = io_package;
 using Δnet = net_package;
 using strings = strings_package;
 using time = time_package;
+using System.Runtime.CompilerServices;
 using crypto;
 
 partial class main_package {
@@ -92,7 +93,7 @@ internal static partial (nint, uint16, uint16) handshakes(nint n, tls.Certificat
     var doneʗ1 = done;
     var lnʗ1 = ln;
     var serverConfʗ1 = serverConf;
-    goǃ([GoFunc("handshakes.func1")] () => { GoFrame ᒐ = default; try {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("handshakes.func1")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
         for (nint i = 0; i < n; i++) {
             var (c, errΔ1) = lnʗ1.Accept();

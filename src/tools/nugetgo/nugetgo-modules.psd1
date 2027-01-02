@@ -15,6 +15,7 @@
 # RaisedRequirement names a dependency whose published package is of a higher version than the module asks for: the module
 # is converted, tested and packed with that version, and its page says so (COORD ruling 2026-12-26).
 # OwnFolder: the module is taken from a copy in a folder of its own name, where its tests need one; nothing in it changes.
+# Cgo: the module calls C. It is proved, converted and packed with -cgo and the pinned zig, and its package is for each platform.
 @{
     'github.com/ritchiecarroll/hashset@v1.0.0' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/hashset-cs'
@@ -307,5 +308,17 @@
         ExcludePackage    = @()
         Kit               = 'claude/c2-nugetgo-new-multierr-1-10-0'
         Expect            = @{ 'go.uber.org/multierr' = @(112, 0) }
+    }
+    'github.com/mattn/go-sqlite3@v1.14.55' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/go-sqlite3-cs'
+        Upstream          = 'Yasuhiro Matsumoto'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        Kit               = ''
+        Cgo               = $true
+        # Two of its tests make a database file in the module's own folder, which the module cache does not allow.
+        OwnFolder         = $true
+        Expect            = @{ 'github.com/mattn/go-sqlite3' = @(181, 0) }
     }
 }

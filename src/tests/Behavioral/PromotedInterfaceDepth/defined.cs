@@ -53,7 +53,7 @@ partial struct over {
     /*embed*/ public F F;
 }
 
-internal static @string Speak(this over o) { return "over "u8 + o.F.Speaker.Speak(); }
+internal static partial @string Speak(this over o) { return "over "u8 + o.F.Speaker.Speak(); }
 
 partial struct OO {
     /*embed*/ internal over over;

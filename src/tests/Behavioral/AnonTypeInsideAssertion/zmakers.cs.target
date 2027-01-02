@@ -147,7 +147,7 @@ internal static @string Label(this label l) { return "label "u8 + ((@string)l); 
 
 internal static slice<declared_typeᴛ7> Rows⁔(/*this*/ maker _, nint n) { return [new(n)]; }
 
-internal static slice<any> makeDeclared() {
+internal static partial slice<any> makeDeclared() {
     var g = new Gen<nint>(Rows: [new(1)], Faces: [((label)(@string)"k")]);
     g.In.Deeper = append(g.In.Deeper, new declared_typeᴛ2(3));
     var h = new Holder(Plain: new map<@string, Holder_Plain>{["a"] = new(new hidden(9))});

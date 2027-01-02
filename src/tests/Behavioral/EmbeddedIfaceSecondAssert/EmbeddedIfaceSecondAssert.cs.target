@@ -7,6 +7,7 @@ using strings = strings_package;
 using ifacelib = EmbeddedIfaceSecondAssert.ifacelib_package;
 using shapes = EmbeddedIfaceSecondAssert.shapes_package;
 using EmbeddedIfaceSecondAssert;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -367,7 +368,7 @@ internal partial interface describe_type /*dyn*/ {
     @string name();
 }
 
-internal static void describe(@string label, any v) {
+internal static partial void describe(@string label, any v) {
     var (n, okΔ1) = v._<namer>(ᐧ); if (okΔ1) {
         fmt.Printf("%-22s namer   true  %s\n"u8, label, n.name());
     } else {
@@ -418,10 +419,6 @@ partial struct overShown {
 // below a struct embed of overShown; the struct or a shallower embed supplies its other methods.
 [global::go.GoPromoted(Depth = 2)] internal static @string Error(this overShown recvᴛ) => recvᴛ.Shown.Error();
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string highˢ = "high"u8;
-private static readonly @string lowˢ = "low"u8;
-
 internal partial interface main_type /*dyn*/ {
     @string Other();
 }
@@ -443,7 +440,7 @@ internal partial interface main_typeᴛ2 /*dyn*/ {
     void Missing();
 }
 
-internal static void main() {
+internal static partial void main() {
     describe("nv", new nv(worker: new impl(id: "a")));
     describe("*nv", Ꮡ(new nv(worker: new impl(id: "b"))));
 
@@ -539,9 +536,9 @@ internal static void main() {
     fmt.Println("doc copy", copied, err, written.String());
 
     ref var high = ref heap<ifacelib.Option>(out var Ꮡhigh);
-    high = new ifacelib.Option(Registry: ((ifacelib.Word)(@string)highˢ));
+    high = new ifacelib.Option(Registry: ((ifacelib.Word)(@string)"high"));
     ref var low = ref heap<ifacelib.Option>(out var Ꮡlow);
-    low = new ifacelib.Option(Registry: ((ifacelib.Word)(@string)lowˢ));
+    low = new ifacelib.Option(Registry: ((ifacelib.Word)(@string)"low"));
     ifacelib.Registry registry = new Registry(Ꮡhigh);
     ref var depths = ref heap<twoDepths>(out var Ꮡdepths);
     depths = new twoDepths(Ꮡhigh, new lowOption(low));
@@ -578,7 +575,7 @@ internal static void main() {
     any e = new NV(Worker: new impl(id: "e"));
     (var n, ok) = e._<Namer>(ᐧ);
     var nʗ1 = n;
-    var evalᴛ4 = func([GoFunc("main.func1")] @string () => {
+    var evalᴛ4 = func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] @string () => {
         if (ok) {
             return nʗ1.Name();
         }

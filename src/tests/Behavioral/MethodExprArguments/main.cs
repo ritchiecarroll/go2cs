@@ -63,7 +63,7 @@ partial interface I {
     @string put(float64 _Δp0, uint8 _Δp1, any _Δp2);
 }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(((Funcꓸꓸꓸ<ж<T>, nint, nint>)(main_package.Sum))(nil, 1, 2), ((Funcꓸꓸꓸ<ж<T>, nint, nint>)(main_package.Sum))(nil), ((Funcꓸꓸꓸ<ж<T>, nint, nint>)(main_package.Sum))(Ꮡ(new T(1)), 1), ((Funcꓸꓸꓸ<ж<T>, nint, nint>)(main_package.Sum))(nil, slice<nint>([1, 2]).ꓸꓸꓸ));
 
     var t = Ꮡ(new T(1));

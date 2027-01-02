@@ -2,6 +2,8 @@ namespace go;
 
 using fmt = fmt_package;
 using iter = iter_package;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -19,7 +21,7 @@ public static slice<Leaf> Children(this Leaf l) { return l.kids; }
 
 public static @string Label(this Leaf l) { return l.name; }
 
-public static nint Count<N>(N n)
+public static partial nint Count<N>(N n)
     where N : Tree<N>
 {
     nint total = 1;
@@ -31,7 +33,7 @@ public static nint Count<N>(N n)
     return total;
 }
 
-public static slice<@string> Labels<N>(N n)
+public static partial slice<@string> Labels<N>(N n)
     where N : Tree<N>
 {
     n = n.ΔCopy();
@@ -45,7 +47,7 @@ public static slice<@string> Labels<N>(N n)
     return @out;
 }
 
-public static void Rename<N>(N n, Func<N, N> rename)
+public static partial void Rename<N>(N n, Func<N, N> rename)
     where N : Tree<N>
 {
     var kids = n.Children();
@@ -80,18 +82,17 @@ public static Func<ж<Node>> Next(this ж<Node> Ꮡn) {
 public static /*[3]*/ array<ж<Node>> Triple(this ж<Node> Ꮡn) { return array<ж<Node>>([Ꮡn, Ꮡn, Ꮡn]); }
 
 public static iter.Seq<ж<Node>> Path(this ж<Node> Ꮡn) {
-    return [GoFunc("(*Node).Path.func1")] (Func<ж<Node>, bool> yield) => {
+    return iter.Iterator(Path_func1);
+    [GoFunc("(*Node).Path.func1")] IEnumerable<ж<Node>> Path_func1() {
         for (var p = Ꮡn; p != nil; p = p.next) {
-            if (!yield(p)) {
-                return;
-            }
+            yield return p;
         }
-    };
+    }
 }
 
 public static @string Label(this ref Node n) { return n.name; }
 
-public static slice<@string> Walk<N>(N n)
+public static partial slice<@string> Walk<N>(N n)
     where N : Stepper<N>
 {
     n = n.ΔCopy();
@@ -114,7 +115,7 @@ public static slice<@string> Walk<N>(N n)
     return @out;
 }
 
-public static slice<@string> Names<N>(N n)
+public static partial slice<@string> Names<N>(N n)
     where N : Stepper<N>
 {
     ref var @out = ref heap<slice<@string>>(out var Ꮡout);
@@ -122,7 +123,7 @@ public static slice<@string> Names<N>(N n)
     // for p := range n.Path()
     var seqᴛ1 = n.Path();
     var rangeᴛ1 = new golib.RangeFuncState();
-    seqᴛ1([GoFunc("Names[...]-range1")] (N p) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("Names[...]-range1")] (N p) => {
         rangeᴛ1.Enter();
         var evalᴛ1 = p.Label();
         Ꮡout.ValueSlot = append(Ꮡout.ValueSlot, evalᴛ1);

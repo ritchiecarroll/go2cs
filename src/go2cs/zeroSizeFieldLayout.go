@@ -445,7 +445,7 @@ func (v *Visitor) promotedHopChain(base string, baseType types.Type, hopFields [
 // `T.ᏑZ(ref <base>)`. A plain emission that does not end in the field's own name is left untouched:
 // the store then stays a compile error rather than becoming a silent wrong write.
 func (v *Visitor) zeroSizeFieldStoreTarget(sel *ast.SelectorExpr, accessor, plain string) string {
-	if base, found := strings.CutSuffix(plain, "."+v.structFieldBoxName(sel.Sel, sel.X)); found && base != "" {
+	if base, found := strings.CutSuffix(plain, "."+v.structFieldMemberName(sel.Sel, sel.X)); found && base != "" {
 		return fmt.Sprintf("%s(ref %s)", accessor, base)
 	}
 

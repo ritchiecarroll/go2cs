@@ -38,13 +38,10 @@ internal static void z(@string label, any v) {
     fmt.Println();
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string valˢ = "val"u8;
-
 internal static void main() {
     z("string non-empty", "val");
     z("string empty", "");
-    z("NS non-empty", (NS)(@string)valˢ);
+    z("NS non-empty", (NS)(@string)"val");
     z("NS empty", (NS)(@string)""u8);
     z("NI non-zero", (NI)3);
     z("NI zero", (NI)0);
@@ -66,7 +63,7 @@ internal static void main() {
     z("*int nil", (ж<nint>)nil);
 
     z("inner{}", new inner());
-    z("inner{S:val}", new inner(S: ((NS)(@string)valˢ)));
+    z("inner{S:val}", new inner(S: ((NS)(@string)"val")));
     z("inner{N:1}", new inner(N: 1));
     z("outer{}", new outer());
     z("outer{A:NA{0,1}}", new outer(A: new NA(new uint8[]{0, 1}.array())));

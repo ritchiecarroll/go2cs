@@ -47,6 +47,11 @@ using System.Runtime.CompilerServices;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(qbox))]
+[assembly: GoFieldAccess(typeof(settings))]
+
+// The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
+// their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
+[assembly: GoBoundedGoroutine("boxes.cs", 68, 5, 0)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -56,7 +61,8 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoS2JyCgoIABBKCgoKoAAEUgoKCgoKUgoKUgpSCAAIQloKClAAEHIKCAAIQgoKU7AABEoKCrpSCgoKCgoKUggAHFg==")]
+[assembly: GoPositionMap("boxes.go", "boxes.cs", "AA0cggAJEqaCgoKCpoKCgoKCpoKCgoKCgoKmgoKCgoKCpoKCgoKCkICSgoKCkoKClIKkgoKCpoKCgoKCgoI=", "66-66:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoS2JyCgoIABBKCgoKoAAEUgoKCgoKUgoKUgpSCAAIQloKClAAEHIKCAAIQgoKU7AABEoKCrpSCgoKCgoKUgoIABxY=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -77,6 +83,7 @@ public static partial class main_package
     internal partial struct acquirer {}
     internal partial struct buildRec {}
     internal partial struct qbox {}
+    [GoBoxViews] [GoValueClone("list")] internal partial struct settings {}
     internal partial struct snapshot {}
     // </TypeAccessibility>
 
@@ -88,6 +95,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     // </ImportInitializers>
 }
 

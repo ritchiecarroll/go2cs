@@ -96,7 +96,7 @@ internal static void Δslice(ref slice<nint> p) { GoFrame ᒐ = default; try {
     p = [8];
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void function(ref Action<nint> f) { GoFrame ᒐ = default; try {
+internal static partial void function(ref Action<nint> f) { GoFrame ᒐ = default; try {
     defer(f, (nint)3, ref ᒐ);
     f = [GoFunc("function.func1")] (nint _) => {
         fmt.Println("the new function");
@@ -154,7 +154,7 @@ internal static partial void goThree(ref ж<ж<nint>> pp, channel<bool> done) {
     }, pp, pp.ValueSlot.Value);
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var x = ref heap<nint>(1, out var Ꮡx);
     ref var p = ref heap<ж<nint>>(Ꮡx, out var Ꮡp);
     ref var q = ref heap<ж<ж<nint>>>(Ꮡp, out var Ꮡq);

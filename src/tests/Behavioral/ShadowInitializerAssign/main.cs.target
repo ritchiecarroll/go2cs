@@ -350,7 +350,7 @@ internal static void targets() {
     fmt.Println("mixed, outer:", n);
 }
 
-internal static void funcs() {
+internal static partial void funcs() {
     nint x = 1;
     {
         [GoFunc("funcs.func1")] nint xΔ1() {

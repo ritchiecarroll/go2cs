@@ -136,7 +136,7 @@ internal static void blankValue() {
     fmt.Println(x, a);
     var evalᴛ3 = say("left", 0);
     var tʗ2 = t;
-        (_, a[evalᴛ3]) = ((Func<nint, nint>)((nint p1) => tʗ2.add(p1)), say("right", 5));
+        (_, a[evalᴛ3]) = ((Func<nint, nint>)([GoWrapper("(*shelf).add-fm")] (nint p1) => tʗ2.add(p1)), say("right", 5));
         (_, a[say("left", 1)]) = ((Func<@string, @string>)(strings.ToUpper), say("right", 6));
     (_, a[say("left", 2)]) = ((Action<map<nint, nint>, nint>)(keyed<nint>), say("right", 7));
     fmt.Println(a);
@@ -172,17 +172,13 @@ internal static void blankValue() {
     fmt.Println(a);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object anyˢ = (@string)"any"u8;
-private static readonly @string nameˢ = "name"u8;
-
-internal static void blankBesideTypes() {
+internal static partial void blankBesideTypes() {
     var t = Ꮡ(new shelf(f: 1));
     (_, t.err) = (say("one", 1), new code(2));
     fmt.Println(t.err);
     (_, t.err) = (say("one", 1), new faultжerror(Ꮡ(new fault(3))));
     fmt.Println(t.err);
-    (_, t.any) = (say("one", 1), anyˢ);
+    (_, t.any) = (say("one", 1), (@string)"any");
     fmt.Println(t.any);
     (_, t.any) = (say("one", 1), (nint)7);
     fmt.Println(t.any);
@@ -197,7 +193,7 @@ internal static void blankBesideTypes() {
     (_, t.get) = (say("one", 1), [GoFunc("blankBesideTypes.func1")] (nint n) => n * 2);
     fmt.Println(t.get(4));
     label l = default;
-    (_, l) = (say("one", 1), nameˢ);
+    (_, l) = (say("one", 1), (@string)"name");
     @string str = "";
     _ = 0;
     (str, _) = ("str", say("two", 2));
@@ -295,7 +291,7 @@ internal static void blankClauses() {
         break;
     }}
 
-    func([GoFunc("blankClauses.func1")] (nint _) => {
+    func([GoFunc("blankClauses.func1")] (nint _Δp0) => {
         (_, x) = (say("literal", 1), 4);
     })(0);
     fmt.Println(x);

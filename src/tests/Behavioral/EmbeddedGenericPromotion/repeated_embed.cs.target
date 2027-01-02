@@ -90,7 +90,7 @@ internal partial interface calls_typeᴛ1 /*dyn*/ {
     @string Encode();
 }
 
-internal static @string calls(any v) {
+internal static partial @string calls(any v) {
     var (d, decodes) = v._<calls_type>(ᐧ);
     var (e, encodes) = v._<calls_typeᴛ1>(ᐧ);
     switch (ᐧ) {

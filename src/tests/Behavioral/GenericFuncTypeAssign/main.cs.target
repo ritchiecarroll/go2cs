@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -40,8 +41,8 @@ internal static bool nilFunc<T>() {
     return f == nil;
 }
 
-internal static T inLiteral<T>(Func<T> h) {
-    [GoFunc("inLiteral[...].func1")] T run() {
+internal static partial T inLiteral<T>(Func<T> h) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("inLiteral[...].func1")] T run() {
         gf<T> f = (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null);
         return f();
     }
@@ -142,7 +143,7 @@ internal static partial T elidedGeneric<T>(Func<T> h) {
     return e[0].f();
 }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(plain([GoFunc("main.func1")] nint () => 7));
     fmt.Println(assign([GoFunc("main.func2")] @string () => "s"));
     fmt.Println(back(new gf<nint>([GoFunc("main.func3")] () => 3)));

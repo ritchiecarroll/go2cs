@@ -19,7 +19,7 @@ internal static void Add⁔<T, TΔNamed>(/*this*/ ref Shelf<T, TΔNamed> s, T t)
     where TΔNamed : struct, NamedΔshape<T>
 { s.items = append(s.items, t.ΔCopy()); }
 
-internal static slice<@string> Labels⁔<T, TΔNamed>(/*this*/ ref Shelf<T, TΔNamed> s)
+internal static partial slice<@string> Labels⁔<T, TΔNamed>(/*this*/ ref Shelf<T, TΔNamed> s)
     where TΔNamed : struct, NamedΔshape<T>
 {
     slice<@string> @out = default;

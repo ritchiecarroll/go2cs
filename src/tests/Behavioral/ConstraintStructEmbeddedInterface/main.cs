@@ -80,7 +80,7 @@ internal static partial slice<T> grow<T, TΔNamer>(slice<T> xs, T x)
     return append(xs, x.ΔCopy());
 }
 
-internal static @string /*s*/ @try(Func<@string> f) { @string s = default; GoFrame ᒐ = default; try {
+internal static partial @string /*s*/ @try(Func<@string> f) { @string s = default; GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             s = fmt.Sprint("panic: ", r);
@@ -89,7 +89,7 @@ internal static @string /*s*/ @try(Func<@string> f) { @string s = default; GoFra
     s = f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return s; }
 
-internal static void main() {
+internal static partial void main() {
     var i = Ꮡ(new lib.Item(N: "a"));
     fmt.Println(show<embIжNamerᴾ>(Ꮡ(new embI(new lib.ItemжNamer(i)))), show<embSжNamerᴾ>(Ꮡ(new embS(new lib.ItemжSetter(i), 1))), show<deepжNamerᴾ>(Ꮡ(new deep(new embS(new lib.ItemжSetter(i), 1)))), show<deepPtrжNamerᴾ>(Ꮡ(new deepPtr(Ꮡ(new embS(new lib.ItemжSetter(i), 1))))));
     fmt.Println(put<embSжSetterᴾ>(Ꮡ(new embS(new lib.ItemжSetter(i), 1)), "b"), put<deepжSetterᴾ>(Ꮡ(new deep(new embS(new lib.ItemжSetter(i), 1))), "c"), put<deepPtrжSetterᴾ>(Ꮡ(new deepPtr(Ꮡ(new embS(new lib.ItemжSetter(i), 1)))), "dd"), i.N);

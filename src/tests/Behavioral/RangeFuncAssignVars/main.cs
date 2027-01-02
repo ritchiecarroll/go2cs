@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -110,7 +111,7 @@ internal static void elements() { GoFrame ᒐ = default; try {
     var loopᴛ3 = new golib.RangeFuncLoop();
     try { foreach (var (iᴛ3, vᴛ2) in range<nint, array<nint>>(arrays, loopᴛ3)) {
         list[1] = iᴛ3;
-        held[((@string)b)] = vᴛ2;
+        held[((@string)b)] = vᴛ2.Clone();
         defer(ᴛ1 => fmt.Println("deferred", ᴛ1), held.OrTypedNil(2L), ref ᒐ);
     } } catch (Exception ᒐe) when (loopᴛ3.Unwinds(ᒐe)) { throw; }
     // range over func on a coroutine: defer in body
@@ -127,7 +128,7 @@ internal static void pointer(ж<cell> Ꮡp) { GoFrame ᒐ = default; try {
     ref var pΔ1 = ref Ꮡp.DerefOrNull();
 
     var loopᴛ1 = new golib.RangeFuncLoop();
-    try { foreach (var iᴛ1 in range([GoFunc("pointer.func1")] (Func<ж<cell>, bool> yield) => {
+    try { foreach (var iᴛ1 in range([MethodImpl(MethodImplOptions.NoInlining), GoFunc("pointer.func1")] (Func<ж<cell>, bool> yield) => {
         _ = yield(Ꮡ(new cell(n: 8))) && yield(Ꮡ(new cell(n: 9)));
     }, loopᴛ1)) {
         Ꮡp = iᴛ1;
@@ -146,6 +147,7 @@ internal static void main() {
     pointer(Ꮡ(new cell(n: 1)));
 
     assignsBeforeTheCheck();
+    valueCopies();
 }
 
 } // end main_package

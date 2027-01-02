@@ -11,7 +11,7 @@ public partial interface Count_PT<T, PT> /*dyn*/ {
     ж<T> Next();
 }
 
-public static nint /*n*/ Count<T, PTΔCount_PT>(ж<T> Ꮡp)
+public static partial nint /*n*/ Count<T, PTΔCount_PT>(ж<T> Ꮡp)
     /* where PT : Count_PT<T, PT> (erased: PT renders as ж<T>) */
     where PTΔCount_PT : struct, Count_PTΔshape<ж<T>, T, ж<T>>
 {
@@ -24,7 +24,7 @@ public static nint /*n*/ Count<T, PTΔCount_PT>(ж<T> Ꮡp)
     return n;
 }
 
-public static ж<T> Chain<T, PTΔLinked>(nint n)
+public static partial ж<T> Chain<T, PTΔLinked>(nint n)
     /* where PT : low.Linked[T, *T] (erased: PT renders as ж<T>) */
     where PTΔLinked : struct, lowꓸLinkedΔshape<ж<T>, T, ж<T>>
 {
@@ -66,7 +66,7 @@ internal static nint Len⁔<T, PTΔLinked, PTΔCount_PT>(/*this*/ Stack<T, PTΔL
     where PTΔLinked : struct, lowꓸLinkedΔshape<ж<T>, T, ж<T>>
     where PTΔCount_PT : struct, Count_PTΔshape<ж<T>, T, ж<T>>
 { return Count<T, PTΔCount_PT>(s.top); }
-internal static void Walk⁔<T, PTΔLinked, PTΔCount_PT>(/*this*/ Stack<T, PTΔLinked, PTΔCount_PT> s, Action<ж<T>> f)
+internal static partial void Walk⁔<T, PTΔLinked, PTΔCount_PT>(/*this*/ Stack<T, PTΔLinked, PTΔCount_PT> s, Action<ж<T>> f)
     /* where PT : low.Linked[T, *T] (erased: PT renders as ж<T>) */
     where PTΔLinked : struct, lowꓸLinkedΔshape<ж<T>, T, ж<T>>
     where PTΔCount_PT : struct, Count_PTΔshape<ж<T>, T, ж<T>>
@@ -87,7 +87,7 @@ public static partial ж<T> Last<T, PTΔCount_PT>(ж<T> p)
     where PTΔCount_PT : struct, Count_PTΔshape<ж<T>, T, ж<T>>
 {
     var pʗ1 = p;
-    var next = () => PTΔCount_PT.Next(pʗ1);
+    var next = [GoWrapper("Last[...].func1")] () => PTΔCount_PT.Next(pʗ1);
     var q = next(); if (q != nil) {
         return Last<T, PTΔCount_PT>(q);
     }

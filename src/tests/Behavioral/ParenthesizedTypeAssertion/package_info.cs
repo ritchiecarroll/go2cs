@@ -54,7 +54,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("ParenthesizedTypeAssertion.go", "ParenthesizedTypeAssertion.cs", "ABAolIKUxKSklKaClKSkpoKWgqiCloKCloKCpoKmgqY=")]
-[assembly: GoPositionMap("samename.go", "samename.cs", "AA4OguiCrIKCgoKUgpSCkJKAkpCSgg==", "20-26:1;21-24:1.1;29-29:2;30-30:3;31-31:4", "", "", "", "29:51,30:13")]
+[assembly: GoPositionMap("samename.go", "samename.cs", "AA8OguiCrIKCgoKUgpSCkJKAkpCSgg==", "20-26:1;21-24:1.1;29-29:2;30-30:3;31-31:4", "", "", "", "30:51,31:13")]
 // </GoSourcePositionMaps>
 
 namespace go;

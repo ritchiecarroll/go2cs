@@ -15,7 +15,7 @@ using go.os;
 
 partial class main_package {
 
-internal static void run(@string name, ж<syscall.SysProcAttr> attr, @string script, params variadic<Action<ж<exec.Cmd>>> changeʗp) {
+internal static partial void run(@string name, ж<syscall.SysProcAttr> attr, @string script, params variadic<Action<ж<exec.Cmd>>> changeʗp) {
     var change = changeʗp.sslice();
 
     var cmd = exec.Command("/bin/sh", "-c", script);

@@ -96,7 +96,6 @@ internal class InterfaceTypeTemplate : TemplateBase
         {
             [{{GeneratedCodeAttribute}}]
             {{Scope}} static {{TypeT}} _<[global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(
-                global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods |
                 global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors |
                 global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields |
                 global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.NonPublicFields)] {{TypeT}}>(this {{PackageName}}_package.{{InterfaceName}} source) =>

@@ -18,7 +18,7 @@ partial struct allExported {
     public nint B;
 }
 
-internal static void main() {
+internal static partial void main() {
     var t = reflect.TypeOf(new mixed());
 
     for (nint i = 0; i < t.NumField(); i++) {
@@ -46,7 +46,7 @@ internal static void main() {
     fmt.Println("decode allExported:", decode(Ꮡa), a);
 }
 
-internal static @string decode(any p) {
+internal static partial @string decode(any p) {
     var v = reflect.ValueOf(p).Elem();
     var t = v.Type();
 

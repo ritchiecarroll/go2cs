@@ -38,4 +38,19 @@ partial struct Row {
     public Row_Data Data;
 }
 
+partial struct None {
+}
+
+internal static @string String⁔(/*this*/ None _) { return "none"; }
+
+partial struct Unit {
+}
+
+public static readonly ж<EmptyStruct> ᏑDone = new StaticBox<EmptyStruct>(default(EmptyStruct));
+public static ref EmptyStruct Done => ref ((StaticBox<EmptyStruct>)ᏑDone).ValueSlot;
+
+public static @string Take(None n) { return n.String(); }
+
+public static EmptyStruct Give() { return new EmptyStruct(); }
+
 } // end lib_package

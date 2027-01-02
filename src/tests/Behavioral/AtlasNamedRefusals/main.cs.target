@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using reflect = reflect_package;
 using strings = strings_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -97,7 +98,7 @@ partial struct hiter {
     reflect.GoLinknameMapiterinit(rtype, m, it, ref it.Value.key, ref it.Value.elem);
 }
 
-internal static void pin(@string label, @string refusal, Func<(any, any)> f) { GoFrame ᒐ = default; try {
+internal static partial void pin(@string label, @string refusal, Func<(any, any)> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("pin.func1")] () => {
         var r = recover(); if (r != nil) {
             @string s = fmt.Sprint(r);
@@ -116,15 +117,11 @@ internal static void pin(@string label, @string refusal, Func<(any, any)> f) { G
     fmt.Printf("%-52s ok\n"u8, label);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void served(@string label, Func<(any, any)> f) { pin(label, "", f); }
+internal static partial void served(@string label, Func<(any, any)> f) { pin(label, "", f); }
 
 internal static @unsafe.Pointer dataOf(ж<any> p) { return (p.Reinterpret<any, eface>()).data; }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object mapStringInt1ˢ = (@string)"map[string]int 1"u8;
-private static readonly object mainLabels1ˢ = (@string)"main.Labels 1"u8;
-
-internal static void main() {
+internal static partial void main() {
     var ns = slice<node>([new(kind: 1, child: 2), new(kind: 2, data: slice<byte>("x"u8)), new(kind: 3)]);
     var nsʗ1 = ns;
     served("go-toml stride to a later slice element", [GoFunc("main.func1")] () => {
@@ -166,64 +163,64 @@ internal static void main() {
     (rp.P, rp.M, rp.L, rp.C, rp.S, rp.B, rp.Inner) = (Ꮡsix, new map<@string, nint>{["k"] = 1}, new Labels(new map<@string, nint>{["a"] = 1}), new Feed(0), "str", slice<nint>([1, 2]), Ꮡ(new Inner(X: 3)));
     var rtʗ1 = rt;
     var rvʗ1 = rv;
-    [GoFunc("main.func8")] ж<@unsafe.Pointer> fieldWord(@string name) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] ж<@unsafe.Pointer> fieldWord(@string name) {
         var (f, _) = rtʗ1.FieldByName(name);
         return @unsafe.Pointer.To<@unsafe.Pointer>(add(rvʗ1.UnsafePointer(), f.Offset, "same as non-reflect &v.field"));
     }
     var fieldWordʗ1 = fieldWord;
-    served("json-iterator pointer field read at its offset", [GoFunc("main.func9")] () => (~@unsafe.Pointer.To<nint>(@unsafe.Pointer.LoadWord(fieldWordʗ1("P"))), (nint)6));
+    served("json-iterator pointer field read at its offset", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func9")] () => (~@unsafe.Pointer.To<nint>(@unsafe.Pointer.LoadWord(fieldWordʗ1("P"))), (nint)6));
     var fieldWordʗ2 = fieldWord;
-    served("json-iterator map field nil test at its offset", [GoFunc("main.func10")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ2("M")) != nil, true));
+    served("json-iterator map field nil test at its offset", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func10")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ2("M")) != nil, true));
     var fieldWordʗ3 = fieldWord;
-    served("named map field nil test at its offset", [GoFunc("main.func11")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ3("L")) != nil, true));
+    served("named map field nil test at its offset", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func11")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ3("L")) != nil, true));
     var fieldWordʗ4 = fieldWord;
     var rtʗ2 = rt;
-    pin("map word read back through reflect.NewAt", anotherType, [GoFunc("main.func12")] () => {
+    pin("map word read back through reflect.NewAt", anotherType, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func12")] () => {
         var evalᴛ1 = fieldWordʗ4("M");
         var evalᴛ2 = rtʗ2.Field(2);
         ref var w = ref heap<@unsafe.Pointer>(out var Ꮡw);
         Ꮡw.ValueSlot = @unsafe.Pointer.LoadWord(evalᴛ1);
         var mf = evalᴛ2;
-        return (fmt.Sprint(mf.Type, reflect.NewAt(mf.Type, @unsafe.Pointer.FromBox(Ꮡw)).Elem().Len()), mapStringInt1ˢ);
+        return (fmt.Sprint(mf.Type, reflect.NewAt(mf.Type, @unsafe.Pointer.FromBox(Ꮡw)).Elem().Len()), (@string)"map[string]int 1");
     });
     var fieldWordʗ5 = fieldWord;
     var rtʗ3 = rt;
-    pin("named map word read back through reflect.NewAt", anotherType, [GoFunc("main.func13")] () => {
+    pin("named map word read back through reflect.NewAt", anotherType, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func13")] () => {
         var evalᴛ3 = fieldWordʗ5("L");
         var evalᴛ4 = rtʗ3.Field(3);
         ref var w = ref heap<@unsafe.Pointer>(out var Ꮡw);
         Ꮡw.ValueSlot = @unsafe.Pointer.LoadWord(evalᴛ3);
         var lf = evalᴛ4;
-        return (fmt.Sprint(lf.Type, reflect.NewAt(lf.Type, @unsafe.Pointer.FromBox(Ꮡw)).Elem().Len()), mainLabels1ˢ);
+        return (fmt.Sprint(lf.Type, reflect.NewAt(lf.Type, @unsafe.Pointer.FromBox(Ꮡw)).Elem().Len()), (@string)"main.Labels 1");
     });
     var fieldWordʗ6 = fieldWord;
     var rpʗ1 = rp;
-    served("map word stored from another variable", [GoFunc("main.func14")] () => {
+    served("map word stored from another variable", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func14")] () => {
         ref var other = ref heap<map<@string, nint>>(new map<@string, nint>{["b"] = 2, ["c"] = 3}, out var Ꮡother);
         @unsafe.Pointer.StoreWord(fieldWordʗ6("M"), ~Ꮡ(@unsafe.Pointer.OfWordValue(other)));
         return (fmt.Sprint(len(rpʗ1.M), rpʗ1.M["b"]), (@string)"2 2");
     });
     var fieldWordʗ7 = fieldWord;
     var rpʗ2 = rp;
-    served("named map word stored from another variable", [GoFunc("main.func15")] () => {
+    served("named map word stored from another variable", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func15")] () => {
         ref var other = ref heap<Labels>(new Labels(new map<@string, nint>{["b"] = 2, ["c"] = 3}), out var Ꮡother);
         @unsafe.Pointer.StoreWord(fieldWordʗ7("L"), ~Ꮡ(@unsafe.Pointer.OfWordValue(other)));
         return (fmt.Sprint(len(rpʗ2.L), rpʗ2.L["b"]), (@string)"2 2");
     });
     var fieldWordʗ8 = fieldWord;
-    served("named channel field nil test at its offset", [GoFunc("main.func16")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ8("C")) != nil, true));
+    served("named channel field nil test at its offset", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func16")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ8("C")) != nil, true));
     var fieldWordʗ9 = fieldWord;
     var rpʗ3 = rp;
-    served("string field read as unsafe.Pointer", [GoFunc("main.func17")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ9("S")) == @unsafe.Pointer.FromPinnedBox(@unsafe.StringData(rpʗ3.S)), true));
+    served("string field read as unsafe.Pointer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func17")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ9("S")) == @unsafe.Pointer.FromPinnedBox(@unsafe.StringData(rpʗ3.S)), true));
     var fieldWordʗ10 = fieldWord;
     var rpʗ4 = rp;
-    served("slice field read as unsafe.Pointer", [GoFunc("main.func18")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ10("B")) == @unsafe.Pointer.FromPinnedBox(@unsafe.SliceData(rpʗ4.B)), true));
+    served("slice field read as unsafe.Pointer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func18")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ10("B")) == @unsafe.Pointer.FromPinnedBox(@unsafe.SliceData(rpʗ4.B)), true));
     var fieldWordʗ11 = fieldWord;
     var rpʗ5 = rp;
-    served("pointer embed read as unsafe.Pointer", [GoFunc("main.func19")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ11("Inner")) == @unsafe.Pointer.FromPinnedBox(rpʗ5.Inner), true));
+    served("pointer embed read as unsafe.Pointer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func19")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ11("Inner")) == @unsafe.Pointer.FromPinnedBox(rpʗ5.Inner), true));
     var fieldWordʗ12 = fieldWord;
     var rpʗ6 = rp;
-    pin("store of a pointer the field cannot hold", variableStore, [GoFunc("main.func20")] () => {
+    pin("store of a pointer the field cannot hold", variableStore, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func20")] () => {
         ref var k = ref heap<int64>((int64)7, out var Ꮡk);
         @unsafe.Pointer.StoreWord(fieldWordʗ12("P"), @unsafe.Pointer.FromPinnedBox(Ꮡk));
         return (@unsafe.Pointer.FromPinnedBox(rpʗ6.P) == @unsafe.Pointer.FromPinnedBox(Ꮡk), true);

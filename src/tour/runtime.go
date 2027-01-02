@@ -337,8 +337,12 @@ func prepareRuntimeProject(project, configRoot string, runtime runtimeConfigurat
 	return os.WriteFile(filepath.Join(configRoot, "NuGet.config"), []byte(config), 0o600)
 }
 
+// runtimeMSBuildArgs are the options a lesson's build and its `dotnet run` share.
+//
+// Lessons build in Release. It takes as long as Debug, also the first build of Core source, and a program that computes
+// runs about twice as fast on the NuGet packages and four times as fast on Core source.
 func runtimeMSBuildArgs(runtime runtimeConfiguration) []string {
-	var args []string
+	args := []string{"-c", "Release"}
 
 	if runtime.projectRoot != "" {
 		args = append(args, "-p:go2csPath="+runtime.projectRoot+string(filepath.Separator))

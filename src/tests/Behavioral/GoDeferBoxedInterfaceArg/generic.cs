@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
@@ -102,21 +103,21 @@ internal static partial void genericCallees() {
 
     var dropʗ1 = drop;
     var nsʗ1 = ns;
-    func([GoFunc("genericCallees.func3")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("genericCallees.func3")] () => { GoFrame ᒐ = default; try {
         var dropʗ2 = dropʗ1;
         defer(dropʗ2, ref ᒐ);
         defer(ᴛ1 => overSlice<@string>(ᴛ1), nsʗ1, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     var dropʗ3 = drop;
     var tbʗ1 = tb;
-    func([GoFunc("genericCallees.func4")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("genericCallees.func4")] () => { GoFrame ᒐ = default; try {
         var dropʗ4 = dropʗ3;
         defer(dropʗ4, ref ᒐ);
         defer(ᴛ1 => overMap<@string, nint>(ᴛ1), tbʗ1, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     var aʗ1 = a;
     var dropʗ5 = drop;
-    func([GoFunc("genericCallees.func5")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("genericCallees.func5")] () => { GoFrame ᒐ = default; try {
         ref var b = ref heap<grid>(aʗ1.Clone(), out var Ꮡb);
         var dropʗ6 = dropʗ5;
         defer(dropʗ6, ref ᒐ);
@@ -124,20 +125,20 @@ internal static partial void genericCallees() {
         b[1] = "late";
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     var dropʗ7 = drop;
-    func([GoFunc("genericCallees.func6")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("genericCallees.func6")] () => { GoFrame ᒐ = default; try {
         var dropʗ8 = dropʗ7;
         defer(dropʗ8, ref ᒐ);
         defer(ᴛ1 => overList<@string>(ᴛ1), slice<@string>(["m", "n"]), ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     var dropʗ9 = drop;
-    func([GoFunc("genericCallees.func7")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("genericCallees.func7")] () => { GoFrame ᒐ = default; try {
         var dropʗ10 = dropʗ9;
         defer(dropʗ10, ref ᒐ);
         defer(ᴛ1 => overTwo<@string>(ᴛ1.Item1, ᴛ1.Item2), pair(), ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     var dropʗ11 = drop;
     var nsʗ2 = ns;
-    func([GoFunc("genericCallees.func8")] () => { GoFrame ᒐ = default; try {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("genericCallees.func8")] () => { GoFrame ᒐ = default; try {
         var dropʗ12 = dropʗ11;
         defer(dropʗ12, ref ᒐ);
         defer(ᴛ1 => withResult<@string>(ᴛ1), nsʗ2, ref ᒐ);

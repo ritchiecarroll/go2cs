@@ -40,6 +40,7 @@ internal static void main() {
     var p = Ꮡnull;
     p.ValueSlot = append(p.ValueSlot, (byte)'!');
     fmt.Println((@string)@null, (@string)(p.ValueSlot));
+    packageVars();
 }
 
 } // end main_package

@@ -39,7 +39,7 @@ internal static T same<T>(T item) {
     return item;
 }
 
-internal static @string /*out*/ each<T, TΔMessager>(params variadic<T> itemsʗp)
+internal static partial @string /*out*/ each<T, TΔMessager>(params variadic<T> itemsʗp)
     where TΔMessager : struct, MessagerΔshape<T>
 {
     @string @out = default;
@@ -51,7 +51,7 @@ internal static @string /*out*/ each<T, TΔMessager>(params variadic<T> itemsʗp
     return @out;
 }
 
-internal static @string /*out*/ list<T, TΔMessager>(slice<T> items)
+internal static partial @string /*out*/ list<T, TΔMessager>(slice<T> items)
     where TΔMessager : struct, MessagerΔshape<T>
 {
     @string @out = default;
@@ -83,10 +83,7 @@ internal static void push<T>(this ref stack<T> s, T item)
     where T : Messager
 { s.items = append(s.items, item.ΔCopy()); }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string oneˢ = "one"u8;
-
-internal static void aliasPointer() {
+internal static partial void aliasPointer() {
     var (a, b) = (Ꮡ(new note("a")), Ꮡ(new note("b")));
     fmt.Println(one<noteжMessagerᴛ1ᴾ>(a), one((word)(@string)"w"), same(b) == b, each<ж<note>, noteжMessagerΔshape>(a, b), each<word, MessagerΔshapeOf<word>>((word)(@string)"x", (word)(@string)"y"));
     fmt.Println(list<ж<note>, noteжMessagerΔshape>(slice<ж<note>>([a, b])), list<word, MessagerΔshapeOf<word>>(slice<word>([(@string)"p", (@string)"q"])));
@@ -94,7 +91,7 @@ internal static void aliasPointer() {
     var evalᴛ2 = with(b, [GoFunc("aliasPointer.func1")] (ж<note> n) => n.text + "!"u8);
     fmt.Println(evalᴛ1, a.text, evalᴛ2);
     var s = Ꮡ(new stack<word>());
-    s.push((word)(oneˢ));
+    s.push((word)((@string)"one"));
     fmt.Println(len(s.items), s.items[0]);
     Funcꓸꓸꓸ<ж<note>, @string> pair = each<ж<note>, noteжMessagerΔshape>;
     fmt.Println(pair(a, b), one<Messager>(new noteжMessagerᴛ1(a)), each<Messager, MessagerΔshapeDyn<Messager>>(new noteжMessagerᴛ1(a), (word)(@string)"m"));

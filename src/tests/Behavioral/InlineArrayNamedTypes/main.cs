@@ -89,7 +89,7 @@ internal static (addr, error) pair(addr a) {
     return (a.With(0, 1), default);
 }
 
-internal static @string /*s*/ take(params ꓸꓸꓸfmtꓸStringer xsʗp) {
+internal static partial @string /*s*/ take(params ꓸꓸꓸfmtꓸStringer xsʗp) {
     @string s = default;
     var xs = xsʗp.sslice();
 
@@ -110,7 +110,7 @@ internal static partial @string gen<T>(T x)
     where T : fmt.Stringer
 { return "<"u8 + x.String() + ">"u8; }
 
-internal static void headers() { GoFrame ᒐ = default; try {
+internal static partial void headers() { GoFrame ᒐ = default; try {
     var b = new slice<byte>(64);
     foreach (var iΔ1 in range(len(b))) {
         b[iΔ1] = (byte)iΔ1;

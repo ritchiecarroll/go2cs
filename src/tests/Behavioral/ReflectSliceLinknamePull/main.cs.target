@@ -286,7 +286,7 @@ partial struct stamp {
 
 partial struct tags /*[]@string*/;
 
-internal static void elements() {
+internal static partial void elements() {
     ref var texts = ref heap<slice<@string>>(slice<@string>(["a", "b", "c"]), out var Ꮡtexts);
     var t = typeOfSlice(texts);
     var (p, v) = t.both(@unsafe.Pointer.FromPinnedBox(Ꮡtexts), 1, texts, [GoFunc("elements.func1")] (any pΔ1) => {
@@ -449,7 +449,7 @@ internal partial struct inlineViews_type /*dyn*/ {
     internal @unsafe.Pointer typ, data;
 }
 
-internal static void inlineViews() {
+internal static partial void inlineViews() {
     ref var x = ref heap<nint>(out var Ꮡx);
     x = 41;
     ref var y = ref heap<nint>(out var Ꮡy);

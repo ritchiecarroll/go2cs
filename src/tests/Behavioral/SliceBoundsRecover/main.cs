@@ -16,7 +16,7 @@ internal partial interface try_type /*dyn*/ {
     void RuntimeError();
 }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover();
         var (_, isErr) = r._<try_type>(ᐧ);
@@ -24,9 +24,6 @@ internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     }, ref ᒐ);
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string abcˢ = "abc"u8;
 
 internal partial struct main_cases /*dyn*/ {
     internal @string name;
@@ -40,7 +37,7 @@ internal static void main() {
     var n = (named)s;
     ref var na = ref heap(new namedArr(), out var Ꮡna);
     @string str = "abc";
-    namedStr ns = (namedStr)(@string)abcˢ;
+    namedStr ns = (namedStr)(@string)"abc";
     nint neg = -1;
     nint big = unchecked((nint)(4294967301L));
     nint lo4 = 4;

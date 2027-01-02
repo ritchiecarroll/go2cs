@@ -18,7 +18,7 @@ partial struct two<V> {
     internal array<one<V>> m = new(2);
 }
 
-internal static ж<V> pin<V>(this ж<one<V>> Ꮡo, Action<ж<V>> f) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+internal static partial ж<V> pin<V>(this ж<one<V>> Ꮡo, Action<ж<V>> f) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
     ref var o = ref Ꮡo.DerefOrNull();
 
     o.mu.Lock();
@@ -35,7 +35,7 @@ internal static /*[2]*/ array<ж<V>> pin<V>(this ж<two<V>> Ꮡt, Action<ж<V>> 
     return array<ж<V>>([Ꮡ(t.m, 0).pin(f), Ꮡ(t.m, 1).pin(f)]);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-internal static void visit<V>(this ж<one<V>> Ꮡo, /*func([2])*/ Action<array<V>> f) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+internal static partial void visit<V>(this ж<one<V>> Ꮡo, /*func([2])*/ Action<array<V>> f) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
     ref var o = ref Ꮡo.DerefOrNull();
 
     o.mu.Lock();
@@ -43,7 +43,7 @@ internal static void visit<V>(this ж<one<V>> Ꮡo, /*func([2])*/ Action<array<V
     f(array<V>(2, [o.v.ΔCopy()]));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡo.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-internal static void visit<V>(this ж<two<V>> Ꮡt, /*func([3])*/ Action<array<V>> f) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+internal static partial void visit<V>(this ж<two<V>> Ꮡt, /*func([3])*/ Action<array<V>> f) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
     ref var t = ref Ꮡt.DerefOrNull();
 
     t.mu.Lock();
@@ -304,7 +304,7 @@ public static /*[9]*/ array<nint> Own(this ref Plain p, /*[7]*/ ж<array<nint>> 
     return new nint[]{}.array(9);
 }
 
-internal static void methods(any v) {
+internal static partial void methods(any v) {
     var t = reflect.TypeOf(v);
     fmt.Println(t);
     foreach (var i in range(t.NumMethod())) {
@@ -314,7 +314,7 @@ internal static void methods(any v) {
 
 internal static partial /*[5]*/ array<nint> plain(/*func([4])*/ Func<array<nint>, nint> f) { return array<nint>(5, [f(array<nint>([1, 2, 3, 4]))]); }
 
-internal static void main() {
+internal static partial void main() {
     ref var t = ref heap(new two<nint>(), out var Ꮡt);
     nint n = 0;
     var r = Ꮡt.pin([GoFunc("main.func1")] (ж<nint> pΔ1) => {

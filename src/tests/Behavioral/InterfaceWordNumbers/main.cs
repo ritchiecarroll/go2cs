@@ -340,7 +340,7 @@ internal static reflect.Value received(any from) {
     return v;
 }
 
-internal static bool /*no*/ refused(Action f) { bool no = default; GoFrame ᒐ = default; try {
+internal static partial bool /*no*/ refused(Action f) { bool no = default; GoFrame ᒐ = default; try {
     defer([GoFunc("refused.func1")] () => {
         no = recover() != nil;
     }, ref ᒐ);
@@ -360,7 +360,7 @@ internal static void nilWords(ж<Δrecord> Ꮡp, map<@string, nint> mʗp, channe
         pack(words(Ꮡ(new holder())).typ, word)._<ж<holder>>() == nil, pack(words(Ꮡm).typ, words((map<@string, nint>)default).data)._<ж<map<@string, nint>>>() == nil);
 }
 
-internal static void stored(map<@string, nint> mʗp, namedMap nm, channel<nint> c, Func<nint> fʗp) {
+internal static partial void stored(map<@string, nint> mʗp, namedMap nm, channel<nint> c, Func<nint> fʗp) {
     ref var m = ref heap(mʗp, out var Ꮡm);
     ref var f = ref heap(fʗp, out var Ꮡf);
 

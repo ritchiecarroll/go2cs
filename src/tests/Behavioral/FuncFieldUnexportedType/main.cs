@@ -28,7 +28,7 @@ public partial struct cfg {
     }
 }.slice(); }
 
-internal static void main() {
+internal static partial void main() {
     foreach (var (_, id) in range(slice<uint16>([0x0001, 0x0002]))) {
         var ctor = SupportedStates[id];
         var s = ctor();

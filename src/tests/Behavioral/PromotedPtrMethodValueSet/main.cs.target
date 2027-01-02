@@ -49,7 +49,7 @@ partial interface bumper {
     nint Bump();
 }
 
-internal static @string names(reflect.Type t) {
+internal static partial @string names(reflect.Type t) {
     ref var sb = ref heap(new strings.Builder(), out var Ꮡsb);
 
     for (nint i = 0; i < t.NumMethod(); i++) {
@@ -63,7 +63,7 @@ internal static @string names(reflect.Type t) {
     return sb.String();
 }
 
-internal static void describe(@string label, any v) {
+internal static partial void describe(@string label, any v) {
     var t = reflect.TypeOf(v);
     fmt.Printf("%s: NumMethod=%d [%s]\n"u8, label, t.NumMethod(), names(t));
 

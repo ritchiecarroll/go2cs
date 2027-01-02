@@ -60,10 +60,10 @@ internal static void put<T>(this ref cell<T> c, T v) {
 
 internal static void size<T>(this ref cell<T> c, nint n) { fmt.Println("size", n); }
 
-internal static void pushAll(ж<stack> s, nint n) { GoFrame ᒐ = default; try {
+internal static partial void pushAll(ж<stack> s, nint n) { GoFrame ᒐ = default; try {
     pusher p = new stackжpusher(s);
-    var f = (nint p1) => s.push(p1);
-    var g = (@string p1) => s.note(p1);
+    var f = [GoWrapper("(*stack).push-fm")] (nint p1) => s.push(p1);
+    var g = [GoWrapper("(*stack).note-fm")] (@string p1) => s.note(p1);
     defer(s.push, (nint)(5 << 1), ref ᒐ);
     defer(s.push, (nint)(1 + 2), ref ᒐ);
     defer(s.push, (nint)(-(4)), ref ᒐ);

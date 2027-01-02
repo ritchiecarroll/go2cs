@@ -461,6 +461,10 @@ func (v *Visitor) spreadResultForParam(target types.Type, source types.Type, ren
 		return narrowed
 	}
 
+	if moved, ok := v.foreignStructMoveCall(target, source, rendered); ok {
+		return moved
+	}
+
 	return v.funcValueForResult(target, source, rendered)
 }
 

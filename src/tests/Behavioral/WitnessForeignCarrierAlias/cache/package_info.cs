@@ -119,8 +119,8 @@ partial class cacheᴛItem {
 }
 partial class cacheᴛTypedInformer {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void AddTypedEventHandler<T, TΔObject>(this ref TypedInformer<T, TΔObject> s, TypedResourceEventHandler<T, TΔObject> handler) where TΔObject : struct, ObjectΔshape<T> => cache_package.AddTypedEventHandler⁔<T, TΔObject>(ref s, handler);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T, TΔObject>(this ref TypedInformer<T, TΔObject> s, T obj) where TΔObject : struct, ObjectΔshape<T> => cache_package.Add⁔<T, TΔObject>(ref s, obj);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> /*keys*/ Delete<T, TΔObject>(this ref TypedInformer<T, TΔObject> s, T obj) where TΔObject : struct, ObjectΔshape<T> => cache_package.Delete⁔<T, TΔObject>(ref s, obj);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void Add<T, TΔObject>(this ref TypedInformer<T, TΔObject> s, T obj) where TΔObject : struct, ObjectΔshape<T> => cache_package.Add⁔<T, TΔObject>(ref s, obj);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static slice<@string> /*keys*/ Delete<T, TΔObject>(this ref TypedInformer<T, TΔObject> s, T obj) where TΔObject : struct, ObjectΔshape<T> => cache_package.Delete⁔<T, TΔObject>(ref s, obj);
 }
 partial class cacheᴛTypedResourceEventHandlerFuncs {
     [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static void OnAdd<T, TΔObject>(this TypedResourceEventHandlerFuncs<T, TΔObject> r, T obj) where TΔObject : struct, ObjectΔshape<T> => cache_package.OnAdd⁔<T, TΔObject>(r, obj);

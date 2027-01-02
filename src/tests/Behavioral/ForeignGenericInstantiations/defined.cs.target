@@ -46,14 +46,14 @@ partial interface getter {
     nint Add(nint _);
 }
 
-internal static (bool, nint) use<T>(ж<gdefined<T>> Ꮡg, T t) { GoFrame ᒐ = default; try {
+internal static partial (bool, nint) use<T>(ж<gdefined<T>> Ꮡg, T t) { GoFrame ᒐ = default; try {
     t = t.ΔCopy();
     ref var g = ref Ꮡg.DerefOrNull();
 
     getter i = new gdefinedжgetter<T>(Ꮡg);
     i.Add(10);
     var recvʗ1 = Ꮡg.of(gdefined<T>.Ꮡcounter);
-    var f = (nint p1) => recvʗ1.Add(p1);
+    var f = [GoWrapper("(*counter).Add-fm")] (nint p1) => recvʗ1.Add(p1);
     f(100);
     defer(Ꮡg.Add, (nint)1000, ref ᒐ);
     return g.Tagged(t);
@@ -168,11 +168,7 @@ internal static partial nint total<E, TΔtotal_T>(nint n)
     return TΔtotal_T.Get(Ꮡe);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string tagˢ = "tag"u8;
-private static readonly @string libˢ = "lib"u8;
-
-internal static void definedTypes() {
+internal static partial void definedTypes() {
     ref var g = ref heap(new gdefined<@string>(), out var Ꮡg);
     ref var h = ref heap(new gdefined<float64>(), out var Ꮡh);
     g.tag = "t";
@@ -215,12 +211,12 @@ internal static void definedTypes() {
     var evalᴛ1 = Ꮡc.of(chained<nint>.ᏑMutex).TryLock();
     fmt.Println(c.items, evalᴛ1);
 
-    var o = lib.NewDefined(tagˢ);
-    o.Set(libˢ);
+    var o = lib.NewDefined((@string)"tag");
+    o.Set((@string)"lib");
     var n = ((nexter)new lib_Definedжnexter(o));
     
     var oʗ1 = o;
-    var set = (@string p1) => oʗ1.Set(p1);
+    var set = [GoWrapper("(*holder[...]).Set-fm", "ForeignGenericInstantiations/lib", TypeArguments = "string")] (@string p1) => oʗ1.Set(p1);
     set(o.Value() + "!"u8);
     fmt.Println(n.Next(), n.Next(), o.Value(), o.Tag);
 }

@@ -79,7 +79,7 @@ internal static void reportValue(ж<Δsync.WaitGroup> wg, any v) { GoFrame ᒐ =
     fmt.Println("go any", v);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void invokeAndDone(ж<Δsync.WaitGroup> wg, Invoker invoker) { GoFrame ᒐ = default; try {
+internal static partial void invokeAndDone(ж<Δsync.WaitGroup> wg, Invoker invoker) { GoFrame ᒐ = default; try {
     defer(wg.Done, ref ᒐ);
     invoker.Invoke();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -126,9 +126,6 @@ internal static partial void goTypeParams<T, S>(T t, S s)
     Ꮡwg.Wait();
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string genˢ = "gen"u8;
-
 internal static void main() {
     fmt.Println(run("tmp"));
     deferValues();
@@ -136,7 +133,7 @@ internal static void main() {
     deferApprox((count)11);
     deferInvoker(new point(1, 2));
     deferAny(new point(13, 14));
-    goTypeParams((count)12, (removeAll)(@string)genˢ);
+    goTypeParams((count)12, (removeAll)(@string)"gen");
 
     genericCallees();
 }

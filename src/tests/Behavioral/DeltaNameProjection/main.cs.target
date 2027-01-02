@@ -149,7 +149,7 @@ internal partial interface main_type /*dyn*/ {
 
 [GoLocalName("Δh")] internal delegate nint main_Δh(nint _Δp0);
 
-internal static void main() {
+internal static partial void main() {
     var (b, _) = json.Marshal(new P(1D));
     fmt.Println("json:", (@string)b);
     fmt.Println("field name:", reflect.TypeOf(new P()).Field(0).Name);
@@ -272,7 +272,7 @@ internal static void main() {
         (dbl).OrTypedNilFunc(), (g).OrTypedNilFunc(), (lf).OrTypedNilFunc(), (hf).OrTypedNilFunc(), reflect.TypeOf((g).OrTypedNilFunc()).Name(), reflect.TypeOf((hf).OrTypedNilFunc()).Name());
 }
 
-internal static slice<@string> methodNames(reflect.Type t) {
+internal static partial slice<@string> methodNames(reflect.Type t) {
     slice<@string> names = default;
     foreach (var i in range(t.NumMethod())) {
         names = append(names, t.Method(i).Name);

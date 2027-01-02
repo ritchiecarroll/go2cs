@@ -68,7 +68,7 @@ internal partial struct third_ranked /*dyn*/ {
     internal @string label;
 }
 
-internal static @string third() {
+internal static partial @string third() {
     rankOf = [GoFunc("third.func1")] (any x) => x._<ж<third_ranked>>().rank;
     var a = Ꮡ(new third_ranked(Ꮡ(new node<third_ranked>(2)), "two"));
     var b = Ꮡ(new third_ranked(Ꮡ(new node<third_ranked>(1)), "one"));

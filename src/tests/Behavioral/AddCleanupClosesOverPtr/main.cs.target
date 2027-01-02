@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using runtime = runtime_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -32,7 +33,7 @@ partial struct tagged {
     internal word w;
 }
 
-internal static void @try(@string name, Action register) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action register) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%s: panic: %v\n"u8, name, r);
@@ -87,7 +88,7 @@ internal static void main() {
         runtime.AddCleanup<T, nint>(v, nothing, 0);
     });
 
-    @try("sibling captures ptr", [GoFunc("main.func6")] () => {
+    @try("sibling captures ptr", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6")] () => {
         var v = Ꮡ(new T(f: 7));
         var w = Ꮡ(new T(f: 8));
         var vʗ2 = v;
@@ -139,7 +140,7 @@ internal static void main() {
         var cleanup = [GoFunc("main.func11.1")] (nint _Δp0) => {
         };
         var vʗ4 = v;
-                cleanup = (nint p1) => vʗ4.release(p1);
+                cleanup = [GoWrapper("(*T).release-fm")] (nint p1) => vʗ4.release(p1);
         runtime.AddCleanup(v, cleanup, 0, new object?[] { v });
     });
 

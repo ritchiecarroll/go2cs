@@ -49,24 +49,16 @@ partial struct SignedB {
 partial struct EnvsB /*[]EnvB*/;
 partial struct Strs /*[]Str*/;
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string cpuˢ = "cpu"u8;
-private static readonly @string newˢ = "new"u8;
-private static readonly @string backˢ = "back"u8;
-private static readonly @string memˢ = "mem"u8;
-private static readonly @string diskˢ = "disk"u8;
-private static readonly @string renamedˢ = "renamed"u8;
-
 internal static void maps() {
     @try("map", [GoFunc("maps.func1")] () => {
         ref var m = ref heap<map<NameA, Quantity>>(new map<NameA, Quantity>{[(@string)"cpu"] = new(I: 1, U: "m"), [(@string)"mem"] = new(I: 2)}, out var Ꮡm);
         var v = ~Ꮡm.Reinterpret<map<NameA, Quantity>, map<NameB, Quantity>>();
-        @string read = fmt.Sprint(len(v), v[cpuˢ].I, v[cpuˢ].U, v[(@string)"no"].I);
-        v[newˢ] = new Quantity(I: 3);
+        @string read = fmt.Sprint(len(v), v[(@string)"cpu"].I, v[(@string)"cpu"].U, v[(@string)"no"].I);
+        v[(@string)"new"] = new Quantity(I: 3);
         delete(v, "mem"u8);
-        m[backˢ] = new Quantity(I: 4);
-        var (_, mem) = m[memˢ, ꟷ];
-        return fmt.Sprint(read, " ", len(m), len(v), m[newˢ].I, v[backˢ].I, mem);
+        m[(@string)"back"] = new Quantity(I: 4);
+        var (_, mem) = m[(@string)"mem", ꟷ];
+        return fmt.Sprint(read, " ", len(m), len(v), m[(@string)"new"].I, v[(@string)"back"].I, mem);
     });
     @try("map, grown", [GoFunc("maps.func2")] () => {
         ref var m = ref heap<map<NameA, nint>>(new map<NameA, nint>{}, out var Ꮡm);
@@ -133,18 +125,18 @@ internal static void maps() {
         ref var @in = ref heap<LimitsA>(new LimitsA((@string)"n", new ListA(new map<NameA, Quantity>{[(@string)"cpu"] = new(I: 1)})), out var Ꮡin);
         LimitsB @out = default;
         @out.List = ~Ꮡin.ᏑList.Reinterpret<ListA, ListB>();
-        @out.List[memˢ] = new Quantity(I: 2);
+        @out.List[(@string)"mem"] = new Quantity(I: 2);
         var whole = Ꮡin.Reinterpret<LimitsA, LimitsB>();
-        whole.List[diskˢ] = new Quantity(I: 3);
-        whole.Name = renamedˢ;
-        return fmt.Sprint(@in.Name, @in.List[memˢ].I, @out.List[diskˢ].I, len(@in.List));
+        whole.List[(@string)"disk"] = new Quantity(I: 3);
+        whole.Name = (@string)"renamed";
+        return fmt.Sprint(@in.Name, @in.List[(@string)"mem"].I, @out.List[(@string)"disk"].I, len(@in.List));
     });
     @try("slice of structs with a map", [GoFunc("maps.func8")] () => {
         ref var s = ref heap<slice<LimitsA>>(slice<LimitsA>([new((@string)"n", new ListA(new map<NameA, Quantity>{[(@string)"cpu"] = new(I: 1)})), new()]), out var Ꮡs);
         var v = ~Ꮡs.Reinterpret<slice<LimitsA>, slice<LimitsB>>();
-        v[0].List[memˢ] = new Quantity(I: 2);
+        v[0].List[(@string)"mem"] = new Quantity(I: 2);
         v[1].List = new ListB(new map<NameB, Quantity>{[(@string)"new"] = new(I: 3)});
-        return fmt.Sprint(s[0].List[memˢ].I, s[1].List[newˢ].I, v[0].Name);
+        return fmt.Sprint(s[0].List[(@string)"mem"].I, s[1].List[(@string)"new"].I, v[0].Name);
     });
     @try("map and reflect", [GoFunc("maps.func9")] () => {
         ref var m = ref heap<map<NameA, nint>>(new map<NameA, nint>{[(@string)"a"] = 1}, out var Ꮡm);

@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
@@ -27,7 +28,7 @@ internal static void runDeferred(Tally @base) { GoFrame ᒐ = default; try {
     }, @base, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void main() {
+internal static partial void main() {
     [GoFunc("main.func1")] (nint, @string) f(Tally tʗp, nint m) {
         ref var t = ref heap(tʗp, out var Ꮡt);
         t.total++;
@@ -50,7 +51,7 @@ internal static void main() {
     runDeferred(@base);
     fmt.Println("deferred source untouched:", @base.total, @base.log);
 
-    [GoFunc("main.func3")] (nint, @string) g(Tally tʗp) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] (nint, @string) g(Tally tʗp) {
         ref var t = ref heap(tʗp, out var Ꮡt);
         [GoFunc("main.func3.1")] void bump() {
             Ꮡt.Add(9);

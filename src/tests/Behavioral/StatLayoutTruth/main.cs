@@ -5,12 +5,13 @@ using fs = io.fs_package;
 using os = os_package;
 using filepath = path.filepath_package;
 using time = time_package;
+using System.Runtime.CompilerServices;
 using io;
 using path;
 
 partial class main_package {
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     var (dir, err) = os.MkdirTemp("", "statlayouttruth");
     if (err != nil) {
         fmt.Println("MkdirTemp error:", err);
@@ -81,7 +82,7 @@ internal static void main() { GoFrame ᒐ = default; try {
 
     nint visited = 0;
     nint files = 0;
-    var werr = filepath.WalkDir(dir, [GoFunc("main.func1")] error (@string p, fs.DirEntry d, error errΔ4) => {
+    var werr = filepath.WalkDir(dir, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] error (@string p, fs.DirEntry d, error errΔ4) => {
         if (errΔ4 != nil) {
             return errΔ4;
         }

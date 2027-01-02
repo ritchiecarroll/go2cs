@@ -42,7 +42,7 @@ partial struct holdsNothing {
 
 internal static void @private(this own _) { }
 
-internal static void @try(@string what, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string what, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         fmt.Println(what + ":", recover());
     }, ref ᒐ);
@@ -76,7 +76,7 @@ internal partial struct main_type /*dyn*/ {
     internal any v;
 }
 
-internal static void main() {
+internal static partial void main() {
     foreach (var (_, vᴛ1) in range(slice<main_type>([
         new("*T", Ꮡ(new testing.T())), new("*B", Ꮡ(new testing.B())), new("*F", Ꮡ(new testing.F())), new("T", new testing.T()),
         new("holdsTB", new holdsTB()), new("*holdsTB", Ꮡ(new holdsTB())),

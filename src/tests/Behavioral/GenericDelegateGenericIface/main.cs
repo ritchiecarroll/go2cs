@@ -45,7 +45,7 @@ public static Pair<K, E> MakePair<K, E>(Func<(K, E)> fn) {
     return new pairFuncᴠPair<K, E>((fn is {} fnᴛ1 ? new pairFunc<K, E>(fnᴛ1) : null));
 }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(Func<nint>([GoFunc("main.func1")] nint () => 42).Get());
     fmt.Println(Func<@string>([GoFunc("main.func2")] @string () => "s").Get());
     fmt.Println(Other<@string>([GoFunc("main.func3")] @string () => "u").Get());

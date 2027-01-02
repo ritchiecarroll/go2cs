@@ -17,7 +17,7 @@ partial struct Holder {
 
 internal static @string take(any v) { return fmt.Sprintf("%#v"u8, v); }
 
-internal static void main() {
+internal static partial void main() {
     var h = new Holder();
     var hv = reflect.ValueOf(h);
 

@@ -54,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ReflectValueSingles.go", "ReflectValueSingles.cs", "AAs8goKCgpSCAA4egoKCpoKCAB8MhIKCgpCSkJKQkpCSkJKCgoKCgoKQkpCSgpCSkJSCgoSAkoCShIKCgoSAkoCSgoKEiIKCgoKAkoKCgoCmgoKCloKCgoKCgoKChIKCgoKEgpKEgoKYgoKCgoKIhIKCgpaCgoKCgoKCgoKCgoKCgoSCgoKCgpCUgpCSkJKWgoKCgoKCgoKGgoKCmoKCgqaCgoKCgoKCgoKGgoKCnIKClIKCgoKCgoKCioKCmoKCgoKCioKC", "31-35:1;53-57:1;71-71:1;72-72:2;73-73:3;74-74:4;75-75:5;82-82:6;83-83:7;85-85:8;86-86:9;92-92:10;93-93:11;101-101:12;102-102:13;115-115:14;119-119:15;192-192:16;195-195:17;196-196:18;219-228:19;220-224:19.1;247-249:20", "", "", "", "13:47,14:9,35:43,36:9,248:47,249:13")]
+[assembly: GoPositionMap("ReflectValueSingles.go", "ReflectValueSingles.cs", "AAxAgoKCgpSCAA4egoKCpoKCACoMhIKCgpCSkJKQkpCSkJKCgoKCgoKQkpCSgpCSkJSCgoSAkoCShIKCgoSAkoCSgoKEiIKCgoKAkoKCgoCmgoKCloKCgoKCgoKChIKCgoKEgpKEgoKYgoKCgoKIhIKCgpaCgoKCgoKCgoKCgoKCgoSCgoKCgpCUgpCSkJKWgoKCgoKCgoKGgoKCmoKCgqaCgoKCgoKCgoKGgoKCnIKClIKCgoKCgoKCioKCmoKCgoKCioKCmIIAABSCgpSUlA==", "33-37:1;55-59:1;73-73:1;74-74:2;75-75:3;76-76:4;77-77:5;84-84:6;85-85:7;87-87:8;88-88:9;94-94:10;95-95:11;103-103:12;104-104:13;117-117:14;121-121:15;194-194:16;197-197:17;198-198:18;221-230:19;222-226:19.1;249-251:20", "", "313=ValueOf/3/5/1,ValueOf/4/5/1,MapIndex/1/1/1,String/3/4/1,ValueOf/5/5/1,String/4/4/1;315=TypeOf/3/3/1,New/1/1/1,Elem/2/2/1,String/3/3/1;317=ValueOf/4/5/1,Elem/1/2/1,String/3/4/1,ValueOf/5/5/1,Index/1/1/1,Elem/2/2/1,String/4/4/1", "", "14:47,15:9,36:43,37:9,260:47,261:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -81,6 +81,7 @@ public static partial class main_package
     [GoLocalName("SB")] internal partial struct main_SB {}
     [GoLocalName("chanSlots")] internal partial struct main_chanSlots {}
     [GoBoxViews] [GoLocalName("holder")] internal partial struct main_holder {}
+    internal partial struct main_nils {}
     [GoLocalName("ptrSlots")] internal partial struct main_ptrSlots {}
     public partial struct IntChan {}
     public partial struct IntChanRecv {}

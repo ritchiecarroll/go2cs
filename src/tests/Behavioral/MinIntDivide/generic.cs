@@ -37,7 +37,7 @@ internal static ж<parted<T>> at<T>(this ж<parted<T>> Ꮡh, ж<counter> Ꮡc) {
     return Ꮡh;
 }
 
-internal static void quoAssign<T>(T xʗp, T b)
+internal static partial void quoAssign<T>(T xʗp, T b)
     where T : /* signed */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
     ref var x = ref heap(xʗp, out var Ꮡx);

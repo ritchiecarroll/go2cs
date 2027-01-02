@@ -79,7 +79,7 @@ internal static slice<byte> /*b*/ stringBytes(ж<@string> s) {
     return b;
 }
 
-internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panic:", r);
@@ -848,9 +848,6 @@ internal static void setConverted<P>(P p, nint n)
     where P : /* ~*go2cs/HeaderStoreCommits.sliceHeader */ ICorePointer<P, sliceHeader>
 { (p?.Box).Len = n; }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object noPanicˢ = (@string)"no panic"u8;
-
 internal static void wordStores(slice<byte> dataʗp) {
     ref var data = ref heap(dataʗp, out var Ꮡdata);
 
@@ -954,11 +951,11 @@ internal static void wordStores(slice<byte> dataʗp) {
     });
     @try("type parameter, nil", [GoFunc("wordStores.func16")] () => {
         setCore((ж<sliceHeader>)nil, 2);
-        return noPanicˢ;
+        return (@string)"no panic";
     });
     @try("type parameter, nil converted", [GoFunc("wordStores.func17")] () => {
         setConverted((ж<sliceHeader>)nil, 2);
-        return noPanicˢ;
+        return (@string)"no panic";
     });
     @try("embedded in a viewed struct", [GoFunc("wordStores.func18")] () => {
         ref var r = ref heap<Δrecord>(new Δrecord(7, slice<byte>("hello"u8), 9), out var Ꮡr);

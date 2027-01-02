@@ -12,7 +12,7 @@ partial struct Own {
 
 internal static @string Name⁔(/*this*/ ref Own o) { return o.N; }
 
-public static @string Names<T, TΔNamer>(params variadic<T> xsʗp)
+public static partial @string Names<T, TΔNamer>(params variadic<T> xsʗp)
     where TΔNamer : struct, NamerΔshape<T>
 {
     var xs = xsʗp.sslice();
@@ -32,7 +32,7 @@ public static @string Tagged<T, TΔNamer>(@string tag, params variadic<T> xsʗp)
     return tag + ":"u8 + Names<T, TΔNamer>(xs.ꓸꓸꓸ);
 }
 
-public static @string Mix<T, TΔNamer>(T first, params variadic<T> restʗp)
+public static partial @string Mix<T, TΔNamer>(T first, params variadic<T> restʗp)
     where TΔNamer : struct, NamerΔshape<T>
 {
     var rest = restʗp.sslice();

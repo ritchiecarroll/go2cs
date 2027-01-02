@@ -340,10 +340,14 @@ internal static partial class GoEqualityComparer
             return float.IsNaN((float)(object)value!);
 
         if (typeof(T) == typeof(System.Numerics.Complex))
-            return (System.Numerics.Complex)(object)value! is var wide && wide != wide;
+            return IsNaN((System.Numerics.Complex)(object)value!);
 
-        return (complex64)(object)value! is var narrow && narrow != narrow;
+        return IsNaN((complex64)(object)value!);
     }
+
+    private static bool IsNaN(System.Numerics.Complex value) => double.IsNaN(value.Real) || double.IsNaN(value.Imaginary);
+
+    private static bool IsNaN(complex64 value) => float.IsNaN(value.Real) || float.IsNaN(value.Imaginary);
 
     private sealed class Float64KeyComparer : IEqualityComparer<double>
     {
@@ -363,14 +367,14 @@ internal static partial class GoEqualityComparer
     {
         public bool Equals(System.Numerics.Complex x, System.Numerics.Complex y) => x == y;
 
-        public int GetHashCode(System.Numerics.Complex value) => value == value ? value.GetHashCode() : NaNHash();
+        public int GetHashCode(System.Numerics.Complex value) => IsNaN(value) ? NaNHash() : value.GetHashCode();
     }
 
     private sealed class Complex64KeyComparer : IEqualityComparer<complex64>
     {
         public bool Equals(complex64 x, complex64 y) => x == y;
 
-        public int GetHashCode(complex64 value) => value == value ? value.GetHashCode() : NaNHash();
+        public int GetHashCode(complex64 value) => IsNaN(value) ? NaNHash() : value.GetHashCode();
     }
 
     /// <summary>

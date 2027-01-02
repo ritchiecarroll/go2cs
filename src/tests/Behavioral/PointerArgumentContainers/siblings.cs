@@ -49,7 +49,7 @@ internal static partial any boxed<S, E, EΔNamed>(S s)
     return s;
 }
 
-internal static M byName<M, V, VΔNamed>(M m, params variadic<V> xsʗp)
+internal static partial M byName<M, V, VΔNamed>(M m, params variadic<V> xsʗp)
     where M : /* ~map[string]V */ IMap<@string, V>, ISupportMake<M>, new()
     where VΔNamed : struct, lib.NamedΔshape<V>
 {
@@ -62,7 +62,7 @@ internal static M byName<M, V, VΔNamed>(M m, params variadic<V> xsʗp)
     }
     return m;
 }
-internal static @string through<T, TΔNamed>(T x)
+internal static partial @string through<T, TΔNamed>(T x)
     where TΔNamed : struct, lib.NamedΔshape<T>
 { return lib.Join<T, TΔNamed>(lib.First<slice<T>, T, TΔNamed>(slice<T>([x.ΔCopy(), x]))); }
 internal static partial any throughAny<T, TΔNamed>(T x)
@@ -77,7 +77,7 @@ internal static nint relayPlain<S, E, EΔNamed>(S s)
     where EΔNamed : struct, lib.NamedΔshape<E>
 { return len(lib.Names<S, E, EΔNamed>(s)); }
 
-internal static S sorted<S, E, EΔless_T>(S s)
+internal static partial S sorted<S, E, EΔless_T>(S s)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
     where EΔless_T : struct, less_TΔshape<E, E>
 {
@@ -88,7 +88,7 @@ internal static S sorted<S, E, EΔless_T>(S s)
     }
     return s;
 }
-internal static E least<S, E, EΔequalLesser>(S s)
+internal static partial E least<S, E, EΔequalLesser>(S s)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
     where EΔequalLesser : struct, equalLesserΔshape<E, E>
 {
@@ -122,7 +122,7 @@ partial interface equalLesser<T> {
     bool Less(T _);
 }
 
-internal static void siblings() {
+internal static partial void siblings() {
     var (a, b, c) = (Ꮡ(new p("b")), Ꮡ(new p("a")), Ꮡ(new p("ab")));
     var s = slice<ж<p>>([a, b]);
     fmt.Println(len(lib.First<slice<ж<p>>, ж<p>, lib.NamedΔshapeDyn<ж<p>>>(s)), lib.First<slice<ж<p>>, ж<p>, lib.NamedΔshapeDyn<ж<p>>>(s)[0] == a, lib.Names<slice<ж<p>>, ж<p>, lib.NamedΔshapeDyn<ж<p>>>(s), lib.Names<ps, ж<p>, lib.NamedΔshapeDyn<ж<p>>>(new ps(new ж<p>[]{b}.slice())), lib.Names<slice<v>, v, lib.NamedΔshapeDyn<v>>(slice<v>([new("v")])));

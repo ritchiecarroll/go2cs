@@ -10,35 +10,26 @@ partial struct Network /*@string*/;
 
 partial struct Label /*@string*/;
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string tcpˢ = "tcp"u8;
-
 internal static (ж<nint>, Network) lookup(bool ok) {
     if (!ok) {
         return (default, (@string)"");
     }
     ref var n = ref heap<nint>(7, out var Ꮡn);
-    return (Ꮡn, tcpˢ);
+    return (Ꮡn, (@string)"tcp");
 }
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string namedˢ = "named"u8;
 
 internal static Label single(bool ok) {
     if (!ok) {
         return (@string)""u8;
     }
-    return namedˢ;
+    return (@string)"named";
 }
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string aliasedˢ = "aliased"u8;
 
 internal static Alias viaAlias(bool ok) {
     if (!ok) {
         return (@string)""u8;
     }
-    return aliasedˢ;
+    return (@string)"aliased";
 }
 
 internal static void main() {

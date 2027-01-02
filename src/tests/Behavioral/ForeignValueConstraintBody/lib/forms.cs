@@ -43,11 +43,11 @@ public static partial nint At<K, KΔKeyed>(slice<K> ks, K k)
 public static partial @string Expr<K, KΔKeyed>(K k)
     where KΔKeyed : struct, KeyedΔshape<K>
 {
-    var f = ((Func<K, @string>)((p0) => KΔKeyed.String(p0)));
+    var f = ((Func<K, @string>)([GoWrapper("Expr[...].K.String")] (p0) => KΔKeyed.String(p0)));
     return f(k);
 }
 
-public static @string Is<K, KΔKeyed>(K k, any v)
+public static partial @string Is<K, KΔKeyed>(K k, any v)
     where KΔKeyed : struct, KeyedΔshape<K>
 {
     switch (v.type()) {
@@ -66,7 +66,7 @@ public static partial bool Blank<K, KΔKeyed>(K k)
     return AreEqual(k, util.Zero<K>()) || KΔKeyed.String(k) == ""u8;
 }
 
-public static slice<@string> /*out*/ Names<T, TΔStringer>(Func<nint, T> get, nint n)
+public static partial slice<@string> /*out*/ Names<T, TΔStringer>(Func<nint, T> get, nint n)
     where TΔStringer : struct, fmtꓸStringerΔshape<T>
 {
     slice<@string> @out = default;
@@ -79,7 +79,7 @@ public static slice<@string> /*out*/ Names<T, TΔStringer>(Func<nint, T> get, ni
 
 public delegate @string Option<T>(ж<T> _);
 
-public static @string Apply<T, TΔStringer>(T vʗp, params variadic<Option<T>> optionsʗp)
+public static partial @string Apply<T, TΔStringer>(T vʗp, params variadic<Option<T>> optionsʗp)
     where TΔStringer : struct, fmtꓸStringerΔshape<T>
 {
     var options = optionsʗp.sslice();
@@ -96,7 +96,7 @@ public partial interface Same_T /*dyn*/ {
     @string String();
 }
 
-public static @string /*s*/ Same<T>(T a, T b)
+public static partial @string /*s*/ Same<T>(T a, T b)
     where T : Same_T { @string s = default; GoFrame ᒐ = default; try
 {
     a = a.ΔCopy();

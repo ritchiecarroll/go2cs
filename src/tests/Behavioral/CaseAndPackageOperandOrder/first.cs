@@ -179,7 +179,7 @@ internal static @string stores(ж<node> Ꮡb) {
     return fmt.Sprint(x, y, b.ok, b.p.ok, m, z);
 }
 
-internal static @string inside(ж<node> Ꮡb) {
+internal static partial @string inside(ж<node> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     @string r = fmt.Sprint(b2i(((b.up()) is var evalᴛ1 && b.v == evalᴛ1) && b.ok), b.v);
@@ -267,7 +267,7 @@ internal static @string sw(ж<node> Ꮡb) {
     return r + fmt.Sprint(b.v);
 }
 
-internal static @string chans(ref node b) {
+internal static partial @string chans(ref node b) {
     var c = new channel<nint>(4);
     c.ᐸꟷ(1);
     c.ᐸꟷ(2);

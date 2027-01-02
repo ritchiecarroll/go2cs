@@ -13,6 +13,7 @@ using Δmath = math_package;
 using runtime = runtime_package;
 using @unsafe = unsafe_package;
 using @internal;
+using System.Collections.Generic;
 using Δsync = sync_package;
 
 partial class reflect_package {
@@ -1681,13 +1682,12 @@ internal static iter.Seq2<StructField, Value> Fields⁔(/*this*/ Value v) {
     }
     var tʗ1 = t;
     var vʗ1 = v;
-    return [GoFunc("Value.Fields.func1")] (Func<StructField, Value, bool> yield) => {
+    return iter.Iterator2(Fields_func1);
+    [GoFunc("Value.Fields.func1")] IEnumerable<(StructField, Value)> Fields_func1() {
         foreach (var i in range(vʗ1.NumField())) {
-            if (!yield(tʗ1.Field(i), vʗ1.Field(i))) {
-                return;
-            }
+            yield return (tʗ1.Field(i), vʗ1.Field(i));
         }
-    };
+    }
 }
 
 // Methods returns an iterator over each [Method] of v along with the corresponding
@@ -1703,14 +1703,13 @@ internal static iter.Seq2<StructField, Value> Fields⁔(/*this*/ Value v) {
 // This may make the executable binary larger but will not affect execution time.
 internal static iter.Seq2<Method, Value> Methods⁔(/*this*/ Value v) {
     var vʗ1 = v;
-    return [GoFunc("Value.Methods.func1")] (Func<Method, Value, bool> yield) => {
+    return iter.Iterator2(Methods_func1);
+    [GoFunc("Value.Methods.func1")] IEnumerable<(Method, Value)> Methods_func1() {
         var rtype = vʗ1.Type();
         foreach (var i in range(vʗ1.NumMethod())) {
-            if (!yield(rtype.Method(i), vʗ1.Method(i))) {
-                return;
-            }
+            yield return (rtype.Method(i), vʗ1.Method(i));
         }
-    };
+    }
 }
 
 // StringHeader is the runtime representation of a string.
@@ -1966,7 +1965,6 @@ internal static bool CanConvert⁔(/*this*/ Value v, Type t) {
 // If this reports true then v.Interface() == x will not panic for any x,
 // nor will v.Equal(u) for any Value u.
 internal static bool Comparable⁔(/*this*/ Value v) {
-    bool retᴛ1 = default;
     Kind k = v.Kind();
     switch (k) {
     case var ᴛ when ᴛ == Invalid: {
@@ -1988,22 +1986,10 @@ internal static bool Comparable⁔(/*this*/ Value v) {
         return v.IsNil() || v.Elem().Comparable();
     }
     case var ᴛ when ᴛ == Struct: {
-        // for _, value := range v.Fields()
-        var seqᴛ1 = v.Fields();
-        var rangeᴛ1 = new golib.RangeFuncState();
-        nint nextᴛ1 = default;
-        seqᴛ1([GoFunc("Value.Comparable-range1")] (StructField _, Value value) => {
-            rangeᴛ1.Enter();
+        foreach (var (_, value) in v.Fields()) {
             if (!value.Comparable()) {
-                retᴛ1 = false;
-                nextᴛ1 = -1;
-                return rangeᴛ1.Break();
+                return false;
             }
-            return rangeᴛ1.Continue();
-        });
-        rangeᴛ1.Exit();
-        if (nextᴛ1 == -1) {
-            return retᴛ1;
         }
         return true;
     }

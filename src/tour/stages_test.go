@@ -22,7 +22,7 @@ func buildThenExecute(t *testing.T, s *server, id string) (stageResult, string) 
 	if build.Status != "passed" {
 		t.Fatalf("build = %+v, want passed", build)
 	}
-	run, err := s.pipeline.execute(ctx, runRequest{ConversionID: id})
+	run, err := s.pipeline.execute(ctx, runRequest{ConversionID: id}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,69 @@ func TestExecuteFallsBackToDotnetRunWithoutAnAssemblyPath(t *testing.T) {
 		t.Fatalf("direct launches = %q, want none without an assembly path", launches)
 	}
 	launches := stub.calls("run ")
-	if len(launches) != 1 || !strings.Contains(launches[0], "run --no-build --project "+project+" -p:go2csPath=") {
+	if len(launches) != 1 || !strings.Contains(launches[0], "run --no-build --project "+project+" -c Release -p:go2csPath=") {
 		t.Fatalf("`dotnet run` launches = %q, want one `run --no-build --project %s` with the runtime's properties", launches, project)
+	}
+}
+
+// The Transpile and Build tabs show the command that ran, with every option, and no folder that only says whose
+// computer it is: the lesson's own folders are relative, and the clone is <repo>.
+func TestTranscriptsShowTheCommandsThatRan(t *testing.T) {
+	stubToolchain(t)
+	s := newStubbedServer(t, pipelineOptions{noWarmup: true})
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	converted, err := s.pipeline.convert(ctx, convertRequest{Source: "package main\n\nfunc main() {}\n"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := filepath.Join("<repo>", "src")
+	if want := "\n$ go2cs-stub -comments -recurse -go2cspath " + source + " go cs\n"; !strings.Contains(converted.Stage.Output, want) {
+		t.Errorf("transpile transcript misses %q:\n%s", want, converted.Stage.Output)
+	}
+
+	build, err := s.pipeline.build(ctx, runRequest{ConversionID: converted.ConversionID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	project := filepath.Join("cs", "src", "tour.local", "session", "tour.local.session.csproj")
+	want := "$ dotnet build " + project + " --nologo --verbosity:minimal -c Release -p:go2csPath=" + source + string(filepath.Separator) + "\n"
+	if !strings.HasPrefix(build.Output, want) {
+		t.Errorf("build transcript does not start with %q:\n%s", want, build.Output)
+	}
+	if len(build.Segments) < 2 || build.Segments[0].Kind != outputSystem || build.Output != joinSegments(build.Segments) {
+		t.Errorf("build segments = %+v, want the command as a notice ahead of the output", build.Segments)
+	}
+}
+
+// A module that does not resolve ends the conversion before go2cs runs, so its transcript names no go2cs command.
+func TestTranscriptNamesNoCommandThatDidNotRun(t *testing.T) {
+	got := formatTranspileTranscript("no such module", "", "", t.TempDir(), "failed", "Core source")
+	if strings.Contains(got, "go2cs") || !strings.Contains(got, "no such module") {
+		t.Fatalf("transcript = %q, want go mod tidy's words and no go2cs command", got)
+	}
+}
+
+func TestDisplayCommand(t *testing.T) {
+	root := filepath.FromSlash("/reader/clone")
+	work := filepath.FromSlash("/reader/tmp/tour-1")
+	home := filepath.FromSlash("/reader")
+	join := func(elements ...string) string { return filepath.Join(elements...) }
+	for _, test := range []struct {
+		env, command []string
+		want         string
+	}{
+		{nil, []string{join(home, ".dotnet", "tools", "go2cs.exe"), "-x", join(work, "go")}, "go2cs -x go"},
+		{nil, []string{"go2cs.cmd", join(root, "src")}, "go2cs " + join("<repo>", "src")},
+		{nil, []string{"dotnet", "-p:go2csPath=" + join(home, "go", "src")}, "dotnet -p:go2csPath=" + join("~", "go", "src")},
+		{nil, []string{"dotnet", join(work, "a b", "x.csproj")}, `dotnet "` + join("a b", "x.csproj") + `"`},
+		{[]string{"GoStdLibVersion=1.2.3-local"}, []string{"go2cs", "main.go"}, "GoStdLibVersion=1.2.3-local go2cs main.go"},
+		// A folder whose name only begins like another is not that folder.
+		{nil, []string{"dotnet", home + "2"}, "dotnet " + home + "2"},
+	} {
+		if got := displayCommand(test.env, test.command, work, root, home); got != test.want {
+			t.Errorf("displayCommand(%q, %q) = %q, want %q", test.env, test.command, got, test.want)
+		}
 	}
 }

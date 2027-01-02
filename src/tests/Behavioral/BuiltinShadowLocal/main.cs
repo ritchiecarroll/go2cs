@@ -67,7 +67,7 @@ internal static (nint, nint) unshadowed() {
     return (len(s), cap(s));
 }
 
-internal static void shadowedCalls() {
+internal static partial void shadowedCalls() {
     ref var a = ref heap<arr>(new arr(new nint[]{1, 2, 3}.array()), out var Ꮡa);
 
     [GoFunc("shadowedCalls.func1")] nint make(nint n) => n * 2;

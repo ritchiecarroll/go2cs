@@ -63,7 +63,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ACky0oiGgKSClKKClJSIlIYABxIACQyClIKUuIKCAAkOgg==", "33-33:1;88-88:1")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ACoy0oiGgKSClKKClJSIlIYABxIACQyClIKUuIKCAAkOgg==", "33-33:1;88-88:1")]
 // </GoSourcePositionMaps>
 
 namespace go.MethodsWithUnnamedTypes;
@@ -127,7 +127,7 @@ public static partial class lib_package
 // <MethodForwarders>
 partial class libᴛImpl {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Impl i) => lib_package.Name⁔(ref i);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Each(this ж<Impl> Ꮡi, Func<Each_f, nint> f) => lib_package.Each⁔(Ꮡi, f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static nint Each(this ж<Impl> Ꮡi, Func<Each_f, nint> f) => lib_package.Each⁔(Ꮡi, f);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<Backend_r> r, map<@string, ж<Backend_m>> m) Rows(this ref Impl i, nint n) => lib_package.Rows⁔(ref i, n);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Add(this ref Impl i, Backend_m k, params ꓸꓸꓸBackend_m moreʗp) => lib_package.Add⁔(ref i, k, moreʗp);
     [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static Backend_y /*y*/ Grow(this ref Impl i, Backend_x x) => lib_package.Grow⁔(ref i, x);

@@ -17,7 +17,7 @@ partial struct holder {
     internal /*[4]*/ ж<map<@string, array<int32>>> m;
 }
 
-internal static @string chain(reflect.Type t) {
+internal static partial @string chain(reflect.Type t) {
     ref var b = ref heap(new strings.Builder(), out var Ꮡb);
     for (nint depth = 0; depth < 8; depth++) {
         switch (t.Kind()) {
@@ -51,7 +51,7 @@ internal static @string chain(reflect.Type t) {
     return b.String();
 }
 
-internal static reflect.Type innermostArray(reflect.Type t) {
+internal static partial reflect.Type innermostArray(reflect.Type t) {
     for (nint depth = 0; depth < 8; depth++) {
         switch (t.Kind()) {
         case var ᴛ when ᴛ == reflect.Array: {
@@ -69,7 +69,7 @@ internal static reflect.Type innermostArray(reflect.Type t) {
     return default;
 }
 
-internal static void show(@string name, reflect.Type t, reflect.Type want) { GoFrame ᒐ = default; try {
+internal static partial void show(@string name, reflect.Type t, reflect.Type want) { GoFrame ᒐ = default; try {
     defer([GoFunc("show.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%-30s panic: %v\n"u8, name, r);
@@ -94,7 +94,7 @@ internal static reflect.Type argChanArray(ж<channel<array<byte>>> p) { return r
 
 internal static reflect.Type argSliceArray(ж<slice<array<int32>>> p) { return reflect.TypeOf(p.OrTypedNil(4L)); }
 
-internal static void lenOrRefusal(@string name, nint want, Func<nint> f) { GoFrame ᒐ = default; try {
+internal static partial void lenOrRefusal(@string name, nint want, Func<nint> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("lenOrRefusal.func1")] () => {
         var r = recover(); if (r != nil) {
             @string s = fmt.Sprint(r);
@@ -112,7 +112,7 @@ internal static void lenOrRefusal(@string name, nint want, Func<nint> f) { GoFra
     fmt.Printf("%-44s ok\n"u8, name);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void main() {
+internal static partial void main() {
     var sliceA4 = reflect.PointerTo(reflect.SliceOf(a4));
     var mapA4 = reflect.PointerTo(reflect.MapOf(str, a4));
     var evalᴛ1 = reflect.PointerTo(a4);

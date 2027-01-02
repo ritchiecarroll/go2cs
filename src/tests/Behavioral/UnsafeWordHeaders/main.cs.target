@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using reflect = reflect_package;
 using Δsync = sync_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -68,7 +69,7 @@ internal static void store(@unsafe.Pointer p, @unsafe.Pointer v) {
     @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(p), v);
 }
 
-internal static (bool stored, any err) setNew(reflect.Value v) { bool stored = default; any err = default; GoFrame ᒐ = default; try {
+internal static partial (bool stored, any err) setNew(reflect.Value v) { bool stored = default; any err = default; GoFrame ᒐ = default; try {
     defer([GoFunc("setNew.func1")] () => {
         err = recover();
     }, ref ᒐ);
@@ -152,7 +153,7 @@ internal static void slices() {
     fmt.Println(text(@unsafe.Pointer.FromPinnedBox(Ꮡb)), text(@unsafe.Pointer.FromPinnedBox(Ꮡr)), len(text(@unsafe.Pointer.FromPinnedBox(@new<slice<byte>>()))));
 }
 
-internal static void pointers() {
+internal static partial void pointers() {
     ref var w = ref heap(new words(), out var Ꮡw);
     var v = reflect.ValueOf(Ꮡw).Elem();
 
@@ -288,7 +289,7 @@ internal static partial void four(@string name, Func<bool> right) {
     foreach (var g in range(len(counts))) {
         Ꮡgroup.Add(1);
         var startʗ1 = start;
-        goǃ([GoFunc("four.func1")] () => { GoFrame ᒐ = default; try {
+        goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("four.func1")] () => { GoFrame ᒐ = default; try {
             defer(Ꮡgroup.Done, ref ᒐ);
             ᐸꟷ(startʗ1);
             foreach (var _ᴛ1 in range(5000)) {
@@ -315,19 +316,16 @@ internal static Func<uintptr> hasher<K>(K key) {
     return [GoFunc("hasher[...].func1")] () => iʗ1.typ;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string keyˢ = "key"u8;
-
 internal partial struct readers_header /*dyn*/ {
     internal ж<byte> data;
     internal nint len, cap;
 }
 
-internal static void readers() {
-    var hash = hasher(keyˢ);
+internal static partial void readers() {
+    var hash = hasher((@string)"key");
     var want = hash();
     var hashʗ1 = hash;
-    four("xsync", [GoFunc("readers.func1")] () => hashʗ1() == want && want != 0);
+    four("xsync", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("readers.func1")] () => hashʗ1() == want && want != 0);
 
     ref var v = ref heap<any>(out var Ꮡv);
     v = (nint)42;

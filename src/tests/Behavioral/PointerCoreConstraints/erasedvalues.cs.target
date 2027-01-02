@@ -37,7 +37,7 @@ internal static void viaLocal<T>(ж<T> v, T n)
     setVia(p, n);
 }
 
-internal static ж<T> countDown<T>(nint n, ж<T> p)
+internal static partial ж<T> countDown<T>(nint n, ж<T> p)
     /* where P : *T (erased: P renders as ж<T>) */
 {
     if (n == 0) {

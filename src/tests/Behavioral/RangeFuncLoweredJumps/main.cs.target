@@ -2,26 +2,28 @@ namespace go;
 
 using fmt = fmt_package;
 using iter = iter_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
 internal static iter.Seq<nint> count(nint n) {
-    return [GoFunc("count.func1")] (Func<nint, bool> yield) => {
+    var seq = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("count.func1")] (Func<nint, bool> yield) => {
         for (nint i = 0; i < n; i++) {
             if (!yield(i)) {
                 return;
             }
         }
     };
+    return (seq is {} fnᴛ1 ? new iter.Seq<nint>(fnᴛ1) : null);
 }
 
-internal static slice<nint> breakOuter(nint n) {
+internal static partial slice<nint> breakOuter(nint n) {
     ref var seen = ref heap<slice<nint>>(out var Ꮡseen);
     // Outer: for i := range count(n)
     var seqᴛ1 = count(n);
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
-    seqᴛ1([GoFunc("breakOuter-range1")] (nint i) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("breakOuter-range1")] (nint i) => {
         rangeᴛ1.Enter();
         // for j := range count(n)
         var seqᴛ2 = count(n);
@@ -47,13 +49,13 @@ internal static slice<nint> breakOuter(nint n) {
     return seen;
 }
 
-internal static slice<nint> continueOuter(nint n) {
+internal static partial slice<nint> continueOuter(nint n) {
     ref var seen = ref heap<slice<nint>>(out var Ꮡseen);
     // Outer: for i := range count(n)
     var seqᴛ1 = count(n);
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
-    seqᴛ1([GoFunc("continueOuter-range1")] (nint i) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("continueOuter-range1")] (nint i) => {
         rangeᴛ1.Enter();
         // for j := range count(n)
         var seqᴛ2 = count(n);
@@ -79,18 +81,18 @@ internal static slice<nint> continueOuter(nint n) {
     return seen;
 }
 
-internal static slice<nint> threeDeep(nint n) {
+internal static partial slice<nint> threeDeep(nint n) {
     ref var seen = ref heap<slice<nint>>(out var Ꮡseen);
     // A: for a := range count(n)
     var seqᴛ1 = count(n);
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
-    seqᴛ1([GoFunc("threeDeep-range1")] (nint a) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("threeDeep-range1")] (nint a) => {
         rangeᴛ1.Enter();
         // B: for b := range count(n)
         var seqᴛ2 = count(n);
         var rangeᴛ2 = new golib.RangeFuncState();
-        seqᴛ2([GoFunc("threeDeep-range2")] (nint b) => {
+        seqᴛ2([MethodImpl(MethodImplOptions.NoInlining), GoFunc("threeDeep-range2")] (nint b) => {
             rangeᴛ2.Enter();
             // C: for c := range count(n)
             var seqᴛ3 = count(n);
@@ -149,14 +151,14 @@ internal static slice<nint> threeDeep(nint n) {
     return seen;
 }
 
-internal static @string /*found*/ gotoOut(nint n) {
+internal static partial @string /*found*/ gotoOut(nint n) {
     @string found = default;
 
     // for i := range count(n)
     var seqᴛ1 = count(n);
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
-    seqᴛ1([GoFunc("gotoOut-range1")] (nint i) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("gotoOut-range1")] (nint i) => {
         rangeᴛ1.Enter();
         // for j := range count(n)
         var seqᴛ2 = count(n);
@@ -186,7 +188,7 @@ Done:
     return found + "!"u8;
 }
 
-internal static slice<nint> gotoBack(nint n) {
+internal static partial slice<nint> gotoBack(nint n) {
     ref var seen = ref heap<slice<nint>>(out var Ꮡseen);
     nint rounds = 0;
 Top:
@@ -195,7 +197,7 @@ Top:
     var seqᴛ1 = count(n);
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
-    seqᴛ1([GoFunc("gotoBack-range1")] (nint i) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("gotoBack-range1")] (nint i) => {
         rangeᴛ1.Enter();
         // for j := range count(n)
         var seqᴛ2 = count(n);
@@ -224,7 +226,7 @@ Top:
     return seen;
 }
 
-internal static slice<nint> restart(nint n) {
+internal static partial slice<nint> restart(nint n) {
     ref var seen = ref heap<slice<nint>>(out var Ꮡseen);
     nint rounds = 0;
 Again:
@@ -253,7 +255,7 @@ Again:
     return seen;
 }
 
-internal static slice<nint> plainLoops(nint n) {
+internal static partial slice<nint> plainLoops(nint n) {
     ref var seen = ref heap<slice<nint>>(out var Ꮡseen);
 Rows:
     for (nint rowᴛ1 = 0; rowᴛ1 < n; rowᴛ1++) {
@@ -329,13 +331,13 @@ Pick:
     return seen;
 }
 
-internal static slice<nint> inBody(nint n) {
+internal static partial slice<nint> inBody(nint n) {
     ref var seen = ref heap<slice<nint>>(out var Ꮡseen);
     // for i := range count(n)
     var seqᴛ1 = count(n);
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
-    seqᴛ1([GoFunc("inBody-range1")] (nint i) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("inBody-range1")] (nint i) => {
         rangeᴛ1.Enter();
 Steps:
         for (nint stepᴛ1 = 0; stepᴛ1 < n; stepᴛ1++) {
@@ -384,7 +386,7 @@ Next:;
     return seen;
 }
 
-internal static slice<nint> local(nint n) {
+internal static partial slice<nint> local(nint n) {
     ref var seen = ref heap<slice<nint>>(out var Ꮡseen);
     // for i := range count(n)
     var seqᴛ1 = count(n);
@@ -416,7 +418,7 @@ Skip:;
     return seen;
 }
 
-internal static (nint, @string) mixed(nint n, nint stop) {
+internal static partial (nint, @string) mixed(nint n, nint stop) {
     nint retᴛ1 = default;
     @string retᴛ2 = default;
     nint total = 0;
@@ -424,7 +426,7 @@ internal static (nint, @string) mixed(nint n, nint stop) {
     var seqᴛ1 = count(n);
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
-    seqᴛ1([GoFunc("mixed-range1")] (nint i) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("mixed-range1")] (nint i) => {
         rangeᴛ1.Enter();
         // for j := range count(n)
         var seqᴛ2 = count(n);
@@ -474,7 +476,7 @@ Out:
     return (total, "jumped");
 }
 
-internal static slice<nint> /*seen*/ keptOuter(nint n) { slice<nint> seen = default; GoFrame ᒐ = default; try {
+internal static partial slice<nint> /*seen*/ keptOuter(nint n) { slice<nint> seen = default; GoFrame ᒐ = default; try {
 Outer:
     // range over func on a coroutine: defer in body
     var loopᴛ1 = new golib.RangeFuncLoop();
@@ -515,7 +517,7 @@ break_Outer:; } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
     seen = append(seen, (nint)1000);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return seen; }
 
-internal static slice<nint> /*seen*/ keptInner(nint n, nint mode) {
+internal static partial slice<nint> /*seen*/ keptInner(nint n, nint mode) {
     slice<nint> seen = default;
 
     // Outer: for i := range count(n)
@@ -525,7 +527,7 @@ internal static slice<nint> /*seen*/ keptInner(nint n, nint mode) {
     seqᴛ1([GoFunc("keptInner-range1")] (nint i) => {
         rangeᴛ1.Enter();
         var loopᴛ1 = new golib.RangeFuncLoop();
-        try { foreach (var j in range([GoFunc("keptInner.func1")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
+        try { foreach (var j in range([MethodImpl(MethodImplOptions.NoInlining), GoFunc("keptInner.func1")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
             defer([GoFunc("keptInner.func1.1")] () => {
                 seen = append(seen, -50 - i);
             }, ref ᒐ);
@@ -560,18 +562,18 @@ Done:
     return seen;
 }
 
-internal static slice<nint> /*seen*/ threeMixed(nint n) {
+internal static partial slice<nint> /*seen*/ threeMixed(nint n) {
     slice<nint> seen = default;
 
     // A: for a := range count(n)
     var seqᴛ1 = count(n);
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
-    seqᴛ1([GoFunc("threeMixed-range1")] (nint a) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("threeMixed-range1")] (nint a) => {
         rangeᴛ1.Enter();
 B:
         var loopᴛ1 = new golib.RangeFuncLoop();
-        try { foreach (var b in range([GoFunc("threeMixed.func1")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
+        try { foreach (var b in range([MethodImpl(MethodImplOptions.NoInlining), GoFunc("threeMixed.func1")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
             defer([GoFunc("threeMixed.func1.1")] () => {
                 seen = append(seen, -500 - a);
             }, ref ᒐ);
@@ -634,7 +636,7 @@ break_B:; } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
     return seen;
 }
 
-internal static slice<nint> /*seen*/ both(nint n) {
+internal static partial slice<nint> /*seen*/ both(nint n) {
     slice<nint> seen = default;
 
     nint rounds = 0;
@@ -644,7 +646,7 @@ Again:
         var seqᴛ1 = count(n);
         var rangeᴛ1 = new golib.RangeFuncState();
         nint nextᴛ1 = default;
-        seqᴛ1([GoFunc("both-range1")] (nint i) => {
+        seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("both-range1")] (nint i) => {
             rangeᴛ1.Enter();
             // for j := range count(n)
             var seqᴛ2 = count(n);
@@ -683,7 +685,7 @@ Again:
     return seen;
 }
 
-internal static slice<nint> /*seen*/ innerAgain(nint n) {
+internal static partial slice<nint> /*seen*/ innerAgain(nint n) {
     slice<nint> seen = default;
 
     nint rounds = 0;
@@ -691,14 +693,14 @@ internal static slice<nint> /*seen*/ innerAgain(nint n) {
     var seqᴛ1 = count(n);
     var rangeᴛ1 = new golib.RangeFuncState();
     nint nextᴛ1 = default;
-    seqᴛ1([GoFunc("innerAgain-range1")] (nint i) => {
+    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("innerAgain-range1")] (nint i) => {
         rangeᴛ1.Enter();
 Inner:
         {
             // for j := range count(n)
             var seqᴛ2 = count(n);
             var rangeᴛ2 = new golib.RangeFuncState();
-            seqᴛ2([GoFunc("innerAgain-range2")] (nint j) => {
+            seqᴛ2([MethodImpl(MethodImplOptions.NoInlining), GoFunc("innerAgain-range2")] (nint j) => {
                 rangeᴛ2.Enter();
                 // for k := range count(2)
                 var seqᴛ3 = count(2);

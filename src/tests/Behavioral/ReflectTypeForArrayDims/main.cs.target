@@ -14,7 +14,7 @@ partial struct rec {
 
 internal static reflect.Type i32 = reflect.TypeOf((int32)0);
 
-internal static @string chain(reflect.Type t) {
+internal static partial @string chain(reflect.Type t) {
     switch (t.Kind()) {
     case var ᴛ when ᴛ == reflect.Array: {
         return fmt.Sprintf("[%d]%s"u8, t.Len(), chain(t.Elem()));
@@ -35,7 +35,7 @@ internal static @string chain(reflect.Type t) {
     return t.Kind().String();
 }
 
-internal static void check(@string name, Func<reflect.Type> f, reflect.Type want) { GoFrame ᒐ = default; try {
+internal static partial void check(@string name, Func<reflect.Type> f, reflect.Type want) { GoFrame ᒐ = default; try {
     defer([GoFunc("check.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%-24s panic: %v\n"u8, name, r);
@@ -45,7 +45,7 @@ internal static void check(@string name, Func<reflect.Type> f, reflect.Type want
     fmt.Printf("%-24s %-22s %-22s size=%-3d same=%v\n"u8, name, t.String(), chain(t), t.Size(), AreEqual(t, want));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void line(@string name, Func<any> f) { GoFrame ᒐ = default; try {
+internal static partial void line(@string name, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("line.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Printf("%-24s panic: %v\n"u8, name, r);
@@ -54,7 +54,7 @@ internal static void line(@string name, Func<any> f) { GoFrame ᒐ = default; tr
     fmt.Printf("%-24s %v\n"u8, name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void answersOrRefuses(@string name, Func<reflect.Type> f, reflect.Type want, @string wantChain) { GoFrame ᒐ = default; try {
+internal static partial void answersOrRefuses(@string name, Func<reflect.Type> f, reflect.Type want, @string wantChain) { GoFrame ᒐ = default; try {
     defer([GoFunc("answersOrRefuses.func1")] () => {
         var r = recover(); if (r != nil) {
             @string s = fmt.Sprint(r); if (strings.HasPrefix(s, "runtime error: ") && strings.Contains(s, "is not known")) {

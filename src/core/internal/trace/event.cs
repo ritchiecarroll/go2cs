@@ -15,6 +15,7 @@ using strings = strings_package;
 using time = time_package;
 using tracev2 = go.@internal.trace.tracev2_package;
 using version = go.@internal.trace.version_package;
+using System.Collections.Generic;
 using go;
 using go.@internal.trace;
 
@@ -273,9 +274,10 @@ partial struct Stack {
 // Frames is an iterator over the frames in a Stack.
 internal static iter.Seq<StackFrame> Frames⁔(/*this*/ Stack s) {
     var sʗ1 = s;
-    return [GoFunc("Stack.Frames.func1")] (Func<StackFrame, bool> yield) => {
+    return iter.Iterator(Frames_func1);
+    [GoFunc("Stack.Frames.func1")] IEnumerable<StackFrame> Frames_func1() {
         if (sʗ1.id == 0) {
-            return;
+            yield break;
         }
         var stk = sʗ1.table.Ꮡstacks.mustGet(sʗ1.id);
         foreach (var (_, pc) in range(stk.pcs)) {
@@ -286,11 +288,9 @@ internal static iter.Seq<StackFrame> Frames⁔(/*this*/ Stack s) {
                 File: sʗ1.table.Ꮡstrings.mustGet(f.fileID),
                 Line: f.line
             );
-            if (!yield(sf)) {
-                return;
-            }
+            yield return sf;
         }
-    };
+    }
 }
 
 // String returns the stack as a human-readable string.

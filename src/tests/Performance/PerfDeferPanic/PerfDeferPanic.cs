@@ -21,10 +21,10 @@ internal static nint /*r*/ viaLiteral(nint i) { nint r = default; GoFrame ᒐ = 
     r = i & 1;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
-internal static nint viaMethod(ж<counter> Ꮡc, nint i) { GoFrame ᒐ = default; try {
+internal static partial nint viaMethod(ж<counter> Ꮡc, nint i) { GoFrame ᒐ = default; try {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    var add = (nint p1) => Ꮡc.add(p1);
+    var add = [GoWrapper("(*counter).add-fm")] (nint p1) => Ꮡc.add(p1);
     var addʗ1 = add;
     defer(addʗ1, i & 3, ref ᒐ);
     return c.n & 1;

@@ -101,7 +101,7 @@ public static partial @string Lit(any v) {
     }
     return "no";
 }
-public static @string Switch(any v) {
+public static partial @string Switch(any v) {
     switch (v.type()) {
     case {} Δx when Δx._<hasP>(out var x): {
         return "p";
@@ -134,7 +134,7 @@ public static partial @string Impl(any v) {
     return fmt.Sprint(t.Implements(reflect.TypeFor<hasM>()), t.Implements(reflect.TypeFor<hasP>()), t.Implements(reflect.TypeFor<both>()), t.ConvertibleTo(reflect.TypeFor<hasM>()));
 }
 
-public static @string /*r*/ Set(any v) { @string r = default; GoFrame ᒐ = default; try {
+public static partial @string /*r*/ Set(any v) { @string r = default; GoFrame ᒐ = default; try {
     defer([GoFunc("Set.func1")] () => {
         if (recover() != nil) {
             r = "refused";
@@ -145,7 +145,7 @@ public static @string /*r*/ Set(any v) { @string r = default; GoFrame ᒐ = defa
     r = x.m();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
-public static @string /*r*/ Must(any v) { @string r = default; GoFrame ᒐ = default; try {
+public static partial @string /*r*/ Must(any v) { @string r = default; GoFrame ᒐ = default; try {
     defer([GoFunc("Must.func1")] () => {
         var e = recover(); if (e != nil) {
             r = fmt.Sprint(e);

@@ -111,7 +111,7 @@ internal static nint /*sum*/ shadowed(params ꓸꓸꓸnint metaʗp) {
     return sum;
 }
 
-internal static void main() {
+internal static partial void main() {
     var w = Ꮡ(new writer());
     fmt.Println(w.add(2, new meta.Meta(Ref: 1), new meta.Meta(Ref: 5)), w.n);
     fmt.Println(plain(new meta.Meta(Ref: 4)), forward(w, new meta.Meta(Ref: 1)), w.n);

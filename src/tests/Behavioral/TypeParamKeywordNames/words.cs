@@ -21,7 +21,7 @@ partial interface getter {
     nint Get();
 }
 
-internal static void words() {
+internal static partial void words() {
     var h = new holder(new lib.Δnot<nint>(V: 4), Ꮡ(new lib.Δclosed<@string>(V: "c")), new libꓸFrom(N: 2), [new(V: 'x')]);
     h.Set((@string)"d");
     var evalᴛ1 = h.Not.Get();

@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -52,7 +53,7 @@ internal static nint /*n*/ hoist2(slice<byte> b) {
     return n;
 }
 
-internal static void main() {
+internal static partial void main() {
     foreach (var iᴛ1 in range(2)) {
         var i = iᴛ1;
         foreach (var iᴛ2 in range(3)) {
@@ -127,7 +128,7 @@ internal static void main() {
         }
         fmt.Println("g", v);
     }
-    [GoFunc("main.func1")] void seq(Func<nint, @string, bool> yield) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] void seq(Func<nint, @string, bool> yield) {
         _ = yield(1, "p") && yield(2, "q");
     }
     foreach (var (iᴛ11, vᴛ8) in range(slice<@string>(["m"]))) {

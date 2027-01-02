@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -115,7 +116,7 @@ internal static void nilPointer(this ж<server> Ꮡs) { GoFrame ᒐ = default; t
     fmt.Println("    body ran");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void funcField(this ж<server> Ꮡs) { GoFrame ᒐ = default; try {
+internal static partial void funcField(this ж<server> Ꮡs) { GoFrame ᒐ = default; try {
     ref var s = ref Ꮡs.DerefOrNull();
 
     s.fn();
@@ -245,7 +246,7 @@ partial struct box<T, TΔcloser>
     internal T c;
 }
 
-internal static void use<T, TΔcloser>(this ж<box<T, TΔcloser>> Ꮡb, T next)
+internal static partial void use<T, TΔcloser>(this ж<box<T, TΔcloser>> Ꮡb, T next)
     where TΔcloser : struct, closerΔshape<T> { GoFrame ᒐ = default; try
 {
     next = next.ΔCopy();
@@ -302,7 +303,7 @@ partial struct wrap {
     /*embed*/ internal recoverer recoverer;
 }
 
-internal static void embeddedRecover() { GoFrame ᒐ = default; try {
+internal static partial void embeddedRecover() { GoFrame ᒐ = default; try {
     ref var w = ref heap<wrap>(new wrap(new guard("local")), out var Ꮡw);
     defer(w.recoverer.Recover, ref ᒐ, recovers: true);
     throw panic("p1");
@@ -312,7 +313,7 @@ partial struct nested {
     internal ж<wrap> w;
 }
 
-internal static void fieldRecover(this ж<nested> Ꮡn) { GoFrame ᒐ = default; try {
+internal static partial void fieldRecover(this ж<nested> Ꮡn) { GoFrame ᒐ = default; try {
     ref var n = ref Ꮡn.DerefOrNull();
 
     defer((~Ꮡn.Value.w).recoverer.Recover, ref ᒐ, recovers: true);
@@ -327,7 +328,7 @@ internal static ж<server> newServer() {
         m: new tags(new map<@string, nint>{["a"] = 1}), l: new list(new @string[]{"old"}.slice()), @in: new embedded(new conn("old"))));
 }
 
-internal static void run(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void run(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("run.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println("    panic:", r);
@@ -361,7 +362,7 @@ internal static void main() {
         s.pv = default;
         s.nilPointer();
     });
-    run("func field", [GoFunc("main.func8")] () => {
+    run("func field", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] () => {
         newServer().funcField();
     });
     run("map field", [GoFunc("main.func9")] () => {
@@ -405,7 +406,7 @@ internal static void main() {
         (Ꮡ(new sharing(Ꮡ(new common(new conn("old")))))).promotedField();
     });
     run("embedded recover", embeddedRecover);
-    run("field recover", [GoFunc("main.func22")] () => {
+    run("field recover", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func22")] () => {
         (Ꮡ(new nested(Ꮡ(new wrap(new guard("field")))))).fieldRecover();
     });
 }

@@ -26,12 +26,9 @@ internal static void describe(@string prefix, any v) {
     }}
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object valˢ = (@string)"val"u8;
-
 internal static void main() {
     var n = Ꮡ(new node(inner: (@string)"hi"));
-    var p = new pair("tag", valˢ);
+    var p = new pair("tag", (@string)"val");
     var m = new map<@string, any>{["k"] = (@string)"mv"};
     var mk = new map<any, nint>{[(@string)"ky"] = 7};
     var s = slice<any>([(@string)"a", (@string)"b"]);

@@ -38,6 +38,9 @@ internal static void main() {
     @float z = default;
     fmt.Println(p.Value, fs, m["a"], g, ok, z);
     fmt.Printf("%v %T\n"u8, half(5D), half(5D));
+
+    embedded();
+    embeddedLocal();
 }
 
 } // end main_package

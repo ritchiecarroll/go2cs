@@ -41,9 +41,8 @@ internal static class GeneratedSignatures
         foreach (SyntaxTree tree in compilation.SyntaxTrees)
         {
             SyntaxNode root = tree.GetRoot();
-            SyntaxNode extended = new Declarer(declared).Visit(root);
 
-            if (extended != root)
+            if (new Declarer(declared).Visit(root) is { } extended && extended != root)
                 compilation = compilation.ReplaceSyntaxTree(tree, tree.WithRootAndOptions(extended, tree.Options));
         }
 

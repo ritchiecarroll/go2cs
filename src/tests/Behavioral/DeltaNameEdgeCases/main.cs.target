@@ -59,7 +59,7 @@ internal static void shadowedLevels() {
     fmt.Println("level 0 again:", x);
 }
 
-internal static @string describe(any v) {
+internal static partial @string describe(any v) {
     switch (v.type()) {
     case nint w: {
         return fmt.Sprint("int ", w + 1);
@@ -157,7 +157,7 @@ internal static partial (slice<S>, @string) strs<S>(S v)
     where S : fmt.Stringer
 { return (slice<S>([v.ΔCopy()]), v.String()); }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println("Δx:", Δx, "Δ:", Δ, "ΔK:", (nint)(ΔK), "Δx*ΔK:", Δx * (float64)ΔK);
     fmt.Println("scale(Δx):", scale(Δx));
     fmt.Println("Δf:", Δf());

@@ -36,7 +36,7 @@ internal static partial T At⁔<T, TΔbase_T>(/*this*/ ref @base<T, TΔbase_T> b
     where TΔbase_T : struct, base_TΔshape<T, T>
 { return TΔbase_T.Next(b.vs[i], 0); }
 
-internal static @string /*s*/ Text⁔<T, TΔbase_T>(/*this*/ ref @base<T, TΔbase_T> b)
+internal static partial @string /*s*/ Text⁔<T, TΔbase_T>(/*this*/ ref @base<T, TΔbase_T> b)
     where T : /* num.Steps = Day | Week */ new()
     where TΔbase_T : struct, base_TΔshape<T, T>
 {

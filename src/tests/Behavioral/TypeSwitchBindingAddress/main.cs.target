@@ -66,7 +66,7 @@ partial struct box {
     internal nint n;
 }
 
-internal static void sliceArm(any x) {
+internal static partial void sliceArm(any x) {
     switch (x.type()) {
     case NS vᴛ1: {
         ref var v = ref heap(vᴛ1, out var Ꮡv);
@@ -83,7 +83,7 @@ internal static void sliceArm(any x) {
     }}
 }
 
-internal static void mapArm(any x) {
+internal static partial void mapArm(any x) {
     switch (x.type()) {
     case map<@string, nint> vᴛ2: {
         ref var v = ref heap(vᴛ2, out var Ꮡv);
@@ -95,7 +95,7 @@ internal static void mapArm(any x) {
     }}
 }
 
-internal static void pointerArm(any x) {
+internal static partial void pointerArm(any x) {
     switch (x.type()) {
     case ж<box> vᴛ3: {
         ref var v = ref heap(vᴛ3, out var Ꮡv);
@@ -107,7 +107,7 @@ internal static void pointerArm(any x) {
     }}
 }
 
-internal static void chanFuncIfaceArms(any x) {
+internal static partial void chanFuncIfaceArms(any x) {
     switch (x.type()) {
     case channel<nint> vᴛ4 when vᴛ4.HasDirection(GoChanDir.Both): {
         ref var v = ref heap(vᴛ4, out var Ꮡv);
@@ -145,9 +145,6 @@ internal static void typeParamArm<T>(any x, T next) {
     }}
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object multiChangedˢ = (@string)"multi changed"u8;
-
 internal static void rebindArms(any x) {
     switch (x.type()) {
     case @string v: {
@@ -158,7 +155,7 @@ internal static void rebindArms(any x) {
     case int8 _: {
         ref var v = ref heap(x, out var Ꮡv);
         var p = Ꮡv;
-        p.ValueSlot = multiChangedˢ;
+        p.ValueSlot = (@string)"multi changed";
         fmt.Println(v);
         break;
     }
@@ -178,7 +175,7 @@ internal static void rebindArms(any x) {
     }}
 }
 
-internal static void nearMisses(any x) {
+internal static partial void nearMisses(any x) {
     switch (x.type()) {
     case NS v: {
         var vʗ1 = v;

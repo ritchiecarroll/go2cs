@@ -131,7 +131,7 @@ partial class libᴛNum {
 }
 partial class libᴛStream {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Stream<Δin, Δout>> Push<Δin, Δout>(this ж<Stream<Δin, Δout>> Ꮡs, Δin v) => lib_package.Push⁔<Δin, Δout>(Ꮡs, v);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<Δout> All<Δin, Δout>(this ref Stream<Δin, Δout> s) => lib_package.All⁔<Δin, Δout>(ref s);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static slice<Δout> All<Δin, Δout>(this ref Stream<Δin, Δout> s) => lib_package.All⁔<Δin, Δout>(ref s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String<Δin, Δout>(this Stream<Δin, Δout> s) => lib_package.String⁔<Δin, Δout>(s);
 }
 partial class libᴛΔclosed {

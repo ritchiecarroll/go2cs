@@ -19,7 +19,7 @@ partial struct num /*num:nint*/;
 
 internal static num Add(this num n, num o) { return n + o; }
 
-public static A Sum<A>(params variadic<A> xsʗp)
+public static partial A Sum<A>(params variadic<A> xsʗp)
     where A : Adder<A>
 {
     var xs = xsʗp.sslice();
@@ -86,7 +86,7 @@ partial struct Graph<N>
     internal nint size;
 }
 
-public static @string Labels<N>(this ж<Graph<N>> Ꮡg)
+public static partial @string Labels<N>(this ж<Graph<N>> Ꮡg)
     where N : GraphNode<N>
 {
     ref var g = ref Ꮡg.DerefOrNull();

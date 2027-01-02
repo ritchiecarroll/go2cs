@@ -136,7 +136,7 @@ internal static partial void main() {
     }
 }
 
-internal static @string report(@string shape) { GoFrame ᒐ = default; try {
+internal static partial @string report(@string shape) { GoFrame ᒐ = default; try {
     ref var @out = ref heap(new strings.Builder(), out var Ꮡout);
     var (ctx, cancel) = context.WithTimeout(context.Background(), (time.Duration)(20000000000L));
     defer(ᴛ0 => ᴛ0(), cancel, ref ᒐ);

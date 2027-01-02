@@ -137,8 +137,8 @@ func memberAccessOperand(rendered string) string {
 
 // markSliceIntoTypeParamSlots records, for one file, every expression of an unnamed slice, map or channel type that Go assigns
 // to a type parameter with that type as its core type: an assignment, a typed var, a result, an argument, a composite literal's
-// element or field and the operand of a send. The same slots move a struct between two other packages' types
-// (markForeignStructMove).
+// element or field and the operand of a send. The same slots, and the key of a map index, move a struct between two other
+// packages' types (markForeignStructMove).
 func (v *Visitor) markSliceIntoTypeParamSlots(file *ast.File) {
 	mark := func(dst types.Type, expr ast.Expr) {
 		if dst == nil || expr == nil {
@@ -226,7 +226,7 @@ func (v *Visitor) markSliceIntoTypeParamSlots(file *ast.File) {
 				return true
 			}
 
-			if sig, isSignature := types.Unalias(callee.Type).(*types.Signature); isSignature && !node.Ellipsis.IsValid() {
+			if sig, isSignature := underlyingOf(callee.Type).(*types.Signature); isSignature && !node.Ellipsis.IsValid() {
 				for i, arg := range node.Args {
 					if paramType, ok := getParameterType(sig, i); ok {
 						mark(paramType, arg)
@@ -245,6 +245,10 @@ func (v *Visitor) markSliceIntoTypeParamSlots(file *ast.File) {
 			}
 		case *ast.CompositeLit:
 			v.forEachLiteralSlot(node, markSlot)
+		case *ast.IndexExpr:
+			if mapType, isMap := underlyingOf(v.info.TypeOf(node.X)).(*types.Map); isMap {
+				v.markForeignStructMove(mapType.Key(), ast.Unparen(node.Index))
+			}
 		}
 
 		return true
@@ -421,12 +425,16 @@ func (v *Visitor) wrapInSliceTypeParam(tp types.Type, rendered string) string {
 }
 
 // convertedTupleElement converts one element of a result tuple that is assigned or returned as a whole, where a C# tuple
-// converts no such element: between a type parameter and its core type, either way round, and a bidirectional channel
-// into a directional one, which takes its direction (chanDirNarrowedValue). It returns "" when the pair needs no
-// conversion.
+// converts no such element: between a type parameter and its core type, either way round, a bidirectional channel into a
+// directional one, which takes its direction (chanDirNarrowedValue), and a struct between two other packages' types
+// (foreignStructMoveCall). It returns "" when the pair needs no conversion.
 func (v *Visitor) convertedTupleElement(dst, src types.Type, name string) string {
 	if narrowed := v.chanDirNarrowedValue(dst, src, name); narrowed != "" {
 		return narrowed
+	}
+
+	if moved, ok := v.foreignStructMoveCall(dst, src, name); ok {
+		return moved
 	}
 
 	if wrapped := v.intoTypeParam(dst, src, name); wrapped != "" {

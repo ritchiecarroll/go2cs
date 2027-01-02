@@ -381,12 +381,9 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 				if ub, ok := named.Underlying().(*types.Basic); ok && ub.Kind() == types.Int64 {
 					index = fmt.Sprintf("(nint)(%s)", index)
 				}
-			} else if tp, isTP := idxType.(*types.TypeParam); isTP && typeParamIsInteger(tp) {
-				// A numeric TYPE PARAMETER index — internal/trace's `dataTable[EI ~uint64]`
-				// indexing `d.dense[id]` — has no C# cast to nint (a constrained type parameter is
-				// not directly convertible). Route through golib's ConvertToUInt64<T> bridge (the
-				// integer-type-param conversion family, cf. rand.N's E(x)), then narrow to nint.
-				index = fmt.Sprintf("(nint)(builtin.ConvertToUInt64<%s>(%s))", v.getCSharpTypeName(tp), index)
+			} else if operand, ok := v.typeParamIndexOperand(idxType, index); ok {
+				// A TYPE PARAMETER index: internal/trace's `dataTable[EI ~uint64]` indexing `d.dense[id]`.
+				index = operand
 			}
 		}
 	}

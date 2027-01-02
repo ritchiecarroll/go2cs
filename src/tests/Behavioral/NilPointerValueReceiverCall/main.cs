@@ -24,7 +24,7 @@ internal static @string direct(ж<T> p) { return p.Hello(); }
 
 internal static partial @string viaInterface(Helloer h) { return h.Hello(); }
 
-internal static @string /*s*/ isRuntimeError(Func<@string> f) { @string s = default; GoFrame ᒐ = default; try {
+internal static partial @string /*s*/ isRuntimeError(Func<@string> f) { @string s = default; GoFrame ᒐ = default; try {
     defer([GoFunc("isRuntimeError.func1")] () => {
         var (_, ok) = recover()._<runtime.Error>(ᐧ);
         s = fmt.Sprint("panicked with a runtime.Error: ", ok);
@@ -32,7 +32,7 @@ internal static @string /*s*/ isRuntimeError(Func<@string> f) { @string s = defa
     s = f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return s; }
 
-internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panicked:", r);
@@ -52,7 +52,7 @@ internal static void main() {
     var pʗ4 = p;
     @try("direct call in a named func", [GoFunc("main.func4")] () => direct(pʗ4));
     var pʗ5 = p;
-    @try("method value", [GoFunc("main.func5")] () => {
+    @try("method value", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func5")] () => {
         var recvʗ1 = ~pʗ5;
         
         var pʗ6 = pʗ5;
@@ -62,9 +62,9 @@ internal static void main() {
     var pʗ7 = p;
     @try("through an interface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6")] () => viaInterface(new TжHelloer(pʗ7)));
     var pʗ8 = p;
-    @try("through an interface, devirtualized", [GoFunc("main.func7")] () => {
+    @try("through an interface, devirtualized", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7")] () => {
         var pʗ9 = pʗ8;
-        return isRuntimeError([GoFunc("main.func7.1")] () => {
+        return isRuntimeError([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7.1")] () => {
             Helloer h = new TжHelloer(pʗ9);
             return h.Hello();
         });

@@ -47,7 +47,7 @@ freshly `make`d slice's elements) runs no constructor, so a value embed whose ty
 null backing and a pointer embed holds a null reference rather than a nil box; golib cannot run a constructor
 generically there. (Guarded by the `NamedTypeOverStruct` behavioral test — `var s shadowed` with explicit
 `s.ctxt.fn` and promoted `s.fn` access, plus `new(shadowed)`, vs Go.)
-<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :3628 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}({NilArgument});\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1521 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
+<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :3631 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}({NilArgument});\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1521 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
 
 **A C#-keyword-named embed composes generated names from the unescaped member name.** A Go struct named for a C# keyword (`type base struct{…}`) is emitted with the `@` escape (`@base`), and embedding it makes `@base` the member name. Standalone identifier positions keep the escape (the declared embed field `/*embed*/ internal @base @base;`, the constructor parameter, member accesses like `instance.@base.id`), but every *composed* generated name must strip it, because `@` is only valid leading an identifier: the `Ꮡ`-prefixed field-reference statics, the converter's `structFieldBoxName`, and the generator-owned backing field of the property form that hand-owned files may still spell (`ʗbase`; `ʗ@base` is CS1002). <!-- src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:44 `/*embed*/ internal @base @base;` --> (Guarded by the `NamedTypeOverStruct` extension — a keyword-named embed with promoted field/method access, a keyword-keyed composite literal, and a write through `&p.id` promoted through the embed, all vs Go.)
 
@@ -71,7 +71,8 @@ The **exception is the enclosing method's own `ref` receiver**: a non-direct-ж 
 `type over struct{ *near }`, with `type near struct{ *leaf; mid }` and `type mid struct{ leaf }`, reaches `near` through its
 pointer and looks below it for methods that exist only on the box (`this ж<leaf>`). That search enters embeds held by
 value, so it met the leaf inside `mid` and not the nearer `*leaf`. It now takes a method from an embed only when Go
-selects the method through that embed (`GoSelectedEmbed`). Behavioral row: `EmbedAtTwoDepths`.
+selects the method through that embed (`GoSelectedEmbed`). The search compares Go's names, so a method named by a C# keyword
+(`lock`) is looked for without the `@` that C# writes. Behavioral row: `EmbedAtTwoDepths`.
 
 **A member promoted from a GENERIC embed is written in the enclosing struct's types, at every depth.** A generic embed's fields are read from its declaration, over its own type parameters, so the generator rewrites them to the instantiation's arguments before promoting them. Below the first level the rewrite composes: `type Named struct{ Pair[string, []int] }` with `Pair[K, V]{ Box[V]; Key K }` reaches Box's `Val`, declared `T Val`, through `Box[V]` and then `Pair[string, []int]`, so Named's accessor is `ref global::go.slice<nint> Val => ref Pair.Val`. A promoted METHOD takes the same composed rewrite on its return and parameter types: Box's `func (b Box[T]) Get() T` forwards on Named as `public static global::go.slice<nint> Get(this global::go.main_package.Named target) => target.Pair.Get();`. A generic enclosing struct (`Outer[E]{ Mid[E] }` with `Mid[E]{ Box[E] }`) composes the same way and ends at its own `E`. (Guarded by the `GenericLiftAndDeepEmbed` behavioral test, output-compared against `go run`.)<!-- 2026-12-01, P6 hunt C1: the walk mapped a depth-2 member through the depth-1 embed's map only, so it kept Box's `T` (CS0246 in Named's and Outer's generated accessors). The method walk (collectPromotedMethods) took the composition only after P3's early read of 805157db10: a method declared two levels down kept Box's `T` (CS0246 at go.main_package.Named.g.cs(115,43) on the RED3 commit). -->
 
@@ -868,11 +869,11 @@ partial struct Conn {
     internal @string label;
 }
 ```
-<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:83 -->
+<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:80 -->
 ```csharp
     fmt.Println(pc.ΔConn.RemoteAddr(), (~pc).ΔConn.LocalAddr(), pc.RemoteAddr());
 ```
-<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:89 -->
+<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:86 -->
 ```csharp
     var (n, err) = w.ΔWriter.Write(slice<byte>("direct"u8));
 ```
@@ -1228,6 +1229,11 @@ shared slot for the type: a zero-size value has no bytes to write. This holds fo
 in the sibling class, for one of another package, as in `cloud.google.com/go/storage`'s
 `struct{ internaloption.EmbeddableAdapter; useJSON bool }`. The `ZeroSizeEmbedOfOtherPackage` row runs it beside Go.
 
+**No constructor stores a zero-size field.** C#'s empty struct has a byte, which is the first byte of the field at the same offset. The constructor of the
+exported fields, which a literal of another package calls, stored an unexported embed after them: `lib.Counter{N: 1}` over
+`struct{ noCopy; N int }` had N = 0. The argument for such a field is evaluated and dropped, as in Go. Guarded by
+`ZeroSizeEmbedOfOtherPackage`, literals.go.
+
 ## A pointer method promoted through a pointer is callable on a value that is not a variable
 With `type one struct{ *node }`, `*node`'s methods are in `one`'s value set, so Go calls them on a call's result, a
 map element, a type assertion, a received value or a literal. The forwarder go2cs-gen gives `one` takes it by `ref`,
@@ -1541,7 +1547,7 @@ calling the method through the embed path Go's promotion walks:
 
 - **A type declared in a function body takes the entries too.** `type local base` in a function has only promoted methods,
   since Go lets none be declared on it. The type is lifted ahead of the function, and its entries stand beside it:
-  <!-- source: src/tests/Behavioral/LocalDefinedPromotedMethods/main.cs.target:44-50 -->
+  <!-- source: src/tests/Behavioral/LocalDefinedPromotedMethods/main.cs.target:45-51 -->
   ```csharp
   internal partial struct values_local /*@base*/;
 

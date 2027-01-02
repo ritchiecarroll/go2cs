@@ -48,10 +48,10 @@ internal static void logf(this ref logger l, @string format, params ꓸꓸꓸany
 }
 
 internal static partial void swapEmitter(ж<logger> l, bool swap) {
-    Actionꓸꓸꓸ<@string, any> emit = (@string p1, params ꓸꓸꓸany p2) => l.errorf(p1, p2);
+    Actionꓸꓸꓸ<@string, any> emit = [GoWrapper("(*logger).errorf-fm")] (@string p1, params ꓸꓸꓸany p2) => l.errorf(p1, p2);
 
     if (swap) {
-        emit = (@string p1, params ꓸꓸꓸany p2) => l.logf(p1, p2);
+        emit = [GoWrapper("(*logger).logf-fm")] (@string p1, params ꓸꓸꓸany p2) => l.logf(p1, p2);
     }
 
     emit("one %d", (nint)1);
@@ -62,7 +62,7 @@ internal static partial void swapEmitter(ж<logger> l, bool swap) {
     emit("spread %d %d"u8, rest.ꓸꓸꓸ);
 }
 
-internal static void main() {
+internal static partial void main() {
     apply(gather);
 
     apply([GoFunc("main.func1")] (@string prefix, params ꓸꓸꓸnint valsʗp) => {

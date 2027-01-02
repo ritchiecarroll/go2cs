@@ -112,6 +112,6 @@ partial class keylibᴛEntry {
 partial class keylibᴛSet {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static K /*old*/ Add<K>(this ref Set<K> s, K k) where K : /* Key */ IArray<byte>, new() => keylib_package.Add⁔<K>(ref s, k);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (K, K, K, nint) Last<K>(this ref Set<K> s) where K : /* Key */ IArray<byte>, new() => keylib_package.Last⁔<K>(ref s);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (K, bool) Find<K>(this ref Set<K> s, Func<K, bool> f) where K : /* Key */ IArray<byte>, new() => keylib_package.Find⁔<K>(ref s, f);
+    [MethodImpl(MethodImplOptions.NoInlining), StackTraceHidden, DebuggerStepThrough, global::System.Security.DynamicSecurityMethod] public static (K, bool) Find<K>(this ref Set<K> s, Func<K, bool> f) where K : /* Key */ IArray<byte>, new() => keylib_package.Find⁔<K>(ref s, f);
 }
 // </MethodForwarders>

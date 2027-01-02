@@ -100,7 +100,7 @@ internal partial struct main_L /*dyn*/ {
 
 internal partial struct main_Lᴛ1 /*map[nint, main_L]*/;
 
-internal static void main() {
+internal static partial void main() {
     var k = new K(new map<Kᴛ1, @string>{[new(A: 1, B: 2)] = "x"});
     var b = new B(new map<Bᴛ1, Bᴛ2>{[new(K: 1)] = new(V: "one")});
     var p = new P(new map<@string, ж<Pᴛ1>>{["a"] = Ꮡ(new Pᴛ1(Z: 5))});

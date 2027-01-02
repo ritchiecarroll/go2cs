@@ -4,7 +4,7 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     var arr = slice<nint>([0, 0, 0]);
     nint i = 0;
     [GoFunc("main.func1")] nint setI() {

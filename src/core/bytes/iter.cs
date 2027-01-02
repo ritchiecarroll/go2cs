@@ -6,6 +6,7 @@ namespace go;
 using iter = iter_package;
 using Δunicode = unicode_package;
 using utf8 = go.unicode.utf8_package;
+using System.Collections.Generic;
 using go.unicode;
 
 partial class bytes_package {
@@ -16,7 +17,8 @@ partial class bytes_package {
 // If s does not end in a newline, the final yielded line will not end in a newline.
 // It returns a single-use iterator.
 public static iter.Seq<slice<byte>> Lines(slice<byte> s) {
-    return [GoFunc("Lines.func1")] (Func<slice<byte>, bool> yield) => {
+    return iter.Iterator(Lines_func1);
+    [GoFunc("Lines.func1")] IEnumerable<slice<byte>> Lines_func1() {
         while (len(s) > 0) {
             slice<byte> line = default;
             nint i = IndexByte(s, (byte)'\n'); if (i >= 0) {
@@ -24,27 +26,24 @@ public static iter.Seq<slice<byte>> Lines(slice<byte> s) {
             } else {
                 (line, s) = (s, default);
             }
-            if (!yield(line.slice(0, len(line), len(line)))) {
-                return;
-            }
+            yield return line.slice(0, len(line), len(line));
         }
-    };
+    }
 }
 
 // splitSeq is SplitSeq or SplitAfterSeq, configured by how many
 // bytes of sep to include in the results (none or all).
 internal static iter.Seq<slice<byte>> splitSeq(slice<byte> s, slice<byte> sep, nint sepSave) {
     var sepʗ1 = sep;
-    return [GoFunc("splitSeq.func1")] (Func<slice<byte>, bool> yield) => {
+    return iter.Iterator(splitSeq_func1);
+    [GoFunc("splitSeq.func1")] IEnumerable<slice<byte>> splitSeq_func1() {
         if (len(sepʗ1) == 0) {
             while (len(s) > 0) {
                 var (_, size) = utf8.DecodeRune(s);
-                if (!yield(s.slice(0, size, size))) {
-                    return;
-                }
+                yield return s.slice(0, size, size);
                 s = s.slice(size);
             }
-            return;
+            yield break;
         }
         for (;;) {
             nint i = Index(s, sepʗ1);
@@ -52,13 +51,11 @@ internal static iter.Seq<slice<byte>> splitSeq(slice<byte> s, slice<byte> sep, n
                 break;
             }
             var frag = s.slice(0, i + sepSave);
-            if (!yield(frag.slice(0, len(frag), len(frag)))) {
-                return;
-            }
+            yield return frag.slice(0, len(frag), len(frag));
             s = s.slice(i + len(sepʗ1));
         }
-        yield(s.slice(0, len(s), len(s)));
-    };
+        yield return s.slice(0, len(s), len(s));
+    }
 }
 
 // SplitSeq returns an iterator over all subslices of s separated by sep.

@@ -198,7 +198,10 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 
 		// -nuget-map-feed: selection reads that feed instead of nuget.org.
 		nugetPackageFeed = m.options.nugetMap.feed
-		substitutions, substitutionWarnings, err := substituteNuGetMappings(decisions, m.thirdPartyModules, m.recurseRoot(), m.options.nugetMap.refresh, m.options.debugMode)
+		substitutions, substitutionWarnings, err := substituteNuGetMappings(decisions, m.thirdPartyModules, m.recurseRoot(), m.options.nugetMap.refresh, m.options.debugMode,
+			func(substitution *nugetSubstitution) (string, error) {
+				return m.buildTagsUnfit(moduleDir, substitution)
+			})
 
 		if err == nil && nugetPackageFeed != "" && len(substitutions) > 0 {
 			substitutionWarnings = append(substitutionWarnings, fmt.Sprintf("-nuget-map-feed %s: package versions were selected from this feed, not nuget.org; the restore needs it as a package source (nuget.config)", nugetPackageFeed))
@@ -210,8 +213,8 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 
 		m.nugetDecisions, m.nugetWarnings = decisions, append(warnings, substitutionWarnings...)
 
-		// Under -recurse -cgo a substituted module's published package was converted cgo-OFF while the closure
-		// type-checks cgo-ON: a package of it built from different files with cgo on is refused (cgoRecurseSubstitution.go).
+		// A published package converted with cgo on under a run without -cgo, or the reverse, binds other files than this
+		// run type-checks: a package of it that Go builds from different files is refused (cgoRecurseSubstitution.go).
 		if err := m.refuseCgoSplitSubstitutions(moduleDir, substitutions); err != nil {
 			return err
 		}

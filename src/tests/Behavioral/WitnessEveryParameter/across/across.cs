@@ -52,7 +52,7 @@ internal static ж<outer> Link⁔(/*this*/ ж<outer> Ꮡo, ж<outer> m) {
     return Ꮡo;
 }
 
-internal static ж<T> /*out*/ reverse<T, PTΔLinked>(ж<T> Ꮡp)
+internal static partial ж<T> /*out*/ reverse<T, PTΔLinked>(ж<T> Ꮡp)
     /* where PT : low.Linked[T, *T] (erased: PT renders as ж<T>) */
     where PTΔLinked : struct, lowꓸLinkedΔshape<ж<T>, T, ж<T>>
 {

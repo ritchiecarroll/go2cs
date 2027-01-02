@@ -84,7 +84,7 @@ internal partial struct unnamedAfterOwnTypes_own /*dyn*/ {
     public nint Amount;
 }
 
-internal static void unnamedAfterOwnTypes() {
+internal static partial void unnamedAfterOwnTypes() {
     ref var a = ref heap<Δtype>(out var Ꮡa);
     a = new Δtype(2);
     var g = new Δtypeᴛ1(2);

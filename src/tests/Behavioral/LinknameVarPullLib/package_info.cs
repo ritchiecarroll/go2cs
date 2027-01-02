@@ -49,6 +49,7 @@ using static go.LinknameVarPullLib_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("provider.go", "provider.cs", "AA4sooKooA==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -63,6 +64,7 @@ public static partial class LinknameVarPullLib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial struct Meter {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

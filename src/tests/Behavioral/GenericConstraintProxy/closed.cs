@@ -12,7 +12,7 @@ partial interface moverBy<T> {
 
 internal static void MoveBy(this ref item i, nint d) { i.n += d; }
 
-internal static M firstOf<T, M, MΔmoverBy>(slice<M> ms, T d)
+internal static partial M firstOf<T, M, MΔmoverBy>(slice<M> ms, T d)
     where MΔmoverBy : struct, moverByΔshape<M, T>
 {
     d = d.ΔCopy();

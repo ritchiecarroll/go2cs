@@ -20,15 +20,10 @@ partial struct name /*@string*/;
 
 partial struct dur /*num:int64*/;
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly @string sha256Defˢ = "sha256:def"u8;
-private static readonly @string chainedˢ = "chained"u8;
-private static readonly @string sha256Abcˢ = "sha256:abc"u8;
-
 internal static void main() {
     @string s = "abc";
     @ref r = (@ref)("sha256:"u8 + s);
-    @ref r2 = (@ref)(@string)((basics.Digest)(@string)sha256Defˢ);
+    @ref r2 = (@ref)(@string)((basics.Digest)(@string)"sha256:def");
     fmt.Println(r, r2, (@string)r, len(r), r < r2, r == "sha256:abc"u8, r + "!"u8);
     fmt.Printf("%v %s %q %T\n"u8, r, r, r, r);
     fmt.Println(((basics.Digest)(@string)r).Algorithm(), ((basics.Digest)(@string)r2) == "sha256:def"u8);
@@ -44,7 +39,7 @@ internal static void main() {
     var f = (flag)true;
     fmt.Println(f, ((flag)(!(bool)f)), (bool)f, (basics.Flag)(bool)f);
 
-    name n = (name)(@string)((basics.Name)(@string)chainedˢ);
+    name n = (name)(@string)((basics.Name)(@string)"chained");
     fmt.Println(n, (@string)n, (basics.Name)(@string)n);
 
     var x = 1500 * time.Millisecond;
@@ -58,7 +53,7 @@ internal static void main() {
         keys = append(keys, (@string)k);
     }
     sort.Strings(keys);
-    fmt.Println(keys, m[((@ref)(@string)sha256Abcˢ)]);
+    fmt.Println(keys, m[((@ref)(@string)"sha256:abc")]);
 }
 
 } // end main_package

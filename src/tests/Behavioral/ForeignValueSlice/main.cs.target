@@ -36,7 +36,7 @@ public static partial nint Map(this Double d, nint v) { return d(v); }
 
 internal static partial @string apply(Func<time.Duration, @string> f, time.Duration d) { return f(d); }
 
-internal static slice<@string> /*out*/ each<T>(slice<T> xs, Func<T, @string> f) {
+internal static partial slice<@string> /*out*/ each<T>(slice<T> xs, Func<T, @string> f) {
     slice<@string> @out = default;
 
     foreach (var (_, x) in range(xs)) {
@@ -49,7 +49,7 @@ internal static map<@string, Func<time.Duration, @string>> table = new map<@stri
 
 internal static Func<time.Month, time.Month> get() { return global::go.golib.GoFuncValue.Of<Func<time.Month, time.Month>>("ForeignValueSlice/lib.Same[time.Month]", [GoWrapper("Same[...]", "ForeignValueSlice/lib")] (time.Month ᴛ0) => lib.Same<fmt.Stringer>(new time_MonthᴠStringer(ᴛ0))._<time.Month>()); }
 
-internal static void main() { GoFrame ᒐ = default; try {
+internal static partial void main() { GoFrame ᒐ = default; try {
     fmt.Println(lib.Lit<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second, time.Minute), lib.Lit<ж<P>, lib.fmtꓸStringerΔshapeDyn<ж<P>>>(Ꮡ(new P(1)), Ꮡ(new P(2))), lib.Lit<V, lib.fmtꓸStringerΔshapeDyn<V>>(new V(1), new V(2)));
     fmt.Println(lib.Outer<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second), lib.OuterTwo<time.Month, lib.fmtꓸStringerΔshapeDyn<time.Month>>(time.March), lib.Outer<ж<P>, lib.fmtꓸStringerΔshapeDyn<ж<P>>>(Ꮡ(new P(3))));
     fmt.Println(lib.Zeros(time.Second, 2), lib.Zeros(new V(4), 2));
@@ -91,7 +91,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     fmt.Println(fv(new V(7)), fp(Ꮡ(new P(8))));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void funcTypes() {
+internal static partial void funcTypes() {
     var t = new Text([GoFunc("funcTypes.func1")] (nint n) => fmt.Sprint("t", n));
     fmt.Println(lib.Names<Text, lib.fmtꓸStringerΔshapeDyn<Text>>(t), lib.Names<mid.Name, lib.fmtꓸStringerΔshapeDyn<mid.Name>>(new mid.Name([GoFunc("funcTypes.func2")] () => "x")));
     fmt.Println(mid.Of("q"), mid.Pass<time.Duration, mid.Pass_SΔshapeDyn<time.Duration>, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Minute), mid.Pass<Text, mid.Pass_SΔshapeDyn<Text>, lib.fmtꓸStringerΔshapeDyn<Text>>(t), mid.Value()(time.Hour));

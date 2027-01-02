@@ -13,7 +13,7 @@ public static (Greeter, bool) TryGreet(any v) {
     return (g, ok);
 }
 
-public static @string Describe(Greeter g, any original) {
+public static partial @string Describe(Greeter g, any original) {
     any v = g;
 
     var (_, again) = v._<Greeter>(ᐧ);

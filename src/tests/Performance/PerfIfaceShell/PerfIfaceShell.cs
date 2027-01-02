@@ -19,7 +19,7 @@ internal partial interface run_type /*dyn*/ {
     nint Len();
 }
 
-internal static nint run(nint n) {
+internal static partial nint run(nint n) {
     var values = slice<any>([(counter)3, Ꮡ(new box(n: 5))]);
     nint total = 0;
 

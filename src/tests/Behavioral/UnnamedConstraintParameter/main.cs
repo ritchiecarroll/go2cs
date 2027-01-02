@@ -72,7 +72,7 @@ public static @string Pass<T, U, TΔMarker, TΔlibꓸMarker>(T t, U u)
     return NameOf<T, U, TΔMarker>(t, u) + "/"u8 + lib.NameOf<T, U, TΔlibꓸMarker>(t, u);
 }
 
-public static nint /*n*/ Many<T, U, TΔMarker>(U u, params variadic<T> tsʗp)
+public static partial nint /*n*/ Many<T, U, TΔMarker>(U u, params variadic<T> tsʗp)
     where TΔMarker : struct, MarkerΔshape<T, U>
 {
     nint n = default;
@@ -91,7 +91,7 @@ public static partial @string Conv<T, U, TΔMarker>(T t, U u)
     Marker<U> m = ((any)(t.ΔCopy()).OrTypedNilOf())?._<Marker<U>>();
     var (_, ok) = ((any)(t.ΔCopy()).OrTypedNilOf())._<Marker<nint>>(ᐧ);
     var tʗ1 = t.ΔReceiver();
-    var f = () => TΔMarker.Name(tʗ1);
+    var f = [GoWrapper("Conv[...].func1")] () => TΔMarker.Name(tʗ1);
     return m.Name() + fmt.Sprint(ok) + f();
 }
 

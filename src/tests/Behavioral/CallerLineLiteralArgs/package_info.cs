@@ -54,7 +54,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("main.go", "main.cs", "AAgUgICkoqaigoKCyoKCgrjKuJSm", "26-30:1", "", "32=entry/1/2/4,entry/2/2/4;38=entry/1/3/1,entry/2/3/2,entry/3/3/3;43=entry/1/2/1,entry/2/2/2;49=entry/2/2/1")]
-[assembly: GoPositionMap("middleware.go", "middleware.cs", "ABImgoKCgoKmgqaUgoKUgpS2loSCgqiWgrqChIKCgoKUgpSmhIKCgoKUgoSohoKCgqqCpoaCmJSApISWgpSWpqiCpoKSkpKCuII=", "64-75:1;65-74:1.1;75-75:2;78-88:3;79-87:3.1;80-85:3.1.1;88-90:4;93-103:5;94-102:5.1;95-101:5.1.1;97-100:5.1.1.1;104-106:6;108-115:7;109-114:7.1;110-113:7.1.1;118-118:8;120-124:9;121-123:9.1;128-137:10;130-132:10.1;133-135:10.2;143-150:11;144-149:11.1;145-148:11.1.1", "", "", "", "74:63,75:17")]
+[assembly: GoPositionMap("middleware.go", "middleware.cs", "ABImgoKCgoKmgqaUgoKUgpS2loSCgqiWgrqChIKCgoKUgpSmhIKCgoKUgoSohoKCgqqCpoaCmJSApISWgpSWpqiCpoKSkpKCuII=", "64-75:1;65-74:1.1;75-75:2;78-88:3;79-87:3.1;80-85:3.1.1;88-90:4;93-103:5;94-102:5.1;95-101:5.1.1;97-100:5.1.1.1;104-106:6;108-115:7;109-114:7.1;110-113:7.1.1;118-118:8;120-124:9;121-123:9.1;128-137:10;130-132:10.1;133-135:10.2;143-150:11;144-149:11.1;145-148:11.1.1", "", "", "", "74:105,75:17")]
 // </GoSourcePositionMaps>
 
 namespace go;

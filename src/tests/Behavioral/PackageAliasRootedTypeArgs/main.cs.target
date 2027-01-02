@@ -56,10 +56,7 @@ partial struct zed {
 
 internal static nint Zed(this zed z) { return z.v; }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object twoˢ = (@string)"two"u8;
-
-internal static void main() {
+internal static partial void main() {
     names a = slice<@string>(["x", "y"]);
     sizes b = new sizes{["k"] = 7};
     grid c = slice<slice<@string>>([["g"]]);
@@ -79,7 +76,7 @@ internal static void main() {
     nested l = new nested{["z"] = [new(Name: "q", Size: 2)]};
     hmap m = new hmap{["z"] = new(Name: "hm", Size: 3)};
     u8s n = slice<uint8>([7, 8]);
-    ifs o = slice<any>([(nint)1, twoˢ]);
+    ifs o = slice<any>([(nint)1, (@string)"two"]);
     direct p = new direct(Name: "dir", Size: 4);
     aliasOfAlias q = slice<Header>([new(Name: "aoa", Size: 5)]);
     anon r = new anon(A: 9);

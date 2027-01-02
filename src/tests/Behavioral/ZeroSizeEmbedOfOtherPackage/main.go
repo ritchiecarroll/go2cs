@@ -80,4 +80,6 @@ func main() {
 		_, isOption := v.(option.ClientOption)
 		fmt.Println(reflect.TypeOf(v), reflect.TypeOf(v).NumMethod(), isOption)
 	}
+
+	heads()
 }

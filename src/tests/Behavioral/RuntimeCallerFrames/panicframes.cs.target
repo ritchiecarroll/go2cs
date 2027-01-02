@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using runtime = runtime_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -83,14 +84,14 @@ internal static @string /*out*/ pprinted() {
     return @out;
 }
 
-internal static void pshow(@string what, any r) {
+internal static partial void pshow(@string what, any r) {
     fmt.Println(what + ":", r);
     fmt.Println("  callers:" + pcallers(1));
     fmt.Println("  printed:" + pprinted());
 }
 
-internal static void pkind(@string what, Action f) { GoFrame ᒐ = default; try {
-    defer([GoFunc("pkind.func1")] () => {
+internal static partial void pkind(@string what, Action f) { GoFrame ᒐ = default; try {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("pkind.func1")] () => {
         pshow(what, recover());
     }, ref ᒐ);
     f();
@@ -109,8 +110,8 @@ internal static void pset<K, V>(map<K, V> m, K k, V v) {
     m[k] = v.ΔCopy();
 }
 
-internal static void ptwice() { GoFrame ᒐ = default; try {
-    defer([GoFunc("ptwice.func1")] () => {
+internal static partial void ptwice() { GoFrame ᒐ = default; try {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("ptwice.func1")] () => {
         pshow("second panic", recover());
     }, ref ᒐ);
     defer([GoFunc("ptwice.func2")] () => {
@@ -120,11 +121,11 @@ internal static void ptwice() { GoFrame ᒐ = default; try {
     throw panic("first");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void pagain() { GoFrame ᒐ = default; try {
-    defer([GoFunc("pagain.func1")] () => {
+internal static partial void pagain() { GoFrame ᒐ = default; try {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("pagain.func1")] () => {
         pshow("raised again", recover());
     }, ref ᒐ);
-    defer([GoFunc("pagain.func2")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("pagain.func2")] () => {
         var r = recover();
         pshow("recovered first", r);
         throw panic(r);
@@ -132,7 +133,7 @@ internal static void pagain() { GoFrame ᒐ = default; try {
     (Ꮡ(new pnode(n: 5))).pwalk(2);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void pstill() { GoFrame ᒐ = default; try {
+internal static partial void pstill() { GoFrame ᒐ = default; try {
     defer([GoFunc("pstill.func1")] () => {
         recover();
     }, ref ᒐ);
@@ -141,7 +142,7 @@ internal static void pstill() { GoFrame ᒐ = default; try {
     _ = x._<pshape>();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void pafter() { GoFrame ᒐ = default; try {
+internal static partial void pafter() { GoFrame ᒐ = default; try {
     func([GoFunc("pafter.func1")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("pafter.func1.1")] () => {
             recover();
@@ -150,31 +151,31 @@ internal static void pafter() { GoFrame ᒐ = default; try {
         close(c);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     pshow("after the recovery", default);
-    defer([GoFunc("pafter.func2")] () => {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("pafter.func2")] () => {
         pshow("no panic", recover());
     }, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void phelper(any r) {
+internal static partial void phelper(any r) {
     if (r != nil) {
         pshow("in a helper", r);
     }
 }
 
-internal static void pviaHelper() { GoFrame ᒐ = default; try {
-    defer([GoFunc("pviaHelper.func1")] () => {
+internal static partial void pviaHelper() { GoFrame ᒐ = default; try {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("pviaHelper.func1")] () => {
         phelper(recover());
     }, ref ᒐ);
     (Ꮡ(new pnode())).next.n++;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void prec(this ref pnode p) { GoFrame ᒐ = default; try {
+internal static partial void prec(this ref pnode p) { GoFrame ᒐ = default; try {
     var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
 
     pshow("in a method", recover(calledByDefer));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void pmethod() { GoFrame ᒐ = default; try {
+internal static partial void pmethod() { GoFrame ᒐ = default; try {
     var p = Ꮡ(new pnode(n: 7));
     var pʗ1 = p;
     defer(pʗ1.prec, ref ᒐ, recovers: true);
@@ -317,7 +318,7 @@ internal static partial void panicFrames() {
     pmethod();
     var done = new channel<bool>(0);
     var doneʗ1 = done;
-    goǃ([GoFunc("panicFrames.func32")] () => { GoFrame ᒐ = default; try {
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("panicFrames.func32")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
         pagain();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
