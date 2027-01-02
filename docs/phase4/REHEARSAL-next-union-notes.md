@@ -852,3 +852,6 @@ un55: std 0 diffs on 9ab72561ae; un63 (converter, internal, GenTests) runs on th
 
 ## 2027-01-02 13:45Z
 CANDIDATE COMPLETE: 4f1a95d2c4 (P4 7ce645f2dd in). Mailed. Final runs: un62 (c1-reh), un60 + un61 (c1-own, branch claude/c1-candidate-final tracks the candidate), cgo3 after un62; un63 runs on b289734d9b (c1-gt).
+un63 on b289734d9b: 13:15:58 head b289734d9b free 6.2G go2cs rc=0 13:52:48 internal Passed!  - Failed:     0, Passed:  1420, Skipped:     0, Total:  1420, Duration: 3 m 36 s - GenTests.dll (net10.0) 13:57:16 gentests 13:57:17 UN63DONE 
+un60: rows 0 diffs on 4f1a95d2c4 (status 0)
+un61 (std, c1-own) waits for un62's libraries; un64 = converter, internal, GenTests on 4f1a95d2c4 (c1-gt). Then cgo3.sh /home/user/c1-reh fin after un62.
