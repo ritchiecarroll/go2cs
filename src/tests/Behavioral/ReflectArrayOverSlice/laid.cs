@@ -25,12 +25,23 @@ internal static void laid() {
     var b = new slice<uint64>(20);
     var r = Ꮡ(b, 0).Reinterpret<uint64, Δrecord>();
     var p = reflect.ValueOf(r.OrTypedNil()).Elem().FieldByName("Steps").Index(3).FieldByName("Words").Addr().Interface();
-    var q = @unsafe.Pointer.ToArray<uint64>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(r), 88), 2);
-    fmt.Println(AreEqual(p, ((any)q.OrTypedNil(2L))), new map<any, nint>{[p] = 1}[((any)q.OrTypedNil(2L))]);
-    var w = p._<ж<array<uint64>>>(2);
-    fmt.Println(w == q, GoReflect.WithMapKeyDims(new map<ж<array<uint64>>, nint>{[w] = 1}, 2)[q], @unsafe.Pointer.FromPinnedBox(w) == @unsafe.Pointer.FromPinnedBox(q));
+    var q = (any)@unsafe.Pointer.ToArray<uint64>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(r), 88), 2).OrTypedNil(2L);
+    fmt.Println(AreEqual(p, q), new map<any, nint>{[p] = 1}[q], new map<any, nint>{[q] = 1}[p]);
+    var (v, w) = (p._<ж<array<uint64>>>(2), q._<ж<array<uint64>>>(2));
+    fmt.Println(v == w, GoReflect.WithMapKeyDims(new map<ж<array<uint64>>, nint>{[v] = 1}, 2)[w], @unsafe.Pointer.FromPinnedBox(v) == @unsafe.Pointer.FromPinnedBox(w));
+    switch (q.type()) {
+    case {} ᴛ0 when ᴛ0._<ж<array<uint64>>>(out var _, 3): {
+        fmt.Println("three");
+        break;
+    }
+    case {} ᴛ0 when ᴛ0._<ж<array<uint64>>>(out var _, 2): {
+        fmt.Println("two");
+        break;
+    }}
+
     reflect.ValueOf(p).Elem().Index(1).SetUint(5);
-    fmt.Println(b[12], r.Steps[3].Words[1]);
+    w.Value[0] = 6;
+    fmt.Println(b[11..13], r.Steps[3].Words[1], v.Value, w.Value);
 }
 
 } // end main_package

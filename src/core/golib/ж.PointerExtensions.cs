@@ -304,20 +304,15 @@ namespace go;
             if (ManagedPointerTokens.IsTaggedToken(box.NativeAddress))
                 return ж<TDst>.FromNumber(new uintptr(box.NativeAddress), NativeDerivation.Kept(box));
 
-            return new NativeBox<TDst>(box.NativeAddress, retainedSource: NativeDerivation.Kept(box));
-        }
+            // Made from a pointer to what a TDst begins with: `b := (*[16]byte)(unsafe.Pointer(&t.a[0]))`, `(*more)(unsafe.Pointer(b))`.
+            if (HolderOf<TDst>(box) is { } native)
+                return native;
 
-        // A FUNC read back out of a machine word -- `*(*func())(unsafe.Pointer(&lparam))`, the inbound
-        // half of Go's closure-through-an-lParam idiom (runtime's `callback`). The word was minted by
-        // GoFuncCookie when the func was read AS a word, so it resolves to that delegate; a zero word is
-        // Go's nil func. Any other word is not something this runtime minted for a func, and panics by
-        // name: the route below would read a number as a reference. The box is a READ view: a store
-        // through it does not re-encode the word into the slot (the converter emits a func stored into
-        // a word slot as a store of the func's word, sqlite-cs S1's class w2).
-        if (FuncCookieReinterpret<T, TDst>.Applies)
-        {
-            TDst fn = FuncCookieReinterpret<T, TDst>.Resolve(Unsafe.As<T, nuint>(ref box.ValueSlot));
-            return new StandardBox<TDst>(fn);
+            // The word there is a pointer's number or a func's word, where TDst is one (PointerWordViews.cs).
+            if (NumberAsPointer<T, TDst>.Applies && PointerWordView.OverMemory(box.NativeAddress, NativeDerivation.Kept(box), typeof(TDst)) is { } word)
+                return PointerWordView.PointerTo<TDst>(word);
+
+            return new NativeBox<TDst>(box.NativeAddress, retainedSource: NativeDerivation.Kept(box));
         }
 
         // The arms that ALIAS the source -- a chain-root re-view, the storage alias, a prefix projection, a first-field
@@ -332,7 +327,7 @@ namespace go;
         // forms are not one layout, so the pointer made here holds a value of the other form over the same elements and
         // answers the source's identity (SharedArrayBox). Not one of the arms reflect.NewAt shares: a `[2]int` and a `[3]int`
         // are one C# type, and only the converter's own site knows that the two lengths agree.
-        if (SharedArrayPair<T, TDst>.Applies && SharedArrayBox<TDst>.TryOver(box) is { } shared)
+        if (ж<TDst>.IsArrayPointee && SharedArrayPair<T, TDst>.Applies && SharedArrayBox<TDst>.TryOver(box) is { } shared)
             return shared;
 
         // A variable of type unsafe.Pointer that holds the word of a map, a channel, a func or a one-pointer struct, read as
@@ -345,8 +340,8 @@ namespace go;
         // Point{A, B} is p read as a Vec -- so the nearest one, outward, answers, as reflect.NewAt and an interface header's
         // store answer. With none, there is no such object behind the view, and the address route below would read past the
         // header, so it panics by name.
-        if (PrefixChain<T, TDst>.Value && box is IFirstFieldView missed)
-            return OutwardContainerOf<TDst>(missed) ??
+        if (PrefixChain<T, TDst>.Value && box is IFirstFieldView)
+            return (ж<TDst>?)outwardContainerOf(box, Pointee<TDst>.Instance, PrefixProjection<TDst>.OfContainer) ??
                 throw RuntimeErrorPanic.InvalidPrefixDowncast(GoReflect.GoTypeName(typeof(TDst)), GoReflect.GoTypeName(typeof(T)));
 
         // A Go slice HEADER read over a golib slice<X> — `(*slice)(unsafe.Pointer(&b))`, emitted as
@@ -412,6 +407,24 @@ namespace go;
         if (typeof(TDst).IsValueType && SliceElementViewBox<TDst>.IsTarget && SliceElementViewBox<TDst>.TryMint(box) is { } elements)
             return elements;
 
+        // The struct that the element's array is in, `(*T)(unsafe.Pointer(&t.a[0]))` with a the first field of t.
+        if (PointerNumbers.Around(box, Pointee<TDst>.Instance) is ж<TDst> around)
+            return around;
+
+        // A variable that holds a pointer's number read as the pointer, `*(**T)(unsafe.Pointer(&u))` (PointerWordViews.cs), or
+        // eight bytes of a buffer that hold it. And a func read back out of a machine word, `*(*func())(unsafe.Pointer(&lparam))`,
+        // the inbound half of Go's closure-through-an-lParam idiom (runtime's `callback`).
+        if (NumberAsPointer<T, TDst>.Applies &&
+            (PointerWordView.RootFor(box, typeof(TDst), Unsafe.SizeOf<TDst>(), readsReferences: true) ??
+             (box.TryPinnedReinterpret<uintptr>() is { } words ? PointerWordView.RootFor(words, typeof(TDst), Unsafe.SizeOf<TDst>(), readsReferences: true) : null)) is { } number)
+        {
+            return PointerWordView.PointerTo<TDst>(number);
+        }
+
+        // A func variable read as a func of another type, `*(*func(int) uintptr)(unsafe.Pointer(&f))` (FuncViewBox).
+        if (!typeof(TDst).IsValueType && FuncViewBox<TDst>.IsTarget && FuncViewBox<TDst>.TryMint(box) is { } func)
+            return func;
+
         // Not representable as an alias, so the derived pointer has to name the source's storage by
         // ADDRESS — which is only a pointer at all while that storage is held still. Pin it for the
         // derived box's lifetime where it can be pinned (see TryPinnedReinterpret, which also says why
@@ -420,7 +433,8 @@ namespace go;
         if (box.TryPinnedReinterpret<TDst>() is { } pinned)
             return pinned;
 
-        ж<TDst> derived = (ж<TDst>)(uintptr)box;
+        // An element of a view that was cut over a Go value is an address, and only the view says whose: the pointer keeps it.
+        ж<TDst> derived = ж<TDst>.FromNumber((uintptr)box, box.NativeIdentity != 0 ? NativeDerivation.Kept(box) : null);
 
         // THE UNPINNABLE CLASS — remember the source, because nothing else can recover it.
         //
@@ -455,20 +469,98 @@ namespace go;
         return derived;
     }
 
+    private static class NumberAsPointer<T, TDst>
+    {
+        internal static readonly bool Applies = !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && PointerWordView.WordOf(typeof(TDst)) is not null;
+    }
+
+    /// <summary>
+    /// The pointer to the <typeparamref name="TDst"/> that begins with what <paramref name="box"/> names, or null:
+    /// <c>(*holder)(unsafe.Pointer(&amp;h.w))</c> and <c>(*holder)(unsafe.Pointer(&amp;h.a[0]))</c> are <c>h</c>.
+    /// </summary>
+    /// <remarks>
+    /// Asked for an array and for two kinds of struct, which the rest of the cast answers otherwise. A struct of one field is of
+    /// the field's size, so the cast answered a view of the field, which reads the same memory and is not equal to h. An array's
+    /// elements are in storage of their own, so the cast read a struct that begins with one out of the elements, and its other
+    /// fields out of whatever comes after them; an array has no other pointer out of its first element's first field. The gate
+    /// is the destination's, so the JIT folds this out of every other cast.
+    /// </remarks>
+    internal static ж<TDst>? HolderOf<TDst>(object box) =>
+        HasHolder<TDst>.Value ? (ж<TDst>?)holderAt(box, Pointee<TDst>.Instance) : null;
+
+    /// <summary>
+    /// <see cref="HolderOf{TDst}"/> for the pointer a number named, <paramref name="resolved"/>, which is asked for every struct:
+    /// with no type on the other side of the cast, none of the cast's own answers for a first field is reached.
+    /// </summary>
+    internal static object? HolderByNumber(nuint number, object resolved, Pointee pointee) =>
+        IsHolder(pointee) ? ManagedPointerTokens.ResolveWhere(number, resolved, box => holderAt(box, pointee)) : null;
+
+    /// <summary>The same for the pointer <paramref name="box"/>, whose number it is.</summary>
+    internal static object? HolderByNumber(object box, Pointee pointee) =>
+        IsHolder(pointee) ? holderAt(box, pointee) : null;
+
+    /// <summary>Whether a number can name a T that begins with what another pointer names: an array or a struct.</summary>
+    internal static bool IsHolder(Pointee pointee) => pointee.IsArray || pointee.IsStruct;
+
+    private static class HasHolder<T>
+    {
+        internal static readonly bool Value = typeof(T).IsValueType && Pointee<T>.Instance.IsHolder;
+    }
+
+    // Outward from one address to the same address, until a pointer of the type asked for. What stands here and below is not
+    // generic: there would be a copy of it for each pointer type of the program.
+    //
+    // An array that a struct holds in its own bytes has no pointer of its named type before the cast that makes one,
+    // `x.ᏑSrc.ΔInlineArray<byte>().Reinterpret<array<byte>, addr>()` for `&x.Src`. The walk would make that same cast to answer it,
+    // without end.
+    private static object? holderAt(object box, Pointee pointee)
+    {
+        object start = ReinterpretAliasing.UltimateRoot(box);
+
+        if (pointee.IsArray && NativeDerivation.IsInlineFieldOf(start, pointee.Type))
+            return null;
+
+        start = NativeDerivation.SourceAtSamePlace(start) ?? start;
+        object? outermost = null;
+
+        for (object? outer = PointerNumbers.StartsIn(start); outer is not null; outer = PointerNumbers.StartsIn(outer))
+        {
+            if (pointee.IsPointer(outer))
+                return outer;
+
+            outermost = outer;
+        }
+
+        // `(*[4]byte)(unsafe.Pointer(&x.f))` is a common way to read x.f's bytes, so the walks below are not for an unnamed array.
+        if (outermost is null || pointee.IsGoArray)
+            return null;
+
+        // A promoted field's pointer names the outer struct and not the embedded one: `(*head)(unsafe.Pointer(&e.magic[0]))`.
+        if (GoReflect.StartOfType(outermost, pointee.Type) is { } found && pointee.IsPointer(found))
+            return found;
+
+        // None of the type: the array itself is read as the struct, as `(*head)(unsafe.Pointer(&m[1]))` reads it for &m[1][0].
+        return pointee.BeginsWithArray ? outwardContainerOf(start, pointee, null) : null;
+    }
+
     private static class UnsafePointerElement<T>
     {
         internal static readonly bool Is = typeof(IUnsafePointer).IsAssignableFrom(typeof(T));
     }
 
     /// <summary>
-    /// <see cref="Reinterpret{T,TDst}"/>'s ALIASING arms, in its order, for a non-nil managed box that is not a func-cookie
-    /// word: the result shares the source's storage or IS a box Go's cast names (the chain's root, a first-field parent,
+    /// <see cref="Reinterpret{T,TDst}"/>'s ALIASING arms, in its order, for a non-nil managed box:
+    /// the result shares the source's storage or IS a box Go's cast names (the chain's root, a first-field parent,
     /// a package's projection). <c>null</c> when none applies, the prefix downcast's miss included, which the cast itself
     /// then refuses by name. One body for the cast and for the doors that must reach what it aliases.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ж<TDst>? AliasingReinterpret<T, TDst>(ж<T> box)
     {
+        // A struct out of a pointer to what it begins with, `(*holder)(unsafe.Pointer(&h.w)) == h`: HolderOf.
+        if (HolderOf<TDst>(box) is { } holder)
+            return holder;
+
         // A reinterpret OF a reinterpret view re-views the chain's ROOT, the first box in it that is not itself a reinterpret
         // view, so a chain of conversions is one view over one box: `(*T)((*U)((*V)(p)))` back to p's type is p itself, and
         // any other target the root's storage can hold is a fresh view over the root. A view over the view aliased the right
@@ -543,21 +635,22 @@ namespace go;
         if (PrefixChain<T, TDst>.Value && box is IFirstFieldView view && FirstFieldParentOf<TDst>(view) is { } parent)
             return parent;
 
-        return null;
+        // A pointer to a type descriptor read as a struct of the program's own that repeats Go's layout of it (DescriptorViews).
+        return (ж<TDst>?)DescriptorViews.ViewOf(ReinterpretAliasing.UltimateRoot(box), ж<TDst>.NilBox);
     }
 
     /// <summary>
     /// The unsafe.Pointer view door's reinterpret (GoReflect.TryConvertPointer, which reflect.NewAt and an interface header's
     /// store take): what <c>(*TDst)(unsafe.Pointer(p))</c> ALIASES and nothing else -- never the address route, a header
     /// box or the prefix downcast's panic. A pair whose storage aliases keeps the whole cast, as that door always took it;
-    /// a native or func-cookie source keeps that door's refusal of every other pair. <c>null</c> refuses.
+    /// a native source keeps that door's refusal of every other pair. <c>null</c> refuses.
     /// </summary>
     internal static ж<TDst>? AliasOnlyReinterpret<T, TDst>(ж<T> box)
     {
         if (ReinterpretAliasesStorage<T, TDst>.Value)
             return box.Reinterpret<T, TDst>();
 
-        if (box is null || box.IsNilPointer || box.IsNative || FuncCookieReinterpret<T, TDst>.Applies)
+        if (box is null || box.IsNilPointer || box.IsNative)
             return null;
 
         return AliasingReinterpret<T, TDst>(box);
@@ -609,31 +702,6 @@ namespace go;
         return box.Value is { Capacity: > 0 } ? new RefusedArrayBox<T>(box) : box;
     }
 
-    internal static class FuncCookieReinterpret<T, TDst>
-    {
-        /// <summary>
-        /// A uintptr source slot read as a func -- the only pair a cookie can answer. The emission's
-        /// slot is Go's <see cref="uintptr"/> (a one-<c>nuint</c> struct), golib's own is <c>nuint</c>.
-        /// </summary>
-        internal static readonly bool Applies =
-            (typeof(T) == typeof(uintptr) || typeof(T) == typeof(nuint)) && typeof(Delegate).IsAssignableFrom(typeof(TDst));
-
-        /// <summary>
-        /// The func a cookie word names, as <typeparamref name="TDst"/>; Go's nil func for word 0.
-        /// </summary>
-        /// <remarks>
-        /// The delegate was minted under whatever converted delegate type held the func when it was
-        /// read as a word; the reading side may name the same Go signature through another delegate
-        /// type (a named func type, or <c>Action</c> against a <c>Func</c> twin), so a mismatch is
-        /// rebound over the same target and method -- never a DynamicInvoke, which would silently
-        /// narrow the contract. A word that is not a cookie, a cookie whose func is no longer alive,
-        /// or one whose signature cannot be bound is refused by name: each is a use of a word nothing
-        /// live stands behind. The resolve is GoFuncCookie's, the one the converter's
-        /// <see cref="GoFuncCookie.Func{F}"/> emission reads through.
-        /// </remarks>
-        internal static TDst Resolve(nuint word) => (TDst)(object?)GoFuncCookie.ResolveAs(word, typeof(TDst))!;
-    }
-
     internal static class RemembersReinterpretSource<T, TDst>
     {
         internal static readonly bool Value =
@@ -661,31 +729,29 @@ namespace go;
     // Out of line, so the cast's body carries only the call, on the branch that panicked before (I9-CAST-OUTWARD-CONTAINER,
     // COORD 2026-12-08). GoReflect.TryConvertPointer, the door reflect.NewAt and an interface header's store take, walks the
     // same chain. Of the later arms it takes the projection alone (`&t.Size_` as *abi.MapType; PrefixProjection<TDst>).
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static ж<TDst>? OutwardContainerOf<TDst>(IFirstFieldView view)
+    private static object? outwardContainerOf(object view, Pointee pointee, Func<object, object?>? project)
     {
-        Type dst = typeof(TDst);
-        int dstSize = Unsafe.SizeOf<TDst>();
-        bool dstRefs = RuntimeHelpers.IsReferenceOrContainsReferences<TDst>();
-
-        for (object? container = view.FirstFieldParent; container is not null; container = (container as IFirstFieldView)?.FirstFieldParent)
+        for (object? container = PointerNumbers.StartsIn(view); container is not null; container = PointerNumbers.StartsIn(container))
         {
             object root = ReinterpretAliasing.UltimateRoot(container);
 
-            if (root is ж<TDst> same)
-                return same;
+            if (pointee.IsPointer(root))
+                return root;
 
-            if (root is IReinterpretSource rootSource && ReinterpretAliasing.HoldsForRoot(rootSource, dst, dstSize, dstRefs))
-                return new FieldRefBox<TDst>(root, ж<TDst>.RootReinterpretRef);
+            if (holds(root))
+                return pointee.NewView(root);
 
-            if (!ReferenceEquals(root, container) && container is IReinterpretSource source && ReinterpretAliasing.HoldsForRoot(source, dst, dstSize, dstRefs))
-                return new FieldRefBox<TDst>(container, ж<TDst>.RootReinterpretRef);
+            if (!ReferenceEquals(root, container) && holds(container))
+                return pointee.NewView(container);
 
-            if (PrefixProjection<TDst>.OfContainer is { } project && project(root) is { } projected)
+            if (project?.Invoke(root) is { } projected)
                 return projected;
         }
 
         return null;
+
+        bool holds(object storage) => storage is IReinterpretSource source &&
+            ReinterpretAliasing.HoldsForRoot(source, pointee.Type, pointee.Size, pointee.HoldsReferences);
     }
 
     /// <summary>
@@ -1407,7 +1473,7 @@ internal static class ReinterpretAliasing
 
     [UnconditionalSuppressMessage("Trimming", "IL2070",
         Justification = "Reinterpreted Go struct surrogates are referenced by the converted code that reinterprets them.")]
-    private static Type[] FieldTypes(Type type)
+    internal static Type[] FieldTypes(Type type)
     {
         if (!type.IsValueType || type.IsPrimitive || type.IsEnum)
             return [];

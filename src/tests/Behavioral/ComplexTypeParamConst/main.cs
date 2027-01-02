@@ -227,7 +227,7 @@ internal static void main() {
     fmt.Println(notOne((complex64)1F), notOne(complex(1D, 0D)), notOne((Wave)1F), notOne((Phase)1D), notOne(complex(1D, 1D)));
     fmt.Println(isUnit((complex64)1F.i()), isUnit(complex(0D, 1D)), isUnit((Wave)1F.i()), isUnit((Phase)1D.i()), isUnit((Phase)1D));
     fmt.Println(name((complex64)0F), name(complex(-1D, 0D)), name((Wave)2F.i()), name((Phase)(1D + 2D.i())), name(complex(3D, 0D)));
-    fmt.Println(sign((complex64)1F), sign(complex(0D, -1D)), sign((Wave)/* -1i */ (-1F).i()), sign((Phase)2D));
+    fmt.Println(sign((complex64)1F), sign(complex(0D, -1D)), sign((Wave)/* -1i */ (Wave)((-1F).i())), sign((Phase)2D));
 
     fmt.Println(places<complex64>());
     fmt.Println(places<complex128>());

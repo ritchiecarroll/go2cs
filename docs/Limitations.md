@@ -125,12 +125,12 @@ What to know before you start:
        from C4's generator, claude/c4-struct-into-interface-order, unmerged. Left as it is: a rule that follows gc's inliner
        would change with its budget (COORD, 2026-12-23). `m[key{s.g, "a"}] + s.poke()`, named here before, prints Go's one
        answer now. docs/DESIGN-operand-order.md, "What is never moved", carries the rule. -->
-* **`reflect` cannot take the address of an array of arrays that is held inline.** When a package reads native memory as a
-  struct, through `(*T)(unsafe.Pointer(p))`, go2cs lays that struct out as Go does and holds its array fields inside
-  it. `fmt`, `encoding/binary` and `reflect` read and write such a struct as in Go, but for one shape: a field that is an
-  array of arrays (`Grid [2][3]int32`), reached through a pointer to the struct. `reflect.ValueOf(&s).Elem().Field(i).Index(0)`
-  and `fmt.Println(&s)` panic there with a message that ends in `its elements are arrays held there too`. Pass the struct
-  by value instead, `fmt.Println(s)`.
+* **With 1.26.12.3 or earlier, `reflect` cannot take the address of an array of arrays that is held inline.** When a
+  package reads native memory as a struct, through `(*T)(unsafe.Pointer(p))`, go2cs lays that struct out as Go does and
+  holds its array fields inside it. `fmt`, `encoding/binary` and `reflect` read and write such a struct as in Go, but for
+  one shape: a field that is an array of arrays (`Grid [2][3]int32`), reached through a pointer to the struct.
+  `reflect.ValueOf(&s).Elem().Field(i).Index(0)` and `fmt.Println(&s)` panic there with a message that ends in `its elements
+  are arrays held there too`. Pass the struct by value instead, `fmt.Println(s)`.
   <!-- docs/phase4/DESIGN-array-value-storage.md, 7.7 and its block of 2026-12-26. Until 1.26.12.1 every reflective use of
        such a struct panicked ("reflection does not read or address it"), and a slice of an array held inline panicked
        when the struct around it held a reference too; both are cured with issue 100. Guards: GolibTests
@@ -213,6 +213,13 @@ What to know before you start:
   unexported one that another package defers through a func value returns nil.
   <!-- docs/ConversionStrategies.md, the recover-in-helper paragraph below the catchError sample; the read:
        src/core/golib/builtin.cs:379 `public static object? recover(bool calledByDefer) => calledByDefer ? recover() : null;`. -->
+* **`debug.SetPanicOnFault` has no effect.** A read of memory that is no longer there, such as a mapped file that was cut short,
+  ends the program with .NET's `Fatal error. System.AccessViolationException`, and no `recover` runs. In Go, after
+  `debug.SetPanicOnFault(true)`, it is a panic that `recover` catches. Read a file that can shrink with `ReadAt` instead of a mapping.
+  `modernc.org/sqlite` v1.64.0 relies on it where the `-shm` file of an open database in WAL mode is truncated.
+  <!-- 2027-01-01 (P2): a 5-byte file mapped with syscall.Mmap, read, truncated to 0 and read again, with the published 1.26.12.3
+       beside go1.26.12, linux/amd64. modernc.org/sqlite v1.64.0's own tests: 358 pass, then TestSEHTruncatedShm ends the process
+       (lib/seh.go). The setter keeps Go's get and set: src/core/runtime/debug/stubs_impl.cs. -->
 * **A crash's traceback is sometimes shorter than Go's.** An unrecovered panic prints Go's panic lines, the
   whole chain included (`panic: message [recovered, repanicked]`), and exits with status 2, a goroutine's panic
   while `main` returns included. Below them, the frames match Go's for a panic in a function with one deferred
@@ -235,8 +242,9 @@ What to know before you start:
   ([the rules](ConversionStrategies.md#unsafepointer-and-uintptr)). A pointer to anything holding a
   string, slice, map, interface, pointer or fixed-size array gets a stand-in number, not an address, so
   arithmetic on it, or a read of it as another type, panics by name unless go2cs knows the trick. It knows the
-  common ones: the `*(*string)(unsafe.Pointer(&b))` pun, and a string or slice read
-  [through its header](ConversionStrategies-Reference/pointers.md) or out of one the program built.
+  common ones: the `*(*string)(unsafe.Pointer(&b))` pun, a string or slice read
+  [through its header](ConversionStrategies-Reference/pointers.md) or out of one the program built, a func
+  variable read as a func whose parameters take the same registers, and a map's hash function read out of its type.
 * **A func variable takes a pointer word stored into it only when the word is another func value's word.**
   `*(*unsafe.Pointer)(unsafe.Pointer(&f)) = p` copies the func when `p` was read the same way from another func,
   and nil is the nil func. A hand-built `funcval` whose word is a code address panics by name: go2cs does not bind a

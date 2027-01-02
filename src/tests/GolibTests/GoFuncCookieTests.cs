@@ -120,7 +120,7 @@ public class GoFuncCookieTests
             Assert.Inconclusive("the JIT kept the func alive past its frame; the refusal arm cannot be reached on this run");
 
         ж<nuint> lparam = new StandardBox<nuint>(word);
-        PanicException refused = Assert.ThrowsException<PanicException>(() => lparam.Reinterpret<nuint, Action>());
+        PanicException refused = Assert.ThrowsException<PanicException>(() => lparam.Reinterpret<nuint, Action>().ValueSlot);
         StringAssert.Contains(refused.Message, "names no live func");
     }
 
@@ -208,7 +208,7 @@ public class GoFuncCookieTests
         StringAssert.Contains(direct.Message, "is not a func word");
 
         ж<nuint> slot = new StandardBox<nuint>(notAWord);
-        PanicException viaReinterpret = Assert.ThrowsException<PanicException>(() => slot.Reinterpret<nuint, Action>());
+        PanicException viaReinterpret = Assert.ThrowsException<PanicException>(() => slot.Reinterpret<nuint, Action>().ValueSlot);
         StringAssert.Contains(viaReinterpret.Message, "is not a func word");
     }
 

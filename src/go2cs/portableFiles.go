@@ -63,6 +63,10 @@ import (
 // no exported constant, size or name changes. A package that reaches no stub keeps the target's files, whatever it
 // holds for other processors: wazero reads a file's inode on amd64 and arm64 alone, and its programs would lose it.
 //
+// wazero 1.12.0 decides while it runs instead, by the features one of its packages reads. That package holds no assembly and
+// imports none, so the list names it. Its portable file says that the processor has none, which is the point: rule 4 does
+// not hold for it.
+//
 // Under -tests a package's Go tests are chosen with its files, and `go test` runs with the same choice, so both sides
 // of the comparison are one program (portableTestOverlay, portableOracleOverlay).
 //
@@ -104,6 +108,7 @@ type portablePackage struct {
 	changes      []string // what differs in the package's exported constants, sizes and names
 	byName       bool     // -module-portable names it, so a rule that would refuse it only warns
 	warnings     []string // what those rules found
+	saysFeatures bool     // the list has it as the package that says which features the processor has (portableFeatures)
 	ranVersions  []string // the versions of its module that ran beside Go, where the list chose it and this is another
 }
 
@@ -517,13 +522,22 @@ func portableOracleOverlay() (string, func(), error) {
 			}
 		}
 
-		for _, name := range slices.Concat(pkg.removed, pkg.removedTests) {
+		removed := slices.Concat(pkg.removed, pkg.removedTests)
+		assembly := assemblyFileNames(pkg.dir)
+
+		// Nothing stands in for what this choice leaves out. Go's side keeps it: wazero's engine reaches such a package's
+		// assembly through a linkname, and Go does not link the program without it.
+		if len(pkg.added) == 0 {
+			removed, assembly = pkg.removedTests, nil
+		}
+
+		for _, name := range removed {
 			replace[filepath.Join(pkg.dir, name)] = ""
 		}
 
 		// The portable files define what the assembly does. Empty files stay in its place, for with none Go refuses a
 		// function that a linkname gives its body.
-		for _, name := range assemblyFileNames(pkg.dir) {
+		for _, name := range assembly {
 			content := filepath.Join(work, fmt.Sprintf("%d_%s", len(replace), name))
 
 			if err := os.WriteFile(content, nil, 0o644); err != nil {
@@ -630,8 +644,9 @@ func (m *ModuleConverter) usePortableModuleFiles(loaded []*packages.Package, cfg
 		}
 
 		chooser := portableChooserOf(pkg, m.options)
-		portable, refusal, stubs := choosePortableFiles(pkg, follows, chooser == portableByName, m.options)
-		reaches[pkg.PkgPath] = follows || stubs || selection[pkg.PkgPath] != nil
+		saysFeatures := chooser != portableNobody && slices.Contains(portableFeatures, pkg.PkgPath)
+		portable, refusal, stubs := choosePortableFiles(pkg, follows || saysFeatures, chooser == portableByName, m.options)
+		reaches[pkg.PkgPath] = follows || stubs || selection[pkg.PkgPath] != nil && !selection[pkg.PkgPath].saysFeatures
 
 		if m.portableSeen == nil {
 			m.portableSeen = map[string]bool{}
@@ -660,7 +675,7 @@ func (m *ModuleConverter) usePortableModuleFiles(loaded []*packages.Package, cfg
 		}
 
 		if portable != nil {
-			portable.app = m.classify(pkg) == classApp
+			portable.app, portable.saysFeatures = m.classify(pkg) == classApp, saysFeatures
 
 			if versions := portableModules[pkg.Module.Path].versions; chooser == portableByList && !slices.Contains(versions, moduleVersionInUse(pkg.Module)) {
 				portable.ranVersions = versions
@@ -827,6 +842,10 @@ func portablePackageSentence(portable *portablePackage) string {
 
 	if portable.follows {
 		reason = "it picks by processor what reaches assembly"
+	}
+
+	if portable.saysFeatures {
+		reason = "it says which features the processor has, and with them whether assembly runs"
 	}
 
 	if len(portable.ranVersions) > 0 {
@@ -1416,6 +1435,10 @@ func (m *ModuleConverter) dropPortableThatDiffer(before []*packages.Package, aft
 		was := target[pkg.PkgPath]
 
 		if was == nil || pkg.ID != pkg.PkgPath || was.Types == nil || pkg.Types == nil {
+			return
+		}
+
+		if found[pkg.PkgPath].saysFeatures {
 			return
 		}
 

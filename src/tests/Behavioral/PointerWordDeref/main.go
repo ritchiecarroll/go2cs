@@ -56,4 +56,6 @@ func main() {
 	setWord(unsafe.Pointer(&r.q), nil)
 	fmt.Println(r.q == nil)
 	fmt.Println(*number(uintptr(unsafe.Pointer(&x))))
+	keptNumbers()
+	throughFunctions()
 }

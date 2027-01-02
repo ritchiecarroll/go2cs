@@ -78,6 +78,10 @@ internal static class NativeDerivation
     // loop serves a chain no mint makes now (one built link by link).
     internal static object? Kept(object? root)
     {
+        // The pointer to an array of arrays held inline is made of windows on its rows: the field it is to knows the place.
+        if (root is IArrayPointer { RowsIn: { } rows })
+            root = rows;
+
         if (root is INativeRooted { NativeRetainedInItsPlace: { } source })
         {
             while (source is INativeRooted { NativeRetainedInItsPlace: { } next })
@@ -103,10 +107,11 @@ internal static class NativeDerivation
     // The number-to-pointer conversion's own case: its number RESOLVED to a live Go box of another pointee type, and
     // the native box it mints over that number is a view of that box's pinned storage. A flagged order token keeps its
     // own carrier, which no door lets through.
-    // A resolved box that itself names NATIVE memory (an element or field over a native window) keeps nothing, as
-    // before: what it names is not storage this box holds.
+    // A resolved box that itself names NATIVE memory (an element or field over a native window) keeps nothing, unless
+    // the window was cut over a Go value, `&x.M[1]` with M held inline in x: the pointer is one into x then, and its place in
+    // x is its identity.
     internal static object? KeptResolved(object? resolved, bool aliasesAnOrderToken) =>
-        aliasesAnOrderToken || resolved is INativeIdentity { NativeIdentityOrZero: not 0 } ? null : resolved;
+        aliasesAnOrderToken || resolved is INativeIdentity { NativeIdentityOrZero: not 0 } && HeldSource(resolved) is null ? null : resolved;
 
     // The pointer to the Go value that a pointer to its memory was derived from, or null for C memory.
     internal static INilPointer? SourceOf(object box) => HeldSource(box) switch
@@ -115,6 +120,10 @@ internal static class NativeDerivation
         INilPointer source => source,
         _ => null
     };
+
+    // The same for a pointer whose number is an order token.
+    internal static INilPointer? SourceOfToken(object box, object? source, nuint token) =>
+        (source ?? ManagedPointerTokens.Resolve(token)) is INilPointer { IsNilPointer: false } named && !ReferenceEquals(named, box) ? named : null;
 
     // unsafe.Add over an unsafe.Pointer that carries its box: the box the moved pointer carries, a native box AT the
     // new value that retains what the pointer carried. Null where there is nothing to keep (the pointer carried
@@ -148,6 +157,20 @@ internal static class NativeDerivation
                 continue;
             }
 
+            // A field of an element of such a view, `&o.rows[1].n`.
+            if (ViewUnder(kept) is { } view)
+            {
+                kept = view;
+                continue;
+            }
+
+            // A field of a struct laid over a Go value's bytes, `&h.rows` with h over a []byte: the struct's own pointer was derived from it.
+            if (kept is INativeIdentity { NativeIdentityOrZero: not 0 } and IFieldHolder { FieldSource: { } over })
+            {
+                kept = over;
+                continue;
+            }
+
             // A slice over a field of a struct that holds references: the hold answers for the field's bytes.
             if (kept is FieldHold field)
                 return field;
@@ -160,6 +183,11 @@ internal static class NativeDerivation
 
         return null;
     }
+
+    // The length of an array of `asked` elements of `size` bytes at `address`, where an array of `own` lies that was cut over
+    // `kept`: in a Go value it ends where the value does. It stands here and not on the box, so that it is compiled once.
+    internal static nint LengthHeld(object? kept, nuint address, nint own, nint asked, int size) =>
+        asked > own && HeldSource(kept) is { } origin && origin.TryHeldExtent(out _, out nuint end) ? Math.Clamp((nint)((end - address) / (nuint)size), own, asked) : asked;
 
     // THE ORDER TOKEN OF A DERIVED BOX (2026-11-14), read by unsafe.Pointer's equality and hash and by nothing else.
     //
@@ -187,13 +215,84 @@ internal static class NativeDerivation
         _ => 0
     };
 
+    // The same place as a number (FieldPlaces.cs): counted from the number of the field that is held. The order token of a place
+    // in an array counts from the array's own elements, and its number from the variable the array is in.
+    internal static nuint NumberOf(object box) => box switch
+    {
+        INativeRooted { NativeRootAddress: not 0 } native => token(native.NativeRootAddress, native.NativeDerivedFrom, asNumber: true),
+        INativeViewAnchor { AnchoredRoot: { } root } and INativeIdentity { NativeIdentityOrZero: var address } => token(address, root, asNumber: true),
+        _ => 0
+    };
+
+    // The variable or the element that a field view is a view of, however many fields deep, or the pointer itself.
+    internal static object OutermostSource(object pointer)
+    {
+        while (pointer is IFieldHolder { FieldSource: { } source })
+            pointer = source;
+
+        return pointer;
+    }
+
+    // The element that a field view is a view of, however many fields deep, where the element is one of a view that was cut over
+    // a Go value: `&o.rows[1]` for `&o.rows[1].n`, rows held inline in o. Null for any other pointer.
+    internal static INativeIdentity? ViewUnder(object pointer)
+    {
+        object root = OutermostSource(pointer);
+
+        return !ReferenceEquals(root, pointer) && root is INativeViewAnchor { AnchoredRoot: not null } and INativeIdentity { NativeIdentityOrZero: not 0 } view ? view : null;
+    }
+
+    // The pointer to the Go value that a pointer to its memory was derived from, where the two name one place: &t.a[0] for the
+    // *[16]byte that `(*[16]byte)(unsafe.Pointer(&t.a[0]))` is, and for its &b[0]. Null for any other.
+    internal static INilPointer? SourceAtSamePlace(object box) =>
+        box is INativeIdentity { NativeIdentityOrZero: not 0 } && SourceOf(box) is { } source && PlaceOf(box) == GoReflect.ArrayPlaceToken(source, 0)
+            ? source
+            : null;
+
+    // Whether a pointer is the one to an array that a struct holds in its own bytes (ΔInlineArray), of the elements `array` has.
+    internal static bool IsInlineFieldOf(object box, Type array) =>
+        box is INativeIdentity { NativeIdentityOrZero: not 0 } && SourceOf(box) is IPointerBoxType source &&
+        GoReflect.ElementType(source.PointerBoxType) is { } field && GoReflect.InlineArrayLength(field) > 0 &&
+        GoReflect.ElementType(field) == GoReflect.ElementType(array);
+
     // The hold on the number field a pointer to native memory was cut or moved from, or null. Such a pointer's number is its
     // place in the field's variable, as the field's own is (FieldPlaces.cs).
     internal static FieldHold? HeldFieldOf(object? root) => root is null ? null : HeldSource(root) as FieldHold;
 
-    private static nuint token(nuint address, object? from)
+    // The Go pointer that a pointer to native memory was cut or moved from, where that one's number is its place: the pointer
+    // to such a field, or to an array held inline in an element of another array (HeldArrays.cs). Null for any other. Asked when
+    // a number is made: the first number asked of an array settles which of the two its numbers are.
+    internal static INilPointer? PlacedSource(object? root) => root is null ? null : HeldSource(root) switch
     {
-        nuint moved = 0;
+        FieldHold hold => hold.Pointer as INilPointer,
+        IFieldHolder { NumberIsItsPlace: true } source => source as INilPointer,
+        _ => null
+    };
+
+    // The Go pointer that such a box was derived from, and the bytes it was moved from there; the box itself where it names no
+    // native memory. False for C memory.
+    internal static bool TryOrigin(object box, out INilPointer origin, out nuint moved)
+    {
+        moved = 0;
+        origin = (box as INilPointer)!;
+
+        return box switch
+        {
+            INativeRooted { NativeRootAddress: var address and not 0 } native => tryOrigin(address, native.NativeDerivedFrom, out origin, out moved),
+            INativeIdentity { NativeIdentityOrZero: var at and not 0 } => DerivedPlaces.TryOrigin(box, at, out origin, out moved),
+            _ => origin is { IsNilPointer: false }
+        };
+    }
+
+    private static nuint token(nuint address, object? from, bool asNumber = false) =>
+        !tryOrigin(address, from, out INilPointer origin, out nuint moved) ? moved :
+        asNumber && PlacedSource(from) is not null ? unchecked(origin.Number() + moved) : GoReflect.ArrayPlaceToken(origin, moved);
+
+    // Where there is no such pointer, `moved` is the address itself.
+    private static bool tryOrigin(nuint address, object? from, out INilPointer origin, out nuint moved)
+    {
+        origin = null!;
+        moved = 0;
 
         while (true)
         {
@@ -211,17 +310,26 @@ internal static class NativeDerivation
         }
 
         if (from is FieldHold { Pointer: INilPointer field } hold)
-            return GoReflect.ArrayPlaceToken(field, unchecked(address - hold.Address + moved));
+        {
+            origin = field;
+            moved = unchecked(address - hold.Address + moved);
+            return true;
+        }
 
         if (from is IGoReflectBox { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false } source && source is INilPointer tokened)
         {
             nuint held = source.NativeArgumentAddress();
 
             if (held != 0 && !ManagedPointerTokens.IsTaggedToken(held))
-                return GoReflect.ArrayPlaceToken(tokened, unchecked(address - held + moved));
+            {
+                origin = tokened;
+                moved = unchecked(address - held + moved);
+                return true;
+            }
         }
 
-        return unchecked(address + moved);
+        moved = unchecked(address + moved);
+        return false;
     }
 }
 

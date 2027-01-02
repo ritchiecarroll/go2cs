@@ -91,7 +91,7 @@ internal static void constantsPastInt32(nuint n, uintptr p, address a, wide w) {
     uint64 mixed = 1073741832UL;
     fmt.Println(flags.Clone(), returned(), small, mixed, (wide)(9223372036854775816UL), (native)((nuint)(1073741824UL)));
 
-    float64 f = -9223372036854775808D;
+    float64 f = /* ^(1 << b63) */ -9.223372036854776e+18D;
     float64 g = /* 1 << b30 * 3 */ 3.221225472e+09D;
     nint gone = (nint)(0L);
     int64 signed = 2L;

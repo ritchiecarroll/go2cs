@@ -35,9 +35,9 @@ internal static void conversions() {
 
 internal static void operands(nint x, uint8 y) {
     fmt.Println(x + (nint)(/* 0.29 * 100 */ 29L), x * ((nint)(/* 0.29 * 100 */ 29L)), x - (nint)(/* rate * 100 */ 29L), (uint8)(y * ((uint8)(/* 0.29 * 100 */ 29UL))), x > (nint)(/* 0.29 * 100 */ 29L));
-    fmt.Println(x << (int)((nuint)(/* 0.29 * 100 */ 29UL)), (nint)(/* 1 << (0.5 * 4) */ 4L), (x << (int)((nuint)(/* 0.5 * 4 */ 2UL))) >> (int)((nuint)(/* 0.25 * 4 */ 1UL)));
+    fmt.Println(x << (int)(/* 0.29 * 100 */ 29UL), (nint)(/* 1 << (0.5 * 4) */ 4L), (x << (int)(/* 0.5 * 4 */ 2UL)) >> (int)(/* 0.25 * 4 */ 1UL));
 
-    x <<= (int)((nuint)(/* 0.29 * 100 */ 29UL));
+    x <<= (int)(/* 0.29 * 100 */ 29UL);
     x += (nint)(/* 0.29 * 100 */ 29L);
     fmt.Println(x);
 

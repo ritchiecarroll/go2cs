@@ -239,7 +239,8 @@ func minMaxBareConstsInferCallType(info *types.Info, callExpr *ast.CallExpr, cal
 	return false
 }
 
-// untypedConstLeaves reports whether every leaf of a constant expression is an untyped constant.
+// untypedConstLeaves reports whether every leaf of a constant expression is an untyped constant. The count of a shift has a
+// type of its own, which is not the shift's.
 func untypedConstLeaves(info *types.Info, expr ast.Expr) bool {
 	switch e := expr.(type) {
 	case *ast.BasicLit:
@@ -251,7 +252,7 @@ func untypedConstLeaves(info *types.Info, expr ast.Expr) bool {
 	case *ast.UnaryExpr:
 		return untypedConstLeaves(info, e.X)
 	case *ast.BinaryExpr:
-		return untypedConstLeaves(info, e.X) && untypedConstLeaves(info, e.Y)
+		return untypedConstLeaves(info, e.X) && (e.Op == token.SHL || e.Op == token.SHR || untypedConstLeaves(info, e.Y))
 	case *ast.SelectorExpr:
 		return identIsUntypedConst(info, e.Sel)
 	}
@@ -276,6 +277,34 @@ func hasNamedUntypedConstLeaf(info *types.Info, expr ast.Expr) bool {
 	}
 
 	return false
+}
+
+// hasUntypedWrapperArg reports whether an argument of min or max is an untyped constant with a bitwise step, `9&^3 + 1`, which C# can
+// have as golib's UntypedInt: no type is inferred from that beside another one.
+func (v *Visitor) hasUntypedWrapperArg(callExpr *ast.CallExpr) bool {
+	for _, arg := range callExpr.Args {
+		if isUntypedConstArg(v.info, arg) && v.hasConstStep(arg, func(step ast.Expr, _ constant.Value) bool {
+			return isBitwiseExpr(step)
+		}) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// isUntypedMinMax reports whether an argument is a call of min or max of untyped constants alone, `max(n, min(c, 5))`. It takes the
+// type of the call around it in Go, and int in C#.
+func (v *Visitor) isUntypedMinMax(arg ast.Expr) bool {
+	callExpr, ok := ast.Unparen(arg).(*ast.CallExpr)
+
+	if !ok || v.info.Types[callExpr].Value == nil || v.info.Types[callExpr.Fun].IsType() || !v.containsMinMaxCall(callExpr) {
+		return false
+	}
+
+	return !slices.ContainsFunc(callExpr.Args, func(arg ast.Expr) bool {
+		return !isUntypedConstArg(v.info, arg) && !v.isUntypedMinMax(arg)
+	})
 }
 
 // identIsUntypedConst is the original identifier test, unchanged in meaning: the OBJECT is a
@@ -1839,11 +1868,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// (CS0030). In a dereference (`*(*extensionMap)(p) = …`) the raw-address route above already took
 		// Reinterpret; only the bare pointer value reached here.
 		//
-		// A named CHANNEL and a named POINTER type are single-field structs over the channel<T> and the ж<T> as well, so
-		// `p := (*Events)(&c)` with `c chan int` and `p := (*Ref)(&r)` with `r *int` take it too (CS0030 before).
+		// So does a type defined over a pointer, `(*PT)(&ip)` with `type PT *int` and an *int ip, or over a channel. One
+		// over a func keeps its cast, which C# refuses: a store through the view would have to be told to golib.
 		if targetPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
 			if targetNamed, ok := types.Unalias(targetPtr.Elem()).(*types.Named); ok {
-				if wrapsOneReference(targetNamed.Underlying()) {
+				if isSlotReinterpretedUnderlying(targetNamed.Underlying()) {
 					if argPtr, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Pointer); ok {
 						if _, argElemIsNamed := types.Unalias(argPtr.Elem()).(*types.Named); !argElemIsNamed {
 							if types.Identical(argPtr.Elem().Underlying(), targetNamed.Underlying()) {
@@ -2271,9 +2300,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// tried `new time.Time(a)` against `time.Time`'s OWN ordinary constructors, none of which
 		// accept a `timeTime` argument (CS1503, resolving to the nearest unrelated overload instead).
 		// declaredInTestFile is the existing idiom for exactly this signal (testAliasShadowOperations.go).
+		//
+		// Only a wrapper has that constructor. Two structs written apart, `type Exp struct{ A int }` and `type unx struct{
+		// A int }`, are recorded for a conversion operator, and `new Exp(unxValue)` met no constructor (CS1503).
 		if targetNamed, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Named); ok && targetNamed.Obj().Exported() && v.declaredInTestFile(targetNamed.Obj()) {
 			if _, targetIsStruct := targetNamed.Underlying().(*types.Struct); targetIsStruct {
-				if argNamed, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Named); ok && !argNamed.Obj().Exported() {
+				if argNamed, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Named); ok && !argNamed.Obj().Exported() && writtenRHSIsNamedType(targetNamed, argNamed) {
 					if _, argIsStruct := argNamed.Underlying().(*types.Struct); argIsStruct {
 						return fmt.Sprintf("(new %s(%s))", targetTypeName, expr)
 					}
@@ -4791,7 +4823,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					// lost), `max(u64, 1)` inferred nothing (CS1503), `min(s, "a")` bound neither
 					// `@string` nor the u8 span (CS0411). Go converts the constant to the call's
 					// type, so the cast states that conversion.
-					literalTrigger := !needsCast && !minMaxBareConstsInferCallType(v.info, callExpr, callType)
+					literalTrigger := !needsCast && (!minMaxBareConstsInferCallType(v.info, callExpr, callType) || v.hasUntypedWrapperArg(callExpr) || slices.ContainsFunc(callExpr.Args, v.isUntypedMinMax))
 					needsCast = needsCast || literalTrigger
 
 					if needsCast {
@@ -4805,8 +4837,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						for i, arg := range callExpr.Args {
 							args[i] = v.convExpr(arg, nil)
 
-							if _, isLit := arg.(*ast.BasicLit); isLit || argIsNamedUntypedConst(arg) || literalTrigger && isUntypedConstArg(v.info, arg) {
-								args[i] = castOf(csCallType, args[i])
+							if isUntypedConstArg(v.info, arg) || v.isUntypedMinMax(arg) {
+								if !wholeExprIsCastOfType(args[i], csCallType) {
+									args[i] = castOf(csCallType, args[i])
+								}
 							}
 						}
 
@@ -10017,6 +10051,17 @@ func isAdapterWrap(wrapped, elemVar string) bool {
 	return strings.HasPrefix(wrapped, "new ") || strings.HasSuffix(wrapped, ".ᐧFrom("+elemVar+")")
 }
 
+// isSlotReinterpretedUnderlying reports whether a type defined over t holds it in its one field, m_value or box: a slice, a map, a
+// pointer or a channel. A type defined over a func is a delegate of its own.
+func isSlotReinterpretedUnderlying(t types.Type) bool {
+	switch t.(type) {
+	case *types.Slice, *types.Map, *types.Pointer, *types.Chan:
+		return true
+	}
+
+	return false
+}
+
 // isSliceOrMapType reports whether t is a slice or map type: a named wrapper over either holds it in one
 // m_value field, so a pointer to the wrapper and a pointer to the unnamed type re-view one slot.
 func isSliceOrMapType(t types.Type) bool {
@@ -10026,17 +10071,6 @@ func isSliceOrMapType(t types.Type) bool {
 	}
 
 	return false
-}
-
-// wrapsOneReference reports whether a defined type over t is emitted as a struct whose one field is t's own C# type, so that
-// a pointer to a variable of type t can be read as a pointer to the defined type.
-func wrapsOneReference(t types.Type) bool {
-	switch t.(type) {
-	case *types.Chan, *types.Pointer:
-		return true
-	}
-
-	return isSliceOrMapType(t)
 }
 
 // namedPointerToNamedPointer renders a conversion between two distinct named pointer types whose underlying

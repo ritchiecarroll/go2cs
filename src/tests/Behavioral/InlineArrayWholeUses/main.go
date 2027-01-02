@@ -212,6 +212,9 @@ func main() {
 	stepped()
 	pointers()
 	distances()
+	places()
+	offsets()
+	spellings()
 	views.Run()
 	kept.Run()
 

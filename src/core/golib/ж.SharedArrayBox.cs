@@ -6,6 +6,7 @@
 
 // ReSharper disable InconsistentNaming
 
+using System;
 using go.golib;
 
 namespace go;
@@ -30,18 +31,23 @@ namespace go;
 /// is made.
 /// </para>
 /// </remarks>
-internal sealed class SharedArrayBox<T> : ж<T>, IReinterpretView, IPointerNumberForwarder
+internal sealed class SharedArrayBox<T> : ж<T>, IArrayPointer, IReinterpretView, IPointerNumberForwarder
 {
     // The pointer converted: the first box of the chain that is not itself a conversion.
     private readonly object m_source;
 
     private T m_view;
 
-    private SharedArrayBox(object source, T view)
+    // Whether the source is the pointer to an array of arrays held inline in its struct, and the view was made for this pointer: its
+    // elements are windows on the rows (GoInlineArrayDoor.WindowOver). The place of their storage is the field's then, and not its own.
+    private readonly bool m_ofInlineRows;
+
+    private SharedArrayBox(object source, T view, bool ofInlineRows = false)
         : base(isNull: false)
     {
         m_source = source;
         m_view = view;
+        m_ofInlineRows = ofInlineRows;
 
         // The box only: the elements are the source's.
         AllocationCounter.Count();
@@ -49,18 +55,24 @@ internal sealed class SharedArrayBox<T> : ж<T>, IReinterpretView, IPointerNumbe
 
     /// <summary><paramref name="box"/>, not nil, as a pointer to <typeparamref name="T"/>, an array type of the same elements.</summary>
     internal static ж<T>? TryOver<TSrc>(ж<TSrc> box) =>
-        TryOver(ReinterpretAliasing.UltimateRoot(box), GoArrayShape<TSrc>.Of!.Share(ref box.Value));
+        TryOver(ReinterpretAliasing.UltimateRoot(box), GoArrayShape<TSrc>.Of!.Share(ref box.Value), box is SharedArrayBox<TSrc> { m_ofInlineRows: true });
 
     /// <summary>
     /// The pointer <paramref name="root"/> as a pointer to <typeparamref name="T"/> over <paramref name="elements"/>, or null
     /// where <typeparamref name="T"/> is not an array of those elements or declares another length, which Go's own pointer
     /// conversion never asks for.
     /// </summary>
-    internal static ж<T>? TryOver(object root, in SharedElements elements) =>
+    internal static ж<T>? TryOver(object root, in SharedElements elements, bool ofInlineRows = false) =>
         GoArrayShape<T>.Of is { } shape && elements.Backing?.GetType().GetElementType() == shape.Element &&
         (shape.DeclaredLength < 0 || shape.DeclaredLength == elements.Length)
-            ? new SharedArrayBox<T>(root, shape.FromElements(elements))
+            ? new SharedArrayBox<T>(root, shape.FromElements(elements), ofInlineRows)
             : null;
+
+    /// <summary>The pointer to an array of arrays that <paramref name="fieldBox"/>'s struct holds inline, with <paramref name="rows"/>, windows on them.</summary>
+    internal static ж<T> OfInlineRows(object fieldBox, T rows) => new SharedArrayBox<T>(fieldBox, rows, ofInlineRows: true);
+
+    /// <summary><paramref name="pointer"/>'s place as a pointer to <paramref name="window"/>, a part of its array from the start on.</summary>
+    internal static ж<T> Shorter(ж<T> pointer, T window) => pointer is SharedArrayBox<T> { m_ofInlineRows: true } rows ? OfInlineRows(rows.m_source, window) : new StandardBox<T>(window);
 
     /// <inheritdoc/>
     public override ref T Value => ref m_view;
@@ -88,6 +100,10 @@ internal sealed class SharedArrayBox<T> : ж<T>, IReinterpretView, IPointerNumbe
     /// <inheritdoc/>
     public override object ReferentObject => ((INilPointer)m_source).ReferentObject;
 
+    private protected override object? ViewSource => m_source;
+
+    private protected override object CopyOver(object? source, nuint address) => new SharedArrayBox<T>(source!, m_view, m_ofInlineRows);
+
     /// <inheritdoc/>
     public override bool Equals(ж<T>? other)
     {
@@ -100,11 +116,20 @@ internal sealed class SharedArrayBox<T> : ж<T>, IReinterpretView, IPointerNumbe
         if (TryNativeIdentityEquals(other, out bool place))
             return place;
 
+        if (m_ofInlineRows && other is SharedArrayBox<T> { m_ofInlineRows: true } same)
+            return PointerOrderToken == same.PointerOrderToken && SameArrayLength(same);
+
         return TryArrayEquals(other, out bool sameArray) ? sameArray : other is SharedArrayBox<T> view && m_source.Equals(view.m_source);
     }
 
     /// <inheritdoc/>
-    public override int GetHashCode() => TryArrayHash(out int hash) ? hash : m_source.GetHashCode();
+    public override int GetHashCode() => m_ofInlineRows ? PointerOrderToken.GetHashCode() : TryArrayHash(out int hash) ? hash : m_source.GetHashCode();
+
+    private protected override object? ArrayInVariable => m_ofInlineRows ? this : null;
+
+    bool IArrayPointer.IsPlaceExact => m_ofInlineRows;
+
+    object? IArrayPointer.RowsIn => m_ofInlineRows ? m_source : null;
 
     // The number is forwarded, and the value is an array in storage all the same.
     private protected override bool HasNoArrayStart => false;

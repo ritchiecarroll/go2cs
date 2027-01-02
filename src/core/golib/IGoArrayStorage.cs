@@ -65,6 +65,18 @@ internal abstract class GoArrayShape
 {
     // Whether value, of this shape's type, has its elements in memory of another kind (ArrayMemory.cs).
     internal abstract bool IsMemoryWindow(object value);
+
+    // GoArrayShape<T>.PointerToMemory of a boxed value.
+    internal abstract object? PointerToMemoryOf(object value);
+
+    // The shape of the elements, when they are arrays too.
+    internal abstract GoArrayShape? ElementShape { get; }
+
+    // The value of this type over elements, a boxed golib array of the same elements.
+    internal abstract object ValueOver(object elements);
+
+    // The value of this type with these elements, each of this type's element type.
+    internal abstract object ValueOfElements(object[] elements);
 }
 
 /// <summary>
@@ -89,6 +101,12 @@ internal abstract class GoArrayShape<T> : GoArrayShape
 
     // A value over the DeclaredLength elements at address, which root keeps where it is.
     internal abstract T OverMemory(nuint address, object? root);
+
+    // The array of arrays at address, in memory that root keeps where it is: each of its arrays is a window on that memory. Go's lengths, outermost first.
+    internal abstract T RowsOverMemory(nuint address, ReadOnlySpan<long> lengths, object? root);
+
+    // The bytes that Go's array of these lengths has, or 0 where its last element is not bytes.
+    internal abstract nuint SizeOf(ReadOnlySpan<long> lengths);
 
     // The pointer to value's elements where they lie in memory of another kind, else null.
     internal abstract ж<T>? PointerToMemory(ref T value);
@@ -118,6 +136,8 @@ internal sealed class GoArrayShape<T, E> : GoArrayShape<T> where T : struct, IGo
 
     internal override Type Element => typeof(E);
 
+    internal override GoArrayShape? ElementShape => GoArrayShape<E>.Of;
+
     internal override nint DeclaredLength { get; } = measureLength();
 
     internal override bool IsMemoryWindow(object value)
@@ -133,6 +153,46 @@ internal sealed class GoArrayShape<T, E> : GoArrayShape<T> where T : struct, IGo
     internal override bool FitsMemory => !RuntimeHelpers.IsReferenceOrContainsReferences<E>();
 
     internal override T OverMemory(nuint address, object? root) => T.FromElements(array<E>.OverMemory(address, (int)DeclaredLength, root));
+
+    // Go's length of this array: lengths' first, or, where those end, what the type declares; -1 where neither says it.
+    private long LengthIn(ref ReadOnlySpan<long> lengths)
+    {
+        if (lengths.IsEmpty)
+            return DeclaredLength;
+
+        long length = lengths[0];
+        lengths = lengths[1..];
+        return length;
+    }
+
+    internal override nuint SizeOf(ReadOnlySpan<long> lengths)
+    {
+        long length = LengthIn(ref lengths);
+
+        return length < 0 ? 0 : (nuint)length * (GoArrayShape<E>.Of is { } row ? row.SizeOf(lengths) : FitsMemory ? (nuint)Unsafe.SizeOf<E>() : 0);
+    }
+
+    internal override T RowsOverMemory(nuint address, ReadOnlySpan<long> lengths, object? root)
+    {
+        long length = LengthIn(ref lengths);
+
+        if (GoArrayShape<E>.Of is not { } row)
+            return T.FromElements(array<E>.OverMemory(address, (int)length, root));
+
+        E[] rows = AllocationCounter.NewArray<E>((nint)length);
+        nuint size = row.SizeOf(lengths);
+
+        for (int i = 0; i < rows.Length; i++)
+            rows[i] = row.RowsOverMemory(address + (nuint)i * size, lengths, root);
+
+        return T.FromElements(new array<E>(rows));
+    }
+
+    internal override object? PointerToMemoryOf(object value)
+    {
+        T held = (T)value;
+        return PointerToMemory(ref held);
+    }
 
     internal override ж<T>? PointerToMemory(ref T value)
     {
@@ -159,6 +219,18 @@ internal sealed class GoArrayShape<T, E> : GoArrayShape<T> where T : struct, IGo
             named[i] = GoArrayShape<E>.Of!.Named(source[i]!);
 
         return T.FromElements(new array<E>(named));
+    }
+
+    internal override object ValueOver(object elements) => T.FromElements((array<E>)elements);
+
+    internal override object ValueOfElements(object[] elements)
+    {
+        E[] held = AllocationCounter.NewArray<E>(elements.Length);
+
+        for (int i = 0; i < held.Length; i++)
+            held[i] = (E)elements[i];
+
+        return T.FromElements(new array<E>(held));
     }
 
     internal override ж<T> NamedPointer(object pointer) => ((ж<array<E>>)pointer).Reinterpret<array<E>, T>();

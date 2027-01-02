@@ -141,3 +141,87 @@ func main() {
 		}
 	}
 }
+
+// Go rounds a constant to its type and has no negative zero. C# signs the zero of a product, a quotient or a conversion,
+// so a typed constant that is zero is written out where one operand is negative or the type rounds a negative constant.
+func TestTypedFloatConstThatIsZeroHasNoMinusSign(t *testing.T) {
+	dir := convertKnownIssueFixture(t, "example.com/zerosign", map[string]string{"main.go": `package main
+
+import "fmt"
+
+const tiny = -1e-60
+
+type degrees float32
+
+func main() {
+	a := float32(0) * -1.5
+	b := float64(0) / -2
+	c := float32(tiny)
+	var d float32 = tiny
+	e := degrees(0) * -2
+	fmt.Println(a, b, c, d, e)
+
+	zero := float32(0)
+	f := zero * -1.5
+	g := float32(2) * -1.5
+	h := float32(0) * 1.5
+	fmt.Println(f, g, h)
+}
+`})
+
+	mainCs := readGenerated(t, filepath.Join(dir, "main.cs"))
+
+	for _, want := range []string{
+		"var a = /* float32(0) * -1.5 */ 0F;",
+		"var b = /* float64(0) / -2 */ 0D;",
+		"float32 c = /* float32(tiny) */ 0F;",
+		"float32 d = /* tiny */ 0F;",
+		"/* degrees(0) * -2 */ 0F",
+		// Controls: a variable, a value that is not zero, and a zero with no negative operand.
+		"var f = zero * -1.5F;",
+		"var g = (float32)2F * -1.5F;",
+		"var h = (float32)0F * 1.5F;",
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("missing %q in:\n%s", want, mainCs)
+		}
+	}
+}
+
+// A float32 holds no odd whole number past 2^24, so an integer constant expression in a float32 is not C#'s float
+// arithmetic on its literals: 16777217F - 7F is 16777209, where Go has 16777210.
+func TestWholeConstantInFloat32IsGosValue(t *testing.T) {
+	dir := convertKnownIssueFixture(t, "example.com/wholeconst", map[string]string{"main.go": `package main
+
+import "fmt"
+
+func main() {
+	var a float32 = 16777217 - 7
+	v := float32(3)
+	v /= -7 + 16777217
+	var b complex64 = complex(16777217-7, 5-16777217)
+	fmt.Println(a, v, b)
+
+	var c float32 = 1024 - 1
+	var d float64 = 16777217 - 7
+	v += 7/2 - 1
+	fmt.Println(c, d, v)
+}
+`})
+
+	mainCs := readGenerated(t, filepath.Join(dir, "main.cs"))
+
+	for _, want := range []string{
+		"float32 a = /* 16777217 - 7 */ 1.677721e+07F;",
+		"v /= /* -7 + 16777217 */ 1.677721e+07F;",
+		"complex(/* 16777217 - 7 */ 1.677721e+07F, /* 5 - 16777217 */ -1.6777212e+07F)",
+		// Controls: exact steps, a float64, and an integer quotient, which C# does on integers.
+		"float32 c = 1024F - 1F;",
+		"float64 d = 16777217D - 7D;",
+		"v += 7 / 2 - 1F;",
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("missing %q in:\n%s", want, mainCs)
+		}
+	}
+}

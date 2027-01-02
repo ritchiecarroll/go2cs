@@ -175,6 +175,24 @@ public class ElementAddressCompareTests
         }
     }
 
+    // A struct laid over a slice's bytes names its elements by address, `&x.C[1]`, and the slice by its array, `&b[2]`.
+    [TestMethod]
+    public void ANativeElementOverAManagedArrayIsThatArraysElement()
+    {
+        ulong[] backing = GC.AllocateArray<ulong>(8, pinned: true);
+        nuint first = (nuint)Marshal.UnsafeAddrOfPinnedArrayElement(backing, 1);
+        slice<ulong> b = new(backing);
+        slice<ulong> other = new(8);
+        slice<ulong> c = global::go.slice<ulong>.OverNativeMemory(first, 7);
+        ж<array<ulong>> p = NativeArrayBox<ulong>.Over(first, 3);
+
+        Assert.IsTrue(Ꮡelem(c, 0) == Ꮡelem(b, 1));
+        Assert.IsTrue(Ꮡelem(b, 2) == p.Ꮡelem<ulong>(1), "the managed element on the left");
+        Assert.IsTrue(Ꮡelem(c, 6) == Ꮡelem(b, 7), "the last element");
+        Assert.IsFalse(Ꮡelem(c, 0) == Ꮡelem(b, 0));
+        Assert.IsFalse(Ꮡelem(c, 1) == Ꮡelem(other, 2), "another array");
+    }
+
     [TestMethod]
     public void AnOutOfRangeIndexPanicsAsTheBoxTakeDoes()
     {

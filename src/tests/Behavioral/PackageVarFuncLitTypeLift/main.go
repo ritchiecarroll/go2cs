@@ -14,7 +14,8 @@
 // literal inside the package-level `readers` table. Here the embedded interface is local so the
 // guard needs no io/strings reference.
 //
-// The sibling file varfirst.go covers the SAME root's other symptom -- see its comment.
+// The sibling file varfirst.go covers the SAME root's other symptom -- see its comment. results.go covers a func
+// literal CALLED in the initializer, whose result type the var takes.
 package main
 
 import "fmt"
@@ -53,4 +54,5 @@ func main() {
 	}
 
 	fmt.Println(varFirstLabel, varFirst.Greet())
+	showResults()
 }

@@ -21,7 +21,7 @@ internal static void showComplex(@string name, complex128 c) {
 }
 
 internal static void main() {
-    var huge = slice<complex128>([3.4359738368e+10D + 0D.i(), 1.7668470647783843e+72D + 0D.i(), -1.329227995784916e+36D + 0D.i(), 1.3574217516913025e+27D + 0D.i()]);
+    var huge = slice<complex128>([3.4359738368e+10D + 0D.i(), (complex128)(/* 1 << 240 */ 1.7668470647783843e+72D), (complex128)(/* -1 << 120 */ -1.329227995784916e+36D), (complex128)(/* 1234567891234567 << 40 */ 1.3574217516913025e+27D)]);
     foreach (var (_, h) in range(huge)) {
         fmt.Println(real(h));
     }

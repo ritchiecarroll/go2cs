@@ -1673,7 +1673,10 @@ public static @unsafe.Pointer UnsafePointer(this Value v) {
     uintptr token = reflectPointerToken(v);
     // An unsafe.Pointer value IS the answer, as in Go. Its number alone drops the storage it retains: rebuilt from the
     // number, a pointer to a pointer variable had only native memory to read (`**(**int)(v.UnsafePointer())`).
-    return unsafePointerOf(v.live) ?? ((@unsafe.Pointer)token);
+    // A pointer value carries its box, as `unsafe.Pointer(p)` does: `(*[2]string)(v.Index(1).Addr().UnsafePointer())`.
+    return unsafePointerOf(v.live) ?? (unwrapAdapters(v.live) is INilPointer box && typeDescriptorNumber(box) is null
+        ? @unsafe.Pointer.FromReflectPointer(box, token)
+        : ((@unsafe.Pointer)token));
 }
 
 // The kinds that have a pointer, in Go's switch of Pointer and UnsafePointer. Any other is refused under the method's name.
@@ -1907,7 +1910,7 @@ internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
     // what "the same map" means. A slice folds its window offset in, as Go's `&s[0]` does.
     // Anything else (a func delegate) falls back to reference identity.
     uintptr token = cur switch {
-        INilPointer p => ((uintptr)(asNumber ? ManagedPointerTokens.PointerNumber(p) : p.PointerOrderToken)),
+        INilPointer p => ((uintptr)(asNumber ? ManagedPointerTokens.PointerNumber(p) : ManagedPointerTokens.PlaceNumber(p))),
         // A channel's core or a map's store: the number its word and an interface's Data word have too.
         IChannel or IMap => ((uintptr)ManagedPointerTokens.MapOrChanNumber(cur)!.Value),
         ISlice => sliceStorageToken(cur),
@@ -2701,10 +2704,12 @@ private static object pointerAt(Type t, @unsafe.Pointer p) {
 // (Data + i*size). Such a pointer still carries what it was computed from (unsafe.Pointer.Moved): a byte view at the
 // address where the element holds no reference, or the slice's own element beside an order token where it does. Go's
 // (*T)(p) reaches the element from either, or refuses by name. A pointer still at its source's own token was not moved.
+// A pointer that carries nothing is a number: Go's (*T)(p) reads what is there, C memory or the Go value the number is in.
 private static object? steppedPointerAt(Type t, @unsafe.Pointer p, nint[]? dims, System.Type pointer) {
-    return p is { RetainedSource: { } carried } &&
+    bool number = p is { RetainedSource: null } && (nuint)(uintptr)p is var bare and not 0 && !ManagedPointerTokens.IsTaggedToken(bare);
+    return number || p is { RetainedSource: { } carried } &&
            (carried is ж<byte> { IsNative: true } ||
-            (nuint)(uintptr)p is var number && ManagedPointerTokens.IsTaggedToken(number) && (carried as INilPointer)?.PointerOrderToken != number)
+            (nuint)(uintptr)p is var token && ManagedPointerTokens.IsTaggedToken(token) && (carried as INilPointer)?.PointerOrderToken != token)
         ? arrayPointerAt(t, p, dims, pointer, stepped: true) ?? pointerAt(t, p)
         : null;
 }

@@ -49,19 +49,19 @@ internal static void main() {
     complex128 dot = 2D;
     complex64 dot64 = 100F;
     var dots = slice<complex128>([1D, -3D, 2D + 1D.i()]);
-    fmt.Println(dot, dot64, dots, dot == 2D, dot * 3D, (wave)4D);
+    fmt.Println(dot, dot64, dots, dot == 2D, dot * (complex128)3D, (wave)4D);
 
     var n = (complex128)(-0.25D);
     var sum = 0.25D + 1D.i();
     complex64 mixed = 0.25F + -2F.i();
     fmt.Println(n, sum, mixed, (float64)(half), typed, narrow, (complex128)(folded));
 
-    fmt.Println(a == 0.25D, 0.25D == a, a != -0.25D, b == 0.25F, w == 1.5D, a + 0.25D, 2D * a, -a - 1D, w / 2D);
+    fmt.Println(a == 0.25D, 0.25D == a, a != -0.25D, b == 0.25F, w == 1.5D, a + (complex128)0.25D, (complex128)2D * a, -a - 1D, w / 2D);
     fmt.Println(classify(0.25D), classify(-0.25D), classify(16D), classify(sum), classify(0D));
     fmt.Println(complex(0.25D, 2D), complex(a0(), 0.5D), real(a), (complex64)0.25F, (wave)8D);
 
     var v = new sample(c: 0.25D, s: 0.0625F, w: 32D);
-    v.c += 0.25D;
+    v.c += (complex128)0.25D;
     v.s = 0.03125F;
     v.w *= 0.5D;
     fmt.Println(v, echo(0.015625D), new sample(1D, (2F), 4D));

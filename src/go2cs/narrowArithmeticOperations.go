@@ -12,6 +12,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"math"
 )
 
 // narrowConsumer classifies what the consumer of a narrow-integer arithmetic result needs from it.
@@ -60,7 +61,9 @@ const (
 // `int`, though, and that is observable wherever Go hands the value over with its type: an interface
 // boxes it and a type parameter is inferred from it, so `any(uint8(3) + 1)` held an int32 and
 // `panic(bb + 1)` recovered one. Those slots, and only those, cast the constant expression too
-// (narrowConstantReachesTypeSlot); the value fits the type, so the cast is a legal constant cast.
+// (narrowConstantReachesTypeSlot); the value fits the type, so the cast is a legal constant cast. A
+// constant that C# does not take for one, `(int16(7) >> 30) - 3`, whose shift is a method call, or `small * two`
+// with an untyped two, which is golib's UntypedInt, is cast by a typed destination as any other narrow arithmetic is (CS0266).
 func (v *Visitor) markNarrowArithmeticContexts(file *ast.File) {
 	var stack []ast.Node
 
@@ -83,7 +86,8 @@ func (v *Visitor) markNarrowArithmeticContexts(file *ast.File) {
 
 					v.markNarrowArithmetic(expr, castType)
 				}
-			} else if castType, ok := v.narrowConstantProducer(expr); ok && v.narrowConstantReachesTypeSlot(expr, stack) {
+			} else if castType, ok := v.narrowConstantProducer(expr); ok && (v.narrowConstantReachesTypeSlot(expr, stack) ||
+				(v.isNoConstantInCSharp(expr) || v.containsUntypedNamedConstRef(expr) && !v.onlyUntypedConstants(expr)) && v.narrowConsumerOf(expr, stack) == narrowConsumerTyped) {
 				v.markNarrowArithmetic(expr, castType)
 			}
 		}
@@ -630,6 +634,58 @@ func (v *Visitor) narrowShiftGuarded(shift *ast.BinaryExpr) bool {
 	basic, width, ok := v.shiftGuardWidth(shift)
 
 	return ok && isNarrowIntegerKind(basic.Kind()) && v.shiftCountGuarded(shift.Y, width) && !v.shiftLeftRendersAsUntypedWrapper(shift.X)
+}
+
+// isNoConstantInCSharp reports whether the C# form of the constant expression expr holds an operand that is no C# constant: a
+// guarded shift, a value of a type the program defines or of uintptr, which are structs, a number past 32 bits of type int or
+// uint, which are `nint` and `nuint`, a complement of one of these, which C# computes when the program runs, a `&^` of untyped
+// constants, which is golib's UntypedInt, or a call such as min's.
+func (v *Visitor) isNoConstantInCSharp(expr ast.Expr) bool {
+	exprType := types.Unalias(v.info.TypeOf(expr))
+
+	if _, isNamed := exprType.(*types.Named); isNamed {
+		return true
+	}
+
+	untyped, native := false, false
+
+	if basic, isBasic := exprType.(*types.Basic); isBasic {
+		switch basic.Kind() {
+		case types.Uintptr:
+			return true
+		case types.Int:
+			if v.constValueExceeds(expr, math.MaxInt32) {
+				return true
+			}
+		case types.Uint:
+			if v.constValueExceeds(expr, math.MaxUint32) {
+				return true
+			}
+		}
+
+		untyped = basic.Info()&types.IsUntyped != 0
+		native = basic.Kind() == types.Int || basic.Kind() == types.Uint
+	}
+
+	switch e := expr.(type) {
+	case *ast.ParenExpr:
+		return v.isNoConstantInCSharp(e.X)
+	case *ast.UnaryExpr:
+		return native && e.Op == token.XOR || v.isNoConstantInCSharp(e.X)
+	case *ast.BinaryExpr:
+		isShift := e.Op == token.SHL || e.Op == token.SHR
+
+		if isShift && v.narrowShiftGuarded(e) || (untyped || native) && e.Op == token.AND_NOT ||
+			untyped && e.Op == token.SHR && v.constValueExceeds(e.Y, 31) {
+			return true
+		}
+
+		return v.isNoConstantInCSharp(e.X) || v.isNoConstantInCSharp(e.Y)
+	case *ast.CallExpr:
+		return !v.info.Types[e.Fun].IsType() || v.isNoConstantInCSharp(e.Args[0])
+	}
+
+	return false
 }
 
 // switchHasInterfaceCase reports whether any case value of a tagged switch has an interface type.

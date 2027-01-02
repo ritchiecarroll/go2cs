@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using testing = testing_package;
+using @unsafe = unsafe_package;
 
 partial class main_package {
 
@@ -41,6 +42,11 @@ internal static bool besideElem(slice<nint> s) {
     var p = Ꮡelem;
     p.Value = 2;
     return Ꮡ(s, 0) == Ꮡ(s, 0) && Ꮡ(s, 0) != Ꮡ(s, 1) && elem == 2;
+}
+
+partial struct frame {
+    internal uint64 head;
+    internal array<uint64> body = new(3);
 }
 
 partial struct empty {
@@ -87,6 +93,12 @@ internal static void main() {
     fmt.Println("named slice:", Ꮡelem<uint64>(m, 0) == Ꮡelem<uint64>(n, 1), Ꮡelem<uint64>(n, 0) == Ꮡelem(@base, 0), alias(n, m), alias(n, new words(1)));
     fmt.Println("overlaps   :", overlaps(@base, @base), overlaps(@base[1..], @base));
     fmt.Println("elem name  :", besideElem(s));
+
+    var mem = new slice<uint64>(8);
+    var fr = Ꮡ(mem, 2).Reinterpret<uint64, frame>();
+    var body = fr.Ꮡbody;
+    var rest = fr.of(frame.Ꮡbody).slice(1);
+    fmt.Println("overlay    :", fr.at(frame.Ꮡbody, 0) == Ꮡ(mem, 3), Ꮡ(mem, 4) == fr.at(frame.Ꮡbody, 1), body.Ꮡelem<uint64>(2) == Ꮡelem(mem, 5), Ꮡelem(rest, 0) == Ꮡelem(mem, 4), fr.at(frame.Ꮡbody, 0) == Ꮡ(mem, 2));
 
     holder hv = new();
     fmt.Println("fields     :");

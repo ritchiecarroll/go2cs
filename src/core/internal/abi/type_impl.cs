@@ -541,6 +541,77 @@ private static readonly bool s_interfaceHeadersRegistered = global::go.golib.Int
     static descriptor => descriptor is ж<Type> { Value: { sysType: { } st } t } && (t.TFlag & TFlagDirectIface) != 0
         ? GoReflect.ZeroValueOf(st, t.arrayDims, t.chanDirChain is [var dir, ..] ? dir : GoChanDir.Unstamped) : null);
 
+// The words Go's compiler lays a descriptor out in, for a program that reads one through a struct of its own that repeats
+// runtime's `_type` and `maptype` (golib's DescriptorViews). Three words that this package's own descriptors do not carry are made here: the
+// hash of the type, which equal types share, and a map's hash function and a type's equal, which read the values at the
+// pointers they are given. Where a map in generic code does not know the length of its array key, the sizes that depend on it are
+// ^uintptr(0), as Size_ is (synthesizeDescriptor). A struct's fields, an interface's methods and a func's parameters are not laid out.
+private static readonly bool s_descriptorWordsRegistered = registerDescriptorWords();
+
+private static bool registerDescriptorWords() {
+    global::go.golib.DescriptorViews.Register(static box => box is ж<Type> { IsNilPointer: false } Ꮡt && Ꮡt.Value.sysType is not null ? descriptorWords(Ꮡt) : null);
+    return true;
+}
+
+private static global::go.golib.DescriptorWords descriptorWords(ж<Type> Ꮡt) {
+    ref readonly var t = ref Ꮡt.Value;
+    System.Type st = t.sysType!;
+    uint32 hash = 2166136261;
+    foreach (byte b in System.Text.Encoding.UTF8.GetBytes(GoReflect.GoTypeName(st))) {
+        hash = (hash ^ b) * 16777619;
+    }
+    Func<unsafe_package.Pointer, unsafe_package.Pointer, bool>? equal = t.Equal is null ? null : (p, q) => global::go.golib.DescriptorViews.EqualAt(st, p, q);
+    global::go.golib.DescriptorWords words = new global::go.golib.DescriptorWords()
+        .Number(0, 8, (uint64)t.Size_).Number(8, 8, (uint64)t.PtrBytes).Number(16, 4, hash)
+        .Number(20, 1, (uint8)t.TFlag).Number(21, 1, t.Align_).Number(22, 1, t.FieldAlign_).Number(23, 1, (uint8)t.Kind_)
+        .Word(24, equal).Word(32, null).Number(40, 4, 0).Number(44, 4, 0);
+    nint kind = GoReflect.KindOf(st);
+    if (kind == GoReflect.Pointer || kind == GoReflect.Slice) {
+        words.Word(48, Ꮡt.Elem());
+    } else if (kind == GoReflect.Chan) {
+        words.Word(48, Ꮡt.Elem()).Number(56, 8, (uint64)(nint)Ꮡt.ChanDir());
+    } else if (kind == GoReflect.Array && !t.sizeUnknown) {
+        ref readonly var array = ref Ꮡt.ArrayType().Value;
+        words.Word(48, array.Elem).Word(56, array.Slice).Number(64, 8, (uint64)array.Len);
+    } else if (kind == GoReflect.Map) {
+        ref readonly var map = ref Ꮡt.MapType().Value;
+        System.Type? key = map.Key == nil ? null : map.Key.Value.sysType;
+        if (key is null) {
+            return words;
+        }
+        Func<unsafe_package.Pointer, uintptr, uintptr> hasher = (p, seed) => (uintptr)global::go.golib.DescriptorViews.HashAt(key, p, (nuint)seed);
+        words.Word(48, map.Key).Word(56, map.Elem).Word(64, map.Group).Word(72, hasher);
+        nuint groupSize = (nuint)map.GroupSize;
+        if (!slotLayout(map.Key, map.Elem, out nuint slotSize, out nuint elemOff, out _, out _)) {
+            groupSize = slotSize = elemOff = ~(nuint)0;
+        }
+        (bool needKeyUpdate, bool hashMightPanic) = keyTraits(key);
+        uint32 flags = (needKeyUpdate ? (uint32)MapNeedKeyUpdate : 0) | (hashMightPanic ? (uint32)MapHashMightPanic : 0) |
+            (map.Key.Value.Size_ > (uintptr)(nuint)MapMaxKeyBytes ? (uint32)MapIndirectKey : 0) | (map.Elem.Value.Size_ > (uintptr)(nuint)MapMaxElemBytes ? (uint32)MapIndirectElem : 0);
+        words.Number(80, 8, groupSize).Number(88, 8, slotSize).Number(96, 8, elemOff).Number(104, 4, flags);
+    }
+    return words;
+}
+
+// The compiler's needkeyupdate and hashMightPanic (cmd/compile/internal/reflectdata/reflect.go).
+private static (bool needKeyUpdate, bool hashMightPanic) keyTraits(System.Type key) {
+    nint kind = GoReflect.KindOf(key);
+    if (kind == GoReflect.Interface) {
+        return (true, true);
+    }
+    if (kind == GoReflect.Array) {
+        return keyTraits(GoReflect.ElementType(key)!);
+    }
+    (bool needKeyUpdate, bool hashMightPanic) traits = (kind is >= GoReflect.Float32 and <= GoReflect.Complex128 || kind == GoReflect.String, false);
+    if (kind == GoReflect.Struct) {
+        foreach (GoReflect.GoFieldInfo field in GoReflect.GoFields(key)) {
+            (bool needKeyUpdate, bool hashMightPanic) = keyTraits(field.GoType);
+            traits = (traits.needKeyUpdate || needKeyUpdate, traits.hashMightPanic || hashMightPanic);
+        }
+    }
+    return traits;
+}
+
 // TypeOf returns the abi.Type of some value. The descriptor stands for the value's GO dynamic
 // type: an interface-carrier wrapper (IжAdapter / IInterfaceAdapter chain) unwraps to the *T box
 // / original value it stands for (GoReflect.GoDynamicTypeOf, R10), so adapter-held and raw-box
@@ -1097,15 +1168,9 @@ internal static ж<MapType> synthesizeMapType(ж<Type> Ꮡt) {
 // not answer). A field's size, alignment and pointer prefix come off its stamped descriptor, and a
 // field wider than its swiss limit is replaced by a pointer exactly as the compiler does.
 private static ж<Type> synthesizeGroup(ж<Type> Ꮡkey, ж<Type> Ꮡelem) {
-    if (!groupField(Ꮡkey, (nuint)MapMaxKeyBytes, out nuint keySize, out nuint keyAlign, out nuint keyPtrBytes) ||
-        !groupField(Ꮡelem, (nuint)MapMaxElemBytes, out nuint elemSize, out nuint elemAlign, out nuint elemPtrBytes)) {
+    if (!slotLayout(Ꮡkey, Ꮡelem, out nuint slotSize, out _, out nuint slotAlign, out nuint slotPtrBytes)) {
         return default!;
     }
-    // slot = struct { key; elem }
-    nuint elemOff = alignUp(keySize, elemAlign);
-    nuint slotAlign = keyAlign > elemAlign ? keyAlign : elemAlign;
-    nuint slotSize = structSize(elemOff + elemSize, elemSize == 0, slotAlign);
-    nuint slotPtrBytes = elemPtrBytes > 0 ? elemOff + elemPtrBytes : keyPtrBytes;
     // group = struct { ctrl uint64; slots [MapGroupSlots]slot }
     nuint slots = (nuint)MapGroupSlots;
     nuint slotsSize = slots * slotSize;
@@ -1117,6 +1182,20 @@ private static ж<Type> synthesizeGroup(ж<Type> Ꮡkey, ж<Type> Ꮡelem) {
     t.Align_ = (uint8)groupAlign;
     t.FieldAlign_ = (uint8)groupAlign;
     return Ꮡt;
+}
+
+// slotLayout lays out slot = struct { key; elem }, false where a size is not stamped.
+private static bool slotLayout(ж<Type> Ꮡkey, ж<Type> Ꮡelem, out nuint slotSize, out nuint elemOff, out nuint slotAlign, out nuint slotPtrBytes) {
+    slotSize = elemOff = slotAlign = slotPtrBytes = 0;
+    if (!groupField(Ꮡkey, (nuint)MapMaxKeyBytes, out nuint keySize, out nuint keyAlign, out nuint keyPtrBytes) ||
+        !groupField(Ꮡelem, (nuint)MapMaxElemBytes, out nuint elemSize, out nuint elemAlign, out nuint elemPtrBytes)) {
+        return false;
+    }
+    elemOff = alignUp(keySize, elemAlign);
+    slotAlign = keyAlign > elemAlign ? keyAlign : elemAlign;
+    slotSize = structSize(elemOff + elemSize, elemSize == 0, slotAlign);
+    slotPtrBytes = elemPtrBytes > 0 ? elemOff + elemPtrBytes : keyPtrBytes;
+    return true;
 }
 
 // groupField reads one key or elem's layout, false where its size is not stamped (a descriptor with no

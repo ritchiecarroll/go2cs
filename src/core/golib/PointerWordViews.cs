@@ -23,6 +23,12 @@ namespace go.golib;
 // holders below: a load answers what the variable holds now, as the other type, and a store is written back to the variable
 // when the store says so (HeaderStore, which the converter emits for a whole store through such a pointer).
 //
+// The variable may also hold the pointer's NUMBER, `*(**T)(unsafe.Pointer(&u))` with `u := uintptr(unsafe.Pointer(p))`: wazero
+// keeps its functions in tables of numbers and reads them back so. The word then names what `(*T)(unsafe.Pointer(u))` does. A
+// func's number is its word (GoFuncCookie), `*(*func())(unsafe.Pointer(&u))`: C code translated to Go keeps its tables of
+// functions so. The same holds for a word in memory without references, C memory included, and where the type read is a struct
+// of that one pointer or func.
+//
 // A store that does not say so, through a `ref` the holder never sees again, cannot be written back. It is refused by name at
 // the next access, as an interface header's is (InterfaceHeaderBox).
 internal abstract class PointerWordView(object variable) : INilPointer, IInteriorPointer, IAllocationIdentity, IReinterpretView, IReinterpretSource
@@ -48,14 +54,61 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
 
         Type held = root.PointeeType;
 
+        // And so does a number, as the box of its class or the func it names, or as a struct around either.
+        if (IsNumber(held) && WordOf(read) is { } word)
+            return new NumberView(root, word, read);
+
         // An unsafe.Pointer variable holds a pointer to anything.
-        if (InterfaceHeaders.IsUnsafePointer(held) && IsBox(read))
-            return new PointerView(root, held, read);
+        if (InterfaceHeaders.IsUnsafePointer(held) && (IsBox(read) ? read : BoxOf(read)) is { } pointer)
+            return new PointerView(root, held, pointer);
 
         if (IsBox(held) && IsBox(read))
             return s_pairs.GetOrAdd((held, read), static key => ReinterpretAliasing.SameStorage(PointeeOf(key.Held), PointeeOf(key.Read))) ? new PointerView(root, held, read) : null;
 
         return s_slicePairs.GetOrAdd((held, read), static key => PointerSliceView.Reads(key.Held, key.Read)) ? new PointerSliceView(root, held, read) : null;
+    }
+
+    /// <summary>
+    /// The word at <paramref name="address"/> read as a <paramref name="read"/>: in Go memory that <paramref name="memory"/> holds
+    /// still, or, with a null <paramref name="memory"/>, in C's.
+    /// </summary>
+    internal static IReinterpretSource? OverMemory(nuint address, object? memory, Type read) =>
+        WordOf(read) is { } word ? new NumberView(new NativeBox<uintptr>(address, retainedSource: memory), word, read) : null;
+
+    /// <summary>
+    /// A pointer to the words themselves, for a <paramref name="pointer"/> that reads a number as a pointer: the memory a slice
+    /// from it runs on over. Null for any other pointer, and for a number that no slice, array or buffer holds.
+    /// </summary>
+    internal static ж<T>? WordsOf<T>(ж<T> pointer)
+    {
+        for (object node = pointer; node is IReinterpretView { ReinterpretRoot: { } next }; node = next)
+        {
+            if (next is NumberView view)
+                return view.Words<T>();
+        }
+
+        return null;
+    }
+
+    // Whether a variable of this type can hold the number of a pointer: an integer of one word.
+    private static bool IsNumber(Type type) =>
+        type.IsValueType && GoReflect.KindOf(type) is GoReflect.Uintptr or GoReflect.Uint64 or GoReflect.Uint or GoReflect.Int64 or GoReflect.Int;
+
+    // The box class of a Go pointer type *T, or of a type defined over one; null for any other type, and for **unsafe.Pointer,
+    // whose stores the converter does not announce (isPointerWordPointee).
+    internal static Type? BoxOf(Type read) =>
+        (IsBox(read) ? read : read.IsValueType && GoReflect.KindOf(read) == GoReflect.Pointer ? ReinterpretAliasing.SoleField(read) : null) is { } box &&
+        IsBox(box) && !InterfaceHeaders.IsUnsafePointer(PointeeOf(box)) ? box : null;
+
+    // The class of the one reference a Go type is, where a number can name it: the box class of a pointer type, a func's delegate
+    // type, or either in a struct of that one field (the converter announces no store into a deeper one, isOneWordView). Null for
+    // any other type.
+    internal static Type? WordOf(Type read)
+    {
+        if (read.IsValueType && GoReflect.KindOf(read) == GoReflect.Struct)
+            return ReinterpretAliasing.FieldTypes(read) is [var field] && GoReflect.KindOf(field) != GoReflect.Struct ? WordOf(field) : null;
+
+        return typeof(Delegate).IsAssignableFrom(read) ? read : BoxOf(read);
     }
 
     private static bool IsBox(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ж<>);
@@ -76,6 +129,9 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
 
     /// <summary>The first byte of the value a load reads and a store writes.</summary>
     public abstract ref byte RawSlot { get; }
+
+    /// <summary>Tells the view that <see cref="RawSlot"/> is about to be stored, whole, and what is there need not be read.</summary>
+    internal virtual void BeforeStore() { }
 
     /// <summary>Writes what was stored in <see cref="RawSlot"/> back to the variable.</summary>
     internal abstract void Commit();
@@ -108,6 +164,30 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
     public object ReferentObject => ((INilPointer)Variable).ReferentObject;
 
     public ulong AllocationId => ((IAllocationIdentity)Variable).AllocationId;
+
+    public nuint StableAddress() => ((INilPointer)Variable).StableAddress();
+
+    internal IGoReflectBox VariableBox => (IGoReflectBox)Variable;
+
+    /// <summary>The address of the word in memory that no .NET object is, or 0.</summary>
+    internal nuint NativeWord => Variable is NativeBox<uintptr> { NativeAddress: var address } ? address : 0;
+
+    /// <summary>The pointer to <paramref name="storage"/> as a <typeparamref name="T"/>, storage what <see cref="RootFor"/> or <see cref="OverMemory"/> answered.</summary>
+    internal static ж<T> PointerTo<T>(IReinterpretSource storage)
+    {
+        if (storage is ж<T> itself)
+            return itself;
+
+        return Fits<T>() && storage is PointerWordView view ? new PointerWordBox<T>(view) : (ж<T>)((IReinterpretSource)ж<T>.NilBox).ViewOver(storage);
+    }
+
+    /// <summary>
+    /// Whether a <typeparamref name="T"/> can be what a view answers: one reference, or a slice. The compiler decides it, in Native
+    /// AOT too, so that a program holds no <see cref="PointerWordBox{T}"/> of any other pointee.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool Fits<T>() =>
+        RuntimeHelpers.IsReferenceOrContainsReferences<T>() && (Unsafe.SizeOf<T>() == IntPtr.Size || typeof(T).IsValueType && (object?)default(T) is ISlice);
 
     Type IReinterpretSource.PointeeType => Read;
 
@@ -213,6 +293,86 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
                 if (ReferenceEquals(System.Threading.Interlocked.CompareExchange(ref Slot, stored, now), now))
                     return true;
             }
+        }
+    }
+
+    /// <summary>An integer variable that holds the number of a pointer or the word of a func, read as that pointer or func.</summary>
+    private sealed class NumberView(object variable, Type word, Type read) : PointerWordView(variable)
+    {
+        private object? m_value;   // what a load answers and a store writes
+        private object? m_given;   // m_value as this view made it
+        private nuint m_from;      // the number m_given was made from
+
+        private protected override Type Read => read;
+
+        private ref nuint Number => ref Unsafe.As<byte, nuint>(ref ((IReinterpretSource)Variable).RawSlot);
+
+        // The number's address, read as a T: in native memory as it is, in an array pinned for the life of the answer. The array is
+        // asked for without its element type, as a generic member of IReinterpretSource would be a generic virtual method on every box.
+        internal unsafe ж<T>? Words<T>()
+        {
+            if (Variable is NativeBox<uintptr> native)
+                return new NativeBox<T>(native.NativeAddress, retainedSource: NativeDerivation.Kept(native));
+
+            IReinterpretSource source = (IReinterpretSource)Variable;
+
+            if (!source.TryGetElementArray(out Array? backing, out nint index) || index < 0 || index >= backing.Length ||
+                PinnedBuffer.PinOnly(backing) is not { } pin)
+            {
+                return null;
+            }
+
+            void* number = Unsafe.AsPointer(ref source.RawSlot);
+            void* element = (byte*)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(backing)) + index * source.PointeeSize;
+
+            if (number != element)
+            {
+                pin.Dispose();
+                return null;
+            }
+
+            return new NativeBox<T>((nuint)number, pin, retainedSource: Variable);
+        }
+
+        public override ref byte RawSlot
+        {
+            get
+            {
+                lock (this)
+                {
+                    if (!ReferenceEquals(m_value, m_given))
+                        throw Uncommitted();
+
+                    nuint now = Number;
+
+                    if (now != m_from)
+                        (m_from, m_given) = (now, m_value = Named(now));
+
+                    return ref Unsafe.As<object?, byte>(ref m_value);
+                }
+            }
+        }
+
+        private object? Named(nuint number) =>
+            number == 0 ? null :
+            IsBox(word) ? ((GoTypeOps.IStorageViews)GoTypeOps.Of(PointeeOf(word))).OfNumber(number, carried: null, bare: true) :
+            GoFuncCookie.ResolveAs(number, word);
+
+        // A number that names no func is refused where it is read, and not where a func is stored over it.
+        internal override void BeforeStore()
+        {
+            lock (this)
+                (m_from, m_given, m_value) = (Number, null, null);
+        }
+
+        internal override void Commit()
+        {
+            object? value = m_value;
+            m_value = m_given;
+
+            nuint number = value is Delegate func ? GoFuncCookie.Of(func) : value is INilPointer { IsNilPointer: false } pointer ? pointer.Number() : 0;
+            Number = number;
+            (m_from, m_given, m_value) = (number, value, value);
         }
     }
 
@@ -420,6 +580,55 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
             internal byte First;
         }
     }
+}
+
+/// <summary>The pointer <c>(**T)(p)</c> itself, over a <see cref="PointerWordView"/>. Its number is the variable's.</summary>
+internal sealed class PointerWordBox<T> : ж<T>, IReinterpretView, IPointerNumberForwarder, IGoReflectBox, IHeaderCommit
+{
+    private readonly PointerWordView m_view;
+
+    internal PointerWordBox(PointerWordView view)
+    {
+        m_view = view;
+        AllocationCounter.Count();
+    }
+
+    public override ref T Value => ref ValueSlot;
+
+    public override ref T ValueSlot => ref RootReinterpretRef(m_view);
+
+    public override void OnHeaderStore() => m_view.Commit();
+
+    // A store through a pointer to the one field of a struct T.
+    void IHeaderCommit.CommitField() => m_view.Commit();
+
+    public override bool IsNull => false;
+
+    public override object? PinnableStorage => null;
+
+    /// <inheritdoc/>
+    public override PointerStorage StorageKind => PointerStorage.None;
+
+    public override nuint PointerOrderToken => m_view.PointerOrderToken;
+
+    internal override ulong AllocationId => m_view.AllocationId;
+
+    public override object ReferentObject => m_view.ReferentObject;
+
+    internal override nuint NativeIdentity => m_view.NativeWord;
+
+    nuint IPointerNumberForwarder.ForwardedNumber() => m_view.StableAddress();
+
+    nuint IGoReflectBox.TransientSlotAddress() => m_view.VariableBox.TransientSlotAddress();
+
+    nuint IGoReflectBox.NativeArgumentAddress() => m_view.VariableBox.NativeArgumentAddress();
+
+    object IReinterpretView.ReinterpretRoot => m_view;
+
+    public override bool Equals(ж<T>? other) =>
+        other is not null && (other is PointerWordBox<T> box && box.m_view.Equals(m_view) || TryNativeIdentityEquals(other, out bool equal) && equal);
+
+    public override int GetHashCode() => m_view.GetHashCode();
 }
 
 /// <summary>unsafe.Pointer's two directions for a view above golib: the word of a pointer, and the pointer of a word.</summary>

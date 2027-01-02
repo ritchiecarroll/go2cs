@@ -265,13 +265,16 @@ internal static void layoutArm() {
         var v = Ꮡw.Reinterpret<withPT, withIP>();
         nint r = v.b;
         v.b = 6;
+        global::go.golib.HeaderStore.Commit(v);
         var p = v.Ꮡb;
         return fmt.Sprint(r, " ", w.b, " ", p.Value);
     });
     arm("struct view inline", [GoFunc("layoutArm.func5")] () => {
         ref var w = ref heap<withPT>(new withPT(new PT(Ꮡn), 5), out var Ꮡw);
         nint r = (Ꮡw.Reinterpret<withPT, withIP>()).b;
-        (Ꮡw.Reinterpret<withPT, withIP>()).b = 6;
+        var headerᴛ1 = Ꮡw.Reinterpret<withPT, withIP>();
+        headerᴛ1.b = 6;
+        global::go.golib.HeaderStore.Commit(headerᴛ1);
         var p = Ꮡw.Reinterpret<withPT, withIP>().Ꮡb;
         return fmt.Sprint(r, " ", w.b, " ", p.Value);
     });

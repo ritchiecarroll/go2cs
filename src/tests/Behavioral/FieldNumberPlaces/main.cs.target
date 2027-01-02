@@ -110,6 +110,10 @@ internal static void main() {
     ref var a = ref heap(new array<ж<nint>>(3), out var Ꮡa);
     fmt.Println("pointers", (uintptr)@unsafe.Pointer.FromBox(Ꮡa.at<ж<nint>>(2)) - (uintptr)Ꮡa, (uintptr)@unsafe.Pointer.FromBox(Ꮡa.at<ж<nint>>(0)) == (uintptr)Ꮡa, (uintptr)@unsafe.Pointer.FromBox(Ꮡa.at<ж<nint>>(2)) - (uintptr)@unsafe.Pointer.FromBox(Ꮡa.at<ж<nint>>(1)));
     hidden();
+    rowTables();
+    nestedTables();
+    definedArrays();
+    flatWalks();
 }
 
 } // end main_package

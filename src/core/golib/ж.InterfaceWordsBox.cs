@@ -166,6 +166,9 @@ internal sealed class InterfaceWordsBox<TDst> : HeaderViewBox<TDst>
     /// <summary>The words are the interface variable seen through another type, so they order and compare as its box.</summary>
     public override nuint PointerOrderToken => ManagedPointerTokens.CurrentToken(m_sourceObject);
 
+    /// <inheritdoc/>
+    public override object ReferentObject => ((INilPointer)m_source).ReferentObject;
+
     internal override ulong AllocationId => ManagedPointerTokens.AllocationIdOf(m_sourceObject);
 
     public override bool Equals(ж<TDst>? other) => other is InterfaceWordsBox<TDst> words && ReferenceEquals(words.m_sourceObject, m_sourceObject);

@@ -39,7 +39,7 @@ internal static void signs() {
     complex64 bs = /* +(b) */ 1.1805916e+21F;
     fmt.Println(bf, bg, bc, bs, a - /* -b */ -1.1805916207174113e+21D, (float64)(/* -b */ -1.1805916207174113e+21D), (complex128)(/* +b */ 1.1805916207174113e+21D), slice<float64>([/* -b */ -1.1805916207174113e+21D, (float64)b]), /* -b */ -1.1805916207174113e+21D < a);
     float64 near = /* odd */ 1.1805916207174116e+21D;
-    fmt.Println(near == 1180591620717411565568D, near, (float64)/* odd */ 1.1805916207174116e+21D, (nint)(1024L), /* odd * 1.0 */ 1.1805916207174116e+21D == near);
+    fmt.Println(near == 1180591620717411565568D, near, (float64)/* odd */ 1.1805916207174116e+21D, (nint)(/* odd / (1 << 60) */ 1024L), /* odd * 1.0 */ 1.1805916207174116e+21D == near);
     fmt.Println((float64)(+f), (nint)(+i), (complex128)(+c), (float64)(-f), (nint)(-i), (complex128)(-c), (float64)(+f * 2D), a * /* +f */ 0.25D, n * (nint)(+i), /* +f */ 0.25D + a, slice<float64>([+f]), slice<nint>([+i, -i]), /* +f */ 0.25D, (nint)(+i), a == /* +f */ 0.25D, n > (nint)(+i));
 }
 

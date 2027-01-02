@@ -103,4 +103,8 @@ func main() {
 	var a [3]*int
 	fmt.Println("pointers", uintptr(unsafe.Pointer(&a[2]))-uintptr(unsafe.Pointer(&a)), uintptr(unsafe.Pointer(&a[0])) == uintptr(unsafe.Pointer(&a)), uintptr(unsafe.Pointer(&a[2]))-uintptr(unsafe.Pointer(&a[1])))
 	hidden()
+	rowTables()
+	nestedTables()
+	definedArrays()
+	flatWalks()
 }
