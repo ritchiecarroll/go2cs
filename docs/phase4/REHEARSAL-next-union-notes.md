@@ -623,3 +623,7 @@ BATTERY 3 runs since 01:40Z on claude/c1-union-fourth 91259216de: LEAVE THAT BRA
 
 ## 2027-01-02 02:10Z
 FIFTH: + P5 93ebe41c90 (J618b J663 J664 J665 J681 J695), six caller/reflect rows EQUAL, docs green. Converter h/go2cs-un28. Waits for R bd8c381719 (R's word); then all rows + tests. un25 (fourth): converter package, internal, GenTests 1419 green; std conversion runs.
+
+## 2027-01-02 02:45Z
+FIFTH f7956824aa (goldens done) under test: un30.sh (c1-union: libraries, GolibTests, 163 rows), then un31.sh by hand. SIXTH claude/c1-union-sixth b8f1ff7d24 (c1-gt) = fifth + P2's entry 02462c2cf8; R bd8c381719 on R's word.
+TRIAL claude/c1-trial-p1-join ea5ab00e6c (c1-reh): P1's join 92edf4d352 on the sixth. convCallExpr.go: keep P2's isSlotReinterpretedUnderlying, drop wrapsOneReference; W9 test: P1's claim, H's measuring; Known issues has P5's J574 entry AND P2's for one fault: keep P2's. un32.sh converts all rows there after un30's GolibTests (h/go2cs-trial). Owed on the trial: GoImageCopyTests, NativeStructMarshalTests, rows GoImageCopyThroughView DefinedStructSyscall, GolibTests. The join is real only if clear by Sat 20:00Z.
