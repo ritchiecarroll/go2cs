@@ -1322,6 +1322,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFinalizerPanicEndsProgram() => CheckTarget("FinalizerPanicEndsProgram");
 
     [TestMethod]
+    public void CheckFinalizersAndCleanupsApart() => CheckTarget("FinalizersAndCleanupsApart");
+
+    [TestMethod]
     public void CheckFinalizerSetsItselfAgain() => CheckTarget("FinalizerSetsItselfAgain");
 
     [TestMethod]

@@ -1348,6 +1348,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckFinalizerPanicEndsProgram() => CheckTarget("FinalizerPanicEndsProgram");
 
     [TestMethod]
+    public void CheckFinalizersAndCleanupsApart() => CheckTarget("FinalizersAndCleanupsApart");
+
+    [TestMethod]
     public void CheckFinalizerSetsItselfAgain() => CheckTarget("FinalizerSetsItselfAgain");
 
     [TestMethod]

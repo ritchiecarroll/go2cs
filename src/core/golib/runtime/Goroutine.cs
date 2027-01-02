@@ -1805,14 +1805,18 @@ namespace go.golib;
     /// Runs a function of the program on a goroutine of the runtime, which goes on after it: a finalizer or a cleanup. It ends as a
     /// goroutine of the program does, by its return, by runtime.Goexit, or with the program by a panic that it does not recover.
     /// </summary>
-    public static void RunUserBody(Action body)
+    /// <returns>False for runtime.Goexit, which ends the goroutine too.</returns>
+    public static bool RunUserBody(Action body)
     {
+        bool goesOn = true;
+
         try
         {
             body();
         }
         catch (GoexitException)
         {
+            goesOn = false;
         }
         catch (Exception ex) when (CanContain(ex))
         {
@@ -1822,6 +1826,9 @@ namespace go.golib;
         {
             // Never: Observed answers false.
         }
+
+        MainExit.PanicDefersEnded(GoThreadState.Current);
+        return goesOn;
     }
 
     private static bool CanContain(Exception ex) =>

@@ -248,7 +248,8 @@ internal static ж<g> wakefing() {
 // took mcleanup.cs as a plain auto would have started the dead runner from a live public API --
 // runtime.AddCleanup would compile, return a Cleanup, and never run it, with no throw and no
 // diagnostic. A door that starts a runner the header declares dead is that defect waiting for its
-// next caller, so it is rewired rather than left standing beside the live one.
+// next caller, so it is rewired rather than left standing beside the live one. (1.26's AddCleanup starts
+// cleanup goroutines instead: GoFinalizerQueue.EnsureCleanupRunner.)
 //
 // EnsureRunner performs the identical fingUninitialized -> fingCreated CAS (see its body), so the
 // flag-word transition Go makes here is unchanged; only the runner started by it is the live one.
@@ -431,7 +432,7 @@ public static bool blockUntilEmptyFinalizerQueue(int64 timeout) {
     int budgetMs = timeout <= 0
         ? 0
         : (int)global::System.Math.Min(timeout / 1_000_000, global::System.Int32.MaxValue);
-    return GoFinalizerQueue.WaitForIdle(budgetMs);
+    return GoFinalizerQueue.WaitForIdleFinalizers(budgetMs);
 }
 
 // SetFinalizer sets the finalizer associated with obj to the provided
@@ -793,7 +794,7 @@ internal sealed class GoFinalizerGate
     }
 }
 
-// The `fing` analogue: the single background thread that RUNS Go finalizers, sequentially.
+// The `fing` analogue: the single background thread that RUNS Go finalizers, sequentially, and the cleanup goroutines.
 //
 // WHY IT EXISTS (measured 2026-09-04, Q23, guarded by GolibTests' FinalizerDispatchTests).
 // GoFinalizerSentinel used to invoke the Go finalizer INLINE from its `~`, i.e. on the CLR's own
@@ -817,8 +818,8 @@ internal sealed class GoFinalizerGate
 // finalizer BODIES at all — it completes a GC cycle and returns while `fing` runs them
 // concurrently. That is precisely what lets the test reach `<-fingReady`.
 //
-// So this is Go's shape, not a workaround: one dedicated thread, one queue, bodies run one at a
-// time in FIFO order. The CLR finalizer thread is never blocked by user code, and a Go finalizer
+// So this is Go's shape, not a workaround: one dedicated thread, one queue, finalizers run one at a
+// time in FIFO order, and the cleanups have a queue and threads of their own. The CLR finalizer thread is never blocked by user code, and a Go finalizer
 // that parks parks only this thread — exactly as it would park `fing`.
 //
 // MEASURED AFTER THE FIX, so the next reader need not re-run it: TestGoroutineCounts through the
@@ -834,7 +835,7 @@ internal sealed class GoFinalizerGate
 // stronger-than-Go guarantee the corpus already relies on (sync's pool/oncefunc rows, unique's
 // drainMaps, internal/weak, io's multi_test); a finalizer that waits on its caller degrades to
 // Go's actual contract — GC() returns, the finalizer runs on — instead of hanging the process.
-private static class GoFinalizerQueue
+internal static class GoFinalizerQueue
 {
     /// <summary>
     /// How long runtime.GC() waits for the Go finalizer queue to go idle before carrying on.
@@ -857,40 +858,19 @@ private static class GoFinalizerQueue
     // identity without reflection and without invoking it. (Go 1.24 named it runfinq.)
     private static readonly global::System.Reflection.MethodBase s_runFinalizers = ((global::System.Action)runFinalizers).Method;
 
+    // The cleanup goroutines' start function, as above: Go's `go runCleanups()` (createGs).
+    private static readonly global::System.Reflection.MethodBase s_runCleanups = ((global::System.Action)runCleanups).Method;
+
     // Go 1.26's finqueued/finexecuted for the finalizers this queue carries (finReadQueueStats adds
     // them). Cleanups are not counted: Go 1.26 queues those separately (mcleanup.go). Written from the
     // CLR finalizer thread and from the runner, so they move by Interlocked.
     internal static long s_finalizersQueued;
     internal static long s_finalizersExecuted;
 
-    // TWO ENTRY KINDS, ONE RUNNER (COORD c58b4c01d). A FINALIZER entry carries the Go value its body
-    // must be invoked with, and dispatch re-derives the argument by Go's binding rule. A CLEANUP
-    // entry carries no object at all: Go's AddCleanup closes `arg` into a `func()` at registration
-    // (mcleanup.go's `fn := func() { cleanup(arg) }`), and the cleanup is never handed the object
-    // whose death triggered it -- that is the whole difference between the two APIs. So a cleanup's
-    // Target is null and MUST be, because holding the object would be the one thing that stops the
-    // cleanup ever running. Kept as one queue rather than two so cleanups inherit the drain
-    // accounting, the system-goroutine registration and the parked-body budget already measured for
-    // finalizers.
-    private static readonly global::System.Collections.Concurrent.ConcurrentQueue<(Delegate Fn, object? Target, bool IsCleanup, GoFinalizerGate? Gate)> s_queue = new();
-    private static readonly global::System.Threading.SemaphoreSlim s_pending = new(0);
-
-    // Set exactly when nothing is queued AND nothing is executing.
-    private static readonly global::System.Threading.ManualResetEventSlim s_idle = new(true);
-
-    // Guards the (s_outstanding, s_idle) PAIR. Two threads touch it — the CLR finalizer thread
-    // enqueuing and the runner completing — and without the pair moving together they can
-    // interleave so the runner's Set lands AFTER an enqueuer's Reset, leaving the queue reported
-    // idle with work outstanding. That would silently weaken exactly the stronger-than-Go
-    // guarantee the drain exists to keep, so the two transitions are made atomic. Contention is
-    // nil: finalizer registrations are rare, and neither critical section does any work.
-    private static readonly object s_countGate = new();
-
-    private static int s_outstanding;
-
-    // Environment.TickCount64 (never 0) while a body is executing; 0 when idle. Read by WaitForIdle
-    // to recognize a PARKED body — see there.
-    private static long s_runningSince;
+    // Go's two: all finalizers on one goroutine (fing), and the cleanups on up to max(GOMAXPROCS/4, 1) of their own
+    // (gcCleanups). So a finalizer that blocks stops no cleanup, and a cleanup that blocks stops no finalizer.
+    private static readonly Runners s_finalizers = new(finalizers: true);
+    private static readonly Runners s_cleanups = new(finalizers: false);
 
     private static int s_started;
 
@@ -911,189 +891,301 @@ private static class GoFinalizerQueue
         // runfinq machinery the header declares dead -- so the flag word was never maintained by the
         // LIVE runner and the bridge answered false forever.
         ᏑfingStatus.CompareAndSwap(fingUninitialized, fingCreated);
+        s_finalizers.Ensure(most: 1);
+    }
 
-        // Queued or running finalizers are work golib's deadlock monitor must wait out, as Go's checkdead waits out
-        // a running fing (golib Goroutine.Deadlock.cs).
-        global::go.golib.Goroutine.SystemWorkPending = static () => !s_idle.IsSet;
-
-        global::System.Threading.Thread runner = new(Run)
-        {
-            // Go's fing does not keep a program alive either.
-            IsBackground = true,
-            Name = "go2cs finalizer goroutine"
-        };
-
-        runner.Start();
+    /// <summary>Go's <c>if gcCleanups.needG() { gcCleanups.createGs() }</c> in AddCleanup.</summary>
+    internal static void EnsureCleanupRunner()
+    {
+        if (s_cleanups.Needs)
+            s_cleanups.Ensure(most: global::System.Math.Max((int)GOMAXPROCS(0) / 4, 1));
     }
 
     /// <summary>
     /// Queues a Go CLEANUP body (<c>runtime.AddCleanup</c>). The delegate already closes over its
     /// argument, so there is nothing to bind and nothing to keep alive.
     /// </summary>
-    internal static void EnqueueCleanup(global::System.Action fn) => EnqueueCore(fn, null, isCleanup: true);
+    internal static void EnqueueCleanup(global::System.Action fn) => s_cleanups.Enqueue(new Item(fn, null, null));
 
-    internal static void Enqueue(Delegate fn, object target, GoFinalizerGate gate) => EnqueueCore(fn, target, isCleanup: false, gate);
-
-    private static void EnqueueCore(Delegate fn, object? target, bool isCleanup, GoFinalizerGate? gate = null)
+    internal static void Enqueue(Delegate fn, object target, GoFinalizerGate gate)
     {
-        lock (s_countGate)
-        {
-            s_outstanding++;
-            s_idle.Reset();
-        }
-
-        // The queue is a waker golib's deadlock monitor counts: the epoch moves once the queue reads busy.
-        global::go.golib.Goroutine.NoteSystemWork();
+        global::System.Threading.Interlocked.Increment(ref s_finalizersQueued);
 
         // This is our wakefing: Go sets fingWake before waking the parked finalizer goroutine.
         ᏑfingStatus.Or(fingWake);
-
-        if (!isCleanup)
-            global::System.Threading.Interlocked.Increment(ref s_finalizersQueued);
-
-        s_queue.Enqueue((fn, target, isCleanup, gate));
-        s_pending.Release();
+        s_finalizers.Enqueue(new Item(fn, target, gate));
     }
 
     /// <summary>
-    /// Blocks until every queued Go finalizer has run, or <paramref name="timeoutMs"/> elapses.
-    /// Returns whether the queue actually went idle.
+    /// Blocks until every queued Go finalizer and every queued cleanup has run, or <paramref name="timeoutMs"/>
+    /// elapses. Returns whether the queues actually went idle.
     /// </summary>
     internal static bool WaitForIdle(int timeoutMs)
     {
-        if (s_idle.IsSet)
-            return true;
+        long start = global::System.Environment.TickCount64;
+        bool idle = s_finalizers.WaitForIdle(timeoutMs);
 
-        // A body that has ALREADY been running longer than the whole budget is parked — Go's fing
-        // blocked in a finalizer waiting on its caller. Waiting again cannot help, and without this
-        // every later collection would pay the full budget over again. Answer immediately.
-        long since = global::System.Threading.Volatile.Read(ref s_runningSince);
-
-        if (since != 0 && global::System.Environment.TickCount64 - since >= timeoutMs)
-            return false;
-
-        return s_idle.Wait(timeoutMs);
+        return s_cleanups.WaitForIdle((int)global::System.Math.Max(timeoutMs - (global::System.Environment.TickCount64 - start), 0)) && idle;
     }
 
-    private static void Run()
+    internal static bool WaitForIdleFinalizers(int timeoutMs) => s_finalizers.WaitForIdle(timeoutMs);
+
+    internal static bool WaitForIdleCleanups(int timeoutMs) => s_cleanups.WaitForIdle(timeoutMs);
+
+    // A FINALIZER item carries the Go value its body must be invoked with, and dispatch re-derives the
+    // argument by Go's binding rule. A CLEANUP item carries no object at all: Go's AddCleanup closes
+    // `arg` into a `func()` at registration, and the cleanup is never handed the object whose death
+    // triggered it. So a cleanup's Target is null and MUST be, because holding the object would be the
+    // one thing that stops the cleanup ever running.
+    private readonly record struct Item(Delegate Fn, object? Target, GoFinalizerGate? Gate);
+
+    // A queue and the goroutines that run what is in it.
+    private sealed class Runners(bool finalizers)
     {
-        // This thread IS a goroutine in Go's model -- fing -- and until it was registered as one it
-        // was invisible to everything that reads the registry: runtime.NumGoroutine, a traceback,
-        // and the goroutine profile. Registering it as a SYSTEM goroutine is Go's own classification
-        // and is what keeps the first two unchanged (UserCount subtracts system goroutines and
-        // tracebackothers skips them); the profile sees it only through the user-work window below,
-        // which is Go's fingStatus&fingRunningFinalizer rule.
-        using global::go.golib.Goroutine.Scope goroutine = global::go.golib.Goroutine.EnterSystem(s_runFinalizers);
+        // How many cleanups Go hands over as one unit of work: what a cleanupBlock holds.
+        private const int BlockLength = 20;
 
-        while (true)
+        // One goroutine. Since is Environment.TickCount64 (never 0) while it runs a body, and 0 when it does not. Read by
+        // WaitForIdle to recognize a PARKED body, see there.
+        private sealed class Runner
         {
-            // s_pending.Wait() IS this goroutine's gopark, so fingWait is set across exactly the
-            // span Go sets it across. Go's own ordering comment applies verbatim: the flag is set
-            // BEFORE the park rather than after, so a waker cannot see "running" for a goroutine
-            // that is about to park. Cleared on wake together with fingWake, as Go's wakefing CAS
-            // clears both.
-            ᏑfingStatus.Or(fingWait);
-            s_pending.Wait();
-            ᏑfingStatus.And(~(uint32)(fingWait | fingWake));
-
-            DispatchNext();
+            internal long Since;
         }
-    }
 
-    // THE ITEM NEVER TOUCHES Run()'S FRAME. Run() never returns, so anything its frame reports live is
-    // live for the life of the thread, and an object a finalizer resurrected could never die again:
-    // its held cleanups (A11) would never come due. The item is dequeued HERE, in a frame that returns.
-    //
-    // ⚠ IT USED TO BE DEQUEUED IN Run() AND PASSED TO Dispatch BY VALUE, WITH THE LOCAL CLEARED AFTER,
-    // and that was green on linux and RED on windows. The item is a 32-byte struct. The windows x64
-    // ABI passes a struct that size by reference to a hidden COPY the caller makes in its own frame,
-    // and `item = default` clears the named local, never that copy. So the last finalizer item
-    // dispatched (its target is the resurrected object) stayed reachable from Run()'s frame until the
-    // next item overwrote it. Measured on windows Release: after the finalizer resurrected the object
-    // and the holder dropped it, a WeakReference read it ALIVE through two collections; one no-op
-    // cleanup through the runner freed it at once. SysV passes the struct in the outgoing argument
-    // area, which is not reported after the call, hence linux green. CleanupDispatchTests arm 6 is the
-    // red; arm 10 reads the object's own death, which no earlier arm's leftover item can mask.
-    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private static void DispatchNext()
-    {
-        if (s_queue.TryDequeue(out (Delegate Fn, object? Target, bool IsCleanup, GoFinalizerGate? Gate) item))
-            Dispatch(item);
-    }
+        private readonly global::System.Collections.Concurrent.ConcurrentQueue<Item> m_queue = new();
+        private readonly global::System.Threading.SemaphoreSlim m_pending = new(0);
 
-    // ONE ITEM, IN ITS OWN FRAME. Returning from it ends every reference its body held: the object,
-    // the bound argument, DynamicInvoke's argument array (A11; DispatchNext above keeps the item out of
-    // Run()'s frame as well).
-    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private static void Dispatch((Delegate Fn, object? Target, bool IsCleanup, GoFinalizerGate? Gate) item)
-    {
-        // |1 so a body starting exactly on a zero tick is not mistaken for "idle".
-        global::System.Threading.Volatile.Write(ref s_runningSince, global::System.Environment.TickCount64 | 1L);
+        // Set when nothing is queued AND nothing is executing, or when nothing will run any more.
+        private readonly global::System.Threading.ManualResetEventSlim m_idle = new(true);
 
-        // BIND BY GO'S RULE, AND DO IT OUT HERE, ahead of the body, so the two failures are separated
-        // STRUCTURALLY rather than by sniffing an exception type. Everything DynamicInvoke throws from
-        // the body arrives wrapped in a TargetInvocationException; a binding failure is this call.
-        //
-        // ⚠ This should be UNREACHABLE: SetFinalizer runs the same predicate at registration and
-        // panics there, exactly as Go does. It is kept because the alternative -- what stood here
-        // before -- was a binding failure that dequeued the item, decremented the outstanding
-        // count, let the queue report idle, and NEVER RAN THE FINALIZER, with no error surface
-        // anywhere. That cost runtime's TestFinalizerType its whole package deadline and zero
-        // converted verdicts, and nothing in the system could say why.
-        //
-        // A CLEANUP entry skips it because there is nothing to bind: AddCleanup closed `arg`
-        // into a `func()` at registration, exactly as Go does, so the delegate is already
-        // complete. Running it through the finalizer binder would ask a question with no
-        // answer -- a zero-parameter body has no argument for Go's rule to match -- and the
-        // arm above would then throw on a body that is perfectly callable.
-        object? finalizerArgument = null;
+        // Guards what follows, and m_idle with it: the CLR finalizer thread enqueues while a runner completes.
+        private readonly object m_gate = new();
+        private Runner[] m_runners = [];
+        private int m_outstanding; // queued or executing
+        private int m_created;     // Go's ng, which a runtime.Goexit in a body does not take back
+        private int m_needed;      // Go's needg
 
-        if (!item.IsCleanup &&
-            !GoReflect.TryBindFinalizerArgument(item.Target, item.Fn, out finalizerArgument, out string? bindRejection))
-            throw new global::System.InvalidOperationException(bindRejection);
+        internal bool Needs => global::System.Threading.Volatile.Read(ref m_created) == 0 || global::System.Threading.Volatile.Read(ref m_needed) > 0;
 
-        try
+        internal void Ensure(int most)
         {
-            // The body is the USER's code, so for its duration this system goroutine counts as
-            // a user one -- Go sets fingRunningFinalizer across exactly this span, and
-            // isSystemGoroutine answers false while it is set. It is what puts a finalizer that
-            // parks (runtime/pprof's TestGoroutineCounts parks one deliberately) into the
-            // goroutine profile, carrying whatever labels the body set.
-            using global::go.golib.Goroutine.UserWorkScope userWork = global::go.golib.Goroutine.EnterUserWork();
+            lock (m_gate)
+            {
+                int need = global::System.Math.Min(m_created == 0 ? global::System.Math.Max(m_needed, 1) : m_needed, most - m_created);
+                m_needed = 0;
 
-            // Go brackets the finalizer call with exactly this flag; isSystemGoroutine answers
-            // false while it is set, which is the rule the comment above already cites.
-            ᏑfingStatus.Or(fingRunningFinalizer);
+                for (; need > 0; need--)
+                {
+                    Runner runner = new();
+                    m_runners = [.. m_runners, runner];
+                    m_created++;
+                    settle();
+
+                    global::System.Threading.Thread thread = new(() => run(runner))
+                    {
+                        // Go's do not keep a program alive either.
+                        IsBackground = true,
+                        Name = finalizers ? "go2cs finalizer goroutine" : "go2cs cleanup goroutine"
+                    };
+
+                    thread.Start();
+                }
+
+                // Queued or running finalizers are work golib's deadlock monitor must wait out, as Go's checkdead waits out
+                // a running fing (golib Goroutine.Deadlock.cs).
+                global::go.golib.Goroutine.SystemWorkPending ??= static () => !s_finalizers.m_idle.IsSet || !s_cleanups.m_idle.IsSet;
+            }
+        }
+
+        private void settle()
+        {
+            if (m_outstanding == 0 || m_runners.Length == 0)
+                m_idle.Set();
+            else
+                m_idle.Reset();
+        }
+
+        internal void Enqueue(Item item)
+        {
+            lock (m_gate)
+            {
+                m_outstanding++;
+                settle();
+
+                int asleep = 0;
+
+                foreach (Runner runner in m_runners)
+                {
+                    if (global::System.Threading.Volatile.Read(ref runner.Since) == 0)
+                        asleep++;
+                }
+
+                int queued = m_outstanding - (m_runners.Length - asleep);
+                m_needed = global::System.Math.Max(m_needed, (queued + BlockLength - 1) / BlockLength - asleep);
+            }
+
+            // The queue is a waker golib's deadlock monitor counts: the epoch moves once the queue reads busy.
+            global::go.golib.Goroutine.NoteSystemWork();
+
+            m_queue.Enqueue(item);
+            m_pending.Release();
+        }
+
+        internal bool WaitForIdle(int timeoutMs)
+        {
+            if (!m_idle.IsSet)
+            {
+                // A body that has ALREADY been running longer than the whole budget is parked — Go's fing
+                // blocked in a finalizer waiting on its caller. Waiting again cannot help, and without this
+                // every later collection would pay the full budget over again. Answer immediately.
+                foreach (Runner runner in global::System.Threading.Volatile.Read(ref m_runners))
+                {
+                    long since = global::System.Threading.Volatile.Read(ref runner.Since);
+
+                    if (since != 0 && global::System.Environment.TickCount64 - since >= timeoutMs)
+                        return false;
+                }
+
+                if (!m_idle.Wait(timeoutMs))
+                    return false;
+            }
+
+            return global::System.Threading.Volatile.Read(ref m_outstanding) == 0;
+        }
+
+        private void run(Runner runner)
+        {
+            // This thread IS a goroutine in Go's model -- fing, or one of the cleanups' -- and until it was
+            // registered as one it was invisible to everything that reads the registry: runtime.NumGoroutine,
+            // a traceback, and the goroutine profile. Registering it as a SYSTEM goroutine is Go's own
+            // classification and is what keeps the first two unchanged (UserCount subtracts system goroutines
+            // and tracebackothers skips them); the profile sees it only through the user-work window below,
+            // which is Go's rule (fingStatus&fingRunningFinalizer, and a cleanup goroutine's runningCleanups).
+            using global::go.golib.Goroutine.Scope goroutine = global::go.golib.Goroutine.EnterSystem(finalizers ? s_runFinalizers : s_runCleanups);
+            bool goesOn;
+
+            do
+            {
+                // m_pending.Wait() IS this goroutine's gopark, so fingWait is set across exactly the
+                // span Go sets it across. Go's own ordering comment applies verbatim: the flag is set
+                // BEFORE the park rather than after, so a waker cannot see "running" for a goroutine
+                // that is about to park. Cleared on wake together with fingWake, as Go's wakefing CAS
+                // clears both.
+                if (finalizers)
+                    ᏑfingStatus.Or(fingWait);
+
+                m_pending.Wait();
+
+                if (finalizers)
+                    ᏑfingStatus.And(~(uint32)(fingWait | fingWake));
+
+                goesOn = dispatchNext(runner);
+            }
+            while (goesOn);
+        }
+
+        // THE ITEM NEVER TOUCHES run()'S FRAME. run() never returns, so anything its frame reports live is
+        // live for the life of the thread, and an object a finalizer resurrected could never die again:
+        // its held cleanups (A11) would never come due. The item is dequeued HERE, in a frame that returns.
+        //
+        // ⚠ IT USED TO BE DEQUEUED IN run() AND PASSED TO Dispatch BY VALUE, WITH THE LOCAL CLEARED AFTER,
+        // and that was green on linux and RED on windows. The item is a 32-byte struct. The windows x64
+        // ABI passes a struct that size by reference to a hidden COPY the caller makes in its own frame,
+        // and `item = default` clears the named local, never that copy. So the last finalizer item
+        // dispatched (its target is the resurrected object) stayed reachable from run()'s frame until the
+        // next item overwrote it. Measured on windows Release: after the finalizer resurrected the object
+        // and the holder dropped it, a WeakReference read it ALIVE through two collections; one no-op
+        // cleanup through the runner freed it at once. SysV passes the struct in the outgoing argument
+        // area, which is not reported after the call, hence linux green. CleanupDispatchTests arm 6 is the
+        // red; arm 10 reads the object's own death, which no earlier arm's leftover item can mask.
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private bool dispatchNext(Runner runner) => !m_queue.TryDequeue(out Item item) || dispatch(runner, item);
+
+        // ONE ITEM, IN ITS OWN FRAME. Returning from it ends every reference its body held: the object,
+        // the bound argument, DynamicInvoke's argument array (A11; dispatchNext above keeps the item out of
+        // run()'s frame as well). Answers whether the goroutine goes on, which a runtime.Goexit in the body ends.
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private bool dispatch(Runner runner, Item item)
+        {
+            // |1 so a body starting exactly on a zero tick is not mistaken for "idle".
+            global::System.Threading.Volatile.Write(ref runner.Since, global::System.Environment.TickCount64 | 1L);
+
+            // BIND BY GO'S RULE, AND DO IT OUT HERE, ahead of the body, so the two failures are separated
+            // STRUCTURALLY rather than by sniffing an exception type. Everything DynamicInvoke throws from
+            // the body arrives wrapped in a TargetInvocationException; a binding failure is this call.
+            //
+            // ⚠ This should be UNREACHABLE: SetFinalizer runs the same predicate at registration and
+            // panics there, exactly as Go does. It is kept because the alternative -- what stood here
+            // before -- was a binding failure that dequeued the item, decremented the outstanding
+            // count, let the queue report idle, and NEVER RAN THE FINALIZER, with no error surface
+            // anywhere. That cost runtime's TestFinalizerType its whole package deadline and zero
+            // converted verdicts, and nothing in the system could say why.
+            //
+            // A CLEANUP entry skips it because there is nothing to bind: AddCleanup closed `arg`
+            // into a `func()` at registration, exactly as Go does, so the delegate is already
+            // complete. Running it through the finalizer binder would ask a question with no
+            // answer -- a zero-parameter body has no argument for Go's rule to match -- and the
+            // arm above would then throw on a body that is perfectly callable.
+            object? argument = null;
+
+            if (finalizers && !GoReflect.TryBindFinalizerArgument(item.Target, item.Fn, out argument, out string? bindRejection))
+                throw new global::System.InvalidOperationException(bindRejection);
+
+            bool goesOn = false;
+
             try
             {
-                // A panic that the body does not recover ends the program, as in Go, and as on any other goroutine.
-                // A finalizer that could not be CALLED is ours and not the program's, and was ruled out above.
-                global::go.golib.Goroutine.RunUserBody(item.IsCleanup ? (global::System.Action)item.Fn :
-                    () => callFinalizer(item.Fn, finalizerArgument));
+                // The body is the USER's code, so for its duration this system goroutine counts as
+                // a user one -- Go sets fingRunningFinalizer, or its runningCleanups, across exactly this span,
+                // and isSystemGoroutine answers false while it is set. It is what puts a finalizer that
+                // parks (runtime/pprof's TestGoroutineCounts parks one deliberately) into the
+                // goroutine profile, carrying whatever labels the body set.
+                using global::go.golib.Goroutine.UserWorkScope userWork = global::go.golib.Goroutine.EnterUserWork();
+
+                if (finalizers)
+                    ᏑfingStatus.Or(fingRunningFinalizer);
+                else
+                    ᏑgcCleanups.of(cleanupQueue.Ꮡrunning).Add(1);
+
+                try
+                {
+                    // A panic that the body does not recover ends the program, as in Go, and as on any other goroutine.
+                    // A finalizer that could not be CALLED is ours and not the program's, and was ruled out above.
+                    goesOn = global::go.golib.Goroutine.RunUserBody(finalizers ? () => callFinalizer(item.Fn, argument) :
+                        (global::System.Action)item.Fn);
+                }
+                finally
+                {
+                    if (finalizers)
+                        ᏑfingStatus.And(~fingRunningFinalizer);
+                    else
+                        ᏑgcCleanups.of(cleanupQueue.Ꮡrunning).Add(-1);
+                }
             }
             finally
             {
-                ᏑfingStatus.And(~fingRunningFinalizer);
-            }
-        }
-        finally
-        {
-            // The finalizer has run (or ended by runtime.Goexit, which counts as having run): this object's held
-            // cleanups re-attach to it now, BEFORE the queue can report idle, so a runtime.GC()
-            // that waited for this finalizer also sees its cleanups registered again (A11).
-            if (!item.IsCleanup)
-            {
-                item.Gate?.Finalized(item.Target!);
-                global::System.Threading.Interlocked.Increment(ref s_finalizersExecuted);
+                // The finalizer has run (or ended by runtime.Goexit, which counts as having run): this object's held
+                // cleanups re-attach to it now, BEFORE the queue can report idle, so a runtime.GC()
+                // that waited for this finalizer also sees its cleanups registered again (A11).
+                if (finalizers)
+                {
+                    item.Gate?.Finalized(item.Target!);
+                    global::System.Threading.Interlocked.Increment(ref s_finalizersExecuted);
+                }
+
+                lock (m_gate)
+                {
+                    global::System.Threading.Volatile.Write(ref runner.Since, 0L);
+                    m_outstanding--;
+
+                    if (!goesOn)
+                        m_runners = global::System.Array.FindAll(m_runners, other => !ReferenceEquals(other, runner));
+
+                    settle();
+                }
             }
 
-            global::System.Threading.Volatile.Write(ref s_runningSince, 0L);
-
-            lock (s_countGate)
-            {
-                if (--s_outstanding == 0)
-                    s_idle.Set();
-            }
+            return goesOn;
         }
     }
 

@@ -488,6 +488,7 @@
     <Project Path="tests/Behavioral/EmbedNamedAsType/mid/EmbedNamedAsType.mid.csproj" />
     <Project Path="tests/Behavioral/EmptyInterfaceTypeArgument/EmptyInterfaceTypeArgument.csproj" />
     <Project Path="tests/Behavioral/FinalizerPanicEndsProgram/FinalizerPanicEndsProgram.csproj" />
+    <Project Path="tests/Behavioral/FinalizersAndCleanupsApart/FinalizersAndCleanupsApart.csproj" />
     <Project Path="tests/Behavioral/FixedTypeAsGenericInterface/FixedTypeAsGenericInterface.csproj" />
     <Project Path="tests/Behavioral/FixedTypeAsGenericInterface/lib/FixedTypeAsGenericInterface.lib.csproj" />
     <Project Path="tests/Behavioral/ErrorConstraintEmbedAndClosure/ErrorConstraintEmbedAndClosure.csproj" />

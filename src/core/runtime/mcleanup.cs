@@ -33,7 +33,7 @@
 // WHAT REPLACES IT. A cleanup is keyed on the object's REACHABILITY exactly as a finalizer is
 // (mfinal.cs), so it uses the same mechanism: a ConditionalWeakTable keyed on the referent holds a
 // set of sentinels, each sentinel's .NET finalizer hands one cleanup body to GoFinalizerQueue, and
-// the queue's runner -- the fing analogue -- executes it. The two differ in exactly one way that
+// one of its cleanup goroutines executes it. The two differ in exactly one way that
 // matters to the mechanism: A CLEANUP IS NEVER GIVEN THE OBJECT. Go closes arg into a func() at
 // registration and so do we, which is also why a cleanup sentinel must NOT reference the object:
 // holding it is the one thing that would stop the cleanup ever running.
@@ -41,10 +41,8 @@
 // DIVERGENCES, STATED HERE RATHER THAN DISCOVERED LATER:
 //
 //  1. CONCURRENCY. Go: "Cleanups may also run concurrently with one another (unlike finalizers)."
-//     Ours run SEQUENTIALLY, on the single fing thread, interleaved with finalizers. Go's own doc
-//     already tells a cleanup that must run for a long time to start a goroutine, so no correct Go
-//     program depends on the concurrency; what a blocking cleanup costs HERE is the finalizer
-//     queue as well, bounded by GoFinalizerQueue.DrainBudgetMs exactly as a parked finalizer is.
+//     Ours do too, on up to max(GOMAXPROCS/4, 1) goroutines of their own, as Go's. runtime.GC() waits
+//     for them where Go's does not, bounded by GoFinalizerQueue.DrainBudgetMs as for a finalizer.
 //  2. ORDER AGAINST A FINALIZER -- HONOURED SINCE A11, with one residual difference. Go: "If ptr
 //     has both a cleanup and a finalizer, the cleanup will only run once it has been finalized and
 //     becomes unreachable without an associated finalizer." .NET finalizes the two sentinels in no
@@ -242,10 +240,8 @@ private static Cleanup addCleanup<T, S>(ж<T> Ꮡptr, Action<S> cleanup, S argʗ
     // parameter copy, so a caller writing its array after registration does not reach the cleanup.
     S arg = argʗp.ΔCopy();
     global::System.Action fn = () => cleanup(arg);
-    // Ensure we have a finalizer processing goroutine running. createfing() is now the live door
-    // (mfinal.cs, rewired under this same ruling); calling it rather than EnsureRunner keeps this
-    // line the one Go writes.
-    createfing();
+    // Create another G if necessary.
+    GoFinalizerQueue.EnsureCleanupRunner();
     // As for a finalizer: a slice of an array in the object keeps the object.
     global::go.golib.ArrayOwners.Tie(Ꮡptr);
     GoCleanupSentinel sentinel = new(fn, global::go.golib.ArrayOwners.TiesOf(referent));
@@ -402,20 +398,19 @@ public static void Stop(this Cleanup c) {
 // unique_runtime_blockUntilEmptyCleanupQueue blocks until the cleanup queue is empty or the
 // timeout is reached, and reports whether it emptied. Go 1.26 pushes it into unique's in-package
 // tests (`//go:linkname unique_runtime_blockUntilEmptyCleanupQueue unique.runtime_blockUntilEmptyCleanupQueue`),
-// whose drainCleanupQueue calls it after runtime.GC(). Go's body waits on gcCleanups, the queue
-// its cleanup goroutines read, which does not exist here: a cleanup body runs on GoFinalizerQueue
-// (see the header), so this is blockUntilEmptyFinalizerQueue's wait. PUBLIC for the forwarder the
+// whose drainCleanupQueue calls it after runtime.GC(). Go's body waits on gcCleanups, which is
+// GoFinalizerQueue's queue of cleanups here (see the header). PUBLIC for the forwarder the
 // converter emits in the consumer's assembly (linknamePushTargets in go2cs/linknameOperations.go).
 // Added at the Go 1.26 hop, ahead of this file's H6 rewrite. Go's timeout is nanoseconds.
 public static bool unique_runtime_blockUntilEmptyCleanupQueue(int64 timeout) {
-    return blockUntilEmptyFinalizerQueue(timeout);
+    return ᏑgcCleanups.blockUntilEmpty(timeout);
 }
 
 // sync_test_runtime_blockUntilEmptyCleanupQueue is the same wait, pushed into sync's EXTERNAL tests
 // (`//go:linkname sync_test_runtime_blockUntilEmptyCleanupQueue sync_test.runtime_blockUntilEmptyCleanupQueue`;
 // the consumer is oncefunc_test.go's one-arg handle). Go gives both pushes the identical body.
 public static bool sync_test_runtime_blockUntilEmptyCleanupQueue(int64 timeout) {
-    return blockUntilEmptyFinalizerQueue(timeout);
+    return ᏑgcCleanups.blockUntilEmpty(timeout);
 }
 
 // Every cleanup registered against one object. ConditionalWeakTable holds ONE value per key, and a
@@ -627,8 +622,8 @@ internal sealed class GoCleanupSentinel
 // Go 1.25 moved cleanups onto their own queue: gcCleanups, a cleanupQueue of cleanupBlock lists that
 // up to max(GOMAXPROCS/4, 1) cleanup goroutines drain, fed at sweep from the mspan specials. That
 // queue is not private to mcleanup.go. Eight converted runtime files reach into it at go1.26.9, so
-// the runtime does not compile until it is declared. This file keeps A11's sentinel mechanism (above)
-// and divergence 1 (cleanups run sequentially on the fing analogue). It declares Go's types as the
+// the runtime does not compile until it is declared. This file keeps A11's sentinel mechanism (above),
+// and GoFinalizerQueue has the goroutines. It declares Go's types as the
 // converter emits them from go1.26.9's mcleanup.go, and answers each member the converted code calls
 // with a managed shim:
 //
@@ -646,19 +641,24 @@ internal sealed class GoCleanupSentinel
 //                          Cleanup arm                              exists here, so reaching it throws by name
 //   flush()                mgcsweep.go: the last sweeper            a no-op: no P holds a local block
 //   needsWake(), wake()    proc.go findRunnable                     false, and a no-op
-//   running                mprof.go goroutineProfileWithLabels      stays 0: a running cleanup is on the fing
-//                          (counts cleanup goroutines)              runner, not a cleanup goroutine
+//   running                mprof.go goroutineProfileWithLabels      how many cleanup goroutines run a cleanup
+//                          (counts cleanup goroutines)
 //   queued                 proc.go destroy: queued += pp.           the field, as Go's; p.cleanupsQueued is
 //                          cleanupsQueued (runtime2.cs)             never written here, so it adds 0
 //   readQueueStats()       metrics.go /gc/cleanups/*; mgc.go        REAL counts: the managed path counts
 //                          gcMarkTermination                        queued and executed (s_cleanups* below)
-//   blockUntilEmpty(t)     export_test.go BlockUntilEmptyCleanup-   the finalizer-queue wait, the one the
-//                          Queue (mcleanup_test, metrics_test)      two pushed bodies above already use
+//   blockUntilEmpty(t)     export_test.go BlockUntilEmptyCleanup-   the cleanup queue's wait, the one the
+//                          Queue (mcleanup_test, metrics_test)      two pushed bodies above use
 //
 // Out of scope here, and why: cleanupBlock's own methods (enqueue, full, empty, take), cleanupQueue's
 // addWork, tryTakeWork, dequeue, needG, createGs, beginRunningCleanups and endRunningCleanups,
-// runCleanups, and p.cleanups are all reached only from inside go1.26.9's mcleanup.go, which this file
-// replaces whole. Option B, porting the queue for Go's concurrency, is a post-hop design item.
+// and p.cleanups are all reached only from inside go1.26.9's mcleanup.go, which this file
+// replaces whole.
+
+// The start function of the cleanup goroutines, as an identity: GoFinalizerQueue has their loop.
+internal static void runCleanups() {
+    @throw("runtime: runCleanups reached: GoFinalizerQueue runs the cleanups"u8);
+}
 
 internal static UntypedInt cleanupBlockSize => 512;
 
@@ -737,7 +737,9 @@ internal static (uint64 queued, uint64 executed) readQueueStats(this ж<cleanupQ
 }
 
 internal static bool blockUntilEmpty(this ж<cleanupQueue> Ꮡq, int64 timeout) {
-    return blockUntilEmptyFinalizerQueue(timeout);
+    // First the CLR's own queue, whose finalizers hand the cleanups over.
+    System.GC.WaitForPendingFinalizers();
+    return GoFinalizerQueue.WaitForIdleCleanups(timeout <= 0 ? 0 : (int)global::System.Math.Min(timeout / 1_000_000, global::System.Int32.MaxValue));
 }
 
 } partial class runtime_package {

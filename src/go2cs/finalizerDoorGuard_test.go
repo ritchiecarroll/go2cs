@@ -88,20 +88,17 @@ func TestFinalizerDoorsStayWiredToTheLiveRunner(t *testing.T) {
 
 	// ---- the caller arm: AddCleanup must still ask for a runner at all -----------------------
 	//
-	// Deliberately NOT an assertion that it calls createfing specifically: routing it straight to
-	// EnsureRunner would be equally correct, and a guard that forbids a correct alternative is a
-	// guard that gets deleted. What must never happen is AddCleanup registering with no runner
-	// creation anywhere, because then the body is queued and nothing ever dequeues it.
+	// Go 1.26's AddCleanup starts a cleanup goroutine where one is needed (`if gcCleanups.needG()`). What must
+	// never happen is AddCleanup registering with no runner creation anywhere, because then the body is queued
+	// and nothing ever dequeues it.
 	addCleanup, ok := csharpFunctionBody(mcleanup, "public static Cleanup AddCleanup<T, S>(")
 	if !ok {
 		t.Fatalf("could not find AddCleanup's body in mcleanup.cs")
 	}
 
-	if !strings.Contains(addCleanup, "createfing()") &&
-		!strings.Contains(addCleanup, "GoFinalizerQueue.EnsureRunner()") {
-		t.Errorf("AddCleanup asks for no finalizer runner. Go's own body calls createfing() for exactly this "+
-			"reason -- the registration is what makes the runner necessary -- and without it a cleanup is "+
-			"queued to a thread that does not exist. Its body is:\n%s", addCleanup)
+	if !strings.Contains(addCleanup, "GoFinalizerQueue.EnsureCleanupRunner()") {
+		t.Errorf("AddCleanup asks for no cleanup runner. The registration is what makes the runner necessary, and "+
+			"without it a cleanup is queued to a thread that does not exist. Its body is:\n%s", addCleanup)
 	}
 }
 

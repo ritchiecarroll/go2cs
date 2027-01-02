@@ -1348,6 +1348,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckFinalizerPanicEndsProgram() => CheckTarget("FinalizerPanicEndsProgram");
 
     [TestMethod]
+    public void CheckFinalizersAndCleanupsApart() => CheckTarget("FinalizersAndCleanupsApart");
+
+    [TestMethod]
     public void CheckFinalizerSetsItselfAgain() => CheckTarget("FinalizerSetsItselfAgain");
 
     [TestMethod]
