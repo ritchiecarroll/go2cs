@@ -501,10 +501,10 @@ func main() {
 	}
 }
 
-// TestPullLiteralKeptAsLambdaKeepsNoInlining pins the no-inlining mark of a literal that qualifies to be a C#
-// iterator and is still written as a lambda, here for the span its string local is held in: runtime.Caller(1) in a
-// function it calls reads its frame. Only the iterator form, whose method is never on a stack, goes without it.
-func TestPullLiteralKeptAsLambdaKeepsNoInlining(t *testing.T) {
+// TestPullLiteralHoldsNoView pins that a string made from bytes in a qualifying iterator is held as a string, not as
+// a view of the bytes: a view is a span, which may not live across a `yield return`, so the literal would stay a
+// lambda and a `foreach` over it would run it on a coroutine.
+func TestPullLiteralHoldsNoView(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	if testing.Short() {
@@ -520,13 +520,7 @@ func TestPullLiteralKeptAsLambdaKeepsNoInlining(t *testing.T) {
 import (
 	"fmt"
 	"iter"
-	"runtime"
 )
-
-func where() int {
-	_, _, line, _ := runtime.Caller(1)
-	return line
-}
 
 func Held(raw []byte) iter.Seq[int] {
 	return func(yield func(int) bool) {
@@ -534,26 +528,15 @@ func Held(raw []byte) iter.Seq[int] {
 		if key == "abc" {
 			fmt.Println(len(key))
 		}
-		if !yield(where()) {
-			return
-		}
-	}
-}
-
-func Plain() iter.Seq[int] {
-	return func(yield func(int) bool) {
-		if !yield(where()) {
+		if !yield(len(key)) {
 			return
 		}
 	}
 }
 
 func main() {
-	for line := range Held([]byte("abc")) {
-		fmt.Println(line)
-	}
-	for line := range Plain() {
-		fmt.Println(line)
+	for n := range Held([]byte("abc")) {
+		fmt.Println(n)
 	}
 }
 `)
@@ -585,8 +568,9 @@ func main() {
 	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "pullmark", "main.cs"))
 
 	for _, want := range []string{
-		`[MethodImpl(MethodImplOptions.NoInlining), GoFunc("Held.func1")] (`,
-		`[GoFunc("Plain.func1")] IEnumerable<`,
+		`[GoFunc("Held.func1")] IEnumerable<`,
+		`@string key = `,
+		"yield return len(key);",
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("emitted main.cs lacks %q:\n%s", want, mainCs)

@@ -63,6 +63,20 @@ func pullLiteralOf(lit *ast.FuncLit) *pullLiteral {
 	return pullLiterals[lit]
 }
 
+// inPullLiteral reports whether pos stands in a literal that qualifies to be written as a C# iterator.
+func inPullLiteral(pos token.Pos) bool {
+	rangeFuncLock.RLock()
+	defer rangeFuncLock.RUnlock()
+
+	for lit := range pullLiterals {
+		if lit.Pos() <= pos && pos < lit.End() {
+			return true
+		}
+	}
+
+	return false
+}
+
 // isPullLoop reports whether rangeStmt is emitted as a `foreach` over a qualifying iterator.
 func isPullLoop(rangeStmt *ast.RangeStmt) bool {
 	rangeFuncLock.RLock()
@@ -592,7 +606,10 @@ func (v *Visitor) visitPullReturn(returnStmt *ast.ReturnStmt) bool {
 }
 
 // holdsRefLocal reports whether a variable declared in lit is emitted as a `ref` local or a span, neither of which may
-// live across a `yield return`. The literal then stays a lambda, and a `foreach` over it runs it on a coroutine.
+// live across a `yield return`. The literal then stays a lambda, and a `foreach` over it runs it on a coroutine. No
+// shape is known to reach that: the rule refuses a literal whose variable has its address taken, and no string in a
+// qualifying literal is held as a view (markSStringEligible). The test stays, so that a new form of either stays a
+// program that builds.
 func (v *Visitor) holdsRefLocal(lit *ast.FuncLit) bool {
 	held := false
 
