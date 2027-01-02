@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using Δsync = sync_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -21,14 +22,14 @@ internal static bool viaField(ж<reader> Ꮡr) {
     return s == "fig"u8;
 }
 
-internal static bool viaClosure(slice<byte> key) {
+internal static partial bool viaClosure(slice<byte> key) {
     var keyʗ1 = key;
     [GoFunc("viaClosure.func1")] void mutate() {
         keyʗ1[0] = (byte)'X';
     }
     var keyʗ2 = key;
     var mutateʗ1 = mutate;
-    [GoFunc("viaClosure.func2")] bool f() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("viaClosure.func2")] bool f() {
         @string s = (@string)keyʗ2;
         mutateʗ1();
         return s == "fig"u8;
@@ -249,7 +250,7 @@ internal static nint kept(slice<byte> b, map<@string, nint> n, channel<nint> c) 
     return total + len(s);
 }
 
-internal static void writes() {
+internal static partial void writes() {
     [GoFunc("writes.func1")] ж<reader> nr() => Ꮡ(new reader(slice<byte>("fig"u8)));
     fmt.Println("field", viaField(nr()));
     fmt.Println("closure", viaClosure(slice<byte>("fig"u8)));

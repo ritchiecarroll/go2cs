@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using sort = sort_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -23,13 +24,13 @@ internal static bool atOnce(slice<byte> key) {
     })();
 }
 
-internal static nint nested(slice<byte> key) {
+internal static partial nint nested(slice<byte> key) {
     @string s = (@string)key;
     [GoFunc("nested.func1")] Func<nint> f() => [GoFunc("nested.func1.1")] () => len(s);
     return f()();
 }
 
-internal static bool own(slice<byte> key) {
+internal static partial bool own(slice<byte> key) {
     var keyʗ1 = key;
     [GoFunc("own.func1")] bool f() {
         sstring s = (sstring)keyʗ1;
@@ -38,9 +39,9 @@ internal static bool own(slice<byte> key) {
     return f();
 }
 
-internal static bool inner(slice<byte> key) {
+internal static partial bool inner(slice<byte> key) {
     var keyʗ1 = key;
-    [GoFunc("inner.func1")] bool f() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("inner.func1")] bool f() {
         @string s = (@string)keyʗ1;
         [GoFunc("inner.func1.1")] bool g() => s != "kiwi"u8;
         return g();
@@ -83,7 +84,7 @@ internal static partial void goArg(slice<byte> key) {
 
 internal static void send(channel<nint> c, nint n) { c.ᐸꟷ(n); }
 
-internal static void seq(Func<@string, bool> yield) {
+internal static partial void seq(Func<@string, bool> yield) {
     foreach (var (_, w) in range(words)) {
         if (!yield(w)) {
             return;
@@ -94,12 +95,12 @@ internal static void seq(Func<@string, bool> yield) {
 internal static Action<Func<T, bool>> seqAny<T>(T v) {
     v = v.ΔCopy();
 
-    return [GoFunc("seqAny[...].func1")] (Func<T, bool> y) => {
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("seqAny[...].func1")] (Func<T, bool> y) => {
         _ = y(v) && y(v);
     };
 }
 
-internal static nint rangeFunc(slice<byte> key) {
+internal static partial nint rangeFunc(slice<byte> key) {
     @string s = (@string)key;
     nint n = 0;
     // for w := range seq
@@ -198,7 +199,7 @@ internal static nint selects(slice<byte> key) {
     return default;
 }
 
-internal static nint inPlace(slice<byte> key) {
+internal static partial nint inPlace(slice<byte> key) {
     nint n = 0;
     var keyʗ1 = key;
     [GoFunc("inPlace.func1")] bool f(@string w) => ((sstring)keyʗ1) == w;
@@ -277,7 +278,7 @@ internal static nint /*n*/ rangeSwitch(slice<byte> key) {
     return [GoFunc("init.func1.1")] () => len(s);
 }; }
 
-internal static void captures() {
+internal static partial void captures() {
     foreach (var (_, k) in range(slice<@string>(["fig", "pear", "zzz"]))) {
         var bΔ1 = slice<byte>(k);
         fmt.Println(k, find(bΔ1), atOnce(bΔ1), nested(bΔ1), own(bΔ1), inner(bΔ1), plain(bΔ1), deferred(bΔ1));

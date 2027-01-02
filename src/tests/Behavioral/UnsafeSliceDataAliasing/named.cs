@@ -50,7 +50,7 @@ partial struct dur /*num:int64*/;
 
 internal static size two => 2;
 
-internal static void refused(Action f) { GoFrame ᒐ = default; try {
+internal static partial void refused(Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("refused.func1")] () => {
         fmt.Println(recover());
     }, ref ᒐ);
