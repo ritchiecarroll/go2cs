@@ -7,14 +7,14 @@ Both sides of every reading were built with `-tags purego,safe,noasm`; the conve
 
 | Package | Matched | Disclosed | Input digest | Proof |
 |:--|--:|--:|:--|:--|
-| `github.com/dustin/go-humanize` | 28 | 0 | `sha256-3ffcbafa02513ae71a00b264aedefecb270e043d7c53014e15a746e0433ea7d2` | [index.md](index.md) |
-| `github.com/dustin/go-humanize/english` | 4 | 0 | `sha256-83f32b769bf0e80a9cee8c783a77a5c162d0181cfe7570907f672cfb2274a866` | [english.md](english.md) |
+| `github.com/dustin/go-humanize` | 40 | 0 | `sha256-abb2e9c5062ea114e5cb8840327148225265a171b45b594d9cfc77a54cf7db82` | [index.md](index.md) |
+| `github.com/dustin/go-humanize/english` | 4 | 0 | `sha256-167cd444767a01bec23c22527b4246a5ccded10fde1ecd2e571d4a61393a4038` | [english.md](english.md) |
 
-**Total: 32 matched · 0 disclosed** across 2 package(s).
+**Total: 44 matched · 0 disclosed** across 2 package(s).
 
 ## Excluded declarations
 
-13 declaration(s) were excluded from both sides of the comparison and are not counted above;
+14 declaration(s) were excluded from both sides of the comparison and are not counted above;
 each package's proof page gives the reason for its own.
 
 - `github.com/dustin/go-humanize`: BenchmarkBigBytes (benchmark): benchmark execution is deferred to Phase 4D
@@ -30,3 +30,4 @@ each package's proof page gives the reason for its own.
 - `github.com/dustin/go-humanize`: BenchmarkParseBytes (benchmark): benchmark execution is deferred to Phase 4D
 - `github.com/dustin/go-humanize`: BenchmarkParseSI (benchmark): benchmark execution is deferred to Phase 4D
 - `github.com/dustin/go-humanize`: BenchmarkStrconvF (benchmark): benchmark execution is deferred to Phase 4D
+- `github.com/dustin/go-humanize`: FuzzComma (fuzz): fuzz execution is deferred to Phase 4D
