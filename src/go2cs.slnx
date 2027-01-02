@@ -434,6 +434,7 @@
     <Project Path="tests/Behavioral/CallerAcrossAnInterface/sink/CallerAcrossAnInterface.sink.csproj" />
     <Project Path="tests/Behavioral/CallerLineLiteralArgs/CallerLineLiteralArgs.csproj" />
     <Project Path="tests/Behavioral/CallersBelowMain/CallersBelowMain.csproj" />
+    <Project Path="tests/Behavioral/CarriedPointerToField/CarriedPointerToField.csproj" />
     <Project Path="tests/Behavioral/CallersFromDeepDown/CallersFromDeepDown.csproj" />
     <Project Path="tests/Behavioral/CaseAndPackageOperandOrder/CaseAndPackageOperandOrder.csproj" />
     <Project Path="tests/Behavioral/CaseLabelFuncLiteral/CaseLabelFuncLiteral.csproj" />

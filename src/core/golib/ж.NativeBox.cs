@@ -76,7 +76,7 @@ namespace go;
         m_retainedSource = retainedSource;
         m_aliasesAnOrderToken = aliasesAnOrderToken;
         m_extent = extent;
-        m_isOutside = extent is not null && !extent.Covers(nativeAddress, s_used);
+        m_isOutside = extent is not null && !NativeDerivation.Reaches(extent, retainedSource, nativeAddress, 0, s_used);
 
         // The box only. The memory it aliases is native — never charged, because the CLR heap
         // never received it — and the pin, when there is one, is charged by whoever constructed
@@ -128,7 +128,7 @@ namespace go;
     {
         // One test for a pointer to be read: both facts were decided when it was made.
         if (m_aliasesAnOrderToken || m_isOutside)
-            throw m_isOutside ? RuntimeErrorPanic.OutsideItsGoValue(typeof(T)) : OrderTokenRefusal();
+            throw m_isOutside ? m_extent!.Refusal(m_nativeAddr, typeof(T)) : OrderTokenRefusal();
 
         if (ManagedPointerTokens.NamesNoUserMemory(m_nativeAddr))
             throw RuntimeErrorPanic.NilPointerDereference();
@@ -458,8 +458,8 @@ namespace go;
         }
 
         // The one return of a field in place, proven or looked up: what is asked of the pointer itself is asked here, for both.
-        if (m_extent is not null && !m_extent.Covers(m_nativeAddr + (nuint)offset, (nuint)Unsafe.SizeOf<TF>()))
-            throw RuntimeErrorPanic.OutsideItsGoValue(typeof(TF));
+        if (m_extent is not null && !NativeDerivation.Reaches(m_extent, m_retainedSource, m_nativeAddr, (nuint)offset, (nuint)Unsafe.SizeOf<TF>()))
+            throw m_extent.Refusal(m_nativeAddr, typeof(TF));
 
         return ref Unsafe.AsRef<TF>((byte*)DereferenceableAddress() + offset);
     }

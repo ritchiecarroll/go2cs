@@ -535,6 +535,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckCaptureModeValueParamUser() => CheckTarget("CaptureModeValueParamUser");
 
     [TestMethod]
+    public void CheckCarriedPointerToField() => CheckTarget("CarriedPointerToField");
+
+    [TestMethod]
     public void CheckCaseAndPackageOperandOrder() => CheckTarget("CaseAndPackageOperandOrder");
 
     [TestMethod]
