@@ -757,3 +757,7 @@ SEVEN fully green (std diff 0). ROUND EIGHT's tree = c6ba22d70e (claude/c1-trial
 
 ## 2027-01-02 09:12Z
 TRIAL un42: 143/143 EQUAL. un45.sh runs on round eight's tree c6ba22d70e in c1-reh: libraries, GolibTests. un46 (118 programs, c1-own) runs. Then: converter package + GenTests + std for round eight (un44 type, T=c1-reh).
+
+
+## 2027-01-02 09:20Z
+BATTERY 5 runs on claude/c1-trial-round-eight c6ba22d70e: DO NOT PUSH there. P3 CLEAR WITH NOTES; on COORD's go: claude/c1-union-eighth. After c6ba22d70e DOCUMENTS ONLY. J702 is in already. My docs work: branch claude/c1-candidate-docs (c1-gt) from c6ba22d70e: Known issues wording and order, list for P6.
