@@ -653,3 +653,7 @@ FIFTH f7956824aa all green, mailed. un34.sh (trial c1-reh) runs; then mail P1 + 
 
 ## 2027-01-02 05:02Z
 un35: J684 changes no program. Sixth's tests written: un36.sh (libraries, GolibTests, rows), un37.sh; start un36 after un34 and when R and C2 have said SEAT READY.
+
+
+## 2027-01-02 05:30Z
+BATTERY 3: one red in all (macOS arm64, TypeParamWideIndex): Go's fault, row cured ebe3871c1e (//go:noinline). C2 J684 is SEAT READY. Take G J687 3a9184c8c4 when 53247271004 53247273590 are green. Battery 4 = the sixth round. Order: six (R, J684, J687), J627, join.
