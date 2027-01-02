@@ -1114,7 +1114,7 @@ typeparam/mdempsky/13	go
 typeparam/mdempsky/14	go
 typeparam/mdempsky/15	go
 typeparam/mdempsky/16	known	no-build	A generic interface with a method named as its type parameter, `interface{ T() T }` (CS0102).
-typeparam/mdempsky/17	known	no-build	`for _, v = range s` that stores an element of a type parameter in an interface variable (CS0266).
+typeparam/mdempsky/17	go
 typeparam/mdempsky/18	go
 typeparam/mdempsky/19	go
 typeparam/mdempsky/20	go
