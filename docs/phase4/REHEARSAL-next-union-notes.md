@@ -800,3 +800,4 @@ J704 tried: claude/c1-trial-j704 (c1-own), converter h/go2cs-last, un49.sh = all
 BATTERY 5: Windows and Linux runs green, ONE REAL RED: release-smoke cgo half, TestCgoPhase3ProgramRunsAsGoDoes/argvc (a char* from C.CString kept in a C array and read back is refused by C.free as a Go pointer): NEW WITH THE JOIN. P1 cures it, one golib commit on 434fb4755c. ROUND EIGHT STAYS OPEN for THREE: P1's golib cure, P2's CS9342, P1's J704; plus the documents. ONE tip, mail it to COORD when all are in; battery restarts on it once.
 cgo3.sh TREE TAG = the cgo program of release-smoke, local (probe by gcc). First on round eight's code (must be red at argvc), then on P1's cure.
 cgo3 on round eight: 151 pass, argvc red (as hosted). Mailed P1, COORD.
+FIXED POINT 1 holds on c6ba22d70e: 11:00:15 std diffs 10
