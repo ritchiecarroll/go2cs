@@ -37,6 +37,12 @@ foreach ($c in $cases) {
     if ($c[2]) { Check $c[0] ($hits.Count -eq 1 -and $hits[0] -eq $c[2]) "found [$($hits -join ', ')], want $($c[2])" }
     else { Check $c[0] ($hits.Count -eq 0) "found [$($hits -join ', ')], want none" }
 }
+foreach ($c in @(@('a test''s name on a page that ends as a root does', '| `TestCardinal/root/int(0)` | pass |', 0), @('a root on a page, in code', 'in `/root/x.cs`', 1), @('a root on a page, in a link', 'file:///root/x.cs', 1),
+        @('a root on a page, at the start', '/root/x.cs', 1))) {
+    $hits = @(Find-NugetgoHostPaths -Bytes (Utf8 $c[1]) -Roots @('/root') -Page)
+    Check $c[0] ($hits.Count -eq $c[2]) "found [$($hits -join ', ')], want $($c[2])"
+}
+Check 'the same name in an assembly is still a find' (@(Find-NugetgoHostPaths -Bytes (Utf8 'TestCardinal/root/int(0)') -Roots @('/root')).Count -eq 1) 'none'
 # A portable pdb keeps each document name as separator-joined segments in its blob heap, so no byte run spells the
 # path: the scanner reads the Document table. The arm-B reading of the rehearsal's pack found exactly that miss.
 function New-PortablePdb([string]$document) {

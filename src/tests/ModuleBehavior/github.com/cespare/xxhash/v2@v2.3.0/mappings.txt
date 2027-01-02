@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/cespare/xxhash/v2	nugetgo.github.com.cespare.xxhash.v2	community	https://github.com/ritchiecarroll/xxhash-cs	2027-01-01	ritchiecarroll

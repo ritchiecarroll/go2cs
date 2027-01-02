@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "disclosures": [
+    {
+      "name": "TestBPF",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test gives a packet filter to a socket. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    }
+  ]
+}

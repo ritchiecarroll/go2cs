@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+golang.org/x/term	nugetgo.golang.org.x.term	community	https://github.com/ritchiecarroll/term-cs	2027-01-01	ritchiecarroll

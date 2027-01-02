@@ -56,6 +56,8 @@ try {
     Check 'with no exclusion every library is packed' ($kept.Count -eq 3) "kept $($kept.Count)"
     $why = Refusal { Select-NugetgoPackedLibraries -RecurseRoot $root -Libraries $all -ExcludePackage @('example.com/mod/typo') }
     Check 'an exclusion that names no library package is refused by name' ("$why" -like '*-ExcludePackage example.com/mod/typo names no library package*') "got '$why'"
+    $kept = @(Select-NugetgoPackedLibraries -RecurseRoot $root -Libraries $all -ExcludePackage @('example.com/mod/typo') -Unvalidated @('example.com/mod/typo'))
+    Check 'one that the tests named as not validated, and that has no project, leaves the others as they are' ($kept.Count -eq 3) "kept $($kept.Count)"
     $why = Refusal { Select-NugetgoPackedLibraries -RecurseRoot $root -Libraries $all -ExcludePackage @('example.com/mod') }
     Check 'an excluded package a packed package references is refused, naming both' ("$why" -like '*example.com/mod is excluded*example.com/mod/sub references it*') "got '$why'"
 

@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/mattn/go-isatty	nugetgo.github.com.mattn.go-isatty	community	https://github.com/ritchiecarroll/go-isatty-cs	2027-01-01	ritchiecarroll

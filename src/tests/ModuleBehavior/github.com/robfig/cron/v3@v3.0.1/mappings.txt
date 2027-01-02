@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/robfig/cron/v3	nugetgo.github.com.robfig.cron.v3	community	https://github.com/ritchiecarroll/robfig-cron-cs	2027-01-01	ritchiecarroll

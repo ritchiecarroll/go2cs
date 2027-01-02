@@ -1,0 +1,455 @@
+{
+  "schemaVersion": 1,
+  "disclosures": [
+    {
+      "name": "TestVMALUOpAdd",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMALUOpAnd",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMALUOpDiv",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMALUOpDivByZeroALUOpX",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMALUOpMod",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMALUOpModByZeroALUOpX",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMALUOpMul",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMALUOpOr",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMALUOpShiftLeft",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMALUOpShiftRight",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMALUOpSub",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMALUOpUnknown",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMALUOpXor",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMJumpIfBitsNotSet",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMJumpIfBitsSet",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMJumpIfEqual",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMJumpIfGreaterOrEqual",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMJumpIfGreaterThan",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMJumpIfLessOrEqual",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMJumpIfLessThan",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMJumpIfNotEqual",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMJumpIfXBitsNotSet",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMJumpIfXBitsSet",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMJumpIfXEqual",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMJumpIfXGreaterOrEqual",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMJumpIfXGreaterThan",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMJumpIfXLessOrEqual",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMJumpIfXLessThan",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMJumpIfXNotEqual",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMJumpOne",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMLoadAbsoluteOffsetOutOfBounds",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMLoadAbsoluteOffsetPlusSizeOutOfBounds",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMLoadConstantOK",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMLoadExtensionExtLen",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMLoadIndirectOutOfBounds",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMLoadMemShiftLoadIndirectNoResult",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMLoadMemShiftLoadIndirectOK",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMLoadMemShiftOutOfBounds",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMRetA",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMRetALargerThanInput",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMRetConstant",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMRetConstantLargerThanInput",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMStoreScratchLoadScratchMultipleValues",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMStoreScratchLoadScratchOneValue",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    },
+    {
+      "name": "TestVMUnknownInstruction",
+      "class": "deferred",
+      "signature": "dereference of a managed pointer with no address (*uint8",
+      "records": 1,
+      "reason": "the test runs a packet filter in the package and gives the same filter to a socket, to compare the two. SetBPF hands the system a struct that points to the filter, and go2cs has no fixed address for that struct, so it stops with a message before the system is asked.",
+      "want": "the system takes the filter",
+      "reading": "a panic that names the pointer -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "a fix is written, and comes with the next release of go2cs."
+    }
+  ]
+}

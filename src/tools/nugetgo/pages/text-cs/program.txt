@@ -1,0 +1,15 @@
+using go;
+using cases = go.golang.org.x.text.cases_package;
+using collate = go.golang.org.x.text.collate_package;
+using language = go.golang.org.x.text.language_package;
+using message = go.golang.org.x.text.message_package;
+
+// Dutch writes both letters of ij as capitals.
+Console.WriteLine(cases.Title(language.Dutch).String("ijsland in de zomer"));
+
+Console.WriteLine(message.NewPrinter(language.German).Sprint(1234567));
+
+// Swedish has å, ä and ö at the end of its alphabet.
+var words = new @string[] { "öl", "ost", "zoo", "ål" }.slice();
+collate.New(language.Swedish).SortStrings(words);
+Console.WriteLine($"{words[0]}, {words[1]}, {words[2]}, {words[3]}");

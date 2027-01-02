@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/dustin/go-humanize	nugetgo.github.com.dustin.go-humanize	community	https://github.com/ritchiecarroll/go-humanize-cs	2027-01-01	ritchiecarroll
