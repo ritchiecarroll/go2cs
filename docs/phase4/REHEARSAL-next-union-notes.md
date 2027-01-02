@@ -641,3 +641,7 @@ COORD's order for Saturday: SIXTH = R ecb2bed0ab (word about 08:00Z) + C2 J684 e
 
 ## 2027-01-02 04:00Z
 SIXTH WITH R e6be2724aa (claude/c1-union-sixth-with-r, c1-gt): all rows converted, goldens of 3 programs. J631 x J696 (constant zero to a go statement's any) tried: EQUAL. Next on it: J684 e8c89f199f when G has read it (NEWS.md conflicts only; stdlib-metadata.txt: run TestStdLibMetadataInSync), R's word at about 08:00Z, then tests.
+
+
+## 2027-01-02 04:20Z
+SIXTH WITH R 1a5eb7df1e: + C2 J684 e8c89f199f (G clear, hosted green; C2's SEAT READY still to come). un35.sh converts all rows (h/go2cs-six2). P1's JOIN gets one more commit before 12:00Z: do NOT merge 92edf4d352 as it is. J627 waits for P4's commit.
