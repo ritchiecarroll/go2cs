@@ -725,3 +725,7 @@ SEVEN bb095853d5: loops 49/49 EQUAL. un44.sh = converter package, internal, GenT
 
 ## 2027-01-02 07:50Z
 JOIN for round eight = P1 7a5c5569cd + ONE COMMIT OF P2 (two hidden public members of go.math back: twin forwarders of FMA and RoundToEven), own branch, by 16:00Z, P2 mails. Plus P6's 3423de896b (docs).
+
+
+## 2027-01-02 08:06Z
+JOIN final: P1 434fb4755c (e216cff092 + two docs commits), FROZEN; P2's math commit goes on top. Mail 20270102T080407Z-P1.md. MERGE TEXT: 'Fixes' of issue 210 and 221, no other; 148 leaves the list WITHOUT the word; 238 stays open. With P6 3423de896b (J698 first entry among the older versions). Trial 16c73af5ec: GolibTests 4806/0; rows run (un42.log).
