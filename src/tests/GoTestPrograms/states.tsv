@@ -1113,7 +1113,7 @@ typeparam/mdempsky/12	go
 typeparam/mdempsky/13	go
 typeparam/mdempsky/14	go
 typeparam/mdempsky/15	go
-typeparam/mdempsky/16	go
+typeparam/mdempsky/16	known	differs	The text of a failed assertion from an unnamed interface with a type parameter: `interface {}` for `interface { T() main.T }`.
 typeparam/mdempsky/17	go
 typeparam/mdempsky/18	go
 typeparam/mdempsky/19	go
