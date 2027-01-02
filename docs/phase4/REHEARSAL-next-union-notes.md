@@ -809,3 +809,7 @@ EIGHTH = 3ef5d54003: + the TEN library files owed by P2's constants (un47.std.di
 
 ## 2027-01-02 11:25Z
 TWO WAYS OPEN until COORD's decision at 18:00Z: (A) claude/c1-union-eighth 3ef5d54003 + P1's cgo cure (by 16:00Z), P2's CS9342, J704, docs; (B) WITHOUT THE JOIN: seventh 3dd47f1f8e + J704 + documents that do not speak of the join = claude/c1-union-without-join (c1-own). B passes both fixed points, libraries, GolibTests, cgo3.
+
+
+## 2027-01-02 11:45Z
+B = claude/c1-union-without-join (c1-own): J704 + Known issues for the no-join case (ki_nojoin.py, ki_release.py). Runs: un51 (rows, h/go2cs-nojoin), then un53 (std), un52 (libraries + GolibTests), cgo3.sh. P6's release text has join sentences: P6 to write the variant if B is chosen.
