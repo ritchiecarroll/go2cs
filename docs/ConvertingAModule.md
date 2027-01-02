@@ -418,7 +418,7 @@ go2cs -tests -recurse -test-action all -go2cspath path/to/go2cs/src path/to/modu
 - **It needs a go2cs clone of the converter's own release.** The generated projects reference the converted standard
   library on disk, so `-go2cspath` names the `src` folder of a go2cs clone, as an absolute path (or set `GO2CSPATH`).
   A clone of another release is refused. `go2cs -version` prints the release, and its tag is `nuget-` and that
-  version: `git clone --branch nuget-1.26.12.3 https://github.com/ritchiecarroll/go2cs.git`.
+  version: `git clone --branch nuget-1.26.12.4 https://github.com/ritchiecarroll/go2cs.git`.
 - **The first run takes several minutes**, because it builds the part of the standard library the module uses.
 - **The output root sits outside the module's own source tree.**
 - **The Go release must match.** A module that needs a newer Go than the converted standard library is refused,

@@ -85,7 +85,7 @@ a folder of that name. `TestSamplerConcurrent` depends on timing: it passed here
 Its package stays on the one built with go2cs 1.26.12.2, which works with the 1.26.12.3 packages. Converted with 1.26.12.3, all its tests match but
 one, `TestNewStdLog`: a log line written through `zap.NewStdLog` names a line of Go's `log` package instead of the caller's
 ([Known issues](KnownIssues.md#a-stored-method-value-counts-as-a-frame-for-runtimecaller)). In a program with .NET's
-default settings the package does the same. The cure is written for the release after 1.26.12.3.
+default settings the package does the same. Converted with 1.26.12.4, the line names the caller.
 
 **`golang.org/x/sync`:** `semaphore`'s `TestWeightedAcquire` gives each acquire attempt a 10 ms deadline. With
 the tiered JIT off, the first attempt compiles the acquire path at full optimization before it can wait, which
