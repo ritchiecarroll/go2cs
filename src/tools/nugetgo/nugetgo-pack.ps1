@@ -297,8 +297,8 @@ foreach ($flavor in Get-NugetgoFlavors -RidFlavors $ridFlavors) {
     # when the go.* version is declared, since its own release is never published (developmentNuGetRefusal).
     $env:GoStdLibVersion = $stdlibRange
     # -stack-append=on: the emission the module's -tests proof validated; -recurse=nuget alone resolves it off, and
-    # GoInputDigest records the mode (owner ruling, 2026-11-24).
-    try { & $converter -recurse=nuget -stack-append=on @provenanceArgs -platforms $target @cgoArgs @moreOptions @beneath -go2cspath (Split-Path $flavorConverterDir) $moduleCacheDir $root *> $log; $convertCode = $LASTEXITCODE }
+    # GoInputDigest records the mode (owner ruling, 2026-11-24). -nuget-map off: as Invoke-NugetgoRepack.ps1's own conversion.
+    try { & $converter -recurse=nuget -nuget-map off -stack-append=on @provenanceArgs -platforms $target @cgoArgs @moreOptions @beneath -go2cspath (Split-Path $flavorConverterDir) $moduleCacheDir $root *> $log; $convertCode = $LASTEXITCODE }
     finally { foreach ($k in $savedCc.Keys) { if ($null -eq $savedCc[$k]) { Remove-Item "env:$k" -ErrorAction SilentlyContinue } else { Set-Item "env:$k" $savedCc[$k] } } }
     if ($convertCode -ne 0) { Refuse "the $flavor flavor of $ModulePath did not convert at $target ($convertCode): $log" }
 }

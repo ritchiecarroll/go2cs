@@ -87,7 +87,7 @@ Stop at the first one that fails.
    `setpriv --bounding-set -dac_override --inh-caps -dac_override <step 2>`. Read as root: cobra did not validate.
    Read with the override dropped: 405/0, Expect met.
 4. Convert the pack's input into another fresh root `PR`:
-   `G -recurse=nuget -stack-append=on -platforms P -go2cspath <T>/src <SRC> <PR>`. For a module with a proof,
+   `G -recurse=nuget -nuget-map off -stack-append=on -platforms P -go2cspath <T>/src <SRC> <PR>`. For a module with a proof,
    `-stack-append=on` packs the emission step 2 validated: `-tests` turns the stack-append buffer on by default
    and `-recurse=nuget` turns it off, and `GoInputDigest` records the mode, so a pack converted without it fails
    step 5. The go.* standard-library
