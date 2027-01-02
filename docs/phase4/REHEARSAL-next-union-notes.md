@@ -753,3 +753,7 @@ ROUND EIGHT also takes P1's docs commit 1ea535749b (three Known issues entries; 
 
 ## 2027-01-02 09:10Z
 SEVEN fully green (std diff 0). ROUND EIGHT's tree = c6ba22d70e (claude/c1-trial-round-eight): + seven's tip 3dd47f1f8e + P1 1ea535749b. Merge parents for the one commit: 3dd47f1f8e, 419a19468b, 3423de896b, 1ea535749b. Seven alone owes GolibTests + libraries if the join stays out.
+
+
+## 2027-01-02 09:12Z
+TRIAL un42: 143/143 EQUAL. un45.sh runs on round eight's tree c6ba22d70e in c1-reh: libraries, GolibTests. un46 (118 programs, c1-own) runs. Then: converter package + GenTests + std for round eight (un44 type, T=c1-reh).
