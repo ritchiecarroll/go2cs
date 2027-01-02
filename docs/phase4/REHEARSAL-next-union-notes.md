@@ -813,3 +813,7 @@ TWO WAYS OPEN until COORD's decision at 18:00Z: (A) claude/c1-union-eighth 3ef5d
 
 ## 2027-01-02 11:45Z
 B = claude/c1-union-without-join (c1-own): J704 + Known issues for the no-join case (ki_nojoin.py, ki_release.py). Runs: un51 (rows, h/go2cs-nojoin), then un53 (std), un52 (libraries + GolibTests), cgo3.sh. P6's release text has join sentences: P6 to write the variant if B is chosen.
+
+
+## 2027-01-02 12:00Z
+B: un51 rows ZERO diff. un53 (std) runs, then un52 (libraries, GolibTests), cgo3.sh /home/user/c1-own nojoin. P1 found a SECOND fault in the join (one-pointer struct over memory; 41 silent of 375), cured in the same commit by 16:00Z. I told COORD: my view = go WITHOUT the join. Decision 18:00Z.
