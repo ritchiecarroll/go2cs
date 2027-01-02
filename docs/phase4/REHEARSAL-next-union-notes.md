@@ -836,3 +836,7 @@ P6 found: 15 of the 69 "cured" entries are NOT cured without the join (P2's bran
 
 ## 2027-01-02 13:05Z
 CANDIDATE = e688b65e0b (P6's text, 53 cured). J670 and J671 are NOT cured (examples fail on the candidate): move both to the open ones, count 51 (KnownIssues, NEWS:38, news page:166) when S/nine.res (nine more examples: J604 J585 J586 J587 J599 J600 J605 ...) is read, in ONE edit. P6 knows that the count may change.
+
+
+## 2027-01-02 13:20Z
+CANDIDATE = e997a1c54a (c1-gt): J704 complete, P6's text, 50 cured. COORD said YES to J704's second commit; long tests run on claude/c1-candidate-with-j704-second 9ab72561ae: DON'T PUSH there. Missing: P4's two twins (by 16:00Z). THEN on the last tip: un54 type (rows), un55 type (std), un52 type (libraries, GolibTests), cgo3, converter package + GenTests (un44 type).
