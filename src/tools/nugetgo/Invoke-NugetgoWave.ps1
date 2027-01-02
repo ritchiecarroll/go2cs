@@ -42,6 +42,8 @@ $Modules = @($Modules | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $order = Get-NugetgoWaveOrder $table $(if ($Modules -ceq 'all') { $table.Keys } else { $Modules })
 foreach ($folder in 'validation', 'pack', 'program', 'log', 'feed') { [void](New-Item -ItemType Directory -Force (Join-Path $Work $folder)) }
 $Work = (Resolve-Path -LiteralPath $Work).Path; $feed = Join-Path $Work 'feed'
+# The program's go.* packages come from this folder and not from the feed: NuGet takes two names of one folder for one source.
+$Closure = (Resolve-Path -LiteralPath $Closure).Path
 foreach ($file in Get-ChildItem -LiteralPath $Closure -Filter "go.*.$Release.nupkg") {
     $to = Join-Path $feed $file.Name
     if (-not (Test-Path -LiteralPath $to)) { try { [void](New-Item -ItemType HardLink -Path $to -Target $file.FullName) } catch { Copy-Item -LiteralPath $file.FullName -Destination $to } }
@@ -115,7 +117,7 @@ foreach ($module in $order) {
                 if ($IsWindows) { $env:LOCALAPPDATA = $cache } elseif (-not $IsMacOS) { $env:XDG_CACHE_HOME = $cache }
                 $packageVersion = $version.Substring(1) + $(if ($next) { ".$next" })
                 $arguments = @('-ModulePath', $path, '-GoVersion', $version, '-PackageVersion', $packageVersion, '-Feed', $feed, '-Rid', $rid, '-Converter', $Converter,
-                    '-OutDir', (Join-Path $pack 'program'), '-Work', $tried, '-ClosureFeed', $feed, '-ClosureVersion', $Release) + $(if ($HostLabel) { @('-HostLabel', $HostLabel) })
+                    '-OutDir', (Join-Path $pack 'program'), '-Work', $tried, '-ClosureFeed', $Closure, '-ClosureVersion', $Release) + $(if ($HostLabel) { @('-HostLabel', $HostLabel) })
                 $kept.Program = if (Invoke-Step $name 'program' 'Invoke-NugetgoBehaviorRow.ps1' $arguments) { 'equal' } else { 'red' }
             }
             finally { $env:XDG_CACHE_HOME, $env:LOCALAPPDATA = $saved; Remove-Folder $cache; if ($kept.Program -ceq 'equal') { Remove-Folder $tried } }
