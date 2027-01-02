@@ -687,3 +687,7 @@ J627 trial: 49/49 EQUAL, no golden moves: ready as SEVENTH on COORD's word. Star
 
 ## 2027-01-02 06:25Z
 SIXTH 895779a315: J687 changes no program (un38 clean); c1-gt ff'd. Tests split for the 2 h limit: un36a.sh (running: libraries, GolibTests), then un36b.sh, un36c.sh (118 rows each, start each when the one before ends), un37.sh waits for UN36DONE. gt.sh go2cs-six3 six runs in c1-own (gt-six.log): changed states go into states.tsv.
+
+
+## 2027-01-02 06:45Z
+JOIN trial 64d36c4dd9: 73/73 EQUAL, GolibTests 4796/0. New trial d3b48192d5 (claude/c1-trial-p1-join): sixth 895779a315 + J627 trial + P1 e216cff092; converter h/go2cs-trial2, golib unsafe reflect runtime iter build 0/0; integrity ok; docs cites (~33) and years in project files are left for the real merge. gt.sh on the sixth: 19 programs, states as listed (rc 0).
