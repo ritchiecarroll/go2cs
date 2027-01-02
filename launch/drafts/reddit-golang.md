@@ -27,7 +27,7 @@ Others:
 
 If you only develop in Go and never have a need for .NET, go2cs provides you nothing that Go doesn't already do better. This tool is for the place where Go and .NET meet.
 
-You can try it out in the go2cs playground: https://play.go2cs.net
+Try it out in the go2cs playground: https://play.go2cs.net -- your Go code, converted to C# online, side by side.
 
 I started this nights-and-weekends project in 2018 with the belief that Go's simplicity could be brought to .NET. I even [posted about it here in 2020](https://www.reddit.com/r/golang/comments/ijfqhu/golang_to_c_converter/), back when it was mostly ambition. The converter took two tries. I wasn't as familiar with Go when I started this project, so my first converter attempt was in C# using ANTLR grammar. This got surprisingly far, but grammar only knows what Go looks like, and a faithful conversion needs to know what the code means. So in January of 2025 I started over and began writing the converter in Go using `go/ast` and `go/types`. Turns out nobody understands Go quite like Go does. Writing the converter in Go made all the difference, but the scale of this effort can't be overstated. Hundreds of Go standard library packages had to be converted, along with their tests.
 
@@ -54,7 +54,7 @@ A few things that might surprise a Go developer:
 
 [Not everything converts yet](https://go2cs.net/Limitations.html), so if you try it on something of yours, I’d love to [hear about anything that breaks](https://github.com/ritchiecarroll/go2cs/issues). 
 
-With the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) installed:
+With the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) installed, get the tool:
 
     dotnet tool install -g go2cs
 
