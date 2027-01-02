@@ -877,3 +877,7 @@ genhash baseline: base.linux 18211, base.windows 18182, rows 280
 ## 2027-01-02 18:00Z
 LAST ROUND tip 69ea98527f (+ P4 594661d6fd), mailed. Measure: genhash.sh c1-own new (linux, windows), darwin build, GenTests, GolibTests, library GoTwins=false compare, some fifty programs.
 RUN: genlib new (c1-own), genrows base (c1-reh) then GenTests+GolibTests un66 (c1-gt, detached at 69ea98527f). THEN: genrows new (c1-own), gennotwins base (c1-reh) and new (c1-own), compare .sum files; P4's GenTests row on top.
+
+
+## 2027-01-02 17:40Z
+C3 clears P4's commit and cures a SECOND loss of twins (ForwarderSkip, TwinGenerator.Iface.cs; issue 232) on top of 69ea98527f by 21:00Z, P4 reads. THEN: C3's commit, P4's GenTests row, mail the tip = the last with code. EXTRA MEASURE: every hidden twin of the published 1.26.12.3 assemblies (9,423 in 204) against my builds for linux, windows, darwin: C3's program, asked through COORD (C3 has no inbox); else write my own.
