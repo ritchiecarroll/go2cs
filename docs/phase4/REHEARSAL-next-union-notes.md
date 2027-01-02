@@ -805,3 +805,7 @@ FIXED POINT 1 DOES NOT HOLD on c6ba22d70e: 10 library files differ (un47.std.dif
 
 ## 2027-01-02 11:15Z
 EIGHTH = 3ef5d54003: + the TEN library files owed by P2's constants (un47.std.diff). Mailed. J704 4b74fd1c0f: rows footprint ZERO (year in its own csproj: 2018-2027). P1 writes the argvc cure (golib, a new test class), P2 CS9342. AT THE END: un49 (rows), un50 (std must be 0), cgo3.sh, GolibTests, libraries.
+
+
+## 2027-01-02 11:25Z
+TWO WAYS OPEN until COORD's decision at 18:00Z: (A) claude/c1-union-eighth 3ef5d54003 + P1's cgo cure (by 16:00Z), P2's CS9342, J704, docs; (B) WITHOUT THE JOIN: seventh 3dd47f1f8e + J704 + documents that do not speak of the join = claude/c1-union-without-join (c1-own). B passes both fixed points, libraries, GolibTests, cgo3.
