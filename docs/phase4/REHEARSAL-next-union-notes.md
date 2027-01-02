@@ -619,3 +619,7 @@ FIFTH claude/c1-union-fifth de7a724476 (c1-union): + G J657 2cd76fc262, P3 J674 
 
 ## 2027-01-02 01:45Z
 BATTERY 3 runs since 01:40Z on claude/c1-union-fourth 91259216de: LEAVE THAT BRANCH. FIFTH: + C4 J696 1d0028bf65 (h/go2cs-un27). P5 93ebe41c90 (whole branch clear) when P5's SEAT READY is there; R bd8c381719 on R's word.
+
+
+## 2027-01-02 02:10Z
+FIFTH: + P5 93ebe41c90 (J618b J663 J664 J665 J681 J695), six caller/reflect rows EQUAL, docs green. Converter h/go2cs-un28. Waits for R bd8c381719 (R's word); then all rows + tests. un25 (fourth): converter package, internal, GenTests 1419 green; std conversion runs.
