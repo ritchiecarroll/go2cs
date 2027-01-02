@@ -631,3 +631,7 @@ TRIAL claude/c1-trial-p1-join ea5ab00e6c (c1-reh): P1's join 92edf4d352 on the s
 
 ## 2027-01-02 02:57Z
 J627 (P4, claude/p4-j627-foreach 1a643e0958 on 43d585d4d4): readers C3 and G by Sat 14:00Z; goes in BEFORE the join, own round; dry run: only NEWS.md. Battery 3 green on Windows + Linux. SIXTH dd9cb18bd4 (P2 c65159f39e).
+
+## 2027-01-02 03:25Z
+SIXTH WITH R: claude/c1-union-sixth-with-r b0fa45e3fe (c1-gt) = sixth dd9cb18bd4 + R ecb2bed0ab (in place of bd8c381719). C5's entries J677 J678 moved to the cured ones, first list "Six". Converter h/go2cs-six; un33.sh converts all rows after un32 (trial, c1-reh). Becomes claude/c1-union-sixth when R's SEAT READY is there (about 08:00Z).
+FIFTH: libraries 0/0, GolibTests 4716 green, rows run (un30), then start un31.sh.
