@@ -604,3 +604,6 @@ UNION claude/c1-next-union = 43d585d4d4 (third round), all green, reported for b
 
 ## 2027-01-02 00:20Z
 COORD waits with battery 3 for the FOURTH round (about 02:15Z): mail that tip. P1's shared unnamed types 23f9c645b1: OUT of 1.26.12.4 (checked: in neither branch).
+
+## 2027-01-02 00:28Z
+FOURTH tip 9ab9161dbc (repair: GoImage.cs plan(... ref pointers ...), J654 + J676 met without a git conflict; golib did not build on d92859f79a). RULE: after every merge that touches golib/gen/core, build golib + unsafe + reflect at once. un24.sh runs (libraries, GolibTests, 88 rows), then un25.sh. Mail COORD at about 01:15Z when libraries and GolibTests are green.
