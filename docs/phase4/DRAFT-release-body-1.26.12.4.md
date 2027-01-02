@@ -1,5 +1,5 @@
 <!-- DRAFT, the GitHub release body of 1.26.12.4, to paste without this comment. Made from docs/news/release-1-26-12-4.md on
-     claude/p6-release-1-26-12-4-without-join, 9b3fc566dc. MEASURE marks a number to be read on the candidate. -->
+     claude/p6-release-upgrade-loops, 55efe0c2bb. The native size is COORD's reading on the candidate, 20270102T182409Z. -->
 
 **go2cs converts Go source into C# that behaves like the Go it came from and reads close to it. The Go standard library, converted, ships as the `go.*` NuGet packages.**
 
@@ -98,7 +98,7 @@ If your program uses a large text over and over, the option `-hoist-literals` br
 
 | What | System | 1.26.12.3 | 1.26.12.4 |
 |:--|:--|--:|--:|
-| The program of the [walkthrough](https://github.com/ritchiecarroll/go2cs/blob/master/docs/ConvertingAModule.md), as Native AOT | win-x64 | 223 MB | MEASURE |
+| The program of the [walkthrough](https://github.com/ritchiecarroll/go2cs/blob/master/docs/ConvertingAModule.md), as Native AOT | win-x64 | 223 MB | 178 MB |
 | One `runtime.Caller`, 200 calls deep | linux-x64 | 32 µs | 3.2 µs |
 
 - **A Native AOT program is smaller,** because it no longer holds every method of golib's pointer class once for each pointer type in it.
