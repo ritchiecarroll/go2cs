@@ -893,3 +893,7 @@ NEXT RELEASE (not 1.26.12.4): P1's join tip 3e9e9c5809 (claude/p1-one-place-step
 
 ## 2027-01-02 18:55Z
 LAST ROUND TIP 165fbb0117 (+ C3 cc4075ff88), mailed. TO COME, not packed: P4's GenTests row, P6's KI entry J718. MEASURES on 165fbb0117: genall.sh base finishes (c1-own at 4f1a95d2c4), then checkout 165fbb0117 in c1-own and genall.sh new; GolibTests; C3's comparer claude/c3-probe-programs 18b109ce2a src/tests/Probes/c3/tools/twcmp (README has the commands, seven lines expected).
+
+
+## 2027-01-02 19:00Z
+J720 (A reviewer; loud; golib by J676 d44493ca66, GoArrayDimsOf without the condition on the path's length): P6 cures on top of the last round, first reading 20:00Z; C4 reads. THEN put it on, mail the tip: everything hosted starts on THAT one. GolibTests/library builds only then. P4's GenTests row and P6's J718 entry may go on before. genall.sh base still runs in c1-own.
