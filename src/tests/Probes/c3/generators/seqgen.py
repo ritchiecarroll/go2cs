@@ -5,7 +5,8 @@ one to three times: in a range with a random body, called directly, through slic
 stopped early. Writes sqg<seed> to the folder OUT names; a check that Go refuses is left out.
 `local`: the iterator is a literal in the function that ranges over it, and both change one variable.
 `pull`: functions whose literal only says `if !yield(x) { return }`, and loops over their calls, the library's own among them.
-`bytes`, with `pull`: these iterators hold strings made from bytes, which they and the loops write."""
+`bytes`, with `pull`: these iterators hold strings made from bytes, which they and the loops write.
+`park`, with `pull`: functions that return an iterator wait before they do, and so do the loops (M:N twins, J709)."""
 import os, random, re, subprocess, sys
 HEAD = '''package main
 
@@ -17,6 +18,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 )
 
 var _ = maps.Collect[int, int]
@@ -40,6 +42,8 @@ var out []string
 var gb = []byte("abcd")
 
 func say(xs ...any) { out = append(out, fmt.Sprint(xs...)) }
+func nap()                  { time.Sleep(20 * time.Microsecond) }
+func take(c chan int) int   { return <-c }
 func mkint(i int) int       { return i }
 func mkstr(i int) string    { return fmt.Sprint("s", i) }
 func mkarr(i int) [2]int    { return [2]int{i, i + 1} }
@@ -154,6 +158,7 @@ func check(name string, f func() string) {
 }
 '''
 BYTES = 'bytes' in sys.argv  # with pull: the iterators hold strings made from bytes, which they and the loops write
+PARK = 'park' in sys.argv  # with pull: functions that return an iterator wait before they do, and so do the loops' bodies
 PULL = 'pull' in sys.argv  # iterators that J627 can write with yield return, and loops over their calls
 LOCAL = 'local' in sys.argv  # the iterator is a literal in the function that ranges over it, and both change one variable
 E_ = {'int': 'int', 'str': 'string', 'arr': '[2]int', 'nar': 'Arr', 'st': 'S', 'ptr': '*S', 'any': 'any', 'fn': 'func() int'}
@@ -256,7 +261,10 @@ class It:
             if r.random() < .25: b += [s.y(s.val(40), '40')]
             return [f'func(yield {sig}) {{'] + ind(b) + ['}']
         f = r.choice([0, 1, 2, 3, 4, 5, 8, 9, 10, 15]) if It.lib else r.randrange(16); s.form = f; fn = lambda head, pre, k=1: head + ' {\n' + '\n'.join('\t' + x for x in pre) + '\n}\n'
-        ret = lambda l: [f'return {l[0]}'] + l[1:]
+        ret0 = lambda l: [f'return {l[0]}'] + l[1:]
+        def ret(l):
+            if not PARK or r.random() < .2: return ret0(l)
+            w = s.v('w'); return r.choice([['nap()'], [f'{w} := make(chan int, 1)', f'go func() {{ nap(); {w} <- 3 }}()', f'if take({w}) != 3 {{', '\treturn nil', '}'], [f'{w} := make(chan int)', f'go func() {{ {w} <- 3 }}()', f'if x, ok := <-{w}; !ok || x != 3 {{', '\tpanic("never")', '}'], [f'var {w} sync.WaitGroup', f'{w}.Add(1)', f'go func() {{ defer {w}.Done(); nap() }}()', f'{w}.Wait()'], ['select {', 'case <-time.After(time.Microsecond):', '}']]) + ret0(l)
         if f < 3: s.decl = fn(f'func it{n}(n int) {seq}', ['st := 0', '_ = st', '_ = n'] + ret(lit(1))); s.make = f'it{n}({r.randrange(5)})'
         elif f < 5: s.decl = fn(f'func it{n}(sp *int, n int) {seq}', ['st := 0', 'say("make")'] + ret([(l := lit(1))[0]] + ['\tst := *sp', '\t_, _ = st, n'] + l[1:-1] + ['\t*sp += st', '}'])); s.make = f'it{n}(&shared, {r.randrange(5)})'; s.decl = s.decl.replace('\tst := 0\n\tsay', '\tsay', 1); s.touch = ['shared++', 'shared += 3', 'say("sh", shared)']
         elif f == 5: s.decl = fn(f'func it{n}(ns ...int) {seq}', ret([(l := lit(1))[0]] + ['\tn, st := len(ns), 0', '\t_, _ = n, st', '\tfor _, v := range ns {', '\t\tst += v', '\t}'] + l[1:])); s.make = r.choice([f'it{n}(1, 2, 3)', f'it{n}()', f'it{n}([]int{{4, 5}}...)'])
@@ -306,6 +314,7 @@ class Use:
     def stmt(s, x, d, loops):
         r = s.r; e = s.it.e; c = r.randrange(27); w = f'n{r.choice([" == 2", " == 1", "%3 == 1", " > 3", " == 4"])}'
         if LOCAL and c in (0, 1, 24, 26): return r.choice([['state++'], ['state += 3', 'say("st", state)'], ['say("st", state)'], ['state = state*2 + 1'], ['defer func() { state++ }()', 'say("st", state)']])
+        if PARK and c in (1, 2): return ['nap()']
         if BYTES and c in (1, 2, 3): return [r.choice(['gb[0]++', 'gb[1] = 120', 'copy(gb, "mnop")', 'say(string(gb))'])]
         if PULL and s.it.touch and c in (0, 24, 26): return [r.choice(s.it.touch)]
         if c < 4: return [f'say("x", sh({x}))']
