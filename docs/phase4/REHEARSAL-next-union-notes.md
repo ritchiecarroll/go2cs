@@ -876,3 +876,4 @@ genhash baseline: base.linux 18211, base.windows 18182, rows 280
 
 ## 2027-01-02 18:00Z
 LAST ROUND tip 69ea98527f (+ P4 594661d6fd), mailed. Measure: genhash.sh c1-own new (linux, windows), darwin build, GenTests, GolibTests, library GoTwins=false compare, some fifty programs.
+RUN: genlib new (c1-own), genrows base (c1-reh) then GenTests+GolibTests un66 (c1-gt, detached at 69ea98527f). THEN: genrows new (c1-own), gennotwins base (c1-reh) and new (c1-own), compare .sum files; P4's GenTests row on top.
