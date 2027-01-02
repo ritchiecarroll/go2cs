@@ -741,3 +741,7 @@ SIXTH first half 118/118 EQUAL. Second half (un36c.rows) runs on ROUND EIGHT's t
 
 ## 2027-01-02 08:33Z
 BATTERY 4: 15 green, ONE RED: Windows go-test, Test-NugetgoLayout.ps1, one line (C2's tools); C2 cures by 16:00Z and mails: goes onto claude/c1-union-seventh (and into round eight's tree). JOIN: COORD gives the word by 20:00Z.
+
+
+## 2027-01-02 08:50Z
+SEVEN = 3dd47f1f8e (+ C2 d187e21331 cure of the Windows red), mailed. c1-gt is on claude/c1-union-seventh. At round eight: merge seven's tip into claude/c1-trial-round-eight first, then the one merge onto 3dd47f1f8e.
