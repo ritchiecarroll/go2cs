@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/google/go-cmp	nugetgo.github.com.google.go-cmp	community	https://github.com/ritchiecarroll/go-cmp-cs	2027-01-01	ritchiecarroll

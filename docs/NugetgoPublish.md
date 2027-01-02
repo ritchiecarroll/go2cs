@@ -116,6 +116,24 @@ and every platform's flavor in the pack (`-ModuleSource`), which refuses a copy 
 `go.sum`. The package's page and the conversion README say so. Without it the pack refuses: it compares the version each
 package was compiled against with the version `-ThirdPartyPackage` names.
 
+Where the raised version asks for a newer Go than the module does, the row's `GoLine` raises the module's `go` line with it. From Go 1.22
+on a loop has a new variable in each round, so a row that crosses that version says that somebody has read the module's loops.
+
+**A package that only some systems have** (golang.org/x/sys: `windows` on Windows, `windows/registry` under it). Go has no file of it on the
+others. The pack gives it a place there all the same (`NugetgoAbsent.psm1`): the same project with one C# file, which declares the
+package's class without a member, as the `go.*` release does it. A `using` of it then compiles everywhere. `VALIDATION.md` names the
+packages that the tests' system does not have as built and not tested. A package that differs by system is described for each of them
+in `go2cs/source-metadata.txt`, in the sections that the converter reads for its target.
+
+**Options of go2cs for one module.** The row's `Options` go to the tests, the conversion and every system's conversion in the pack, and the
+recipe on the module's pages has them (`Options` in its `page.psd1`, which the pack compares). x/sys has
+`-inline-arrays=+golang.org/x/sys/...`: without it, reading a socket address panics on Linux. `DependencyOptions` are those of
+a module that this one needs: it is converted beside this one, and must be what its package is, or a field would have another type at run
+time. The pages do not name them, since a user gets the dependency as a package.
+
+**A package that does not validate** is left out: the row names it in `ExcludePackage` and in `Unvalidated`, and the run must name
+exactly those. A command with tests, and a folder that holds tests alone, need no such entry: `VALIDATION.md` says what they are.
+
 **A module whose tests need a server** (COORD ruling 2026-12-26: lib/pq, go-sql-driver/mysql). No server is installed on a
 lane's machine. The hosted stage `nugetgo-repack` ([CIMatrix.md](CIMatrix.md)) starts it and runs `Invoke-NugetgoRepack.ps1`
 beside it; its artifact holds the kit's parts. The page names the server.
@@ -339,6 +357,27 @@ whose `lib/` or `runtimes/<rid>/` is not the measured flavor, or whose two Mac f
 `-BehaviorProofDir` beside `-ValidationDir` or `-UnvalidatedReason`, or for a module with Go tests; and a missing row
 for a shipped RID, a row whose outputs differ, a row recorded on another RID or GOOS than its file's, and a row whose
 assembly is not the bytes the package carries for its RID.
+
+### A whole wave
+
+`Invoke-NugetgoWave.ps1` does sections 1 and 2 for many modules with one command, after the release's tool and its go.* packages are public:
+
+```
+pwsh -File <T>/src/tools/nugetgo/Invoke-NugetgoWave.ps1 -Modules all -T <T> -Release <R> -Converter <the published go2cs> \
+  -Closure <a folder with every go.* package of R> -Work <W>
+```
+
+It takes the modules in the order of their needs, and each gets the revision after those that nuget.org lists. For each it validates, packs
+the rehearsal and the release candidate, builds the conversion repository's C# and compares it with the package, and then does what a user
+does: it converts the program of `src/tests/ModuleBehavior/M@V/` against the package, with no option, builds and runs it, and compares
+the output with `go run`'s. A module that is red stops itself and the ones that need it, and no other. The table at the end names each one.
+
+- **Call it again** after a fault is cured. A step that is done, and whose input is the same, is not repeated. A validation is kept over a
+  change of the pack's scripts: it depends on `src/core`, `src/gen`, `src/go2cs`, `src/tests/ModuleDisclosures`, the converter and the module's
+  row, and on nothing else of `T`.
+- **Tests that measure time** (cron, golang-lru) need the machine alone. Name them in a call of their own, with nothing else running.
+- **Disk:** a module of 50 packages builds 3 GB for its tests. They go when the module is done.
+- It commits, signs and publishes nothing. `<W>/pack/<name>/kit` is the kit, and `<W>/log` has every step's output.
 
 ## 3. Rehearse on int.nugettest.org (B7)
 

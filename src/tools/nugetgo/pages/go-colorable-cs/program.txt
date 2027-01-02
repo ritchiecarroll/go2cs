@@ -1,0 +1,7 @@
+using go;
+using colorable = go.github.com.mattn.go_colorable.colorable_package;
+using os = go.os_package;
+
+// A writer for a log file: what it writes has no color codes.
+var plain = colorable.NewNonColorable(new os.FileжWriter(os.Stdout));
+plain.Write((slice<byte>)(@string)"\u001b[31mstopped\u001b[0m\n");

@@ -1,0 +1,12 @@
+using go;
+using static go.builtin;
+using mapstructure = go.github.com.go_viper.mapstructure.v2.mapstructure_package;
+
+// Settings as they come out of a file or the environment: numbers as text.
+var settings = new map<@string, object> { ["port"] = (@string)"8080", ["workers"] = (@string)"0x10" };
+
+var numbers = Ꮡ(new map<@string, nint>());
+var err = mapstructure.WeakDecode(settings, numbers);
+if (err != null) throw new Exception(err.Error());
+
+Console.WriteLine($"port {numbers.Value["port"]}, {numbers.Value["workers"]} workers");

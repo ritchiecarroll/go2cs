@@ -10,7 +10,7 @@ Each module has one directory, `<module path>@<version>/`, laid out like `src/te
 
 | File | Holds |
 |:--|:--|
-| `main.go`, `go.mod`, `go.sum` | the sample program, run with `go run` and, converted against the package, with dotnet |
+| `main.go` (and other Go files, where the systems differ), `go.mod`, `go.sum` | the sample program, run with `go run` and, converted against the package, with dotnet |
 | `mappings.txt` | the module's nugetgo mappings row, which names the package ID the conversion references |
 
 A row records both outputs' hashes, and the pack (`nugetgo-pack.ps1 -BehaviorProofDir`) refuses a row whose outputs

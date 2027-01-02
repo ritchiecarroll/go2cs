@@ -1,0 +1,13 @@
+using go;
+using lru = go.github.com.hashicorp.golang_lru.v2.lru_package;
+
+// Room for two entries: the one that was not used for the longest time goes first.
+var (cache, err) = lru.New<@string, nint>(2);
+if (err != null) throw new Exception(err.Error());
+
+cache.Add("Dune", 1965);
+cache.Add("Emma", 1815);
+cache.Get("Dune");
+cache.Add("Solaris", 1961);
+
+Console.WriteLine($"Dune: {cache.Contains("Dune")}, Emma: {cache.Contains("Emma")}, Solaris: {cache.Contains("Solaris")}");

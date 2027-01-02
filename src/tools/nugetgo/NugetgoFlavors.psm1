@@ -243,9 +243,9 @@ function Merge-NugetgoFlavorRequires {
     @($byModule.Keys | Sort-Object | ForEach-Object { $byModule[$_] })
 }
 
-# The one line a RID-specific package's proof page carries (COORD ruling 2026-10-12, item 4): its self-description
-# describes the proof flavor's package_info metadata, and the other flavors' are not described. Nothing for a neutral
-# package, whose flavors agree.
+# The one line a RID-specific package's proof page carries (COORD ruling 2026-10-12, item 4). Until 2027-01-01 the self-description
+# held the proof flavor's package_info metadata alone; it holds every flavor's now (New-NugetgoDescriptionTree, NugetgoAbsent.psm1),
+# and what the line says is where the tests ran. Nothing for a neutral package, whose flavors agree.
 function Get-NugetgoFlavorDisclosure {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$ProofFlavor, [switch]$RidSpecific, $RidFlavors = (Get-NugetgoRidFlavors))
@@ -253,7 +253,7 @@ function Get-NugetgoFlavorDisclosure {
     if (-not $RidSpecific) { return $null }
     $others = @(Get-NugetgoFlavors -RidFlavors $RidFlavors | Where-Object { $_ -cne $ProofFlavor })
     $named = if ($others.Count -gt 1) { ($others[0..($others.Count - 2)] -join ', ') + ' and ' + $others[-1] } else { $others[0] }
-    "Flavors: this package carries RID-specific assemblies; its go2cs/source-metadata.txt describes the $ProofFlavor flavor's package metadata, and the $named flavors' metadata is not described."
+    "Flavors: this package carries RID-specific assemblies, and its go2cs/source-metadata.txt describes each flavor's package metadata. The tests below ran with the $ProofFlavor flavor; the $named flavors were built and not tested."
 }
 
 # The self-description's record of the build tags the module was converted with, read from what each flavor's conversion said

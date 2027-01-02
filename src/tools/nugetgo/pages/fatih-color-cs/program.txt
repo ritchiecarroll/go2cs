@@ -1,0 +1,6 @@
+using color = go.github.com.fatih.color_package;
+
+color.Red("stopped: %s", "disk full");
+
+var ready = color.New(color.FgGreen, color.Bold);
+ready.Value.Println("running");
