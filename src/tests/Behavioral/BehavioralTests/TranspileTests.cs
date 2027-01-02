@@ -4654,6 +4654,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckSliceTypeParamNil() => CheckTarget("SliceTypeParamNil");
 
     [TestMethod]
+    public void CheckSlicedArrayField() => CheckTarget("SlicedArrayField");
+
+    [TestMethod]
     public void CheckSlicedLiteralStringSlots() => CheckTarget("SlicedLiteralStringSlots");
 
     [TestMethod]

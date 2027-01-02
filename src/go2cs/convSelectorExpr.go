@@ -1313,6 +1313,10 @@ func (v *Visitor) addressBaseCrossesPointerHop(expr ast.Expr) bool {
 			default:
 				return false
 			}
+		case *ast.StarExpr:
+			// `(*get()).f` is `get().f`, and a dereferenced identifier is a root, as the identifier is.
+			_, isIdent := ast.Unparen(x.X).(*ast.Ident)
+			return !isIdent && pointerToStruct(v.getType(x.X, false))
 		default:
 			return false
 		}
@@ -2950,10 +2954,11 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								}
 
 								// If the field belongs to the struct, automatically dereference the pointer
-								if context.isAssignment || inlineArrayHeld(ptrType.Elem()) {
+								if context.isAssignment || inlineArrayHeld(ptrType.Elem()) || holdsDefinedArray(obj.Type(), 0) {
 									// Left-hand side of assignment cannot use pointer dereference operator. Nor can a struct
 									// that holds its arrays inline: the operator reads a copy, arrays and all, and a store
-									// into one, `u.A[i][j] = x`, was made to that copy.
+									// into one, `u.A[i][j] = x`, was made to that copy. Nor a field of a defined array type, which has
+									// its elements from the first use on: the slice `u.A[:]` of a copy was the copy's own.
 									return fmt.Sprintf("%s.Value.%s", v.convExpr(selectorExpr.X, xContexts), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 								} else if foreignStructFieldCopies(ptrType.Elem(), obj.Type()) {
 									return fmt.Sprintf("%s.GoValue().%s", v.convExpr(selectorExpr.X, xContexts), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
@@ -4335,6 +4340,24 @@ func methodValueSignature(sel *types.Selection) *types.Signature {
 	}
 
 	return sig
+}
+
+// holdsDefinedArray reports whether a value of type t is, or holds in a struct, a defined array, `type key [16]byte`. Its C# struct
+// makes the elements at the first use, where the one of an unnamed array has them from the start.
+func holdsDefinedArray(t types.Type, depth int) bool {
+	switch u := t.Underlying().(type) {
+	case *types.Array:
+		_, isNamed := types.Unalias(t).(*types.Named)
+		return isNamed
+	case *types.Struct:
+		for i := 0; i < u.NumFields() && depth < 10; i++ {
+			if holdsDefinedArray(u.Field(i).Type(), depth+1) {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // fieldThroughUnnamedStructPointer reports whether expr is a field, or a field of a field, of what a pointer to an
