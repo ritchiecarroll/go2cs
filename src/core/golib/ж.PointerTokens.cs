@@ -455,7 +455,8 @@ namespace go;
         IdentityCell cell = s_identities.GetValue(storage, static _ => new IdentityCell(NextIdentity()));
         nuint place = Volatile.Read(ref cell.Place);
 
-        if (place != 0 && array is null)
+        // Or the pointer that told it last, whose place in its variable does not change: a program that asks in a loop.
+        if (place != 0 && (array is null || ReferenceEquals(Volatile.Read(ref cell.Holder)?.Pointer, array)))
             return place;
 
         nuint known = storage is Array elements ? HeldArrays.PlaceIn(array, elements) : 0;

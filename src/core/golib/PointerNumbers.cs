@@ -14,6 +14,12 @@ namespace go.golib;
 /// </summary>
 internal static class PointerNumbers
 {
+    // What the direct conversion answers, `(*T)(unsafe.Pointer(&x))`, where x's own storage reads as a T: the pointer it is, or a view.
+    internal static object? ViewOfRoot(object source, Pointee pointee) =>
+        ReinterpretAliasing.UltimateRoot(source) is IReinterpretSource root && ReinterpretAliasing.HoldsForRoot(root, pointee.Type, pointee.Size, pointee.HoldsReferences)
+            ? pointee.IsPointer(root) ? root : pointee.NewView(root)
+            : null;
+
     // DOOR C'S NATIVE ARM (docs/phase4/DESIGN-array-pointer-doors.md 20, D5). unsafe.Pointer.ToArray<E> passes the N of
     // `(*[N]E)(p)` and the opener that builds the window; every other caller passes none, and this is the method above.
     // Every arm runs in its own order and answers as it does without a length: the same-type alias (1), the zero base,
@@ -201,10 +207,9 @@ internal static class PointerNumbers
         // The NativeAddress clause stays beside it, the box-kind half of the same exclusion.
         if (ManagedPointerTokens.IsTaggedToken(number) &&
             resolved is IGoReflectBox { NativeAddress: 0 } && ManagedPointerTokens.CurrentToken(resolved) == number &&
-            ReinterpretAliasing.UltimateRoot(resolved) is IReinterpretSource root &&
-            ReinterpretAliasing.HoldsForRoot(root, pointee.Type, pointee.Size, pointee.HoldsReferences))
+            ViewOfRoot(resolved, pointee) is { } direct)
         {
-            return pointee.IsPointer(root) ? root : pointee.NewView(root);
+            return direct;
         }
 
         // THE VARIABLE AROUND IT. The number is a variable's and its first field's, an array's and its first element's, and only
@@ -392,11 +397,8 @@ internal static class PointerNumbers
 
         // A **T made from the address of a variable that holds a pointer's number, or a *func() from one that holds a func's word
         // (PointerWordViews.cs). The address route below refuses every read of it.
-        if (pointee.IsWord && resolved is not null &&
-            ManagedPointerTokens.ResolveWhere(number, resolved, box => Interior(box, 0, pointee, fromArm3: false)) is { } held)
-        {
+        if (pointee.IsWord && resolved is not null && WordAt(number, resolved, pointee) is { } held)
             return held;
-        }
 
         // Or of any other place in memory without references, an element of a [3]uintptr, eight bytes of a buffer, or C's memory: what
         // such a word can hold of a pointer or a func is its number.
@@ -461,6 +463,10 @@ internal static class PointerNumbers
     /// </summary>
     internal static object? TokenField(nuint token, nuint offset, Pointee pointee) =>
         ManagedPointerTokens.ResolveWhere(token, box => Interior(box, offset, pointee, fromArm3: false));
+
+    // The same for a number at offset 0. A method of its own: a lambda over `pointee` inside FromNumber makes an object at each call of it.
+    private static object? WordAt(nuint number, object resolved, Pointee pointee) =>
+        ManagedPointerTokens.ResolveWhere(number, resolved, box => Interior(box, 0, pointee, fromArm3: false));
 
     // The same for a token that arithmetic was done on, from the object that answered it last.
     private static object? InteriorOfAny(nuint token, object latest, nuint offset, Pointee pointee) =>
