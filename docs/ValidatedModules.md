@@ -15,7 +15,7 @@ package, the summary is the `VALIDATION.md` that package carries, below the pack
 
 ## Modules with a NuGet package
 
-25 of these 26 rows were read on 2026-12-31 and 2027-01-01 with Go 1.26.12 and go2cs 1.26.12.3, on `linux/amd64`, at `Release`
+34 of these 35 rows were read on 2026-12-31 and 2027-01-01 with Go 1.26.12 and go2cs 1.26.12.3, on `linux/amd64`, at `Release`
 with the tiered JIT off, the test host's default. `go.uber.org/zap` was read on 2026-12-28 with go2cs 1.26.12.2, which its
 package was built with. **Tests** counts the tests that matched `go test`; a number after a plus sign counts the disclosed
 ones. **Package** is the version on nuget.org, **Conversion** the repository with its C# source.
@@ -24,18 +24,27 @@ ones. **Package** is the version on nuget.org, **Conversion** the repository wit
 |:--|:--|--:|:--|:--|:--|
 | `filippo.io/edwards25519` | v1.2.0 | 79 + 2 | [1.2.0.2](https://www.nuget.org/packages/nugetgo.filippo.io.edwards25519/1.2.0.2) | [edwards25519-cs](https://github.com/ritchiecarroll/edwards25519-cs) | [proof](validation/modules/filippo.io/edwards25519@v1.2.0/MODULE.md) |
 | `github.com/BurntSushi/toml` | v1.6.0 | 1,174 + 1 | [1.6.0.2](https://www.nuget.org/packages/nugetgo.github.com.BurntSushi.toml/1.6.0.2) | [toml-cs](https://github.com/ritchiecarroll/toml-cs) | [proof](validation/modules/github.com/BurntSushi/toml@v1.6.0/MODULE.md) |
+| `github.com/cespare/xxhash/v2` | v2.3.0 | 153 + 6 | [2.3.0](https://www.nuget.org/packages/nugetgo.github.com.cespare.xxhash.v2/2.3.0) | [xxhash-cs](https://github.com/ritchiecarroll/xxhash-cs) | [proof](validation/modules/github.com/cespare/xxhash/v2@v2.3.0/MODULE.md) |
+| `github.com/dustin/go-humanize` | v1.1.0 | 44 | [1.1.0](https://www.nuget.org/packages/nugetgo.github.com.dustin.go-humanize/1.1.0) | [go-humanize-cs](https://github.com/ritchiecarroll/go-humanize-cs) | [proof](validation/modules/github.com/dustin/go-humanize@v1.1.0/MODULE.md) |
+| `github.com/go-chi/chi/v5` | v5.5.0 | 382 | [5.5.0](https://www.nuget.org/packages/nugetgo.github.com.go-chi.chi.v5/5.5.0) | [chi-cs](https://github.com/ritchiecarroll/chi-cs) | [proof](validation/modules/github.com/go-chi/chi/v5@v5.5.0/MODULE.md) |
 | `github.com/go-sql-driver/mysql` | v1.10.0 | 397 | [1.10.0.1](https://www.nuget.org/packages/nugetgo.github.com.go-sql-driver.mysql/1.10.0.1) | [mysql-cs](https://github.com/ritchiecarroll/mysql-cs) | [proof](validation/modules/github.com/go-sql-driver/mysql@v1.10.0/MODULE.md) |
+| `github.com/go-viper/mapstructure/v2` | v2.6.0 | 1,263 | [2.6.0](https://www.nuget.org/packages/nugetgo.github.com.go-viper.mapstructure.v2/2.6.0) | [mapstructure-cs](https://github.com/ritchiecarroll/mapstructure-cs) | [proof](validation/modules/github.com/go-viper/mapstructure/v2@v2.6.0/MODULE.md) |
 | `github.com/golang-jwt/jwt/v5` | v5.3.1 | 189 | [5.3.1.7](https://www.nuget.org/packages/nugetgo.github.com.golang-jwt.jwt.v5/5.3.1.7) | [jwt-cs](https://github.com/ritchiecarroll/jwt-cs) | [proof](validation/modules/github.com/golang-jwt/jwt/v5@v5.3.1/MODULE.md) |
+| `github.com/google/go-cmp` | v0.7.0 | 698 + 2 | [0.7.0](https://www.nuget.org/packages/nugetgo.github.com.google.go-cmp/0.7.0) | [go-cmp-cs](https://github.com/ritchiecarroll/go-cmp-cs) | [proof](validation/modules/github.com/google/go-cmp@v0.7.0/MODULE.md) |
 | `github.com/google/uuid` | v1.6.0 | 54 | [1.6.0.7](https://www.nuget.org/packages/nugetgo.github.com.google.uuid/1.6.0.7) | [uuid-cs](https://github.com/ritchiecarroll/uuid-cs) | [proof](validation/modules/github.com/google/uuid@v1.6.0/MODULE.md) |
 | `github.com/gorilla/mux` | v1.8.1 | 320 | [1.8.1.2](https://www.nuget.org/packages/nugetgo.github.com.gorilla.mux/1.8.1.2) | [gorilla-mux-cs](https://github.com/ritchiecarroll/gorilla-mux-cs) | [proof](validation/modules/github.com/gorilla/mux@v1.8.1/MODULE.md) |
 | `github.com/gorilla/websocket` | v1.5.3 | 60 | [1.5.3.1](https://www.nuget.org/packages/nugetgo.github.com.gorilla.websocket/1.5.3.1) | [gorilla-websocket-cs](https://github.com/ritchiecarroll/gorilla-websocket-cs) | [proof](validation/modules/github.com/gorilla/websocket@v1.5.3/MODULE.md) |
+| `github.com/hashicorp/go-version` | v1.9.0 | 34 | [1.9.0](https://www.nuget.org/packages/nugetgo.github.com.hashicorp.go-version/1.9.0) | [go-version-cs](https://github.com/ritchiecarroll/go-version-cs) | [proof](validation/modules/github.com/hashicorp/go-version@v1.9.0/MODULE.md) |
+| `github.com/hashicorp/golang-lru/v2` | v2.0.7 | 37 | [2.0.7](https://www.nuget.org/packages/nugetgo.github.com.hashicorp.golang-lru.v2/2.0.7) | [golang-lru-cs](https://github.com/ritchiecarroll/golang-lru-cs) | [proof](validation/modules/github.com/hashicorp/golang-lru/v2@v2.0.7/MODULE.md) |
 | `github.com/inconshreveable/mousetrap` | v1.1.0 | five systems | [1.1.0.6](https://www.nuget.org/packages/nugetgo.github.com.inconshreveable.mousetrap/1.1.0.6) | [mousetrap-cs](https://github.com/ritchiecarroll/mousetrap-cs) | [proof](validation/modules/github.com/inconshreveable/mousetrap@v1.1.0/MODULE.md) |
 | `github.com/itchyny/gojq` | v0.12.19 | 164 | [0.12.19.4](https://www.nuget.org/packages/nugetgo.github.com.itchyny.gojq/0.12.19.4) | [gojq-cs](https://github.com/ritchiecarroll/gojq-cs) | [proof](validation/modules/github.com/itchyny/gojq@v0.12.19/MODULE.md) |
 | `github.com/itchyny/timefmt-go` | v0.1.8 | 417 | [0.1.8.4](https://www.nuget.org/packages/nugetgo.github.com.itchyny.timefmt-go/0.1.8.4) | [timefmt-go-cs](https://github.com/ritchiecarroll/timefmt-go-cs) | [proof](validation/modules/github.com/itchyny/timefmt-go@v0.1.8/MODULE.md) |
 | `github.com/joho/godotenv` | v1.5.1 | 43 | [1.5.1.2](https://www.nuget.org/packages/nugetgo.github.com.joho.godotenv/1.5.1.2) | [godotenv-cs](https://github.com/ritchiecarroll/godotenv-cs) | [proof](validation/modules/github.com/joho/godotenv@v1.5.1/MODULE.md) |
 | `github.com/lib/pq` | v1.12.3 | 935 + 1 | [1.12.3.1](https://www.nuget.org/packages/nugetgo.github.com.lib.pq/1.12.3.1) | [pq-cs](https://github.com/ritchiecarroll/pq-cs) | [proof](validation/modules/github.com/lib/pq@v1.12.3/MODULE.md) |
+| `github.com/Masterminds/semver/v3` | v3.5.0 | 49 | [3.5.0](https://www.nuget.org/packages/nugetgo.github.com.Masterminds.semver.v3/3.5.0) | [masterminds-semver-cs](https://github.com/ritchiecarroll/masterminds-semver-cs) | [proof](validation/modules/github.com/Masterminds/semver/v3@v3.5.0/MODULE.md) |
 | `github.com/pkg/errors` | v0.9.1 | 44 | [0.9.1.2](https://www.nuget.org/packages/nugetgo.github.com.pkg.errors/0.9.1.2) | [pkg-errors-cs](https://github.com/ritchiecarroll/pkg-errors-cs) | [proof](validation/modules/github.com/pkg/errors@v0.9.1/MODULE.md) |
 | `github.com/ritchiecarroll/hashset` | v1.0.0 | 37 | [1.0.0.9](https://www.nuget.org/packages/nugetgo.github.com.ritchiecarroll.hashset/1.0.0.9) | [hashset-cs](https://github.com/ritchiecarroll/hashset-cs) | [proof](validation/modules/github.com/ritchiecarroll/hashset@v1.0.0/MODULE.md) |
+| `github.com/robfig/cron/v3` | v3.0.1 | 73 + 2 | [3.0.1](https://www.nuget.org/packages/nugetgo.github.com.robfig.cron.v3/3.0.1) | [robfig-cron-cs](https://github.com/ritchiecarroll/robfig-cron-cs) | [proof](validation/modules/github.com/robfig/cron/v3@v3.0.1/MODULE.md) |
 | `github.com/rs/cors` | v1.11.1 | 174 | [1.11.1.2](https://www.nuget.org/packages/nugetgo.github.com.rs.cors/1.11.1.2) | [cors-cs](https://github.com/ritchiecarroll/cors-cs) | [proof](validation/modules/github.com/rs/cors@v1.11.1/MODULE.md) |
 | `github.com/spf13/cobra` | v1.10.2 | 405 | [1.10.2.6](https://www.nuget.org/packages/nugetgo.github.com.spf13.cobra/1.10.2.6) | [cobra-cs](https://github.com/ritchiecarroll/cobra-cs) | [proof](validation/modules/github.com/spf13/cobra@v1.10.2/MODULE.md) |
 | `github.com/spf13/pflag` | v1.0.9 | 177 | [1.0.9.7](https://www.nuget.org/packages/nugetgo.github.com.spf13.pflag/1.0.9.7) | [pflag-cs](https://github.com/ritchiecarroll/pflag-cs) | [proof](validation/modules/github.com/spf13/pflag@v1.0.9/MODULE.md) |
@@ -59,6 +68,18 @@ an interface where Go names the type defined over it
 **`github.com/go-sql-driver/mysql` and `github.com/lib/pq`:** their tests ran beside a real server, MySQL 8.4.13 and PostgreSQL 18.7. In
 `pq`, `TestRowsColumnTypes` is disclosed: a struct that only this test declares holds an array through a type parameter, and its
 zero value has no length in C#. The driver declares no such type.
+
+**`github.com/cespare/xxhash/v2`:** `TestAllocs` and `TestStringAllocs` ask for no allocation in four cases, and the converted code makes one
+to five. They are disclosed as `deferred`, and every hash is right. Its package `dynamic` loads a Go plugin, which go2cs does not have, and is not packed.
+
+**`github.com/google/go-cmp`:** two cases of `TestDiff` print a map whose keys are pointers. go-cmp sorts such keys by their addresses, and .NET gives them
+no lasting order, so the keys can come in another order. They are disclosed as `runtime-capability`. With this package a program that keeps its `Reporter` in a variable of an interface type without a name does not build
+(`CS1503`): pass the value itself, or give the interface a name.
+
+**`github.com/robfig/cron/v3`:** `TestChainSkipIfStillRunning/runs_immediately` asks 2 ms after the start of a job whether it has ended, and .NET
+compiles the job in that time. It is disclosed as `performance-margin`, and goes unused on a machine that is fast enough. An unnamed interface for `PrintfLogger` is as with go-cmp.
+
+**`github.com/hashicorp/golang-lru/v2` and `github.com/hashicorp/go-version`:** they are under the MPL-2.0, and so is their C#.
 
 **`github.com/golang-jwt/jwt/v5`:** the module also holds `cmd/jwt` and `test`, which have no tests of their own.
 
@@ -100,7 +121,6 @@ Read on 2026-12-28 with Go 1.26.12 and go2cs 1.26.12.2, on `linux/amd64`, over t
 
 | Module | Version | Tests | Proof |
 |:--|:--|--:|:--|
-| `github.com/dustin/go-humanize` | v1.0.1 | 32 | [proof](validation/modules/github.com/dustin/go-humanize@v1.0.1/MODULE.md) |
 | `github.com/pmezard/go-difflib` | v1.0.0 | 14 | [proof](validation/modules/github.com/pmezard/go-difflib@v1.0.0/MODULE.md) |
 | `github.com/stretchr/objx` | v0.5.2 | 255 | [proof](validation/modules/github.com/stretchr/objx@v0.5.2/MODULE.md) |
 | `gopkg.in/natefinch/lumberjack.v2` | v2.2.1 | 21 | [proof](validation/modules/gopkg.in/natefinch/lumberjack.v2@v2.2.1/MODULE.md) |
@@ -116,6 +136,8 @@ the packages of testify that they import, with their dependencies.
 **`gopkg.in/natefinch/lumberjack.v2`:** `TestCompressMaintainMode` gives another goroutine 10 ms to compress a file. It failed in
 one of 82 runs of the converted suite and passed in this reading.
 
+<!-- 2027-01-02 (C2): nine more modules, new as packages, from the kits claude/c2-nugetgo-new-<name> that the signing sheet of January 1 pins
+     (claude/c2-nugetgo-new-sheet, 0e24e91c88). go-humanize v1.0.1, read on 2026-12-28 without a package, gave its row to v1.1.0. -->
 <!-- 2027-01-01 (C2): the 25 versions of the nugetgo wave on go.* 1.26.12.3, from the kits claude/c2-nugetgo-1261203-<name>. Every proof page
      differs from the reading with 1.26.12.2 in its date and its digest alone, and testify's in one test's name, which holds the time. zap is not in that wave: its TestNewStdLog, cured after 1.26.12.3,
      is red with it (KnownIssues, a stored method value counts as a frame). pq beside PostgreSQL 18.7, os-matrix run 53049611231; mysql, run
