@@ -105,7 +105,7 @@ internal static partial slice<nint> ret() {
         line());
 }
 
-internal static void main() {
+internal static partial void main() {
     show(false, "pkgSlice", pkgSlice);
     show(false, "pkgSum", pkgSum);
     show(false, "pkgStructs", pkgStructs);
@@ -153,7 +153,7 @@ internal static void main() {
     }
     var n = @new<nint>();
     var nʗ1 = n;
-    func([GoFunc("main.func1")] () => {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
         var nʗ2 = nʗ1;
         var (a, b) = func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1.1")] (nint, nint) () => {
             return callerOf(ref (nʗ2).DerefOrNull());
@@ -162,10 +162,10 @@ internal static void main() {
     })();
 
     var nʗ3 = n;
-    func([GoFunc("main.func2")] () => {
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => {
         var evalᴛ1 = line();
         var nʗ4 = nʗ3;
-        var evalᴛ2 = func([GoFunc("main.func2.1")] nint () => {
+        var evalᴛ2 = func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2.1")] nint () => {
             var (l, _) = callerOf(ref (nʗ4).DerefOrNull());
             return l;
         })();

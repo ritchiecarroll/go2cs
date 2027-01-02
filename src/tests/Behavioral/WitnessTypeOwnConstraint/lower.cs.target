@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using lib = WitnessTypeOwnConstraint.lib_package;
 using models = WitnessTypeOwnConstraint.models_package;
+using System.Runtime.CompilerServices;
 using WitnessTypeOwnConstraint;
 
 partial class main_package {
@@ -12,11 +13,11 @@ partial interface creator<T> {
     bool Update(lib.Event<T> _);
 }
 
-internal static void promotedLower() {
+internal static partial void promotedLower() {
     var named = new lib.Named<lib.HasID, lib.HasIDΔshapeOf<lib.HasID>>();
     var e = new lib.Event<lib.HasID>(Obj: new models_TagᴠHasID(new models.Tag(Name: "v1")));
     fmt.Println(named.Create(e), named.Update(e));
-    named.CreateFunc = [GoFunc("promotedLower.func1")] (lib.Event<lib.HasID> eΔ1) => eΔ1.Obj.ID() == "none"u8;
+    named.CreateFunc = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("promotedLower.func1")] (lib.Event<lib.HasID> eΔ1) => eΔ1.Obj.ID() == "none"u8;
     
     var namedʗ1 = named;
     var create = [GoWrapper("Funcs[...].Create-fm", "WitnessTypeOwnConstraint/lib", TypeArguments = "WitnessTypeOwnConstraint/lib.HasID")] (lib.Event<lib.HasID> p1) => namedʗ1.Create(p1);
