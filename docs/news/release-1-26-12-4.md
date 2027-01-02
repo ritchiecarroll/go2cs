@@ -23,7 +23,7 @@ Each of these gave a wrong result or a wrong line, and nothing reported it.
   <!-- J685. -->
 - **A write through a slice of an array field could be lost.** With `p := new(struct{ sum digest })` and `type digest [4]byte`, the slice
   `p.sum[:]` was a slice of a copy, so `copy(p.sum[:], data)` left `p.sum` as it was. It took a pointer to a struct whose type has no name.
-  [Details](../KnownIssues.md#a-write-through-a-slice-of-an-array-field-of-an-unnamed-struct-is-lost)
+  [Details](../KnownIssues.md#a-write-into-an-array-field-of-an-unnamed-struct-is-lost)
   <!-- J704 (P1). -->
 - **An array could change after you stored it.** `interface{}(x)`, `for _, v = range list` with an interface variable `v`, a range over a
   function, and a function made by `reflect.MakeFunc` shared the array with the original, so a later write to one showed in the other. It is
