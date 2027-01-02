@@ -4019,6 +4019,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectNeighbourTypes() => CheckTarget("ReflectNeighbourTypes");
 
     [TestMethod]
+    public void CheckReflectNewAtOverView() => CheckTarget("ReflectNewAtOverView");
+
+    [TestMethod]
     public void CheckReflectNewAtSlicePointer() => CheckTarget("ReflectNewAtSlicePointer");
 
     [TestMethod]

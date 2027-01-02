@@ -2355,6 +2355,7 @@ public static Value NewAt(Type typ, @unsafe.Pointer p) {
                  GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ?? GoReflect.ResolveNewAtCarried(p?.RetainedSource, (nuint)(uintptr)p, st) ??
                  GoReflect.BoxOfWordSlot(p?.RetainedSource, st) ??
                  arrayOnElementAt(typ, p, dims, pt) ??
+                 (p?.RetainedSource is null ? null : definedArrayAt(typ, p)) ??
                  GoReflect.ReinterpretNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st, pt) ??
                  GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
                  steppedPointerAt(typ, p, dims, pt) ??
@@ -2689,19 +2690,26 @@ private static object pointerAt(Type t, @unsafe.Pointer p) {
     return face.ReflectSliceAt(new PointerAtBuilder(p), 1);
 }
 
-// steppedPointerAt is pointerAt for a pointer computed from another, null for any other pointer. NewAt resolves the
-// numbers golib registered, so it misses one computed from them: element i of a slice, reflect2's UnsafeGetIndex
+// steppedPointerAt is pointerAt for a pointer computed from another, and for one at a plain address, null for any other. NewAt
+// resolves the numbers golib registered, so it misses one computed from them: element i of a slice, reflect2's UnsafeGetIndex
 // (Data + i*size). Such a pointer still carries what it was computed from (unsafe.Pointer.Moved): a byte view at the
 // address where the element holds no reference, or the slice's own element beside an order token where it does. Go's
 // (*T)(p) reaches the element from either, or refuses by name. A pointer still at its source's own token was not moved.
-// A pointer that carries nothing is a number: Go's (*T)(p) reads what is there, C memory or the Go value the number is in.
+// A plain address is C memory, or the memory of a Go value: of a struct laid over it, `h := (*header)(unsafe.Pointer(&b[8]))`,
+// a pointer to h or to a field of h carries that view, whose storage no registered number names. One that carries nothing is a
+// number. Go's (*T)(p) reads what is there.
 private static object? steppedPointerAt(Type t, @unsafe.Pointer p, nint[]? dims, System.Type pointer) {
-    bool number = p is { RetainedSource: null } && (nuint)(uintptr)p is var bare and not 0 && !ManagedPointerTokens.IsTaggedToken(bare);
-    return number || p is { RetainedSource: { } carried } &&
-           (carried is ж<byte> { IsNative: true } ||
-            (nuint)(uintptr)p is var token && ManagedPointerTokens.IsTaggedToken(token) && (carried as INilPointer)?.PointerOrderToken != token)
-        ? arrayPointerAt(t, p, dims, pointer, stepped: true) ?? pointerAt(t, p)
-        : null;
+    nuint number = (nuint)(uintptr)p;
+    bool placed = ManagedPointerTokens.IsTaggedToken(number)
+        ? p.RetainedSource is { } carried && (carried is ж<byte> { IsNative: true } || (carried as INilPointer)?.PointerOrderToken != number)
+        : number != 0;
+    return placed ? definedArrayAt(t, p) ?? arrayPointerAt(t, p, dims, pointer, stepped: true) ?? pointerAt(t, p) : null;
+}
+
+// definedArrayAt is pointerAt for a defined array type, `type key [16]byte`: its C# type says its length, so Go's (*T)(p) is all
+// it takes, over a longer array too. Null for another type.
+private static object? definedArrayAt(Type t, @unsafe.Pointer p) {
+    return t.Kind() == Array && t.Name() != ""u8 ? pointerAt(t, p) : null;
 }
 
 // arrayOnElementAt is Go's `(*[N]E)(p)` where p points to an element of a slice or an array of E: NewAt(TypeOf([2]E{}),

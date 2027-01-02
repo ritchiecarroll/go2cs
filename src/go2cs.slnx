@@ -2156,6 +2156,7 @@
     <Project Path="tests/Behavioral/ReflectMakeSliceElementZero/ReflectMakeSliceElementZero.csproj" />
     <Project Path="tests/Behavioral/ReflectMapRangeNilKey/ReflectMapRangeNilKey.csproj" />
     <Project Path="tests/Behavioral/ReflectMethodTableWalk/ReflectMethodTableWalk.csproj" />
+    <Project Path="tests/Behavioral/ReflectNewAtOverView/ReflectNewAtOverView.csproj" />
     <Project Path="tests/Behavioral/ReflectNewAtSharedAddress/ReflectNewAtSharedAddress.csproj" />
     <Project Path="tests/Behavioral/ReflectNewAtSlicePointer/ReflectNewAtSlicePointer.csproj" />
     <Project Path="tests/Behavioral/ReflectNilArrayDimsThroughContainers/ReflectNilArrayDimsThroughContainers.csproj" />

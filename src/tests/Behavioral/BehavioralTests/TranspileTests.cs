@@ -4078,6 +4078,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectNeighbourTypes() => CheckTarget("ReflectNeighbourTypes");
 
     [TestMethod]
+    public void CheckReflectNewAtOverView() => CheckTarget("ReflectNewAtOverView");
+
+    [TestMethod]
     public void CheckReflectNewAtSlicePointer() => CheckTarget("ReflectNewAtSlicePointer");
 
     [TestMethod]

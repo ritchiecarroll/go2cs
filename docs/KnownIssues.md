@@ -5644,6 +5644,39 @@ Tracked in [#210](https://github.com/ritchiecarroll/go2cs/issues/210).
      whose Set of a [2]string emptied the other two. Row ReflectArrayOverSlice.
      2026-12-29 (P1): the half for the element's pointer was out of 1.26.12.3. 2027-01-01 (P1): back, with one place and one name. -->
 
+## <a id="reflect-newat-over-a-struct-laid-over-other-memory-reads-zeros"></a>With go2cs 1.26.12.3 or earlier, `reflect.NewAt` over a struct laid over other memory reads zeros
+
+**Symptom.** A struct lies over part of a byte slice, or over memory that C or the system gave, such as a mapped file. `reflect.NewAt` over the
+struct's pointer, or over the address of one of its fields, reads zeros, and what is stored through it is lost, both **with no message**:
+
+```go
+type header struct{ Kind, Size uint32 }
+
+b := make([]byte, 64)
+h := (*header)(unsafe.Pointer(&b[16]))
+h.Size = 7
+v := reflect.NewAt(reflect.TypeFor[header](), unsafe.Pointer(h))
+fmt.Println(v.Elem().Field(1).Uint()) // Go: 7, the C#: 0
+v.Elem().Field(1).SetUint(8)          // Go writes h.Size and b
+```
+
+`json.Unmarshal(data, v.Interface())` is lost in the same way. A field read as its own type is right; a field of an inner struct, and a
+field read as another type, are not.
+
+With a defined array type, `type key [4]byte`, `reflect.NewAt` over a pointer to a longer array panics when the value is used: `reflect: descriptor cargo
+for main.key disagrees with its declared length`.
+
+**Cause.** `reflect.NewAt` looked for the Go variable at the pointer's number, and the memory under such a struct is no variable of the struct's type.
+
+**Fix.** Use the `go.*` packages of a release after 1.26.12.3.
+
+**Workaround.** Take the value from the pointer itself, `reflect.ValueOf(h).Elem()`, and give `h` to `json.Unmarshal`. Both read and write the memory.
+<!-- 2027-01-02 (P1), found with generated programs. linux-x64, Release, beside go1.26.12: 1,760 forms of NewAt over structs, arrays and fields that
+     lie in variables, slices and mapped memory: 194 wrong with no message with the published 1.26.12.3 and 2 with the cure, both an older
+     inequality of two pointers; 783 and 1,013 equal to Go, the others panic by name; none that was right was lost. The same over memory from
+     syscall.Mmap. The workaround was run with 1.26.12.3. Cure: reflect's value_impl.cs, steppedPointerAt and definedArrayAt. Guard: row
+     ReflectNewAtOverView. -->
+
 ## <a id="a-weak-pointer-made-from-a-converted-pointer-is-lost-at-once"></a>With go2cs 1.26.12.3 or earlier, a weak pointer, a cleanup or a finalizer over a converted pointer ends too early
 
 **Symptom.** A converted pointer is one that a conversion makes from another: `(*byte)(unsafe.Pointer(p))` and every other
