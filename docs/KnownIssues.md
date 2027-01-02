@@ -2788,6 +2788,14 @@ does not write that path. When the path you give for the project runs through a 
 counted from the link and walked from the real directory, so it ends in the wrong directory and those projects are
 "not found" (`error MSB3202`). On macOS `/tmp` and the temporary folder (`$TMPDIR`, under `/var`) are such links.
 
+With the standard library from NuGet there is no such project to miss, and the error is another one: `error CS0012`, a type "is defined in an assembly
+that is not referenced", for a `go.*` package that only another of the converted projects names:
+
+```
+completions.cs(299,44): error CS0012: The type 'flag_package.Value' is defined in an assembly that is not referenced.
+You must add a reference to assembly 'go.flag, …'
+```
+
 **To avoid it**, give `dotnet build` the project's real path, for example from `pwd -P` or `realpath`, or keep the
 converted tree in a directory that is not reached through a link.
 <!-- 2026-11-30 (i9, COORD 20261130T084023Z): measured on GitHub-hosted macOS runners. TestXxh3LongInputsHashAsGoDoes
@@ -2801,6 +2809,8 @@ converted tree in a directory that is not reached through a link.
      internal/runtime/atomic), not the program's direct references. That restore's transitive-reference record is the
      relative form is an inference from that, not a reading of project.assets.json. Moved here from between the two
      goroutine-limit entries, and "one directory short" made general, per P6's docs read 20261130T091656Z.
+     2027-01-01 (C2): CS0012, measured on 2026-12-30 with cobra-cs, whose projects reference each other and take go.flag from NuGet: 12 errors by a path
+     through a link, 0 by the real path, on linux-x64; the same on the hosted macOS runners, whose temporary folder is a link.
      BOARD 2026-11-30, i9. -->
 
 ## Ubuntu's packaged .NET 10 can end a converted program early
