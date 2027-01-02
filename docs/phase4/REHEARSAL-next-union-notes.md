@@ -817,3 +817,4 @@ B = claude/c1-union-without-join (c1-own): J704 + Known issues for the no-join c
 
 ## 2027-01-02 12:00Z
 B: un51 rows ZERO diff. un53 (std) runs, then un52 (libraries, GolibTests), cgo3.sh /home/user/c1-own nojoin. P1 found a SECOND fault in the join (one-pointer struct over memory; 41 silent of 375), cured in the same commit by 16:00Z. I told COORD: my view = go WITHOUT the join. Decision 18:00Z.
+B: cgo3 152/152. un52 (libraries, GolibTests, in c1-reh, detached at e45000121a) waits for un53 (std).
