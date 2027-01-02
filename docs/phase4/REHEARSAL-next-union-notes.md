@@ -717,3 +717,7 @@ R SEAT READY (ecb2bed0ab). claude/c1-union-sixth = 52c56128d3, final. Mailed.
 
 ## 2027-01-02 07:30Z
 SIXTH: libraries 0/0 both, GolibTests 4716/0. un36b.sh runs (118 rows), then un36c.sh (start by hand), un37.sh. un42.sh runs (join trial). un43.sh runs (seven, loops).
+
+
+## 2027-01-02 07:46Z
+SEVEN bb095853d5: loops 49/49 EQUAL. un44.sh = converter package, internal, GenTests, std conversion on SEVEN (c1-union); replaces un37 (not run on six).
