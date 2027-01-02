@@ -399,6 +399,87 @@ Tracked in [#103](https://github.com/ritchiecarroll/go2cs/issues/103).
 <!-- 2026-12-23 (C4, truth pass): the pointer field through a selector, read and stored, panicked before and is now right.
      Measured on linux/amd64 beside go run at 1.26.12. -->
 
+## <a id="some-fields-of-a-struct-that-holds-a-reference-are-refused-as-a-struct"></a>Some fields of a struct that holds a reference cannot be read as a struct of their own
+
+**Symptom.** A struct holds a string, a pointer, a slice, a map or another reference, and a program reads some of its fields through a pointer to
+a smaller struct with the same fields. Go reads and writes the fields in place. In the converted program it panics:
+
+```go
+type two struct{ A, B int32 }
+
+type head struct {
+	A, B int32
+	C    int64
+	Name string
+}
+
+p := (*two)(unsafe.Pointer(&h.A)) // panics
+q := (*two)(unsafe.Pointer(h))    // q.A, q.B, q.B = 7 and &q.B are right
+fmt.Println(*q)                   // panics, and so does a method or a func that takes q
+```
+
+The first says `invalid prefix downcast to *main.two (the *int32 behind this pointer is not the first field of a main.two)`, for fields that
+begin further back as well. The second says `dereference of a managed pointer with no address (*main.two over 0x…)`. A struct that
+holds only numbers and other such structs is not affected. An array of numbers in it is no matter as long as the program only indexes it; where it
+slices the array (`h.V[:]`), copies it, or takes its address or an element's, the array lies outside the struct and the same two panics come.
+
+**Cause.** .NET puts the fields of a struct that holds references in an order of its own, so nothing promises that the two fields lie side by side
+as they do in Go.
+
+**Workaround.** Embed the smaller struct, `type head struct { two; C int64; Name string }`. `h.A` and `h.B` stay as they are, and `&h.two` is the
+pointer to both. Where the larger struct is not yours, convert the pointer to the whole struct and use the fields one by one, or copy them by
+name, `two{h.A, h.B}`.
+<!-- 2027-01-02 (P1), from P3's read of the join (20270102T084449Z): a stop without an entry, the same in the published 1.26.12.3 and with the
+     libraries of 1.26.12.4. Run on linux-x64, Release, beside go1.26.12: the first field, a field behind a string, the whole struct, a struct with
+     an array in place of the string (right with the array only filled, refused with one h.V[:], one copy, one &h.V or one &h.V[1] in the program), each converted, read, stored, its address taken, copied, and given to a method and a func; the embedded
+     struct is right in all of them. The array form of it is in the entry
+     a-same-type-array-view-of-a-struct-field-has-three-limits. -->
+
+## <a id="an-array-of-arrays-cannot-be-read-as-one-flat-array"></a>An array of arrays cannot be read as one flat array
+
+**Symptom.** `(*[12]int32)(unsafe.Pointer(&g.M))` with `M [3][4]int32`, or with a variable `m` of that type in place of the field, panics at the
+conversion. Go lays the rows end to end and reads all twelve. The message for a field is
+`go2cs: (*[12]int32)(unsafe.Pointer(&p.f)) would pass the end of the Go array p points into (4 elements remain)`, and for a variable
+`go2cs: a pointer to [3][4]int32 converted to a pointer to arrays of another length`. A pointer to one row, `(*[4]int32)(unsafe.Pointer(&g.M))`, is
+right.
+
+**Cause.** Each inner array has storage of its own in .NET, so no memory holds the twelve numbers one after another.
+
+**Workaround.** Use one row at a time, `g.M[i][:]` or `unsafe.Slice(&g.M[i][0], 4)`. Or declare the storage flat, `M [12]int32`, and index it with
+`M[i*4+j]`. [`unsafe.Slice` over an array of arrays](#unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements)
+has the same limit.
+<!-- 2027-01-02 (P1), from P3's read of the join (20270102T084449Z): as above, the same in 1.26.12.3 and in 1.26.12.4. Run on linux-x64, Release,
+     beside go1.26.12: a field and a local variable, from the array and from its first element, the two ways over the rows, and the flat field. -->
+
+## <a id="a-struct-over-a-slices-memory-is-refused-as-an-array"></a>A struct over a slice's memory cannot be read as an array through the struct's pointer
+
+**Symptom.** A program views part of a slice as a struct, and then the struct as an array, for example to have a header's bytes. Go reads and
+writes the slice through both. In the converted program the second conversion panics:
+
+```go
+type header struct{ Kind, Size uint32 }
+
+buf := make([]byte, 64)
+h := (*header)(unsafe.Pointer(&buf[0]))
+h.Size = 7
+raw := (*[8]byte)(unsafe.Pointer(h)) // panics
+fmt.Println(raw[4])                  // Go: 7
+```
+
+The message is `cannot view native memory as array<Byte>: the address has no managed element storage behind it, …`. It is so for every element
+type of the array and for structs with arrays in them, over a slice of bytes or of other numbers and over an array through its first element,
+`&a[0]`. A struct of numbers alone over a slice whose elements are at least as long, a `[]int64` here, is right, and so are a struct that is a variable
+of its own, one over a whole array (`unsafe.Pointer(&a)`), and a conversion that is sliced at once, `(*[8]byte)(unsafe.Pointer(h))[:]`.
+
+**Cause.** The pointer to the struct knows an address and not the slice behind it, and a Go array here is a window on an array or a slice of .NET.
+
+**Workaround.** Take the elements as a slice, `raw := unsafe.Slice((*byte)(unsafe.Pointer(h)), 8)`, or convert from the slice itself,
+`(*[8]byte)(unsafe.Pointer(&buf[0]))`. Both share the memory with `h`.
+<!-- 2027-01-02 (P1), from P3's read of the join (20270102T084449Z, 084750Z): the same in the published 1.26.12.3 and with the libraries of
+     1.26.12.4. Run on linux-x64, Release, beside go1.26.12: 560 forms, four structs over slices of five element types at two places, read as arrays
+     of four element types, in four ways: the conversion read and stored through, 212 of 280 panic and the other 68 equal Go; the two ways round,
+     all 280 equal Go. P3: after reflect.ValueOf(h).UnsafePointer() the conversion is right. -->
+
 ## <a id="unsafe-pointer-slot-write"></a>A write through `(*unsafe.Pointer)(unsafe.Pointer(&p))` does not reach every `p`
 
 `(*unsafe.Pointer)(unsafe.Pointer(&p))`, where `p` is a variable of another type than `unsafe.Pointer`, is a pointer to the
