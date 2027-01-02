@@ -765,3 +765,7 @@ BATTERY 5 runs on claude/c1-trial-round-eight c6ba22d70e: DO NOT PUSH there. P3 
 
 ## 2027-01-02 09:45Z
 DOCS: claude/c1-candidate-docs 439f6903d2 (on c6ba22d70e): Known issues for 1.26.12.4 done by ki_release.py OLD NEW (dircheck.py checks above/below). Mailed COORD, P6 (P6 bases the docs piece on it). If the join stays out: run ki_release.py on round seven's page.
+
+
+## 2027-01-02 09:50Z
+un46: round eight 118/118 EQUAL. un48.sh: every row converted with h/go2cs-eight (c1-own, fixed point 2). Then un47.sh (converter, GenTests, std: fixed point 1) in c1-reh after un45.
