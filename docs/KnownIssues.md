@@ -322,6 +322,38 @@ Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
      which the interface header's store takes too, and it reaches every pair go2cs's own cast aliases (a struct read as
      its first field's defined type, a narrow view read at its root's type, a first-field view read as its container). -->
 
+## <a id="reflect-newat-over-a-struct-laid-over-other-memory-reads-zeros"></a>`reflect.NewAt` over a struct laid over other memory reads zeros
+
+**Symptom.** A struct lies over part of a byte slice, or over memory that C or the system gave, such as a mapped file. `reflect.NewAt` over the
+struct's pointer, or over the address of one of its fields, reads zeros, and what is stored through it is lost, both **with no message**:
+
+```go
+type header struct{ Kind, Size uint32 }
+
+b := make([]byte, 64)
+h := (*header)(unsafe.Pointer(&b[16]))
+h.Size = 7
+v := reflect.NewAt(reflect.TypeFor[header](), unsafe.Pointer(h))
+fmt.Println(v.Elem().Field(1).Uint()) // Go: 7, the C#: 0
+v.Elem().Field(1).SetUint(8)          // Go writes h.Size and b
+```
+
+`json.Unmarshal(data, v.Interface())` is lost in the same way. A field read as its own type is right; a field of an inner struct, and a
+field read as another type, are not.
+
+With a defined array type, `type key [4]byte`, `reflect.NewAt` over a pointer to a longer array panics when the value is used: `reflect: descriptor cargo
+for main.key disagrees with its declared length`.
+
+**Cause.** `reflect.NewAt` looked for the Go variable at the pointer's number, and the memory under such a struct is no variable of the struct's type.
+
+**Workaround.** Take the value from the pointer itself, `reflect.ValueOf(h).Elem()`, and give `h` to `json.Unmarshal`. Both read and write the memory. For
+the array, convert the pointer first: `reflect.ValueOf((*key)(unsafe.Pointer(&long))).Elem()`.
+<!-- 2027-01-02 (P1), J705, found with generated programs. linux-x64, Release, beside go1.26.12: of 1,760 forms of NewAt over structs, arrays and
+     fields that lie in variables, slices and mapped memory 194 are wrong with no message with the published 1.26.12.3, and the same over memory
+     from syscall.Mmap. The example and the ways round were run with 1.26.12.3 and with
+     the libraries of 1.26.12.4. A cure is written and waits for the release after (COORD 20270102T100711Z):
+     claude/p1-newat-over-a-view. -->
+
 ## <a id="a-struct-viewed-as-another-struct-of-another-field-order-reads-only-its-scalars"></a>A struct viewed as another struct of another field order is read field by field only
 
 `v := (*T)(unsafe.Pointer(&s))`, where `s` and `T` have the same fields in the same order but one of them wraps a
