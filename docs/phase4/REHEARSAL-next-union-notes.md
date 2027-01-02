@@ -777,3 +777,7 @@ FIXED POINT 2 holds on c6ba22d70e: all rows, Windows rows, 19 Performance progra
 
 ## 2027-01-02 10:15Z
 un45: GolibTests 4807/0 on round eight. BATTERY 5: 13 green none red. MAY COME: P1 J704 claude/p1-slice-of-a-defined-array-field (converter), only on COORD's word and zero footprint but its own row. P6's release text 03a2ac1a23 on 439f6903d2: take with the candidate. P1's two other finds: docs entries. J628 (H) only on the owner's word. Measuring runtime.Caller: S/deep (src, tag converter go2cs-3).
+
+
+## 2027-01-02 10:30Z
+CANDIDATE DOCS now 03a2ac1a23 (P6's release text ff). runtime.Caller measured and mailed (200 deep: 32 -> 3.2 us; 4000: 566 -> 3.2). un47 runs in c1-reh: converter, GenTests, std = FIXED POINT 1.
