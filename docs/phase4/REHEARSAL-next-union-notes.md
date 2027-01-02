@@ -665,3 +665,8 @@ JOIN: its new commit is P1's cure e216cff092 (J698, a field's pointer from an un
 
 ## 2027-01-02 05:40Z
 SIXTH WITH R e7b95bd1fa: + G J687 3a9184c8c4 (hosted green). un38.sh converts all rows (h/go2cs-six3) after un34's GolibTests. OWED on the sixth before battery 4: gt.sh go2cs-six3 six /home/user/c1-gt (known ones of Go's test programs: states.tsv), R's word, then un36.sh, un37.sh.
+
+
+## 2027-01-02 05:40Z
+J627 + P4's b04eaa499e tried on the sixth: claude/c1-trial-j627 fab358ecd5 (c1-union), h/go2cs-j627; un39.sh runs its loop programs (log un39.log). Becomes the SEVENTH round on COORD's word (C3 and G).
+JOIN trial (c1-reh): libraries 0/0 both; GolibTests and rows run (un34.log).
