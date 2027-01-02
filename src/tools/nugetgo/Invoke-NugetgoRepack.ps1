@@ -428,6 +428,9 @@ try {
         if ($ThirdPartyPackage) { $packArgs += @('-ThirdPartyPackage', ($ThirdPartyPackage -join ',')) }
         if ($ApiCompatSuppressions) { $packArgs += @('-ApiCompatSuppressions', $ApiCompatSuppressions) }
         $packArgs += if ($pack -eq 'int1') { @('-RehearsalSuffix', 'int.1') } else { @('-Release') }
+        # The rehearsal's conversions and builds have served when the release pack begins: 1.7 GB for protobuf, and the release pack makes 1.3 GB of its own.
+        $rehearsed = Join-Path $Work 'scratch-int1'
+        if ($pack -ne 'int1' -and (Test-Path -LiteralPath $rehearsed)) { Remove-Item -LiteralPath $rehearsed -Recurse -Force }
         $start = Get-Date
         $p = Start-Process -FilePath $pwsh -ArgumentList (Join-Argv $packArgs) -NoNewWindow -PassThru -Wait `
             -RedirectStandardOutput (Join-Path $Work "pack-$pack.out") -RedirectStandardError (Join-Path $Work "pack-$pack.err")
