@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "disclosures": [
+    {
+      "name": "TestMemFileWriteAllocs",
+      "class": "deferred",
+      "signature": "file_test.go:814: ",
+      "records": 2,
+      "reason": "an allocation count: the test allows 0 objects in each run. go2cs makes 1, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "1 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    }
+  ]
+}

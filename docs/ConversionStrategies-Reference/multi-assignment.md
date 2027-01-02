@@ -765,6 +765,23 @@ A map element is no location, and C# reads the map of `m["k"]` when it stores th
 
 `tupleTargetOverlap.go` decides which targets can overlap. Each target is read as a variable and the steps from it: a field, an index, a pointer. Two targets are apart when their steps name different fields or different constant indexes, or when neither type can hold the other; everything else counts as overlapping. A target that is apart from every earlier in-place one stays in the tuple, so `h.a, h.n = d, 10` keeps its form. In `rows[idx], n = f()`, whose results go through temporaries, the location is taken after the call, since `f` can change `idx`.
 
+Go evaluates the targets from left to right. Where the place of a later target is taken ahead of the statement, the calls of the targets before it are taken ahead as well, so they still run first:
+
+<!-- source: src/tests/Behavioral/OperandOrderMultiAssign/targets.go:51 -->
+```go
+	mark("n", n)[mark("i", 1)], mark("s", x.s)[mark("j", 1)] = mark("v", 5), mark("w", a)
+```
+<!-- source: src/tests/Behavioral/OperandOrderMultiAssign/targets.cs.target:67-71 -->
+```csharp
+    var evalᴛ1 = mark("n", n);
+    var evalᴛ2 = mark<nint>("i", 1);
+    ref var valᴛ1 = ref mark("s", x.s)[mark<nint>("j", 1)];
+    (evalᴛ1[evalᴛ2], var valᴛ2) = (mark<nint>("v", 5), mark("w", a));
+    valᴛ1.Assign(valᴛ2);
+```
+
+The values on the right run after all of them, and the first target stays in the tuple, since nothing but its calls has to move. A range clause that assigns follows the same rule at the top of its body. (Guarded by `OperandOrderMultiAssign`'s `targets.go`, output-compared against `go run`; `lastTargetTakenAhead` in `assignStoreOrder.go` owns the rule.)
+
 A target that panics still stores nothing before it ([Known issues](../KnownIssues.md#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go)). (Guarded by the `WholeValueAndItsParts` behavioral test and by `TestTargetsThatOverlapAreStoredInOrder`.)
 
 ## A STAR-DEREF of a CALL result counts as a reassignment — the last shape of the classification gap

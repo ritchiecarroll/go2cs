@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/go-chi/chi/v5	nugetgo.github.com.go-chi.chi.v5	community	https://github.com/ritchiecarroll/chi-cs	2027-01-01	ritchiecarroll

@@ -21,7 +21,7 @@ internal static void main() {
     uint64 v2 = /* uint64(1<<63) + (1<<64)>>2 */ 13835058055282163712UL;
     fmt.Println("b5", u, v2);
     const nint local = /* (1 << 64) >> 62 */ 4;
-    fmt.Println("b7", (nint)(local), (nint)(-16L), (nint)(-17L));
+    fmt.Println("b7", local, (nint)(-16L), (nint)(-17L));
     fmt.Println("b8", (nint)(5L), (nint)(3L), (nint)(5L));
     fmt.Println("b10", (nint)(2L), unchecked((nint)(4611686018427387904L)));
     array<nint> buf = new(4); /* 4L */

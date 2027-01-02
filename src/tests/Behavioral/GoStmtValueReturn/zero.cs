@@ -174,7 +174,7 @@ internal static partial void zeroAsAny() {
     var cʗ26 = c;
     goǃ([GoFunc("zeroAsAny.func26")] (any x) => {
         cʗ26.ᐸꟷ(x);
-    }, (any)((nint)(ZeroTyped)));
+    }, (any)ZeroTyped);
     show("typed constant");
     var cʗ27 = c;
     goǃ([GoFunc("zeroAsAny.func27")] (any x) => {
@@ -184,7 +184,7 @@ internal static partial void zeroAsAny() {
     var cʗ28 = c;
     goǃ([GoFunc("zeroAsAny.func28")] (any x) => {
         cʗ28.ᐸꟷ(x);
-    }, (any)((nint)(first)));
+    }, (any)first);
     show("iota");
     var cʗ29 = c;
     goǃ([GoFunc("zeroAsAny.func29")] (any x) => {
@@ -194,7 +194,7 @@ internal static partial void zeroAsAny() {
     var cʗ30 = c;
     goǃ([GoFunc("zeroAsAny.func30")] (any x) => {
         cʗ30.ᐸꟷ(x);
-    }, (any)((int32)(mark)));
+    }, (any)mark);
     show("rune constant");
     var cʗ31 = c;
     goǃ([GoFunc("zeroAsAny.func31")] (any x) => {
@@ -250,7 +250,7 @@ internal static partial void zeroAsAny() {
     var cʗ40 = c;
     goǃ([GoFunc("zeroAsAny.func41")] (any x) => {
         cʗ40.ᐸꟷ(fmt.Sprintf("%v %T"u8, x, x));
-    }, (any)((nint)(ZeroTyped)));
+    }, (any)ZeroTyped);
     show("printed constant");
     var cʗ41 = c;
     goǃ([GoFunc("zeroAsAny.func42")] (any x) => {
@@ -267,7 +267,7 @@ internal static partial void zeroAsAny() {
     var cʗ43 = c;
     goǃ([GoFunc("zeroAsAny.func44")] (any x) => {
         cʗ43.ᐸꟷ(x);
-    }, (nint)(second));
+    }, second);
     show("one");
     var cʗ44 = c;
     goǃ([GoFunc("zeroAsAny.func45")] (any x) => {

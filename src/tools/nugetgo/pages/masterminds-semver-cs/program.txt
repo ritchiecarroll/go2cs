@@ -1,0 +1,9 @@
+using semver = go.github.com.Masterminds.semver.v3.semver_package;
+
+var (range, err) = semver.NewConstraint("^1.4 || ~2.1");
+if (err != null) throw new Exception(err.Error());
+
+foreach (var text in new[] { "1.3.9", "1.10.0", "2.1.7", "2.2.0" })
+    Console.WriteLine($"{text}: {range.Value.Check(semver.MustParse(text))}");
+
+Console.WriteLine(semver.MustParse("v1.10").IncMinor().String());

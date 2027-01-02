@@ -167,9 +167,9 @@ $why = $null
 try { Merge-NugetgoFlavorRequires -Requires (Flavors @($pflag) @($pflag) @($pflag)) -ThirdPartyPackage $named | Out-Null } catch { $why = $_.Exception.Message }
 Check 'a -ThirdPartyPackage no flavor references is refused' ($why -like '*mousetrap*no flavor*') "got: $why"
 
-Write-Host 'a RID-specific package discloses the flavors its self-description does not describe (COORD ruling 2026-10-12)'
+Write-Host 'a RID-specific package discloses the flavors its tests did not run with'
 $line = Get-NugetgoFlavorDisclosure -ProofFlavor 'linux/amd64' -RidSpecific
-Check 'it names the described flavor and the four others' ("$line" -like '*describes the linux/amd64 flavor*' -and "$line" -like '*windows/amd64, darwin/amd64, linux/arm64 and darwin/arm64 flavors*' -and "$line" -like '*source-metadata.txt*') "got '$line'"
+Check 'it names the tested flavor and the four others' ("$line" -like '*ran with the linux/amd64 flavor*' -and "$line" -like '*windows/amd64, darwin/amd64, linux/arm64 and darwin/arm64 flavors*' -and "$line" -like '*source-metadata.txt*') "got '$line'"
 Check 'it is one line' ("$line" -notmatch "`n") "got '$line'"
 Check 'a neutral package carries no such line' ($null -eq (Get-NugetgoFlavorDisclosure -ProofFlavor 'linux/amd64')) 'a neutral package got a line'
 

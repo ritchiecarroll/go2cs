@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "disclosures": [
+    {
+      "name": "TestBuildingAllocs",
+      "class": "deferred",
+      "signature": "message_test.go:1444: allocations during building: got = ",
+      "records": 2,
+      "reason": "an allocation count: the test allows 0 objects in each run. go2cs makes 27, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "27 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestHTTPSBuildAllocs",
+      "class": "deferred",
+      "signature": "svcb_test.go:129: unexpected allocations: got = ",
+      "records": 2,
+      "reason": "an allocation count: the test allows 1 objects in each run. go2cs makes 6, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "1 objects in each run",
+      "reading": "6 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestParsingAllocs",
+      "class": "deferred",
+      "signature": "message_test.go:1366: allocations during parsing: got = ",
+      "records": 2,
+      "reason": "an allocation count: the test allows 0 objects in each run. go2cs makes 26, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "0 objects in each run",
+      "reading": "26 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestSVCBParsingAllocs",
+      "class": "deferred",
+      "signature": "svcb_test.go:94: allocations during parsing: got = ",
+      "records": 2,
+      "reason": "an allocation count: the test allows 2 objects in each run. go2cs makes 12, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "2 objects in each run",
+      "reading": "12 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    }
+  ]
+}

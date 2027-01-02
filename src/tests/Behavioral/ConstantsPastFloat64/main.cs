@@ -90,7 +90,7 @@ internal static void main() {
     // const firstBig = 1e310 * 1i; past float64: an expression that uses it is written as its value
     const nint second = 7;
     const float64 decade = /* 1e2000 / 1e1999 */ 10;
-    show(e, (nint)(second), (float64)(decade), (float64)(/* imag(firstBig) / 1e309 */ 10D), (time.Duration)(10L), (@string)(rune)((rune)(75L)), /* math.MaxFloat64*2 > n */ false);
+    show(e, second, decade, (float64)(/* imag(firstBig) / 1e309 */ 10D), (time.Duration)(10L), (@string)(rune)((rune)(75L)), /* math.MaxFloat64*2 > n */ false);
     switch (/* n / d */ 10D) {
     case var ᴛ when ᴛ == 9D: {
         // const unused = 1e1300 / 3; past float64: an expression that uses it is written as its value

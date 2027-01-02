@@ -1,0 +1,10 @@
+using go;
+using xxhash = go.github.com.cespare.xxhash.v2.xxhash_package;
+
+Console.WriteLine($"{xxhash.Sum64String("hello, world"):x16}");
+
+// The same text in two parts gives the same number.
+var digest = xxhash.New();
+digest.WriteString("hello, ");
+digest.WriteString("world");
+Console.WriteLine($"{digest.Value.Sum64():x16}");

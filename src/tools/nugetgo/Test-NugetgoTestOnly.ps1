@@ -42,7 +42,9 @@ try {
     # Imported by nothing at all (ruling 3).
     Write-Go 'internal/orphan/orphan.go' "package orphan`n"
     # Test-only, with Go tests of its own (ruling 1): kept.
-    Write-Go 'internal/validated/validated.go' "package validated`n"
+    Write-Go 'internal/validated/validated.go' "package validated`n`nimport _ `"example.com/tmod/internal/base`"`n"
+    # What the validated one imports, and nothing else does: packed with it.
+    Write-Go 'internal/base/base.go' "package base`n"
     Write-Go 'internal/validated/validated_test.go' "package validated`n`nimport `"testing`"`n`nfunc TestV(t *testing.T) {}`n"
     # A public helper imported only by tests (ruling 2): never excluded by the rule.
     Write-Go 'testutil/testutil.go' "package testutil`n"
@@ -69,6 +71,7 @@ try {
     Check 'test-only internal packages are excluded: the helper, what only it reaches, and an orphan' (
         $excluded -ceq 'example.com/tmod/internal/helper,example.com/tmod/internal/helper/deep,example.com/tmod/internal/orphan') "excluded [$excluded]"
     Check 'a test-only package with Go tests of its own is kept, as validated' ($kept -ceq 'example.com/tmod/internal/validated') "kept [$kept]"
+    Check 'what a kept package imports is packed with it' (@($result.Excluded) -cnotcontains 'example.com/tmod/internal/base' -and @($result.Kept) -cnotcontains 'example.com/tmod/internal/base') "excluded [$excluded] kept [$kept]"
     foreach ($production in @('example.com/tmod', 'example.com/tmod/internal/used', 'example.com/tmod/internal/winonly', 'example.com/tmod/internal/cmdonly', 'example.com/tmod/testutil')) {
         Check "never excluded: $production" (@($result.Excluded) -notcontains $production -and @($result.Kept) -notcontains $production) "excluded [$excluded] kept [$kept]"
     }

@@ -950,6 +950,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		}
 	}
 
+	v.operandOrderAhead = max(v.operandOrderAhead, v.lastTargetTakenAhead(assignStmt))
 	resultsComeFirst := false
 
 	// Go reads the statement's operands, its left side's included, after its calls (operandOrder.go).

@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/hashicorp/go-version	nugetgo.github.com.hashicorp.go-version	community	https://github.com/ritchiecarroll/go-version-cs	2027-01-01	ritchiecarroll

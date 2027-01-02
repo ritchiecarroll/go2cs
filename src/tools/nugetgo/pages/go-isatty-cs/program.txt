@@ -1,0 +1,4 @@
+using isatty = go.github.com.mattn.go_isatty.isatty_package;
+
+// 1 is the standard output, on Linux and macOS. On Windows pass the handle that GetStdHandle gives.
+Console.WriteLine(isatty.IsTerminal(1) ? "a terminal" : "a file or a pipe");

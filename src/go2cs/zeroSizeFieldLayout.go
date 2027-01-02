@@ -169,8 +169,11 @@ func (v *Visitor) structZeroSizeLayout(structType *types.Struct, named types.Typ
 }
 
 // inlineArrayTypeName names the go.arrays member a nonzero array field of an admitted struct takes: array<N><T>, with
-// an array element itself inline (array<N><array<M><U>>), since every array in an admitted closure is.
+// an array element itself inline (array<N><array<M><U>>), since every array in an admitted closure is. The file that spells
+// the name gets the using for it: a program spells one of a struct that another package declares, `x.M = m` (CS0246).
 func (v *Visitor) inlineArrayTypeName(array *types.Array) string {
+	v.addRequiredUsing(globalQualifyRooted("go.arrays"))
+
 	elem := array.Elem()
 
 	if inner, ok := elem.Underlying().(*types.Array); ok && inner.Len() > 0 {

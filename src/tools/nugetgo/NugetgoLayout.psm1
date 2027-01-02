@@ -89,6 +89,17 @@ function Split-FlavorLines([string]$Name, $Texts, [string]$Varying) {
 function Join-NugetgoProject {
     param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)]$Texts, $Files)
     $flavors = @($Texts.Keys)
+    # A package whose tests are for some systems alone (x/sys/unix has none on Windows) opens its internals to them there alone.
+    $open = [regex]'(?s)  <!-- Same-package Go tests run in a separate assembly.*?</ItemGroup>\r?\n\r?\n'
+    $block = @($Texts.Values | ForEach-Object { $open.Match($_) } | Where-Object { $_.Success })
+    if ($block.Count -and $block.Count -ne $flavors.Count) {
+        $with = @($flavors | Where-Object { $open.IsMatch($Texts[$_]) })
+        $condition = @(Get-NugetgoFlavorKeys $with $flavors | ForEach-Object { Get-KeyCondition $_ }) -join ' or '
+        $one = $block[0].Value.Replace('<ItemGroup>', "<ItemGroup Condition=`"$condition`">")
+        $all = [ordered]@{}
+        foreach ($flavor in $flavors) { $text = $open.Replace([string]$Texts[$flavor], ''); $at = [regex]::Match($text, '</PropertyGroup>\r?\n(\r?\n)?'); $all[$flavor] = $text.Insert($at.Index + $at.Length, $one) }
+        $Texts = $all
+    }
     $lines = Split-FlavorLines $Name $Texts '^\s*<((Package|Project)Reference Include=|GoInputDigest>|_Parameter1>path&#9;)'
     $text = [string]$Texts[$flavors[0]]; $newline = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
     $out = [System.Collections.Generic.List[string]]::new(); $digests = $information = $false; $placed = $false
@@ -152,13 +163,46 @@ function Join-NugetgoProject {
 
 # A solution lists the projects of a build: every flavor's.
 function Join-NugetgoSolution([string]$Name, $Texts) {
-    $flavors = @($Texts.Keys); $varying = '^\s*<Project Path='
+    $flavors = @($Texts.Keys)
+    # Its folders, each with every flavor's projects: a system that imports nothing from outside the module has no /pkg/ (go-isatty on Windows).
+    $folder = [regex]'(?ms)^  <Folder Name="(?<name>[^"]+)">\r?\n(?<body>.*?)^  </Folder>\r?\n'
+    if (@($Texts.Values | Where-Object { $folder.IsMatch($_) }).Count) {
+        $rest = @($Texts.Values | ForEach-Object { $folder.Replace($_, '') } | Select-Object -Unique)
+        if ($rest.Count -ne 1) { throw "$Name differs between its systems in more than the projects of its folders: the layout does not know how to join it" }
+        $newline = if ($rest[0].Contains("`r`n")) { "`r`n" } else { "`n" }
+        $folders = [ordered]@{}
+        foreach ($text in $Texts.Values) { foreach ($match in $folder.Matches($text)) {
+            $named = $match.Groups['name'].Value; if (-not $folders.Contains($named)) { $folders[$named] = [System.Collections.Generic.List[string]]::new() }
+            foreach ($line in @($match.Groups['body'].Value -split "`r?`n" | Where-Object { $_ })) { if (-not $folders[$named].Contains($line)) { $folders[$named].Add($line) } }
+        } }
+        $all = @($folders.Keys | ForEach-Object { "  <Folder Name=`"$_`">"; $folders[$_]; '  </Folder>' }) -join $newline
+        return $rest[0].Insert($rest[0].LastIndexOf('</Solution>'), "$all$newline")
+    }
+    $varying = '^\s*<Project Path='
     $lines = Split-FlavorLines $Name $Texts $varying
     $text = [string]$Texts[$flavors[0]]; $newline = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
     $all = @($text -split "`r?`n"); $last = -1
     for ($i = 0; $i -lt $all.Count; $i++) { if ($all[$i] -match $varying) { $last = $i } }
     $more = @($lines.Keys | Where-Object { $all -cnotcontains $_ })
     (@($all[0..$last]) + $more + @($all[($last + 1)..($all.Count - 1)])) -join $newline
+}
+
+# The .editorconfig that go2cs writes beside a project (src/go2cs/warningEntries.go): a section for each C# file in which a warning is off.
+# -Texts: flavor -> text. -PlaceOf: the flavor and a file's name -> the file's path from there in the joined tree.
+function Join-NugetgoWarningEntries($Texts, [scriptblock]$PlaceOf) {
+    $head = $null; $sections = [ordered]@{}
+    foreach ($flavor in $Texts.Keys) {
+        $parts = @([regex]::Split($Texts[$flavor].Replace("`r`n", "`n"), '(?m)^(?=\[)')); if ($null -eq $head) { $head = $parts[0].TrimEnd() }
+        foreach ($part in @($parts | Select-Object -Skip 1)) {
+            $lines = @($part.TrimEnd() -split "`n")
+            if ($lines[0] -notmatch '^\[/(?<file>[^/\]]+\.cs)\]$') { throw ".editorconfig has the section $($lines[0]), which names no C# file beside it: the layout does not know how to join it" }
+            $at = "[/$(& $PlaceOf $flavor $Matches['file'])]"
+            if (-not $sections.Contains($at)) { $sections[$at] = [System.Collections.Generic.List[string]]::new() }
+            foreach ($line in @($lines | Select-Object -Skip 1)) { if (-not $sections[$at].Contains($line)) { $sections[$at].Add($line) } }
+        }
+    }
+    $newline = if (@($Texts.Values)[0].Contains("`r`n")) { "`r`n" } else { "`n" }
+    ((@($head) + @($sections.Keys | Sort-Object | ForEach-Object { "$_`n$($sections[$_] -join "`n")" })) -join "`n`n").Replace("`n", $newline) + $newline
 }
 
 # The joined tree of one folder of each flavor's conversion, as path -> bytes. -Folders: flavor ('goos/goarch') -> the folder, in the
@@ -171,16 +215,21 @@ function Join-NugetgoFlavorTrees {
     $packages = @{}   # folder -> the flavors with a project in it
     foreach ($flavor in $trees.Keys) { foreach ($path in $trees[$flavor].Keys) { if ($path.EndsWith('.csproj')) { $at = & $folderOf $path; if (-not $packages[$at]) { $packages[$at] = @() }; $packages[$at] += $flavor } } }
 
-    $result = [ordered]@{}; $keysOf = @{}; $projects = [ordered]@{}
+    $result = [ordered]@{}; $keysOf = @{}; $projects = [ordered]@{}; $entries = [ordered]@{}
     foreach ($path in @($trees.Values | ForEach-Object { $_.Keys } | Sort-Object -Unique -CaseSensitive)) {
         $at = & $folderOf $path; $leaf = $path.Substring($path.LastIndexOf('/') + 1)
-        $all = if ($packages[$at]) { @($packages[$at]) } else { @($trees.Keys) }
+        # go2cs puts its icons into the folder of a package that holds tests alone, and no project (xxhash's dynamic): nothing uses them.
+        if (-not $packages[$at] -and $leaf -cin 'go2cs.ico', 'go2cs.png') { continue }
+        # A folder that is no package, a command's Properties/, belongs to the nearest one above it: where that is for some systems alone, so is this.
+        $near = $at; while (-not $packages[$near] -and $near) { $near = & $folderOf $near }
+        $all = if ($packages[$near]) { @($packages[$near]) } else { @($trees.Keys) }
         $bytes = [ordered]@{}; $same = [ordered]@{}
         foreach ($flavor in $trees.Keys) {
             if (-not $trees[$flavor].Contains($path)) { continue }
             $bytes[$flavor] = [System.IO.File]::ReadAllBytes($trees[$flavor][$path]); $same[$flavor] = [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes[$flavor]))
         }
         if ($leaf.EndsWith('.csproj')) { $projects[$path] = $bytes; continue }
+        if ($leaf -ceq '.editorconfig') { $entries[$path] = $bytes; continue }
         $groups = Group-Flavors $same
         if ($groups.Count -eq 1 -and $bytes.Count -eq $all.Count) { $result[$path] = @($bytes.Values)[0]; continue }
         if ($leaf.EndsWith('.slnx')) {
@@ -200,6 +249,15 @@ function Join-NugetgoFlavorTrees {
                 $result["$folder/$leaf"] = $bytes[$flavor]; $keysOf[$at] = @(@($keysOf[$at]) + $key | Where-Object { $_ } | Select-Object -Unique)
             }
         }
+    }
+    foreach ($path in $entries.Keys) {
+        $own = if (& $folderOf $path) { "$(& $folderOf $path)/" } else { '' }
+        $placeOf = { param($flavor, $file)
+            foreach ($place in $file, "$(($flavor -split '/')[0])/$file", "$($flavor -replace '/', '-')/$file") { if ($result.Contains("$own$place")) { return $place } }
+            throw "$path names $file, which $flavor does not have"
+        }
+        $texts = [ordered]@{}; foreach ($flavor in $entries[$path].Keys) { $texts[$flavor] = $script:Utf8.GetString($entries[$path][$flavor]) }
+        $result[$path] = $script:Utf8.GetBytes((Join-NugetgoWarningEntries $texts $placeOf))
     }
     foreach ($path in $projects.Keys) {
         $at = & $folderOf $path; $files = $null

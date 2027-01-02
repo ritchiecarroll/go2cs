@@ -3482,6 +3482,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	}
 
 	callExprContext.replacementArgs = replacementArgs
+
+	v.castUnsafeBuiltinArgs(callExpr, callExprContext)
 	// ---- Phase 4: Go universe built-ins ----
 
 	// Every arm below is keyed on a built-in's NAME; a shadowing declaration of that name makes the
@@ -6220,6 +6222,11 @@ func (v *Visitor) untypedConstBoxCast(arg ast.Expr) string {
 		return ""
 	}
 
+	// A name declared at Go's own type boxes as that type already: `const nint col = 30;`.
+	if v.isTypedConstName(arg) {
+		return ""
+	}
+
 	wrapped := v.exprRendersUntypedConstWrapper(arg)
 
 	switch basic.Kind() {
@@ -6250,6 +6257,37 @@ func (v *Visitor) untypedConstBoxCast(arg ast.Expr) string {
 	}
 
 	return ""
+}
+
+// isTypedConstName reports whether expr is the bare name of a constant whose C# declaration carries its concrete
+// type: one Go declares with a type (`const col int = 30`), or a function-local one tightened to the single type of
+// its uses (`const nint col = 30;`, performUntypedConstAnalysis). Every other named numeric constant is an Untyped*
+// wrapper.
+func (v *Visitor) isTypedConstName(expr ast.Expr) bool {
+	var ident *ast.Ident
+
+	switch name := ast.Unparen(expr).(type) {
+	case *ast.Ident:
+		ident = name
+	case *ast.SelectorExpr:
+		ident = name.Sel
+	default:
+		return false
+	}
+
+	constObj, ok := v.info.Uses[ident].(*types.Const)
+
+	if !ok {
+		return false
+	}
+
+	if _, tightened := v.tightenedConsts[constObj]; tightened {
+		return true
+	}
+
+	basic, ok := constObj.Type().(*types.Basic)
+
+	return ok && basic.Info()&types.IsUntyped == 0
 }
 
 // constExprIsStringLiteralConcat reports whether expr is built exclusively from STRING literals
@@ -9023,6 +9061,50 @@ func unsafeBuiltin(info *types.Info, callExpr *ast.CallExpr) *types.Builtin {
 	}
 
 	return builtin
+}
+
+// castUnsafeBuiltinArgs gives the arguments of unsafe.Slice, SliceData, String and Add their underlying type where Go
+// declares another: `unsafe.SliceData(d)` with d of `type Units []uint16` is `@unsafe.SliceData((slice<uint16>)(d))`. In C#
+// these are generic methods, and a named type's wrapper says nothing about T to the inference (CS0411) and is no
+// IBinaryInteger for a length (CS0315). A length of a type parameter's type goes through its number, as `int(n)` does.
+// The pointer of String needs no cast: its parameter is a ж<byte>, no generic one, and the wrapper converts to that.
+func (v *Visitor) castUnsafeBuiltinArgs(callExpr *ast.CallExpr, context *CallExprContext) {
+	builtin := unsafeBuiltin(v.info, callExpr)
+
+	if builtin == nil {
+		return
+	}
+
+	switch builtin.Name() {
+	case "Slice", "SliceData", "String", "Add":
+	default:
+		return
+	}
+
+	for i, arg := range callExpr.Args {
+		switch argType := types.Unalias(v.info.TypeOf(arg)).(type) {
+		case *types.Named:
+			if isExactUnsafePointer(argType.Underlying()) || (i == 0 && builtin.Name() == "String") {
+				continue
+			}
+
+			if context.castArgToType == nil {
+				context.castArgToType = make(map[int]string)
+			}
+
+			context.castArgToType[i] = convertToCSTypeName(v.getAliasQualifiedTypeName(argType.Underlying(), false))
+		case *types.TypeParam:
+			if !typeParamIsInteger(argType) {
+				continue
+			}
+
+			for len(context.replacementArgs) <= i {
+				context.replacementArgs = append(context.replacementArgs, "")
+			}
+
+			context.replacementArgs[i] = fmt.Sprintf("(nint)builtin.ConvertToUInt64<%s>(%s)", v.getCSharpTypeName(argType), DynamicCastArgMarker)
+		}
+	}
 }
 
 // unsafeConstBuiltinName reports which of Go's constant-valued `unsafe` builtins a call names —

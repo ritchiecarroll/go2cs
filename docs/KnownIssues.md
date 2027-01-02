@@ -8,7 +8,7 @@ Issues fixed in 1.26.12.3 that remain only in earlier releases are at the end of
 [Issues in older versions](#issues-in-older-versions).
 
 **To find your case,** search this page for the number or the words of your error, such as `CS0246` or `no implementation reached`.
-Seven that you may meet first:
+Six that you may meet first:
 
 - [`error NU1107`](#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore) in a program that built before.
 - [An error in C# that nobody changed](#a-project-converted-with-an-earlier-release-takes-newer-go-packages), such as `GO2CS0003`, once newer
@@ -17,7 +17,6 @@ Seven that you may meet first:
   Windows.
 - [Emptied files](#a-program-built-on-a-mac-and-run-elsewhere-can-empty-files) where a program built on a Mac runs on Linux or Windows.
 - [`Insufficient memory`](#in-a-container-a-native-aot-publish-can-end-with-insufficient-memory) after many minutes of a native publish.
-- [`error CS8175`](#a-string-made-from-bytes-and-compared-in-a-func-literal-does-not-build) at a string made from bytes that a func literal reads.
 - [`GO2CS2031`](#some-widely-used-modules-do-not-convert-yet) (`GO2CS2027` before 1.26.12.3) from `goccy/go-json`, which your program may import through another module.
 <!-- 2026-12-11 (P4, VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC): the sentence read "Issues fixed in 1.26.11.2 that
      remain only in earlier releases". The generic-source adapter entry is fixed on master after 1.26.11.2 and moves to
@@ -64,7 +63,7 @@ converts it. [Strings](ConsumingGoFromCSharp.md#strings) in the guide has an exa
 <!-- 2026-12-28, lane C5 (COORD's order, J572). Measured with the packages of 1.26.12.2 and of the next release, linux-x64; the note in
      ConsumingGoFromCSharp.md has the readings. golib's cure or an analyzer's warning is for after that release. -->
 
-## <a id="a-string-made-from-bytes-and-compared-in-a-func-literal-does-not-build"></a>A string made from bytes and compared in a func literal does not build
+## <a id="a-string-made-from-bytes-and-compared-in-a-func-literal-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a string made from bytes and compared in a func literal does not build
 
 **Symptom.** A function makes a string from a `[]byte`, and a func literal in it only compares that string, takes its length or reads
 one byte of it. The C# build stops with `CS8175`: "Cannot use ref local 's' inside an anonymous method, lambda expression, or query
@@ -79,23 +78,29 @@ It builds where the string is also printed, passed to a function or used as the 
 A `defer` with such a func literal is hit too. `scc` does not build because of
 such code in `github.com/mark3labs/mcp-go`.
 
+**Fixed in the release after 1.26.12.3.** Convert again with that release.
+
 **Workaround.** Write `s := "" + string(key)`.
 
 <!-- 2027-01-01, lane C5 (COORD's order, J677). linux-x64, go2cs 1.26.12.3 and 1.26.12.2 from nuget.org, both CS8175; the C# has
      `sstring s = (sstring)key;`. Forms tried with 1.26.12.3, one build: >, ==, len, s[0], and == in a deferred literal fail; map key,
      strings.HasPrefix, fmt.Println(s), a print beside the literal, string([]rune), and no literal build. The way round prints Go's
-     answer. Found in scc v4.1.0, mcp-go v0.55.0, server/server.go:1337. R has the cure. -->
+     answer. Found in scc v4.1.0, mcp-go v0.55.0, server/server.go:1337. An open entry said this before the
+     cure: a local string that a lambda reads is no view. Row SStringElision, captures.go. -->
 
-## <a id="unsafe-slicedata-of-a-slice-type-with-a-name-does-not-build"></a>`unsafe.SliceData` of a slice type with a name does not build
+## <a id="unsafe-slicedata-of-a-slice-type-with-a-name-does-not-build"></a>With go2cs 1.26.12.3 or earlier, `unsafe.SliceData` of a slice type with a name does not build
 
 **Symptom.** With `type data []byte` and a `d` of type `data`, `unsafe.SliceData(d)` stops the C# build with `CS0411`: "The type arguments
 for method 'unsafe_package.SliceData<T>(slice<T>)' cannot be inferred from the usage". The JavaScript engine `github.com/dop251/goja`
 has this code, and so the programs that use it do not build, `fx` among them.
 
+**Fixed in the release after 1.26.12.3,** with `unsafe.Slice`, `unsafe.String` and `unsafe.Add` over named types. Convert again with that release.
+
 **Workaround.** Convert the slice first: `unsafe.SliceData([]byte(d))`. It is the same array, not a copy.
 
 <!-- 2027-01-01, lane C5 (COORD's order, J678). linux-x64, go2cs 1.26.12.3 and 1.26.12.2 from nuget.org. Found in fx 40.0.2, goja's
-     typedarrays.go:135 and ten more. The way round prints Go's answer. R has the cure. -->
+     typedarrays.go:135 and ten more. The way round prints Go's answer. An open entry said this before the cure. Row
+     UnsafeSliceDataAliasing, named.go. -->
 
 ## <a id="an-interfaces-type-and-data-words-through-unsafe-have-four-limits"></a>An interface's Type and Data words through `unsafe` have four limits
 
@@ -1363,6 +1368,9 @@ Tracked in [#107](https://github.com/ritchiecarroll/go2cs/issues/107).
   struct, and the conversion warns with `GO2CS2009`, naming the use.
   Workaround: write the fields into a `[N]byte` or a slice, with `encoding/binary`'s
   `binary.LittleEndian.PutUint64` and its kin or `binary.Append` and `copy` for the array.
+  A struct of your own that holds a socket address of the standard library or, on Windows, of `golang.org/x/sys/windows`
+  (`RawSockaddrInet4`, `RawSockaddrInet6`) is such a value too: these are never held inline. Workaround: declare the address's
+  fields in a struct of your own, and copy them one by one, the array by its elements.
 - `p` is a number field of a struct that also holds a pointer, a string, a slice or a map, and `n` passes the end of that
   **one field**: `length 8 passes the end of the field ptr points into`. The field's own bytes are shared as in Go,
   `unsafe.Slice((*byte)(unsafe.Pointer(&st.seq)), 4)` with `seq` a `uint32`. A run over two fields is refused, because .NET
@@ -2792,9 +2800,10 @@ to `x` is nil after it. Move the use of the object into a helper function here t
 
 ## <a id="an-object-whose-array-has-had-its-address-converted-is-never-finalized"></a>A finalizer never runs after `unsafe.Pointer(&x.buf)` with an array `buf`
 
-**Symptom.** An object `x` has a finalizer, a cleanup or a `weak.Pointer`, and an array field whose address the program converts to an
-`unsafe.Pointer` or a `uintptr`. In the converted program the finalizer or cleanup never runs, the weak pointer never becomes nil, and the
-object's memory is not freed. **Nothing reports it**: the program works, and what the finalizer should close stays open.
+**Symptom.** An object `x` has a finalizer, a cleanup or a `weak.Pointer`. The program converts the address of an array field of `x` to an
+`unsafe.Pointer` or a `uintptr`, or `x` itself where it is a pointer to an array, `x := new([64]byte)`. In the converted program the finalizer or cleanup
+never runs, the weak pointer never becomes nil, and the object's memory is not freed. **Nothing reports it**: the program works, and what the
+finalizer should close stays open.
 
 ```go
 type conn struct {
@@ -2817,14 +2826,16 @@ An object without a finalizer, a cleanup or a weak pointer is freed as in Go. So
 `&c.buf` lives, and `c` keeps that pointer. The finalizer makes the storage keep `c`, so that `c` does not end while a slice of `c.buf` is in use.
 Each then keeps the other.
 
-**Workaround.** Convert the address of the first element, which is the same address: `unsafe.Pointer(&c.buf[0])`.
+**Workaround.** Convert the address of the first element, which is the same address: `unsafe.Pointer(&c.buf[0])`, or `unsafe.Pointer(&x[0])` for
+a pointer to an array.
 <!-- 2027-01-02 (P2), found by the behavioral row WeakPointersOfConvertedPointers. linux/amd64, beside go1.26.12, with the published 1.26.12.3 and with
      claude/p2-j682-importer-asks be7f712f9f alike. The example as it stands, its finalizer counting: 0 of 100 end in 50 collections, 100 in Go; with
      &c.buf[0] 100 of 100, for a weak.Make too. 100 objects each, ended or not: uintptr(unsafe.Pointer(&x.arr)) before and after SetFinalizer, with a
      cleanup, with a weak pointer, an unsafe.Pointer kept, (*[8]uint64)(unsafe.Pointer(&x.buf)): not. The same with the first element, the address of
-     another field or of x, &x.arr unconverted: ended. 2,000,000 objects without a finalizer: freed.
+     another field or of x, &x.arr unconverted: ended. 2,000,000 objects without a finalizer: freed. 1.26.12.3, with each of a finalizer, a cleanup and
+     a weak pointer: new([64]byte), a defined array type and &x.in.buf: not; &x[0], &x.in, &x.in.buf[0], an array of arrays, its rows and elements: ended.
      Golib: pinnedArrayData (ж.cs) pins, the field's box is kept by its parent's view slot (ж.Views.cs), and ArrayOwners.Tie ties the storage to
-     the object. A cure would let go of the kept box once the storage is tied, and then the number is good only while a pointer is. -->
+     the object. -->
 
 ## <a id="gos-side-of-a-test-comparison-behind-a-link-runs-the-assembly"></a>On Linux and macOS, Go's side of a test comparison behind a symbolic link can run the assembly
 
@@ -3260,6 +3271,36 @@ executable.
      calls, and TailCallOpt=0 alone does not cure that; with DOTNET_TieredPGO=0 beside it, it does. Natively on win-x64 the row
      PromotedMethodFrames has one wrong line of this kind (COORD's run). -->
 
+## <a id="a-string-made-from-bytes-can-show-what-is-written-to-them-later"></a>With go2cs 1.26.12.3 or earlier, `s := string(b)` can show bytes that are written to `b` later
+
+**Symptom.** No error, a wrong value. In Go `s := string(b)` is a copy. In the converted program `s` can change when the bytes of `b` do:
+
+```go
+b := r.buf
+s := string(b)
+r.next()          // writes r.buf
+return s == "fig" // Go: true, the converted program: false
+```
+
+It takes all of these:
+
+- `s` is a local variable of type `string`, and `b` a `[]byte`;
+- `s` is only compared, indexed, concatenated, measured with `len` or used in a `switch`. Where it is also passed to a function, returned,
+  stored or ranged over, it is a copy and right;
+- the function does not itself write to `b` by that name, or pass `b` to a function;
+- the bytes are written another way before the last use of `s`: by a method that owns the buffer, through a second slice of the same array,
+  in a later turn of the loop, or by another goroutine.
+
+A scanner or parser that reads the next word into the same buffer can have this shape.
+
+**Workaround.** Write `s := "" + string(b)`, or `s := strings.Clone(string(b))`. Both copy. The conversion used in place, as in
+`string(b) == "fig"`, `m[string(b)]` or `switch string(b)`, is right.
+<!-- 2027-01-01 (R, J685), found while curing J677. The converter shows such a local as a view of the bytes (sstring) and asked only whether
+     the function writes b by name. Measured on windows/amd64 beside go1.26.12 with the converter of master 16ac030dfd, whose analysis is
+     1.26.12.3's: the row SStringElision, 13 of 74 lines wrong; both workarounds right (copies() in places.go). In every release since the view
+     came, 2026-07-12. How common: 581 cached modules with what they import have 4,647 locals made this way; 5 were views, and one of them has
+     a call before its last use (nettest, on AIX only). The cure is in the release after 1.26.12.3: sstringViewLifetime.go. -->
+
 ## <a id="operand-order-limits"></a>In a few statement forms, a variable read beside a call can see its value from before the call
 
 **Symptom.** A statement has an operand and also calls a function, and the converted program evaluates the operand before the
@@ -3356,6 +3397,34 @@ Tracked in [#76](https://github.com/ritchiecarroll/go2cs/issues/76).
      The third form run again beside go run at d6674f77b3, bump a package function: late for a slice and an array with an
      index that is a plain local variable too, which the note above lists as right. As Go: a package-level slice or pointer,
      and bump a func literal in a local variable. -->
+
+## <a id="the-calls-in-the-targets-of-an-assignment-run-out-of-order-beside-an-array"></a>With go2cs 1.26.12.3 or earlier, the calls in the targets of an assignment run out of order beside an array
+
+**Symptom.** No error, another order, and a wrong value where the order counts. An assignment has two targets or more. A later one takes an array,
+a struct with an array in it, or a value of a type parameter, and the targets hold calls:
+
+```go
+i := 0
+next := func() int { i++; return i - 1 }
+
+n, s := make([]int, 2), make([][2]int, 2)
+n[next()], s[next()] = 7, [2]int{1, 2}
+fmt.Println(n, s) // Go: [7 0] [[0 0] [1 2]], the converted program: [0 7] [[1 2] [0 0]]
+```
+
+The calls of the later target run first. It is the same for two results, `n[next()], s[next()] = f()`, and for a range that assigns,
+`for n[next()], s[next()] = range x`. Targets with no call, or with calls in one target alone, are right.
+
+**Cause.** An array is copied into the place it has, after the statement, so go2cs takes that place ahead of the statement. The calls of the targets
+before it stayed inside.
+
+**Fixed in the release after 1.26.12.3.**
+
+**Workaround.** Call first: `a, b := next(), next()` and then `n[a], s[b] = 7, [2]int{1, 2}`.
+<!-- 2027-01-01 (G, J687), found by C4 as it read J658. The published 1.26.12.3 was run beside
+     go1.26.12 on windows/amd64: the sample, two results, a range and a type parameter differ, the workaround is as in Go. The cure: src/go2cs/assignStoreOrder.go,
+     lastTargetTakenAhead. Guard: behavioral row OperandOrderMultiAssign, targets.go. All 25 pairs of a slice's, a map's and an array's element, a
+     field and a dereference, each with 36 pairs of types, were run beside go1.26.12 as two values, two results and a range. -->
 
 ## <a id="two-goroutines-writing-one-map-are-not-always-caught"></a>Two goroutines writing one map are not always caught
 
@@ -6856,6 +6925,45 @@ Tracked in [#237](https://github.com/ritchiecarroll/go2cs/issues/237).
      was then unequal in silence to the pointer that the same number kept in a variable gives, which 1.26.12.2 has equal. The variable
      kept by `v.UnsafePointer()` (395f8f5504) is out too, 2026-12-29 (P1, on P3's find): the pointer to a named array in a struct, made from it by a
      program that 1.26.12.2 converted, was unequal in silence to the one made from the variable's number. -->
+
+## <a id="the-address-of-another-packages-array-of-arrays-held-inline-does-not-build"></a>The address of an array of arrays in another package's struct may not build
+
+**Symptom.** A struct of another package has an array of arrays, that package also converts the struct whole through `unsafe.Pointer`, and
+your program hands the address of the whole array to a function:
+
+```go
+func fill(m *[2][3]int32) { m[1][2] = 42 }
+
+var x lib.Mesh // type Mesh struct { M [2][3]int32; N int32 }
+
+fill(&x.M)
+```
+
+The C# build stops with `CS1503`, "cannot convert from 'ref go.arrays.array2<go.arrays.array3<int>>' to 'ref go.array<go.array<int>>'". In
+1.26.12.3 a copy of the array, `m := x.M`, stops too, with `CS0246` for `array3<>`, and so does the address of an array without arrays in
+it, `f(&x.A)` with `A [4]byte`, with `CS1503`.
+
+**Cause.** The package holds the arrays of such a struct in the struct itself, as Go does, and your function takes go2cs's ordinary array.
+
+**Workaround.** Copy the elements to an array of your own, hand that over, and copy them back:
+
+```go
+var m [2][3]int32
+for i := range m {
+	for j := range m[i] {
+		m[i][j] = x.M[i][j]
+	}
+}
+fill(&m)
+for i := range m {
+	for j := range m[i] {
+		x.M[i][j] = m[i][j]
+	}
+}
+```
+<!-- 2027-01-02 (C2, J684; the shape is G's, from its review of 05f1c0a803). Measured on linux/amd64 with the published 1.26.12.3
+     and the go.* packages: the two errors, and the way round equal to go1.26.12. After 1.26.12.3 the copy m := x.M, the store x.M = m and
+     f(&x.A) build and are as in Go (TestTheAddressOfAnInlineArrayWritesThroughAsInGo); f(&x.M) stays, inlineArrayIsPlain. -->
 
 ## <a id="a-pointer-from-reflect-moved-in-an-array-of-arrays-reads-zero"></a>With go2cs 1.26.12.3 or earlier, a pointer from `reflect` to an element of an array of arrays, moved into another element, reads zero
 

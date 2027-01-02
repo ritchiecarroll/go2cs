@@ -1,0 +1,11 @@
+using go;
+using cmp = go.github.com.google.go_cmp.cmp_package;
+using cmpopts = go.github.com.google.go_cmp.cmp.cmpopts_package;
+
+var measured = new map<@string, double> { ["Oslo"] = 14.0, ["Paris"] = 21.04 };
+var expected = new map<@string, double> { ["Paris"] = 21.0, ["Oslo"] = 14.0 };
+
+Console.WriteLine(cmp.Equal(measured, expected));
+
+// Equal within 0.05.
+Console.WriteLine(cmp.Equal(measured, expected, cmpopts.EquateApprox(0, 0.05)));

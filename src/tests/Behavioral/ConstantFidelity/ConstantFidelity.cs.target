@@ -62,7 +62,7 @@ internal static void exactFloatConstants() {
     fmt.Println(x, 1D / x > 0D, Δmath.Signbit(x));
     const float64 negz = 0;
     float64 y = /* -0.0 */ 0.0D;
-    fmt.Println((float64)(negz), y, Δmath.Signbit(negz), Δmath.Signbit(y), min(0.0D, /* -0.0 */ 0.0D), max(/* -0.0 */ 0.0D, 0.0D));
+    fmt.Println(negz, y, Δmath.Signbit(negz), Δmath.Signbit(y), min(0.0D, /* -0.0 */ 0.0D), max(/* -0.0 */ 0.0D, 0.0D));
     var z = /* -0.0 * 1 */ 0D;
     fmt.Println(z, Δmath.Signbit(z), 1D / (/* -0.0 * 2 */ 0D + x) > 0D);
     fmt.Println(/* 0.1+0.2 == 0.3 */ true, /* 4.9e-324 == 5e-324 */ false, /* 0.3 != 0.1+0.2 */ false, /* 1e-320 < 1e-320+1e-330 */ true);
@@ -183,7 +183,7 @@ internal static void constantPositions() {
     fmt.Println((float64)(/* a1 + b2 */ 0.3D), (float64)(/* math.Ln2 / math.Ln10 */ 0.3010299956639812D), f32);
     const float64 sum = /* a1 + b2 */ 0.3;
     var v = 2.0D;
-    fmt.Println((float64)(sum), v * /* (a1 + b2) */ 0.3D);
+    fmt.Println(sum, v * /* (a1 + b2) */ 0.3D);
 }
 
 partial struct Radians /*num:float64*/;
