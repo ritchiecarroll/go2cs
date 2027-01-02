@@ -661,3 +661,7 @@ BATTERY 3: one red in all (macOS arm64, TypeParamWideIndex): Go's fault, row cur
 
 ## 2027-01-02 05:25Z
 JOIN: its new commit is P1's cure e216cff092 (J698, a field's pointer from an unsafe.Pointer variable). P6's entries for it: claude/p6-j698-entry 26b1abb90a (docs, two commits on 0a362e47ca): entry 1 goes in WITH the cure (older versions), entry 2 stays open. J702: P6 looks at two rows.
+
+
+## 2027-01-02 05:40Z
+SIXTH WITH R e7b95bd1fa: + G J687 3a9184c8c4 (hosted green). un38.sh converts all rows (h/go2cs-six3) after un34's GolibTests. OWED on the sixth before battery 4: gt.sh go2cs-six3 six /home/user/c1-gt (known ones of Go's test programs: states.tsv), R's word, then un36.sh, un37.sh.
