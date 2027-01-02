@@ -683,3 +683,7 @@ DOCS at the join's decision: P6's claude/p6-j702-entry 3423de896b (J694 in alrea
 
 ## 2027-01-02 06:20Z
 J627 trial: 49/49 EQUAL, no golden moves: ready as SEVENTH on COORD's word. Start un36.sh (sixth) when un34 is through and un38's goldens are committed, without waiting for R.
+
+
+## 2027-01-02 06:25Z
+SIXTH 895779a315: J687 changes no program (un38 clean); c1-gt ff'd. Tests split for the 2 h limit: un36a.sh (running: libraries, GolibTests), then un36b.sh, un36c.sh (118 rows each, start each when the one before ends), un37.sh waits for UN36DONE. gt.sh go2cs-six3 six runs in c1-own (gt-six.log): changed states go into states.tsv.
