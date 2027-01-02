@@ -128,7 +128,7 @@ internal static void through() {
     @try("equal", [GoFunc("through.func6")] () => {
         var k = Ꮡ(new wide(new key(new byte[]{1, 2}.array(4)), 5));
         var (p, q) = (k.of(wide.Ꮡk).at<byte>(0), k.of(wide.Ꮡk).at<byte>(0));
-        var s = k.k[..];
+        var s = k.Ꮡk.inItsPlace().Value[..];
         any i = p.OrTypedNil();
         fmt.Println("equal", p == q, p == Ꮡ(s, 0), @unsafe.Pointer.FromPinnedBox(p) == @unsafe.Pointer.FromPinnedBox(k), new map<ж<byte>, nint>{[p] = 1}[q], new map<ж<byte>, nint>{[Ꮡ(s, 0)] = 1}[q], AreEqual(i, ((any)q.OrTypedNil())));
         k.k.Assign(new key(new byte[]{7}.array(4)));

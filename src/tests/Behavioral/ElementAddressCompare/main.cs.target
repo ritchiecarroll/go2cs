@@ -97,7 +97,7 @@ internal static void main() {
     var mem = new slice<uint64>(8);
     var fr = Ꮡ(mem, 2).Reinterpret<uint64, frame>();
     var body = fr.Ꮡbody;
-    var rest = fr.of(frame.Ꮡbody).slice(1);
+    var rest = fr.Ꮡbody.inItsPlace().slice(1);
     fmt.Println("overlay    :", fr.at(frame.Ꮡbody, 0) == Ꮡ(mem, 3), Ꮡ(mem, 4) == fr.at(frame.Ꮡbody, 1), body.Ꮡelem<uint64>(2) == Ꮡelem(mem, 5), Ꮡelem(rest, 0) == Ꮡelem(mem, 4), fr.at(frame.Ꮡbody, 0) == Ꮡ(mem, 2));
 
     holder hv = new();

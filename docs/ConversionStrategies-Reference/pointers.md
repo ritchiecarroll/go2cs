@@ -1668,7 +1668,10 @@ A function whose one statement returns its parameter's address is that address: 
 `func up(n uintptr) unsafe.Pointer { return unsafe.Pointer(&n) }`, `**(**int32)(up(bp + 8)) = 1` is converted as
 `*(*int32)(unsafe.Pointer(bp + 8)) = 1`, `(@unsafe.Pointer.To<int32>((@unsafe.Pointer)(bp + 8))).Value = 1`. Code that ccgo translated
 from C in 2026 names every variable through such a function, and each read boxed the parameter and looked its number up, 40 times the
-time. A constant argument, `up(0)`, keeps the call. (Guarded by `parameter.go` of the behavioral `ArrayBehindTwoPointers`.)
+time. A constant argument, `up(0)`, keeps the call. So does an argument that a later call in the statement could change, as in
+`**(**int32)(up(word)) + change()` with `word` a package variable: Go reads `word` before it calls `change`. A local variable whose
+address is not taken, and which no function literal assigns, cannot change so. (Guarded by `parameter.go` of the behavioral
+`ArrayBehindTwoPointers`.)
 
 For a `T` that is an array or a struct that holds one, `*(**T)(w)` is rewritten for every `w`, to `(*T)(*(*unsafe.Pointer)(w))`. That names
 the array's length, which a pointer to a pointer has no place for, and it is a conversion of the whole struct, so the struct can hold its

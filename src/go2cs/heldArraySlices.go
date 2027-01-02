@@ -36,6 +36,9 @@ import (
 // operand they were written with.
 var heldArraySlices map[*ast.SliceExpr]ast.Expr
 
+// foundHeldArrayOwners are the structs the package being converted, or one it imports, finds from a pointer.
+var foundHeldArrayOwners heldArrayOwners
+
 // heldArrayOwner is a struct that has an array and that a package finds from a pointer: to `from`, or nil for a pointer of an
 // unknown type, an unsafe.Pointer from elsewhere or a *T of a type parameter.
 type heldArrayOwner struct {
@@ -56,7 +59,7 @@ var (
 // sliceHeldArraysThroughTheirPointers rewrites the package's syntax. It follows the inline array admission, whose structs need
 // nothing of it.
 func sliceHeldArraysThroughTheirPointers(pkg *packages.Package) {
-	heldArraySlices = nil
+	heldArraySlices, foundHeldArrayOwners = nil, nil
 
 	if heldArrayOwnersLoad != pkg.Fset {
 		packageHeldArrayOwners, heldArrayOwnersLoad = map[*packages.Package]heldArrayOwners{}, pkg.Fset
@@ -84,6 +87,7 @@ func sliceHeldArraysThroughTheirPointers(pkg *packages.Package) {
 		return
 	}
 
+	foundHeldArrayOwners = owners
 	info := pkg.TypesInfo
 	usedUp := map[ast.Expr]bool{}
 	views := memoryViews(pkg)
@@ -509,6 +513,18 @@ func holdsByValue(t, part types.Type, depth int) bool {
 			if holdsByValue(underlying.Field(i).Type(), part, depth+1) {
 				return true
 			}
+		}
+	}
+
+	return false
+}
+
+// isFoundFromAPointer reports whether t is a struct with an array that the program finds from a pointer, which the address of a field
+// of a new struct, `&(&T{}).arr`, must then lead to. Everywhere else the field is a variable of its own: nothing else has the struct.
+func isFoundFromAPointer(t types.Type) bool {
+	for _, owners := range foundHeldArrayOwners {
+		if slices.ContainsFunc(owners, func(found heldArrayOwner) bool { return types.Identical(found.owner, t) }) {
+			return true
 		}
 	}
 

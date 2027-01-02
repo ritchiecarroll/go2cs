@@ -28,7 +28,7 @@ internal static void main() {
 
     ref var ip = ref heap<ж<array<nint>>>(Ꮡarr, out var Ꮡip);
     if (never) {
-        var back = (~Ꮡip.Reinterpret<ж<array<nint>>, ж<array<int64>>>()).Value.Clone();
+        var back = @unsafe.Pointer.LoadArray<int64>(~Ꮡ(@unsafe.Pointer.FromPinnedBox(ip)), 2);
         _ = back;
     }
 

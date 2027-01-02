@@ -63,4 +63,33 @@ func parameter() {
 	fmt.Println(h.s)
 	f := **(**func() string)(ofPointer(unsafe.Pointer(&struct{ f func() string }{func() string { return "called" }})))
 	fmt.Println(f())
+	order(bp)
+}
+
+var place uintptr
+
+func move() int32 { place += 4; return 1 }
+
+// Go reads the argument of address when it calls address, before a call that follows in the statement and changes it.
+func order(bp uintptr) {
+	for i := uintptr(0); i < 16; i++ {
+		**(**int32)(address(bp + i*4)) = int32(i * 10)
+	}
+	place = bp
+	fmt.Println(**(**int32)(address(place)), move(), **(**int32)(address(place)), move())
+	sum := **(**int32)(address(place))*100 + move()
+	fmt.Println(sum, move()+**(**int32)(address(place)))
+	local := bp
+	step := func() int32 { local += 8; return 2 }
+	a, b := **(**int32)(address(local)), step()
+	fmt.Println(a, b, **(**int32)(address(local + 4)), step())
+	**(**int32)(address(local)) = step()
+	fmt.Println(*(*[7]int32)(unsafe.Pointer(bp)))
+	r := &rec{p: bp + 8}
+	grow := func() int32 { r.p += 4; return 3 }
+	fmt.Println(**(**int32)(address(r.p)), grow(), **(**int32)(address(bp + 12)), grow())
+	other := bp + 16
+	pointer := &other
+	set := func() int32 { *pointer = bp; return 4 }
+	fmt.Println(**(**int32)(address(other)), set(), **(**int32)(address(other)))
 }
