@@ -44,7 +44,7 @@ internal static UntypedInt offset => 104;
     new("converted", [GoFunc("init.func6")] [return: GoSigDims("func()([3][2])")] (ж<sheet> x) => field(x).Addr().Interface()._<ж<array<array<int32>>>>(3, 2))
 }.slice(); }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println("offset:", field(@new<sheet>()).Addr().Pointer() != 0, /* unsafe.Offsetof(sheet{}.Z) */ (uintptr)200 - /* unsafe.Offsetof(sheet{}.Nam) */ (uintptr)128, (nint)(offset));
 
     foreach (var (_, a) in range(ways)) {

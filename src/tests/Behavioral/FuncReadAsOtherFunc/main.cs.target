@@ -27,7 +27,7 @@ partial struct wide {
     internal int64 lo, hi;
 }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var e = recover(); if (e != nil) {
             fmt.Println(name, "panic:", e);
@@ -137,52 +137,52 @@ partial struct hooks {
     internal Func<uint64, uintptr> call;
 }
 
-internal static void keyed() {
-    @try("int", [GoFunc("keyed.func1")] () => {
+internal static partial void keyed() {
+    @try("int", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("keyed.func1")] () => {
         fmt.Println(newTable<nint>().hash(-9), newTable<nint>().hash(40));
     });
-    @try("uint", [GoFunc("keyed.func2")] () => {
+    @try("uint", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("keyed.func2")] () => {
         fmt.Println(newTable<nuint>().hash((nuint)1 << 63));
     });
-    @try("int16", [GoFunc("keyed.func3")] () => {
+    @try("int16", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("keyed.func3")] () => {
         fmt.Println(newTable<int16>().hash((int16)(-1)));
     });
-    @try("int32", [GoFunc("keyed.func4")] () => {
+    @try("int32", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("keyed.func4")] () => {
         fmt.Println(newTable<int32>().hash(-2));
     });
-    @try("uint64", [GoFunc("keyed.func5")] () => {
+    @try("uint64", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("keyed.func5")] () => {
         fmt.Println(newTable<uint64>().hash(12));
     });
-    @try("uintptr", [GoFunc("keyed.func6")] () => {
+    @try("uintptr", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("keyed.func6")] () => {
         fmt.Println(newTable<uintptr>().hash(14));
     });
-    @try("float32", [GoFunc("keyed.func7")] () => {
+    @try("float32", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("keyed.func7")] () => {
         fmt.Println(newTable<float32>().hash(1.25F));
     });
-    @try("float64", [GoFunc("keyed.func8")] () => {
+    @try("float64", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("keyed.func8")] () => {
         fmt.Println(newTable<float64>().hash(-1.25D));
     });
-    @try("complex64", [GoFunc("keyed.func9")] () => {
+    @try("complex64", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("keyed.func9")] () => {
         fmt.Println(newTable<complex64>().hash(3F + 4F.i()));
     });
-    @try("id", [GoFunc("keyed.func10")] () => {
+    @try("id", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("keyed.func10")] () => {
         fmt.Println(newTable<id>().hash(20));
     });
 }
 
-internal static void shapes() {
-    @try("a struct for a struct", [GoFunc("shapes.func1")] () => {
+internal static partial void shapes() {
+    @try("a struct for a struct", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("shapes.func1")] () => {
         ref var f = ref heap<Func<half, int32>>([GoFunc("shapes.func1.1")] (half h) => h.lo * 100 + h.hi, out var Ꮡf);
         var g = (Ꮡf.Reinterpret<Func<half, int32>, Func<pair32, uint32>>()).ValueSlot;
         fmt.Println(g(new pair32(5, 7)));
     });
-    @try("results", [GoFunc("shapes.func2")] () => {
+    @try("results", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("shapes.func2")] () => {
         ref var f = ref heap<Func<int8, int64, (int32, float64, error)>>([GoFunc("shapes.func2.1")] (int32, float64, error) (int8 a, int64 b) => ((int32)a, (float64)b / 2D, default), out var Ꮡf);
         var g = (Ꮡf.Reinterpret<Func<int8, int64, (int32, float64, error)>, Func<uint8, uint64, (uint32, float64, error)>>()).ValueSlot;
         var (x, y, err) = g(255, 9);
         fmt.Println(x, y, err);
     });
-    @try("no parameter", [GoFunc("shapes.func3")] () => {
+    @try("no parameter", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("shapes.func3")] () => {
         nint n = 0;
         ref var f = ref heap<Func<nint>>([GoFunc("shapes.func3.1")] () => {
             n--;
@@ -191,7 +191,7 @@ internal static void shapes() {
         var g = (Ꮡf.Reinterpret<Func<nint>, Func<nuint>>()).ValueSlot;
         fmt.Println(g(), g(), n);
     });
-    @try("no result", [GoFunc("shapes.func4")] () => {
+    @try("no result", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("shapes.func4")] () => {
         ref var got = ref heap<slice<uint32>>(out var Ꮡgot);
         ref var f = ref heap<Action<uint32>>([GoFunc("shapes.func4.1")] (uint32 v) => {
             Ꮡgot.ValueSlot = append(Ꮡgot.ValueSlot, v);
@@ -201,23 +201,23 @@ internal static void shapes() {
         g(3);
         fmt.Println(Ꮡgot.ValueSlot);
     });
-    @try("the same type by name", [GoFunc("shapes.func5")] () => {
+    @try("the same type by name", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("shapes.func5")] () => {
         ref var f = ref heap<Func<uint64, uintptr>>([GoFunc("shapes.func5.1")] (uint64 v) => (uintptr)v + 1, out var Ꮡf);
         ref var g = ref heap<hashFunc>((Ꮡf.Reinterpret<Func<uint64, uintptr>, hashFunc>()).ValueSlot, out var Ꮡg);
         var h = (Ꮡg.Reinterpret<hashFunc, Func<uint64, uintptr>>()).ValueSlot;
         fmt.Println(g(1), h(2));
     });
-    @try("a string among them", [GoFunc("shapes.func6")] () => {
+    @try("a string among them", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("shapes.func6")] () => {
         ref var f = ref heap<Func<@string, uint32, @string>>([GoFunc("shapes.func6.1")] @string (@string s, uint32 v) => fmt.Sprint(s, v), out var Ꮡf);
         var g = (Ꮡf.Reinterpret<Func<@string, uint32, @string>, Func<@string, int32, @string>>()).ValueSlot;
         fmt.Println(g("v", -1));
     });
-    @try("a defined string", [GoFunc("shapes.func7")] () => {
+    @try("a defined string", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("shapes.func7")] () => {
         ref var f = ref heap<Func<name, slice<nint>, name>>([GoFunc("shapes.func7.1")] (name n, slice<nint> all) => n + ((name)fmt.Sprint(all)), out var Ꮡf);
         var g = (Ꮡf.Reinterpret<Func<name, slice<nint>, name>, Func<@string, slice<nint>, @string>>()).ValueSlot;
         fmt.Println(g("n", [1, 2]));
     });
-    @try("slices", [GoFunc("shapes.func8")] () => {
+    @try("slices", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("shapes.func8")] () => {
         ref var f = ref heap<Func<slice<nint>, bool, slice<nint>>>([GoFunc("shapes.func8.1")] (slice<nint> sΔ1, bool grow) => {
             foreach (var i in range(len(sΔ1))) {
                 sΔ1[i] *= 2;
@@ -234,12 +234,12 @@ internal static void shapes() {
         r[0]++;
         fmt.Println(s, r, s[..3], len(r), cap(r), g(default, true), g(s, false));
     });
-    @try("floats by their bits", [GoFunc("shapes.func9")] () => {
+    @try("floats by their bits", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("shapes.func9")] () => {
         ref var f = ref heap<Func<slice<float64>, float64>>([GoFunc("shapes.func9.1")] (slice<float64> s) => s[0], out var Ꮡf);
         var g = (Ꮡf.Reinterpret<Func<slice<float64>, float64>, Func<slice<uint64>, float64>>()).ValueSlot;
         fmt.Println(g([0x3ff8000000000000UL]));
     });
-    @try("structs with a slice", [GoFunc("shapes.func10")] () => {
+    @try("structs with a slice", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("shapes.func10")] () => {
         ref var f = ref heap<Func<list, list>>([GoFunc("shapes.func10.1")] (list lΔ1) => {
             lΔ1.of[0]++;
             lΔ1.n = -lΔ1.n;
@@ -250,7 +250,7 @@ internal static void shapes() {
         var r = g(l);
         fmt.Println(l, (nint)r.n, r.of);
     });
-    @try("many results", [GoFunc("shapes.func11")] () => {
+    @try("many results", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("shapes.func11")] () => {
         ref var f = ref heap<Func<span, @string, float32, bool, (int8, slice<nint>, map<@string, nint>, float64, span, bool, ж<span>)>>([GoFunc("shapes.func11.1")] (span pʗp, @string s, float32 x, bool bΔ1) => {
             ref var p = ref heap(pʗp, out var Ꮡp);
             return ((int8)p.lo, slice<nint>([p.hi]), new map<@string, nint>{[s] = 1}, (float64)x, p, !bΔ1, Ꮡp);
@@ -259,7 +259,7 @@ internal static void shapes() {
         var (a, b, c, d, e, i, j) = g(new wide(3, 4), "s", 1.5F, true);
         fmt.Println(a, b, c, d, e, i, ~@unsafe.Pointer.To<span>(j));
     });
-    @try("pointers", [GoFunc("shapes.func12")] () => {
+    @try("pointers", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("shapes.func12")] () => {
         ref var f = ref heap<Func<ж<item>, nint>>([GoFunc("shapes.func12.1")] (ж<item> p) => {
             p.n++;
             return p.n + len(p.name);
@@ -274,28 +274,28 @@ internal static void shapes() {
         var evalᴛ2 = h(Ꮡo);
         fmt.Println(evalᴛ1, i, evalᴛ2, o);
     });
-    @try("a pointer for unsafe.Pointer", [GoFunc("shapes.func13")] () => {
+    @try("a pointer for unsafe.Pointer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("shapes.func13")] () => {
         ref var f = ref heap<Func<@unsafe.Pointer, nint>>([GoFunc("shapes.func13.1")] (@unsafe.Pointer p) => ~@unsafe.Pointer.To<nint>(p), out var Ꮡf);
         var g = (Ꮡf.Reinterpret<Func<@unsafe.Pointer, nint>, Func<ж<nint>, nint>>()).ValueSlot;
         ref var n = ref heap<nint>(61, out var Ꮡn);
         fmt.Println(g(Ꮡn));
     });
-    @try("a method value", [GoFunc("shapes.func14")] () => {
+    @try("a method value", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("shapes.func14")] () => {
         var c = Ꮡ(new counter());
         
         var cʗ1 = c;
-        ref var f = ref heap<Func<nint, nint>>((nint p1) => cʗ1.add(p1), out var Ꮡf);
+        ref var f = ref heap<Func<nint, nint>>([GoWrapper("(*counter).add-fm")] (nint p1) => cʗ1.add(p1), out var Ꮡf);
         var g = (Ꮡf.Reinterpret<Func<nint, nint>, Func<nuint, nuint>>()).ValueSlot;
         g(4);
         fmt.Println(g(5), c.n);
     });
-    @try("nil", [GoFunc("shapes.func15")] () => {
+    @try("nil", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("shapes.func15")] () => {
         ref var f = ref heap<Func<uint64, uintptr>>(out var Ꮡf);
         var g = (Ꮡf.Reinterpret<Func<uint64, uintptr>, Func<nint, uintptr>>()).ValueSlot;
         fmt.Println(g == nil);
         g(1);
     });
-    @try("a panic inside", [GoFunc("shapes.func16")] () => {
+    @try("a panic inside", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("shapes.func16")] () => {
         ref var f = ref heap<Func<uint64, uintptr>>([GoFunc("shapes.func16.1")] uintptr (uint64 v) => {
             throw panic(fmt.Sprint("in f ", v));
         }, out var Ꮡf);
@@ -304,7 +304,7 @@ internal static void shapes() {
 }
 
 internal static partial void variables() {
-    @try("a pointer kept", [GoFunc("variables.func1")] () => {
+    @try("a pointer kept", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("variables.func1")] () => {
         ref var f = ref heap<Func<uint64, uintptr>>([GoFunc("variables.func1.1")] (uint64 v) => (uintptr)v, out var Ꮡf);
         var p = Ꮡf.Reinterpret<Func<uint64, uintptr>, Func<nint, uintptr>>();
         fmt.Println(p.ValueSlot(5));
@@ -312,28 +312,28 @@ internal static partial void variables() {
         fmt.Println(p.ValueSlot(5));
         fmt.Println((p.Reinterpret<Func<nint, uintptr>, Func<uint64, uintptr>>()).ValueSlot(6));
     });
-    @try("a field", [GoFunc("variables.func2")] () => {
+    @try("a field", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("variables.func2")] () => {
         ref var h = ref heap<hooks>(new hooks(1, [GoFunc("variables.func2.1")] (uint64 v) => (uintptr)v + 30), out var Ꮡh);
         var g = (Ꮡh.Ꮡcall.Reinterpret<Func<uint64, uintptr>, Func<nint, uintptr>>()).ValueSlot;
         fmt.Println(g(3));
     });
-    @try("an element", [GoFunc("variables.func3")] () => {
+    @try("an element", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("variables.func3")] () => {
         var all = slice<Func<uint64, uintptr>>([default, qword]);
         var g = (Ꮡ(all, 1).Reinterpret<Func<uint64, uintptr>, Func<id, uintptr>>()).ValueSlot;
         fmt.Println(g(100));
     });
-    @try("a store", [GoFunc("variables.func4")] () => {
+    @try("a store", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("variables.func4")] () => {
         ref var f = ref heap<Func<uint64, uintptr>>([GoFunc("variables.func4.1")] uintptr (uint64 v) => (uintptr)(1), out var Ꮡf);
         @unsafe.Pointer.StoreFunc(@unsafe.Pointer.FromPinnedBox(Ꮡf), [GoFunc("variables.func4.2")] (nint v) => (uintptr)(v * -2));
         fmt.Println(f(18446744073709551612UL));
     });
-    @try("a store through a pointer", [GoFunc("variables.func5")] () => {
+    @try("a store through a pointer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("variables.func5")] () => {
         ref var f = ref heap<Func<uint64, uintptr>>([GoFunc("variables.func5.1")] uintptr (uint64 v) => (uintptr)(1), out var Ꮡf);
         @unsafe.Pointer e = @unsafe.Pointer.FromPinnedBox(Ꮡf);
         @unsafe.Pointer.StoreFunc(e, [GoFunc("variables.func5.2")] (nint v) => (uintptr)(v * -3));
         fmt.Println(f(18446744073709551612UL), (@unsafe.Pointer.To<Func<nint, uintptr>>(e)).ValueSlot(-5));
     });
-    @try("a store into a field and an element", [GoFunc("variables.func6")] () => {
+    @try("a store into a field and an element", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("variables.func6")] () => {
         ref var h = ref heap<hooks>(new hooks(1, default), out var Ꮡh);
         var all = slice<Func<uint64, uintptr>>([default, qword]);
         @unsafe.Pointer.StoreFunc(@unsafe.Pointer.FromPinnedBox(Ꮡh.Ꮡcall), [GoFunc("variables.func6.1")] (nint v) => (uintptr)(v * -4));
@@ -349,7 +349,7 @@ internal static partial void variables() {
         global::go.golib.HeaderStore.StoreSlot<Func<nint, uintptr>>(p, default);
         fmt.Println(f == nil);
     });
-    @try("a store kept", [GoFunc("variables.func8")] () => {
+    @try("a store kept", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("variables.func8")] () => {
         ref var f = ref heap<Func<uint64, uintptr>>([GoFunc("variables.func8.1")] uintptr (uint64 v) => (uintptr)(1), out var Ꮡf);
         var p = Ꮡf.Reinterpret<Func<uint64, uintptr>, Func<nint, uintptr>>();
         global::go.golib.HeaderStore.StoreSlot(p, [GoFunc("variables.func8.2")] (nint v) => (uintptr)(v + 1));
@@ -357,7 +357,7 @@ internal static partial void variables() {
         f = default;
         fmt.Println(p.ValueSlot == nil);
     });
-    @try("the caller", [GoFunc("variables.func9")] () => {
+    @try("the caller", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("variables.func9")] () => {
         ref var f = ref heap<Func<uint64, uintptr>>([MethodImpl(MethodImplOptions.NoInlining), GoFunc("variables.func9.1")] (uint64 v) => {
             var (_, @file, line, ok) = runtime.Caller(1);
             return (uintptr)line * 10 + (uintptr)len(@file.slice(len(@file) - 7)) + new map<bool, uintptr>{[true] = 1}[ok];
@@ -367,8 +367,8 @@ internal static partial void variables() {
         fmt.Println(runtime.FuncForPC(reflect.ValueOf((g).OrTypedNilFunc()).Pointer()).Name() == runtime.FuncForPC(reflect.ValueOf((f).OrTypedNilFunc()).Pointer()).Name());
         fmt.Println(reflect.ValueOf((g).OrTypedNilFunc()).Call(slice<reflect.Value>([reflect.ValueOf((nint)3)]))[0].Uint() > 0);
     });
-    @try("passed on", [GoFunc("variables.func10")] () => {
-        [GoFunc("variables.func10.1")] uintptr apply(Func<int32, uintptr> f, int32 v) => f(v);
+    @try("passed on", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("variables.func10")] () => {
+        [MethodImpl(MethodImplOptions.NoInlining), GoFunc("variables.func10.1")] uintptr apply(Func<int32, uintptr> f, int32 v) => f(v);
         fmt.Println(apply((Ꮡdword.Reinterpret<Func<uint32, uintptr>, Func<int32, uintptr>>()).ValueSlot, 9));
     });
 }
@@ -384,7 +384,7 @@ internal static partial void shared() {
 
         var pʗ1 = p;
         var sumsʗ1 = sums;
-        goǃ([GoFunc("shared.func1")] () => { GoFrame ᒐ = default; try {
+        goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("shared.func1")] () => { GoFrame ᒐ = default; try {
             defer(Ꮡwg.Done, ref ᒐ);
 
             foreach (var i in range(1000)) {
@@ -401,7 +401,7 @@ internal static partial void shared() {
     fmt.Println(sums);
 }
 
-internal static void main() {
+internal static partial void main() {
     keyed();
     shapes();
     variables();

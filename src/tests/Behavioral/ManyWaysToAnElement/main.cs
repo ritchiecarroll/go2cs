@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using go.arrays;
 using go.golib;
@@ -32,7 +33,7 @@ internal static slice<way> ways<S>(ж<S> x, uintptr offset) {
     var start = offset - 4;
     [GoFunc("ways[...].func1")] reflect.Value arr() => reflect.ValueOf(x.OrTypedNil()).Elem().FieldByName("Arr");
     var arrʗ1 = arr;
-    [GoFunc("ways[...].func2")] reflect.Value elem() => arrʗ1().Index(2);
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ways[...].func2")] reflect.Value elem() => arrʗ1().Index(2);
     @unsafe.Pointer up = @unsafe.Pointer.FromPinnedBox(x);
 
 
@@ -75,32 +76,32 @@ internal static slice<way> ways<S>(ж<S> x, uintptr offset) {
         new("moved from the struct", [GoFunc("ways[...].func3")] () => @unsafe.Pointer.To<int16>(@unsafe.Add(up, offset))),
         new("the struct's number and the offset", [GoFunc("ways[...].func4")] () => @unsafe.Pointer.To<int16>(at((uintptr)up + offset))),
         new("the same in one expression", [GoFunc("ways[...].func5")] () => @unsafe.Pointer.To<int16>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(x), offset))),
-        new("reflect's pointer", [GoFunc("ways[...].func6")] () => elemʗ1().Addr().Interface()._<ж<int16>>()),
-        new("UnsafeAddr, kept", [GoFunc("ways[...].func7")] () => @unsafe.Pointer.To<int16>(at(elemʗ2().UnsafeAddr()))),
-        new("Pointer, kept", [GoFunc("ways[...].func8")] () => @unsafe.Pointer.To<int16>(at(elemʗ3().Addr().Pointer()))),
-        new("UnsafePointer", [GoFunc("ways[...].func9")] () => @unsafe.Pointer.To<int16>(elemʗ4().Addr().UnsafePointer())),
-        new("UnsafeAddr", [GoFunc("ways[...].func10")] () => @unsafe.Pointer.To<int16>((@unsafe.Pointer)elemʗ5().UnsafeAddr())),
-        new("Pointer", [GoFunc("ways[...].func11")] () => @unsafe.Pointer.To<int16>((@unsafe.Pointer)elemʗ6().Addr().Pointer())),
+        new("reflect's pointer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ways[...].func6")] () => elemʗ1().Addr().Interface()._<ж<int16>>()),
+        new("UnsafeAddr, kept", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ways[...].func7")] () => @unsafe.Pointer.To<int16>(at(elemʗ2().UnsafeAddr()))),
+        new("Pointer, kept", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ways[...].func8")] () => @unsafe.Pointer.To<int16>(at(elemʗ3().Addr().Pointer()))),
+        new("UnsafePointer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ways[...].func9")] () => @unsafe.Pointer.To<int16>(elemʗ4().Addr().UnsafePointer())),
+        new("UnsafeAddr", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ways[...].func10")] () => @unsafe.Pointer.To<int16>((@unsafe.Pointer)elemʗ5().UnsafeAddr())),
+        new("Pointer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ways[...].func11")] () => @unsafe.Pointer.To<int16>((@unsafe.Pointer)elemʗ6().Addr().Pointer())),
         new("moved by nothing", [GoFunc("ways[...].func12")] () => @unsafe.Pointer.To<int16>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(@unsafe.Pointer.To<int16>(@unsafe.Add(up, offset))), 0))),
         new("its number, moved by nothing", [GoFunc("ways[...].func13")] () => @unsafe.Pointer.To<int16>(at((uintptr)@unsafe.Pointer.To<int16>(@unsafe.Add(up, offset)) + 0))),
         new("moved from an element before", [GoFunc("ways[...].func14")] () => @unsafe.Pointer.To<int16>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(@unsafe.Pointer.To<int16>(@unsafe.Add(up, start))), 4))),
         new("the number of an element before", [GoFunc("ways[...].func15")] () => @unsafe.Pointer.To<int16>(at((uintptr)@unsafe.Pointer.To<int16>(@unsafe.Add(up, start)) + 4))),
         new("moved back from behind", [GoFunc("ways[...].func16")] () => @unsafe.Pointer.To<int16>(@unsafe.Add(@unsafe.Add(up, offset + 2), -2))),
-        new("made as another type first", [GoFunc("ways[...].func17")] () => (@unsafe.Pointer.To<int8>(at(elemʗ7().UnsafeAddr()))).Reinterpret<int8, int16>()),
-        new("UnsafeAddr of the array, moved", [GoFunc("ways[...].func18")] () => @unsafe.Pointer.To<int16>(@unsafe.Add((@unsafe.Pointer)arrʗ2().UnsafeAddr(), 4))),
-        new("UnsafeAddr of the array, its number", [GoFunc("ways[...].func19")] () => @unsafe.Pointer.To<int16>(at(arrʗ3().UnsafeAddr() + 4))),
+        new("made as another type first", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ways[...].func17")] () => (@unsafe.Pointer.To<int8>(at(elemʗ7().UnsafeAddr()))).Reinterpret<int8, int16>()),
+        new("UnsafeAddr of the array, moved", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ways[...].func18")] () => @unsafe.Pointer.To<int16>(@unsafe.Add((@unsafe.Pointer)arrʗ2().UnsafeAddr(), 4))),
+        new("UnsafeAddr of the array, its number", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ways[...].func19")] () => @unsafe.Pointer.To<int16>(at(arrʗ3().UnsafeAddr() + 4))),
         new("through an array pointer", [GoFunc("ways[...].func20")] () => @unsafe.Pointer.Element<int16>(@unsafe.Add(up, start), 2, 4)),
         new("through unsafe.Slice", [GoFunc("ways[...].func21")] () => Ꮡ(@unsafe.Slice(@unsafe.Pointer.To<int16>(@unsafe.Add(up, start)), 4), 2)),
-        new("UnsafePointer of the array", [GoFunc("ways[...].func22")] () => @unsafe.Pointer.To<int16>(@unsafe.Add(arrʗ4().Addr().UnsafePointer(), 4))),
-        new("Pointer of the array", [GoFunc("ways[...].func23")] () => @unsafe.Pointer.To<int16>(@unsafe.Add((@unsafe.Pointer)arrʗ5().Addr().Pointer(), 4))),
-        new("the array's own pointer", [GoFunc("ways[...].func24")] () => @unsafe.Pointer.To<int16>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(arrʗ6().Addr().Interface()._<ж<array<int16>>>(4)), 4))),
-        new("a slice of the array", [GoFunc("ways[...].func25")] () => Ꮡ(arrʗ7().Slice(0, 4).Interface()._<slice<int16>>(), 2)),
-        new("a slice converted to an array", [GoFunc("ways[...].func26")] () => arrʗ8().Slice(0, 4).Convert(reflect.TypeOf(ж<ж<array<int16>>>.NilBoxOfDims(4L)).Elem()).Interface()._<ж<array<int16>>>(4).at<int16>(2))
+        new("UnsafePointer of the array", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ways[...].func22")] () => @unsafe.Pointer.To<int16>(@unsafe.Add(arrʗ4().Addr().UnsafePointer(), 4))),
+        new("Pointer of the array", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ways[...].func23")] () => @unsafe.Pointer.To<int16>(@unsafe.Add((@unsafe.Pointer)arrʗ5().Addr().Pointer(), 4))),
+        new("the array's own pointer", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ways[...].func24")] () => @unsafe.Pointer.To<int16>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(arrʗ6().Addr().Interface()._<ж<array<int16>>>(4)), 4))),
+        new("a slice of the array", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ways[...].func25")] () => Ꮡ(arrʗ7().Slice(0, 4).Interface()._<slice<int16>>(), 2)),
+        new("a slice converted to an array", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ways[...].func26")] () => arrʗ8().Slice(0, 4).Convert(reflect.TypeOf(ж<ж<array<int16>>>.NilBoxOfDims(4L)).Elem()).Interface()._<ж<array<int16>>>(4).at<int16>(2))
     }.slice();
 }
 
-internal static void ask<S>(@string what, Func<(ж<S>, Func<ж<int16>>)> mk, uintptr offset) {
-    [GoFunc("ask[...].func1")] (@string, @string, ж<int16>, ж<int16>) pair(nint i, nint j) {
+internal static partial void ask<S>(@string what, Func<(ж<S>, Func<ж<int16>>)> mk, uintptr offset) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ask[...].func1")] (@string, @string, ж<int16>, ж<int16>) pair(nint i, nint j) {
         var (x, direct) = mk();
         var all = append(ways(x, offset), new way("the variable's own", direct));
         var evalᴛ1 = all[i].of();

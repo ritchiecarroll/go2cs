@@ -56,7 +56,7 @@ partial struct place {
     new("z", 152, [GoFunc("init.func21")] @unsafe.Pointer (ж<outer> o) => @unsafe.Pointer.FromPinnedBox(o.Ꮡz), [GoFunc("init.func22")] (@unsafe.Pointer p, ж<outer> o) => @unsafe.Pointer.To<int64>(p) == o.Ꮡz)
 }.slice(); }
 
-internal static void anyOrder(@string title, nint rounds, Func<nint, ж<outer>> fresh) {
+internal static partial void anyOrder(@string title, nint rounds, Func<nint, ж<outer>> fresh) {
     var seed = (uint32)1;
     nint asked = 0;
     nint wrong = 0;
@@ -115,7 +115,7 @@ internal partial struct nestedTables_holder /*dyn*/ {
     internal array<flat> arr = new(2, () => new());
 }
 
-internal static void nestedTables() {
+internal static partial void nestedTables() {
     anyOrder("nested new", 8, [GoFunc("nestedTables.func1")] (nint _) => @new<outer>());
     anyOrder("nested var", 8, [GoFunc("nestedTables.func2")] (nint _) => {
         ref var o = ref heap(new outer(), out var Ꮡo);

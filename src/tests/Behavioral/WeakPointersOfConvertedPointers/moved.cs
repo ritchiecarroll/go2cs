@@ -19,7 +19,7 @@ partial struct table {
 
 internal static ж<T> at<T>(@unsafe.Pointer p, nint n) { return @unsafe.Pointer.To<T>(@unsafe.Add(p, n)); }
 
-internal static void meet<T>(@string what, Func<nint, ж<T>> f, Func<nint, ж<T>> g) { GoFrame ᒐ = default; try {
+internal static partial void meet<T>(@string what, Func<nint, ж<T>> f, Func<nint, ж<T>> g) { GoFrame ᒐ = default; try {
     defer([GoFunc("meet[...].func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(what, "panic", r);

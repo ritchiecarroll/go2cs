@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using go.arrays;
 using go.golib;
@@ -56,7 +57,7 @@ internal static void check(@string name, params ꓸꓸꓸbool gotʗp) {
     }
 }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var e = recover(); if (e != nil) {
             unlike++;
@@ -77,7 +78,7 @@ internal static void pairs(slice<way> ways) {
 
             var aʗ1 = a;
             var bʗ1 = b;
-            @try(a.name + " "u8 + b.name, [GoFunc("pairs.func1")] () => {
+            @try(a.name + " "u8 + b.name, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("pairs.func1")] () => {
                 @unsafe.Pointer s = aʗ1.f();
                 @unsafe.Pointer t = bʗ1.f();
                 check(aʗ1.name + " "u8 + bʗ1.name, s == t, new map<@unsafe.Pointer, nint>{[s] = 1}[t] == 1, new map<@unsafe.Pointer, nint>{[t] = 1}[s] == 1, (uintptr)s == (uintptr)t);

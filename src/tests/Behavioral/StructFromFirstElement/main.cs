@@ -46,7 +46,7 @@ partial struct arr2 {
     internal array<array<int16>> a = new(2, () => new(2));
 }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panic:", r);

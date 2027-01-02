@@ -57,7 +57,7 @@ internal static partial void compare(@string what, ж<sheet> x, way a, way b) {
     fmt.Println(what, a.name, b.name, same, p.Value.Clone(), q.Value[1][1], p.Value[2] == q.Value[2]);
 }
 
-internal static void main() {
+internal static partial void main() {
     foreach (var (_, a) in range(ways)) {
         foreach (var (_, b) in range(ways)) {
             compare("new", laid(), a, b);

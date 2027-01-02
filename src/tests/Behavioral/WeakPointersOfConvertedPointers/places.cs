@@ -28,7 +28,7 @@ internal static ж<byte> word(any iʗp) {
     return @unsafe.Pointer.To<byte>((Ꮡi.Reinterpret<any, eface>()).data);
 }
 
-internal static void @try(@string n, Func<bool> f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string n, Func<bool> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(n, "panic", r);

@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using Δsync = sync_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -38,7 +39,7 @@ partial struct span {
     internal nint to;
 }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var e = recover(); if (e != nil) {
             fmt.Println(name, "panic:", e);
@@ -309,7 +310,7 @@ internal static void stores() {
         fmt.Println((@string)x.data, x.name);
     });
     var dataʗ8 = data;
-    @try("returned", [GoFunc("stores.func11")] () => {
+    @try("returned", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("stores.func11")] () => {
         var dataʗ9 = dataʗ8;
         [GoFunc("stores.func11.1")] slice<byte> f() {
             ref var ret = ref heap<slice<byte>>(slice<byte>([]), out var Ꮡret);

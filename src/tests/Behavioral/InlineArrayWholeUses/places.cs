@@ -123,7 +123,7 @@ internal static void sheetAll(@string name, ж<sheet> o) {
     typedSpots(o);
 }
 
-internal static void casts() {
+internal static partial void casts() {
     ref var o = ref heap(new sheet(), out var Ꮡo);
     [GoFunc("casts.func1")] uintptr off(@unsafe.Pointer pΔ1) => (uintptr)pΔ1 - (uintptr)Ꮡo;
     var c = Ꮡo.ᏑRows.ΔInlineArray<square>().at<square>(1).ᏑA.ΔInlineArray<int32>().at<int32>(0).Reinterpret<int32, square>();

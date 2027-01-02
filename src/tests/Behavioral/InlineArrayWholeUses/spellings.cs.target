@@ -37,7 +37,7 @@ internal partial struct spellings_firsts /*dyn*/ {
     internal Func<ж<barge>, uintptr> take;
 }
 
-internal static void spellings() {
+internal static partial void spellings() {
     var firsts = new spellings_firsts[]{
         new("none", [GoFunc("spellings.func1")] (ж<barge> b) => (uintptr)(0)),
         new("last", [GoFunc("spellings.func2")] (ж<barge> b) => (uintptr)b.Ꮡstern.ᏑLast),

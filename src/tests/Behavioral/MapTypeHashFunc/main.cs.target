@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using Δmath = math_package;
 using Δsync = sync_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -84,7 +85,7 @@ internal static @unsafe.Pointer noescape(@unsafe.Pointer p) {
     return p;
 }
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var e = recover(); if (e != nil) {
             fmt.Println(name, "panic:", e);
@@ -107,12 +108,12 @@ partial struct mixed {
 
 partial struct id /*@string*/;
 
-internal static void same<K>(@string name, K aʗp, K bʗp, K cʗp) {
+internal static partial void same<K>(@string name, K aʗp, K bʗp, K cʗp) {
     ref var a = ref heap(aʗp.ΔCopy(), out var Ꮡa);
     ref var b = ref heap(bʗp.ΔCopy(), out var Ꮡb);
     ref var c = ref heap(cʗp.ΔCopy(), out var Ꮡc);
 
-    @try(name, [GoFunc("same[...].func1")] () => {
+    @try(name, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("same[...].func1")] () => {
         foreach (var (_, h) in range(slice<hashFunc>([hasherOf<K>(), hasherOf2<K>()]))) {
             var (x, y, z) = (h(noescape(@unsafe.Pointer.FromPinnedBox(Ꮡa)), 7), h(@unsafe.Pointer.FromPinnedBox(Ꮡb), 7), h(@unsafe.Pointer.FromPinnedBox(Ꮡc), 7));
             System.GC.KeepAlive(Ꮡa);
@@ -148,14 +149,14 @@ internal static void main() {
     var ch = new channel<nint>(0);
     same("chan", ch, ch, new channel<nint>(0));
 
-    @try("a slice in an any", [GoFunc("main.func1")] () => {
+    @try("a slice in an any", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
         ref var key = ref heap<any>(out var Ꮡkey);
 
         key = slice<nint>([1]);
         fmt.Println(hasherOf<any>()(@unsafe.Pointer.FromPinnedBox(Ꮡkey), 1));
     });
 
-    @try("an element and a field", [GoFunc("main.func2")] () => {
+    @try("an element and a field", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => {
         var all = slice<point>([new(1, 2), new(3, 4), new(1, 2)]);
         var (h, w) = (hasherOf<point>(), hasherOf<nint>());
         fmt.Println(h(@unsafe.Pointer.FromPinnedBox(Ꮡ(all, 0)), 3) == h(@unsafe.Pointer.FromPinnedBox(Ꮡ(all, 2)), 3), h(@unsafe.Pointer.FromPinnedBox(Ꮡ(all, 0)), 3) == h(@unsafe.Pointer.FromPinnedBox(Ꮡ(all, 1)), 3));
@@ -163,7 +164,7 @@ internal static void main() {
         fmt.Println(w(@unsafe.Pointer.FromPinnedBox(Ꮡ(all, 0).Ꮡy), 3) == w(@unsafe.Pointer.FromPinnedBox(Ꮡtwo), 3));
     });
 
-    @try("spread", [GoFunc("main.func3")] () => {
+    @try("spread", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => {
         var h = hasherOf<nint>();
         array<nint> used = new(64);
 
@@ -195,7 +196,7 @@ internal static void main() {
 
     foreach (var g in range(len(sums))) {
         var sumsʗ1 = sums;
-        Ꮡwg.Go([GoFunc("main.func5")] () => {
+        Ꮡwg.Go([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func5")] () => {
             var ok = true;
 
             foreach (var i in range(2000)) {

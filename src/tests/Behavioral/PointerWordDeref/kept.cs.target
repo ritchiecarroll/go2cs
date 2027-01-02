@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using atomic = sync.atomic_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 using sync;
 
 partial class main_package {
@@ -20,7 +21,7 @@ partial struct function {
 partial struct Reference /*num:uintptr*/;
 partial struct fptr /*ж<function>*/;
 
-internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void @try(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panic:", r);
@@ -343,7 +344,7 @@ internal static void slices(ж<function> a, ж<function> b, uintptr ua, uintptr 
         fmt.Println(len(s), cap(s), s[0] == a, s[1] == b, s[1].name);
     }
     var showʗ1 = show;
-    @try("slice of uintptrs", [GoFunc("slices.func2")] () => {
+    @try("slice of uintptrs", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("slices.func2")] () => {
         var w = slice<uintptr>([0, ua, ub]);
         showʗ1(@unsafe.Slice(Ꮡ(w, 1).Reinterpret<uintptr, ж<function>>(), 2));
         var p = Ꮡ(w, 0);
@@ -351,17 +352,17 @@ internal static void slices(ж<function> a, ж<function> b, uintptr ua, uintptr 
         fmt.Println(s[0] == nil, s[2] == b);
     });
     var showʗ2 = show;
-    @try("slice of uint64s", [GoFunc("slices.func3")] () => {
+    @try("slice of uint64s", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("slices.func3")] () => {
         var w = slice<uint64>([(uint64)ua, (uint64)ub]);
         showʗ2(@unsafe.Slice(Ꮡ(w, 0).Reinterpret<uint64, ж<function>>(), 2));
     });
     var showʗ3 = show;
-    @try("slice of an array's elements", [GoFunc("slices.func4")] () => {
+    @try("slice of an array's elements", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("slices.func4")] () => {
         ref var w = ref heap<array<uintptr>>(array<uintptr>([ua, ub]), out var Ꮡw);
         showʗ3(@unsafe.Slice(Ꮡw.at<uintptr>(0).Reinterpret<uintptr, ж<function>>(), 2));
     });
     var showʗ4 = show;
-    @try("slice of bytes", [GoFunc("slices.func5")] () => {
+    @try("slice of bytes", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("slices.func5")] () => {
         var buf = new slice<byte>(24);
         (Ꮡ(buf, 8).Reinterpret<byte, uintptr>()).Value = ua;
         (Ꮡ(buf, 16).Reinterpret<byte, uintptr>()).Value = ub;

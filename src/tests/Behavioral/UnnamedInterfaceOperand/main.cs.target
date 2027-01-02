@@ -26,10 +26,10 @@ internal static slice<Δtypeᴛ2> c = new slice<Δtypeᴛ2>(1);
     }
 internal static ж<Δtypeᴛ3> d = @new<Δtypeᴛ3>();
 
-internal partial interface e_func_v /*dyn*/ {
+partial interface eᴛ1 /*dyn*/ {
     nint E();
 }
-[GoLazy] partial class lazyᴛe { internal static map<@string, Func<e_func_v, nint>> e = new map<@string, Func<e_func_v, nint>>{["e"] = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func1")] (e_func_v v) => v.E()}; }
+[GoLazy] partial class lazyᴛe { internal static map<@string, Func<eᴛ1, nint>> e = new map<@string, Func<eᴛ1, nint>>{["e"] = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("init.func1")] (eᴛ1 v) => v.E()}; }
 
 partial interface Δtypeᴛ4 /*dyn*/ {
     nint F();

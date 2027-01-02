@@ -89,7 +89,7 @@ internal static void offsetTable(@string name, slice<@base> bases, slice<ж<int3
     }
 }
 
-internal static void hullOffsets(@string name, ж<hull> Ꮡo) {
+internal static partial void hullOffsets(@string name, ж<hull> Ꮡo) {
     ref var o = ref Ꮡo.DerefOrNull();
 
     var bases = slice<@base>([new("o", @unsafe.Pointer.FromPinnedBox(Ꮡo), 0), new("Rows", @unsafe.Pointer.FromPinnedBox(Ꮡo.ᏑRows), /* unsafe.Offsetof(o.Rows) */ (uintptr)0), new("Tail", @unsafe.Pointer.FromPinnedBox(Ꮡo.ᏑTail), /* unsafe.Offsetof(o.Tail) */ (uintptr)32),
@@ -113,7 +113,7 @@ internal static void hullOffsets(@string name, ж<hull> Ꮡo) {
     }
 }
 
-internal static void deckOffsets(@string name, ж<deck> Ꮡo) {
+internal static partial void deckOffsets(@string name, ж<deck> Ꮡo) {
     ref var o = ref Ꮡo.DerefOrNull();
 
     var bases = slice<@base>([new("o", @unsafe.Pointer.FromPinnedBox(Ꮡo), 0), new("Rows", @unsafe.Pointer.FromPinnedBox(Ꮡo.ᏑRows.ΔInlineArray<plate>()), /* unsafe.Offsetof(o.Rows) */ (uintptr)4), new("Rows1", @unsafe.Pointer.FromPinnedBox(Ꮡo.ᏑRows.ΔInlineArray<plate>().at<plate>(1)), /* unsafe.Offsetof(o.Rows) */ (uintptr)4 + 16),

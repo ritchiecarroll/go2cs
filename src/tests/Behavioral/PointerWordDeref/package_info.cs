@@ -67,9 +67,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("kept.go", "kept.cs", "ABYugoKCpoKUooIAChaCgoK0kNKCgoKCgpSSgoKUooKCgpSClJKCgoKUgoKUkoKCgoKCgpSigoKCgoKCgpSigoKCgoKClIKCgoKClIKCgoKUgoKCgoKClIKCgoKUkoKCgpSSgoKClJKCgoKUkoKClIKCpoKSgOIAEASCgoKCgoKCgoKCgoKCooKUgrKCgoKCgoLClIKCgoKClILSgoKClIKKgoKClKaCgoKUlIKKgoKCgoqCgoKUgoKCgoKCgpSCgoKCgoKCuIKCgoKCgoKCgoKUgoKCuoKAkpKCgoKClJKClJKClJKCgoKC", "24-28:1;50-50:1;51-57:2;58-62:3;63-71:4;72-77:5;78-81:6;82-90:7;91-100:8;101-109:9;110-116:10;117-122:11;123-130:12;131-136:13;137-142:14;143-148:15;149-154:16;155-159:17;171-186:1;187-197:2;198-204:3;205-211:4;212-232:5;233-252:6;253-261:7;262-270:8;274-284:1;285-289:2;294-294:1;295-301:2;302-305:3;306-309:4;310-316:5", "", "", "", "24:39,25:9")]
+[assembly: GoPositionMap("kept.go", "kept.cs", "ABcugoKCpoKUooIAChaCgoK0kNKCgoKCgpSSgoKUooKCgpSClJKCgoKUgoKUkoKCgoKCgpSigoKCgoKCgpSigoKCgoKClIKCgoKClIKCgoKUgoKCgoKClIKCgoKUkoKCgpSSgoKClJKCgoKUkoKClIKCpoKSgOIAEASCgoKCgoKCgoKCgoKCooKUgrKCgoKCgoLClIKCgoKClILSgoKClIKKgoKClKaCgoKUlIKKgoKCgoqCgoKUgoKCgoKCgpSCgoKCgoKCuIKCgoKCgoKCgoKUgoKCuoKAkpKCgoKClJKClJKClJKCgoKC", "24-28:1;50-50:1;51-57:2;58-62:3;63-71:4;72-77:5;78-81:6;82-90:7;91-100:8;101-109:9;110-116:10;117-122:11;123-130:12;131-136:13;137-142:14;143-148:15;149-154:16;155-159:17;171-186:1;187-197:2;198-204:3;205-211:4;212-232:5;233-252:6;253-261:7;262-270:8;274-284:1;285-289:2;294-294:1;295-301:2;302-305:3;306-309:4;310-316:5", "", "", "", "25:39,26:9")]
 [assembly: GoPositionMap("main.go", "main.cs", "ABIqgoKCgoKClJSUlIKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoI=", "43-43:1")]
-[assembly: GoPositionMap("through.go", "through.cs", "ACRCgpKgooKaoKSCpoKUgoKClJKCwrSCgoKCgoKCgpSCgoKCgoKCgoKClJKCooKCgqKCgpKCgpSCgoKCgoKCgpSmgoKClIKCgoKCsrKCgoKCgpSSgoKCgoKCgoKClA==", "56-60:1;61-70:2;71-82:3;83-96:4;97-106:5;115-128:1;129-140:2")]
+[assembly: GoPositionMap("through.go", "through.cs", "ACVCgpKgooKaoKSCpoKUgoKClJKCwrSCgoKCgoKCgpSCgoKCgoKCgoKClJKCooKCgqKCgpKCgpSCgoKCgoKCgpSmgoKClIKCgoKCsrKCgoKCgpSSgoKCgoKCgoKClA==", "56-60:1;61-70:2;71-82:3;83-96:4;97-106:5;115-128:1;129-140:2")]
 // </GoSourcePositionMaps>
 
 namespace go;

@@ -48,7 +48,7 @@ internal static ж<rec> fill() {
     return r;
 }
 
-internal static void main() {
+internal static partial void main() {
     var r = fill();
     var whole = r.M.ΔSelect(static Δe1 => Δe1.ΔCopy());
     var evalᴛ1 = r.raw();

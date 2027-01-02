@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -86,7 +87,7 @@ internal static void throughFunctions() {
         fmt.Println((uintptr)@unsafe.Pointer.FromBox(r) == (uintptr)@unsafe.Pointer.FromBox(Ꮡ(s, 1)), r == @unsafe.Pointer.To<ж<leaf>>(over(Ꮡ(s, 1))), r == @unsafe.Pointer.To<ж<leaf>>(over(Ꮡ(s, 2))));
         fmt.Println(~@unsafe.Pointer.To<uintptr>(@unsafe.Add(@unsafe.Pointer.FromBox(r), 8)), @unsafe.Pointer.ElementRef<byte>(@unsafe.Pointer.FromBox(r), 0, 8) == (byte)Ꮡu.Value);
     });
-    @try("funcs", [GoFunc("throughFunctions.func3")] () => {
+    @try("funcs", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("throughFunctions.func3")] () => {
         ref var w = ref heap<uintptr>(funcWord(@double), out var Ꮡw);
         fmt.Println((@unsafe.Pointer.To<Func<nint, nint>>(over(Ꮡw))).ValueSlot(5), (@unsafe.Pointer.To<hook>(parameter(w))).ValueSlot(6), (@unsafe.Pointer.To<oneFunc>(over(Ꮡw))).f(7));
         var p = @unsafe.Pointer.To<Func<nint, nint>>(over(Ꮡw));
@@ -99,7 +100,7 @@ internal static void throughFunctions() {
         fmt.Println(load(Ꮡw) == funcWord(@double), p.ValueSlot(8), p == q);
     });
     var nʗ2 = n;
-    @try("one-field stores", [GoFunc("throughFunctions.func4")] () => {
+    @try("one-field stores", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("throughFunctions.func4")] () => {
         ref var w = ref heap(new uintptr(), out var Ꮡw);
         var headerᴛ1 = @unsafe.Pointer.To<oneLeaf>(over(Ꮡw));
         headerᴛ1.p = nʗ2;
@@ -157,7 +158,7 @@ internal static void inMemory() {
         fmt.Println(~@unsafe.Pointer.To<ж<leaf>>(at(p + 56)) == g, (uintptr)@unsafe.Pointer.FromBox(@unsafe.Pointer.To<ж<leaf>>(at(p + 56))) == p + 56);
     });
     var memoryʗ1 = memory;
-    @try("funcs in memory", [GoFunc("inMemory.func2")] () => {
+    @try("funcs in memory", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("inMemory.func2")] () => {
         (@unsafe.Pointer.To<uintptr>(at(p + 80))).Value = funcWord(@double);
         fmt.Println((@unsafe.Pointer.To<Func<nint, nint>>(at(p + 80))).ValueSlot(5), (@unsafe.Pointer.To<hook>(at(p + 80))).ValueSlot(6), atGeneric<Func<nint, nint>>(p + 80).ValueSlot(7), (@unsafe.Pointer.To<oneFunc>(at(p + 80))).f(8));
         @unsafe.Pointer.StoreFunc(at(p + 88), (Func<nint, nint>)triple);

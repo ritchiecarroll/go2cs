@@ -19,7 +19,7 @@ internal partial struct main_v /*dyn*/ {
     internal complex64 z;
 }
 
-internal static void main() {
+internal static partial void main() {
     var (a, b) = ((complex64)complex(0.1F, 0.7F), (complex64)complex(0.7F, 0.1F));
     fmt.Println(a * b, bits(a * b));
     var (c, d) = ((complex64)complex(1e30F, 1e30F), (complex64)complex(1e10F, 1e10F));

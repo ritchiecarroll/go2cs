@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using @unsafe = unsafe_package;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using go.arrays;
 using go.golib;
@@ -23,7 +24,7 @@ public partial struct sheet /*[2]strip*/;
     [FieldOffset(64)] [GoInlineArrayNamed<array<sheet>>] public array2<array2<array3<float32>>> E;
 }
 
-internal static void look(@string name, any p) {
+internal static partial void look(@string name, any p) {
     ref var v = ref heap<reflect.Value>(reflect.ValueOf(p).Elem(), out var Ꮡv);
     var vʗ1 = v;
     @try(name + " print"u8, [GoFunc("look.func1")] () => {
@@ -44,7 +45,7 @@ internal static void look(@string name, any p) {
         });
         var fʗ2 = f;
         var vʗ2 = v;
-        @try(n + " addr"u8, [GoFunc("look.func4")] () => {
+        @try(n + " addr"u8, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("look.func4")] () => {
             var a = fʗ2.Addr();
             fmt.Println(a.Type(), a.Elem().Interface(), a.UnsafePointer() == @unsafe.Add(reflect.ValueOf(p).UnsafePointer(), vʗ2.Type().Field(i).Offset));
             fmt.Printf("%T %v\n"u8, a.Interface(), a.Interface());

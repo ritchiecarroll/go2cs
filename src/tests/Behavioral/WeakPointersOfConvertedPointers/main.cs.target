@@ -6,6 +6,7 @@ using Δsync = sync_package;
 using time = time_package;
 using @unsafe = unsafe_package;
 using weak = weak_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -61,7 +62,7 @@ internal static void same<T>(@string what, ж<T> x, ж<T> y, ж<T> z) {
     runtime.KeepAlive(z.OrTypedNil());
 }
 
-internal static void gone(@string what, Func<Func<bool>> f) {
+internal static partial void gone(@string what, Func<Func<bool>> f) {
     var g = f();
     var r = false;
     for (nint i = 0; i < 60 && !r; i++) {
@@ -80,17 +81,17 @@ internal static ж<T> taken<T>(ж<T> p) {
 }
 
 internal static void ends<T>(@string what, Func<ж<T>> mk) {
-    gone(what + " weak"u8, [GoFunc("ends[...].func1")] () => {
+    gone(what + " weak"u8, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ends[...].func1")] () => {
         ref var w = ref heap<weak.Pointer<T>>(weak.Make<T>(mk()), out var Ꮡw);
         var wʗ1 = w;
         return [GoFunc("ends[...].func1.1")] () => wʗ1.Value() == nil;
     });
-    gone(what + " taken then weak"u8, [GoFunc("ends[...].func2")] () => {
+    gone(what + " taken then weak"u8, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ends[...].func2")] () => {
         ref var w = ref heap<weak.Pointer<T>>(weak.Make<T>(taken(mk())), out var Ꮡw);
         var wʗ2 = w;
         return [GoFunc("ends[...].func2.1")] () => wʗ2.Value() == nil;
     });
-    gone(what + " weak then taken"u8, [GoFunc("ends[...].func3")] () => {
+    gone(what + " weak then taken"u8, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ends[...].func3")] () => {
         var p = mk();
         ref var w = ref heap<weak.Pointer<T>>(weak.Make<T>(p), out var Ꮡw);
         taken(p);
@@ -98,7 +99,7 @@ internal static void ends<T>(@string what, Func<ж<T>> mk) {
         var wʗ3 = w;
         return [GoFunc("ends[...].func3.1")] () => wʗ3.Value() == nil;
     });
-    gone(what + " cleanup"u8, [GoFunc("ends[...].func4")] () => {
+    gone(what + " cleanup"u8, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("ends[...].func4")] () => {
         var d = new channel<nint>(1);
         var dʗ1 = d;
         runtime.AddCleanup(taken(mk()), [GoFunc("ends[...].func4.1")] (nint _) => {
@@ -109,8 +110,8 @@ internal static void ends<T>(@string what, Func<ж<T>> mk) {
     });
 }
 
-internal static void final<T>(@string what, Func<ж<T>> mk) {
-    gone(what + " finalizer"u8, [GoFunc("final[...].func1")] () => {
+internal static partial void final<T>(@string what, Func<ж<T>> mk) {
+    gone(what + " finalizer"u8, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("final[...].func1")] () => {
         var d = new channel<nint>(1);
         var dʗ1 = d;
         runtime.SetFinalizer(taken(mk()).OrTypedNil(), [GoFunc("final[...].func1.1")] (ж<T> _) => {

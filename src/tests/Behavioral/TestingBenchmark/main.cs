@@ -8,13 +8,14 @@ using os = os_package;
 using atomic = sync.atomic_package;
 using testing = testing_package;
 using time = time_package;
+using System.Runtime.CompilerServices;
 using fs = io.fs_package;
 using io;
 using sync;
 
 partial class main_package {
 
-internal static void panics(@string name, Action f) { GoFrame ᒐ = default; try {
+internal static partial void panics(@string name, Action f) { GoFrame ᒐ = default; try {
     defer([GoFunc("panics.func1")] () => {
         var r = recover(); if (r != nil) {
             fmt.Println(name, "panics:", r);
@@ -102,10 +103,6 @@ internal static void loop() {
     fmt.Println(r.N);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-private static readonly object skippedˢ = (@string)"skipped"u8;
-private static readonly object failedˢ = (@string)"failed"u8;
-
 internal static void sub() {
     nint outer = 0;
 
@@ -130,11 +127,11 @@ internal static void sub() {
     fmt.Println(outer, r);
 
     testing.Benchmark([GoFunc("sub.func2")] (ж<testing.B> b) => {
-        fmt.Println(b.Run("skips", [GoFunc("sub.func2.1")] (ж<testing.B> bΔ1) => {
-            bΔ1.Skip(skippedˢ);
+        fmt.Println(b.Run("skips", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("sub.func2.1")] (ж<testing.B> bΔ1) => {
+            bΔ1.Skip((@string)"skipped");
         }), b.Failed(), b.Skipped());
-        fmt.Println(b.Run("fails", [GoFunc("sub.func2.2")] (ж<testing.B> bΔ2) => {
-            bΔ2.Error(failedˢ);
+        fmt.Println(b.Run("fails", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("sub.func2.2")] (ж<testing.B> bΔ2) => {
+            bΔ2.Error((@string)"failed");
         }), b.Failed());
     });
 }
@@ -169,7 +166,7 @@ internal static void ends() {
     nint runs = 0;
     var fails = testing.Benchmark([GoFunc("ends.func1")] (ж<testing.B> b) => {
         runs++;
-        b.Fatal(failedˢ);
+        b.Fatal((@string)"failed");
     });
     var skips = testing.Benchmark([GoFunc("ends.func2")] (ж<testing.B> b) => {
         runs++;
@@ -184,7 +181,7 @@ internal static void common() {
     os.Setenv("GO2CS_BENCHMARK", "before");
     var (wd, _) = os.Getwd();
 
-    testing.Benchmark([GoFunc("common.func1")] (ж<testing.B> b) => {
+    testing.Benchmark([MethodImpl(MethodImplOptions.NoInlining), GoFunc("common.func1")] (ж<testing.B> b) => {
         if (dir != ""u8) {
             return;
         }
@@ -196,7 +193,7 @@ internal static void common() {
         b.Setenv("GO2CS_BENCHMARK", "in");
         b.Chdir(dir);
         var ctxʗ1 = ctx;
-        b.Cleanup([GoFunc("common.func1.1")] () => {
+        b.Cleanup([MethodImpl(MethodImplOptions.NoInlining), GoFunc("common.func1.1")] () => {
             var evalᴛ1 = ctxʗ1.Err();
             var evalᴛ2 = errors.Is(evalᴛ1, context.Canceled);
             var evalᴛ3 = fmt.Sprint(evalᴛ2);
@@ -224,7 +221,7 @@ internal static void common() {
 }
 
 internal static void main() {
-    panics("a log before testing.Init", [GoFunc("main.func1")] () => {
+    panics("a log before testing.Init", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
         @new<testing.B>().Log((@string)"x");
     });
     testing.Init();
