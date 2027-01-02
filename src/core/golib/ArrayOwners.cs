@@ -6,8 +6,10 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Threading;
 using static go.GoReflect;
 
@@ -37,11 +39,19 @@ namespace go.golib;
 /// AN OBJECT WHOSE ARRAYS NO PROGRAM CAN REACH is let off (<see cref="Exempt"/>): unique's canonical values, which are only ever handed out as
 /// copies. There a tie can only do harm: a stack slot that still has the storage from a read inlined into the caller kept the value.
 /// </para>
+/// <para>
+/// A PIN WOULD MAKE THE TIE HOLD THE OBJECT FOR EVER. <c>unsafe.Pointer(&amp;x.buf)</c> holds the storage still with a GC handle, which is a
+/// root, for as long as the pointer lives, and the object keeps that pointer: a number made from it stays right while the object lives. So
+/// the tie of such an array is loose (<see cref="Ties"/>), and is made fast again when the collector finds the object.
+/// </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class ArrayOwners
 {
+    // The owner's Ties, which keeps the owner, or a LooseTie, which does not.
     private static readonly ConditionalWeakTable<Array, object> s_owners = new();
+
+    private static readonly ConditionalWeakTable<object, Ties> s_ties = new();
 
     // How far the elements of a slice's storage are tied.
     private static readonly ConditionalWeakTable<Array, Progress> s_progress = new();
@@ -190,13 +200,374 @@ public static class ArrayOwners
     // it would the object that was tied to it last. A slice of such an array names nothing in the object.
     private static long tieArray(object owner, object? array)
     {
-        if (array is IArray { Source: { Length: > 0 } storage } && !ReferenceEquals(storage, owner) &&
-            (!s_owners.TryGetValue(storage, out object? tied) || !ReferenceEquals(tied, owner)))
+        if (array is IArray { Source: { Length: > 0 } storage } elements && !ReferenceEquals(storage, owner) &&
+            (ownerOf(storage) is not { } tied || !keeps(tied, owner) && !keeps(owner, tied)))
         {
-            s_owners.AddOrUpdate(storage, owner);
+            Ties ties = tiesFor(owner);
+            s_owners.AddOrUpdate(storage, ties);
+
+            if (s_ties.TryGetValue(storage, out Ties? inner))
+                inner.Join(ties);
+
+            // The tie is there before it is asked for a pin, and a pin is registered before it is asked for a tie (Pinned).
+            if (!elements.ElementHoldsReferences)
+                tiePins(storage, (int)elements.WindowLow);
         }
 
         return 1;
+    }
+
+    private static object? ownerOf(Array storage) => TiesOfStorage(storage)?.Owner;
+
+    // Whether the one is the other, or is tied to it: the row of an array of arrays is tied to the array or to the object around it,
+    // whichever a pointer named first, and stays so, since a weak pointer to the row is found by its tie.
+    private static bool keeps(object? storage, object owner)
+    {
+        for (; storage is not null; storage = storage is Array array ? ownerOf(array) : null)
+        {
+            if (ReferenceEquals(storage, owner))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static Ties tiesFor(object owner)
+    {
+        if (s_ties.TryGetValue(owner, out Ties? ties))
+            return ties;
+
+        ties = s_ties.GetValue(owner, static o => new Ties(o));
+
+        if (owner is Array storage && TiesOfStorage(storage) is { } outer)
+            ties.Join(outer);
+
+        return ties;
+    }
+
+    // The pins of the pointers to an array with this storage that have been made a number, and live.
+    private static void tiePins(Array storage, int low) =>
+        ManagedPointerTokens.ResolveWhere((nuint)Marshal.UnsafeAddrOfPinnedArrayElement(storage, low), box =>
+        {
+            if (box is IHeldPin { HeldPin: { Length: > 0 } pin } && ReferenceEquals(pin.PinnedTarget, storage))
+                Pinned(storage, pin);
+
+            return null;
+        });
+
+    /// <summary>A pointer to an array holds <paramref name="storage"/> still from now on: its tie, if it has one, becomes loose.</summary>
+    internal static void Pinned(Array storage, PinnedBuffer pin)
+    {
+        TiesOfStorage(storage)?.Loosen(storage, pin);
+    }
+
+    /// <summary>The ties that the storage of an array in an object has one of; null where it has none. They are the same for its whole life.</summary>
+    public static Ties? TiesOfStorage(Array storage) =>
+        s_owners.TryGetValue(storage, out object? tie) ? tie as Ties ?? ((LooseTie)tie).Ties : null;
+
+    /// <summary>The ties of the object that <paramref name="referent"/> is, or is the storage of an array of; null where there are none.</summary>
+    public static Ties? TiesOf(object referent) =>
+        referent is Array storage && TiesOfStorage(storage) is { } outer ? outer : s_ties.TryGetValue(referent, out Ties? ties) ? ties : null;
+
+    // Does not keep the owner; finds it also between its death and its finalizers.
+    private sealed class LooseTie(Ties ties)
+    {
+        private readonly WeakReference<Ties> m_ties = new(ties, trackResurrection: true);
+
+        internal Ties? Ties => m_ties.TryGetTarget(out Ties? ties) ? ties : null;
+    }
+
+    // A pin that a tie is loose for. Its two weak handles are freed by hand (Free): a WeakReference has a finalizer, which can run
+    // ahead of the pin's own when both died with the object, and then does not know the pin any more.
+    private readonly struct LoosePin(PinnedBuffer pin)
+    {
+        private readonly GCHandle m_pin = GCHandle.Alloc(pin, GCHandleType.Weak);
+        private readonly GCHandle m_remains = GCHandle.Alloc(pin, GCHandleType.WeakTrackResurrection);
+
+        internal bool FreeIfGone()
+        {
+            if (m_remains.Target is not null)
+                return false;
+
+            Free();
+            return true;
+        }
+
+        internal void Free()
+        {
+            m_pin.Free();
+            m_remains.Free();
+        }
+
+        // A pointer that has only the array, `(*[4]byte)(x.buf[:])`, can outlive the object, and its pin with it.
+        internal void ReleaseDead()
+        {
+            if (m_pin.Target is null)
+                (m_remains.Target as PinnedBuffer)?.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// The ties of one object, which lives as long as the object does.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The storage of an array of arrays is an owner too, of its rows, when a pointer to a row was there before one to the object around
+    /// it. In Go they are one object with one life: the ties of the inner one join those of the outer one, which then hold all the state.
+    /// </para>
+    /// <para>
+    /// While a tie is loose, a slice of the array does not keep the object, so the collector can find the object dead too early. That
+    /// collection decides nothing: the pins that died with the object end, the ties become fast, and all that waits for the object's
+    /// end waits for the next collection, which finds the object dead only if no slice is left. The number that was made from the
+    /// pointer is right until then, and after it, for an object that only a slice of its array keeps, it may not be.
+    /// </para>
+    /// </remarks>
+    public sealed class Ties
+    {
+        internal readonly object Owner;
+
+        // Guards the state of all: two can join.
+        private static readonly object s_lock = new();
+
+        // The ties that these joined, and how many more deaths these had then.
+        private Ties? m_outer;
+        private int m_offset;
+
+        // The storage of the loose ties, each with what its tie is to be made fast to. There are pins and a mourner whenever there is
+        // one of these.
+        private Dictionary<Array, (Ties to, LooseTie tie)>? m_loose;
+        private List<LoosePin>? m_pins;
+        private List<(WeakPointee weak, object target)>? m_followers;
+        private Mourner? m_mourner;
+        private int m_deaths;
+        private bool m_decidesLater;
+
+        internal Ties(object owner) => Owner = owner;
+
+        // How many pins the loose ties know, those of this object and of what joined it.
+        internal int PinCount
+        {
+            get
+            {
+                lock (s_lock)
+                    return outermost().ties.m_pins?.Count ?? 0;
+            }
+        }
+
+        private (Ties ties, int offset) outermost()
+        {
+            Ties ties = this;
+            int offset = 0;
+
+            for (; ties.m_outer is { } outer; ties = outer)
+                offset += ties.m_offset;
+
+            return (ties, offset);
+        }
+
+        internal void Join(Ties other)
+        {
+            lock (s_lock)
+            {
+                Ties outer = other.outermost().ties;
+
+                if (m_outer is not null || ReferenceEquals(outer, this))
+                    return;
+
+                (m_outer, m_offset) = (outer, m_deaths - outer.m_deaths);
+
+                if (m_loose is not null)
+                {
+                    foreach ((Array storage, (Ties, LooseTie) tie) in m_loose)
+                        (outer.m_loose ??= new(ReferenceEqualityComparer.Instance))[storage] = tie;
+
+                    (outer.m_pins ??= []).AddRange(m_pins!);
+                    outer.m_mourner ??= new Mourner(outer);
+                }
+
+                if (m_followers is not null)
+                    (outer.m_followers ??= []).AddRange(m_followers);
+
+                (m_loose, m_pins, m_followers) = (null, null, null);
+            }
+        }
+
+        // Dies with the object, and asks about that death if nobody else does.
+        private sealed class Mourner(Ties ties)
+        {
+            private int m_deaths = ties.m_deaths;
+
+            ~Mourner()
+            {
+                ties.DecidesLater(ref m_deaths);
+
+                lock (s_lock)
+                    ties.m_mourner = ties.m_loose is null ? null : new Mourner(ties);
+            }
+        }
+
+        internal void Loosen(Array storage, PinnedBuffer pin)
+        {
+            lock (s_lock)
+                outermost().ties.loosen(storage, this, pin);
+        }
+
+        private void loosen(Array storage, Ties to, PinnedBuffer pin)
+        {
+            m_pins ??= [];
+
+            // Before it grows: the list is no longer than twice the pins that live.
+            if (m_pins.Count == m_pins.Capacity)
+                m_pins.RemoveAll(static held => held.FreeIfGone());
+
+            m_pins.Add(new LoosePin(pin));
+
+            m_loose ??= new(ReferenceEqualityComparer.Instance);
+
+            if (!m_loose.ContainsKey(storage))
+            {
+                LooseTie tie = new(to);
+                m_loose.Add(storage, (to, tie));
+                s_owners.AddOrUpdate(storage, tie);
+            }
+
+            m_mourner ??= new Mourner(this);
+        }
+
+        /// <summary>
+        /// Asked about an object that the collector found dead: whether a tie was loose, so that the next death decides. Each asker has a
+        /// <paramref name="seen"/> of its own, which starts as <see cref="Deaths"/>. Only the first to ask about a death decides it: the
+        /// program may have the object again when the others ask.
+        /// </summary>
+        public bool DecidesLater(ref int seen)
+        {
+            lock (s_lock)
+            {
+                (Ties ties, int offset) = outermost();
+
+                if (seen - offset == ties.m_deaths)
+                    ties.decide();
+
+                seen = ties.m_deaths + offset;
+                return ties.m_decidesLater;
+            }
+        }
+
+        private void decide()
+        {
+            m_deaths++;
+            m_decidesLater = m_loose is not null;
+
+            if (m_decidesLater)
+                settle();
+            else
+                end();
+        }
+
+        // A weak pointer stays nil when a finalizer brings the object back.
+        private void end()
+        {
+            foreach ((WeakPointee weak, _) in m_followers ?? [])
+                weak.End();
+
+            m_followers = null;
+        }
+
+        private void settle()
+        {
+            // The pins first. Their own finalizers may come late, when a pointer that a WeakPointee gave has been made a number again.
+            foreach (LoosePin pin in m_pins!)
+            {
+                pin.ReleaseDead();
+                pin.Free();
+            }
+
+            foreach ((Array storage, (Ties ties, LooseTie loose)) in m_loose!)
+            {
+                // Unless the storage is another object's since.
+                if (s_owners.TryGetValue(storage, out object? tie) && ReferenceEquals(tie, loose))
+                    s_owners.AddOrUpdate(storage, ties);
+            }
+
+            (m_pins, m_loose) = (null, null);
+
+            foreach ((WeakPointee weak, object target) in m_followers ?? [])
+                weak.Refer(target, this);
+        }
+
+        /// <summary>How many times the collector found the object dead, as far as anyone asked.</summary>
+        public int Deaths
+        {
+            get
+            {
+                lock (s_lock)
+                {
+                    (Ties ties, int offset) = outermost();
+                    return ties.m_deaths + offset;
+                }
+            }
+        }
+
+        internal void Follow(WeakPointee weak, object target)
+        {
+            lock (s_lock)
+                (outermost().ties.m_followers ??= []).Add((weak, target));
+        }
+    }
+
+    /// <summary>
+    /// A weak reference to what lives as long as an object: clear from the object's death on, before its finalizers, and not cleared by a
+    /// death that decides nothing (<see cref="Ties"/>).
+    /// </summary>
+    public sealed class WeakPointee
+    {
+        // Made anew and not set anew: a weak reference that died with its target has been finalized, and takes no target again.
+        private sealed class Reference(object target, Ties? ties)
+        {
+            internal readonly WeakReference<object> Target = new(target, trackResurrection: false);
+            internal volatile WeakReference<Ties>? Ties = ties is null ? null : new WeakReference<Ties>(ties, trackResurrection: true);
+            internal readonly int Deaths = ties?.Deaths ?? 0;
+        }
+
+        private volatile Reference m_reference;
+
+        /// <summary>Refers to <paramref name="target"/>, which lives as long as the object of <paramref name="ties"/> where there are any.</summary>
+        public WeakPointee(object target, Ties? ties) => m_reference = new Reference(target, ties);
+
+        internal void Refer(object target, Ties ties) => m_reference = new Reference(target, ties);
+
+        internal void End() => m_reference.Ties = null;
+
+        /// <summary>To be called once for a reference that is kept, and not for one that lost a race.</summary>
+        public void Follow(object target)
+        {
+            if (m_reference.Ties is { } weak && weak.TryGetTarget(out Ties? ties))
+                ties.Follow(this, target);
+        }
+
+        /// <summary>What it refers to, or null.</summary>
+        public object? Target
+        {
+            get
+            {
+                while (true)
+                {
+                    Reference reference = m_reference;
+
+                    if (reference.Target.TryGetTarget(out object? target))
+                        return target;
+
+                    if (reference.Ties is not { } weak || !weak.TryGetTarget(out Ties? ties))
+                        return null;
+
+                    int deaths = reference.Deaths;
+
+                    // Again with the new one, which can have died too by now.
+                    if (!ties.DecidesLater(ref deaths) || ReferenceEquals(reference, m_reference))
+                        return null;
+                }
+            }
+        }
     }
 
     private static GoFieldInfo[] arrayFields(Type type) =>

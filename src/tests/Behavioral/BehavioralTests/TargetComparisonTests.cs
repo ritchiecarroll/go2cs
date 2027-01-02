@@ -1348,6 +1348,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckFileNameBuildConstraints() => CheckTarget("FileNameBuildConstraints");
 
     [TestMethod]
+    public void CheckFinalizerPanicEndsProgram() => CheckTarget("FinalizerPanicEndsProgram");
+
+    [TestMethod]
     public void CheckFinalizerSetsItselfAgain() => CheckTarget("FinalizerSetsItselfAgain");
 
     [TestMethod]
@@ -3617,6 +3620,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPhase5CoverageAPIs() => CheckTarget("Phase5CoverageAPIs");
+
+    [TestMethod]
+    public void CheckPinnedArrayIsFinalized() => CheckTarget("PinnedArrayIsFinalized");
 
     [TestMethod]
     public void CheckPipeCloseUnblocksRead() => CheckTarget("PipeCloseUnblocksRead");

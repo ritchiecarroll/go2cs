@@ -785,7 +785,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // receives the address may still be using it after the statement that produced it returns.
     private void EnsureStableAddress()
     {
-        if (m_pin is not null)
+        if (m_pin is { IsReleased: false })
             return;
 
         if (PinnableStorage is { } storage)
@@ -955,7 +955,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (arr.IsMemoryWindow && GoArrayShape<T>.Of?.PointerToMemory(ref ValueSlot) is { NativeAddress: var address and not 0 })
             return (void*)address;
 
-        if (m_pin is null)
+        if (m_pin is null or { IsReleased: true })
         {
             if (s_publishArrayBacking)
                 arr = publishArrayBacking(new AnyElementArrayViewCheck(), ref ValueSlot);
@@ -970,7 +970,12 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
                     "the array was built as default rather than as its Go zero value");
             }
 
-            m_pin ??= PinnedBuffer.OfWindow(arr.Source, arr.WindowLow, arr.Length);
+            PinnedBuffer pin = m_pin = PinnedBuffer.OfWindow(arr.Source, arr.WindowLow, arr.Length);
+
+            // Registered first: of a pin and a tie made at once, one sees the other (ArrayOwners).
+            ManagedPointerTokens.RegisterPinned((nuint)pin.WindowPointer, this);
+            ArrayOwners.Pinned(arr.Source, pin);
+            return pin.WindowPointer;
         }
 
         return m_pin.WindowPointer;

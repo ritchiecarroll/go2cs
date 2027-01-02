@@ -125,4 +125,101 @@ public class ArrayOwnersTests
             return (new WeakReference(((ж<Record>)new ElemRefBox<Record>(all, 0)).ReferentObject), all[77].A[..2]);
         }
     }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static PinnedBuffer pin(Array storage)
+    {
+        PinnedBuffer pin = PinnedBuffer.OfWindow(storage, 0, storage.Length);
+        ArrayOwners.Pinned(storage, pin);
+        return pin;
+    }
+
+    private static void collect()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
+    // An object whose array is made a number again and again, each time through another pointer, as a loop over system calls does.
+    [TestMethod]
+    public void TheListOfPinsGrowsWithThePinsThatLive()
+    {
+        ж<Record> box = Ꮡ(new Record());
+        ArrayOwners.Tie(box);
+        Array storage = box.Value.A.Source;
+
+        for (int round = 0; round < 40; round++)
+        {
+            for (int i = 0; i < 1000; i++)
+                pin(storage);
+
+            collect();
+        }
+
+        ArrayOwners.Ties ties = ArrayOwners.TiesOf(box)!;
+        Assert.IsTrue(ties.PinCount is > 0 and < 8000, $"{ties.PinCount} of 40000 pins are in the list, and none lives");
+        GC.KeepAlive(box);
+    }
+
+    // `(*[4]int)(x.a[:])` is a pointer to the array that does not keep the object x, and its number is right as long as it lives.
+    [TestMethod]
+    public void TheDeathOfAnObjectReleasesThePinsThatDiedWithIt()
+    {
+        (Array storage, PinnedBuffer held, ArrayOwners.Ties ties, WeakReference dead) = made();
+
+        int seen = ties.Deaths;
+        collect();
+        Assert.IsTrue(ties.DecidesLater(ref seen), "a tie was loose");
+        Assert.IsFalse(held.IsReleased, "the pin of a pointer that lives");
+        Assert.IsTrue(dead.Target is not PinnedBuffer { IsReleased: false }, "the pin that died");
+        Assert.AreSame(ties, ArrayOwners.TiesOfStorage(storage), "the tie is fast again");
+        Assert.AreEqual(0, ties.PinCount);
+        Assert.IsFalse(ties.DecidesLater(ref seen), "and the next death decides");
+        GC.KeepAlive(held);
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static (Array, PinnedBuffer, ArrayOwners.Ties, WeakReference) made()
+        {
+            ж<Record> box = Ꮡ(new Record());
+            ArrayOwners.Tie(box);
+            Array storage = box.Value.A.Source;
+            return (storage, pin(storage), ArrayOwners.TiesOf(box)!, new WeakReference(pin(storage), trackResurrection: true));
+        }
+    }
+
+    // The rows of an array of arrays, named before the object that the array is in: one life, whoever asks.
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void TiesThatJoinedDecideAsOne(bool pinnedBefore)
+    {
+        nint[] row = new nint[4];
+        ArrayOwners.Ties rows = new(new object()), whole = new(new object());
+        int ofWhole = whole.Deaths;
+
+        // Deaths that the two had apart.
+        for (int i = 0; i < 3; i++)
+        {
+            int before = rows.Deaths;
+            Assert.IsFalse(rows.DecidesLater(ref before));
+        }
+
+        int ofRows = rows.Deaths;
+
+        if (pinnedBefore)
+            rows.Loosen(row, pin(row));
+
+        rows.Join(whole);
+
+        if (!pinnedBefore)
+            rows.Loosen(row, pin(row));
+
+        Assert.AreEqual(1, whole.PinCount);
+        Assert.IsTrue(whole.DecidesLater(ref ofWhole));
+        Assert.IsTrue(rows.DecidesLater(ref ofRows), "the same death, asked about by another");
+        Assert.AreEqual((1, 4), (whole.Deaths, rows.Deaths));
+        Assert.IsFalse(rows.DecidesLater(ref ofRows));
+        Assert.IsFalse(whole.DecidesLater(ref ofWhole));
+        Assert.AreEqual((2, 5), (whole.Deaths, rows.Deaths));
+    }
 }

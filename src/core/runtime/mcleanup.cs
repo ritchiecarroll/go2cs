@@ -246,9 +246,9 @@ private static Cleanup addCleanup<T, S>(ж<T> Ꮡptr, Action<S> cleanup, S argʗ
     // (mfinal.cs, rewired under this same ruling); calling it rather than EnsureRunner keeps this
     // line the one Go writes.
     createfing();
-    GoCleanupSentinel sentinel = new(fn);
     // As for a finalizer: a slice of an array in the object keeps the object.
     global::go.golib.ArrayOwners.Tie(Ꮡptr);
+    GoCleanupSentinel sentinel = new(fn, global::go.golib.ArrayOwners.TiesOf(referent));
     // GetValue with a factory, NOT GetOrCreateValue: the latter goes through Activator and throws
     // MissingMethodException unless the value type has a PUBLIC parameterless constructor. It would
     // work here today by accident -- a class with no declared constructor gets a public implicit one
@@ -488,7 +488,12 @@ internal sealed class GoCleanupSentinel
     private volatile bool m_cancelled;
     private ulong m_id;
 
-    internal GoCleanupSentinel(global::System.Action body) => m_body = body;
+    // The ties of the object's arrays, which may put off its death (golib's ArrayOwners).
+    private readonly global::go.golib.ArrayOwners.Ties? m_ties;
+    private int m_deaths;
+
+    internal GoCleanupSentinel(global::System.Action body, global::go.golib.ArrayOwners.Ties? ties) =>
+        (m_body, m_ties, m_deaths) = (body, ties, ties?.Deaths ?? 0);
 
     // The set this sentinel is registered in, read for its finalizer gate when the object dies. A
     // back reference inside one dying group, so it keeps nothing alive that was not already.
@@ -503,6 +508,13 @@ internal sealed class GoCleanupSentinel
 
         if (m_cancelled || body is null)
             return;
+
+        if (m_ties?.DecidesLater(ref m_deaths) == true)
+        {
+            s_byID[m_id] = new global::System.WeakReference<GoCleanupSentinel>(this, trackResurrection: false);
+            global::System.GC.ReRegisterForFinalize(this);
+            return;
+        }
 
         // A11: the object also has a Go finalizer that has not released it -- the gate holds this
         // cleanup for the object's next death instead of queueing it now. The sentinel is reachable

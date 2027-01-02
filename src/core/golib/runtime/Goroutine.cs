@@ -1801,6 +1801,29 @@ namespace go.golib;
         MainExit.PanicDefersEnded(GoThreadState.Current);
     }
 
+    /// <summary>
+    /// Runs a function of the program on a goroutine of the runtime, which goes on after it: a finalizer or a cleanup. It ends as a
+    /// goroutine of the program does, by its return, by runtime.Goexit, or with the program by a panic that it does not recover.
+    /// </summary>
+    public static void RunUserBody(Action body)
+    {
+        try
+        {
+            body();
+        }
+        catch (GoexitException)
+        {
+        }
+        catch (Exception ex) when (CanContain(ex))
+        {
+            Volatile.Read(ref s_containment)!(ex);
+        }
+        catch (Exception ex) when (Observed(ex))
+        {
+            // Never: Observed answers false.
+        }
+    }
+
     private static bool CanContain(Exception ex) =>
         Volatile.Read(ref s_containment) is not null &&
         (!RuntimeErrorPanic.TryAsPanic(ex, out PanicException? panic) || panic.InnerException is NotSupportedException);

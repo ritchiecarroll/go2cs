@@ -36,6 +36,9 @@ internal class PinnedBuffer : IArray<byte>, IDisposable
     // 32-byte buffer it did before the index existed (R6 holds that number).
     private byte m_state;
 
+    // Whether the release has begun. Only a pointer that a finalizer brought back has such a pin: it died with the object.
+    internal bool IsReleased => Volatile.Read(ref m_state) == Closed;
+
     // Whether the program made a pointer to this storage from a bare number (IHeldStorage.NamedByNumber).
     internal bool NamedByNumber;
 

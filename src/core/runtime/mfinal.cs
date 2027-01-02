@@ -650,12 +650,17 @@ private sealed class GoFinalizerSentinel
     private readonly object m_target;
     private readonly Delegate m_finalizer;
     private volatile bool m_cancelled;
+    // The ties of the object's arrays, which may put off its death (golib's ArrayOwners).
+    private readonly global::go.golib.ArrayOwners.Ties? m_ties;
+    private int m_deaths;
 
     // A pointer that holds its array still would keep the array for ever from here: see KeptPointers.
     public GoFinalizerSentinel(object target, Delegate finalizer, GoFinalizerGate gate)
     {
         m_target = global::go.golib.KeptPointers.Keep(target);
         m_finalizer = finalizer;
+        m_ties = global::go.golib.ArrayOwners.TiesOf(ReferentOf(target));
+        m_deaths = m_ties?.Deaths ?? 0;
         Gate = gate;
     }
 
@@ -675,6 +680,12 @@ private sealed class GoFinalizerSentinel
     {
         if (m_cancelled)
             return;
+
+        if (m_ties?.DecidesLater(ref m_deaths) == true)
+        {
+            global::System.GC.ReRegisterForFinalize(this);
+            return;
+        }
 
         // Go clears the association before it calls the finalizer, so the finalizer may set one on its object again, as a
         // program does that wants to be told of every collection (J437). The table's entry outlives the object's
@@ -1019,10 +1030,9 @@ private static class GoFinalizerQueue
         // |1 so a body starting exactly on a zero tick is not mistaken for "idle".
         global::System.Threading.Volatile.Write(ref s_runningSince, global::System.Environment.TickCount64 | 1L);
 
-        // BIND BY GO'S RULE, AND DO IT OUT HERE -- outside the try whose catch drops a throwing
-        // body -- so the two failures are separated STRUCTURALLY rather than by sniffing an
-        // exception type. Everything DynamicInvoke throws from the body arrives wrapped in a
-        // TargetInvocationException; a binding failure is this call, and it escapes.
+        // BIND BY GO'S RULE, AND DO IT OUT HERE, ahead of the body, so the two failures are separated
+        // STRUCTURALLY rather than by sniffing an exception type. Everything DynamicInvoke throws from
+        // the body arrives wrapped in a TargetInvocationException; a binding failure is this call.
         //
         // ⚠ This should be UNREACHABLE: SetFinalizer runs the same predicate at registration and
         // panics there, exactly as Go does. It is kept because the alternative -- what stood here
@@ -1056,54 +1066,19 @@ private static class GoFinalizerQueue
             ᏑfingStatus.Or(fingRunningFinalizer);
             try
             {
-                if (item.IsCleanup)
-                {
-                    // ⚠ THE CATCH BELOW CANNOT SEE THIS ONE, AND THAT IS DELIBERATE RATHER THAN
-                    // AN OVERSIGHT. A direct invocation does not wrap the body's exception in a
-                    // TargetInvocationException, so the narrow catch that separates "the body
-                    // threw" from "we failed to CALL it" has nothing to key on here -- but it
-                    // has nothing to separate either: a cleanup body takes no argument, so the
-                    // call-failure class the narrow catch exists to let escape DOES NOT EXIST
-                    // for a cleanup. Its own catch is therefore a plain one, below, and is
-                    // exactly as narrow in what it can absorb.
-                    ((global::System.Action)item.Fn)();
-                }
-                else
-                {
-                    item.Fn.DynamicInvoke(finalizerArgument);
-                }
+                // A panic that the body does not recover ends the program, as in Go, and as on any other goroutine.
+                // A finalizer that could not be CALLED is ours and not the program's, and was ruled out above.
+                global::go.golib.Goroutine.RunUserBody(item.IsCleanup ? (global::System.Action)item.Fn :
+                    () => callFinalizer(item.Fn, finalizerArgument));
             }
             finally
             {
                 ᏑfingStatus.And(~fingRunningFinalizer);
             }
         }
-        catch (global::System.Exception) when (item.IsCleanup)
-        {
-            // A throwing Go CLEANUP must not take down this thread, for the same reason and with
-            // the same stated divergence as the finalizer arm below: Go treats a panic in a
-            // cleanup as unrecoverable and crashes the process; we drop it. Guarded on IsCleanup
-            // so it can never widen the finalizer arm's scope back out to the bare `catch` that
-            // used to hide our own call failures.
-        }
-        catch (global::System.Reflection.TargetInvocationException)
-        {
-            // A throwing Go finalizer must not take down this thread; Go's own finalizer
-            // goroutine would crash the program, but the converted world prefers to drop it
-            // (finalizers are best-effort by specification).
-            //
-            // ⚠ DIVERGENCE, STATED RATHER THAN IMPLIED: Go treats a panic in a finalizer as
-            // UNRECOVERABLE and crashes the process. We drop it. That is unchanged by this
-            // increment and is its own; what changed is the SCOPE of this catch.
-            //
-            // ⚠ AND THE SCOPE IS THE POINT. This used to be a bare `catch`, which also absorbed
-            // every failure to CALL the finalizer at all -- a different class entirely, since Go
-            // has no such failure: ours, not the program's, and invisible. Only a body throw
-            // arrives here now, because DynamicInvoke wraps exactly that and nothing else.
-        }
         finally
         {
-            // The finalizer has run (or thrown, which Go treats as having run): this object's held
+            // The finalizer has run (or ended by runtime.Goexit, which counts as having run): this object's held
             // cleanups re-attach to it now, BEFORE the queue can report idle, so a runtime.GC()
             // that waited for this finalizer also sees its cleanups registered again (A11).
             if (!item.IsCleanup)
@@ -1119,6 +1094,19 @@ private static class GoFinalizerQueue
                 if (--s_outstanding == 0)
                     s_idle.Set();
             }
+        }
+    }
+
+    // What the body throws leaves as itself, for the report and for the host of a test run.
+    private static void callFinalizer(Delegate fn, object? argument)
+    {
+        try
+        {
+            fn.DynamicInvoke(argument);
+        }
+        catch (global::System.Reflection.TargetInvocationException wrapped) when (wrapped.InnerException is not null)
+        {
+            global::System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(wrapped.InnerException).Throw();
         }
     }
 }

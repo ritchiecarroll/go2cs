@@ -241,14 +241,18 @@ public static ж<T> Value<T>(this Pointer<T> p) {
 // values Go promises it will not.
 internal sealed class handle<T>
 {
-    private readonly WeakReference<object> m_ptr;
+    private readonly ArrayOwners.WeakPointee m_ptr;
 
     // What the index keeps of the pointer (golib's KeptPointers), alive as long as the referent is.
-    internal handle(object kept) => m_ptr = new WeakReference<object>(kept, trackResurrection: false);
+    internal handle(object kept, ArrayOwners.Ties? ties) => m_ptr = new ArrayOwners.WeakPointee(kept, ties);
+
+    internal void Follow(object kept) => m_ptr.Follow(kept);
+
+    internal bool IsAlive => m_ptr.Target is not null;
 
     // Null — golib's other spelling of a nil Go pointer, the one `== nil` answers true for — once the
     // referent is gone. Go returns an untyped nil unsafe.Pointer at the same moment.
-    internal ж<T> Strong() => m_ptr.TryGetTarget(out object? kept) ? (ж<T>)KeptPointers.Restore(kept) : default!;
+    internal ж<T> Strong() => m_ptr.Target is { } kept ? (ж<T>)KeptPointers.Restore(kept) : default!;
 
     // Go's `%v` of a Pointer[T] renders the handle's ADDRESS, which is what makes two of them visibly
     // the same or visibly different in a test's failure message. An identity token is the managed
@@ -271,19 +275,42 @@ private static class canon<T>
 // GetOrAdd may each build a loser that is discarded, which is precisely what Go does when addspecial
 // reports an existing record (it frees its own special and re-reads).
 private static handle<T> canonicalHandle<T>(ж<T> Ꮡptr) {
-    ConcurrentDictionary<object, handle<T>> handles =
-        canon<T>.perAllocation.GetValue(KeptPointers.KeyOf(Ꮡptr), _ => {
-            // A slice of an array in the object, or a pointer into one, keeps the object, as in Go.
-            ArrayOwners.Tie(Ꮡptr);
-            return new ConcurrentDictionary<object, handle<T>>(KeptPointers.Comparer);
-        });
+    object key = KeptPointers.KeyOf(Ꮡptr);
 
-    // The handle refers to the very object that the index keeps. Of two that are made at once the index keeps one, with its handle.
-    if (handles.TryGetValue(Ꮡptr, out handle<T>? known))
+    if (!canon<T>.perAllocation.TryGetValue(key, out ConcurrentDictionary<object, handle<T>>? handles)) {
+        ArrayOwners.Ties? tied = key is Array storage ? ArrayOwners.TiesOfStorage(storage) : null;
+
+        // A slice of an array in the object, or a pointer into one, keeps the object, as in Go.
+        if (tied is null) {
+            ArrayOwners.Tie(Ꮡptr);
+            tied = key is Array tiedStorage ? ArrayOwners.TiesOfStorage(tiedStorage) : null;
+        }
+
+        // The object can hold the storage of its array still, which then must not keep the object: the ties stand for the storage.
+        key = tied ?? key;
+
+        handles = canon<T>.perAllocation.GetValue(key, static _ => new ConcurrentDictionary<object, handle<T>>(KeptPointers.Comparer));
+    }
+
+    if (handles.TryGetValue(Ꮡptr, out handle<T>? known) && known.IsAlive)
         return known;
 
-    object kept = KeptPointers.Keep(Ꮡptr);
-    return handles.GetOrAdd(kept, new handle<T>(kept));
+    // The handle refers to the very object that the index keeps, so the two change together. One that is not alive was cleared
+    // when the object died: a finalizer brought the object back, and Go makes a new handle then.
+    lock (handles) {
+        if (handles.TryGetValue(Ꮡptr, out known)) {
+            if (known.IsAlive)
+                return known;
+
+            handles.TryRemove(Ꮡptr, out _);
+        }
+
+        object kept = KeptPointers.Keep(Ꮡptr);
+        handle<T> made = new(kept, key as ArrayOwners.Ties ?? ArrayOwners.TiesOf(key));
+        handles[kept] = made;
+        made.Follow(kept);
+        return made;
+    }
 }
 
 } // end weak_package
