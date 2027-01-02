@@ -9,12 +9,14 @@ static SortedDictionary<string,string> Read(string dll) {
   return d; }
 // twcmp <packages folder> <version> <linux|win|osx> <folder of built dlls>...   or   twcmp pair <old folder> <new folder>
 int awaits = 0, read = 0, fewer = 0, more = 0, asm = 0, same = 0, total = 0;
-Dictionary<string,string> Built(IEnumerable<string> dirs, string pattern) => dirs.SelectMany(x => Directory.GetFiles(x, pattern, SearchOption.AllDirectories)).Where(f => !f.Contains("/ref/") && !f.Contains("/refint/") && !f.Contains("/obj/")).GroupBy(Path.GetFileName).ToDictionary(g => g.Key, g => g.OrderByDescending(File.GetLastWriteTimeUtc).First());
+// every path with /, on Windows too: the filters below read it
+IEnumerable<string> Files(string dir, string pattern) => Directory.GetFiles(dir, pattern, SearchOption.AllDirectories).Select(f => f.Replace('\\', '/'));
+Dictionary<string,string> Built(IEnumerable<string> dirs, string pattern) => dirs.SelectMany(x => Files(x, pattern)).Where(f => !f.Contains("/ref/") && !f.Contains("/refint/") && !f.Contains("/obj/")).GroupBy(f => Path.GetFileName(f)).ToDictionary(g => g.Key, g => g.OrderByDescending(File.GetLastWriteTimeUtc).First());
 var pairs = new List<(string name, string old, string now)>();
 if (args[0] == "pair") { var o = Built(new[] { args[1] }, "*.dll"); var n = Built(new[] { args[2] }, "*.dll"); foreach (var k in o.Keys.Intersect(n.Keys).OrderBy(x => x, StringComparer.Ordinal)) if (!k.StartsWith("go.") && k != "golib.dll" && !k.StartsWith("Microsoft.") && !k.StartsWith("System.")) pairs.Add((k, o[k], n[k])); }
 else foreach (var (name, file) in Built(args.Skip(3), "go.*.dll").OrderBy(x => x.Key, StringComparer.Ordinal)) { var dir = Path.Combine(args[0], Path.GetFileNameWithoutExtension(name).ToLowerInvariant(), args[1]); if (!Directory.Exists(dir)) { Console.WriteLine("no package for " + name); continue; }
   // a package of one build for every system has its dll in lib, one with a build for each in runtimes/<system>-x64
-  var all = Directory.GetFiles(dir, name, SearchOption.AllDirectories); var old = all.FirstOrDefault(f => f.Contains("/" + args[2] + "-x64/")) ?? all.FirstOrDefault(f => f.Contains("/lib/") && !f.Contains("/runtimes/")); if (old == null) { Console.WriteLine("no dll for " + name); continue; } pairs.Add((name, old, file)); }
+  var all = Files(dir, name).ToArray(); var old = all.FirstOrDefault(f => f.Contains("/" + args[2] + "-x64/")) ?? all.FirstOrDefault(f => f.Contains("/lib/") && !f.Contains("/runtimes/")); if (old == null) { Console.WriteLine("no dll for " + name); continue; } pairs.Add((name, old, file)); }
 foreach (var (name, old, file) in pairs) { asm++; var a = Read(old); var b = Read(file);
   foreach (var k in a.Keys.Union(b.Keys).OrderBy(x => x, StringComparer.Ordinal)) { total++; a.TryGetValue(k, out var x); b.TryGetValue(k, out var y); if (x == y) same++; else Console.WriteLine($"{(x == null ? "NEW " : y == null ? "GONE" : "KIND")} {name} {k}: {x ?? "none"} -> {y ?? "none"}"); }
   var p = Awaits(old); var q = Awaits(file); foreach (var (k, l) in p.OrderBy(x => x.Key, StringComparer.Ordinal)) { read++; int na = l.Count(x => x == "GetAwaiter"); awaits += na; var n = q.TryGetValue(k, out var f) ? f : new List<string>(); int nb = n.Count(x => x == "GetAwaiter"); if (nb < na) fewer++; if (nb > na) more++;
