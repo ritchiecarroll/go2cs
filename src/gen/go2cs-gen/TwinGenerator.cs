@@ -617,7 +617,10 @@ public sealed partial class TwinGenerator : ISourceGenerator
             if (IsTaskShaped(symbol.ReturnType))
                 return "async-shaped";
 
-            if (method.DescendantNodes().OfType<YieldStatementSyntax>().Any())
+            // A yield of the method itself makes it an iterator. One in a local function or a lambda is that function's:
+            // the twin leaves those as written, so the method around them is twinned when it can park. go2cs writes an
+            // iterator literal as a local iterator function, and the function that returns it may wait before it does.
+            if (method.DescendantNodes(node => node is not (LocalFunctionStatementSyntax or AnonymousFunctionExpressionSyntax)).OfType<YieldStatementSyntax>().Any())
                 return "iterator";
 
             // Stage (c)'s SC-1 (approved 2026-11-15): a twin is written into its host reopened as `partial`, so a method

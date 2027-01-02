@@ -11,7 +11,7 @@ convert, what behaves differently from Go, and what costs more than in Go. For s
      nothing still true and user-facing was dropped. Figures that no standing process re-measures are stated in words;
      each comment keeps the measured numbers. The pre-tightening text is this file at master 091935257c. -->
 
-This page describes go2cs 1.26.12.3, the current release. Where an earlier release differs, it says so.
+This page describes go2cs 1.26.12.4, the current release. Where an earlier release differs, it says so.
 <!-- 2026-12-04 (G), the .5 release day pass (claude/g-dot5-release-docs on master b84fd81611, COORD dispatch
      20261204T074925Z item 4): every "on the master branch" that describes what 1.26.11.2 ships is restated for that
      release, in the present tense; each "In go2cs 1.26.11.1" contrast is kept. -->
@@ -619,8 +619,9 @@ parameter.
 
 Since 1.26.12.1, Go code that walks C memory converts too: it reads and writes a pointer field of a C struct
 that lives in C memory (`l.next`), and loads and stores through a `**C.T` (`*p`, as a walk down a C list such as
-`addrinfo`'s `ai_next` does). A pointer field reached through a nested struct value, an array of pointers, a field
-whose type is a C pointer typedef, and a union are still refused by name, and so is storing a pointer into Go memory
+`addrinfo`'s `ai_next` does). A slice over an array of pointers, `unsafe.Slice((**C.char)(p), n)`, can be read, but it is
+[a copy](KnownIssues.md#a-slice-over-an-array-of-c-pointers-is-a-copy), so a store through it does not reach C. A pointer field
+reached through a nested struct value, an array of pointers, a field whose type is a C pointer typedef, and a union are still refused by name, and so is storing a pointer into Go memory
 into C memory. In go2cs 1.26.11.1, reading a pointer field of a C struct in C memory fails with a panic.
 
 Since 1.26.12.1, a slice of C memory whose element is a C struct with a pointer field (from `unsafe.Slice`, or

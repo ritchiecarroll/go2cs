@@ -8,6 +8,41 @@ their full text.
 
 ---
 
+## January 4, 2027 — Loops over iterators read like Go, many wrong results are cured, and native programs are smaller
+
+<!-- The date is the publish day; another day changes it here, in the README block, in news/release-1-26-12-4.md and in the link to this
+     heading's anchor. 2027-01-01 (P6; COORD's order 20270101T204827Z). The branch of each line, and the sources of the numbers, stand beside it on that
+     page. MEASURE marks a number to be read on the candidate. -->
+
+**NuGet 1.26.12.4** cures results that were not Go's, and makes the C# easier to read. The standard library is still converted from Go 1.26.12.
+Update the tool with `dotnet tool update -g go2cs`, and convert your program again to get the fixes.
+
+**These were wrong with no error. They are right now:**
+
+- **A string made from bytes** could show what was written into the bytes later.
+- **A write into an array field** could be lost where `p` points to a struct whose type has no name: `copy(p.sum[:], data)`, or `p.rows[1][2] = 8`.
+- **An array stored in an interface,** or taken from a range over a function, could change with the original.
+- **A log line** could name the wrong place where a helper looks up `skip + 1` functions, or where the logger stands behind an interface, as with `logr`.
+- **A field of a struct literal** could be lost where the struct of another package embeds an empty struct before it.
+
+**The C# reads more like your Go:**
+
+- **A loop over an iterator is a `foreach`:** `for n := range genFib()` becomes `foreach (var n in genFib())`, where it was a call with the loop's body as a function.
+- **A string stands where you wrote it,** and not in a field above the function.
+
+**More programs build and run:**
+
+- **Terminal programs on Linux** that ended with `bad address`, and programs over `golang.org/x/tools/go/callgraph`.
+
+50 known issues are fixed in all.
+
+**Smaller:** the walkthrough's program takes MEASURE MB as Native AOT, where it took 223 (`win-x64`).
+
+Nothing public was removed from the `go.*` packages, so your own C# code over them keeps building.
+
+**[More on each of these, and what to look at when you update](news/release-1-26-12-4.md).** Every fixed issue is in
+[Known issues](KnownIssues.md#issues-in-older-versions).
+
 ## December 31, 2026 — Modules convert faster, log lines name the right place, and many more programs match Go
 
 <!-- The date is the publish day; another day changes it here, in the README block, in news/release-1-26-12-3.md and in the link to this
@@ -1370,7 +1405,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:13477-13481#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
+     634 validate per the merge subject); KnownIssues.md:13764-13768#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

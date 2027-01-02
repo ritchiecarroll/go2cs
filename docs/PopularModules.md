@@ -106,7 +106,7 @@ readings of an earlier state that were not made again. All others are 1.26.12.2'
    `go-humanize`, `golang-lru`, `cron`, `semver`, `mapstructure`, `xxhash`, `go-version`, `chi`, `yaml.v2`.
 4. `github.com/mattn/go-sqlite3`, the first with C code in it: its package brings SQLite built for each system. <!-- [How](PLAN-nugetgo-sqlite.md) -->
 
-They follow 1.26.12.3, since that has the cures some of them need.
+They follow 1.26.12.4, since that has the cures some of them need.
 
 A package holds what each system needs: Windows on x64, Linux on x64 and Arm64, macOS on Intel and Apple silicon. On Windows Arm64 a program takes the
 same files as on x64, as it does for the standard library; the modules' tests have not been run there.

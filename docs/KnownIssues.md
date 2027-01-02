@@ -255,6 +255,39 @@ Tracked in [#67](https://github.com/ritchiecarroll/go2cs/issues/67).
      OfWordValue and StoreVariable; converter headerStore.go isPointerWordPointee. Behavioral row PointerFieldWords; GolibTests
      PointerFieldWordTests. A *Enum and a *int32 are objects of two classes here, so a store has to be converted back. -->
 
+## <a id="a-slice-over-an-array-of-c-pointers-is-a-copy"></a>A slice over an array of C pointers is a copy
+
+**Symptom.** A cgo program makes a slice over an array of pointers in C's memory, `s := unsafe.Slice((**C.char)(p), n)`, as for a `char **`.
+It reads the right strings. But `s[1] = v`, `copy(s, t)`, `clear(s)` and an `append` within the capacity do not reach C: C still
+reads the old pointers. What C stores after the slice was made is not seen in `s`, and `&s[1]` is not the address of C's element. There is
+no error, unless the program makes another slice over the same memory after such a store: that one panics, `the word at 0x… was stored
+into through a slice of the array`.
+
+**Cause.** A pointer in go2cs is a .NET object, not the number that C has in its array. The slice's pointers are made once, when the slice is
+made, on the rule that such memory does not change while the program reads it. That holds for a list that a system call returns, and not for an array
+that Go and C both write.
+
+**Fix.** None yet. Arrays of numbers and of C structs are not affected: a slice over them shares C's memory.
+
+**Workaround.** Reading a list that C has finished, such as `argv`, is safe: make the slice after C's last store. To store pointer `i`, go through its
+address as an `unsafe.Pointer`, and read it the same way where C may have changed it:
+
+```go
+const size = unsafe.Sizeof(uintptr(0))
+
+*(*unsafe.Pointer)(unsafe.Add(p, uintptr(i)*size)) = unsafe.Pointer(v)
+v = (*C.char)(*(*unsafe.Pointer)(unsafe.Add(p, uintptr(i)*size)))
+```
+
+Here `p` is the `unsafe.Pointer` to the array. `*(**C.char)(unsafe.Add(p, uintptr(i)*size)) = v` stops with an error instead, `cannot read native memory
+as *main._Ctype_char`. Or let a small C function in the preamble do the store.
+
+<!-- 2027-01-02, P6, found with the cgo rows for the pointer join. Measured with the packages of 1.26.12.3 and its tool on linux/amd64 beside go1.26.12 and
+     cgo's own build: store, nil, copy, clear, append, a store through &s[1], C's later store, C's store through &s[1], the address; **C.char and **C.long.
+     The same with the join at 434fb4755c. Not measured: other systems. Code: unsafe.Slice's NativePointerElement arm, then NativePointerArrayBox and
+     GoForeignWords, whose premise (2026-10-19, memory that a producer hands to Go is immutable until its release) a checkpoint at GoForeignMemory.Release
+     guards; C.free is no such checkpoint. -->
+
 ## <a id="reflect-newat-over-a-pointer-rebuilt-from-a-uintptr-reads-another-type-as-a-zero-value"></a>`reflect.NewAt` over a pointer rebuilt from a `uintptr` reads another type as a zero value
 
 `reflect.NewAt(t, p)` reads the variable `p` was taken from as `t`, as in Go, when `p` is `unsafe.Pointer(&x)` or
@@ -842,6 +875,764 @@ convert its pointer to the shorter one where you need that.
      q.A and a method on q, which are right. Run on linux-x64, Release, with the published 1.26.12.3 beside go1.26.12: the example, the array's
      end, the single fields, the struct of numbers, and both ways round. 1.26.11.1 gives a wrong number for q.C where 1.26.12.3 panics. Of 600 random
      views that reach past their field, 115 were wrong with 1.26.12.3 with no message and 230 panicked by name. -->
+
+## <a id="an-element-of-a-struct-over-a-slices-memory-is-unequal-to-the-slices"></a>`&p[1] == &b[2]` is false where `p` points to an array of a struct laid over the slice `b`
+
+**Symptom.** A program lays a struct over the elements of a slice, and compares the address of an element of the struct's array, through a pointer
+to the array or a slice of it, with the address of the slice's element that lies there:
+
+```go
+type frame struct {
+	Head uint64
+	Body [3]uint64
+}
+
+b := make([]uint64, 8)
+x := (*frame)(unsafe.Pointer(&b[0]))
+p := &x.Body
+fmt.Println(&p[1] == &b[2])          // Go: true, go2cs: false
+fmt.Println(&x.Body[1:][0] == &b[2]) // Go: true, go2cs: false
+```
+
+It is `false` here, **with no message**, where both sides of `==` or `!=` are written as the address of an element. `&x.Body[1] == &b[2]` is right,
+and so are reads, stores, map keys, `any` and `unsafe.Pointer`.
+
+**Cause.** Two such addresses are compared without making a pointer of either. The struct's element is known by its address and the slice's by its
+array and index, and the comparison did not ask whether that is one place.
+
+**Workaround.** Keep one of the two in a variable first, `q := &b[2]`, and compare with that: `&p[1] == q`.
+<!-- 2027-01-01 (P6), linux/amd64, the published 1.26.12.3 beside go1.26.12. Found with a generated program of 12,908 answers. golib's
+     ElementAddress<T>: a native element never met a managed one. Guards: row ElementAddressCompare (overlay), GolibTests
+     ElementAddressCompareTests. The example, &x.Body[1] and the variable: run with 1.26.12.3.
+     2027-01-02 (C1): the cure went out of 1.26.12.4 with the join of the pointer branches. The example was run on ede3393f77 beside Go: the same. -->
+
+## <a id="reflects-pointer-to-an-array-in-an-element-is-unequal-to-the-one-from-unsafe-add"></a>A pointer that `reflect` gives to an array in an element of a struct's array is unequal to the one from `unsafe.Add`
+
+**Symptom.** With `type Cell struct { ID int64; V [2]int64 }`, `type Shelf struct { N int64; Cells [3]Cell }` and an `h` of type `*Shelf`:
+
+```go
+at := unsafe.Add(unsafe.Pointer(h), 40) // h.Cells[1].V
+p := reflect.ValueOf(h).Elem().Field(1).Index(1).Field(1).Addr().Interface().(*[2]int64)
+fmt.Println(at == unsafe.Pointer(p)) // Go prints true
+```
+
+Here it prints `false`, and a `map[unsafe.Pointer]T` finds no entry for one that was stored under the other, **with no message**. The numbers of the
+two are equal. From then on `at` is also unequal to `unsafe.Pointer((*[2]int64)(at))` and to the address of the array's first element. It takes a
+struct that the program also converts whole through `unsafe`, such as `(*Shelf)(unsafe.Pointer(&b[0]))`, and an array whose address the program
+does not take itself.
+
+**Workaround.** Compare the numbers, `uintptr(at) == uintptr(unsafe.Pointer(p))`, while both pointers are in use, or the typed pointers,
+`p == (*[2]int64)(at)`.
+<!-- 2027-01-01 (P6), linux/amd64, 1.26.12.2 and the published 1.26.12.3 beside go1.26.12. Found while curing a loss that P3's programs XR32 and XR36
+     showed on an unreleased tip. A generated program of 12,908 answers, 19 places of a struct in seven memories, 14 pointers to each: 3,604 are not
+     Go's with 1.26.12.3, 1,963 of them in silence. Cured by one place with one name, step 1 (P1): 231 are left, every one a refusal by name of
+     unsafe.Slice over a number, and none that was right is lost. Guards: rows ManyWaysToAnInlineArray, and ReflectArrayOverSlice, places.
+     2027-01-02 (C1): the cure went out of 1.26.12.4 with the join of the pointer branches. The example was run on ede3393f77 beside Go: the same. -->
+
+## <a id="an-array-pointer-moved-inside-a-struct-over-a-slices-memory-panics"></a>An array pointer that `unsafe.Add` computes inside a struct read from a slice's memory panics
+
+**Symptom.** With `type Shelf struct { N int64; W [2]int64 }` and `h := (*Shelf)(unsafe.Pointer(&b[0]))`, `b` a `[]byte` or a slice of numbers, the
+conversion
+
+```go
+q := (*[2]int64)(unsafe.Add(unsafe.Pointer(h), 8)) // h.W
+```
+
+panics with `cannot view native memory as array<Int64>: the address has no managed element storage behind it`. So does
+`(*[2]int64)(unsafe.Pointer(uintptr(unsafe.Pointer(h)) + 8))`, an array of another element type there, and an array inside an element of a struct's
+array. With `h := new(Shelf)`, or `h` over an array, `(*Shelf)(unsafe.Pointer(&a))`, it works.
+
+**Workaround.** Take the elements as a slice, `unsafe.Slice((*int64)(unsafe.Add(unsafe.Pointer(h), 8)), 2)`, or start from the slice itself,
+`(*[2]int64)(unsafe.Pointer(&b[8]))`. Both read and write `h.W`.
+<!-- 2027-01-01 (P6), linux/amd64, 1.26.12.2 and the published 1.26.12.3 beside go1.26.12: a []byte, a []int64 and a []uint64 under the
+     struct, four conversions each, all 12 panic; the same over a *[12]int64 and new(Shelf) is right. The workarounds ran with 1.26.12.3 over the same memories.
+     Cured by one place with one name, step 1 (P1). Guard: behavioral ReflectArrayOverSlice, moved.
+     2027-01-02 (C1): the cure went out of 1.26.12.4 with the join of the pointer branches. The example was run on ede3393f77 beside Go: the same. -->
+
+## <a id="the-header-of-a-package-level-string-has-another-number-than-the-string"></a>The header of a package-level string gives another `Data` than `unsafe.StringData`
+
+**Symptom.** With `var g = "alpha"` at package level and `h := (*reflect.StringHeader)(unsafe.Pointer(&g))`, Go's
+`h.Data == uintptr(unsafe.Pointer(unsafe.StringData(g)))` is true. Here it is false, with no message, although `h.Data` reads
+the right bytes. A test whether two strings share their bytes says no where Go says yes, and a map keyed by the number has no entry. It is
+the same with a string field of any struct, with a variable of another package, and with a header type of the program's own whose first
+word is a `uintptr`. A string in a local variable is right, and so is every slice.
+
+Where such a string shares the bytes of a `[]byte` and the program changed them, the next read of the header panics:
+`string header refused: the bytes behind a package-level string changed after go2cs copied them`. And the string of every such field stays in
+memory for as long as the program runs, with a second copy of its bytes.
+
+**Cause.** The number named a copy of the bytes that is never moved, since `modernc.org/sqlite` takes such a number once and reads
+from it for the program's life.
+
+**Workaround.** Read the header of a local copy, `s := g`, before any header of `g` is read, or call `unsafe.StringData(g)`.
+<!-- 2026-12-28 (P6, J526; found by P3 at 1.26.12.1, 1.26.12.2 and 35a7529ae6). golib StringHeaderBox.NumberFor, PinnedRuns.HoldForGood;
+     docs/phase4/DESIGN-sqlite-ccgo-ts.md, section 11. A program of 38 lines at 73a99b3765, linux/amd64: a local, a field, package variables of
+     every making, an element of an array, a slice and a pointer in one, another package's, kept numbers, stores. Guards: row HeaderReadBack,
+     GolibTests StringHeaderNumberTests.
+     2027-01-02 (C1): the cure went out of 1.26.12.4 with the join of the pointer branches. The example was run on ede3393f77 beside Go: the same. -->
+
+## <a id="a-structs-pointer-made-from-the-first-element-of-its-array-is-another-pointer"></a>A struct's pointer made from the first element of its array field is another pointer
+
+**Symptom.** A struct begins with an array, and a program makes the struct's pointer from the address of the array's first element:
+
+```go
+type record struct {
+    arr [2]int64
+    n   int
+}
+
+r := &record{[2]int64{1, 2}, 3}
+p := (*record)(unsafe.Pointer(&r.arr[0]))
+fmt.Println(p == r, p.n) // Go: true 3
+p.n = 8                  // Go: r.n is 8
+```
+
+Here the comparison is false, `p.n` reads what comes after the array's own storage in memory, often 0, and the store goes there: `r.n` stays 3.
+There is no error. `p.arr[1]` is right. It is the same
+
+- for an array in a nested struct, for an array of arrays, `(*matrix)(unsafe.Pointer(&m.rows[0][0]))`, and for an array of structs, from
+  `&t.items[0]` or `&t.items[0].x`;
+- where the pointer comes from a function or a type parameter;
+- for a number made back into the pointer, `(*record)(unsafe.Pointer(uintptr(unsafe.Pointer(&r.arr[0]))))`, and from the array field itself,
+  `(*record)(unsafe.Pointer(uintptr(unsafe.Pointer(&r.arr))))`;
+- for `reflect.ValueOf(&r.arr).UnsafePointer()`, made into a `*record`.
+
+Other forms panic by name: a store of the whole struct, `*p = record{}`, a string or a pointer after the array, an array of strings,
+`reflect.NewAt`, and an array pointer in between, `q := (*[2]int64)(unsafe.Pointer(&r.arr[0]))`, then `(*record)(unsafe.Pointer(q)).n`. So does
+the conversion to an array's own pointer from what its first element begins with, `(*[3]item)(unsafe.Pointer(&t.items[0].x))`.
+
+A first field that is no array has one such form. Where the struct holds a string, a pointer or another reference, and the field's address
+comes from an `unsafe.Pointer` variable, a function or `reflect`, the other fields panic: `q := unsafe.Pointer(&e.kind)`, then
+`(*event)(q).name`, with `cannot read native memory as`. `(*event)(unsafe.Pointer(&e.kind)).name` is right.
+
+**Cause.** go2cs keeps an array in storage of its own, and the element's pointer knew that storage alone. The struct was read out of the
+array's elements and of whatever came after them.
+
+**Workaround.** Take the address of the array field, `(*record)(unsafe.Pointer(&r.arr))`, or keep the struct's own pointer.
+<!-- 2027-01-01 (P2, J634), found beside J592. Every form above run with the published 1.26.12.3 beside go1.26.12, linux/amd64. The cure: the element
+     keeps the pointer to the array (src/core/golib/ж.ElemRefBox.cs, StartsIn), and a cast looks outward along it (ж.PointerExtensions.cs,
+     HolderOf). Guards: the behavioral row StructFromFirstElement and GolibTests' StructFromFirstElementTests.
+     2027-01-02 (C1): the cure went out of 1.26.12.4 with the join of the pointer branches. The example was run on ede3393f77 beside Go: the same. -->
+
+## <a id="a-pointer-to-the-only-field-of-a-struct-made-a-pointer-to-the-struct-is-not-equal-to-it"></a>A struct's pointer made from the address of its only field is not equal to the struct's
+
+**Symptom.** With a struct of one field, the comparison is false, with no error:
+
+```go
+type holder struct{ w uintptr }
+
+h := &holder{5}
+p := (*holder)(unsafe.Pointer(&h.w))
+fmt.Println(p == h) // Go: true
+```
+
+A map that has `h` for a key does not find `p`. Both read and write the same field, so `p.w = 6` changes `h.w`. A struct with a second field is
+right, and so is an address that a function gives, `(*holder)(at(&h.w))`.
+
+**Cause.** The two are of one size, so the conversion was a new view of the field, and golib compared the view with the struct.
+
+**Workaround.** Take the struct's own address, or compare the numbers, `uintptr(unsafe.Pointer(p)) == uintptr(unsafe.Pointer(h))`.
+<!-- 2026-12-31 (P2, J633), found beside J592. The program above, the map, the store and the function's address run with the published 1.26.12.3
+     beside go1.26.12, linux/amd64. The cure: src/core/golib/ж.PointerExtensions.cs, HolderOf. Guards: the behavioral row PointerWordDeref,
+     through.go, and GolibTests' PointerWordViewTests.
+     2027-01-02 (C1): the cure went out of 1.26.12.4 with the join of the pointer branches. The example was run on ede3393f77 beside Go: the same. -->
+
+## <a id="a-constant-of-a-small-type-times-a-named-constant-does-not-build"></a>Some constant expressions with named constants do not build
+
+**Symptom.** The C# compiler refuses these constant expressions, where Go takes them:
+
+```go
+const two, page = 2, 4e3
+const third int8 = 3
+const count uint8 = 9
+
+m := map[string]int8{"a": third * two} // CS0266; CS1503 in a channel send
+addr += page                           // addr is a uintptr: CS0029; CS0030 in `addr + page`
+z := complex128(count)                 // CS7036
+n -= ^(1 << 40)                        // n has a type of your own over int: CS0266
+w *= complex(2, 1)                     // w has a type of your own over complex128: CS9342
+```
+
+**Cause.** C# computes with small integers as `int` and with a constant that has no type in a type of the runtime library, and the
+converter left out the conversion back.
+
+**Workaround.** Name the whole value with its type, `const six int8 = third * two`, or write the conversion, `int8(third * two)`. For the
+address, `const pageSize uintptr = page`.
+<!-- J613. 2026-12-29 (P2, claude/p2-constant-steps-out-of-reach), found by the same programs. Each line and the workarounds for the first two were
+     run with the published 1.26.12.2, linux/amd64. The cure: src/go2cs/narrowArithmeticOperations.go, constStepOutOfReach.go,
+     complexConstOperand.go and widenedConstExprCastType. Guards: the behavioral rows ConstSubexprOverflow, narrowWithNames and
+     wholeFloats, and ComplexConstOperand, converted, and TestConstantStepOutOfReach.
+     2027-01-02 (C1): the cure went out of 1.26.12.4 with the join of the pointer branches. The example was run on ede3393f77 beside Go: the same. -->
+
+## <a id="a-large-constant-expression-beside-your-own-uint-or-uintptr-type-gives-a-uint64"></a>`x - (1<<32 - 1)` with `x` of your own `uint` or `uintptr` type is a `uint64`
+
+**Symptom.** A sum, difference, product, quotient or remainder of a value and a constant expression past int32 has the right number and the
+wrong type, for a type of your own over `uint` or `uintptr`. Nothing reports it where any type is taken: `%T` prints `uint64`, a method such
+as `String` is not called, and a type assertion fails.
+
+```go
+type addr uintptr
+
+func (a addr) String() string { return fmt.Sprintf("addr(%#x)", uintptr(a)) }
+
+x := addr(0x1_0000_0001)
+
+fmt.Println(x - (1<<32 - 1)) // Go prints addr(0x2), the converted program prints 2
+
+var v any = x / (1<<32 - 1)
+_, ok := v.(addr) // true in Go, false in the converted program
+```
+
+A conversion around it, `addr(x - (1<<32 - 1))`, does not help. Where the type is fixed, as in `var z addr = x - (1<<32 - 1)`, the C# code has
+the compile error `CS0266` instead. Bitwise operators and comparisons are right.
+
+A constant that says its type itself loses it in the same way, for a type of your own over any integer type but `int`, `int64` and
+`uint64`: `var v any = U32(1) + (1<<31 - 1)` holds a `uint32`.
+
+**Cause.** The constant is computed as a `long` in C#, and had no cast to your type.
+
+**Workaround.** Give the constant a name, `const mask = 1<<32 - 1` and `x - mask`, or write the number, `x - 0xFFFFFFFF`. Give a constant that
+says its type a name with the type, `const first U32 = 1 + (1<<31 - 1)`.
+<!-- 2027-01-02 (P2), found beside CS9342, which the cure of J591 had brought and no release has. linux/amd64, the published 1.26.12.3 beside
+     go1.26.12: each of the five operators in both orders, and the sum with a typed constant, for types over uintptr, uint, uint64, int, int64,
+     uint32, int32 and uint8; the example, both workarounds and the conversion that does not help. Types over uint64, int and
+     int64 were right in all of them; those over int8, int16 and uint16 are read from the C# text alone.
+     The cure, e62aea5260, comes with the join of the pointer branches, after 1.26.12.4. -->
+
+## <a id="a-constant-step-past-64-bits-is-lost-in-a-float"></a>A constant shifted past 64 bits can be zero as a float
+
+**Symptom.** A constant expression that passes the largest 64-bit integer on its way to a float or a complex number loses that step.
+Nothing reports it, except where a division by the lost value ends the program:
+
+```go
+const far = 1 << 40
+
+fmt.Println(float64(far << 40)) // Go prints 1.2089258196146292e+24; the converted program prints 0
+```
+
+- `complex128(far<<40)`, `complex(1, far<<40)`, `complex64(1<<64 - 1)` and `z + far<<40` with a `complex64` have a zero in that place.
+- A shift of a whole float past 31 bits, `r -= 3.0 << 31`, and an operand like `^(1<<64 - 1)` beside a type of your own over
+  `float64` give a number of 32 or 64 bits.
+- `max` and `min` with such a step in them lose it too: `max(1.5, far<<30)` is 1.5.
+
+`x + far<<40`, `var x float64 = far << 40` and `float32(far<<40)` are right.
+
+A constant product or sum of a complex type of your own has the right value and loses its type: after `w := C(2) * 2i`, `w` is a
+`complex128`.
+
+**Cause.** Go computes a constant expression exactly. The converter wrote these steps as operators on C#'s 32-bit and 64-bit integers.
+
+**Workaround.** Name the value: `const huge float64 = far << 40`, then `huge`. For the type, write the conversion around the whole
+expression, `C(2 * 2i)`.
+<!-- J612. 2026-12-29 (P2, claude/p2-constant-steps-out-of-reach), found by random programs of named constants beside go1.26.12. Every form named,
+     right or wrong, and the workarounds were run with the published 1.26.12.2, linux/amd64. The cure:
+     src/go2cs/constStepOutOfReach.go. Guards: the behavioral rows ConstSubexprOverflow, stepsOutOfReach, and ComplexConstOperand,
+     converted, and TestConstantStepOutOfReach.
+     2027-01-02 (C1): the cure went out of 1.26.12.4 with the join of the pointer branches. The example was run on ede3393f77 beside Go: the same. -->
+
+## <a id="a-product-of-two-complex64-values-can-differ-from-go"></a>With go2cs 1.26.12.4 or earlier, a product of two `complex64` values can differ from Go
+
+**Symptom.** `a * b` and `a *= b` of two `complex64` values can give another result than in Go, and nothing reports it. Usually it is the last
+digits of a part. Where the two products inside a part nearly cancel, that part can be wrong altogether, and where they pass the largest
+`float32` it can be `NaN`:
+
+```go
+c, d := complex64(complex(1e30, 1e30)), complex64(complex(1e10, 1e10))
+fmt.Println(c * d) // Go prints (0+Infi); the converted program printed (NaN+Infi)
+```
+
+A sum, a difference and a quotient are right, and so is every operation on `complex128`.
+
+**Cause.** Go computes the product in `float64` and rounds each part once. Converted code computed it in `float32`.
+
+**Fix.** Use the go.* packages after 1.26.12.4.
+
+**Workaround.** `complex64(complex128(a) * complex128(b))` gives Go's result on every release.
+<!-- 2026-12-29 (P2, claude/p2-complex64-product), found by running the operators of every float and complex type on random values beside
+     go1.26.12: of 40,000 products of each kind only those of complex64 differed. Both the example and the workaround were run with the
+     published 1.26.12.2.
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
+     Cured on the branch claude/p2-complex64-product, with its guards; J582.
+     2027-01-02 (P6): the cure waits for the release after 1.26.12.4. The example was run with the tree of that release, ede3393f77: as with 1.26.12.3. -->
+
+## <a id="a-complex128-beside-a-real-number-can-lose-the-sign-of-a-zero"></a>With go2cs 1.26.12.4 or earlier, `complex128` arithmetic with a real number can give a zero of the other sign
+
+**Symptom.** Where a `complex128` value is multiplied by a number that is written there without an imaginary part, is added to one, or is
+subtracted from one, a zero in the result can have the other sign than in Go. Beside an infinity, a part that is `NaN` in Go can be a number.
+Nothing reports it:
+
+```go
+z := complex(2.5, 0)
+fmt.Println(z * -3, 3 - z) // Go prints (-7.5+0i) (0.5+0i); the converted program printed (-7.5-0i) (0.5-0i)
+```
+
+Every other digit is the same. A difference with the number on the right, a quotient, a named constant, `complex64` and a defined complex type
+are right.
+
+**Cause.** The number was written as a `double`, and .NET's operators over a complex value and a `double` leave out the number's imaginary
+part, which is zero. In Go that zero takes part.
+
+**Fix.** Convert again with a go2cs after 1.26.12.4.
+
+**Workaround.** Write the number's type: `z * complex128(-3)`, `complex128(3) - z`. A named constant does it too.
+<!-- 2026-12-29 (P2, claude/p2-complex128-real-constant), found by comparing random generated functions with go1.26.12. The example and
+     both workarounds were run with the published 1.26.12.2.
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
+     Cured on the branch claude/p2-complex128-real-constant, with its guards; J582.
+     2027-01-02 (P6): the cure waits for the release after 1.26.12.4. The example was run with the tree of that release, ede3393f77: as with 1.26.12.3. -->
+
+## <a id="a-typed-float-constant-that-is-zero-can-be-minus-zero"></a>With go2cs 1.26.12.4 or earlier, a typed float constant that is zero in Go can be minus zero
+
+**Symptom.** Go's constants have no negative zero. A constant that is zero has a minus sign in C# in two cases, and nothing reports it: a
+typed constant is multiplied or divided and one of the two operands is negative, or a negative constant is so small that its type rounds it
+to zero:
+
+```go
+const tiny = -1e-60
+fmt.Println(float32(0)*-1.5, float32(tiny)) // Go prints 0 0; the converted program printed -0 -0
+```
+
+`float64(0) / -2` and `var f float32 = tiny` are the same. The sign shows where the number is printed, in `math.Signbit`, and in a division
+by it: `1/f` is `-Inf` in place of `+Inf`.
+
+**Cause.** The C# calculates such a constant when the program runs, and a calculation at run time keeps the sign of a zero.
+
+**Fix.** Convert again with a go2cs after 1.26.12.4.
+
+**Workaround.** Write `0` for the constant, or name it with its type: `const g float32 = tiny`.
+<!-- 2026-12-29 (P2, claude/p2-constant-zero-sign), found by comparing random generated constant expressions with go1.26.12. The example,
+     1/f and the workaround were run with the published 1.26.12.2.
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
+     Cured on the branch claude/p2-constant-zero-sign, with its guards; J583.
+     2027-01-02 (P6): the cure waits for the release after 1.26.12.4. The example was run with the tree of that release, ede3393f77: as with 1.26.12.3. -->
+
+## <a id="a-whole-constant-expression-past-2-24-in-a-float32-can-be-off-by-one"></a>With go2cs 1.26.12.4 or earlier, a constant expression with a whole number past 2^24 can be wrong in a float32
+
+**Symptom.** Where a constant expression of whole numbers is used as a `float32`, and a number in it is one that a `float32` does
+not hold, the result can be off by a little. The first such number is 16777217. The program builds and says nothing:
+
+```go
+var a float32 = 16777217 - 7
+fmt.Println(a) // Go 1.677721e+07, C# 1.6777209e+07
+v := float32(16777210)
+fmt.Println(v == 16777217-7) // Go true, C# false
+
+var c complex64 = complex(16777217-7, 5-16777217)
+fmt.Println(c) // Go (1.677721e+07-1.6777212e+07i), C# (1.6777209e+07-1.6777211e+07i)
+```
+
+A `float64` is right, and so is an expression that stands in a `const` declaration.
+
+**Cause.** Go evaluates the expression on whole numbers and rounds the result once. go2cs wrote `16777217F - 7F`, and a `float32`
+does not hold 16777217, so C# started from 16777216.
+
+**Fix.** Convert again with a go2cs after 1.26.12.4.
+
+**Workaround.** Give the value a name, `const start float32 = 16777217 - 7`, and use the name.
+<!-- 2026-12-29 (P2, claude/p2-float32-whole-constants), found by random constant expressions beside go1.26.12. The example and the
+     workaround were run with the published 1.26.12.2, linux/amd64.
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
+     Cured on the branch claude/p2-float32-whole-constants, with its guards; J597.
+     2027-01-02 (P6): the cure waits for the release after 1.26.12.4. The example was run with the tree of that release, ede3393f77: as with 1.26.12.3. -->
+
+## <a id="a-shift-of-a-constant-in-parentheses-or-a-computed-one-can-run-in-32-bits"></a>With go2cs 1.26.12.4 or earlier, a shift of a constant like `(-5)` or `6 / 2` by a variable count can lose its high bits
+
+**Symptom.** Two forms of a shift by a count that is not constant run in 32 bits where Go gives them 64, and nothing reports it. One is a
+constant in parentheses, which is a single number or name, with a sign or without. The other is a constant computed from literals, where the
+context gives the shift an integer type of your own and a mask or a remainder keeps the count below the width:
+
+```go
+type size int64
+x := (-5) << n                 // n is 30: Go gives -5368709120; the converted program gave -1073741824
+var a size = 6 / 2 << (n & 63) // Go gives 3221225472; the converted program gave -1073741824
+```
+
+An `any` can hold the wrong type as well: `size(6 / 2 << (n & 63))` is an `int32` there, and `(bias) << (n & 63)` or
+`size((bias + 1) << (n & 63))`, with `const bias = 3`, is go2cs's own type for untyped constants. Over an unsigned type of 32 bits or more
+some of these forms do not build (CS0029, CS0266, CS0019).
+
+**Fix.** Convert again with a go2cs after 1.26.12.4.
+
+**Workaround.** Leave out parentheses around a single constant, `-5 << n`, and write the type at a computed one: `size(6 / 2) << (n & 63)`,
+`size(bias + 1) << (n & 63)`.
+<!-- 2026-12-29 (P2, claude/p2-named-constant-shift), found by comparing random generated constant expressions with go1.26.12. The forms and
+     the workarounds were run with the published 1.26.12.2.
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
+     Cured on the branch claude/p2-named-constant-shift, with its guards; J588.
+     2027-01-02 (P6): the cure waits for the release after 1.26.12.4. The example was run with the tree of that release, ede3393f77: as with 1.26.12.3. -->
+
+## <a id="a-shift-by-a-constant-with-a-type-is-wrong-as-a-float"></a>With go2cs 1.26.12.4 or earlier, `1 << n` as a float loses its high bits when the constant `n` has a type
+
+**Symptom.** A shift of a literal by a constant count is computed in 32 bits where Go makes it a `float64` or a `float32`, if the count is a
+constant that was declared with a type. Nothing reports it:
+
+```go
+const bits uint = 40
+
+var f float64 = 1 << bits
+fmt.Println(f, 2.5*(1<<bits)) // Go prints 1.099511627776e+12 2.74877906944e+12; the converted program printed 256 640
+```
+
+Any type of the count does it, one of your own too, and so does a conversion, `1 << uint8(40)`. `1 << n` is wrong from
+a count of 31 on, where it is negative. An integer, a complex number and a longer constant such as `1<<bits - 1` are right.
+
+**Cause.** A constant shift has 64 bits or more in Go, and an `int` in C# has 32. The converter wrote the value of such a constant only where
+the count was a literal or a constant without a type.
+
+**Fix.** Use a go2cs after 1.26.12.4, which writes the value, `1099511627776D`.
+
+**Workaround.** Leave the type out of the constant, `const bits = 40`, or name the shift: `const size = 1 << bits`, then
+`var f float64 = size`.
+<!-- 2026-12-29 (P2, claude/p2-constant-shift-count), found by comparing random generated constant expressions with go1.26.12. The example,
+     every form named and the two workarounds were run with the published 1.26.12.2, linux/amd64. The fault
+     is the same in the rehearsal of 1.26.12.3 at f43c991f31.
+     Cured on the branch claude/p2-constant-shift-count, with its guards.
+     2027-01-02 (P6): the cure waits for the release after 1.26.12.4. The example was run with the tree of that release, ede3393f77: as with 1.26.12.3. -->
+
+## <a id="a-negated-complex-constant-times-a-value-loses-the-value"></a>With go2cs 1.26.12.4 or earlier, `-half * z` with a complex constant `half` is wrong
+
+**Symptom.** The negation of a `complex128` constant whose imaginary part is zero, at the left of `*`, gives that constant plus nothing:
+the value beside it is lost, and nothing reports it.
+
+```go
+const half complex128 = 0.5
+
+z := 1 + 2i
+fmt.Println(-half * z) // Go prints (-0.5-1i); the converted program printed (-0.5+0i)
+```
+
+`-complex(0.5, 0)*z`, `-complex128(0.5)*z` and `-(1+0i)*z` are the same. At the right of `*`, and beside `/`, `+` and `-`, a `complex128`
+is right. With a `complex64`, or a type of your own over a complex type, such an operand does not build (`CS9342`). A negated constant of a
+type of your own, `-C(0.5)` in an `any`, is a `complex128` there.
+
+**Cause.** The converter writes such a constant as its two parts, `-0.5D + 0D.i()`, so that the zero has Go's sign, and left out the
+parentheses around them.
+
+**Fix.** Use a go2cs after 1.26.12.4.
+
+**Workaround.** Name the negated constant, `const minus = -half` and `minus * z`, or write `-(half * z)`.
+<!-- 2026-12-29 (P2), found by random constant expressions beside go1.26.12. The example, the forms named and the two workarounds were run
+     with the published 1.26.12.2, linux/amd64. Cured on the
+     branch claude/p2-constant-shift-count, with its guards.
+     2027-01-02 (P6): the cure waits for the release after 1.26.12.4. The example was run with the tree of that release, ede3393f77: as with 1.26.12.3. -->
+
+## <a id="a-complex-constant-made-with-max-or-min-has-the-type-of-its-real-part"></a>With go2cs 1.26.12.4 or earlier, a complex constant made with `max` or `min` can be a float
+
+**Symptom.** A constant call of `complex` with the result of `max` or `min` in it, and an imaginary part of zero, has the type of its real
+part where nothing else gives it one: in a `:=`, in an `any`, as an argument of `fmt.Printf`. So has a conversion of such a constant.
+
+```go
+const scale float32 = 1.5
+
+w := complex(max(scale, 1), 0)
+fmt.Printf("%T %v\n", w, w) // Go prints complex64 (1.5+0i); the converted program printed float32 1.5
+```
+
+**Cause.** The converter writes the value of such a constant, `1.5F`, and left out its type.
+
+**Fix.** Use a go2cs after 1.26.12.4, which writes `(complex64)1.5F`.
+
+**Workaround.** Write the type of the variable, `var w complex64 = complex(max(scale, 1), 0)`, or name the inner call,
+`const top = max(scale, 1)` and `complex(top, 0)`.
+<!-- 2026-12-29 (P2), found by random constant expressions beside go1.26.12. The example, a conversion and the two workarounds were run with
+     the published 1.26.12.2, linux/amd64. Cured on the
+     branch claude/p2-constant-shift-count, with its guards.
+     2027-01-02 (P6): the cure waits for the release after 1.26.12.4. The example was run with the tree of that release, ede3393f77: as with 1.26.12.3. -->
+
+## <a id="some-constant-expressions-with-a-large-number-or-a-long-shift-do-not-build"></a>With go2cs 1.26.12.4 or earlier, some constant expressions with a number like `0xF0000000`, or with a long shift, do not build
+
+**Symptom.** The C# code has a compile error at a constant expression that Go takes. A number from 2147483648 to 4294967295 beside a
+`uint64` is the form met first:
+
+```go
+const low = 0x0F
+
+var y uint64 = 0xF000000F
+
+fmt.Println(y == 0xF0000000|low) // CS0019: Operator '|' cannot be applied to operands of type 'nint' and 'ulong'
+```
+
+These forms do it, as an argument, an assigned value, an operand and an element of a slice:
+
+| Form | Example | Error |
+|---|---|---|
+| such a number in an unsigned constant, beside a name under <code>&#124;</code>, `&`, `^`, `&^`, or under `/`, `%` | <code>0xF0000000&#124;low</code> as a `uint64` | `CS0019`, `CS0034` |
+| such a number in a signed constant of 32 bits or less | `100/0x80000000 + 7` as an `int32` | `CS1503`, `CS0266` |
+| a step below zero beside such a number in an unsigned constant | `(5 - 0x80000003) + 0x80000004` | `CS0220` |
+| a shift by the width of the type or more, of a bitwise expression, or of any expression in a type of your own | `(4096 &^ 1024) >> 9` as a `uint8` | `CS0315`, `CS0019` |
+| a shift by 32 or more beside another step in an unsigned constant | `(31 >> 36) << 5` as a `uint64` | `CS0034`, `CS1503` |
+| arithmetic in an 8- or 16-bit type on a shift by the width of the type or more, on a constant of your own type, or on a call | `(int16(7) >> 30) - 3` as an `int16`, `uint8(top) + 1` with `const top level = 5` | `CS0266` |
+| a shift by a count of your own type, or by a `uintptr`, beside another step, in an unsigned type or one of 8 or 16 bits | `3 + 1<<top` as a `uint32`, with `const top level = 5` | `CS1503`, `CS0266` |
+| a shift of an 8- or 16-bit constant by a count with a complement of an `int` or a `uint` in it | `uint8(128) >> uint(int(7)&^5)` | `CS0266` |
+| a bitwise step on an expression that the type does not hold | `(big - 1) & 7` as a `uint32`, `big` being `1 << 40` | `CS0221` |
+
+**Cause.** Go computes a constant as it is and gives the type to the result alone. The converted code kept the operators, and C# gives each
+number and each step a type of its own.
+
+**Fix.** Use a go2cs after 1.26.12.4. It gives the type to the number, `0xF0000000U`, or to the result, or writes the value where C# has no operator form.
+
+**Workaround.** Give the whole constant a name and its type, `const both uint64 = 0xF0000000 | low`: its value is then written.
+<!-- 2026-12-28 (P2), found by random constant expressions beside Go after J543. The first form with each operator, and one program for each other
+     form, read with the published 1.26.12.2, linux/amd64; the named constant equals go1.26.12 with it for all of them. A comparison with the
+     second form builds, an argument does not.
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
+     Cured on the branch claude/p2-literal-past-int32, with its guards; J591.
+     2027-01-02 (P6): the cure waits for the release after 1.26.12.4. The example was run with the tree of that release, ede3393f77: as with 1.26.12.3. -->
+
+## <a id="math-sqrt-of-a-negative-number-has-other-bits-and-math-sqrt-is-slow"></a>With go2cs 1.26.12.4 or earlier, `math.Sqrt` is about 30 times slower than Go, and the NaN of a negative number has other bits
+
+**Symptom.** Two differences, in `math.Sqrt`, `math.FMA`, `math.Floor`, `math.Ceil`, `math.Trunc` and `math.RoundToEven`:
+
+* They are slow. One call on one x64 machine, in nanoseconds, with an optimized build:
+
+  | Function | Go | go2cs 1.26.12.2 | the release after 1.26.12.4 |
+  |---|---|---|---|
+  | `math.Sqrt` | 1.6 | 45 | 5 |
+  | `math.Hypot`, which calls `Sqrt` | 2.4 | 45 | 4 |
+  | `math.FMA` | 1.0 | 14 | 1.3 |
+  | `math.Floor`, `math.Ceil` | 0.6 | 5 | 2 |
+  | `math.RoundToEven` | 0.6 | 3 | 0.8 |
+
+* A NaN has other bits. `math.Float64bits(math.Sqrt(-1))` is `7ff8000000000001`, and Go on x64 gives `fff8000000000000`. `math.Pow(-1, 0.5)`
+  has the same difference. A signaling NaN goes through unchanged, and Go returns the quiet one. This shows only where a program prints,
+  stores or hashes the bits of a NaN. The numbers are Go's, and so is `math.IsNaN`.
+
+**Cause.** Go's compiler writes each of these calls as one machine instruction. Converted code ran the portable functions of Go's `math` package,
+which work bit by bit.
+
+**Fix.** Convert the program with a go2cs after 1.26.12.4, which brings the newer `math` package.
+
+**Workaround.** For the bits, return a NaN of your own where the argument is negative or a NaN. For the time there is none.
+<!-- 2026-12-29 (P2, claude/p2-math-instructions), found by wazero 1.12's f64 spec tests, whose interpreter compares the sign of the NaN of
+     f64.sqrt. Times: linux/amd64, five million calls, published 1.26.12.2 beside go1.26.12.
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
+     Cured on the branch claude/p2-math-instructions, with its guards; J589.
+     2027-01-02 (P6): the cure waits for the release after 1.26.12.4. The example was run with the tree of that release, ede3393f77: as with 1.26.12.3. -->
+
+## <a id="testing-benchmark-does-not-run-sub-benchmarks-or-parallel-benchmarks"></a>With go2cs 1.26.12.4 or earlier, `testing.Benchmark` does not run sub-benchmarks or parallel benchmarks, and its timer cannot be stopped
+
+**Symptom.** In a program, or in a test, that calls `testing.Benchmark`:
+
+* the function given to `b.Run` never runs, and `b.Run` returns `true`;
+* the function given to `b.RunParallel` never runs;
+* `b.StopTimer`, `b.StartTimer` and `b.ResetTimer` do nothing, so the result includes the time of the preparation;
+* `b.Fatal`, `b.FailNow` and `b.Skip` end the program with an unhandled `GoexitException`. In Go they end the benchmark.
+
+Only the last one gives an error. The others give a wrong time or skip the work, and say nothing.
+
+A program that uses more of the result than `N` and `NsPerOp` does not build. `T`, `Bytes`, `MemAllocs`, `MemBytes`, `Extra`,
+`AllocsPerOp`, `AllocedBytesPerOp`, `String` and `MemString` of `testing.BenchmarkResult` give `CS1061` or `CS1929`.
+
+**Cause.** `testing` is written by hand in go2cs. Its `Benchmark` called the function and measured the whole of it, and most methods of
+`B` were empty.
+
+**Workaround.** Call `testing.Benchmark` once for each part, with a plain loop over `b.N`, and do the preparation before the call:
+
+```go
+data := prepare()
+r := testing.Benchmark(func(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		work(data)
+	}
+})
+fmt.Println(r.N, r.NsPerOp())
+```
+
+**Fixed in the release after 1.26.12.4.** Build with that release. The `Benchmark` functions of `_test.go` files still do not run;
+see [Limitations](Limitations.md).
+
+With that release `testing.Benchmark` runs for one second, as in Go, where it ran for a tenth of a second before. `-test.benchtime` changes it.
+Allocations are those of .NET, so they can differ from Go's. Where go2cs cannot count them, `MemAllocs` and `AllocsPerOp` give the number of
+bytes, as `testing.AllocsPerRun` does.
+<!-- 2026-12-29 (P2, claude/p2-benchmark-result), found by the tests of wazero's internal/leb128, which read AllocsPerOp. Each form was run
+     with the published 1.26.12.2 beside go1.26.12, and the workaround too.
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
+     Cured on the branch claude/p2-benchmark-result, with its guards; J590.
+     2027-01-02 (P6): the cure waits for the release after 1.26.12.4. The example was run with the tree of that release, ede3393f77: as with 1.26.12.3. -->
+
+## <a id="a-pointer-read-out-of-the-variable-that-holds-its-number-panics"></a>With go2cs 1.26.12.4 or earlier, a pointer read through the address of its number can panic
+
+**Symptom.** A program keeps a pointer as a number, and makes the pointer again from the number's own address, which it holds in a
+variable or a parameter:
+
+```go
+func fromWord(p *uintptr) *function { return *(**function)(unsafe.Pointer(p)) }
+
+u := uintptr(unsafe.Pointer(f))
+g := fromWord(&u)
+```
+
+The converted program panics with `cannot read native memory as *main.function: its CLR layout is not its Go layout (a managed reference where
+Go stores words)`. It is the same for a number in a `uint64`, and for a store through such a pointer,
+`*(**function)(unsafe.Pointer(&u)) = f`. wazero's interpreter calls the functions of a WebAssembly table this way, so a WebAssembly program
+that calls through a table ends with it.
+
+From 1.26.12.3 the read in one expression, `*(**function)(unsafe.Pointer(&u))` with a `uintptr`, works. Up to 1.26.12.2 it panics too.
+
+**Cause.** The address route read the eight bytes as a .NET reference, which they are not, and golib refused.
+
+**Fixed in the release after 1.26.12.4.** These are still refused by name there: a struct or an array of pointers over such numbers,
+`*(*[2]*T)(unsafe.Pointer(&words))`, and `unsafe.Slice` from a pointer to one such variable. `unsafe.Slice` over the numbers of a
+slice, an array or a buffer, which 1.26.12.3 refuses too, gives the pointers.
+
+**Workaround.** Convert the number itself, `(*function)(unsafe.Pointer(u))`.
+<!-- 2026-12-29 (P2), found in wazero v1.12.0's own tests (functionFromUintptr, internal/engine/interpreter). Every form above and the way
+     round run beside go1.26.12, linux/amd64, with the published 1.26.12.2 and with the rehearsal of 1.26.12.3 at f43c991f31.
+     Cured on the branch claude/p2-pointer-from-a-kept-number, with its guards; J592.
+     2027-01-02 (P6): the cure waits for the release after 1.26.12.4. The example was run with the tree of that release, ede3393f77: as with 1.26.12.3. -->
+
+## <a id="a-slice-a-func-variable-or-a-maps-type-read-through-a-type-of-the-programs-own-panics"></a>With go2cs 1.26.12.4 or earlier, a slice, a func variable or a map's type read through a type of the program's own panics
+
+**Symptom.** A program that reads one of these three through `unsafe` panics by name, "runtime error: dereference of a managed pointer
+with no address (\*main.header over 0x8000000500000000 ...)":
+
+```go
+type header struct{ Data *byte; Len, Cap int }
+
+h := (*header)(unsafe.Pointer(&b))                  // b is a []byte: a header whose Data is a *byte
+
+g := *(*func(K) uintptr)(unsafe.Pointer(&hashWord)) // hashWord is a func(uint64) uintptr, K a type parameter
+
+hash := (*mapiface)(unsafe.Pointer(&m)).typ.hasher  // m is an any with a map; mapiface repeats the runtime's own types
+```
+
+`github.com/alphadose/haxmap` v1.4.1 takes its hash functions the second way and `github.com/dolthub/maphash` v0.1.0 the third, so
+the first map or hasher made of them panics. A header whose `Data` is a `uintptr` or an `unsafe.Pointer` works.
+
+**Cause.** go2cs knew neither the header with a typed `Data` nor the other two. .NET lays none of these out as Go does, so each
+such view has to be made by hand.
+
+**Fix.** Use a go2cs after 1.26.12.4. These still panic by name there: a func read with a
+parameter that Go passes in another register, and a type descriptor's list of fields, methods or parameters.
+
+**Workaround.** For the first, declare `Data` as an `unsafe.Pointer`, or call `unsafe.SliceData`. For the second, call the func with a
+converted argument: `func(k K) uintptr { return hashWord(uint64(k)) }`. For the third, use `maphash.Comparable` of the standard
+library's `hash/maphash`.
+<!-- 2026-12-28 (P2), J536. Found by the survey of modules with assembly (J507) and of go:linkname (J512). Measured with the published 1.26.12.2
+     on linux/amd64: a program over maphash v0.1.0 (five key types) and one over haxmap v1.4.1 (eight key types) panic at the first use, and
+     the shapes of the rows TypedSliceHeaders and FuncReadAsOtherFunc panic by name, none silent.
+     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
+     Cured on the branch claude/p2-j536-on-the-union, with its guards; J536.
+     2027-01-02 (P6): the cure waits for the release after 1.26.12.4. The example was run with the tree of that release, ede3393f77: as with 1.26.12.3. -->
+
+## <a id="a-type-that-an-internal-test-declares-does-not-build-as-an-interface-in-an-external-test"></a>With go2cs 1.26.12.4 or earlier, a type that a `package x` test file declares does not build as an interface in a `package x_test` file
+
+**Symptom.** With `-tests`, the test project of a package did not build. A test file of `package x` declares a type, and a test
+file of `package x_test` converts a value of that type, or a pointer to it, to an interface:
+
+```go
+// export_test.go, package x
+type MaskFS struct{ N int }
+
+func (m *MaskFS) Open(name string) (fs.File, error) { m.N++; return nil, fs.ErrNotExist }
+
+// x_test.go, package x_test
+var f fs.FS = &x.MaskFS{}
+```
+
+The errors were `CS0246` or `CS0426`, naming a type such as `x_MaskFSжFS` or `x_ValFSᴠFS`, and `CS1929` and `CS9342` in generated files.
+
+A second form failed with `CS1503`: a conversion, in a test file, from an unexported struct that a test file declares to an exported one
+that is declared with the same fields, `Exp(p)`.
+
+**Cause.** The `package x` test files are a C# class of their own beside the package. The converter recorded the interface in the class
+of the `package x_test` files, where the type's methods cannot be seen.
+
+**Workaround.** Let the file that declares the type make the interface value, and call that function:
+`func AsFS(m *MaskFS) fs.FS { return m }`, then `x.AsFS(m)`. For the second form copy the fields: `Exp{N: p.N}`.
+
+**Fixed in the release after 1.26.12.4.** Convert again with that release.
+<!-- 2026-12-29 (P2, claude/p2-internal-test-type-outside), found by wazero v1.12.0's internal/sysfs, imports/emscripten and
+     experimental. The converter of 1.26.12.2 gives the errors above; the workaround builds with it and its two tests pass.
+     Cured on the branch claude/p2-internal-test-type-outside, with its guards; J594.
+     2027-01-02 (P6): the cure waits for the release after 1.26.12.4. The example was run with the tree of that release, ede3393f77: as with 1.26.12.3. -->
+
+## <a id="a-package-variable-set-from-a-func-literal-with-an-unnamed-struct-type-does-not-build"></a>With go2cs 1.26.12.4 or earlier, a package variable set from a func literal that returns an unnamed struct does not build
+
+**Symptom.** The C# build stops at the variable with `CS0029`, or, up to 1.26.12.2, with syntax errors, `CS1001` and `CS1003` among them:
+
+```go
+var table = func() []struct{ name string } {
+    return []struct{ name string }{
+        {"a"},
+        {"b"},
+    }
+}()
+```
+
+It is the same without the slice, with a map or a pointer, and for a func literal that is not called there, `var table = func() struct{ … }
+{ … }`. One that takes an unnamed struct stops with `CS1661`. In a function, `table := func() …` is right.
+
+**Cause.** The converted code named the struct twice, once for the variable and once for the func literal's result.
+
+**Fix.** Use a go2cs after 1.26.12.4.
+
+**Workaround.** Give the struct a name, `type row struct{ name string }`, or write the variable's type,
+`var table []struct{ name string } = func() []struct{ name string } {`.
+<!-- 2026-12-28 (P2), found beside J543 in the tests of github.com/RoaringBitmap/roaring/v2 v2.37.0. The program above and the other
+     forms named do not build with the published 1.26.12.2 nor with the rehearsal of 1.26.12.3 at f43c991f31, linux/amd64.
+     Cured on the branch claude/p2-funclit-result-var, with its guards; J596.
+     2027-01-02 (P6): the cure waits for the release after 1.26.12.4. The example was run with the tree of that release, ede3393f77: as with 1.26.12.3. -->
+
+## <a id="the-address-of-a-variable-from-an-assertion-to-an-unnamed-struct-does-not-build"></a>With go2cs 1.26.12.4 or earlier, the address of a variable set from an assertion to an unnamed struct does not build
+
+**Symptom.** The C# build stops with `CS1620` and `CS1615`, and sometimes `CS1503`:
+
+```go
+var i any = struct{ A int }{1}
+y := i.(struct{ A int })
+p := &y
+```
+
+It is so as well where the value comes from the call of a func literal, and where a closure that changes `y` takes the place of `&y`.
+
+**Workaround.** Declare the type, `type T struct{ A int }`, and use it in all these places.
+<!-- 2027-01-01 (C3, J670), measured on linux/amd64 with the published 1.26.12.3 and with master 16ac030dfd; the workaround prints what go run
+     prints. The box is written heap<main_type>, and the value has the other name that the same struct type got, main_x.
+     2027-01-02 (C1): run again on the candidate of 1.26.12.4, e688b65e0b: the same errors. -->
+
+## <a id="a-func-literal-that-returns-a-func-with-an-unnamed-struct-as-its-result-does-not-build"></a>With go2cs 1.26.12.4 or earlier, a func literal that returns a func with an unnamed struct as its result does not build
+
+**Symptom.** The C# build stops with `CS0029` and `CS1662`:
+
+```go
+f := func(v struct{ A int }) func() struct{ A int } {
+	return func() struct{ A int } { o := v; return o }
+}(struct{ A int }{1})
+```
+
+**Workaround.** Declare the type, `type T struct{ A int }`, and use it in all these places.
+<!-- 2027-01-01 (C3, J671), measured on linux/amd64 with the published 1.26.12.3 and with master 16ac030dfd; the workaround prints what go run
+     prints. Two names for one struct type, as in the entry above: main_func_v for the parameter, main_type for the result.
+     2027-01-02 (C1): run again on the candidate of 1.26.12.4, e688b65e0b: the same errors. -->
+
+## <a id="reflect-finds-two-equal-unnamed-structs-of-two-types"></a>With go2cs 1.26.12.4 or earlier, `reflect` can find two values of one unnamed struct type to be of two types
+
+**Symptom.** A function writes an unnamed struct, and a field in the literal of a package variable has that same type. `reflect.TypeOf` of the
+two values is unequal and `reflect.DeepEqual` answers false, where Go answers true for both. There is no error:
+
+```go
+// a.go
+func shape() any { return struct{ X int }{10} }
+
+// b.go
+var table = struct{ A struct{ X int } }{struct{ X int }{10}}
+
+// in a function
+reflect.DeepEqual(shape(), table.A) // Go: true, the C#: false
+```
+
+It depends on the order of the files: with the function in the file that comes first by name, as here, the answer is wrong; with the package variable in
+the first file it is right. `==`, a type assertion and a map key are right in both.
+
+**Cause.** The converted code has two C# types for the one Go type, and reflection compares those.
+
+**Workaround.** Give the struct a name, `type point struct{ X int }`, and write it in both places.
+<!-- 2026-12-29 (C1), found by C2 while reading J605. go1.26.12, linux/amd64: false and false with the converter of 1.26.12.2 and with the
+     candidate of 1.26.12.3 at 69e1ff5943, true and true in Go; `==`, the assertion and the key are true in all. The workaround was
+     built and run with both. J611, d.
+     2027-01-02 (C1): run on the candidate of 1.26.12.4, e688b65e0b: false with the function in a.go and the variable in b.go, true the other way
+     round, and the same for reflect.TypeOf. -->
 
 ## <a id="a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written"></a>A pointer moved from an array to the field beside it cannot be read or written
 
@@ -6389,36 +7180,6 @@ for a field and for an element of a slice as well. A `v` that is not addressable
      1.26.12.3, the workaround with all three. Cure in value_impl.cs (copiedDatum). Row ReflectConvertCopies, 22 of its 24 lines wrong
      before. A program over reflect's other doors that take or hand out an array by value differs at no other one. -->
 
-## <a id="the-address-of-a-variable-from-an-assertion-to-an-unnamed-struct-does-not-build"></a>With go2cs 1.26.12.3 or earlier, the address of a variable set from an assertion to an unnamed struct does not build
-
-**Symptom.** The C# build stops with `CS1620` and `CS1615`, and sometimes `CS1503`:
-
-```go
-var i any = struct{ A int }{1}
-y := i.(struct{ A int })
-p := &y
-```
-
-It is so as well where the value comes from the call of a func literal, and where a closure that changes `y` takes the place of `&y`.
-
-**Workaround.** Declare the type, `type T struct{ A int }`, and use it in all these places.
-<!-- 2027-01-01 (C3, J670), measured on linux/amd64 with the published 1.26.12.3 and with master 16ac030dfd; the workaround prints what go run
-     prints. The box is written heap<main_type>, and the value has the other name that the same struct type got, main_x. -->
-
-## <a id="a-func-literal-that-returns-a-func-with-an-unnamed-struct-as-its-result-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a func literal that returns a func with an unnamed struct as its result does not build
-
-**Symptom.** The C# build stops with `CS0029` and `CS1662`:
-
-```go
-f := func(v struct{ A int }) func() struct{ A int } {
-	return func() struct{ A int } { o := v; return o }
-}(struct{ A int }{1})
-```
-
-**Workaround.** Declare the type, `type T struct{ A int }`, and use it in all these places.
-<!-- 2027-01-01 (C3, J671), measured on linux/amd64 with the published 1.26.12.3 and with master 16ac030dfd; the workaround prints what go run
-     prints. Two names for one struct type, as in the entry above: main_func_v for the parameter, main_type for the result. -->
-
 ## <a id="a-struct-literal-of-another-package-loses-a-field-beside-an-embedded-empty-struct"></a>With go2cs 1.26.12.3 or earlier, a struct literal of another package's type loses a field that follows an embedded empty struct
 
 **Symptom.** Package `lib` has a struct that embeds an unexported empty struct, as `noCopy` is written to keep `go vet` from letting the struct
@@ -6693,401 +7454,6 @@ So does an interface in a slice, a map or a struct field. `v.Elem().String()` is
      Value's flag instead of its live object. The interface that holds a string: found by C4's reading of that branch, cured on
      claude/p5-ginkgo-v2-internal. Guard: root 6 of the row ReflectValueSingles. -->
 
-## <a id="a-product-of-two-complex64-values-can-differ-from-go"></a>With go2cs 1.26.12.3 or earlier, a product of two `complex64` values can differ from Go
-
-**Symptom.** `a * b` and `a *= b` of two `complex64` values can give another result than in Go, and nothing reports it. Usually it is the last
-digits of a part. Where the two products inside a part nearly cancel, that part can be wrong altogether, and where they pass the largest
-`float32` it can be `NaN`:
-
-```go
-c, d := complex64(complex(1e30, 1e30)), complex64(complex(1e10, 1e10))
-fmt.Println(c * d) // Go prints (0+Infi); the converted program printed (NaN+Infi)
-```
-
-A sum, a difference and a quotient are right, and so is every operation on `complex128`.
-
-**Cause.** Go computes the product in `float64` and rounds each part once. Converted code computed it in `float32`.
-
-**Fix.** Use the go.* packages of 1.26.12.4 or later.
-
-**Workaround.** `complex64(complex128(a) * complex128(b))` gives Go's result on every release.
-<!-- 2026-12-29 (P2, claude/p2-complex64-product), found by running the operators of every float and complex type on random values beside
-     go1.26.12: of 40,000 products of each kind only those of complex64 differed. Both the example and the workaround were run with the
-     published 1.26.12.2.
-     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
-     Cured on the branch claude/p2-complex64-product, with its guards; J582. -->
-
-## <a id="a-complex128-beside-a-real-number-can-lose-the-sign-of-a-zero"></a>With go2cs 1.26.12.3 or earlier, `complex128` arithmetic with a real number can give a zero of the other sign
-
-**Symptom.** Where a `complex128` value is multiplied by a number that is written there without an imaginary part, is added to one, or is
-subtracted from one, a zero in the result can have the other sign than in Go. Beside an infinity, a part that is `NaN` in Go can be a number.
-Nothing reports it:
-
-```go
-z := complex(2.5, 0)
-fmt.Println(z * -3, 3 - z) // Go prints (-7.5+0i) (0.5+0i); the converted program printed (-7.5-0i) (0.5-0i)
-```
-
-Every other digit is the same. A difference with the number on the right, a quotient, a named constant, `complex64` and a defined complex type
-are right.
-
-**Cause.** The number was written as a `double`, and .NET's operators over a complex value and a `double` leave out the number's imaginary
-part, which is zero. In Go that zero takes part.
-
-**Fix.** Convert again with go2cs 1.26.12.4 or later.
-
-**Workaround.** Write the number's type: `z * complex128(-3)`, `complex128(3) - z`. A named constant does it too.
-<!-- 2026-12-29 (P2, claude/p2-complex128-real-constant), found by comparing random generated functions with go1.26.12. The example and
-     both workarounds were run with the published 1.26.12.2.
-     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
-     Cured on the branch claude/p2-complex128-real-constant, with its guards; J582. -->
-
-## <a id="a-typed-float-constant-that-is-zero-can-be-minus-zero"></a>With go2cs 1.26.12.3 or earlier, a typed float constant that is zero in Go can be minus zero
-
-**Symptom.** Go's constants have no negative zero. A constant that is zero has a minus sign in C# in two cases, and nothing reports it: a
-typed constant is multiplied or divided and one of the two operands is negative, or a negative constant is so small that its type rounds it
-to zero:
-
-```go
-const tiny = -1e-60
-fmt.Println(float32(0)*-1.5, float32(tiny)) // Go prints 0 0; the converted program printed -0 -0
-```
-
-`float64(0) / -2` and `var f float32 = tiny` are the same. The sign shows where the number is printed, in `math.Signbit`, and in a division
-by it: `1/f` is `-Inf` in place of `+Inf`.
-
-**Cause.** The C# calculates such a constant when the program runs, and a calculation at run time keeps the sign of a zero.
-
-**Fix.** Convert again with go2cs 1.26.12.4 or later.
-
-**Workaround.** Write `0` for the constant, or name it with its type: `const g float32 = tiny`.
-<!-- 2026-12-29 (P2, claude/p2-constant-zero-sign), found by comparing random generated constant expressions with go1.26.12. The example,
-     1/f and the workaround were run with the published 1.26.12.2.
-     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
-     Cured on the branch claude/p2-constant-zero-sign, with its guards; J583. -->
-
-## <a id="a-whole-constant-expression-past-2-24-in-a-float32-can-be-off-by-one"></a>With go2cs 1.26.12.3 or earlier, a constant expression with a whole number past 2^24 can be wrong in a float32
-
-**Symptom.** Where a constant expression of whole numbers is used as a `float32`, and a number in it is one that a `float32` does
-not hold, the result can be off by a little. The first such number is 16777217. The program builds and says nothing:
-
-```go
-var a float32 = 16777217 - 7
-fmt.Println(a) // Go 1.677721e+07, C# 1.6777209e+07
-v := float32(16777210)
-fmt.Println(v == 16777217-7) // Go true, C# false
-
-var c complex64 = complex(16777217-7, 5-16777217)
-fmt.Println(c) // Go (1.677721e+07-1.6777212e+07i), C# (1.6777209e+07-1.6777211e+07i)
-```
-
-A `float64` is right, and so is an expression that stands in a `const` declaration.
-
-**Cause.** Go evaluates the expression on whole numbers and rounds the result once. go2cs wrote `16777217F - 7F`, and a `float32`
-does not hold 16777217, so C# started from 16777216.
-
-**Fix.** Convert again with go2cs 1.26.12.4 or later.
-
-**Workaround on 1.26.12.3 or earlier.** Give the value a name, `const start float32 = 16777217 - 7`, and use the name.
-<!-- 2026-12-29 (P2, claude/p2-float32-whole-constants), found by random constant expressions beside go1.26.12. The example and the
-     workaround were run with the published 1.26.12.2, linux/amd64.
-     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
-     Cured on the branch claude/p2-float32-whole-constants, with its guards; J597. -->
-
-## <a id="a-shift-of-a-constant-in-parentheses-or-a-computed-one-can-run-in-32-bits"></a>With go2cs 1.26.12.3 or earlier, a shift of a constant like `(-5)` or `6 / 2` by a variable count can lose its high bits
-
-**Symptom.** Two forms of a shift by a count that is not constant run in 32 bits where Go gives them 64, and nothing reports it. One is a
-constant in parentheses, which is a single number or name, with a sign or without. The other is a constant computed from literals, where the
-context gives the shift an integer type of your own and a mask or a remainder keeps the count below the width:
-
-```go
-type size int64
-x := (-5) << n                 // n is 30: Go gives -5368709120; the converted program gave -1073741824
-var a size = 6 / 2 << (n & 63) // Go gives 3221225472; the converted program gave -1073741824
-```
-
-An `any` can hold the wrong type as well: `size(6 / 2 << (n & 63))` is an `int32` there, and `(bias) << (n & 63)` or
-`size((bias + 1) << (n & 63))`, with `const bias = 3`, is go2cs's own type for untyped constants. Over an unsigned type of 32 bits or more
-some of these forms do not build (CS0029, CS0266, CS0019).
-
-**Fix.** Convert again with go2cs 1.26.12.4 or later.
-
-**Workaround.** Leave out parentheses around a single constant, `-5 << n`, and write the type at a computed one: `size(6 / 2) << (n & 63)`,
-`size(bias + 1) << (n & 63)`.
-<!-- 2026-12-29 (P2, claude/p2-named-constant-shift), found by comparing random generated constant expressions with go1.26.12. The forms and
-     the workarounds were run with the published 1.26.12.2.
-     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
-     Cured on the branch claude/p2-named-constant-shift, with its guards; J588. -->
-
-## <a id="a-shift-by-a-constant-with-a-type-is-wrong-as-a-float"></a>With go2cs 1.26.12.3 or earlier, `1 << n` as a float loses its high bits when the constant `n` has a type
-
-**Symptom.** A shift of a literal by a constant count is computed in 32 bits where Go makes it a `float64` or a `float32`, if the count is a
-constant that was declared with a type. Nothing reports it:
-
-```go
-const bits uint = 40
-
-var f float64 = 1 << bits
-fmt.Println(f, 2.5*(1<<bits)) // Go prints 1.099511627776e+12 2.74877906944e+12; the converted program printed 256 640
-```
-
-Any type of the count does it, one of your own too, and so does a conversion, `1 << uint8(40)`. `1 << n` is wrong from
-a count of 31 on, where it is negative. An integer, a complex number and a longer constant such as `1<<bits - 1` are right.
-
-**Cause.** A constant shift has 64 bits or more in Go, and an `int` in C# has 32. The converter wrote the value of such a constant only where
-the count was a literal or a constant without a type.
-
-**Fix.** Use go2cs 1.26.12.4 or later, which writes the value, `1099511627776D`.
-
-**Workaround.** Leave the type out of the constant, `const bits = 40`, or name the shift: `const size = 1 << bits`, then
-`var f float64 = size`.
-<!-- 2026-12-29 (P2, claude/p2-constant-shift-count), found by comparing random generated constant expressions with go1.26.12. The example,
-     every form named and the two workarounds were run with the published 1.26.12.2, linux/amd64. The fault
-     is the same in the rehearsal of 1.26.12.3 at f43c991f31.
-     Cured on the branch claude/p2-constant-shift-count, with its guards. -->
-
-## <a id="a-negated-complex-constant-times-a-value-loses-the-value"></a>With go2cs 1.26.12.3 or earlier, `-half * z` with a complex constant `half` is wrong
-
-**Symptom.** The negation of a `complex128` constant whose imaginary part is zero, at the left of `*`, gives that constant plus nothing:
-the value beside it is lost, and nothing reports it.
-
-```go
-const half complex128 = 0.5
-
-z := 1 + 2i
-fmt.Println(-half * z) // Go prints (-0.5-1i); the converted program printed (-0.5+0i)
-```
-
-`-complex(0.5, 0)*z`, `-complex128(0.5)*z` and `-(1+0i)*z` are the same. At the right of `*`, and beside `/`, `+` and `-`, a `complex128`
-is right. With a `complex64`, or a type of your own over a complex type, such an operand does not build (`CS9342`). A negated constant of a
-type of your own, `-C(0.5)` in an `any`, is a `complex128` there.
-
-**Cause.** The converter writes such a constant as its two parts, `-0.5D + 0D.i()`, so that the zero has Go's sign, and left out the
-parentheses around them.
-
-**Fix.** Use go2cs 1.26.12.4 or later.
-
-**Workaround.** Name the negated constant, `const minus = -half` and `minus * z`, or write `-(half * z)`.
-<!-- 2026-12-29 (P2), found by random constant expressions beside go1.26.12. The example, the forms named and the two workarounds were run
-     with the published 1.26.12.2, linux/amd64. Cured on the
-     branch claude/p2-constant-shift-count, with its guards. -->
-
-## <a id="a-complex-constant-made-with-max-or-min-has-the-type-of-its-real-part"></a>With go2cs 1.26.12.3 or earlier, a complex constant made with `max` or `min` can be a float
-
-**Symptom.** A constant call of `complex` with the result of `max` or `min` in it, and an imaginary part of zero, has the type of its real
-part where nothing else gives it one: in a `:=`, in an `any`, as an argument of `fmt.Printf`. So has a conversion of such a constant.
-
-```go
-const scale float32 = 1.5
-
-w := complex(max(scale, 1), 0)
-fmt.Printf("%T %v\n", w, w) // Go prints complex64 (1.5+0i); the converted program printed float32 1.5
-```
-
-**Cause.** The converter writes the value of such a constant, `1.5F`, and left out its type.
-
-**Fix.** Use go2cs 1.26.12.4 or later, which writes `(complex64)1.5F`.
-
-**Workaround.** Write the type of the variable, `var w complex64 = complex(max(scale, 1), 0)`, or name the inner call,
-`const top = max(scale, 1)` and `complex(top, 0)`.
-<!-- 2026-12-29 (P2), found by random constant expressions beside go1.26.12. The example, a conversion and the two workarounds were run with
-     the published 1.26.12.2, linux/amd64. Cured on the
-     branch claude/p2-constant-shift-count, with its guards. -->
-
-## <a id="math-sqrt-of-a-negative-number-has-other-bits-and-math-sqrt-is-slow"></a>With go2cs 1.26.12.3 or earlier, `math.Sqrt` is about 30 times slower than Go, and the NaN of a negative number has other bits
-
-**Symptom.** Two differences, in `math.Sqrt`, `math.FMA`, `math.Floor`, `math.Ceil`, `math.Trunc` and `math.RoundToEven`:
-
-* They are slow. One call on one x64 machine, in nanoseconds, with an optimized build:
-
-  | Function | Go | go2cs 1.26.12.2 | 1.26.12.4 |
-  |---|---|---|---|
-  | `math.Sqrt` | 1.6 | 45 | 5 |
-  | `math.Hypot`, which calls `Sqrt` | 2.4 | 45 | 4 |
-  | `math.FMA` | 1.0 | 14 | 1.3 |
-  | `math.Floor`, `math.Ceil` | 0.6 | 5 | 2 |
-  | `math.RoundToEven` | 0.6 | 3 | 0.8 |
-
-* A NaN has other bits. `math.Float64bits(math.Sqrt(-1))` is `7ff8000000000001`, and Go on x64 gives `fff8000000000000`. `math.Pow(-1, 0.5)`
-  has the same difference. A signaling NaN goes through unchanged, and Go returns the quiet one. This shows only where a program prints,
-  stores or hashes the bits of a NaN. The numbers are Go's, and so is `math.IsNaN`.
-
-**Cause.** Go's compiler writes each of these calls as one machine instruction. Converted code ran the portable functions of Go's `math` package,
-which work bit by bit.
-
-**Fix.** Convert the program with go2cs 1.26.12.4 or later, which brings the newer `math` package.
-
-**Workaround.** For the bits, return a NaN of your own where the argument is negative or a NaN. For the time there is none.
-<!-- 2026-12-29 (P2, claude/p2-math-instructions), found by wazero 1.12's f64 spec tests, whose interpreter compares the sign of the NaN of
-     f64.sqrt. Times: linux/amd64, five million calls, published 1.26.12.2 beside go1.26.12.
-     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
-     Cured on the branch claude/p2-math-instructions, with its guards; J589. -->
-
-## <a id="testing-benchmark-does-not-run-sub-benchmarks-or-parallel-benchmarks"></a>With go2cs 1.26.12.3 or earlier, `testing.Benchmark` does not run sub-benchmarks or parallel benchmarks, and its timer cannot be stopped
-
-**Symptom.** In a program, or in a test, that calls `testing.Benchmark`:
-
-* the function given to `b.Run` never runs, and `b.Run` returns `true`;
-* the function given to `b.RunParallel` never runs;
-* `b.StopTimer`, `b.StartTimer` and `b.ResetTimer` do nothing, so the result includes the time of the preparation;
-* `b.Fatal`, `b.FailNow` and `b.Skip` end the program with an unhandled `GoexitException`. In Go they end the benchmark.
-
-Only the last one gives an error. The others give a wrong time or skip the work, and say nothing.
-
-A program that uses more of the result than `N` and `NsPerOp` does not build. `T`, `Bytes`, `MemAllocs`, `MemBytes`, `Extra`,
-`AllocsPerOp`, `AllocedBytesPerOp`, `String` and `MemString` of `testing.BenchmarkResult` give `CS1061` or `CS1929`.
-
-**Cause.** `testing` is written by hand in go2cs. Its `Benchmark` called the function and measured the whole of it, and most methods of
-`B` were empty.
-
-**Workaround.** Call `testing.Benchmark` once for each part, with a plain loop over `b.N`, and do the preparation before the call:
-
-```go
-data := prepare()
-r := testing.Benchmark(func(b *testing.B) {
-	for i := 0; i < b.N; i++ {
-		work(data)
-	}
-})
-fmt.Println(r.N, r.NsPerOp())
-```
-
-**Fixed in 1.26.12.4.** Build with that release. The `Benchmark` functions of `_test.go` files still do not run;
-see [Limitations](Limitations.md).
-
-With that release `testing.Benchmark` runs for one second, as in Go, where it ran for a tenth of a second before. `-test.benchtime` changes it.
-Allocations are those of .NET, so they can differ from Go's. Where go2cs cannot count them, `MemAllocs` and `AllocsPerOp` give the number of
-bytes, as `testing.AllocsPerRun` does.
-<!-- 2026-12-29 (P2, claude/p2-benchmark-result), found by the tests of wazero's internal/leb128, which read AllocsPerOp. Each form was run
-     with the published 1.26.12.2 beside go1.26.12, and the workaround too.
-     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
-     Cured on the branch claude/p2-benchmark-result, with its guards; J590. -->
-
-## <a id="some-constant-expressions-with-a-large-number-or-a-long-shift-do-not-build"></a>With go2cs 1.26.12.3 or earlier, some constant expressions with a number like `0xF0000000`, or with a long shift, do not build
-
-**Symptom.** The C# code has a compile error at a constant expression that Go takes. A number from 2147483648 to 4294967295 beside a
-`uint64` is the form met first:
-
-```go
-const low = 0x0F
-
-var y uint64 = 0xF000000F
-
-fmt.Println(y == 0xF0000000|low) // CS0019: Operator '|' cannot be applied to operands of type 'nint' and 'ulong'
-```
-
-These forms do it, as an argument, an assigned value, an operand and an element of a slice:
-
-| Form | Example | Error |
-|---|---|---|
-| such a number in an unsigned constant, beside a name under <code>&#124;</code>, `&`, `^`, `&^`, or under `/`, `%` | <code>0xF0000000&#124;low</code> as a `uint64` | `CS0019`, `CS0034` |
-| such a number in a signed constant of 32 bits or less | `100/0x80000000 + 7` as an `int32` | `CS1503`, `CS0266` |
-| a step below zero beside such a number in an unsigned constant | `(5 - 0x80000003) + 0x80000004` | `CS0220` |
-| a shift by the width of the type or more, of a bitwise expression, or of any expression in a type of your own | `(4096 &^ 1024) >> 9` as a `uint8` | `CS0315`, `CS0019` |
-| a shift by 32 or more beside another step in an unsigned constant | `(31 >> 36) << 5` as a `uint64` | `CS0034`, `CS1503` |
-| arithmetic in an 8- or 16-bit type on a shift by the width of the type or more, on a constant of your own type, or on a call | `(int16(7) >> 30) - 3` as an `int16`, `uint8(top) + 1` with `const top level = 5` | `CS0266` |
-| a shift by a count of your own type, or by a `uintptr`, beside another step, in an unsigned type or one of 8 or 16 bits | `3 + 1<<top` as a `uint32`, with `const top level = 5` | `CS1503`, `CS0266` |
-| a shift of an 8- or 16-bit constant by a count with a complement of an `int` or a `uint` in it | `uint8(128) >> uint(int(7)&^5)` | `CS0266` |
-| a bitwise step on an expression that the type does not hold | `(big - 1) & 7` as a `uint32`, `big` being `1 << 40` | `CS0221` |
-
-**Cause.** Go computes a constant as it is and gives the type to the result alone. The converted code kept the operators, and C# gives each
-number and each step a type of its own.
-
-**Fix.** Use go2cs 1.26.12.4 or later. It gives the type to the number, `0xF0000000U`, or to the result, or writes the value where C# has no operator form.
-
-**Workaround.** Give the whole constant a name and its type, `const both uint64 = 0xF0000000 | low`: its value is then written.
-<!-- 2026-12-28 (P2), found by random constant expressions beside Go after J543. The first form with each operator, and one program for each other
-     form, read with the published 1.26.12.2, linux/amd64; the named constant equals go1.26.12 with it for all of them. A comparison with the
-     second form builds, an argument does not.
-     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
-     Cured on the branch claude/p2-literal-past-int32, with its guards; J591. -->
-
-## <a id="a-pointer-read-out-of-the-variable-that-holds-its-number-panics"></a>With go2cs 1.26.12.3 or earlier, a pointer read through the address of its number can panic
-
-**Symptom.** A program keeps a pointer as a number, and makes the pointer again from the number's own address, which it holds in a
-variable or a parameter:
-
-```go
-func fromWord(p *uintptr) *function { return *(**function)(unsafe.Pointer(p)) }
-
-u := uintptr(unsafe.Pointer(f))
-g := fromWord(&u)
-```
-
-The converted program panics with `cannot read native memory as *main.function: its CLR layout is not its Go layout (a managed reference where
-Go stores words)`. It is the same for a number in a `uint64`, and for a store through such a pointer,
-`*(**function)(unsafe.Pointer(&u)) = f`. wazero's interpreter calls the functions of a WebAssembly table this way, so a WebAssembly program
-that calls through a table ends with it.
-
-From 1.26.12.3 the read in one expression, `*(**function)(unsafe.Pointer(&u))` with a `uintptr`, works. Up to 1.26.12.2 it panics too.
-
-**Cause.** The address route read the eight bytes as a .NET reference, which they are not, and golib refused.
-
-**Fixed in 1.26.12.4.** These are still refused by name there: a struct or an array of pointers over such numbers,
-`*(*[2]*T)(unsafe.Pointer(&words))`, and `unsafe.Slice` from a pointer to one such variable. `unsafe.Slice` over the numbers of a
-slice, an array or a buffer, which 1.26.12.3 refuses too, gives the pointers.
-
-**Workaround.** Convert the number itself, `(*function)(unsafe.Pointer(u))`.
-<!-- 2026-12-29 (P2), found in wazero v1.12.0's own tests (functionFromUintptr, internal/engine/interpreter). Every form above and the way
-     round run beside go1.26.12, linux/amd64, with the published 1.26.12.2 and with the rehearsal of 1.26.12.3 at f43c991f31.
-     Cured on the branch claude/p2-pointer-from-a-kept-number, with its guards; J592. -->
-
-## <a id="a-pointer-to-a-pointer-converted-to-one-to-your-own-pointer-type-does-not-build"></a>With go2cs 1.26.12.3 or earlier, `(*link)(&p)` does not build when `link` is your own type over a pointer or a channel
-
-**Symptom.** The C# code has a compile error where a pointer to a pointer, or to a channel, is converted to a pointer to a type defined over it:
-
-```go
-type link *int
-
-n, m := 1, 2
-p := &n
-q := (*link)(&p) // CS0030: Cannot convert type 'ж<ж<nint>>' to 'ж<link>'
-*q = &m
-```
-
-The other direction, `(**int)(&l)` with a `link` in `l`, builds, and so does `*(*link)(&p)` in one expression.
-
-**Cause.** The conversion was written as a C# cast, and there is none between the two pointer types.
-
-**Fixed in 1.26.12.4** for a type over a pointer or a channel. A type over a func, `(*handler)(&f)`, still does not build.
-
-**Workaround.** Convert through `unsafe.Pointer`, `(*link)(unsafe.Pointer(&p))`; for a func, copy the value into a variable of your type.
-<!-- 2026-12-29 (P2), found beside the store through a defined pointer type (claude/p2-pointer-from-a-kept-number). The program above, a channel in
-     the same form, and the unsafe.Pointer form of both run with the published 1.26.12.2 beside go1.26.12, linux/amd64.
-     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
-     Cured on the branch claude/p2-pointer-from-a-kept-number, with its guards; J593. -->
-
-## <a id="a-type-that-an-internal-test-declares-does-not-build-as-an-interface-in-an-external-test"></a>With go2cs 1.26.12.3 or earlier, a type that a `package x` test file declares does not build as an interface in a `package x_test` file
-
-**Symptom.** With `-tests`, the test project of a package did not build. A test file of `package x` declares a type, and a test
-file of `package x_test` converts a value of that type, or a pointer to it, to an interface:
-
-```go
-// export_test.go, package x
-type MaskFS struct{ N int }
-
-func (m *MaskFS) Open(name string) (fs.File, error) { m.N++; return nil, fs.ErrNotExist }
-
-// x_test.go, package x_test
-var f fs.FS = &x.MaskFS{}
-```
-
-The errors were `CS0246` or `CS0426`, naming a type such as `x_MaskFSжFS` or `x_ValFSᴠFS`, and `CS1929` and `CS9342` in generated files.
-
-A second form failed with `CS1503`: a conversion, in a test file, from an unexported struct that a test file declares to an exported one
-that is declared with the same fields, `Exp(p)`.
-
-**Cause.** The `package x` test files are a C# class of their own beside the package. The converter recorded the interface in the class
-of the `package x_test` files, where the type's methods cannot be seen.
-
-**Workaround.** Let the file that declares the type make the interface value, and call that function:
-`func AsFS(m *MaskFS) fs.FS { return m }`, then `x.AsFS(m)`. For the second form copy the fields: `Exp{N: p.N}`.
-
-**Fixed in 1.26.12.4.** Convert again with that release.
-<!-- 2026-12-29 (P2, claude/p2-internal-test-type-outside), found by wazero v1.12.0's internal/sysfs, imports/emscripten and
-     experimental. The converter of 1.26.12.2 gives the errors above; the workaround builds with it and its two tests pass.
-     Cured on the branch claude/p2-internal-test-type-outside, with its guards; J594. -->
-
 ## <a id="a-function-literal-with-one-blank-parameter-can-fail-to-build"></a>With go2cs 1.26.12.3 or earlier, a function literal with one blank parameter can fail to build
 
 **Symptom.** The build stops with CS1503, "cannot convert from 'out nint' to 'out go.EmptyStruct'", or with CS0029. A function literal
@@ -7191,39 +7557,6 @@ exception.
      openedModuleFuncs and moduleLinknameForward (src/go2cs/linknameOperations.go); rows LinknameVarPull and LinknameVarPullLib, `advance`
      and `level`. Cured on the branch claude/p5-loud-on-both. -->
 
-## <a id="a-slice-a-func-variable-or-a-maps-type-read-through-a-type-of-the-programs-own-panics"></a>With go2cs 1.26.12.3 or earlier, a slice, a func variable or a map's type read through a type of the program's own panics
-
-**Symptom.** A program that reads one of these three through `unsafe` panics by name, "runtime error: dereference of a managed pointer
-with no address (\*main.header over 0x8000000500000000 ...)":
-
-```go
-type header struct{ Data *byte; Len, Cap int }
-
-h := (*header)(unsafe.Pointer(&b))                  // b is a []byte: a header whose Data is a *byte
-
-g := *(*func(K) uintptr)(unsafe.Pointer(&hashWord)) // hashWord is a func(uint64) uintptr, K a type parameter
-
-hash := (*mapiface)(unsafe.Pointer(&m)).typ.hasher  // m is an any with a map; mapiface repeats the runtime's own types
-```
-
-`github.com/alphadose/haxmap` v1.4.1 takes its hash functions the second way and `github.com/dolthub/maphash` v0.1.0 the third, so
-the first map or hasher made of them panics. A header whose `Data` is a `uintptr` or an `unsafe.Pointer` works.
-
-**Cause.** go2cs knew neither the header with a typed `Data` nor the other two. .NET lays none of these out as Go does, so each
-such view has to be made by hand.
-
-**Fix.** Use go2cs 1.26.12.4 or later. These still panic by name there: a func read with a
-parameter that Go passes in another register, and a type descriptor's list of fields, methods or parameters.
-
-**Workaround.** For the first, declare `Data` as an `unsafe.Pointer`, or call `unsafe.SliceData`. For the second, call the func with a
-converted argument: `func(k K) uintptr { return hashWord(uint64(k)) }`. For the third, use `maphash.Comparable` of the standard
-library's `hash/maphash`.
-<!-- 2026-12-28 (P2), J536. Found by the survey of modules with assembly (J507) and of go:linkname (J512). Measured with the published 1.26.12.2
-     on linux/amd64: a program over maphash v0.1.0 (five key types) and one over haxmap v1.4.1 (eight key types) panic at the first use, and
-     the shapes of the rows TypedSliceHeaders and FuncReadAsOtherFunc panic by name, none silent.
-     The fault is the same in the rehearsal of 1.26.12.3 at f43c991f31.
-     Cured on the branch claude/p2-j536-on-the-union, with its guards; J536. -->
-
 ## <a id="a-standard-library-deployed-with-deploy-core-has-no-twins"></a>With go2cs 1.26.12.3 or earlier, a standard library staged by `deploy-core.ps1` has no async twins and is not trimmed
 
 **Symptom.** A program is converted against a root that `deploy-core.ps1` made. It prints what it does with a go2cs clone, but:
@@ -7258,33 +7591,7 @@ run its `deploy-core.ps1` again, which replaces `core/` and `gen/`.
      go2cs-consumer-analyzers too, whose absence printed MSB9008. Guards: repoguard's TestDeployCoreGivesTheLibraryItsBuildFiles
      and the arm DEPLOYED of src/tests/PackageTests/LocalRefsPlatform. -->
 
-## <a id="a-package-variable-set-from-a-func-literal-with-an-unnamed-struct-type-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a package variable set from a func literal that returns an unnamed struct does not build
-
-**Symptom.** The C# build stops at the variable with `CS0029`, or, up to 1.26.12.2, with syntax errors, `CS1001` and `CS1003` among them:
-
-```go
-var table = func() []struct{ name string } {
-    return []struct{ name string }{
-        {"a"},
-        {"b"},
-    }
-}()
-```
-
-It is the same without the slice, with a map or a pointer, and for a func literal that is not called there, `var table = func() struct{ … }
-{ … }`. One that takes an unnamed struct stops with `CS1661`. In a function, `table := func() …` is right.
-
-**Cause.** The converted code named the struct twice, once for the variable and once for the func literal's result.
-
-**Fix.** Use go2cs 1.26.12.4 or later.
-
-**Workaround.** Give the struct a name, `type row struct{ name string }`, or write the variable's type,
-`var table []struct{ name string } = func() []struct{ name string } {`.
-<!-- 2026-12-28 (P2), found beside J543 in the tests of github.com/RoaringBitmap/roaring/v2 v2.37.0. The program above and the other
-     forms named do not build with the published 1.26.12.2 nor with the rehearsal of 1.26.12.3 at f43c991f31, linux/amd64.
-     Cured on the branch claude/p2-funclit-result-var, with its guards; J596. -->
-
-## <a id="a-write-through-a-slice-of-an-array-field-of-an-unnamed-struct-is-lost"></a>With go2cs 1.26.12.3 or earlier, a write through a slice of an array field of an unnamed struct can be lost
+## <a id="a-write-into-an-array-field-of-an-unnamed-struct-is-lost"></a>With go2cs 1.26.12.3 or earlier, a write into an array field of an unnamed struct can be lost
 
 **Symptom.** `p` points to a struct whose type has no name, or to an alias of such a type, and the struct has a field of an array type with a
 name. A slice of the field, `p.sum[:]`, is a slice of a copy, and what is written through it is lost **with no message**:
@@ -7299,7 +7606,9 @@ fmt.Println(p.sum) // Go: [97 98 99 100], the C#: [0 0 0 0]
 
 It is so until the array is used in another way once, for example by `p.sum[0] = 1`; after that the slice is right. It does not matter how the
 slice is used: in `copy`, in `append`, as an argument, kept in a variable or in a `defer`. The same holds for a field of a field, `p.in.sum[:]`,
-and for a struct type with a name where the field is called `Value`. Other struct types with a name are right, and so are a field of the type
+and for a struct type with a name where the field is called `Value`. A store into an element of an element, `p.rows[1][2] = 8` with
+`type blocks [2]digest` or `p.cells[1].n = 3` with `type row [2]block`, is lost in the same way, and so is what a method changes that is called on such
+an element, `p.rows[1].mark()`. Other struct types with a name are right, and so are a field of the type
 `[4]byte` and a struct that is a variable, `var v struct{ sum digest }`.
 
 The address of a field of a field behind a dereferenced call, `&(*f()).in.sum`, can be the address of a copy's field in the same way, for a field of
@@ -7312,48 +7621,26 @@ since that one makes its elements at the first use.
 **Fix.** Convert the program again with go2cs 1.26.12.4 or later.
 
 **Workaround.** Give the struct type a name, `type holder struct{ sum digest }`, or take a pointer to the field first, `a := &p.sum`, and use
-`a[:]`. Where the field is called `Value`, only the second helps. Write `&f().in.sum` for `&(*f()).in.sum`.
+`a[:]` or `a[1][2] = 8`. Where the field is called `Value`, only the second helps. Write `&f().in.sum` for `&(*f()).in.sum`.
 <!-- 2027-01-02 (P1), found with generated programs. linux-x64, Release, beside go1.26.12: 1,666, 1,680 and 546 forms (ways
      to reach the struct times uses of the slice, over unnamed types, aliases, generic types and fields of fields); 259 and 393 of the first two are wrong
-     with go2cs 1.26.12.3, all equal to Go with the cure and the published libraries. The workarounds were run with 1.26.12.3. Cure: convSelectorExpr.go, holdsDefinedArray
-     and the star case of addressBaseCrossesPointerHop. Guard: row SlicedArrayField. -->
+     with go2cs 1.26.12.3, all equal to Go with the cure and the published libraries. The workarounds were run with 1.26.12.3. Cure: convSelectorExpr.go, isUsedInPlace, holdsDefinedArray
+     and the star case of addressBaseCrossesPointerHop. Guard: row SlicedArrayField. J704. -->
 
-## <a id="reflect-finds-two-equal-unnamed-structs-of-two-types"></a>With go2cs 1.26.12.3 or earlier, `reflect` can find two values of one unnamed struct type to be of two types
-
-**Symptom.** A function writes an unnamed struct, and a field in the literal of a package variable has that same type. `reflect.TypeOf` of the
-two values is unequal and `reflect.DeepEqual` answers false, where Go answers true for both. There is no error:
-
-```go
-// a.go
-func shape() any { return struct{ X int }{10} }
-
-// b.go
-var table = struct{ A struct{ X int } }{struct{ X int }{10}}
-
-// in a function
-reflect.DeepEqual(shape(), table.A) // Go: true, the C#: false
-```
-
-`==`, a type assertion and a map key are right.
-
-**Cause.** The converted code has two C# types for the one Go type, and reflection compares those.
-
-**Workaround.** Give the struct a name, `type point struct{ X int }`, and write it in both places.
-<!-- 2026-12-29 (C1), found by C2 while reading J605. go1.26.12, linux/amd64: false and false with the converter of 1.26.12.2 and with the
-     candidate of 1.26.12.3 at 69e1ff5943, true and true in Go; `==`, the assertion and the key are true in all. The workaround was
-     built and run with both. J611, d. -->
-
-## <a id="a-pointer-to-a-channel-or-a-pointer-kept-as-a-pointer-to-a-defined-type-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a pointer to a channel or to a pointer, kept as a pointer to a defined type, does not build
+## <a id="a-pointer-to-a-channel-or-a-pointer-kept-as-a-pointer-to-a-defined-type-does-not-build"></a><a id="a-pointer-to-a-pointer-converted-to-one-to-your-own-pointer-type-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a pointer to a channel or to a pointer, kept as a pointer to a defined type, does not build
 
 With `type Events chan int` and a `chan int` in `c`, `p := (*Events)(&c)` stops the C# build with `CS0030`: "Cannot convert type
 'go.ж<go.channel<nint>>' to 'go.ж<go.main_package.Events>'". So does `p := (*Ref)(&r)` with `type Ref *int` and a `*int` in `r`, and both as
 a field, an argument or a result. Read where it stands, `*(*Ref)(&r)`, it builds, and so do the same conversions for a slice, a map, a
-number, a string, an array and a struct.
+number, a string, an array and a struct. A type over a func, `(*handler)(&f)`, still does not build.
 
-**Workaround.** Declare the variable with the defined type and take its address without a conversion: `var c Events`, then `p := &c`.
+**Workaround.** Declare the variable with the defined type and take its address without a conversion: `var c Events`, then `p := &c`. Or convert
+through `unsafe.Pointer`, `(*Events)(unsafe.Pointer(&c))`; for a func, copy the value into a variable of your type.
 <!-- 2026-12-28 (P5; J574), found with random programs of types without a name in two packages (seed 14). Both types are structs with one field, the
      channel<T> or the ж<T>, which golib's Reinterpret aliases; the converter's arm took slices and maps alone. Cured by wrapsOneReference in
-     convCallExpr.go. Row DefinedPointerStorageReinterpret, keptArm. The same with 1.26.12.2. -->
+     convCallExpr.go. Row DefinedPointerStorageReinterpret, keptArm. The same with 1.26.12.2.
+     2027-01-02 (P6): P2's entry of 2026-12-29 on the same fault (J593) is part of this one, and its anchor stands here. `(*link)(&p)` and
+     `(*pipe)(&c)` run as in Go with ede3393f77, and `(*handler)(&f)` gives CS0030 there. -->
 
 ## <a id="an-embedded-type-named-float-has-the-type-float64"></a>With go2cs 1.26.12.3 or earlier, an embedded type named `float` has the type `float64`
 

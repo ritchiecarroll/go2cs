@@ -57,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("SlicedArrayField.go", "SlicedArrayField.cs", "AB40goK4lJSCgpSClIKClOaCiJSCgoKUgoKUgoKUABIGgoKUgoKUgoKUgoKClOaClJKCgpSqgoKCgoKClIKSgoKCpoKUpoKCgoKC", "96-99:1;115-120:1", "", "122=Invoke/1/1/3;140=Invoke/1/1/5")]
+[assembly: GoPositionMap("SlicedArrayField.go", "SlicedArrayField.cs", "ACA4goK4lJSCgpSClIKClOaCiJSCgoKUgoKUgoKUABIGgoKUgoKUgoKUgoKClAAKCIKClIKClIKClIKCtoKCgoKU5oKUkoKClKqCgoKCgoKUgpKCgoKmgpSmgoKCgoKC", "125-128:1;144-149:1", "", "159=Invoke/1/1/3;177=Invoke/1/1/5")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -82,7 +82,10 @@ public static partial class main_package
     [GoBoxViews] [GoValueClone("block")] internal partial struct nested_q {}
     [GoValueClone("rows")] internal partial struct nested_r {}
     [GoBoxViews] [GoValueClone("@in")] internal partial struct nested_type {}
+    internal partial struct row {}
     [GoBoxViews] [GoValueClone("sum")] internal partial struct stateᴛ1 {}
+    [GoBoxViews] [GoValueClone("rows")] internal partial struct stored_p {}
+    [GoValueClone("cells")] internal partial struct stored_q {}
     [GoValueClone("sum")] internal partial struct unnamed_q {}
     public partial struct digest {}
     // </TypeAccessibility>
