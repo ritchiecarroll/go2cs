@@ -36,7 +36,7 @@ partial struct armsᴛ1 /*dyn*/ {
     new("m: a goroutine reads a time.After channel after main's Goexit", armM)
 ]; }
 
-internal static void main() {
+internal static partial void main() {
     @string arm = Δos.Getenv("GOEXIT_MAIN_TIMER_ARM"); if (arm != ""u8) {
         foreach (var (_, a) in range(arms)) {
             if (a.name[..1] == arm) {
@@ -117,7 +117,7 @@ internal static void armE() {
     _ = cancel;
 
     var ctxʗ1 = ctx;
-    context.AfterFunc(ctx, [GoFunc("armE.func1")] () => {
+    context.AfterFunc(ctx, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("armE.func1")] () => {
         fmt.Println("the context ended:", ctxʗ1.Err());
         Δos.Exit(0);
     });
