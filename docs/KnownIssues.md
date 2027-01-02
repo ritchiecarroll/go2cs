@@ -6364,6 +6364,12 @@ which work bit by bit.
 
 **Fix.** Convert the program with a go2cs after 1.26.12.3, which brings the newer `math` package.
 
+With that package two differences stay, in the bits of a NaN alone:
+
+* Where the first two operands of `math.FMA` are both NaN, the result on x64 is the second one's NaN. Go gives the first one's.
+* On Windows, in a Debug build of the `math` package, `math.Floor` and `math.Trunc` return a signaling NaN unchanged. The published packages
+  are Release builds, and return the quiet one as Go does.
+
 **Workaround.** For the bits, return a NaN of your own where the argument is negative or a NaN. For the time there is none.
 <!-- 2026-12-29 (P2, claude/p2-math-instructions), found by wazero 1.12's f64 spec tests, whose interpreter compares the sign of the NaN of
      f64.sqrt. Times: linux/amd64, five million calls, published 1.26.12.2 beside go1.26.12.
@@ -6372,7 +6378,10 @@ which work bit by bit.
 <!-- 2026-12-29 (P2, claude/p2-math-instructions), found by wazero 1.12's f64 spec tests, whose interpreter compares the sign of the NaN of
      f64.sqrt. Times: linux/amd64, five million calls, published 1.26.12.2 beside go1.26.12. The cure: src/core/math/math_impl.cs, on
      System.Math. Guard: behavioral row MathInstructions. In Go a func value of Floor, Ceil, Trunc or RoundToEven runs the function and
-     not the instruction, and returns a signaling NaN unchanged; go2cs returns the quiet one there too. -->
+     not the instruction, and returns a signaling NaN unchanged; go2cs returns the quiet one there too.
+     2027-01-02, the two that stay: read by the reviewer of the release on win-x64 (Floor, Trunc: .NET alone, Debug and Release), and on
+     linux-x64, where both builds return the quiet NaN. Every placing of two and three NaN operands of FMA: only the first two
+     together differ. Go does not promise which NaN comes out. -->
 
 ## <a id="a-product-of-two-complex64-values-can-differ-from-go"></a>With go2cs 1.26.12.3 or earlier, a product of two `complex64` values can differ from Go
 
