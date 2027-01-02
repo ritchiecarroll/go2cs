@@ -307,6 +307,27 @@ internal static void pastEnd() { GoFrame ᒐ = default; try {
     take(values, 5);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
+public static iter.Seq2<nint, @string> Pairs(bool ok) {
+    if (!ok) {
+        return default;
+    }
+    return new Stack(items: [1], name: "p").Each();
+}
+
+internal static void rangeNil(bool pairs) { GoFrame ᒐ = default; try {
+    defer([GoFunc("rangeNil.func1")] () => {
+        fmt.Println("recovered:", recover());
+    }, ref ᒐ);
+    if (!pairs) {
+        foreach (var v in Wrap(false)) {
+            fmt.Println(v);
+        }
+    }
+    foreach (var (k, v) in Pairs(false)) {
+        fmt.Println(k, v);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
 internal static partial void main() {
     var s = Ꮡ(new Stack(items: [1, 2, 3], name: "n"));
     var all = s.All();
@@ -478,6 +499,8 @@ break_outer:;
     fmt.Printf("%T\n"u8, seq);
     copies();
     pastEnd();
+    rangeNil(false);
+    rangeNil(true);
 }
 
 } // end main_package
