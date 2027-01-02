@@ -5946,6 +5946,33 @@ first and assign that: `at, ok := points["a"]`, then `p = at`.
 <!-- 2026-12-28 (P5, J565), found by random programs of types with no name in two packages. go1.26.12, linux/amd64. The cure is
      ready for the release after 1.26.12.3. -->
 
+## <a id="a-zero-given-to-a-go-statement-over-a-literal-with-an-any-parameter-is-nil"></a>With go2cs 1.26.12.3 or earlier, a constant zero given to `go func(v any)` is nil
+
+**Symptom.** A goroutine started from a function literal whose only parameter is an `any` gets nil, **with no message**, where the program gives
+it a constant that is zero:
+
+```go
+go func(v any) {
+	fmt.Println(v) // Go: 0, here: <nil>
+}(0)
+```
+
+It is the same for every numeric type, `0.0`, `'\x00'` and `uint8(0)`, for a named constant such as `iota`, and for a parameter written
+`interface{}`. Where the goroutine only makes calls that go2cs can follow, `go func(v any) { c <- v }(0)`, the build stops with `GO2CS0010` instead.
+Right are a variable, a constant of a type that you define, a constant that is not zero, `false`, a literal with two parameters or with a result, a
+named function or a func value, and `defer`.
+
+**Cause.** C# converts a constant zero to any enum. One form of the function that starts a goroutine takes a func and an enum, the size of the
+stack, and C# chose it: the program's zero was the size, and the func got no argument. A string had a fault of this kind before.
+
+**Fix.** Convert the program with a go2cs after 1.26.12.3.
+
+**Workaround.** Give the zero in a variable, `zero := 0`, or write the call in the literal: `go func() { f(0) }()`.
+<!-- 2027-01-02 (C4, claude/c4-fix-zero-constant-goroutine; J696). Found while J631 was read. go1.26.12, linux/amd64: with the published 1.26.12.3
+     30 of 41 forms of the constant are nil where the goroutine prints, and GO2CS0010 where it does not. Of 61,124 Go files, the standard library, Go's
+     own tests and 20 modules, three have such a go statement, one file in three copies, and none gives it a constant. The cure:
+     goLiteralNeedsAnyArgument, which did it for a string. Row GoStmtValueReturn, zero.go. Not measured: other platforms. -->
+
 ## <a id="reflect-newat-with-an-array-type-over-a-slices-element-reads-zeros"></a>`reflect.NewAt` with an array type over a slice's elements reads zeros or panics
 
 **Symptom.** A pointer to a slice's element, read as an array through `reflect.NewAt`, does not view the slice:
