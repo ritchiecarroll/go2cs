@@ -2582,6 +2582,42 @@ to `x` is nil after it. Move the use of the object into a helper function here t
      and collect in the same function, with and without the tie of ArrayOwners.cs; the helper equals Go in every mode. new(T), new([N]T) and an
      escaping variable leave nothing in the frame (AddressOfRvalueRootingTests). -->
 
+## <a id="an-object-whose-array-has-had-its-address-converted-is-never-finalized"></a>A finalizer never runs after `unsafe.Pointer(&x.buf)` with an array `buf`
+
+**Symptom.** An object `x` has a finalizer, a cleanup or a `weak.Pointer`, and an array field whose address the program converts to an
+`unsafe.Pointer` or a `uintptr`. In the converted program the finalizer or cleanup never runs, the weak pointer never becomes nil, and the
+object's memory is not freed. **Nothing reports it**: the program works, and what the finalizer should close stays open.
+
+```go
+type conn struct {
+	fd  int
+	buf [64]byte
+}
+
+func open(fd int) *conn {
+	c := &conn{fd: fd}
+	runtime.SetFinalizer(c, func(c *conn) { syscall.Close(c.fd) }) // Go: runs after the last use of c; go2cs: never
+	fill(fd, unsafe.Pointer(&c.buf))
+	return c
+}
+```
+
+An object without a finalizer, a cleanup or a weak pointer is freed as in Go. So is one whose array is only used as Go code does, `&c.buf` and
+`c.buf[:]` without a conversion.
+
+**Cause.** A converted array field has storage of its own. A number for its address makes go2cs hold that storage still for as long as the pointer
+`&c.buf` lives, and `c` keeps that pointer. The finalizer makes the storage keep `c`, so that `c` does not end while a slice of `c.buf` is in use.
+Each then keeps the other.
+
+**Workaround.** Convert the address of the first element, which is the same address: `unsafe.Pointer(&c.buf[0])`.
+<!-- 2027-01-02 (P2), found by the behavioral row WeakPointersOfConvertedPointers. linux/amd64, beside go1.26.12, with the published 1.26.12.3 and with
+     claude/p2-j682-importer-asks be7f712f9f alike. The example as it stands, its finalizer counting: 0 of 100 end in 50 collections, 100 in Go; with
+     &c.buf[0] 100 of 100, for a weak.Make too. 100 objects each, ended or not: uintptr(unsafe.Pointer(&x.arr)) before and after SetFinalizer, with a
+     cleanup, with a weak pointer, an unsafe.Pointer kept, (*[8]uint64)(unsafe.Pointer(&x.buf)): not. The same with the first element, the address of
+     another field or of x, &x.arr unconverted: ended. 2,000,000 objects without a finalizer: freed.
+     Golib: pinnedArrayData (ж.cs) pins, the field's box is kept by its parent's view slot (ж.Views.cs), and ArrayOwners.Tie ties the storage to
+     the object. A cure would let go of the kept box once the storage is tied, and then the number is good only while a pointer is. -->
+
 ## <a id="gos-side-of-a-test-comparison-behind-a-link-runs-the-assembly"></a>On Linux and macOS, Go's side of a test comparison behind a symbolic link can run the assembly
 
 **Symptom.** None that names it. You convert a module with its tests (`-tests`), the path you give goes through a symbolic link, and
