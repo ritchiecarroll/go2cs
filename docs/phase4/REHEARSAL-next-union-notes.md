@@ -699,3 +699,7 @@ SIXTH tip 52c56128d3 (c1-own, pushed to sixth-with-r): + C2 6e58ec83fa. Mailed. 
 
 ## 2027-01-02 07:05Z
 ROUND SEVEN 5c887b5b33 on claude/c1-trial-j627 (c1-union): sixth 52c56128d3 + J627 eight commits (last P4 619c0cb63b), h/go2cs-seven. Owed: un41.sh (all rows), its loop programs again (un39 type), C3's word on 619c0cb63b, then tests as un36a/b/c, un37.
+
+
+## 2027-01-02 07:10Z
+JOIN trial 16c73af5ec = sixth 52c56128d3 + J627 complete + P1 7a5c5569cd, rows converted (one golden moved: CarriedPointerToField, main marked). un42.sh = its GolibTests + 144 programs (start after UN36ADONE). un41.sh converts round seven's rows (c1-union).
