@@ -344,6 +344,27 @@ whose `lib/` or `runtimes/<rid>/` is not the measured flavor, or whose two Mac f
 for a shipped RID, a row whose outputs differ, a row recorded on another RID or GOOS than its file's, and a row whose
 assembly is not the bytes the package carries for its RID.
 
+### A whole wave
+
+`Invoke-NugetgoWave.ps1` does sections 1 and 2 for many modules with one command, after the release's tool and its go.* packages are public:
+
+```
+pwsh -File <T>/src/tools/nugetgo/Invoke-NugetgoWave.ps1 -Modules all -T <T> -Release <R> -Converter <the published go2cs> \
+  -Closure <a folder with every go.* package of R> -Work <W>
+```
+
+It takes the modules in the order of their needs, and each gets the revision after those that nuget.org lists. For each it validates, packs
+the rehearsal and the release candidate, builds the conversion repository's C# and compares it with the package, and then does what a user
+does: it converts the program of `src/tests/ModuleBehavior/M@V/` against the package, with no option, builds and runs it, and compares
+the output with `go run`'s. A module that is red stops itself and the ones that need it, and no other. The table at the end names each one.
+
+- **Call it again** after a fault is cured. A step that is done, and whose input is the same, is not repeated. A validation is kept over a
+  change of the pack's scripts: it depends on `src/core`, `src/gen`, `src/go2cs`, `src/tests/ModuleDisclosures`, the converter and the module's
+  row, and on nothing else of `T`.
+- **Tests that measure time** (cron, golang-lru) need the machine alone. Name them in a call of their own, with nothing else running.
+- **Disk:** a module of 50 packages builds 3 GB for its tests. They go when the module is done.
+- It commits, signs and publishes nothing. `<W>/pack/<name>/kit` is the kit, and `<W>/log` has every step's output.
+
 ## 3. Rehearse on int.nugettest.org (B7)
 
 The rehearsal runs on the test gallery, or from a local folder feed (*From a local folder feed* below); precondition
