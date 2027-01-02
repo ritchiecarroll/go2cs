@@ -635,3 +635,6 @@ J627 (P4, claude/p4-j627-foreach 1a643e0958 on 43d585d4d4): readers C3 and G by 
 ## 2027-01-02 03:25Z
 SIXTH WITH R: claude/c1-union-sixth-with-r b0fa45e3fe (c1-gt) = sixth dd9cb18bd4 + R ecb2bed0ab (in place of bd8c381719). C5's entries J677 J678 moved to the cured ones, first list "Six". Converter h/go2cs-six; un33.sh converts all rows after un32 (trial, c1-reh). Becomes claude/c1-union-sixth when R's SEAT READY is there (about 08:00Z).
 FIFTH: libraries 0/0, GolibTests 4716 green, rows run (un30), then start un31.sh.
+
+## 2027-01-02 03:50Z
+COORD's order for Saturday: SIXTH = R ecb2bed0ab (word about 08:00Z) + C2 J684 e8c89f199f (G reads its last change) + small ones; then J627 (one more commit of P4 comes on 1a643e0958); then the JOIN 92edf4d352 (frozen) as a round of its own, one revert takes it out; its merge names "Fixes" of issues 210 and 221, and ten library files written anew by P2's converter change. un34.sh = tests of the trial (c1-reh 64d36c4dd9), start after un31.
