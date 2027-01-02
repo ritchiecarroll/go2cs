@@ -446,7 +446,7 @@ internal static (slice<ж<operand>> resList, slice<slice<Type>> targsList) gener
         } else {
             // x is not a function instantiation (it may still be a generic function).
             Ꮡcheck.rawExpr(nil, Ꮡx, e, default, true);
-            Ꮡcheck.exclude(Ꮡx, (nuint)((nuint)(UntypedInt)(1 << (int)(novalue) | 1 << (int)(Δbuiltin)) | (nuint)(1 << (int)(typexpr))));
+            Ꮡcheck.exclude(Ꮡx, (nuint)((nuint)(UntypedInt)((nuint)1 << (int)(novalue) | (nuint)1 << (int)(Δbuiltin)) | (nuint)((nuint)1 << (int)(typexpr))));
             var (t, ok) = x.typ._<ж<Tuple>>(ᐧ); if (ok && x.mode != invalid) {
                 // x is a function call returning multiple values; it cannot be generic.
                 resList = new slice<ж<operand>>(t.Len());

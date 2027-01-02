@@ -1432,14 +1432,14 @@ internal static void typeAssertion⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr e,
 // If an error occurred, x.mode is set to invalid.
 internal static void expr⁔(/*this*/ ж<Checker> Ꮡcheck, ж<target> T, ж<operand> x, ast.Expr e) {
     Ꮡcheck.rawExpr(T, x, e, default, false);
-    Ꮡcheck.exclude(x, (nuint)((nuint)(UntypedInt)(1 << (int)(novalue) | 1 << (int)(Δbuiltin)) | (nuint)(1 << (int)(typexpr))));
+    Ꮡcheck.exclude(x, (nuint)((nuint)(UntypedInt)((nuint)1 << (int)(novalue) | (nuint)1 << (int)(Δbuiltin)) | (nuint)((nuint)1 << (int)(typexpr))));
     Ꮡcheck.singleValue(x);
 }
 
 // genericExpr is like expr but the result may also be generic.
 internal static void genericExpr⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> x, ast.Expr e) {
     Ꮡcheck.rawExpr(nil, x, e, default, true);
-    Ꮡcheck.exclude(x, (nuint)((nuint)(UntypedInt)(1 << (int)(novalue) | 1 << (int)(Δbuiltin)) | (nuint)(1 << (int)(typexpr))));
+    Ꮡcheck.exclude(x, (nuint)((nuint)(UntypedInt)((nuint)1 << (int)(novalue) | (nuint)1 << (int)(Δbuiltin)) | (nuint)((nuint)1 << (int)(typexpr))));
     Ꮡcheck.singleValue(x);
 }
 
@@ -1454,7 +1454,7 @@ internal static (slice<ж<operand>> list, bool commaOk) multiExpr⁔(/*this*/ ж
 
     ref var x = ref heap(new operand(), out var Ꮡx);
     Ꮡcheck.rawExpr(nil, Ꮡx, e, default, false);
-    Ꮡcheck.exclude(Ꮡx, (nuint)((nuint)(UntypedInt)(1 << (int)(novalue) | 1 << (int)(Δbuiltin)) | (nuint)(1 << (int)(typexpr))));
+    Ꮡcheck.exclude(Ꮡx, (nuint)((nuint)(UntypedInt)((nuint)1 << (int)(novalue) | (nuint)1 << (int)(Δbuiltin)) | (nuint)((nuint)1 << (int)(typexpr))));
 
     var (t, ok) = x.typ._<ж<Tuple>>(ᐧ); if (ok && x.mode != invalid) {
         // multiple values
@@ -1485,7 +1485,7 @@ internal static (slice<ж<operand>> list, bool commaOk) multiExpr⁔(/*this*/ ж
 internal static void exprWithHint⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> x, ast.Expr e, Type hint) {
     assert(hint != nil);
     Ꮡcheck.rawExpr(nil, x, e, hint, false);
-    Ꮡcheck.exclude(x, (nuint)((nuint)(UntypedInt)(1 << (int)(novalue) | 1 << (int)(Δbuiltin)) | (nuint)(1 << (int)(typexpr))));
+    Ꮡcheck.exclude(x, (nuint)((nuint)(UntypedInt)((nuint)1 << (int)(novalue) | (nuint)1 << (int)(Δbuiltin)) | (nuint)((nuint)1 << (int)(typexpr))));
     Ꮡcheck.singleValue(x);
 }
 

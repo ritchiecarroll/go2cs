@@ -753,7 +753,7 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         // (no argument evaluated yet)
         var arg = argList[0];
         Ꮡcheck.exprOrType(Ꮡx, arg, false);
-        Ꮡcheck.exclude(Ꮡx, (nuint)((nuint)(1 << (int)(novalue)) | (nuint)(1 << (int)(Δbuiltin))));
+        Ꮡcheck.exclude(Ꮡx, (nuint)((nuint)((nuint)1 << (int)(novalue)) | (nuint)((nuint)1 << (int)(Δbuiltin))));
         switch (x.mode) {
         case var ᴛ24 when ᴛ24 == invalid: {
             return default;

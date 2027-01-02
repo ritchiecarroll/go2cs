@@ -362,7 +362,7 @@ internal static bool isTSpecial(byte c) {
 	1<<'?' |
 	1<<'=' */
             maskᶜ;
-    return ((uint64)((((uint64)1).Lsh((uint64)(c))) & (18158675342946992128UL)) | (uint64)((((uint64)1).Lsh((uint64)((byte)(c - 64)))) & (939524097UL))) != 0;
+    return ((uint64)((((uint64)1).Lsh((uint64)(c))) & (/* mask & (1<<64 - 1) */ 18158675342946992128UL)) | (uint64)((((uint64)1).Lsh((uint64)((byte)(c - 64)))) & (/* mask >> 64 */ 939524097UL))) != 0;
 }
 
 // Hoisted Go big-integer constant (single parse; Go folds constants at compile time)
@@ -396,7 +396,7 @@ internal static bool isTokenChar(byte c) {
 	1<<'}' |
 	1<<'~' */
             maskᶜ1;
-    return ((uint64)((((uint64)1).Lsh((uint64)(c))) & (288068722172624896UL)) | (uint64)((((uint64)1).Lsh((uint64)((byte)(c - 64)))) & (9223372035915251710UL))) != 0;
+    return ((uint64)((((uint64)1).Lsh((uint64)(c))) & (/* mask & (1<<64 - 1) */ 288068722172624896UL)) | (uint64)((((uint64)1).Lsh((uint64)((byte)(c - 64)))) & (/* mask >> 64 */ 9223372035915251710UL))) != 0;
 }
 
 } // end mediatype_package

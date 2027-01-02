@@ -121,7 +121,7 @@ internal static offAddr minOffAddr = new offAddr(arenaBaseOffset);
 // maxOffAddr is the maximum address in the offset address
 // space. It corresponds to the highest virtual address representable
 // by the page alloc chunk and heap arena maps.
-internal static offAddr maxOffAddr = new offAddr(unchecked((nuint)(140737488355327UL)));
+internal static offAddr maxOffAddr = new offAddr(unchecked((nuint)(/* (((1 << heapAddrBits) - 1) + arenaBaseOffset) & uintptrMask */ 140737488355327UL)));
 
 // offAddr represents an address in a contiguous view
 // of the address space on systems where the address space is

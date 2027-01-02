@@ -80,7 +80,7 @@ internal static (int32, error) receiveExtend⁔(/*this*/ ref decoder d, uint8 t)
     var s = ((int32)1).Lsh((uint64)(t));
     var x = (int32)(d.bits.a.Rsh((uint64)((uint8)d.bits.n))) & (s - 1);
     if (x < s >> 1) {
-        x += ((-1).Lsh((uint64)(t))) + 1;
+        x += (((int32)(-1)).Lsh((uint64)(t))) + 1;
     }
     return (x, default);
 }

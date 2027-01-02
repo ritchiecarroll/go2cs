@@ -72,7 +72,7 @@ internal static (uint32 sign, uint32 mant, nint exp, bool inf, bool nan) funpack
     bool nan = default;
 
     sign = (uint32)(f & ((uint32)1 << (int)(mantbits32 + expbits32)));
-    mant = (uint32)(f & ((1 << (int)(mantbits32)) - 1));
+    mant = (uint32)(f & ((uint32)((1 << (int)(mantbits32)) - 1)));
     exp = (nint)(f >> (int)(mantbits32)) & (nint)((1 << (int)(expbits32)) - 1);
 
     switch (exp) {
@@ -207,7 +207,7 @@ internal static uint32 fpack32(uint32 sign, uint32 mant, nint exp, uint32 trunc)
             return sign | mant;
         }
     }
-    return sign | (uint32)(exp - (nint)bias32) << (int)(mantbits32) | (uint32)(mant & ((1 << (int)(mantbits32)) - 1));
+    return sign | (uint32)(exp - (nint)bias32) << (int)(mantbits32) | (uint32)(mant & ((uint32)((1 << (int)(mantbits32)) - 1)));
 }
 
 internal static uint64 fadd64(uint64 f, uint64 g) {
@@ -344,7 +344,7 @@ internal static uint32 f64to32(uint64 f) {
         return fs32 ^ inf32;
     }
     const nuint d = /* mantbits64 - mantbits32 - 1 */ 28;
-    return fpack32(fs32, (uint32)(fm >> (int)(d)), fe - 1, (uint32)((uint64)(fm & ((1 << (int)(d)) - 1))));
+    return fpack32(fs32, (uint32)(fm >> (int)(d)), fe - 1, (uint32)((uint64)(fm & ((uint64)((1 << (int)(d)) - 1)))));
 }
 
 internal static uint64 f32to64(uint32 f) {
