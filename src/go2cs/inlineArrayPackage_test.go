@@ -128,8 +128,32 @@ func row(r *[3]int32)           { r[2] = 42 }
 func through(a *[4]byte)        { fill(a, 9) }
 func set(b *byte)               { *b = 77 }
 
+func behind(p *lib.Addr)   { fill(&p.IP, 10); p.Port++ }
+func byRow(p *lib.Addr)    { row(&p.Rows[0]) }
+func value(a lib.Addr) int { fill(&a.IP, 11); return sum(&a.IP) }
+
+type host struct {
+	Name string
+	Addr lib.Addr
+}
+
+func (h *host) touch() { fill(&h.Addr.IP, 12) }
+func (h host) copied() int { fill(&h.Addr.IP, 13); return sum(&h.Addr.IP) }
+
+func lone() [4]byte {
+	var only lib.Addr
+	fill(&only.IP, 14)
+	return only.IP
+}
+
 func main() {
 	a := lib.Addr{Port: 80, IP: [4]byte{127, 0, 0, 1}}
+	behind(&a)
+	byRow(&a)
+	fmt.Println(a.IP, a.Port, a.Rows, value(a), a.IP, lone())
+	var h host
+	h.touch()
+	fmt.Println(h.Addr.IP, h.copied(), h.Addr.IP)
 	fill(&a.IP, 44)
 	fmt.Println(a.IP, sum(&a.IP))
 	p := &a
