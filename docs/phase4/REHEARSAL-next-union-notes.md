@@ -600,3 +600,7 @@ FIFTH ROUND, take ONE branch claude/r-j631-j685-union bd8c381719 when BOTH words
 
 ## 2027-01-02 00:17Z
 UNION claude/c1-next-union = 43d585d4d4 (third round), all green, reported for battery 3. un24.sh (fourth, d92859f79a, tree c1-gt) runs, then un25.sh. Fifth round: new branch from d92859f79a in c1-union.
+
+
+## 2027-01-02 00:20Z
+COORD waits with battery 3 for the FOURTH round (about 02:15Z): mail that tip. P1's shared unnamed types 23f9c645b1: OUT of 1.26.12.4 (checked: in neither branch).
