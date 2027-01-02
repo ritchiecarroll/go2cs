@@ -2364,13 +2364,13 @@ round-tripped through `SliceData`/`Slice` and written through, `SliceData(s) == 
 re-sliced source's low bound, an `[]int64` and a `[]*T` deref, and the plain `[]byte` control —
 plus `UnsafeStringEmpty`, which pins the zero-length behavior above unchanged.)
 
-**An argument whose type Go declares is cast to its underlying type.** `Slice`, `SliceData`, `String` and `Add` are generic methods in C#. A named type's wrapper tells the inference nothing about the element (CS0411), and it is no `IBinaryInteger` for a length (CS0315). So with `type units []uint16`, `type size int` and `type ptr *byte` the converter writes the underlying type, and a length of a type parameter's type goes through its number, as `int(n)` does (`castUnsafeBuiltinArgs`):
+**An argument whose type Go declares is cast to its underlying type.** `Slice`, `SliceData`, `String` and `Add` are generic methods in C#. A named type's wrapper tells the inference nothing about the element (CS0411), and it is no `IBinaryInteger` for a length (CS0315). So with `type units []uint16`, `type size int` and `type ptr *byte` the converter writes the underlying type, and a length of a type parameter's type goes through its number, as `int(n)` does (`castUnsafeBuiltinArgs`). Only the pointer of `String` needs no cast: its parameter is a plain `ж<byte>`, and the wrapper converts to that:
 
 | Go | C# |
 |:--|:--|
 | `unsafe.SliceData(d)`, `d` of type `units` | `@unsafe.SliceData((slice<uint16>)(d))` |
 | `unsafe.Slice(p, n)`, `n` of type `size` | `@unsafe.Slice(p, (nint)(n))` |
-| `unsafe.String(q, 2)`, `q` of type `ptr` | `@unsafe.String((ж<byte>)(q), 2)` |
+| `unsafe.Slice(q, 2)`, `q` of type `ptr` | `@unsafe.Slice((ж<byte>)(q), 2)` |
 | `unsafe.Slice(p, n)`, `n` of type `N ~int` | `@unsafe.Slice(p, (nint)builtin.ConvertToUInt64<N>(n))` |
 
 ## Reinterpreting a pointer to a defined type with identical underlying — `(*Base)(p)`

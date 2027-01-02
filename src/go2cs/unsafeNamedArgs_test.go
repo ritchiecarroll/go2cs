@@ -41,7 +41,8 @@ func main() {
 	for _, want := range []string{
 		"SliceData((slice<uint16>)(d))",
 		"Slice(p, (nint)(n))",
-		"String((ж<byte>)(q), (nint)(n))",
+		// The pointer of String is no generic parameter, so C# converts the wrapper by itself.
+		"String(q, (nint)(n))",
 		"Slice((ж<byte>)(q), 1)",
 		"Slice(p, (nint)builtin.ConvertToUInt64<N>(n))",
 		// An unnamed type says all there is to say.

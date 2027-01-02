@@ -9024,6 +9024,7 @@ func unsafeBuiltin(info *types.Info, callExpr *ast.CallExpr) *types.Builtin {
 // declares another: `unsafe.SliceData(d)` with d of `type Units []uint16` is `@unsafe.SliceData((slice<uint16>)(d))`. In C#
 // these are generic methods, and a named type's wrapper says nothing about T to the inference (CS0411) and is no
 // IBinaryInteger for a length (CS0315). A length of a type parameter's type goes through its number, as `int(n)` does.
+// The pointer of String needs no cast: its parameter is a ж<byte>, no generic one, and the wrapper converts to that.
 func (v *Visitor) castUnsafeBuiltinArgs(callExpr *ast.CallExpr, context *CallExprContext) {
 	builtin := unsafeBuiltin(v.info, callExpr)
 
@@ -9040,7 +9041,7 @@ func (v *Visitor) castUnsafeBuiltinArgs(callExpr *ast.CallExpr, context *CallExp
 	for i, arg := range callExpr.Args {
 		switch argType := types.Unalias(v.info.TypeOf(arg)).(type) {
 		case *types.Named:
-			if isExactUnsafePointer(argType.Underlying()) {
+			if isExactUnsafePointer(argType.Underlying()) || (i == 0 && builtin.Name() == "String") {
 				continue
 			}
 
