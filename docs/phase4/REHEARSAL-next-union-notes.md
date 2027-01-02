@@ -691,3 +691,7 @@ SIXTH 895779a315: J687 changes no program (un38 clean); c1-gt ff'd. Tests split 
 
 ## 2027-01-02 06:45Z
 JOIN trial 64d36c4dd9: 73/73 EQUAL, GolibTests 4796/0. New trial d3b48192d5 (claude/c1-trial-p1-join): sixth 895779a315 + J627 trial + P1 e216cff092; converter h/go2cs-trial2, golib unsafe reflect runtime iter build 0/0; integrity ok; docs cites (~33) and years in project files are left for the real merge. gt.sh on the sixth: 19 programs, states as listed (rc 0).
+
+
+## 2027-01-02 07:00Z
+SIXTH tip 52c56128d3 (c1-own, pushed to sixth-with-r): + C2 6e58ec83fa. Mailed. When R says SEAT READY on ecb2bed0ab: push it to claude/c1-union-sixth, tell COORD. J627 CLEAR (seven commits to b04eaa499e; P4 adds one by 18:00Z). JOIN is 7a5c5569cd now; trial 0ced594326; un40.sh converts its rows (h/go2cs-trial2), then write its tests (GolibTests, rows changed + CarriedPointerToField).
