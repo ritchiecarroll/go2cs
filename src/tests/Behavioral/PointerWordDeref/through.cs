@@ -109,7 +109,7 @@ internal static void throughFunctions() {
         global::go.golib.HeaderStore.StoreSlot(@unsafe.Pointer.To<oneLeaf>(over(Ꮡw)), new oneLeaf(heapOther));
         var evalᴛ7 = load(Ꮡw);
         var evalᴛ8 = load(Ꮡw);
-        fmt.Println((@unsafe.Pointer.To<leaf>((@unsafe.Pointer)evalᴛ7)).b, evalᴛ8 != Ꮡu.Value);
+        fmt.Println(@unsafe.Pointer.At<leaf>(evalᴛ7).b, evalᴛ8 != Ꮡu.Value);
         w = 0;
         var s = @unsafe.Pointer.To<oneFunc>(over(Ꮡw));
         s.f = triple;
