@@ -890,8 +890,10 @@ func (a *refLoweringAnalysis) classifyArgShape(arg ast.Expr, deferGo bool) (shap
 
 		if isInlineArrayExprIn(operand, a.info) {
 			// The parameter is an array<E>, and the field's storage is another C# type (array4<E>), so no `ref` of the one
-			// binds to the other (CS1503). The address is a window over the storage (inlineArrayAddress), which is a box.
-			return refShapeOtherVeto, "inline-array"
+			// binds to the other (CS1503). The address is a window over the storage (inlineArrayAddress), a pointer value
+			// that the argument derefs. It is made of the box of the variable, which classifyLocalAddressDisposition and
+			// classifyDerivedAddress keep for it.
+			return refShapePointerVar, "inline-array"
 		}
 
 		switch inner := operand.(type) {
@@ -1598,11 +1600,22 @@ func methodHasPointerReceiver(method *types.Func) bool {
 	return isPtr
 }
 
+// addressesInlineArray reports whether expr is the address of a whole array held inline, &x.f or &x.m[i]. Its window is made
+// of x's box (inlineArrayAddress), whatever it is handed to.
+func (a *refLoweringAnalysis) addressesInlineArray(expr ast.Expr) bool {
+	unary, ok := ast.Unparen(expr).(*ast.UnaryExpr)
+	return ok && unary.Op == token.AND && isInlineArrayExprIn(ast.Unparen(unary.X), a.info)
+}
+
 // classifyDerivedAddress resolves a D1′ derived address (&p.f, &p[i]): legal only when fed —
 // through parens and at most one pointer conversion — directly as an argument at a candidate
 // position outside defer/go. Any other disposition (stored, returned, compared) re-creates the
 // field-ref box requirement and vetoes.
 func (a *refLoweringAnalysis) classifyDerivedAddress(addrExpr ast.Expr, parents map[ast.Node]ast.Node) (string, *refForward) {
+	if a.addressesInlineArray(addrExpr) {
+		return refVetoOtherUse, nil
+	}
+
 	// A chain that auto-derefs through a pointer FIELD addresses a different object than the
 	// parameter's storage — outside the D1′ row and the A2 emission templates alike.
 	if unary, ok := addrExpr.(*ast.UnaryExpr); ok {
@@ -2192,6 +2205,10 @@ func receiverUseKeptReason(sel *ast.SelectorExpr, method *types.Func, parents ma
 // PRIMARILY — refConvPairingSupported) into a Phase-A-lowered position outside defer/go is the
 // reverting feed; anything else keeps the box.
 func (a *refLoweringAnalysis) classifyLocalAddressDisposition(addrExpr ast.Expr, parents map[ast.Node]ast.Node, lowered map[refPosKey]bool) string {
+	if a.addressesInlineArray(addrExpr) {
+		return "inline-array-address"
+	}
+
 	node := ast.Node(addrExpr)
 	conversionSeen := false
 
