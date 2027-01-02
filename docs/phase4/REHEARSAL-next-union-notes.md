@@ -848,3 +848,7 @@ FINAL RUNS on the last tip: 1) build h/go2cs-fin in c1-own at the tip; un60.sh r
 
 ## 2027-01-02 13:20Z
 un55: std 0 diffs on 9ab72561ae; un63 (converter, internal, GenTests) runs on the candidate b289734d9b in c1-gt: DON'T edit src/go2cs there until it ends.
+
+
+## 2027-01-02 13:45Z
+CANDIDATE COMPLETE: 4f1a95d2c4 (P4 7ce645f2dd in). Mailed. Final runs: un62 (c1-reh), un60 + un61 (c1-own, branch claude/c1-candidate-final tracks the candidate), cgo3 after un62; un63 runs on b289734d9b (c1-gt).
