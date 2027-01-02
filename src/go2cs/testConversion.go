@@ -7984,7 +7984,8 @@ func copyTestFixtures(inputPath, outputPath string) (copied []string, linkStaged
 	}
 
 	for _, fixture := range copied {
-		data, err := os.ReadFile(filepath.Join(inputPath, filepath.FromSlash(fixture)))
+		source := filepath.Join(inputPath, filepath.FromSlash(fixture))
+		data, err := os.ReadFile(source)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -7998,9 +7999,39 @@ func copyTestFixtures(inputPath, outputPath string) (copied []string, linkStaged
 				return nil, nil, err
 			}
 		}
+		if err := copyExecuteBits(source, target); err != nil {
+			return nil, nil, err
+		}
 	}
 
 	return copied, linkStaged, nil
+}
+
+// copyExecuteBits gives target the execute bits of source, and no others. A test starts a script of
+// its testdata by name, and the build and the test host both copy a fixture with the mode it has here.
+// It asks the mode of a file that was already there too: an earlier conversion left it without the bits.
+// Such a file gets a new time as well, since the build copies a file again only for another size or time.
+func copyExecuteBits(source, target string) error {
+	from, err := os.Stat(source)
+	if err != nil {
+		return err
+	}
+	to, err := os.Stat(target)
+	if err != nil {
+		return err
+	}
+
+	const execute = 0o111
+	mode := to.Mode().Perm()&^execute | from.Mode().Perm()&execute
+	if mode == to.Mode().Perm() {
+		return nil
+	}
+	if err := os.Chmod(target, mode); err != nil {
+		return err
+	}
+	now := time.Now()
+
+	return os.Chtimes(target, now, now)
 }
 
 func classifyTestSources(inputPath string, included hashset.HashSet[string], compileExcluded map[string]bool, handOwnHostExcluded map[string][]string, external *packages.Package) ([]testSource, error) {

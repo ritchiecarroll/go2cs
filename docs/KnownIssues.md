@@ -13174,6 +13174,21 @@ again with it.
 **Workaround on 1.26.12.1.** Add the variable `GO2CS_TEST_SANDBOX` of the test's own environment to the one the copy is
 started with; with `testscript`, in `Params.Setup`: `env.Setenv("GO2CS_TEST_SANDBOX", os.Getenv("GO2CS_TEST_SANDBOX"))`.
 
+## <a id="a-converted-test-that-starts-a-script-of-its-testdata-can-say-permission-denied"></a>With go2cs 1.26.12.4 or earlier, a converted test that starts a script of its `testdata` can say `permission denied`
+
+**Symptom.** On Linux or macOS, a test starts a script or program that lies in its `testdata` folder, passes with `go test`, and fails when
+it is run in C# with `-tests`: `fork/exec ./testdata/hello.sh: permission denied`. Programs that are not tests are not affected.
+
+**Cause.** go2cs copies the files of `testdata` beside the converted tests, and wrote the copies without the execute permission.
+
+**Workaround.** In the output folder, `chmod +x` the script in the `testdata` folder of the converted package and `touch` it, then run
+the same `go2cs` command again. The `touch` is needed: the build copies a file again only when its size or time is another.
+
+**Fixed in the release after 1.26.12.4.** Convert the tests again with that release. A module that Go has downloaded has no execute
+permissions in it, so a test like this fails there with `go test` too.
+<!-- 2027-01-02 (P5): pkg/internal/testing/controlplane of controller-runtime v0.24.1, linux/amd64: 38 of 41 specs pass from the module cache,
+     in Go and in C#; all 41 with the bits set on both copies. Guard: TestCopiedFixtureKeepsItsExecuteBits. -->
+
 ## <a id="writes-through-the-address-of-another-packages-pointer-or-interface-variable-are-lost"></a>With go2cs 1.26.12.1 or earlier, writes through the address of another package's pointer or interface variable are lost
 
 **Symptom.** `p := &otherpkg.ErrMissing`, for an `ErrMissing error`, then `*p = err` leaves the variable as it was, and

@@ -11,9 +11,63 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
+
+// A fixture that a test STARTS is an executable file: controller-runtime's control plane tests run
+// `./testdata/fake-1.20-apiserver.sh`. Written without its execute bits the converted suite answers
+// `permission denied` where `go test` passes. The second pass is the folder an earlier conversion left:
+// the contents are equal, so only the mode can move, in either direction. Its time has to move with it,
+// because the build copies a file again only for another size or time, and has to stay where nothing did.
+func TestCopiedFixtureKeepsItsExecuteBits(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("a Windows file has no execute bits")
+	}
+
+	in, out := t.TempDir(), t.TempDir()
+	script, plain := filepath.Join("testdata", "run.sh"), filepath.Join("testdata", "plain.txt")
+	if err := os.Mkdir(filepath.Join(in, "testdata"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{script, plain} {
+		if err := os.WriteFile(filepath.Join(in, name), []byte("#!/bin/sh\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	old := time.Now().Add(-time.Hour).Truncate(time.Second)
+	for _, pass := range []struct {
+		name    string
+		mode    os.FileMode
+		want    bool
+		renewed bool
+	}{{"first copy", 0o755, true, true}, {"nothing new", 0o755, true, false}, {"bits taken away", 0o644, false, true}, {"bits given back", 0o755, true, true}} {
+		if err := os.Chmod(filepath.Join(in, script), pass.mode); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := copyTestFixtures(in, out); err != nil {
+			t.Fatal(err)
+		}
+		for name, want := range map[string]bool{script: pass.want, plain: false} {
+			info, err := os.Stat(filepath.Join(out, name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := info.Mode().Perm()&0o100 != 0; got != want {
+				t.Errorf("%s: %s has mode %v, want executable = %v", pass.name, name, info.Mode().Perm(), want)
+			}
+			if renewed := !info.ModTime().Equal(old); name == script && renewed != pass.renewed {
+				t.Errorf("%s: %s has a new time = %v, want %v", pass.name, name, renewed, pass.renewed)
+			}
+			if err := os.Chtimes(filepath.Join(out, name), old, old); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+}
 
 // The RUNNABLE-PROGRAM fixture predicate, over a synthetic tree.
 //
