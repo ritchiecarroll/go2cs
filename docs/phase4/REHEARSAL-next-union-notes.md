@@ -822,3 +822,8 @@ B: cgo3 152/152. un52 (libraries, GolibTests, in c1-reh, detached at e45000121a)
 
 ## 2027-01-02 12:15Z
 J704 HAS A FOOTPRINT in the library: runtime/linux/proc.cs, 2 lines (sigset). B = claude/c1-union-without-join ede3393f77 with it; asked COORD: take (my view) or leave out (revert db276ac7b7, ede3393f77; move its KI entry up). un52 runs in c1-reh on ede3393f77 (libraries, GolibTests). Fixed point 1 on B holds with that file.
+
+
+## 2027-01-02 12:35Z
+DECIDED by COORD: NO JOIN in 1.26.12.4. Base = ede3393f77 (DON'T PUSH claude/c1-union-without-join; native parts run on it). CANDIDATE = claude/c1-candidate-1-26-12-4 e8693e504d (+ 8 open KI entries, ki_eight.py). To come: P4's cure of CP0002 (reflect Value.Fields, trace Summarizer.Event twins; by 16:00Z), P6's release text (by 20:00Z, on the candidate).
+ASKED COORD: P1's J704 second commit 3bfdd6e935 = claude/c1-candidate-with-j704-second 9ab72561ae (library = round seven). un54 (rows, h/go2cs-j2), un55 (std) on it in c1-own.
