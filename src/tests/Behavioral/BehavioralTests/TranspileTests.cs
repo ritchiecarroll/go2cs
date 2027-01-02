@@ -526,6 +526,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckCaptureModeValueParamUser() => CheckTarget("CaptureModeValueParamUser");
 
     [TestMethod]
+    public void CheckCarriedPointerToField() => CheckTarget("CarriedPointerToField");
+
+    [TestMethod]
     public void CheckCaseAndPackageOperandOrder() => CheckTarget("CaseAndPackageOperandOrder");
 
     [TestMethod]
