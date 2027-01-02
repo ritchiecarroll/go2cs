@@ -45,7 +45,7 @@ internal static partial void main() {
         sum += ᐸꟷ(@out);
     }
 
-    fmt.Println("bounded goroutines:", (nint)(workers), "sum of squares:", sum);
+    fmt.Println("bounded goroutines:", workers, "sum of squares:", sum);
 }
 
 } // end main_package

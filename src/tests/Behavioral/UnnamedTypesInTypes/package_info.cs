@@ -38,7 +38,7 @@ using static go.main_package;
 [assembly: GoDynamicTypeLift("7374727563747b2a676f3263732f556e6e616d65645479706573496e54797065732e426f785b7374727563747b4120696e747d5d7d", "g22ᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b2a676f3263732f556e6e616d65645479706573496e54797065732e426f785b7374727563747b676f3263732f556e6e616d65645479706573496e54797065732e496e6e65727d5d7d", "shapes_v")]
 [assembly: GoDynamicTypeLift("7374727563747b2a676f3263732f556e6e616d65645479706573496e54797065732e446f677d", "kennel_dogs")]
-[assembly: GoDynamicTypeLift("7374727563747b4220696e747d", "members_m")]
+[assembly: GoDynamicTypeLift("7374727563747b4220696e747d", "lookupᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4320696e747d", "FCᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4320737472696e677d", "packages_typeᴛ2")]
 [assembly: GoDynamicTypeLift("7374727563747b436f646520696e747d", "kennel_errsᴛ1")]
@@ -115,7 +115,7 @@ using static go.main_package;
 [assembly: GoPositionMap("generic_containers.go", "generic_containers.cs", "ACIqlKCkooKCgoKCgoKCgoKCgoKCgqaCgoKCgoKCgoIADgqihIKEgoSEgoSmgIA=", "71-71:1")]
 [assembly: GoPositionMap("generic_structs.go", "generic_structs.cs", "ABsasoKUgoIADgaigoKCgoKCgoamgqaCgoIACgaigoKCpoKCgoKCABoUsoKCgqaCgoI=")]
 [assembly: GoPositionMap("main.go", "main.cs", "yIKCgoKCgoKCgoKCgg==")]
-[assembly: GoPositionMap("members.go", "members.cs", "ABgiABwklJTCgpSmsoLmggAXBoKCgoKUiIKCgpKCgoKCgoKCgpKCkoKCgoKCgpaCgoiClIKCsoKUgoKC6oKCgoKCgoKC", "79-79:1;90-97:2", "", "140=Invoke/1/1/7")]
+[assembly: GoPositionMap("members.go", "members.cs", "ABgiABwk1JTCgpSmsoLmggATBoKCgoKUiIKCgpKCgoKCgoKCgpKCkoKCgoKCgpaCgoiClIKCsoKUgoKC6oKCgoKCgoKC", "79-79:1;90-97:2", "", "140=Invoke/1/1/7")]
 [assembly: GoPositionMap("packages.go", "packages.cs", "AA8eoP6CgriygqYAHQSCgoKCgoKCgqaCgoKUgoKCgoKCooKCgpS0pISChg==", "41-45:1")]
 [assembly: GoPositionMap("shapes.go", "shapes.cs", "ACc+lNSgAA4WgoKClAAuCIKCgoKChoKCgoKCgpSCgpSCgpSCgoKCgoKCgoKCgoKUgoKGgoaC")]
 // </GoSourcePositionMaps>
@@ -230,7 +230,7 @@ public static partial class main_package
     [GoValueClone("Key", "Val")] public partial struct Pair<K, V> {}
     public partial struct S {}
     [GoValueClone("ΔK", "ΔV")] public partial struct Two<K, V> {}
-    public partial struct members_m {}
+    public partial struct lookupᴛ1 {}
     public partial struct Δtype {}
     // </TypeAccessibility>
 

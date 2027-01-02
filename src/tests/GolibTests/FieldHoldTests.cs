@@ -151,23 +151,77 @@ public unsafe class FieldHoldTests
         GC.KeepAlive(box);
     }
 
-    // The CLR may put another field after this one than Go does, so the bytes end with the field, also for what is made from
-    // the slice's own elements.
+    // `p := uintptr(unsafe.Pointer(&s[0]))` over such a field, and `p + 2` after a collection: the hold is what keeps the
+    // element's array where the number says, and it answers for the number (PinnedRuns).
     [TestMethod]
-    public void TheBytesEndWithTheField()
+    public void ANumberComputedInTheFieldIsTheField()
+    {
+        slice<state> all = new[] { default, new state { name = "number", seq = 0x04030201 }, default };
+        slice<byte> s = @unsafe.Slice(Ꮡ(all, 1).of(state.Ꮡseq).Reinterpret<uint, byte>(), 4);
+        nuint first = NumberOf(s);
+        Assert.AreEqual((byte)1, @unsafe.Pointer.To<byte>((uintptr)first).Value);
+
+        Compact();
+        ж<byte> third = @unsafe.Pointer.To<byte>((uintptr)(first + 2));
+        Assert.AreEqual((byte)3, third.Value);
+        Assert.IsTrue(third == Ꮡ(s, 2));
+        third.Value = 9;
+        Assert.AreEqual(0x04090201u, all[1].seq);
+        GC.KeepAlive(s);
+    }
+
+    // The address the kernel is handed for such a slice, and one computed from it.
+    [TestMethod]
+    public void AnAddressComputedInTheFieldIsTheField()
+    {
+        slice<state> all = new[] { default, new state { name = "address", seq = 0x04030201 }, default };
+        ReadAndWriteTheThirdByte(Ꮡ(all, 1));
+        Assert.AreEqual(0x04090201u, all[1].seq);
+
+        ж<state> one = new StandardBox<state>(new state { name = "variable", seq = 0x04030201 });
+        ReadAndWriteTheThirdByte(one);
+        Assert.AreEqual(0x04090201u, one.Value.seq);
+    }
+
+    private static void ReadAndWriteTheThirdByte(ж<state> box)
+    {
+        slice<byte> s = @unsafe.Slice(box.of(state.Ꮡseq).Reinterpret<uint, byte>(), 4);
+        nuint first = StableAddressOf(s);
+        @unsafe.Slice(Ꮡ((slice<byte>)new byte[8], 0), 8)[0] = 1;
+
+        Compact();
+        Assert.AreEqual((byte)3, @unsafe.Pointer.To<byte>((uintptr)(first + 2)).Value);
+        @unsafe.Pointer.To<byte>((uintptr)(first + 2)).Value = 9;
+        GC.KeepAlive(s);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static nuint StableAddressOf(slice<byte> s) => ((INilPointer)Ꮡ(s, 0)).StableAddress();
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static nuint NumberOf(slice<byte> s) => ((uintptr)@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 0))).Value;
+
+    // The CLR may put another field after this one than Go does, so the bytes end with the fields that lie there as in Go (`after` here),
+    // also for what is made from an element of a slice of them.
+    [TestMethod]
+    public void TheBytesEndWithTheFieldsThatLieAsInGo()
     {
         ж<state> box = new StandardBox<state>(new state { name = "end", seq = 0x04030201, after = 9 });
         ж<byte> bytes = box.of(state.Ꮡseq).Reinterpret<uint, byte>();
 
-        Refused(() => @unsafe.Slice(bytes, 5), "length 5 passes the end of the field ptr points into");
-        Refused(() => @unsafe.Slice(box.of(state.Ꮡseq), 2), "length 2 passes the end of the field ptr points into");
+        Assert.AreEqual((byte)9, @unsafe.Slice(bytes, 5)[4]);
+        @unsafe.Slice(box.of(state.Ꮡseq), 2)[1] = 10;
+        Assert.AreEqual(10u, box.Value.after);
+        Refused(() => @unsafe.Slice(bytes, 9), "length 9 passes the end of the field ptr points into");
+        Refused(() => @unsafe.Slice(box.of(state.Ꮡseq), 3), "length 3 passes the end of the field ptr points into");
 
         slice<byte> s = @unsafe.Slice(bytes, 4);
         Assert.IsTrue(Ꮡ(s, 0) == bytes, "&s[0] is the pointer it was made from");
         Assert.AreEqual((byte)4, @unsafe.Slice(Ꮡ(s, 2), 2)[1]);
-        Refused(() => @unsafe.Slice(Ꮡ(s, 2), 3), "passes the end");
-        Refused(() => @unsafe.Slice(Ꮡ(s, 0), 5), "passes the end");
-        Refused(() => @unsafe.Slice(@unsafe.Pointer.To<byte>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 1)), 1)), 3), "passes the end");
+        Assert.AreEqual((byte)10, @unsafe.Slice(Ꮡ(s, 2), 3)[2]);
+        Refused(() => @unsafe.Slice(Ꮡ(s, 2), 7), "passes the end");
+        Refused(() => @unsafe.Slice(Ꮡ(s, 0), 9), "passes the end");
+        Refused(() => @unsafe.Slice(@unsafe.Pointer.To<byte>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 1)), 1)), 7), "passes the end");
         Assert.AreEqual((byte)3, @unsafe.Slice(@unsafe.Pointer.To<byte>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 1)), 1)), 2)[0]);
         GC.KeepAlive(box);
     }
@@ -258,4 +312,50 @@ public unsafe class FieldHoldTests
 
     private static void Refused(Action view, string text) =>
         StringAssert.Contains(Assert.ThrowsException<PanicException>(view).Message, text);
+
+    // struct{ Kind uint8; Tag [3]uint8; Name string }: golib keeps the array apart, so no memory holds Go's four bytes.
+    private struct tagged()
+    {
+        public byte Kind = 1;
+        [GoArrayDims(3)] public array<byte> Tag = new([2, 3, 4]);
+        public @string Name = "n";
+    }
+
+    private struct twoNumbers
+    {
+        public uint A;
+        public uint B;
+        public @string S;
+    }
+
+    [TestMethod]
+    public void AnArrayViewSeesTheNumbersThatLieAsInGoInPlace()
+    {
+        ж<twoNumbers> box = Ꮡ(new twoNumbers { A = 1, B = 2, S = "s" });
+        slice<byte> view = @unsafe.Pointer.View<byte>(@unsafe.Pointer.FromPinnedBox(box), 0, 8, 8);
+
+        Compact();
+        view[0] = 9;
+        view[4] = 7;
+        box.Value.A |= 0x100;
+
+        Assert.AreEqual(0x109u, box.Value.A);
+        Assert.AreEqual(7u, box.Value.B);
+        Assert.AreEqual((byte)1, view[1]);
+    }
+
+    [TestMethod]
+    public void AnArrayViewPastTheFieldsThatLieAsInGoIsRefused()
+    {
+        ж<tagged> box = Ꮡ(new tagged());
+
+        Assert.AreEqual((byte)1, @unsafe.Pointer.View<byte>(@unsafe.Pointer.FromPinnedBox(box), 0, 1, 4)[0], "the first field alone");
+
+        PanicException panic = Assert.ThrowsException<PanicException>(() => @unsafe.Pointer.View<byte>(@unsafe.Pointer.FromPinnedBox(box), 0, 4, 4));
+        StringAssert.Contains(panic.Message, "passes the end of the field p points to");
+        Assert.ThrowsException<PanicException>(() => @unsafe.Pointer.LoadArray<byte>(@unsafe.Pointer.FromPinnedBox(box), 4));
+
+        ж<twoNumbers> two = Ꮡ(new twoNumbers { A = 1, B = 2, S = "s" });
+        Assert.ThrowsException<PanicException>(() => @unsafe.Pointer.View<byte>(@unsafe.Pointer.FromPinnedBox(two), 0, 12, 12));
+    }
 }

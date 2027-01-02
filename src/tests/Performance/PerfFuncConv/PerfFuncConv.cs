@@ -12,7 +12,7 @@ partial struct Node {
 
 public delegate bool Visitor(ж<Node> n);
 
-internal static bool forEachChild(this ref Node n, Visitor v) {
+internal static partial bool forEachChild(this ref Node n, Visitor v) {
     foreach (var (_, c) in range(n.children)) {
         if (v(c)) {
             return true;

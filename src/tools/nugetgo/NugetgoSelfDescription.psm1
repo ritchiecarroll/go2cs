@@ -145,7 +145,7 @@ function Get-NugetgoThirdPartyRequires {
 #>
 function Select-NugetgoPackedLibraries {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][string]$RecurseRoot, [Parameter(Mandatory)][object[]]$Libraries, [string[]]$ExcludePackage = @(), [string[]]$TestOnlyPackage = @())
+    param([Parameter(Mandatory)][string]$RecurseRoot, [Parameter(Mandatory)][object[]]$Libraries, [string[]]$ExcludePackage = @(), [string[]]$TestOnlyPackage = @(), [string[]]$Unvalidated = @())
 
     $srcRoot = Join-Path $RecurseRoot 'src'
     $byPath = @{}
@@ -153,6 +153,10 @@ function Select-NugetgoPackedLibraries {
 
     $excluded = @{}
     foreach ($importPath in @($ExcludePackage | Where-Object { $_ })) {
+        # A command is no library, so it is left out already; its row names it where its tests do not validate (Unvalidated).
+        $command = @(Get-ChildItem -LiteralPath (Join-Path $srcRoot $importPath) -Filter '*.csproj' -File -ErrorAction SilentlyContinue | Where-Object { [System.IO.File]::ReadAllText($_.FullName) -match '<OutputType>Exe</OutputType>' })
+        # -Unvalidated: what MODULE.md names as not validated. A folder that holds tests alone has no project here (xxhash's dynamic).
+        if (-not $byPath.ContainsKey($importPath) -and ($command.Count -or @($Unvalidated) -ccontains $importPath)) { continue }
         if (-not $byPath.ContainsKey($importPath)) { throw "REFUSED: -ExcludePackage $importPath names no library package of the module under $srcRoot" }
         $excluded[[System.IO.Path]::GetFullPath($byPath[$importPath].FullName)] = $importPath
     }
@@ -186,7 +190,8 @@ function Select-NugetgoPackedLibraries {
     and unioned: a package production on any shipped platform is production. A library package outside that closure is
     test-only -- imported only from _test.go files, or imported by nothing. It is internal by construction, because
     every non-internal package is a root, so the rule never reaches a public helper. A test-only package with Go tests
-    of its own is Kept: its proof row stays a proof of something shipped.
+    of its own is Kept: its proof row stays a proof of something shipped. What it imports is packed with it, in neither
+    list (google.golang.org/protobuf: internal/testprotos/legacy/bug1052 has a test, and imports internal/protolegacy).
 #>
 function Get-NugetgoTestOnlyPackages {
     [CmdletBinding()]
@@ -197,6 +202,7 @@ function Get-NugetgoTestOnlyPackages {
     $libraries = New-Object 'System.Collections.Generic.SortedSet[string]' ([StringComparer]::Ordinal)
     $production = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
     $tested = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
+    $needed = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
     $saved = @{ GOOS = $env:GOOS; GOARCH = $env:GOARCH; GOFLAGS = $env:GOFLAGS }
 
     # go list writes what a module's go.mod or go.sum leaves out. It gets copies to write (-modfile keeps go.sum beside its
@@ -238,6 +244,15 @@ function Get-NugetgoTestOnlyPackages {
                 if (-not $production.Add($p)) { continue }
                 foreach ($i in @($imports[$p])) { if ($i) { $stack.Push($i) } }
             }
+
+            foreach ($p in $tested) { if ($libraries.Contains($p)) { $stack.Push($p) } }
+            $reached = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
+            while ($stack.Count -gt 0) {
+                $p = $stack.Pop()
+                if (-not $reached.Add($p)) { continue }
+                foreach ($i in @($imports[$p])) { if ($i) { $stack.Push($i) } }
+            }
+            $needed.UnionWith($reached)
         }
     }
     finally {
@@ -248,7 +263,7 @@ function Get-NugetgoTestOnlyPackages {
 
     $testOnly = @($libraries | Where-Object { -not $production.Contains($_) })
     return [pscustomobject]@{
-        Excluded = @($testOnly | Where-Object { -not $tested.Contains($_) })
+        Excluded = @($testOnly | Where-Object { -not $needed.Contains($_) })
         Kept     = @($testOnly | Where-Object { $tested.Contains($_) })
     }
 }

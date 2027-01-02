@@ -43,6 +43,8 @@ It takes about 25 minutes and needs no answers:
 3. It measures that server and attacks it with hostile programs.
 4. Only if all of that passes does it replace the open server, and it checks that one too.
 
+If the day's limit is doubled at the time, put `-daily=60000s` at the end of the command, or it is the normal one again.
+
 The last line has to be `ALL CHECKS PASSED. The server's address: …`. The address stays the same from release to release.
 If it stops earlier, visitors still have the old version. The lines with `FAIL` or `BAD` say why.
 

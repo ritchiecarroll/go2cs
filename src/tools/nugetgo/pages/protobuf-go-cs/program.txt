@@ -1,0 +1,16 @@
+using go;
+using static go.builtin;
+using proto = go.google.golang.org.protobuf.proto_package;
+using structpb = go.google.golang.org.protobuf.types.known.structpb_package;
+
+var (book, err) = structpb.NewStruct(new map<@string, object> { ["title"] = (@string)"Dune", ["year"] = 1965.0 });
+if (err != null) throw new Exception(err.Error());
+
+var (bytes, problem) = proto.Marshal(new structpb.StructжProtoMessage(book));
+if (problem != null) throw new Exception(problem.Error());
+
+var copy = Ꮡ(new structpb.Struct());
+err = proto.Unmarshal(bytes, new structpb.StructжProtoMessage(copy));
+if (err != null) throw new Exception(err.Error());
+
+Console.WriteLine($"{bytes.Length} bytes: {copy.AsMap()["title"]}, {copy.AsMap()["year"]}");

@@ -2269,6 +2269,13 @@ partial class runtime_package
 
         if (all)
             startTheWorld(stw);
+
+        // The note is no frame, so it is not a whole line here: a program that reads the text by lines and takes each
+        // one that is no header for a function with its position below (ginkgo's progress report) stops at it, as at
+        // the end of the text. The crash report, which a person reads, ends it as a line.
+        if (rendered.EndsWith(PartialStacksNote, StringComparison.Ordinal))
+            rendered = rendered[..^1];
+
         byte[] encoded = Encoding.UTF8.GetBytes(rendered);
         nint count = Math.Min((nint)encoded.Length, len(buf));
 
@@ -4199,13 +4206,13 @@ partial class runtime_package
         public bool HasCalls => calls.Length > 0;
 
         // CallLineDelta answers the Go line, less the statement's, of the call recorded for the statement
-        // whose sequence point starts on csLine under the callee `name` at `ordinal` of `total` same-name
+        // whose sequence point starts on csLine (statementLine) under the callee `name` at `ordinal` of `total` same-name
         // calls, or null when no entry matches (a statement without later-line calls, a call on the
         // statement's own line, a count the IL disagrees with). A malformed entry drops the whole table:
         // the frame then keeps its statement's line, today's answer, rather than a plausible-but-wrong one.
         public int? CallLineDelta(int csLine, string name, int ordinal, int total)
         {
-            if (!decodedCalls().TryGetValue(csLine, out CallLine[]? recorded))
+            if (!decodedCalls().TryGetValue(statementLine(csLine), out CallLine[]? recorded))
                 return null;
 
             foreach (CallLine call in recorded)
@@ -4219,7 +4226,18 @@ partial class runtime_package
 
         // HasCallsAt answers whether the statement whose sequence point starts on csLine has a recorded
         // later-line call, so a frame anywhere else never reads its IL for one.
-        public bool HasCallsAt(int csLine) => HasCalls && decodedCalls().ContainsKey(csLine);
+        public bool HasCallsAt(int csLine) => HasCalls && decodedCalls().ContainsKey(statementLine(csLine));
+
+        // The line the Go statement emitted around csLine is mapped at, which keys its calls. It is csLine itself, or
+        // a line above it where the emission puts a declaration ahead of the statement: a func literal's captured
+        // variable (`var pʗ1 = p;`) takes the statement's map entry, and the statement itself stands below it. Each
+        // of the two C# statements counts its own calls, and a count short of the Go statement's total matches
+        // no entry, so a call that moved ahead of the statement does not take another's line.
+        private int statementLine(int csLine)
+        {
+            int index = mappedIndex(csLine);
+            return index < 0 ? csLine : m_csLines![index];
+        }
 
         private Dictionary<int, CallLine[]> decodedCalls()
         {
@@ -4393,12 +4411,19 @@ partial class runtime_package
         // construct has no Go line and answers 0.
         public int GoLineFor(int csLine)
         {
+            int index = mappedIndex(csLine);
+            return index < 0 ? 0 : m_goLines![index];
+        }
+
+        // The index of the last mapped line at or above csLine, or -1.
+        private int mappedIndex(int csLine)
+        {
             decode();
 
             int[] csLines = m_csLines!;
 
             if (csLines.Length == 0 || csLine < csLines[0])
-                return 0;
+                return -1;
 
             int low = 0;
             int high = csLines.Length - 1;
@@ -4413,7 +4438,7 @@ partial class runtime_package
                     high = middle - 1;
             }
 
-            return m_goLines![low];
+            return low;
         }
 
         // decode reads the delta stream described by GoPositionMapAttribute. A byte with its high bit
@@ -7808,7 +7833,7 @@ partial class runtime_package
         // golib's one unwrap rule (GoFuncPair.Underlying): a defined func type's conversion `Fn(f)` is a delegate over
         // f's Invoke, and the function it names is f's, as in Go.
         if (referent is Delegate d)
-            return goFrameName(global::go.golib.GoFuncPair.Underlying(d).Method, StackFrame.OFFSET_UNKNOWN, out _, unbound: !ManagedPointerTokens.IsMethodValue(d));
+            return goFrameName(global::go.golib.PullSeq.Function(d).Method, StackFrame.OFFSET_UNKNOWN, out _, unbound: !ManagedPointerTokens.IsMethodValue(d));
 
         // THE FALLBACK, and it is why this increment is two changes rather than one. A delegate's
         // token is now derived from its TARGET METHOD, so two method values of one method share a
@@ -8593,7 +8618,8 @@ partial class runtime_package
     // M:N (A2). A function literal written in a twin and started as a goroutine is an async lambda:
     // a stub named `<outerꞏtwin>b__X` and a state machine `<<outerꞏtwin>b__X>d` whose MoveNext holds the
     // literal's body. That MoveNext is the literal's frame, so it answers to the stub's name: the name a
-    // literal's frame is read from (goFrameName). Null for any other method. The positions stay MoveNext's
+    // literal's frame is read from (goFrameName). So does the MoveNext of an iterator literal written as a C#
+    // iterator, `<<outer>g__outer_funcN|X>d` (J627). Null for any other method. The positions stay MoveNext's
     // own, since the stub has none.
     private static string? goTwinLiteralName(System.Reflection.MethodBase method)
     {
@@ -8603,7 +8629,8 @@ partial class runtime_package
         if (!machine.StartsWith("<<", StringComparison.Ordinal) || !machine.EndsWith(">d", StringComparison.Ordinal))
             return null;
 
-        return machine.IndexOf(TwinSuffix + ">", StringComparison.Ordinal) > 2 ? machine[1..^2] : null;
+        return machine.IndexOf(TwinSuffix + ">", StringComparison.Ordinal) > 2 ||
+            typeof(System.Collections.IEnumerator).IsAssignableFrom(method.DeclaringType) ? machine[1..^2] : null;
     }
 
     // M:N (A2), item 7d. A SUSPENDED TWIN AS A FRAME: its MoveNext, at the line of the call it awaits, read
@@ -8798,7 +8825,7 @@ partial class runtime_package {
     // (suspendedAtReportedCall's measured case), or the code is unoptimized, where the JIT starts a statement after each call.
     private static int invokedCallSite(System.Reflection.MethodBase method, int ilOffset, System.Reflection.MethodBase callee)
     {
-        if (ilOffset < 0 || callee.DeclaringType is null || callSiteOffsets(method) is not { } calls)
+        if (ilOffset < 0 || (callee.DeclaringType is null && !isFuncView(callee)) || callSiteOffsets(method) is not { } calls)
             return -1;
 
         int index = Array.BinarySearch(calls, ilOffset);
@@ -8840,16 +8867,22 @@ partial class runtime_package {
 
         System.Reflection.ParameterInfo[] wanted = invoke.GetParameters();
         System.Reflection.ParameterInfo[] given = function.GetParameters();
+        int first = isFuncView(callee) ? 1 : 0;
 
-        if (wanted.Length != given.Length)
+        if (wanted.Length != given.Length - first)
             return false;
 
         for (int i = 0; i < wanted.Length; i++)
         {
-            if (wanted[i].ParameterType != given[i].ParameterType)
+            if (wanted[i].ParameterType != given[first + i].ParameterType)
                 return false;
         }
 
         return true;
     }
+
+    // Whether `callee` is the code golib makes for a func read as a func of another type (GoFuncViews): a method of no class, whose
+    // first parameter is the object that holds its constants.
+    private static bool isFuncView(System.Reflection.MethodBase callee) =>
+        callee.DeclaringType is null && callee.GetParameters() is [{ ParameterType: { } held }, ..] && held.FullName == "System.Runtime.CompilerServices.Closure";
 }

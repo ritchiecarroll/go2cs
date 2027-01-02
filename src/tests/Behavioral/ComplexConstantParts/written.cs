@@ -27,7 +27,7 @@ internal static void writtenParts() {
     bits("complement", complex(~0x1FFFFFF, ~0x1FFFFFF));
     bits("one wide integer", complex((float64)(((1 << 24) + 1) << 0), 0D));
     bits("shift 40", complex((float64)1099511627777L, (float64)1099511627777L));
-    bits("shift 63", complex(9223372036854775808D, 9223372036854775808D));
+    bits("shift 63", complex(/* 1 << 63 */ 9.223372036854776e+18D, /* 1 << 63 */ 9.223372036854776e+18D));
     bits("small integers", complex(1 << 3, 7 / 2));
     bits("zeros", complex(/* 0.0 * -(1 << 3) */ 0D, /* 0.0 * -8 */ 0D));
     bits("negated", complex(/* -(0.1 + 0.2) */ -0.3D, /* +(0.1 + 0.2) */ 0.3D));

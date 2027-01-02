@@ -10,7 +10,7 @@ using go.golib;
 partial class main_package {
 
 [global::go.golib.GoInlineLayout(Size = 52, Align = 4), StructLayout(LayoutKind.Explicit, Size = 52)] partial struct mesh {
-    [FieldOffset(0)] public array3<array4<int32>> M;
+    [FieldOffset(0)] [GoInlineArrayNamed<array<array<int32>>>] public array3<array4<int32>> M;
     [FieldOffset(48)] public int32 N;
 }
 
@@ -101,8 +101,8 @@ internal static nint hit(this ж<cell> Ꮡc) {
 
 [global::go.golib.GoInlineLayout(Size = 42, Align = 2), StructLayout(LayoutKind.Explicit, Size = 42)] partial struct block {
     [FieldOffset(0)] [GoInlineArrayNamed<mat>] public array2<array2<int16>> A;
-    [FieldOffset(8)] public array2<array2<array2<uint8>>> Cube;
-    [FieldOffset(16)] public array2<array2<cell>> Cs;
+    [FieldOffset(8)] [GoInlineArrayNamed<array<array<array<uint8>>>>] public array2<array2<array2<uint8>>> Cube;
+    [FieldOffset(16)] [GoInlineArrayNamed<array<array<cell>>>] public array2<array2<cell>> Cs;
     [FieldOffset(40)] public uint16 Tail;
 }
 

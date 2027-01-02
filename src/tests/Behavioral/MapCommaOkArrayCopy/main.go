@@ -396,10 +396,14 @@ func others() {
 	for k, x = range m {
 		x[1] = len(k) + 50
 	}
-	for _, x := range maps.All(m) {
+	// Named, so the loop stays a lowered loop, which this row tests.
+	pairs := maps.All(m)
+	for _, x := range pairs {
 		x[0] = 98
 	}
-	for x := range maps.Values(m) {
+	// Named, so the loop stays a lowered loop, which this row tests.
+	values := maps.Values(m)
+	for x := range values {
 		x[0] = 97
 	}
 	fmt.Println("range:", m, x[1])

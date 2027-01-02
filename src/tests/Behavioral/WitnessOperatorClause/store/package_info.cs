@@ -54,7 +54,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("store.go", "store.cs", "ABckoJTiopKUpuKClKaglNKClKaygoKC3NKAgICAgpKQggAVIuKigrQ=", "45-51:1;55-57:1")]
+[assembly: GoPositionMap("store.go", "store.cs", "ABckoJTiopKUpuKClKaglNKClKa0goKCuKbSgICAgIKSkIIAFSLiooK0", "46-52:1;57-59:1")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessOperatorClause;

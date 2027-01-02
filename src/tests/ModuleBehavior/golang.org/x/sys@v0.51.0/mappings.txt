@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+golang.org/x/sys	nugetgo.golang.org.x.sys	community	https://github.com/ritchiecarroll/sys-cs	2027-01-01	ritchiecarroll

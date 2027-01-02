@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "disclosures": [
+    {
+      "name": "TestString/alloc/0",
+      "class": "deferred",
+      "signature": "transform_test.go:1251: #allocs was ",
+      "records": 2,
+      "reason": "an allocation count: the test asks for at most one object. go2cs makes 3 objects in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "1 object in each run, at most",
+      "reading": "3 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestString/alloc/1",
+      "class": "deferred",
+      "signature": "transform_test.go:1251: #allocs was ",
+      "records": 2,
+      "reason": "an allocation count: the test asks for at most one object. go2cs makes 4 objects in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "1 object in each run, at most",
+      "reading": "4 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestString/alloc/2",
+      "class": "deferred",
+      "signature": "transform_test.go:1251: #allocs was ",
+      "records": 2,
+      "reason": "an allocation count: the test asks for at most one object. go2cs makes 4 objects in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "1 object in each run, at most",
+      "reading": "4 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestString/alloc/3",
+      "class": "deferred",
+      "signature": "transform_test.go:1251: #allocs was ",
+      "records": 2,
+      "reason": "an allocation count: the test asks for at most one object. go2cs makes 4 objects in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "1 object in each run, at most",
+      "reading": "4 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestString/alloc/4",
+      "class": "deferred",
+      "signature": "transform_test.go:1251: #allocs was ",
+      "records": 2,
+      "reason": "an allocation count: the test asks for at most one object. go2cs makes 4 objects in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "1 object in each run, at most",
+      "reading": "4 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    },
+    {
+      "name": "TestString/alloc/5",
+      "class": "deferred",
+      "signature": "transform_test.go:1251: #allocs was ",
+      "records": 2,
+      "reason": "an allocation count: the test asks for at most one object. go2cs makes 4 objects in each run, for what Go's compiler keeps in the stack frame. What the function returns is the same as Go's.",
+      "want": "1 object in each run, at most",
+      "reading": "4 objects in each run -- go1.26.12 against the published go.* 1.26.12.3, Release with tiering off, on linux",
+      "plan": "docs/phase4/DESIGN-zh-box-reduction.md and docs/phase4/DESIGN-allocation-counting.md: fewer objects where Go keeps a variable in the stack frame."
+    }
+  ]
+}

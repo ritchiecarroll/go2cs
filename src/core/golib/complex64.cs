@@ -145,10 +145,10 @@ IUtf8SpanFormattable*/
 
     public static complex64 operator *(complex64 left, complex64 right)
     {
-        // Multiplication:  (a + bi)(c + di) = (ac -bd) + (bc + ad)i
-        float result_Realpart = left.m_real * right.m_real - left.m_imaginary * right.m_imaginary;
-        float result_Imaginarypart = left.m_imaginary * right.m_real + left.m_real * right.m_imaginary;
-        return new complex64(result_Realpart, result_Imaginarypart);
+        // (a + bi)(c + di) = (ac - bd) + (ad + bc)i, in double and rounded once, as Go's compiler does it ("Compute in Float64
+        // to minimize cancellation error", cmd/compile/internal/ssagen/ssa.go): 1e30 * 1e10 - 1e30 * 1e10 is 0 and not NaN.
+        double a = left.m_real, b = left.m_imaginary, c = right.m_real, d = right.m_imaginary;
+        return new complex64((float)(a * c - b * d), (float)(a * d + b * c));
     }
 
     public static complex64 operator /(complex64 left, complex64 right)

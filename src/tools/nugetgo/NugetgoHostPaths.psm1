@@ -34,10 +34,12 @@ function Test-NugetgoPathBoundary([string]$text, [int]$end) {
     return ($next -eq '/' -or $next -eq '\' -or -not ([char]::IsLetterOrDigit($next) -or $next -eq '.' -or $next -eq '_' -or $next -eq '-'))
 }
 
-function Test-NugetgoContainsRoot([string]$text, [string]$spelling) {
+# -Page: a root right after a letter or a digit is the middle of a longer name there: a proof page of golang.org/x/text lists the test
+# TestCardinal/root, and /root is a home folder. In an assembly or a pdb the byte before a path can be anything.
+function Test-NugetgoContainsRoot([string]$text, [string]$spelling, [switch]$Page) {
     $at = 0
     while (($at = $text.IndexOf($spelling, $at, [StringComparison]::OrdinalIgnoreCase)) -ge 0) {
-        if (Test-NugetgoPathBoundary $text ($at + $spelling.Length)) { return $true }
+        if ((Test-NugetgoPathBoundary $text ($at + $spelling.Length)) -and -not ($Page -and $at -gt 0 -and [char]::IsLetterOrDigit($text[$at - 1]))) { return $true }
         $at++
     }
     return $false
@@ -62,9 +64,9 @@ function Get-NugetgoPdbDocumentNames([byte[]]$bytes) {
 
 <#
 .SYNOPSIS
-    Returns each of -Roots that -Bytes names, in the form it was given; empty when none.
+    Returns each of -Roots that -Bytes names, in the form it was given; empty when none. -Page: the bytes are a Markdown page.
 #>
-function Find-NugetgoHostPaths([byte[]]$Bytes, [string[]]$Roots) {
+function Find-NugetgoHostPaths([byte[]]$Bytes, [string[]]$Roots, [switch]$Page) {
     if ($null -eq $Bytes -or $Bytes.Length -eq 0) { return @() }
     $views = @(
         @{ Text = $script:latin1.GetString($Bytes); Encode = { param($s) $script:latin1.GetString([System.Text.Encoding]::UTF8.GetBytes($s)) } },
@@ -77,7 +79,7 @@ function Find-NugetgoHostPaths([byte[]]$Bytes, [string[]]$Roots) {
         $hit = $false
         foreach ($spelling in (Get-NugetgoRootSpellings $root)) {
             foreach ($view in $views) {
-                if (Test-NugetgoContainsRoot $view.Text (& $view.Encode $spelling)) { $hit = $true; break }
+                if (Test-NugetgoContainsRoot $view.Text (& $view.Encode $spelling) -Page:$Page) { $hit = $true; break }
             }
             if ($hit) { break }
         }

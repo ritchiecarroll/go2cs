@@ -1,0 +1,8 @@
+using go;
+using logrus = go.github.com.sirupsen.logrus_package;
+using os = go.os_package;
+
+logrus.SetOutput(new os.FileжWriter(os.Stdout));
+logrus.SetFormatter(new logrus.JSONFormatterжFormatter(Ꮡ(new logrus.JSONFormatter(DisableTimestamp: true))));
+
+logrus.WithField("book", (@string)"Dune").Info("sold");

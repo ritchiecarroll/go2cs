@@ -96,6 +96,10 @@ internal sealed class InterfaceValueBox<TDst> : ж<TDst>, IGoReflectBox, IPointe
 
     public override object ReferentObject => ((INilPointer)m_source).ReferentObject;
 
+    private protected override object? ViewSource => m_source;
+
+    private protected override object CopyOver(object? source, nuint address) => new InterfaceValueBox<TDst>((IGoReflectBox)source!, m_shape);
+
     // `unsafe.Pointer(p)` is the header's address, and reads nothing out of the header.
     nuint IGoReflectBox.TransientSlotAddress() => m_source.TransientSlotAddress();
 

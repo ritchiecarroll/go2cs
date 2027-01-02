@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"reflect"
 	"runtime"
+	"strings"
 	"unsafe"
 )
 
@@ -341,7 +342,46 @@ func main() {
 	})
 
 	capacities()
+	// One string has one number, wherever it is kept.
+	local, owned := pkgText, &holder{1, pkgMade}
+	for _, p := range []*string{&local, &pkgText, &pkgMade, &pkgHolder.name, &pkgList[1], &owned.name} {
+		show("one number", func() any {
+			h := (*reflect.StringHeader)(unsafe.Pointer(p))
+			w := reflect.StringHeader{Data: h.Data + 2, Len: 2}
+			return fmt.Sprint(h.Data == numberOf(*p), " ", *(*string)(unsafe.Pointer(&w)))
+		})
+	}
+	show("kept", func() any {
+		n := (*reflect.StringHeader)(unsafe.Pointer(&pkgMade)).Data
+		seen := map[uintptr]string{n: "found"}
+		for range 3 {
+			runtime.GC()
+		}
+		return seen[numberOf(pkgMade)] + " " + seen[numberOf(owned.name)] + " " + unsafe.String((*byte)(unsafe.Pointer(n)), 4)
+	})
+	show("shares a buffer", func() any {
+		buf := []byte("buffer")
+		pkgText = unsafe.String(&buf[0], 6)
+		h := (*reflect.StringHeader)(unsafe.Pointer(&pkgText))
+		n := h.Data
+		buf[0] = 'B'
+		return fmt.Sprint(h.Data == n, n == uintptr(unsafe.Pointer(&buf[0])), " ", pkgText)
+	})
 }
+
+type holder struct {
+	n    int
+	name string
+}
+
+var (
+	pkgText   = "a text in a package variable"
+	pkgMade   = strings.Repeat("made", 3)
+	pkgHolder = holder{1, "in a field"}
+	pkgList   = [2]string{"zero", "in an array"}
+)
+
+func numberOf(s string) uintptr { return uintptr(unsafe.Pointer(unsafe.StringData(s))) }
 
 type threeWords struct{ data, len, cap uintptr }
 

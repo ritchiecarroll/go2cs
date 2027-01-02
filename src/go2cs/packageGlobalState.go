@@ -297,6 +297,12 @@ var importedConstraintProxies map[string]map[string][]string
 // whether the set is non-empty. See recordNominalProductionConstraint.
 var nominalProductionConstraints hashset.HashSet[string]
 
+// suiteRefersToModule is true while the suite of a module's package is converted against the compiled package. No record of the
+// suite adds an interface to a type of the package then, so a generic takes a value of it as it takes one in an importer
+// (shapeWitnessTakesValuePair, productionValueIsForeign). A standard library suite keeps the clauses that its row was validated
+// with. Set by convertTestVariants.
+var suiteRefersToModule bool
+
 var interfaceInheritances map[string]hashset.HashSet[string]
 
 // adapterClassImplementations marks recorded "iface|impl" GoImplement pairs whose implementation
@@ -752,6 +758,11 @@ var testAmbiguousLocalTypeNames hashset.HashSet[string]
 // `-tests` conversion, computed in convertTestVariants beside testAmbiguousLocalTypeNames; nil otherwise.
 var testDeltaLedTypeNames hashset.HashSet[string]
 
+// testExternalTypeNames holds the TYPE names the external suite's files declare. A record of the external variant that goes
+// to the bridge class's unit names these through the test class (metadataOtherTestClass). Session-scoped to one `-tests`
+// conversion, computed in convertTestVariants beside testAmbiguousLocalTypeNames.
+var testExternalTypeNames hashset.HashSet[string]
+
 // testInternalDeclaredNames holds the package-level names the package under test's internal `_test.go`
 // files declare, which its internal-test class (`<pkg>_internal_test_package`) holds and every external
 // test file names in a `using static`. A method holder of the external variant writes an own name in
@@ -784,6 +795,11 @@ var whiteboxBridgeTypeNames hashset.HashSet[string]
 // because both sides pass through the same sanitizers; session-scoped and
 // nil for every other conversion.
 var whiteboxBridgeDeclaredNames hashset.HashSet[string]
+
+// metadataOtherTestClass is the external test class, set only while the external variant's records are written into the
+// BRIDGE unit (moveBridgeTypeImplements). That unit does not import the class, so a record there names the suite's own
+// types through it.
+var metadataOtherTestClass string
 
 // metadataAnchorLocalTypes reports whether the anchored metadata file being written treats its
 // anchor class as the LOCAL type scope — true for the reference test models (the production class

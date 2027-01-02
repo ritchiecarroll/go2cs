@@ -18,7 +18,7 @@ public static slice<byte> Bytes(ж<Mreqn> m) {
 }
 
 [global::go.golib.GoInlineLayout(Size = 16, Align = 4), StructLayout(LayoutKind.Explicit, Size = 16)] partial struct Rows {
-    [FieldOffset(0)] public array2<array3<uint16>> Cells;
+    [FieldOffset(0)] [GoInlineArrayNamed<array<array<uint16>>>] public array2<array3<uint16>> Cells;
     [FieldOffset(12)] public uint32 N;
 }
 

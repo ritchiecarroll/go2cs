@@ -503,7 +503,7 @@ Performance: `src/tests/Performance/PerfStringView` measures the view on keyword
 
 Go skips the copy in `string(b)` when the string is only read while `b` cannot change. The converter recovers that for five shapes (`markSStringEligible` and the `markSString…` passes in the escape analysis):
 
-- **A local** `s := string(b)`, where `b` is an unnamed `[]byte` that the function never writes, and every use of `s` is `len`, an index, a comparison, a `switch` tag or a concatenation operand. It is never passed on, stored, ranged, returned or reassigned.
+- **A local** `s := string(b)`, where `b` is an unnamed `[]byte` that the function never writes, and every use of `s` is `len`, an index, a comparison, a `switch` tag or a concatenation operand. It is never passed on, stored, ranged, returned or reassigned, no func literal and no body of a range over a func reads it from outside, and nothing that could write the bytes runs between the conversion and its last read (below).
 - **A comparison operand**: `string(b) == other`.
 - **A `switch` tag**: `switch string(b) { … }`. A string switch lowers to a temp and `==` comparisons.
 - **A concatenation operand**: `string(b) + other`. The result is a new `@string`; only the operand's copy is skipped.
@@ -525,7 +525,27 @@ switch (ᐧ) {
 case {} when exprᴛ1 == "get"u8: { … }
 ```
 
-A conversion of a bare, never-written identifier that repeats (two or more uses, or one inside a loop) is hoisted to a single `sstring` temp at function scope (`planSStringHoists`), because the JIT does not hoist a `ref struct` view out of a loop. The behavioral test `SStringElision` covers every eligible and every rejected shape.
+A local outlives its statement, so its bytes must also be safe from every other name they have: a method that owns the buffer, a second slice of the array, another goroutine. `viewMayGoStale` walks the statements from the conversion on, in the order they run, round a loop twice. A `break` or a `continue` takes what was written along to where it jumps. All labels of a `switch` run before its `default`, and all values of a `select` before it waits. A call, a channel operation, a `close`, an `append` or `copy`, and a store to anything but a map or a local variable whose address nobody takes count as a write. A read after one makes the local an `@string`, a copy:
+
+```go
+b := r.buf
+s := string(b)
+r.next()          // may write r.buf
+return s == "fig" // must see the old bytes
+```
+<!-- illustration: not converter output -->
+```csharp
+var b = r.buf;
+@string s = (@string)b;
+r.next();
+return s == "fig"u8;
+```
+
+Both bodies are lambdas in C#, and a lambda cannot hold a `ref struct` (CS8175): after `s := string(key)`, the `s` in `sort.Search(n, func(i int) bool { return words[i] >= s })` is an `@string`. A temp that repeated conversions share stays out of them too.
+
+The other shapes read the bytes where they stand and keep nothing. So does a map lookup, `m[string(b)]`, whose key is gone when the lookup returns.
+
+A conversion of a bare, never-written identifier that repeats (two or more uses, or one inside a loop) is hoisted to a single `sstring` temp at function scope (`planSStringHoists`), because the JIT does not hoist a `ref struct` view out of a loop. Each use reads the bytes as they are then, as the conversion it stands for does. The behavioral test `SStringElision` covers every eligible and every rejected shape.
 
 ## An sstring TWIN: a registered function gains an `sstring` overload that calls bind
 

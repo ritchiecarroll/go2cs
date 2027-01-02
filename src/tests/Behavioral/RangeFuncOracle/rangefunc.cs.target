@@ -3076,40 +3076,19 @@ public static partial void TestTwoLevelReturnCheck(ж<T> Ꮡt) {
     }
 }
 
-public static partial @string Bug70035(slice<@string> s1, slice<@string> s2, slice<@string> s3) {
+public static @string Bug70035(slice<@string> s1, slice<@string> s2, slice<@string> s3) {
     @string c1 = default;
-    // for v1 := range slices.Values(s1)
-    var seqᴛ1 = slices.Values<slice<@string>, @string>(s1);
-    var rangeᴛ1 = new golib.RangeFuncState();
-    var s2ʗ1 = s2;
-    var s3ʗ1 = s3;
-    seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("Bug70035-range1")] (@string v1) => {
-        rangeᴛ1.Enter();
+    foreach (var v1 in slices.Values<slice<@string>, @string>(s1)) {
         @string c2 = default;
-        // for v2 := range slices.Values(s2)
-        var seqᴛ2 = slices.Values<slice<@string>, @string>(s2ʗ1);
-        var rangeᴛ2 = new golib.RangeFuncState();
-        var s3ʗ2 = s3ʗ1;
-        seqᴛ2([MethodImpl(MethodImplOptions.NoInlining), GoFunc("Bug70035-range2")] (@string v2) => {
-            rangeᴛ2.Enter();
+        foreach (var v2 in slices.Values<slice<@string>, @string>(s2)) {
             @string c3 = default;
-            // for v3 := range slices.Values(s3)
-            var seqᴛ3 = slices.Values<slice<@string>, @string>(s3ʗ2);
-            var rangeᴛ3 = new golib.RangeFuncState();
-            seqᴛ3([GoFunc("Bug70035-range3")] (@string v3) => {
-                rangeᴛ3.Enter();
+            foreach (var v3 in slices.Values<slice<@string>, @string>(s3)) {
                 c3 = c3 + v3;
-                return rangeᴛ3.Continue();
-            });
-            rangeᴛ3.Exit();
+            }
             c2 = c2 + v2 + c3;
-            return rangeᴛ2.Continue();
-        });
-        rangeᴛ2.Exit();
+        }
         c1 = c1 + v1 + c2;
-        return rangeᴛ1.Continue();
-    });
-    rangeᴛ1.Exit();
+    }
     return c1;
 }
 

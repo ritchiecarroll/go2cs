@@ -939,7 +939,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	// golib's header box panics by name at its next access.
 	var headers []interfaceHeaderTarget
 
-	if assignStmt.Tok == token.ASSIGN && format.useNewLine && format.includeSemiColon {
+	if assignStmt.Tok != token.DEFINE && format.useNewLine && format.includeSemiColon {
 		headers = v.interfaceHeaderTargets(lhsExprs)
 
 		// Go runs what stands before a pointer in a list of targets before it.
@@ -950,6 +950,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		}
 	}
 
+	v.operandOrderAhead = max(v.operandOrderAhead, v.lastTargetTakenAhead(assignStmt))
 	resultsComeFirst := false
 
 	// Go reads the statement's operands, its left side's included, after its calls (operandOrder.go).
@@ -1115,7 +1116,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN {
 		store, isStore := v.interfaceHeaderStore(lhsExprs[0], rhsExprs[0])
 
-		if !isStore {
+		if !isStore && !v.funcStoreKeepsItsDoor(assignStmt) {
 			store, isStore = v.headerStore(lhsExprs[0], rhsExprs[0])
 		}
 

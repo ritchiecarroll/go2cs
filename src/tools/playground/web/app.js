@@ -764,7 +764,7 @@
     ]);
     // Keep CR out of line-comment tokens so highlighted CRLF remains one
     // line break when HTML normalizes text across span boundaries.
-    const token = /\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|@"(?:""|[^"])*"|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])+'|\b\d[\w.]*|\b[A-Za-z_@][A-Za-z0-9_@]*\b/g;
+    const token = /\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|@"(?:""|[^"])*"|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])+'|\b0[xX]\w+|\b\d(?:[eE][+-](?=\d)|\w|\.(?=\d))*|\b[A-Za-z_@][A-Za-z0-9_@]*\b/g;
     let result = "";
     let index = 0;
     for (const match of source.matchAll(token)) {

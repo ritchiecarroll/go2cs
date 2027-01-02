@@ -373,9 +373,10 @@ func TestRangeFuncTemporariesAreNotRefusedAsMarkers(t *testing.T) {
 		t.Skip("integration test: loads the fixture package via go/packages")
 	}
 
+	// The yield call takes a form no C# iterator says, so the loop over count stays lowered (pullIterator.go).
 	const source = "package m\n\nimport \"iter\"\n\n" +
 		"func count(n int) iter.Seq[int] {\n\treturn func(yield func(int) bool) {\n\t\tfor i := range n {\n" +
-		"\t\t\tif !yield(i) {\n\t\t\t\treturn\n\t\t\t}\n\t\t}\n\t}\n}\n\n" +
+		"\t\t\tif more := yield(i); !more {\n\t\t\t\treturn\n\t\t\t}\n\t\t}\n\t}\n}\n\n" +
 		"func Sum(n int) int {\n\ttotal := 0\n\tfor i := range count(n) {\n\t\ttotal += i\n\t}\n\treturn total\n}\n"
 
 	refuse := func(source string) *markerGlyphRefusal {
@@ -497,5 +498,82 @@ func main() {
 
 	if want := "x = " + parameter + "; " + state + ".Enter(); return " + state + ".Break();"; !strings.Contains(cs, want) {
 		t.Errorf("want %q in:\n%s", want, cs)
+	}
+}
+
+// TestPullLiteralHoldsNoView pins that a string made from bytes in a qualifying iterator is held as a string, not as
+// a view of the bytes: a view is a span, which may not live across a `yield return`, so the literal would stay a
+// lambda and a `foreach` over it would run it on a coroutine.
+func TestPullLiteralHoldsNoView(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/pullmark\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import (
+	"fmt"
+	"iter"
+)
+
+func Held(raw []byte) iter.Seq[int] {
+	return func(yield func(int) bool) {
+		key := string(raw)
+		if key == "abc" {
+			fmt.Println(len(key))
+		}
+		if !yield(len(key)) {
+			return
+		}
+	}
+}
+
+func main() {
+	for n := range Held([]byte("abc")) {
+		fmt.Println(n)
+	}
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "pullmark", "main.cs"))
+
+	for _, want := range []string{
+		`[GoFunc("Held.func1")] IEnumerable<`,
+		`@string key = `,
+		"yield return len(key);",
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("emitted main.cs lacks %q:\n%s", want, mainCs)
+		}
 	}
 }

@@ -11,8 +11,8 @@ import (
 //
 // The converted program answers it exactly where the JIT's native-to-IL map is per call, which a
 // Debug (unoptimized) build is. An optimized build maps only some of these shapes per call, so by
-// default the program prints the three shapes an optimized build answers exactly (the behavioral suite
-// runs Release), and with GO2CS_CALLER_LINE_ALL_SHAPES=1 it prints all thirteen (GolibTests'
+// default the program prints the five shapes an optimized build answers exactly (the behavioral suite
+// runs Release), and with GO2CS_CALLER_LINE_ALL_SHAPES=1 it prints all fifteen (GolibTests'
 // CallerLineMultiLineDebugTests builds this project Debug and compares every shape with Go's).
 var all = os.Getenv("GO2CS_CALLER_LINE_ALL_SHAPES") == "1"
 
@@ -61,6 +61,12 @@ func command(args ...string) *runner { return &runner{} }
 func (*runner) Run() int {
 	_, _, l, _ := runtime.Caller(1)
 	return l
+}
+
+// callerOf answers the line that its caller is called at.
+func callerOf(n *int) (int, int) {
+	_, _, l, _ := runtime.Caller(2)
+	return l, *n
 }
 
 var recorded []int
@@ -152,4 +158,23 @@ func main() {
 		line()); a == 0 {
 		show(false, "S10", b)
 	}
+	// S11: a func literal called on its closing line, after a declaration that go2cs puts ahead of the
+	// statement: the copy of the variable that the literal captures.
+	n := new(int)
+	func() {
+		a, b := func() (int, int) {
+			return callerOf(n)
+		}()
+		show(true, "S11", a, b)
+	}()
+
+	// S12: the same with the call an argument, and one on the statement's own line.
+	func() {
+		x := three(line(), *n,
+			func() int {
+				l, _ := callerOf(n)
+				return l
+			}())
+		show(true, "S12", x)
+	}()
 }

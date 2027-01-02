@@ -88,6 +88,9 @@ performance comparison's current table, measured on one Windows machine (an AMD 
 - **Tight loops.** On `win-x64`, slice-indexing and floating-point loops ran as fast under Native AOT as under the JIT. On a
   pointer-heavy loop, Native AOT took about a quarter longer than the JIT, and on recursive function calls nearly twice as
   long. Native AOT has no dynamic profile-guided optimization or on-stack replacement to tune a hot loop as it runs.
+- **Loops over iterators.** From go2cs 1.26.12.4, a `foreach` over a converted iterator runs at about half the speed of
+  1.26.12.3's form under Native AOT: 4.2 against 2.1 ns a value on `linux-x64`, and 26 against 13 in loops of three
+  values. Where such a loop is hot, prefer the JIT, under which a long loop over an iterator ran at about the old speed.
 - **Strings.** On `win-x64`, a loop that builds and converts strings took about 4 times as long under Native AOT as under
   the JIT, and one that matches string literals about twice as long.
 - **Maps.** On `win-x64`, converted map code ran faster than Go under the JIT, ReadyToRun and Native AOT, and fastest
@@ -765,6 +768,44 @@ loop speed stayed within measurement noise.
      CommandLine.md's -test-tiered row. The runner: src/tests/Performance/PerformanceRunner, `--tc0` ("Add the
      diagnostic TC0 arm (the JIT binary, DOTNET_TieredCompilation=0)"; ReleaseRun.cs: "diagnostic arms ... recorded,
      never in the published table"). -->
+
+## Pointers into an array of arrays
+
+A pointer to an element of an array of arrays in a struct, `&t.m[i][j]`, is an object of its own in a converted program, and it
+knows the row as well. A program that keeps such pointers in large numbers pays for them in every full collection: with 200,000
+and with 1,000,000 kept `*int32`, one took 20 to 35 percent longer than with go2cs 1.26.12.3. Keep the indexes and use them
+where the value is needed:
+
+```go
+type at struct{ i, j int32 } // in place of a *int32
+
+sum += t.m[p.i][p.j]
+```
+
+Kept pointers to a row, to a field and to the struct itself took the same time as before.
+
+Two other uses of such an element take longer than with go2cs 1.26.12.3. A map whose key is an `unsafe.Pointer` made anew for each
+lookup, `m[unsafe.Pointer(&t[g].m[i][j])]`, took 1.9 times as long, and a walk over the whole array with `unsafe.Add` 1.5 to 1.6
+times. A key of the indexes, and a walk with the indexes, are faster than both releases' pointers by far:
+
+```go
+type place struct{ g, i, j int32 } // in place of an unsafe.Pointer as the key
+
+count += m[place{g, i, j}] // 9 ns, where the unsafe.Pointer took 486
+
+for k := range 12 { // 44 ns, where unsafe.Add took 14,416
+	sum += t[g].m[k/4][k%4]
+}
+```
+
+An `unsafe.Pointer` that is made once and kept is a quicker key than before, and a `*int32` as the key takes the same time.
+
+<!-- Measured by P3, 2027-01-02, linux-x64, Release, the join 92edf4d352 beside the published 1.26.12.3: 200,000 kept pointers 1.35 and 1.20 in
+     two rounds, 1,000,000 1.21 and 1.20; 224 bytes for each pointer against 152, the 72 being the pointer to the row, which says where in the
+     struct the element is. COORD 20270102T050815Z: it stays, with this line.
+     The map key and the walk: P3 20270102T070045Z on the cure e216cff092 (210/391 ns, 7,644/11,626), and P1 the same day with a [3][4]int32 in a
+     slice of structs, least of three runs, 1.26.12.3 / the cure: key anew 258/486, key kept 74/50, *int32 key 155/152, key of indexes 9/9,
+     unsafe.Add walk of twelve 9,080/14,416, index walk 44/44. -->
 
 ## A build of a large module fills the disk
 

@@ -214,7 +214,7 @@ is a golib slice-model capability rather than a per-GOOS hand-own (`src/core/gol
      Mprotect(b[:pagesize],
      PROT_NONE) and Munmap(b) answered `invalid argument` (the kernel was handed a managed element address); writes
      landed
-     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2824
+     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2969
      (`A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that`); the door:
      src/core/golib/slice.cs:422 (`The single creation door for a native-backed slice`). -->
 
@@ -750,7 +750,9 @@ key. That is the gate-and-read lesson inverted — **a descriptor field whose re
 not be populated to look truthful** — and it is why the fix sits one layer down rather than half
 here (the `HashTrieMap` hand-own below takes it; `MapType()` itself is synthesized with a
 seed-only `Hasher` that ignores the address, which is a different contract — see *`abi.Type`'s
-SPECIALIZATIONS are synthesized*). The remedy is one layer down and outside these files:
+SPECIALIZATIONS are synthesized*). A program that reads the descriptor through a struct of its own does get a hash function and
+an `equal` that read the values: an `unsafe.Pointer` now carries the box it was taken from, which these find
+([a type descriptor read as a struct of the program's own](pointers.md)). The remedy is one layer down and outside these files:
 `internal/sync.HashTrieMap` (`internal/concurrent.HashTrieMap` at Go 1.23)
 is a managed-referent raw-metal case whose *contract* (a concurrent map over comparable `K`) the CLR
 answers natively while its *mechanism* (hash the bytes at an address) it cannot, so it is hand-owned
@@ -1251,9 +1253,9 @@ conversion of `os` keeps `dir_unix.go`'s pure-Go readdir. The guard is the opera
 `TestTestdata`
 (`filepath.Glob` over `testdata/`) went from *zero subtests ran* to 54 enumerated.
 
-**The testing shim's compile-only benchmark surface and `CoverMode` (`core/testing/testing.cs`).** Capability-excluded test and benchmark declarations still **compile** — exclusion gates the run registry, not emission — so every member their bodies reference must exist even though the code never executes (a broken emission inside an excluded test blocks the whole package build)<!-- the strings/bytes blocker map, B6 -->. The `B` surface (`N`, `Run`, `ReportAllocs`, `SetBytes`, `ResetTimer`, `StartTimer`, `StopTimer`, `Errorf`, `Fatal`, `Fatalf`) is therefore compile-only: safe non-throwing no-ops, with the params-taking members carrying explicit `ж<B>` overloads exactly as `T`'s do (ref-like `params` Spans are outside the RecvGenerator's synthesis). `testing.CoverMode()` returns `""` — not a stub-lie but Go's exact coverage-off value: the sole caller across the strings/bytes suites (strings' TestIndexRune) branches on `CoverMode() == ""` and so takes the same path as an uncovered `go test` run. Guarded by `TestingRuntimeTests.BenchmarkCompileSurfaceIsNoOpAndCoverModeReportsCoverageOff`, which compile-references every member through both receiver shapes and asserts the coverage-off semantic — removing any member fails the suite at build.
+**The testing shim's benchmarks and `CoverMode` (`core/testing/testing.cs`, `BenchmarkRun.cs`).** Capability-excluded test and benchmark declarations still **compile** — exclusion gates the run registry, not emission — so every member their bodies reference must exist even though the code never executes (a broken emission inside an excluded test blocks the whole package build)<!-- the strings/bytes blocker map, B6 -->. The `Benchmark` functions of test files are such declarations: they compile and are not run. `testing.Benchmark` does run, in a program and in a test: `BenchmarkRun.cs` is a port of Go's `benchmark.go`, with `b.Run`, `b.RunParallel`, `b.Loop`, the timer, `ReportMetric` and the methods of `BenchmarkResult`, and `-test.benchtime` is read as in Go. The state of a running benchmark is a field that `BenchmarkRun.cs` adds to `B` in a second part of the struct, which the generator does not read, so `B` keeps its public constructor. `MemBytes` is what .NET allocates, and `MemAllocs` is golib's count, or the bytes where golib counted none, as in `AllocsPerRun`. The params-taking members of `B` carry explicit `ж<B>` overloads exactly as `T`'s do (ref-like `params` Spans are outside the RecvGenerator's synthesis). Guarded by the behavioral test `TestingBenchmark`. `testing.CoverMode()` returns `""` — not a stub-lie but Go's exact coverage-off value: the sole caller across the strings/bytes suites (strings' TestIndexRune) branches on `CoverMode() == ""` and so takes the same path as an uncovered `go test` run. Guarded by `TestingRuntimeTests.ZeroBenchmarkActsAsInGoAndCoverModeReportsCoverageOff`, which compile-references every member through both receiver shapes and asserts the coverage-off semantic — removing any member fails the suite at build.
 
-**The same rule extends to `testing.F`.**<!-- history: 2026-07-20 --> A `Fuzz*` declaration is classified disclosed-unsupported in the manifest exactly as a benchmark is (`testConversion.go` emits the `fuzz`/"deferred to Phase 4D" entry), but its converted body still compiles into the test assembly — and `F` simply did not exist, so math/big's `func FuzzExpMont(f *testing.F)` (nat_test.go) failed the whole package build with CS0426 *the type name 'F' does not exist in the type 'testing_package'*. `F` now mirrors `B`: a compile-only struct whose members are safe non-throwing no-ops, with explicit `ж<F>` overloads on the params-taking members. Its member set is Go 1.23's full public surface for `*testing.F` — the `TB` members it inherits from the embedded `common`, plus its own `Add` and `Fuzz` — declared complete under the same anti-drift rule as `TB` above rather than trimmed to today's callers. `Fuzz` takes a **`System.Delegate`**: a Go fuzz target's signature is arbitrary (`*testing.T` followed by the fuzzed argument types), and the converted body is an explicitly-typed lambda, so C# infers its natural `Action<…>` and converts — no per-arity overload set is needed. Nothing is invoked and no seed corpus is retained, because there is no fuzzing engine to consume either. This is not math/big-specific: many stdlib packages ship fuzz targets (archive/tar, archive/zip, compress/gzip, encoding/csv, encoding/json, html, image/{gif,jpeg,png}, net/netip, time, syscall, …), every one of which would hit the identical build blocker. The set follows the corpus's Go version: `Chdir` and `Context`, which Go 1.24 added to `TB` and `F` inherits from `common`, joined it, and so did Go 1.25/1.26's `Attr`, `Output` and `ArtifactDir` (`src/core/testing/testing.cs:923-937`).
+**The same rule extends to `testing.F`.**<!-- history: 2026-07-20 --> A `Fuzz*` declaration is classified disclosed-unsupported in the manifest exactly as a benchmark is (`testConversion.go` emits the `fuzz`/"deferred to Phase 4D" entry), but its converted body still compiles into the test assembly — and `F` simply did not exist, so math/big's `func FuzzExpMont(f *testing.F)` (nat_test.go) failed the whole package build with CS0426 *the type name 'F' does not exist in the type 'testing_package'*. `F` now mirrors `B`: a compile-only struct whose members are safe non-throwing no-ops, with explicit `ж<F>` overloads on the params-taking members. Its member set is Go 1.23's full public surface for `*testing.F` — the `TB` members it inherits from the embedded `common`, plus its own `Add` and `Fuzz` — declared complete under the same anti-drift rule as `TB` above rather than trimmed to today's callers. `Fuzz` takes a **`System.Delegate`**: a Go fuzz target's signature is arbitrary (`*testing.T` followed by the fuzzed argument types), and the converted body is an explicitly-typed lambda, so C# infers its natural `Action<…>` and converts — no per-arity overload set is needed. Nothing is invoked and no seed corpus is retained, because there is no fuzzing engine to consume either. This is not math/big-specific: many stdlib packages ship fuzz targets (archive/tar, archive/zip, compress/gzip, encoding/csv, encoding/json, html, image/{gif,jpeg,png}, net/netip, time, syscall, …), every one of which would hit the identical build blocker. The set follows the corpus's Go version: `Chdir` and `Context`, which Go 1.24 added to `TB` and `F` inherits from `common`, joined it, and so did Go 1.25/1.26's `Attr`, `Output` and `ArtifactDir` (`src/core/testing/testing.cs:895-901`).
 
 <!-- attribute-shown: a hand-written type of a hand-owned package carries [GoType] -->
 **A hand-owned type is marked `[GoType]`, so that go2cs-gen writes for it what it writes for a converted one.** In a hand-owned package the generator takes only the types that carry the attribute. Each struct of `testing` (`T`, `M`, `B`, `F`, `PB`, `InternalTest`, ...) is a `[GoType] public partial struct`, which gives it the `X(NilType _)` constructor, the constructor by field names, `==`, and the box of a field. The converter counts on all of them: the zero of an address-taken package-level `var x T` reads `new StaticBox<T>(new T(nil))`, and `type mock struct{ testing.T }` gets an `==` that compares its `T`. `testing.TB` is a `[GoType] public partial interface`, which gives it the class that answers `v.(testing.TB)` for a type that no conversion in the program names. TB's unexported `private` needs its method on `T`, `B` and `F` too, or the answer is no. Go's `T`, `M`, `B` and `F` hold funcs and cannot be compared; the C# ones have a field of func type, `Uncomparable`, only so that comparing two of them in interfaces panics as in Go. An empty composite literal does not need the constructor<!-- since parity seat #21 (Z1) -->: `&testing.T{}` (testify's require tests construct one) reads `Ꮡ(new testing.T())`, which binds the parameterless constructor (see [An empty struct literal `T{}` reads `new T()`](struct-types.md#an-empty-struct-literal-t-reads-new-t)). Guarded by the `TestingStructZeroLiteral` and `TestingTBAssert` behavioral tests.
@@ -1289,8 +1291,13 @@ borrow expressions; each word-size function is a single expression with no `Uint
 behavioral test, whose output matches Go over the edge cases and a 100,000-value sweep.
 <!-- src/core/math/bits/bits_impl.cs:159 `public static (uint64 hi, uint64 lo) Mul64(uint64 x, uint64 y)`,
      :129 `public static (uint64 sum, uint64 carryOut) Add64(uint64 x, uint64 y, uint64 carry)`,
-     :70-71 (`MEASURED (linux/amd64, min over seven`); src/go2cs/manualTypeOperations.go:2970 (`"math/bits": {`);
+     :70-71 (`MEASURED (linux/amd64, min over seven`); src/go2cs/manualTypeOperations.go:2977 (`"math/bits": {`);
      src/tests/Behavioral/MathBitsLeaves/main.go:37 (`for i := 0; i < 100000; i++ {`); commit d89ec81a23. -->
+
+`math.Sqrt`, `FMA` and `RoundToEven` are the same case, and `math_impl.cs` gives them, and `Floor`, `Ceil` and `Trunc`, as the methods of
+`System.Math` that are the same instructions. There the choice is not for speed alone: the instruction makes another NaN than Go's body does.
+`math.Sqrt(-1)` has the bits `fff8000000000000` on amd64, and Go's own body, which Go never runs, gives `7ff8000000000001`. Guarded by the
+`MathInstructions` behavioral test.
 
 ## A cross-package `//go:linkname` PULL emits a forwarder, not a throwing stub
 
@@ -3871,7 +3878,7 @@ MINI-BRIDGE* above; `GoStructLayoutTests.FieldOrder_IsGoDeclarationOrder_NotMeta
      order-sensitive test (TestMarshalEmbeds) declares its single plain field first. The section then named
      declaration-order cargo as the remedy; the constructor reorder landed instead, and the converter later declared
      embeds in place (src/go2cs/visitStructType.go:1280 `// declaration order, marked like every other embed:`). The
-     legacy property shape: src/core/golib/GoReflect.FieldAccess.cs:587 (`An embed is emitted by the converter as a partial PROPERTY`). -->
+     legacy property shape: src/core/golib/GoReflect.FieldAccess.cs:602 (`An embed is emitted by the converter as a partial PROPERTY`). -->
 
 ## An UNNAMED func type renders STRUCTURALLY, exactly as an unnamed struct does
 
@@ -3899,7 +3906,7 @@ no marker — so it reported non-variadic and `In(1)` handed back the raw tail t
 ``func(string, Span`1)`` in the releases whose tail was a `Span<T>`. A `variadic<T>` parameter cannot
 arise any other way in converted code (Go has no such type, and the converter emits one only for a
 variadic tail), so testing for it subsumes the name test rather than widening it.
-<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:2129 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
+<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:2135 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
 
 Every defined func type, with or without methods, is its own delegate and keeps its name: `%T`,
 `Name()` and `String()` answer `main.F`, `"F"` and `"main.F"` for `type F func(string) error`. Until
@@ -4880,7 +4887,7 @@ levels. Anything the IL cannot prove keeps the frames the trace has, and an impl
 nil dereference) inside an inlinee is not covered, since a statement cannot say which instruction faulted. Nothing
 is emitted for this and nothing runs off the panic path. Guarded by GolibTests' `PanicFramesInlinedPanicTests`,
 including the controls where the IL names no single callee.
-<!-- src/core/runtime/managed_impl.cs:6723 (`INLINED PANIC SITES`), :6731 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
+<!-- src/core/runtime/managed_impl.cs:6748 (`INLINED PANIC SITES`), :6756 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
      src/tests/GolibTests/PanicFramesInlinedPanicTests.cs:14 (`AN EXPLICIT PANIC RAISED INSIDE A GO FUNCTION THE JIT INLINED`). -->
 
 ## `runtime.Stack(all: true)` enumerates every goroutine, and each one names the wait it is parked on
@@ -4947,8 +4954,10 @@ the calls in progress)]`. The frames are, in this order:
   `runtime._ExternalCode`, for a thread that a host entered.
 
 Until 2026-12-26 there was one sentence in square brackets instead, `[stack unavailable: ...]`, and a
-program that takes a dump apart, as `go.uber.org/goleak` does, stopped on it. (Guarded by the
-`GoroutineDumpParses` behavioral test, which has goleak's parser.) Capturing a goroutine's OWN stack at
+program that takes a dump apart, as `go.uber.org/goleak` does, stopped on it. In the text of
+`runtime.Stack` the note has no line feed at its end: `ginkgo` reads whole lines, and each one that is no
+header is a function to it, with a position on the line below. (Guarded by the
+`GoroutineDumpParses` behavioral test, which has goleak's parser and ginkgo's.) Capturing a goroutine's OWN stack at
 park time is Stage B of the scheduler design, held behind the synthetic-PC registry that would
 symbolize it.
 
@@ -5709,7 +5718,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4728-4750 -->
+<!-- source: src/core/reflect/value_impl.cs:4742-4764 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
@@ -5850,7 +5859,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:5186 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:5200 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->

@@ -106,12 +106,50 @@ public abstract partial class ж<T>
     // The order token of the array's element 0, or 0. A box that IS the array's variable answers it as its own, so
     // `unsafe.Pointer(&a)` and `unsafe.Pointer(&a[0])` are one pointer, and so is the number of an array of strings.
     private protected nuint ArrayStartToken =>
-        IsArrayPointee && TryArrayStart(out IArray array, out Array backing, out nint low) ? array.ElementToken(backing, low) : 0;
+        IsArrayPointee && TryArrayStart(out IArray array, out Array backing, out nint low) ? array.ElementToken(backing, low, ArrayInVariable) : 0;
+
+    // This pointer, where it is one to an array in a struct or in another array: its elements' places count from it (HeldArrays.cs).
+    private protected virtual object? ArrayInVariable => null;
 }
 
-public abstract partial class ж<T> : IPointerBoxType, IArrayPointer
+public abstract partial class ж<T> : IPointerBoxType, IArrayPointer, IRunElements
 {
-    nuint IArrayPointer.ArrayToken => IsNilPointer || NamesZeroBase ? 0 : ArrayStartToken;
+    bool IRunElements.IsPackageVariables => isOfPackageVariable;
+
+    private protected virtual bool isOfPackageVariable => false;
+
+    // Decided once for each pointee, and only for one that holds a reference, as every array does.
+    private static class PointeeArraysOf
+    {
+        internal static readonly PointeeArrays? Value = PointeeArrays.Of(typeof(T));
+    }
+
+    PointeeArrays? IArrayPointer.Arrays => typeof(T).IsValueType && RuntimeHelpers.IsReferenceOrContainsReferences<T>() ? PointeeArraysOf.Value : null;
+
+    bool IArrayPointer.TryElements(out IArray array, out Array storage, out nint low, out object? inVariable)
+    {
+        Unsafe.SkipInit(out array);
+        Unsafe.SkipInit(out storage);
+        Unsafe.SkipInit(out low);
+        inVariable = null;
+
+        if (!IsArrayPointee || NamesZeroBase || !TryArrayStart(out array, out storage, out low))
+            return false;
+
+        inVariable = ArrayInVariable;
+        return true;
+    }
+
+    bool IArrayPointer.TryFieldViews(out object? views)
+    {
+        views = null;
+
+        if (!typeof(T).IsValueType || IsArrayPointee || !RuntimeHelpers.IsReferenceOrContainsReferences<T>() || NamesZeroBase || IsNilPointer || IsNative || NativeIdentity != 0 || HasNoArrayStart)
+            return false;
+
+        views = viewsHead();
+        return true;
+    }
 
     Type IPointerBoxType.PointerBoxType => this is IUnsafePointer ? GetType() : typeof(ж<T>);
 }
@@ -119,15 +157,21 @@ public abstract partial class ж<T> : IPointerBoxType, IArrayPointer
 public partial interface IArray
 {
     // The order token of the element at an absolute index of the array's backing (ElemRefBox.PointerOrderToken), and the
-    // record that lets a number stepped from it find the sibling element (ж.ElementStorage.cs). Answered by IArray<T>.
-    internal nuint ElementToken(Array backing, nint index) => 0;
+    // record that lets a number stepped from it find the sibling element (ж.ElementStorage.cs). Answered by IArray<T>. `array` is
+    // the pointer to the array in its variable, where one is known.
+    internal nuint ElementToken(Array backing, nint index, object? array = null) => 0;
 
     internal void RememberElements(nuint token, Array backing) { }
+
+    // What makes the box of an element of this array's backing (IRunElements).
+    internal Func<Array, nint, object>? ElementBoxes => null;
 }
 
 public partial interface IArray<T>
 {
-    nuint IArray.ElementToken(Array backing, nint index) => ElemRefBox<T>.TokenAt(backing, index);
+    nuint IArray.ElementToken(Array backing, nint index, object? array) => ElemRefBox<T>.TokenAt(backing, index, array);
 
     void IArray.RememberElements(nuint token, Array backing) => ElemRefBox<T>.RememberStorage(token, backing as T[]);
+
+    Func<Array, nint, object>? IArray.ElementBoxes => ElemRefBox<T>.ElementBoxes;
 }

@@ -15,7 +15,7 @@
 //	for lit := range strings.SplitSeq(clause, ",") {
 //		if strings.HasPrefix(lit, "!") { lit = lit[len("!"):] }
 //
-// Controls: a yielded variable the body only READS keeps the bare `foreach (var x in range(seq))`
+// Controls: a yielded variable the body only READS keeps the bare `foreach (var x in seq)`
 // with no temp, and in a two-value range each position is decided on its own.
 //
 // Each loop body of the fixture defers a call. A range-over-func loop is otherwise lowered to a call
@@ -151,31 +151,31 @@ func TestRangeOverFuncCopiesAnAssignedYieldedVariable(t *testing.T) {
 	// SUBJECT - the foreach iterates a temp and the body declares the writable variable from it.
 	trim := emittedFuncBody(t, mainCs, "trimBangs")
 
-	if strings.Contains(trim, "foreach (var lit in range") {
+	if strings.Contains(trim, "foreach (var lit in ") {
 		t.Errorf("trimBangs: the foreach still declares the written variable `lit` (CS1656):\n%s", trim)
 	}
 
-	if !strings.Contains(trim, "foreach (var "+keyTemp+" in range") || !strings.Contains(trim, "var lit = "+keyTemp+";") {
+	if !strings.Contains(trim, "foreach (var "+keyTemp+" in ") || !strings.Contains(trim, "var lit = "+keyTemp+";") {
 		t.Errorf("trimBangs: expected the foreach to iterate %s and the body to declare `var lit = %s;`:\n%s", keyTemp, keyTemp, trim)
 	}
 
 	// CONTROL - a read-only yielded variable takes no temp.
 	count := emittedFuncBody(t, mainCs, "countLits")
 
-	if !strings.Contains(count, "foreach (var lit in range") || strings.Contains(count, "i"+TempVarMarker) {
+	if !strings.Contains(count, "foreach (var lit in ") || strings.Contains(count, "i"+TempVarMarker) {
 		t.Errorf("countLits: a read-only yielded variable must keep the bare foreach:\n%s", count)
 	}
 
 	// TWO-VALUE - only the written position takes a temp.
 	bump := emittedFuncBody(t, mainCs, "bumpKeys")
 
-	if !strings.Contains(bump, "foreach (var ("+keyTemp+", v) in range") || !strings.Contains(bump, "var k = "+keyTemp+";") {
+	if !strings.Contains(bump, "foreach (var ("+keyTemp+", v) in ") || !strings.Contains(bump, "var k = "+keyTemp+";") {
 		t.Errorf("bumpKeys: expected only the key to iterate %s:\n%s", keyTemp, bump)
 	}
 
 	values := emittedFuncBody(t, mainCs, "trimValues")
 
-	if !strings.Contains(values, "foreach (var (k, "+valTemp+") in range") || !strings.Contains(values, "var v = "+valTemp+";") {
+	if !strings.Contains(values, "foreach (var (k, "+valTemp+") in ") || !strings.Contains(values, "var v = "+valTemp+";") {
 		t.Errorf("trimValues: expected only the value to iterate %s:\n%s", valTemp, values)
 	}
 }

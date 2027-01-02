@@ -14,13 +14,14 @@ partial struct box {
 }
 
 internal static iter.Seq<nint> count(nint n) {
-    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("count.func1")] (Func<nint, bool> yield) => {
+    var walk = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("count.func1")] (Func<nint, bool> yield) => {
         for (nint i = 0; i < n; i++) {
             if (!yield(i)) {
                 return;
             }
         }
     };
+    return (walk is {} fnᴛ1 ? new iter.Seq<nint>(fnᴛ1) : null);
 }
 
 internal static Action<Func<nint, @string, bool>> pairs(nint n) {
@@ -274,11 +275,11 @@ internal static partial slice<@string> withMaps() {
     var m = new map<@string, nint>{["a"] = 1, ["b"] = 2, ["c"] = 3};
     var keys = slices.Sorted(maps.Keys<map<@string, nint>, @string, nint>(m));
     ref var @out = ref heap<slice<@string>>(out var Ꮡout);
-    // for i, k := range slices.All(keys)
-    var seqᴛ1 = slices.All<slice<@string>, @string>(keys);
+    var pairsOf = slices.All<slice<@string>, @string>(keys);
+    // for i, k := range pairsOf
     var rangeᴛ1 = new golib.RangeFuncState();
     var mʗ1 = m;
-    seqᴛ1([GoFunc("withMaps-range1")] (nint i, @string k) => {
+    pairsOf([GoFunc("withMaps-range1")] (nint i, @string k) => {
         rangeᴛ1.Enter();
         var evalᴛ1 = fmt.Sprint(i, k, mʗ1[k]);
         Ꮡout.ValueSlot = append(Ꮡout.ValueSlot, evalᴛ1);

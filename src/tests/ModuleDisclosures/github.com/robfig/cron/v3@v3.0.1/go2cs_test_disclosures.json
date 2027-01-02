@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "disclosures": [
+    {
+      "name": "TestChainSkipIfStillRunning/runs_immediately",
+      "class": "performance-margin",
+      "signature": "expected job run once, immediately, got 0",
+      "records": 1,
+      "reason": "the test starts a job in a goroutine, waits 2 ms and asks that the job has ended. In C# the first run of the job can take longer, because .NET compiles its code then. The job runs, and the other tests, which wait longer or run a job again, read it. The test passes in some runs and fails in others."
+    }
+  ]
+}

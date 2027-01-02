@@ -14,6 +14,7 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -799,6 +800,15 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 						}
 					}
 
+					// `var table = func() []struct{…} {…}()`: the struct is written as the result of a function literal in
+					// the initializer, and the var's type reaches it. Left to the literal, it took a name from there that
+					// the declaration never read (CS0029).
+					if !v.inFunction && valueSpec.Type == nil {
+						for _, writtenType := range v.funcLitTypesWithin(valueSpec.Values[i], def.Type()) {
+							v.liftWrittenValueType(writtenType, goIDName, valueSpec.Comment)
+						}
+					}
+
 					// An EXPLICITLY typed spec whose declared type is (or reaches) an anonymous
 					// struct/interface literal AND which carries an initializer — crypto/ecdh's
 					// documented-interface witnesses, `var _ interface{ Equal(x crypto.PublicKey)
@@ -1064,6 +1074,14 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 
 			goValue := tv.Value.ExactString()
 			csValue := v.convExpr(valueSpec.Values[i], []ExprContext{context})
+
+			// A constant of a defined narrow type whose C# form is computed when the program runs is an `int`, `2 + (1 << (int)(bits))`.
+			// One of a predeclared type is cast where it is converted (markNarrowArithmeticContexts).
+			if operands, isBinary := ast.Unparen(valueSpec.Values[i]).(*ast.BinaryExpr); isBinary && (v.isNoConstantInCSharp(operands.X) || v.isNoConstantInCSharp(operands.Y)) {
+				if narrowCast := v.narrowArithmeticCastTypeFor(tv.Type, valueSpec.Values[i], csValue); narrowCast != "" {
+					csValue = castOf(narrowCast, csValue)
+				}
+			}
 
 			// A declared INTERFACE type over a constant initializer wraps the value in the
 			// interface conversion (the constant's named type implements the interface —
@@ -2335,18 +2353,106 @@ func (v *Visitor) localIotaInScope(ident *ast.Ident) bool {
 // liftDeclaredValueType lifts the anonymous structs and interfaces the declared type of a var with a value reaches, under
 // the var's name, so the declaration and the value's conversion both name the lifted type.
 func (v *Visitor) liftDeclaredValueType(valueSpec *ast.ValueSpec, goIDName string) {
-	if valueSpec.Type == nil {
-		return
+	if valueSpec.Type != nil {
+		v.liftWrittenValueType(valueSpec.Type, goIDName, valueSpec.Comment)
+	}
+}
+
+// liftWrittenValueType lifts the anonymous structs and interfaces a type written for a var's value reaches, under the var's name.
+func (v *Visitor) liftWrittenValueType(typeExpr ast.Expr, goIDName string, comment *ast.CommentGroup) {
+	if subStructType, exprType := v.extractStructType(typeExpr); subStructType != nil && !v.liftedTypeExists(subStructType) {
+		v.visitStructType(subStructType, exprType, goIDName, comment, true, nil)
 	}
 
-	if subStructType, exprType := v.extractStructType(valueSpec.Type); subStructType != nil && !v.liftedTypeExists(subStructType) {
-		v.visitStructType(subStructType, exprType, goIDName, valueSpec.Comment, true, nil)
+	v.liftDeclaredAnonStructTypeArgs(typeExpr, goIDName)
+	v.liftFuncTypeAnonStructs(typeExpr, goIDName, nil)
+
+	if subInterfaceType, exprType := v.extractInterfaceType(typeExpr); subInterfaceType != nil && !v.liftedTypeExists(subInterfaceType) {
+		v.visitInterfaceType(subInterfaceType, exprType, goIDName, comment, true, nil)
+	}
+}
+
+// funcLitTypesWithin answers the written parameter and result types of the function literals in value that hold an anonymous struct or
+// interface which declared, the type of a var that value sets, reaches.
+func (v *Visitor) funcLitTypesWithin(value ast.Expr, declared types.Type) []ast.Expr {
+	var written []ast.Expr
+
+	ast.Inspect(value, func(node ast.Node) bool {
+		funcLit, isFuncLit := node.(*ast.FuncLit)
+
+		if !isFuncLit {
+			return true
+		}
+
+		fields := funcLit.Type.Params.List
+
+		if funcLit.Type.Results != nil {
+			fields = append(slices.Clone(fields), funcLit.Type.Results.List...)
+		}
+
+		for _, field := range fields {
+			reached := false
+
+			ast.Inspect(field.Type, func(node ast.Node) bool {
+				switch literal := node.(type) {
+				case *ast.StructType, *ast.InterfaceType:
+					reached = reached || typeReaches(declared, v.info.TypeOf(literal.(ast.Expr)))
+				}
+
+				return !reached
+			})
+
+			if reached {
+				written = append(written, field.Type)
+			}
+		}
+
+		return false
+	})
+
+	return written
+}
+
+// typeReaches reports whether t is target, or an unnamed type composed of it at any depth.
+func typeReaches(t, target types.Type) bool {
+	if t == nil || target == nil {
+		return false
 	}
 
-	v.liftDeclaredAnonStructTypeArgs(valueSpec.Type, goIDName)
-	v.liftFuncTypeAnonStructs(valueSpec.Type, goIDName, nil)
-
-	if subInterfaceType, exprType := v.extractInterfaceType(valueSpec.Type); subInterfaceType != nil && !v.liftedTypeExists(subInterfaceType) {
-		v.visitInterfaceType(subInterfaceType, exprType, goIDName, valueSpec.Comment, true, nil)
+	if types.Identical(t, target) {
+		return true
 	}
+
+	tupleReaches := func(tuple *types.Tuple) bool {
+		for member := range tuple.Variables() {
+			if typeReaches(member.Type(), target) {
+				return true
+			}
+		}
+
+		return false
+	}
+
+	switch composed := types.Unalias(t).(type) {
+	case *types.Pointer:
+		return typeReaches(composed.Elem(), target)
+	case *types.Slice:
+		return typeReaches(composed.Elem(), target)
+	case *types.Array:
+		return typeReaches(composed.Elem(), target)
+	case *types.Chan:
+		return typeReaches(composed.Elem(), target)
+	case *types.Map:
+		return typeReaches(composed.Key(), target) || typeReaches(composed.Elem(), target)
+	case *types.Struct:
+		for field := range composed.Fields() {
+			if typeReaches(field.Type(), target) {
+				return true
+			}
+		}
+	case *types.Signature:
+		return tupleReaches(composed.Params()) || tupleReaches(composed.Results())
+	}
+
+	return false
 }

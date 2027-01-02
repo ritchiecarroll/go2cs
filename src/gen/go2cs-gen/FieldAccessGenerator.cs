@@ -323,7 +323,8 @@ public class FieldAccessGenerator : ISourceGenerator
     /// <summary>
     /// Whether <paramref name="type"/> is shaped as a Go slice header, as golib's SliceHeaderBox requires: exactly three
     /// instance fields, in declaration order a pointer word (an <c>unsafe.Pointer</c>, the one class implementing golib's
-    /// <c>IUnsafePointer</c>, or a <c>uintptr</c>, reflect.SliceHeader's <c>Data</c>) and then two <c>int</c> fields.
+    /// <c>IUnsafePointer</c>, a <c>uintptr</c>, reflect.SliceHeader's <c>Data</c>, or a pointer to an element) and then two
+    /// <c>int</c> fields. A node of a list, whose first field points to the struct itself, is none.
     /// </summary>
     internal static bool IsSliceHeaderShaped(INamedTypeSymbol type)
     {
@@ -332,7 +333,7 @@ public class FieldAccessGenerator : ISourceGenerator
         if (fields.Length != 3)
             return false;
 
-        return (IsPointerWord(fields[0].Type) || IsNumberWord(fields[0].Type)) &&
+        return (IsPointerWord(fields[0].Type) || IsNumberWord(fields[0].Type) || IsPointer(fields[0].Type) && !SymbolEqualityComparer.Default.Equals(((INamedTypeSymbol)fields[0].Type).TypeArguments[0], type)) &&
                fields.Skip(1).All(field => field.Type.SpecialType is SpecialType.System_IntPtr);
     }
 
@@ -348,9 +349,12 @@ public class FieldAccessGenerator : ISourceGenerator
         return fields.Length == 2 && IsPointerWord(fields[1].Type) && (IsPointerWord(fields[0].Type) || IsNumberWord(fields[0].Type) || IsTypePointer(fields[0].Type));
     }
 
-    // A ж<S>.
     private static bool IsTypePointer(ITypeSymbol type) =>
-        type is INamedTypeSymbol { Name: PointerPrefix, TypeArguments.Length: 1 } pointer && pointer.TypeArguments[0].ToDisplayString() != "go.@internal.abi_package.Type";
+        IsPointer(type) && ((INamedTypeSymbol)type).TypeArguments[0].ToDisplayString() != "go.@internal.abi_package.Type";
+
+    // A ж<S>.
+    private static bool IsPointer(ITypeSymbol type) =>
+        type is INamedTypeSymbol { Name: PointerPrefix, TypeArguments.Length: 1 };
 
     private static IEnumerable<IFieldSymbol> InstanceFields(INamedTypeSymbol type) =>
         type.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsConst && !field.IsImplicitlyDeclared);
@@ -474,8 +478,8 @@ public class FieldAccessGenerator : ISourceGenerator
 
         foreach (IFieldSymbol field in fieldOwner.GetMembers().OfType<IFieldSymbol>())
         {
-            // A defined type forwards an embedded field as a ref property with no Ꮡ accessor (InheritedTypeTemplate), and a
-            // readonly one not at all, so neither has the accessor a property's native arm names.
+            // A defined type forwards an embedded field as a ref property (InheritedTypeTemplate), and a readonly one as
+            // golib's shared zero-size slot, and neither is given a property here.
             if (field.IsStatic || field.IsConst || field.IsImplicitlyDeclared || defined && (field.IsReadOnly || MemberMarkers.IsGoEmbedded(field)))
                 continue;
 

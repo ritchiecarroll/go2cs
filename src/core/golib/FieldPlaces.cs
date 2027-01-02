@@ -45,7 +45,7 @@ internal static class FieldPlaces
         note(number, field: false);
 
         if (value is IFieldHolder { FieldSource: not null })
-            rememberRoot(value);
+            RememberRoot(value);
     }
 
     private static void note(nuint number, bool field)
@@ -68,16 +68,13 @@ internal static class FieldPlaces
         note(number, field: true);
         ManagedPointerTokens.Register(number, field);
 
-        rememberRoot(field);
+        RememberRoot(field);
         return number;
     }
 
-    private static void rememberRoot(object field)
+    internal static void RememberRoot(object field)
     {
-        object root = field;
-
-        while (root is IFieldHolder { FieldSource: { } source })
-            root = source;
+        object root = HeldArrays.RootOf(field);
 
         if (root is IPlainHeapRoot { IsPlainHeapRoot: true } && root is INilPointer { PointerOrderToken: var start })
             ElementStorages.RememberVariable(start, root);
@@ -86,11 +83,11 @@ internal static class FieldPlaces
     }
 
     // The place of a pointer cut or moved from such a field while it was held still.
-    internal static nuint RegisterDerived(object pointer, FieldHold hold)
+    internal static nuint RegisterDerived(object pointer, INilPointer source)
     {
-        _ = (hold.Pointer as INilPointer)?.Number(); // a pointer made from the number finds the variable by its field
+        _ = source.Number(); // a pointer made from the number finds the variable by its field
 
-        return NativeDerivation.PlaceOf(pointer);
+        return NativeDerivation.NumberOf(pointer);
     }
 
     // The number of an unsafe.Pointer that names `source` by `address`, where that is not the address: the place of a number
@@ -219,5 +216,70 @@ internal static class FieldPlaces
         }
 
         return holds;
+    }
+
+    // The first field of the variable `box` points to that has no reference in it, as deep as it takes, where the variable holds references: its bytes are
+    // the variable's first. Null where the first field holds one.
+    internal static object? FirstHeldField(object box)
+    {
+        for (int depth = 0; depth < 32; depth++)
+        {
+            if (ReinterpretAliasing.UltimateRoot(box) is not IFieldHolder { RootHoldsReferences: true } holder)
+                return null;
+
+            if (!holder.PointeeHoldsReferences)
+                return box;
+
+            if (GoReflect.PointeeTypeOfValue(holder) is not { } type || GoReflect.GoFieldOffsets(type) is not { Length: > 0 } offsets)
+                return null;
+
+            // Fields of no size may lie there as well, ahead of it.
+            int first = System.Array.FindLastIndex(offsets, static offset => offset == 0);
+
+            if (!GoReflect.TryFieldAliasBox(holder, GoReflect.GoFields(type)[first], out object? alias))
+                return null;
+
+            box = alias;
+        }
+
+        return null;
+    }
+
+    // The end of the fields of `holder`, a struct that holds references, that follow the one at [start, end) as Go lays them: each has no
+    // reference in it, and is as far from that one as in Go. The CLR may order the fields of such a struct otherwise, and an array that
+    // golib keeps apart is a reference here. Looked for only as far as `wanted`.
+    internal static nuint EndOfRun(IFieldHolder holder, nuint start, nuint end, nuint wanted)
+    {
+        if (GoReflect.PointeeTypeOfValue(holder) is not { } type || GoReflect.GoFieldOffsets(type) is not { } offsets)
+            return end;
+
+        GoReflect.GoFieldInfo[] fields = GoReflect.GoFields(type);
+        nuint first = 0;
+        int at = -1;
+
+        for (int i = 0; i < fields.Length && end < wanted; i++)
+        {
+            if (!GoReflect.TryFieldAliasBox(holder, fields[i], out object? alias) || alias is not IFieldHolder { PointeeHoldsReferences: false } field)
+            {
+                if (at >= 0)
+                    break;
+
+                continue;
+            }
+
+            field.Slot(out nuint low, out nuint high);
+
+            if (at < 0)
+            {
+                if (low == start && high == end)
+                    (first, at) = (low, i);
+            }
+            else if (low - first == (nuint)(offsets[i] - offsets[at]) && low >= end)
+                end = high;
+            else
+                break;
+        }
+
+        return end;
     }
 }

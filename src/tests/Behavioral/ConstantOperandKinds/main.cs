@@ -20,19 +20,19 @@ private static readonly GoBigConst hᶜ = GoBigConst.Parse("32325090305819849738
 
 internal static void hugeOperands() {
     fmt.Println(ok(huge + minus + 1 == huge), ok(one + huge > huge), ok(huge - one < huge), ok(huge + minus * 2 != huge));
-    fmt.Println((nint)(2L), (nint)(1L), (nint)(1L), (nint)(2L), (nint)(5L));
+    fmt.Println((nint)(/* (huge + one) >> 99 */ 2L), (nint)(/* (huge - minus) & 1 */ 1L), (nint)(/* huge / (huge - one) */ 1L), (nint)(/* huge % (one + 6) */ 2L), (nint)(/* (one+huge)>>98 | one */ 5L));
     GoBigConst h = /* huge*small + one */
             hᶜ;
-    fmt.Println(ok(h > huge), (nint)(255L), (nint)(1L));
+    fmt.Println(ok(h > huge), (nint)(/* h >> 100 */ 255L), (nint)(/* h % 255 */ 1L));
 }
 
 internal static void masks() {
     int64 i8 = 1, i16 = 2, i32 = 3, i64 = 4;
     fmt.Println(i8 == (int64)(/* small & (1<<64 - 1) */ 255L), i16 == (int64)(/* small & 0xffff_ffff_ffff_ffff */ 255L), i32, i64);
-    fmt.Println((int64)(/* small & 0xffffffffffffffff */ 255L), (int64)(9223372036854775807L), (uint64)((uint64)((uint64)all & unchecked((nuint)0xffffffffffffffffUL))));
-    uint64 u = (uint64)((uint64)small & unchecked((nuint)0xffffffffffffffffUL));
+    fmt.Println((int64)(/* small & 0xffffffffffffffff */ 255L), (int64)(9223372036854775807L), (uint64)((uint64)((uint64)all & 0xffffffffffffffffUL)));
+    uint64 u = (uint64)((uint64)small & 0xffffffffffffffffUL);
     int64 s = 9223372036854775806L;
-    fmt.Println(u, s, (int8)((UntypedInt)(small & unchecked((nuint)0xffffffffffffffffUL)) - (1 << 8)));
+    fmt.Println(u, s, (int8)((int8)(-1L)));
 }
 
 internal static void shifts() {
@@ -53,14 +53,14 @@ internal static void iotaNames() {
     const nint c = 1;
     const nint d = /* iota + 5 */ 6;
     const nint e = 6;
-    fmt.Println((nint)(a), (nint)(b), (nint)(c), (nint)(d), (nint)(e), (nint)(iota));
+    fmt.Println(a, b, c, d, e, (nint)(iota));
 }
 
 internal static void shadowed() {
     UntypedInt one = /* one + 1 */ 2;
     UntypedInt big = /* big - one */ 9223372036854775805;
     const nint small = /* small + big>>62 */ 256;
-    fmt.Println((nint)(one), (nint)(big), (nint)(small));
+    fmt.Println((nint)(one), (nint)(big), small);
 }
 
 partial interface cnum<ΔT> /*operators = Sum, Arithmetic, Comparable*/ {

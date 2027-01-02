@@ -84,12 +84,28 @@ namespace go.golib;
     }
 
     /// <summary>
+    /// A number in the garbage collector's memory, where nothing the program took the address of is now, converted to a pointer:
+    /// the value moved or was collected after its address was taken, or the number was computed past the value's end.
+    /// </summary>
+    internal static PanicException NumberInsideTheHeap(nuint number) =>
+        new((@string)($"go2cs: unsafe.Pointer(uintptr(0x{number:x})): the number is in the garbage collector's memory and no Go value whose address was taken is there. " +
+            "The value was collected or moved after its address was taken, or the number was computed outside it (keep a pointer to the value while its number is in use)"));
+
+    /// <summary>
     /// A read or a write through a pointer that arithmetic moved outside the Go array or variable it was made from
     /// (<c>golib.NativeExtent</c>): what lies there is not what lies there in Go.
     /// </summary>
     internal static PanicException OutsideItsGoValue(Type pointee) =>
         new((@string)($"go2cs: a *{GoReflect.GoTypeName(pointee)} that pointer arithmetic moved outside the Go array or variable it was made from " +
             "cannot be read or written (go2cs keeps every array in storage of its own, also one inside a struct, so the field next to it is not there)"));
+
+    /// <summary>
+    /// A read or a write, through a pointer made from a pointer to a number field, of bytes outside that field, where other fields of
+    /// the struct are than in Go (<c>golib.FieldHold</c>).
+    /// </summary>
+    internal static PanicException PastItsField(Type pointee) =>
+        new((@string)($"go2cs: a *{GoReflect.GoTypeName(pointee)} made from a pointer to a field cannot be read or written outside the field " +
+            "(the field's struct holds references, and its other fields may lie in another order here than in Go)"));
 
     private const string OrderTokenDereferenceMessage =
         $"{RuntimeErrorMessage}dereference of a managed pointer with no address "
@@ -313,6 +329,10 @@ namespace go.golib;
     /// </remarks>
     public static PanicException IndexOutOfRange(int64 index, int64 length)
     {
+        // An index of a type parameter's type that is unsigned: the indexer has it as a negative number.
+        if (index < 0 && golib.SliceBound.TakeIndexPastInt(index))
+            return IndexOutOfRange(unchecked((uint64)index), length);
+
         return new PanicException(BoundsErrorValue?.Invoke(index, length, true, BoundsIndex) ??
                                   new runtime_package.boundsError(string.Format(index < 0 ? IndexNegativeMessage : IndexOutOfRangeMessage, index, length))) { RuntimeThrowText = "index out of range", FaultKind = PanicFaultKind.Bounds };
     }

@@ -551,6 +551,22 @@ func recordsRequireProductionAnchor(productionClassName, productionPackageName s
 	return false
 }
 
+// externalSuiteRecompiles reports whether the records of a suite whose tests are all in the external package need the
+// recompile model. In a module they need it only where they change a type of the package (recordsRequireProductionMutation),
+// as in a mixed suite: every other record is a class of the test assembly. The recompile model gives the suite a copy of the
+// package's types beside those that another package of its closure refers to (ginkgo's internal tests, CS0012), and it writes
+// such a class where a test does not see it (controller-runtime's pkg/controller and pgx's pgxpool, CS0246). A standard
+// library package, which has no module, keeps the model that its row was validated with.
+func externalSuiteRecompiles(production *packages.Package, handOwnHost bool) bool {
+	productionClassName := getSanitizedImport(production.Name + PackageSuffix)
+
+	if !recordsRequireProductionAnchor(productionClassName, production.Name, handOwnHost) {
+		return false
+	}
+
+	return production.Module == nil || recordsRequireProductionMutation(productionClassName, production.Name)
+}
+
 // recordsRequireProductionMutation reports records that a white-box reference project cannot
 // relocate into its test-owned metadata anchor. Interface implementation records are relocatable:
 // qualified production structs are foreign to the test compilation, so go2cs-gen emits value or
@@ -1472,6 +1488,7 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 	testAmbiguousLocalTypeNames = ambiguousVariantTypeNames(packageUnderTest(production, internal), external)
 	testDeltaLedTypeNames = deltaLedTypeNames(internal, external)
 	testInternalDeclaredNames = internalTestDeclaredNames(internal)
+	testExternalTypeNames = collectWhiteboxBridgeTypeNames(external)
 
 	// Cleared for every package, filled only by the recompile-model seed below: the alias bindings a
 	// variant must yield to are the ones the seeded production metadata already carries into this
@@ -1491,6 +1508,8 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 	// rather than per variant, because the two variants accumulate into these same files.
 	claimPositionMapTarget(testInfoPath)
 	claimPositionMapTarget(filepath.Join(outputPath, internalTestPackageInfoFileName))
+
+	suiteRefersToModule = model.referencesProduction() && production.Module != nil
 
 	// The stamp in package_test_info.cs is one decision over every variant this call converts.
 	testAssemblyBoxesBareLiterals = false
@@ -1776,7 +1795,7 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 			}
 		} else if variant == external {
 			if model.referencesProduction() {
-				if model == testProjectReference && recordsRequireProductionAnchor(getSanitizedImport(production.Name+PackageSuffix), production.Name, options.testHandOwnHost) {
+				if model == testProjectReference && externalSuiteRecompiles(production, options.testHandOwnHost) {
 					return result, errProductionAnchoredRecords
 				}
 
@@ -4271,6 +4290,58 @@ func splitWhiteboxVariantRecords(bridgeTypeNames hashset.HashSet[string], bridge
 	return bridgeAnchored, testAnchored
 }
 
+// moveBridgeTypeImplements puts the external suite's records of a type that the bridge class declares into the bridge's
+// unit. go2cs-gen writes a pair of the type's own assembly in the first class of the record's file: written in the test
+// class, the value form declared a second, empty type there (CS1929, CS9342), and the pointer form's adapter took the test
+// class while the bridge's record of the same pair gave it the bridge (wazero's sysfs_test converts `&sysfs.MaskOsFS{…}`,
+// of the internal readfs_test.go, to fs.FS). The records keep the names every table of them is keyed by; the writer
+// spells the ones the bridge does not see (metadataOtherTestClass).
+func moveBridgeTypeImplements(bridgeAnchored, testAnchored conversionRecordSet, internalAnchor string) {
+	bridgeQualifier := "global::" + internalAnchor + "."
+
+	move := func(bridge, test map[string]hashset.HashSet[string]) {
+		for ifaceName, implementations := range test {
+			for _, implementation := range implementations.Keys() {
+				declared := strings.TrimPrefix(strings.TrimPrefix(implementation, PointerPrefix+"<"), openGenericImplementRecordPrefix)
+
+				if !strings.HasPrefix(declared, bridgeQualifier) {
+					continue
+				}
+
+				if existing, ok := bridge[ifaceName]; ok {
+					existing.Add(implementation)
+				} else {
+					bridge[ifaceName] = hashset.NewHashSet([]string{implementation})
+				}
+
+				implementations.Remove(implementation)
+			}
+
+			if len(implementations) == 0 {
+				delete(test, ifaceName)
+			}
+		}
+	}
+
+	move(bridgeAnchored.interfaceImplements, testAnchored.interfaceImplements)
+	move(bridgeAnchored.promotedImplements, testAnchored.promotedImplements)
+}
+
+// throughTestClass names each type that the external suite declares, bare in name, through that suite's class.
+func throughTestClass(name, testClass string) string {
+	return packageQualifiedNameRegex.ReplaceAllStringFunc(name, func(match string) string {
+		if strings.Contains(match, ".") {
+			return match
+		}
+
+		if containsEmittedName(testExternalTypeNames, match) || packageLiftedTypeNames.Contains(strings.TrimPrefix(match, ShadowVarMarker)) {
+			return testClass + "." + match
+		}
+
+		return match
+	})
+}
+
 // writeWhiteboxVariantMetadata merges a WHITE-BOX variant's live metadata globals into the two
 // -tests anchor files: bridge-anchored records into package_info_internal_test.cs (first class:
 // the bridge), everything else into package_test_info.cs (first class: the external test class).
@@ -4282,6 +4353,10 @@ func splitWhiteboxVariantRecords(bridgeTypeNames hashset.HashSet[string], bridge
 // bridge's declared-name set only resolves ITS own bare spellings (splitWhiteboxVariantRecords).
 func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName, bridgeClassName, goPackageName, internalAnchor, testAnchor string, bridgeTypeNames hashset.HashSet[string], bridgeVariant bool) (string, error) {
 	bridgeAnchored, testAnchored := splitWhiteboxVariantRecords(bridgeTypeNames, bridgeVariant)
+
+	if !bridgeVariant {
+		moveBridgeTypeImplements(bridgeAnchored, testAnchored, internalAnchor)
+	}
 
 	// Both info files compile into the one tests assembly, so each method holder is declared in exactly one
 	// of them (a second declaration is CS0579, a duplicate [GoMethodHost]): the bridge variant's holders, of
@@ -4376,7 +4451,13 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 		// single-use (CS0579, golang.org/x/sys/unix, whose suite has both variants).
 		savedInlineArrayRecords := packageInlineArrayRecords
 		packageInlineArrayRecords = nil
+
+		if !bridgeVariant {
+			metadataOtherTestClass = testAnchor
+		}
+
 		err = writePackageInfoFile(unitPath, true)
+		metadataOtherTestClass = ""
 		packageInlineArrayRecords = savedInlineArrayRecords
 		cgoPseudoPackageStampElsewhere = savedStampElsewhere
 		packageImportInits = savedImportInits
@@ -4688,13 +4769,6 @@ func supportedTestCapabilities() []string {
 		// generated file, not assumed); and that implementation is the same TestExecution-backed one
 		// T.Fatal has always answered, so a TB.FailNow throws the same TestAbortException and aborts
 		// the same way. No member of Go's TB is absent: TB has no Run, Parallel or Deadline to want.
-		//
-		// The one declared limit, and it is a property of B rather than of TB: an adapter built from
-		// a *testing.B forwards to B's compile-only no-ops. Benchmarks are never registered or run,
-		// so the only path that puts a live B behind a TB parameter is a Test that calls
-		// testing.Benchmark itself and passes the b onward — no suite does, and if one appears its
-		// failure reports would be silently swallowed. That is a benchmark-execution question
-		// (Phase 4D), not a reason to withhold the T-backed surface from every test that has one.
 		"TB.Cleanup", "TB.Error", "TB.Errorf", "TB.Fail", "TB.FailNow", "TB.Failed",
 		"TB.Fatal", "TB.Fatalf", "TB.Helper", "TB.Log", "TB.Logf", "TB.Name", "TB.Setenv",
 		"TB.Skip", "TB.SkipNow", "TB.Skipf", "TB.Skipped", "TB.TempDir",
@@ -4733,14 +4807,17 @@ func supportedTestCapabilities() []string {
 		// every *_test.go for `testing.Testing()` returns exactly ONE file, testing's own
 		// testing_test.go, so no validated package gains or loses a test by this.
 		"testing.Testing",
-		// In-process benchmarking driven from a Test function: testing.Benchmark runs a
-		// func(*B) closure and returns a BenchmarkResult, setting B.N and exposing NsPerOp
-		// (unicode's TestCalibrate uses this to pick a linear-vs-binary search cutoff). The
-		// host implements these (core/testing/testing.cs: Benchmark, B.N, BenchmarkResult).
-		// Top-level BenchmarkXxx DECLARATIONS remain unsupported by their kind (they are never
-		// registered — see the "benchmark" case in discoverTestDeclarations), so supporting
-		// these members only unblocks Test functions that call testing.Benchmark themselves.
-		"testing.Benchmark", "B.N", "BenchmarkResult.NsPerOp",
+		// testing.Benchmark, called by a test: it runs the function with all of B's members, sub-benchmarks and parallel
+		// ones too (core/testing/BenchmarkRun.cs). A BenchmarkXxx DECLARATION stays unsupported by its kind: it is never
+		// registered (the "benchmark" case in discoverTestDeclarations).
+		"testing.Benchmark", "PB.Next",
+		"B.ArtifactDir", "B.Attr", "B.Chdir", "B.Cleanup", "B.Context", "B.Elapsed", "B.Error", "B.Errorf", "B.Fail",
+		"B.FailNow", "B.Failed", "B.Fatal", "B.Fatalf", "B.Helper", "B.Log", "B.Logf", "B.N", "B.Name", "B.Output",
+		"B.ReportAllocs", "B.ReportMetric", "B.ResetTimer", "B.Run", "B.RunParallel", "B.SetBytes", "B.SetParallelism",
+		"B.Setenv", "B.Skip", "B.SkipNow", "B.Skipf", "B.Skipped", "B.StartTimer", "B.StopTimer", "B.TempDir",
+		"BenchmarkResult.AllocedBytesPerOp", "BenchmarkResult.AllocsPerOp", "BenchmarkResult.Bytes", "BenchmarkResult.Extra",
+		"BenchmarkResult.MemAllocs", "BenchmarkResult.MemBytes", "BenchmarkResult.MemString", "BenchmarkResult.N",
+		"BenchmarkResult.NsPerOp", "BenchmarkResult.String", "BenchmarkResult.T",
 		// testing.RunTests runs a list of InternalTest on a fresh root from inside a running test
 		// (core/testing/testing.cs RunTests, on TestRunner.RunTests: top-level names, -run through
 		// the caller's matchString, its own parallel slots, ok false iff one failed, the caller and
@@ -4759,7 +4836,7 @@ func supportedTestCapabilities() []string {
 		// Go 1.25's Attr and Output and Go 1.26's ArtifactDir, on T and on the TB interface. The host
 		// implements all three (core/testing/testing.cs on TestExecution's ReportAttr, Output and
 		// ArtifactDir; === ATTR and === ARTIFACTS print in Go's layout), and TB's members forward to
-		// them as every TB member does. B and F carry compile-only stubs and stay unlisted.
+		// them as every TB member does. F carries compile-only stubs and stays unlisted.
 		//
 		// ROSTER IMPACT, measured before widening with THIS file's own analysis
 		// (analyzeTestingCapabilities + requiredFor over `std` with tests, go1.26.10, GOOS windows and
@@ -12847,6 +12924,14 @@ func runCommandWithTimeoutEnv(timeout time.Duration, workingDir string, options 
 	// for a cross-side one. A test that changes TZ within its own process is unaffected; only
 	// the starting value is pinned, which is what TestHost.Run was already trying to do.
 	cmd.Env = append(cmd.Env, "TZ=UTC")
+
+	// PWD names the directory the child starts in, as os/exec sets it for a command that is given no environment. Behind a
+	// symbolic link the go command otherwise finds the real directory, and no file of an -overlay, which has the names the
+	// package was loaded by, is one it builds: Go's side of a -portable-files comparison then ran the assembly, and said
+	// nothing. Windows has no such variable. The converted host sets its own once it stands in its sandbox.
+	if dir, err := filepath.Abs(workingDir); err == nil && runtime.GOOS != "windows" {
+		cmd.Env = append(cmd.Env, "PWD="+dir)
+	}
 
 	// The child is spawned into its OWN killable unit — a process group on unix, a job object on
 	// Windows — so the deadline kill below can name that unit instead of the single process. What

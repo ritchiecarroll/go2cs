@@ -117,6 +117,15 @@ func main() {
 	//      that resolves the otherwise-ambiguous `string + sstring` (the math/big `panic("…"+string(hm))`
 	//      idiom). Still a stack sstring operand producing a heap @string.
 	fmt.Println("concatObj:", concatObj([]byte("x")))
+
+	// (25) WRITTEN through another name while the local is still read (writes.go): a copy, as in Go.
+	writes()
+
+	// (26) The places that read string(b) at once and keep nothing (places.go): a writer stands beside each.
+	places()
+
+	// (27) CAPTURED by a func literal or the body of a range over a func (captures.go): an @string there.
+	captures()
 }
 
 // concatObj concatenates into an object context (fmt.Sprint's `...any`), which u8-suppresses the string

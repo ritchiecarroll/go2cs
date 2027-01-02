@@ -116,7 +116,9 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 		// shape, which golib reads as a pointer-set method.
 		receiverParameter := typeName + " recvᴛ"
 
-		if valueSet.Lookup(method.Pkg(), method.Name()) == nil {
+		pointerMethod := valueSet.Lookup(method.Pkg(), method.Name()) == nil
+
+		if pointerMethod {
 			receiverParameter = "ref " + receiverParameter
 		}
 
@@ -133,7 +135,12 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 		v.addMethodPackageNamespaceUsing(method.Pkg())
 
 		// The receiver seen as the base struct, then the embed path Go's promotion walks (definedTypeEntryPath)
-		receiver := crossPackagePromotionHop(fmt.Sprintf("global::System.Runtime.CompilerServices.Unsafe.As<%s, %s>(ref recvᴛ)", typeName, baseName), false, base, path)
+		start := fmt.Sprintf("global::System.Runtime.CompilerServices.Unsafe.As<%s, %s>(ref recvᴛ)", typeName, baseName)
+		receiver := crossPackagePromotionHop(start, false, base, path)
+
+		if pointerMethod {
+			receiver = v.definedTypeRefWalk(start, base, path)
+		}
 
 		// A method emitted with its BOX as the receiver (`this ж<T>`, packageDirectBoxReceiverMethods) binds only a box, and a
 		// ref to the receiver's storage is not one (runtime's `type PallocData pallocData`, whose pallocBits methods take
@@ -549,6 +556,27 @@ func pathHasPointerEmbed(path []*types.Var) bool {
 	}
 
 	return false
+}
+
+// definedTypeRefWalk is crossPackagePromotionHop for a method with a POINTER receiver: an embed that the zero-size layout
+// makes readonly gives no `ref` receiver (CS0192), so that hop takes the accessor of its struct (zeroSizeEmbedAccessor),
+// `Head.ᏑnoCopy(ref …)`, as the struct's own forwarder does. Without such an embed the walk is the same.
+func (v *Visitor) definedTypeRefWalk(start string, base *types.Named, path []*types.Var) string {
+	expr, from := start, 0
+	var owner, fromOwner types.Type = base, base
+
+	for i, field := range path {
+		name := removeLeadingSanitizationMarker(embedHopName(field, owner))
+
+		if accessor, ok := v.zeroSizeEmbedAccessor(owner, field, name); ok {
+			expr = fmt.Sprintf("%s(ref %s)", accessor, crossPackagePromotionHop(expr, false, fromOwner, path[from:i]))
+			from, fromOwner = i+1, field.Type()
+		}
+
+		owner = field.Type()
+	}
+
+	return crossPackagePromotionHop(expr, false, fromOwner, path[from:])
 }
 
 // definedTypeBoxWalk renders an embed path walked so that it ends at the BOX of the last embed, for a method that binds

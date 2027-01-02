@@ -1464,7 +1464,7 @@ public static partial ж<Holder<S, SΔLabeler>> Hold<S, SΔBoth, SΔLabeler>(par
 
 An importer names the same type, so an assertion on the result holds:
 
-<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/main.cs:82 -->
+<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/main.cs:83 -->
 ```csharp
     var (h, same) = a._<ж<lib.Holder<tag, lib.LabelerΔshapeDyn<tag>>>>(ᐧ);
 ```
@@ -1497,7 +1497,7 @@ type pipe interface {
 
 The converted interface declares such a method once more, and so does its witness interface:
 
-<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/package_info.cs:180 -->
+<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/package_info.cs:186 -->
 ```csharp
 internal interface pipeΔshape<T> : sourceΔshape<T>, sinkΔshape<T> { new static abstract error Close(T self); }
 ```
@@ -2105,7 +2105,7 @@ func back[F ~func(int) int](n int) F {
 	return func(v int) int { return v + n }
 }
 ```
-<!-- source: src/tests/Behavioral/ConstraintFuncType/main.cs:32-36 -->
+<!-- source: src/tests/Behavioral/ConstraintFuncType/main.cs:33-37 -->
 ```csharp
 internal static F back<F>(nint n)
     where F : /* ~func(int) int */ global::System.Delegate
@@ -2373,8 +2373,11 @@ internal/trace's `dataTable`:
   `int64` both *needs* and *accepts* the cast;
 - a numeric **type parameter** — `dataTable[EI ~uint64]` doing `d.dense[id]`. A constrained type
   parameter has no C# cast at all, so it routes through golib's `ConvertToUInt64<K>` bridge (the
-  `E(100)` integer-type-param family above) and then narrows: `d.dense[(nint)(ConvertToUInt64<EI>(id))]`
-  (an arithmetic index `id/8` is still `EI`, so it wraps the same way).
+  `E(100)` integer-type-param family above) and then narrows: `s[(nint)(builtin.ConvertToUInt64<I>(i))]` for an
+  `I ~int32 | ~int64`. A type parameter that can be a `uint`, a `uint64` or a `uintptr` is written
+  `s[global::go.golib.SliceBound.Index(i)]`, which narrows too and keeps a number above the largest `int` for the panic: Go
+  names it as it is, `index out of range [18446744073709551605] with length 3`, and a negative index as `[-11]`. An
+  arithmetic index `id/8` is still `EI`, so it wraps the same way.
 
 An array reached through a pointer (`p[i]`, where `p` is a `*[5]int`) takes the same casts (`isIndexedStorage`):
 
@@ -2629,7 +2632,8 @@ instantiated GENERIC constraint is left to `recordClosedConstraintImplementation
 
 The body needs the clause wherever it converts the type parameter to a method-set interface, and an
 element of a call's results converts like a single value: assigned into slots, declared by a typed
-`var`, returned from the function, or passed straight on as a call's arguments. A body that reaches T
+`var`, returned from the function, or passed straight on as a call's arguments. So does what a range gives
+a variable that exists, `for _, v = range s` (the `RangeIntoInterface` behavioral test). A body that reaches T
 only that way keeps the constraint, here as a shape witness, since the exported function takes a func that returns T:
 
 <!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.go:55-58 -->
@@ -3662,7 +3666,7 @@ forwarder throw the same refusal. The interface's own package still compiles: wi
 default the refusal is fatal to the conversion; `-warn GO2CS2002` downgrades it to a warning, and each refused site
 then panics with the refusal text when it is reached. The converted standard library reaches no refused shape.
 <!-- census of 2026-10-19 (Go 1.24 corpus): 6 self-referential interfaces in std, 12 in the behavioral tree, 0 sharing
-shapes. src/go2cs/conversionDriver.go:428 `return refusePackage(options, diagnosticProxyRefused, refusal)`, fatal outside -recurse: src/go2cs/recurseRefusal.go:44 `log.Fatalf("Refusing to convert: %s\n", err)`. -->
+shapes. src/go2cs/conversionDriver.go:430 `return refusePackage(options, diagnosticProxyRefused, refusal)`, fatal outside -recurse: src/go2cs/recurseRefusal.go:44 `log.Fatalf("Refusing to convert: %s\n", err)`. -->
 
 (Guarded by the converter's `constraintProxyForwarding_test.go`,
 GenTests `ProxyContainerForwardingTests`, which executes both proxy kinds, and behavioral
@@ -4714,7 +4718,7 @@ The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` r
 
 `StringToType<T>` panics by name only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
 <!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:585 `StringWrapperOf<T>.Instance ?? throw new PanicException`; the member:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:795 `.FromString(@string value) => new`.
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:807 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
 The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.

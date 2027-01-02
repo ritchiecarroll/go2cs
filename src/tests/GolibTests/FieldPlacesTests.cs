@@ -89,7 +89,7 @@ public unsafe class FieldPlacesTests
             const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic;
             byte facts = (byte)typeof(ж<uint>).GetField("m_identityFacts", Hidden)!.GetValue(field)!;
 
-            return (facts & (byte)field.GetType().GetField("FactHeldField", Hidden)!.GetRawConstantValue()!) != 0;
+            return (facts & (byte)typeof(FieldRefBox).GetField("FactHeldField", Hidden)!.GetRawConstantValue()!) != 0;
         }
     }
 

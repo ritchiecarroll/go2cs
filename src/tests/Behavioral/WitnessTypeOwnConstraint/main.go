@@ -61,6 +61,7 @@ func viaOwn[S lib.Labeler](x S) any { return &own[S]{} }
 
 func main() {
 	promotedLists()
+	promotedLower()
 
 	// Nothing names the type before the assertion: a second C# type for it was a silent false.
 	var a any = lib.Hold(tag{1}, tag{0}, tag{3})

@@ -16,6 +16,11 @@ import (
 
 type PT *int
 
+// done is a channel type of its own, whose storage is read as a plain channel's.
+type done chan int
+
+func setPT(p *PT, v *int) { *p = v }
+
 func arm(name string, f func() string) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -42,6 +47,22 @@ func main() {
 	arm("stored write", func() string { q := (**int)(&pt); *q = &m; r := *pt; pt = &n; return fmt.Sprint(r) })
 	arm("reverse read", func() string { return fmt.Sprint(*(*(*PT)(unsafe.Pointer(&ip)))) })
 	arm("reverse write", func() string { *(*PT)(&ip) = &m; r := *ip; ip = &n; return fmt.Sprint(r) })
+	arm("stored reverse", func() string {
+		q := (*PT)(&ip)
+		*q = &m
+		r := *ip
+		*q = nil
+		z := ip == nil
+		ip = &n
+		return fmt.Sprint(r, z, **q)
+	})
+	arm("handed reverse", func() string { setPT((*PT)(&ip), &m); r := *ip; ip = &n; return fmt.Sprint(r) })
+	arm("channel", func() string {
+		c := make(chan int)
+		q := (*done)(&c)
+		*q = make(chan int, 3)
+		return fmt.Sprint(cap(c), cap(*(*chan int)(q)))
+	})
 	arm("alias seen", func() string { q := (**int)(&pt); pt = &m; r := **q; pt = &n; return fmt.Sprint(r) })
 
 	finalizerArm()

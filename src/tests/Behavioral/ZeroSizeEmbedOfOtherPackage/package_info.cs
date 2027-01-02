@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<overMarked, setter>(Pointer = true)]
 [assembly: GoImplement<plain, go.ZeroSizeEmbedOfOtherPackage.option_package.ClientOption>(Pointer = true)]
 [assembly: GoImplement<withJSON, go.ZeroSizeEmbedOfOtherPackage.option_package.ClientOption>(Pointer = true)]
 [assembly: GoImplement<withLimit, go.ZeroSizeEmbedOfOtherPackage.option_package.ClientOption>(Pointer = true)]
@@ -58,8 +59,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("defined.go", "defined.cs", "ABAcggA6RtiCgoKCgoKCgqaCqoKUpoKCgoKCgtSCgoKCgoKCooIACASCgoKCgoKCgoKCgtSCgoKClA==")]
 [assembly: GoPositionMap("literals.go", "literals.cs", "ACU6koCAgKKgAAgIgoKCgoKCgoKCgoKCiqiCgoKCgoKCgoKCgoKCgpKCgoKCgoKCgoKCgoKCgoKCgrKCgoKCgoKCgoKigoKCgoKCgoKCgoCAtoKC", "108-108:1;109-109:2")]
-[assembly: GoPositionMap("main.go", "main.cs", "AB48lKD+lKAACBCygpSCuKaCgoKUgoKCgoKkgoKCgqSCgqY=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AB48lKD+lKAACBCygpSCuKaCgoKUgoKCgoKkgoKCgqSCgqaC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,17 +77,34 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface setter {}
     internal partial interface storageOption {}
     internal partial struct around {}
     internal partial struct aside {}
     internal partial struct config {}
+    internal partial struct first {}
+    internal partial struct holds {}
+    internal partial struct last {}
     internal partial struct literals_type {}
     internal partial struct noCopy {}
     internal partial struct over {}
+    internal partial struct overFirst {}
+    internal partial struct overHead {}
+    internal partial struct overHolds {}
+    internal partial struct overLast {}
+    [GoBoxViews] internal partial struct overMarked {}
+    internal partial struct overNamed {}
+    internal partial struct overOver {}
+    internal partial struct overTail {}
     internal partial struct ownHead {}
     [GoBoxViews] internal partial struct plain {}
+    internal partial struct tail {}
+    internal partial struct twice {}
     [GoBoxViews] internal partial struct withJSON {}
     internal partial struct withLimit {}
+    public partial struct none {}
+    [GoBoxViews] public partial struct overPair {}
+    public partial struct pair {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

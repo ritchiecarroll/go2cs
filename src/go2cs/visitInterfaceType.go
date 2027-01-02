@@ -427,6 +427,10 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		genericTypeParams = liftedTypeParamList(capturedTypeParamNames(capturedTypeParams))
 	}
 
+	// A parameter named like a method of the interface is renamed in this declaration, its record included.
+	shadowed := typeParamsNamedLikeMethods(genericTypeParams, v.getType(interfaceType, false))
+	genericTypeParams = renameTypeParams(genericTypeParams, shadowed)
+
 	result.WriteString(outerIndent)
 	result.WriteString(fmt.Sprintf("%s%spartial interface %s%s%s%s%s{", InterfaceTypeAttributeMarker, InterfacePostAtributeMarker, getSanitizedIdentifier(interfaceTypeName), genericTypeParams, InterfaceDefinitionCommentMarker, InterfaceInheritanceMarker, InterfaceConstraintMarker))
 	result.WriteString(v.newline)
@@ -804,12 +808,12 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		inheritedResult += " "
 	}
 
-	target.WriteString(strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(result.String(),
+	target.WriteString(renameTypeParams(strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(result.String(),
 		InterfaceTypeAttributeMarker, goTypeAttr),
 		InterfacePostAtributeMarker, postAttrs),
 		InterfaceDefinitionCommentMarker, crtpTypeParams+goTypeComment),
 		InterfaceInheritanceMarker, inheritedResult),
-		InterfaceConstraintMarker, genericConstraints))
+		InterfaceConstraintMarker, genericConstraints), shadowed))
 
 	if lifted && v.inFunction {
 		if v.currentFuncPrefix.Len() > 0 {

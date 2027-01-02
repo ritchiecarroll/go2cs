@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using os = os_package;
 using runtime = runtime_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸany = variadic<any>;
 using ꓸꓸꓸstring = variadic<@string>;
 
@@ -65,6 +66,11 @@ internal static ж<runner> command(params ꓸꓸꓸstring argsʗp) {
 internal static partial nint Run(this ref runner _Δp0) {
     var (_, _, l, _) = runtime.Caller(1);
     return l;
+}
+
+internal static partial (nint, nint) callerOf(ref nint n) {
+    var (_, _, l, _) = runtime.Caller(2);
+    return (l, n);
 }
 
 internal static slice<nint> recorded;
@@ -132,15 +138,41 @@ internal static partial void main() {
 
     show(false, "S8", ret());
 
-    nint l = command("a",
-        "b").Run(); if (l > 0) {
-        show(true, "S9", l);
+    {
+        nint l = command("a",
+            "b").Run(); if (l > 0) {
+            show(true, "S9", l);
+        }
     }
 
-    var (a, b) = pair(0,
-        line()); if (a == 0) {
-        show(false, "S10", b);
+    {
+        var (a, b) = pair(0,
+            line()); if (a == 0) {
+            show(false, "S10", b);
+        }
     }
+    var n = @new<nint>();
+    var nʗ1 = n;
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => {
+        var nʗ2 = nʗ1;
+        var (a, b) = func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1.1")] (nint, nint) () => {
+            return callerOf(ref (nʗ2).DerefOrNull());
+        })();
+        show(true, "S11", a, b);
+    })();
+
+    var nʗ3 = n;
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => {
+        var evalᴛ1 = line();
+        var nʗ4 = nʗ3;
+        var evalᴛ2 = func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2.1")] nint () => {
+            var (l, _) = callerOf(ref (nʗ4).DerefOrNull());
+            return l;
+        })();
+        var x = three(evalᴛ1, nʗ3.Value,
+            evalᴛ2);
+        show(true, "S12", x);
+    })();
 }
 
 } // end main_package

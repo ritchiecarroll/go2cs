@@ -10,6 +10,7 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+global using overꓸToken = object;
 // </ImportedTypeAliases>
 
 using go;
@@ -64,7 +65,8 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("foreign.go", "foreign.cs", "AA0YoAAKBoKCgoKC8oKCgoKCgtKCkJKCgoKCgvKCgsKAooCAgJKCgoKCgoKUoA==", "29-29:1;39-39:2;40-40:3;49-49:1", "", "", "", "78:43,79:9")]
-[assembly: GoPositionMap("main.go", "main.cs", "AA4UpLiygpSmgoCSAAoGpvqCgoKCgoKCgpCSkpKCkoKCgoKCgoKCggAJAoKCgoKCgoKCgoKCgoKkkoKKgpKCgoKCgoKCgoK0tLS0xLaCgoCSgoI=", "24-24:1;44-44:1;74-74:2;82-82:3;107-107:4", "", "", "", "33:41,34:9,155:82,156:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4UpLiygpSmgoCSAAoGpvqCgoKCgoKCgpCSkpKCkoKCgoKCgoKCggAJAoKCgoKCgoKCgoKCgoKkkoKKgpKCgoKCgoKCgoK0tLS0xLaCgoKAkoKC", "24-24:1;44-44:1;74-74:2;82-82:3;108-108:4", "", "", "", "33:41,34:9,156:82,157:9")]
+[assembly: GoPositionMap("over.go", "over.cs", "AAgUgoKCgvKCgoI=")]
 [assembly: GoPositionMap("types.go", "types.cs", "ABUegpKAgAAiOoKQgqI=")]
 // </GoSourcePositionMaps>
 
@@ -112,6 +114,7 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸPredeclaredTypeNamesꓸover() => builtin.initPackage(typeof(PredeclaredTypeNames.over_package));
     [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸsort() => builtin.initPackage(typeof(sort_package));

@@ -92,12 +92,40 @@ public class BytesAreNoReferenceTests
     }
 
     [TestMethod]
-    public void ASliceAStringAPointerAndAFunc()
+    public void ASliceAndAString()
     {
         refuses<slice<int>>(p => builtin.len(p.Value));
         refuses<@string>(p => builtin.len(p.Value));
-        refuses<ж<int>>(p => p.Value.Value);
-        refuses<Func<nint>>(p => p.Value());
+    }
+
+    // So is a func the one that its word names (GoFuncCookie), and no other number is a func.
+    [TestMethod]
+    public void AFuncIsTheOneThatItsWordNames()
+    {
+        Func<nint> seven = static () => 7;
+        slice<ulong> words = new slice<ulong>([0, GoFuncCookie.Of(seven)]);
+
+        Assert.IsNull(builtin.Ꮡ(words, 0).Reinterpret<ulong, Func<nint>>().ValueSlot);
+        Assert.AreEqual((nint)7, builtin.Ꮡ(words, 1).Reinterpret<ulong, Func<nint>>().Value());
+
+        ж<Func<nint>> none = builtin.Ꮡ(bytes(), 0).Reinterpret<byte, Func<nint>>();
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => none.Value()).Message, "is not a func word");
+    }
+
+    // What a word can hold of a pointer is its number, and a read of the pointer is (*T)(unsafe.Pointer(number)), as in Go
+    // (PointerWordViews.cs). A word of zero is nil. The words of the last buffer name no memory, so the test reads through none.
+    [TestMethod]
+    public void APointerIsTheOneThatItsNumberNames()
+    {
+        ж<int> kept = builtin.Ꮡ(7);
+        slice<ulong> words = new slice<ulong>([0, ((uintptr)kept).Value, 1]);
+
+        Assert.IsNull(builtin.Ꮡ(words, 0).Reinterpret<ulong, ж<int>>().ValueSlot);
+        Assert.IsTrue(builtin.Ꮡ(words, 1).Reinterpret<ulong, ж<int>>().Value.Equals(kept));
+        Assert.AreEqual(7, builtin.Ꮡ(words, 1).Reinterpret<ulong, ж<int>>().Value.Value);
+
+        ж<int> named = builtin.Ꮡ(bytes(), 0).Reinterpret<byte, ж<int>>().Value;
+        Assert.AreEqual((2ul << 32) | 1, ((uintptr)named).Value, "the first eight bytes, little endian");
     }
 
     // Zeros as well: a store goes through the same reference as a read, and golib's slice, for one, is wider than Go's header.
@@ -107,8 +135,6 @@ public class BytesAreNoReferenceTests
         refuses<slice<int>>(p => p.ValueSlot);
         refuses<@string>(p => p.Value);
         refuses<object>(p => p.ValueSlot);
-        refuses<ж<int>>(p => p.ValueSlot);
-        refuses<Func<nint>>(p => p.ValueSlot);
         refuses<array<array<int>>>(p => p.ValueSlot);
 
         static void refuses<T>(Func<ж<T>, object?> read)

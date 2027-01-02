@@ -514,7 +514,13 @@ internal static object? transferDatum(Value x, System.Type slotType, GoChanDir s
         x.kind() == Chan && chanDirChainOfReflectType(x.Type()) is { Length: > 0 } chain && chain[0] is GoChanDir.Send or GoChanDir.Recv) {
         return GoReflect.WithChanCargo(cur, ChanCargo.Of(chain, channel.Cargo?.ElemDims));
     }
-    return x.addrBox is not null && ownsArrayStorage(cur) ? ((ICloneable)cur!).Clone() : cur;
+    return copiedDatum(x);
+}
+
+// copiedDatum is x's datum as Go reads it out of the variable x is: an array, or a struct with one, in storage of its own.
+internal static object? copiedDatum(Value x) {
+    object? cur = x.live;
+    return x.addrBox is not null && ownsArrayStorage(cur) ? ((ICloneable)cur).Clone() : cur;
 }
 
 // refusesInterfaceSource reports whether Go refuses to assign x to a slot of slotType because of x's DECLARED type.
@@ -682,7 +688,14 @@ public static @string String(this Value v) {
     // TryUnwrapWrapperValue cannot cover this: it demands a GoType-marked wrapper carrying a
     // private `m_value`, and an adapter shell is neither. A value whose Kind() says String must
     // never render "<T Value>".
-    object? live = v.live;
+    //
+    // Only the zero Value is invalid. A nil pointer, func or interface also has no live object, and it has its type.
+    // And only Kind String gives the text: an interface slot that holds a string is "<interface {} Value>".
+    if (v.flag == 0) {
+        return "<invalid Value>";
+    }
+
+    object? live = v.kind() == reflect_package.String ? v.live : null;
 
     if (live is IValueAdapter adapter) {
         live = adapter.Value;
@@ -692,10 +705,6 @@ public static @string String(this Value v) {
     }
     if (live is not null && GoReflect.TryUnwrapWrapperValue(live, out object? unwrapped) && unwrapped is @string us) {
         return us;
-    }
-    // Only the zero Value is invalid. A nil pointer, func or interface also has no live object, and it has its type.
-    if (v.flag == 0) {
-        return "<invalid Value>";
     }
     return (@string)("<" + v.Type().String().ToString() + " Value>");
 }
@@ -1664,7 +1673,10 @@ public static @unsafe.Pointer UnsafePointer(this Value v) {
     uintptr token = reflectPointerToken(v);
     // An unsafe.Pointer value IS the answer, as in Go. Its number alone drops the storage it retains: rebuilt from the
     // number, a pointer to a pointer variable had only native memory to read (`**(**int)(v.UnsafePointer())`).
-    return unsafePointerOf(v.live) ?? ((@unsafe.Pointer)token);
+    // A pointer value carries its box, as `unsafe.Pointer(p)` does: `(*[2]string)(v.Index(1).Addr().UnsafePointer())`.
+    return unsafePointerOf(v.live) ?? (unwrapAdapters(v.live) is INilPointer box && typeDescriptorNumber(box) is null
+        ? @unsafe.Pointer.FromReflectPointer(box, token)
+        : ((@unsafe.Pointer)token));
 }
 
 // The kinds that have a pointer, in Go's switch of Pointer and UnsafePointer. Any other is refused under the method's name.
@@ -1795,7 +1807,7 @@ private static uintptr delegateMethodToken(Delegate d) {
     // is f's, as in Go, so the token reads the delegate the value stands for (GoFuncPair.Underlying). Keyed on the
     // conversion's own Method, every such value tokened by the source delegate TYPE's Invoke (client-go rest's
     // TestConfigSprint, %p of a WrapperFunc field).
-    d = global::go.golib.GoFuncPair.Underlying(d);
+    d = global::go.golib.PullSeq.Function(d);
     System.Reflection.MethodInfo? method = d.Method;
     if (method is null) {
         return ((uintptr)ManagedPointerTokens.IdentityToken(d));
@@ -1898,7 +1910,7 @@ internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
     // what "the same map" means. A slice folds its window offset in, as Go's `&s[0]` does.
     // Anything else (a func delegate) falls back to reference identity.
     uintptr token = cur switch {
-        INilPointer p => ((uintptr)(asNumber ? ManagedPointerTokens.PointerNumber(p) : p.PointerOrderToken)),
+        INilPointer p => ((uintptr)(asNumber ? ManagedPointerTokens.PointerNumber(p) : ManagedPointerTokens.PlaceNumber(p))),
         // A channel's core or a map's store: the number its word and an interface's Data word have too.
         IChannel or IMap => ((uintptr)ManagedPointerTokens.MapOrChanNumber(cur)!.Value),
         ISlice => sliceStorageToken(cur),
@@ -2692,10 +2704,12 @@ private static object pointerAt(Type t, @unsafe.Pointer p) {
 // (Data + i*size). Such a pointer still carries what it was computed from (unsafe.Pointer.Moved): a byte view at the
 // address where the element holds no reference, or the slice's own element beside an order token where it does. Go's
 // (*T)(p) reaches the element from either, or refuses by name. A pointer still at its source's own token was not moved.
+// A pointer that carries nothing is a number: Go's (*T)(p) reads what is there, C memory or the Go value the number is in.
 private static object? steppedPointerAt(Type t, @unsafe.Pointer p, nint[]? dims, System.Type pointer) {
-    return p is { RetainedSource: { } carried } &&
+    bool number = p is { RetainedSource: null } && (nuint)(uintptr)p is var bare and not 0 && !ManagedPointerTokens.IsTaggedToken(bare);
+    return number || p is { RetainedSource: { } carried } &&
            (carried is ж<byte> { IsNative: true } ||
-            (nuint)(uintptr)p is var number && ManagedPointerTokens.IsTaggedToken(number) && (carried as INilPointer)?.PointerOrderToken != number)
+            (nuint)(uintptr)p is var token && ManagedPointerTokens.IsTaggedToken(token) && (carried as INilPointer)?.PointerOrderToken != token)
         ? arrayPointerAt(t, p, dims, pointer, stepped: true) ?? pointerAt(t, p)
         : null;
 }
@@ -5382,7 +5396,8 @@ public static Value Convert(this Value v, Type t) {
     if (tryConvertOnlyShape(v, t, dstType, out Value only)) {
         return only;
     }
-    object? src = v.live;
+    // The result is a new value: converting the variable x must not hand out its array.
+    object? src = copiedDatum(v);
     if (!GoReflect.TryConvertTo(src, dstType, out object? converted)) {
         throw panic("reflect.Value.Convert: value of type " + GoReflect.GoTypeName(src is null ? null : GoReflect.GoDynamicTypeOf(src)) +
                     " cannot be converted to type " + t.String());
@@ -5555,7 +5570,7 @@ internal static bool tryConvertOnlyShape(Value v, Type t, System.Type dstType, o
     // DEFINED struct converts to the anonymous struct of its own shape (`MyStruct` to
     // `struct { x int "some:\"foo\"" }`), which haveIdenticalType -- names first -- refuses (7d).
     if (srcKind == Struct && dstKind == Struct && v.live is not null && haveIdenticalUnderlyingType(t.common(), v.typ(), false)) {
-        if (GoReflect.TryReinterpretValue(v.live, dstType, out object? retyped) && retyped is not null) {
+        if (GoReflect.TryReinterpretValue(copiedDatum(v), dstType, out object? retyped) && retyped is not null) {
             result = makeTypedValue(retyped, dstType, arrayDimsOfReflectType(t), v.flag.ro());
             return true;
         }

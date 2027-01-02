@@ -116,7 +116,7 @@ internal static void constBeyondType() {
     delta d = (delta)(/* min(big, 9) */ 9);
     fieldElement fe = (fieldElement)(/* min(big, 'a', 500) */ 97);
 
-    fmt.Println((rune)(/* min(bigRune, 3) */ 3), (rune)(/* max(-bigRune, 3) */ 3), max((rune)(bigRune >> 32), (rune)((rune)'a')));
+    fmt.Println((rune)(/* min(bigRune, 3) */ 3), (rune)(/* max(-bigRune, 3) */ 3), max((rune)(bigRune >> 32), (rune)'a'));
     fmt.Println(u8, i16, f32, f64, un, d, fe);
     fmt.Println((nint)(/* min(huge, 5) */ 5), (nint)(/* max(-huge, 5) */ 5), unchecked((nint)(/* min(huge, big) */ 1099511627776L)));
     fmt.Printf("%T %T %T\n"u8, (rune)(/* min(bigRune, 3) */ 3), unchecked((nint)(/* min(huge, big) */ 1099511627776L)), min((float64)(huge), (float64)2.5D));

@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using runtime = runtime_package;
+using strings = strings_package;
 using @unsafe = unsafe_package;
 
 partial class main_package {
@@ -294,7 +295,7 @@ internal static void main() {
     show("header changed", [GoFunc("main.func26")] () => {
         ref var h = ref heap<sliceHeader>(new sliceHeader(@unsafe.Pointer.FromPinnedBox(Ꮡ(Ꮡb.ValueSlot, 0)), 2, 11), out var Ꮡh);
         var p = Ꮡh.Reinterpret<sliceHeader, slice<byte>>();
-        sstring first = (sstring)(p.ValueSlot);
+        @string first = (@string)(p.ValueSlot);
         h.len = 5;
         return first + " " + ((@string)(p.ValueSlot));
     });
@@ -317,7 +318,7 @@ internal static void main() {
         ref var h = ref heap<sliceHeader>(new sliceHeader(@unsafe.Pointer.FromPinnedBox(Ꮡ(Ꮡb.ValueSlot, 0)), 2, 11), out var Ꮡh);
         @unsafe.Pointer p = @unsafe.Pointer.FromPinnedBox(Ꮡh);
         var v = @unsafe.Pointer.To<slice<byte>>(p);
-        sstring first = (sstring)(v.ValueSlot);
+        @string first = (@string)(v.ValueSlot);
         (h.data, h.len, h.cap) = (@unsafe.Pointer.FromPinnedBox(Ꮡ(Ꮡb.ValueSlot, 6)), 5, 5);
         return first + " " + ((@string)(v.ValueSlot));
     });
@@ -358,7 +359,54 @@ internal static void main() {
     });
 
     capacities();
+    ref var local = ref heap<@string>(out var Ꮡlocal);
+    local = pkgText;
+    var owned = Ꮡ(new holder(1, pkgMade));
+    foreach (var (_, p) in range(slice<ж<@string>>([Ꮡlocal, ᏑpkgText, ᏑpkgMade, ᏑpkgHolder.Ꮡname, ᏑpkgList.at<@string>(1), owned.Ꮡname]))) {
+        var pʗ1 = p;
+        show("one number", [GoFunc("main.func36")] () => {
+            var h = pʗ1.Reinterpret<@string, reflect.StringHeader>();
+            ref var w = ref heap<reflect.StringHeader>(new reflect.StringHeader(Data: h.Data + 2, Len: 2), out var Ꮡw);
+            var evalᴛ1 = numberOf(pʗ1.Value);
+            return fmt.Sprint(h.Data == evalᴛ1, " ", ~Ꮡw.Reinterpret<reflect.StringHeader, @string>());
+        });
+    }
+    var ownedʗ1 = owned;
+    show("kept", [GoFunc("main.func37")] () => {
+        var n = (ᏑpkgMade.Reinterpret<@string, reflect.StringHeader>()).Data;
+        var seen = new map<uintptr, @string>{[n] = "found"};
+        foreach (var _ᴛ1 in range(3)) {
+            runtime.GC();
+        }
+        var evalᴛ2 = numberOf(pkgMade);
+        var evalᴛ3 = numberOf(ownedʗ1.name);
+        return seen[evalᴛ2] + " " + seen[evalᴛ3] + " " + @unsafe.String(@unsafe.Pointer.To<byte>((@unsafe.Pointer)n), 4);
+    });
+    show("shares a buffer", [GoFunc("main.func38")] () => {
+        var buf = slice<byte>("buffer"u8);
+        pkgText = @unsafe.String(Ꮡ(buf, 0), 6);
+        var h = ᏑpkgText.Reinterpret<@string, reflect.StringHeader>();
+        var n = h.Data;
+        buf[0] = (byte)'B';
+        return fmt.Sprint(h.Data == n, n == (uintptr)Ꮡ(buf, 0), " ", pkgText);
+    });
 }
+
+partial struct holder {
+    internal nint n;
+    internal @string name;
+}
+
+internal static readonly ж<@string> ᏑpkgText = new StaticBox<@string>("a text in a package variable");
+internal static ref @string pkgText => ref ((StaticBox<@string>)ᏑpkgText).ValueSlot;
+internal static readonly ж<@string> ᏑpkgMade = new StaticBox<@string>(strings.Repeat("made", 3));
+internal static ref @string pkgMade => ref ((StaticBox<@string>)ᏑpkgMade).ValueSlot;
+internal static readonly ж<holder> ᏑpkgHolder = new StaticBox<holder>(new holder(1, "in a field"));
+internal static ref holder pkgHolder => ref ((StaticBox<holder>)ᏑpkgHolder).ValueSlot;
+internal static readonly ж<array<@string>> ᏑpkgList = new StaticBox<array<@string>>(array<@string>(["zero", "in an array"]));
+internal static ref array<@string> pkgList => ref ((StaticBox<array<@string>>)ᏑpkgList).ValueSlot;
+
+internal static uintptr numberOf(@string s) { return (uintptr)@unsafe.StringData(s); }
 
 partial struct threeWords {
     internal uintptr data, len, cap;

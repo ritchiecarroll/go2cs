@@ -252,6 +252,7 @@ internal static void main() {
     var mm = Ꮡ(new message(name: "m"));
     var ms = messageStateOf(mm);
     ms.Value.atomicMessageInfo = Ꮡ(new info("mi"));
+    global::go.golib.HeaderStore.Commit(ms);
     var evalᴛ4 = ms.message();
     var evalᴛ5 = evalᴛ4 == mm;
     var evalᴛ6 = ms.message();

@@ -38,7 +38,7 @@ namespace go;
 /// what the caller's own frame already rooted.
 /// </para>
 /// </remarks>
-[EditorBrowsable(EditorBrowsableState.Never)] public sealed class NativeBox<T> : ж<T>, INativeRooted
+[EditorBrowsable(EditorBrowsableState.Never)] public sealed class NativeBox<T> : ж<T>, INativeRooted, IConvertedPointer
 {
     // The native address this box aliases — never managed storage it owns.
     private readonly nuint m_nativeAddr;
@@ -65,7 +65,10 @@ namespace go;
     {
     }
 
-    private NativeBox(nuint nativeAddress, PinnedBuffer? pin, object? retainedSource, bool aliasesAnOrderToken, NativeExtent? extent)
+    /// <summary>The pointer at the end of the memory <paramref name="extent"/> spans, which <paramref name="source"/> holds still.</summary>
+    internal static NativeBox<T> AtTheEndOf(NativeExtent extent, object source) => new(extent.End, null, NativeDerivation.Kept(source), false, extent);
+
+    internal NativeBox(nuint nativeAddress, PinnedBuffer? pin, object? retainedSource, bool aliasesAnOrderToken, NativeExtent? extent)
         : base(isNull: nativeAddress == 0)
     {
         m_nativeAddr = nativeAddress;
@@ -73,7 +76,7 @@ namespace go;
         m_retainedSource = retainedSource;
         m_aliasesAnOrderToken = aliasesAnOrderToken;
         m_extent = extent;
-        m_isOutside = extent is not null && !extent.Covers(nativeAddress, s_used);
+        m_isOutside = extent is not null && !NativeDerivation.Reaches(extent, retainedSource, nativeAddress, 0, s_used);
 
         // The box only. The memory it aliases is native — never charged, because the CLR heap
         // never received it — and the pin, when there is one, is charged by whoever constructed
@@ -125,7 +128,7 @@ namespace go;
     {
         // One test for a pointer to be read: both facts were decided when it was made.
         if (m_aliasesAnOrderToken || m_isOutside)
-            throw m_isOutside ? RuntimeErrorPanic.OutsideItsGoValue(typeof(T)) : OrderTokenRefusal();
+            throw m_isOutside ? m_extent!.Refusal(m_nativeAddr, typeof(T)) : OrderTokenRefusal();
 
         if (ManagedPointerTokens.NamesNoUserMemory(m_nativeAddr))
             throw RuntimeErrorPanic.NilPointerDereference();
@@ -134,14 +137,20 @@ namespace go;
     }
 
     /// <summary>
-    /// This pointer moved to <paramref name="address"/> and read as a <typeparamref name="TOther"/>: it keeps what this one
+    /// Whether the <paramref name="used"/> bytes at <paramref name="address"/>, where this pointer was moved, are not all inside the
+    /// Go value that it was made from.
+    /// </summary>
+    internal bool IsOutside(nuint address, nuint used) => m_extent is not null && !m_extent.Covers(address, used);
+
+    /// <summary>
+    /// This pointer moved to <paramref name="address"/> and read as a <paramref name="pointee"/>: it keeps what this one
     /// keeps and knows the same memory. Null for a pointer that has more to hand on than its source (a pin, a token, nil), whose
     /// move takes the ordinary way (NativeDerivation.Kept).
     /// </summary>
-    internal NativeBox<TOther>? Onward<TOther>(nuint address) =>
+    internal object? Onward(nuint address, Pointee pointee) =>
         m_retainedSource is null || m_pin is not null || m_aliasesAnOrderToken || address == 0 || ManagedPointerTokens.IsTaggedToken(address) || ManagedPointerTokens.IsTaggedToken(m_nativeAddr)
             ? null
-            : new NativeBox<TOther>(address, null, m_retainedSource, false, m_extent);
+            : pointee.NewNative(address, m_extent, m_retainedSource, false);
 
     // The address of a WHOLE-struct read or write (Value, ValueSlot): DereferenceableAddress, refused first when T is a
     // Go struct whose CLR layout is provably not its Go layout. Such a read would land Go's bytes in the wrong fields,
@@ -449,8 +458,8 @@ namespace go;
         }
 
         // The one return of a field in place, proven or looked up: what is asked of the pointer itself is asked here, for both.
-        if (m_extent is not null && !m_extent.Covers(m_nativeAddr + (nuint)offset, (nuint)Unsafe.SizeOf<TF>()))
-            throw RuntimeErrorPanic.OutsideItsGoValue(typeof(TF));
+        if (m_extent is not null && !NativeDerivation.Reaches(m_extent, m_retainedSource, m_nativeAddr, (nuint)offset, (nuint)Unsafe.SizeOf<TF>()))
+            throw m_extent.Refusal(m_nativeAddr, typeof(TF));
 
         return ref Unsafe.AsRef<TF>((byte*)DereferenceableAddress() + offset);
     }
@@ -493,6 +502,15 @@ namespace go;
     /// kernel-returned native boxes.
     /// </summary>
     public object? RetainedSource => m_retainedSource;
+
+    /// <inheritdoc/>
+    // `(*byte)(unsafe.Pointer(p))` names p's object, whose life and identity a finalizer, a cleanup or a weak pointer asks
+    // for; this box is one conversion's. Without a source, an order token still says which object it is. C memory has none.
+    public override object ReferentObject => ((IConvertedPointer)this).ConvertedFrom is { } source ? source.ReferentObject : this;
+
+    INilPointer? IConvertedPointer.ConvertedFrom => m_aliasesAnOrderToken ? NativeDerivation.SourceOfToken(this, m_retainedSource, m_nativeAddr) : NativeDerivation.SourceOf(this);
+
+    private protected override object CopyOver(object? source, nuint address) => new NativeBox<T>(address, retainedSource: source);
 
     /// <summary>
     /// Whether this box's address is INTO managed storage, held still by a pin (see the constructor), rather than a
@@ -570,9 +588,9 @@ namespace go;
     // A box over an order token has no address to measure a distance from.
     object? INativeRooted.NativeDerivedFrom => m_aliasesAnOrderToken ? null : m_retainedSource;
 
-    private protected override bool NumberIsItsPlace => !m_aliasesAnOrderToken && NativeDerivation.HeldFieldOf(m_retainedSource) is not null;
+    private protected override bool NumberIsItsPlace => !m_aliasesAnOrderToken && NativeDerivation.PlacedSource(m_retainedSource) is not null;
 
-    private protected override nuint registerPlace() => FieldPlaces.RegisterDerived(this, NativeDerivation.HeldFieldOf(m_retainedSource)!);
+    private protected override nuint registerPlace() => FieldPlaces.RegisterDerived(this, NativeDerivation.PlacedSource(m_retainedSource)!);
 
     // What a box derived from this one retains in its place (NativeDerivation.Kept). A box that owns no pin holds its
     // source and nothing else: the source is what keeps the storage where this box's address says it is, and a box

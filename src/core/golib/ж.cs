@@ -327,7 +327,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // AOT-published program threw NotSupportedException (all 13 perf-suite binaries died before
     // main — d5c0c9c10). NEVER reintroduce it. The pure TYPE queries below are a different thing
     // entirely: they build no code, so ILC answers them from the type system.
-    private static readonly bool s_publishArrayBacking = computePublishArrayBacking();
+    private protected static readonly bool s_publishArrayBacking = computePublishArrayBacking();
 
     private static bool computePublishArrayBacking()
     {
@@ -471,6 +471,11 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
                 if (value is not IArray view || !check.Accepts(view))
                     throw notAnArrayOrSlice();
 
+                // A window on memory that is no T[], a row of an array of arrays held inline in its struct (GoInlineArrayDoor.WindowOver),
+                // has its storage: there is none to publish.
+                if (view.IsMemoryWindow)
+                    return view;
+
                 // Materializes the lazy backing on the boxed copy, and hands back the RAW backing
                 // reference — the identity token the fast path compares against. (Only the lazy
                 // wrappers reach here; everything whose Source is defined to copy was excluded by
@@ -537,7 +542,19 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (index > int.MaxValue)
             return builtin.FarElement(array, index);
 
-        return new ElemRefBox<Telem>(array, (int)index);
+        return elementBox(array, (int)index);
+    }
+
+    // The element keeps the pointer to an array that is in a struct or in another array (HeldArrays.cs).
+    private ж<Telem> elementBox<Telem>(IArray<Telem> array, int index)
+    {
+        ElemRefBox<Telem> element = IsArrayPointee && ArrayInVariable is { } held ? new ElemRefBox<Telem>(array, index, held) :
+            new ElemRefBox<Telem>(array, index) { IsOfPackageVariable = IsArrayPointee && isOfPackageVariable };
+
+        if (index == 0 && IsArrayPointee && typeof(Telem).IsValueType && !typeof(Telem).IsPrimitive)
+            ((IHeldElement)element).StartOf(this);
+
+        return ж<Telem>.IsArrayPointee ? ж<Telem>.PlaceInMemory(element) : element;
     }
 
     /// <summary>
@@ -566,7 +583,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (index > int.MaxValue)
             return builtin.FarElement(array, (nint)index);
 
-        return new ElemRefBox<Telem>(array, (int)index);
+        return elementBox(array, (int)index);
     }
 
     /// <summary>
@@ -592,7 +609,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             return ElementAddress<Telem>.OfArray(storage, index);
         }
 
-        return ((ElemRefBox<Telem>)at<Telem>(index)).Identity();
+        return ElementAddress<Telem>.OfPointer(at<Telem>(index));
     }
 
     /// <inheritdoc cref="Ꮡelem{Telem}(nint)"/>
@@ -611,7 +628,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             return ElementAddress<Telem>.OfArray(storage, (nint)index);
         }
 
-        return ((ElemRefBox<Telem>)at<Telem>(index)).Identity();
+        return ElementAddress<Telem>.OfPointer(at<Telem>(index));
     }
 
     public ж<TElem> at<TElem>(FieldRefFunc<T, array<TElem>> fieldRefFunc, int index) => of(fieldRefFunc).at<TElem>(index);
@@ -934,6 +951,10 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // box's own storage. Any other T has no lazy backing and pins what it was given.
     private unsafe void* pinnedArrayData(IArray arr)
     {
+        // Such a window lies where its root holds it.
+        if (arr.IsMemoryWindow && GoArrayShape<T>.Of?.PointerToMemory(ref ValueSlot) is { NativeAddress: var address and not 0 })
+            return (void*)address;
+
         if (m_pin is null)
         {
             if (s_publishArrayBacking)
@@ -1069,6 +1090,13 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // The deep funnel's pointer-field word (NativeStructMarshal.CallDeep): the same conversion a syscall argument takes.
     nuint IGoReflectBox.NativeArgumentAddress() => MemoryAddress(this);
 
+    object IGoReflectBox.InMemory() => IsArrayPointee ? PlaceInMemory(this) : this;
+
+    // The pointer to an array that is a window on memory, a row of an array of arrays held inline in its struct, is the pointer to that memory,
+    // as `&x.m[1]` makes it from the struct. For an array pointee.
+    internal static ж<T> PlaceInMemory(ж<T> pointer) =>
+        !pointer.IsNilPointer && GoArrayShape<T>.Of?.PointerToMemory(ref pointer.ValueSlot) is { } memory ? memory : pointer;
+
     void IGoReflectBox.WriteBoxSlot(object? value)
     {
         if (IsNilPointer)
@@ -1102,11 +1130,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     object IGoReflectBox.ReflectElementAt(nint index, Type elementType)
     {
         IArray array = arrayView(new RuntimeArrayViewCheck(elementType));
-
-        if (!array.IndexIsValid(index))
-            throw RuntimeErrorPanic.IndexOutOfRange(index, array.Length);
-
-        return GoReflect.ElementAliasAt((IGoReflectSequence)array, index);
+        return HeldArrays.ElementAt(array, index, ArrayInVariable, IsArrayPointee && !elementType.IsPrimitive ? this : null);
     }
 
     // ---- the dereference operator and equality operators ----
@@ -1231,7 +1255,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // an exact round-trip, as Go requires.
     public static explicit operator ж<T>(uintptr value)
     {
-        return FromNumber(value, carried: null);
+        return FromNumber(value, carried: null, bare: false);
     }
 
     // The number conversion's body, shared with unsafe.Pointer.To<T> (Go's `(*T)(p)` for an unsafe.Pointer VALUE;
@@ -1240,407 +1264,20 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // box that keeps nothing, the box keeps what the pointer carried (NativeDerivation.Kept: nothing for C memory
     // alone). Every arm above the fall-through answers exactly as it does for a bare number, so the operator is
     // this method with nothing carried, and one conversion still mints one box.
-    internal static unsafe ж<T> FromNumber(uintptr value, object? carried, bool bare = false) => FromNumber(value, carried, 0, null, bare);
-
-    // DOOR C'S NATIVE ARM (docs/phase4/DESIGN-array-pointer-doors.md 20, D5). unsafe.Pointer.ToArray<E> passes the N of
-    // `(*[N]E)(p)` and the opener that builds the window; every other caller passes none, and this is the method above.
-    // Every arm runs in its own order and answers as it does without a length: the same-type alias (1), the zero base,
-    // the order token (2a, through the interior-alias step), the reinterpret, and token arithmetic (3), which still
-    // refuses. The opener replaces only what stood at arm 5: the refusal of an array view over a number no Go value
-    // owns (resolved null), and the fall-through to a NativeBox<array<E>> over a PINNED real address of another pointee
-    // (arm 2b), a box whose Value reads element bytes as an array header. A tagged number never reaches it: a token
-    // names no user memory and is not an address to open a window over. The opener cuts a window only over C memory or
-    // over Go storage a box holds still for all N elements, anchored on that box, and answers null otherwise; the
-    // conversion then runs on exactly as it does without a length. An address inside a Go value that nothing holds
-    // still (a field of a struct that holds a reference, which cannot be pinned) is no window: the collector may move
-    // the value, and a window over its old address would read and write whatever is there now.
-    internal static unsafe ж<T> FromNumber(uintptr value, object? carried, nint arrayLength, Func<nuint, nint, object?, object?, ж<T>?>? arrayOpener, bool bare = false)
+    internal static ж<T> FromNumber(uintptr value, object? carried, bool bare = false)
     {
-        // A pointer to MANAGED storage has no address to have been converted from: what a
-        // reflect projection handed out was an order token (see ManagedPointerTokens). Recover
-        // the box that token named, so the result aliases the very storage the reflect Value
-        // did — instead of a native box over a number that is not an address.
-        // ONE resolve, its result classified rather than re-queried: the Q44 §10.5 census needs to
-        // distinguish "resolved to another pointee type" from "did not resolve", and calling Resolve
-        // twice could answer differently across a collection.
-        object? resolved = ManagedPointerTokens.Resolve((nuint)value.Value);
-
-        // MEMORY NO GO VALUE OWNS, the usual case of a converted C library: a number that carries nothing, in user memory,
-        // that resolved to nothing. Every arm below that is not the fall-through asks for a resolved box, an order token
-        // (its tag is a bit no user address has) or an array pointee, so this is the fall-through, reached at once.
-        if (resolved is null && carried is null && value.Value != 0 && !ManagedPointerTokens.NamesNoUserMemory((nuint)value.Value) &&
-            arrayOpener is null && !s_isArrayShaped && !Q44RegistryCensus.Enabled)
-        {
+        // MEMORY NO GO VALUE OWNS, the usual case of a converted C library: a number that carries nothing and lies outside
+        // every address of Go's that the program took. Every arm of the method below that is not its fall-through asks for a
+        // box registered at the number, an order token, Go memory or an array pointee, so this is the fall-through, reached at once.
+        if (carried is null && !s_isArrayShaped && !(PointerWordView.Fits<T>() && Pointee<T>.Instance.IsWord) && !Q44RegistryCensus.Enabled && ManagedPointerTokens.IsNeverRegistered((nuint)value.Value))
             return new NativeBox<T>((nuint)value.Value);
-        }
 
-        // The program's own number (`bare`), not one golib took from a Go pointer: see IHeldStorage.NamedByNumber.
-        if (bare && resolved is IHeldStorage named)
-            named.NamedByNumber = true;
-
-        if (resolved is ж<T> aliased)
-        {
-            if (Q44RegistryCensus.Enabled)
-                Q44RegistryCensus.Arm1();
-
-            return aliased;
-        }
-
-        // ONE NUMBER, TWO GO OBJECTS (G2). A container and its field 0 or element 0 share the number, and the box
-        // registered there last may be the inner value's: `(*S)(p)` after a reflect-minted `&s.A` resolves the field
-        // box. A live registrant that the number still names and whose pointee type IS T is the alias, as above.
-        if (resolved is not null &&
-            ManagedPointerTokens.ResolveWhere((nuint)value.Value, resolved, static box => box as ж<T>, acceptByTypeAlone: true) is ж<T> shared)
-        {
-            if (Q44RegistryCensus.Enabled)
-                Q44RegistryCensus.Arm1();
-
-            if (bare)
-                ((IHeldStorage)shared).NamedByNumber = true;
-
-            return shared;
-        }
-
-        // The zerobase's address, read back as a pointer to a zero-size type: a zerobase pointer of
-        // that type, exactly what converting one to a number and back is in Go. The box answers the
-        // zerobase's identity (GoZeroBase), and a zero-size value has nothing to read or write.
-        if (GoZeroSizeFacts<T>.IsZeroSize && GoZeroBase.Is(resolved))
-            return new StandardBox<T>(default(T)!);
-
-        // ARM 2 (§10.3): the token named a LIVE box whose pointee type is not T. COUNTED FIRST and
-        // unconditionally, so the census still reports every arrival at this arm -- including the 2a
-        // subset the line below now diverts. An instrument that stops counting the cases a fix
-        // handles cannot show the fix working.
-        if (Q44RegistryCensus.Enabled && resolved is not null)
-            Q44RegistryCensus.Arm2(typeof(T), resolved,
-                                   ManagedPointerTokens.CurrentToken(resolved) == (nuint)value.Value);
-
-        // ARM 2a, CLASSIFIED HERE AND ANSWERED AT THE DEREFERENCE (2026-09-20). The number IS a live
-        // box's own ORDER TOKEN and that box's pointee type is not T: a REFERENCE-BEARING pointee
-        // registered an order token rather than an address (the forward operator's
-        // PointerStorage.None arm below), so NO MEMORY ANSWERS TO THIS NUMBER.
-        //
-        // ⚠ A REFUSAL STOOD HERE FOR ONE MEASUREMENT AND WAS WITHDRAWN, with the measurement kept so
-        // nobody rebuilds it. Refusing the CONVERSION took SEVEN GolibTests red against an empty base
-        // -- PointerTokenConversionTests' "loud form" row, four ReinterpretSourceRetentionTests, and
-        // one each in RuntimeHashFamilyTests and SliceHeaderReinterpretTests -- because the native box
-        // OVER THE TOKEN is load-bearing and deliberate: its address IS the token, which is how
-        // PointerExtensions.Reinterpret's unpinnable class (ж.PointerExtensions.cs:185) and the
-        // boundary wrappers recover the source. The design had already ruled on exactly this, in as
-        // many words at RuntimeHashFamilyTests.cs:182 -- "a dereference is the row-level fault the
-        // design chose, never a number". So the conversion is ADMITTED, the fact travels IN THE BOX,
-        // and the fault lands where the charter puts it.
-        //
-        // WHAT THE FLAG BUYS is the failure MODE, which is the whole of the fix: the dereference was
-        // an UNCATCHABLE AccessViolation on an unmapped page and is now a caught panic that names
-        // itself. Go's own `setField` -- `*(*V)(unsafe.Add(unsafe.Pointer(&in), offset))` at
-        // reflect/all_test.go:1409, called at OFFSET 0 over `struct{_, a, _ func()}`
-        // (all_test.go:1510) -- is that write, and it ended reflect's test host at TestIsZero with 195
-        // tests started and no verdict for any of them.
-        //
-        // The arithmetic refusal below cannot cover this BY CONSTRUCTION: IsTokenArithmetic requires
-        // `allocationBase != number`, and at offset 0 the number IS the base.
-        //
-        // SCOPED BY IsOrderTokenAt, which tests three facts rather than "resolved to another pointee
-        // type": the offset-0 sites over PINNED storage (arm 2b, a REAL address through the
-        // provenance route) and the native-backed kinds are NOT flagged and dereference exactly as
-        // they do today. A flag drawn one step wider would refuse real reads, and nothing else in the
-        // tree would notice -- the rows would still report and the packages would still pass.
-        //
-        // The model question -- a Go-layout byte offset into CLR-auto-laid-out storage -- is NOT
-        // answered here, exactly as the arithmetic twin does not answer it. It stays open, and says
-        // so out loud instead of corrupting memory.
-        bool aliasesAnOrderToken = resolved is INilPointer tokenBox &&
-                                   tokenBox.IsOrderTokenAt((nuint)value.Value);
-
-        // THE INTERIOR-ALIAS STEP (seat (c), M4; GoReflect.InteriorAlias.cs), at offset 0. Taken ONLY
-        // where the flag above is set -- a box that today would refuse its first dereference -- so no
-        // conversion that works today reaches it. It answers a real alias only where the base's Go
-        // layout puts a T-typed node exactly at this offset (`*(*V)(unsafe.Pointer(&s))` over a
-        // struct whose first field IS a V); any other shape keeps the flagged carrier unchanged.
-        if (aliasesAnOrderToken && resolveInterior(resolved!, 0, fromArm3: false) is { } prefix)
-            return prefix;
-
-        // THE INTERFACE-WORDS STEP (C45-INTERIOR-REACH, wall W6; ж.InterfaceWordsBox.cs), at offset 0. go-toml's
-        // MakeTypeID reads a reflect.Type variable as [2]unsafe.Pointer; an interface box's token has no memory
-        // behind it, so the words are materialized from the live interface, read only. Taken only where the flag
-        // above is set and the box's pointee is an interface type; every other carrier is unchanged.
-        // Asked through the non-generic door, so that no conversion to another pointee builds the box (AOT size).
-        if (aliasesAnOrderToken && InterfaceWordsViews.TryMint(typeof(T), resolved!) is ж<T> words)
-            return words;
-
-        // THE REINTERPRET STEP, at offset 0: the view the DIRECT conversion builds. Go's
-        // `(*int)(unsafe.Pointer(&r.op))` over `op opcode` is Reinterpret<opcode, nint>, an alias of the
-        // field's storage; `(*int)(unsafe.Pointer(v.UnsafeAddr()))`, the same pointer through reflect's
-        // number, arrived here and fell through to a native box over the token, whose first dereference
-        // panics (gojq's code tests; BOARD 2026-11-07). Taken only where the number IS the resolved box's
-        // own order token -- reflect hands out that token for a reference-free pointee too, which the flag
-        // above does not cover -- and only where the same rule that decides the direct form holds
-        // (ReinterpretAliasing.HoldsForRoot, over the same root). A pinned real address (arm 2b) is not
-        // the box's token and keeps its native box; a pair the direct form refuses keeps today's carrier.
-        // A REAL ADDRESS is excluded first, keyed on the NUMBER: every managed order token carries the tag and
-        // no real address does, so a native box AND a view whose token is a native address (a field of an
-        // element over native storage, whose own NativeAddress reads 0) keep the native-address route below.
-        // The NativeAddress clause stays beside it, the box-kind half of the same exclusion.
-        if (ManagedPointerTokens.IsTaggedToken((nuint)value.Value) &&
-            resolved is IGoReflectBox { NativeAddress: 0 } && ManagedPointerTokens.CurrentToken(resolved) == (nuint)value.Value &&
-            ReinterpretAliasing.UltimateRoot(resolved) is IReinterpretSource root &&
-            ReinterpretAliasing.HoldsForRoot(root, typeof(T), Unsafe.SizeOf<T>(), RuntimeHelpers.IsReferenceOrContainsReferences<T>()))
-        {
-            return root as ж<T> ?? new FieldRefBox<T>(root, RootReinterpretRef);
-        }
-
-        // THE REFUSAL. A number inside a LIVE token's own 4 GiB block, that is not that token, is
-        // a token somebody did arithmetic on — `unsafe.Add(unsafe.Pointer(&v), offset)` over storage
-        // that has no address. Answering a native box over it is not "best effort": the write that
-        // follows lands on an unmapped page and takes the process down UNCATCHABLY, which is how
-        // reflect's TestIsZero went from 388 verdicts to 167 — not more broken, just no longer alive
-        // to report. Refusing by name restores the failure MODE the tree had before the token arm
-        // existed (a caught panic the arm recovers from) without pretending the underlying model
-        // question is answered: a Go-layout byte offset into CLR-auto-laid-out storage still has no
-        // meaning, and now says so out loud instead of corrupting memory.
-        bool heldField = false;
-
-        if (ManagedPointerTokens.IsTokenArithmetic((nuint)value.Value))
-        {
-            if (Q44RegistryCensus.Enabled)
-                Q44RegistryCensus.Arm3();
-
-            // The same interior-alias step, at the offset the arithmetic added. Before it this line
-            // refused unconditionally; it still refuses, by the same name, for every offset that does
-            // not land exactly on a T-typed node of the base's Go layout.
-            // The walk starts at every live Go object the base number names: the one registered there last may be
-            // the container's field 0 or element 0, from which no walk reaches the container's other fields (G2).
-            if (ManagedPointerTokens.ResolveArithmeticBase((nuint)value.Value, out nuint offset) is { } arithmeticBase &&
-                ManagedPointerTokens.ResolveWhere((nuint)value.Value - offset, arithmeticBase, box => resolveInterior(box, offset, fromArm3: true)) is ж<T> interior)
-            {
-                return interior;
-            }
-
-            // THE ELEMENT-STRIDE STEP (C45-INTERIOR-REACH (a); ж.ElementStorage.cs). The walk above goes DOWN one
-            // Go object and never across to a sibling, so `base + k*stride` from an element token of a
-            // reference-bearing element type refused here. The token's allocation id maps back to the
-            // element storage it was minted over, and the element the stride names answers it.
-            if (resolveElementSibling((nuint)value.Value) is { } sibling)
-                return sibling;
-
-            if (resolveCarried(carried, (nuint)value.Value) is { } own)
-                return own;
-
-            if (!(heldField = viewHeldField(ref value, ref carried, ref resolved)))
-                throw RuntimeErrorPanic.UnsafePointerArithmeticWithoutAddress();
-        }
-
-        // A number the table no longer answers, though the pointer keeps the object it names.
-        if (resolved is null && resolveCarried(carried, (nuint)value.Value) is { } kept)
-            return kept;
-
-
-        // The same element-stride step for a number that resolved to nothing and is not arithmetic on a LIVE box:
-        // a stride that lands on element 0 (the allocation base itself) or on an element no box was minted for.
-        // A number no element storage names keeps the arms below, unchanged.
-        if (resolved is null && ManagedPointerTokens.IsTaggedToken((nuint)value.Value) &&
-            resolveElementSibling((nuint)value.Value) is { } strided)
-        {
-            return strided;
-        }
-
-        // The bytes of a number field of a value that holds references, by its number: `(*byte)(unsafe.Pointer(p + 4))`, p the
-        // uintptr of &t.n. The number is the field's place and no address (NumberIsItsPlace), so the field is held still and
-        // the view is cut over its own bytes, from its address on.
-        if (!heldField && !aliasesAnOrderToken)
-            viewHeldField(ref value, ref carried, ref resolved);
-
-        // ⚠ CLASSIFIED FROM THE RESOLVE ALREADY PERFORMED, never a second call. This line read
-        // `ManagedPointerTokens.Resolve(...) is null` until 2026-09-08, and that made the census
-        // NOT OBSERVATION-ONLY: `Resolve` EVICTS — a dead weak entry is TryRemove'd and the count
-        // reassigned — so enabling the census mutated the registry at moments the uninstrumented
-        // program never would. i9 measured the consequence: the banked `os` row flipped PASS -> FAIL
-        // with the env gate as the ONLY variable, twice, in both directions. Reaching this line
-        // already means `resolved` was not a `ж<T>` and the arithmetic refusal did not fire, so
-        // `resolved is null` IS arm 4 — the same verdict, from a value already in hand, with the
-        // census performing exactly the calls the census-off path performs.
-        if (Q44RegistryCensus.Enabled && resolved is null)
-            Q44RegistryCensus.Arm4();
-
-        // ARM 5 — THE SAFETY FLOOR, and it is the one arm here that refuses a SHAPE rather than a
-        // number (q100; docs/phase4/DESIGN-native-array-view.md §4, whose §4 amendment block says
-        // why this is PROVENANCE-tested and not type-tested).
-        //
-        // `array<E>` is a MANAGED struct whose first field is an `E[]` reference, and a native box
-        // materializes its value with `Unsafe.AsRef<T>((void*)addr)` — so composing the two
-        // REINTERPRETS whatever bytes live at that address AS A MANAGED REFERENCE and dereferences
-        // it. Measured in GolibTests against golib directly: zeroed memory reads `Length = 0`, a
-        // SILENT WRONG ANSWER, and memory filled with 0xAB reads `Length = -1414812757` — the data
-        // bytes themselves. It fabricated a managed reference out of content and returned a number
-        // instead of faulting, by luck. That is a type-safety hole, not a wrong result.
-        //
-        // ⚠ THE DISCRIMINATOR IS THE ADDRESS'S PROVENANCE, NEVER A TEST ON T, and that is why this
-        // arm sits HERE rather than at the `array<E>` end. A floor keyed on T alone was ratified and
-        // then WITHDRAWN AS SPECIFIED on lane R's measured disproof — 6 of 609 behavioral tests red,
-        // because pinned-managed round-trips, pointer-shaped T and container shapes over pinned
-        // storage are all Go-legal and all arrive at this same operator; Go's own
-        // `*(*[2]uintptr)(p)` over pinned managed storage is one of them. What separates them is
-        // whether the address carries a PROVENANCE RECORD, and FIRING at this line means it carries
-        // none. That record is what docs/phase4/DESIGN-pointer-provenance.md (RATIFIED, landed)
-        // supplies, and this floor was not implementable before it existed.
-        //
-        // ⚠ REACHING this line does NOT mean that, and the distinction is load-bearing rather than
-        // pedantic. THREE things above divert control: arm 1 RETURNS the recovered box, and the two
-        // refusals — arm 2a's order-token refusal and the token-arithmetic one — THROW. The census
-        // calls themselves are `if (Q44RegistryCensus.Enabled && …)` COUNTERS: they divert nothing,
-        // and on the production path, with the census off, they do not execute at all.
-        //
-        // ⚠ THIS PARAGRAPH SAID "arms 2 and 4 divert nothing" AND IT IS NOW HALF FALSE — corrected
-        // here rather than left to read as the design (2026-09-20, the arm 2a refusal). Arm 2 is no
-        // longer only a counter: its 2a SUBSET (the number IS a live box's order token, a
-        // reference-bearing pointee with no address) now throws before this line, because the write
-        // that followed the native box was the uncatchable fault that ended reflect's test host.
-        // What still arrives HERE with `resolved` NON-null is arm 2b — an address resolving to a
-        // LIVE box of another pointee type through the PINNED-provenance route, a real address — and
-        // what lets it through is the `resolved is null` conjunct in the condition below.
-        //
-        // ⚠ WHICH IS WHY THE CONDITION IS NOT SIMPLIFIED TO `if (s_isArrayShaped)`. That conjunct
-        // looks redundant only to a reader who believes reaching implies firing — and the edit it
-        // invites IS the type-tested floor that was ratified and then WITHDRAWN AS SPECIFIED at
-        // 6 of 609 behavioral tests red. NativeArrayViewFloorTests arm 3 is the regression test that
-        // would catch it, a unit-level proxy for that tier rather than a measurement of it. This
-        // paragraph replaces a sentence that asserted the opposite (C2's second-lane read; the
-        // comment was the one place a maintainer would look before making exactly that edit).
-        //
-        // It CURES NOTHING, and is not meant to: by the design's §1.5 liveness audit no live path on
-        // the roster reaches these sites, so nothing that works today starts failing. What it buys is
-        // that the NEXT arrival — and Phase 4 manufactures arrivals — announces itself HERE instead
-        // of as a plausible panic several layers away. The netpoll recv cost a full misattribution,
-        // through a design, a ratification and four documents, for exactly that reason.
-        //
-        // ⚠ TWO BOUNDS, stated rather than left to be found.
-        //
-        // ONE — the WEAK-ENTRY bound: a pinned address's provenance record is a weak entry that dies
-        // with its box. A program that stashes a uintptr, drops every reference to the box and
-        // converts back later would reach this arm and be refused — but that program is one Go
-        // itself declares invalid, a uintptr not keeping its referent alive.
-        //
-        // TWO — the NO-PROVENANCE bound, which is the one the condition actually draws: this refuses
-        // the no-provenance class, NOT "fabricated array views" in general. An address that resolves
-        // to a LIVE box of a different pointee type, at an `array<U>` pointee, still falls through to
-        // `NativeBox` UNREFUSED. That is by design and consistent with "It CURES NOTHING" above;
-        // NativeArrayViewFloorTests arm 3 exercises that shape but asserts `IsNotNull` only, so the
-        // bound is a stated property and not an accident of the arms. Widening to cover it would be
-        // a different cut with its own measurement, not a tightening of this one.
-        //
-        // ⚠ THAT BOUND NARROWED ON 2026-09-20 and the sentence above is kept rather than rewritten,
-        // because it still describes what THIS condition draws. What changed is upstream: the arm 2a
-        // refusal now takes the ORDER-TOKEN half of "resolves to a LIVE box of a different pointee
-        // type" before it can arrive. The half that still arrives — and that the sentence above is
-        // now about — is arm 2b, the PINNED-provenance half, which is exactly the shape
-        // NativeArrayViewFloorTests arm 3 drives: a fixed array pins its DATA address, so the number
-        // is the pinned address and never the box's order token.
-        //
-        // `array.cs`'s AliasPointer needs no change of its own: its documented raw-metal fallback is
-        // `return (ж<array<T>>)(uintptr)element!`, which funnels through this operator.
-        //
-        // NOT THE NUMBER 0 (2026-11-14). `(*[N]T)(unsafe.Pointer(nil))` is a nil pointer in Go and touches no
-        // memory, but 0 has no provenance record either, so this line refused it through both doors until the
-        // conjunct below (NativeArrayViewFloorTests.ANilPointerAtAnArrayPointeeIsANilPointer, red before it).
-        // The fall-through answers a null native box, as it does for every other pointee.
-        if (arrayOpener is not null && value.Value != 0 && !aliasesAnOrderToken && !ManagedPointerTokens.NamesNoUserMemory((nuint)value.Value))
-        {
-            // The opener answers null where no window may be cut: Go storage nothing holds still at this address,
-            // or fewer bytes of it than the window needs. The conversion then answers what To answers, below.
-            if (arrayOpener((nuint)value.Value, arrayLength, resolved, carried) is { } window)
-            {
-                if (KeptArrayDoorCensus.Enabled)
-                    KeptArrayDoorCensus.NativeArm(resolved is null, (nuint)value.Value, typeof(T));
-
-                return window;
-            }
-        }
-
-        if (resolved is null && value.Value != 0 && s_isArrayShaped)
-            throw RuntimeErrorPanic.NativeArrayViewWithoutElementStorage(typeof(T));
-
-        // The fall-through, carrying arm 2a's verdict IN THE BOX. `aliasesAnOrderToken` is false for
-        // every other arrival, so an ordinary native pointer's dereference gains a branch on a
-        // readonly field and NOTHING ELSE -- no registry lookup, no resolve, no work the census-off
-        // path did not already do. The knowledge was computed once, at the one place that had the
-        // resolved box in hand; making the accessor re-derive it would put a token lookup on every
-        // native read in the corpus.
-        //
-        // What the pointer CARRIED is kept here and only here, and only where the resolve kept nothing: a number that
-        // missed the registry (an interior address of Go memory: only a box's own address is registered) used to
-        // mint a box with no source and no pin under a pointer still in use.
-        if (resolved is null && carried is NativeBox<byte> moved && moved.Onward<T>((nuint)value.Value) is { } onward)
-            return onward;
-
-        return new NativeBox<T>((nuint)value.Value, retainedSource: NativeDerivation.KeptResolved(resolved, aliasesAnOrderToken) ?? NativeDerivation.Kept(carried), aliasesAnOrderToken: aliasesAnOrderToken);
+        return FromNumber(value, carried, 0, null, bare);
     }
 
-    // The element-stride step's one call shape: the element the number's stride names, then the interior walk for
-    // any remainder inside that element (a field of the k-th element), or null where no element storage names it.
-    private static ж<T>? resolveElementSibling(nuint number)
-    {
-        if (ElementStorages.Element(number, out nuint remainder) is not { } element)
-            return null;
-
-        if (remainder == 0 && element is ж<T> exact)
-            return exact;
-
-        return resolveInterior(element, remainder, fromArm3: true);
-    }
-
-    // The interior-alias step's one call shape, shared by both refusal arms: walk, record the path
-    // shape when the census is on, and answer the alias box or null (today's refusal stands).
-    /// <summary>
-    /// The field at Go offset <paramref name="offset"/> of the Go object an ORDER TOKEN names, as a box of
-    /// <typeparamref name="T"/>: the object's own field there, where one of this type sits at that offset (the interior
-    /// walk the token-arithmetic arm of FromNumber takes), else null. A token names no memory, so this is the only answer a
-    /// field of a view over it has (FieldRefBox.NativeFieldAt): `(*withIP)(unsafe.Pointer(&w)).b` over a `withPT` w, whose
-    /// reference field has no address, reads w.b, as Go does (COORD 005734Z NIT 3a, the A-reviewer's RD7).
-    /// </summary>
-    internal static ж<T>? TokenField(nuint token, nuint offset) =>
-        ManagedPointerTokens.ResolveWhere(token, box => resolveInterior(box, offset, fromArm3: false)) as ж<T>;
-
-    private static ж<T>? resolveCarried(object? carried, nuint number) =>
-        ManagedPointerTokens.CarriedAt(carried, number, out nuint offset) is { } root ? root as ж<T> is { } itself && offset == 0 ? itself : resolveInterior(root, offset, fromArm3: true) : null;
-
-    private static ж<T>? resolveInterior(object baseBox, nuint offset, bool fromArm3)
-    {
-        object? alias = GoReflect.ResolveInteriorAlias(baseBox, offset, typeof(T), out string shape, out object? scalarTerminal);
-
-        // THE SIZE-EQUAL PUN (C45-INTERIOR-REACH (b); GoReflect.InteriorAlias.cs header, owner ruling 2026-12-10). The
-        // walk refused a scalar node at offset 0 as a type mismatch: answer it through the reinterpret view the DIRECT
-        // conversion builds, only where neither side holds a reference, the sizes are equal, and the direct form's rule
-        // holds over the same root. `type MyInt int64` read through *int64 is the case; int32 asked as int64 (size) and
-        // a pointer slot asked as int64 (references) keep the refusal.
-        //
-        // SIDES THAT HOLD REFERENCES (2026-12-22, protobuf): the same, where the direct form's rule holds (`type Blob []byte`
-        // read through *[]byte, []Enum through *[]int32), and a pointer variable read as a pointer of another type, whose
-        // storage is a holder (PointerWordViews.cs).
-        if (alias is null && scalarTerminal is not null &&
-            PointerWordView.RootFor(scalarTerminal, typeof(T), Unsafe.SizeOf<T>(), RuntimeHelpers.IsReferenceOrContainsReferences<T>()) is { } root)
-        {
-            alias = root as ж<T> ?? new FieldRefBox<T>(root, RootReinterpretRef);
-            shape += " (size-equal pun)";
-        }
-
-        // THE SLICE-HEADER VIEW (2026-12-13, json-iterator's reflect2). The walk refused a slice node as a type mismatch: a
-        // slice field of a struct, or the slice the base box itself holds, read as a pointer to a header struct, as
-        // `(*sliceHeader)(ptr).Data == nil` in reflect2's UnsafeIsNil. The node's box answers through the same header box
-        // the direct conversion builds; a node that is not a slice, and a pointee no compilation registered as a slice header
-        // (SliceHeaderViewRegistrations, which go2cs-gen calls), keep the refusal. Not generic, so the header box is compiled
-        // only for the registered header types under Native AOT.
-        if (alias is null && scalarTerminal is not null && SliceHeaderViews.TryMint(typeof(T), scalarTerminal) is ж<T> header)
-        {
-            alias = header;
-            shape += " (slice header view)";
-        }
-
-        if (Q44RegistryCensus.Enabled)
-            Q44RegistryCensus.Interior(baseBox, typeof(T), fromArm3, shape, alias is not null);
-
-        return alias as ж<T>;
-    }
+    // As above, with the N of `(*[N]E)(p)` and what opens the window over N elements (PointerNumbers.FromNumber).
+    internal static ж<T> FromNumber(uintptr value, object? carried, nint arrayLength, Func<nuint, nint, object?, object?, ж<T>?>? arrayOpener, bool bare = false) =>
+        Unsafe.As<ж<T>>(PointerNumbers.FromNumber((nuint)value.Value, carried, arrayLength, arrayOpener, bare, Pointee<T>.Instance));
 
     /// <summary>
     /// Go's <c>uintptr(unsafe.Pointer(p))</c>: the address of what the pointer names, or its order token.
@@ -1733,6 +1370,10 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (value.StorageKind is PointerStorage.None)
         {
             nuint token = value.PointerOrderToken;
+
+            if (s_isArrayShaped)
+                HeldArrays.Settle(value);
+
             FieldPlaces.NoteWhole(token, value);
             ManagedPointerTokens.Register(token, value);
             return token;
@@ -1848,7 +1489,10 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     [MethodImpl(MethodImplOptions.NoInlining)]
     private bool nativeIdentityEquals(ж<T> other, nuint address, nuint otherAddress, out bool equal)
     {
-        equal = address == otherAddress || (address == 0 ? DerivedPlaces.IsPlaceOf(other, otherAddress, this) : otherAddress == 0 && DerivedPlaces.IsPlaceOf(this, address, other));
+        equal = address == otherAddress ||
+            (address == 0 ? DerivedPlaces.IsPlaceOf(other, otherAddress, this) :
+             otherAddress == 0 ? DerivedPlaces.IsPlaceOf(this, address, other) : DerivedPlaces.IsOnePlace(this, address, other, otherAddress));
+
         return true;
     }
 }

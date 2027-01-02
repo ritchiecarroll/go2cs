@@ -1,10 +1,10 @@
 namespace go;
 
 using fmt = fmt_package;
-using atomic = sync.atomic_package;
+using atomic = go.sync.atomic_package;
 using @unsafe = unsafe_package;
 using System.Runtime.CompilerServices;
-using sync;
+using go.sync;
 
 partial class main_package {
 
@@ -596,6 +596,7 @@ internal static void main() {
         return fmt.Sprint(r, n);
     });
     @try("parameter other", [GoFunc("main.func61")] () => fmt.Sprint(paramMap(default, new map<@string, nint>{["o"] = 3}), paramUnsafe(@unsafe.Pointer.FromPinnedBox(Ꮡx), Ꮡy), result(Ꮡy).Value, Ꮡx.Value));
+    otherViews();
 }
 
 } // end main_package

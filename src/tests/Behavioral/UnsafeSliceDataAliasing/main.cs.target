@@ -56,6 +56,8 @@ internal static void main() {
     var b = slice<byte>("hello"u8);
     fmt.Println("bytes:", (@string)@unsafe.Slice(@unsafe.SliceData(b), len(b)));
     fmt.Println("bytes tail:", (@string)@unsafe.Slice(@unsafe.SliceData(b[2..]), 3));
+
+    named();
 }
 
 } // end main_package

@@ -154,6 +154,10 @@ type lambdaConversionState struct {
 }
 
 type Visitor struct {
+	// pullYields holds the yield statements of the iterator literal being written as a C# iterator, nil in every
+	// other body (pullIterator.go).
+	pullYields map[ast.Stmt]*ast.CallExpr
+
 	// funcParents holds the parent of each node in the function funcParentsOf (arrayLengthFold.go).
 	funcParents   map[ast.Node]ast.Node
 	funcParentsOf *ast.FuncDecl
@@ -199,8 +203,9 @@ type Visitor struct {
 	// sides, a function's results, a channel's element (operandCopies.go). The plan takes and clears it.
 	operandOrderTargets []types.Type
 
-	// operandOrderAhead is where the last header pointer that the statement about to be ordered evaluates ahead of itself
-	// ends (interfaceHeaderFieldCommits): the calls before it move. operandOrderPlan takes it and clears it.
+	// operandOrderAhead is the end of what the statement about to be ordered evaluates ahead of itself, a header's pointer
+	// (interfaceHeaderFieldCommits) or a target's place (lastTargetTakenAhead): the calls before it move. operandOrderPlan
+	// takes it and clears it.
 	operandOrderAhead token.Pos
 
 	// The multi-value call that is the whole right side of the next beginOperandOrder's statement: it never moves, and its
@@ -1012,6 +1017,9 @@ type Visitor struct {
 
 	// complexShiftCounts holds the count of every shift by a complex constant, `1 << (2 + 0i)` or `x << 0i`.
 	complexShiftCounts map[ast.Expr]bool
+
+	// typedShiftCounts holds the constant shift counts that typeFractionalShiftCount gave the type uint.
+	typedShiftCounts map[ast.Expr]bool
 
 	// boolSlots holds every expression of a bool type parameter's type that stands where C# needs a bool (markBoolSlots).
 	boolSlots map[ast.Expr]bool

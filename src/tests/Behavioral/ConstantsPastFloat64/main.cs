@@ -70,12 +70,12 @@ internal static void main() {
     float64 x = /* n / d */ 10D;
     show(x, (float64)(/* n / 1e1298 */ 100D), (float64)(/* third / 1e399 */ 3.3333333333333335D), (float64)(/* big / third */ 3D));
     float32 f32 = /* third / 1e400 */ 0.33333334F;
-    show(f32, (float64)(/* Mixed / big */ 0.14285714285714285D), (float64)(/* local / 1e499 */ 1.1111111111111112D), (nint)(1L), (float64)(/* small * n */ 1D), (float64)(/* localWhole / 1e599 */ 10D));
+    show(f32, (float64)(/* Mixed / big */ 0.14285714285714285D), (float64)(/* local / 1e499 */ 1.1111111111111112D), (nint)(/* whole / (whole - 1) */ 1L), (float64)(/* small * n */ 1D), (float64)(/* localWhole / 1e599 */ 10D));
     show((float64)(/* neg / n */ -0.3333333333333333D), /* neg < 0 */ true, /* third > big */ false, /* n > d */ true, /* n == 1e1300 */ true, (float64)(/* veryBig / 1e4999 */ 10D), /* veryBig > n */ true);
     show((nint)((nint)(10L)), new T(/* n / d */ 10D), (float64)(/* -third / 1e399 */ -3.3333333333333335D), (float64)(/* +local / 1e500 */ 0.1111111111111111D), isNeg, !(/* third > big */ false), /* n > d */ true && /* neg < 0 */ true);
     complex128 z = complex(/* third / 1e400 */ 0.3333333333333333D, (float64)1D);
     show(z, /* n / d */ 10F, (uint8)((uint8)(100UL)), (celsius)(/* b / a */ 2D), (float64)(/* c / a */ 3D), /* half < halfway */ true, (float64)(/* halfway - half */ 0.5D));
-    show((float64)(/* real(cplx) / 1e399 */ 10D), /* imag(cplx) */ 2D, (complex128)(/* cplx / big */ 1D + 0D.i()), /* cplx == big */ false, /* complex(neg, 0) == neg */ true);
+    show((float64)(/* real(cplx) / 1e399 */ 10D), /* imag(cplx) */ 2D, (complex128)(/* cplx / big */ 1D), /* cplx == big */ false, /* complex(neg, 0) == neg */ true);
     show((float64)(/* min(n, 5) */ 5D), (float64)(/* max(neg, 2.5) */ 2.5D), (float64)(/* min(1.5, veryBig, third) */ 1.5D), (float64)(/* max(d, n) / n */ 1D));
     show(generic((float32)1.5F), generic(2.5D), pick(0.5D), pick(0.1D));
     if (/* neg > 0 */ false) {
@@ -90,7 +90,7 @@ internal static void main() {
     // const firstBig = 1e310 * 1i; past float64: an expression that uses it is written as its value
     const nint second = 7;
     const float64 decade = /* 1e2000 / 1e1999 */ 10;
-    show(e, (nint)(second), (float64)(decade), (float64)(/* imag(firstBig) / 1e309 */ 10D), (time.Duration)(10L), (@string)(rune)((rune)(75L)), /* math.MaxFloat64*2 > n */ false);
+    show(e, second, decade, (float64)(/* imag(firstBig) / 1e309 */ 10D), (time.Duration)(10L), (@string)(rune)((rune)(75L)), /* math.MaxFloat64*2 > n */ false);
     switch (/* n / d */ 10D) {
     case var ᴛ when ᴛ == 9D: {
         // const unused = 1e1300 / 3; past float64: an expression that uses it is written as its value

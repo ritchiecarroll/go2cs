@@ -14,11 +14,11 @@ namespace go;
 // Type assertion to a FUNC type: `x.(F)`, `f, ok := x.(F)` and `case F:` where F is a Go func type, emitted as
 // `x._ᶠ<F>()`, `x._ᶠ<F>(ᐧ)` and `ᴛ._ᶠ<F>(out var f)` (ᶠ marks a func value, as in go2cs-gen's `Sprintfᶠ`).
 //
-// The general `_<T>` annotates T with DynamicallyAccessedMembers(PublicMethods | ...), which an interface or struct
-// target needs and a delegate does not: nothing here looks a delegate's members up. On a delegate T that annotation
-// still reaches Delegate.CreateDelegate's public static overloads, which carry RequiresUnreferencedCode, so the trim
-// analyzer flagged every func-type assertion in a converted program (IL2026 and IL2111, three of each a site), at
-// build, since the converter's executable csproj sets PublishTrimmed. These forms carry no annotation and answer
+// The general `_<T>` annotates T with DynamicallyAccessedMembers, which a struct target needs and a delegate does not:
+// nothing here looks a delegate's members up. Up to go2cs 1.26.12.3 that annotation named PublicMethods too. On a
+// delegate T it reached Delegate.CreateDelegate's overloads, which carry RequiresUnreferencedCode, so the trim analyzer
+// flagged every func-type assertion in a converted program (IL2026 and IL2111, three of each a site), at build, since
+// the converter's executable csproj sets PublishTrimmed. These forms carry no annotation and answer
 // exactly what `_<T>` answers for a delegate T: the tiers of TryTypeAssert that a delegate can reach, in its order.
 public static partial class builtin
 {

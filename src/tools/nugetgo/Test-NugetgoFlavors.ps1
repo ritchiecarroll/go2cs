@@ -167,9 +167,9 @@ $why = $null
 try { Merge-NugetgoFlavorRequires -Requires (Flavors @($pflag) @($pflag) @($pflag)) -ThirdPartyPackage $named | Out-Null } catch { $why = $_.Exception.Message }
 Check 'a -ThirdPartyPackage no flavor references is refused' ($why -like '*mousetrap*no flavor*') "got: $why"
 
-Write-Host 'a RID-specific package discloses the flavors its self-description does not describe (COORD ruling 2026-10-12)'
+Write-Host 'a RID-specific package discloses the flavors its tests did not run with'
 $line = Get-NugetgoFlavorDisclosure -ProofFlavor 'linux/amd64' -RidSpecific
-Check 'it names the described flavor and the four others' ("$line" -like '*describes the linux/amd64 flavor*' -and "$line" -like '*windows/amd64, darwin/amd64, linux/arm64 and darwin/arm64 flavors*' -and "$line" -like '*source-metadata.txt*') "got '$line'"
+Check 'it names the tested flavor and the four others' ("$line" -like '*ran with the linux/amd64 flavor*' -and "$line" -like '*windows/amd64, darwin/amd64, linux/arm64 and darwin/arm64 flavors*' -and "$line" -like '*source-metadata.txt*') "got '$line'"
 Check 'it is one line' ("$line" -notmatch "`n") "got '$line'"
 Check 'a neutral package carries no such line' ($null -eq (Get-NugetgoFlavorDisclosure -ProofFlavor 'linux/amd64')) 'a neutral package got a line'
 
@@ -184,6 +184,28 @@ try {
     $why = try { Get-NugetgoTagsNote -Logs $a, $other } catch { "$_" }; Check 'flavors with different tags are refused' ($why -like '*different build tags*') $why
     $why = try { Get-NugetgoTagsNote -Logs $a, $mute } catch { "$_" }; Check 'a log without the line is refused' ($why -like '*does not say*') $why
 } finally { Remove-Item -LiteralPath $logs -Recurse -Force }
+
+Write-Host 'projects are built together'
+$root = Join-Path ([System.IO.Path]::GetTempPath()) "nugetgo-build-$([guid]::NewGuid().ToString('N'))"
+try {
+    $framework = "net$((dotnet --version).Split('.')[0]).0"
+    $project = {
+        param($name, $reference)
+        [void](New-Item -ItemType Directory -Force (Join-Path $root $name))
+        $value = if ($reference) { "$reference.N + 1" } else { '1' }
+        $uses = if ($reference) { '<ItemGroup><ProjectReference Include="../' + $reference + '/' + $reference + '.csproj" /></ItemGroup>' } else { '' }
+        [System.IO.File]::WriteAllText((Join-Path $root "$name/$name.cs"), 'public static class ' + $name + ' { public const int N = ' + $value + '; }')
+        [System.IO.File]::WriteAllText((Join-Path $root "$name/$name.csproj"), '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>' + $framework + '</TargetFramework></PropertyGroup>' + $uses + '</Project>')
+    }
+    & $project 'One' ''; & $project 'Two' 'One'
+    $projects = @('One', 'Two' | ForEach-Object { Join-Path $root "$_/$_.csproj" })
+    $built = Build-NugetgoProjects -Projects $projects -At (Join-Path $root 'build') -Quiet
+    Check 'each project has its own assembly' ($built.Count -eq 2 -and @($projects | Where-Object { [System.IO.Path]::GetFileNameWithoutExtension($built[$_]) -cne [System.IO.Path]::GetFileNameWithoutExtension($_) -or -not (Test-Path -LiteralPath $built[$_]) }).Count -eq 0) ($built.Values -join ' ')
+    [System.IO.File]::WriteAllText((Join-Path $root 'Two/Two.cs'), 'nonsense')
+    $why = try { [void](Build-NugetgoProjects -Projects $projects -At (Join-Path $root 'build') -Quiet); '' } catch { "$_" }
+    Check 'one that does not compile stops it, and the log has the error' ($why -like '*did not build*' -and [System.IO.File]::ReadAllText((Join-Path $root 'build.log')) -match 'Two\.cs.*error CS') $why
+}
+finally { if (Test-Path -LiteralPath $root) { Remove-Item -Recurse -Force -LiteralPath $root } }
 
 Write-Host "ran $ran, failed $failed"
 exit $failed

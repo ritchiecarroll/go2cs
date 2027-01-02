@@ -111,6 +111,39 @@ public class NamedInlineArrayTests
         StringAssert.Contains(outside.Message, "index out of range [6] with length 6");
     }
 
+    public struct Frame : IGoManagedLayout
+    {
+        [GoInlineArrayNamed<hw>] public array6<byte> Mac;
+        public ushort Kind;
+
+        internal static ref array6<byte> ᏑMac(ref Frame f) => ref f.Mac;
+
+        GoManagedLayout IGoManagedLayout.ManagedLayout
+        {
+            get
+            {
+                Frame probe = default;
+                return new(["Mac", "Kind"],
+                    [GoManagedLayout.OffsetOf(in probe, in probe.Mac), GoManagedLayout.OffsetOf(in probe, in probe.Kind)],
+                    Unsafe.SizeOf<Frame>(), GoManagedLayout.AlignmentOf<Frame>());
+            }
+        }
+    }
+
+    // The walk for a pointer that begins at the same byte meets the field itself, whose pointer is what is being made here.
+    [TestMethod]
+    public void TheFirstFieldIsAPointerToItsDefinedType()
+    {
+        var box = new StandardBox<Frame>(new Frame { Mac = new array6<byte>(1, 2, 3, 4, 5, 6), Kind = 7 });
+        ж<array<byte>> plain = box.of(Frame.ᏑMac).ΔInlineArray<byte>();
+        ж<hw> pointer = plain.Reinterpret<array<byte>, hw>();
+
+        pointer.at<byte>(2).Value = 33;
+        Assert.AreEqual((byte)33, box.Value.Mac[2]);
+        Assert.IsTrue(pointer == box.of(Frame.ᏑMac).ΔInlineArray<byte>().Reinterpret<array<byte>, hw>());
+        Assert.IsTrue(plain.Reinterpret<array<byte>, Frame>() == box, "the struct that begins with the field");
+    }
+
     [TestMethod]
     public void AnElementOfADefinedArrayOverBytesHasAnAddress()
     {

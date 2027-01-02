@@ -62,7 +62,8 @@ public static partial class GoReflect
         if (arrayType != pointee && !TryConvertTo(aliased, pointee, out pointeeValue!))
             throw new PanicException($"go2cs: reflect: AliasSliceAsArrayPointer: cannot wrap {arrayType} as {pointee}");
 
-        return wrapPointerBox(NewPointerBox(pointee, pointeeValue), pointerType);
+        // A slice over memory of another kind, of an array held inline: the array is where the elements are, and its pointer knows the place.
+        return wrapPointerBox(((pointeeValue as IGoArrayStorage)?.Shape as GoArrayShape)?.PointerToMemoryOf(pointeeValue) ?? NewPointerBox(pointee, pointeeValue), pointerType);
     }
 
     /// <summary>
@@ -145,7 +146,7 @@ public static partial class GoReflect
             else
             {
                 // The field's own storage cannot be read as the destination: the nearest container that can be is, outward.
-                for (object? parent = (src as IFirstFieldView)?.FirstFieldParent; parent is not null; parent = (parent as IFirstFieldView)?.FirstFieldParent)
+                for (object? parent = PointerNumbers.StartsIn(src); parent is not null; parent = PointerNumbers.StartsIn(parent))
                 {
                     if (tryConvertPointer(parent, dstPointerType, view: true, out result))
                         return true;
@@ -247,14 +248,15 @@ public static partial class GoReflect
         if (header is null || !TryConvertTo(header, dstPointee, out object? retypedHeader) || retypedHeader is null)
             return false;
 
-        retyped = NewPointerBox(dstPointee, retypedHeader);
+        // An array held inline in its struct is a window on that memory, and the pointer to it is the one to its address, as `(*[N]E)(p)` makes it.
+        retyped = ((IGoReflectBox)NewPointerBox(dstPointee, retypedHeader)).InMemory();
         return true;
     }
 
     // The nearest first-field container, outward, that is a box of exactly the destination box type, or null.
     private static object? firstFieldContainerOf(object src, Type dstBoxType)
     {
-        for (object? parent = (src as IFirstFieldView)?.FirstFieldParent; parent is not null; parent = (parent as IFirstFieldView)?.FirstFieldParent)
+        for (object? parent = PointerNumbers.StartsIn(src); parent is not null; parent = PointerNumbers.StartsIn(parent))
         {
             if (dstBoxType.IsInstanceOfType(parent))
                 return parent;

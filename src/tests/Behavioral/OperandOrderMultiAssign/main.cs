@@ -4,9 +4,19 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static partial void main() {
+internal static void main() {
+    define();
+    arrays();
+    generic<array<nint>, ᴀ2>("array", array<nint>([1, 2]), array<nint>([3, 4]));
+    generic<cell, ᴀnone>("struct", new cell(1, array<nint>([2, 3])), new cell(4, array<nint>([5, 6])));
+    generic<@string, ᴀnone>("text", (@string)"a", (@string)"b");
+    several();
+    words();
+}
+
+internal static partial void define() {
     nint b = 1;
-    [GoFunc("main.func1")] nint setB() {
+    [GoFunc("define.func1")] nint setB() {
         b = 10;
         return 2;
     }
@@ -23,7 +33,7 @@ internal static partial void main() {
 
     nint x = 1;
     nint y = 5;
-    [GoFunc("main.func2")] nint setY() {
+    [GoFunc("define.func2")] nint setY() {
         x = 10;
         return y;
     }

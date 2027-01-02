@@ -1605,17 +1605,12 @@ internal static void foreachHeaderElement(@string v, Action<@string> fn) {
         fn(v);
         return;
     }
-    // for f := range strings.SplitSeq(v, ",")
-    var seqᴛ1 = strings.SplitSeq(v, ",");
-    var rangeᴛ1 = new golib.RangeFuncState();
-    seqᴛ1([GoFunc("foreachHeaderElement-range1")] (@string f) => {
-        rangeᴛ1.Enter();
+    foreach (var iᴛ1 in strings.SplitSeq(v, ",")) {
+        var f = iᴛ1;
         f = textproto.TrimString(f); if (f != ""u8) {
             fn(f);
         }
-        return rangeᴛ1.Continue();
-    });
-    rangeᴛ1.Exit();
+    }
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

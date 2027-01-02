@@ -46,9 +46,19 @@ using static go.main_package;
 // same rule and seeds rather than deciding again, and refuses a production set that admits differently.
 // The section exists only while there is a record to hold.
 // <InlineArrays>
-[assembly: go.golib.GoInlineArrayKeys(2, "e17c944b886bf4a8")]
+[assembly: go.golib.GoInlineArrayKeys(12, "2baf09662c7e6627")]
+[assembly: go.golib.GoInlineArrayType("board")]
+[assembly: go.golib.GoInlineArrayType("half")]
+[assembly: go.golib.GoInlineArrayType("holder")]
+[assembly: go.golib.GoInlineArrayType("keyed")]
+[assembly: go.golib.GoInlineArrayType("locker")]
+[assembly: go.golib.GoInlineArrayType("onlyNamed")]
+[assembly: go.golib.GoInlineArrayType("packet")]
+[assembly: go.golib.GoInlineArrayType("plain")]
 [assembly: go.golib.GoInlineArrayType("record")]
 [assembly: go.golib.GoInlineArrayType("step")]
+[assembly: go.golib.GoInlineArrayType("three")]
+[assembly: go.golib.GoInlineArrayType("winch")]
 // </InlineArrays>
 
 // <ImplicitConversions>
@@ -56,6 +66,12 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(crewed))]
+[assembly: GoFieldAccess(typeof(holder))]
+[assembly: GoFieldAccess(typeof(locker))]
+[assembly: GoFieldAccess(typeof(owner))]
+[assembly: GoFieldAccess(typeof(packet))]
+[assembly: GoFieldAccess(typeof(winch))]
 [assembly: GoFieldAccess(typeof(Δrecord))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -66,8 +82,11 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("laid.go", "laid.cs", "ABcugoKCgoKCgoKC")]
-[assembly: GoPositionMap("main.go", "main.cs", "AA4mgoKCgqaCgpSikoKCgoKkkoKUkoKUkoKUkoK4goKSgoKClJKCgpSSgriCgoKCgoKCgoKUgoKCgrKCgoKClIKCgoKUgoKClIKCgoKCgpSCgoKCgoKCgpSCgoKClIKCgoKCgoKCgoKUgoKCgoKCgpKCgoKCgoKkgoKCgoKCkoKCgoKCkoKClIKCgpQ=", "20-25:1;31-37:1;38-41:2;42-45:3;46-49:4;50-53:5;58-63:1;64-68:2;69-72:3;81-85:1;91-96:2;97-102:3;103-107:4;108-115:5;116-125:6;126-131:7;132-143:8;144-159:9;160-176:10;177-181:11", "", "", "", "16:39,17:9")]
+[assembly: GoPositionMap("laid.go", "laid.cs", "ABcwgoKCgoKCgoKUtLSCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4qgoKCgqaCgpSikoKCgoKkkoKUkoKUkoKUkoK4goKSgoKClJKCgoKUkoKClJKCAAgIgoKCgoKCgoKClIKCgoKygoKCgpSCgoKClIKCgpSCgoKCgoKUgoKCgoKCgoKUgoKCgoKCgoKClIKCgoKCgoKCgoKUgoKCgoKCgpKCgoKCgoKkgoKCgoKCkoKCgoKCkoKClIKCgpSCiIKCgqSCgoKCgoI=", "22-27:1;33-39:1;40-43:2;44-47:3;48-51:4;52-55:5;60-65:1;66-71:2;72-76:3;77-80:4;89-93:1;99-104:2;105-110:3;111-115:4;116-123:5;124-133:6;134-144:7;145-156:8;157-172:9;173-189:10;190-194:11;195-204:12", "", "", "", "16:39,17:9")]
+[assembly: GoPositionMap("named.go", "named.cs", "ABougoKQkoCSsoKCkJKigoKUkJKQkpCAkpCAgJKSgoKUkJKSgoKCgpSQyIKCgqKCgoKCgpSCkoKCgqaSgoKCgoKCgoKClJKCAAgSgoKCkoKCgpSSgoKCgoKCgoKClJKCvIKCgpSCgoKCgoKCgoKU", "25-25:1;26-26:2;30-30:3;31-35:4;36-36:5;37-37:6;38-38:7;39-39:8;40-44:9;45-45:10;46-52:11;53-53:12;60-67:1;69-74:2;76-87:3;88-91:4;102-107:1;108-119:2;120-123:3")]
+[assembly: GoPositionMap("places.go", "places.cs", "AB04goKCgoKCgoKCvIKCgoKClIKCppKCppKCpoK4ooKCgoKCgrgAEiyCgoKCgoKC")]
+[assembly: GoPositionMap("rows.go", "rows.cs", "ACA+goKCgoKCgqaCgoKCgoKCgoKUgoKCgoKCgoIACQKCgoKCgoKClKaCgoKClIKClJSCvIKCgpSCgoKCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -83,12 +102,30 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoBoxViews] internal partial struct crewed {}
+    internal partial struct holder {}
     internal partial struct ints {}
+    [GoBoxViews] internal partial struct locker {}
+    [GoValueClone("A")] internal partial struct main_h {}
+    internal partial struct onlyNamed {}
+    [GoBoxViews] internal partial struct owner {}
+    internal partial struct packet {}
     internal partial struct pair {}
+    internal partial struct plain {}
+    internal partial struct three {}
     internal partial struct Δrecord {}
     public partial struct S {}
+    public partial struct board {}
+    public partial struct cube {}
+    public partial struct grid {}
+    public partial struct half {}
+    public partial struct keyed {}
+    public partial struct row {}
+    public partial struct sheet {}
     public partial struct step {}
     public partial struct steps {}
+    public partial struct strip {}
+    [GoBoxViews] public partial struct winch {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -98,6 +135,7 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸencodingꓸjson() => builtin.initPackage(typeof(encoding.json_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     // </ImportInitializers>

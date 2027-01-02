@@ -455,20 +455,20 @@ internal static partial void others() {
 
         x[1] = len(k) + 50;
     }
-    // for _, x := range maps.All(m)
-    var seqᴛ1 = maps.All<map<@string, array<nint>>, @string, array<nint>>(m);
+    var pairs = maps.All<map<@string, array<nint>>, @string, array<nint>>(m);
+    // for _, x := range pairs
     var rangeᴛ1 = new golib.RangeFuncState();
-    seqᴛ1([GoFunc("others-range1")] (@string _Δp0, [GoArrayDims(2)] array<nint> xΔ2) => {
+    pairs([GoFunc("others-range1")] (@string _Δp0, [GoArrayDims(2)] array<nint> xΔ2) => {
         xΔ2 = xΔ2.Clone();
         rangeᴛ1.Enter();
         xΔ2[0] = 98;
         return rangeᴛ1.Continue();
     });
     rangeᴛ1.Exit();
-    // for x := range maps.Values(m)
-    var seqᴛ2 = maps.Values<map<@string, array<nint>>, @string, array<nint>>(m);
+    var values = maps.Values<map<@string, array<nint>>, @string, array<nint>>(m);
+    // for x := range values
     var rangeᴛ2 = new golib.RangeFuncState();
-    seqᴛ2([GoFunc("others-range2")] ([GoArrayDims(2)] array<nint> xΔ3) => {
+    values([GoFunc("others-range2")] ([GoArrayDims(2)] array<nint> xΔ3) => {
         xΔ3 = xΔ3.Clone();
         rangeᴛ2.Enter();
         xΔ3[0] = 97;

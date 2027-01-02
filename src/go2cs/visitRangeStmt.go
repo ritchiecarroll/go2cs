@@ -823,20 +823,29 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 			}
 		}
 
-		// The iterator must meet a panic in the body as Go's does, and a break as a break: golib's RangeFuncLoop.
-		loopName := v.getTempVarName("loop")
-		v.writeOutput("var %s = new golib.RangeFuncLoop();%s", loopName, v.newline)
-		invokeSuffix += ", " + loopName
-		defer func() {
-			v.outputBuilder.WriteString(fmt.Sprintf(" } catch (Exception ᒐe) when (%s.Unwinds(ᒐe)) { throw; }", loopName))
-		}()
+		// A call of an iterator written as a C# iterator is ranged as it stands, as Go writes it (pullIterator.go).
+		open := "try { "
+		var sequence string
+
+		if isPullLoop(rangeStmt) {
+			open = ""
+			sequence = rangeExpr + ptrDeref
+		} else {
+			// The iterator must meet a panic in the body as Go's does, and a break as a break: golib's RangeFuncLoop.
+			loopName := v.getTempVarName("loop")
+			v.writeOutput("var %s = new golib.RangeFuncLoop();%s", loopName, v.newline)
+			sequence = fmt.Sprintf("range%s(%s%s%s, %s)", rangeTypeArgs, rangeExpr, ptrDeref, invokeSuffix, loopName)
+			defer func() {
+				v.outputBuilder.WriteString(fmt.Sprintf(" } catch (Exception ᒐe) when (%s.Unwinds(ᒐe)) { throw; }", loopName))
+			}()
+		}
 
 		if yieldFunc == 0 {
 			if v.options.preferVarDecl {
 				keyType = "var "
 			}
 
-			v.writeOutput("try { foreach (object %s in range%s(%s%s%s))", scalarKeyExpr, rangeTypeArgs, rangeExpr, ptrDeref, invokeSuffix)
+			v.writeOutput("%sforeach (object %s in %s)", open, scalarKeyExpr, sequence)
 		} else if yieldFunc == 1 {
 			if v.options.preferVarDecl {
 				keyType = "var "
@@ -875,7 +884,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 				context.innerPrefix = v.yieldedVarCopy(rangeStmt, assignVars, rangeStmt.Key, bodyIndent+decl, keyExpr, iterExpr, keyCloneSuffix)
 			}
 
-			v.writeOutput("try { foreach (%s%s in range%s(%s%s%s))", keyType, iterExpr, rangeTypeArgs, rangeExpr, ptrDeref, invokeSuffix)
+			v.writeOutput("%sforeach (%s%s in %s)", open, keyType, iterExpr, sequence)
 		} else {
 			// The two-value twin of the arm above; either yielded variable may be boxed.
 			kExpr, vExpr := keyExpr, valExpr
@@ -921,7 +930,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 				context.innerPrefix = innerPrefix
 			}
 
-			v.writeOutput("try { foreach (%s(%s%s, %s%s) in range%s(%s%s%s))", varInit, keyType, kExpr, valType, vExpr, rangeTypeArgs, rangeExpr, ptrDeref, invokeSuffix)
+			v.writeOutput("%sforeach (%s(%s%s, %s%s) in %s)", open, varInit, keyType, kExpr, valType, vExpr, sequence)
 		}
 	} else if (isSlice || isArray) && valExpr == "_" {
 		// INDEX-ONLY: `for i := range x`, `for i, _ := range x` and `for range x` over a slice, an array or a pointer
@@ -1330,11 +1339,13 @@ func (v *Visitor) rangedFuncValue(rangeStmt *ast.RangeStmt, goExpr ast.Expr, tem
 // rangedCopyType is the type whose storage the clause copies into its variable goExpr: the variable's own, and for an
 // interface variable the type of the value it takes, since the interface holds a copy (`var v any; for _, v = range s`).
 func (v *Visitor) rangedCopyType(rangeStmt *ast.RangeStmt, goExpr ast.Expr) types.Type {
-	if v.rangedValueIntoInterface(rangeStmt, goExpr) {
-		return rangedType(rangeStmt, goExpr, v.info.TypeOf(rangeStmt.X))
+	declared, source := v.getExprType(goExpr), rangedType(rangeStmt, goExpr, v.info.TypeOf(rangeStmt.X))
+
+	if isIface, _ := isInterface(declared); isIface && !typeIsTypeParam(declared) && source != nil {
+		return source
 	}
 
-	return v.getExprType(goExpr)
+	return declared
 }
 
 // rangedType is the type of what the range over a value of type ranged gives goExpr, the clause's key or its value.

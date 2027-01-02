@@ -1,0 +1,10 @@
+using humanize = go.github.com.dustin.go_humanize.humanize_package;
+using time = go.time_package;
+
+Console.WriteLine(humanize.Bytes(82_854_982));
+Console.WriteLine(humanize.Comma(6_582_491));
+Console.WriteLine(humanize.Ordinal(193));
+
+var sent = time.Date(2027, time.January, 1, 9, 0, 0, 0, time.UTC);
+var read = sent.Add(3 * time.Hour);
+Console.WriteLine(humanize.RelTime(sent, read, "earlier", "later"));

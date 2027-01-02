@@ -6,6 +6,7 @@ namespace go;
 using iter = iter_package;
 using Δunicode = unicode_package;
 using utf8 = go.unicode.utf8_package;
+using System.Collections.Generic;
 using go.unicode;
 
 partial class strings_package {
@@ -16,7 +17,8 @@ partial class strings_package {
 // If s does not end in a newline, the final yielded line will not end in a newline.
 // It returns a single-use iterator.
 public static iter.Seq<@string> Lines(@string s) {
-    return [GoFunc("Lines.func1")] (Func<@string, bool> yield) => {
+    return iter.Iterator(Lines_func1);
+    [GoFunc("Lines.func1")] IEnumerable<@string> Lines_func1() {
         while (len(s) > 0) {
             @string line = default;
             nint i = IndexByte(s, (byte)'\n'); if (i >= 0) {
@@ -24,26 +26,23 @@ public static iter.Seq<@string> Lines(@string s) {
             } else {
                 (line, s) = (s, "");
             }
-            if (!yield(line)) {
-                return;
-            }
+            yield return line;
         }
-    };
+    }
 }
 
 // splitSeq is SplitSeq or SplitAfterSeq, configured by how many
 // bytes of sep to include in the results (none or all).
 internal static iter.Seq<@string> splitSeq(@string s, @string sep, nint sepSave) {
-    return [GoFunc("splitSeq.func1")] (Func<@string, bool> yield) => {
+    return iter.Iterator(splitSeq_func1);
+    [GoFunc("splitSeq.func1")] IEnumerable<@string> splitSeq_func1() {
         if (len(sep) == 0) {
             while (len(s) > 0) {
                 var (_, size) = utf8.DecodeRuneInString(s);
-                if (!yield(s.slice(0, size))) {
-                    return;
-                }
+                yield return s.slice(0, size);
                 s = s.slice(size);
             }
-            return;
+            yield break;
         }
         for (;;) {
             nint i = Index(s, sep);
@@ -51,13 +50,11 @@ internal static iter.Seq<@string> splitSeq(@string s, @string sep, nint sepSave)
                 break;
             }
             @string frag = s.slice(0, i + sepSave);
-            if (!yield(frag)) {
-                return;
-            }
+            yield return frag;
             s = s.slice(i + len(sep));
         }
-        yield(s);
-    };
+        yield return s;
+    }
 }
 
 // SplitSeq returns an iterator over all substrings of s separated by sep.

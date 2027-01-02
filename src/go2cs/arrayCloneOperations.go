@@ -651,6 +651,18 @@ func appendValueClone(rendered string, valueType types.Type) string {
 	return rendered + suffix
 }
 
+// interfaceOperandCopy gives an operand that an explicit conversion puts into an interface the copy Go makes of it, for
+// the arms of convCallExpr that answer before its general path: a target written as an interface literal
+// (`interface{}(x)`) and a source whose type is a type parameter (`Shower(x)`). Without it the interface shares the
+// array of x. rendered is the operand alone, before the boxing or the adapter is put around it.
+func (v *Visitor) interfaceOperandCopy(operand ast.Expr, rendered string) string {
+	if !v.exprReadsValueNeedingClone(operand) || v.genericLocalMovesValue(operand) {
+		return rendered
+	}
+
+	return appendValueClone(rendered, v.getExprType(operand))
+}
+
 // renderedIsCast reports whether rendered is a C# cast, `(T)x` or `(T)(x)`: its leading parenthesis closes before the
 // end and an operand follows it. A postfix suffix binds tighter than a cast, so `(array<nint>)n.Clone()` would clone
 // n under its own type; the conversion arm of exprReadsValueNeedingClone is the clone site that renders one. A

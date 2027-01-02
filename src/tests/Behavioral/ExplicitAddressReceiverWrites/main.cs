@@ -125,9 +125,10 @@ internal static Action<nint> recvValue(this ж<outer> Ꮡo) { return Ꮡo.Ꮡbas
 /*[2]*/ partial struct outers /*ж<array<outer>>*/;
 
 internal static iter.Seq<nint> one(nint v) {
-    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("one.func1")] (Func<nint, bool> yield) => {
+    var walk = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("one.func1")] (Func<nint, bool> yield) => {
         yield(v);
     };
+    return (walk is {} fnᴛ1 ? new iter.Seq<nint>(fnᴛ1) : null);
 }
 
 internal static partial void main() {

@@ -405,6 +405,9 @@ type LambdaContext struct {
 	// closure and allocates nothing. Set by visitAssignStmt for the `name := func(…){…}` shape
 	// whose variable is only ever called (see localFunctionDefine).
 	localFuncName string
+	// pullName, when non-empty, emits a qualifying iterator literal as a C# iterator local function of that name
+	// (pullIterator.go).
+	pullName string
 	// proxyParamTypes, keyed by the literal's own parameter index, names the constraint-proxy C#
 	// type that parameter must be DECLARED as — set for a func LITERAL argument of a generic call
 	// whose type argument resolved to a proxy. convFuncLit declares those parameters at the proxy
@@ -627,6 +630,11 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 		return moved
 	}
 
+	// A constant that is zero in Go and minus zero in C#, `float32(0) * -1.5` (literalFloatConstFold.go).
+	if folded := v.foldedSignedZeroConst(expr); folded != "" {
+		return folded
+	}
+
 	// A call or receive the statement hoisted into its prelude reads its temp here (operandOrder.go).
 	if name, hoisted := v.operandTemps[expr]; hoisted {
 		return name
@@ -679,6 +687,11 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 
 	if lit := v.float32ConstRefLiteral(expr); lit != "" {
 		return lit
+	}
+
+	// A constant with a step that C# does not compute as Go does (constStepOutOfReach.go).
+	if folded := v.foldedStepOutOfReach(expr); folded != "" {
+		return folded
 	}
 
 	// A complex constant in a real slot, and a named float constant in a complex one (constSlotKind.go).

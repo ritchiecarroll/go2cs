@@ -29,23 +29,27 @@ type pair struct {
 }
 
 func count(n int) iter.Seq[int] {
-	return func(yield func(int) bool) {
+	// Returned by name, so a loop over a call of it stays a lowered loop, which this program tests.
+	walk := func(yield func(int) bool) {
 		for i := 0; i < n; i++ {
 			if !yield(i) {
 				return
 			}
 		}
 	}
+	return walk
 }
 
 func (b *box) all() iter.Seq[int] {
-	return func(yield func(int) bool) {
+	// Returned by name, so a loop over a call of it stays a lowered loop, which this program tests.
+	walk := func(yield func(int) bool) {
 		for _, v := range b.seen {
 			if !yield(v) {
 				return
 			}
 		}
 	}
+	return walk
 }
 
 func (b box) each(yield func(int) bool) {
@@ -57,13 +61,15 @@ func (b box) each(yield func(int) bool) {
 }
 
 func items[T any](s []T) iter.Seq2[int, T] {
-	return func(yield func(int, T) bool) {
+	// Returned by name, so a loop over a call of it stays a lowered loop, which this program tests.
+	walk := func(yield func(int, T) bool) {
 		for i, v := range s {
 			if !yield(i, v) {
 				return
 			}
 		}
 	}
+	return walk
 }
 
 func loopVarWrite() []int {

@@ -112,6 +112,32 @@ public class UnsignedIndexOverTypeParameterTests
         StringAssert.Contains(Panic(() => ByteAt(new PreMemberBytes(bytes), Index)), Text);
     }
 
+    // `s[i]` where the index's own type is the type parameter, as the converter writes it.
+    private static nint AtIndex<I>(slice<nint> s, I i) where I : new() => s[global::go.golib.SliceBound.Index(i)];
+
+    [TestMethod]
+    public void AnIndexOfATypeParameterKeepsTheNumberAndTheSign()
+    {
+        const ulong Index = (1UL << 63) + 5;
+        const string Unsigned = "index out of range [9223372036854775813] with length 3";
+        const string Signed = "index out of range [-9223372036854775803]";
+
+        slice<nint> s = new nint[] { 1, 2, 3 }.slice();
+
+        Assert.AreEqual(3, AtIndex(s, 2UL));
+        Assert.AreEqual(2, AtIndex(s, (byte)1));
+        StringAssert.Contains(Panic(() => AtIndex(s, Index)), Unsigned);
+        StringAssert.EndsWith(Panic(() => AtIndex(s, unchecked((long)Index))), Signed);
+        StringAssert.EndsWith(Panic(() => _ = s[unchecked((nint)Index)]), Signed);
+        StringAssert.Contains(Panic(() => AtIndex(s, new uintptr(unchecked((nuint)Index)))), Unsigned);
+        StringAssert.EndsWith(Panic(() => _ = s[unchecked((nint)Index)]), Signed);
+        StringAssert.Contains(Panic(() => AtIndex(s, 1L << 40)), "index out of range [1099511627776] with length 3");
+
+        // An index that never came to its indexer says nothing of the next one.
+        global::go.golib.SliceBound.Index(Index);
+        StringAssert.EndsWith(Panic(() => AtIndex(s, unchecked((long)Index))), Signed);
+    }
+
     [TestMethod]
     public void TheIndexBoxesNothing()
     {

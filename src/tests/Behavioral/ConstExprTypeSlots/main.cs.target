@@ -231,7 +231,7 @@ internal static partial void moreSlots() {
     fmt.Printf("f13 %T %T\n"u8, p.a, p.b[0]);
     uint8 x8 = 4;
     fmt.Println("f14", x8 == u8 + 1, AreEqual(((any)x8), ((any)((uint8)(u8 + 1)))), (uint8)(x8 + (u8 + 1)), (uint8)(x8 << (int)(u8 + 1)), slice<nint>([1, 2, 3, 4, 5])[u8 + 1]);
-    Small sx = sm + 1;
+    Small sx = (Small)(sm + 1);
     show("f15", sx);
     show("f16", ((S8)i8) + 1);
     show("f17", (uint8)((uint8)1 << 3 | u8));

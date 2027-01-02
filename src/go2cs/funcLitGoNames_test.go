@@ -239,6 +239,22 @@ func generic[T any, C caller](x T, c C) {
 	mark("last", func() {})
 }
 
+func (b *box[T]) All(yield func(int, T) bool) {}
+func each[T any](yield func(T) bool)          {}
+
+func ranged[T any](b *box[T]) {
+	for range b.All {
+		defer b.Ptr()
+	}
+	for range (outer[T]{b}).All {
+	}
+	for range each[T] {
+	}
+	mark("ranged over", func() {})
+	take(b.All)
+	mark("after the loops", func() {})
+}
+
 func plain() {
 	type local struct{}
 	take((&box[local]{}).Ptr, id[local], (&box[int]{}).Ptr)
@@ -295,6 +311,8 @@ func TestGenericFunctionCountsItsDependentValues(t *testing.T) {
 		"nested":                    "generic[...].func29.2",
 		"last":                      "generic[...].func30",
 		"method":                    "(*box[...]).made.func2",
+		"ranged over":               "ranged[...].func1",
+		"after the loops":           "ranged[...].func3",
 		"plain":                     "plain.func1",
 	}
 

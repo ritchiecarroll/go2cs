@@ -12,6 +12,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"math"
 )
 
 // markUntypedConstContexts records the CONTEXTUAL type of every untyped constant subexpression
@@ -87,7 +88,9 @@ func (v *Visitor) markUntypedConstContexts(file *ast.File) {
 // direct literal is typed `int` by go/types and convBasicLit already emits `1000000000`, but
 // inside the operator expression the literal stays untyped float, rendered `1e9D`, making the
 // whole element `double` against the `nint` field (CS1503). With the context propagated the
-// literal renders `1000000000` and the arithmetic stays exact C# `int`. Division is EXCLUDED for
+// literal renders `1000000000` and the arithmetic stays exact C# `int`. An integer literal past int32
+// takes its suffix from the context: `0xF0000000 | low` against a uint64 is `0xF0000000U`, where the
+// `nint` it is alone does not compare with a `ulong` (CS0034). Division with a FLOAT operand is EXCLUDED for
 // integer contexts: Go evaluates an untyped-float constant `/` in exact rational arithmetic, so a
 // nested quotient may be non-integral (`3.0 / 2 * 2` = 3) where the folded operands would
 // int-divide (3/2*2 = 2) — a silently wrong value; those trees keep the loud `double` rendering.
@@ -118,12 +121,30 @@ func (v *Visitor) propagateUntypedConstContext(expr ast.Expr, context types.Type
 	case *ast.BinaryExpr:
 		// Arithmetic operands adopt the result type; shifts, comparisons, and the
 		// integer-only operators never carry a float/complex context (and an integer
-		// context must not cross `/` — exact-rational vs truncating division, above)
+		// context must not cross a `/` of floats — exact-rational vs truncating division, above)
 		switch e.Op {
 		case token.ADD, token.SUB, token.MUL:
 			v.assignUntypedConstContext(e.X, context)
 			v.assignUntypedConstContext(e.Y, context)
+		case token.REM, token.AND, token.OR, token.XOR, token.AND_NOT:
+			// Operators of integers alone, as Go computes them.
+			if intContext {
+				v.assignUntypedConstContext(e.X, context)
+				v.assignUntypedConstContext(e.Y, context)
+			}
+		case token.SHL, token.SHR:
+			// The count has a type of its own. A shift left past uint32 keeps the literal's own width: `0x80000000U << 4` is a
+			// `uint` in C# and loses the high bits.
+			if intContext && v.isIntegerKindConstExpr(e.X) && (e.Op == token.SHR || !v.constValueExceeds(e, math.MaxUint32)) {
+				v.assignUntypedConstContext(e.X, context)
+			}
 		case token.QUO:
+			// A quotient of integers is an integer in Go and in C#.
+			if intContext && v.isIntegerKindConstExpr(e.X) && v.isIntegerKindConstExpr(e.Y) {
+				v.assignUntypedConstContext(e.X, context)
+				v.assignUntypedConstContext(e.Y, context)
+			}
+
 			// Go performs INTEGER division on integer-kind operands even in a float/complex context
 			// (`7 / 2` is 3, then 3.0 — not 3.5), so an integer-kind operand must NOT adopt the
 			// context: rendered as a float literal (`7D`) it switches C# to float division, a

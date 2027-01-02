@@ -160,6 +160,35 @@ internal static void main() {
     var (stv, stok) = ((any)(@string)("seed"u8))._<@string>(ᐧ);
     fmt.Println("str assert    :", stv, stok);
     fmt.Println("str kinds     :", kindOf("seed"), kindOf((@string)("se" + "ed")), kindOf(namedStr), kindOf(typedStr), kindOf(s));
+
+    typedConstKinds();
+}
+
+internal const nint typedDepth = 4;
+
+internal static void typedConstKinds() {
+    const nint col = 30;
+    const float64 ratio = 2.5;
+    const rune mark = /* 'x' */ 120;
+    complex128 z = /* 2i */ 2D.i();
+    const nint typed = 7;
+
+    fmt.Println("typed args    :", col, ratio, mark, z, typed, (typed), typedDepth);
+    fmt.Println("typed kinds   :", kindOf(col), kindOf(ratio), kindOf(mark), kindOf(typed), kindOf(typedDepth));
+    fmt.Println("cast kinds    :", kindOf((nint)(namedInt)), kindOf((nint)30), kindOf((nint)(typed + 1)), kindOf((nint)(-typed)), kindOf((nint)(typedDepth * 2)));
+
+    any held = col;
+    var (_, isComplex) = ((any)z)._<complex128>(ᐧ);
+    fmt.Println("typed held    :", AreEqual(held, ((any)(nint)30)), AreEqual(held, col), paramEq(typed, (nint)(namedInt)), isComplex);
+
+    var list = slice<any>([col, typed, ratio]);
+    var byKey = new map<any, any>{[typed] = col};
+    fmt.Println("typed slots   :", kindOf(list[0]), list, AreEqual(byKey[(nint)(namedInt)], held), AreEqual(new holder(col).v, held));
+
+    var ch = new channel<any>(1);
+    ch.ᐸꟷ(typed);
+    fmt.Println("typed chan    :", AreEqual(ᐸꟷ(ch), ((any)(nint)7)));
+    fmt.Printf("typed printf  : %T %T %*d|\n"u8, col, mark, typed, col);
 }
 
 } // end main_package

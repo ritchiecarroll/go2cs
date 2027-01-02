@@ -20,13 +20,15 @@ type box struct {
 }
 
 func count(n int) iter.Seq[int] {
-	return func(yield func(int) bool) {
+	// Returned by name, so a loop over a call of it stays a lowered loop, which this program tests.
+	walk := func(yield func(int) bool) {
 		for i := 0; i < n; i++ {
 			if !yield(i) {
 				return
 			}
 		}
 	}
+	return walk
 }
 
 func pairs(n int) func(yield func(int, string) bool) {
@@ -163,7 +165,9 @@ func withMaps() []string {
 	m := map[string]int{"a": 1, "b": 2, "c": 3}
 	keys := slices.Sorted(maps.Keys(m))
 	var out []string
-	for i, k := range slices.All(keys) {
+	// Named, so the loop stays a lowered loop, which this program tests.
+	pairsOf := slices.All(keys)
+	for i, k := range pairsOf {
 		out = append(out, fmt.Sprint(i, k, m[k]))
 	}
 	return out
