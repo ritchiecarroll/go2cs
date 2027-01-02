@@ -78,6 +78,10 @@ public class VariableAtNumberTests
 
         try
         {
+            // An earlier test of this process can have registered an address on each side of this block. Then At asks the table, as it may.
+            if (!ManagedPointerTokens.IsNeverRegistered((nuint)memory.Value))
+                Assert.Inconclusive("the block lies between two addresses that this process registered");
+
             Assert.AreEqual(Runs + 64, Sum(memory, Runs + 64));
             @unsafe.Pointer.At<Plain>(memory).Count = 0;
 
