@@ -83,6 +83,65 @@ internal static void parameter() {
     fmt.Println(h.s);
     var f = (Ꮡ(new parameter_type([GoFunc("parameter.func13")] () => "called")).Reinterpret<parameter_type, Func<@string>>()).ValueSlot;
     fmt.Println(f());
+    order(bp);
+}
+
+internal static uintptr place;
+
+internal static int32 move() {
+    place += 4;
+    return 1;
+}
+
+internal static void order(uintptr bp) {
+    for (var i = (uintptr)0; i < 16; i++) {
+        (@unsafe.Pointer.To<int32>((@unsafe.Pointer)(bp + i * 4))).Value = (int32)(i * 10);
+    }
+    place = bp;
+    var evalᴛ1 = address(place);
+    var evalᴛ2 = move();
+    var evalᴛ3 = address(place);
+    var evalᴛ4 = move();
+    fmt.Println((~@unsafe.Pointer.To<ж<int32>>(evalᴛ1)).Value, evalᴛ2, (~@unsafe.Pointer.To<ж<int32>>(evalᴛ3)).Value, evalᴛ4);
+    var evalᴛ5 = address(place);
+    var evalᴛ6 = move();
+    var sum = (~@unsafe.Pointer.To<ж<int32>>(evalᴛ5)).Value * 100 + evalᴛ6;
+    fmt.Println(sum, move() + ~@unsafe.Pointer.To<int32>((@unsafe.Pointer)place));
+    var local = bp;
+    [GoFunc("order.func1")] int32 step() {
+        local += 8;
+        return 2;
+    }
+    var evalᴛ7 = address(local);
+    var evalᴛ8 = step();
+    var (a, b) = ((~@unsafe.Pointer.To<ж<int32>>(evalᴛ7)).Value, evalᴛ8);
+    var evalᴛ9 = address(local + 4);
+    var evalᴛ10 = step();
+    fmt.Println(a, b, (~@unsafe.Pointer.To<ж<int32>>(evalᴛ9)).Value, evalᴛ10);
+    var evalᴛ11 = address(local);
+    var evalᴛ12 = step();
+    (~@unsafe.Pointer.To<ж<int32>>(evalᴛ11)).Value = evalᴛ12;
+    fmt.Println(@unsafe.Pointer.LoadArray<int32>((@unsafe.Pointer)bp, 7));
+    var r = Ꮡ(new rec(p: bp + 8));
+    var rʗ1 = r;
+    [GoFunc("order.func2")] int32 grow() {
+        rʗ1.p += 4;
+        return 3;
+    }
+    var evalᴛ13 = address(r.p);
+    var evalᴛ14 = grow();
+    var evalᴛ15 = grow();
+    fmt.Println((~@unsafe.Pointer.To<ж<int32>>(evalᴛ13)).Value, evalᴛ14, ~@unsafe.Pointer.To<int32>((@unsafe.Pointer)(bp + 12)), evalᴛ15);
+    ref var other = ref heap<uintptr>(bp + 16, out var Ꮡother);
+    var pointer = Ꮡother;
+    var pointerʗ1 = pointer;
+    [GoFunc("order.func3")] int32 set() {
+        pointerʗ1.Value = bp;
+        return 4;
+    }
+    var evalᴛ16 = address(other);
+    var evalᴛ17 = set();
+    fmt.Println((~@unsafe.Pointer.To<ж<int32>>(evalᴛ16)).Value, evalᴛ17, ~@unsafe.Pointer.To<int32>((@unsafe.Pointer)other));
 }
 
 } // end main_package

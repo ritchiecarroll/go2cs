@@ -32,6 +32,8 @@ import (
 // A function that only returns its parameter's address is that address: with `func up(n uintptr) unsafe.Pointer { return
 // unsafe.Pointer(&n) }`, `**(**int32)(up(bp + 8))` is `*(*int32)(unsafe.Pointer(bp + 8))`. C code translated to Go in 2026 reads and
 // writes every variable so, and each time the parameter would be boxed, its place numbered, and the number looked up again.
+// The call stays where the statement calls another function after it that could change the argument (callOrder): Go reads the
+// argument before that call.
 //
 // A T that is an array, or a struct that holds one, is taken out of any other word the same way: for `w unsafe.Pointer`,
 //
@@ -116,8 +118,11 @@ func normalizePointerWordDerefs(file *ast.File, info *types.Info, addresses para
 	}
 
 	places := map[ast.Expr]bool{}
+	order := callOrder{info: info, addresses: addresses}
 
 	astutil.Apply(file, func(cursor *astutil.Cursor) bool {
+		order.path = append(order.path, cursor.Node())
+
 		switch node := cursor.Node().(type) {
 		case *ast.AssignStmt:
 			for _, target := range node.Lhs {
@@ -131,13 +136,212 @@ func normalizePointerWordDerefs(file *ast.File, info *types.Info, addresses para
 				places[ast.Unparen(node.X)] = true
 			}
 		case *ast.StarExpr:
-			if conversion := pointerWordConversion(node, info, addresses); conversion != nil && !places[node] {
+			if conversion := pointerWordConversion(node, info, &order); conversion != nil && !places[node] {
 				cursor.Replace(conversion)
 			}
 		}
 
 		return true
-	}, nil)
+	}, func(*astutil.Cursor) bool {
+		order.path = order.path[:len(order.path)-1]
+		return true
+	})
+}
+
+// callOrder answers whether a call `up(x)` of a function that returns its parameter's address may be written as x: Go evaluates x
+// when it calls up, before the calls that follow in the statement, and a plain x may be read after them.
+type callOrder struct {
+	info      *types.Info
+	addresses parameterAddresses
+	path      []ast.Node // from the file to the node that is visited
+
+	function   *ast.FuncDecl // the function that changeable was made for
+	changeable map[types.Object]bool
+}
+
+// argumentOf returns x where operand is `up(x)` and x has the same value after the calls that follow it, and nil for any other.
+func (order *callOrder) argumentOf(operand ast.Expr) ast.Expr {
+	argument := order.addresses.argumentOf(operand, order.info)
+
+	if argument == nil || order.callFollows(argument) && !order.isStable(argument) {
+		return nil
+	}
+
+	return argument
+}
+
+// callFollows reports whether the statement that argument is part of calls a function, or receives from a channel, after argument.
+// A call that argument is an operand of is made with its value.
+func (order *callOrder) callFollows(argument ast.Expr) (follows bool) {
+	top := len(order.path) - 1
+
+	for top > 0 {
+		if _, ok := order.path[top].(ast.Expr); !ok {
+			break
+		}
+
+		top--
+	}
+
+	ast.Inspect(order.path[top], func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.FuncLit:
+			return false
+		case ast.Stmt:
+			// The body of an `if` or a `for`, and the statement in front of its condition, are not evaluated with it.
+			return node == order.path[top]
+		case *ast.UnaryExpr:
+			follows = follows || node.Op == token.ARROW && node.Pos() >= argument.End()
+		case *ast.CallExpr:
+			follows = follows || node.Pos() >= argument.End() && order.canChangeVariables(node)
+		}
+
+		return !follows
+	})
+
+	return follows
+}
+
+// canChangeVariables reports whether call runs code of the program: no conversion, and none of the functions that only compute.
+func (order *callOrder) canChangeVariables(call *ast.CallExpr) bool {
+	if order.info.Types[call.Fun].IsType() {
+		return false
+	}
+
+	var name *ast.Ident
+
+	switch function := ast.Unparen(call.Fun).(type) {
+	case *ast.Ident:
+		name = function
+	case *ast.SelectorExpr:
+		name = function.Sel
+	default:
+		return true
+	}
+
+	switch function := order.info.Uses[name].(type) {
+	case *types.Builtin:
+		switch function.Name() {
+		case "append", "clear", "close", "copy", "delete", "panic", "print", "println", "recover":
+			return true
+		}
+
+		return false
+	case *types.Func:
+		return !order.addresses[function]
+	}
+
+	return true
+}
+
+// isStable reports whether no call can change the value of expr: it is computed from constants, addresses, results of calls, and local
+// variables that no pointer and no function literal reaches to change them.
+func (order *callOrder) isStable(expr ast.Expr) bool {
+	expr = ast.Unparen(expr)
+
+	if tv := order.info.Types[expr]; tv.Value != nil || tv.IsNil() {
+		return true
+	}
+
+	switch expr := expr.(type) {
+	case *ast.Ident:
+		variable, ok := order.info.Uses[expr].(*types.Var)
+		return ok && !order.changeableVariables()[variable] && variable.Parent() != variable.Pkg().Scope()
+	case *ast.BinaryExpr:
+		return order.isStable(expr.X) && order.isStable(expr.Y)
+	case *ast.UnaryExpr:
+		if _, ok := ast.Unparen(expr.X).(*ast.Ident); ok && expr.Op == token.AND {
+			return true
+		}
+
+		return expr.Op != token.AND && expr.Op != token.ARROW && order.isStable(expr.X)
+	case *ast.CallExpr:
+		// The result of a function is a value, which operandOrder.go takes in the order of the calls.
+		if order.canChangeVariables(expr) {
+			return true
+		}
+
+		return len(expr.Args) == 1 && order.info.Types[expr.Fun].IsType() && order.isStable(expr.Args[0])
+	}
+
+	return false
+}
+
+// changeableVariables returns the variables of the function that is visited whose address is taken, or that a function literal
+// inside their scope assigns.
+func (order *callOrder) changeableVariables() map[types.Object]bool {
+	var function *ast.FuncDecl
+
+	for _, node := range order.path {
+		if decl, ok := node.(*ast.FuncDecl); ok {
+			function = decl
+		}
+	}
+
+	if order.changeable != nil && order.function == function {
+		return order.changeable
+	}
+
+	order.function, order.changeable = function, map[types.Object]bool{}
+
+	if function == nil {
+		return order.changeable
+	}
+
+	variable := func(expr ast.Expr) types.Object {
+		if name, ok := ast.Unparen(expr).(*ast.Ident); ok {
+			if object, ok := order.info.Uses[name].(*types.Var); ok {
+				return object
+			}
+		}
+
+		return nil
+	}
+
+	var visit func(root ast.Node, literal *ast.FuncLit)
+
+	visit = func(root ast.Node, literal *ast.FuncLit) {
+		assign := func(targets ...ast.Expr) {
+			for _, target := range targets {
+				if object := variable(target); object != nil && literal != nil && (object.Pos() < literal.Pos() || object.Pos() >= literal.End()) {
+					order.changeable[object] = true
+				}
+			}
+		}
+
+		ast.Inspect(root, func(node ast.Node) bool {
+			switch node := node.(type) {
+			case *ast.FuncLit:
+				if node != literal {
+					visit(node, node)
+					return false
+				}
+			case *ast.AssignStmt:
+				assign(node.Lhs...)
+			case *ast.IncDecStmt:
+				assign(node.X)
+			case *ast.RangeStmt:
+				assign(node.Key, node.Value)
+			case *ast.UnaryExpr:
+				if object := variable(node.X); object != nil && node.Op == token.AND {
+					order.changeable[object] = true
+				}
+			case *ast.SelectorExpr:
+				// A method with a pointer receiver takes the address of the variable it is called on.
+				if object, selection := variable(node.X), order.info.Selections[node]; object != nil && selection != nil && selection.Kind() == types.MethodVal {
+					if _, isPointer := object.Type().Underlying().(*types.Pointer); !isPointer {
+						order.changeable[object] = true
+					}
+				}
+			}
+
+			return true
+		})
+	}
+
+	visit(function, nil)
+
+	return order.changeable
 }
 
 // derefsPointerToPointer reports whether file has a deref of a conversion to a pointer to a pointer, `*(**T)(x)`, at all: astutil.Apply is a
@@ -160,7 +364,7 @@ func derefsPointerToPointer(file *ast.File) (found bool) {
 
 // pointerWordConversion returns the conversion `(*T)(p)` that deref, `*(**T)(unsafe.Pointer(&p))`, is, or nil when it
 // is not that shape or p is neither an unsafe.Pointer nor a uintptr.
-func pointerWordConversion(deref *ast.StarExpr, info *types.Info, addresses parameterAddresses) *ast.CallExpr {
+func pointerWordConversion(deref *ast.StarExpr, info *types.Info, order *callOrder) *ast.CallExpr {
 	outer, ok := ast.Unparen(deref.X).(*ast.CallExpr)
 
 	if !ok || len(outer.Args) != 1 || !info.Types[outer.Fun].IsType() {
@@ -179,7 +383,7 @@ func pointerWordConversion(deref *ast.StarExpr, info *types.Info, addresses para
 		return nil
 	}
 
-	argument := wordOfVariable(outer, info, addresses)
+	argument := wordOfVariable(outer, info, order)
 
 	if argument == nil {
 		argument = wordOfArrayPointer(outer, info.TypeOf(pointer.X), info)
@@ -208,12 +412,12 @@ func pointerWordConversion(deref *ast.StarExpr, info *types.Info, addresses para
 
 // wordOfVariable returns p, as an unsafe.Pointer, for the conversion `(**T)(unsafe.Pointer(&p))` whose p is an unsafe.Pointer or a
 // uintptr, and nil for any other.
-func wordOfVariable(conversion *ast.CallExpr, info *types.Info, addresses parameterAddresses) ast.Expr {
+func wordOfVariable(conversion *ast.CallExpr, info *types.Info, order *callOrder) ast.Expr {
 	operand := conversion.Args[0]
 	word := addressedWord(operand, info)
 
 	if word == nil {
-		word = addresses.argumentOf(operand, info)
+		word = order.argumentOf(operand)
 	}
 
 	if word == nil || isUnsafePointerType(info.TypeOf(word)) {

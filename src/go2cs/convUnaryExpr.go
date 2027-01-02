@@ -890,8 +890,9 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 
 				// A RECEIVE of a pointer, `(<-ch).base.inner`, renders as the postfix `ᐸꟷ(ch)`, which IS the box, so it
 				// takes the deref base's form. It fell to the struct arm's `Ꮡ(value)`, a box over a COPY of
-				// `(<-ch).base`, and a box method called through it wrote the copy. So does an address, `(&T{}).arr`.
-				if box, ok := unwrapped.(*ast.UnaryExpr); ok && (box.Op == token.ARROW || box.Op == token.AND) {
+				// `(<-ch).base`, and a box method called through it wrote the copy. So does the address of
+				// a new struct, `(&T{}).arr`, where the program finds T from a pointer.
+				if box, ok := unwrapped.(*ast.UnaryExpr); ok && (box.Op == token.ARROW || box.Op == token.AND && isFoundFromAPointer(v.info.TypeOf(box.X))) {
 					baseIsStar = true
 				}
 			}
