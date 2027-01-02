@@ -205,6 +205,11 @@ Then convert your program again, with the same command and into the same folder.
 
 - **Convert your own libraries again too,** if you converted them apart from the program. The log lines, for example, are right only where
   the library that logs and the program that calls it are both converted with this release.
+- **Loops over the iterators of an older package are slower.** Where a program that you convert again uses a package with iterator functions
+  that was converted with 1.26.12.3 or earlier, the results are right, but a tight loop over such a function is much slower until the package is
+  updated too. The `nugetgo.*` packages follow right after this release.
+  <!-- COORD 20270102T161638Z, from the A reviewer's measurement on the candidate: the loop goes through a coroutine, about 1.7 microseconds a value
+       and 10 a loop. A program and packages that are all converted with 1.26.12.4 never come there. -->
 - **The C# changes in many places that your Go did not,** because of the loops and the strings above. Commit the new C# on its own, so that
   your next change stays easy to read.
 - **Stored results can change.** A hash, a file or a test that holds one of the wrong results above has Go's result after the update.
