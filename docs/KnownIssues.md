@@ -255,6 +255,39 @@ Tracked in [#67](https://github.com/ritchiecarroll/go2cs/issues/67).
      OfWordValue and StoreVariable; converter headerStore.go isPointerWordPointee. Behavioral row PointerFieldWords; GolibTests
      PointerFieldWordTests. A *Enum and a *int32 are objects of two classes here, so a store has to be converted back. -->
 
+## <a id="a-slice-over-an-array-of-c-pointers-is-a-copy"></a>A slice over an array of C pointers is a copy
+
+**Symptom.** A cgo program makes a slice over an array of pointers in C's memory, `s := unsafe.Slice((**C.char)(p), n)`, as for a `char **`.
+It reads the right strings. But `s[1] = v`, `copy(s, t)`, `clear(s)` and an `append` within the capacity do not reach C: C still
+reads the old pointers. What C stores after the slice was made is not seen in `s`, and `&s[1]` is not the address of C's element. There is
+no error, unless the program makes another slice over the same memory after such a store: that one panics, `the word at 0x… was stored
+into through a slice of the array`.
+
+**Cause.** A pointer in go2cs is a .NET object, not the number that C has in its array. The slice's pointers are made once, when the slice is
+made, on the rule that such memory does not change while the program reads it. That holds for a list that a system call returns, and not for an array
+that Go and C both write.
+
+**Fix.** None yet. Arrays of numbers and of C structs are not affected: a slice over them shares C's memory.
+
+**Workaround.** Reading a list that C has finished, such as `argv`, is safe: make the slice after C's last store. To store pointer `i`, go through its
+address as an `unsafe.Pointer`, and read it the same way where C may have changed it:
+
+```go
+const size = unsafe.Sizeof(uintptr(0))
+
+*(*unsafe.Pointer)(unsafe.Add(p, uintptr(i)*size)) = unsafe.Pointer(v)
+v = (*C.char)(*(*unsafe.Pointer)(unsafe.Add(p, uintptr(i)*size)))
+```
+
+Here `p` is the `unsafe.Pointer` to the array. `*(**C.char)(unsafe.Add(p, uintptr(i)*size)) = v` stops with an error instead, `cannot read native memory
+as *main._Ctype_char`. Or let a small C function in the preamble do the store.
+
+<!-- 2027-01-02, P6, found with the cgo rows for the pointer join. Measured with the packages of 1.26.12.3 and its tool on linux/amd64 beside go1.26.12 and
+     cgo's own build: store, nil, copy, clear, append, a store through &s[1], C's later store, C's store through &s[1], the address; **C.char and **C.long.
+     The same with the join at 434fb4755c. Not measured: other systems. Code: unsafe.Slice's NativePointerElement arm, then NativePointerArrayBox and
+     GoForeignWords, whose premise (2026-10-19, memory that a producer hands to Go is immutable until its release) a checkpoint at GoForeignMemory.Release
+     guards; C.free is no such checkpoint. -->
+
 ## <a id="reflect-newat-over-a-pointer-rebuilt-from-a-uintptr-reads-another-type-as-a-zero-value"></a>`reflect.NewAt` over a pointer rebuilt from a `uintptr` reads another type as a zero value
 
 `reflect.NewAt(t, p)` reads the variable `p` was taken from as `t`, as in Go, when `p` is `unsafe.Pointer(&x)` or

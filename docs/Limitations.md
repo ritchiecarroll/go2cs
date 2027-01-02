@@ -619,8 +619,9 @@ parameter.
 
 Since 1.26.12.1, Go code that walks C memory converts too: it reads and writes a pointer field of a C struct
 that lives in C memory (`l.next`), and loads and stores through a `**C.T` (`*p`, as a walk down a C list such as
-`addrinfo`'s `ai_next` does). A pointer field reached through a nested struct value, an array of pointers, a field
-whose type is a C pointer typedef, and a union are still refused by name, and so is storing a pointer into Go memory
+`addrinfo`'s `ai_next` does). A slice over an array of pointers, `unsafe.Slice((**C.char)(p), n)`, can be read, but it is
+[a copy](KnownIssues.md#a-slice-over-an-array-of-c-pointers-is-a-copy), so a store through it does not reach C. A pointer field
+reached through a nested struct value, an array of pointers, a field whose type is a C pointer typedef, and a union are still refused by name, and so is storing a pointer into Go memory
 into C memory. In go2cs 1.26.11.1, reading a pointer field of a C struct in C memory fails with a panic.
 
 Since 1.26.12.1, a slice of C memory whose element is a C struct with a pointer field (from `unsafe.Slice`, or
