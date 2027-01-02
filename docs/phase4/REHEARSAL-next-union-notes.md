@@ -789,3 +789,8 @@ CANDIDATE DOCS 8dcc93a29f: + P1 bcf4dea8a8 (J705 entry, open).
 
 ## 2027-01-02 10:45Z
 TWO CONVERTER PIECES before the line: P1 J704 (claude/p1-slice-of-a-defined-array-field) if its footprint is zero, and P2's cure (on 419a19468b, by 18:00Z) of CS9342: a defined type over uintptr in an operator with a constant past int32 (regression of the join; MUST come). Then I make claude/c1-union-eighth FROM c6ba22d70e + these two + docs 8dcc93a29f... PROOF is my footprint run: all rows (un48 type) AND std on five targets (un47's last part) with the new converter: no C# of any other program or of the library may change. COORD runs go-test and the two new rows hosted.
+
+
+## 2027-01-02 11:00Z
+GO from COORD. claude/c1-union-eighth 00dc03e133 = ONE merge (parents 3dd47f1f8e 419a19468b 3423de896b 1ea535749b), tree = c6ba22d70e, pushed. To come ON TOP with zero footprint: P2's CS9342 cure (must), P1 J704 4b74fd1c0f (if C4 clears). Then documents: claude/c1-candidate-docs d165d22c0a (P6 text, J705 entry, DESIGN-one-place-one-name) as ONE docs commit on the eighth (the docs branch carries the trial's history: take its docs/ tree, not a merge).
+J704 tried: claude/c1-trial-j704 (c1-own), converter h/go2cs-last, un49.sh = all rows. After P2's: un49 + un50 (std) again = the two lists for COORD.
