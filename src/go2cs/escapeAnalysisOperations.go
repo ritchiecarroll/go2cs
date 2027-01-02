@@ -1733,6 +1733,12 @@ func (v *Visitor) markSStringEligible(ident *ast.Ident, rhs ast.Expr, body *ast.
 		return
 	}
 
+	// A local of a literal written as a C# iterator may live across a `yield return`, which a view, a ref struct,
+	// cannot: the literal would stay a lambda, and a `foreach` over it would run it on a coroutine (pullIterator.go).
+	if inPullLiteral(ident.Pos()) {
+		return
+	}
+
 	// Initializer must be a `string(x)` conversion whose source x is an unnamed []byte (a []rune must
 	// UTF-8-encode — an allocation, no view; a named slice needs a two-hop cast C# will not chain).
 	call := v.unnamedByteSliceStringConv(rhs)
