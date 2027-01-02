@@ -648,6 +648,44 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
 <!-- 2026-12-25 (C4, J337): the third case. In 1.26.11.1 two nil array pointers of any lengths were equal, but for the zero
      value beside one that was passed in, which is the regression: 3 of 9,145 random questions. Measured on linux/amd64. -->
 
+## <a id="a-struct-laid-over-a-shorter-field-reads-and-writes-past-it"></a>A struct laid over a shorter field, and copied as a whole, reads and writes the wrong memory past the field
+
+**Symptom.** A pointer to a field is converted to a pointer to a longer struct, which also covers the fields behind. The struct that holds the
+field has a string, a pointer, a slice, an array or another reference in it. Copying the whole longer struct gives the right values for the field
+itself and wrong ones past it, and a store of the whole writes over something else, **with no message**:
+
+```go
+type two struct{ A, B int32 }
+type quad struct{ A, B, C, D int32 }
+
+type rec struct {
+	Name string
+	T    two
+	L    [4]int32
+}
+
+r := &rec{Name: "a", T: two{11, 12}}
+q := (*quad)(unsafe.Pointer(&r.T))
+fmt.Println(*q) // Go: {11 12 0 0}, go2cs: {11 12 1976897720 32518}
+*q = quad{1, 2, 3, 4}
+fmt.Println(r.L) // Go: [3 4 0 0], go2cs: the program ends with System.AccessViolationException
+```
+
+It is the same over the last elements of an array field, where the longer struct reaches past the array's end: what it reads there is not the next
+field, and what it stores there is lost. `q.A`, `q.B` and a method that uses only those are right. `q.C` by itself stops with a
+panic that says `pointer arithmetic moved outside the Go array or variable`. Where the struct holds only numbers and other such structs, the
+whole copy is right too.
+
+**Cause.** An array is an object of its own in .NET, and the field holds a reference to it. .NET also puts the fields of a struct that holds
+references in an order of its own. So the memory behind a field is not what Go has there.
+
+**Workaround.** Read and store the fields by their names, `quad{r.T.A, r.T.B, r.L[0], r.L[1]}`. Or declare the field with the longer type, and
+convert its pointer to the shorter one where you need that.
+<!-- 2027-01-02 (P6, J698), found while checking P1's cure for the carried pointer, which leaves it so: a refusal at the conversion would also stop
+     q.A and a method on q, which are right. Run on linux-x64, Release, with the published 1.26.12.3 beside go1.26.12: the example, the array's
+     end, the single fields, the struct of numbers, and both ways round. 1.26.11.1 gives a wrong number for q.C where 1.26.12.3 panics. Of 600 random
+     views that reach past their field, 115 were wrong with 1.26.12.3 with no message and 230 panicked by name. -->
+
 ## <a id="a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written"></a>A pointer moved from an array to the field beside it cannot be read or written
 
 **Symptom.** For `type T struct { tag byte; arr [4]int; n int }` and `t` a `*T`, Go's
@@ -6422,6 +6460,49 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-converted-pointer-to-a-field-names-the-old-place-after-a-collection"></a>With the go.* 1.26.12.3 packages or earlier, a field's pointer converted from an `unsafe.Pointer` variable can read and write the wrong memory
+
+**Symptom.** A function takes an `unsafe.Pointer` and converts it to another type of pointer. The address is that of a field, in a struct that
+also holds a string, a pointer, a slice, an array or another reference. After a garbage collection the converted pointer reads old values, and
+a store through it is lost, **with no message**:
+
+```go
+type sample struct {
+	Name  string
+	Value float64
+}
+
+func bits(p unsafe.Pointer) *uint64 { return (*uint64)(p) }
+
+s := &sample{"a", 1}
+b := bits(unsafe.Pointer(&s.Value))
+work() // allocates, and collections run
+*b = math.Float64bits(2)
+fmt.Println(s.Value) // Go: 2, go2cs: 1
+```
+
+The store goes to memory that no longer belongs to the struct. It can change another variable, or end the program later with an access
+violation. It is the same in a generic function, `func view[T any](p unsafe.Pointer) *T`, and without a function, where the `unsafe.Pointer`
+is a local variable, a field, a map element, or comes out of an interface or a channel.
+
+These are right: a conversion to the field's own type, a field of a struct that holds numbers only, an element of a slice or an array of
+numbers, and an address moved on to a later part of the field, `unsafe.Add(p, 4)`. So is the conversion in one expression with the
+address, `(*uint64)(unsafe.Pointer(&s.Value))`. A pointer that was moved within an array field and then goes through its number,
+`(*int16)(unsafe.Pointer(uintptr(p)))`, is lost in the same way; `(*int16)(p)` is right there.
+
+**Cause.** The .NET garbage collector moves objects, and Go's does not move the heap. The conversion took the field's address as a number, and
+nothing kept the struct in its place.
+
+**Workaround.** Update to go2cs and go.* 1.26.12.4 or later. With 1.26.12.3 or 1.26.12.2, write the conversion as
+`(*uint64)(unsafe.Add(p, 0))`, which keeps the struct in its place. With an earlier release, give the function the typed pointer and make
+the conversion there: `func bits(v *float64) *uint64 { return (*uint64)(unsafe.Pointer(v)) }`.
+<!-- 2027-01-02 (P6, J698), found by P3 reading the join for 1.26.12.4. Run on linux-x64, Release, with the published packages beside go1.26.12: the
+     example, the generic function, the local variable, the struct field, and a struct with an array and no string, wrong with 1.26.12.3, 1.26.12.2 and
+     1.26.11.1. unsafe.Add(p, 0) right with the first two and wrong with 1.26.11.1; the typed parameter and the one expression right with all three.
+     Random programs of 800 forms (15 holders, 8 fields, 20 ways to carry the pointer, 22 target types) with 1.26.12.3: 110, 109 and 120 forms
+     wrong, every one a carried pointer at offset 0 in a struct with a reference, and with unsafe.Add(p, 0) at each conversion none of that kind.
+     Maps, channels and interfaces are among the ways. The moved pointer through its number: 1,184 of 1,200 stores lost. P1's cure is in unsafe.Pointer.To. -->
 
 ## <a id="on-linux-a-flood-of-signals-can-stop-the-program-for-ever"></a>With go2cs 1.26.12.2 or earlier, a flood of signals can stop the program for ever on Linux
 
