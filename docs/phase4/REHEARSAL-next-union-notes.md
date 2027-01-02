@@ -703,3 +703,8 @@ ROUND SEVEN 5c887b5b33 on claude/c1-trial-j627 (c1-union): sixth 52c56128d3 + J6
 
 ## 2027-01-02 07:10Z
 JOIN trial 16c73af5ec = sixth 52c56128d3 + J627 complete + P1 7a5c5569cd, rows converted (one golden moved: CarriedPointerToField, main marked). un42.sh = its GolibTests + 144 programs (start after UN36ADONE). un41.sh converts round seven's rows (c1-union).
+
+
+## 2027-01-02 07:20Z
+BATTERY 4 runs on claude/c1-union-sixth-with-r 52c56128d3 since 07:15Z: DO NOT PUSH to that branch.
+ROUND SEVEN = claude/c1-union-seventh bb095853d5 (c1-own): J627 eight commits + C2 1c687ae2af (871 self-test checks green). un41 converts its rows in c1-union; goldens go onto seventh. Sixth: libraries 0/0 both. JOIN: P3 no HOLD so far; verdicts by 20:00Z.
