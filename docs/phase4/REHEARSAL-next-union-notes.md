@@ -781,3 +781,7 @@ un45: GolibTests 4807/0 on round eight. BATTERY 5: 13 green none red. MAY COME: 
 
 ## 2027-01-02 10:30Z
 CANDIDATE DOCS now 03a2ac1a23 (P6's release text ff). runtime.Caller measured and mailed (200 deep: 32 -> 3.2 us; 4000: 566 -> 3.2). un47 runs in c1-reh: converter, GenTests, std = FIXED POINT 1.
+
+
+## 2027-01-02 10:35Z
+CANDIDATE DOCS 8dcc93a29f: + P1 bcf4dea8a8 (J705 entry, open).
