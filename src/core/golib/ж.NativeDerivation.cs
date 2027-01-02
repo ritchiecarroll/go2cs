@@ -259,6 +259,17 @@ internal static class NativeDerivation
     // place in the field's variable, as the field's own is (FieldPlaces.cs).
     internal static FieldHold? HeldFieldOf(object? root) => root is null ? null : HeldSource(root) as FieldHold;
 
+    // The hold on the field that such a pointer was cut or moved from and on those behind it, up to `end`, `*(*uint64)(p)` with p the
+    // pointer to the first of two uint32 fields. Null where they do not lie here as in Go: the CLR may have others there.
+    internal static FieldHold? HoldTo(object? root, nuint end) =>
+        HeldFieldOf(root) is { } hold && ReinterpretAliasing.UltimateRoot(hold.Pointer) is IFieldHolder field &&
+        field.HoldField(hold.Pointer, end - hold.Address) is { } longer && longer.End >= end ? longer : null;
+
+    // Whether a pointer at `address` may read `used` bytes at `offset`: inside its object, or from a field over those behind it that lie here
+    // as in Go.
+    internal static bool Reaches(NativeExtent extent, object? source, nuint address, nuint offset, nuint used) =>
+        extent.Covers(address + offset, used) || extent.IsField && extent.Covers(address, 1) && HoldTo(source, address + offset + used) is not null;
+
     // The Go pointer that a pointer to native memory was cut or moved from, where that one's number is its place: the pointer
     // to such a field, or to an array held inline in an element of another array (HeldArrays.cs). Null for any other. Asked when
     // a number is made: the first number asked of an array settles which of the two its numbers are.

@@ -493,7 +493,11 @@ namespace go;
     /// with no type on the other side of the cast, none of the cast's own answers for a first field is reached.
     /// </summary>
     internal static object? HolderByNumber(nuint number, object resolved, Pointee pointee) =>
-        IsHolder(pointee) ? ManagedPointerTokens.ResolveWhere(number, resolved, box => holderAt(box, pointee)) : null;
+        IsHolder(pointee) ? holderOfAny(number, resolved, pointee) : null;
+
+    // A method of its own, since the lambda's object is made where the method begins.
+    private static object? holderOfAny(nuint number, object resolved, Pointee pointee) =>
+        ManagedPointerTokens.ResolveWhere(number, resolved, box => holderAt(box, pointee));
 
     /// <summary>The same for the pointer <paramref name="box"/>, whose number it is.</summary>
     internal static object? HolderByNumber(object box, Pointee pointee) =>

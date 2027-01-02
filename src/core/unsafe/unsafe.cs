@@ -849,7 +849,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p.m_retainedSource is NativeBox<byte> { NativeAddress: var at and not 0 } && at == (nuint)p.Value.Value)
         {
             // Moved by nothing, `unsafe.Add(unsafe.Pointer(&t.n), 0)`, from a field that only its hold keeps still: the field's pointer.
-            if (typeof(T).IsValueType && NativeDerivation.HeldFieldOf(p.m_retainedSource) is { } hold && hold.Address == at && PointerExtensions.IsHolder(Pointee<T>.Instance))
+            if (typeof(T).IsValueType && PointerExtensions.IsHolder(Pointee<T>.Instance) && NativeDerivation.HeldFieldOf(p.m_retainedSource) is { } hold && hold.Address == at)
                 return To<T>(FromBoxObject(hold.Pointer));
 
             return PointerVariableView<T>(at) ?? ж<T>.FromNumber(p.Value, p.m_retainedSource);
@@ -913,7 +913,14 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (typeof(T).IsValueType && atOffsetZero && PointerExtensions.HolderByNumber(source!, Pointee<T>.Instance) is { } whole)
             return (ж<T>)whole;
 
-        uintptr number = BaseOf(p);
+        // A number field of a value that holds references: nothing holds the value still for a pointer to its bytes, which a collection moves.
+        // What the direct conversion answers does not move with them: the field read as a T, or what the field's place names.
+        bool isPlace = atOffsetZero && FieldRefBox.NumbersItsPlace(source!);
+
+        if (isPlace && PointerNumbers.ViewOfRoot(source!, Pointee<T>.Instance) is { } read)
+            return (ж<T>)read;
+
+        uintptr number = isPlace ? (uintptr)((INilPointer)source!).Number() : BaseOf(p);
 
         if (PointerVariableView<T>((nuint)number.Value, p.m_retainedSource) is { } view)
             return view;
@@ -1359,7 +1366,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         ж<array<E>> array = ConvertedFrom<E>(p) ?? (ManagedPointerTokens.IsTaggedToken((nuint)p.Value.Value) ? ArrayOnElement<E>(p, (nint)length) : ArrayOnMovedElement<E>(p, (nint)length)) ?? (p.m_retainedSource is ж<array<E>> source && NamesAManagedSourceByAddress(p, out _)
             ? source
-            : ж<array<E>>.FromNumber(BaseOf(p), p.m_retainedSource, (nint)length, KeptArrayOpener<E>.Open, bare: p.m_retainedSource is null));
+            : ж<array<E>>.FromNumber(NamesAPlace(p) ? (uintptr)((INilPointer)p.m_retainedSource!).Number() : BaseOf(p), p.m_retainedSource, (nint)length, KeptArrayOpener<E>.Open, bare: p.m_retainedSource is null));
 
         // The source may be a pointer to an array of another length, which is the same C# type.
         return array<E>.PointerOfLength(array, (nint)length, source: p.m_retainedSource);
@@ -1861,6 +1868,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         return !ManagedPointerTokens.IsTaggedToken(number) || ManagedPointerTokens.CurrentToken(source) == number || ManagedPointerTokens.IsHeldWord(source, number);
     }
+
+    // Whether p names a number field of a value that holds references, whose number is its place there (FieldPlaces.cs).
+    private static bool NamesAPlace(Pointer p) => NamesAManagedSourceAtOffsetZero(p, out IGoReflectBox? source) && FieldRefBox.NumbersItsPlace(source);
 
     // The number a derivation from p starts at (design 10.1): for a pointer that names a managed box by address, the
     // box's OWN number, asked now. The box's number conversion is the pin moment: it holds pinnable storage still
@@ -3065,7 +3075,10 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
 
         if (HeldObjectOf(ptr, derivedFrom, out nuint first, out nuint end) && NativeDerivation.HeldSource(derivedFrom) is not { NamedByNumber: true } &&
             (ptr.NativeAddress < first || ptr.NativeAddress > end || end - ptr.NativeAddress < (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>()))
-            throw PastTheEnd<T>(n);
+        {
+            // From a field over those behind it, which lie there as in Go: `unsafe.Slice((*uint64)(p), 1)`, p the pointer to the first of two uint32.
+            derivedFrom = NativeDerivation.HoldTo(derivedFrom, ptr.NativeAddress + (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>()) ?? throw PastTheEnd<T>(n);
+        }
 
         return slice<T>.OverNativeMemory(ptr.NativeAddress, n, n, NativeSliceAnchors<T>.For(derivedFrom));
     }

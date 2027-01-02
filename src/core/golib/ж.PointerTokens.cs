@@ -452,7 +452,9 @@ namespace go;
     /// </summary>
     internal static nuint PlaceOfStorage(object storage, object? array)
     {
-        if (array is null && KnownPlaceOfStorage(storage) is var place and not 0)
+        // Or the pointer that told it last, whose place in its variable does not change: a program that asks in a loop.
+        if (s_identities.TryGetValue(storage, out IdentityCell? cell) && Volatile.Read(ref cell.Place) is var place and not 0 &&
+            (array is null || ReferenceEquals(Volatile.Read(ref cell.Holder)?.Pointer, array)))
             return place;
 
         return PlaceOfStorage(storage, array, storage is Array elements ? HeldArrays.PlaceIn(array, elements) : 0);
