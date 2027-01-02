@@ -881,3 +881,7 @@ RUN: genlib new (c1-own), genrows base (c1-reh) then GenTests+GolibTests un66 (c
 
 ## 2027-01-02 17:40Z
 C3 clears P4's commit and cures a SECOND loss of twins (ForwarderSkip, TwinGenerator.Iface.cs; issue 232) on top of 69ea98527f by 21:00Z, P4 reads. THEN: C3's commit, P4's GenTests row, mail the tip = the last with code. EXTRA MEASURE: every hidden twin of the published 1.26.12.3 assemblies (9,423 in 204) against my builds for linux, windows, darwin: C3's program, asked through COORD (C3 has no inbox); else write my own.
+
+
+## 2027-01-02 18:30Z
+LAST ROUND 08d729a011 (+ 178 MB, docs). 69ea98527f: library 3 systems 0/0, GenTests 1420, GolibTests 4716/0. Generated files hold the FOLDER'S PATH: compare only builds of c1-own. genall.sh base runs in c1-own (detached at 4f1a95d2c4); then on the tip with C3's commit: checkout in c1-own, genall.sh new, diff gen-base.* gen-new.*; P4-only library sums are in gensums/69ea.*. WHEN QUIET: runtime.Caller at 200 deep measured again on the candidate (page says 3.2 us, read on the join's tree).
