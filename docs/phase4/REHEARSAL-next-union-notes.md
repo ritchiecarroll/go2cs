@@ -645,3 +645,7 @@ SIXTH WITH R e6be2724aa (claude/c1-union-sixth-with-r, c1-gt): all rows converte
 
 ## 2027-01-02 04:20Z
 SIXTH WITH R 1a5eb7df1e: + C2 J684 e8c89f199f (G clear, hosted green; C2's SEAT READY still to come). un35.sh converts all rows (h/go2cs-six2). P1's JOIN gets one more commit before 12:00Z: do NOT merge 92edf4d352 as it is. J627 waits for P4's commit.
+
+
+## 2027-01-02 04:57Z
+FIFTH f7956824aa all green, mailed. un34.sh (trial c1-reh) runs; then mail P1 + COORD what it finds. un35 converts the sixth's rows (c1-gt).
