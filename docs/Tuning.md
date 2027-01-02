@@ -766,6 +766,25 @@ loop speed stayed within measurement noise.
      diagnostic TC0 arm (the JIT binary, DOTNET_TieredCompilation=0)"; ReleaseRun.cs: "diagnostic arms ... recorded,
      never in the published table"). -->
 
+## Hundreds of thousands of pointers into an array of arrays
+
+A pointer to an element of an array of arrays in a struct, `&t.m[i][j]`, is an object of its own in a converted program, and it
+knows the row as well. A program that keeps such pointers in large numbers pays for them in every full collection: with 200,000
+and with 1,000,000 kept `*int32`, one took 20 to 35 percent longer than with go2cs 1.26.12.3. Keep the indexes and use them
+where the value is needed:
+
+```go
+type at struct{ i, j int32 } // in place of a *int32
+
+sum += t.m[p.i][p.j]
+```
+
+Kept pointers to a row, to a field and to the struct itself took the same time as before.
+
+<!-- Measured by P3, 2027-01-02, linux-x64, Release, the join 92edf4d352 beside the published 1.26.12.3: 200,000 kept pointers 1.35 and 1.20 in
+     two rounds, 1,000,000 1.21 and 1.20; 224 bytes for each pointer against 152, the 72 being the pointer to the row, which says where in the
+     struct the element is. COORD 20270102T050815Z: it stays, with this line. -->
+
 ## A build of a large module fills the disk
 
 A module with many dependencies becomes one project for each Go package. By default .NET copies every assembly that a
