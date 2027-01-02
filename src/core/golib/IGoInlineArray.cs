@@ -217,8 +217,10 @@ internal static class InlineRows
     /// The pointer to an array of arrays of bytes, Go's <paramref name="lengths"/>, at <paramref name="address"/>, where no Go array has one: in a
     /// struct laid over other memory, or in C memory. <paramref name="carried"/> is what the <c>unsafe.Pointer</c> kept. Null where a pointer of
     /// the type was made the number from, which is the pointer, and where not all of the array's bytes are held still.
+    /// <paramref name="heldEnd"/> is where the storage ends that what was carried holds still itself, or 0: a struct laid over part of a slice
+    /// holds the slice's array, and the element it was made from holds nothing.
     /// </summary>
-    internal static ж<T>? OverMemory<T>(nuint address, object? carried, ReadOnlySpan<long> lengths)
+    internal static ж<T>? OverMemory<T>(nuint address, object? carried, ReadOnlySpan<long> lengths, nuint heldEnd = 0)
     {
         if (address == 0 || ManagedPointerTokens.NamesNoUserMemory(address) || GoArrayShape<T>.Of is not { } shape || shape.SizeOf(lengths) is not (var size and > 0))
             return null;
@@ -231,7 +233,7 @@ internal static class InlineRows
         object? root = NativeDerivation.Kept(carried ?? PinnedRuns.SourceOf(address, out _) ?? known);
 
         if (NativeDerivation.HeldSource(root) is { } held
-            ? !held.TryHeldExtent(out nuint start, out nuint end) || address < start || address > end || end - address < size
+            ? held.TryHeldExtent(out nuint start, out nuint end) ? address < start || address > end || end - address < size : heldEnd < address + size
             : root is not null || known is not null && NativeDerivation.Kept(known) is not null)
         {
             return null;

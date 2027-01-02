@@ -2068,6 +2068,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGuardedNilPointerParamDeref() => CheckTarget("GuardedNilPointerParamDeref");
 
     [TestMethod]
+    public void CheckHeaderReadAsArray() => CheckTarget("HeaderReadAsArray");
+
+    [TestMethod]
     public void CheckHeaderReadBack() => CheckTarget("HeaderReadBack");
 
     [TestMethod]

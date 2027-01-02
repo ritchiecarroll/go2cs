@@ -1384,7 +1384,8 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
     // The pointer to an array of arrays of bytes that lies in memory no Go array has (InlineRows.OverMemory).
     private static ж<array<E>>? RowsOverMemory<E>(Pointer p, ReadOnlySpan<long> lengths) =>
-        typeof(E).IsValueType && default(E) is IArray ? InlineRows.OverMemory<array<E>>((nuint)p.Value.Value, p.m_retainedSource, lengths) : null;
+        typeof(E).IsValueType && default(E) is IArray ? InlineRows.OverMemory<array<E>>((nuint)p.Value.Value, p.m_retainedSource, lengths,
+            HeldAround(NativeDerivation.Kept(p.m_retainedSource), (nuint)p.Value.Value, out nuint end) ? end : 0) : null;
 
     // The pointer to an array of length E that starts at the element p names, the element being one of a slice's or an array's
     // own: `(*[2]string)(reflect.ValueOf(s).UnsafePointer())`, s a []string, whose pointer carries &s[0]. Null for any other p.
@@ -1496,10 +1497,14 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                 return builtin.NativeArrayPointer<E>(address, length, kept);
 
             // An address derived from a Go value (an offset into it, a field of it) that the registry does not know:
-            // a window only when the value holds its storage still and all N elements lie inside it.
-            return origin.TryHeldExtent(out nuint start, out nuint end) && address >= start && address <= end && end - address >= bytes
-                ? builtin.NativeArrayPointer<E>(address, length, kept)
-                : null;
+            // a window only when the value holds its storage still and all N elements lie inside it. A struct over part of a slice
+            // (`h := (*header)(unsafe.Pointer(&b[0]))`, then `(*[8]byte)(unsafe.Pointer(h))`) holds the slice's own array, and the
+            // element it was made from holds nothing: the first box with a pin answers, as it does for a view that is sliced.
+            bool held = origin.TryHeldExtent(out nuint start, out nuint end)
+                ? address >= start && address <= end
+                : HeldAround(kept, address, out end);
+
+            return held && end - address >= bytes ? builtin.NativeArrayPointer<E>(address, length, kept) : null;
         }
     }
 

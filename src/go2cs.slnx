@@ -1449,6 +1449,7 @@
     <Project Path="tests/Behavioral/GoStmtValueReturn/GoStmtValueReturn.csproj" />
     <Project Path="tests/Behavioral/GoSyntaxIfaceFieldPointer/GoSyntaxIfaceFieldPointer.csproj" />
     <Project Path="tests/Behavioral/GoUntypedConstArg/GoUntypedConstArg.csproj" />
+    <Project Path="tests/Behavioral/HeaderReadAsArray/HeaderReadAsArray.csproj" />
     <Project Path="tests/Behavioral/HeaderReadBack/HeaderReadBack.csproj" />
     <Project Path="tests/Behavioral/HeaderStoreCommits/HeaderStoreCommits.csproj" />
     <Project Path="tests/Behavioral/HeaderStoresHandedOn/HeaderStoresHandedOn.csproj" />

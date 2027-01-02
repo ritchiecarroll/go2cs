@@ -2071,6 +2071,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGuardedNilPointerParamDeref() => CheckTarget("GuardedNilPointerParamDeref");
 
     [TestMethod]
+    public void CheckHeaderReadAsArray() => CheckTarget("HeaderReadAsArray");
+
+    [TestMethod]
     public void CheckHeaderReadBack() => CheckTarget("HeaderReadBack");
 
     [TestMethod]

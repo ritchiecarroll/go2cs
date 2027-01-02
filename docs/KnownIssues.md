@@ -412,34 +412,28 @@ has the same limit.
 <!-- 2027-01-02 (P1), from P3's read of the join (20270102T084449Z): as above, the same in 1.26.12.3 and in 1.26.12.4. Run on linux-x64, Release,
      beside go1.26.12: a field and a local variable, from the array and from its first element, the two ways over the rows, and the flat field. -->
 
-## <a id="a-struct-over-a-slices-memory-is-refused-as-an-array"></a>A struct over a slice's memory cannot be read as an array through the struct's pointer
+## <a id="an-array-of-a-structs-own-type-over-longer-elements-is-refused"></a>A pointer to a struct over longer elements of a slice cannot be read as an array of that struct
 
-**Symptom.** A program views part of a slice as a struct, and then the struct as an array, for example to have a header's bytes. Go reads and
-writes the slice through both. In the converted program the second conversion panics:
+**Symptom.** A struct of numbers lies over an element of a slice, and the element is as long as the struct or longer. Its pointer is read as a
+pointer to an array of the same struct:
 
 ```go
-type header struct{ Kind, Size uint32 }
+type two struct{ A, B uint32 }
 
-buf := make([]byte, 64)
-h := (*header)(unsafe.Pointer(&buf[0]))
-h.Size = 7
-raw := (*[8]byte)(unsafe.Pointer(h)) // panics
-fmt.Println(raw[4])                  // Go: 7
+words := make([]uint64, 8)
+h := (*two)(unsafe.Pointer(&words[0]))
+all := (*[4]two)(unsafe.Pointer(h))
+all[3].B = 6 // panics: cannot read native memory as [?]main.two: its CLR layout is not its Go layout
 ```
 
-The message is `cannot view native memory as array<Byte>: the address has no managed element storage behind it, …`. It is so for every element
-type of the array and for structs with arrays in them, over a slice of bytes or of other numbers and over an array through its first element,
-`&a[0]`. A struct of numbers alone over a slice whose elements are at least as long, a `[]int64` here, is right, and so are a struct that is a variable
-of its own, one over a whole array (`unsafe.Pointer(&a)`), and a conversion that is sliced at once, `(*[8]byte)(unsafe.Pointer(h))[:]`.
+Over a slice of shorter elements, `[]byte` or `[]uint32`, it works, and so does an array of another type.
 
-**Cause.** The pointer to the struct knows an address and not the slice behind it, and a Go array here is a window on an array or a slice of .NET.
+**Cause.** Such a pointer is .NET's own reference to the one element, and it knows nothing of the elements behind it.
 
-**Workaround.** Take the elements as a slice, `raw := unsafe.Slice((*byte)(unsafe.Pointer(h)), 8)`, or convert from the slice itself,
-`(*[8]byte)(unsafe.Pointer(&buf[0]))`. Both share the memory with `h`.
-<!-- 2027-01-02 (P1), from P3's read of the join (20270102T084449Z, 084750Z): the same in the published 1.26.12.3 and with the libraries of
-     1.26.12.4. Run on linux-x64, Release, beside go1.26.12: 560 forms, four structs over slices of five element types at two places, read as arrays
-     of four element types, in four ways: the conversion read and stored through, 212 of 280 panic and the other 68 equal Go; the two ways round,
-     all 280 equal Go. P3: after reflect.ValueOf(h).UnsafePointer() the conversion is right. -->
+**Workaround.** Take the structs as a slice, `all := unsafe.Slice(h, 4)`.
+<!-- 2027-01-02 (P1): what is left of the entry a-struct-over-a-slices-memory-is-refused-as-an-array. Run on linux-x64, Release, beside go1.26.12:
+     four structs over slices of five element types, 7 of the 20 pairs stop, each at the first read or write, and unsafe.Slice equals Go in all 20.
+     golib array<T>.AliasPointer(element, ...), its last line. -->
 
 ## <a id="unsafe-pointer-slot-write"></a>A write through `(*unsafe.Pointer)(unsafe.Pointer(&p))` does not reach every `p`
 
@@ -5534,6 +5528,39 @@ read the header of a local copy, `s := g`, before any header of `g` is read, or 
      docs/phase4/DESIGN-sqlite-ccgo-ts.md, section 11. A program of 38 lines at 73a99b3765, linux/amd64: a local, a field, package variables of
      every making, an element of an array, a slice and a pointer in one, another package's, kept numbers, stores. Guards: row HeaderReadBack,
      GolibTests StringHeaderNumberTests. -->
+
+## <a id="a-struct-over-a-slices-memory-is-refused-as-an-array"></a>With go2cs 1.26.12.3 or earlier, a struct over a slice's memory cannot be read as an array through the struct's pointer
+
+**Symptom.** A program views part of a slice as a struct, and then the struct as an array, for example to have a header's bytes. Go reads and
+writes the slice through both. In the converted program the second conversion panics:
+
+```go
+type header struct{ Kind, Size uint32 }
+
+buf := make([]byte, 64)
+h := (*header)(unsafe.Pointer(&buf[0]))
+h.Size = 7
+raw := (*[8]byte)(unsafe.Pointer(h)) // panics
+fmt.Println(raw[4])                  // Go: 7
+```
+
+The message is `cannot view native memory as array<Byte>: the address has no managed element storage behind it, …`. It is so for every element
+type of the array and for structs with arrays in them, over a slice of bytes or of other numbers and over an array through its first element,
+`&a[0]`. A struct of numbers alone over a slice whose elements are at least as long, a `[]int64` here, is right, and so are a struct that is a variable
+of its own, one over a whole array (`unsafe.Pointer(&a)`), and a conversion that is sliced at once, `(*[8]byte)(unsafe.Pointer(h))[:]`.
+An array of arrays panics over a slice's element too, without the struct between: `(*[2][4]byte)(unsafe.Pointer(&buf[8]))`.
+
+**Fix.** Use the `go.*` packages of a release after 1.26.12.3. An array that would reach past the end of the slice's own array still panics, with
+the same message; Go's rules do not allow that conversion.
+
+**Workaround.** Take the elements as a slice, `raw := unsafe.Slice((*byte)(unsafe.Pointer(h)), 8)`, or convert from the slice itself,
+`(*[8]byte)(unsafe.Pointer(&buf[0]))`. Both share the memory with `h`.
+<!-- 2027-01-02 (P1), from P3's read of the join (20270102T084449Z, 084750Z). Run on linux-x64, Release, with the published 1.26.12.3 and with the
+     cure, beside go1.26.12: 560 forms, four structs over slices of five element types at two places, read as arrays of four element types: of the
+     280 that convert, 212 panic with 1.26.12.3 and none with the cure; the two ways round, 280, equal Go with both. 1,056 uses of such an
+     array (read, stored, after a collection, sliced, ranged, passed, compared, as a map key, back to the struct) all panic with 1.26.12.3 and
+     all equal Go with the cure. The cast holds the slice's own array and the element it was made from holds nothing; the conversion asked only the
+     element (unsafe.Pointer.ToArray). Guards: row HeaderReadAsArray, GolibTests ArrayThroughStructPointerTests. -->
 
 ## <a id="an-array-pointer-moved-inside-a-struct-over-a-slices-memory-panics"></a>With go2cs 1.26.12.3 or earlier, an array pointer that `unsafe.Add` computes inside a struct read from a slice's memory panics
 
