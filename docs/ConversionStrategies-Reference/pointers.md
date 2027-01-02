@@ -975,7 +975,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2751-2759 -->
+<!-- source: src/core/unsafe/unsafe.cs:2761-2769 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -1670,8 +1670,9 @@ A function whose one statement returns its parameter's address is that address: 
 from C in 2026 names every variable through such a function, and each read boxed the parameter and looked its number up, 40 times the
 time. A constant argument, `up(0)`, keeps the call. So does an argument that a later call in the statement could change, as in
 `**(**int32)(up(word)) + change()` with `word` a package variable: Go reads `word` before it calls `change`. A local variable whose
-address is not taken, and which no function literal assigns, cannot change so. (Guarded by `parameter.go` of the behavioral
-`ArrayBehindTwoPointers`.)
+address is not taken, and which no function literal assigns, cannot change so. Nor does a call change anything that only computes a
+value from its parameters, `func Int32FromUint8(n uint8) int32 { return int32(n) }`, as ccgo writes a conversion; and what stands left of
+`&&` or `||` is read before the call on its right. (Guarded by `parameter.go` of the behavioral `ArrayBehindTwoPointers`.)
 
 For a `T` that is an array or a struct that holds one, `*(**T)(w)` is rewritten for every `w`, to `(*T)(*(*unsafe.Pointer)(w))`. That names
 the array's length, which a pointer to a pointer has no place for, and it is a conversion of the whole struct, so the struct can hold its
@@ -2161,7 +2162,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`, which is `PointerNumbers.FromNumber` for every T. <!-- src/core/unsafe/unsafe.cs:921 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1258 `return FromNumber(value, carried: null, bare: false);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`, which is `PointerNumbers.FromNumber` for every T. <!-- src/core/unsafe/unsafe.cs:928 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1258 `return FromNumber(value, carried: null, bare: false);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -2185,6 +2186,15 @@ likewise. A field with no address, a string or a pointer, always had such a numb
 **The number names the field.** A pointer made from it is the field again (`ж<T>.FromNumber`), and so is one made from it and
 an offset, `unsafe.Pointer(uintptr(unsafe.Pointer(&t.a)) + 8)`, a word computed for `atomic.CompareAndSwapUintptr`, or the `Data` of
 a header that a program builds.
+
+**Carried in an `unsafe.Pointer`, the pointer stays the field's.** `p := unsafe.Pointer(&t.a)` and then `(*uint32)(p)`, in a function that is
+handed p too, answers what `(*uint32)(unsafe.Pointer(&t.a))` does: the field read as a `uint32`, which goes where the collector takes `t`
+(`PointerNumbers.ViewOfRoot`). Where the field's own bytes cannot be read as the other type, an array or a struct that the field does not begin,
+the place is what is converted, and a view of the bytes holds the variable where it is (`FieldHold`). A number longer than the field is read
+over the fields behind it where .NET has them at Go's offsets, two `uint32` as one `uint64` (`NativeDerivation.HoldTo`), and panics by name where
+it does not: `a *uint64 made from a pointer to a field cannot be read or written outside the field`. A struct longer than the field is not refused,
+since the program may use only the fields that begin it; those are right, and a field further on is so only where .NET has it as in Go. Guarded by the row `CarriedPointerToField`
+and GolibTests' `CarriedFieldPointerTests`.
 
 **The kernel and C get the address.** A door that hands a number to either of them asks `FieldPlaces.HoldForCall` first. For
 the place of a field it holds the field still for the length of the call and hands over where the bytes are. It is the
@@ -3010,7 +3020,7 @@ The receiver-box render resolves the box base through `boxBaseName` with the lam
 
 ## Nested dereferences parenthesize before the outer `.Value`
 A deref whose operand is ITSELF a deref renders with the prefix `~` form, on which a naked postfix `.Value` mis-binds (postfix beats unary: `~X.Value` is `~(X.Value)`). The outer deref wraps the inner one, here for `sum := **(**int32)(address(place))*100 + move()`:
-<!-- source: src/tests/Behavioral/ArrayBehindTwoPointers/parameter.cs:108 -->
+<!-- source: src/tests/Behavioral/ArrayBehindTwoPointers/parameter.cs:115 -->
 ```csharp
 var sum = (~@unsafe.Pointer.To<ж<int32>>(evalᴛ5)).Value * 100 + evalᴛ6;
 ```

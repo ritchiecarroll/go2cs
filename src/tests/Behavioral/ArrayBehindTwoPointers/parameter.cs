@@ -93,6 +93,13 @@ internal static int32 move() {
     return 1;
 }
 
+internal static int64 widen(int32 n) { return (int64)n; }
+
+internal static int64 moveAndWiden(int32 n) {
+    place += 4;
+    return (int64)n;
+}
+
 internal static void order(uintptr bp) {
     for (var i = (uintptr)0; i < 16; i++) {
         (@unsafe.Pointer.To<int32>((@unsafe.Pointer)(bp + i * 4))).Value = (int32)(i * 10);
@@ -107,6 +114,10 @@ internal static void order(uintptr bp) {
     var evalᴛ6 = move();
     var sum = (~@unsafe.Pointer.To<ж<int32>>(evalᴛ5)).Value * 100 + evalᴛ6;
     fmt.Println(sum, move() + ~@unsafe.Pointer.To<int32>((@unsafe.Pointer)place));
+    place = bp + 4;
+    fmt.Println(widen(~@unsafe.Pointer.To<int32>((@unsafe.Pointer)place)) << 8 | widen(~@unsafe.Pointer.To<int32>((@unsafe.Pointer)(place + 4))));
+    fmt.Println(widen((~@unsafe.Pointer.To<ж<int32>>(address(place))).Value) << 8 | moveAndWiden(~@unsafe.Pointer.To<int32>((@unsafe.Pointer)(place + 4))));
+    fmt.Println(~@unsafe.Pointer.To<int32>((@unsafe.Pointer)place) > 0 && move() > 0 && ~@unsafe.Pointer.To<int32>((@unsafe.Pointer)place) > 20);
     var local = bp;
     [GoFunc("order.func1")] int32 step() {
         local += 8;

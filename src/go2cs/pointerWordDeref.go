@@ -33,7 +33,8 @@ import (
 // unsafe.Pointer(&n) }`, `**(**int32)(up(bp + 8))` is `*(*int32)(unsafe.Pointer(bp + 8))`. C code translated to Go in 2026 reads and
 // writes every variable so, and each time the parameter would be boxed, its place numbered, and the number looked up again.
 // The call stays where the statement calls another function after it that could change the argument (callOrder): Go reads the
-// argument before that call.
+// argument before that call. A kept call costs about 40 times the plain read, so a function that only computes (computingFunctions) is
+// none of these.
 //
 // A T that is an array, or a struct that holds one, is taken out of any other word the same way: for `w unsafe.Pointer`,
 //
@@ -47,13 +48,69 @@ import (
 // A deref that is written to, `*(**T)(unsafe.Pointer(&p)) = q`, or whose address is taken, is the variable p and stays.
 // A tree a test variant shares with its production package is rewritten once; the rewrite is idempotent.
 func normalizePointerWordDerefsInLoad(loaded []*packages.Package) {
-	addresses := parameterAddresses{}
-
-	visitUnsafePointerFiles(loaded, addresses.find)
+	addresses, computing := parameterAddresses{}, computingFunctions{}
 
 	visitUnsafePointerFiles(loaded, func(file *ast.File, info *types.Info) {
-		normalizePointerWordDerefs(file, info, addresses)
+		addresses.find(file, info)
+		computing.find(file, info)
 	})
+
+	visitUnsafePointerFiles(loaded, func(file *ast.File, info *types.Info) {
+		normalizePointerWordDerefs(file, info, addresses, computing)
+	})
+}
+
+// computingFunctions holds the functions that return a value computed from their parameters and do nothing else, such as `func
+// Int32FromUint8(n uint8) int32 { return int32(n) }`. C code translated to Go writes its conversions as calls of them.
+type computingFunctions map[types.Object]bool
+
+func (computing computingFunctions) find(file *ast.File, info *types.Info) {
+	for _, decl := range file.Decls {
+		if function, ok := decl.(*ast.FuncDecl); ok && function.Recv == nil && function.Body != nil && onlyComputes(function.Body, info) {
+			computing[info.Defs[function.Name]] = true
+		}
+	}
+}
+
+// onlyComputes reports whether body holds nothing but returns and ifs over constants, local names, conversions and operators that
+// cannot panic.
+func onlyComputes(body ast.Node, info *types.Info) bool {
+	computes := true
+
+	isBasicType := func(t types.Type) bool {
+		_, ok := t.Underlying().(*types.Basic)
+		return ok
+	}
+
+	ast.Inspect(body, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case nil, *ast.BlockStmt, *ast.ReturnStmt, *ast.ParenExpr, *ast.BasicLit:
+		case *ast.IfStmt:
+			computes = computes && node.Init == nil
+		case *ast.CallExpr:
+			// The type is no operand, and a conversion to an array or from an interface is none of these.
+			computes = computes && info.Types[node.Fun].IsType() && isBasicType(info.TypeOf(node)) && isBasicType(info.TypeOf(node.Args[0])) &&
+				onlyComputes(node.Args[0], info)
+			return false
+		case *ast.UnaryExpr:
+			computes = computes && node.Op != token.AND && node.Op != token.ARROW
+		case *ast.BinaryExpr:
+			switch node.Op {
+			case token.QUO, token.REM, token.SHL, token.SHR:
+				computes = false
+			}
+		case *ast.Ident:
+			variable, ok := info.Uses[node].(*types.Var)
+			isLocal := ok && variable.Parent() != variable.Pkg().Scope() && isBasicType(variable.Type())
+			computes = computes && (isLocal || info.Types[node].Value != nil)
+		default:
+			computes = false
+		}
+
+		return computes
+	})
+
+	return computes
 }
 
 // parameterAddresses holds the functions `func up(p P) unsafe.Pointer { return unsafe.Pointer(&p) }`, P uintptr or unsafe.Pointer.
@@ -112,13 +169,13 @@ func (addresses parameterAddresses) argumentOf(operand ast.Expr, info *types.Inf
 	return call.Args[0]
 }
 
-func normalizePointerWordDerefs(file *ast.File, info *types.Info, addresses parameterAddresses) {
+func normalizePointerWordDerefs(file *ast.File, info *types.Info, addresses parameterAddresses, computing computingFunctions) {
 	if !derefsPointerToPointer(file) {
 		return
 	}
 
 	places := map[ast.Expr]bool{}
-	order := callOrder{info: info, addresses: addresses}
+	order := callOrder{info: info, addresses: addresses, computing: computing}
 
 	astutil.Apply(file, func(cursor *astutil.Cursor) bool {
 		order.path = append(order.path, cursor.Node())
@@ -153,6 +210,7 @@ func normalizePointerWordDerefs(file *ast.File, info *types.Info, addresses para
 type callOrder struct {
 	info      *types.Info
 	addresses parameterAddresses
+	computing computingFunctions
 	path      []ast.Node // from the file to the node that is visited
 
 	function   *ast.FuncDecl // the function that changeable was made for
@@ -183,26 +241,36 @@ func (order *callOrder) callFollows(argument ast.Expr) (follows bool) {
 		top--
 	}
 
-	ast.Inspect(order.path[top], func(node ast.Node) bool {
+	var visit func(node ast.Node) bool
+
+	visit = func(node ast.Node) bool {
 		switch node := node.(type) {
 		case *ast.FuncLit:
 			return false
+		case *ast.BinaryExpr:
+			// The left operand of `&&` and `||` is a finished value before the right one begins.
+			if (node.Op == token.LAND || node.Op == token.LOR) && node.X.Pos() <= argument.Pos() && argument.End() <= node.X.End() {
+				ast.Inspect(node.X, visit)
+				return false
+			}
 		case ast.Stmt:
 			// The body of an `if` or a `for`, and the statement in front of its condition, are not evaluated with it.
 			return node == order.path[top]
 		case *ast.UnaryExpr:
 			follows = follows || node.Op == token.ARROW && node.Pos() >= argument.End()
 		case *ast.CallExpr:
-			follows = follows || node.Pos() >= argument.End() && order.canChangeVariables(node)
+			follows = follows || node.Pos() >= argument.End() && order.canChangeVariables(node) && !order.onlyComputes(node)
 		}
 
 		return !follows
-	})
+	}
+
+	ast.Inspect(order.path[top], visit)
 
 	return follows
 }
 
-// canChangeVariables reports whether call runs code of the program: no conversion, and none of the functions that only compute.
+// canChangeVariables reports whether call runs code of the program: no conversion, and none of the builtins that only compute.
 func (order *callOrder) canChangeVariables(call *ast.CallExpr) bool {
 	if order.info.Types[call.Fun].IsType() {
 		return false
@@ -232,6 +300,11 @@ func (order *callOrder) canChangeVariables(call *ast.CallExpr) bool {
 	}
 
 	return true
+}
+
+// onlyComputes reports whether call is of one of the computingFunctions.
+func (order *callOrder) onlyComputes(call *ast.CallExpr) bool {
+	return order.computing[calleeFunc(order.info, call)]
 }
 
 // isStable reports whether no call can change the value of expr: it is computed from constants, addresses, results of calls, and local

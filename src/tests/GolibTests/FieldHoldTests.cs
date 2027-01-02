@@ -201,8 +201,8 @@ public unsafe class FieldHoldTests
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static nuint NumberOf(slice<byte> s) => ((uintptr)@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 0))).Value;
 
-    // The CLR may put another field after this one than Go does, so the bytes end with the fields that lie there as in Go (`after` here). What is made
-    // from a slice's own elements ends with what the slice holds.
+    // The CLR may put another field after this one than Go does, so the bytes end with the fields that lie there as in Go (`after` here),
+    // also for what is made from an element of a slice of them.
     [TestMethod]
     public void TheBytesEndWithTheFieldsThatLieAsInGo()
     {
@@ -218,9 +218,10 @@ public unsafe class FieldHoldTests
         slice<byte> s = @unsafe.Slice(bytes, 4);
         Assert.IsTrue(Ꮡ(s, 0) == bytes, "&s[0] is the pointer it was made from");
         Assert.AreEqual((byte)4, @unsafe.Slice(Ꮡ(s, 2), 2)[1]);
-        Refused(() => @unsafe.Slice(Ꮡ(s, 2), 3), "passes the end");
+        Assert.AreEqual((byte)10, @unsafe.Slice(Ꮡ(s, 2), 3)[2]);
+        Refused(() => @unsafe.Slice(Ꮡ(s, 2), 7), "passes the end");
         Refused(() => @unsafe.Slice(Ꮡ(s, 0), 9), "passes the end");
-        Refused(() => @unsafe.Slice(@unsafe.Pointer.To<byte>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 1)), 1)), 3), "passes the end");
+        Refused(() => @unsafe.Slice(@unsafe.Pointer.To<byte>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 1)), 1)), 7), "passes the end");
         Assert.AreEqual((byte)3, @unsafe.Slice(@unsafe.Pointer.To<byte>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 1)), 1)), 2)[0]);
         GC.KeepAlive(box);
     }
