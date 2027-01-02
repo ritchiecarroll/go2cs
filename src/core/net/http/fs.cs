@@ -1162,8 +1162,6 @@ private static readonly @string bᶜᵇ = "bytes="u8;
 // parseRange parses a Range header string as per RFC 7233.
 // errNoOverlap is returned if none of the ranges overlap.
 internal static (slice<httpRange>, error) parseRange(@string s, int64 size) {
-    ref var retᴛ1 = ref heap<slice<httpRange>>(out var Ꮡretᴛ1);
-    ref var retᴛ2 = ref heap<error>(out var Ꮡretᴛ2);
     if (s == ""u8) {
         return (default, default); // header not present
     }
@@ -1171,7 +1169,7 @@ internal static (slice<httpRange>, error) parseRange(@string s, int64 size) {
     if (!strings.HasPrefix(s, b)) {
         return (default, errors.New(invalidRangeˢ));
     }
-    ref var ranges = ref heap<slice<httpRange>>(out var Ꮡranges);
+    slice<httpRange> ranges = default;
     var noOverlap = false;
     nint numRanges = strings.Count(s[(int)(len(b))..], ",") + 1;
     nint maxRanges = maxContentRanges();
@@ -1181,21 +1179,15 @@ internal static (slice<httpRange>, error) parseRange(@string s, int64 size) {
     if (numRanges > maxRanges) {
         return (default, default); // ignore header with too many ranges
     }
-    // for ra := range strings.SplitSeq(s[len(b):], ",")
-    var seqᴛ1 = strings.SplitSeq(s[(int)(len(b))..], ",");
-    var rangeᴛ1 = new golib.RangeFuncState();
-    nint nextᴛ1 = default;
-    seqᴛ1([GoFunc("parseRange-range1")] (@string ra) => {
-        rangeᴛ1.Enter();
+    foreach (var iᴛ1 in strings.SplitSeq(s[(int)(len(b))..], ",")) {
+        var ra = iᴛ1;
         ra = textproto.TrimString(ra);
         if (ra == ""u8) {
-            return rangeᴛ1.Continue();
+            continue;
         }
         var (start, end, ok) = strings.Cut(ra, "-");
         if (!ok) {
-            (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, errors.New(invalidRangeˢ));
-            nextᴛ1 = -1;
-            return rangeᴛ1.Break();
+            return (default, errors.New(invalidRangeˢ));
         }
         (start, end) = (textproto.TrimString(start), textproto.TrimString(end));
         httpRange r = default;
@@ -1206,15 +1198,11 @@ internal static (slice<httpRange>, error) parseRange(@string s, int64 size) {
             // which has to be a non-negative integer as per
             // RFC 7233 Section 2.1 "Byte-Ranges".
             if (end == ""u8 || end[0] == '-') {
-                (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, errors.New(invalidRangeˢ));
-                nextᴛ1 = -1;
-                return rangeᴛ1.Break();
+                return (default, errors.New(invalidRangeˢ));
             }
             var (i, err) = strconv.ParseInt(end, 10, 64);
             if (i < 0 || err != nil) {
-                (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, errors.New(invalidRangeˢ));
-                nextᴛ1 = -1;
-                return rangeᴛ1.Break();
+                return (default, errors.New(invalidRangeˢ));
             }
             if (i > size) {
                 i = size;
@@ -1224,15 +1212,13 @@ internal static (slice<httpRange>, error) parseRange(@string s, int64 size) {
         } else {
             var (i, err) = strconv.ParseInt(start, 10, 64);
             if (err != nil || i < 0) {
-                (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, errors.New(invalidRangeˢ));
-                nextᴛ1 = -1;
-                return rangeᴛ1.Break();
+                return (default, errors.New(invalidRangeˢ));
             }
             if (i >= size) {
                 // If the range begins after the size of the content,
                 // then it does not overlap.
                 noOverlap = true;
-                return rangeᴛ1.Continue();
+                continue;
             }
             r.start = i;
             if (end == ""u8) {
@@ -1241,9 +1227,7 @@ internal static (slice<httpRange>, error) parseRange(@string s, int64 size) {
             } else {
                 var (iΔ1, errΔ1) = strconv.ParseInt(end, 10, 64);
                 if (errΔ1 != nil || r.start > iΔ1) {
-                    (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, errors.New(invalidRangeˢ));
-                    nextᴛ1 = -1;
-                    return rangeᴛ1.Break();
+                    return (default, errors.New(invalidRangeˢ));
                 }
                 if (iΔ1 >= size) {
                     iΔ1 = size - 1;
@@ -1251,12 +1235,7 @@ internal static (slice<httpRange>, error) parseRange(@string s, int64 size) {
                 r.length = iΔ1 - r.start + 1;
             }
         }
-        Ꮡranges.ValueSlot = append(Ꮡranges.ValueSlot, r);
-        return rangeᴛ1.Continue();
-    });
-    rangeᴛ1.Exit();
-    if (nextᴛ1 == -1) {
-        return (retᴛ1, retᴛ2);
+        ranges = append(ranges, r);
     }
     if (noOverlap && len(ranges) == 0) {
         // The specified ranges did not overlap with the content.

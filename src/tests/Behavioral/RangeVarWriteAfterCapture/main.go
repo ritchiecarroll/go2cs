@@ -127,7 +127,9 @@ func closureWrites() {
 
 func rangeFunc() {
 	var fs []func() int
-	for _, t := range slices.All([]T{{1}, {2}}) {
+	// Named, so the loop stays a lowered loop, which this row tests.
+	items := slices.All([]T{{1}, {2}})
+	for _, t := range items {
 		fs = append(fs, func() int { return t.n })
 		t.n += 40
 	}

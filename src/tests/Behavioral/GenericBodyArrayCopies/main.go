@@ -523,7 +523,9 @@ func main() {
 	fmt.Println("maps.Values:", mv["a"], vals[0])
 
 	all := [][2]int{{1, 2}}
-	for _, v := range slices.All(all) {
+	// Named, so the loop stays a lowered loop, which this row tests.
+	elements := slices.All(all)
+	for _, v := range elements {
 		v[0] = 9
 	}
 	fmt.Println("slices.All:", all[0])

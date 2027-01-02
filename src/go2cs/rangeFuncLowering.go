@@ -319,6 +319,9 @@ func lowerRangeFuncLoopsInLoad(loaded []*packages.Package) map[*packages.Package
 	files := map[*ast.File]*rangeFuncFile{}
 	counts := map[*packages.Package]rangeFuncCounts{}
 
+	// Decided from Go source, so before any loop of the load is rewritten.
+	collectPullIterators(loaded)
+
 	packages.Visit(loaded, nil, func(pkg *packages.Package) {
 		if len(pkg.Syntax) == 0 || pkg.TypesInfo == nil || pkg.Types == nil {
 			return
@@ -594,7 +597,7 @@ func (r *rangeFuncRewriter) stmt(stmt ast.Stmt, env rangeFuncEnv) []ast.Stmt {
 		// A range-over-func loop kept for a reason that has no comment of its own: a range over a function literal,
 		// a recover in the body, loop variables the yield cannot bind, results named in part, a range over a value of
 		// a type parameter's type.
-		if t := r.info.TypeOf(node.X); rangeFuncKept[node] == "" && (rangeFuncYieldSignature(t) != nil || rangeFuncTypeParamOverFunc(t)) {
+		if t := r.info.TypeOf(node.X); rangeFuncKept[node] == "" && !pullLoops[node] && (rangeFuncYieldSignature(t) != nil || rangeFuncTypeParamOverFunc(t)) {
 			r.kept[rangeFuncKeptOther]++
 		}
 
@@ -755,6 +758,12 @@ func (r *rangeFuncRewriter) eligible(rangeStmt *ast.RangeStmt, function *rangeFu
 
 	// A range expression that is a function literal would become an immediately-invoked literal.
 	if _, isLit := ast.Unparen(rangeStmt.X).(*ast.FuncLit); isLit {
+		return false
+	}
+
+	// A call of an iterator written as a C# iterator is ranged by `foreach`, which holds whatever the body holds.
+	if isPullCall(rangeStmt.X, r.info) {
+		pullLoops[rangeStmt] = true
 		return false
 	}
 

@@ -79,7 +79,9 @@ func (o *outer) recvValue() func(int) { return (*o).base.inner.Set }
 type outers *[2]outer
 
 func one(v int) iter.Seq[int] {
-	return func(yield func(int) bool) { yield(v) }
+	// Returned by name, so a loop over a call of it stays a lowered loop, which this program tests.
+	walk := func(yield func(int) bool) { yield(v) }
+	return walk
 }
 
 func main() {

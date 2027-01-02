@@ -82,7 +82,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("os/exec/exec.go", "exec.cs", "AHzuAYKmygAHEIKmggDaAdwDggAHMAAYAsqAgqaCgoKCgpSmgpSmgoKCgpSCgoKU2oKCuJSClAAIEoKUpgACGAALAoKUgoKWrsKUpoKCgoKUqqKClKaCgpSmooKCgpSCpoCCtoKCpoKCkoKClIKUlKaCpoKClK7CgoKClIKmgIK2goKmgoKSgoKUpoKCAAMiAA0CgpQADxIACwiCpoKCgpSCgoK4gpSCgpSUgoK4AAEgAA4CgoK4gpSCpOqCgoKUgoKClIKCgpSClIKCptyClKaCgoSKgoKilIKClIKClLgACBKCgoKmAAIU8rTYgoK4gsrcgoKmgtjYgsqCgtyCyIIADRimgoLspgASKIIACCgAEwKClIKmgoKUlIKCgriCuLiUgpQAAhQACgKCgpSmgqaCgqa2/Ka0poKmAAgS8oKUgpSCgqaCgoKm6sKClIKUgoKCggAIEuKClIKUgoKUgoKCAAYWAAgCgpSClIKClIKCggAGFgAIAoKUgpSCgpSCgoIADSjygqaCgpSmgoKCgoKCpqrCgoKClAAIBoKClIKUgoKCgoKCgoKsspSCgoKCuIIADxqCgoLsgoKUqrSCAAIQ0uy2ooKCgriCgqaCuJSCuJSUgoKUgqaCuIKCpuyygpSCgoKUlKYACRSYopSU", "430-443:1;490-492:1;518-520:1;552-561:1;601-605:1;650-659:1;756-769:2;968-973:1", "", "", "", "516:50,517:9,671:48,672:9,1011:58,1012:9")]
 [assembly: GoPositionMap("os/exec/exec_windows.go", "exec_windows.cs", "AAscqLKC")]
 [assembly: GoPositionMap("os/exec/lookpath.go", "lookpath.cs", "AAc4ABUC")]
-[assembly: GoPositionMap("os/exec/lp_windows.go", "lp_windows.cs", "ABIglIKCgpSClKaCgoKUpoKClIKCyoKCpoKUpoKCpgACGAAJAoKmgpSCgoKUuIKUgpSClJSCgpSC5oKCgoKAgICAgoKUgpSCkJSU6JKCgoKUAAIYAAoIgoKCgpS4goKmpoIABxCCgoK4gsqClJSUuIKU", "116-124:1")]
+[assembly: GoPositionMap("os/exec/lp_windows.go", "lp_windows.cs", "ABIglIKCgpSClKaCgoKUpoKClIKCyoKCpoKUpoKCpgACGAAJAoKmgpSCgoKUuIKUgpSClJSCgpSC5oKCgoKSgpSClKaU6JKCgoKUAAIYAAoIgoKCgpS4goKmpoIABxCCgoK4gsqClJSUuIKU", "", "", "", "", "", "", "117-123:pathExt-range1")]
 // </GoSourcePositionMaps>
 
 namespace go.os;

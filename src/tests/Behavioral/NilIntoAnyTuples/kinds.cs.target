@@ -30,10 +30,10 @@ internal static partial (slice<@string> ks, slice<@string> vs) genRange<K, V>(ma
         var evalᴛ2 = fmt.Sprintf("%T %v"u8, v, evalᴛ1);
         vs = append(vs, evalᴛ2);
     }
-    // for v = range maps.Values(m)
-    var seqᴛ1 = maps.Values<map<K, V>, K, V>(m);
+    var values = maps.Values<map<K, V>, K, V>(m);
+    // for v = range values
     var rangeᴛ1 = new golib.RangeFuncState();
-    seqᴛ1([GoFunc("genRange[...]-range1")] (V pᴛ1) => {
+    values([GoFunc("genRange[...]-range1")] (V pᴛ1) => {
         Ꮡv.ValueSlot = (pᴛ1.ΔCopy()).OrTypedNilOf();
         rangeᴛ1.Enter();
         var evalᴛ3 = Ꮡv.ValueSlot == nil;
@@ -46,9 +46,10 @@ internal static partial (slice<@string> ks, slice<@string> vs) genRange<K, V>(ma
 }
 
 internal static iter.Seq2<ж<T>, F> seq() {
-    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("seq.func1")] (Func<ж<T>, F, bool> y) => {
+    var walk = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("seq.func1")] (Func<ж<T>, F, bool> y) => {
         y(nil, default);
     };
+    return (walk is {} fnᴛ1 ? new iter.Seq2<ж<T>, F>(fnᴛ1) : null);
 }
 
 internal static (ж<T>, F, @unsafe.Pointer, M) quad() { return (default, default, default, default); }

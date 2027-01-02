@@ -154,6 +154,10 @@ type lambdaConversionState struct {
 }
 
 type Visitor struct {
+	// pullYields holds the yield statements of the iterator literal being written as a C# iterator, nil in every
+	// other body (pullIterator.go).
+	pullYields map[ast.Stmt]*ast.CallExpr
+
 	// funcParents holds the parent of each node in the function funcParentsOf (arrayLengthFold.go).
 	funcParents   map[ast.Node]ast.Node
 	funcParentsOf *ast.FuncDecl

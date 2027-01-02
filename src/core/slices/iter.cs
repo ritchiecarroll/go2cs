@@ -5,6 +5,7 @@ namespace go;
 
 using cmp = cmp_package;
 using iter = iter_package;
+using System.Collections.Generic;
 
 partial class slices_package {
 
@@ -13,13 +14,12 @@ partial class slices_package {
 public static iter.Seq2<nint, E> All<Slice, E>(Slice s)
     where Slice : /* ~[]E */ ISlice<E>, ISupportMake<Slice>, ISliceWrap<Slice, E>, new()
 {
-    return [GoFunc("All[...].func1")] (Func<nint, E, bool> yield) => {
+    return iter.Iterator2(All_func1);
+    [GoFunc("All[...].func1")] IEnumerable<(nint, E)> All_func1() {
         foreach (var (i, v) in range(s)) {
-            if (!yield(i, v)) {
-                return;
-            }
+            yield return (i, v);
         }
-    };
+    }
 }
 
 // Backward returns an iterator over index-value pairs in the slice,
@@ -27,26 +27,24 @@ public static iter.Seq2<nint, E> All<Slice, E>(Slice s)
 public static iter.Seq2<nint, E> Backward<Slice, E>(Slice s)
     where Slice : /* ~[]E */ ISlice<E>, ISupportMake<Slice>, ISliceWrap<Slice, E>, new()
 {
-    return [GoFunc("Backward[...].func1")] (Func<nint, E, bool> yield) => {
+    return iter.Iterator2(Backward_func1);
+    [GoFunc("Backward[...].func1")] IEnumerable<(nint, E)> Backward_func1() {
         for (nint i = len(s) - 1; i >= 0; i--) {
-            if (!yield(i, s[i])) {
-                return;
-            }
+            yield return (i, s[i]);
         }
-    };
+    }
 }
 
 // Values returns an iterator that yields the slice elements in order.
 public static iter.Seq<E> Values<Slice, E>(Slice s)
     where Slice : /* ~[]E */ ISlice<E>, ISupportMake<Slice>, ISliceWrap<Slice, E>, new()
 {
-    return [GoFunc("Values[...].func1")] (Func<E, bool> yield) => {
+    return iter.Iterator(Values_func1);
+    [GoFunc("Values[...].func1")] IEnumerable<E> Values_func1() {
         foreach (var (_, v) in range(s)) {
-            if (!yield(v)) {
-                return;
-            }
+            yield return v;
         }
-    };
+    }
 }
 
 // AppendSeq appends the values from seq to the slice and
@@ -115,18 +113,17 @@ public static iter.Seq<Slice> Chunk<Slice, E>(Slice s, nint n)
         throw panic("cannot be less than 1");
     }
 
-    return [GoFunc("Chunk[...].func1")] (Func<Slice, bool> yield) => {
+    return iter.Iterator(Chunk_func1);
+    [GoFunc("Chunk[...].func1")] IEnumerable<Slice> Chunk_func1() {
         for (nint i = 0; i < len(s); i += n) {
             // Clamp the last chunk to the slice bound as necessary.
             nint end = min(n, len(builtin.subslice<Slice, E>(s, i)));
 
             // Set the capacity of each chunk so that appending to a chunk does
             // not modify the original slice.
-            if (!yield(builtin.subslice3<Slice, E>(s, i, i + end, i + end))) {
-                return;
-            }
+            yield return builtin.subslice3<Slice, E>(s, i, i + end, i + end);
         }
-    };
+    }
 }
 
 } // end slices_package

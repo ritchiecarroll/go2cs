@@ -405,6 +405,9 @@ type LambdaContext struct {
 	// closure and allocates nothing. Set by visitAssignStmt for the `name := func(…){…}` shape
 	// whose variable is only ever called (see localFunctionDefine).
 	localFuncName string
+	// pullName, when non-empty, emits a qualifying iterator literal as a C# iterator local function of that name
+	// (pullIterator.go).
+	pullName string
 	// proxyParamTypes, keyed by the literal's own parameter index, names the constraint-proxy C#
 	// type that parameter must be DECLARED as — set for a func LITERAL argument of a generic call
 	// whose type argument resolved to a proxy. convFuncLit declares those parameters at the proxy

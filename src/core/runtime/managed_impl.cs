@@ -7833,7 +7833,7 @@ partial class runtime_package
         // golib's one unwrap rule (GoFuncPair.Underlying): a defined func type's conversion `Fn(f)` is a delegate over
         // f's Invoke, and the function it names is f's, as in Go.
         if (referent is Delegate d)
-            return goFrameName(global::go.golib.GoFuncPair.Underlying(d).Method, StackFrame.OFFSET_UNKNOWN, out _, unbound: !ManagedPointerTokens.IsMethodValue(d));
+            return goFrameName(global::go.golib.PullSeq.Function(d).Method, StackFrame.OFFSET_UNKNOWN, out _, unbound: !ManagedPointerTokens.IsMethodValue(d));
 
         // THE FALLBACK, and it is why this increment is two changes rather than one. A delegate's
         // token is now derived from its TARGET METHOD, so two method values of one method share a
@@ -8618,7 +8618,8 @@ partial class runtime_package
     // M:N (A2). A function literal written in a twin and started as a goroutine is an async lambda:
     // a stub named `<outerꞏtwin>b__X` and a state machine `<<outerꞏtwin>b__X>d` whose MoveNext holds the
     // literal's body. That MoveNext is the literal's frame, so it answers to the stub's name: the name a
-    // literal's frame is read from (goFrameName). Null for any other method. The positions stay MoveNext's
+    // literal's frame is read from (goFrameName). So does the MoveNext of an iterator literal written as a C#
+    // iterator, `<<outer>g__outer_funcN|X>d` (J627). Null for any other method. The positions stay MoveNext's
     // own, since the stub has none.
     private static string? goTwinLiteralName(System.Reflection.MethodBase method)
     {
@@ -8628,7 +8629,8 @@ partial class runtime_package
         if (!machine.StartsWith("<<", StringComparison.Ordinal) || !machine.EndsWith(">d", StringComparison.Ordinal))
             return null;
 
-        return machine.IndexOf(TwinSuffix + ">", StringComparison.Ordinal) > 2 ? machine[1..^2] : null;
+        return machine.IndexOf(TwinSuffix + ">", StringComparison.Ordinal) > 2 ||
+            typeof(System.Collections.IEnumerator).IsAssignableFrom(method.DeclaringType) ? machine[1..^2] : null;
     }
 
     // M:N (A2), item 7d. A SUSPENDED TWIN AS A FRAME: its MoveNext, at the line of the call it awaits, read

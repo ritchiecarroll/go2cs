@@ -8,6 +8,7 @@ using strings = strings_package;
 using Δsync = sync_package;
 using time = time_package;
 using ConstraintFuncType;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using ꓸꓸꓸnint = variadic<nint>;
 
@@ -75,13 +76,12 @@ internal static partial nint call<F>(this Box<F> b)
 { return global::go.golib.GoFuncConversion.As<Func<nint>>(b.f)(); }
 
 internal static iter.Seq<nint> count(nint n) {
-    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("count.func1")] (Func<nint, bool> yield) => {
+    return iter.Iterator(count_func1);
+    [GoFunc("count.func1")] IEnumerable<nint> count_func1() {
         foreach (var i in range(n)) {
-            if (!yield(i)) {
-                return;
-            }
+            yield return i;
         }
-    };
+    }
 }
 
 partial interface Constraint<T> {

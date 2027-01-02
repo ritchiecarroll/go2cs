@@ -442,12 +442,9 @@ internal static (Expr, error) parsePlusBuildExpr(@string text) {
     nint nextᴛ1 = default;
     seqᴛ1([GoFunc("parsePlusBuildExpr-range1")] (@string clause) => {
         rangeᴛ1.Enter();
-        ref var y = ref heap<Expr>(out var Ꮡy);
-        // for lit := range strings.SplitSeq(clause, ",")
-        var seqᴛ2 = strings.SplitSeq(clause, ",");
-        var rangeᴛ2 = new golib.RangeFuncState();
-        seqᴛ2([GoFunc("parsePlusBuildExpr-range2")] (@string lit) => {
-            rangeᴛ2.Enter();
+        Expr y = default;
+        foreach (var iᴛ1 in strings.SplitSeq(clause, ",")) {
+            var lit = iᴛ1;
             Expr z = default;
             bool neg = default;
             if (strings.HasPrefix(lit, "!!") || lit == "!"u8) {
@@ -466,31 +463,26 @@ internal static (Expr, error) parsePlusBuildExpr(@string text) {
                     z = not(z);
                 }
             }
-            if (Ꮡy.ValueSlot == nil) {
-                Ꮡy.ValueSlot = z;
+            if (y == nil) {
+                y = z;
             } else {
                 size++; if (size > maxOldSize) {
                     (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, errComplex);
                     nextᴛ1 = -1;
-                    return rangeᴛ2.Break();
+                    return rangeᴛ1.Break();
                 }
-                Ꮡy.ValueSlot = and(Ꮡy.ValueSlot, z);
+                y = and(y, z);
             }
-            return rangeᴛ2.Continue();
-        });
-        rangeᴛ2.Exit();
-        if (nextᴛ1 == -1) {
-            return rangeᴛ1.Break();
         }
         if (Ꮡx.ValueSlot == nil) {
-            Ꮡx.ValueSlot = Ꮡy.ValueSlot;
+            Ꮡx.ValueSlot = y;
         } else {
             size++; if (size > maxOldSize) {
                 (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, errComplex);
                 nextᴛ1 = -1;
                 return rangeᴛ1.Break();
             }
-            Ꮡx.ValueSlot = or(Ꮡx.ValueSlot, Ꮡy.ValueSlot);
+            Ꮡx.ValueSlot = or(Ꮡx.ValueSlot, y);
         }
         return rangeᴛ1.Continue();
     });

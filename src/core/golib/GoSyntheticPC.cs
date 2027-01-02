@@ -86,7 +86,7 @@ namespace go;
     {
         ArgumentNullException.ThrowIfNull(target);
 
-        return Of(golib.GoFuncPair.Underlying(target).Method);
+        return Of(golib.PullSeq.Function(target).Method);
     }
 
     /// <summary>

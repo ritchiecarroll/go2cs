@@ -2105,7 +2105,7 @@ func back[F ~func(int) int](n int) F {
 	return func(v int) int { return v + n }
 }
 ```
-<!-- source: src/tests/Behavioral/ConstraintFuncType/main.cs:32-36 -->
+<!-- source: src/tests/Behavioral/ConstraintFuncType/main.cs:33-37 -->
 ```csharp
 internal static F back<F>(nint n)
     where F : /* ~func(int) int */ global::System.Delegate
