@@ -615,3 +615,7 @@ FIFTH: R bd8c381719 lacks only R's word on the stack's long gates (C4 cleared J6
 ## 2027-01-02 01:36Z
 FOURTH tip 91259216de (claude/c1-union-fourth), mailed: battery 3 can start on it. un24 green (85 rows; RangeStatements is random in Go). un25 runs on 9ab9161dbc (c1-gt).
 FIFTH claude/c1-union-fifth de7a724476 (c1-union): + G J657 2cd76fc262, P3 J674 picks 878b75e30b a1d633f40a; states.tsv mdempsky/16 = known differs. Converter h/go2cs-un26. OWED: R bd8c381719 on R's word, then all rows, tests. Go's test folder: scratch gotest (go1.26.12), run: gt.sh CONVERTER TAG with gt.names.
+
+
+## 2027-01-02 01:45Z
+BATTERY 3 runs since 01:40Z on claude/c1-union-fourth 91259216de: LEAVE THAT BRANCH. FIFTH: + C4 J696 1d0028bf65 (h/go2cs-un27). P5 93ebe41c90 (whole branch clear) when P5's SEAT READY is there; R bd8c381719 on R's word.
