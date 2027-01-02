@@ -5861,3 +5861,14 @@ public static void Clear(this Value v) {
 } partial class reflect_package {
 
 } // end reflect_package
+
+partial class reflectᴛValue {
+
+// The M:N twin of Value.Fields (M:N scheduler, opt-in: GoTwins=true; inert otherwise). go2cs-gen wrote it for 1.26.12.3
+// and code compiled against that package names it; it writes none now, because Fields holds a C# iterator, which it
+// refuses. It calls Fields and returns a finished task, and the mark keeps go2cs-gen from awaiting it.
+[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+[global::go.golib.GoParkForwarder]
+public static global::go.golib.GoTask<global::go.iter_package.Seq2<global::go.reflect_package.StructField, global::go.reflect_package.Value>> Fieldsꞏtwin(this global::go.reflect_package.Value v) => new(Fields(v));
+
+} // end reflectᴛValue
