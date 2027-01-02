@@ -611,3 +611,7 @@ FOURTH tip 9ab9161dbc (repair: GoImage.cs plan(... ref pointers ...), J654 + J67
 ## 2027-01-02 01:00Z
 FOURTH tip e516402708 = 9ab9161dbc (under test in c1-gt) + H J666 873611d4f4 (one GolibTests file; merged in c1-union, branch claude/c1-union-fourth-j666 tracking claude/c1-union-fourth). Libraries 0/0. OWED: run StringHeaderNumberTests alone at e516402708 when un24 is through; then mail the tip.
 FIFTH: R bd8c381719 lacks only R's word on the stack's long gates (C4 cleared J631). C4's J696 by Sat 20:00Z. P5 d191af81a6 (J663), P3 J674, P1 join, P4 loops.
+
+## 2027-01-02 01:36Z
+FOURTH tip 91259216de (claude/c1-union-fourth), mailed: battery 3 can start on it. un24 green (85 rows; RangeStatements is random in Go). un25 runs on 9ab9161dbc (c1-gt).
+FIFTH claude/c1-union-fifth de7a724476 (c1-union): + G J657 2cd76fc262, P3 J674 picks 878b75e30b a1d633f40a; states.tsv mdempsky/16 = known differs. Converter h/go2cs-un26. OWED: R bd8c381719 on R's word, then all rows, tests. Go's test folder: scratch gotest (go1.26.12), run: gt.sh CONVERTER TAG with gt.names.
