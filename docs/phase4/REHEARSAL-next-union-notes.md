@@ -773,3 +773,7 @@ un46: round eight 118/118 EQUAL. un48.sh: every row converted with h/go2cs-eight
 
 ## 2027-01-02 09:55Z
 FIXED POINT 2 holds on c6ba22d70e: all rows, Windows rows, 19 Performance programs converted with h/go2cs-eight: no file differs (controls: damaged files are repaired; the converter leaves equal files alone). un45: libraries 0/0 both, GolibTests run.
+
+
+## 2027-01-02 10:15Z
+un45: GolibTests 4807/0 on round eight. BATTERY 5: 13 green none red. MAY COME: P1 J704 claude/p1-slice-of-a-defined-array-field (converter), only on COORD's word and zero footprint but its own row. P6's release text 03a2ac1a23 on 439f6903d2: take with the candidate. P1's two other finds: docs entries. J628 (H) only on the owner's word. Measuring runtime.Caller: S/deep (src, tag converter go2cs-3).
