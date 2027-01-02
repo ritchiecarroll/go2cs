@@ -695,3 +695,7 @@ JOIN trial 64d36c4dd9: 73/73 EQUAL, GolibTests 4796/0. New trial d3b48192d5 (cla
 
 ## 2027-01-02 07:00Z
 SIXTH tip 52c56128d3 (c1-own, pushed to sixth-with-r): + C2 6e58ec83fa. Mailed. When R says SEAT READY on ecb2bed0ab: push it to claude/c1-union-sixth, tell COORD. J627 CLEAR (seven commits to b04eaa499e; P4 adds one by 18:00Z). JOIN is 7a5c5569cd now; trial 0ced594326; un40.sh converts its rows (h/go2cs-trial2), then write its tests (GolibTests, rows changed + CarriedPointerToField).
+
+
+## 2027-01-02 07:05Z
+ROUND SEVEN 5c887b5b33 on claude/c1-trial-j627 (c1-union): sixth 52c56128d3 + J627 eight commits (last P4 619c0cb63b), h/go2cs-seven. Owed: un41.sh (all rows), its loop programs again (un39 type), C3's word on 619c0cb63b, then tests as un36a/b/c, un37.
