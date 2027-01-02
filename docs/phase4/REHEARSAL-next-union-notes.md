@@ -901,3 +901,4 @@ J720 (A reviewer; loud; golib by J676 d44493ca66, GoArrayDimsOf without the cond
 
 ## 2027-01-02 19:20Z
 LAST ROUND 3562e21609 (+ P4 8b668b52de tests). GenTests 1427/0. MISSING: J720 (P6, golib; reader C4), J718 entry (P6).
+genall base done; genall.sh new runs in c1-own at 3562e21609; then compare gen-base.X.sum with gen-new.X.sum
