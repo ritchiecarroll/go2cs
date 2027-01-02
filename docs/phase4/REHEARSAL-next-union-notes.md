@@ -840,3 +840,4 @@ CANDIDATE = e688b65e0b (P6's text, 53 cured). J670 and J671 are NOT cured (examp
 
 ## 2027-01-02 13:20Z
 CANDIDATE = e997a1c54a (c1-gt): J704 complete, P6's text, 50 cured. COORD said YES to J704's second commit; long tests run on claude/c1-candidate-with-j704-second 9ab72561ae: DON'T PUSH there. Missing: P4's two twins (by 16:00Z). THEN on the last tip: un54 type (rows), un55 type (std), un52 type (libraries, GolibTests), cgo3, converter package + GenTests (un44 type).
+CANDIDATE b289734d9b: + P6's texts of 7721940578 (J704's stores, C pointer slice entry). c1-union worktree removed (branch pushed).
