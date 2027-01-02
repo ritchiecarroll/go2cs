@@ -843,6 +843,225 @@ convert its pointer to the shorter one where you need that.
      end, the single fields, the struct of numbers, and both ways round. 1.26.11.1 gives a wrong number for q.C where 1.26.12.3 panics. Of 600 random
      views that reach past their field, 115 were wrong with 1.26.12.3 with no message and 230 panicked by name. -->
 
+## <a id="an-element-of-a-struct-over-a-slices-memory-is-unequal-to-the-slices"></a>`&p[1] == &b[2]` is false where `p` points to an array of a struct laid over the slice `b`
+
+**Symptom.** A program lays a struct over the elements of a slice, and compares the address of an element of the struct's array, through a pointer
+to the array or a slice of it, with the address of the slice's element that lies there:
+
+```go
+type frame struct {
+	Head uint64
+	Body [3]uint64
+}
+
+b := make([]uint64, 8)
+x := (*frame)(unsafe.Pointer(&b[0]))
+p := &x.Body
+fmt.Println(&p[1] == &b[2])          // Go: true, go2cs: false
+fmt.Println(&x.Body[1:][0] == &b[2]) // Go: true, go2cs: false
+```
+
+It is `false` here, **with no message**, where both sides of `==` or `!=` are written as the address of an element. `&x.Body[1] == &b[2]` is right,
+and so are reads, stores, map keys, `any` and `unsafe.Pointer`.
+
+**Cause.** Two such addresses are compared without making a pointer of either. The struct's element is known by its address and the slice's by its
+array and index, and the comparison did not ask whether that is one place.
+
+**Workaround.** Keep one of the two in a variable first, `q := &b[2]`, and compare with that: `&p[1] == q`.
+<!-- 2027-01-01 (P6), linux/amd64, the published 1.26.12.3 beside go1.26.12. Found with a generated program of 12,908 answers. golib's
+     ElementAddress<T>: a native element never met a managed one. Guards: row ElementAddressCompare (overlay), GolibTests
+     ElementAddressCompareTests. The example, &x.Body[1] and the variable: run with 1.26.12.3.
+     2027-01-02 (C1): the cure went out of 1.26.12.4 with the join of the pointer branches. The example was run on ede3393f77 beside Go: the same. -->
+
+## <a id="reflects-pointer-to-an-array-in-an-element-is-unequal-to-the-one-from-unsafe-add"></a>A pointer that `reflect` gives to an array in an element of a struct's array is unequal to the one from `unsafe.Add`
+
+**Symptom.** With `type Cell struct { ID int64; V [2]int64 }`, `type Shelf struct { N int64; Cells [3]Cell }` and an `h` of type `*Shelf`:
+
+```go
+at := unsafe.Add(unsafe.Pointer(h), 40) // h.Cells[1].V
+p := reflect.ValueOf(h).Elem().Field(1).Index(1).Field(1).Addr().Interface().(*[2]int64)
+fmt.Println(at == unsafe.Pointer(p)) // Go prints true
+```
+
+Here it prints `false`, and a `map[unsafe.Pointer]T` finds no entry for one that was stored under the other, **with no message**. The numbers of the
+two are equal. From then on `at` is also unequal to `unsafe.Pointer((*[2]int64)(at))` and to the address of the array's first element. It takes a
+struct that the program also converts whole through `unsafe`, such as `(*Shelf)(unsafe.Pointer(&b[0]))`, and an array whose address the program
+does not take itself.
+
+**Workaround.** Compare the numbers, `uintptr(at) == uintptr(unsafe.Pointer(p))`, while both pointers are in use, or the typed pointers,
+`p == (*[2]int64)(at)`.
+<!-- 2027-01-01 (P6), linux/amd64, 1.26.12.2 and the published 1.26.12.3 beside go1.26.12. Found while curing a loss that P3's programs XR32 and XR36
+     showed on an unreleased tip. A generated program of 12,908 answers, 19 places of a struct in seven memories, 14 pointers to each: 3,604 are not
+     Go's with 1.26.12.3, 1,963 of them in silence. Cured by one place with one name, step 1 (P1): 231 are left, every one a refusal by name of
+     unsafe.Slice over a number, and none that was right is lost. Guards: rows ManyWaysToAnInlineArray, and ReflectArrayOverSlice, places.
+     2027-01-02 (C1): the cure went out of 1.26.12.4 with the join of the pointer branches. The example was run on ede3393f77 beside Go: the same. -->
+
+## <a id="an-array-pointer-moved-inside-a-struct-over-a-slices-memory-panics"></a>An array pointer that `unsafe.Add` computes inside a struct read from a slice's memory panics
+
+**Symptom.** With `type Shelf struct { N int64; W [2]int64 }` and `h := (*Shelf)(unsafe.Pointer(&b[0]))`, `b` a `[]byte` or a slice of numbers, the
+conversion
+
+```go
+q := (*[2]int64)(unsafe.Add(unsafe.Pointer(h), 8)) // h.W
+```
+
+panics with `cannot view native memory as array<Int64>: the address has no managed element storage behind it`. So does
+`(*[2]int64)(unsafe.Pointer(uintptr(unsafe.Pointer(h)) + 8))`, an array of another element type there, and an array inside an element of a struct's
+array. With `h := new(Shelf)`, or `h` over an array, `(*Shelf)(unsafe.Pointer(&a))`, it works.
+
+**Workaround.** Take the elements as a slice, `unsafe.Slice((*int64)(unsafe.Add(unsafe.Pointer(h), 8)), 2)`, or start from the slice itself,
+`(*[2]int64)(unsafe.Pointer(&b[8]))`. Both read and write `h.W`.
+<!-- 2027-01-01 (P6), linux/amd64, 1.26.12.2 and the published 1.26.12.3 beside go1.26.12: a []byte, a []int64 and a []uint64 under the
+     struct, four conversions each, all 12 panic; the same over a *[12]int64 and new(Shelf) is right. The workarounds ran with 1.26.12.3 over the same memories.
+     Cured by one place with one name, step 1 (P1). Guard: behavioral ReflectArrayOverSlice, moved.
+     2027-01-02 (C1): the cure went out of 1.26.12.4 with the join of the pointer branches. The example was run on ede3393f77 beside Go: the same. -->
+
+## <a id="the-header-of-a-package-level-string-has-another-number-than-the-string"></a>The header of a package-level string gives another `Data` than `unsafe.StringData`
+
+**Symptom.** With `var g = "alpha"` at package level and `h := (*reflect.StringHeader)(unsafe.Pointer(&g))`, Go's
+`h.Data == uintptr(unsafe.Pointer(unsafe.StringData(g)))` is true. Here it is false, with no message, although `h.Data` reads
+the right bytes. A test whether two strings share their bytes says no where Go says yes, and a map keyed by the number has no entry. It is
+the same with a string field of any struct, with a variable of another package, and with a header type of the program's own whose first
+word is a `uintptr`. A string in a local variable is right, and so is every slice.
+
+Where such a string shares the bytes of a `[]byte` and the program changed them, the next read of the header panics:
+`string header refused: the bytes behind a package-level string changed after go2cs copied them`. And the string of every such field stays in
+memory for as long as the program runs, with a second copy of its bytes.
+
+**Cause.** The number named a copy of the bytes that is never moved, since `modernc.org/sqlite` takes such a number once and reads
+from it for the program's life.
+
+**Workaround.** Read the header of a local copy, `s := g`, before any header of `g` is read, or call `unsafe.StringData(g)`.
+<!-- 2026-12-28 (P6, J526; found by P3 at 1.26.12.1, 1.26.12.2 and 35a7529ae6). golib StringHeaderBox.NumberFor, PinnedRuns.HoldForGood;
+     docs/phase4/DESIGN-sqlite-ccgo-ts.md, section 11. A program of 38 lines at 73a99b3765, linux/amd64: a local, a field, package variables of
+     every making, an element of an array, a slice and a pointer in one, another package's, kept numbers, stores. Guards: row HeaderReadBack,
+     GolibTests StringHeaderNumberTests.
+     2027-01-02 (C1): the cure went out of 1.26.12.4 with the join of the pointer branches. The example was run on ede3393f77 beside Go: the same. -->
+
+## <a id="a-structs-pointer-made-from-the-first-element-of-its-array-is-another-pointer"></a>A struct's pointer made from the first element of its array field is another pointer
+
+**Symptom.** A struct begins with an array, and a program makes the struct's pointer from the address of the array's first element:
+
+```go
+type record struct {
+    arr [2]int64
+    n   int
+}
+
+r := &record{[2]int64{1, 2}, 3}
+p := (*record)(unsafe.Pointer(&r.arr[0]))
+fmt.Println(p == r, p.n) // Go: true 3
+p.n = 8                  // Go: r.n is 8
+```
+
+Here the comparison is false, `p.n` reads what comes after the array's own storage in memory, often 0, and the store goes there: `r.n` stays 3.
+There is no error. `p.arr[1]` is right. It is the same
+
+- for an array in a nested struct, for an array of arrays, `(*matrix)(unsafe.Pointer(&m.rows[0][0]))`, and for an array of structs, from
+  `&t.items[0]` or `&t.items[0].x`;
+- where the pointer comes from a function or a type parameter;
+- for a number made back into the pointer, `(*record)(unsafe.Pointer(uintptr(unsafe.Pointer(&r.arr[0]))))`, and from the array field itself,
+  `(*record)(unsafe.Pointer(uintptr(unsafe.Pointer(&r.arr))))`;
+- for `reflect.ValueOf(&r.arr).UnsafePointer()`, made into a `*record`.
+
+Other forms panic by name: a store of the whole struct, `*p = record{}`, a string or a pointer after the array, an array of strings,
+`reflect.NewAt`, and an array pointer in between, `q := (*[2]int64)(unsafe.Pointer(&r.arr[0]))`, then `(*record)(unsafe.Pointer(q)).n`. So does
+the conversion to an array's own pointer from what its first element begins with, `(*[3]item)(unsafe.Pointer(&t.items[0].x))`.
+
+A first field that is no array has one such form. Where the struct holds a string, a pointer or another reference, and the field's address
+comes from an `unsafe.Pointer` variable, a function or `reflect`, the other fields panic: `q := unsafe.Pointer(&e.kind)`, then
+`(*event)(q).name`, with `cannot read native memory as`. `(*event)(unsafe.Pointer(&e.kind)).name` is right.
+
+**Cause.** go2cs keeps an array in storage of its own, and the element's pointer knew that storage alone. The struct was read out of the
+array's elements and of whatever came after them.
+
+**Workaround.** Take the address of the array field, `(*record)(unsafe.Pointer(&r.arr))`, or keep the struct's own pointer.
+<!-- 2027-01-01 (P2, J634), found beside J592. Every form above run with the published 1.26.12.3 beside go1.26.12, linux/amd64. The cure: the element
+     keeps the pointer to the array (src/core/golib/ж.ElemRefBox.cs, StartsIn), and a cast looks outward along it (ж.PointerExtensions.cs,
+     HolderOf). Guards: the behavioral row StructFromFirstElement and GolibTests' StructFromFirstElementTests.
+     2027-01-02 (C1): the cure went out of 1.26.12.4 with the join of the pointer branches. The example was run on ede3393f77 beside Go: the same. -->
+
+## <a id="a-pointer-to-the-only-field-of-a-struct-made-a-pointer-to-the-struct-is-not-equal-to-it"></a>A struct's pointer made from the address of its only field is not equal to the struct's
+
+**Symptom.** With a struct of one field, the comparison is false, with no error:
+
+```go
+type holder struct{ w uintptr }
+
+h := &holder{5}
+p := (*holder)(unsafe.Pointer(&h.w))
+fmt.Println(p == h) // Go: true
+```
+
+A map that has `h` for a key does not find `p`. Both read and write the same field, so `p.w = 6` changes `h.w`. A struct with a second field is
+right, and so is an address that a function gives, `(*holder)(at(&h.w))`.
+
+**Cause.** The two are of one size, so the conversion was a new view of the field, and golib compared the view with the struct.
+
+**Workaround.** Take the struct's own address, or compare the numbers, `uintptr(unsafe.Pointer(p)) == uintptr(unsafe.Pointer(h))`.
+<!-- 2026-12-31 (P2, J633), found beside J592. The program above, the map, the store and the function's address run with the published 1.26.12.3
+     beside go1.26.12, linux/amd64. The cure: src/core/golib/ж.PointerExtensions.cs, HolderOf. Guards: the behavioral row PointerWordDeref,
+     through.go, and GolibTests' PointerWordViewTests.
+     2027-01-02 (C1): the cure went out of 1.26.12.4 with the join of the pointer branches. The example was run on ede3393f77 beside Go: the same. -->
+
+## <a id="a-constant-of-a-small-type-times-a-named-constant-does-not-build"></a>Some constant expressions with named constants do not build
+
+**Symptom.** The C# compiler refuses these constant expressions, where Go takes them:
+
+```go
+const two, page = 2, 4e3
+const third int8 = 3
+const count uint8 = 9
+
+m := map[string]int8{"a": third * two} // CS0266; CS1503 in a channel send
+addr += page                           // addr is a uintptr: CS0029; CS0030 in `addr + page`
+z := complex128(count)                 // CS7036
+n -= ^(1 << 40)                        // n has a type of your own over int: CS0266
+w *= complex(2, 1)                     // w has a type of your own over complex128: CS9342
+```
+
+**Cause.** C# computes with small integers as `int` and with a constant that has no type in a type of the runtime library, and the
+converter left out the conversion back.
+
+**Workaround.** Name the whole value with its type, `const six int8 = third * two`, or write the conversion, `int8(third * two)`. For the
+address, `const pageSize uintptr = page`.
+<!-- J613. 2026-12-29 (P2, claude/p2-constant-steps-out-of-reach), found by the same programs. Each line and the workarounds for the first two were
+     run with the published 1.26.12.2, linux/amd64. The cure: src/go2cs/narrowArithmeticOperations.go, constStepOutOfReach.go,
+     complexConstOperand.go and widenedConstExprCastType. Guards: the behavioral rows ConstSubexprOverflow, narrowWithNames and
+     wholeFloats, and ComplexConstOperand, converted, and TestConstantStepOutOfReach.
+     2027-01-02 (C1): the cure went out of 1.26.12.4 with the join of the pointer branches. The example was run on ede3393f77 beside Go: the same. -->
+
+## <a id="a-constant-step-past-64-bits-is-lost-in-a-float"></a>A constant shifted past 64 bits can be zero as a float
+
+**Symptom.** A constant expression that passes the largest 64-bit integer on its way to a float or a complex number loses that step.
+Nothing reports it, except where a division by the lost value ends the program:
+
+```go
+const far = 1 << 40
+
+fmt.Println(float64(far << 40)) // Go prints 1.2089258196146292e+24; the converted program prints 0
+```
+
+- `complex128(far<<40)`, `complex(1, far<<40)`, `complex64(1<<64 - 1)` and `z + far<<40` with a `complex64` have a zero in that place.
+- A shift of a whole float past 31 bits, `r -= 3.0 << 31`, and an operand like `^(1<<64 - 1)` beside a type of your own over
+  `float64` give a number of 32 or 64 bits.
+- `max` and `min` with such a step in them lose it too: `max(1.5, far<<30)` is 1.5.
+
+`x + far<<40`, `var x float64 = far << 40` and `float32(far<<40)` are right.
+
+A constant product or sum of a complex type of your own has the right value and loses its type: after `w := C(2) * 2i`, `w` is a
+`complex128`.
+
+**Cause.** Go computes a constant expression exactly. The converter wrote these steps as operators on C#'s 32-bit and 64-bit integers.
+
+**Workaround.** Name the value: `const huge float64 = far << 40`, then `huge`. For the type, write the conversion around the whole
+expression, `C(2 * 2i)`.
+<!-- J612. 2026-12-29 (P2, claude/p2-constant-steps-out-of-reach), found by random programs of named constants beside go1.26.12. Every form named,
+     right or wrong, and the workarounds were run with the published 1.26.12.2, linux/amd64. The cure:
+     src/go2cs/constStepOutOfReach.go. Guards: the behavioral rows ConstSubexprOverflow, stepsOutOfReach, and ComplexConstOperand,
+     converted, and TestConstantStepOutOfReach.
+     2027-01-02 (C1): the cure went out of 1.26.12.4 with the join of the pointer branches. The example was run on ede3393f77 beside Go: the same. -->
+
 ## <a id="a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written"></a>A pointer moved from an array to the field beside it cannot be read or written
 
 **Symptom.** For `type T struct { tag byte; arr [4]int; n int }` and `t` a `*T`, Go's
