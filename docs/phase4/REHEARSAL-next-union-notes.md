@@ -675,3 +675,7 @@ JOIN trial (c1-reh): libraries 0/0 both; GolibTests and rows run (un34.log).
 ## 2027-01-02 05:55Z
 SIXTH WITH R 895779a315 (merged in c1-own, branch claude/c1-six-tools): + C2's wave tools a1dac61090 (16 self-tests, 868 checks green). c1-gt converts rows at e7b95bd1fa (un38): ff it afterwards, goldens there.
 JOIN trial: GolibTests 4796 passed 0 failed; rows run. P1's new commit e216cff092 goes onto claude/c1-trial-p1-join after un34 (+ P6's entries 26b1abb90a at the real merge).
+
+
+## 2027-01-02 06:00Z
+DOCS at the join's decision: P6's claude/p6-j702-entry 3423de896b (J694 in already, J698 two entries, J702). If the join stays out: P6 moves J698's first entry up to the open ones; J702 goes in either way.
