@@ -657,3 +657,7 @@ un35: J684 changes no program. Sixth's tests written: un36.sh (libraries, GolibT
 
 ## 2027-01-02 05:30Z
 BATTERY 3: one red in all (macOS arm64, TypeParamWideIndex): Go's fault, row cured ebe3871c1e (//go:noinline). C2 J684 is SEAT READY. Take G J687 3a9184c8c4 when 53247271004 53247273590 are green. Battery 4 = the sixth round. Order: six (R, J684, J687), J627, join.
+
+
+## 2027-01-02 05:25Z
+JOIN: its new commit is P1's cure e216cff092 (J698, a field's pointer from an unsafe.Pointer variable). P6's entries for it: claude/p6-j698-entry 26b1abb90a (docs, two commits on 0a362e47ca): entry 1 goes in WITH the cure (older versions), entry 2 stays open. J702: P6 looks at two rows.
