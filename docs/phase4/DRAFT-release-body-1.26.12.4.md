@@ -119,6 +119,7 @@ dotnet tool update -g go2cs
 Then convert your program again, with the same command and into the same folder.
 
 - **Convert your own libraries again too,** if you converted them apart from the program. The log lines, for example, are right only where the library that logs and the program that calls it are both converted with this release.
+- **Loops over the iterators of an older package are slower.** Where a program that you convert again uses a package with iterator functions that was converted with 1.26.12.3 or earlier, the results are right, but a tight loop over such a function is much slower until the package is updated too. The `nugetgo.*` packages follow right after this release.
 - **The C# changes in many places that your Go did not,** because of the loops and the strings above. Commit the new C# on its own, so that your next change stays easy to read.
 - **Stored results can change.** A hash, a file or a test that holds one of the wrong results above has Go's result after the update.
 - **`error NU1107`** in a C# project that uses a converted module from NuGet, a `nugetgo.*` package: keep the project's `go.*` packages at 1.26.12.3 until that package has a revision for 1.26.12.4, or reference at 1.26.12.4 each `go.*` package that it depends on ([Known issues](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore)).
