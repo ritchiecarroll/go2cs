@@ -53,14 +53,14 @@ internal static void iotaNames() {
     const nint c = 1;
     const nint d = /* iota + 5 */ 6;
     const nint e = 6;
-    fmt.Println((nint)(a), (nint)(b), (nint)(c), (nint)(d), (nint)(e), (nint)(iota));
+    fmt.Println(a, b, c, d, e, (nint)(iota));
 }
 
 internal static void shadowed() {
     UntypedInt one = /* one + 1 */ 2;
     UntypedInt big = /* big - one */ 9223372036854775805;
     const nint small = /* small + big>>62 */ 256;
-    fmt.Println((nint)(one), (nint)(big), (nint)(small));
+    fmt.Println((nint)(one), (nint)(big), small);
 }
 
 partial interface cnum<ΔT> /*operators = Sum, Arithmetic, Comparable*/ {

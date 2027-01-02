@@ -59,9 +59,9 @@ internal static void main() {
         }
     }
 
-    fmt.Println("unsafe.Add in a return: wrong", viaReturn, "of", (nint)(rounds));
-    fmt.Println("unsafe.Add into a variable: wrong", viaVariable, "of", (nint)(rounds));
-    fmt.Println("a function returning its own pointer: wrong", ownPointer, "of", (nint)(rounds));
+    fmt.Println("unsafe.Add in a return: wrong", viaReturn, "of", rounds);
+    fmt.Println("unsafe.Add into a variable: wrong", viaVariable, "of", rounds);
+    fmt.Println("a function returning its own pointer: wrong", ownPointer, "of", rounds);
 
     if (viaReturn + viaVariable + ownPointer != 0) {
         os.Exit(1);

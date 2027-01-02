@@ -314,6 +314,7 @@
     <None Include="$(MSBuildThisFileDirectory)unitedInterfaceLifts.go" />
     <None Include="$(MSBuildThisFileDirectory)unitedInterfaceLifts_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unplacedAnonTypes.go" />
+    <None Include="$(MSBuildThisFileDirectory)unsafeNamedArgs_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerFiles.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerFiles_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordDoor.go" />
@@ -851,6 +852,7 @@
     <None Include="$(MSBuildThisFileDirectory)typeParamCompositeLit_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typeParamCompositeLitOmitted_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typeParamUntypedConst_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)typedConstBoxing_test.go" />
     <None Include="$(MSBuildThisFileDirectory)managedSliceViewRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)markerComments_test.go" />
     <None Include="$(MSBuildThisFileDirectory)memberMarkGuard_test.go" />
@@ -1162,11 +1164,14 @@
     <None Include="$(MSBuildThisFileDirectory)solutionGenerator.go" />
     <None Include="$(MSBuildThisFileDirectory)solutionGenerator_test.go" />
     <None Include="$(MSBuildThisFileDirectory)spreadCalleeOrder_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)sstringCapture_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sstringHoistOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)sstringTwinCallRule_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sstringTwinGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sstringTwinMarkGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sstringTwinOperations.go" />
+    <None Include="$(MSBuildThisFileDirectory)sstringViewLifetime.go" />
+    <None Include="$(MSBuildThisFileDirectory)sstringViewLifetime_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sstringTwin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)Stack.go" />
     <None Include="$(MSBuildThisFileDirectory)stackAppendHints.go" />

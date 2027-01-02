@@ -294,7 +294,7 @@ internal static void main() {
     show("header changed", [GoFunc("main.func26")] () => {
         ref var h = ref heap<sliceHeader>(new sliceHeader(@unsafe.Pointer.FromPinnedBox(Ꮡ(Ꮡb.ValueSlot, 0)), 2, 11), out var Ꮡh);
         var p = Ꮡh.Reinterpret<sliceHeader, slice<byte>>();
-        sstring first = (sstring)(p.ValueSlot);
+        @string first = (@string)(p.ValueSlot);
         h.len = 5;
         return first + " " + ((@string)(p.ValueSlot));
     });
@@ -317,7 +317,7 @@ internal static void main() {
         ref var h = ref heap<sliceHeader>(new sliceHeader(@unsafe.Pointer.FromPinnedBox(Ꮡ(Ꮡb.ValueSlot, 0)), 2, 11), out var Ꮡh);
         @unsafe.Pointer p = @unsafe.Pointer.FromPinnedBox(Ꮡh);
         var v = @unsafe.Pointer.To<slice<byte>>(p);
-        sstring first = (sstring)(v.ValueSlot);
+        @string first = (@string)(v.ValueSlot);
         (h.data, h.len, h.cap) = (@unsafe.Pointer.FromPinnedBox(Ꮡ(Ꮡb.ValueSlot, 6)), 5, 5);
         return first + " " + ((@string)(v.ValueSlot));
     });

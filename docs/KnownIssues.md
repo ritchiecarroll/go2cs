@@ -8,7 +8,7 @@ Issues fixed in 1.26.12.3 that remain only in earlier releases are at the end of
 [Issues in older versions](#issues-in-older-versions).
 
 **To find your case,** search this page for the number or the words of your error, such as `CS0246` or `no implementation reached`.
-Seven that you may meet first:
+Six that you may meet first:
 
 - [`error NU1107`](#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore) in a program that built before.
 - [An error in C# that nobody changed](#a-project-converted-with-an-earlier-release-takes-newer-go-packages), such as `GO2CS0003`, once newer
@@ -17,7 +17,6 @@ Seven that you may meet first:
   Windows.
 - [Emptied files](#a-program-built-on-a-mac-and-run-elsewhere-can-empty-files) where a program built on a Mac runs on Linux or Windows.
 - [`Insufficient memory`](#in-a-container-a-native-aot-publish-can-end-with-insufficient-memory) after many minutes of a native publish.
-- [`error CS8175`](#a-string-made-from-bytes-and-compared-in-a-func-literal-does-not-build) at a string made from bytes that a func literal reads.
 - [`GO2CS2031`](#some-widely-used-modules-do-not-convert-yet) (`GO2CS2027` before 1.26.12.3) from `goccy/go-json`, which your program may import through another module.
 <!-- 2026-12-11 (P4, VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC): the sentence read "Issues fixed in 1.26.11.2 that
      remain only in earlier releases". The generic-source adapter entry is fixed on master after 1.26.11.2 and moves to
@@ -63,39 +62,6 @@ converts it. [Strings](ConsumingGoFromCSharp.md#strings) in the guide has an exa
 
 <!-- 2026-12-28, lane C5 (COORD's order, J572). Measured with the packages of 1.26.12.2 and of the next release, linux-x64; the note in
      ConsumingGoFromCSharp.md has the readings. golib's cure or an analyzer's warning is for after that release. -->
-
-## <a id="a-string-made-from-bytes-and-compared-in-a-func-literal-does-not-build"></a>A string made from bytes and compared in a func literal does not build
-
-**Symptom.** A function makes a string from a `[]byte`, and a func literal in it only compares that string, takes its length or reads
-one byte of it. The C# build stops with `CS8175`: "Cannot use ref local 's' inside an anonymous method, lambda expression, or query
-expression". For example:
-
-```go
-s := string(key) // key is a []byte
-return sort.Search(len(names), func(i int) bool { return names[i] > s })
-```
-
-It builds where the string is also printed, passed to a function or used as the key of a map, and where it is made from a `[]rune`.
-A `defer` with such a func literal is hit too. `scc` does not build because of
-such code in `github.com/mark3labs/mcp-go`.
-
-**Workaround.** Write `s := "" + string(key)`.
-
-<!-- 2027-01-01, lane C5 (COORD's order, J677). linux-x64, go2cs 1.26.12.3 and 1.26.12.2 from nuget.org, both CS8175; the C# has
-     `sstring s = (sstring)key;`. Forms tried with 1.26.12.3, one build: >, ==, len, s[0], and == in a deferred literal fail; map key,
-     strings.HasPrefix, fmt.Println(s), a print beside the literal, string([]rune), and no literal build. The way round prints Go's
-     answer. Found in scc v4.1.0, mcp-go v0.55.0, server/server.go:1337. R has the cure. -->
-
-## <a id="unsafe-slicedata-of-a-slice-type-with-a-name-does-not-build"></a>`unsafe.SliceData` of a slice type with a name does not build
-
-**Symptom.** With `type data []byte` and a `d` of type `data`, `unsafe.SliceData(d)` stops the C# build with `CS0411`: "The type arguments
-for method 'unsafe_package.SliceData<T>(slice<T>)' cannot be inferred from the usage". The JavaScript engine `github.com/dop251/goja`
-has this code, and so the programs that use it do not build, `fx` among them.
-
-**Workaround.** Convert the slice first: `unsafe.SliceData([]byte(d))`. It is the same array, not a copy.
-
-<!-- 2027-01-01, lane C5 (COORD's order, J678). linux-x64, go2cs 1.26.12.3 and 1.26.12.2 from nuget.org. Found in fx 40.0.2, goja's
-     typedarrays.go:135 and ten more. The way round prints Go's answer. R has the cure. -->
 
 ## <a id="an-interfaces-type-and-data-words-through-unsafe-have-four-limits"></a>An interface's Type and Data words through `unsafe` have four limits
 
@@ -3054,6 +3020,75 @@ executable.
      DOTNET_TailCallOpt=0 or DOTNET_JITMinOpts=1. Under default tiering it is right at first and wrong after 200,000
      calls, and TailCallOpt=0 alone does not cure that; with DOTNET_TieredPGO=0 beside it, it does. Natively on win-x64 the row
      PromotedMethodFrames has one wrong line of this kind (COORD's run). -->
+
+## <a id="a-string-made-from-bytes-can-show-what-is-written-to-them-later"></a>With go2cs 1.26.12.3 or earlier, `s := string(b)` can show bytes that are written to `b` later
+
+**Symptom.** No error, a wrong value. In Go `s := string(b)` is a copy. In the converted program `s` can change when the bytes of `b` do:
+
+```go
+b := r.buf
+s := string(b)
+r.next()          // writes r.buf
+return s == "fig" // Go: true, the converted program: false
+```
+
+It takes all of these:
+
+- `s` is a local variable of type `string`, and `b` a `[]byte`;
+- `s` is only compared, indexed, concatenated, measured with `len` or used in a `switch`. Where it is also passed to a function, returned,
+  stored or ranged over, it is a copy and right;
+- the function does not itself write to `b` by that name, or pass `b` to a function;
+- the bytes are written another way before the last use of `s`: by a method that owns the buffer, through a second slice of the same array,
+  in a later turn of the loop, or by another goroutine.
+
+A scanner or parser that reads the next word into the same buffer can have this shape.
+
+**Workaround.** Write `s := "" + string(b)`, or `s := strings.Clone(string(b))`. Both copy. The conversion used in place, as in
+`string(b) == "fig"`, `m[string(b)]` or `switch string(b)`, is right.
+<!-- 2027-01-01 (R, J685), found while curing J677. The converter shows such a local as a view of the bytes (sstring) and asked only whether
+     the function writes b by name. Measured on windows/amd64 beside go1.26.12 with the converter of master 16ac030dfd, whose analysis is
+     1.26.12.3's: the row SStringElision, 13 of 74 lines wrong; both workarounds right (copies() in places.go). In every release since the view
+     came, 2026-07-12. How common: 581 cached modules with what they import have 4,647 locals made this way; 5 were views, and one of them has
+     a call before its last use (nettest, on AIX only). The cure is in the release after 1.26.12.3: sstringViewLifetime.go. -->
+
+## <a id="a-string-made-from-bytes-and-compared-in-a-func-literal-does-not-build"></a>With go2cs 1.26.12.3 or earlier, a string made from bytes and compared in a func literal does not build
+
+**Symptom.** A function makes a string from a `[]byte`, and a func literal in it only compares that string, takes its length or reads
+one byte of it. The C# build stops with `CS8175`: "Cannot use ref local 's' inside an anonymous method, lambda expression, or query
+expression". For example:
+
+```go
+s := string(key) // key is a []byte
+return sort.Search(len(names), func(i int) bool { return names[i] > s })
+```
+
+It builds where the string is also printed, passed to a function or used as the key of a map, and where it is made from a `[]rune`.
+A `defer` with such a func literal is hit too. `scc` does not build because of
+such code in `github.com/mark3labs/mcp-go`.
+
+**Fixed in the release after 1.26.12.3.** Convert again with that release.
+
+**Workaround.** Write `s := "" + string(key)`.
+
+<!-- 2027-01-01, lane C5 (COORD's order, J677). linux-x64, go2cs 1.26.12.3 and 1.26.12.2 from nuget.org, both CS8175; the C# has
+     `sstring s = (sstring)key;`. Forms tried with 1.26.12.3, one build: >, ==, len, s[0], and == in a deferred literal fail; map key,
+     strings.HasPrefix, fmt.Println(s), a print beside the literal, string([]rune), and no literal build. The way round prints Go's
+     answer. Found in scc v4.1.0, mcp-go v0.55.0, server/server.go:1337. An open entry said this before the
+     cure: a local string that a lambda reads is no view. Row SStringElision, captures.go. -->
+
+## <a id="unsafe-slicedata-of-a-slice-type-with-a-name-does-not-build"></a>With go2cs 1.26.12.3 or earlier, `unsafe.SliceData` of a slice type with a name does not build
+
+**Symptom.** With `type data []byte` and a `d` of type `data`, `unsafe.SliceData(d)` stops the C# build with `CS0411`: "The type arguments
+for method 'unsafe_package.SliceData<T>(slice<T>)' cannot be inferred from the usage". The JavaScript engine `github.com/dop251/goja`
+has this code, and so the programs that use it do not build, `fx` among them.
+
+**Fixed in the release after 1.26.12.3,** with `unsafe.Slice`, `unsafe.String` and `unsafe.Add` over named types. Convert again with that release.
+
+**Workaround.** Convert the slice first: `unsafe.SliceData([]byte(d))`. It is the same array, not a copy.
+
+<!-- 2027-01-01, lane C5 (COORD's order, J678). linux-x64, go2cs 1.26.12.3 and 1.26.12.2 from nuget.org. Found in fx 40.0.2, goja's
+     typedarrays.go:135 and ten more. The way round prints Go's answer. An open entry said this before the cure. Row
+     UnsafeSliceDataAliasing, named.go. -->
 
 ## <a id="operand-order-limits"></a>In a few statement forms, a variable read beside a call can see its value from before the call
 

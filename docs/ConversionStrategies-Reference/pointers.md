@@ -2364,6 +2364,15 @@ round-tripped through `SliceData`/`Slice` and written through, `SliceData(s) == 
 re-sliced source's low bound, an `[]int64` and a `[]*T` deref, and the plain `[]byte` control —
 plus `UnsafeStringEmpty`, which pins the zero-length behavior above unchanged.)
 
+**An argument whose type Go declares is cast to its underlying type.** `Slice`, `SliceData`, `String` and `Add` are generic methods in C#. A named type's wrapper tells the inference nothing about the element (CS0411), and it is no `IBinaryInteger` for a length (CS0315). So with `type units []uint16`, `type size int` and `type ptr *byte` the converter writes the underlying type, and a length of a type parameter's type goes through its number, as `int(n)` does (`castUnsafeBuiltinArgs`). Only the pointer of `String` needs no cast: its parameter is a plain `ж<byte>`, and the wrapper converts to that:
+
+| Go | C# |
+|:--|:--|
+| `unsafe.SliceData(d)`, `d` of type `units` | `@unsafe.SliceData((slice<uint16>)(d))` |
+| `unsafe.Slice(p, n)`, `n` of type `size` | `@unsafe.Slice(p, (nint)(n))` |
+| `unsafe.Slice(q, 2)`, `q` of type `ptr` | `@unsafe.Slice((ж<byte>)(q), 2)` |
+| `unsafe.Slice(p, n)`, `n` of type `N ~int` | `@unsafe.Slice(p, (nint)builtin.ConvertToUInt64<N>(n))` |
+
 ## Reinterpreting a pointer to a defined type with identical underlying — `(*Base)(p)`
 A Go conversion `(*Base)(p)` where `p` is a `*Def` and `Base`/`Def` share an *identical underlying* type (one is a defined type over the other, e.g. `type pinnerBits gcBits`, or both over the same type) reinterprets the pointer. C# has no conversion between the two distinct generic instantiations `ж<Def>` and `ж<Base>`; only the generated wrapper's **value** conversion `Def ↔ Base` exists. The arm's first form performed the reinterpret on the value and re-boxed it (these arms ALIAS — see [These three arms ALIAS instead of boxing a copy](#these-three-arms-alias-instead-of-boxing-a-copy) below):
 ```go
