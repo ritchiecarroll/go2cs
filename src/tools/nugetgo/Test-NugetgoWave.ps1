@@ -44,5 +44,13 @@ Check 'and a name of its own for each' (@($order | ForEach-Object { Get-NugetgoW
 $lost = @($real.Keys | ForEach-Object { $module = $_; $real[$module].ThirdPartyPackage | Where-Object { $_ } | Where-Object { $path = ($_ -split '=')[0]; $real.Keys -clike "$path@*" } | Where-Object { $path = ($_ -split '=')[0]; -not @(Get-NugetgoWaveNeeds $real $module | Where-Object { $_ -clike "$path@*" }).Count } | ForEach-Object { "$module $_" } })
 Check 'a package that a row names at a version the table does not have is found' (-not $lost.Count) ($lost -join '; ')
 
+# Every script of this folder is one that PowerShell can read: the long ones are run by no suite, and a merge once left its marks in one.
+$broken = @(foreach ($script in Get-ChildItem -LiteralPath $PSScriptRoot -File | Where-Object { $_.Extension -in '.ps1', '.psm1', '.psd1' }) {
+    $tokens = $errors = $null
+    [void][System.Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$tokens, [ref]$errors)
+    if ($errors.Count) { "$($script.Name):$($errors[0].Extent.StartLineNumber)" }
+})
+Check 'every script of the folder parses' (-not $broken.Count) ($broken -join ', ')
+
 Write-Host "ran $ran, failed $failed"
 exit $failed

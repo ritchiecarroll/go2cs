@@ -9,7 +9,7 @@
       1.1  build G once in T (or take -Converter), and refuse unless G's corpus release is -Release
       1.2  G -recurse -tests -test-action all -platforms P -module-disclosures ... SRC VR      (watched for free disk)
       1.3  gate: exit 0, MODULE.md present; every row compared with the kit's counts (the prediction)
-      1.4  G -recurse=nuget -stack-append=on [-provenance] -platforms P SRC PR                 (watched for free disk)
+      1.4  G -recurse=nuget -nuget-map off -stack-append=on [-provenance] -platforms P SRC PR                 (watched for free disk)
            -provenance when the row's LicenseSpdx asks each modified file to say so (Apache-2.0); the pack refuses
            a PR without it
       1.5  gate: every PR project's GoInputDigest equals its MODULE.md row (the binding)
@@ -353,7 +353,9 @@ try {
     $provenanceArgs = @(if (Test-NugetgoProvenanceLicense $row.LicenseSpdx) { '-provenance' })
     # -stack-append=on packs the emission 1.2 validated (-tests resolves it on, -recurse=nuget off); 1.5 binds the two by
     # GoInputDigest, which records the mode (owner ruling, 2026-11-24).
-    $rc = Invoke-Watched 'PR' (@('-recurse=nuget', '-stack-append=on') + $provenanceArgs + @('-platforms', $Platform, '-go2cspath', (Join-Path $T 'src')) + $cgoArgs + @(@($row.Options) + @($row.DependencyOptions) | Where-Object { $_ }) + @($SRC, $PR)) (Join-Path $Work 'PR')
+    # -nuget-map off: a module that this one needs is converted beside it, and the pack makes the dependency of it. With the registry's map it
+    # would come as a package as soon as one is public for this release, and what is packed would hang on the day.
+    $rc = Invoke-Watched 'PR' (@('-recurse=nuget', '-nuget-map', 'off', '-stack-append=on') + $provenanceArgs + @('-platforms', $Platform, '-go2cspath', (Join-Path $T 'src')) + $cgoArgs + @(@($row.Options) + @($row.DependencyOptions) | Where-Object { $_ }) + @($SRC, $PR)) (Join-Path $Work 'PR')
     if ($rc) { Refuse "1.4: -recurse=nuget exited $rc" }
     $prModule = Join-Path $PR "src/$modPath"
     $excluded = @($row.ExcludePackage)
